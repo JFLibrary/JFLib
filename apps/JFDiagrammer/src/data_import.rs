@@ -520,7 +520,13 @@ fn read_table(d: &mut ImportState) -> bool {
                 }
             }
         }
-        Some(Src::Text { csv }) => (data_source::loaded(csv::to_table(csv, header, true)), None),
+        Some(Src::Text { csv }) => match data_source::text_table(csv, header) {
+            Ok(tb) => (data_source::loaded(tb), None),
+            Err(e) => {
+                d.error = Some(read_error(e));
+                return false;
+            }
+        },
         None => return false,
     };
     if loaded.headers.is_empty() {

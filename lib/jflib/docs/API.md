@@ -45696,7 +45696,7 @@ its Window_Size (the content size when it is smaller), refused above the decoder
 error, as in the zstd tool's streaming decoder (dec.rs's one-shot decompress allows any
 distance inside the frame).  The next block is decoded once the caller has taken the
 output of the last one; the window moves when it holds more than twice its size.  With a
-dictionary (with_dictionary), its content goes into the window before the frame's output
+dictionary (with_dictionary), its content stands before the frame's output (not copied)
 (not given to the caller) and widens the reach by its length.
 ```
 
@@ -56420,7 +56420,8 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   How `write_with` stores the parts.
   - `Stored` -- Uncompressed, as `write` stores them.
   - `Deflate(u8)` -- DEFLATE at a level from 1 (fastest) to 9 (smallest); 6 is the usual choice, 0 counts as
-    1 and higher values as 9. A part that does not get smaller is stored instead.
+    1 and higher values as 9. A part that does not get smaller, or that would get denser than
+    the writer's `Limits::ratio`, is stored instead.
 
 - **`fn read(b: &[u8], limits: Limits) -> Result<Vec<Entry>, Error>`**
   Read stored/DEFLATE ZIP files, ZIP64 included. Reject encryption, multi-disk archives,
@@ -56434,7 +56435,9 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   more, a size or offset of 4 GiB or more).
 
 - **`fn write_with(entries: &[Entry], limits: Limits, method: Method) -> Result<Vec<u8>, Error>`**
-  `write` with DEFLATE when `method` asks for it; just as deterministic.
+  `write` with DEFLATE when `method` asks for it; just as deterministic.  A part DEFLATE would
+  not make smaller, or would pack past `limits.ratio` (a reader with the same limits would
+  refuse it), is stored.
 
 - **`fn write_zip64_from(entries: &[Entry], limits: Limits, method: Method, at: u64) -> Result<Vec<u8>, Error>`**
   For tests: `write_with` that writes ZIP64 records for every size and offset from `at` bytes
@@ -67190,7 +67193,8 @@ the attribute when it is a plain name (else cN with rs:name), hex character refe
 it keeps a data part it has not loaded as it was.
 
 Everything is untrusted: the parts are bounded by the ZIP limits (part size), the XML by the
-reader's depth and attribute limits; nothing recurses.
+reader's depth and attribute limits; nothing recurses, and IDs, columns, keys and part names
+are looked up in maps (no search through all of them for each one).
 ```
 
 - **`fn ado(rs: &Recordset) -> String`**
@@ -77338,7 +77342,7 @@ in JFLib"; the writers JD19, EX-12 shape reports and EX-16 data export as CSV / 
   wb.table(&area, header) / wb.sheet_table(i, header) -> Table   a rectangle as a table
   csv::read(bytes, &Options) -> Csv                    RFC 4180 and what Excel writes: the
        encoding (BOM, UTF-8, else Windows-1252) and the delimiter (; , TAB |) detected
-  csv::to_table(&csv, header, infer) -> Table          with numbers, booleans and dates typed
+  csv::to_table(&csv, header, infer, cells) -> Table   with numbers, booleans and dates typed
   xlsx::write(&BookOut, &WriteOptions) -> Vec<u8>      typed rows as a workbook Excel opens
        without repair (xlsx_write.rs): shared strings, dates with Excel's number formats, a
        bold and frozen header, column widths, a filter; Excel's limits as errors
@@ -77362,9 +77366,10 @@ deliver the same typed Table.
 Every file is untrusted input: the ZIP container is bounded before anything is inflated
 (archive::Limits, the compression ratio included), the XML reader (formats::xml::Reader) takes
 no DTD and no entity but the five predefined ones and bounds the nesting, rows, columns, cells,
-shared strings and their bytes are bounded, no size a file advertises (<dimension>, count,
-uniqueCount) sizes an allocation, cells are stored sparsely, nothing recurses.  A broken file
-is an error, never a panic.
+shared strings and their bytes, sheets and names are bounded, no size a file advertises
+(<dimension>, count, uniqueCount) sizes an allocation, cells are stored sparsely, nothing
+recurses, a CSV table pads its rows only within a count of cells.  A broken file is an error,
+never a panic.
 ```
 
 ### `sheet_io` crate root
@@ -77509,7 +77514,7 @@ csv -- delimited text: RFC 4180 and what Excel writes
   read(bytes, &Options) -> Csv         decode, find the delimiter, split into records
   decode(bytes) -> (String, Encoding)  a BOM decides; else valid UTF-8; else Windows-1252
   detect_delimiter(text) -> u8         ; , TAB or |
-  to_table(&csv, header, infer) -> Table   numbers, booleans and dates typed on request
+  to_table(&csv, header, infer, cells) -> Table   numbers, booleans and dates typed on request
   write(rows, &WriteOptions) / write_table(&table, &WriteOptions) -> Vec<u8>   the other way
        (JD19, FEATURES.md EX-12 / EX-16): delimiter, line end, encoding, decimal separator,
        an optional guard against formula injection; what is written reads back with read
@@ -77602,7 +77607,7 @@ bytes of one field; nothing recurses.
 - **`fn read(bytes: &[u8], opts: &Options) -> Result<Csv, Error>`**
   Read a CSV file (see the module's head for the grammar).
 
-- **`fn to_table(csv: &Csv, header: bool, infer: bool) -> Table`**
+- **`fn to_table(csv: &Csv, header: bool, infer: bool, cells: usize) -> Result<Table, Error>`**
   The records as a Table.  `header`: the first record names the columns (see
   `Table::columns`).  The table is as wide as the longest record: shorter records are padded
   with Empty, nothing is cut off; with a header, columns past it that are empty in every
@@ -77621,6 +77626,10 @@ bytes of one field; nothing recurses.
   ```text
   `d.m.yyyy` (`23.11.2026`, `1.2.2026 14:05`) as `Value::Date`
   ```
+
+  At most `cells` values (rows times the width, the padding included), else `Limit("cells")`:
+  one long record over many short ones pads them all (`CsvLimits::cells` bounds only the fields
+  read).
 
 - **`enum LineEnd`**
   How the lines of a CSV file written end.
@@ -77726,8 +77735,9 @@ are two cells.
 
 Untrusted input: the ZIP within Limits::archive (the compression ratio checked before
 inflating), the XML without DTD and with the nesting bounded (Limits::depth), the rows,
-columns, cells, shared strings and their bytes bounded; <dimension>, count and uniqueCount are
-never read; a shared-string index out of range is Invalid.
+columns, cells, shared strings and their bytes, sheets and names bounded; <dimension>, count
+and uniqueCount are never read; a shared-string index out of range is Invalid.  Names find
+their sheet in a map, each worksheet part and each table part is read once.
 ```
 
 - **`struct Limits`**
@@ -77741,6 +77751,8 @@ never read; a shared-string index out of range is Invalid.
   - `strings: usize` -- entries of the shared-string table
   - `string_bytes: usize` -- bytes of the shared strings together, and of the texts of one sheet together
   - `depth: usize` -- nesting of the XML elements of a part
+  - `sheets: usize` -- sheets the workbook lists
+  - `names: usize` -- defined names and tables together
 
 **`impl Limits`**
 

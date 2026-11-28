@@ -12,8 +12,9 @@
 //   zip_dir      broken directories: truncation, end record, offsets, counts, disks, gaps,
 //                overlapping records (a "quoted" overlap bomb), CRC, encryption, methods,
 //                versions, local fields that disagree, bad DEFLATE data
-//   zip_limits   Limits: entries, part and total size, archive size, the ratio of a DEFLATE part,
-//                sizes no DEFLATE stream reaches, a 16 MiB bomb, a count far beyond the archive
+//   zip_limits   Limits: entries, part and total size, archive size, the ratio of a DEFLATE part
+//                (also when writing: stored past it), sizes no DEFLATE stream reaches, a 16 MiB
+//                bomb, a count far beyond the archive
 //   zip64        ZIP64: written only when needed (65535 parts, sizes and offsets from a lowered
 //                threshold), read from foreign layouts (.NET, Java, data descriptors), and
 //                hostile ZIP64 records
@@ -524,6 +525,11 @@ fn zip_limits(t: &mut H) {
     let z = archive::write_with(&zeros, Limits::default(), Method::Deflate(9)).unwrap_or_default();
     t.check("zip_limits/ratio_default", read_err(&z, Limits::default()) == Ok(1), format!("4 MiB in {} bytes with the default ratio", z.len()));
     t.quick("zip_limits/ratio_low", Err(Error::Limit), || read_err(&z, Limits { ratio: 100, ..Limits::default() }));
+    // a writer with a lower ratio stores what DEFLATE would pack past it: what it writes, a reader
+    // with the same limits reads (the readers of VSDX and XLSX take 200, their writers too)
+    let low = Limits { ratio: 200, ..Limits::default() };
+    let z = archive::write_with(&zeros, low, Method::Deflate(9)).unwrap_or_default();
+    t.check("zip_limits/ratio_write", read_err(&z, low) == Ok(1) && z.len() > 4 << 20, format!("4 MiB of zeros written within ratio 200: {} bytes, read back", z.len()));
     let small = vec![entry("zeros.bin", &vec![0u8; 900 << 10])];
     let z = archive::write_with(&small, Limits::default(), Method::Deflate(9)).unwrap_or_default();
     t.check("zip_limits/ratio_floor", read_err(&z, Limits { ratio: 10, ..Limits::default() }) == Ok(1), String::from("900 KiB parts are not checked against the ratio"));

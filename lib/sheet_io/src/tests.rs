@@ -900,7 +900,7 @@ fn csv_limits() {
 #[test]
 fn csv_tables() {
     let c = read(b"Name; Wert ;;Name;Datum;Ja\nA;1,5;x;007;23.11.2026;wahr\nB;1.234,5;;-3;2026-11-23T14:05;FALSE\nC;1.5;;1e3;1.2.2026 9:05\n;;;;;\n\n");
-    let t = csv::to_table(&c, true, true);
+    let t = csv::to_table(&c, true, true, usize::MAX).unwrap();
     assert_eq!(names(&t), ["Name", "Wert", "F3", "Name1", "Datum", "Ja"]);
     assert_eq!(
         t.rows,
@@ -911,13 +911,13 @@ fn csv_tables() {
         ]
     );
     // without inference everything is text; without a header the columns are F1 ...
-    let t = csv::to_table(&c, false, false);
+    let t = csv::to_table(&c, false, false, usize::MAX).unwrap();
     assert_eq!(names(&t), ["F1", "F2", "F3", "F4", "F5", "F6"]);
     assert_eq!(t.rows[1][1], text("1,5"));
     assert_eq!(t.rows.len(), 4);
     // with , as delimiter German numbers stay text
     let c = read(b"a,b\n\"1,5\",\" 2.5 \"\n0.5,-0\n.5,+7\n1e,0x10\n");
-    let t = csv::to_table(&c, true, true);
+    let t = csv::to_table(&c, true, true, usize::MAX).unwrap();
     assert_eq!(t.rows[0], [text("1,5"), Value::Number(2.5)]);
     assert_eq!(t.rows[1], [Value::Number(0.5), Value::Number(-0.0)]);
     assert_eq!(t.rows[2], [Value::Number(0.5), Value::Number(7.0)]);
@@ -925,17 +925,17 @@ fn csv_tables() {
     // ragged records: padded to the widest, columns past the header kept when they hold data,
     // dropped when they are empty everywhere (a delimiter at the end of the data lines)
     let c = read(b"a,b\n1\n2,3,4\n");
-    let t = csv::to_table(&c, true, false);
+    let t = csv::to_table(&c, true, false, usize::MAX).unwrap();
     assert_eq!(names(&t), ["a", "b", "F3"]);
     assert_eq!(t.rows, [vec![text("1"), Value::Empty, Value::Empty], vec![text("2"), text("3"), text("4")]]);
     let c = read(b"a,b\n1,2,\n3,4,\n");
-    assert_eq!(names(&csv::to_table(&c, true, false)), ["a", "b"]);
+    assert_eq!(names(&csv::to_table(&c, true, false, usize::MAX).unwrap()), ["a", "b"]);
     // no numbers that are not: inf, nan, hex, a lone sign, German groups that are not of three
     let c = read(b"x;y;z;w;v\ninf;nan;-;1.23,4;12.345.678,9\n");
-    let t = csv::to_table(&c, true, true);
+    let t = csv::to_table(&c, true, true, usize::MAX).unwrap();
     assert_eq!(t.rows[0], [text("inf"), text("nan"), text("-"), text("1.23,4"), Value::Number(12_345_678.9)]);
     // dates that are not: day 31 of November, a two-digit year
     let c = read(b"d\n31.11.2026\n1.2.26\n2026-02-30\n");
-    assert!(csv::to_table(&c, true, true).rows.iter().all(|r| matches!(r[0], Value::Text(_))));
-    assert_eq!(csv::to_table(&read(b""), true, true), Table::default());
+    assert!(csv::to_table(&c, true, true, usize::MAX).unwrap().rows.iter().all(|r| matches!(r[0], Value::Text(_))));
+    assert_eq!(csv::to_table(&read(b""), true, true, usize::MAX).unwrap(), Table::default());
 }

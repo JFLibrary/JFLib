@@ -19,6 +19,9 @@
 //                     a stream pointed at twice, LZSS bombs and the byte limits, the stream count
 //   vss/chunks/...    chunk streams: a chunk longer than its stream, cut, wrong headers, lists, more
 //                     chunks than Limits::items
+//   vss/bounds/...    in time: a formula in 200000 parentheses and one past Limits::formula_bytes,
+//                     a text of a million fields, 200000 rows of a section; streams that overlap
+//                     (refused)
 //   vss/cut/...       every prefix of a synthetic file and of its VisioDocument stream, and
 //                     mutated copies: Ok or Err, never a panic, each in time
 //   vss/corpus/...    (local, DF-34) every .vss of apps/JFDiagrammer/context/files/SWDB_DE (or
@@ -172,6 +175,9 @@ pub fn run(h: &mut H) {
     }
     if h.on("vss/chunks") {
         chunks(h);
+    }
+    if h.under("vss/bounds") {
+        bounds(h);
     }
     if h.on("vss/cut") {
         cut(h);
@@ -476,6 +482,105 @@ fn stream(h: &mut H) {
     few.objects = 4;
     few.sections = 4;
     q(h, "vss/stream/streams", &good, Err(Error::Limit("objects")), &few);
+}
+
+// ---- bounds: what cost time or memory out of proportion (third review, group 5)
+
+// a stencil of one master whose shape has an XForm row with `extra` after it (formula blocks)
+// and the chunks `more` after its sections
+fn shape_file(extra: &[u8], more: &[u8]) -> Vec<u8> {
+    let id = 3;
+    let mut row = kit::xform(1.0, 0.5);
+    row.extend_from_slice(extra);
+    let mut s = kit::list_chunk(kit::T_SHAPE, id, 1, 0, &[], &[id * 100 + 1]);
+    s.extend_from_slice(&kit::SEP);
+    s.extend(kit::list_chunk(0x68, id * 100 + 1, 1, 1, &[], &[id * 100 + 2]));
+    s.extend(kit::chunk(0x9B, id * 100 + 2, 2, &row));
+    s.extend_from_slice(&kit::SEP);
+    s.extend_from_slice(more);
+    kit::file(&Doc::new(kit::stencil_with(&[("Kasten", "Box")], &s)).build())
+}
+
+// a formula block of cell `cell` (its length, the kind 2, the cell, the tokens ended by 0xFE)
+fn formula_block(cell: u8, tokens: &[u8]) -> Vec<u8> {
+    let mut b = ((tokens.len() + 6) as u32).to_le_bytes().to_vec();
+    b.push(2);
+    b.push(cell);
+    b.extend_from_slice(tokens);
+    b
+}
+
+// a number in `n` parentheses (0xE4: the parentheses around the value before)
+fn parens(n: usize) -> Vec<u8> {
+    let mut t = vec![0x20];
+    t.extend_from_slice(&1.5f64.to_le_bytes());
+    t.extend(core::iter::repeat_n(0xE4, n));
+    t.push(0xFE);
+    t
+}
+
+fn timed_read(f: &[u8], lim: &Limits) -> (Result<Loaded, Error>, u64) {
+    let t0 = plat::time_us();
+    let r = read(f, lim);
+    (r, plat::time_us().wrapping_sub(t0))
+}
+
+fn bounds(h: &mut H) {
+    let lim = Limits::VSDX;
+    let left_out = |r: &Result<Loaded, Error>, what: &str| r.as_ref().is_ok_and(|l| l.warnings.iter().any(|w| matches!(w, vsdx::Warning::LeftOut { what: x } if x == what)));
+    if h.on("vss/bounds/parens") {
+        // a value in 200000 parentheses: 400 KB of formula text, each pair written once (each one
+        // copied the whole text before: 4e10 bytes)
+        let f = shape_file(&formula_block(0, &parens(200_000)), &[]);
+        let (r, us) = timed_read(&f, &lim);
+        h.check("vss/bounds/parens", r.is_ok() && us < QUICK_US, format!("{} bytes, {} ms: {}", f.len(), us / 1000, res(&r)));
+    }
+    if h.on("vss/bounds/formula-long") {
+        // 3000000 of them: past Limits::formula_bytes, the formula left out (the cell keeps its
+        // value), as soon as the text is that long
+        let f = shape_file(&formula_block(0, &parens(3_000_000)), &[]);
+        let (r, us) = timed_read(&f, &lim);
+        h.check("vss/bounds/formula-long", left_out(&r, "formula") && us < QUICK_US, format!("{} bytes, {} ms: {}", f.len(), us / 1000, res(&r)));
+    }
+    if h.on("vss/bounds/fields") {
+        // a text of 1000000 fields (U+FFFC): each counted once (the fields before each were counted
+        // anew: 5e11 steps); 17 MB of field marks to read after (0.7 s alone)
+        let mut text = vec![0u8; 8];
+        for _ in 0..1_000_000 {
+            text.extend_from_slice(&0xFFFCu16.to_le_bytes());
+        }
+        text.extend_from_slice(&[0, 0]);
+        let f = shape_file(&[], &kit::chunk(0x0E, 399, 1, &text));
+        let (r, us) = timed_read(&f, &lim);
+        h.check("vss/bounds/fields", r.is_ok() && us < 4 * QUICK_US, format!("{} bytes, {} ms: {}", f.len(), us / 1000, res(&r)));
+    }
+    if h.on("vss/bounds/rows") {
+        // 200000 rows in one section: each found by its ID through a map (a search through all rows
+        // and all rows taken before, for each: 4e10 steps); rows of a type without layout are left
+        // out with one warning
+        let n = 200_000u32;
+        let ids: Vec<u32> = (0..n).map(|i| 1000 + i).collect();
+        let mut s = kit::list_chunk(kit::T_SHAPE, 3, 1, 0, &[], &[301]);
+        s.extend_from_slice(&kit::SEP);
+        s.extend(kit::list_chunk(0x68, 301, 1, 1, &[], &ids));
+        for id in &ids {
+            s.extend(kit::chunk(0x05, *id, 2, &[]));
+        }
+        let f = kit::file(&Doc::new(kit::stencil_with(&[("Kasten", "Box")], &s)).build());
+        let (r, us) = timed_read(&f, &lim);
+        h.check("vss/bounds/rows", left_out(&r, "cells 0x05") && us < QUICK_US, format!("{} bytes, {} ms: {}", f.len(), us / 1000, res(&r)));
+    }
+    if h.on("vss/bounds/overlap") {
+        // 300 pointers into one stream of 1 MB, each a byte later and shorter: no pair the same, but
+        // together far longer than the file (each was read again: 300 MB)
+        let blob = Stream::blob(0x99, &noise(1 << 20, 23));
+        let (off, len) = find_list(&kit::with(vec![blob.clone().s()]));
+        let mut extra = vec![blob.s()];
+        extra.extend((1..=300u32).map(|i| Entry::Ptr(Ptr { ty: 0x99, word: 0, offset: off + i, length: len - i, format: kit::F_PLAIN })));
+        let f = kit::file(&kit::with(extra));
+        let (r, us) = timed_read(&f, &lim);
+        h.check("vss/bounds/overlap", matches!(r, Err(Error::Binary { what: "streams that overlap", .. })) && us < QUICK_US, format!("{} bytes, {} ms: {}", f.len(), us / 1000, res(&r)));
+    }
 }
 
 // the offset of the first stream of type 0x99 (a pointer in the trailer list)
