@@ -28341,6 +28341,14 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
   (jxl-module) the loadable JPEG XL writer module: jxlenc_set_path / jxlenc_ready /
            jxlenc_encode (modhost.rs; the records in modabi.rs)
 
+Where: Windows, Linux, macOS, iOS and Android have every module above (docs/ANDROID.md AN0 to
+AN5: on Android threads, the pool, sync, net, fs, watch, certs, printing through the system's
+dialog and the system's fonts as on the desktop; process and service are there but answer
+ENOTSUP / an error, trash and hard links false, the tray's symbol, global hotkeys, autostart
+and the desktop's file types false / Unavailable -- docs/ANDROID.md "Bewusst nicht"; the facade
+jflib has every crate there but update).  The browser has no process, sync,
+fs, service, watch, certs or rand of its own; its net is the page's WebSocket.
+
 The layer knows events, pixel rows, files and threads only -- no UI, no gfx.  One of the
 four library crates that may contain `unsafe` (rt, simd, plat, gpu); nothing unsafe leaves it
 but dl_sym and dl_close (a symbol of a library loaded at run time is the caller's to trust).
@@ -77999,8 +78007,9 @@ resolution (each level halves the size).
 Not here: Part 2 (other wavelets, multiple-component transforms beyond RCT / ICT, trellis
 quantisation), precision above 24 bits.  A file that is cut short gives what was decoded up to
 there (like the common readers); limits (`Options::max_pixels` also for the channels a palette
-makes, tiles times components, code-blocks, precincts, the packets the progression looks at)
-refuse hostile files before they cost memory or time.
+makes, tiles times components, code-blocks, precincts, the packets and the layer-resolution
+passes the progression looks at, the bytes a tile's structures hold, `Options::max_mem` for all
+of it) refuse hostile files before they cost memory or time.
 ```
 
 ### `img_jp2` crate root
@@ -78019,6 +78028,9 @@ refuse hostile files before they cost memory or time.
   - `max_pixels: u64` -- the largest width \* height (the default: img_core's IMG_MAXPX_DEF)
   - `convert_sycc: bool` -- convert sYCC to sRGB (the default); false leaves the components as they are coded, with
     `Color::Unknown` (a reader that takes the colour space from elsewhere, like PDF)
+  - `max_mem: u64` -- the most bytes the decode may hold at once: the samples, a tile's planes and its structures
+    (0, the default: no limit beyond `max_pixels`; the structures of a tile then stay within the
+    size of the samples, at least 64 MB)
 
 - **`enum Color`**
   the colour space the JP2 header names (Unknown for a raw codestream)
