@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Sales: a price tag on a string</title>
+  <path class="ink" d="M19 24C14 19 10.5 12 9 4"/>
+  <path class="tint" d="M24 8H52C54 8 55.5 9.5 55.5 11.5V36.5C55.5 38.5 54 40 52 40H24L9 24Z" fill="#4F7396"/>
+  <circle class="body" cx="19" cy="24" r="3" fill="#F7F8FA"/>
+  <path class="body" d="M30 18H49M30 24H49M30 30H42" stroke="#F7F8FA" stroke-width="2"/>
+</svg>

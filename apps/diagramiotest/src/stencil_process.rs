@@ -8,7 +8,12 @@
 //                       BPMN process and an EPK chain glued together, the workflow symbols;
 //                       probeblatt-jd27-zeile1.png .. -zeile7.png each row enlarged,
 //                       probeblatt-jd27-kontur.png, -kontrast.png the sheet in two other designs
-//   diagramiotest --write-jd27-gegenprobe DIR   the files of the Visio counter-check
+//   diagramiotest --write-jd27-previews DIR      the same alone, with <folder>-alle.png and
+//                       <folder>-alle-kontrast.png of the five stencils
+//   diagramiotest --write-jd27-gegenprobe DIR   the files of the Visio counter-check: schablonen/
+//                       (the five stencils, both measures), vorlagen/ (bpmn, epc, workflow, blank and
+//                       with starter), a drawing from each starter, JD27-Probeblatt, JD27-Alle-Shapes
+//                       and JD27-Alle-Shapes-Kontrast (every master, a page per stencil) with PNGs
 //
 //   stencils/process/<folder>/<measure>   both measures build; write -> read -> write is the
 //                       same; names, QuickInfos and keywords in five languages, the category;
@@ -386,6 +391,10 @@ fn all_built() -> Option<Vec<Document>> {
 pub fn previews(dir: &str) -> i32 {
     let Some((mut doc, page)) = probe_doc() else { return 1 };
     let mut ok = render_page_at(&mut doc, page, &format!("{dir}/probeblatt-jd27.png"), 150.0);
+    // and the overviews of the five stencils (<folder>-alle.png, -alle-kontrast.png)
+    for f in FOLDERS {
+        ok &= crate::stencil_overview::write(dir, f);
+    }
     for r in 0..ROWS.len() {
         let t = row_top(r) + 1.0;
         ok &= render_region(&mut doc, page, &format!("{dir}/probeblatt-jd27-zeile{}.png", r + 1), 250.0, [0.0, t - ROWS[r] - 1.0, PW, t]);
@@ -426,6 +435,58 @@ pub fn gegenprobe(dir: &str) -> i32 {
             ok &= render_page_at(&mut doc, page, &format!("{dir}/JD27-Probeblatt.png"), 150.0);
         }
         None => ok = false,
+    }
+    // the templates (both measures, blank and with their starter) and a drawing made with each
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !matches!(folder, "bpmn" | "epc" | "workflow") {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                if b.starter.is_none() || m == Measure::Us {
+                    continue;
+                }
+                let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = match folder {
+                    "bpmn" => "JD27-BPMN-Diagramm",
+                    "epc" => "JD27-EPK-Diagramm",
+                    _ => "JD27-Arbeitsflussdiagramm",
+                };
+                ok &= save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page_at(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
+            }
+        }
+    }
+    // every master, a page per stencil, in NetLab and in Kontrast (no shape lines: Ink in the
+    // text colour), for Visio to draw with the file's theme
+    let Some(docs) = all_built() else { return 1 };
+    for (design, name) in [(None, "JD27-Alle-Shapes"), (Some(catalog::CONTRAST), "JD27-Alle-Shapes-Kontrast")] {
+        let Some((mut doc, good)) = crate::stencil_business::all_shapes_doc(&docs, &FOLDERS, design) else { return 1 };
+        ok &= good;
+        ok &= save(&doc, &format!("{dir}/{name}.vsdx"));
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            if let Some(f) = FOLDERS.get(k) {
+                ok &= render_page_at(&mut doc, p, &format!("{dir}/{name}-{f}.png"), 110.0);
+            }
+        }
     }
     if ok { 0 } else { 1 }
 }

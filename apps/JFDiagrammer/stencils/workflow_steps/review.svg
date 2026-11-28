@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Review: reading glasses in front of a document</title>
+  <path class="body" d="M17 3H38L47 12V45H17Z" fill="#F7F8FA"/>
+  <path class="shade" d="M38 3V12H47Z" fill="#DCDFE3"/>
+  <path class="port" d="M22 9H33M22 14H42M22 19H40M24 42.5H40" stroke="#4F555D" stroke-width="1.25"/>
+  <path class="tint" d="M26.5 29C29 25.5 35 25.5 37.5 29" stroke="#A0703C" stroke-width="3"/>
+  <path class="ink" d="M7.5 27L3 23.5M56.5 27L61 23.5"/>
+  <g class="tint" fill="#A0703C">
+    <circle cx="17" cy="31" r="10"/>
+    <circle cx="47" cy="31" r="10"/>
+  </g>
+  <g class="screen" fill="#CAD4DF" stroke-width="1">
+    <circle cx="17" cy="31" r="7.25"/>
+    <circle cx="47" cy="31" r="7.25"/>
+  </g>
+</svg>

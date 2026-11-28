@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Lager (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (warehouse.svg)
+master: Warehouse
+name.de: Lager
+name.en: Warehouse
+name.es: Almacén
+name.it: Magazzino
+name.fr: Entrepôt
+prompt.de: Das Lager, in dem Waren aufbewahrt werden.
+prompt.en: The warehouse where goods are stored.
+prompt.es: El almacén donde se guarda la mercancía.
+prompt.it: Il magazzino dove si conservano le merci.
+prompt.fr: L'entrepôt où sont stockées les marchandises.
+keywords.de: Lager, Lagerhaus, Lagerhalle, Halle, Waren
+keywords.en: warehouse, storage, depot, storehouse, goods
+keywords.es: almacén, depósito, nave, mercancía
+keywords.it: magazzino, deposito, capannone, merci
+keywords.fr: entrepôt, dépôt, stockage, hangar, marchandises
+text.de: Lager
+text.en: Warehouse
+text.es: Almacén
+text.it: Magazzino
+text.fr: Entrepôt
+line_style: Connector
+svg: warehouse.svg
+include: ../workflow_common/icon.inc

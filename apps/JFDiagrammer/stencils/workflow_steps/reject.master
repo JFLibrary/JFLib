@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Ablehnen (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (reject.svg)
+master: Reject
+name.de: Ablehnen
+name.en: Reject
+name.es: Rechazar
+name.it: Respingere
+name.fr: Refuser
+prompt.de: Etwas wird geprüft und abgelehnt.
+prompt.en: Something is checked and rejected.
+prompt.es: Algo se revisa y se rechaza.
+prompt.it: Qualcosa viene verificato e respinto.
+prompt.fr: Quelque chose est vérifié et refusé.
+keywords.de: ablehnen, zurückweisen, verweigern, Kreuz, Dokument
+keywords.en: reject, decline, deny, cross, document
+keywords.es: rechazar, denegar, cruz, documento
+keywords.it: respingere, rifiutare, negare, croce, documento
+keywords.fr: refuser, rejeter, décliner, croix, document
+text.de: Ablehnen
+text.en: Reject
+text.es: Rechazar
+text.it: Respingere
+text.fr: Refuser
+line_style: Connector
+svg: reject.svg
+include: ../workflow_common/icon.inc

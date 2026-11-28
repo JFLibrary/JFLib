@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Kreditorenbuchhaltung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (accounts_payable.svg)
+master: Accounts payable
+name.de: Kreditorenbuchhaltung
+name.en: Accounts payable
+name.es: Cuentas por pagar
+name.it: Contabilità fornitori
+name.fr: Comptabilité fournisseurs
+prompt.de: Die Kreditorenbuchhaltung bezahlt die Rechnungen der Lieferanten.
+prompt.en: Accounts payable pays the suppliers' invoices.
+prompt.es: El departamento de cuentas por pagar abona las facturas de los proveedores.
+prompt.it: La contabilità fornitori paga le fatture dei fornitori.
+prompt.fr: La comptabilité fournisseurs règle les factures des fournisseurs.
+keywords.de: Kreditoren, Verbindlichkeiten, Zahlungsausgang, Rechnungen, Lieferanten, Buchhaltung
+keywords.en: accounts payable, liabilities, outgoing payments, invoices, suppliers, accounting
+keywords.es: cuentas por pagar, pagos, proveedores, facturas, contabilidad
+keywords.it: debiti, pagamenti in uscita, fornitori, fatture, contabilità
+keywords.fr: fournisseurs, dettes, paiements sortants, factures, comptabilité
+text.de: Kreditorenbuchhaltung
+text.en: Accounts payable
+text.es: Cuentas por pagar
+text.it: Contabilità fornitori
+text.fr: Comptabilité fournisseurs
+line_style: Connector
+svg: accounts_payable.svg
+include: ../workflow_common/icon.inc

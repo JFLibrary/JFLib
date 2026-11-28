@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>International: a globe with meridians and parallels</title>
+  <circle class="tint" cx="32" cy="24" r="19.5" fill="#4F7396"/>
+  <path class="body" d="M32 4.5C22 10 22 38 32 43.5C42 38 42 10 32 4.5ZM32 4.5V43.5M12.5 24H51.5M15.6 14.5H48.4M15.6 33.5H48.4" stroke="#F7F8FA" stroke-width="1.25"/>
+  <circle class="ink" cx="32" cy="24" r="19.5"/>
+</svg>

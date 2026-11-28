@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Lieferanten (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (suppliers.svg)
+master: Suppliers
+name.de: Lieferanten
+name.en: Suppliers
+name.es: Proveedores
+name.it: Fornitori
+name.fr: Fournisseurs
+prompt.de: Die Lieferanten, die dem Unternehmen Waren liefern.
+prompt.en: The suppliers who deliver goods to the company.
+prompt.es: Los proveedores que suministran mercancía a la empresa.
+prompt.it: I fornitori che consegnano la merce all'azienda.
+prompt.fr: Les fournisseurs qui livrent des marchandises à l'entreprise.
+keywords.de: Lieferanten, Zulieferer, Lieferung, Paket, extern
+keywords.en: suppliers, vendors, delivery, parcel, external
+keywords.es: proveedores, suministro, entrega, paquete, externo
+keywords.it: fornitori, consegna, pacco, forniture, esterno
+keywords.fr: fournisseurs, livraison, colis, prestataires, externe
+text.de: Lieferanten
+text.en: Suppliers
+text.es: Proveedores
+text.it: Fornitori
+text.fr: Fournisseurs
+line_style: Connector
+svg: suppliers.svg
+include: ../workflow_common/icon.inc

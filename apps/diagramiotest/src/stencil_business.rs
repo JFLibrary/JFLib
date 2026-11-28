@@ -766,7 +766,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
     // draw with the file's theme
     let Some(docs) = all_built() else { return 1 };
     for (design, name) in [(None, "JD26-Alle-Shapes"), (Some(catalog::CONTRAST), "JD26-Alle-Shapes-Kontrast")] {
-        let Some((mut doc, good)) = all_shapes_doc(&docs, design) else { return 1 };
+        let Some((mut doc, good)) = all_shapes_doc(&docs, &FOLDERS, design) else { return 1 };
         ok &= good;
         ok &= save(&doc, &format!("{dir}/{name}.vsdx"));
         // each page in the masters' own size, to look at
@@ -782,7 +782,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
 // every master of the stencils, a page per stencil (420 x 600 mm), in rows by their own size; a
 // design applied to the empty drawing first (the placed shapes take it, recalculated page by page:
 // applying it to the full drawing recalculates every sheet at once)
-fn all_shapes_doc(docs: &[Document], design: Option<u32>) -> Option<(Document, bool)> {
+pub(crate) fn all_shapes_doc(docs: &[Document], folders: &[&str], design: Option<u32>) -> Option<(Document, bool)> {
     let mut ok = true;
     let (mut doc, first) = sheet_doc(420.0, 600.0)?;
     if let Some(id) = design {
@@ -797,9 +797,9 @@ fn all_shapes_doc(docs: &[Document], design: Option<u32>) -> Option<(Document, b
     for (k, src) in docs.iter().enumerate() {
         let title = String::from(StencilTexts::of(src).name(0));
         if k == 0 {
-            let _ = tx.rename_page(page, &title, FOLDERS[k]);
+            let _ = tx.rename_page(page, &title, folders[k]);
         } else {
-            match tx.add_page_like(first, &title, FOLDERS[k], false, None) {
+            match tx.add_page_like(first, &title, folders[k], false, None) {
                 Ok(p) => page = p,
                 Err(_) => {
                     ok = false;

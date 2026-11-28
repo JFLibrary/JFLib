@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Competitor: two people facing each other across a lightning bolt</title>
+  <path class="tint" d="M3 44V37.5C3 31 7.5 27 13.5 27C19.5 27 24 31 24 37.5V44Z" fill="#3E8A86"/>
+  <circle class="body" cx="13.5" cy="16.5" r="7" fill="#F7F8FA"/>
+  <path class="shade" d="M40 44V37.5C40 31 44.5 27 50.5 27C56.5 27 61 31 61 37.5V44Z" fill="#DCDFE3"/>
+  <circle class="body" cx="50.5" cy="16.5" r="7" fill="#F7F8FA"/>
+  <path class="tint" d="M33 4H39.5L34.5 19.5H39L28.5 44L31 26.5H26.5Z" fill="#3E8A86"/>
+</svg>

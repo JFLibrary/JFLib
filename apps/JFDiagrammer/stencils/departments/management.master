@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Management (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (management.svg)
+master: Management
+name.de: Management
+name.en: Management
+name.es: Dirección
+name.it: Direzione
+name.fr: Direction
+prompt.de: Das Management: die Führungskräfte, die Ziele setzen und entscheiden.
+prompt.en: Management: the executives who set goals and make decisions.
+prompt.es: La dirección: los directivos que fijan los objetivos y toman las decisiones.
+prompt.it: La direzione: i dirigenti che fissano gli obiettivi e prendono le decisioni.
+prompt.fr: La direction : les cadres dirigeants qui fixent les objectifs et décident.
+keywords.de: Management, Führung, Führungskraft, Leitung, Manager, Chef
+keywords.en: management, executives, leadership, manager, head
+keywords.es: dirección, gerencia, directivos, liderazgo, gerente, jefe
+keywords.it: direzione, management, dirigenti, leadership, manager, responsabile
+keywords.fr: direction, management, dirigeants, encadrement, manager, chef
+text.de: Management
+text.en: Management
+text.es: Dirección
+text.it: Direzione
+text.fr: Direction
+line_style: Connector
+svg: management.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Analysieren (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (analyze.svg)
+master: Analyze
+name.de: Analysieren
+name.en: Analyze
+name.es: Analizar
+name.it: Analizzare
+name.fr: Analyser
+prompt.de: Daten oder ein Dokument werden genau untersucht.
+prompt.en: Data or a document is examined closely.
+prompt.es: Se examinan a fondo unos datos o un documento.
+prompt.it: Dati o documenti vengono esaminati a fondo.
+prompt.fr: Des données ou un document sont examinés de près.
+keywords.de: analysieren, Analyse, auswerten, untersuchen, Lupe, Diagramm
+keywords.en: analyze, analysis, evaluate, examine, magnifier, chart
+keywords.es: analizar, análisis, evaluar, examinar, lupa, gráfico
+keywords.it: analizzare, analisi, valutare, esaminare, lente d'ingrandimento, grafico
+keywords.fr: analyser, analyse, évaluer, examiner, loupe, graphique
+text.de: Analysieren
+text.en: Analyze
+text.es: Analizar
+text.it: Analizzare
+text.fr: Analyser
+line_style: Connector
+svg: analyze.svg
+include: ../workflow_common/icon.inc

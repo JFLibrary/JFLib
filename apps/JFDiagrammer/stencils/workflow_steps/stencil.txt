@@ -8,4 +8,4 @@ name.es: Pasos de flujo de trabajo
 name.it: Passi del flusso di lavoro
 name.fr: Étapes de flux de travail
 category: flowchart
-masters: start, approve, meeting, phone_call, end
+masters: task, problem, submit, request, approve, reject, agreement, analyze, assign, write, brainstorm, end, interview, meeting, phone_call, present, process, research, review, start, transaction, virtual_meeting

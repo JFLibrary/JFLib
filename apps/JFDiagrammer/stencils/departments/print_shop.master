@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Druckerei (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (print_shop.svg)
+master: Print shop
+name.de: Druckerei
+name.en: Print shop
+name.es: Reprografía
+name.it: Centro stampa
+name.fr: Reprographie
+prompt.de: Die hauseigene Druckerei und Kopierstelle.
+prompt.en: The in-house print shop and copy center.
+prompt.es: El servicio interno de impresión y copias.
+prompt.it: Il centro stampa e copie interno all'azienda.
+prompt.fr: Le service interne d'impression et de copie.
+keywords.de: Druckerei, Kopierstelle, Drucken, Kopieren, Drucksachen
+keywords.en: print shop, copy center, printing, copying, print jobs
+keywords.es: reprografía, imprenta, impresión, copias, fotocopias
+keywords.it: centro stampa, tipografia, stampa, copie, fotocopie
+keywords.fr: reprographie, imprimerie, impression, copies, photocopies
+text.de: Druckerei
+text.en: Print shop
+text.es: Reprografía
+text.it: Centro stampa
+text.fr: Reprographie
+line_style: Connector
+svg: print_shop.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Debitorenbuchhaltung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (accounts_receivable.svg)
+master: Accounts receivable
+name.de: Debitorenbuchhaltung
+name.en: Accounts receivable
+name.es: Cuentas por cobrar
+name.it: Contabilità clienti
+name.fr: Comptabilité clients
+prompt.de: Die Debitorenbuchhaltung überwacht die Zahlungen der Kunden.
+prompt.en: Accounts receivable collects the payments from customers.
+prompt.es: El departamento de cuentas por cobrar gestiona los cobros de los clientes.
+prompt.it: La contabilità clienti gestisce gli incassi dai clienti.
+prompt.fr: La comptabilité clients suit les encaissements des clients.
+keywords.de: Debitoren, Forderungen, Zahlungseingang, Kunden, Mahnwesen, Buchhaltung
+keywords.en: accounts receivable, receivables, incoming payments, customers, collections, accounting
+keywords.es: cuentas por cobrar, cobros, clientes, facturación, contabilidad
+keywords.it: crediti, incassi, clienti, solleciti, contabilità
+keywords.fr: clients, créances, encaissements, relances, comptabilité
+text.de: Debitorenbuchhaltung
+text.en: Accounts receivable
+text.es: Cuentas por cobrar
+text.it: Contabilità clienti
+text.fr: Comptabilité clients
+line_style: Connector
+svg: accounts_receivable.svg
+include: ../workflow_common/icon.inc

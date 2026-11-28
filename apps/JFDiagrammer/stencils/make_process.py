@@ -931,6 +931,177 @@ mit zwei offenen Spitzen (Shape-Daten und Kontextmenü: Richtung).""",
         category="BPMN;Flow;Association")
 
 
+# ---- message, data store, text annotation, group, expanded sub-process
+
+def message_master():
+    m = Master("message", "Message",
+               T("Nachricht", "Message", "Mensaje", "Messaggio", "Message"),
+               T("Der Inhalt einer Nachricht zwischen zwei Beteiligten.", "The content of a message between two participants.",
+                 "El contenido de un mensaje entre dos participantes.", "Il contenuto di un messaggio tra due partecipanti.",
+                 "Le contenu d'un message entre deux participants."),
+               T("Nachricht, Brief, Umschlag, Mitteilung, BPMN", "message, letter, envelope, notice, BPMN",
+                 "mensaje, carta, sobre, aviso, BPMN", "messaggio, lettera, busta, avviso, BPMN", "message, lettre, enveloppe, avis, BPMN"),
+               """Nachricht (BPMN 2.0, SH-015): ein Umschlag, 14 x 10 mm, der Text darunter.  Teile wie bei den
+Ereignissen: Body (Umschlag aus dem Design), Ink (die Klappe in der Linienfarbe von Body).""", style=LINE_CONNECTOR)
+    b = "\n[Shape]\nWidth = 14 mm\nWidth.us = 0.55 in\nHeight = 10 mm\nHeight.us = 0.4 in\n"
+    b += TEXT_BELOW + OUTSIDE_TEXT + "SelectMode = 0\nObjType = 1\n"
+    b += '\n[User]\nmsvShapeCategories:  Value = "BPMN;Message"\n'
+    b += CONN4
+    b += "\n[Part Body]\n" + section({}, poly_rows([(0, 0), (1, 0), (1, 1), (0, 1)]), "der Umschlag")
+    b += "\n[Part Ink]\n\n[Shape]\n" + INK_SHAPE
+    b += section({"NoFill": "TRUE"}, poly_rows([(0, 1), (0.5, 0.45), (1, 1)], close=False), "die Klappe")
+    m.body = b
+    return m
+
+
+def data_store_master():
+    m = Master("data_store", "Data store",
+               T("Datenspeicher", "Data store", "Almacén de datos", "Archivio dati", "Stockage de données"),
+               T("Daten, die über den Prozess hinaus gespeichert bleiben, zum Beispiel eine Datenbank.",
+                 "Data that stays stored beyond the process, for example a database.",
+                 "Datos que permanecen almacenados más allá del proceso, por ejemplo una base de datos.",
+                 "Dati che restano memorizzati oltre il processo, ad esempio un database.",
+                 "Données qui restent stockées au-delà du processus, par exemple une base de données."),
+               T("Datenspeicher, Datenbank, Speicher, Daten, Zylinder, BPMN", "data store, database, storage, data, cylinder, BPMN",
+                 "almacén de datos, base de datos, almacenamiento, datos, cilindro, BPMN",
+                 "archivio dati, database, memoria, dati, cilindro, BPMN", "stockage de données, base de données, stockage, données, cylindre, BPMN"),
+               """Datenspeicher (BPMN 2.0, SH-015): ein stehender Zylinder, 16 x 14 mm, der Text darunter; Body ist
+der Umriss, Ink zeichnet die vordere Kante des Deckels und zwei Ringe darunter.""", style=LINE_CONNECTOR)
+    b = "\n[Shape]\nWidth = 16 mm\nWidth.us = 0.625 in\nHeight = 14 mm\nHeight.us = 0.55 in\n"
+    b += TEXT_BELOW + OUTSIDE_TEXT + "SelectMode = 0\nObjType = 1\n"
+    b += '\n[User]\nmsvShapeCategories:  Value = "BPMN;Data;DataStore"\n'
+    b += CONN4
+    e = 0.14
+    arc = lambda y0, ym: f"EllipticalArcTo  X = Width; Y = {fy(y0)}; A = Width*0.5; B = {fy(ym)}; C = 0 deg; D = Width/(Height*{n(2 * e)})\n"
+    body = (f"MoveTo  X = 0; Y = {fy(e)}\nLineTo  X = 0; Y = {fy(1 - e)}\n" + arc(1 - e, 1) +
+            f"LineTo  X = Width; Y = {fy(e)}\n"
+            f"EllipticalArcTo  X = 0; Y = {fy(e)}; A = Width*0.5; B = 0; C = 0 deg; D = Width/(Height*{n(2 * e)})\n")
+    b += "\n[Part Body]\n" + section({}, body, "der Zylinder")
+    b += "\n[Part Ink]\n\n[Shape]\n" + INK_SHAPE
+    rings = "".join(f"MoveTo  X = 0; Y = {fy(y)}\n" + arc(y, y - e) for y in (1 - e, 1 - 1.9 * e, 1 - 2.8 * e))
+    b += section({"NoFill": "TRUE"}, rings, "die vordere Kante des Deckels und zwei Ringe")
+    m.body = b
+    return m
+
+
+def text_annotation_master():
+    m = Master("text_annotation", "Text annotation",
+               T("Textanmerkung", "Text annotation", "Anotación de texto", "Annotazione di testo", "Annotation textuelle"),
+               T("Ein Hinweis zum Diagramm. Verbinden Sie ihn mit einer Assoziation mit dem Element, zu dem er gehört.",
+                 "A note on the diagram. Link it with an association to the element it belongs to.",
+                 "Una nota sobre el diagrama. Vincúlela con una asociación al elemento al que pertenece.",
+                 "Una nota sul diagramma. Collegala con un'associazione all'elemento a cui si riferisce.",
+                 "Une remarque sur le diagramme. Reliez-la par une association à l'élément concerné."),
+               T("Textanmerkung, Anmerkung, Notiz, Kommentar, Hinweis, BPMN", "text annotation, annotation, note, comment, remark, BPMN",
+                 "anotación de texto, anotación, nota, comentario, BPMN", "annotazione di testo, annotazione, nota, commento, BPMN",
+                 "annotation textuelle, annotation, note, commentaire, remarque, BPMN"),
+               """Textanmerkung (BPMN 2.0, SH-015): eine offene eckige Klammer links, der Text daneben, 36 x 16 mm.
+Eine reine Linie: Formatvorlage Connector mit QuickStyleType 3 und Linie 2 der Verbinder-Liste in
+Variantenfarbe 1, so ist sie auch in Designs ohne Shape-Linien da; die Schrift ebenfalls aus der
+Verbinder-Liste (dunkel auf der Seite).""",
+               text=T("Anmerkung", "Annotation", "Anotación", "Annotazione", "Annotation"),
+               style="line_style: Connector\nfill_style: Normal\ntext_style: Normal\n")
+    b = "\n[Shape]\nWidth = 36 mm\nWidth.us = 1.5 in\nHeight = 16 mm\nHeight.us = 0.625 in\n"
+    b += "TxtWidth = Width-User.U*3\nTxtHeight = Height\nTxtPinX = User.U*2\nTxtPinY = Height*0.5\nTxtLocPinX = 0\nTxtLocPinY = TxtHeight*0.5\n"
+    b += "QuickStyleType = 3\nQuickStyleLineMatrix = 2\nQuickStyleLineColor = 100\nQuickStyleFillMatrix = 100\nQuickStyleFontMatrix = 100\n"
+    b += "BeginArrow = 0\nEndArrow = 0\nObjType = 1\n"
+    b += '\n[User]\nmsvShapeCategories:  Value = "BPMN;Artifact;TextAnnotation"\n' + UNIT_USER
+    b += "\n[Paragraph]\nRow  HorzAlign = 0\n"
+    b += section({"NoFill": "TRUE"}, "MoveTo  X = User.U*4; Y = 0\nLineTo  X = 0; Y = 0\nLineTo  X = 0; Y = Height\nLineTo  X = User.U*4; Y = Height\n",
+                 "die Klammer")
+    b += "\n[Connection]\nRow  X = 0; Y = Height*0.5; DirX = 1; DirY = 0\n"
+    m.body = b
+    return m
+
+
+def group_master():
+    m = Master("group", "Group",
+               T("Gruppe", "Group", "Grupo", "Gruppo", "Groupe"),
+               T("Fasst Elemente zusammen, die inhaltlich zusammengehören; sie ändert den Ablauf nicht.",
+                 "Groups elements that belong together; it does not change the flow.",
+                 "Agrupa elementos que van juntos; no cambia el flujo.", "Raggruppa elementi che vanno insieme; non cambia il flusso.",
+                 "Regroupe des éléments qui vont ensemble ; elle ne change pas le flux."),
+               T("Gruppe, Gruppierung, Rahmen, Kategorie, gestrichelt, BPMN", "group, grouping, frame, category, dashed, BPMN",
+                 "grupo, agrupación, marco, categoría, BPMN", "gruppo, raggruppamento, cornice, categoria, BPMN",
+                 "groupe, regroupement, cadre, catégorie, BPMN"),
+               """Gruppe (BPMN 2.0, SH-015): ein Rechteck mit runden Ecken, Strich-Punkt-Linie, ohne Füllung,
+60 x 40 mm, der Text oben.  Eine reine Linie wie die Textanmerkung (Connector, QuickStyleType 3,
+Linie 2 in Variantenfarbe 1); die Linienart ist fest (4, Strich-Punkt), weil sie die Norm ausmacht.""",
+               text=T("Gruppe", "Group", "Grupo", "Gruppo", "Groupe"),
+               style="line_style: Connector\nfill_style: Normal\ntext_style: Normal\n")
+    b = "\n[Shape]\nWidth = 60 mm\nWidth.us = 2.5 in\nHeight = 40 mm\nHeight.us = 1.5 in\n"
+    b += "TxtWidth = Width-User.U*6\nTxtHeight = 8 mm\nTxtHeight.us = 0.3 in\nTxtPinX = Width*0.5\nTxtPinY = Height-User.U*1\nTxtLocPinX = TxtWidth*0.5\nTxtLocPinY = TxtHeight\nVerticalAlign = 0\n"
+    b += "QuickStyleType = 3\nQuickStyleLineMatrix = 2\nQuickStyleLineColor = 100\nQuickStyleFillMatrix = 100\nQuickStyleFontMatrix = 100\n"
+    b += "LinePattern = 4\nBeginArrow = 0\nEndArrow = 0\n"
+    b += '\n[User]\nmsvShapeCategories:  Value = "BPMN;Artifact;Group"\n' + UNIT_USER
+    b += section({"NoFill": "TRUE"}, rounded_rows(0, 3).replace("Sheet.1!", ""), "das Rechteck mit runden Ecken")
+    m.body = b
+    return m
+
+
+SUB_KINDS = [
+    T("Teilprozess", "Sub-process", "Subproceso", "Sottoprocesso", "Sous-processus"),
+    T("Transaktion", "Transaction", "Transacción", "Transazione", "Transaction"),
+    T("Ereignis-Teilprozess", "Event sub-process", "Subproceso de evento", "Sottoprocesso di evento", "Sous-processus événementiel"),
+]
+
+
+def expanded_master():
+    m = Master("expanded_subprocess", "Expanded sub-process",
+               T("Aufgeklappter Teilprozess", "Expanded sub-process", "Subproceso expandido", "Sottoprocesso espanso", "Sous-processus développé"),
+               T("Ein Teilprozess, dessen Ablauf sichtbar ist; er nimmt die Elemente auf, die Sie hineinziehen. Transaktion und Ereignis-Teilprozess wählen Sie im Kontextmenü.",
+                 "A sub-process with its flow shown; it holds the elements you drag into it. Choose transaction or event sub-process in the context menu.",
+                 "Un subproceso con su flujo visible; contiene los elementos que arrastre a él. Elija transacción o subproceso de evento en el menú contextual.",
+                 "Un sottoprocesso con il flusso visibile; contiene gli elementi che vi trascini. Scegli transazione o sottoprocesso di evento nel menu contestuale.",
+                 "Un sous-processus dont le flux est visible ; il contient les éléments que vous y faites glisser. Choisissez transaction ou sous-processus événementiel dans le menu contextuel."),
+               T("Teilprozess, aufgeklappt, Container, Transaktion, Ereignis-Teilprozess, BPMN",
+                 "sub-process, expanded, container, transaction, event sub-process, BPMN",
+                 "subproceso, expandido, contenedor, transacción, subproceso de evento, BPMN",
+                 "sottoprocesso, espanso, contenitore, transazione, sottoprocesso di evento, BPMN",
+                 "sous-processus, développé, conteneur, transaction, sous-processus événementiel, BPMN"),
+               """Aufgeklappter Teilprozess (BPMN 2.0, SH-015): ein Container (ST-01) mit runden Ecken, 90 x 55 mm,
+der Titel oben links.  Die Art steht in den Shape-Daten und im Kontextmenü: Transaktion zeichnet
+einen zweiten Rand innen, Ereignis-Teilprozess einen gepunkteten Rand (Body ohne Linie, Ink mit
+Linienart 3).  Ein Container- und ein Kopfzeilenstil (die App bietet keine Stil-Galerie an).""",
+               text=T("Teilprozess", "Sub-process", "Subproceso", "Sottoprocesso", "Sous-processus"))
+    b = "\n[Shape]\nWidth = 90 mm\nWidth.us = 3.5 in\nHeight = 55 mm\nHeight.us = 2.2 in\n"
+    b += "TxtWidth = Width-User.U*8\nTxtHeight = 8 mm\nTxtHeight.us = 0.3 in\nTxtPinX = User.U*4\nTxtPinY = Height-User.U*2\nTxtLocPinX = 0\nTxtLocPinY = TxtHeight\nVerticalAlign = 0\n"
+    b += "SelectMode = 0\nObjType = 1\n"
+    b += "\n[User]\n"
+    b += """msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "BPMN;Activity;SubProcess"
+msvSDContainerMargin:             Value = 6 mm
+                                  Value.us = 0.25 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+"""
+    b += UNIT_USER
+    b += "Act:    Value = MAX(0,LOOKUP(Prop.SubKind,Prop.SubKind.Format))\n"
+    b += "Bare:   Value = Sheet.2!LinePattern=0\n"
+    b += "\n[Property]\n"
+    b += prop_list("SubKind", T("Art", "Kind", "Clase", "Genere", "Genre"),
+                   T("Teilprozess, Transaktion oder Ereignis-Teilprozess", "Sub-process, transaction or event sub-process",
+                     "Subproceso, transacción o subproceso de evento", "Sottoprocesso, transazione o sottoprocesso di evento",
+                     "Sous-processus, transaction ou sous-processus événementiel"), SUB_KINDS, 0)
+    b += "\n[Actions]\n"
+    b += actions_list("Kind", "SubKind", T("Art", "Kind", "Clase", "Genere", "Genre"), SUB_KINDS, "User.Act")
+    b += CONN4
+    b += "\n[Part Body]\n" + section({"NoLine": "Sheet.1!User.Act=2"}, rounded_rows(0, 3), "das Rechteck mit runden Ecken")
+    b += "\n[Part Ink]\n\n[Shape]\n" + INK_SHAPE.replace("LinePattern = 1\n", "LinePattern = IF(Sheet.1!User.Act=2,3,1)\n")
+    b += section({"NoShow": "Sheet.1!User.Act<>1", "NoFill": "TRUE"}, rounded_rows(0.9, 2.1), "Transaktion: zweiter Rand innen")
+    b += section({"NoShow": "Sheet.1!User.Act<>2", "NoFill": "TRUE"}, rounded_rows(0, 3), "Ereignis-Teilprozess: gepunkteter Rand")
+    m.body = b
+    return m
+
+
 def pool_copy(folder, nameu, name, prompt, keywords, text, what):
     """a copy of cff/swimlane.master (a lane: the app builds the cross-functional flowchart around
     it when it is dropped outside one) under its own names"""
@@ -1024,10 +1195,15 @@ def write_bpmn():
           "sottoprocesso, compresso, più, transazione, BPMN",
           "sous-processus, réduit, plus, transaction, BPMN"),
         T("Teilprozess", "Sub-process", "Subproceso", "Sottoprocesso", "Sous-processus"), "Zugeklappter Teilprozess"))
-    masters.append(data_object_master())
+    masters.append(expanded_master())
+    masters.append(text_annotation_master())
     masters.append(sequence_flow())
-    masters.append(message_flow())
     masters.append(association())
+    masters.append(message_flow())
+    masters.append(message_master())
+    masters.append(data_object_master())
+    masters.append(data_store_master())
+    masters.append(group_master())
     for m in masters:
         m.write(folder)
     pool_copy(folder, "Pool/Lane",

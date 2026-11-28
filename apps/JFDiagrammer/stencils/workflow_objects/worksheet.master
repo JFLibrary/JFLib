@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Arbeitsblatt (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (worksheet.svg)
+master: Worksheet
+name.de: Arbeitsblatt
+name.en: Worksheet
+name.es: Hoja de cálculo
+name.it: Foglio di lavoro
+name.fr: Feuille de calcul
+prompt.de: Ein Tabellenblatt mit Zeilen, Spalten und Zahlen.
+prompt.en: A spreadsheet with rows, columns and figures.
+prompt.es: Una hoja de cálculo con filas, columnas y cifras.
+prompt.it: Un foglio di calcolo con righe, colonne e cifre.
+prompt.fr: Une feuille de calcul avec des lignes, des colonnes et des chiffres.
+keywords.de: Arbeitsblatt, Tabelle, Tabellenkalkulation, Zeilen, Spalten
+keywords.en: worksheet, spreadsheet, table, rows, columns
+keywords.es: hoja de cálculo, tabla, filas, columnas
+keywords.it: foglio di lavoro, foglio di calcolo, tabella, righe, colonne
+keywords.fr: feuille de calcul, tableur, tableau, lignes, colonnes
+text.de: Arbeitsblatt
+text.en: Worksheet
+text.es: Hoja de cálculo
+text.it: Foglio di lavoro
+text.fr: Feuille de calcul
+line_style: Connector
+svg: worksheet.svg
+include: ../workflow_common/icon.inc

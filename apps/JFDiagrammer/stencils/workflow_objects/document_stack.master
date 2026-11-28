@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Dokumentstapel (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (document_stack.svg)
+master: Document stack
+name.de: Dokumentstapel
+name.en: Document stack
+name.es: Pila de documentos
+name.it: Pila di documenti
+name.fr: Pile de documents
+prompt.de: Mehrere Schriftstücke, die zusammen bearbeitet oder weitergegeben werden.
+prompt.en: Several papers handled or passed on together.
+prompt.es: Varios documentos que se tramitan o se transmiten juntos.
+prompt.it: Più documenti che vengono trattati o trasmessi insieme.
+prompt.fr: Plusieurs documents traités ou transmis ensemble.
+keywords.de: Dokumente, Stapel, Unterlagen, Akten, Papiere
+keywords.en: documents, stack, papers, files, paperwork
+keywords.es: documentos, pila, papeles, expedientes, documentación
+keywords.it: documenti, pila, carte, pratiche, documentazione
+keywords.fr: documents, pile, papiers, dossiers, paperasse
+text.de: Dokumentstapel
+text.en: Document stack
+text.es: Pila de documentos
+text.it: Pila di documenti
+text.fr: Pile de documents
+line_style: Connector
+svg: document_stack.svg
+include: ../workflow_common/icon.inc

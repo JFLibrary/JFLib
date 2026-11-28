@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Manager: a person above two others, joined like an organization chart</title>
+  <path class="ink" d="M32 23V26.5M14 26.5H50M14 26.5V28.5M50 26.5V28.5" stroke-width="1.25"/>
+  <path class="tint" d="M22 23V20.5C22 16.5 26.5 14 32 14C37.5 14 42 16.5 42 20.5V23Z" fill="#3E8A86"/>
+  <circle class="body" cx="32" cy="7.5" r="5" fill="#F7F8FA"/>
+  <g class="shade" fill="#DCDFE3">
+    <path d="M5 46V43C5 39.5 9 37.5 14 37.5C19 37.5 23 39.5 23 43V46Z"/>
+    <path d="M41 46V43C41 39.5 45 37.5 50 37.5C55 37.5 59 39.5 59 43V46Z"/>
+  </g>
+  <g class="body" fill="#F7F8FA"><circle cx="14" cy="32.5" r="4.5"/><circle cx="50" cy="32.5" r="4.5"/></g>
+</svg>

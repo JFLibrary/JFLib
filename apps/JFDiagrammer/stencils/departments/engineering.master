@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Konstruktion (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (engineering.svg)
+master: Engineering
+name.de: Konstruktion
+name.en: Engineering
+name.es: Ingeniería
+name.it: Ufficio tecnico
+name.fr: Bureau d'études
+prompt.de: Die Konstruktion entwickelt und zeichnet technische Lösungen.
+prompt.en: Engineering develops and draws technical solutions.
+prompt.es: El departamento de ingeniería desarrolla y diseña soluciones técnicas.
+prompt.it: L'ufficio tecnico sviluppa e disegna soluzioni tecniche.
+prompt.fr: Le bureau d'études conçoit et dessine les solutions techniques.
+keywords.de: Konstruktion, Technik, Entwicklung, technisches Zeichnen, Zirkel
+keywords.en: engineering, technical design, drafting, development, compass
+keywords.es: ingeniería, oficina técnica, diseño técnico, desarrollo, compás
+keywords.it: ufficio tecnico, ingegneria, progettazione, disegno tecnico, compasso
+keywords.fr: bureau d'études, ingénierie, conception, dessin technique, compas
+text.de: Konstruktion
+text.en: Engineering
+text.es: Ingeniería
+text.it: Ufficio tecnico
+text.fr: Bureau d'études
+line_style: Connector
+svg: engineering.svg
+include: ../workflow_common/icon.inc

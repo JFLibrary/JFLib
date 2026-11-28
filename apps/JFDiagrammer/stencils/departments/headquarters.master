@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Hauptsitz (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (headquarters.svg)
+master: Headquarters
+name.de: Hauptsitz
+name.en: Headquarters
+name.es: Sede central
+name.it: Sede centrale
+name.fr: Siège social
+prompt.de: Der Hauptsitz: die Zentrale des Unternehmens.
+prompt.en: The headquarters: the company's head office.
+prompt.es: La sede central: la oficina principal de la empresa.
+prompt.it: La sede centrale: il quartier generale dell'azienda.
+prompt.fr: Le siège social : la direction centrale de l'entreprise.
+keywords.de: Hauptsitz, Zentrale, Firmensitz, Unternehmen, Konzern
+keywords.en: headquarters, head office, main office, corporate, company
+keywords.es: sede central, oficina central, sede social, empresa, corporativo
+keywords.it: sede centrale, sede legale, direzione generale, azienda, gruppo
+keywords.fr: siège social, siège, maison mère, entreprise, groupe
+text.de: Hauptsitz
+text.en: Headquarters
+text.es: Sede central
+text.it: Sede centrale
+text.fr: Siège social
+line_style: Connector
+svg: headquarters.svg
+include: ../workflow_common/icon.inc

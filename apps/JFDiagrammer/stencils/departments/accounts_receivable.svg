@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Accounts receivable: a banknote with an arrow pointing into it</title>
+  <rect class="body" x="3" y="11" width="38" height="26" rx="2" fill="#F7F8FA"/>
+  <rect class="port" x="6.5" y="14.5" width="31" height="19" rx="1" stroke="#4F555D" stroke-width="1"/>
+  <circle class="tint" cx="17.5" cy="24" r="6" fill="#4F7396"/>
+  <path class="tint" d="M61 19H47V11.5L32 24L47 36.5V29H61Z" fill="#4F7396"/>
+</svg>

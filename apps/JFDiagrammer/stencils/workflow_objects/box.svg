@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Box: an open storage crate with a handle slot</title>
+  <path class="shade" d="M7 19L13 8H51L57 19Z" fill="#DCDFE3"/>
+  <path class="body" d="M13 8H51L49 13H15Z" fill="#F7F8FA"/>
+  <path class="tint" d="M7 19H57L54 44H10Z" fill="#3E8A86"/>
+  <rect class="body" x="24" y="25" width="16" height="5.5" rx="2.75" fill="#F7F8FA"/>
+</svg>

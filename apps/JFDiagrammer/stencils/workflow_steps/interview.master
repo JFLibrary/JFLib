@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Interview (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (interview.svg)
+master: Interview
+name.de: Interview
+name.en: Interview
+name.es: Entrevista
+name.it: Colloquio
+name.fr: Entretien
+prompt.de: Eine Person befragt eine andere.
+prompt.en: One person questions another.
+prompt.es: Una persona entrevista a otra.
+prompt.it: Una persona ne intervista un'altra.
+prompt.fr: Une personne en interroge une autre.
+keywords.de: Interview, Gespräch, Befragung, fragen, Sprechblasen
+keywords.en: interview, conversation, questions, talk, speech bubbles
+keywords.es: entrevista, conversación, preguntas, hablar, bocadillos
+keywords.it: colloquio, intervista, conversazione, domande, fumetti
+keywords.fr: entretien, interview, conversation, questions, bulles
+text.de: Interview
+text.en: Interview
+text.es: Entrevista
+text.it: Colloquio
+text.fr: Entretien
+line_style: Connector
+svg: interview.svg
+include: ../workflow_common/icon.inc

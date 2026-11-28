@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Öffentlichkeitsarbeit (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (public_relations.svg)
+master: Public relations
+name.de: Öffentlichkeitsarbeit
+name.en: Public relations
+name.es: Relaciones públicas
+name.it: Relazioni pubbliche
+name.fr: Relations publiques
+prompt.de: Die Öffentlichkeitsarbeit informiert Presse und Öffentlichkeit und gibt Publikationen heraus.
+prompt.en: Public relations informs the press and the public and issues publications.
+prompt.es: El departamento de relaciones públicas informa a la prensa y al público y edita las publicaciones.
+prompt.it: Le relazioni pubbliche informano la stampa e il pubblico e curano le pubblicazioni.
+prompt.fr: Les relations publiques informent la presse et le public et éditent les publications.
+keywords.de: Öffentlichkeitsarbeit, PR, Presse, Publikationen, Zeitung, Kommunikation
+keywords.en: public relations, PR, press, publications, newspaper, communications
+keywords.es: relaciones públicas, prensa, publicaciones, periódico, comunicación
+keywords.it: relazioni pubbliche, PR, stampa, pubblicazioni, giornale, comunicazione
+keywords.fr: relations publiques, presse, publications, journal, communication
+text.de: Öffentlichkeitsarbeit
+text.en: Public relations
+text.es: Relaciones públicas
+text.it: Relazioni pubbliche
+text.fr: Relations publiques
+line_style: Connector
+svg: public_relations.svg
+include: ../workflow_common/icon.inc

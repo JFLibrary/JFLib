@@ -10,5 +10,5 @@ name.es: Elementos básicos de BPMN
 name.it: Elementi di base BPMN
 name.fr: Éléments de base BPMN
 category: flowchart
-masters: task, gateway, start_event, intermediate_event, end_event, collapsed_subprocess, data_object, sequence_flow, message_flow, association, pool
+masters: task, gateway, start_event, intermediate_event, end_event, collapsed_subprocess, expanded_subprocess, text_annotation, sequence_flow, association, message_flow, message, data_object, data_store, group, pool
 quick: 6

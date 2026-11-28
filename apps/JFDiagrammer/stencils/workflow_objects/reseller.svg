@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Reseller: a person with a stack of parcels</title>
+  <path class="tint" d="M3 44V36C3 29 8.5 24.5 16 24.5C23.5 24.5 29 29 29 36V44Z" fill="#3E8A86"/>
+  <circle class="body" cx="16" cy="13.5" r="7" fill="#F7F8FA"/>
+  <g class="body" fill="#F7F8FA">
+    <rect x="33" y="30" width="14" height="14" rx="0.5"/>
+    <rect x="47" y="30" width="14" height="14" rx="0.5"/>
+    <rect x="40" y="16" width="14" height="14" rx="0.5"/>
+  </g>
+  <g class="tint" fill="#3E8A86" stroke="none">
+    <rect x="37.75" y="30.75" width="4.5" height="5.5"/><rect x="51.75" y="30.75" width="4.5" height="5.5"/><rect x="44.75" y="16.75" width="4.5" height="5.5"/>
+  </g>
+</svg>

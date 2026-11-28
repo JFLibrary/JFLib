@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Empfang (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (reception.svg)
+master: Reception
+name.de: Empfang
+name.en: Reception
+name.es: Recepción
+name.it: Reception
+name.fr: Accueil
+prompt.de: Der Empfang begrüßt Besucher und nimmt Anrufe entgegen.
+prompt.en: Reception welcomes visitors and takes calls.
+prompt.es: La recepción atiende a las visitas y las llamadas.
+prompt.it: La reception accoglie i visitatori e risponde alle chiamate.
+prompt.fr: L'accueil reçoit les visiteurs et répond aux appels.
+keywords.de: Empfang, Rezeption, Besucher, Anmeldung, Klingel
+keywords.en: reception, front desk, visitors, lobby, bell
+keywords.es: recepción, mostrador, visitas, entrada, timbre
+keywords.it: reception, accoglienza, visitatori, portineria, campanello
+keywords.fr: accueil, réception, visiteurs, hall, sonnette
+text.de: Empfang
+text.en: Reception
+text.es: Recepción
+text.it: Reception
+text.fr: Accueil
+line_style: Connector
+svg: reception.svg
+include: ../workflow_common/icon.inc

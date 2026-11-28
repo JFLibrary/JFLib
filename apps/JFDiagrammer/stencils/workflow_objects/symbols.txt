@@ -10,17 +10,122 @@ name: Person | Person | Persona | Persona | Personne
 prompt: Eine einzelne Person im Ablauf. | A single person in the workflow. | Una persona en el flujo de trabajo. | Una singola persona nel flusso di lavoro. | Une personne dans le flux de travail.
 keywords: Person, Mensch, Mitarbeiter, Benutzer | person, human, employee, user | persona, empleado, usuario | persona, dipendente, utente | personne, employé, utilisateur
 
-[document] Document
-name: Dokument | Document | Documento | Documento | Document
-prompt: Ein Schriftstück, das im Ablauf entsteht oder weitergeht. | A paper that is created or passed on in the workflow. | Un documento que se crea o se transmite en el flujo de trabajo. | Un documento che nasce o passa nel flusso di lavoro. | Un document créé ou transmis dans le flux de travail.
-keywords: Dokument, Schriftstück, Formular, Papier, Brief | document, paper, form, sheet, letter | documento, papel, formulario, hoja, carta | documento, carta, modulo, foglio, lettera | document, papier, formulaire, feuille, lettre
+[data] Data
+name: Daten | Data | Datos | Dati | Données
+prompt: Gespeicherte Daten, die im Ablauf gelesen oder geschrieben werden. | Stored data that is read or written in the workflow. | Datos almacenados que se leen o se escriben en el flujo de trabajo. | Dati archiviati che vengono letti o scritti nel flusso di lavoro. | Des données enregistrées, lues ou écrites dans le flux de travail.
+keywords: Daten, Datenträger, Speicher, Datenbank, Ablage | data, storage, database, record, repository | datos, almacenamiento, base de datos, registro, archivo | dati, archiviazione, database, registro, memoria | données, stockage, base de données, enregistrement, archive
 
 [customer] Customer
 name: Kunde | Customer | Cliente | Cliente | Client
 prompt: Ein Kunde, der kauft oder bestellt. | A customer who buys or orders. | Un cliente que compra o pide. | Un cliente che acquista o ordina. | Un client qui achète ou commande.
 keywords: Kunde, Käufer, Einkauf, Bestellung, Warenkorb | customer, buyer, purchase, order, shopping cart | cliente, comprador, compra, pedido, carrito | cliente, acquirente, acquisto, ordine, carrello | client, acheteur, achat, commande, panier
 
+[user] User
+name: Benutzer | User | Usuario | Utente | Utilisateur
+prompt: Eine Person, die am Rechner mit einem System arbeitet. | A person working with a system at a computer. | Una persona que trabaja con un sistema en el ordenador. | Una persona che lavora con un sistema al computer. | Une personne qui travaille avec un système sur ordinateur.
+keywords: Benutzer, Anwender, Rechner, Computer, Arbeitsplatz | user, end user, computer, workstation, operator | usuario, ordenador, computadora, puesto de trabajo, operador | utente, computer, postazione, operatore, utilizzatore | utilisateur, ordinateur, poste de travail, opérateur
+
+[product] Product
+name: Produkt | Product | Producto | Prodotto | Produit
+prompt: Eine Ware, die hergestellt, verkauft oder geliefert wird. | Goods that are made, sold or delivered. | Una mercancía que se fabrica, se vende o se entrega. | Una merce che viene prodotta, venduta o consegnata. | Une marchandise fabriquée, vendue ou livrée.
+keywords: Produkt, Ware, Artikel, Paket, Karton | product, goods, article, package, carton | producto, mercancía, artículo, paquete, caja | prodotto, merce, articolo, pacco, scatola | produit, marchandise, article, colis, carton
+
+[document] Document
+name: Dokument | Document | Documento | Documento | Document
+prompt: Ein Schriftstück, das im Ablauf entsteht oder weitergeht. | A paper that is created or passed on in the workflow. | Un documento que se crea o se transmite en el flujo de trabajo. | Un documento che nasce o passa nel flusso di lavoro. | Un document créé ou transmis dans le flux de travail.
+keywords: Dokument, Schriftstück, Formular, Papier, Brief | document, paper, form, sheet, letter | documento, papel, formulario, hoja, carta | documento, carta, modulo, foglio, lettera | document, papier, formulaire, feuille, lettre
+
+[item] Item
+name: Posten | Item | Elemento | Voce | Élément
+prompt: Ein einzelner Eintrag aus einer Liste, etwa eine Position einer Bestellung. | A single entry from a list, such as a line of an order. | Una entrada de una lista, por ejemplo una línea de un pedido. | Una singola voce di un elenco, per esempio una riga di un ordine. | Une entrée d'une liste, par exemple une ligne de commande.
+keywords: Posten, Eintrag, Position, Listeneintrag, Zeile | item, entry, line item, list entry, row | elemento, entrada, línea, partida, fila | voce, elemento, riga, posizione, articolo | élément, entrée, ligne, poste, rubrique
+
+[box] Box
+name: Kiste | Box | Caja | Cassetta | Caisse
+prompt: Eine offene Kiste, in der Dinge gesammelt oder abgelegt werden. | An open box in which things are collected or stored. | Una caja abierta en la que se reúnen o se guardan cosas. | Una cassetta aperta in cui si raccolgono o si ripongono oggetti. | Une caisse ouverte dans laquelle on rassemble ou range des objets.
+keywords: Kiste, Box, Behälter, Ablage, Fach, Lager | box, crate, bin, container, tray, storage | caja, cajón, contenedor, bandeja, almacén | cassetta, scatola, contenitore, vaschetta, deposito | caisse, boîte, bac, conteneur, rangement
+
+[competitor] Competitor
+name: Wettbewerber | Competitor | Competidor | Concorrente | Concurrent
+prompt: Ein Mitbewerber, der um dieselben Kunden wirbt. | A rival competing for the same customers. | Un rival que compite por los mismos clientes. | Un rivale che compete per gli stessi clienti. | Un rival qui cherche à gagner les mêmes clients.
+keywords: Wettbewerber, Mitbewerber, Konkurrent, Rivale, Markt | competitor, rival, competition, market | competidor, rival, competencia, mercado | concorrente, rivale, concorrenza, mercato | concurrent, rival, concurrence, marché
+
+[contract] Contract
+name: Vertrag | Contract | Contrato | Contratto | Contrat
+prompt: Eine unterschriebene Vereinbarung zwischen zwei Parteien. | A signed agreement between two parties. | Un acuerdo firmado entre dos partes. | Un accordo firmato tra due parti. | Un accord signé entre deux parties.
+keywords: Vertrag, Vereinbarung, Unterschrift, Abkommen, Auftrag | contract, agreement, signature, deal, terms | contrato, acuerdo, firma, convenio, condiciones | contratto, accordo, firma, intesa, condizioni | contrat, accord, signature, convention, conditions
+
+[customer_segment] Customer segment
+name: Kundensegment | Customer segment | Segmento de clientes | Segmento di clientela | Segment de clientèle
+prompt: Eine Gruppe von Kunden mit gemeinsamen Merkmalen, als Anteil am Markt. | A group of customers with shared traits, as a share of the market. | Un grupo de clientes con rasgos comunes, como parte del mercado. | Un gruppo di clienti con caratteristiche comuni, come quota del mercato. | Un groupe de clients aux caractéristiques communes, en tant que part du marché.
+keywords: Kundensegment, Zielgruppe, Kundengruppe, Marktanteil, Segment | customer segment, target group, market share, segment, audience | segmento de clientes, público objetivo, cuota de mercado, segmento | segmento di clientela, target, quota di mercato, segmento, pubblico | segment de clientèle, cible, part de marché, segment, public
+
+[document_stack] Document stack
+name: Dokumentstapel | Document stack | Pila de documentos | Pila di documenti | Pile de documents
+prompt: Mehrere Schriftstücke, die zusammen bearbeitet oder weitergegeben werden. | Several papers handled or passed on together. | Varios documentos que se tramitan o se transmiten juntos. | Più documenti che vengono trattati o trasmessi insieme. | Plusieurs documents traités ou transmis ensemble.
+keywords: Dokumente, Stapel, Unterlagen, Akten, Papiere | documents, stack, papers, files, paperwork | documentos, pila, papeles, expedientes, documentación | documenti, pila, carte, pratiche, documentazione | documents, pile, papiers, dossiers, paperasse
+
+[employees] Employees
+name: Mitarbeiter | Employees | Empleados | Dipendenti | Employés
+prompt: Die Beschäftigten eines Unternehmens oder einer Abteilung. | The staff of a company or department. | El personal de una empresa o de un departamento. | Il personale di un'azienda o di un reparto. | Le personnel d'une entreprise ou d'un service.
+keywords: Mitarbeiter, Belegschaft, Personal, Beschäftigte, Ausweis | employees, staff, workforce, personnel, badge | empleados, plantilla, personal, trabajadores, credencial | dipendenti, personale, organico, lavoratori, badge | employés, personnel, effectif, salariés, badge
+
+[executive] Executive
+name: Führungskraft | Executive | Directivo | Dirigente | Dirigeant
+prompt: Eine Person in leitender Stellung, die Entscheidungen trifft. | A person in a senior position who makes decisions. | Una persona en un puesto directivo que toma decisiones. | Una persona in posizione di vertice che prende decisioni. | Une personne à un poste de direction qui prend les décisions.
+keywords: Führungskraft, Leitung, Geschäftsführung, Direktor, Chef | executive, director, leadership, senior management, boss | directivo, director, dirección, gerente, jefe | dirigente, direttore, direzione, vertice, capo | dirigeant, directeur, direction, cadre supérieur, patron
+
+[expense] Expense
+name: Ausgabe | Expense | Gasto | Spesa | Dépense
+prompt: Geld, das das Unternehmen ausgibt. | Money that the company spends. | Dinero que gasta la empresa. | Denaro che l'azienda spende. | De l'argent que l'entreprise dépense.
+keywords: Ausgabe, Kosten, Zahlung, Aufwand, Geld | expense, cost, payment, spending, money | gasto, coste, pago, egreso, dinero | spesa, costo, pagamento, uscita, denaro | dépense, coût, paiement, sortie, argent
+
+[folder_closed] Closed folder
+name: Geschlossener Ordner | Closed folder | Carpeta cerrada | Cartella chiusa | Dossier fermé
+prompt: Eine abgeschlossene Akte, die abgelegt ist. | A finished file that has been put away. | Un expediente terminado y archivado. | Una pratica conclusa e archiviata. | Un dossier terminé et classé.
+keywords: Ordner, Akte, Mappe, Ablage, Archiv, geschlossen | folder, file, archive, closed, records | carpeta, expediente, archivo, cerrada | cartella, pratica, archivio, fascicolo, chiusa | dossier, chemise, archive, classement, fermé
+
+[folder_open] Open folder
+name: Offener Ordner | Open folder | Carpeta abierta | Cartella aperta | Dossier ouvert
+prompt: Eine Akte, die gerade bearbeitet wird. | A file that is being worked on. | Un expediente que se está tramitando. | Una pratica in lavorazione. | Un dossier en cours de traitement.
+keywords: Ordner, Akte, Mappe, Unterlagen, geöffnet, in Bearbeitung | folder, file, papers, open, in progress | carpeta, expediente, documentos, abierta, en curso | cartella, pratica, documenti, aperta, in corso | dossier, chemise, documents, ouvert, en cours
+
+[income] Income
+name: Einnahme | Income | Ingreso | Entrata | Recette
+prompt: Geld, das dem Unternehmen zufließt. | Money that comes into the company. | Dinero que entra en la empresa. | Denaro che entra nell'azienda. | De l'argent qui entre dans l'entreprise.
+keywords: Einnahme, Ertrag, Umsatz, Zahlungseingang, Geld | income, revenue, earnings, receipt, money | ingreso, ingresos, cobro, facturación, dinero | entrata, ricavo, incasso, fatturato, denaro | recette, revenu, chiffre d'affaires, encaissement, argent
+
+[mail] Mail
+name: Post | Mail | Correo | Posta | Courrier
+prompt: Ein Brief oder eine Nachricht, die verschickt oder empfangen wird. | A letter or message that is sent or received. | Una carta o un mensaje que se envía o se recibe. | Una lettera o un messaggio che viene spedito o ricevuto. | Une lettre ou un message envoyé ou reçu.
+keywords: Post, Brief, Umschlag, Nachricht, Versand | mail, letter, envelope, message, post | correo, carta, sobre, mensaje, envío | posta, lettera, busta, messaggio, spedizione | courrier, lettre, enveloppe, message, envoi
+
+[manager] Manager
+name: Vorgesetzter | Manager | Jefe | Responsabile | Responsable
+prompt: Eine Person, der andere Mitarbeiter unterstellt sind. | A person to whom other employees report. | Una persona de la que dependen otros empleados. | Una persona a cui riferiscono altri dipendenti. | Une personne dont dépendent d'autres employés.
+keywords: Vorgesetzter, Chef, Teamleiter, Abteilungsleiter, Organigramm | manager, supervisor, team lead, line manager, org chart | jefe, supervisor, responsable, jefe de equipo, organigrama | responsabile, superiore, capo, caposquadra, organigramma | responsable, supérieur, chef d'équipe, manager, organigramme
+
+[presentation] Presentation
+name: Präsentation | Presentation | Presentación | Presentazione | Présentation
+prompt: Eine Präsentation mit Folien oder Schaubildern. | A presentation with slides or charts. | Una presentación con diapositivas o gráficos. | Una presentazione con diapositive o grafici. | Une présentation avec des diapositives ou des graphiques.
+keywords: Präsentation, Vortrag, Folien, Schaubild, Diagramm | presentation, talk, slides, chart, pitch | presentación, exposición, diapositivas, gráfico | presentazione, relazione, diapositive, grafico | présentation, exposé, diapositives, graphique
+
+[worksheet] Worksheet
+name: Arbeitsblatt | Worksheet | Hoja de cálculo | Foglio di lavoro | Feuille de calcul
+prompt: Ein Tabellenblatt mit Zeilen, Spalten und Zahlen. | A spreadsheet with rows, columns and figures. | Una hoja de cálculo con filas, columnas y cifras. | Un foglio di calcolo con righe, colonne e cifre. | Une feuille de calcul avec des lignes, des colonnes et des chiffres.
+keywords: Arbeitsblatt, Tabelle, Tabellenkalkulation, Zeilen, Spalten | worksheet, spreadsheet, table, rows, columns | hoja de cálculo, tabla, filas, columnas | foglio di lavoro, foglio di calcolo, tabella, righe, colonne | feuille de calcul, tableur, tableau, lignes, colonnes
+
 [team] Team
 name: Team | Team | Equipo | Team | Équipe
 prompt: Eine Gruppe von Personen, die gemeinsam arbeitet. | A group of people working together. | Un grupo de personas que trabaja en conjunto. | Un gruppo di persone che lavora insieme. | Un groupe de personnes qui travaille ensemble.
 keywords: Team, Gruppe, Personen, Mitarbeiter | team, group, people, staff | equipo, grupo, personas, personal | team, gruppo, persone, personale | équipe, groupe, personnes, personnel
+
+[reseller] Reseller
+name: Händler | Reseller | Distribuidor | Rivenditore | Revendeur
+prompt: Ein Zwischenhändler, der Waren einkauft und weiterverkauft. | An intermediary who buys goods and sells them on. | Un intermediario que compra mercancías y las revende. | Un intermediario che acquista merci e le rivende. | Un intermédiaire qui achète des marchandises et les revend.
+keywords: Händler, Zwischenhändler, Großhändler, Vertrieb, Wiederverkäufer | reseller, dealer, distributor, wholesaler, middleman | distribuidor, mayorista, intermediario, revendedor, comerciante | rivenditore, distributore, grossista, intermediario, commerciante | revendeur, distributeur, grossiste, intermédiaire, négociant
+
+[web_page] Web page
+name: Webseite | Web page | Página web | Pagina web | Page web
+prompt: Eine Seite im Internet, im Browserfenster geöffnet. | A page on the web, open in a browser window. | Una página de internet abierta en una ventana del navegador. | Una pagina internet aperta in una finestra del browser. | Une page internet ouverte dans une fenêtre de navigateur.
+keywords: Webseite, Internet, Browser, Website, Online | web page, website, browser, internet, online | página web, sitio web, navegador, internet | pagina web, sito web, browser, internet | page web, site web, navigateur, internet, en ligne

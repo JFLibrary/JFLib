@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Abteilung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (department.svg)
+master: Department
+name.de: Abteilung
+name.en: Department
+name.es: Departamento
+name.it: Reparto
+name.fr: Service
+prompt.de: Eine Abteilung als Teil der Organisation.
+prompt.en: A department as a unit of the organization.
+prompt.es: Un departamento como unidad de la organización.
+prompt.it: Un reparto come unità dell'organizzazione.
+prompt.fr: Un service en tant qu'unité de l'organisation.
+keywords.de: Abteilung, Bereich, Organisation, Organigramm, Einheit
+keywords.en: department, division, unit, organization, org chart
+keywords.es: departamento, área, unidad, organización, organigrama
+keywords.it: reparto, divisione, unità, organizzazione, organigramma
+keywords.fr: service, division, unité, organisation, organigramme
+text.de: Abteilung
+text.en: Department
+text.es: Departamento
+text.it: Reparto
+text.fr: Service
+line_style: Connector
+svg: department.svg
+include: ../workflow_common/icon.inc

@@ -8,4 +8,4 @@ name.es: Objetos de flujo de trabajo
 name.it: Oggetti del flusso di lavoro
 name.fr: Objets de flux de travail
 category: flowchart
-masters: person, document, customer, team
+masters: person, data, customer, user, product, document, item, box, competitor, contract, customer_segment, document_stack, employees, executive, expense, folder_closed, folder_open, income, mail, manager, presentation, worksheet, team, reseller, web_page

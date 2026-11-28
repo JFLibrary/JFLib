@@ -1,0 +1,60 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD27: the templates BPMN-Diagramm (VL-22), Arbeitsflussdiagramm (VL-23) and
+# EPK-Diagramm (VL-33) in Datei › Neu -- the category Flussdiagramm shows BPMN-Diagramm and
+# Arbeitsflussdiagramm, Geschäft the EPK-Diagramm; each sample opens with its stencils and its
+# shapes; the BPMN sample's gateway was given its type by the starter (Actions): its context
+# menu shows "Exklusiv mit Markierung" checked, and choosing "Parallel" there checks that row
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Flussdiagramm"
+expect button:"BPMN-Diagramm" exists
+expect button:"Arbeitsflussdiagramm" exists
+click button:"BPMN-Diagramm"
+click button:"Beispiel: Bestellung"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"BPMN-Grundelemente" selected
+# the stencil cff and the register Funktionsübergreifendes Flussdiagramm come with it (both a tab of that name)
+expect listitem:"Bestellung prüfen" exists
+expect listitem:"Lieferbar?" exists
+expect listitem:"Bestellung eingegangen" exists
+shot build/JFDiagrammer-process-bpmn.png
+# the gateway's type from the starter, changed in its context menu
+rclick listitem:"Lieferbar?"
+expect menuitem:"Gateway-Typ" exists
+move menuitem:"Gateway-Typ"
+expect menuitem:"Exklusiv mit Markierung" checked
+expect menuitem:"Exklusiv" unchecked
+click menuitem:"Parallel"
+move 900,650
+rclick listitem:"Lieferbar?"
+move menuitem:"Gateway-Typ"
+expect menuitem:"Parallel" checked
+expect menuitem:"Exklusiv mit Markierung" unchecked
+key esc
+key esc
+key ctrl+z
+# the workflow diagram (after the undo the BPMN sample has no change: no question)
+click tab:"Datei"
+click button:"Flussdiagramm"
+click button:"Arbeitsflussdiagramm"
+click button:"Beispiel: Rechnung bezahlen"
+click button:"Erstellen"
+expect tab:"Abteilungen" selected
+expect tab:"Arbeitsfluss-Objekte" exists
+expect tab:"Arbeitsfluss-Schritte" exists
+expect listitem:"Rechnung" exists
+expect listitem:"Überweisen" exists
+shot build/JFDiagrammer-process-workflow.png
+# the EPK diagram, upright
+click tab:"Datei"
+click button:"Geschäft"
+expect button:"EPK-Diagramm" exists
+click button:"EPK-Diagramm"
+click button:"Beispiel: Auftragsbearbeitung"
+click button:"Erstellen"
+expect tab:"EPK-Elemente" selected
+expect listitem:"Auftrag prüfen" exists
+expect listitem:"Vertrieb" exists
+expect listitem:"Warenwirtschaft" exists
+shot build/JFDiagrammer-process-epc.png

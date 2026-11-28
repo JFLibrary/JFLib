@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Presentation: an easel board with a bar chart</title>
+  <path class="ink" d="M19 44L25 34M45 44L39 34M32 34V41"/>
+  <rect class="body" x="9" y="4" width="46" height="30" rx="1.5" fill="#F7F8FA"/>
+  <path class="port" d="M15 29H49" stroke="#4F555D" stroke-width="1.25"/>
+  <g class="tint" fill="#3E8A86"><rect x="18" y="20" width="6" height="9"/><rect x="29" y="14" width="6" height="15"/><rect x="40" y="9" width="6" height="20"/></g>
+</svg>

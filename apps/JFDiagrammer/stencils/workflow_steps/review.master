@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Prüfen (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (review.svg)
+master: Review
+name.de: Prüfen
+name.en: Review
+name.es: Revisar
+name.it: Controllare
+name.fr: Vérifier
+prompt.de: Ein Dokument wird gelesen und geprüft.
+prompt.en: A document is read and reviewed.
+prompt.es: Se lee y se revisa un documento.
+prompt.it: Un documento viene letto e controllato.
+prompt.fr: Un document est relu et vérifié.
+keywords.de: prüfen, überprüfen, durchsehen, kontrollieren, Brille, Dokument
+keywords.en: review, check, inspect, proofread, glasses, document
+keywords.es: revisar, comprobar, verificar, gafas, documento
+keywords.it: controllare, rivedere, verificare, occhiali, documento
+keywords.fr: vérifier, relire, contrôler, lunettes, document
+text.de: Prüfen
+text.en: Review
+text.es: Revisar
+text.it: Controllare
+text.fr: Vérifier
+line_style: Connector
+svg: review.svg
+include: ../workflow_common/icon.inc
