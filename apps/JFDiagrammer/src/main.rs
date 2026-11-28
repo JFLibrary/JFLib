@@ -115,6 +115,12 @@
 //                     Datengrafiken and Erweiterte Datengrafiken with rendered tiles),
 //                     data_graphics_pane (Datengrafikfelder), data_graphics_dlg (Datengrafik
 //                     bearbeiten, Element bearbeiten, Umbenennen)
+//   src/script_*.rs   (S6, JFScript's stage S6 wave 1) the object model for scripts (SCRIPTS.md):
+//                     script_host (script::Host over the drawing: document, pages, shapes, cells,
+//                     masters, stencils, the selection, events, one undo step per invocation),
+//                     script_api (its script::Api description, texts through the catalogue),
+//                     script_store (a drawing's scripts as parts of its package), script_check
+//                     (--check-scripts: the model without a window; --bench-scripts [N]: G6)
 //   build.rs, build_steps.rs, stencils/   (JD9) the stencil sources and their build into .vssx
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
@@ -142,6 +148,8 @@
 // --check-commands shows which commands still lack a function as the notice (JD8 rest,
 // cmds_later.rs).
 // (JD18) --data-dir DIR is where Benutzerdefinierter Import's file dialog starts (scripts).
+// (S6) --check-scripts runs the script object model's checks without a window and ends (exit code
+// 1 when one fails; tests/script_model.uis), --bench-scripts [N] the G6 measurement over N shapes.
 //
 //   python build_rs.py run JFDiagrammer
 //   python build_rs.py test JFDiagrammer          tests/*.uis
@@ -249,6 +257,11 @@ mod reports_wizard;
 mod rack;
 mod ribbon;
 mod select_type;
+// (S6) the object model for JFScript: host, description, a drawing's scripts, the checks
+mod script_api;
+mod script_check;
+mod script_host;
+mod script_store;
 // (JD21) Vorgänge: Gesamtmenge, Kombinieren, In Einzelmengen zerlegen, Schnittmenge bilden,
 // Subtrahieren, Ausrichtungsfeld aktualisieren
 mod shapeops_cmds;
@@ -745,5 +758,13 @@ ui::main!({
         return if written.len() == 2 * templates::BUILTIN.len() { 0 } else { 1 };
     }
     i18n::set_catalog(Catalog::from_tsv(include_str!("../locales/ui.tsv")));
+    // (S6) the script object model without a window: its checks, the G6 measurement
+    if plat::args().iter().any(|a| a == "--check-scripts") {
+        return script_check::check();
+    }
+    if plat::args().iter().any(|a| a == "--bench-scripts") {
+        let n = plat::arg_value("--bench-scripts").and_then(|v| v.parse::<usize>().ok()).unwrap_or(10_000);
+        return script_check::bench(n);
+    }
     ui::launch(&DESC.translated(), Diagrammer::new(), &style::STYLE)
 });

@@ -100,6 +100,21 @@ P2-Zeilen, die schon fertig sind (64): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21,
   UICat/UICod/UIFmt, Annahme: Visio zeigt sie als eigene Formel), Platzierungsstil und -richtung (PG-11, Werte von
   PlaceFlip nach Annahme), Actions-Zeilen im Kontextmenü (SP-12).
 
+## Skripte (S6, P3-Zeilen außerhalb der Tabellen)
+
+Die Tabellen unten halten P1 und P2 fest (check_status.py); UI-21 und RX-10 sind P3, ihr Stand steht hier
+([SCRIPTS.md](SCRIPTS.md)):
+
+- **UI-21 Skript- und Erweiterungsschnittstelle: teilweise.** JFScripts Stufe S6, Welle 1 (2026-11-28): das
+  Objektmodell (Dokument, Seiten, Shapes mit ihren Zellen, Markierung, Verbinden und Kleben, Ablegen aus
+  Schablonen), die Ereignisse aus RX-10, ein Rückgängig-Schritt je Skriptaufruf, die Skripte einer Zeichnung als
+  Teile ihres Pakets (unverändert durchgereicht). Beleg: script_model.uis (`--check-scripts`), dio appparts.
+  Fehlt: Welle 2 (`jfscript-ide` in der App: Fenster „Skripte“, Konsole, Debugger, Objektkatalog, die Leiste für
+  Skripte in Zeichnungen; die App meldet ihre eigenen Änderungen als Ereignisse), Erweiterungen (UI-20).
+- **RX-10 Ereignisüberwachung: teilweise.** Die Ereignisse gibt es für Skripte (`doc.on(..)`: Markierung, Zelle
+  geändert, Shape hinzugefügt und gelöscht, Seite, gespeichert); `script_host::describe` gibt die Zeile eines
+  Protokolls. Fehlt: das Protokollfenster (Register Entwicklertools, JD23).
+
 ## In JD15 geschlossen
 
 | Bereich | IDs | Checks |

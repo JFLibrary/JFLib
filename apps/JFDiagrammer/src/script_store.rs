@@ -1,0 +1,192 @@
+// script_store -- (S6) a drawing's scripts in its package: one part per script, named from the
+// main part with JFDiagrammer's relationship type (SCRIPTS.md, "Storage")
+//
+//   REL_TYPE, CONTENT_TYPE, FOLDER     the names: the relationship type in jflib.org's
+//                                      namespace, the content type, the folder of the parts
+//   DocScript { name, text }           a script: its file name ("main.jfs") and its source
+//   read(&doc) -> Stored               the scripts in the package's order (the first is the
+//                                      program, the others follow, as jfscript-ide runs a set);
+//                                      parts that are no script are left out with a Problem and
+//                                      stay in the file untouched
+//   write(&mut tx, &scripts) -> Result<bool, Problem>   the drawing's scripts become these, in
+//                                      a transaction of the drawing (one undo step: the parts'
+//                                      positions are part of the undo history); false: they are
+//                                      these already, nothing changed
+//   part_name("Grüße.jfs") -> "/jflib/scripts/Gr%C3%BC%C3%9Fe.jfs", file_name(part) back
+//   problem_text(&p)                   a problem in the UI language
+//
+// The parts go through diagram_io::app_parts: read on open with the other parts the model does
+// not hold, written back unchanged on save (JFDiagrammer never looks at them while nothing
+// changes them: a file with scripts is saved with its scripts even when they never ran, as the
+// VBA project of a .vsdm is), added and removed in transactions.  Text is UTF-8; a byte order mark
+// is dropped when read (the part keeps it until the scripts are written anew).  Scripts in a
+// drawing are off when it opens (G5.2 of JFScript's RICHTUNG.md); this module only keeps them.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use diagram_core::{Document, EditError, Transaction};
+use diagram_io::app_parts::{self, AppPart};
+use ui::i18n::tf;
+
+/// the type of the relationship from the main part to each script (jflib.org's namespace)
+pub(crate) const REL_TYPE: &str = "http://jflib.org/jfscript/2026/relationships/script";
+/// the content type of a script part: JFScript source, UTF-8
+pub(crate) const CONTENT_TYPE: &str = "text/vnd.jflib.jfscript";
+/// the folder of the script parts
+pub(crate) const FOLDER: &str = "/jflib/scripts/";
+/// the most scripts a drawing keeps
+pub(crate) const MAX_SCRIPTS: usize = 256;
+/// the largest script (bytes)
+pub(crate) const MAX_BYTES: usize = 1 << 20;
+/// the longest file name of a script (characters)
+pub(crate) const MAX_NAME: usize = 128;
+
+/// a script of a drawing
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct DocScript {
+    /// its file name ("main.jfs")
+    pub name: String,
+    /// its source
+    pub text: String,
+}
+
+/// why a script part is left out, or a list of scripts cannot be written
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Problem {
+    /// the part's name is no script name (not below FOLDER, or no file name)
+    Name(String),
+    /// the text is no UTF-8
+    NotText(String),
+    /// larger than MAX_BYTES
+    TooLarge(String),
+    /// more than MAX_SCRIPTS (the name of the first one left out)
+    TooMany(String),
+    /// two scripts of one name (ASCII case ignored, as the package compares part names)
+    Twice(String),
+    /// the drawing refused the change
+    Edit(EditError),
+}
+
+/// the scripts of a drawing as read
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Stored {
+    pub scripts: Vec<DocScript>,
+    /// the parts of the scripts' type that are no script (they stay in the file)
+    pub problems: Vec<Problem>,
+}
+
+/// whether `name` is a script's file name: 1 to MAX_NAME characters, no '/' or '\\', no control
+/// characters, not "." or "..", no white space at either end
+pub(crate) fn name_ok(name: &str) -> bool {
+    let n = name.chars().count();
+    n > 0
+        && n <= MAX_NAME
+        && name.trim() == name
+        && name != "."
+        && name != ".."
+        && !name.chars().any(|c| c == '/' || c == '\\' || c.is_control())
+}
+
+/// the part name of a script: FOLDER and the file name, every byte but A-Z a-z 0-9 - . _ ~
+/// escaped as %XX (OPC's canonical form, so the name reads back the same)
+pub(crate) fn part_name(file: &str) -> String {
+    let mut s = String::from(FOLDER);
+    for b in file.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            s.push(b as char);
+        } else {
+            s.push_str(&format!("%{b:02X}"));
+        }
+    }
+    s
+}
+
+/// the file name of a script part (None: not below FOLDER, a bad escape, no UTF-8, no file name)
+pub(crate) fn file_name(part: &str) -> Option<String> {
+    let p = if part.starts_with('/') { String::from(part) } else { format!("/{part}") };
+    let rest = p.get(..FOLDER.len()).filter(|f| f.eq_ignore_ascii_case(FOLDER)).map(|_| &p[FOLDER.len()..])?;
+    let b = rest.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let hex = rest.get(i + 1..i + 3)?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    let name = String::from_utf8(out).ok()?;
+    name_ok(&name).then_some(name)
+}
+
+/// the scripts of a drawing, in the package's order (see the module comment)
+pub(crate) fn read(doc: &Document) -> Stored {
+    let mut st = Stored::default();
+    for (_, p) in app_parts::of_type(doc, REL_TYPE) {
+        let part = doc.str(p.name);
+        let Some(name) = file_name(part) else {
+            st.problems.push(Problem::Name(String::from(part)));
+            continue;
+        };
+        if p.data.len() > MAX_BYTES {
+            st.problems.push(Problem::TooLarge(name));
+            continue;
+        }
+        let data = p.data.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(&p.data);
+        let Ok(text) = core::str::from_utf8(data) else {
+            st.problems.push(Problem::NotText(name));
+            continue;
+        };
+        if st.scripts.len() >= MAX_SCRIPTS {
+            st.problems.push(Problem::TooMany(name));
+            continue;
+        }
+        if st.scripts.iter().any(|s| s.name.eq_ignore_ascii_case(&name)) {
+            st.problems.push(Problem::Twice(name));
+            continue;
+        }
+        st.scripts.push(DocScript { name, text: String::from(text) });
+    }
+    st
+}
+
+/// the drawing's scripts become `scripts` (in this order) inside the transaction -> whether
+/// anything changed; the names and sizes are checked first, so a refusal changes nothing
+pub(crate) fn write(tx: &mut Transaction, scripts: &[DocScript]) -> Result<bool, Problem> {
+    if let Some(s) = scripts.get(MAX_SCRIPTS) {
+        return Err(Problem::TooMany(s.name.clone()));
+    }
+    let mut names: Vec<String> = Vec::with_capacity(scripts.len());
+    for s in scripts {
+        if !name_ok(&s.name) {
+            return Err(Problem::Name(s.name.clone()));
+        }
+        if s.text.len() > MAX_BYTES {
+            return Err(Problem::TooLarge(s.name.clone()));
+        }
+        if names.iter().any(|n| n.eq_ignore_ascii_case(&s.name)) {
+            return Err(Problem::Twice(s.name.clone()));
+        }
+        names.push(s.name.clone());
+    }
+    let parts: Vec<String> = scripts.iter().map(|s| part_name(&s.name)).collect();
+    let list: Vec<AppPart> = scripts.iter().zip(&parts).map(|(s, p)| AppPart { name: p, content_type: CONTENT_TYPE, data: s.text.as_bytes() }).collect();
+    app_parts::set_of_type(tx, REL_TYPE, &list).map_err(Problem::Edit)
+}
+
+/// a problem as the UI says it
+pub(crate) fn problem_text(p: &Problem) -> String {
+    match p {
+        Problem::Name(n) => tf("Das Skript „{}“ hat keinen gültigen Namen.", &[n]),
+        Problem::NotText(n) => tf("Das Skript „{}“ ist kein UTF-8-Text.", &[n]),
+        Problem::TooLarge(n) => tf("Das Skript „{}“ ist größer als 1 MiB.", &[n]),
+        Problem::TooMany(n) => tf("Mehr als 256 Skripte: „{}“ und die folgenden fehlen.", &[n]),
+        Problem::Twice(n) => tf("Zwei Skripte heißen „{}“.", &[n]),
+        Problem::Edit(e) => tf("Die Zeichnung lässt die Skripte nicht ändern ({}).", &[&format!("{e:?}")]),
+    }
+}

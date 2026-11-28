@@ -586,7 +586,7 @@ Katalog/Galerie, **KK** Kontrollkästchen, **Tog** Umschaltknopf, **Combo** Eing
 | UI-18 | Optionen – Erweitert | Livedynamik, Verbinder teilen, Verbinder mit löschen, AutoVerbinden, Übergänge, Rad zoomt, Auswahl beim Zoomen zentrieren, Teilauswahl im Rahmen, mehr Größengriffe beim Zeigen, Formel-Autovervollständigen, Enter beendet Text, Rückgängig-Tiefe, Text-Zoom beim Bearbeiten; Freihand-Genauigkeit/Glättung; Standardeinheiten (Seite, Text, Winkel, Dauer); Seitenansicht drehen erlauben; Speichern/Öffnen-Warnungen, Visio-Daten in SVG; Shape-Suche (alle/irgendein Wort); Entwicklermodus; Dateispeicherorte (Zeichnungen, Vorlagen, Schablonen). | A 184549, A 184605, A 184620; SbS 1, 12; UG Kap. 3, 18 | P1/P2 | App | neu |
 | UI-19 | Optionen – Menüband und Schnellzugriff anpassen | Register und Gruppen ein-/ausblenden, eigene Gruppen; Schnellzugriff mit beliebigen Befehlen, Reihenfolge, unter dem Menüband, Import/Export. | A 184640, A 184700; SbS 1, A | P2 (Schnellzugriff), P3 (Menüband) | App+Lib-ui | teilweise |
 | UI-20 | Optionen – Erweiterungen | Statt COM/VBA: Liste eigener Erweiterungen (später), aktiv/inaktiv. | A 184718 | P3 | App | neu |
-| UI-21 | Skript- und Erweiterungsschnittstelle | Automatisierung und Erweiterungen über JFScript mit dem Ereignismodell aus RX-10 (Auswahl, Zellen, Shapes, Seiten, Dokument); ersetzt VBA und COM-Add-ins. **Später, nicht in Phase 2** (F7). | Entscheidung F7; A 185942 | P3 | App+JFScript | neu |
+| UI-21 | Skript- und Erweiterungsschnittstelle | Automatisierung und Erweiterungen über JFScript mit dem Ereignismodell aus RX-10 (Auswahl, Zellen, Shapes, Seiten, Dokument); ersetzt VBA und COM-Add-ins. **Später, nicht in Phase 2** (F7); mit JFScripts Stufe S6 begonnen (2026-11-28): Welle 1 Objektmodell und Speicherung im Paket, Welle 2 das Fenster „Skripte“ ([SCRIPTS.md](SCRIPTS.md)). | Entscheidung F7; A 185942 | P3 | App+JFScript | teilweise (S6 Welle 1) |
 
 ### 3.2 Titelleiste, Registerzeile und Menüband allgemein
 
@@ -736,7 +736,7 @@ Katalog/Galerie, **KK** Kontrollkästchen, **Tog** Umschaltknopf, **Combo** Eing
 | RX-07 | Entwicklertools / Shape-Design | Schutz | K klein | Dialog mit allen Sperren (SS-15), Alle/Keine | A 183847; TP | P2 | neu |
 | RX-08 | Entwicklertools / Schablone | Neue Schablone (metrisch/US) | K groß | MS-06 | A 183847 | P2 | neu |
 | RX-09 | Entwicklertools / Einblenden | Dokumentschablone, Zeichnungsexplorer, Masterexplorer | KK | MS-05, 3.11 | A 183847 | P2 | neu |
-| RX-10 | Entwicklertools / Tools | Ereignisüberwachung | K klein | Protokoll aller Modell-Ereignisse (Auswahl, Zelle geändert, Shape gelöscht …) als Fehlersuch-Werkzeug | A 185942 | P3 | neu |
+| RX-10 | Entwicklertools / Tools | Ereignisüberwachung | K klein | Protokoll aller Modell-Ereignisse (Auswahl, Zelle geändert, Shape gelöscht …) als Fehlersuch-Werkzeug | A 185942 | P3 | teilweise (die Ereignisse für Skripte, S6; [SCRIPTS.md](SCRIPTS.md)) |
 | RX-11 | Entwicklertools / Tools | Beständige Ereignisse | K klein | Ereignis → Aktion je Dokument (nur eingebaute Aktionen) | A 183847 | P3 | neu |
 | RX-12 | Entwicklertools / Tools | ShapeSheet drucken | K klein | Blatt (Dokument/Seite/Shape), Ziel (Zwischenablage/Datei/Drucker), Abschnittsauswahl | A 190010 | P3 | neu |
 | RH-01 | Hilfe | Hilfe (F1), Schulung | K groß | eigene Offline-Hilfe und Online-Doku wie bei JFNetworker (networker.jfreund.org/docs-Muster); Support/Feedback als Link | A 183906 | P2 | teilweise (md_view) |
