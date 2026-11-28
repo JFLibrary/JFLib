@@ -207,6 +207,9 @@ fn sync_document(app: &mut Diagrammer) {
     s.sel.clear();
     s.glue.reset();
     let Some(o) = app.opened.as_ref() else { return };
+    // the user's scripts keep their listeners of the document, but not those of the last
+    // drawing's pages and shapes: an object of the new drawing with the same ids would wake them
+    stale_listeners(ide, &o.doc);
     let st = script_store::read(&o.doc);
     for p in &st.problems {
         ide.console.note(&script_store::problem_text(p));
@@ -214,6 +217,27 @@ fn sync_document(app: &mut Diagrammer) {
     if !st.scripts.is_empty() {
         ide.open_document(o.serial as u64, &doc_name(o), to_ide(&st.scripts));
         s.doc = Some(o.serial);
+    }
+}
+
+// listeners of the user's set on the ids of this drawing's pages and shapes (they were made for
+// another drawing: the user's scripts cannot know this one yet)
+pub(crate) fn stale_listeners(ide: &mut Ide, doc: &Document) {
+    let user = ide.user;
+    let Some(vm) = ide.runner.vm_mut(user) else { return };
+    for p in doc.pages() {
+        let Some(pid) = crate::script_host::page_id(doc, p) else { continue };
+        if let Some(obj) = vm.find_object("page", pid as u64) {
+            vm.remove_listeners(obj);
+        }
+        let owner = diagram_core::Owner::Page(p);
+        let Some(tree) = doc.tree(owner) else { continue };
+        for slot in tree.iter() {
+            let oid = crate::script_host::shape_oid(doc, ShapeRef { owner, slot });
+            if let Some(obj) = oid.and_then(|id| vm.find_object("shape", id)) {
+                vm.remove_listeners(obj);
+            }
+        }
     }
 }
 

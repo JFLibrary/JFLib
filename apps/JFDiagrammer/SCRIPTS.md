@@ -237,7 +237,9 @@ IDE je App: die eigenen Skripte des Anwenders und die Skripte der offenen Zeichn
   Wiederholen melden die Wirkung ihres Schritts ebenso und räumen Markierung und Seite auf (`fixup`). Die
   Markierung der Zeichenfläche und das Seitenregister melden `selection_changed` und `page_changed`, Speichern
   `saved`. Nur was ein Skript hört, wird überhaupt erzeugt (`ScriptModel::wants`, nach jedem Bild und Takt aus
-  allen VMs). Die Handler eines gelöschten Shapes gehen in allen Sätzen (`vm.remove_listeners`).
+  allen VMs). Die Handler eines gelöschten Shapes gehen in allen Sätzen (`vm.remove_listeners`). Öffnet eine
+  andere Zeichnung, behalten die eigenen Skripte ihre Handler am Dokument (`doc.on(..)`), nicht die an Seiten und
+  Shapes der vorigen: ein Objekt der neuen mit denselben IDs weckte sie sonst.
 - **Skripte → App:** nach jedem Takt übernimmt die Zeichenfläche `model.active` (die Seite) und
   `model.selection` (die Markierung).
 - **Rückgängig:** ein Lauf – vom ersten Takt mit Arbeit, bis der Runner keine mehr hat, mit den Handlern, die
@@ -263,10 +265,11 @@ IDE je App: die eigenen Skripte des Anwenders und die Skripte der offenen Zeichn
   mit 1000 Shapes.
 - `diagramiotest --check --only appparts` (22 Prüfungen): `diagram_io::app_parts` mit den Namen dieser Datei.
 - (Welle 2) in `--check-scripts` mit einer echten `ide::Ide`, getaktet wie vom Timer der App
-  ([`src/script_check2.rs`](src/script_check2.rs), 9 Prüfungen): ein Lauf ist ein Schritt, auch über mehrere
+  ([`src/script_check2.rs`](src/script_check2.rs), 10 Prüfungen): ein Lauf ist ein Schritt, auch über mehrere
   Takte verteilt; ein Handler von `selection_changed` auf die Markierung der App; die Runden (eine
   Handler-Schleife stoppt nach 8 Runden mit Meldung, ein Timer ist keine Kette); die Handler eines gelöschten
-  Shapes in allen Sätzen weg; Gesten als Ereignisse und Rückgängig als Ereignisse; die Zellnamen.
+  Shapes in allen Sätzen weg; nach einer anderen Zeichnung die Handler der eigenen Skripte an deren Seiten und
+  Shapes weg (die des Dokuments bleiben); Gesten als Ereignisse und Rückgängig als Ereignisse; die Zellnamen.
   `diagram_core`: `change_effects` (Unit-Test).
 - (Welle 2) Fensterskripte: [`scripts_pane.uis`](tests/scripts_pane.uis) (Register, Befehle, Bereich, F5 nur im
   Bereich, Konsole, Alt+F11, Ansicht › Aufgabenbereiche), [`scripts_run_undo.uis`](tests/scripts_run_undo.uis)

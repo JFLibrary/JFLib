@@ -227,6 +227,26 @@ pub(crate) fn ide_checks(h: &mut H, stencil: &Document) {
     let after = listening(&b);
     h.check("ide/deleted", before == 2 && after == 0, &format!("listening sets before {before}, after {after}"));
 
+    // another drawing: the user's listeners of the last one's shapes go (the same ids would wake
+    // them), those of the document stay
+    let mut b = IdeBed::new(stencil);
+    b.run_user("let k = doc.active_page.add_rect(40, 40, 10, 10)\nk.on(\"cell_changed\", fn(o, c) { print(\"alt\") })\ndoc.on(\"selection_changed\", fn(p) { print(\"neu\") })\n");
+    let oid = b.shape("Sheet.1").or_else(|| b.doc.top_shapes(b.page()).next()).and_then(|s| crate::script_host::shape_oid(&b.doc, s)).unwrap_or(0);
+    let mut other = new_drawing();
+    let mut eng = Engine::new();
+    let first = other.pages().next();
+    if let Some(p) = first {
+        let mut tx = other.transaction("Shape");
+        let _ = ops::new_shape(&mut tx, &mut eng, Owner::Page(p), Basic::Rectangle, [1.0, 1.0], [2.0, 2.0]);
+        let _ = tx.commit();
+    }
+    let same = other.pages().next().and_then(|p| other.top_shapes(Owner::Page(p)).next()).and_then(|s| crate::script_host::shape_oid(&other, s)) == Some(oid);
+    crate::script_ui::stale_listeners(&mut b.ide, &other);
+    let vm = b.ide.runner.vm(b.ide.user);
+    let shape_gone = vm.is_some_and(|vm| vm.find_object("shape", oid).is_none_or(|o| vm.listeners(o, "cell_changed").is_empty()));
+    let doc_kept = vm.is_some_and(|vm| vm.find_object("document", 0).is_some_and(|o| !vm.listeners(o, "selection_changed").is_empty()));
+    h.check("ide/stale", same && shape_gone && doc_kept, &format!("same ids {same}, shape's listener gone {shape_gone}, document's kept {doc_kept}"));
+
     // the app's gestures as events: what Change::effects says, cells by their formula names
     let mut b = IdeBed::new(stencil);
     b.model.wants = EV_CELL | EV_ADDED | EV_DELETED;
