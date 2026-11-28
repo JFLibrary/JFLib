@@ -8,7 +8,7 @@
 // error, as in the zstd tool's streaming decoder (dec.rs's one-shot decompress allows any
 // distance inside the frame).  The next block is decoded once the caller has taken the
 // output of the last one; the window moves when it holds more than twice its size.  With a
-// dictionary (with_dictionary), its content goes into the window before the frame's output
+// dictionary (with_dictionary), its content stands before the frame's output (not copied)
 // (not given to the caller) and widens the reach by its length.
 
 use alloc::vec::Vec;
@@ -42,6 +42,9 @@ pub struct Decoder {
     reach: usize, // how far a match may reach: the window and the dictionary's content
     max_window: usize,
     dicts: Vec<Dictionary>,
+    // the frame's dictionary (in dicts): its content stands before the frame's output, as
+    // block's prefix while that output is all still in `out`
+    dict: Option<usize>,
     st: State,
     fcs: Option<u64>,
     made: u64,
@@ -64,6 +67,7 @@ impl Decoder {
             reach: 0,
             max_window: 1 << 27,
             dicts: Vec::new(),
+            dict: None,
             st: State::new(),
             fcs: None,
             made: 0,
@@ -132,12 +136,12 @@ impl Decoder {
         let did = [0, 1, 2, 4][(fhd & 3) as usize];
         let id = rd_le(&h[p..p + did]) as u32;
         p += did;
-        let dict = match id {
-            0 if self.dicts.len() == 1 => Some(&self.dicts[0]),
+        let ix = match id {
+            0 if self.dicts.len() == 1 => Some(0),
             0 => None,
-            _ => Some(self.dicts.iter().find(|d| d.id == id).ok_or(Error::Dictionary)?),
+            _ => Some(self.dicts.iter().position(|d| d.id == id).ok_or(Error::Dictionary)?),
         };
-        let dict = pick(id, dict).map_err(|_| Error::Dictionary)?;
+        let dict = pick(id, ix.map(|i| &self.dicts[i])).map_err(|_| Error::Dictionary)?;
         let fcs_size = fcs_size(fhd);
         self.fcs = if fcs_size > 0 { Some(rd_le(&h[p..p + fcs_size]) + if fcs_size == 2 { 256 } else { 0 }) } else { None };
         if single {
@@ -155,10 +159,8 @@ impl Decoder {
         self.made = 0;
         self.fstart = self.out.len();
         let extra = dict.map_or(0, |d| d.content.len());
-        if let Some(d) = dict {
-            self.out.extend_from_slice(&d.content);
-            self.from = self.out.len(); // (history, not output)
-        }
+        // the content is not copied into out (a frame of nine bytes copied all of it)
+        self.dict = if dict.is_some() { ix } else { None };
         self.reach = self.window + extra;
         Ok(())
     }
@@ -183,6 +185,11 @@ impl Decoder {
             let drop = self.out.len() - keep;
             self.out.drain(..drop);
             self.from -= drop;
+            if drop > self.fstart {
+                // the frame's own first bytes are gone, so is the prefix: no match reaches past
+                // `reach` back (block refuses one)
+                self.dict = None;
+            }
             self.fstart = self.fstart.saturating_sub(drop);
         }
     }
@@ -286,7 +293,10 @@ impl Decode for Decoder {
                     match ty {
                         0 => self.out.extend_from_slice(&self.buf),
                         1 => self.out.resize(from + size, self.buf[0]),
-                        _ => block(&mut self.st, &self.buf, &mut self.out, self.fstart, usize::MAX, self.reach).ok_or(Error::Corrupt)?,
+                        _ => {
+                            let prefix: &[u8] = self.dict.map_or(&[], |i| &self.dicts[i].content);
+                            block(&mut self.st, &self.buf, &mut self.out, self.fstart, usize::MAX, self.reach, prefix).ok_or(Error::Corrupt)?
+                        }
                     }
                     self.produced(from)?;
                     self.buf.clear();

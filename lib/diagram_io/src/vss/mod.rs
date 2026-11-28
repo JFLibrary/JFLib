@@ -35,6 +35,7 @@ mod formula;
 mod out;
 mod stream;
 
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -139,6 +140,14 @@ fn convert(bytes: &[u8], kind: DocKind, limits: &Limits) -> Result<(String, Vec<
 struct Obj {
     c: Chunk,
     kids: Vec<Obj>,
+}
+
+/// the shapes of a master (list index = ID, parent, objects, bytes), by ID and the children of
+/// each parent ID in list order
+struct ShapeSet<'a> {
+    shapes: &'a [(u32, u32, Vec<Obj>, Vec<u8>)],
+    by_id: &'a BTreeMap<u32, usize>,
+    kids: &'a BTreeMap<u32, Vec<usize>>,
 }
 
 /// the chunks of a stream nested by their levels: a chunk belongs to the nearest chunk before it
@@ -283,16 +292,19 @@ impl Bin<'_> {
         let (objs, s) = self.objects(node)?;
         // the stream's own object (type 0x1A) holds the styles and their name index
         let Some(top) = objs.iter().find(|o| o.c.ty == T_STYLES) else { return Ok(()) };
-        let mut names: Vec<(u32, u32, u32)> = Vec::new();
+        // style ID -> (Name, NameU): the first entry of an ID
+        let mut names: BTreeMap<u32, (u32, u32)> = BTreeMap::new();
         for k in &top.kids {
             if k.c.ty == T_NAME_INDEX {
-                names.extend(name_index(k.c.data(&s)));
+                for (n, nu, id) in name_index(k.c.data(&s)) {
+                    names.entry(id).or_insert((n, nu));
+                }
             }
         }
         self.out.raw("<StyleSheets>")?;
         for o in top.kids.iter().filter(|o| o.c.ty == T_STYLE) {
             let id = o.c.id;
-            let (name, name_u) = names.iter().find(|n| n.2 == id).map_or((None, None), |n| (Some(n.0), Some(n.1)));
+            let (name, name_u) = names.get(&id).map_or((None, None), |n| (Some(n.0), Some(n.1)));
             self.out.open("StyleSheet");
             self.out.attr("ID", &format!("{id}"));
             // Visio's four styles of every document have no names in the file (the program gives
@@ -336,12 +348,19 @@ impl Bin<'_> {
     fn masters(&mut self, root: &Node) -> R<()> {
         let Some(list) = root.kid(T_STENCILS) else { return Ok(()) };
         let Body::List { items, order, .. } = &list.body else { return Ok(()) };
-        // the name index of the masters: (Name, NameU, pointer index)
-        let mut names: Vec<(u32, u32, u32)> = Vec::new();
+        // the name index of the masters: pointer index -> (Name, NameU), the first entry of an
+        // index; the masters by pointer index (the first of an index): no search per master
+        let mut names: BTreeMap<usize, (u32, u32)> = BTreeMap::new();
         for (_, n) in items.iter().filter(|(_, n)| n.ty == T_NAME_INDEX) {
             if let Some(b) = n.blob() {
-                names.extend(name_index_blob(b));
+                for (nm, nu, ix) in name_index_blob(b) {
+                    names.entry(ix as usize).or_insert((nm, nu));
+                }
             }
+        }
+        let mut masters: BTreeMap<usize, &Node> = BTreeMap::new();
+        for (i, n) in items.iter().filter(|(_, n)| n.ty == T_MASTER) {
+            masters.entry(*i).or_insert(n);
         }
         // the masters in the order of the list (gaps and unknown indices left out)
         let mut seq: Vec<usize> = order.iter().map(|&o| o as usize).collect();
@@ -350,8 +369,8 @@ impl Bin<'_> {
         }
         self.out.raw("<Masters>")?;
         for ix in seq {
-            let Some((_, node)) = items.iter().find(|(i, n)| *i == ix && n.ty == T_MASTER) else { continue };
-            let (name, name_u) = names.iter().find(|n| n.2 as usize == ix).map_or((None, None), |n| (Some(n.0), Some(n.1)));
+            let Some(&node) = masters.get(&ix) else { continue };
+            let (name, name_u) = names.get(&ix).map_or((None, None), |n| (Some(n.0), Some(n.1)));
             self.master(node, ix as u32, name.and_then(|i| self.name(i)).map(String::from), name_u.and_then(|i| self.name(i)).map(String::from))?;
         }
         self.out.raw("</Masters>")
@@ -419,18 +438,27 @@ impl Bin<'_> {
             shapes.push((*i as u32, parent, objs, s));
         }
         self.out.raw("<Shapes>")?;
-        let tops: Vec<usize> = (0..shapes.len()).filter(|&k| shapes[k].1 == 0 || !shapes.iter().any(|x| x.0 == shapes[k].1)).collect();
+        // the shapes by ID (each list index once) and the children of each parent: no search
+        // through all shapes for each shape
+        let mut by_id: BTreeMap<u32, usize> = BTreeMap::new();
+        let mut kids: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+        for (k, x) in shapes.iter().enumerate() {
+            by_id.entry(x.0).or_insert(k);
+            kids.entry(x.1).or_default().push(k);
+        }
+        let tops: Vec<usize> = (0..shapes.len()).filter(|&k| shapes[k].1 == 0 || !by_id.contains_key(&shapes[k].1)).collect();
         // children in the order of their group's list; a stack instead of recursion
         let mut done = alloc::vec![false; shapes.len()];
+        let tree = ShapeSet { shapes: &shapes, by_id: &by_id, kids: &kids };
         for t in tops {
-            self.shape_tree(&shapes, t, &mut done)?;
+            self.shape_tree(&tree, t, &mut done)?;
         }
         self.out.raw("</Shapes>")?;
         self.out.end("Master")
     }
 
     // a shape and its subshapes (groups nest as deep as the file has them: a stack of its own)
-    fn shape_tree(&mut self, shapes: &[(u32, u32, Vec<Obj>, Vec<u8>)], top: usize, done: &mut [bool]) -> R<()> {
+    fn shape_tree(&mut self, tree: &ShapeSet, top: usize, done: &mut [bool]) -> R<()> {
         enum Step {
             Open(usize),
             Close,
@@ -446,17 +474,15 @@ impl Bin<'_> {
                         continue;
                     }
                     done[k] = true;
-                    let (id, _, objs, s) = &shapes[k];
+                    let (id, _, objs, s) = &tree.shapes[k];
                     let Some(o) = objs.first() else { continue };
-                    let kids: Vec<usize> = cells::group_children(o, s)
-                        .into_iter()
-                        .filter_map(|cid| shapes.iter().position(|x| x.0 == cid && x.1 == *id))
-                        .chain((0..shapes.len()).filter(|&j| shapes[j].1 == *id))
-                        .collect();
+                    let listed = cells::group_children(o, s).into_iter().filter_map(|cid| tree.by_id.get(&cid).copied().filter(|&j| tree.shapes[j].1 == *id));
+                    let rest = tree.kids.get(id).map(Vec::as_slice).unwrap_or(&[]).iter().copied();
                     self.shape_open(*id, o, s)?;
+                    let mut seen: BTreeSet<usize> = BTreeSet::new();
                     let mut uniq: Vec<usize> = Vec::new();
-                    for j in kids {
-                        if !uniq.contains(&j) && !done[j] {
+                    for j in listed.chain(rest) {
+                        if !done[j] && seen.insert(j) {
                             uniq.push(j);
                         }
                     }

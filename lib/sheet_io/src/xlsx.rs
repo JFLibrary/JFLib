@@ -40,11 +40,12 @@
 //
 // Untrusted input: the ZIP within Limits::archive (the compression ratio checked before
 // inflating), the XML without DTD and with the nesting bounded (Limits::depth), the rows,
-// columns, cells, shared strings and their bytes bounded; <dimension>, count and uniqueCount are
-// never read; a shared-string index out of range is Invalid.
+// columns, cells, shared strings and their bytes, sheets and names bounded; <dimension>, count
+// and uniqueCount are never read; a shared-string index out of range is Invalid.  Names find
+// their sheet in a map, each worksheet part and each table part is read once.
 
 use alloc::borrow::Cow;
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec;
@@ -53,7 +54,7 @@ use alloc::vec::Vec;
 use archive::opc::{self, Package, Rules};
 
 use crate::xml::{self, Event, Ns, Reader, Start, XmlError};
-use crate::{column_names, parse_area, parse_iso, plain_names, quote_sheet, Area, CellError, CellRef, Table, Value};
+use crate::{column_names, parse_area, parse_area_by, parse_iso, plain_names, quote_sheet, Area, CellError, CellRef, Table, Value};
 
 /// What a workbook may hold.  The default is generous for real workbooks: Excel's own sheet size,
 /// four million cells a sheet, two million shared strings of 256 MiB, ZIP parts up to 512 MiB
@@ -74,6 +75,10 @@ pub struct Limits {
     pub string_bytes: usize,
     /// nesting of the XML elements of a part
     pub depth: usize,
+    /// sheets the workbook lists
+    pub sheets: usize,
+    /// defined names and tables together
+    pub names: usize,
 }
 
 impl Limits {
@@ -86,6 +91,8 @@ impl Limits {
         strings: 2_000_000,
         string_bytes: 256 << 20,
         depth: 64,
+        sheets: 10_000,
+        names: 100_000,
     };
 }
 
@@ -597,6 +604,9 @@ fn read_workbook(text: &str, part: &str, limits: &Limits) -> Result<Book, Error>
                             _ => SheetState::Visible,
                         };
                         let rid = s.attr_ns(Ns::Rel, "id").map(String::from);
+                        if book.sheets.len() >= limits.sheets {
+                            return Err(Error::Limit("sheets"));
+                        }
                         book.sheets.push(RawSheet { name, state, rid });
                         p.skip()?;
                     }
@@ -613,6 +623,9 @@ fn read_workbook(text: &str, part: &str, limits: &Limits) -> Result<Book, Error>
                         let scope = s.attr("localSheetId").map(|v| xml::trim(v).parse::<usize>().ok());
                         let hidden = flag(s.attr("hidden"));
                         let formula = p.text(limits.string_bytes)?;
+                        if book.names.len() >= limits.names {
+                            return Err(Error::Limit("names"));
+                        }
                         // a localSheetId that is no number: the name is left out
                         match scope {
                             Some(None) => {}
@@ -718,6 +731,8 @@ pub struct Workbook {
     strings: Vec<String>,
     // the number format of each cellXfs entry
     xfs: Vec<Fmt>,
+    // the sheets by their name in lower case (the first of equal names)
+    by_name: BTreeMap<String, usize>,
 }
 
 impl core::fmt::Debug for Workbook {
@@ -774,24 +789,33 @@ impl Workbook {
             sheets.push(SheetInfo { name: s.name, state: s.state, kind });
             parts.push(part);
         }
-        let sheet_names: Vec<&str> = sheets.iter().map(|s| s.name.as_str()).collect();
+        // each name is resolved through this map, not against every sheet
+        let mut by_name: BTreeMap<String, usize> = BTreeMap::new();
+        for (i, s) in sheets.iter().enumerate() {
+            by_name.entry(s.name.to_lowercase()).or_insert(i);
+        }
         let mut names = Vec::new();
         for (name, scope, hidden, formula) in book.names {
             if scope.is_some_and(|i| i >= sheets.len()) {
                 continue; // a localSheetId past the sheets
             }
-            let area = parse_area(&formula, &sheet_names).map(|mut a| {
+            let area = parse_area_by(&formula, |fold| by_name.get(fold).copied()).map(|mut a| {
                 a.sheet = a.sheet.or(scope);
                 a
             });
             names.push(DefinedName { name, scope, hidden, formula, area, table: false });
         }
+        // the tables of each worksheet part and each table part once, though sheets share them
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
+        let mut table_parts: BTreeSet<String> = BTreeSet::new();
         for (i, part) in parts.iter().enumerate() {
             if let (SheetKind::Worksheet, Some(part)) = (sheets[i].kind, part) {
-                tables(&pkg, part, i, &sheets[i].name, &limits, &mut names);
+                if seen.insert(part) {
+                    tables(&pkg, part, i, &sheets[i].name, &limits, &mut table_parts, &mut names)?;
+                }
             }
         }
-        Ok(Workbook { pkg, limits, sheets, parts, names, date1904: book.date1904, strings, xfs })
+        Ok(Workbook { pkg, limits, sheets, parts, names, date1904: book.date1904, strings, xfs, by_name })
     }
 
     /// The sheets in tab order.
@@ -809,13 +833,11 @@ impl Workbook {
     }
     /// The index of a sheet by name (ASCII and Unicode case-insensitive, as Excel compares them).
     pub fn sheet_by_name(&self, name: &str) -> Option<usize> {
-        let fold = name.to_lowercase();
-        self.sheets.iter().position(|s| s.name.to_lowercase() == fold)
+        self.by_name.get(&name.to_lowercase()).copied()
     }
     /// `parse_area` with this workbook's sheet names.
     pub fn area(&self, text: &str) -> Option<Area> {
-        let names: Vec<&str> = self.sheets.iter().map(|s| s.name.as_str()).collect();
-        parse_area(text, &names)
+        parse_area_by(text, |fold| self.by_name.get(fold).copied())
     }
     /// Read one sheet: its stored values.  A chartsheet or another kind of sheet gives an empty
     /// Grid; `Missing("sheet")` for an index past the sheets.
@@ -986,11 +1008,18 @@ fn cell(p: &mut P, limit: usize) -> Result<(Option<String>, Option<String>), Err
     }
 }
 
-// the tables (ListObjects) of a worksheet as names; a table part that cannot be read is left out
-fn tables(pkg: &Package, part: &str, sheet: usize, sheet_name: &str, limits: &Limits, names: &mut Vec<DefinedName>) {
-    let Ok(rels) = pkg.relationships(part) else { return };
+// the tables (ListObjects) of a worksheet as names; a table part that cannot be read is left out,
+// one already read (`done`) too; past Limits::names Limit("names")
+fn tables(pkg: &Package, part: &str, sheet: usize, sheet_name: &str, limits: &Limits, done: &mut BTreeSet<String>, names: &mut Vec<DefinedName>) -> Result<(), Error> {
+    let Ok(rels) = pkg.relationships(part) else { return Ok(()) };
     for r in rels.iter().filter(|r| !r.external && rel_is(&r.kind, "table")) {
         let Ok(tpart) = pkg.resolve(part, &r.target) else { continue };
+        if !done.insert(String::from(tpart)) {
+            continue;
+        }
+        if names.len() >= limits.names {
+            return Err(Error::Limit("names"));
+        }
         let Ok(text) = part_text(pkg, tpart) else { continue };
         let mut p = P::new(&text, tpart, limits.depth);
         let Ok(root) = p.root() else { continue };
@@ -1006,6 +1035,7 @@ fn tables(pkg: &Package, part: &str, sheet: usize, sheet_name: &str, limits: &Li
         let formula = format!("{}!{}", quote_sheet(sheet_name), range);
         names.push(DefinedName { name, scope: None, hidden: false, formula, area: Some(area), table: true });
     }
+    Ok(())
 }
 
 // the cells of a sheet while it is read

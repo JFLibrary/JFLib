@@ -8,7 +8,8 @@
 //                     the way Visio writes one (other r:ids, a Visio_RowID column, every
 //                     attribute, conflicts, auto link comparisons, unknown attributes) read and
 //                     written back; a refresh in the model saved and read again; data parts that
-//                     are not understood kept as bytes; hostile data parts
+//                     are not understood kept as bytes; hostile data parts (deep, wide, 100000
+//                     connections, 16000 columns in time), a prefixed attribute kept bound
 //   write(dir, xlsx)  --write-data DIR [--xlsx PATH]: jd18-verknuepft.vsdx, the drawing for the
 //                     Visio counter-check, its recordset reading PATH (default
 //                     DIR\jd18-daten.xlsx, sheet "Geräte")
@@ -335,6 +336,51 @@ fn kept_and_hostile(h: &mut H) {
     let doc = read(&p.bytes());
     let us = plat::time_us().wrapping_sub(t0);
     h.check("data/hostile/wide", doc.is_some_and(|d| d.data.recordsets.first().is_some_and(|r| r.raw.is_some())) && us < crate::QUICK_US, format!("40000 attributes on a row: kept as bytes ({} ms)", us / 1000));
+    // many IDs and columns: looked up in maps, not searched (third review, group 5): 100000
+    // connections (each ID compared with all before: 5e9 steps)
+    let mut p = crate::pkg::minimal(&crate::pkg::shape(1), "");
+    p.rel("visio/document.xml", "rId7", "connections", "data/connections.xml");
+    let conns: String = (1..=100_000).map(|i| format!("<DataConnection ID='{i}' FileName=''/>")).collect();
+    p.part("visio/data/connections.xml", "application/vnd.ms-visio.connections+xml", format!("{DECL}<DataConnections {NS} NextID='100001'>{conns}</DataConnections>"));
+    let t0 = plat::time_us();
+    let doc = read(&p.bytes());
+    let us = plat::time_us().wrapping_sub(t0);
+    h.check("data/hostile/ids", doc.is_some_and(|d| d.data.connections.len() == 100_000) && us < 2 * crate::QUICK_US, format!("100000 connections read in {} ms", us / 1000));
+    // 16000 columns, their data part with 16000 attributes in each of 20 rows (each attribute
+    // searched in the schema: 2.6e9 steps)
+    let n = 16_000;
+    let mut p = crate::pkg::minimal(&crate::pkg::shape(1), "");
+    p.rel("visio/document.xml", "rId8", "recordsets", "data/recordsets.xml");
+    let cols: String = (0..n).map(|i| format!("<DataColumn ColumnNameID='c{i}' Name='c{i}' Label='c{i}'/>")).collect();
+    p.part("visio/data/recordsets.xml", "application/vnd.ms-visio.recordsets+xml", format!("{DECL}<DataRecordSets {NS} NextID='2'><DataRecordSet ID='1'><Rel r:id='rId1'/><DataColumns>{cols}</DataColumns></DataRecordSet></DataRecordSets>"));
+    p.rel("visio/data/recordsets.xml", "rId1", "recordset", "recordset1.xml");
+    let schema: String = (0..n).map(|i| format!("<s:AttributeType name='c{i}'><s:datatype dt:type='string'/></s:AttributeType>")).collect();
+    let row = format!("<z:row{}/>", (0..n).map(|i| format!(" c{i}='{i}'")).collect::<String>());
+    p.part(
+        "visio/data/recordset1.xml",
+        "application/vnd.ms-visio.recordset+xml",
+        format!("<xml xmlns:s='uuid:BDC6E3F0-6DA3-11d1-A2A3-00AA00C14882' xmlns:dt='uuid:C2F41010-65B3-11d1-A29F-00AA00C14882' xmlns:rs='urn:schemas-microsoft-com:rowset' xmlns:z='#RowsetSchema'><s:Schema id='RowsetSchema'><s:ElementType name='row'>{schema}</s:ElementType></s:Schema><rs:data>{}</rs:data></xml>", row.repeat(20)),
+    );
+    let t0 = plat::time_us();
+    let doc = read(&p.bytes());
+    let us = plat::time_us().wrapping_sub(t0);
+    let ok = doc.is_some_and(|d| d.data.recordsets.first().is_some_and(|r| r.rows.len() == 20 && r.rows[19].values.get(15_999) == Some(&t("15999"))));
+    h.check("data/hostile/columns", ok && us < 2 * crate::QUICK_US, format!("16000 columns, 20 rows read in {} ms", us / 1000));
+    // a foreign attribute with its prefix (mc:Ignorable) keeps the prefix's declaration
+    let mut p = crate::pkg::minimal(&crate::pkg::shape(1), "");
+    p.rel("visio/document.xml", "rId7", "connections", "data/connections.xml");
+    p.part(
+        "visio/data/connections.xml",
+        "application/vnd.ms-visio.connections+xml",
+        format!("{DECL}<DataConnections {NS} xmlns:mc='http://schemas.openxmlformats.org/markup-compatibility/2006' mc:Ignorable='x' NextID='2'><DataConnection ID='1' FileName=''/></DataConnections>"),
+    );
+    let back = read(&p.bytes()).map(|d| write(&d));
+    let xml = back
+        .as_deref()
+        .and_then(|b| archive::opc::Package::read(b, archive::Limits::default(), archive::opc::Rules::DEFAULT).ok())
+        .and_then(|pkg| pkg.part("visio/data/connections.xml").map(|b| String::from_utf8_lossy(b).into_owned()));
+    let bound = xml.as_deref().is_some_and(|x| x.contains("mc:Ignorable='x'") && x.contains("xmlns:mc='http://schemas.openxmlformats.org/markup-compatibility/2006'"));
+    h.check("data/hostile/prefix", bound, format!("{:?}", xml.as_deref().map(|x| &x[..x.len().min(300)])));
 }
 
 /// --write-data DIR [--xlsx PATH]: the drawing for the Visio counter-check, and next to it the

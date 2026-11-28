@@ -591,6 +591,17 @@ fn zdict_run(t: &mut T) {
     let c = zstd::compress_with_dict(&test[1], 3, &rawd);
     t.check("zstd raw content dictionary", rawd.id() == 0 && zstd::dictionary_id(&c).is_none() && zstd::decompress_with_dict(&c, 1 << 20, &rawd).as_deref() == Some(&test[1][..]));
     t.check("zstd raw content: parse of bytes without the magic", Dictionary::parse(b"just some text that is content").is_some_and(|d| d.id() == 0 && !d.has_tables()));
+    // 110000 empty frames of 9 bytes under a dictionary of 1 MiB: its content stands before each
+    // frame's output without being copied there (110 GB of copies), in both decoders
+    let big_dict = Dictionary::raw(&alloc::vec![7u8; 1 << 20]);
+    let frames = [0x28, 0xB5, 0x2F, 0xFD, 0x20, 0x00, 0x01, 0x00, 0x00].repeat(110_000);
+    let t0 = plat::time_us();
+    let one = zstd::decompress_with_dict(&frames, 1 << 20, &big_dict);
+    let mut d = zstd::Decoder::new().with_dictionary(big_dict.clone());
+    let st = d.decode(&frames, &mut [0u8; 64]);
+    let us = plat::time_us().wrapping_sub(t0);
+    let ok = one.as_deref() == Some(&[][..]) && st.is_ok_and(|s| s.read == frames.len() && s.written == 0) && d.frames() == 110_000;
+    t.check(&alloc::format!("zstd: 110000 empty frames under a 1 MiB dictionary in {} ms", us / 1000), ok && us < 1_000_000);
     // a damaged dictionary is refused or, read, never breaks a decoder
     let mut sound = true;
     let mut refused = 0;

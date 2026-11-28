@@ -171,13 +171,11 @@ fn frame(src: &[u8], out: &mut Vec<u8>, max_out: usize, dict: Option<&Dictionary
         window = window.min(n);
     }
     let reach = usize::try_from(window).unwrap_or(usize::MAX).saturating_add(dict.map_or(0, |d| d.content.len()));
-    // the dictionary's content stands before the frame's output while it is decoded
-    let hist = out.len();
-    if let Some(d) = dict {
-        out.extend_from_slice(&d.content);
-    }
+    // the dictionary's content stands before the frame's output while it is decoded: a history
+    // of its own (block's prefix), not copied into the output for each frame (a frame of nine
+    // bytes copied all of it)
+    let prefix: &[u8] = dict.map_or(&[], |d| &d.content);
     let start = out.len();
-    let max_out = max_out + (start - hist);
     if let Some(n) = fcs {
         out.reserve((n as usize).min(64 << 20));
     }
@@ -209,7 +207,7 @@ fn frame(src: &[u8], out: &mut Vec<u8>, max_out: usize, dict: Option<&Dictionary
             }
             2 => {
                 let b = src.get(p..p + size)?;
-                block(&mut st, b, out, hist, max_out, reach)?;
+                block(&mut st, b, out, start, max_out, reach, prefix)?;
                 p += size;
             }
             _ => return None,
@@ -228,7 +226,6 @@ fn frame(src: &[u8], out: &mut Vec<u8>, max_out: usize, dict: Option<&Dictionary
         }
         p += 4;
     }
-    out.drain(hist..start);
     Some(p)
 }
 
@@ -324,10 +321,9 @@ fn table(mode: u8, src: &[u8], prev: &mut Option<DTable>, def: &[i16], def_log: 
     }
 }
 
-/// a compressed block, appended to out (`start`: where the frame's output begins)
-/// one compressed block appended to out (out[start..]: the frame's output so far; a match
-/// reaches at most `window` back)
-pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize, max_out: usize, window: usize) -> Option<()> {
+/// one compressed block appended to out (out[start..]: the frame's output so far, `prefix`
+/// before it: the dictionary's content; a match reaches at most `window` back)
+pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize, max_out: usize, window: usize, prefix: &[u8]) -> Option<()> {
     let mut p = literals(st, src)?;
     let limit = max_out.min(out.len() + BLOCK_MAX);
     let b0 = *src.get(p)? as usize;
@@ -405,19 +401,26 @@ pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize,
         out.extend_from_slice(&lits[lp..lp + ll]);
         lp += ll;
         let off = off as usize;
-        if off > out.len() - start || off > window {
+        let have = out.len() - start;
+        if off > have + prefix.len() || off > window {
             return None;
         }
-        let from = out.len() - off;
-        if off >= ml {
-            out.extend_from_within(from..from + ml);
+        let mut rem = ml;
+        let from = if off > have {
+            // the match starts in the prefix; what is left of it goes on at the frame's first byte
+            let at = prefix.len() - (off - have);
+            let k = rem.min(prefix.len() - at);
+            out.extend_from_slice(&prefix[at..at + k]);
+            rem -= k;
+            start
         } else {
-            let mut rem = ml;
-            while rem > 0 {
-                let k = rem.min(out.len() - from);
-                out.extend_from_within(from..from + k);
-                rem -= k;
-            }
+            out.len() - off
+        };
+        // (it may overlap its own output: then it repeats)
+        while rem > 0 {
+            let k = rem.min(out.len() - from);
+            out.extend_from_within(from..from + k);
+            rem -= k;
         }
     }
     if r.pos() != 0 || lits.len() - lp > limit - out.len() {
