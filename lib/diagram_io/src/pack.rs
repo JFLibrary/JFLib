@@ -17,8 +17,9 @@
 // relationships of a page or master part to the masters its shapes are instances of and to the
 // pictures its ForeignData names, a theme no relationship names (from the main part), and a
 // Part whose rel_type says what names it when nothing does (document properties and the
-// thumbnail from the package, Visio's own kinds from the main part).  New relationships use
-// Visio's types (the main part's is …/visio/2010/relationships/document).
+// thumbnail from the package, Visio's own kinds and (S6) an app's own types -- app_parts.rs --
+// from the main part).  New relationships use Visio's types (the main part's is
+// …/visio/2010/relationships/document).
 //
 // Desktop Visio refuses a file without a windows part (error 271; [MS-VSDX] calls the part
 // unused): a document without one gets visio/windows.xml of its own (blank::windows_xml), named
@@ -87,7 +88,7 @@ struct Out {
 // the comparison key of a part name (OPC: canonical, ASCII case folded); None: no name a
 // package takes (archive::opc refuses '?', '#', ':', '\', control characters, more than 1024
 // bytes, empty, "." and ".." segments, the content types item and relationship parts)
-fn key(name: &str) -> Option<String> {
+pub(crate) fn key(name: &str) -> Option<String> {
     if name.len() > 1024 || bare(name).eq_ignore_ascii_case(opc::CONTENT_TYPES) || name.contains(['?', '#', ':', '\\']) || name.chars().any(char::is_control) {
         return None;
     }
@@ -458,9 +459,12 @@ impl<'d> Plan<'d> {
             }
             if PACKAGE_KINDS.contains(&kind) {
                 self.ensure("", &k, None, kind);
-            } else if (kind.starts_with(VISIO_RELS) && !["page", "pages", "master", "masters", "document"].iter().any(|n| vsdx::rel_is(kind, n))) || kind == REL_VBA {
-                // Visio's own kinds and the macro project (JD16: a .vdx's VBProjectData) hang on
-                // the main part
+            } else if (kind.starts_with(VISIO_RELS) && !["page", "pages", "master", "masters", "document"].iter().any(|n| vsdx::rel_is(kind, n)))
+                || kind == REL_VBA
+                || crate::app_parts::is_app_type(kind)
+            {
+                // Visio's own kinds, the macro project (JD16: a .vdx's VBProjectData) and (S6) an
+                // app's own parts (app_parts.rs) hang on the main part
                 self.ensure(&main, &k, None, kind);
             }
         }
