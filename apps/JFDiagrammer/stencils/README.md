@@ -69,13 +69,14 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `name.<sprache>` | ja, alle fünf | angezeigter Name |
 | `prompt.<sprache>` | ja, alle fünf | QuickInfo |
 | `keywords.<sprache>` | nein | Suchbegriffe, durch Komma getrennt |
-| `text.<sprache>` | nein | Text, den das Shape beim Ablegen trägt |
+| `text.<sprache>` | nein | Text, den das Shape beim Ablegen trägt; (JD29) `\n` ist ein Zeilenumbruch (Stereotyp über dem Namen: `«interface»\nName`) |
 | `style` | nein | Formatvorlage für Linie, Füllung und Text, über ihren NameU; Standard `Normal` |
 | `line_style`, `fill_style`, `text_style` | nein | einzeln statt `style` |
 | `svg` | nein | Grafikdatei im selben Ordner: ihre Pfade werden zu Geometrie (siehe unten) |
 | `hidden` | nein | `true`: verborgener Master (`Hidden="1"`), steht in der `.vssx`, erscheint aber nicht in der Seitenleiste; die App legt ihn per Code ab (z. B. die Listen des funktionsübergreifenden Flussdiagramms). Standard `false` |
 | `include` | nein | (JD13) Dateien mit Abschnitten, die viele Master teilen, durch Komma getrennt, relativ zum Schablonenordner (`../net_common/asset.inc`); siehe „Eingebundene Dateien“ |
 | `scale` | nein | (JD13) Maßstab der Masterseite `1:N` für maßstäbliche Shapes (Rack `1:20`): `DrawingScale` = N, `DrawingScaleType` 4 (metrisch) bzw. 3 (US); die Linienbreiten aus dem SVG gelten auf dem Papier. Standard ohne Maßstab |
+| `line_end` | nein | (JD29) `true`: ein eigenes Linienende (`PatternFlags 1026` wie Visios: Linienende, ungestreckt), das `BeginArrow`/`EndArrow` mit `USE("NameU")` nennen; meist zusammen mit `hidden: true` (siehe „Software und Datenbank“) |
 | `size` | nein | (JD13) `Breite x Höhe` (`482.6 mm x 88.9 mm`, mit `.us`-Fassung): nötig, wenn `Width` oder `Height` eine Formel ist (Höhe aus Höheneinheiten); daraus entstehen Pin und Masterseite |
 
 ### Abschnitte
@@ -466,6 +467,50 @@ Acht Schablonen: `decorative` (SH-003), `charting` (SH-004), `venn` (SH-007) in 
 - Prüfen: `diagramiotest --check --only stencils/business`, Ansicht
   `diagramiotest --write-stencil-previews DIR` (`probeblatt-jd26.png`, `<ordner>-alle.png` und
   `<ordner>-alle-kontrast.png`).
+
+## Software und Datenbank (JD29)
+
+Vierzehn Schablonen der Kategorie `software`. UML 2.5: `uml_class` (SH-253), `uml_use_case` (SH-252),
+`uml_activity` (SH-251), `uml_sequence` (SH-256), `uml_state` (SH-257), `uml_component` (SH-255),
+`uml_deployment` (SH-258), `uml_communication` (SH-254). Datenbank: `db_crows_foot` (SH-223), `db_chen`
+(SH-222), `db_idef1x` (SH-225), `db_uml` (SH-227), `db_entity_relationship` (SH-224), `db_object_relational`
+(SH-226). Gemeinsame Abschnitte in `uml_common/` und `db_common/` (per `include:`).
+
+- **Listen wie Visios** (Klasse, Schnittstelle, Aufzählung, Entitäten, Typen, Alternativ-Fragment): eine Liste
+  (JD10) mit `uml_common/classifier.inc` bzw. `db_common/entity_above.inc` (IDEF1X: Name über dem Kasten) und
+  einem Teil `[Part Heading]` mit `msvStructureType "Heading"` und `msvSDContainerHeadingEdge "Bottom"`: Visio
+  misst eine Liste aus ihren Zeilen und diesem Kopf-Teil (ohne ihn rutscht beim Einfügen in Visio die erste
+  Zeile unter den Namen; JFDiagrammer liest den Kopf ebenso, `structure::heading`). Die Linie unter dem Kopf
+  gehört dem Teil. Der Kopf wächst mit dem Text (`JFD_HeadingSize` aus `TEXTHEIGHT`).
+- **Startzeilen:** `User.msvSDListItemMaster1`, `2` … `= USE("NameU")` nennen die Zeilen, die Visio mit seinen
+  eigenen Listen ablegt (Klasse: Mitglied, Trennlinie, Mitglied; Entität: Schlüssel, Trennlinie, Attribute).
+  JFDiagrammer legt sie beim Ablegen aus derselben Schablone an (`structure::add_start_items`, App
+  `stencils_drop.rs`), die Einfügemarken nehmen `msvSDListItemMaster` (`structure::item_master`) aus der
+  Zeichnung oder einer Schablone. `USE()` kennt die Formel-Engine (Wert 254 wie Visio, der Name steht in der
+  Formel); das Bauwerkzeug und `instance::import_master` nehmen die mit `USE` genannten Master mit.
+- **Zeilen** (`uml_common/row.inc`, Datenbankspalten als Gruppe mit den Teilen `Key` und `KeyLine`): Höhe aus
+  `TEXTHEIGHT` (mindestens 6 mm), die Breite gibt die Liste vor, Fläche ganz durchsichtig (`FillForegndTrans
+  100%`, damit ein Klick sie trifft), Kategorien `Member`/`Separator` bzw. `DbListItem`. Ändert sich der Text,
+  layoutet die App die Liste neu (`edit_text.rs` → `structures::changed`).
+- **Beziehungen** sind dynamische Verbinder (`uml_common/link.inc`), ihre Art steht in Linienenden und
+  Linienmuster. Die Nummern sind Visios, gemessen an seiner SVG-Ausgabe (`diagram_core::render::style`): 3 und 12
+  offene Spitzen, 4 gefülltes Dreieck, 14 hohles Dreieck, 22 hohle Raute, 25 bis 30 die Krähenfüße, 42 der
+  IDEF1X-Punkt. Die gefüllte Raute der Komposition hat Visio nicht als Nummer: `BeginArrow = USE("Composite")`
+  nennt den verborgenen Master `composite` (`line_end: true`), den Visio und JFDiagrammer ungestreckt mit
+  seinem LocPin auf dem Linienende zeichnen (`render::Builder::custom_end`). Kontextmenüs:
+  `uml_common/class_actions.inc` (Art der UML-Beziehung), `db_common/crows_foot_actions.inc` (Kardinalität je
+  Ende, identifizierend), `db_common/idef1x_actions.inc`.
+- **Kontrast** (Verzierung 3, volle Flächen ohne Linien): Linien auf einer Fläche (Trennlinien, Kopflinie,
+  Schlüsselspalte) kommen aus der Verbinder-Liste und sind dort weiß (`QuickStyleLineColor =
+  IF(THEMEPROP("Embellishment")=3,1,100)`; `THEMEPROP` liest die Schnellformatzellen dafür nicht mit), Rahmen ohne
+  Fläche (Systemgrenze) sind reine Linien-Shapes, Text außerhalb der Fläche nimmt Schriftstil 1
+  (`QuickStyleFontMatrix 1`, `QuickStyleVariation 2`).
+- **Sequenz:** Lebenslinien sind Gruppen aus Kopf und gestrichelter Linie mit 40 Verbindungspunkten alle 5 mm;
+  die Aktivierung ist ein 1D-Shape mit Verbindungspunkten an beiden Längsseiten (begründete Ausnahme,
+  `QuickStyleType 2`); Nachrichten sind gerade 1D-Linien, ihr Text steht aufrecht über der Linie.
+- `ObjType = 1` dort, wo Visios Gegenstück platzierbar ist (Umfrage visio-obst-1); Fragmente und Rahmen 4.
+- Prüfen: `diagramiotest --check --only stencils/software`; Ansicht `diagramiotest --write-jd29-overview DIR`
+  (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `diagramiotest --write-jd29-probe DIR`.
 
 ## Datengrafiken (JD19)
 

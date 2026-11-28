@@ -1,5 +1,10 @@
 # Komponente: ein Kasten mit dem Komponentensymbol oben rechts (kleiner Kasten mit zwei Laschen,
-# UML 2.5); ein Container für ihre Teile, der Name im Kopf.
+# UML 2.5); ein Container für ihre Teile, der Name im Kopf.  Eine Gruppe (JD26-Teile): das Symbol ist
+# das Teil „Icon“, Linien auf der Fläche nach der Kontrast-Regel (Verbinder-Liste, in Designs mit
+# Verzierung 3 weiß wie die Trennlinien der Klassen), sonst verschwände es in Designs ohne
+# Shape-Linien.  Die linke Kante des Symbols ist an den Laschen unterbrochen, damit keine Linie
+# durch sie läuft.  DisplayMode 1: die Gruppe zeichnet ihre Fläche hinter dem Teil (Visios Vorgabe 2
+# zeichnet sie davor und verdeckte das Symbol).
 master: Component
 name.de: Komponente
 name.en: Component
@@ -28,7 +33,9 @@ Width.us = 2.5 in
 Height = 30 mm
 Height.us = 1.25 in
 ObjType = 1
-TxtWidth = Width-User.Icon*2
+DisplayMode = 1
+TxtWidth = Width-User.Icon*2.4-4 mm
+TxtWidth.us = Width-User.Icon*2.4-0.16 in
 TxtHeight = User.JFD_HeadingSize
 TxtPinX = Width*0.5
 TxtPinY = Height-User.JFD_HeadingSize*0.5
@@ -53,7 +60,8 @@ msvSDContainerExcludedCategories: Value = "DoNotContain"
 JFD_HeadingEdge:                  Value = "Top"
 JFD_HeadingSize:                  Value = GUARD(MAX(10 mm,TEXTHEIGHT(TheText,TxtWidth)))
                                   Value.us = GUARD(MAX(0.4 in,TEXTHEIGHT(TheText,TxtWidth)))
-# das Symbol: 6 x 5 mm, 2 mm vom Rand oben rechts, Laschen 2,4 x 1,2 mm
+# das Symbol: Körper 6 x 4,8 mm, 2 mm vom Rand oben rechts, Laschen 2,4 x 1,2 mm; (Ix, Iy) ist die
+# linke untere Ecke des Körpers
 Icon:                             Value = 6 mm
                                   Value.us = 0.24 in
 Ix:                               Value = Width-User.Icon-2 mm
@@ -61,38 +69,13 @@ Ix:                               Value = Width-User.Icon-2 mm
 Iy:                               Value = Height-User.Icon*0.8-2 mm
                                   Value.us = Height-User.Icon*0.8-0.08 in
 
-# 1 der Kasten
+# der Kasten
 [Geometry]
 MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = Geometry1.X1; Y = Geometry1.Y1
-
-# 2 das Symbol: der Körper
-[Geometry]
-NoFill = TRUE
-MoveTo  X = User.Ix; Y = User.Iy
-LineTo  X = User.Ix+User.Icon; Y = User.Iy
-LineTo  X = User.Ix+User.Icon; Y = User.Iy+User.Icon*0.8
-LineTo  X = User.Ix; Y = User.Iy+User.Icon*0.8
-LineTo  X = Geometry2.X1; Y = Geometry2.Y1
-
-# 3, 4 die Laschen
-[Geometry]
-NoFill = TRUE
-MoveTo  X = User.Ix-User.Icon*0.2; Y = User.Iy+User.Icon*0.12
-LineTo  X = User.Ix+User.Icon*0.2; Y = Geometry3.Y1
-LineTo  X = Geometry3.X2; Y = User.Iy+User.Icon*0.32
-LineTo  X = Geometry3.X1; Y = Geometry3.Y3
-LineTo  X = Geometry3.X1; Y = Geometry3.Y1
-[Geometry]
-NoFill = TRUE
-MoveTo  X = User.Ix-User.Icon*0.2; Y = User.Iy+User.Icon*0.48
-LineTo  X = User.Ix+User.Icon*0.2; Y = Geometry4.Y1
-LineTo  X = Geometry4.X2; Y = User.Iy+User.Icon*0.68
-LineTo  X = Geometry4.X1; Y = Geometry4.Y3
-LineTo  X = Geometry4.X1; Y = Geometry4.Y1
 
 [Connection]
 Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
@@ -102,3 +85,55 @@ Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
 
 [Character]
 Row  Style = 1
+
+
+# das Symbol, so groß wie es ist (1,2 x 0,8 Icon); darin Körper ab x = Height*0.25, Laschen bis
+# x = Height*0.5, unten bei 0,15..0,4 und oben bei 0,6..0,85 der Höhe
+[Part Icon]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.Icon*1.2)
+Height = GUARD(Sheet.1!User.Icon*0.8)
+PinX = GUARD(Sheet.1!User.Ix+Sheet.1!User.Icon*0.4)
+PinY = GUARD(Sheet.1!User.Iy+Sheet.1!User.Icon*0.4)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# der Körper, links an den Laschen unterbrochen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height*0.25; Y = Height*0.15
+LineTo  X = Height*0.25; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Height*0.25; Y = Height
+LineTo  X = Height*0.25; Y = Height*0.85
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height*0.25; Y = Height*0.4
+LineTo  X = Height*0.25; Y = Height*0.6
+
+# die Laschen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.15
+LineTo  X = Height*0.5; Y = Height*0.15
+LineTo  X = Height*0.5; Y = Height*0.4
+LineTo  X = 0; Y = Height*0.4
+LineTo  X = Geometry3.X1; Y = Geometry3.Y1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Height*0.5; Y = Height*0.6
+LineTo  X = Height*0.5; Y = Height*0.85
+LineTo  X = 0; Y = Height*0.85
+LineTo  X = Geometry4.X1; Y = Geometry4.Y1

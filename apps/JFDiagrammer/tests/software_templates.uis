@@ -1,0 +1,45 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD29: the templates UML (VL-70) and Datenbankmodell (VL-71) in Datei › Neu -- the
+# category Software und Datenbank shows both; "Beispiel: Klassen" opens with the UML stencils and four classes
+# with their rows; the crow's foot sample's relationship has the cardinalities in its context menu
+# (Anfang: null oder viele checked), a click on "Anfang: eins oder viele" checks that one
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Software und Datenbank"
+expect button:"UML" exists
+expect button:"Datenbankmodell" exists
+click button:"UML"
+expect button:"Beispiel: Klassen" exists
+click button:"Beispiel: Klassen"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"UML-Klasse" selected
+expect tab:"UML-Sequenz" exists
+expect listitem:"Konto" exists
+expect listitem:"- nummer : String" exists
+expect listitem:"Girokonto" exists
+shot build/JFDiagrammer-software-uml.png
+click tab:"Datei"
+click button:"Neu"
+click button:"Software und Datenbank"
+click button:"Datenbankmodell"
+click button:"Beispiel: Krähenfuß"
+click button:"Erstellen"
+expect tab:"Krähenfuß-Datenbanknotation" selected
+expect listitem:"Kunde" exists
+expect listitem:"email : VARCHAR(120)" exists
+shot build/JFDiagrammer-software-database.png
+rclick 655,358
+expect menuitem:"Anfang: null oder viele" checked
+expect menuitem:"Ende: genau eins" checked
+expect menuitem:"Anfang: eins oder viele" unchecked
+click menuitem:"Anfang: eins oder viele"
+move 1000,650
+rclick 655,358
+expect menuitem:"Anfang: eins oder viele" checked
+expect menuitem:"Anfang: null oder viele" unchecked
+key esc
+key ctrl+z
+rclick 655,358
+expect menuitem:"Anfang: null oder viele" checked
+key esc

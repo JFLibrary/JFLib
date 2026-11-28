@@ -1,5 +1,9 @@
 # Kategorie (Generalisierung): ein Kreis mit zwei Strichen darunter (vollständig); die Linien vom
 # Obertyp kommen oben an, die zu den Untertypen gehen unten weg.  Der Text (Diskriminator) daneben.
+# Eine Gruppe aus Fläche und Linien (Stilregeln JD26): der Kreis mit Text und Verbindungspunkten ist
+# das Master-Shape, die Striche das Teil „Bars“, ein reines Linien-Shape (style Connector,
+# QuickStyleType 3, Linie 2 in Variantenfarbe 1); als Linien des Kreises verschwänden sie in Designs
+# ohne Shape-Linien (Kontrast).  Der Text steht außerhalb der Fläche (Schriftstil 1).
 master: Category
 name.de: Kategorie
 name.en: Category
@@ -38,6 +42,8 @@ TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 QuickStyleFontMatrix = 1
 QuickStyleVariation = 2
+# die eigene Fläche hinter den Teilen (Visios Vorgabe 2 legt sie davor)
+DisplayMode = 1
 
 [User]
 msvShapeCategories:  Value = "Database;DbCategory"
@@ -45,6 +51,24 @@ msvShapeCategories:  Value = "Database;DbCategory"
 # der Kreis
 [Geometry]
 Ellipse  X = Width*0.5; Y = Height*0.6; A = Width*0.5+Height*0.4; B = Height*0.6; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Bars]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
 
 # die zwei Striche
 [Geometry]
@@ -55,10 +79,3 @@ LineTo  X = Width; Y = Height*0.2
 NoFill = TRUE
 MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = 0
-
-[Connection]
-Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
-Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
-
-[Paragraph]
-Row  HorzAlign = 0

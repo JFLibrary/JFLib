@@ -1,0 +1,41 @@
+# Auswahl (Pseudozustand „choice“, UML 2.5): eine Raute; die ausgehenden Transitionen tragen die
+# Bedingungen.  Verbindungspunkte an den Ecken (Raute, Stilregeln).
+master: Choice
+name.de: Auswahl
+name.en: Choice
+name.es: Elección
+name.it: Scelta
+name.fr: Choix
+prompt.de: Auswahl: der Zustandsautomat verzweigt nach den Bedingungen der ausgehenden Transitionen.
+prompt.en: Choice: the state machine branches by the guards of the outgoing transitions.
+prompt.es: Elección: la máquina de estados se bifurca según las guardas de las transiciones salientes.
+prompt.it: Scelta: la macchina a stati si dirama secondo le guardie delle transizioni uscenti.
+prompt.fr: Choix : la machine à états bifurque selon les gardes des transitions sortantes.
+keywords.de: Auswahl, Entscheidung, Verzweigung, Raute, Pseudozustand, Zustandsautomat, UML
+keywords.en: choice, decision, branch, diamond, pseudostate, state machine, UML
+keywords.es: elección, decisión, bifurcación, rombo, pseudoestado, máquina de estados, UML
+keywords.it: scelta, decisione, diramazione, rombo, pseudostato, macchina a stati, UML
+keywords.fr: choix, décision, branchement, losange, pseudo-état, machine à états, UML
+
+[Shape]
+Width = 15 mm
+Width.us = 0.6 in
+Height = 15 mm
+Height.us = 0.6 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Choice"
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

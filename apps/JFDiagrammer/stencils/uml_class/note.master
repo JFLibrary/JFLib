@@ -1,5 +1,5 @@
 # Notiz (UML-Kommentar): ein Kasten mit Eselsohr, eine Beschriftung (JD10, msvStructureType
-# "Callout") wie Visios eigene: der gelbe Punkt zieht die gestrichelte Leitlinie auf das Element,
+# "Callout") wie Visios eigene: der gelbe Punkt zieht die Leitlinie auf das Element,
 # zu dem die Notiz gehört.  include: ../uml_common/note.inc
 master: Note
 name.de: Notiz
@@ -24,4 +24,45 @@ text.it: Nota
 text.fr: Note
 include: ../uml_common/note.inc
 
+[Part Fold]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
 
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+F:  Value = GUARD(Sheet.1!User.Fold)
+
+# die Faltkante
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.F; Y = Height
+LineTo  X = Width-User.F; Y = Height-User.F
+LineTo  X = Width; Y = Height-User.F
+
+[Part Leader]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# die Leitlinie vom Rand der Notiz zur Spitze (Koordinaten der Notiz: das Teil deckt sie)
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+MoveTo  X = Sheet.1!User.Px; Y = Sheet.1!User.Py
+LineTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay

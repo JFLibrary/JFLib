@@ -1,0 +1,29 @@
+# Obertyp zu Kategorie: durchgezogen, ohne Enden.
+# Kopie von db_entity_relationship/parent_to_category.master (gleicher NameU; Objektrelational ist Entitätsbeziehung
+# mit Typen, FEATURES SH-226): nur dieser Kommentar weicht ab.
+master: Parent to category
+name.de: Obertyp zu Kategorie
+name.en: Parent to category
+name.es: Supertipo a categoría
+name.it: Supertipo a categoria
+name.fr: Supertype vers catégorie
+prompt.de: Linie vom Obertyp zur Kategorie, ohne Spitze.
+prompt.en: Line from the supertype to the category, without an arrowhead.
+prompt.es: Línea del supertipo a la categoría, sin punta.
+prompt.it: Linea dal supertipo alla categoria, senza punta.
+prompt.fr: Ligne du supertype vers la catégorie, sans pointe.
+keywords.de: Obertyp, Kategorie, Generalisierung, Linie, Datenbank
+keywords.en: supertype, category, generalization, line, database
+keywords.es: supertipo, categoría, generalización, línea, base de datos
+keywords.it: supertipo, categoria, generalizzazione, linea, database
+keywords.fr: supertype, catégorie, généralisation, ligne, base de données
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbCategoryLine"

@@ -1,0 +1,122 @@
+# Instanz einer Bereitstellungsspezifikation: wie die Bereitstellungsspezifikation (Kasten,
+# Dokumentsymbol als Teil „Icon“, DisplayMode 1), der Name unterstrichen (UML-Instanzen, [Character]
+# Style 4).  Ein Text hat hier nur eine Zeichenformatierung, deshalb trägt das Teil „Stereotype“
+# «deployment spec» (nicht unterstrichen) über dem Namen, der Text der Gruppe ist der Name darunter.
+master: Deployment Spec Instance
+name.de: Instanz der Bereitstellungsspezifikation
+name.en: Deployment specification instance
+name.es: Instancia de especificación de despliegue
+name.it: Istanza di specifica di distribuzione
+name.fr: Instance de spécification de déploiement
+prompt.de: Instanz einer Bereitstellungsspezifikation: die Einstellungen eines bestimmten Artefakts auf einem Knoten, der Name unterstrichen.
+prompt.en: Deployment specification instance: the settings of a particular artifact on a node, the name underlined.
+prompt.es: Instancia de especificación de despliegue: los ajustes de un artefacto concreto en un nodo, el nombre subrayado.
+prompt.it: Istanza di specifica di distribuzione: le impostazioni di un artefatto specifico su un nodo, il nome sottolineato.
+prompt.fr: Instance de spécification de déploiement : les paramètres d'un artefact précis sur un nœud, le nom souligné.
+keywords.de: Bereitstellungsspezifikation, Instanz, deployment spec, Konfiguration, Einstellungen, UML
+keywords.en: deployment specification, instance, deployment spec, configuration, settings, UML
+keywords.es: especificación de despliegue, instancia, deployment spec, configuración, ajustes, UML
+keywords.it: specifica di distribuzione, istanza, deployment spec, configurazione, impostazioni, UML
+keywords.fr: spécification de déploiement, instance, deployment spec, configuration, paramètres, UML
+text.de: konfiguration.xml
+text.en: configuration.xml
+text.es: configuracion.xml
+text.it: configurazione.xml
+text.fr: configuration.xml
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+DisplayMode = 1
+TxtWidth = Width-User.Icon-4 mm
+TxtWidth.us = Width-User.Icon-0.16 in
+TxtHeight = Height*0.5
+TxtPinX = TxtWidth*0.5
+TxtPinY = Height*0.25
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 mm
+TopMargin.us = 0 in
+VerticalAlign = 0
+
+[User]
+msvShapeCategories:  Value = "UML;Artifact;DeploymentSpec"
+# das Dokumentsymbol: 5 x 6 mm, 2 mm vom Rand oben rechts; (Ix, Iy) die linke untere Ecke
+Icon:                Value = 5 mm
+                     Value.us = 0.2 in
+Ix:                  Value = Width-User.Icon-2 mm
+                     Value.us = Width-User.Icon-0.08 in
+Iy:                  Value = Height-User.Icon*1.2-2 mm
+                     Value.us = Height-User.Icon*1.2-0.08 in
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 4
+
+
+# das Dokumentsymbol mit Eselsohr wie beim Artefakt
+[Part Icon]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.Icon)
+Height = GUARD(Sheet.1!User.Icon*1.2)
+PinX = GUARD(Sheet.1!User.Ix+Sheet.1!User.Icon*0.5)
+PinY = GUARD(Sheet.1!User.Iy+Sheet.1!User.Icon*0.6)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-Width*0.4
+LineTo  X = Width*0.6; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height
+LineTo  X = Width*0.6; Y = Height-Width*0.4
+LineTo  X = Width; Y = Geometry2.Y2
+
+
+# «deployment spec» über dem Namen: die obere Hälfte des Textbereichs, unten bündig; nur Text
+[Part Stereotype]
+text.de: «deployment spec»
+text.en: «deployment spec»
+text.es: «deployment spec»
+text.it: «deployment spec»
+text.fr: «deployment spec»
+
+[Shape]
+Width = GUARD(Sheet.1!TxtWidth)
+Height = GUARD(Sheet.1!Height*0.5)
+PinX = GUARD(Sheet.1!TxtWidth*0.5)
+PinY = GUARD(Sheet.1!Height*0.75)
+BottomMargin = 0 mm
+BottomMargin.us = 0 in
+VerticalAlign = 2

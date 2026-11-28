@@ -1,8 +1,12 @@
 # UML-Notiz (Kommentar, JD29): ein Kasten mit Eselsohr oben rechts, eine Beschriftung (JD10,
 # msvStructureType "Callout", wie Visios eigene UML-Notiz): Controls.Association ist die Spitze der
 # Leitlinie, die der Nutzer auf das Element zieht; liegt sie im Kasten, ist die Leitlinie aus.  Die
-# Höhe folgt dem Text (mindestens 15 mm).  Die Leitlinie ist durchgezogen: ein Shape hat ein
-# Linienmuster, gestrichelt wäre auch der Kasten.
+# Höhe folgt dem Text (mindestens 15 mm).  Faltkante und Leitlinie zeichnet jeder Notiz-Master als
+# Teile [Part Fold] und [Part Leader] (eine eingebundene Datei hat keine Teile): die Faltkante
+# liegt auf der Fläche (Verbinder-Liste, in Kontrast weiß), die Leitlinie daneben (reine Linie,
+# Verbinder-Stil), sonst verschwänden beide in Designs ohne Shape-Linien.  Die Leitlinie ist
+# durchgezogen.
+# DisplayMode 1: die Gruppe zeichnet ihre Fläche hinter den Teilen.
 
 [Shape]
 Width = 40 mm
@@ -16,6 +20,7 @@ TxtPinX = Width*0.5
 TxtPinY = (Height-User.Fold)*0.5
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
+DisplayMode = 1
 LeftMargin = 2 mm
 LeftMargin.us = 0.08 in
 RightMargin = 2 mm
@@ -41,20 +46,6 @@ LineTo  X = Width; Y = Height-User.Fold
 LineTo  X = Width-User.Fold; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = Geometry1.X1; Y = Geometry1.Y1
-
-# 2 die Faltkante
-[Geometry]
-NoFill = TRUE
-MoveTo  X = Width-User.Fold; Y = Height
-LineTo  X = Width-User.Fold; Y = Height-User.Fold
-LineTo  X = Width; Y = Height-User.Fold
-
-# 3 die Leitlinie
-[Geometry]
-NoFill = TRUE
-NoShow = NOT(User.Out)
-MoveTo  X = User.Px; Y = User.Py
-LineTo  X = User.Ax; Y = User.Ay
 
 [Controls]
 Association:  X = -12 mm; Y = -10 mm

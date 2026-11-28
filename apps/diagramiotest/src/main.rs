@@ -28,6 +28,11 @@
 //                                         (stencil_overview.rs), (JD26) probeblatt-jd26.png: the
 //                                         general and business-graphics stencils
 //                                         (stencil_business.rs)
+//   diagramiotest --write-jd29-overview DIR   (JD29) <folder>-alle.png (and -kontrast) of the
+//                                         software and database stencils only
+//   diagramiotest --write-jd29-gegenprobe DIR   (JD29) the software and database stencils, the
+//                                         templates uml and database, a drawing from each starter,
+//                                         the probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
 //                                         and database stencils (stencil_software.rs)
 //   diagramiotest --write-jd26-gegenprobe DIR   (JD26) the general and business-graphics
@@ -301,6 +306,18 @@ fn run() -> i32 {
         // (JD26) probeblatt-jd26.png: the general and business-graphics stencils
         return stencil_structs::previews(&dir).max(stencil_shapes::previews(&dir)).max(stencil_overview::write_all(&dir)).max(stencil_business::previews(&dir));
     }
+    if let Some(dir) = arg(&args, "--write-jd29-overview") {
+        // (JD29) <folder>-alle.png and -alle-kontrast.png of the software and database stencils
+        let mut ok = true;
+        for f in stencil_software::FOLDERS {
+            ok &= stencil_overview::write(&dir, f);
+        }
+        return if ok { 0 } else { 1 };
+    }
+    if let Some(dir) = arg(&args, "--write-jd29-gegenprobe") {
+        // (JD29) the stencils, templates and drawings for the Visio counter-check
+        return stencil_software::gegenprobe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd29-probe") {
         // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
         return stencil_software::previews(&dir);
@@ -432,6 +449,10 @@ fn run() -> i32 {
         // (JD26) the general and business-graphics stencils
         if h.on("stencils/business") {
             stencil_business::run(&mut h);
+        }
+        // (JD29) the software and database stencils
+        if h.on("stencils/software") {
+            stencil_software::run(&mut h);
         }
         if h.on("templates") {
             templates::run(&mut h);

@@ -1,4 +1,8 @@
-# UML-Verteilung (SH-258, JD29): Knoten (Quader, Container), Artefakte, Abhängigkeiten.
+# UML-Verteilung (SH-258, JD29): Verteilungsdiagramme nach UML 2.5.  Knoten (Quader, Container),
+# Artefakte und Bereitstellungsspezifikationen mit Dokumentsymbol, dazu je die Instanz (Name
+# unterstrichen); Komponente und Schnittstellen wie in uml_component, Paket und Notiz wie in
+# uml_class (Paket mit NameU "Package"), der Diagrammrahmen; Bereitstellen und Manifestieren
+# (gestrichelt mit Stereotyp) und die Beziehungen als Kopien aus uml_class.
 stencil: UML Deployment
 file: uml_deployment
 name.de: UML-Verteilung
@@ -7,5 +11,5 @@ name.es: Implementación UML
 name.it: Distribuzione UML
 name.fr: Déploiement UML
 category: software
-masters: node, artifact, deploy
+masters: node, artifact, component, deployment_spec, node_instance, artifact_instance, component_instance, deployment_spec_instance, provided_interface, required_interface, package, diagram_frame, note, deploy, manifest, association, directed_association, dependency, composite
 quick: 2

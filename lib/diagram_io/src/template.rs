@@ -751,6 +751,8 @@ struct ShapeSrc {
     glued: [Option<(usize, u32, u32)>; 2],
     // (JD29) an item of the list in that row (List = "row"): placed into it, the list laid out
     list: Option<(usize, u32)>,
+    // (JD29) a member of the container in that row (In = "row"): joins it, the container fitted
+    member_of: Option<(usize, u32)>,
     // (JD29) a connector master (Stencil, Master with From, To): its ends glued to the shapes of
     // those rows (dynamic glue), routed
     link: Option<(usize, usize)>,
@@ -767,7 +769,7 @@ struct Starter {
 
 const SHAPE_CELLS: &[&str] = &[
     "Stencil", "Master", "PinX", "PinY", "Width", "Height", "Angle", "Tip", "From", "To", "Cff", "Lanes", "Phases", "BeginX", "BeginY", "EndX", "EndY",
-    "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List",
+    "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List", "In",
 ];
 
 fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError> {
@@ -818,12 +820,12 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                 let ms = get("Master").ok_or_else(|| err(file, row.line, format!("{}: Master fehlt", row.head)))?;
                 let kind = ShapeKind0::Master { stencil: string(file, get("Stencil").expect("Stencil"))?, master: string(file, ms)? };
                 let link = Some((row_of("From")?, row_of("To")?));
-                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link };
+                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None };
                 (true, s)
             } else if get("From").is_some() || get("To").is_some() {
                 only(&["From", "To", "Text"], "einem Verbinder (From, To)")?;
                 let (from, to) = (row_of("From")?, row_of("To")?);
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None };
                 (true, s)
             } else if let Some(c) = get("Cff") {
                 only(&["Cff", "PinX", "PinY", "Lanes", "Phases", "Text"], "einem funktionsübergreifenden Flussdiagramm (Cff)")?;
@@ -834,11 +836,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                 };
                 let lanes = get("Lanes").map_or(Ok(2), |c| count(file, c, MAX_LANES))?.max(1);
                 let phases = get("Phases").map_or(Ok(1), |c| count(file, c, MAX_LANES))?;
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None };
                 (false, s)
             } else {
                 only(
-                    &["Stencil", "Master", "PinX", "PinY", "Width", "Height", "Angle", "Text", "Tip", "BeginX", "BeginY", "EndX", "EndY", "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List"],
+                    &["Stencil", "Master", "PinX", "PinY", "Width", "Height", "Angle", "Text", "Tip", "BeginX", "BeginY", "EndX", "EndY", "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List", "In"],
                     "einem Shape",
                 )?;
                 let st = get("Stencil").ok_or_else(|| err(file, row.line, format!("{}: Stencil und Master fehlen (oder From/To, Cff)", row.head)))?;
@@ -916,7 +918,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                     (None, Some(_)) => [0.0; 2],
                     (None, None) => pin(&cells)?,
                 };
-                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None };
+                let member_of = match get("In") {
+                    None => None,
+                    Some(c) => Some((row_of("In")?, c.line)),
+                };
+                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None, member_of };
                 (false, s)
             };
             heads.push((row.head.clone(), kind));
@@ -1171,6 +1177,16 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
                     let l = made[row];
                     structure::add_members(&mut tx, &mut eng, l, &[shape], None).map_err(|e| fail(file, lline, "die Liste", e))?;
                     structure::layout_list(&mut tx, &mut eng, l).map_err(|e| fail(file, lline, "die Liste", e))?;
+                }
+                // (JD29) into its container (a use case into the system boundary), the container
+                // grown around it
+                if let Some((row, cline)) = s.member_of {
+                    let c = made[row];
+                    if !structure::is_container(tx.doc(), c) {
+                        return Err(err(file, cline, "In: das Shape dieser Zeile ist kein Container"));
+                    }
+                    structure::add_members(&mut tx, &mut eng, c, &[shape], None).map_err(|e| fail(file, cline, "der Container", e))?;
+                    structure::settle(&mut tx, &mut eng, owner, &[c], false).map_err(|e| fail(file, cline, "der Container", e))?;
                 }
                 // (JD29) a connector master: both ends glued to the shapes (dynamic), routed
                 if let Some((a, b)) = s.link {

@@ -1,0 +1,126 @@
+# Zustand mit internem Verhalten (UML 2.5): ein Zustand mit gerundeten Ecken, oben der Name, darunter
+# eine Linie und das Verhalten (entry, do, exit) links oben im unteren Fach.  Eine Gruppe (Teile,
+# JD26): die Gruppe zeichnet den Kasten und trägt den Namen als Text (Doppelklick bearbeitet ihn wie
+# bei Klasse und Lebenslinie); das Teil „HeadLine“ ist die Linie unter dem Namen (Verbinder-Liste, in
+# Kontrast weiß wie die Kopflinie der Klasse), das Teil „Behavior“ das Verhalten (Fläche ganz
+# durchsichtig wie uml_common/row.inc, damit ein Klick es trifft).  DisplayMode 1: die Gruppe
+# zeichnet hinter ihren Teilen, sonst verdeckte ihre Fläche die Linie.  Die Kopfhöhe folgt dem Namen
+# (mindestens 8 mm).
+master: State with internal behavior
+name.de: Zustand mit internem Verhalten
+name.en: State with internal behavior
+name.es: Estado con comportamiento interno
+name.it: Stato con comportamento interno
+name.fr: État avec comportement interne
+prompt.de: Zustand mit Namen und internem Verhalten (entry, do, exit). Klicken Sie zweimal auf das Verhalten, um es zu bearbeiten.
+prompt.en: State with a name and internal behavior (entry, do, exit). Click the behavior twice to edit it.
+prompt.es: Estado con nombre y comportamiento interno (entry, do, exit). Haga clic dos veces en el comportamiento para editarlo.
+prompt.it: Stato con nome e comportamento interno (entry, do, exit). Fai clic due volte sul comportamento per modificarlo.
+prompt.fr: État avec un nom et un comportement interne (entry, do, exit). Cliquez deux fois sur le comportement pour le modifier.
+keywords.de: Zustand, internes Verhalten, entry, do, exit, Aktivität, Zustandsautomat, UML
+keywords.en: state, internal behavior, entry, do, exit, activity, state machine, UML
+keywords.es: estado, comportamiento interno, entry, do, exit, actividad, máquina de estados, UML
+keywords.it: stato, comportamento interno, entry, do, exit, attività, macchina a stati, UML
+keywords.fr: état, comportement interne, entry, do, exit, activité, machine à états, UML
+text.de: Zustand
+text.en: State
+text.es: Estado
+text.it: Stato
+text.fr: État
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 30 mm
+Height.us = 1.125 in
+ObjType = 1
+DisplayMode = 1
+TxtWidth = Width
+TxtHeight = User.Head
+TxtPinX = Width*0.5
+TxtPinY = Height-User.Head*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "UML;State"
+Head:                Value = GUARD(MAX(8 mm,TEXTHEIGHT(TheText,Width)))
+                     Value.us = GUARD(MAX(0.3 in,TEXTHEIGHT(TheText,Width)))
+R:                   Value = MIN(5 mm,Width*0.3,Height*0.3)
+                     Value.us = MIN(0.2 in,Width*0.3,Height*0.3)
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo   X = Width; Y = User.R; A = User.R*0.29289322
+LineTo  X = Width; Y = Height-User.R
+ArcTo   X = Width-User.R; Y = Height; A = User.R*0.29289322
+LineTo  X = User.R; Y = Height
+ArcTo   X = 0; Y = Height-User.R; A = User.R*0.29289322
+LineTo  X = 0; Y = User.R
+ArcTo   X = Geometry1.X1; Y = Geometry1.Y1; A = User.R*0.29289322
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+
+[Part HeadLine]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Height = GUARD(Sheet.1!User.Head)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Head*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# die Linie unter dem Namen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+
+[Part Behavior]
+text.de: entry / tun\ndo / arbeiten\nexit / aufräumen
+text.en: entry / start\ndo / work\nexit / clean up
+text.es: entry / iniciar\ndo / trabajar\nexit / limpiar
+text.it: entry / avvia\ndo / lavora\nexit / pulisci
+text.fr: entry / démarrer\ndo / travailler\nexit / nettoyer
+
+[Shape]
+Height = GUARD(Sheet.1!Height-Sheet.1!User.Head)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.Head)*0.5)
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LeftMargin = 2 mm
+LeftMargin.us = 0.08 in
+RightMargin = 1 mm
+RightMargin.us = 0.04 in
+TopMargin = 1 mm
+TopMargin.us = 0.04 in
+BottomMargin = 1 mm
+BottomMargin.us = 0.04 in
+VerticalAlign = 0
+
+# die Fläche (nur für den Klick)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Paragraph]
+Row  HorzAlign = 0

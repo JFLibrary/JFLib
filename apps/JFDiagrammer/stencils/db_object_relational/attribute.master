@@ -3,6 +3,8 @@
 # für „FK“; das Teil „KeyLine“ die Linie rechts davon (Verbinder-Liste, in Kontrast weiß wie die
 # Trennlinien).  Höhe nach dem Text, Fläche durchsichtig wie bei den
 # UML-Zeilen (uml_common/row.inc), Verbindungspunkte links und rechts für Beziehungen auf Spaltenebene.
+# Kopie von db_entity_relationship/attribute.master (gleicher NameU; Objektrelational ist Entitätsbeziehung
+# mit Typen, FEATURES SH-226): nur dieser Kommentar weicht ab.
 master: Attribute
 name.de: Attribut
 name.en: Attribute

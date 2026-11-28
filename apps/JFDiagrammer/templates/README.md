@@ -118,8 +118,11 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `PinX`, `PinY` | Position (Mitte des Shapes, Länge) |
 | `Width`, `Height` | Größe (Länge), sonst die des Masters |
 | `Angle` | Drehung (`90 deg`) |
-| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters |
+| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters; (JD29) `\n` ist ein Zeilenumbruch |
 | `Tip` | `TRUE`: das Tipp-Shape. Es bekommt `User.JFD_Tip`; die App wählt es nach dem Anlegen nicht aus und Tests finden es daran |
+| `List` | (JD29) statt `PinX`/`PinY`: das Shape wird eine Zeile der Liste in der Zeile davor (Klasse, Entität), hinten angefügt; die Liste legt ihre Zeilen untereinander und wächst (`structure::add_members`, `layout_list`). Beispiele: `uml/class.starter`, `database/crows_foot.starter` |
+| `In` | (JD29) das Shape wird Mitglied des Containers in der Zeile davor, der Container wächst um es (Anwendungsfälle in der Systemgrenze: `uml/use_case.starter`) |
+| `Stencil`, `Master` mit `From`, `To` | (JD29) ein Verbinder-Master (UML-Beziehung, Krähenfuß-Beziehung) zwischen den Shapes zweier Zeilen davor, beide Enden dynamisch geklebt und verlegt |
 | `From`, `To` | statt `Master`: ein dynamischer Verbinder zwischen zwei Shapes dieser Datei (die Zeilennamen von Zeilen davor, keine Verbinder), an beiden Enden dynamisch geklebt (`glue::new_connector`); `Text.<sprache>` beschriftet ihn |
 | `Cff` | statt `Master`: ein funktionsübergreifendes Flussdiagramm, `"horizontal"` oder `"vertical"`, mit `Lanes` Bahnen (Standard 2, mindestens 1) und `Phases` Phasen (Standard 1); `PinX`/`PinY` ist hier die linke obere Ecke, `Text.<sprache>` der Titel. Die Master kommen aus der Schablone `cff`, aufgebaut wie die App es tut (`diagram_core::structure::cff::create`) |
 | `BeginX`, `BeginY`, `EndX`, `EndY` | (JD26) statt `PinX`/`PinY` (und ohne `Width`, `Angle`): ein 1D-Master an diesen Enden (Längen) |

@@ -1,0 +1,19 @@
+# UML (VL-70, JD29): alle acht UML-Schablonen, A4 bzw. Letter quer.  Drei Startdiagramme: Klassen
+# (Listen mit Zeilen, Beziehungen), Sequenz (Lebenslinien, Aktivierung, Nachrichten geklebt) und
+# Anwendungsfälle (Fälle in der Systemgrenze).  Quellformat: ../README.md
+template: UML
+file: uml
+name.de: UML
+name.en: UML
+name.es: UML
+name.it: UML
+name.fr: UML
+description.de: Klassen-, Sequenz-, Anwendungsfall-, Aktivitäts-, Zustands-, Komponenten-, Verteilungs- und Kommunikationsdiagramme nach UML 2.5.
+description.en: Class, sequence, use case, activity, state machine, component, deployment and communication diagrams after UML 2.5.
+description.es: Diagramas de clases, secuencia, casos de uso, actividad, máquina de estados, componentes, implementación y comunicación según UML 2.5.
+description.it: Diagrammi delle classi, di sequenza, dei casi d'uso, di attività, di macchina a stati, dei componenti, di distribuzione e di comunicazione secondo UML 2.5.
+description.fr: Diagrammes de classes, de séquence, de cas d'utilisation, d'activité, de machine à états, de composants, de déploiement et de communication selon UML 2.5.
+category: software
+order: 90
+stencils: uml_class, uml_sequence, uml_use_case, uml_activity, uml_state, uml_component, uml_deployment, uml_communication
+starters: class, sequence, use_case

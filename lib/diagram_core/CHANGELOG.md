@@ -39,10 +39,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
   - `NO_ID`, the ID 4294967295 Visio gives the deleted subshapes of an instance: a `ShapeTree`
     takes any number of shapes with it, `by_id` does not find them, they do not use up the IDs,
     and `next_id` never hands it out
+- (JD29) jflib-diagram-core: lists drop their starting rows as Visio's do (`structure::start_items`, `add_start_items`, `item_master`, `place_item`, `master_name`: `msvSDListItemMaster1..N = USE("NameU")`); line ends drawn by a master (`BeginArrow = USE("Composite")`, PatternFlags 1026), and `instance::import_master` brings the masters a master names with `USE` along; the formula function `USE()`
+
+### Changed
+
+- (JD29) jflib-diagram-core: `render::style` draws the line ends 1 .. 45 as Visio does (measured on its SVG export: crow's feet 24 .. 38, hollow diamond 22, open heads 1, 3, 12, the IDEF1X dot 42 ...) and sizes them as Visio does (`arrow_unit`); before, many numbers were guessed (12 was a filled diamond)
 
 ### Fixed
 
 - A cell with `SETATREF()` (no reference), a cut-off `DEPENDSON(` in a Relationships cell and a spline or NURBS degree from the file (`NURBS(1,1e12,0,0)`) no longer crash or ask for terabytes; a formula more than 512 operators deep (`1+1+1+...`) is too complex, its evaluation overflowed the stack
+- (JD29) jflib-diagram-core: `THEMEPROP()` no longer reads a shape's quick style cells, so a quick style cell may ask `THEMEPROP("Embellishment")` without a circular reference
 
 [Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...HEAD
 - Geometry and the display list of the viewer (stage JD4 of apps/JFDiagrammer/PLAN.md): `geometry` turns Geometry sections into paths of lines and cubic curves (MoveTo, LineTo, ArcTo, EllipticalArcTo, Ellipse, NURBSTo with Visio's NURBS(...) values, PolylineTo with POLYLINE(...), SplineStart and SplineKnot, InfiniteLine and the relative rows; NoFill, NoLine, NoShow and NoSnap per section; Rounding), `Xform` and the shape transforms (Pin, LocPin, Angle, FlipX and FlipY, groups: `local_xform`, `page_xform`); `render::build` makes a page's display list from the cached values: background pages first, groups by DisplayMode, fills of closed sub-paths even-odd, line patterns and caps, line ends 1 to 45 of its own drawing with their sizes, solid, translucent, hatched and gradient fills (FillPattern 25 to 40, the FillGradient section), simple shadows, texts laid out in their blocks (Character and Paragraph rows, fields with their cached text, wrapping, alignment, TxtAngle, vertical text, the text of mirrored shapes kept readable) through a `Measure` of the drawing side, pictures of Foreign shapes, layers (hidden ones, layer colours), the page's theme for values cached as Themed (`ThemeInfo`, picked by ThemeIndex and ColorSchemeIndex), the drawing scale; `Drawing::query` finds items through a grid

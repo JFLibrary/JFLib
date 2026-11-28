@@ -1,4 +1,5 @@
-# UML-Kommunikation (SH-254, JD29): Lebenslinien, Akteur, Verknüpfungen, nummerierte Nachrichten.
+# UML-Kommunikation (SH-254, JD29): Lebenslinien, Akteur, Verknüpfungen, nummerierte Nachrichten und
+# Antworten, Diagrammrahmen (dieselbe Datei wie in uml_sequence).
 stencil: UML Communication
 file: uml_communication
 name.de: UML-Kommunikation
@@ -7,5 +8,5 @@ name.es: Comunicación UML
 name.it: Comunicazione UML
 name.fr: Communication UML
 category: software
-masters: lifeline, actor, link, message
-quick: 2
+masters: lifeline, actor, link, message, return_message, diagram_frame
+quick: 4

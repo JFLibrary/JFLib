@@ -8,5 +8,5 @@ name.es: Caso de uso UML
 name.it: Caso d'uso UML
 name.fr: Cas d'utilisation UML
 category: software
-masters: actor, use_case, subsystem, association, include
+masters: actor, use_case, subsystem, association, include, extend, generalization, dependency
 quick: 3

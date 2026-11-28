@@ -8,5 +8,5 @@ name.es: Notación de base de datos pata de gallo
 name.it: Notazione database a zampa di gallina
 name.fr: Notation de base de données pattes de corbeau
 category: software
-masters: entity, entity_with_attributes, attribute, primary_key_attribute, primary_key_separator, relationship
+masters: entity, entity_with_attributes, attribute, primary_key_attribute, primary_key_separator, foreign_key_attribute, relationship
 quick: 2

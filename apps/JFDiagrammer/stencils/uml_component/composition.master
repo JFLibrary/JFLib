@@ -1,0 +1,27 @@
+# Komposition: durchgezogen, gefüllte Raute am Anfang: das Linienende USE("Composite")
+# (Master composite, verborgen, in dieser Schablone; Visio hat keine Nummer dafür).  Kopie aus
+# uml_class (gleicher NameU), mit dem Kontextmenü der UML-Klassenbeziehungen
+# (uml_common/class_actions.inc).
+master: Composition
+name.de: Komposition
+name.en: Composition
+name.es: Composición
+name.it: Composizione
+name.fr: Composition
+prompt.de: Komposition: gefüllte Raute am Ganzen; die Teile leben nur mit ihm. Der Anfang klebt am Ganzen.
+prompt.en: Composition: filled diamond at the whole; the parts live only with it. The start glues to the whole.
+prompt.es: Composición: rombo relleno en el todo; las partes solo viven con él. El inicio se pega al todo.
+prompt.it: Composizione: rombo pieno sull'intero; le parti vivono solo con esso. L'inizio si incolla all'intero.
+prompt.fr: Composition : losange plein côté tout ; les parties ne vivent qu'avec lui. Le début se colle au tout.
+keywords.de: Komposition, Zusammensetzung, Raute, Teil, Ganzes, besteht aus, UML
+keywords.en: composition, filled diamond, part, whole, consists of, UML
+keywords.es: composición, rombo relleno, parte, todo, consta de, UML
+keywords.it: composizione, rombo pieno, parte, intero, composto da, UML
+keywords.fr: composition, losange plein, partie, tout, se compose de, UML
+style: Connector
+include: ../uml_common/link.inc, ../uml_common/class_actions.inc
+
+[Shape]
+BeginArrow = USE("Composite")
+EndArrow = 0
+LinePattern = 1

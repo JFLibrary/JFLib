@@ -1,0 +1,86 @@
+# Identifizierende Beziehung (Chen): die Beziehung einer schwachen Entität zu ihrem Eigentümer, eine
+# Raute mit innerem zweitem Rand im Abstand 1,5 mm (senkrecht zu den Kanten: die Ecken rücken um
+# D*Diagonale/Höhe bzw. /Breite ein).  Eine Gruppe (JD26-Teile): die Raute mit Fläche, Rand, Text und
+# den Verbindungspunkten an den Ecken ist das Master-Shape, der innere Rand das Teil „Inner“, eine
+# Linie auf der Fläche (Verbinder-Liste, in Kontrast weiß wie die Trennlinien der Listen).
+# 40 x 25 mm, Textblock und Text wie die Beziehung (der doppelte Rand ist die Bedeutung; der volle Name
+# passte nicht in die Raute).
+master: Identifying Relationship
+name.de: Identifizierende Beziehung
+name.en: Identifying relationship
+name.es: Relación de identificación
+name.it: Relazione identificante
+name.fr: Relation identifiante
+prompt.de: Identifizierende Beziehung: eine Raute mit doppeltem Rand zwischen schwacher Entität und ihrem Eigentümer.
+prompt.en: Identifying relationship: a diamond with a double border between a weak entity and its owner.
+prompt.es: Relación de identificación: un rombo con borde doble entre una entidad débil y su propietaria.
+prompt.it: Relazione identificante: un rombo con bordo doppio tra un'entità debole e la sua proprietaria.
+prompt.fr: Relation identifiante : un losange à double bordure entre une entité faible et son propriétaire.
+keywords.de: identifizierende Beziehung, schwache Entität, Doppelrand, Raute, Chen, Datenbank
+keywords.en: identifying relationship, weak entity, double border, diamond, Chen, database
+keywords.es: relación de identificación, entidad débil, borde doble, rombo, Chen, base de datos
+keywords.it: relazione identificante, entità debole, bordo doppio, rombo, Chen, database
+keywords.fr: relation identifiante, entité faible, double bordure, losange, Chen, base de données
+text.de: Beziehung
+text.en: Relationship
+text.es: Relación
+text.it: Relazione
+text.fr: Relation
+
+[Shape]
+Width = 40 mm
+Height = 25 mm
+Width.us = 1.5 in
+Height.us = 1.0 in
+ObjType = 1
+# die eigene Fläche hinter den Teilen (Visios Vorgabe 2 legt sie davor und verdeckte die Linie)
+DisplayMode = 1
+TxtWidth = Width*0.6
+TxtHeight = Height*0.6
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+D:                   Value = 1.5 mm
+Dx:                  Value = MIN(User.D*SQRT(Width^2+Height^2)/MAX(Height,1 mm),Width*0.4)
+Dy:                  Value = MIN(User.D*SQRT(Width^2+Height^2)/MAX(Width,1 mm),Height*0.4)
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Inner]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# der innere Rand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Sheet.1!User.Dy
+LineTo  X = Width-Sheet.1!User.Dx; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height-Sheet.1!User.Dy
+LineTo  X = Sheet.1!User.Dx; Y = Height*0.5
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

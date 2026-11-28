@@ -7,5 +7,5 @@ name.es: Notación de base de datos UML
 name.it: Notazione database UML
 name.fr: Notation de base de données UML
 category: software
-masters: entity, primary_key_attribute, primary_key_separator, attribute, relationship
+masters: entity, primary_key_attribute, primary_key_separator, foreign_key_attribute, attribute, relationship
 quick: 1

@@ -1,0 +1,33 @@
+# Erweitern: gestrichelte Abhängigkeit (2, offene Spitze 12) mit dem Schlüsselwort «extend»; die
+# Spitze zeigt auf den Anwendungsfall, der erweitert wird (UML 2.5).  Wie include.master.
+master: Extend
+name.de: Erweitern
+name.en: Extend
+name.es: Extender
+name.it: Estendi
+name.fr: Étendre
+prompt.de: Erweiterung: der Anwendungsfall am Anfang erweitert den am Ende unter einer Bedingung («extend»).
+prompt.en: Extend: the use case at the start extends the one at the end under a condition («extend»).
+prompt.es: Extensión: el caso de uso del inicio extiende el del extremo bajo una condición («extend»).
+prompt.it: Estensione: il caso d'uso all'inizio estende quello alla fine a una condizione («extend»).
+prompt.fr: Extension : le cas d'utilisation du début étend celui de la fin sous une condition («extend»).
+keywords.de: Erweitern, extend, Erweiterung, Bedingung, Abhängigkeit, gestrichelt, UML
+keywords.en: extend, extension, condition, dependency, dashed, stereotype, UML
+keywords.es: extender, extend, extensión, condición, dependencia, discontinua, UML
+keywords.it: estendi, extend, estensione, condizione, dipendenza, tratteggiata, UML
+keywords.fr: étendre, extend, extension, condition, dépendance, tirets, UML
+text.de: «extend»
+text.en: «extend»
+text.es: «extend»
+text.it: «extend»
+text.fr: «extend»
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

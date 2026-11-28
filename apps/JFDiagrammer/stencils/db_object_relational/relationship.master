@@ -1,0 +1,29 @@
+# Beziehung (Fremdschlüssel): durchgezogen, gefülltes Dreieck (4) an der Bezugstabelle.
+# Kopie von db_entity_relationship/relationship.master (gleicher NameU; Objektrelational ist Entitätsbeziehung
+# mit Typen, FEATURES SH-226): nur dieser Kommentar weicht ab.
+master: Relationship
+name.de: Beziehung
+name.en: Relationship
+name.es: Relación
+name.it: Relazione
+name.fr: Relation
+prompt.de: Fremdschlüssel-Beziehung: vom Anfang (Tabelle mit dem Fremdschlüssel) zum Ende (Bezugstabelle), Pfeil am Ende.
+prompt.en: Foreign key relationship: from the start (table with the foreign key) to the end (referenced table), arrow at the end.
+prompt.es: Relación de clave externa: del inicio (tabla con la clave externa) al extremo (tabla referenciada), flecha al final.
+prompt.it: Relazione di chiave esterna: dall'inizio (tabella con la chiave esterna) alla fine (tabella di riferimento), freccia alla fine.
+prompt.fr: Relation de clé étrangère : du début (table avec la clé étrangère) à la fin (table référencée), flèche à la fin.
+keywords.de: Beziehung, Fremdschlüssel, Verweis, Pfeil, Datenbank
+keywords.en: relationship, foreign key, reference, arrow, database
+keywords.es: relación, clave externa, referencia, flecha, base de datos
+keywords.it: relazione, chiave esterna, riferimento, freccia, database
+keywords.fr: relation, clé étrangère, référence, flèche, base de données
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 4
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbRelationship"

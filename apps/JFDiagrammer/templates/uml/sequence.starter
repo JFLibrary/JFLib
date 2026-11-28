@@ -1,0 +1,60 @@
+# Startdiagramm „Beispiel: Sequenz“: zwei Lebenslinien (Kopf 10 mm, Punkte alle 5 mm darunter: Punkt k
+# liegt k*5 mm unter dem Kopf), die Aktivierung klebt an Punkt 2 und 9 der rechten Lebenslinie, die
+# Nachrichten an den Lebenslinien und an der linken Seite der Aktivierung (ihre Punkte 1 bis 9).
+starter: sequence
+name.de: Beispiel: Sequenz
+name.en: Sample: sequence
+name.es: Ejemplo: secuencia
+name.it: Esempio: sequenza
+name.fr: Exemple : séquence
+description.de: Zwei Lebenslinien mit Aktivierung, Nachricht und Antwort in einer Schleife, zum Abwandeln.
+description.en: Two lifelines with an activation, a message and its reply in a loop, to adapt.
+description.es: Dos líneas de vida con activación, mensaje y respuesta en un bucle, para adaptar.
+description.it: Due linee di vita con attivazione, messaggio e risposta in un ciclo, da adattare.
+description.fr: Deux lignes de vie avec activation, message et réponse dans une boucle, à adapter.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 195 mm; PinX.us = 5.5 in; PinY.us = 7.7 in
+        Width = 200 mm; Height = 12 mm; Width.us = 7.4 in; Height.us = 0.45 in
+        Text.de = "Sequenzdiagramm: Bestellung"; Text.en = "Sequence diagram: order"; Text.es = "Diagrama de secuencia: pedido"
+        Text.it = "Diagramma di sequenza: ordine"; Text.fr = "Diagramme de séquence : commande"
+kasse:  Stencil = "uml_sequence"; Master = "Object lifeline"
+        PinX = 80 mm; PinY = 120 mm; PinX.us = 2.95 in; PinY.us = 4.7 in
+        Width = 30 mm; Height = 100 mm; Width.us = 1.1 in; Height.us = 3.95 in
+        Text.de = ":Kasse"; Text.en = ":Checkout"; Text.es = ":Caja"
+        Text.it = ":Cassa"; Text.fr = ":Caisse"
+lager:  Stencil = "uml_sequence"; Master = "Object lifeline"
+        PinX = 190 mm; PinY = 120 mm; PinX.us = 7.05 in; PinY.us = 4.7 in
+        Width = 30 mm; Height = 100 mm; Width.us = 1.1 in; Height.us = 3.95 in
+        Text.de = ":Lager"; Text.en = ":Warehouse"; Text.es = ":Almacen"
+        Text.it = ":Magazzino"; Text.fr = ":Entrepot"
+akt:    Stencil = "uml_sequence"; Master = "Activation"
+        BeginX = 190 mm; BeginY = 150 mm; EndX = 190 mm; EndY = 115 mm
+        BeginX.us = 7.05 in; BeginY.us = 5.9 in; EndX.us = 7.05 in; EndY.us = 4.55 in
+        BeginOn = "lager"; BeginPoint = 2; EndOn = "lager"; EndPoint = 9
+msg:    Stencil = "uml_sequence"; Master = "Message"
+        BeginX = 80 mm; BeginY = 150 mm; EndX = 188 mm; EndY = 150 mm
+        BeginX.us = 2.95 in; BeginY.us = 5.9 in; EndX.us = 6.95 in; EndY.us = 5.9 in
+        BeginOn = "kasse"; BeginPoint = 2; EndOn = "akt"; EndPoint = 1
+        Text.de = "reservieren(artikel)"; Text.en = "reserve(item)"; Text.es = "reservar(articulo)"
+        Text.it = "riservare(articolo)"; Text.fr = "reserver(article)"
+ret:    Stencil = "uml_sequence"; Master = "Return Message"
+        BeginX = 188 mm; BeginY = 115 mm; EndX = 80 mm; EndY = 115 mm
+        BeginX.us = 6.95 in; BeginY.us = 4.55 in; EndX.us = 2.95 in; EndY.us = 4.55 in
+        BeginOn = "akt"; BeginPoint = 9; EndOn = "kasse"; EndPoint = 9
+        Text.de = "bestätigt"; Text.en = "confirmed"; Text.es = "confirmado"
+        Text.it = "confermato"; Text.fr = "confirmé"
+loop:   Stencil = "uml_sequence"; Master = "Loop fragment"
+        PinX = 135 mm; PinY = 132 mm; PinX.us = 5 in; PinY.us = 5.2 in
+        Width = 160 mm; Height = 48 mm; Width.us = 5.9 in; Height.us = 1.9 in
+        Text.de = "loop [je Artikel]"; Text.en = "loop [per item]"; Text.es = "loop [por artículo]"
+        Text.it = "loop [per articolo]"; Text.fr = "loop [par article]"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 245 mm; PinY = 40 mm; Width = 90 mm; Height = 32 mm
+        PinX.us = 9.05 in; PinY.us = 1.55 in; Width.us = 3.4 in; Height.us = 1.3 in
+        Text.de = "Tipp: Die Enden von Nachrichten und Aktivierungen kleben an den Punkten der Lebenslinien; eine Lebenslinie wird mit dem Griff unten länger. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: The ends of messages and activations glue to the points of the lifelines; drag a lifeline's bottom handle to make it longer. You can delete this note."
+        Text.es = "Consejo: los extremos de mensajes y activaciones se pegan a los puntos de las líneas de vida; una línea de vida se alarga con el controlador inferior. Puede eliminar esta nota."
+        Text.it = "Suggerimento: le estremità di messaggi e attivazioni si incollano ai punti delle linee di vita; una linea di vita si allunga con la maniglia in basso. È possibile eliminare questa nota."
+        Text.fr = "Conseil : les extrémités des messages et des activations se collent aux points des lignes de vie ; une ligne de vie s'allonge avec la poignée du bas. Vous pouvez supprimer cette note."

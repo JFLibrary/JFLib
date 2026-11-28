@@ -1,4 +1,8 @@
-# Endzustand: ein Ring mit gefülltem Punkt.
+# Endzustand: ein Ring mit gefülltem Punkt.  Ring und Punkt sind Flächen in der Linienfarbe
+# (FillForegnd = LineColor wie beim Anfangszustand) ohne Linie: der Ring ist ein Kreis mit einem
+# runden Loch (Visio füllt die Abschnitte eines Shapes nach der Gerade-Ungerade-Regel), der Punkt
+# liegt im Loch.  So bleibt der Ring auch in Designs ohne Shape-Linien (Kontrast) sichtbar; ein
+# gezeichneter Ring verschwände dort, und der Endzustand sähe aus wie der Anfangszustand.
 master: Final state
 name.de: Endzustand
 name.en: Final state
@@ -28,10 +32,13 @@ FillBkgnd = LineColor
 [User]
 msvShapeCategories:  Value = "UML;FinalState"
 
-# der Ring
+# der Ring: Kreis und Loch
 [Geometry]
-NoFill = TRUE
+NoLine = TRUE
 Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.94; B = Height*0.5; C = Width*0.5; D = Height*0.94
 
 # der Punkt
 [Geometry]

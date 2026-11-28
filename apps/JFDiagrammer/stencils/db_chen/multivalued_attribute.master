@@ -1,0 +1,66 @@
+# Mehrwertiges Attribut (Chen): Ellipse mit innerem zweitem Rand (Abstand 1,5 mm).  Eine Gruppe
+# (JD26-Teile): die Ellipse mit Fläche, Rand und Text ist das Master-Shape, der innere Rand das Teil
+# „Inner“, eine Linie auf der Fläche (Verbinder-Liste, in Kontrast weiß wie die Trennlinien der
+# Listen).  35 x 15 mm wie das Attribut.
+master: Multivalued Attribute
+name.de: Mehrwertiges Attribut
+name.en: Multivalued attribute
+name.es: Atributo multivaluado
+name.it: Attributo multivalore
+name.fr: Attribut multivalué
+prompt.de: Mehrwertiges Attribut: eine Ellipse mit doppeltem Rand; es kann mehrere Werte haben.
+prompt.en: Multivalued attribute: an ellipse with a double border; it can have several values.
+prompt.es: Atributo multivaluado: una elipse con borde doble; puede tener varios valores.
+prompt.it: Attributo multivalore: un'ellisse con bordo doppio; può avere più valori.
+prompt.fr: Attribut multivalué : une ellipse à double bordure ; il peut avoir plusieurs valeurs.
+keywords.de: mehrwertiges Attribut, mehrere Werte, Doppelrand, Ellipse, Chen, Datenbank
+keywords.en: multivalued attribute, several values, double border, ellipse, Chen, database
+keywords.es: atributo multivaluado, varios valores, borde doble, elipse, Chen, base de datos
+keywords.it: attributo multivalore, più valori, bordo doppio, ellisse, Chen, database
+keywords.fr: attribut multivalué, plusieurs valeurs, double bordure, ellipse, Chen, base de données
+text.de: Mehrwertiges Attribut
+text.en: Multivalued attribute
+text.es: Atributo multivaluado
+text.it: Attributo multivalore
+text.fr: Attribut multivalué
+
+[Shape]
+Width = 35 mm
+Height = 15 mm
+Width.us = 1.5 in
+Height.us = 0.625 in
+ObjType = 1
+# die eigene Fläche hinter den Teilen (Visios Vorgabe 2 legt sie davor und verdeckte die Linie)
+DisplayMode = 1
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Inner]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# der innere Rand
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width-1.5 mm; B = Height*0.5; C = Width*0.5; D = Height-1.5 mm

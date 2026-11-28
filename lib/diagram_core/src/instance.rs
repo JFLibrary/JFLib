@@ -591,8 +591,12 @@ fn uses(src: &Document, master: &Master) -> Vec<String> {
         let f = src.str(f);
         let lower = f.to_ascii_lowercase();
         let mut from = 0;
+        // USE("Name") in a formula, USE(""Name"") inside a string of one (an action's SETF)
         while let Some(k) = lower[from..].find("use(\"") {
-            let start = from + k + 5;
+            let mut start = from + k + 5;
+            if f[start..].starts_with('"') {
+                start += 1;
+            }
             let Some(len) = f[start..].find('"') else { break };
             let name = &f[start..start + len];
             if !name.is_empty() && !out.iter().any(|o| o == name) {

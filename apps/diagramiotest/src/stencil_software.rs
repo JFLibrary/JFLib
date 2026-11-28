@@ -3,6 +3,20 @@
 // uml_sequence, uml_state, uml_deployment) and database notations (SH-222 to SH-227: db_chen,
 // db_crows_foot, db_entity_relationship, db_idef1x, db_object_relational, db_uml); own sources only
 //
+//   stencils/software/<folder>/<measure>   both measures build; write -> read is the same;
+//                       names and QuickInfos in five languages, the category; the engine keeps
+//                       nothing
+//   stencils/software/drop   every master dropped in French and recalculated: no error values
+//   stencils/software/lists/<folder>/<master>   a list's starting rows (msvSDListItemMaster1..N)
+//                       stacked under its heading part, the list around them; one more row and a
+//                       wrapping text make it grow; a row moved to the front
+//   stencils/software/composite   a composition brings its line end master and draws the filled
+//                       diamond on the line at its start
+//   stencils/software/actions   the context menus: crow's foot cardinalities, a UML
+//                       relationship's kind
+//   stencils/software/contrast   lines on a filled list are white in Contrast
+//
+//   diagramiotest --write-jd29-gegenprobe DIR   the files of the Visio counter-check (gegenprobe())
 //   diagramiotest --write-jd29-probe DIR   probeblatt-jd29.png (and .vsdx): sample masters of
 //                       every stencil, lists with their starting rows, relationships glued between
 //                       shapes, control points as yellow diamonds, connection points as blue dots;
@@ -29,7 +43,7 @@ use diagram_view::PageView;
 use crate::stencil_business::paint as paint_marker;
 use crate::stencil_structs::{none, put, sheet_doc};
 use crate::templates::files_of;
-use crate::out;
+use crate::{out, H};
 
 const MM: f64 = 1.0 / 25.4;
 
@@ -129,7 +143,7 @@ pub(crate) fn link(tx: &mut Transaction, eng: &mut Engine, src: &Document, page:
 
 // the probe sheet's page (mm)
 const PW: f64 = 420.0;
-const PH: f64 = 640.0;
+const PH: f64 = 660.0;
 
 fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
     docs.iter().find(|(n, _)| *n == f).map(|(_, d)| d)
@@ -138,6 +152,8 @@ fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
 // a shape that lies in a container joins it (as a drop does)
 fn join(tx: &mut Transaction, eng: &mut Engine, page: PageRef, s: Option<ShapeRef>) -> Option<ShapeRef> {
     let s = s?;
+    // its size as set (put writes constants): a box still at the master's size may straddle an edge
+    recalc_shape(tx, eng, s);
     let _ = structure::settle(tx, eng, Owner::Page(page), &[s], true);
     Some(s)
 }
@@ -518,4 +534,417 @@ fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: [f6
     let ok = plat::write_file(path, &crate::render::png(&img));
     out(&format!("{} {path} ({} x {})\n", if ok { "wrote" } else { "error: cannot write" }, img.w, img.h));
     ok
+}
+
+// ---------------------------------------------------------------- the checks
+
+fn kids(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
+    let mut out = Vec::new();
+    let mut stack = alloc::vec![s];
+    while let Some(c) = stack.pop() {
+        if let Some(sh) = doc.shape(c) {
+            for k in sh.children() {
+                out.push(k);
+                stack.push(k);
+            }
+        }
+    }
+    out
+}
+
+fn master_of<'d>(docs: &'d [(&str, Document)], folder: &str, nu: &str) -> Option<(&'d Document, diagram_core::MasterRef)> {
+    let d = find(docs, folder)?;
+    d.masters().find(|&m| MasterTexts::of(d, m).name_u == nu).map(|m| (d, m))
+}
+
+// a drawing with an instance of folder/nu at (100, 100) mm, computed
+fn one(docs: &[(&str, Document)], folder: &str, nu: &str) -> Option<(Document, PageRef, ShapeRef)> {
+    let (src, m) = master_of(docs, folder, nu)?;
+    let (mut doc, page) = sheet_doc(300.0, 200.0)?;
+    let s = {
+        let mut tx = doc.transaction("drop");
+        let local = instance::import_master(&mut tx, src, m).ok()?;
+        let s = instance::place(&mut tx, page, local, 100.0 * MM, 100.0 * MM, 0).ok()?;
+        let mut eng = Engine::new();
+        recalc_shape(&mut tx, &mut eng, s);
+        let _ = tx.commit();
+        s
+    };
+    Some((doc, page, s))
+}
+
+fn num(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+    crate::stencils::cell(doc, SheetRef::Shape(s), None, None, n).and_then(|c| c.value.num()).unwrap_or(f64::NAN)
+}
+
+/// the group "stencils/software"
+pub fn run(h: &mut H) {
+    // every stencil in both measures: built, written and read back, five languages, the
+    // category, nothing the engine keeps
+    let mut docs: Vec<(&'static str, Document)> = Vec::new();
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            let tag = format!("stencils/software/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
+            let bytes = match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((_, b)) => b,
+                Err(e) => {
+                    h.check(&tag, false, format!("{e}"));
+                    continue;
+                }
+            };
+            let Some(doc) = crate::stencils::read_back(h, &format!("{tag}/roundtrip"), &bytes) else { continue };
+            let n = doc.masters().count();
+            let five = doc.masters().all(|mr| {
+                let t = MasterTexts::of(&doc, mr);
+                t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
+            });
+            let st = diagram_core::instance::StencilTexts::of(&doc);
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "software" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
+            if m == Measure::Metric {
+                docs.push((folder, doc));
+            }
+        }
+    }
+    if docs.len() != FOLDERS.len() {
+        return;
+    }
+    drop_all(h, &docs);
+    lists(h, &docs);
+    composite(h, &docs);
+    actions(h, &docs);
+    contrast(h, &docs);
+}
+
+// every master dropped in French and recalculated: no error values, nothing kept
+fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
+    let Some((mut doc, page)) = sheet_doc(600.0, 600.0) else { return };
+    let fr = instance::lang_index("fr").unwrap_or(4);
+    let mut tx = doc.transaction("drop");
+    let mut eng = Engine::new();
+    let (mut placed, mut kept, mut fail) = (0usize, 0usize, String::new());
+    for (k, (_, src)) in docs.iter().enumerate() {
+        for (i, m) in src.masters().enumerate() {
+            let nu = MasterTexts::of(src, m).name_u;
+            match instance::import_master(&mut tx, src, m).and_then(|local| instance::place(&mut tx, page, local, 1.0 + 0.8 * i as f64, 1.0 + 1.5 * k as f64, fr)) {
+                Ok(s) => {
+                    let sheets: Vec<SheetRef> = core::iter::once(s).chain(kids(tx.doc(), s)).map(SheetRef::Shape).collect();
+                    kept += eng.recalc(&mut tx, &sheets).map_or(usize::MAX / 2, |r| r.kept.len());
+                    placed += 1;
+                }
+                Err(e) => fail.push_str(&format!(" {nu}: {e:?}")),
+            }
+        }
+    }
+    let _ = tx.commit();
+    let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+    let want: usize = docs.iter().map(|(_, d)| d.masters().count()).sum();
+    h.check("stencils/software/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+}
+
+// every list master: its starting rows (Visio's msvSDListItemMaster1..N) dropped with it, stacked
+// without gaps under the heading part, the list around them; one more row and a row whose text
+// wraps make it grow; a row moved to the front
+fn lists(h: &mut H, docs: &[(&str, Document)]) {
+    let mut n_lists = 0;
+    for (folder, src) in docs {
+        for m in src.masters() {
+            let nu = MasterTexts::of(src, m).name_u;
+            let Some((mut doc, page, l)) = one(docs, folder, &nu) else { continue };
+            let names = structure::start_items(&doc, l);
+            if names.is_empty() {
+                continue;
+            }
+            n_lists += 1;
+            let tag = format!("stencils/software/lists/{folder}/{nu}");
+            let mut tx = doc.transaction("rows");
+            let mut eng = Engine::new();
+            let items = structure::add_start_items(&mut tx, &mut eng, l, src, 0).unwrap_or_default();
+            let _ = tx.commit();
+            let heading = kids(&doc, l).into_iter().any(|k| structure::user_text(&doc, k, "msvStructureType").is_some_and(|t| t == "Heading"));
+            let boxes: Vec<[f64; 4]> = items.iter().map(|&s| structure::shape_box(&doc, s)).collect();
+            let stacked = boxes.windows(2).all(|w| (w[0][1] - w[1][3]).abs() < 1e-6);
+            let lb = structure::shape_box(&doc, l);
+            let inner = structure::inner_box(&doc, l);
+            let fits = boxes.first().is_some_and(|b| (b[3] - inner[3]).abs() < 1e-6) && boxes.last().is_some_and(|b| (b[1] - lb[1]).abs() < 1e-6) && inner[3] < lb[3] - 1e-6;
+            let wide = boxes.iter().all(|b| (b[0] - lb[0]).abs() < 1e-6 && (b[2] - lb[2]).abs() < 1e-6);
+            h.check(&format!("{tag}/start"), items.len() == names.len() && heading && stacked && fits && wide, format!("{} of {names:?}, heading part {heading}, stacked {stacked}, fitted {fits}, as wide as the list {wide}", items.len()));
+            // one more row of the list's item master: the list grows by its height
+            let Some(item_nu) = structure::item_master(&doc, l) else {
+                h.check(&format!("{tag}/insert"), false, String::from("no msvSDListItemMaster"));
+                continue;
+            };
+            let h0 = lb[3] - lb[1];
+            let mut tx = doc.transaction("insert");
+            let mut eng = Engine::new();
+            let local = src.master_by_name_u(&item_nu).and_then(|mm| instance::import_master(&mut tx, src, mm).ok());
+            let added = local.and_then(|lm| structure::place_item(&mut tx, &mut eng, page, lm, [lb[0], lb[1]], 0).ok());
+            if let Some(s) = added {
+                let _ = structure::add_members(&mut tx, &mut eng, l, &[s], Some(0));
+                let _ = structure::settle(&mut tx, &mut eng, Owner::Page(page), &[l], false);
+            }
+            let _ = tx.commit();
+            let lb1 = structure::shape_box(&doc, l);
+            let row_h = added.map(|s| {
+                let b = structure::shape_box(&doc, s);
+                b[3] - b[1]
+            });
+            let first = structure::items(&doc, l).first().copied();
+            h.check(&format!("{tag}/insert"), row_h.is_some_and(|rh| ((lb1[3] - lb1[1]) - (h0 + rh)).abs() < 1e-6) && first == added, format!("{item_nu} at the top: height {:.2} -> {:.2} mm", h0 / MM, (lb1[3] - lb1[1]) / MM));
+            // a long text wraps: the row grows, the list with it, the rows stay stacked (rows whose
+            // height follows their text; an interaction operand keeps its height)
+            let follows = |s: ShapeRef| {
+                crate::stencils::cell(&doc, SheetRef::Shape(s), None, None, "Height").is_some_and(|c| matches!(c.formula, diagram_core::Formula::Expr(f) if doc.str(f).contains("TEXTHEIGHT")))
+            };
+            if let Some(s) = added.filter(|&s| follows(s)) {
+                let before = structure::shape_box(&doc, s);
+                let mut tx = doc.transaction("text");
+                let mut eng = Engine::new();
+                let long = "ein sehr langer Name, der in dieser Zeile nicht auf eine Zeile passt und deshalb umbricht";
+                let _ = ops::set_text(&mut tx, &mut eng, s, Text::plain(long));
+                let _ = structure::settle(&mut tx, &mut eng, Owner::Page(page), &[s], false);
+                let _ = tx.commit();
+                let after = structure::shape_box(&doc, s);
+                let lb2 = structure::shape_box(&doc, l);
+                let boxes: Vec<[f64; 4]> = structure::items(&doc, l).iter().map(|&x| structure::shape_box(&doc, x)).collect();
+                let stacked = boxes.windows(2).all(|w| (w[0][1] - w[1][3]).abs() < 1e-6);
+                let grew = (after[3] - after[1]) > (before[3] - before[1]) + 1e-6;
+                h.check(&format!("{tag}/wrap"), grew && stacked && ((lb2[3] - lb2[1]) - (lb1[3] - lb1[1]) - ((after[3] - after[1]) - (before[3] - before[1]))).abs() < 1e-6, format!("row {:.2} -> {:.2} mm, list {:.2} mm, stacked {stacked}", (before[3] - before[1]) / MM, (after[3] - after[1]) / MM, (lb2[3] - lb2[1]) / MM));
+            }
+            // the last row moved to the front
+            let order: Vec<ShapeRef> = structure::items(&doc, l);
+            if let Some(&last) = order.last() {
+                let mut tx = doc.transaction("move");
+                let mut eng = Engine::new();
+                let _ = structure::move_in_list(&mut tx, &mut eng, l, last, 0);
+                let _ = tx.commit();
+                let now = structure::items(&doc, l);
+                let top = structure::shape_box(&doc, last);
+                let inner = structure::inner_box(&doc, l);
+                h.check(&format!("{tag}/reorder"), now.first() == Some(&last) && (top[3] - inner[3]).abs() < 1e-6, format!("the last row first: {}", now.first() == Some(&last)));
+            }
+        }
+    }
+    h.check("stencils/software/lists", n_lists >= 9, format!("{n_lists} masters with starting rows"));
+}
+
+// a composition brings its line end master (USE("Composite")) along and draws a filled diamond at
+// its start
+fn composite(h: &mut H, docs: &[(&str, Document)]) {
+    for folder in ["uml_class", "uml_component"] {
+        let tag = format!("stencils/software/composite/{folder}");
+        let Some((mut doc, page, c)) = one(docs, folder, "Composition") else {
+            h.check(&tag, folder == "uml_component", String::from("no Composition"));
+            continue;
+        };
+        let pf = doc.sym("PatternFlags");
+        let le = doc.master_by_name_u("Composite").and_then(|m| doc.master(m)).and_then(|m| pf.and_then(|s| diagram_core::attr(&m.header.attrs, s))).map(|v| String::from(doc.str(v)));
+        // ends 60 mm apart, left to right
+        {
+            let mut tx = doc.transaction("ends");
+            for (n, v) in [("BeginX", 50.0), ("BeginY", 100.0), ("EndX", 110.0), ("EndY", 100.0)] {
+                crate::stencil_structs::set_single(&mut tx, SheetRef::Shape(c), n, v * MM, Some(diagram_core::Unit::Millimeters));
+            }
+            let mut eng = Engine::new();
+            recalc_shape(&mut tx, &mut eng, c);
+            let _ = tx.commit();
+        }
+        let mut fonts = crate::render::fonts();
+        let v = PageView::new(&mut doc, page, &mut fonts, &Options::default());
+        let ends: Vec<[f64; 4]> = v.drawing().items.iter().filter(|i| i.role == diagram_core::render::Role::Arrow && i.shape == c && matches!(i.kind, diagram_core::render::ItemKind::Fill { .. })).map(|i| i.bbox).collect();
+        // the diamond 5 mm long on the line from the start inwards
+        let ok = ends.len() == 1 && (ends[0][0] - 50.0 * MM).abs() < 0.3 * MM && (ends[0][2] - 55.0 * MM).abs() < 0.3 * MM;
+        h.check(&tag, le.as_deref() == Some("1026") && ok, format!("Composite master PatternFlags {le:?}, filled end {:?} mm", ends.iter().map(|b| [b[0] / MM, b[2] / MM]).collect::<Vec<_>>()));
+    }
+    // an association brings the line end its menu's Komposition names (USE(""Composite"") in the
+    // action's SETF), in every stencil whose relationships offer it
+    for folder in ["uml_class", "uml_component", "uml_deployment"] {
+        let has = one(docs, folder, "Association").is_some_and(|(doc, _, _)| doc.master_by_name_u("Composite").is_some());
+        h.check(&format!("stencils/software/composite/{folder}/association"), has, format!("Composite in the drawing: {has}"));
+    }
+}
+
+// the context menus: a crow's foot cardinality, identifying, a UML relationship's kind
+fn actions(h: &mut H, docs: &[(&str, Document)]) {
+    let run = |doc: &mut Document, s: ShapeRef, row: &str| -> bool {
+        let mut tx = doc.transaction("action");
+        let a = CellAddr::row(SecKey::one(tx.intern("Actions")), RowKey::Named(tx.intern(row)), tx.intern("Action"));
+        let ok = Engine::new().run_action(&mut tx, SheetRef::Shape(s), &a).is_ok();
+        let _ = tx.commit();
+        ok
+    };
+    if let Some((mut doc, _, s)) = one(docs, "db_crows_foot", "Relationship") {
+        let before = (num(&doc, s, "BeginArrow"), num(&doc, s, "EndArrow"));
+        let ok = run(&mut doc, s, "BeginOneMany") && run(&mut doc, s, "EndZeroOne") && run(&mut doc, s, "Identifying");
+        let after = (num(&doc, s, "BeginArrow"), num(&doc, s, "EndArrow"), num(&doc, s, "LinePattern"));
+        h.check("stencils/software/actions/crows-foot", ok && before == (29.0, 25.0) && after == (28.0, 30.0, 2.0), format!("{before:?} -> {after:?}"));
+    }
+    if let Some((mut doc, _, s)) = one(docs, "uml_class", "Association") {
+        let ok = run(&mut doc, s, "Composition");
+        let comp = (num(&doc, s, "BeginArrow"), num(&doc, s, "EndArrow"));
+        let ok2 = run(&mut doc, s, "Realization");
+        let real = (num(&doc, s, "BeginArrow"), num(&doc, s, "EndArrow"), num(&doc, s, "LinePattern"));
+        h.check("stencils/software/actions/uml-kind", ok && ok2 && comp.0 > 45.0 && comp.1 == 0.0 && real == (0.0, 14.0, 2.0), format!("composition {comp:?}, realization {real:?}"));
+    }
+}
+
+// lines on a filled list (separators) are the connector list's: white in Contrast
+// (embellishment 3), the variant's colour 1 in NetLab
+fn contrast(h: &mut H, docs: &[(&str, Document)]) {
+    let Some((mut doc, _, s)) = one(docs, "uml_class", "Separator") else { return };
+    let netlab = num(&doc, s, "QuickStyleLineColor");
+    let Some(d) = catalog::all().into_iter().find(|d| d.id == catalog::CONTRAST) else { return };
+    let mut tx = doc.transaction("design");
+    let mut eng = Engine::new();
+    let applied = design_apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), Scope::All, 0).is_ok();
+    let _ = tx.commit();
+    let contrast = num(&doc, s, "QuickStyleLineColor");
+    h.check("stencils/software/contrast", applied && netlab == 100.0 && contrast == 1.0, format!("separator line colour NetLab {netlab}, Contrast {contrast}"));
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+/// diagramiotest --write-jd29-gegenprobe DIR: the files for the Visio counter-check of JD29 --
+/// schablonen/: the fourteen stencils as .vssx (metric and US); vorlagen/: the templates uml and
+/// database (both measures, blank and with their starters); a drawing made in German from each
+/// starter (template::to_drawing) with a PNG beside it; JD29-Probeblatt.vsdx; JD29-Alle-Shapes.vsdx
+/// (every shown master, a page per stencil, lists with their starting rows) and the same in the
+/// design Kontrast, each page also as PNG
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !matches!(folder, "uml" | "database") {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD29-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
+            }
+        }
+    }
+    match probe_doc() {
+        Some((doc, _, _)) => ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD29-Probeblatt.vsdx")),
+        None => ok = false,
+    }
+    let docs = all_built();
+    for (design, name) in [(None, "JD29-Alle-Shapes"), (Some(catalog::CONTRAST), "JD29-Alle-Shapes-Kontrast")] {
+        let Some((mut doc, good)) = all_shapes_doc(&docs, design) else { return 1 };
+        ok &= good;
+        ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            if let Some((f, _)) = docs.get(k) {
+                ok &= render_page(&mut doc, p, &format!("{dir}/{name}-{f}.png"), 110.0);
+            }
+        }
+    }
+    if ok { 0 } else { 1 }
+}
+
+// a master's size in inches
+fn master_size(doc: &Document, m: diagram_core::MasterRef) -> (f64, f64) {
+    let Some(slot) = doc.master(m).and_then(|x| x.master_shape()) else { return (1.0, 1.0) };
+    let sheet = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot });
+    let n = |c: &str| doc.sym(c).and_then(|s| doc.resolve(sheet, &CellAddr::single(s)).num()).unwrap_or(1.0).abs();
+    (n("Width"), n("Height").max(0.2))
+}
+
+// every shown master of the stencils, a page per stencil (420 x 600 mm), in rows; lists with
+// their starting rows; a design applied to the empty drawing first
+fn all_shapes_doc(docs: &[(&str, Document)], design: Option<u32>) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let (mut doc, first) = sheet_doc(420.0, 600.0)?;
+    if let Some(id) = design {
+        let d = catalog::all().into_iter().find(|d| d.id == id)?;
+        let mut tx = doc.transaction("design");
+        let mut eng = Engine::new();
+        design_apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), Scope::All, 0).ok()?;
+        let _ = tx.commit();
+    }
+    let mut tx = doc.transaction("Alle Shapes");
+    let mut eng = metrics_engine();
+    let mut page = first;
+    for (k, (folder, src)) in docs.iter().enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        if k == 0 {
+            let _ = tx.rename_page(page, &title, folder);
+        } else {
+            match tx.add_page_like(first, &title, folder, false, None) {
+                Ok(p) => page = p,
+                Err(_) => {
+                    ok = false;
+                    continue;
+                }
+            }
+        }
+        let hidden = src.sym("Hidden");
+        let (mut x, mut y, mut row_h) = (10.0 * MM, 590.0 * MM, 0.0f64);
+        for m in src.masters() {
+            let shown = !src.master(m).and_then(|x| hidden.and_then(|s| diagram_core::attr(&x.header.attrs, s))).is_some_and(|v| src.str(v) == "1");
+            if !shown {
+                continue;
+            }
+            let (w, h) = master_size(src, m);
+            let (w, h) = (w.max(0.5), h + 0.6);
+            if x + w > 410.0 * MM && x > 10.0 * MM {
+                x = 10.0 * MM;
+                y -= row_h + 14.0 * MM;
+                row_h = 0.0;
+            }
+            let local = instance::import_master(&mut tx, src, m);
+            match local.and_then(|l| instance::place(&mut tx, page, l, x + w * 0.5, y - h * 0.5, 0)) {
+                Ok(s) => {
+                    recalc_shape(&mut tx, &mut eng, s);
+                    let rows = structure::add_start_items(&mut tx, &mut eng, s, src, 0).unwrap_or_default();
+                    if !rows.is_empty() {
+                        // the list's top where the master's was
+                        let b = structure::shape_box(tx.doc(), s);
+                        let along = structure::carried(tx.doc(), &[s]);
+                        let _ = ops::move_shapes(&mut tx, &mut eng, &along, [0.0, y - b[3]]);
+                        let b = structure::shape_box(tx.doc(), s);
+                        row_h = row_h.max(b[3] - b[1]);
+                    }
+                }
+                Err(_) => ok = false,
+            }
+            x += w + 12.0 * MM;
+            row_h = row_h.max(h);
+        }
+    }
+    let _ = tx.commit();
+    Some((doc, ok))
 }

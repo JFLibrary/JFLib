@@ -8,5 +8,5 @@ name.es: Notación de base de datos IDEF1X
 name.it: Notazione database IDEF1X
 name.fr: Notation de base de données IDEF1X
 category: software
-masters: entity, primary_key_attribute, primary_key_separator, attribute, relationship
+masters: entity, dependent_entity, primary_key_attribute, primary_key_separator, attribute, relationship
 quick: 1

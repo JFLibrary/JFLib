@@ -1,0 +1,28 @@
+# Generalisierung: durchgezogen, hohles Dreieck (14) am allgemeineren Akteur oder Anwendungsfall
+# (UML 2.5).  Wie include.master, ohne Text.
+master: Generalization
+name.de: Generalisierung
+name.en: Generalization
+name.es: Generalización
+name.it: Generalizzazione
+name.fr: Généralisation
+prompt.de: Generalisierung zwischen Akteuren oder Anwendungsfällen: hohles Dreieck am allgemeineren Element.
+prompt.en: Generalization between actors or use cases: hollow triangle at the more general element.
+prompt.es: Generalización entre actores o casos de uso: triángulo hueco en el elemento más general.
+prompt.it: Generalizzazione tra attori o casi d'uso: triangolo vuoto sull'elemento più generale.
+prompt.fr: Généralisation entre acteurs ou cas d'utilisation : triangle creux vers l'élément le plus général.
+keywords.de: Generalisierung, Verallgemeinerung, Vererbung, Spezialisierung, Dreieck, UML
+keywords.en: generalization, inheritance, specialization, triangle, arrow, UML
+keywords.es: generalización, herencia, especialización, triángulo, flecha, UML
+keywords.it: generalizzazione, ereditarietà, specializzazione, triangolo, freccia, UML
+keywords.fr: généralisation, héritage, spécialisation, triangle, flèche, UML
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 14
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

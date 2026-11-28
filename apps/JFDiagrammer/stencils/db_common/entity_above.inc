@@ -9,6 +9,7 @@ Width = 60 mm
 Width.us = 2.5 in
 Height = 30 mm
 Height.us = 1.25 in
+DisplayMode = 1
 TxtWidth = Width
 TxtHeight = User.JFD_HeadingSize
 TxtPinX = Width*0.5
