@@ -63926,15 +63926,14 @@ patterns, and line ends drawn by JFDiagrammer itself
   fill_pattern(p) -> FillKind     FillPattern 2 .. 24 as Visio draws them (hatches, dot
                                   patterns as a tint), 25 .. 40 as the old two-colour gradients
   arrow(kind, size, weight)       BeginArrow / EndArrow 1 .. 45 with the size 0 (very small)
-                                  .. 6 (colossal): JFDiagrammer's own line ends, pointing to
-                                  +x with the tip at the origin, and how far the line stops
-                                  short of the tip
+                                  .. 6 (colossal), pointing to +x with the tip at the origin,
+                                  and how far the line stops short of the tip
+  arrow_unit / arrow_length       (JD29) the size of a line end
 
-The tables are JFDiagrammer's own approximations of what the numbers mean (FEATURES.md
-FM-01 .. FM-03); no artwork is taken from Visio.  Arrow kinds group into families (open,
-filled and hollow triangles, notched, circles, diamonds, squares, bars, crow's feet); where
-a number's look is unknown it gets the nearest family.  One place to tune them once the
-reference exports (PLAN.md, "Testen") show the differences.
+Line patterns are JFDiagrammer's own approximations of what the numbers mean (FEATURES.md
+FM-01 .. FM-03).  Fill patterns (JD26) and line ends (JD29) follow what Visio's SVG export
+showed of each number (the geometry of a number is its meaning: bars and crow's feet of the
+database notations, UML's hollow triangle and diamond); no artwork is taken from Visio.
 ```
 
 ```rust
@@ -63973,11 +63972,17 @@ PALETTE: [u32; 24] = [ 0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFF .
   - `stroke: Path` -- stroked with the line's style
   - `setback: f64` -- how far the line stops short of the tip
 
+- **`fn arrow_unit(size: u32, weight: f64) -> f64`**
+  the unit of a line end of `size` (0 .. 6) on a line of `weight` inches, in inches: Visio's
+  marker scale (its standard filled triangle, 4, is two units long and two wide)
+
 - **`fn arrow_length(size: u32, weight: f64) -> f64`**
-  how long a line end of `size` (0 .. 6) is on a line of `weight` inches
+  how long a line end of `size` (0 .. 6) is on a line of `weight` inches: Visio's standard
+  filled triangle (4), two units
 
 - **`fn arrow(kind: u32, size: u32, weight: f64) -> Option<Arrow>`**
-  the line end `kind` (1 .. 45) of `size` on a line of `weight` inches
+  the line end `kind` (1 .. 45, Visio's numbers) of `size` on a line of `weight` inches; an
+  unknown number draws Visio's standard filled triangle
 
 ### `diagram_core/src/render/text.rs`
 
@@ -65447,6 +65452,32 @@ Rules (Visio's, as far as they are documented, else chosen and named here):
 - **`fn list(doc: &Document, l: ShapeRef) -> Option<List>`**
   a list's settings (None: not a list)
 
+- **`fn master_name(t: &str) -> String`**
+  (JD29) the master a list names: `USE("Member")` (Visio's form) or `Member` -> Member
+
+- **`fn item_master(doc: &Document, l: ShapeRef) -> Option<String>`**
+  (JD29) the NameU of a list's item master (msvSDListItemMaster): what an insert mark adds
+
+```rust
+/// (JD29) the most starting items a list may name
+MAX_START_ITEMS: usize = 32
+```
+
+- **`fn start_items(doc: &Document, l: ShapeRef) -> Vec<String>`**
+  (JD29) a list's starting items, Visio's: the masters msvSDListItemMaster1, 2, 3 ... name, in
+  order (Visio's class names Member, Separator, Member; its database entity a key, the key
+  separator and two attributes); Visio drops an instance of each with the list
+
+- **`fn add_start_items(tx: &mut Transaction, eng: &mut Engine, l: ShapeRef, src: &Document, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  (JD29) a list just dropped from stencil `src`: an instance of each of its starting items
+  (masters of `src` by NameU, names in language `lang`) as its items in that order, the list
+  laid out -> the new items.  A list that has items already, or that names a master `src`
+  lacks, gets none of them.
+
+- **`fn place_item(tx: &mut Transaction, eng: &mut Engine, page: crate::document::PageRef, m: crate::document::MasterRef, at: [f64; 2], lang: usize) -> Result<ShapeRef, EditError>`**
+  (JD29) an instance of master `m` of the document at page point `at`, computed (an item about
+  to join a list)
+
 - **`fn members(doc: &Document, c: ShapeRef) -> Vec<ShapeRef>`**
   every member of a container: a list's items in list order first, then its other members
 
@@ -66879,7 +66910,8 @@ How a stencil is built, in this order:
    ".metric" / ".us" line replaces the line without suffix.
 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
    one transaction: the Master attributes (Name and Prompt in the build language,
-   IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0,
+   IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
+   with `line_end: true`, JD29),
    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master

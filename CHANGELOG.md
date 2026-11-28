@@ -295,6 +295,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **plat:** `plat::scan`: the system's scan dialog -- `scan_start(title)` opens it, `scan_poll()` answers once with `Scanned { name, data }` (the file as the scanner wrote it, PNG by default) or `ScanError::Cancelled` / `Failed`, `scan_open()`, `scan_available()`; macOS through ImageKit's device browser and scanner view over ImageCaptureCore (local and network scanners), Windows and Linux `Unavailable` until WIA and SANE follow
 - **diagram:** (JD29) jflib-diagram-core: lists drop their starting rows as Visio's do (`structure::start_items`, `add_start_items`, `item_master`, `place_item`, `master_name`: `msvSDListItemMaster1..N = USE("NameU")`); line ends drawn by a master (`BeginArrow = USE("Composite")`, PatternFlags 1026), and `instance::import_master` brings the masters a master names with `USE` along; the formula function `USE()`
 - **diagram:** (JD29) jflib-diagram-io: stencil masters with `line_end: true` (a custom line end, PatternFlags 1026) and `\n` line breaks in texts; template starters with `List` (a row of a list), `In` (a member of a container) and a connector master between two shapes (`Stencil`/`Master` with `From`/`To`)
+- **JFDiagrammer:** (JD29) Software and database stencils (SH-222 to SH-227, SH-251 to SH-258): UML class, use case, activity, sequence, state machine, component, deployment and communication; database notations crow's foot, Chen, IDEF1X, UML, entity relationship and object-relational, 139 masters in five languages in the NetLab style, the standard symbols in their UML 2.5 and ER forms. Classes and tables are lists like Visio's: dropped with their starting rows, the insert marks add a row, a row's text wraps and the list grows, rows reorder; relationships switch their kind and cardinalities in the context menu; templates UML (VL-70) and Datenbankmodell (VL-71) with samples (classes, sequence, use cases, crow's foot, Chen, IDEF1X)
+- **Tests:** (JD29) diagramiotest group `stencils/software` (every master dropped, lists with their starting rows, inserting, wrapping and reordering rows, the composition's line end, context menus, contrast design), `--write-jd29-overview`, `--write-jd29-probe` and `--write-jd29-gegenprobe DIR` for the Visio counter-check; JFDiagrammer scripts software_lists.uis and software_templates.uis
 
 ### Changed
 
@@ -536,6 +538,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game:** net: a count of 0xFFFFFFFF in a peer's inputs or events no longer overflows on 32-bit targets
 - **pdf:** PostScript calculator functions: `bitshift` by -2^63 shifts everything out (its negation overflowed)
 - **diagram:** (JD29) jflib-diagram-core: `THEMEPROP()` no longer reads a shape's quick style cells, so a quick style cell may ask `THEMEPROP("Embellishment")` without a circular reference
+- **diagram:** (JD29) jflib-diagram-core: `instance::import_master` also finds `USE(""Name"")` inside a string of a formula (an action's SETF), so a relationship whose menu offers composition brings the composition's line end along
 
 ### Security
 

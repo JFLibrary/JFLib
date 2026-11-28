@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-11-24, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21 und JD26. Diese Datei hält für
+Stand 2026-11-28, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD26 und JD29. Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -26,7 +26,7 @@ Leseschlüssel:
   ohne eigenen Check (nur bei teilweise); „(Probe)“ ist eine Beobachtung aus JD15 zusätzlich zum Check.
 - Die P2-Zeilen gehören laut PLAN in Phase 2b (JD16–JD25) und Phase 3 (JD26–JD34). JD16 (ältere XML-Formate,
   Makro-Teile, Dokumenteigenschaften, Fensterzustand), JD17 (binäre Schablonen), JD18 (Datenquellen und
-  Verknüpfung), JD19 (Datengrafiken und Berichte) und JD26 (Geschäftsgrafiken) sind eingetragen.
+  Verknüpfung), JD19 (Datengrafiken und Berichte), JD26 (Geschäftsgrafiken) und JD29 (Software und Datenbank) sind eingetragen.
 
 ## Zusammenfassung
 
@@ -69,14 +69,14 @@ Leseschlüssel:
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 0 | 1 | 2 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 1 | 0 | 2 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 0 | 0 | 2 |
-| 4.2 Übersicht aller Schablonen | 15 | 1 | 0 | 7 | 1 | 57 |
+| 4.2 Übersicht aller Schablonen | 15 | 1 | 0 | 21 | 1 | 43 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 0 | 0 | 6 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 2 | 1 | 10 |
+| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 4 | 1 | 8 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 0 | 2 |
-| **zusammen** | **195** | **85** | **1** | **64** | **43** | **150** |
+| **zusammen** | **195** | **85** | **1** | **80** | **43** | **134** |
 
-P2-Zeilen, die schon fertig sind (64): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-09, AB-12, LG-05, SH-003, SH-004, SH-007, SH-031, SH-032, SH-033, SH-041, VL-32, VL-38, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (80): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-09, AB-12, LG-05, SH-003, SH-004, SH-007, SH-031, SH-032, SH-033, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -831,20 +831,20 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | SH-171 | Büromöbel | P2 | fehlt | – | – |
 | SH-192 | Möbel | P2 | fehlt | – | – |
 | SH-213 | Wände, Türen und Fenster | P2 | fehlt | – | – |
-| SH-222 | Chen-Datenbanknotation | P2 | fehlt | – | – |
-| SH-223 | Crow's Foot-Datenbanknotation | P2 | fehlt | – | – |
-| SH-224 | Entitätsbeziehung | P2 | fehlt | – | – |
-| SH-225 | IDEF1X-Datenbanknotation | P2 | fehlt | – | – |
-| SH-226 | Objekt - relational | P2 | fehlt | – | – |
-| SH-227 | UML-Datenbanknotation | P2 | fehlt | – | – |
-| SH-251 | UML-Aktivität | P2 | fehlt | – | – |
-| SH-252 | UML-Anwendungsfall | P2 | fehlt | – | – |
-| SH-253 | UML-Klasse | P2 | fehlt | – | – |
-| SH-254 | UML-Kommunikation | P2 | fehlt | – | – |
-| SH-255 | UML-Komponente | P2 | fehlt | – | – |
-| SH-256 | UML-Sequenz | P2 | fehlt | – | – |
-| SH-257 | UML-Statuscomputer | P2 | fehlt | – | – |
-| SH-258 | UML-Verteilung | P2 | fehlt | – | – |
+| SH-222 | Chen-Datenbanknotation (`db_chen`, 10) | P2 | fertig | dio stencils/software, software_templates.uis | – |
+| SH-223 | Crow's Foot-Datenbanknotation (`db_crows_foot`, 7; Titel „Krähenfuß-Datenbanknotation“) | P2 | fertig | dio stencils/software/lists, software_lists.uis, software_templates.uis | – |
+| SH-224 | Entitätsbeziehung (`db_entity_relationship`, 9) | P2 | fertig | dio stencils/software/lists | – |
+| SH-225 | IDEF1X-Datenbanknotation (`db_idef1x`, 6) | P2 | fertig | dio stencils/software/lists | – |
+| SH-226 | Objekt - relational (`db_object_relational`, 12; Titel „Objektrelational“) | P2 | fertig | dio stencils/software/lists | – |
+| SH-227 | UML-Datenbanknotation (`db_uml`, 6) | P2 | fertig | dio stencils/software/lists | – |
+| SH-251 | UML-Aktivität (`uml_activity`, 10) | P2 | fertig | dio stencils/software | – |
+| SH-252 | UML-Anwendungsfall (`uml_use_case`, 8) | P2 | fertig | dio templates/starter, software_templates.uis | – |
+| SH-253 | UML-Klasse (`uml_class`, 15) | P2 | fertig | dio stencils/software/lists, dio stencils/software/composite, software_lists.uis | – |
+| SH-254 | UML-Kommunikation (`uml_communication`, 6) | P2 | fertig | dio stencils/software | – |
+| SH-255 | UML-Komponente (`uml_component`, 10) | P2 | fertig | dio stencils/software/composite | – |
+| SH-256 | UML-Sequenz (`uml_sequence`, 13) | P2 | fertig | dio stencils/software, dio templates/starter | – |
+| SH-257 | UML-Statuscomputer (`uml_state`, 9; Titel „UML-Zustandsautomat“) | P2 | fertig | dio stencils/software | – |
+| SH-258 | UML-Verteilung (`uml_deployment`, 18) | P2 | fertig | dio stencils/software | – |
 | SH-266 | Zeitachsen-Shapes | P2 | fehlt | – | – |
 | SH-267 | Anmerkungen | P2 | fehlt | – | – |
 | SH-268 | Bemaßung - Technik | P2 | fehlt | – | – |
@@ -897,8 +897,8 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | VL-54 | AWS-Architektur | P2 | fehlt | – | → JD32 |
 | VL-60 | Grundriss, Hausplan, Büroplan | P2 | fehlt | – | → JD31 |
 | VL-61 | Elektro- und Telekommunikationsplan | P2 | fehlt | – | → JD31 |
-| VL-70 | UML (Klasse, Sequenz, Anwendungsfall, Aktivität, Komponente, Verteilung, Zustand, Kommunikation) | P2 | fehlt | – | → JD29 |
-| VL-71 | Datenbankmodell (Krähenfuß, Chen, IDEF1X, UML-Datenbank, objektrelational) | P2 | fehlt | – | → JD29 |
+| VL-70 | UML (Klasse, Sequenz, Anwendungsfall, Aktivität, Komponente, Verteilung, Zustand, Kommunikation) | P2 | fertig | software_templates.uis, dio templates | – |
+| VL-71 | Datenbankmodell (Krähenfuß, Chen, IDEF1X, UML-Datenbank, objektrelational) | P2 | fertig | software_templates.uis, dio templates | – |
 
 ### 5.3 Assistenten und Generatoren
 
