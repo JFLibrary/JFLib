@@ -540,6 +540,11 @@ impl Change {
         self.key
     }
 
+    // (effects.rs) the steps it holds: those that take its last run back
+    pub(crate) fn ops(&self) -> &[Op] {
+        &self.ops
+    }
+
     /// take the following change into this one when both have the same non-zero key and
     /// both are applied -> whether it did (the next change is then part of this step)
     pub fn merge(&mut self, next: &Change) -> bool {
