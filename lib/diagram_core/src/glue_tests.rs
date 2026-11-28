@@ -879,23 +879,26 @@ fn rows_of_a_master_are_kept_or_marked() {
     // a Z: the master's three rows and one of its own
     assert_path(&path(&f.doc, c), &[[1.0, 1.0], [2.25, 1.0], [2.25, 3.0], [3.5, 3.0]]);
     assert_eq!(own(&f.doc), vec![(1, false, None), (2, false, None), (3, false, None), (4, false, Some(names::LINE_TO))]);
-    // straight: row 3 gets a Del mark, row 4 goes
+    // straight: (JD27) never fewer rows than the master's (Visio overrides rows by index and
+    // ignores Del marks on inherited Geometry rows): a point in the middle, row 4 goes
     f.move_to(b, [4.0, 1.0]).unwrap();
-    assert_path(&path(&f.doc, c), &[[1.0, 1.0], [3.5, 1.0]]);
-    assert_eq!(own(&f.doc), vec![(1, false, None), (2, false, None), (3, true, None)]);
+    assert_path(&path(&f.doc, c), &[[1.0, 1.0], [2.25, 1.0], [3.5, 1.0]]);
+    assert_eq!(own(&f.doc), vec![(1, false, None), (2, false, None), (3, false, None)]);
     assert_eq!(f.formula(c, "Height"), "GUARD(0.19685039370079DL)");
-    // curved: the master's rows have other types, they get Del marks and new rows follow
+    // curved: the rows take the master's keys with their own types (T); a curve has no straight
+    // segment to split, so row 3 gets a Del mark
     f.move_to(b, [4.0, 3.0]).unwrap();
     assert_eq!(own(&f.doc), vec![(1, false, None), (2, false, None), (3, false, None), (4, false, Some(names::LINE_TO))]);
     let mut tx = f.doc.transaction("Gebogen");
     set_style(&mut tx, &mut f.eng, &[c], Style::Curved).unwrap();
     tx.commit().unwrap();
     let rows = f.doc.rows(SheetRef::Shape(c), geo);
-    assert_eq!(rows.iter().map(|r| (r.key, r.kind)).collect::<Vec<_>>(), vec![(RowKey::Index(5), Some(names::MOVE_TO)), (RowKey::Index(6), Some(names::NURBS_TO))]);
+    assert_eq!(rows.iter().map(|r| (r.key, r.kind)).collect::<Vec<_>>(), vec![(RowKey::Index(1), Some(names::MOVE_TO)), (RowKey::Index(2), Some(names::NURBS_TO))]);
+    assert_eq!(own(&f.doc), vec![(1, false, None), (2, false, Some(names::NURBS_TO)), (3, true, None)]);
     let p = path(&f.doc, c);
     assert_pt!(p[0], [1.0, 1.0]);
     assert_pt!(*p.last().unwrap(), [3.5, 3.0]);
-    // right angles: the master's rows come back
+    // right angles: the master's types and rows come back
     let mut tx = f.doc.transaction("Rechtwinklig");
     set_style(&mut tx, &mut f.eng, &[c], Style::RightAngle).unwrap();
     tx.commit().unwrap();

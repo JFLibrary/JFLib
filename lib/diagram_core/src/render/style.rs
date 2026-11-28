@@ -12,14 +12,14 @@
 //                                   short of the tip
 //
 // The tables are JFDiagrammer's own approximations of what the numbers mean (FEATURES.md
-// FM-01 .. FM-03); no artwork is taken from Visio.  Arrow kinds group into families (open,
-// filled and hollow triangles, notched, circles, diamonds, squares, bars, crow's feet); where
-// a number's look is unknown it gets the nearest family.  One place to tune them once the
-// reference exports (PLAN.md, "Testen") show the differences.
+// FM-01 .. FM-03); no artwork is taken from Visio.  The line ends are drawn after a sheet of
+// all 45 that a real Visio 16 drew (JD27 Visio check, 1 pt lines, size 4): each end is a few
+// parts (barbs, triangles, circles, bars, crow's feet) measured in thirds and quarters of
+// `arrow_length`; hollow parts keep the line out of them.
 
 use alloc::vec::Vec;
 
-use crate::geometry::{arc_cubics, Path, Seg, Sub};
+use crate::geometry::{arc_cubics, atan2, sqrt, Path, Seg, Sub};
 
 /// Visio's default colours 0 .. 23
 pub const PALETTE: [u32; 24] = [
@@ -147,74 +147,127 @@ pub struct Arrow {
     pub setback: f64,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Fam {
-    /// two barbs, half angle in degrees
-    Open(f64),
-    /// a triangle, half angle, filled
-    Tri(f64, bool),
-    /// a notched triangle, filled
-    Notch(bool),
-    /// one barb
-    Half,
-    Circle(bool),
-    Diamond(bool),
-    Square(bool),
-    /// a bar across the line
-    Bar,
-    /// a slash across the line
-    Slash,
-    /// two open barbs one behind the other
-    DoubleOpen,
-    /// two triangles one behind the other
-    DoubleTri,
-    /// crow's feet: one, many, one or many, zero or many, zero or one, only one
-    CrowOne,
-    CrowMany,
-    CrowOneMany,
-    CrowZeroMany,
-    CrowZeroOne,
-    CrowOnlyOne,
+/// a third and a quarter of a line end's length (`arrow_length`): Visio's ends are built on them
+const T: f64 = 1.0 / 3.0;
+const Q: f64 = 0.25;
+/// two thirds: the middle length of barbs and triangles
+const T2: f64 = 2.0 * T;
+/// the square root of 5: the corners of a triangle two thirds long and a third wide lie that
+/// many thirds from its tip
+const SQRT5: f64 = 2.236_067_977_499_79;
+/// where a back bent in crosses the line, in lengths before the tip
+const NOTCH: f64 = (4.0 - SQRT5) * T;
+/// half the width (in lengths) of the triangle drawn for numbers above 45: half angle 22 degrees
+const TAN22: f64 = 0.404_026_225_835_156_8;
+
+/// the back of a triangle
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Back {
+    Straight,
+    /// bent in: an arc through the corners about the tip mirrored in the back
+    Concave,
+    /// bent out: an arc through the corners about the tip
+    Convex,
 }
 
-fn family(kind: u32) -> Option<Fam> {
+/// a part of a line end; places and sizes in lengths of the end, a place is the x of the part
+/// (0 the end of the line, negative towards the line)
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Part {
+    /// two straight barbs a third out from the line: the tip's x, the length
+    Open(f64, f64),
+    /// two barbs two thirds long and a third out, bent so that they touch the line at the tip
+    Curved,
+    /// a triangle: the tip's x, the length, half the width, filled, the back
+    Tri(f64, f64, f64, bool, Back),
+    /// the bent barbs closed by a back bent in, filled
+    Dart(bool),
+    /// a slash two thirds wide and high with its middle at x, rising ("/") or falling ("\")
+    Slash(f64, bool),
+    /// a circle half a length wide with its middle at x, filled
+    Circle(f64, bool),
+    /// a filled circle a little larger (0.27 of the length round) with its middle at x: Visio's
+    /// dot behind bars
+    Dot(f64),
+    /// a square half a length wide round the end, filled
+    Square(bool),
+    /// a hollow diamond a length and a half long and three quarters wide, its tip at x
+    Diamond(f64),
+    /// a bar half a length long across the line at x
+    Bar(f64),
+    /// a crow's foot: the toes half a length apart on the end, the heel half a length before it
+    Crow,
+    /// the line itself from x to the end (where a hollow part before it keeps the line away)
+    Stem(f64),
+}
+
+/// a line end: its parts and how far the line stops short of the tip (in lengths)
+struct End {
+    parts: &'static [Part],
+    setback: f64,
+}
+
+fn end(parts: &'static [Part], setback: f64) -> End {
+    End { parts, setback }
+}
+
+/// what BeginArrow / EndArrow `kind` draws (as a real Visio 16 drew them, JD27); None: no end
+fn family(kind: u32) -> Option<End> {
+    use Back::*;
+    use Part::*;
     Some(match kind {
         0 => return None,
-        1 => Fam::Open(28.0),
-        2 => Fam::Notch(true),
-        3 => Fam::Open(40.0),
-        4 => Fam::Tri(28.0, true),
-        5 => Fam::Tri(18.0, true),
-        6 => Fam::Tri(40.0, true),
-        7 => Fam::Open(18.0),
-        8 => Fam::Half,
-        9 => Fam::Tri(28.0, false),
-        10 => Fam::Circle(true),
-        11 => Fam::Tri(40.0, false),
-        12 => Fam::Diamond(true),
-        13 => Fam::Tri(22.0, true),
-        14 => Fam::Tri(22.0, false),
-        15 => Fam::Notch(false),
-        16 => Fam::Circle(false),
-        17 => Fam::Square(true),
-        18 => Fam::Square(false),
-        19 => Fam::Diamond(true),
-        20 => Fam::Circle(true),
-        21 => Fam::Diamond(false),
-        22 => Fam::Tri(45.0, false),
-        23 => Fam::Open(55.0),
-        24 => Fam::Bar,
-        25 => Fam::Slash,
-        26 => Fam::DoubleOpen,
-        27 => Fam::DoubleTri,
-        28 => Fam::Circle(false),
-        29 | 35 | 41 => Fam::CrowOne,
-        30 | 36 | 42 => Fam::CrowMany,
-        31 | 37 | 43 => Fam::CrowOneMany,
-        32 | 38 | 44 => Fam::CrowZeroMany,
-        33 | 39 | 45 => Fam::CrowZeroOne,
-        34 | 40 => Fam::CrowOnlyOne,
-        _ => Fam::Tri(22.0, true),
+        // barbs and triangles a third out from the line, a third, two or three thirds long
+        1 => end(&[Open(0.0, T)], 0.0),
+        2 => end(&[Tri(0.0, T, T, true, Straight)], T),
+        3 => end(&[Open(0.0, T2)], 0.0),
+        4 => end(&[Tri(0.0, T2, T, true, Straight)], T2),
+        5 => end(&[Tri(0.0, T2, T, true, Concave)], NOTCH),
+        6 => end(&[Tri(0.0, T2, T, true, Convex)], T2),
+        7 => end(&[Curved], 0.0),
+        8 => end(&[Dart(true)], NOTCH),
+        9 => end(&[Slash(0.0, true)], 0.0),
+        10 => end(&[Circle(0.0, true)], Q),
+        11 => end(&[Square(true)], Q),
+        12 => end(&[Open(0.0, 1.0)], 0.0),
+        13 => end(&[Tri(0.0, 1.0, T, true, Straight)], 1.0),
+        14 => end(&[Tri(0.0, 1.0, T, false, Straight)], 1.0),
+        15 => end(&[Tri(0.0, T, T, false, Straight)], T),
+        16 => end(&[Tri(0.0, T2, T, false, Straight)], T2),
+        17 => end(&[Tri(0.0, T2, T, false, Concave)], NOTCH),
+        18 => end(&[Tri(0.0, T2, T, false, Convex)], SQRT5 * T),
+        19 => end(&[Dart(false)], NOTCH),
+        20 => end(&[Circle(0.0, false)], Q),
+        21 => end(&[Square(false)], Q),
+        22 => end(&[Diamond(0.0)], 1.5),
+        23 => end(&[Slash(-T2, false)], 0.0),
+        // the ends of entity relationship diagrams on quarters: bars a quarter apart, crow's
+        // feet, circles; the line runs on to the end unless a hollow part is in the way
+        24 => end(&[Bar(-2.0 * Q)], 0.0),
+        25 => end(&[Bar(-3.0 * Q), Bar(-2.0 * Q)], 0.0),
+        26 => end(&[Bar(-4.0 * Q), Bar(-3.0 * Q), Bar(-2.0 * Q)], 0.0),
+        27 => end(&[Crow], 0.0),
+        28 => end(&[Bar(-3.0 * Q), Crow], 0.0),
+        29 => end(&[Circle(-3.0 * Q, false), Crow, Stem(-2.0 * Q)], 1.0),
+        30 => end(&[Circle(-3.0 * Q, false), Stem(-2.0 * Q), Bar(-Q)], 1.0),
+        31 => end(&[Bar(-3.0 * Q), Circle(-Q, false)], 2.0 * Q),
+        32 => end(&[Bar(-4.0 * Q), Bar(-3.0 * Q), Circle(-Q, false)], 2.0 * Q),
+        33 => end(&[Bar(-5.0 * Q), Bar(-4.0 * Q), Bar(-3.0 * Q), Circle(-Q, false)], 2.0 * Q),
+        34 => end(&[Diamond(-2.0 * Q), Circle(-Q, false)], 2.0),
+        35 => end(&[Bar(-3.0 * Q), Dot(-Q)], 2.0 * Q),
+        36 => end(&[Bar(-4.0 * Q), Bar(-3.0 * Q), Dot(-Q)], 2.0 * Q),
+        37 => end(&[Bar(-5.0 * Q), Bar(-4.0 * Q), Bar(-3.0 * Q), Dot(-Q)], 2.0 * Q),
+        38 => end(&[Diamond(-2.0 * Q), Circle(-Q, true)], 2.0),
+        // two heads one behind the other, bars before barbs
+        39 => end(&[Tri(-T2, T2, T, true, Straight), Tri(0.0, T2, T, true, Straight)], 2.0 * T2),
+        40 => end(&[Tri(-T2, T2, T, false, Straight), Tri(0.0, T2, T, false, Straight)], 2.0 * T2),
+        41 => end(&[Circle(-Q, false)], 2.0 * Q),
+        42 => end(&[Circle(-Q, true)], 2.0 * Q),
+        43 => end(&[Open(-T2, T2), Open(0.0, T2)], 0.0),
+        44 => end(&[Bar(-1.0), Open(0.0, T2)], 0.0),
+        45 => end(&[Bar(-5.0 * T), Open(-T2, T2), Open(0.0, T2)], 0.0),
+        // a master's own ends: a filled triangle
+        _ => end(&[Tri(0.0, 1.0, TAN22, true, Straight)], 1.0),
     })
 }
 
@@ -226,115 +279,99 @@ pub fn arrow_length(size: u32, weight: f64) -> f64 {
 
 /// the line end `kind` (1 .. 45) of `size` on a line of `weight` inches
 pub fn arrow(kind: u32, size: u32, weight: f64) -> Option<Arrow> {
-    let fam = family(kind)?;
+    let e = family(kind)?;
     let l = arrow_length(size, weight);
-    let mut a = Arrow::default();
-    let tri = |half: f64, len: f64, at: f64| {
-        let w = len * tan_deg(half);
-        poly(&[[at, 0.0], [at - len, w], [at - len, -w]], true)
-    };
-    match fam {
-        Fam::Open(h) => {
-            let w = l * tan_deg(h);
-            a.stroke.subs.push(poly(&[[-l, w], [0.0, 0.0], [-l, -w]], false));
-        }
-        Fam::Tri(h, filled) => {
-            let p = tri(h, l, 0.0);
-            if filled {
-                a.fill.subs.push(p);
-            } else {
-                a.stroke.subs.push(p);
-            }
-            a.setback = l;
-        }
-        Fam::Notch(filled) => {
-            let w = l * tan_deg(26.0);
-            let p = poly(&[[0.0, 0.0], [-l, w], [-0.7 * l, 0.0], [-l, -w]], true);
-            if filled {
-                a.fill.subs.push(p);
-            } else {
-                a.stroke.subs.push(p);
-            }
-            a.setback = 0.7 * l;
-        }
-        Fam::Half => {
-            let w = l * tan_deg(28.0);
-            a.stroke.subs.push(poly(&[[-l, w], [0.0, 0.0]], false));
-        }
-        Fam::Circle(filled) => {
-            let r = l * 0.4;
-            let c = circle([-r, 0.0], r);
-            if filled {
-                a.fill.subs.push(c);
-            } else {
-                a.stroke.subs.push(c);
-            }
-            a.setback = 2.0 * r;
-        }
-        Fam::Diamond(filled) => {
-            let w = l * 0.35;
-            let p = poly(&[[0.0, 0.0], [-l * 0.5, w], [-l, 0.0], [-l * 0.5, -w]], true);
-            if filled {
-                a.fill.subs.push(p);
-            } else {
-                a.stroke.subs.push(p);
-            }
-            a.setback = l;
-        }
-        Fam::Square(filled) => {
-            let s = l * 0.35;
-            let p = poly(&[[0.0, s], [-2.0 * s, s], [-2.0 * s, -s], [0.0, -s]], true);
-            if filled {
-                a.fill.subs.push(p);
-            } else {
-                a.stroke.subs.push(p);
-            }
-            a.setback = 2.0 * s;
-        }
-        Fam::Bar => {
-            let w = l * 0.4;
-            a.stroke.subs.push(poly(&[[0.0, w], [0.0, -w]], false));
-        }
-        Fam::Slash => {
-            let w = l * 0.4;
-            a.stroke.subs.push(poly(&[[w * 0.5, w], [-w * 0.5, -w]], false));
-        }
-        Fam::DoubleOpen => {
-            let w = l * tan_deg(28.0);
-            a.stroke.subs.push(poly(&[[-l, w], [0.0, 0.0], [-l, -w]], false));
-            a.stroke.subs.push(poly(&[[-1.6 * l, w], [-0.6 * l, 0.0], [-1.6 * l, -w]], false));
-        }
-        Fam::DoubleTri => {
-            a.fill.subs.push(tri(22.0, l, 0.0));
-            a.fill.subs.push(tri(22.0, l, -l));
-            a.setback = 2.0 * l;
-        }
-        Fam::CrowOne | Fam::CrowOnlyOne | Fam::CrowZeroOne => {
-            let w = l * 0.45;
-            a.stroke.subs.push(poly(&[[-0.5 * l, w], [-0.5 * l, -w]], false));
-            if fam == Fam::CrowOnlyOne {
-                a.stroke.subs.push(poly(&[[-0.8 * l, w], [-0.8 * l, -w]], false));
-            }
-            if fam == Fam::CrowZeroOne {
-                a.stroke.subs.push(circle([-1.1 * l, 0.0], 0.25 * l));
-            }
-        }
-        Fam::CrowMany | Fam::CrowOneMany | Fam::CrowZeroMany => {
-            let w = l * 0.45;
-            a.stroke.subs.push(poly(&[[0.0, w], [-l, 0.0], [0.0, -w]], false));
-            if fam == Fam::CrowOneMany {
-                a.stroke.subs.push(poly(&[[-1.15 * l, w], [-1.15 * l, -w]], false));
-            }
-            if fam == Fam::CrowZeroMany {
-                a.stroke.subs.push(circle([-1.4 * l, 0.0], 0.25 * l));
-            }
-        }
+    let mut a = Arrow { setback: e.setback * l, ..Arrow::default() };
+    for p in e.parts {
+        part(&mut a, *p, l);
     }
     Some(a)
 }
 
-fn tan_deg(d: f64) -> f64 {
-    crate::geometry::tan(d * core::f64::consts::PI / 180.0)
+/// one part of a line end `l` long
+fn part(a: &mut Arrow, p: Part, l: f64) {
+    let (t, q) = (l * T, l * Q);
+    match p {
+        Part::Open(at, len) => {
+            let (x, b) = (at * l, (at - len) * l);
+            a.stroke.subs.push(poly(&[[b, t], [x, 0.0], [b, -t]], false));
+        }
+        Part::Curved => {
+            // arcs through the barbs' ends that touch the line at the tip: their middles lie
+            // 2.5 thirds off the line
+            for s in [1.0, -1.0] {
+                let mut sub = from([-2.0 * t, s * t]);
+                arc_to(&mut sub, [0.0, s * 2.5 * t], [0.0, 0.0]);
+                a.stroke.subs.push(sub);
+            }
+        }
+        Part::Tri(at, len, half, filled, back) => {
+            let (x, b, w) = (at * l, (at - len) * l, half * l);
+            let mut sub = from([x, 0.0]);
+            sub.segs.push(Seg::Line([b, w]));
+            match back {
+                Back::Straight => sub.segs.push(Seg::Line([b, -w])),
+                Back::Concave => arc_to(&mut sub, [2.0 * b - x, 0.0], [b, -w]),
+                Back::Convex => arc_to(&mut sub, [x, 0.0], [b, -w]),
+            }
+            sub.segs.push(Seg::Line([x, 0.0]));
+            sub.closed = true;
+            put(a, sub, filled);
+        }
+        Part::Dart(filled) => {
+            let mut sub = from([0.0, 0.0]);
+            arc_to(&mut sub, [0.0, 2.5 * t], [-2.0 * t, t]);
+            arc_to(&mut sub, [-4.0 * t, 0.0], [-2.0 * t, -t]);
+            arc_to(&mut sub, [0.0, -2.5 * t], [0.0, 0.0]);
+            sub.closed = true;
+            put(a, sub, filled);
+        }
+        Part::Slash(at, rising) => {
+            let (x, s) = (at * l, if rising { t } else { -t });
+            a.stroke.subs.push(poly(&[[x - t, -s], [x + t, s]], false));
+        }
+        Part::Circle(at, filled) => put(a, circle([at * l, 0.0], q), filled),
+        Part::Dot(at) => a.fill.subs.push(circle([at * l, 0.0], 0.27 * l)),
+        Part::Square(filled) => put(a, poly(&[[q, q], [-q, q], [-q, -q], [q, -q]], true), filled),
+        Part::Diamond(at) => {
+            let (x, w) = (at * l, 1.5 * q);
+            a.stroke.subs.push(poly(&[[x, 0.0], [x - 0.75 * l, w], [x - 1.5 * l, 0.0], [x - 0.75 * l, -w]], true));
+        }
+        Part::Bar(at) => a.stroke.subs.push(poly(&[[at * l, q], [at * l, -q]], false)),
+        Part::Crow => a.stroke.subs.push(poly(&[[0.0, q], [-2.0 * q, 0.0], [0.0, -q]], false)),
+        Part::Stem(at) => a.stroke.subs.push(poly(&[[at * l, 0.0], [0.0, 0.0]], false)),
+    }
+}
+
+fn put(a: &mut Arrow, sub: Sub, filled: bool) {
+    if filled {
+        a.fill.subs.push(sub);
+    } else {
+        a.stroke.subs.push(sub);
+    }
+}
+
+fn from(p: [f64; 2]) -> Sub {
+    Sub { start: p, segs: Vec::new(), closed: false }
+}
+
+/// the arc about `c` from the sub-path's end to `to` (as far from `c`), the short way round
+fn arc_to(sub: &mut Sub, c: [f64; 2], to: [f64; 2]) {
+    use core::f64::consts::{PI, TAU};
+    let p = sub.end();
+    let (dx, dy) = (p[0] - c[0], p[1] - c[1]);
+    let a0 = atan2(dy, dx);
+    let mut sweep = atan2(to[1] - c[1], to[0] - c[0]) - a0;
+    if sweep > PI {
+        sweep -= TAU;
+    } else if sweep < -PI {
+        sweep += TAU;
+    }
+    arc_cubics(c, sqrt(dx * dx + dy * dy), a0, sweep, &mut sub.segs);
+    // end on the point itself, not on its rounded copy (arc_cubics adds at least one curve)
+    if let Some(Seg::Cubic(_, _, e)) = sub.segs.last_mut() {
+        *e = to;
+    }
 }
 
 fn poly(pts: &[[f64; 2]], closed: bool) -> Sub {
@@ -364,6 +401,60 @@ mod tests {
         }
         assert!(arrow(0, 2, 0.01).is_none());
         assert!(arrow_length(6, 0.01) > arrow_length(0, 0.01) * 5.0);
+    }
+
+    #[test]
+    fn line_ends_as_visio_draws_them() {
+        // (JD27 Visio check) a few ends of the sheet Visio 16 drew, 1 pt lines of size 4
+        let w = 1.0 / 72.0;
+        let l = arrow_length(4, w);
+        let (t, q) = (l / 3.0, l / 4.0);
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        let box_is = |p: &Path, b: [f64; 4]| p.hull().is_some_and(|h| (0..4).all(|i| near(h[i], b[i])));
+        let get = |k| arrow(k, 4, w).unwrap();
+        // 22: a hollow diamond a length and a half long with its tip on the end, no line in it
+        let a = get(22);
+        assert!(a.fill.is_empty() && a.stroke.subs.len() == 1 && a.stroke.subs[0].closed);
+        assert!(box_is(&a.stroke, [-1.5 * l, -0.375 * l, 0.0, 0.375 * l]) && near(a.setback, 1.5 * l));
+        // 9: a slash "/" through the end, the line runs on to it
+        let a = get(9);
+        assert!(a.fill.is_empty() && near(a.setback, 0.0) && a.stroke.subs.len() == 1);
+        let s = &a.stroke.subs[0];
+        assert!(!s.closed && near(s.start[0], -t) && near(s.start[1], -t) && near(s.end()[0], t) && near(s.end()[1], t));
+        // 23: a backslash two thirds before the end
+        let s = &get(23).stroke.subs[0];
+        assert!(near(s.start[0], -l) && s.start[1] > 0.0 && near(s.end()[0], -t) && s.end()[1] < 0.0);
+        // 25: two bars a quarter apart, the last half a length before the end
+        let a = get(25);
+        let xs: Vec<f64> = a.stroke.subs.iter().map(|s| s.start[0]).collect();
+        assert!(a.fill.is_empty() && near(a.setback, 0.0) && xs.len() == 2 && near(xs[0], -3.0 * q) && near(xs[1], -2.0 * q));
+        assert!(box_is(&a.stroke, [-3.0 * q, -q, -2.0 * q, q]));
+        // 20: a hollow circle round the end, the line stops at it; 10 the same filled
+        let a = get(20);
+        assert!(a.fill.is_empty() && a.stroke.subs.len() == 1 && box_is(&a.stroke, [-q, -q, q, q]) && near(a.setback, q));
+        let a = get(10);
+        assert!(a.stroke.is_empty() && box_is(&a.fill, [-q, -q, q, q]));
+        // 41, 42: the circle touches the end
+        assert!(box_is(&get(41).stroke, [-2.0 * q, -q, 0.0, q]) && box_is(&get(42).fill, [-2.0 * q, -q, 0.0, q]));
+        // triangles and barbs a third out from the line, a third, two or three thirds long
+        assert!(box_is(&get(2).fill, [-t, -t, 0.0, t]) && box_is(&get(4).fill, [-2.0 * t, -t, 0.0, t]) && box_is(&get(13).fill, [-l, -t, 0.0, t]));
+        assert!(box_is(&get(15).stroke, [-t, -t, 0.0, t]) && near(get(15).setback, t) && near(get(1).setback, 0.0));
+        assert!(box_is(&get(12).stroke, [-l, -t, 0.0, t]) && get(12).fill.is_empty());
+        // 5 and 17: the back bent in, the line stops where it crosses; 6 and 18 bent out
+        let notch = (4.0 - sqrt(5.0)) * t;
+        assert!(near(get(5).setback, notch) && near(get(17).setback, notch) && near(get(18).setback, sqrt(5.0) * t));
+        assert!(box_is(&get(5).fill, [-2.0 * t, -t, 0.0, t]));
+        let b = get(18).stroke.hull().unwrap();
+        assert!(b[0] < -2.0 * t - 1e-3 && near(b[2], 0.0));
+        // 29: a hollow circle three quarters before the end, the crow's foot and the line in it
+        let a = get(29);
+        assert!(near(a.setback, l) && a.stroke.subs.len() == 3 && box_is(&a.stroke, [-l, -q, 0.0, q]));
+        // 39: two filled triangles, 43 two open heads one behind the other
+        assert!(get(39).fill.subs.len() == 2 && box_is(&get(39).fill, [-4.0 * t, -t, 0.0, t]) && near(get(39).setback, 4.0 * t));
+        assert!(get(43).stroke.subs.len() == 2 && near(get(43).setback, 0.0));
+        // above 45: the filled triangle of before
+        let a = get(46);
+        assert!(a.stroke.is_empty() && near(a.setback, l) && box_is(&a.fill, [-l, -l * TAN22, 0.0, l * TAN22]));
     }
 
     #[test]

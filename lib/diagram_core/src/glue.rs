@@ -1127,6 +1127,7 @@ fn side_formula(current: &str, d: f64, standard: &'static str) -> Option<String>
 }
 
 // a value of a Geometry cell: a constant or a formula (NURBS(..), POLYLINE(..))
+#[derive(Clone)]
 pub(crate) enum Cv {
     N(f64),
     F(String),
@@ -1250,45 +1251,64 @@ fn curve_rows(local: &[[f64; 2]], w: f64, h: f64) -> (Vec<GeoRow>, Vec<[f64; 2]>
     (rows, drawn)
 }
 
-// make row `key` of the section have type `kind`: a row of its own is replaced, an inherited
-// one gets the parent's row back -> false when the parent's row has another type
-fn place_row(tx: &mut Transaction, sheet: SheetRef, sk: SecKey, key: u32, kind: Sym, kind_name: &str) -> Result<bool, EditError> {
+// make row `key` of the section have type `kind`: a missing row is added (a Del mark of the
+// sheet's own gives the parent's row back first), an inherited row of another type gets the type
+// as an entry of the sheet's own (T, as Visio writes it), a row of the sheet's own of another
+// type is replaced
+fn place_row(tx: &mut Transaction, sheet: SheetRef, sk: SecKey, key: u32, kind: Sym, kind_name: &str) -> Result<(), EditError> {
     let rk = RowKey::Index(key);
     let doc = tx.doc();
-    let eff = doc.rows(sheet, sk).into_iter().find(|r| r.key == rk);
-    let local_del = doc.sheet(sheet).and_then(|s| s.section(sk)).and_then(|s| s.row(rk)).map(|r| r.del);
-    let parent_kind = doc.parent_sheet(sheet, None).and_then(|p| doc.rows(p, sk).into_iter().find(|r| r.key == rk)).map(|r| r.kind);
+    let eff = doc.rows(sheet, sk).into_iter().find(|r| r.key == rk).map(|r| r.kind);
+    let local_del = doc.sheet(sheet).and_then(|s| s.section(sk)).and_then(|s| s.row(rk)).is_some_and(|r| r.del);
+    let inherited = doc.parent_sheet(sheet, None).is_some_and(|p| doc.rows(p, sk).iter().any(|r| r.key == rk));
     match eff {
-        Some(r) if r.kind == Some(kind) => Ok(true),
-        Some(_) => match parent_kind {
-            None => {
-                tx.delete_row(sheet, sk, rk)?;
-                tx.add_row(sheet, sk, Some(rk), Some(kind_name))?;
-                Ok(true)
-            }
-            Some(pk) if pk == Some(kind) => {
-                tx.delete_row(sheet, sk, rk)?;
-                tx.restore_row(sheet, sk, rk)?;
-                Ok(true)
-            }
-            Some(_) => Ok(false),
-        },
-        None => match (local_del, parent_kind) {
-            (Some(true), Some(pk)) if pk == Some(kind) => {
-                tx.restore_row(sheet, sk, rk)?;
-                Ok(true)
-            }
-            (Some(true), _) => Ok(false),
-            _ => {
-                tx.add_row(sheet, sk, Some(rk), Some(kind_name))?;
-                Ok(true)
-            }
-        },
+        Some(k) if k == Some(kind) => Ok(()),
+        Some(_) if !inherited => {
+            tx.delete_row(sheet, sk, rk)?;
+            tx.add_row(sheet, sk, Some(rk), Some(kind_name)).map(|_| ())
+        }
+        Some(_) => tx.set_row_kind(sheet, sk, rk, kind_name),
+        None if local_del && inherited => {
+            tx.restore_row(sheet, sk, rk)?;
+            tx.set_row_kind(sheet, sk, rk, kind_name)
+        }
+        None => tx.add_row(sheet, sk, Some(rk), Some(kind_name)).map(|_| ()),
     }
 }
 
+// (JD27) `rows` with at least `n` rows: points added on the longest straight segment, again and
+// again, so the path stays the same (no segment of length 0: the arrowheads keep their
+// direction) -> None when the rows have no straight segment to split
+fn padded(rows: &[GeoRow], n: usize) -> Option<Vec<GeoRow>> {
+    let num = |r: &GeoRow, c: Sym| r.cells.iter().find(|x| x.0 == c).and_then(|x| if let Cv::N(v) = x.1 { Some(v) } else { None });
+    let mut out: Vec<GeoRow> = rows.iter().map(|r| GeoRow { kind: r.kind, kind_name: r.kind_name, cells: r.cells.clone() }).collect();
+    while out.len() < n {
+        let mut best: Option<(usize, f64, [f64; 2])> = None;
+        for i in 1..out.len() {
+            if out[i].kind != names::LINE_TO {
+                continue;
+            }
+            let (Some(x0), Some(y0), Some(x1), Some(y1)) = (num(&out[i - 1], names::X), num(&out[i - 1], names::Y), num(&out[i], names::X), num(&out[i], names::Y)) else {
+                continue;
+            };
+            let len = sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+            if len > 0.0 && best.is_none_or(|b| len > b.1) {
+                best = Some((i, len, [(x0 + x1) * 0.5, (y0 + y1) * 0.5]));
+            }
+        }
+        let (i, _, m) = best?;
+        out.insert(i, GeoRow { kind: names::LINE_TO, kind_name: "LineTo", cells: xy(m[0], m[1]) });
+    }
+    Some(out)
+}
+
 // write the rows into the connector's first Geometry section (made when it has none); (JD21
-// jumps) jumps.rs writes its line jumps through it
+// jumps) jumps.rs writes its line jumps through it.  (JD27) Visio overrides a master's Geometry
+// rows only by their index and ignores Del marks on inherited Geometry rows (a routed connector
+// from a master showed the master's path beside its route, visio_check 2026-11-28): the rows go
+// to the keys 1, 2 ... in order, over the inherited ones (place_row), and are never fewer than the
+// inherited rows (padded); only a route without a straight segment (a curve) leaves inherited
+// rows past it, with Del marks as before
 pub(crate) fn write_geometry(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, rows: &[GeoRow]) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(c);
     let sk = match tx.doc().geometry(sheet).first() {
@@ -1299,40 +1319,25 @@ pub(crate) fn write_geometry(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef
             k
         }
     };
-    let mut keys: Vec<u32> = Vec::with_capacity(rows.len());
-    let mut fits = true;
-    for (i, r) in rows.iter().enumerate() {
-        if !place_row(tx, sheet, sk, i as u32 + 1, r.kind, r.kind_name)? {
-            fits = false;
-            break;
-        }
-        keys.push(i as u32 + 1);
-    }
     let index = |k: RowKey| match k {
         RowKey::Index(i) => Some(i),
         RowKey::Named(_) => None,
     };
-    if fits {
-        // the rows past the new ones go
-        let extra: Vec<RowKey> = tx.doc().rows(sheet, sk).into_iter().map(|r| r.key).filter(|k| index(*k).is_some_and(|i| i as usize > rows.len())).collect();
-        for k in extra {
-            tx.delete_row(sheet, sk, k)?;
-        }
-    } else {
-        // a master's rows of other types: all go (Del marks), new rows follow them
+    let inherited = {
         let doc = tx.doc();
-        let own = doc.sheet(sheet).and_then(|s| s.section(sk)).map(|s| s.rows.iter().map(|r| r.key).collect::<Vec<_>>()).unwrap_or_default();
-        let all: Vec<RowKey> = doc.rows(sheet, sk).into_iter().map(|r| r.key).collect();
-        let max = all.iter().chain(own.iter()).filter_map(|k| index(*k)).max().unwrap_or(0);
-        for k in all {
-            tx.delete_row(sheet, sk, k)?;
-        }
-        keys.clear();
-        for (i, r) in rows.iter().enumerate() {
-            let key = max + 1 + i as u32;
-            tx.add_row(sheet, sk, Some(RowKey::Index(key)), Some(r.kind_name))?;
-            keys.push(key);
-        }
+        doc.parent_sheet(sheet, None).map_or(0, |p| doc.rows(p, sk).iter().filter_map(|r| index(r.key)).max().unwrap_or(0) as usize)
+    };
+    let pad = if rows.len() < inherited { padded(rows, inherited) } else { None };
+    let rows: &[GeoRow] = pad.as_deref().unwrap_or(rows);
+    let mut keys: Vec<u32> = Vec::with_capacity(rows.len());
+    for (i, r) in rows.iter().enumerate() {
+        place_row(tx, sheet, sk, i as u32 + 1, r.kind, r.kind_name)?;
+        keys.push(i as u32 + 1);
+    }
+    // the rows past the new ones go (own rows are removed, inherited ones get Del marks)
+    let extra: Vec<RowKey> = tx.doc().rows(sheet, sk).into_iter().map(|r| r.key).filter(|k| index(*k).is_some_and(|i| i as usize > rows.len())).collect();
+    for k in extra {
+        tx.delete_row(sheet, sk, k)?;
     }
     let mut formulas = Vec::new();
     for (r, key) in rows.iter().zip(&keys) {
