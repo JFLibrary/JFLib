@@ -29,7 +29,7 @@ Skript ist ein Teil; der Hauptteil (`/visio/document.xml`) nennt jedes mit einer
 
 | Was | Wert |
 |---|---|
-| Teilname | `/jflib/scripts/<Dateiname>`; jedes Byte außer `A–Z a–z 0–9 - . _ ~` als `%XX` (OPCs kanonische Form): „Grüße und mehr.jfs“ wird `/jflib/scripts/Gr%C3%BC%C3%9Fe%20und%20mehr.jfs` |
+| Teilname | `/jflib/scripts/<Dateiname>`; jedes Byte außer `A–Z a–z 0–9 - . ~` (und ein Punkt am Ende) als `_XX` (zwei große Hex-Ziffern): „Grüße und mehr.jfs“ wird `/jflib/scripts/Gr_C3_BC_C3_9Fe_20und_20mehr.jfs`. Nicht OPCs `%XX`: Visio 16 öffnet ein Paket mit `%C3%BC` oder `%2B` in einem Teilnamen gar nicht (Welle 2, [Visio-Gegenprobe](#visio-gegenprobe-welle-2)). Beim Lesen gelten `_XX` und `%XX`; ein `_` ohne zwei Hex-Ziffern dahinter steht für sich |
 | Inhaltstyp | `text/vnd.jflib.jfscript` (JFScript-Quelltext, UTF-8; ein BOM wird beim Lesen weggelassen) |
 | Beziehungstyp | `http://jflib.org/jfscript/2026/relationships/script`, Quelle der Hauptteil |
 | Reihenfolge | die des Pakets; das erste Skript ist das Programm, die übrigen folgen (wie `jfscript-ide` einen Satz lädt) |
@@ -327,14 +327,34 @@ unten 13,1 s); ein Handler von `selection_changed` 19 µs; Rückgängig eines La
 `JFDiagrammer --write-script-files DIR` schreibt `s6-skripte.vsdx` (drei Shapes, zwei Skripte: `main.jfs` und
 `Werkzeuge für alle.jfs`, UTF-8 mit Umlauten) und `s6-skripte.vsdm` (dasselbe mit einem VBA-Platzhalter, 64 Bytes
 wie diagramiotests Muster, neben den Skripten); `visio_check.py --save same` lässt Visio sie öffnen und wieder
-speichern.
+speichern (Visio 16.0.14334 auf dem Surface WS33, 2026-11-28; alles in `Documents\JFLib-s6-visio-check`,
+`BEFUND.txt`):
 
-**Noch offen:** das Surface (WS33) war am 2026-11-28 abends nicht erreichbar; die Gegenprobe steht aus.
+- **Visio behält die Skripte.** Es öffnet und speichert beide Dateien ohne Rückfrage (keine ALERT-Zeile) und
+  behält jedes Skript Byte für Byte, mit Inhaltstyp und Beziehung vom Hauptteil; in der `.vsdm` bleibt das
+  VBA-Projekt daneben ebenso (gespeichert als `.vsdm`; dafür speichert `visio_check --save same` eine Datei mit
+  Makros jetzt wieder mit Makros). JFDiagrammer liest die von Visio gespeicherte Datei mit beiden Skripten.
+- **Aber die Reihenfolge nicht:** Visio schreibt das ZIP in eigener Reihenfolge („Werkzeuge für alle.jfs“ vor
+  „main.jfs“) und nummeriert die Beziehungen neu (`.vsdm`: rId5/rId6 statt rId4/rId5). Da das erste Skript
+  des Pakets das Programm ist, ist danach „Werkzeuge für alle.jfs“ das Programm. Offen (unten).
+- **Teilnamen:** der erste Lauf mit den Namen von Welle 1 (`%XX`) scheiterte: Visio öffnete keine der beiden
+  Dateien („Ausnahme aufgetreten“). Eingegrenzt mit Varianten: ein Teilname mit `%C3%BC` (ein Umlaut als
+  UTF-8 in OPCs Form) oder `%2B %28 %29` macht das ganze Paket für Visio unlesbar; `%20` allein geht; rohes
+  UTF-8 und die IRI-Form gelten als „beschädigt“; ein ASCII-Escape ohne `%` geht. Darum schreibt
+  `script_store::part_name` seit Welle 2 `_XX` (oben, „Teilname“). `diagram_io::app_parts` erlaubt `%XX`
+  weiter (OPC-gültig); eine App, deren Dateien Visio öffnen soll, wählt Namen aus `A–Z a–z 0–9 - . _ ~`.
+- Ob die App warnen soll, wenn eine Zeichnung mit Skripten für Visio gespeichert wird: nach diesem Befund
+  bleiben die Skripte erhalten, nur die Reihenfolge nicht (Entscheidung offen, unten).
 
 ## Offene Punkte
 
-- Die Reihenfolge der Skripte ist die des Pakets; schreibt ein anderes Programm die Teile um, kann sich das
-  Programm (das erste Skript) ändern.
+- **Die Reihenfolge der Skripte (zu entscheiden):** sie ist die des Pakets, und Visio ändert sie beim Speichern
+  (Visio-Gegenprobe): danach ist ein anderes Skript das Programm. Die Beziehungs-IDs helfen nicht (Visio
+  nummeriert neu, und JFDiagrammer vergibt freie IDs beim Löschen und Hinzufügen nicht in Reihenfolge).
+  Möglich: (a) eine feste Regel statt der Paketreihenfolge, etwa `main.jfs` (sonst das erste nach Namen) ist
+  das Programm, die übrigen nach Namen; (b) die Reihenfolge ausdrücklich in der Zeichnung, etwa eine
+  User-Zelle des Dokuments (Visio behält sie, sichtbar im ShapeSheet); (c) so lassen und beim Speichern als
+  Visio-Datei warnen.
 - `cell_changed` meldet die Zellen, die geschrieben werden, nicht die von der Engine neu berechneten.
 - `page_changed` heißt „die Zeichenfläche zeigt eine andere Seite“; Seiten anlegen, löschen, umbenennen hat noch
   kein Ereignis.

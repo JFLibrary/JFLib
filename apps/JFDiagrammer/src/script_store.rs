@@ -12,7 +12,7 @@
 //                                      a transaction of the drawing (one undo step: the parts'
 //                                      positions are part of the undo history); false: they are
 //                                      these already, nothing changed
-//   part_name("Grüße.jfs") -> "/jflib/scripts/Gr%C3%BC%C3%9Fe.jfs", file_name(part) back
+//   part_name("Grüße.jfs") -> "/jflib/scripts/Gr_C3_BC_C3_9Fe.jfs", file_name(part) back
 //   problem_text(&p)                   a problem in the UI language
 //
 // The parts go through diagram_io::app_parts: read on open with the other parts the model does
@@ -89,21 +89,27 @@ pub(crate) fn name_ok(name: &str) -> bool {
         && !name.chars().any(|c| c == '/' || c == '\\' || c.is_control())
 }
 
-/// the part name of a script: FOLDER and the file name, every byte but A-Z a-z 0-9 - . _ ~
-/// escaped as %XX (OPC's canonical form, so the name reads back the same)
+/// the part name of a script: FOLDER and the file name, every byte but A-Z a-z 0-9 - . ~ (and a
+/// last '.') escaped as _XX, two upper-case hex digits ("Grüße und mehr.jfs" ->
+/// "Gr_C3_BC_C3_9Fe_20und_20mehr.jfs").  Not OPC's %XX: Visio 16 refuses to open a package with a
+/// part name that holds %C3%BC or %2B (wave 2's visio_check; %20 alone it takes), and takes these.
 pub(crate) fn part_name(file: &str) -> String {
     let mut s = String::from(FOLDER);
-    for b in file.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+    let n = file.len();
+    for (k, b) in file.bytes().enumerate() {
+        let last_dot = b == b'.' && k + 1 == n;
+        if (b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'~')) && !last_dot {
             s.push(b as char);
         } else {
-            s.push_str(&format!("%{b:02X}"));
+            s.push_str(&format!("_{b:02X}"));
         }
     }
     s
 }
 
-/// the file name of a script part (None: not below FOLDER, a bad escape, no UTF-8, no file name)
+/// the file name of a script part (None: not below FOLDER, a bad escape, no UTF-8, no file name):
+/// _XX and OPC's %XX (another program's part, wave 1's names) are bytes, a '_' without two hex
+/// digits after it stands for itself
 pub(crate) fn file_name(part: &str) -> Option<String> {
     let p = if part.starts_with('/') { String::from(part) } else { format!("/{part}") };
     let rest = p.get(..FOLDER.len()).filter(|f| f.eq_ignore_ascii_case(FOLDER)).map(|_| &p[FOLDER.len()..])?;
@@ -111,13 +117,17 @@ pub(crate) fn file_name(part: &str) -> Option<String> {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'%' {
-            let hex = rest.get(i + 1..i + 3)?;
-            out.push(u8::from_str_radix(hex, 16).ok()?);
-            i += 3;
-        } else {
-            out.push(b[i]);
-            i += 1;
+        let hex = rest.get(i + 1..i + 3).filter(|h| h.bytes().all(|c| c.is_ascii_hexdigit())).and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (b[i], hex) {
+            (b'%', None) => return None,
+            (b'%' | b'_', Some(v)) => {
+                out.push(v);
+                i += 3;
+            }
+            (c, _) => {
+                out.push(c);
+                i += 1;
+            }
         }
     }
     let name = String::from_utf8(out).ok()?;

@@ -432,8 +432,17 @@ pub(crate) fn check() -> i32 {
 
 /// the storage of a drawing's scripts (script_store.rs)
 fn store(h: &mut H) {
-    let names = [("Grüße und mehr.jfs", "/jflib/scripts/Gr%C3%BC%C3%9Fe%20und%20mehr.jfs"), ("main.jfs", "/jflib/scripts/main.jfs"), ("a+b (2).jfs", "/jflib/scripts/a%2Bb%20%282%29.jfs")];
-    let bad: Vec<&str> = names.iter().filter(|(f, p)| script_store::part_name(f) != *p || script_store::file_name(p).as_deref() != Some(*f)).map(|x| x.0).collect();
+    // (wave 2: _XX, not OPC's %XX, which Visio refuses for anything but a space; %XX still reads)
+    let names = [
+        ("Grüße und mehr.jfs", "/jflib/scripts/Gr_C3_BC_C3_9Fe_20und_20mehr.jfs"),
+        ("main.jfs", "/jflib/scripts/main.jfs"),
+        ("a+b (2).jfs", "/jflib/scripts/a_2Bb_20_282_29.jfs"),
+        ("my_12.jfs", "/jflib/scripts/my_5F12.jfs"),
+        ("ende.", "/jflib/scripts/ende_2E"),
+    ];
+    let mut bad: Vec<&str> = names.iter().filter(|(f, p)| script_store::part_name(f) != *p || script_store::file_name(p).as_deref() != Some(*f)).map(|x| x.0).collect();
+    let others = [("/jflib/scripts/Gr%C3%BC%C3%9Fe.jfs", "Grüße.jfs"), ("/jflib/scripts/a_b.jfs", "a_b.jfs"), ("/jflib/scripts/x_c3_bc.jfs", "xü.jfs")];
+    bad.extend(others.iter().filter(|(p, f)| script_store::file_name(p).as_deref() != Some(*f)).map(|x| x.0));
     let rules = !script_store::name_ok("a/b.jfs") && !script_store::name_ok("..") && !script_store::name_ok(" a.jfs") && !script_store::name_ok(&"x".repeat(129)) && script_store::name_ok("x.jfs");
     h.check("store/names", bad.is_empty() && rules && script_store::file_name("/jflib/other/a.jfs").is_none() && script_store::file_name("/jflib/scripts/%ZZ").is_none(), &format!("wrong: {bad:?}, rules {rules}"));
 
