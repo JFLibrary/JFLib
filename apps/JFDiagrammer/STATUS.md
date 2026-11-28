@@ -116,7 +116,8 @@ Die Tabellen unten halten P1 und P2 fest (check_status.py); UI-21 und RX-10 sind
   Ereignisse in beide Richtungen mit einer Grenze von 8 Runden, fünf Sprachen. Beleg: script_model.uis
   (`--check-scripts`, mit den Prüfungen der Anbindung an eine echte `ide::Ide`), dio appparts, core
   change_effects, scripts_pane.uis, scripts_run_undo.uis, scripts_selection.uis, scripts_trust.uis,
-  scripts_saved.uis, scripts_rounds.uis, scripts_lang.uis. Fehlt: Erweiterungen (UI-20); die Punkte unter
+  scripts_saved.uis, scripts_rounds.uis, scripts_lang.uis; Visio behält die Skripte beim Speichern (visio_check,
+  2026-11-28), nicht ihre Reihenfolge. Fehlt: die Entscheidung zur Reihenfolge der Skripte, Erweiterungen (UI-20); die Punkte unter
   „Offene Punkte“ in SCRIPTS.md (Reiter der IDE von außen wählen, weitere eigene Skripte im Editor).
 - **RX-10 Ereignisüberwachung: teilweise.** Die Ereignisse gibt es für Skripte (`doc.on(..)`: Markierung, Zelle
   geändert, Shape hinzugefügt und gelöscht, Seite, gespeichert), seit Welle 2 auch aus den Gesten und Befehlen
