@@ -1,6 +1,7 @@
 # Aktivierung (Ausführungsbalken): ein 1D-Shape, ein schmaler Kasten von Ende zu Ende; die Enden
 # kleben an der Lebenslinie.  Begründete Ausnahme von „1D-Shapes haben keine Verbindungspunkte“:
-# Nachrichten kleben an den Punkten beider Längsseiten (je neun).
+# Nachrichten kleben an den Punkten beider Längsseiten (je neun).  QuickStyleType 2: Fläche und
+# Linie aus der Shape-Liste wie ein 2D-Shape (Visio gibt einem 1D-Shape sonst die Verbinder-Liste).
 master: Activation
 name.de: Aktivierung
 name.en: Activation
@@ -30,6 +31,7 @@ EndY.us = 0 in
 Height = 4 mm
 Height.us = 0.16 in
 LockTextEdit = 1
+QuickStyleType = 2
 
 [User]
 msvShapeCategories:  Value = "UML;Activation"

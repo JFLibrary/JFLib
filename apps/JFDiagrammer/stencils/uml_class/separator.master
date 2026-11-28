@@ -1,5 +1,6 @@
 # Trennlinie zwischen den Abschnitten einer Klasse (Attribute, Operationen): eine Zeile von 2 mm
-# mit einer Linie in der Mitte; ihre Fläche durchsichtig wie bei den Mitgliedern.
+# mit einer Linie in der Mitte; ihre Fläche durchsichtig wie bei den Mitgliedern.  Die Linie aus der
+# Verbinder-Liste (in jedem Design sichtbar), in Designs mit Verzierung 3 (Kontrast) weiß.
 master: Separator
 name.de: Trennlinie
 name.en: Separator
@@ -16,6 +17,9 @@ keywords.en: separator, compartment, section, line, divider
 keywords.es: separador, compartimento, sección, línea, divisor
 keywords.it: separatore, compartimento, sezione, linea, divisore
 keywords.fr: séparateur, compartiment, section, ligne, diviseur
+line_style: Connector
+fill_style: Normal
+text_style: Normal
 
 [Shape]
 Width = 60 mm
@@ -26,6 +30,13 @@ LockHeight = 1
 LockTextEdit = 1
 FillForegndTrans = 100%
 FillBkgndTrans = 100%
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
 
 [User]
 msvShapeCategories:  Value = "Separator"

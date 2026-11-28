@@ -248,6 +248,12 @@ fn ctx(ev: &mut Ev) -> Rc<Ctx> {
 }
 
 fn make_ctx(ev: &mut Ev) -> Ctx {
+    make_ctx_with(ev, true)
+}
+
+// (JD29) `quick`: whether the sheet's quick style cells are read; THEMEPROP needs only the theme
+// and its variant (a quick style cell may ask for THEMEPROP("Embellishment") without a cycle)
+fn make_ctx_with(ev: &mut Ev, quick: bool) -> Ctx {
     let ids = [
         index_cell(ev, "ThemeIndex"),
         index_cell(ev, "ColorSchemeIndex"),
@@ -259,12 +265,14 @@ fn make_ctx(ev: &mut Ev) -> Ctx {
     let var_style = index_cell(ev, "VariationStyleIndex");
     let embellishment = index_cell(ev, "EmbellishmentIndex");
     let mut q = [0u32; 10];
-    for (i, n) in QUICK.iter().enumerate() {
-        q[i] = read_num(ev, ev.sheet, n).unwrap_or(0.0).clamp(0.0, 65535.0) as u32;
+    if quick {
+        for (i, n) in QUICK.iter().enumerate() {
+            q[i] = read_num(ev, ev.sheet, n).unwrap_or(0.0).clamp(0.0, 65535.0) as u32;
+        }
     }
     let parts = ev.run.themes.all(ev.doc);
     let themed = ids.iter().all(|&i| i != 0) && !parts.is_empty();
-    let connector = is_connector(ev.doc, ev.sheet);
+    let connector = quick && is_connector(ev.doc, ev.sheet);
     Ctx {
         themed,
         clr: pick(&parts, ids[1], |t| (t.clr, t.clr_id)),
@@ -926,7 +934,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, a: &[u32]) -> R {
                 return Err(CellError::Value);
             }
             let name = ev.text(a[0])?.to_ascii_lowercase();
-            let cx = ctx(ev);
+            let cx = make_ctx_with(ev, false);
             if name != "multiformat" && name != "embellishment" {
                 return Err(CellError::Value);
             }

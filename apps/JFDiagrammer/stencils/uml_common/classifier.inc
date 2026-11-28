@@ -4,8 +4,11 @@
 # Visio selbst), msvSDListItemMaster die Zeile der Einfügemarken.  Die Zeilen sind eigene Shapes
 # untereinander ohne Abstand; die Liste passt sich ihnen an (msvSDContainerResize 2), die Höhe
 # wächst also mit jeder Zeile.  Der Text ist der Name im Kopf; der Kopf wächst mit dem Text
-# (JFD_HeadingSize aus TEXTHEIGHT: zwei Zeilen mit «Stereotyp»).  Fläche und Rahmen aus dem Design,
-# die Zeilen zeichnen keine eigene Fläche.  Der Master setzt die Zeilen-Master und den Text.
+# (JFD_HeadingSize aus TEXTHEIGHT: zwei Zeilen mit «Stereotyp»).  Den Kopf trägt wie bei Visio ein
+# Teil mit msvStructureType "Heading" (Visio misst eine Liste aus Zeilen und Kopf-Teil, sonst rutscht
+# die erste Zeile unter den Namen); der Master schreibt ihn als [Part Heading] samt der Linie
+# darunter.  Fläche und Rahmen aus dem Design, die Zeilen zeichnen keine eigene Fläche.  Der Master
+# setzt die Zeilen-Master und den Text.
 
 [Shape]
 Width = 60 mm
@@ -59,12 +62,6 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = Geometry1.X1; Y = Geometry1.Y1
-
-# 2 die Linie unter dem Kopf
-[Geometry]
-NoFill = TRUE
-MoveTo  X = 0; Y = Height-User.JFD_HeadingSize
-LineTo  X = Width; Y = Geometry2.Y1
 
 [Connection]
 Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1

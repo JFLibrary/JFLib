@@ -1,5 +1,6 @@
 # Entität mit dem Namen über dem Kasten (IDEF1X, JD29): eine Liste wie uml_common/classifier.inc, der
-# Kopf ohne Fläche und Rahmen (der Name steht darüber), der Kasten darunter nimmt die Zeilen.  Eine
+# Kopf ohne Fläche und Rahmen (der Name steht darüber; den Kopf trägt wie bei Visio das Teil
+# "Heading" des Masters), der Kasten darunter nimmt die Zeilen.  Eine
 # abhängige Entität hat gerundete Ecken (User.Dependent, Kontextmenü), wie IDEF1X es verlangt.  Der
 # Master setzt Kategorien, Zeilen-Master und Text.
 
@@ -23,6 +24,9 @@ TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
 VerticalAlign = 2
+# der Name steht außerhalb der Fläche: dunkle Schrift in jedem Design (Schriftstil 1 wie "Text Only")
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
 
 [User]
 msvStructureType:                 Value = "List"

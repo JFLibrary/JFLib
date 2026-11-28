@@ -1,4 +1,5 @@
-# Trennlinie unter den Schlüsselspalten: eine Zeile von 2 mm mit einer Linie in der Mitte.
+# Trennlinie unter den Schlüsselspalten: eine Zeile von 2 mm mit einer Linie in der Mitte (Verbinder-Liste,
+# in Kontrast weiß).
 master: Primary Key Separator
 name.de: Primärschlüssel-Trennlinie
 name.en: Primary key separator
@@ -15,6 +16,9 @@ keywords.en: separator, primary key, key, line, database
 keywords.es: separador, clave principal, clave, línea, base de datos
 keywords.it: separatore, chiave primaria, chiave, linea, database
 keywords.fr: séparateur, clé primaire, clé, ligne, base de données
+line_style: Connector
+fill_style: Normal
+text_style: Normal
 
 [Shape]
 Width = 60 mm
@@ -25,6 +29,13 @@ LockHeight = 1
 LockTextEdit = 1
 FillForegndTrans = 100%
 FillBkgndTrans = 100%
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
 
 [User]
 msvShapeCategories:  Value = "Database;DbPkSeparator;DbListItem"

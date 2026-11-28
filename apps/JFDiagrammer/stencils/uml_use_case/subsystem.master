@@ -21,12 +21,18 @@ text.en: Subsystem
 text.es: Subsistema
 text.it: Sottosistema
 text.fr: Sous-système
+style: Connector
 
 [Shape]
 Width = 80 mm
 Width.us = 3 in
 Height = 100 mm
 Height.us = 4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
 TxtWidth = Width
 TxtHeight = User.JFD_HeadingSize
 TxtPinX = Width*0.5
@@ -53,7 +59,8 @@ JFD_HeadingEdge:                  Value = "Top"
 JFD_HeadingSize:                  Value = GUARD(MAX(10 mm,TEXTHEIGHT(TheText,Width)))
                                   Value.us = GUARD(MAX(0.4 in,TEXTHEIGHT(TheText,Width)))
 
-# nur der Rahmen: die Systemgrenze (UML 2.5) hat keine Fläche
+# nur der Rahmen: die Systemgrenze (UML 2.5) hat keine Fläche; ein reines Linien-Shape (style
+# Connector, QuickStyleType 3), sonst verschwände es in Designs ohne Shape-Linien
 [Geometry]
 NoFill = TRUE
 MoveTo  X = 0; Y = 0
