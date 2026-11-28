@@ -48,6 +48,10 @@ jobs:
           rustup toolchain install stable --profile minimal --target x86_64-linux-android --no-self-update
           rustup default stable
           rustc --version
+      # build_rs.py builds Android in a workspace of its own with --offline: the crates from outside
+      # (Cargo.lock) must be in Cargo's cache first, as in crates.yml
+      - name: The crates from outside
+        run: cargo fetch --locked
       # what tools/android.py and tools/android_ci.py need (NDK r29 as on the developer machines,
       # platforms;android-36 for android.jar); the runner's SDK has cmdline-tools and a JDK 17
       - name: Android SDK, NDK, emulator and system image
