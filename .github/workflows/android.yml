@@ -59,6 +59,15 @@ jobs:
             "emulator" "system-images;android-35;default;x86_64" > sdkmanager.log || { tail -50 sdkmanager.log; exit 1; }
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      # the emulator's QEMU links PulseAudio's client library also without sound (-no-audio), and
+      # ubuntu-24.04 has none (2026-11-28: "libpulse.so.0: cannot open shared object file")
+      - name: Libraries of the emulator
+        run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y -q libpulse0 > /dev/null
+          # what the system still lacks, for the log (the emulator brings its own lib64; its start decides)
+          emu="$ANDROID_HOME/emulator"
+          LD_LIBRARY_PATH="$emu/lib64:$emu/lib64/qt/lib" ldd "$emu/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
           # (sed reads everything: head would end the writer with SIGPIPE, a failure under pipefail)
           "$ANDROID_HOME/emulator/emulator" -version | sed -n 1p
           java -version 2>&1 | sed -n 1p
