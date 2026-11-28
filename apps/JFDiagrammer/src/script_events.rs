@@ -122,8 +122,7 @@ pub(crate) fn after_history(o: &mut Opened, undo: bool) {
     let h = &o.ed.history;
     let v = if undo { h.redo_value() } else { h.undo_value() };
     if let Some(step) = v.and_then(|v| v.downcast_ref::<Step>()) {
-        let c = step.0.clone();
-        report(&mut o.script.model, &o.doc, &c);
+        report(&mut o.script.model, &o.doc, &step.0);
     }
     o.script.model.fixup(&o.doc);
 }
