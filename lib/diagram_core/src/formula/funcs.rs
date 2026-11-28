@@ -19,6 +19,7 @@ use super::eval::{target_of, Ev, Keep, R};
 use super::math;
 use super::parse::{Func, Node};
 use super::val::{Target, Val};
+use super::MAX_TEXT;
 use crate::cell::CellError;
 
 macro_rules! need {
@@ -411,6 +412,12 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
             if old.is_empty() {
                 return Ok(Val::Str(Rc::from(s)));
             }
+            // the result's length before it is built (each occurrence old -> new)
+            let count = if n == 4 { 1 } else { s.matches(old.as_str()).count() };
+            let grow = new.len().saturating_sub(old.len()).saturating_mul(count);
+            if s.len().saturating_add(grow) > MAX_TEXT {
+                return Err(CellError::Value);
+            }
             if n == 4 {
                 let which = num(ev, 3)? as usize;
                 let mut out = String::new();
@@ -432,7 +439,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
             let s = ev.text(a[0])?;
             let (from, k) = (num(ev, 1)?, num(ev, 2)?);
             let new = ev.text(a[3])?;
-            if from < 1.0 || k < 0.0 {
+            if from < 1.0 || k < 0.0 || s.len().saturating_add(new.len()) > MAX_TEXT {
                 return Err(CellError::Value);
             }
             let chars: Vec<char> = s.chars().collect();
@@ -447,7 +454,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
             need!(n, 2, 2);
             let s = ev.text(a[0])?;
             let k = num(ev, 1)?;
-            if !(0.0..=65536.0).contains(&k) || s.len() * k as usize > 1 << 20 {
+            if !(0.0..=65536.0).contains(&k) || s.len().saturating_mul(k as usize) > MAX_TEXT {
                 return Err(CellError::Value);
             }
             Ok(Val::Str(Rc::from(s.repeat(k as usize))))
@@ -455,11 +462,16 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
         Lower | Upper | Trim => {
             need!(n, 1, 1);
             let s = ev.text(a[0])?;
-            Ok(Val::Str(Rc::from(match f {
+            let t = match f {
                 Lower => s.to_lowercase(),
                 Upper => s.to_uppercase(),
                 _ => s.split_whitespace().collect::<Vec<_>>().join(" "),
-            })))
+            };
+            // a case can be longer than the other (at most three times: ß -> SS)
+            if t.len() > MAX_TEXT {
+                return Err(CellError::Value);
+            }
+            Ok(Val::Str(Rc::from(t)))
         }
         Char => {
             need!(n, 1, 1);

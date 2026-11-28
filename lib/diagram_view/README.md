@@ -39,7 +39,9 @@ serif, monospaced), stretched so that a sample line is as wide as in the missing
 without their own face lean. `PageView::substitutions` names what was substituted.
 
 Pictures of foreign shapes: PNG and JPEG are decoded, EMF, WMF and other formats show a
-placeholder. A picture larger than 8192 pixels on a side is not decoded.
+placeholder. A picture larger than 8192 pixels on a side is not decoded. Each picture is decoded
+once however many shapes show it, and a view holds at most `PIC_BUDGET` pixels of pictures
+(256 MB); past it a picture shows a placeholder.
 
 ## Exports
 
@@ -63,7 +65,8 @@ let png = raster::render(&mut view, &opts).and_then(|sf| raster::png(&sf, 300.0)
   the export), a bookmark per page, pages in the drawing's size. `pdf::Sheets` places drawings
   on sheets of paper (margins, scale, tiles) for printing.
 - SVG: points with y down, paths, `<text>` with the measured width, gradients, hatch patterns,
-  pictures as data URIs, links, optionally shape data as `data-prop-*` attributes.
+  pictures as data URIs (each once, the shapes using it), links, optionally shape data as
+  `data-prop-*` attributes.
 - PNG and JPEG: any resolution, a part of the page, the page's colour, another colour or a
   transparent background.
 

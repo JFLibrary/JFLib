@@ -318,6 +318,43 @@ pub fn run(h: &mut H) {
             h.check(&format!("render/{name}-{}/golden", k + 1), what.0, what.1);
         }
     }
+    cpu_passes(h, &mut fonts);
+}
+
+// 300 gradients between 300 plain boxes, the view (1920 x 1080) on the plain ones (third
+// review, group 6): items gfx draws outside the view neither cost a pass of the CPU drawing nor
+// split the layers into passes (300 passes a frame before, about 2 ms more); the frame is the
+// same, pixel for pixel, as the same view of the plain boxes alone
+fn cpu_passes(h: &mut H, fonts: &mut FontSet) {
+    let (w, hh) = (1920u32, 1080u32);
+    let mut frames = Vec::new();
+    for with in [true, false] {
+        let Some(doc) = load(&drawings::gradients(300, with).bytes()) else {
+            h.check("render/cpu-passes/load", false, String::from("the drawing loads"));
+            return;
+        };
+        let Some(page) = foreground(&doc).first().copied() else { return };
+        let mut v = PageView::new(&doc, page, fonts, &Options::default());
+        // the upper part (y 13 to 32: the plain boxes, none of the gradients below 12.3)
+        let mut cam = v.fit((w, hh), 0.0);
+        cam.center = [20.0, 22.5];
+        cam.scale = 19.0 / hh as f64;
+        let mut sf = Surface::new(w as i32, hh as i32, gfx::FMT_XRGB);
+        let mut dc = gfx::Dc::new(w as i32, hh as i32);
+        dc.begin(&sf);
+        dc.clear(&mut sf, 0xFFFF_FFFF);
+        let t0 = plat::time_us();
+        v.draw(&mut dc, &mut sf, [0, 0, w as i32, hh as i32], &cam);
+        let us = plat::time_us().wrapping_sub(t0);
+        frames.push((v.drawing().items.len(), us, sf));
+    }
+    let same = frames[0].2.px == frames[1].2.px;
+    let inked = frames[0].2.px.chunks_exact(4).filter(|p| p[..3] != [0xFF, 0xFF, 0xFF]).count();
+    h.check(
+        "render/cpu-passes/outside",
+        same && inked > 100_000 && frames[0].1 < 50_000,
+        format!("{} items in {} ms, the same {inked} inked pixels as {} items without the gradients: {same}", frames[0].0, frames[0].1 / 1000, frames[1].0),
+    );
 }
 
 /// --write-golden DIR

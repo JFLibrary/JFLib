@@ -36,6 +36,7 @@
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::ops::Range;
 
@@ -76,8 +77,55 @@ struct Slot {
     ents: Vec<(EntityId, StyleId)>,
     /// render2d refused one of its entities
     refused: bool,
-    /// a picture: its source and what it decoded to
-    pic: Option<(ImageSource, Decoded)>,
+    /// a picture: its source and what it decoded to (shared with every item of that source)
+    pic: Option<(ImageSource, Arc<Decoded>)>,
+}
+
+/// the pixels a view's pictures hold together (256 MB): past it a picture is a placeholder
+pub const PIC_BUDGET: u64 = 1 << 26;
+
+/// the pictures a view decoded, by source: the instances of one master's picture share one
+/// decoding (each decoded its own: 200 instances of a 2000 x 2000 icon held 3.2 GB), and all
+/// of them together stay within PIC_BUDGET pixels
+#[derive(Default)]
+struct Pics {
+    map: BTreeMap<ImageSource, Arc<Decoded>>,
+    px: u64,
+}
+
+impl Pics {
+    /// the picture of an item (None: no picture item)
+    fn get(&mut self, doc: &Document, it: &Item) -> Option<(ImageSource, Arc<Decoded>)> {
+        let ItemKind::Image(img) = &it.kind else { return None };
+        if let Some(d) = self.map.get(&img.source) {
+            return Some((img.source.clone(), d.clone()));
+        }
+        let left = PIC_BUDGET.saturating_sub(self.px);
+        let area = |w: u32, h: u32| w as u64 * h as u64;
+        let pic = match image::bytes(doc, &img.source) {
+            None => Decoded::Placeholder("?"),
+            // the header's size first: no decoding of what would not fit
+            Some(b) => match diagram_core::ops::probe_picture(&b) {
+                Some(info) if area(info.w, info.h) > left => Decoded::Placeholder("budget"),
+                _ => match image::decode(&b) {
+                    Decoded::Picture(p) if area(p.w, p.h) > left => Decoded::Placeholder("budget"),
+                    d => d,
+                },
+            },
+        };
+        if let Decoded::Picture(p) = &pic {
+            self.px += area(p.w, p.h);
+        }
+        let d = Arc::new(pic);
+        self.map.insert(img.source.clone(), d.clone());
+        Some((img.source.clone(), d))
+    }
+
+    /// keep only the pictures items still show
+    fn prune(&mut self) {
+        self.map.retain(|_, d| Arc::strong_count(d) > 1);
+        self.px = self.map.values().map(|d| if let Decoded::Picture(p) = &**d { p.w as u64 * p.h as u64 } else { 0 }).sum();
+    }
 }
 
 /// an entity to be: what render2d gets
@@ -111,13 +159,14 @@ pub struct PageView {
     refused: u32,
     /// layers hidden but while they are drawn (there are items gfx draws)
     hidden: bool,
+    pics: Pics,
 }
 
 impl PageView {
     /// the page as a scene without a device
     pub fn new(doc: &Document, page: PageRef, fonts: &mut FontSet, opts: &Options) -> PageView {
         let side = Side { scene: Scene::new_cpu(), cache: FontCache::default(), styles: BTreeMap::new(), text_styles: BTreeMap::new(), ras: Raster::default() };
-        let mut v = PageView { drawing: Drawing::default(), opts: *opts, side, parts: Vec::new(), slots: Vec::new(), refused: 0, hidden: false };
+        let mut v = PageView { drawing: Drawing::default(), opts: *opts, side, parts: Vec::new(), slots: Vec::new(), refused: 0, hidden: false, pics: Pics::default() };
         v.build(doc, page, fonts);
         v
     }
@@ -140,6 +189,12 @@ impl PageView {
         self.refused
     }
 
+    /// the pixels the view's decoded pictures hold together (at most PIC_BUDGET; each source
+    /// once, whatever number of items show it)
+    pub fn picture_pixels(&self) -> u64 {
+        self.pics.px
+    }
+
     /// the list and the scene made anew (the scene's fonts and glyphs kept)
     fn build(&mut self, doc: &Document, page: PageRef, fonts: &FontSet) {
         for p in core::mem::take(&mut self.parts) {
@@ -148,6 +203,7 @@ impl PageView {
             }
         }
         self.slots.clear();
+        self.pics.prune();
         self.refused = 0;
         let side = &mut self.side;
         let mut m = Measurer { fonts: side.scene.fonts(), set: fonts, cache: &mut side.cache };
@@ -255,7 +311,7 @@ impl PageView {
                         };
                         let keep = matches!((&self.slots[i].pic, src), (Some((old, _)), Some(new)) if old == new);
                         if !keep {
-                            self.slots[i].pic = picture(doc, &self.drawing.items[i]);
+                            self.slots[i].pic = self.pics.get(doc, &self.drawing.items[i]);
                         }
                     }
                     Some(v) => {
@@ -414,7 +470,7 @@ impl PageView {
         for (direct, start, len) in runs {
             if direct {
                 let it = &self.drawing.items[start];
-                slots.push(Slot { direct: true, ents: Vec::new(), refused: false, pic: picture(doc, it) });
+                slots.push(Slot { direct: true, ents: Vec::new(), refused: false, pic: self.pics.get(doc, it) });
                 parts.push(Part { layer: None, start, len });
                 continue;
             }
@@ -488,13 +544,30 @@ impl PageView {
             return;
         }
         let size = (r[2] as u32, r[3] as u32);
+        // the drawing's box this view shows (a margin of two pixels): an item gfx draws outside
+        // it draws nothing here, so it neither costs a pass of its own nor splits the layers
+        // into passes (each pass sorts the layers and copies the clip's rows)
+        let corners = [[0.0, 0.0], [size.0 as f64, 0.0], [0.0, size.1 as f64], [size.0 as f64, size.1 as f64]].map(|q| cam.to_drawing(q, size));
+        let pad = 2.0 * cam.scale;
+        let vis = [
+            corners.iter().map(|c| c[0]).fold(f64::INFINITY, f64::min) - pad,
+            corners.iter().map(|c| c[1]).fold(f64::INFINITY, f64::min) - pad,
+            corners.iter().map(|c| c[0]).fold(f64::NEG_INFINITY, f64::max) + pad,
+            corners.iter().map(|c| c[1]).fold(f64::NEG_INFINITY, f64::max) + pad,
+        ];
+        let shown = |b: [f64; 4]| !(b[2] < vis[0] || b[0] > vis[2] || b[3] < vis[1] || b[1] > vis[3]);
+        let skip = |p: &Part, items: &[Item]| p.layer.is_some() || !items.get(p.start).is_some_and(|it| shown(it.bbox));
         let mut k = 0;
         while k < self.parts.len() {
-            if self.parts[k].layer.is_some() {
-                // the layers up to the next item gfx draws, in one go
+            if skip(&self.parts[k], &self.drawing.items) {
+                // the layers up to the next item gfx draws that shows here, in one go
                 let mut j = k;
-                while j < self.parts.len() && self.parts[j].layer.is_some() {
+                while j < self.parts.len() && skip(&self.parts[j], &self.drawing.items) {
                     j += 1;
+                }
+                if self.parts[k..j].iter().all(|p| p.layer.is_none()) {
+                    k = j;
+                    continue;
                 }
                 if self.hidden {
                     for p in &self.parts[k..j] {
@@ -522,8 +595,8 @@ impl PageView {
             if t.dc.clip[2] > t.dc.clip[0] && t.dc.clip[3] > t.dc.clip[1] {
                 match &self.drawing.items[i].kind {
                     ItemKind::Fill { path, paint: Paint::Gradient(g) } => direct::fill_gradient(&mut t, &mut self.side.ras, path, g),
-                    ItemKind::Image(img) => match self.slots.get(i).and_then(|s| s.pic.as_ref()) {
-                        Some((_, Decoded::Picture(p))) => direct::picture(&mut t, &mut self.side.ras, p, &img.xform, &img.clip),
+                    ItemKind::Image(img) => match self.slots.get(i).and_then(|s| s.pic.as_ref()).map(|(_, d)| &**d) {
+                        Some(Decoded::Picture(p)) => direct::picture(&mut t, &mut self.side.ras, p, &img.xform, &img.clip),
                         _ => direct::placeholder(&mut t, &mut self.side.ras, &img.xform, &img.clip),
                     },
                     _ => {}
@@ -672,17 +745,6 @@ fn with_shape<R>(spec: &Spec, f: &mut dyn FnMut(&Shape) -> R) -> R {
 /// whether gfx draws the item (render2d's scene has no gradients and pictures)
 fn is_direct(it: &Item) -> bool {
     matches!(it.kind, ItemKind::Fill { paint: Paint::Gradient(_), .. } | ItemKind::Image(_))
-}
-
-/// a picture item's source and decoded pixels
-fn picture(doc: &Document, it: &Item) -> Option<(ImageSource, Decoded)> {
-    match &it.kind {
-        ItemKind::Image(img) => {
-            let pic = image::bytes(doc, &img.source).map_or(Decoded::Placeholder("?"), |b| image::decode(&b));
-            Some((img.source.clone(), pic))
-        }
-        _ => None,
-    }
 }
 
 /// the items of a range in parts: (drawn by gfx, start, count); gfx's items alone, the others

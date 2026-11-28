@@ -22,9 +22,16 @@
 //
 // Not here: the routing behind _WALKGLUE and the glue triggers (JD7), font metrics (the app
 // passes a TextMetrics), applying themes (JD11).
+//
+// A text a formula makes is at most MAX_TEXT bytes (&, SUBSTITUTE, REPLACE, REPT, LOWER, UPPER),
+// checked before it is built; past it the result is #VALUE! (cells that double a text from cell
+// to cell, or SUBSTITUTE of a long text into a long text, asked for terabytes).
 
 mod color;
 mod engine;
+
+/// the bytes of a text a formula may make (see the head of this file)
+pub(crate) const MAX_TEXT: usize = 1 << 20;
 mod eval;
 mod funcs;
 mod geom;

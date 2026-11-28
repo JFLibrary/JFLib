@@ -70508,6 +70508,8 @@ update well under a millisecond, the drawing of the page dominates.
 ```rust
 /// how far a synthetic italic leans (radians)
 SYNTHETIC_ITALIC: f64 = 0.2
+/// the pixels a view's pictures hold together (256 MB): past it a picture is a placeholder
+PIC_BUDGET: u64 = 1 << 26
 ```
 
 - **`struct PageView`**
@@ -70523,6 +70525,9 @@ SYNTHETIC_ITALIC: f64 = 0.2
   the font families drawn with a substitute (TX-09: shown to the user)
 - **`fn refused(&self) -> u32`**
   items render2d did not take (geometry it calls invalid)
+- **`fn picture_pixels(&self) -> u64`**
+  the pixels the view's decoded pictures hold together (at most PIC_BUDGET; each source
+  once, whatever number of items show it)
 - **`fn update(&mut self, doc: &Document, fonts: &mut FontSet, shapes: &[ShapeRef]) -> Option<[f64; 4]>`**
   the named shapes made anew (their top-level shapes; subshapes name their group, shapes
   of other pages are passed over): the box of what changed (old and new, paper inches,

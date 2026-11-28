@@ -939,6 +939,27 @@ fn substitute_replace_rept() {
     assert_eq!(f.e(r#"REPT("ab",-1)"#), CellError::Value);
 }
 
+// (third review, group 6) a text a formula makes stays within MAX_TEXT, checked before it is
+// built: SUBSTITUTE of a 1 MiB text into each character of one asked for a terabyte
+#[test]
+fn texts_within_max_text() {
+    let f = fx();
+    let mib = r#"REPT("aaaaaaaaaaaaaaaa",65536)"#;
+    assert_eq!(f.n(&format!("LEN({mib})")), 1048576.0);
+    assert_eq!(f.e(&format!(r#"SUBSTITUTE({mib},"a",{mib})"#)), CellError::Value);
+    assert_eq!(f.e(&format!(r#"SUBSTITUTE({mib},"a","bb")"#)), CellError::Value);
+    assert_eq!(f.n(&format!(r#"LEN(SUBSTITUTE({mib},"a","b"))"#)), 1048576.0);
+    assert_eq!(f.e(&format!(r#"{mib}&"x""#)), CellError::Value);
+    assert_eq!(f.n(&format!(r#"LEN({mib}&"")"#)), 1048576.0);
+    assert_eq!(f.e(&format!(r#"REPLACE({mib},1,0,"x")"#)), CellError::Value);
+    assert_eq!(f.e(r#"REPT("aaaaaaaaaaaaaaaaa",65536)"#), CellError::Value);
+    // ΐ (2 bytes) is three characters of 6 bytes in upper case: 640 KB of it are 1.9 MB
+    assert_eq!(f.e(r#"UPPER(REPT("ΐΐΐΐΐΐΐΐ",40000))"#), CellError::Value);
+    assert_eq!(f.n(r#"LEN(UPPER(REPT("ΐ",65536)))"#), 196608.0);
+    // a picture of a million zeros: padded at once (one insert at the front each before)
+    assert_eq!(f.n(r#"LEN(FORMAT(7,REPT("00000000000000000000",50000)))"#), 1000000.0);
+}
+
 #[test]
 fn case_trim_char_concat() {
     let f = fx();

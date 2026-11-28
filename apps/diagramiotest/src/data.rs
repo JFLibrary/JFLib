@@ -110,6 +110,49 @@ pub(crate) fn run(h: &mut H) {
     visio_stale_keys(h);
     refresh_saved(h);
     kept_and_hostile(h);
+    bulk(h);
+}
+
+// many shapes and rows in time (third review, group 6): auto_link binds 2000 shapes in one change
+// of the data sets (each binding copied all of them, each copy a step of the undo); refresh of
+// 100000 rows finds rows, removed ones and duplicate keys in maps (10^10 steps before)
+fn bulk(h: &mut H) {
+    let n = 2000usize;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let page = doc.pages().next().expect("page");
+    let mut tx = doc.transaction("shapes");
+    let mut shapes = Vec::with_capacity(n);
+    for i in 0..n {
+        let Ok(sh) = tx.add_shape(Owner::Page(page), None, ShapeKind::Shape) else { break };
+        let _ = tx.set_text(sh, Some(Text::plain(&format!("S{i}"))));
+        shapes.push(sh);
+    }
+    let rows: Vec<Vec<DataValue>> = (0..n).map(|i| vec![t(&format!("S{i}")), DataValue::Num(i as f64)]).collect();
+    let rs = Recordset::from_table("Viele", &[s("Name"), s("Wert")], rows, &[s("Name")]);
+    let id = data::add_recordset(&mut tx, None, rs).expect("recordset");
+    tx.commit();
+    let t0 = plat::time_us();
+    let mut tx = doc.transaction("link");
+    let made = data::auto_link(&mut tx, &shapes, id, &[(0, data::ShapeField::Text)], false).map(|r| r.0.len());
+    tx.commit();
+    let us = plat::time_us().wrapping_sub(t0);
+    let bound = doc.recordset(id).map_or(0, |r| r.links.len());
+    h.check("data/bulk/auto_link", made == Ok(n) && bound == n && us < crate::QUICK_US, format!("{made:?} of {n} shapes bound ({bound} links) in {} ms", us / 1000));
+    // a recordset of 100000 rows refreshed with new values for each
+    let big = 100_000usize;
+    let rows: Vec<Vec<DataValue>> = (0..big).map(|i| vec![t(&format!("K{i}")), DataValue::Num(i as f64)]).collect();
+    let mut tx = doc.transaction("big");
+    let rs = Recordset::from_table("Groß", &[s("Name"), s("Wert")], rows, &[s("Name")]);
+    let big_id = data::add_recordset(&mut tx, None, rs).expect("recordset");
+    tx.commit();
+    let fresh: Vec<Vec<DataValue>> = (0..big).map(|i| vec![t(&format!("K{i}")), DataValue::Num(i as f64 + 0.5)]).collect();
+    let t0 = plat::time_us();
+    let mut tx = doc.transaction("refresh");
+    let r = data::refresh(&mut tx, big_id, &[s("Name"), s("Wert")], fresh, "2026-11-29T10:00:00");
+    tx.commit();
+    let us = plat::time_us().wrapping_sub(t0);
+    let ok = r.as_ref().is_ok_and(|r| r.changed == big && r.removed == 0 && r.added == 0);
+    h.check("data/bulk/refresh", ok && us < 2 * crate::QUICK_US, format!("100000 rows refreshed in {} ms: {:?}", us / 1000, r.as_ref().map(|r| (r.changed, r.added, r.removed))));
 }
 
 // (Visio check 2026-11-27) Visio 16 saves a drawing whose rows it has not loaded with every
