@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Dokument der EPK (SH-036): ein Blatt mit gewellter Unterkante, 36 x 20 mm, in Signalblau
+# (Variantenfarbe 1).
+master: Document
+name.de: Dokument
+name.en: Document
+name.es: Documento
+name.it: Documento
+name.fr: Document
+prompt.de: Ein Schriftstück, das eine Funktion braucht oder erzeugt.
+prompt.en: A paper document a function needs or produces.
+prompt.es: Un documento que una función necesita o produce.
+prompt.it: Un documento di cui una funzione ha bisogno o che produce.
+prompt.fr: Un document dont une fonction a besoin ou qu'elle produit.
+keywords.de: Dokument, Schriftstück, Formular, Beleg, EPK
+keywords.en: document, paper, form, receipt, EPC
+keywords.es: documento, papel, formulario, comprobante, EPC
+keywords.it: documento, carta, modulo, ricevuta, EPC
+keywords.fr: document, papier, formulaire, justificatif, CPE
+text.de: Dokument
+text.en: Document
+text.es: Documento
+text.it: Documento
+text.fr: Document
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.9
+TxtHeight = Height*0.7
+TxtPinX = Width*0.5
+TxtPinY = Height*0.58
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;Document"
+
+# das Blatt mit der Welle
+[Geometry]
+MoveTo  X = Width; Y = Height*0.1
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.1
+LineTo  X = Width*0.0625; Y = Height*0.1344
+LineTo  X = Width*0.125; Y = Height*0.1636
+LineTo  X = Width*0.1875; Y = Height*0.1831
+LineTo  X = Width*0.25; Y = Height*0.19
+LineTo  X = Width*0.3125; Y = Height*0.1831
+LineTo  X = Width*0.375; Y = Height*0.1636
+LineTo  X = Width*0.4375; Y = Height*0.1344
+LineTo  X = Width*0.5; Y = Height*0.1
+LineTo  X = Width*0.5625; Y = Height*0.0656
+LineTo  X = Width*0.625; Y = Height*0.0364
+LineTo  X = Width*0.6875; Y = Height*0.0169
+LineTo  X = Width*0.75; Y = Height*0.01
+LineTo  X = Width*0.8125; Y = Height*0.0169
+LineTo  X = Width*0.875; Y = Height*0.0364
+LineTo  X = Width*0.9375; Y = Height*0.0656
+LineTo  X = Width; Y = Height*0.1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

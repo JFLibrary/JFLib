@@ -94,6 +94,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `textdraw`: a connected drawing from a text file (stage JD18, IM-08): `parse(text, &Options, &Limits)` reads Shape and Link records (comma, tab or semicolon, `sep=`, quoted fields over several lines, comment lines and field headings, units) into a `Plan` with the problems of each line, `layout` arranges shapes without a position in layers, `apply` builds instances of the chosen masters (else rectangles) with text, size and shape data and glues the links as dynamic connectors; bounded as untrusted input, no recursion
 - (JD19) `report`: shape report definitions as Visio keeps them. `parse` and `to_xml` read and write the VisioReportDefinition XML, the same text as a `.vrd` file; reading is bounded and takes no DTD, unknown attributes and elements are kept. The definitions in the document sheet's `User.visPropRptN` rows are transactions (`stored`, `find`, `add`, `replace`, `rename`, `remove`)
 
+- (JD27) Template starters run Actions rows of a master after the drop (`Actions = "Type1;Trig2"`, in order, as clicks in the context menu through `Engine::run_action`): a starter chooses the type of a shape; a row the master does not have is refused with file and line
+
 ### Changed
 
 - (JD19, Visio check) `report`: "exists" and "does not exist" are written as Visio's own definitions write them, Condition 8 with the Boolean Value 1 or 0 (an earlier 7 reads as "does not exist"); new definitions are written with `AdvancedFilter="0"`, with which Visio applies the criteria
@@ -101,8 +103,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The stencil tool's SVG import keeps the document's order as JFNetworker's tools/vsym.py does: consecutive elements of one format share a subshape, a format that comes back later is a subshape of its own (before, every format was one layer where it first appeared and later parts vanished under the body); overlapping filled parts of one format get subshapes of their own (no holes from the even-odd rule); sub-paths of one kind share a Geometry section; an SVG group gets SelectMode 0; SVG masters get new UniqueIDs
 - The VSDX parts are read with jflib-formats' strict `formats::xml::Reader` instead of a reader of the crate's own (namespaces, positions and `skip` came along from it; the rules are the same). Every file diagramiotest writes is the same as before.
 
+- (JD27) The subshapes the stencil tool makes from an SVG drawing take the style Normal, whatever styles the master's head names: a line style Connector for the text under a symbol gave their open paths the design's arrowheads
+
 ### Fixed
 
+- (JD27 Visio check) The stencil tool gives every filled figure of an SVG drawing a Geometry section of its own (unfilled ones of the same format still share one): Visio fills the figures of one section as a single figure whose later MoveTo rows are joined by lines (its SVG export says L, not M), so a calculator's keys came out as a zigzag and racks were bridged by grey wedges; the network symbols of JD13 had the same faults in Visio
 - (JD19, Visio check) A `Cell` without `V` whose only content is text takes that text as its value: Visio 16 writes long strings with line breaks so (the report definitions of `User.visPropRptN`); before, the text went into the extras and the value stayed empty
 - The stencil tool rendered each master's icon after a recalculation of the whole stencil: a stencil of 150 masters took minutes; the icon instance now inherits the values computed for the master
 - (JD13) Rows of a shape's Geometry and Connection sections are written with their type `T`, as Visio writes them: a row that overrides an inherited one (a resized instance of a master) gets the inherited row's type, a Connection row without one `T='Connection'`. Without it Office's previewer (`VPREVIEW.EXE`, the preview pane of Windows Explorer) hung, and Explorer with it, and desktop Visio passed over the rows and drew such shapes with the master's geometry

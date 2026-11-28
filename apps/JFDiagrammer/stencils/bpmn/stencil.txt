@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# BPMN-Grundelemente (SH-015, JD27): die Elemente der BPMN 2.0 in ihrer Normform (FEATURES.md F2),
+# Farben, Linien und Schrift aus dem Design.  Ereignisart, Auslöser, Aufgaben- und Gateway-Typ
+# wählt das Kontextmenü (Actions mit FlyoutChild), siehe make_process.py.
+stencil: BPMN Basic Shapes
+file: bpmn
+name.de: BPMN-Grundelemente
+name.en: BPMN basic elements
+name.es: Elementos básicos de BPMN
+name.it: Elementi di base BPMN
+name.fr: Éléments de base BPMN
+category: flowchart
+masters: task, gateway, start_event, intermediate_event, end_event, collapsed_subprocess, data_object, sequence_flow, message_flow, association, pool
+quick: 6

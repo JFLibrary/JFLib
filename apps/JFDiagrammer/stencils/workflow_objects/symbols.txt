@@ -1,0 +1,26 @@
+# Arbeitsfluss-Objekte (SH-023): die Symbole der Schablone, in der Reihenfolge der Seitenleiste.
+# Format (make_workflow.py): je Symbol ein Block
+#   [datei] NameU            datei.svg im selben Ordner, NameU englisch und eindeutig
+#   name: de | en | es | it | fr
+#   prompt: de | en | es | it | fr        ein Satz: was es ist
+#   keywords: de | en | es | it | fr      je Sprache 4-8 Stichworte, durch Komma getrennt
+
+[person] Person
+name: Person | Person | Persona | Persona | Personne
+prompt: Eine einzelne Person im Ablauf. | A single person in the workflow. | Una persona en el flujo de trabajo. | Una singola persona nel flusso di lavoro. | Une personne dans le flux de travail.
+keywords: Person, Mensch, Mitarbeiter, Benutzer | person, human, employee, user | persona, empleado, usuario | persona, dipendente, utente | personne, employé, utilisateur
+
+[document] Document
+name: Dokument | Document | Documento | Documento | Document
+prompt: Ein Schriftstück, das im Ablauf entsteht oder weitergeht. | A paper that is created or passed on in the workflow. | Un documento que se crea o se transmite en el flujo de trabajo. | Un documento che nasce o passa nel flusso di lavoro. | Un document créé ou transmis dans le flux de travail.
+keywords: Dokument, Schriftstück, Formular, Papier, Brief | document, paper, form, sheet, letter | documento, papel, formulario, hoja, carta | documento, carta, modulo, foglio, lettera | document, papier, formulaire, feuille, lettre
+
+[customer] Customer
+name: Kunde | Customer | Cliente | Cliente | Client
+prompt: Ein Kunde, der kauft oder bestellt. | A customer who buys or orders. | Un cliente que compra o pide. | Un cliente che acquista o ordina. | Un client qui achète ou commande.
+keywords: Kunde, Käufer, Einkauf, Bestellung, Warenkorb | customer, buyer, purchase, order, shopping cart | cliente, comprador, compra, pedido, carrito | cliente, acquirente, acquisto, ordine, carrello | client, acheteur, achat, commande, panier
+
+[team] Team
+name: Team | Team | Equipo | Team | Équipe
+prompt: Eine Gruppe von Personen, die gemeinsam arbeitet. | A group of people working together. | Un grupo de personas que trabaja en conjunto. | Un gruppo di persone che lavora insieme. | Un groupe de personnes qui travaille ensemble.
+keywords: Team, Gruppe, Personen, Mitarbeiter | team, group, people, staff | equipo, grupo, personas, personal | team, gruppo, persone, personale | équipe, groupe, personnes, personnel

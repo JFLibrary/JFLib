@@ -1116,9 +1116,14 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
             emit_layer(tx, &mut sink, sheet, &layers[0], lw, &own, *svg_line)?;
         } else {
             let gid = tx.doc().shape(shape).map_or(0, |s| s.id());
+            // (JD27) the subshapes carry the drawing's own colours and take the style Normal: a
+            // style of the master such as Connector (for its text) would end their open lines in
+            // its arrowheads
+            let normal = style_id(tx, file, &None, *svg_line)?;
+            let sub_refs = StyleRefs { line: Some(normal), fill: Some(normal), text: Some(normal) };
             for layer in layers {
                 let sub = tx.add_shape(Owner::Master(mref), Some(shape), ShapeKind::Shape).map_err(|e| sink.fail(*svg_line, "ein Untershape", e))?;
-                tx.set_shape_styles(sub, refs).map_err(|e| sink.fail(*svg_line, "die Formatvorlagen", e))?;
+                tx.set_shape_styles(sub, sub_refs).map_err(|e| sink.fail(*svg_line, "die Formatvorlagen", e))?;
                 let ss = SheetRef::Shape(sub);
                 for (name, f) in [
                     ("PinX", format!("Sheet.{gid}!Width*0.5")),
@@ -1269,12 +1274,15 @@ fn emit_layer(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, layer: &La
     }
     let xy = |p: [f64; 2]| (format!("Width*{}", frac(p[0])), format!("Height*{}", frac(p[1])));
     // (JD13) consecutive sub-paths with the same NoFill / NoLine share one Geometry section, each
-    // starting with its MoveTo (Visio fills a shape's figures together by the even-odd rule
-    // either way); hundreds of sections in one shape made building and drawing slow
+    // starting with its MoveTo; hundreds of sections in one shape made building and drawing slow.
+    // (JD27) Only unfilled ones: Visio fills the figures of one section as a single figure, the
+    // later MoveTo rows joined by lines (its SVG export: L, not M; the keys of a calculator came out
+    // as a zigzag), so a filled figure gets a section of its own (Visio fills a shape's sections
+    // together by the even-odd rule, holes stay holes)
     let mut open: Option<(SecKey, bool, bool)> = None;
     for sec in &layer.sections {
         let sk = match open {
-            Some((sk, f, l)) if f == sec.no_fill && l == sec.no_line => sk,
+            Some((sk, f, l)) if f == sec.no_fill && l == sec.no_line && sec.no_fill => sk,
             _ => {
                 let sk = tx.add_section(sheet, "Geometry").map_err(|e| sink.fail(line, "[Geometry]", e))?;
                 for (flag, name) in [(sec.no_fill, "NoFill"), (sec.no_line, "NoLine")] {

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Ende (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (end.svg)
+master: End
+name.de: Ende
+name.en: End
+name.es: Fin
+name.it: Fine
+name.fr: Fin
+prompt.de: Hier endet der Ablauf.
+prompt.en: The workflow ends here.
+prompt.es: Aquí termina el flujo de trabajo.
+prompt.it: Qui termina il flusso di lavoro.
+prompt.fr: Le flux de travail se termine ici.
+keywords.de: Ende, Schluss, Stopp, fertig
+keywords.en: end, finish, stop, done
+keywords.es: fin, final, parar, terminado
+keywords.it: fine, termine, stop, finito
+keywords.fr: fin, terminer, arrêt, terminé
+text.de: Ende
+text.en: End
+text.es: Fin
+text.it: Fine
+text.fr: Fin
+line_style: Connector
+svg: end.svg
+include: ../workflow_common/icon.inc

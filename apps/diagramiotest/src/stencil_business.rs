@@ -361,7 +361,7 @@ fn probe_doc() -> Option<(Document, PageRef, Vec<ShapeRef>)> {
 }
 
 // a part of the page (mm, y up: x0, y0, x1, y1) as PNG at `dpi`
-fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: [f64; 4]) -> bool {
+pub(crate) fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: [f64; 4]) -> bool {
     let mut fonts = crate::render::fonts();
     let mut v = PageView::new(doc, page, &mut fonts, &Options::default());
     let ro = raster::RasterOptions { dpi, region: Some(r.map(|x| x * MM)), ..Default::default() };
@@ -403,7 +403,7 @@ fn shown_text(doc: &Document, s: ShapeRef) -> String {
     doc.master_shape_of(s).map(|m| text_of(doc, m)).unwrap_or_default()
 }
 
-fn children(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
+pub(crate) fn children(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
     doc.shape(s).map(|x| x.children().collect()).unwrap_or_default()
 }
 
@@ -509,7 +509,7 @@ fn user_set(doc: &mut Document, sheet: SheetRef, addr: impl Fn(&mut Transaction)
     ok
 }
 
-fn recalc_all(doc: &mut Document, page: PageRef) {
+pub(crate) fn recalc_all(doc: &mut Document, page: PageRef) {
     let mut tx = doc.transaction("recalc");
     let all: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
     let _ = Engine::new().recalc(&mut tx, &all);
@@ -664,14 +664,14 @@ fn fishbone(h: &mut H, docs: &[Document]) {
 // ---------------------------------------------------------------- the Visio counter-check
 
 // a master's size in inches (its master shape's Width and Height)
-fn master_size(doc: &Document, m: diagram_core::MasterRef) -> (f64, f64) {
+pub(crate) fn master_size(doc: &Document, m: diagram_core::MasterRef) -> (f64, f64) {
     let Some(slot) = doc.master(m).and_then(|x| x.master_shape()) else { return (1.0, 1.0) };
     let sheet = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot });
     let n = |c: &str| doc.sym(c).and_then(|s| doc.resolve(sheet, &CellAddr::single(s)).num()).unwrap_or(1.0).abs();
     (n("Width"), n("Height"))
 }
 
-fn save(doc: &Document, path: &str) -> bool {
+pub(crate) fn save(doc: &Document, path: &str) -> bool {
     let ok = vsdx::write(doc, &vsdx::WriteOptions::DEFAULT).is_ok_and(|b| plat::write_file(path, &b));
     out(&format!("{} {path}\n", if ok { "wrote" } else { "error: cannot write" }));
     ok

@@ -1,0 +1,26 @@
+# Abteilungen (SH-009): die Symbole der Schablone, in der Reihenfolge der Seitenleiste.
+# Format (make_workflow.py): je Symbol ein Block
+#   [datei] NameU            datei.svg im selben Ordner, NameU englisch und eindeutig
+#   name: de | en | es | it | fr
+#   prompt: de | en | es | it | fr        ein Satz: was es ist
+#   keywords: de | en | es | it | fr      je Sprache 4-8 Stichworte, durch Komma getrennt
+
+[accounting] Accounting
+name: Buchhaltung | Accounting | Contabilidad | Contabilità | Comptabilité
+prompt: Die Buchhaltung eines Unternehmens. | The accounting department of a company. | El departamento de contabilidad de una empresa. | Il reparto contabilità di un'azienda. | Le service comptabilité d'une entreprise.
+keywords: Buchhaltung, Rechnungswesen, Finanzen, Rechner, Abteilung | accounting, bookkeeping, finance, calculator, department | contabilidad, finanzas, calculadora, departamento | contabilità, finanza, calcolatrice, reparto | comptabilité, finances, calculatrice, service
+
+[bank] Bank
+name: Bank | Bank | Banco | Banca | Banque
+prompt: Eine Bank als Stelle außerhalb des Unternehmens. | A bank as a party outside the company. | Un banco como entidad externa a la empresa. | Una banca come ente esterno all'azienda. | Une banque comme partenaire extérieur à l'entreprise.
+keywords: Bank, Geldinstitut, Zahlung, extern | bank, financial institution, payment, external | banco, entidad financiera, pago, externo | banca, istituto finanziario, pagamento, esterno | banque, établissement financier, paiement, externe
+
+[data_center] Data center
+name: Rechenzentrum | Data center | Centro de datos | Data center | Centre de données
+prompt: Das Rechenzentrum mit den Servern des Unternehmens. | The data center with the company's servers. | El centro de datos con los servidores de la empresa. | Il data center con i server dell'azienda. | Le centre de données avec les serveurs de l'entreprise.
+keywords: Rechenzentrum, Server, IT, Racks, Abteilung | data center, servers, IT, racks, department | centro de datos, servidores, TI, racks, departamento | data center, server, IT, rack, reparto | centre de données, serveurs, informatique, baies, service
+
+[shipping] Shipping
+name: Versand | Shipping | Envíos | Spedizione | Expédition
+prompt: Der Versand: Waren gehen an Kunden hinaus. | Shipping: goods go out to customers. | Envíos: la mercancía sale hacia los clientes. | Spedizione: la merce esce verso i clienti. | Expédition : les marchandises partent vers les clients.
+keywords: Versand, Warenausgang, Lieferung, Lkw, Abteilung | shipping, outgoing goods, delivery, truck, department | envíos, salida de mercancía, entrega, camión, departamento | spedizione, merce in uscita, consegna, camion, reparto | expédition, sortie de marchandises, livraison, camion, service

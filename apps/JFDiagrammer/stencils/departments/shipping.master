@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Versand (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (shipping.svg)
+master: Shipping
+name.de: Versand
+name.en: Shipping
+name.es: Envíos
+name.it: Spedizione
+name.fr: Expédition
+prompt.de: Der Versand: Waren gehen an Kunden hinaus.
+prompt.en: Shipping: goods go out to customers.
+prompt.es: Envíos: la mercancía sale hacia los clientes.
+prompt.it: Spedizione: la merce esce verso i clienti.
+prompt.fr: Expédition : les marchandises partent vers les clients.
+keywords.de: Versand, Warenausgang, Lieferung, Lkw, Abteilung
+keywords.en: shipping, outgoing goods, delivery, truck, department
+keywords.es: envíos, salida de mercancía, entrega, camión, departamento
+keywords.it: spedizione, merce in uscita, consegna, camion, reparto
+keywords.fr: expédition, sortie de marchandises, livraison, camion, service
+text.de: Versand
+text.en: Shipping
+text.es: Envíos
+text.it: Spedizione
+text.fr: Expédition
+line_style: Connector
+svg: shipping.svg
+include: ../workflow_common/icon.inc

@@ -375,10 +375,15 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   Eine `NURBSTo`-Zeile ist ein Bézier-Stück: Grad 3, Knoten 0 0 0 0 1 1 1 1, alle Gewichte 1
   (`A = 0`, `B = 1`, `C = 0`, `D = 1`, `E = NURBS(1,3,0,0,x1,y1,0,1,x2,y2,0,1)` mit den
   Kontrollpunkten als Anteil von Breite und Höhe, `U="NURBS"`).
-- Jeder Teilpfad wird ein eigener Geometrieabschnitt. Alle Koordinaten sind Formeln relativ zur
-  Größe (`Width*0.25`, `Height*0.8`), das Shape skaliert also mit. Visio füllt alle Abschnitte
-  eines Shapes zusammen nach der Gerade-Ungerade-Regel; Teilpfade, die sich mit gleicher
-  Richtung überlagern (SVG `nonzero`), werden dort also ausgespart.
+- Jeder gefüllte Teilpfad wird ein eigener Geometrieabschnitt; aufeinanderfolgende ungefüllte
+  Teilpfade gleichen Formats teilen sich einen, jeder mit seinem `MoveTo` (JD13). (JD27) Visio
+  füllt die Figuren eines Abschnitts als eine einzige Figur und verbindet ein späteres `MoveTo`
+  mit einer Linie (die Tasten eines Taschenrechners wurden ein Zickzack); Linien zeichnet es
+  getrennt. Alle Koordinaten sind Formeln relativ zur Größe (`Width*0.25`, `Height*0.8`), das
+  Shape skaliert also mit. Visio füllt alle Abschnitte eines Shapes zusammen nach der
+  Gerade-Ungerade-Regel; Teilpfade, die sich mit gleicher Richtung überlagern (SVG `nonzero`),
+  werden dort also ausgespart. Das gilt auch für eigene Master: eine gefüllte Fläche, ein
+  `MoveTo`, ein Abschnitt.
 - `fill="none"` → `NoFill`, `stroke="none"` → `NoLine`. Ein gefüllter und umrandeter Teilpfad
   ohne `Z` wird zwei Abschnitte: ein geschlossener mit `NoLine` (die Füllung, die SVG
   stillschweigend schließt) und der offene mit `NoFill`.
@@ -390,7 +395,9 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   eine Gruppe mit einem Untershape je Folge gleich formatierter Elemente, in der Reihenfolge der
   Datei (JD13: wie JFNetworkers `vsym.py`; ein Format, das später wiederkommt, wird ein eigenes
   Untershape über allem dazwischen). Jedes Untershape ist so groß wie die Gruppe
-  (`Width = Sheet.N!Width` …) und zeichnet seine Pfade.
+  (`Width = Sheet.N!Width` …) und zeichnet seine Pfade. (JD27) Die Untershapes nehmen die
+  Formatvorlage `Normal`, gleich was der Kopf des Masters sagt: eine Linien-Formatvorlage
+  `Connector` (für den Text unter dem Symbol) gäbe ihren offenen Pfaden Pfeilspitzen.
 - Farben werden als `#RRGGBB` übernommen (`FillForegnd`, `FillBkgnd`, `LineColor`, Deckkraft
   als `…Trans`), die Linienbreite im Verhältnis viewBox zu Shape-Größe (`LineWeight` in pt).
 
@@ -466,6 +473,49 @@ Acht Schablonen: `decorative` (SH-003), `charting` (SH-004), `venn` (SH-007) in 
 - Prüfen: `diagramiotest --check --only stencils/business`, Ansicht
   `diagramiotest --write-stencil-previews DIR` (`probeblatt-jd26.png`, `<ordner>-alle.png` und
   `<ordner>-alle-kontrast.png`).
+
+## Prozessnotationen (JD27)
+
+Fünf Schablonen: `bpmn` (SH-015, BPMN-Grundelemente) und die drei Arbeitsfluss-Schablonen
+`departments`, `workflow_objects`, `workflow_steps` (SH-009, SH-023, SH-025) in der Kategorie
+`flowchart`, `epc` (SH-036, EPK-Elemente) in `business`. Die Master von `bpmn` und `epc` schreibt
+`make_process.py`, die der Arbeitsfluss-Schablonen `make_workflow.py` (aus Tabellen; nach einer
+Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern).
+
+- **Typwahl im Kontextmenü:** Ereignisart und Auslöser, Aktivitätsart, Aufgabentyp und Schleife,
+  Gateway-Typ, Datenart, Flussart, Richtung und die EPK-Verknüpfung sind Shape-Daten (Liste,
+  `Prop.<Typ>`, `Format` in fünf Sprachen) und zugleich `[Actions]`-Zeilen: eine Zeile mit dem
+  Namen der Liste und darunter je Eintrag eine Zeile mit `FlyoutChild = TRUE` (Visio und
+  JFDiagrammer zeigen sie als Untermenü), `Checked` am gewählten Eintrag, `Disabled` an dem, was
+  BPMN 2.0 für die Art nicht kennt. Eine Zeile schreibt `SETF(GETREF(Prop.X),"INDEX(k,Prop.X.Format)")`:
+  der Typ bleibt beim Sprachwechsel erhalten, `User`-Zellen lesen ihn mit `LOOKUP` zurück, die
+  Geometrie folgt über `NoShow`.
+- **Body und Ink:** Flussobjekte sind Gruppen aus zwei Teilen, `SelectMode 0` (ein Klick nimmt
+  immer das ganze Shape). Body zeichnet Umriss und Füllung aus dem Design (`Normal`), Ink die
+  Ringe, dicken Ränder, Striche und Marken in Linienfarbe und -stärke von Body, gefüllt in dieser
+  Farbe. In Designs ohne Shape-Linien (Kontrast, `Sheet.2!LinePattern = 0`) nimmt Ink die
+  Schriftfarbe von Body (weiß auf der vollen Fläche) und zeichnet dicke Ränder eine Einheit
+  weiter innen (`User.Bare`), sonst verschmölzen sie mit der Seite. Gestrichelte Ränder sind
+  Geometrie (16 Bogenstücke), damit sie in jedem Design gestrichelt sind.
+- **Text unter dem Shape** (Ereignisse, Gateways, Daten, Konnektoren, Arbeitsfluss-Symbole):
+  `line_style: Connector` (JFDiagrammer wählt die Liste nach dem Namen) und `QuickStyleType 3`,
+  `QuickStyleFontMatrix 100` (Visio): dunkle Schrift auf der Seite auch in Kontrast.
+- **Flüsse:** dynamische Verbinder (`ObjType 2`) mit festen Linienenden, weil sie die Norm
+  ausmachen, Nummern wie in Visio 16 (gemessen 2026-11-28): Sequenzfluss 13, bedingt 22 (hohle
+  Raute), Standard 9 (Schrägstrich); Nachrichtenfluss gestrichelt mit 20 (hohler Kreis) und 14;
+  Assoziation gepunktet mit 1.
+- **EPK-Farben:** die üblichen Farben der Elementarten als Variantenfarben
+  (`QuickStyleFillColor`/`LineColor` 100–106): Ereignis Violett (104), Funktion Petrol (101),
+  Organisation Ocker (102), Daten Signalblau (100), System Schiefer (106).
+- **Pool / Bahn** ist eine Kopie von `cff/swimlane.master` mit eigenen Namen: die App baut beim
+  Ablegen das funktionsübergreifende Flussdiagramm darum.
+- **Arbeitsfluss-Symbole:** Grafik im Stil des Symbolsatzes (`symbols/README.md`: Raster 64 x 48,
+  Rollen ink, body, shade, screen, port, ok), je Schablone ein Farbton (`tint`): Abteilungen
+  `#4F7396`, Objekte `#3E8A86`, Schritte `#A0703C`. Größe, Text darunter und vier
+  Verbindungspunkte aus `workflow_common/icon.inc`.
+- Prüfen: `diagramiotest --check --only stencils/process`, Ansicht
+  `diagramiotest --write-jd27-previews DIR` (`probeblatt-jd27*.png`), Visio-Gegenprobe
+  `diagramiotest --write-jd27-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

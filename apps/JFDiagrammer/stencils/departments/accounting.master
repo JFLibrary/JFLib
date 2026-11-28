@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Buchhaltung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (accounting.svg)
+master: Accounting
+name.de: Buchhaltung
+name.en: Accounting
+name.es: Contabilidad
+name.it: Contabilità
+name.fr: Comptabilité
+prompt.de: Die Buchhaltung eines Unternehmens.
+prompt.en: The accounting department of a company.
+prompt.es: El departamento de contabilidad de una empresa.
+prompt.it: Il reparto contabilità di un'azienda.
+prompt.fr: Le service comptabilité d'une entreprise.
+keywords.de: Buchhaltung, Rechnungswesen, Finanzen, Rechner, Abteilung
+keywords.en: accounting, bookkeeping, finance, calculator, department
+keywords.es: contabilidad, finanzas, calculadora, departamento
+keywords.it: contabilità, finanza, calcolatrice, reparto
+keywords.fr: comptabilité, finances, calculatrice, service
+text.de: Buchhaltung
+text.en: Accounting
+text.es: Contabilidad
+text.it: Contabilità
+text.fr: Comptabilité
+line_style: Connector
+svg: accounting.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Arbeitsfluss-Objekte (SH-023, JD27): Personen, Dokumente und Dinge in Abläufen, eigene Grafik im Stil des Symbolsatzes.
+stencil: Workflow Objects
+file: workflow_objects
+name.de: Arbeitsfluss-Objekte
+name.en: Workflow objects
+name.es: Objetos de flujo de trabajo
+name.it: Oggetti del flusso di lavoro
+name.fr: Objets de flux de travail
+category: flowchart
+masters: person, document, customer, team

@@ -1,0 +1,31 @@
+# Arbeitsfluss-Schritte (SH-025): die Symbole der Schablone, in der Reihenfolge der Seitenleiste.
+# Format (make_workflow.py): je Symbol ein Block
+#   [datei] NameU            datei.svg im selben Ordner, NameU englisch und eindeutig
+#   name: de | en | es | it | fr
+#   prompt: de | en | es | it | fr        ein Satz: was es ist
+#   keywords: de | en | es | it | fr      je Sprache 4-8 Stichworte, durch Komma getrennt
+
+[start] Start
+name: Anfang | Start | Inicio | Inizio | Début
+prompt: Hier beginnt der Ablauf. | The workflow starts here. | Aquí comienza el flujo de trabajo. | Qui inizia il flusso di lavoro. | Le flux de travail commence ici.
+keywords: Anfang, Start, Beginn, los | start, begin, go | inicio, comienzo, empezar | inizio, avvio, partenza | début, départ, commencer
+
+[approve] Approve
+name: Genehmigen | Approve | Aprobar | Approvare | Approuver
+prompt: Etwas wird geprüft und genehmigt. | Something is checked and approved. | Algo se revisa y se aprueba. | Qualcosa viene verificato e approvato. | Quelque chose est vérifié et approuvé.
+keywords: genehmigen, freigeben, zustimmen, Haken, Dokument | approve, release, accept, check mark, document | aprobar, autorizar, aceptar, marca, documento | approvare, autorizzare, accettare, spunta, documento | approuver, valider, accepter, coche, document
+
+[meeting] Meeting
+name: Besprechung | Meeting | Reunión | Riunione | Réunion
+prompt: Mehrere Personen besprechen sich. | Several people meet and talk. | Varias personas se reúnen. | Più persone si riuniscono. | Plusieurs personnes se réunissent.
+keywords: Besprechung, Sitzung, Treffen, Termin, Tisch | meeting, session, appointment, table | reunión, sesión, cita, mesa | riunione, incontro, appuntamento, tavolo | réunion, séance, rendez-vous, table
+
+[phone_call] Phone call
+name: Telefonanruf | Phone call | Llamada telefónica | Telefonata | Appel téléphonique
+prompt: Jemand ruft an oder wird angerufen. | Someone calls or is called. | Alguien llama o recibe una llamada. | Qualcuno chiama o viene chiamato. | Quelqu'un appelle ou est appelé.
+keywords: Telefon, Anruf, anrufen, Telefonat | phone, call, telephone, ring | teléfono, llamada, llamar | telefono, chiamata, telefonare | téléphone, appel, appeler
+
+[end] End
+name: Ende | End | Fin | Fine | Fin
+prompt: Hier endet der Ablauf. | The workflow ends here. | Aquí termina el flujo de trabajo. | Qui termina il flusso di lavoro. | Le flux de travail se termine ici.
+keywords: Ende, Schluss, Stopp, fertig | end, finish, stop, done | fin, final, parar, terminado | fine, termine, stop, finito | fin, terminer, arrêt, terminé

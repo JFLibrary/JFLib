@@ -1,0 +1,200 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Datenobjekt (BPMN 2.0, SH-015): ein Blatt mit Eselsohr, 12 x 15 mm, der Text darunter.
+# Datenart (Datenobjekt, Eingabe mit hohlem, Ausgabe mit gefülltem Pfeil oben links) und Sammlung
+# (drei Balken unten) stehen in den Shape-Daten und im Kontextmenü.  Das Eselsohr ist 3 mm groß
+# und bleibt es beim Strecken.
+master: Data object
+name.de: Datenobjekt
+name.en: Data object
+name.es: Objeto de datos
+name.it: Oggetto dati
+name.fr: Objet de données
+prompt.de: Daten, die eine Aktivität braucht oder erzeugt. Eingabe, Ausgabe und Sammlung wählen Sie im Kontextmenü.
+prompt.en: Data an activity needs or produces. Choose input, output and collection in the context menu.
+prompt.es: Datos que una actividad necesita o produce. Elija entrada, salida y colección en el menú contextual.
+prompt.it: Dati di cui un'attività ha bisogno o che produce. Scegli input, output e raccolta nel menu contestuale.
+prompt.fr: Données dont une activité a besoin ou qu'elle produit. Choisissez entrée, sortie et collection dans le menu contextuel.
+keywords.de: Datenobjekt, Daten, Dokument, Eingabe, Ausgabe, Sammlung, BPMN
+keywords.en: data object, data, document, input, output, collection, BPMN
+keywords.es: objeto de datos, datos, documento, entrada, salida, colección, BPMN
+keywords.it: oggetto dati, dati, documento, input, output, raccolta, BPMN
+keywords.fr: objet de données, données, document, entrée, sortie, collection, BPMN
+line_style: Connector
+
+[Shape]
+Width = 12 mm
+Width.us = 0.5 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "BPMN;Data"
+U:  Value = 1 mm
+    Value.us = 0.04 in
+DKind:  Value = MAX(0,LOOKUP(Prop.DataKind,Prop.DataKind.Format))
+
+[Property]
+DataKind:  Type = 1
+        Label.de = "Datenart"
+        Label.en = "Data kind"
+        Label.es = "Tipo de datos"
+        Label.it = "Tipo di dati"
+        Label.fr = "Type de données"
+        Prompt.de = "Datenobjekt, Eingabe oder Ausgabe des Prozesses"
+        Prompt.en = "Data object, input or output of the process"
+        Prompt.es = "Objeto de datos, entrada o salida del proceso"
+        Prompt.it = "Oggetto dati, input o output del processo"
+        Prompt.fr = "Objet de données, entrée ou sortie du processus"
+        Format.de = "Datenobjekt;Dateneingabe;Datenausgabe"
+        Format.en = "Data object;Data input;Data output"
+        Format.es = "Objeto de datos;Entrada de datos;Salida de datos"
+        Format.it = "Oggetto dati;Input dati;Output dati"
+        Format.fr = "Objet de données;Entrée de données;Sortie de données"
+        Value = INDEX(0,Prop.DataKind.Format)
+Collection:  Type = 3; Value = FALSE
+        Label.de = "Sammlung"
+        Label.en = "Collection"
+        Label.es = "Colección"
+        Label.it = "Raccolta"
+        Label.fr = "Collection"
+        Prompt.de = "Mehrere Daten derselben Art"
+        Prompt.en = "Several data items of the same kind"
+        Prompt.es = "Varios datos del mismo tipo"
+        Prompt.it = "Più dati dello stesso tipo"
+        Prompt.fr = "Plusieurs données du même type"
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Datenart"
+        Menu.en = "Data kind"
+        Menu.es = "Tipo de datos"
+        Menu.it = "Tipo di dati"
+        Menu.fr = "Type de données"
+Kind0:  Action = SETF(GETREF(Prop.DataKind),"INDEX(0,Prop.DataKind.Format)")
+        Checked = User.DKind=0; FlyoutChild = TRUE
+        Menu.de = "Datenobjekt"
+        Menu.en = "Data object"
+        Menu.es = "Objeto de datos"
+        Menu.it = "Oggetto dati"
+        Menu.fr = "Objet de données"
+Kind1:  Action = SETF(GETREF(Prop.DataKind),"INDEX(1,Prop.DataKind.Format)")
+        Checked = User.DKind=1; FlyoutChild = TRUE
+        Menu.de = "Dateneingabe"
+        Menu.en = "Data input"
+        Menu.es = "Entrada de datos"
+        Menu.it = "Input dati"
+        Menu.fr = "Entrée de données"
+Kind2:  Action = SETF(GETREF(Prop.DataKind),"INDEX(2,Prop.DataKind.Format)")
+        Checked = User.DKind=2; FlyoutChild = TRUE
+        Menu.de = "Datenausgabe"
+        Menu.en = "Data output"
+        Menu.es = "Salida de datos"
+        Menu.it = "Output dati"
+        Menu.fr = "Sortie de données"
+Coll:  Action = SETF(GETREF(Prop.Collection),NOT(Prop.Collection))
+        Checked = Prop.Collection
+        Menu.de = "Sammlung"
+        Menu.en = "Collection"
+        Menu.es = "Colección"
+        Menu.it = "Raccolta"
+        Menu.fr = "Collection"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+# das Blatt mit abgeschnittener Ecke
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-Sheet.1!User.U*3
+LineTo  X = Width-Sheet.1!User.U*3; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# das Eselsohr
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-Sheet.1!User.U*3; Y = Height
+LineTo  X = Width-Sheet.1!User.U*3; Y = Height-Sheet.1!User.U*3
+LineTo  X = Width; Y = Height-Sheet.1!User.U*3
+
+# Eingabe: hohler Pfeil
+[Geometry]
+NoShow = Sheet.1!User.DKind<>1
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*1.2; Y = Height-Sheet.1!User.U*2.4
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*2.4
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*1.4
+LineTo  X = Sheet.1!User.U*4.6; Y = Height-Sheet.1!User.U*3
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*4.6
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*3.6
+LineTo  X = Sheet.1!User.U*1.2; Y = Height-Sheet.1!User.U*3.6
+LineTo  X = Sheet.1!User.U*1.2; Y = Height-Sheet.1!User.U*2.4
+
+# Ausgabe: gefüllter Pfeil
+[Geometry]
+NoShow = Sheet.1!User.DKind<>2
+MoveTo  X = Sheet.1!User.U*1.2; Y = Height-Sheet.1!User.U*2.4
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*2.4
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*1.4
+LineTo  X = Sheet.1!User.U*4.6; Y = Height-Sheet.1!User.U*3
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*4.6
+LineTo  X = Sheet.1!User.U*2.8; Y = Height-Sheet.1!User.U*3.6
+LineTo  X = Sheet.1!User.U*1.2; Y = Height-Sheet.1!User.U*3.6
+LineTo  X = Sheet.1!User.U*1.2; Y = Height-Sheet.1!User.U*2.4
+
+# Sammlung: drei senkrechte Balken
+[Geometry]
+NoShow = NOT(Sheet.1!Prop.Collection)
+MoveTo  X = Width*0.5-Sheet.1!User.U*1.7; Y = Sheet.1!User.U*1
+LineTo  X = Width*0.5-Sheet.1!User.U*1.1; Y = Sheet.1!User.U*1
+LineTo  X = Width*0.5-Sheet.1!User.U*1.1; Y = Sheet.1!User.U*4
+LineTo  X = Width*0.5-Sheet.1!User.U*1.7; Y = Sheet.1!User.U*4
+LineTo  X = Width*0.5-Sheet.1!User.U*1.7; Y = Sheet.1!User.U*1
+
+[Geometry]
+NoShow = NOT(Sheet.1!Prop.Collection)
+MoveTo  X = Width*0.5-Sheet.1!User.U*0.3; Y = Sheet.1!User.U*1
+LineTo  X = Width*0.5+Sheet.1!User.U*0.3; Y = Sheet.1!User.U*1
+LineTo  X = Width*0.5+Sheet.1!User.U*0.3; Y = Sheet.1!User.U*4
+LineTo  X = Width*0.5-Sheet.1!User.U*0.3; Y = Sheet.1!User.U*4
+LineTo  X = Width*0.5-Sheet.1!User.U*0.3; Y = Sheet.1!User.U*1
+
+[Geometry]
+NoShow = NOT(Sheet.1!Prop.Collection)
+MoveTo  X = Width*0.5+Sheet.1!User.U*1.1; Y = Sheet.1!User.U*1
+LineTo  X = Width*0.5+Sheet.1!User.U*1.7; Y = Sheet.1!User.U*1
+LineTo  X = Width*0.5+Sheet.1!User.U*1.7; Y = Sheet.1!User.U*4
+LineTo  X = Width*0.5+Sheet.1!User.U*1.1; Y = Sheet.1!User.U*4
+LineTo  X = Width*0.5+Sheet.1!User.U*1.1; Y = Sheet.1!User.U*1

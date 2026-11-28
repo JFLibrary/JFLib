@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Organisationseinheit der EPK (SH-036): eine Ellipse mit einem senkrechten Strich links, 36 x 20 mm,
+# in Ocker (Variantenfarbe 3).
+master: Organizational unit
+name.de: Organisationseinheit
+name.en: Organizational unit
+name.es: Unidad organizativa
+name.it: Unità organizzativa
+name.fr: Unité organisationnelle
+prompt.de: Wer eine Funktion ausführt: eine Abteilung oder ein Team.
+prompt.en: Who performs a function: a department or a team.
+prompt.es: Quién realiza una función: un departamento o un equipo.
+prompt.it: Chi esegue una funzione: un reparto o un team.
+prompt.fr: Qui exécute une fonction : un service ou une équipe.
+keywords.de: Organisationseinheit, Abteilung, Team, Zuständigkeit, EPK
+keywords.en: organizational unit, department, team, responsibility, EPC
+keywords.es: unidad organizativa, departamento, equipo, responsabilidad, EPC
+keywords.it: unità organizzativa, reparto, team, responsabilità, EPC
+keywords.fr: unité organisationnelle, service, équipe, responsabilité, CPE
+text.de: Abteilung
+text.en: Department
+text.es: Departamento
+text.it: Reparto
+text.fr: Service
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.86
+TxtHeight = Height*0.86
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;OrgUnit"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+# die Ellipse
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# der Strich links
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.17; Y = Height*0.12
+LineTo  X = Width*0.17; Y = Height*0.88
