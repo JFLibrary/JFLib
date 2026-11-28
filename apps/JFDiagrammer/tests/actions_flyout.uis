@@ -1,0 +1,54 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD27: Actions rows with FlyoutChild in submenus of the shape's context menu, as
+# in Visio -- BPMN's start event has "Ereignisart" (6 rows) and "Auslöser" (13 rows); hovering
+# the row opens its submenu, the submenu's rows run their Action (SETF of Prop.EventType /
+# Prop.Trigger) and show Checked and Disabled; the submenu row runs nothing; Strg+Z takes a row
+# back as one step
+focus #24577
+type "startereignis"
+drag button:"Startereignis" 600,400
+key esc
+rclick 600,400
+expect menuitem:"Ereignisart" exists
+expect menuitem:"Auslöser" exists
+expect menuitem:"Nachricht" missing
+expect menuitem:"Ende" missing
+move menuitem:"Auslöser"
+expect menuitem:"Auslöser" open
+expect menuitem:"Ohne" checked
+expect menuitem:"Nachricht" unchecked
+expect menuitem:"Terminierung" disabled
+click menuitem:"Nachricht"
+expect menuitem:"Auslöser" missing
+move 900,650
+rclick 600,400
+move menuitem:"Auslöser"
+expect menuitem:"Nachricht" checked
+expect menuitem:"Ohne" unchecked
+shot build/JFDiagrammer-actions-flyout.png
+key esc
+key esc
+# the submenu row itself runs nothing: a click opens the submenu
+rclick 600,400
+click menuitem:"Ereignisart"
+expect menuitem:"Ereignisart" open
+expect menuitem:"Start" checked
+click menuitem:"Ende"
+expect menuitem:"Ereignisart" missing
+move 900,650
+rclick 600,400
+move menuitem:"Ereignisart"
+expect menuitem:"Ende" checked
+expect menuitem:"Start" unchecked
+move menuitem:"Auslöser"
+expect menuitem:"Zeitgeber" disabled
+expect menuitem:"Ende" missing
+key esc
+key esc
+key ctrl+z
+rclick 600,400
+move menuitem:"Ereignisart"
+expect menuitem:"Start" checked
+expect menuitem:"Ende" unchecked
+key esc
+key esc
