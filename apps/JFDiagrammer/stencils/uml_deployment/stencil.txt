@@ -1,0 +1,11 @@
+# UML-Verteilung (SH-258, JD29): Knoten (Quader, Container), Artefakte, Abhängigkeiten.
+stencil: UML Deployment
+file: uml_deployment
+name.de: UML-Verteilung
+name.en: UML deployment
+name.es: Implementación UML
+name.it: Distribuzione UML
+name.fr: Déploiement UML
+category: software
+masters: node, artifact, deploy
+quick: 2

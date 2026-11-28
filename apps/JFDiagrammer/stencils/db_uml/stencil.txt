@@ -1,0 +1,11 @@
+# UML-Datenbanknotation (SH-227, JD29): Entität als Klasse mit «table», Spalten, Assoziation.
+stencil: UML Database
+file: db_uml
+name.de: UML-Datenbanknotation
+name.en: UML database notation
+name.es: Notación de base de datos UML
+name.it: Notazione database UML
+name.fr: Notation de base de données UML
+category: software
+masters: entity, primary_key_attribute, primary_key_separator, attribute, relationship
+quick: 1

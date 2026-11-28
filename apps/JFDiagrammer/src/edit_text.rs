@@ -280,6 +280,9 @@ fn end(app: &mut Diagrammer, ui: &mut Ui) {
         let _ = edit_doc::edit(o, t("Text bearbeiten"), true, |tx, eng| {
             let new = keep_marks(tx.doc().shape(s).and_then(|x| x.text().cloned()), items);
             ops::set_text(tx, eng, s, new)?;
+            // (JD29) an item whose height follows its text, a list whose heading does: the list
+            // laid out again
+            crate::structures::changed(tx, eng, owner, &[s])?;
             edit_canvas::follow(tx, eng, owner, &[s])
         });
     }

@@ -1,0 +1,32 @@
+# Einschließen: gestrichelte Abhängigkeit (2, offene Spitze 12) mit dem Schlüsselwort «include».
+master: Include
+name.de: Einschließen
+name.en: Include
+name.es: Incluir
+name.it: Includi
+name.fr: Inclure
+prompt.de: Einschluss: der Anwendungsfall am Anfang enthält den am Ende immer («include»).
+prompt.en: Include: the use case at the start always contains the one at the end («include»).
+prompt.es: Inclusión: el caso de uso del inicio siempre contiene el del extremo («include»).
+prompt.it: Inclusione: il caso d'uso all'inizio contiene sempre quello alla fine («include»).
+prompt.fr: Inclusion : le cas d'utilisation du début contient toujours celui de la fin («include»).
+keywords.de: Einschließen, include, enthält, Abhängigkeit, gestrichelt, UML
+keywords.en: include, contains, dependency, dashed, stereotype, UML
+keywords.es: incluir, include, contiene, dependencia, discontinua, UML
+keywords.it: includi, include, contiene, dipendenza, tratteggiata, UML
+keywords.fr: inclure, include, contient, dépendance, tirets, UML
+text.de: «include»
+text.en: «include»
+text.es: «include»
+text.it: «include»
+text.fr: «include»
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

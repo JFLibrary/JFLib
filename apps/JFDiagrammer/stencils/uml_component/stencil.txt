@@ -1,0 +1,11 @@
+# UML-Komponente (SH-255, JD29): Komponente (Container), Schnittstellen als Lollipop und Halbkreis.
+stencil: UML Component
+file: uml_component
+name.de: UML-Komponente
+name.en: UML component
+name.es: Componente UML
+name.it: Componente UML
+name.fr: Composant UML
+category: software
+masters: component, provided_interface, required_interface
+quick: 3

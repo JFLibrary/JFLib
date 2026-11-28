@@ -1,0 +1,11 @@
+# Objektrelational (SH-226, JD29): wie Entitätsbeziehung, dazu Typen und Vererbung.
+stencil: Object Relational
+file: db_object_relational
+name.de: Objektrelational
+name.en: Object relational
+name.es: Objeto relacional
+name.it: Oggetto relazionale
+name.fr: Objet relationnel
+category: software
+masters: type, attribute, table_inheritance
+quick: 1

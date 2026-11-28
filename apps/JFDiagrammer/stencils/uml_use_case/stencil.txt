@@ -1,0 +1,12 @@
+# UML-Anwendungsfall (SH-252, JD29): Akteur, Anwendungsfall, Teilsystem (Container), Beziehungen
+# (uml_common/link.inc).
+stencil: UML Use Case
+file: uml_use_case
+name.de: UML-Anwendungsfall
+name.en: UML use case
+name.es: Caso de uso UML
+name.it: Caso d'uso UML
+name.fr: Cas d'utilisation UML
+category: software
+masters: actor, use_case, subsystem, association, include
+quick: 3

@@ -1,0 +1,78 @@
+# Akteur (UML 2.5): Strichmännchen mit dem Namen darunter (Textblock unter dem Shape).
+# # Linien und Flächen in einem Shape (Stilregeln, JD26): Linie aus der Verbinder-Liste, damit sie auch
+# # in Designs ohne Shape-Linien (Kontrast) sichtbar bleibt.
+master: Actor
+name.de: Akteur
+name.en: Actor
+name.es: Actor
+name.it: Attore
+name.fr: Acteur
+prompt.de: Akteur (Strichmännchen): eine Person oder ein System außerhalb. Der Name steht darunter.
+prompt.en: Actor (stick figure): a person or a system outside. The name is below it.
+prompt.es: Actor (figura de palitos): una persona o un sistema externo. El nombre está debajo.
+prompt.it: Attore (omino stilizzato): una persona o un sistema esterno. Il nome è sotto.
+prompt.fr: Acteur (bonhomme) : une personne ou un système extérieur. Le nom est en dessous.
+keywords.de: Akteur, Person, Benutzer, Rolle, Strichmännchen, UML
+keywords.en: actor, person, user, role, stick figure, UML
+keywords.es: actor, persona, usuario, rol, figura, UML
+keywords.it: attore, persona, utente, ruolo, omino, UML
+keywords.fr: acteur, personne, utilisateur, rôle, bonhomme, UML
+text.de: Akteur
+text.en: Actor
+text.es: Actor
+text.it: Attore
+text.fr: Acteur
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 12 mm
+Width.us = 0.5 in
+Height = 25 mm
+Height.us = 1 in
+ObjType = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Width*0.5
+TxtPinY = -TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+
+[User]
+msvShapeCategories:  Value = "UML;Actor"
+
+# der Kopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.88; A = Width*0.5+Height*0.12; B = Height*0.88; C = Width*0.5; D = Height
+
+# Rumpf, Arme, Beine
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.76
+LineTo  X = Width*0.5; Y = Height*0.4
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.62
+LineTo  X = Width; Y = Height*0.62
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.62; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.62; DirX = 1; DirY = 0

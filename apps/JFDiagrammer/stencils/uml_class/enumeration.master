@@ -1,0 +1,32 @@
+# Aufzählung: wie die Klasse, der Kopf mit «enumeration».
+master: Enumeration
+name.de: Aufzählung
+name.en: Enumeration
+name.es: Enumeración
+name.it: Enumerazione
+name.fr: Énumération
+prompt.de: Aufzählung mit dem Stereotyp «enumeration» und ihren Literalen als Zeilen.
+prompt.en: Enumeration with the stereotype «enumeration» and its literals as rows.
+prompt.es: Enumeración con el estereotipo «enumeration» y sus literales como filas.
+prompt.it: Enumerazione con lo stereotipo «enumeration» e i suoi letterali come righe.
+prompt.fr: Énumération avec le stéréotype «enumeration» et ses littéraux comme lignes.
+keywords.de: Aufzählung, Enumeration, Enum, UML, Literal, Werte
+keywords.en: enumeration, enum, UML, literal, values, type
+keywords.es: enumeración, enum, UML, literal, valores, tipo
+keywords.it: enumerazione, enum, UML, letterale, valori, tipo
+keywords.fr: énumération, enum, UML, littéral, valeurs, type
+text.de: «enumeration»\nAufzählung
+text.en: «enumeration»\nEnumeration
+text.es: «enumeration»\nEnumeración
+text.it: «enumeration»\nEnumerazione
+text.fr: «enumeration»\nÉnumération
+include: ../uml_common/classifier.inc
+
+[User]
+msvShapeCategories:               Value = "UML;Enumeration"
+msvSDContainerRequiredCategories: Value = "Member;Separator"
+msvSDListRequiredCategories:      Value = "Member;Separator"
+msvSDListItemMaster:              Value = USE("Member")
+msvSDListItemMaster1:             Value = USE("Member")
+msvSDListItemMaster2:             Value = USE("Separator")
+msvSDListItemMaster3:             Value = USE("Member")

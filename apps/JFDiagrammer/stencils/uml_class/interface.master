@@ -1,0 +1,33 @@
+# Schnittstelle: wie die Klasse, der Kopf mit «interface» über dem Namen (zweizeilig, der Kopf
+# wächst mit dem Text).
+master: Interface
+name.de: Schnittstelle
+name.en: Interface
+name.es: Interfaz
+name.it: Interfaccia
+name.fr: Interface
+prompt.de: Schnittstelle mit dem Stereotyp «interface» und ihren Operationen. Weitere Zeilen über die Einfügemarken.
+prompt.en: Interface with the stereotype «interface» and its operations. Add rows with the insert marks.
+prompt.es: Interfaz con el estereotipo «interface» y sus operaciones. Añada filas con las marcas de inserción.
+prompt.it: Interfaccia con lo stereotipo «interface» e le sue operazioni. Aggiungi righe con i segni d'inserimento.
+prompt.fr: Interface avec le stéréotype «interface» et ses opérations. Ajoutez des lignes avec les repères d'insertion.
+keywords.de: Schnittstelle, Interface, UML, Stereotyp, Vertrag, Operation
+keywords.en: interface, UML, stereotype, contract, operation, API
+keywords.es: interfaz, UML, estereotipo, contrato, operación, API
+keywords.it: interfaccia, UML, stereotipo, contratto, operazione, API
+keywords.fr: interface, UML, stéréotype, contrat, opération, API
+text.de: «interface»\nSchnittstelle
+text.en: «interface»\nInterface
+text.es: «interface»\nInterfaz
+text.it: «interface»\nInterfaccia
+text.fr: «interface»\nInterface
+include: ../uml_common/classifier.inc
+
+[User]
+msvShapeCategories:               Value = "UML;Interface"
+msvSDContainerRequiredCategories: Value = "Member;Separator"
+msvSDListRequiredCategories:      Value = "Member;Separator"
+msvSDListItemMaster:              Value = USE("Member")
+msvSDListItemMaster1:             Value = USE("Member")
+msvSDListItemMaster2:             Value = USE("Separator")
+msvSDListItemMaster3:             Value = USE("Member")

@@ -1,0 +1,37 @@
+# Entität mit Attributen: wie Entität, beim Ablegen dazu zwei Spalten.
+master: Entity With Attributes
+name.de: Entität mit Attributen
+name.en: Entity with attributes
+name.es: Entidad con atributos
+name.it: Entità con attributi
+name.fr: Entité avec attributs
+prompt.de: Entität mit Primärschlüssel und zwei Spalten. Weitere Spalten über die Einfügemarken.
+prompt.en: Entity with a primary key and two columns. Add columns with the insert marks.
+prompt.es: Entidad con clave principal y dos columnas. Añada columnas con las marcas de inserción.
+prompt.it: Entità con chiave primaria e due colonne. Aggiungi colonne con i segni d'inserimento.
+prompt.fr: Entité avec clé primaire et deux colonnes. Ajoutez des colonnes avec les repères d'insertion.
+keywords.de: Entität, Tabelle, Datenbank, Relation, Datenmodell, ER
+keywords.en: entity, table, database, relation, data model, ER
+keywords.es: entidad, tabla, base de datos, relación, modelo de datos, ER
+keywords.it: entità, tabella, database, relazione, modello dati, ER
+keywords.fr: entité, table, base de données, relation, modèle de données, ER
+text.de: Entität
+text.en: Entity
+text.es: Entidad
+text.it: Entità
+text.fr: Entité
+include: ../uml_common/classifier.inc
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+
+[User]
+msvShapeCategories:               Value = "Database;DbEntity"
+msvSDContainerRequiredCategories: Value = "DbListItem"
+msvSDListRequiredCategories:      Value = "DbListItem"
+msvSDListItemMaster:              Value = USE("Attribute")
+msvSDListItemMaster1:             Value = USE("Primary Key Attribute")
+msvSDListItemMaster2:             Value = USE("Primary Key Separator")
+msvSDListItemMaster3:             Value = USE("Attribute")
+msvSDListItemMaster4:             Value = USE("Attribute")

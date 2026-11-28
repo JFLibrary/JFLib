@@ -116,6 +116,9 @@ fn place_world(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize, at: [f32; 
         // (JD21 autoconn) before the connectors follow (they would route around it)
         crate::autoconn::dropped(tx, eng, Owner::Page(page), &[shape], &rules)?;
         edit_canvas::follow(tx, eng, Owner::Page(page), &[shape])?;
+        // (JD29) a list brings its starting items (a class its member rows, an entity its keys
+        // and attributes: msvSDListItemMaster1, 2 ...) from the same stencil
+        diagram_core::structure::add_start_items(tx, eng, shape, &l.doc, lang)?;
         // (JD10) it joins the containers it lies in, a callout ties to the shape under it
         crate::structures::dropped(tx, eng, &masters, Owner::Page(page), shape)?;
         // (JD21 groups) into the open group, onto a group that takes drops

@@ -99,7 +99,7 @@ fn recalc_page(tx: &mut Transaction, eng: &mut Engine, page: PageRef) {
     let _ = eng.recalc(tx, &all);
 }
 
-fn paint(tx: &mut Transaction, s: ShapeRef, fill: &str, line: Option<&str>) {
+pub(crate) fn paint(tx: &mut Transaction, s: ShapeRef, fill: &str, line: Option<&str>) {
     let sheet = SheetRef::Shape(s);
     let f = tx.intern(fill);
     for n in ["FillForegnd", "FillBkgnd"] {
@@ -119,7 +119,7 @@ fn paint(tx: &mut Transaction, s: ShapeRef, fill: &str, line: Option<&str>) {
     }
 }
 
-fn centred(tx: &mut Transaction, s: ShapeRef) {
+pub(crate) fn centred(tx: &mut Transaction, s: ShapeRef) {
     let sk = SecKey::one(tx.intern("Paragraph"));
     let a = CellAddr::row(sk, RowKey::Index(0), tx.intern("HorzAlign"));
     let _ = tx.set_constant(SheetRef::Shape(s), &a, Value::Num(1.0), None);
@@ -671,7 +671,7 @@ fn master_size(doc: &Document, m: diagram_core::MasterRef) -> (f64, f64) {
     (n("Width"), n("Height"))
 }
 
-fn save(doc: &Document, path: &str) -> bool {
+pub(crate) fn save(doc: &Document, path: &str) -> bool {
     let ok = vsdx::write(doc, &vsdx::WriteOptions::DEFAULT).is_ok_and(|b| plat::write_file(path, &b));
     out(&format!("{} {path}\n", if ok { "wrote" } else { "error: cannot write" }));
     ok

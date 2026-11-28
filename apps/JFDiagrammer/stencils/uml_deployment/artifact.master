@@ -1,0 +1,73 @@
+# Artefakt: ein Kasten mit «artifact» und dem Dokumentsymbol oben rechts (UML 2.5).
+master: Artifact
+name.de: Artefakt
+name.en: Artifact
+name.es: Artefacto
+name.it: Artefatto
+name.fr: Artefact
+prompt.de: Artefakt: eine Datei, die verteilt wird (Programm, Archiv, Skript).
+prompt.en: Artifact: a file that is deployed (program, archive, script).
+prompt.es: Artefacto: un archivo que se despliega (programa, archivo comprimido, script).
+prompt.it: Artefatto: un file che viene distribuito (programma, archivio, script).
+prompt.fr: Artefact : un fichier déployé (programme, archive, script).
+keywords.de: Artefakt, Datei, Programm, Archiv, Paket, UML
+keywords.en: artifact, file, program, archive, package, UML
+keywords.es: artefacto, archivo, programa, comprimido, paquete, UML
+keywords.it: artefatto, file, programma, archivio, pacchetto, UML
+keywords.fr: artefact, fichier, programme, archive, paquet, UML
+text.de: «artifact»\nanwendung.jar
+text.en: «artifact»\napplication.jar
+text.es: «artifact»\naplicacion.jar
+text.it: «artifact»\napplicazione.jar
+text.fr: «artifact»\napplication.jar
+
+[Shape]
+Width = 45 mm
+Width.us = 1.75 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+TxtWidth = Width-User.Icon-4 mm
+TxtWidth.us = Width-User.Icon-0.16 in
+TxtHeight = Height
+TxtPinX = TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "UML;Artifact"
+Icon:                Value = 5 mm
+                     Value.us = 0.2 in
+Ix:                  Value = Width-User.Icon-2 mm
+                     Value.us = Width-User.Icon-0.08 in
+Iy:                  Value = Height-User.Icon*1.2-2 mm
+                     Value.us = Height-User.Icon*1.2-0.08 in
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+# das Dokumentsymbol mit Eselsohr
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Ix; Y = User.Iy
+LineTo  X = User.Ix+User.Icon; Y = User.Iy
+LineTo  X = User.Ix+User.Icon; Y = User.Iy+User.Icon*0.8
+LineTo  X = User.Ix+User.Icon*0.6; Y = User.Iy+User.Icon*1.2
+LineTo  X = User.Ix; Y = User.Iy+User.Icon*1.2
+LineTo  X = Geometry2.X1; Y = Geometry2.Y1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Ix+User.Icon*0.6; Y = User.Iy+User.Icon*1.2
+LineTo  X = User.Ix+User.Icon*0.6; Y = User.Iy+User.Icon*0.8
+LineTo  X = User.Ix+User.Icon; Y = Geometry3.Y2
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

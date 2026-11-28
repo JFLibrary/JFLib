@@ -567,8 +567,51 @@ impl Copier<'_> {
         let old = master.header.id;
         tx.run(Op::MasterInsert { slot, pos, master: Box::new(copy) })?;
         self.masters.insert(old, id);
+        // (JD29) the masters its formulas name with USE("name") (a custom line end such as UML's
+        // filled diamond, a list's item master) come along, as Visio copies them: by NameU, unless
+        // the document has one of that name
+        for name in uses(src, master) {
+            if tx.doc().master_by_name_u(&name).is_some() {
+                continue;
+            }
+            if let Some(u) = src.master_by_name_u(&name).filter(|&u| u != m) {
+                self.master(tx, u)?;
+            }
+        }
         Ok(MasterRef(slot))
     }
+}
+
+// (JD29) the names a master's formulas give USE(): USE("Composite") in BeginArrow, USE("Member")
+// in a list's msvSDListItemMaster
+fn uses(src: &Document, master: &Master) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |c: &Cell| {
+        let crate::cell::Formula::Expr(f) = c.formula else { return };
+        let f = src.str(f);
+        let lower = f.to_ascii_lowercase();
+        let mut from = 0;
+        while let Some(k) = lower[from..].find("use(\"") {
+            let start = from + k + 5;
+            let Some(len) = f[start..].find('"') else { break };
+            let name = &f[start..start + len];
+            if !name.is_empty() && !out.iter().any(|o| o == name) {
+                out.push(String::from(name));
+            }
+            from = start + len;
+        }
+    };
+    for slot in master.shapes.iter() {
+        let Some(d) = master.shapes.get(slot) else { continue };
+        d.sheet.cells.iter().for_each(&mut add);
+        for sec in &d.sheet.sections {
+            sec.cells.iter().for_each(&mut add);
+            for r in &sec.rows {
+                r.cells.iter().for_each(&mut add);
+            }
+        }
+    }
+    out
 }
 
 /// master `m` of document `src` in the document of `tx`: the copy already there with the same

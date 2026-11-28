@@ -1,0 +1,12 @@
+# UML-Sequenz (SH-256, JD29): Lebenslinien (Gruppen aus Kopf und Linie, wachsen mit der Höhe),
+# Aktivierungen und Nachrichten (gerade Linien, kleben an den Punkten), Fragmente (Container).
+stencil: UML Sequence
+file: uml_sequence
+name.de: UML-Sequenz
+name.en: UML sequence
+name.es: Secuencia UML
+name.it: Sequenza UML
+name.fr: Séquence UML
+category: software
+masters: object_lifeline, activation, message, return_message, loop_fragment
+quick: 4

@@ -1,0 +1,24 @@
+# Vererbung: durchgezogen, hohles Dreieck (14) am Ende.
+master: Inheritance
+name.de: Vererbung
+name.en: Inheritance
+name.es: Herencia
+name.it: Ereditarietà
+name.fr: Héritage
+prompt.de: Vererbung (Generalisierung): hohles Dreieck an der Oberklasse. Ziehen Sie das Ende auf die Oberklasse.
+prompt.en: Inheritance (generalization): hollow triangle at the superclass. Drag the end onto the superclass.
+prompt.es: Herencia (generalización): triángulo hueco en la superclase. Arrastre el extremo hasta la superclase.
+prompt.it: Ereditarietà (generalizzazione): triangolo vuoto sulla superclasse. Trascina l'estremità sulla superclasse.
+prompt.fr: Héritage (généralisation) : triangle creux vers la superclasse. Faites glisser l'extrémité sur la superclasse.
+keywords.de: Vererbung, Generalisierung, Oberklasse, Unterklasse, erbt, UML
+keywords.en: inheritance, generalization, superclass, subclass, extends, UML
+keywords.es: herencia, generalización, superclase, subclase, hereda, UML
+keywords.it: ereditarietà, generalizzazione, superclasse, sottoclasse, eredita, UML
+keywords.fr: héritage, généralisation, superclasse, sous-classe, hérite, UML
+style: Connector
+include: ../uml_common/link.inc, ../uml_common/class_actions.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 14
+LinePattern = 1

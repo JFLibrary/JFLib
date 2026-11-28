@@ -1,0 +1,40 @@
+# Entscheidung: eine Raute; die Bedingungen stehen an den ausgehenden Flüssen.
+master: Decision
+name.de: Entscheidung
+name.en: Decision
+name.es: Decisión
+name.it: Decisione
+name.fr: Décision
+prompt.de: Entscheidung: der Fluss teilt sich nach Bedingungen. Schreiben Sie die Bedingungen an die Flüsse.
+prompt.en: Decision: the flow splits by conditions. Write the conditions on the flows.
+prompt.es: Decisión: el flujo se divide según condiciones. Escriba las condiciones en los flujos.
+prompt.it: Decisione: il flusso si divide secondo condizioni. Scrivi le condizioni sui flussi.
+prompt.fr: Décision : le flux se divise selon des conditions. Écrivez les conditions sur les flux.
+keywords.de: Entscheidung, Verzweigung, Bedingung, Raute, Wächter, UML
+keywords.en: decision, branch, condition, diamond, guard, UML
+keywords.es: decisión, bifurcación, condición, rombo, guarda, UML
+keywords.it: decisione, diramazione, condizione, rombo, guardia, UML
+keywords.fr: décision, branchement, condition, losange, garde, UML
+
+[Shape]
+Width = 15 mm
+Width.us = 0.6 in
+Height = 15 mm
+Height.us = 0.6 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Decision"
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

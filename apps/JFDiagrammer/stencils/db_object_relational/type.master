@@ -1,0 +1,35 @@
+# Typ (objektrelational): eine Liste wie die Entität mit «type» im Kopf und Feldern als Zeilen.
+master: Type
+name.de: Typ
+name.en: Type
+name.es: Tipo
+name.it: Tipo
+name.fr: Type
+prompt.de: Benutzerdefinierter Datentyp mit «type» und seinen Feldern als Zeilen.
+prompt.en: User-defined data type with «type» and its fields as rows.
+prompt.es: Tipo de datos definido por el usuario con «type» y sus campos como filas.
+prompt.it: Tipo di dati definito dall'utente con «type» e i suoi campi come righe.
+prompt.fr: Type de données défini par l'utilisateur avec «type» et ses champs comme lignes.
+keywords.de: Typ, Datentyp, benutzerdefiniert, objektrelational, Datenbank
+keywords.en: type, data type, user-defined, object-relational, database
+keywords.es: tipo, tipo de datos, definido por el usuario, objeto-relacional, base de datos
+keywords.it: tipo, tipo di dati, definito dall'utente, oggetto-relazionale, database
+keywords.fr: type, type de données, défini par l'utilisateur, objet-relationnel, base de données
+text.de: «type»\nAdresse
+text.en: «type»\nAddress
+text.es: «type»\nDirección
+text.it: «type»\nIndirizzo
+text.fr: «type»\nAdresse
+include: ../uml_common/classifier.inc
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+
+[User]
+msvShapeCategories:               Value = "Database;DbEntity"
+msvSDContainerRequiredCategories: Value = "DbListItem"
+msvSDListRequiredCategories:      Value = "DbListItem"
+msvSDListItemMaster:              Value = USE("Attribute")
+msvSDListItemMaster1:             Value = USE("Attribute")
+msvSDListItemMaster2:             Value = USE("Attribute")

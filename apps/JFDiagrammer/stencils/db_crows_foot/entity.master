@@ -1,0 +1,36 @@
+# Entität (Krähenfuß-Notation): eine Liste wie die UML-Klasse (uml_common/classifier.inc) mit den
+# Datenbank-Kategorien; beim Ablegen kommen Primärschlüssel und Trennlinie mit.
+master: Entity
+name.de: Entität
+name.en: Entity
+name.es: Entidad
+name.it: Entità
+name.fr: Entité
+prompt.de: Entität (Tabelle) mit Kopf und Primärschlüssel. Weitere Spalten über die Einfügemarken; die Entität wächst mit.
+prompt.en: Entity (table) with a heading and its primary key. Add columns with the insert marks; the entity grows with them.
+prompt.es: Entidad (tabla) con cabecera y clave principal. Añada columnas con las marcas de inserción; la entidad crece con ellas.
+prompt.it: Entità (tabella) con intestazione e chiave primaria. Aggiungi colonne con i segni d'inserimento; l'entità cresce con esse.
+prompt.fr: Entité (table) avec en-tête et clé primaire. Ajoutez des colonnes avec les repères d'insertion ; l'entité s'agrandit avec elles.
+keywords.de: Entität, Tabelle, Datenbank, Relation, Datenmodell, ER
+keywords.en: entity, table, database, relation, data model, ER
+keywords.es: entidad, tabla, base de datos, relación, modelo de datos, ER
+keywords.it: entità, tabella, database, relazione, modello dati, ER
+keywords.fr: entité, table, base de données, relation, modèle de données, ER
+text.de: Entität
+text.en: Entity
+text.es: Entidad
+text.it: Entità
+text.fr: Entité
+include: ../uml_common/classifier.inc
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+
+[User]
+msvShapeCategories:               Value = "Database;DbEntity"
+msvSDContainerRequiredCategories: Value = "DbListItem"
+msvSDListRequiredCategories:      Value = "DbListItem"
+msvSDListItemMaster:              Value = USE("Attribute")
+msvSDListItemMaster1:             Value = USE("Primary Key Attribute")
+msvSDListItemMaster2:             Value = USE("Primary Key Separator")

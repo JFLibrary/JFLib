@@ -1,0 +1,66 @@
+# Nachricht (synchron): durchgezogen, gefülltes Dreieck (4).
+# Eine gerade Linie (kein dynamischer Verbinder: Nachrichten laufen waagerecht von Lebenslinie zu
+# Lebenslinie), die Enden kleben an den Punkten der Lebenslinien und Aktivierungen; der Text steht
+# über der Linie (1 mm Abstand, damit der Texthintergrund sie nicht verdeckt), aufrecht in jeder
+# Richtung.  style Connector mit QuickStyleType 3, die Spitze ist die Bedeutung.
+master: Message
+name.de: Nachricht
+name.en: Message
+name.es: Mensaje
+name.it: Messaggio
+name.fr: Message
+prompt.de: Synchrone Nachricht mit gefüllter Spitze. Kleben Sie die Enden an die Lebenslinien.
+prompt.en: Synchronous message with a filled arrowhead. Glue the ends to the lifelines.
+prompt.es: Mensaje síncrono con punta rellena. Pegue los extremos a las líneas de vida.
+prompt.it: Messaggio sincrono con punta piena. Incolla le estremità alle linee di vita.
+prompt.fr: Message synchrone avec une pointe pleine. Collez les extrémités aux lignes de vie.
+keywords.de: Nachricht, synchron, Aufruf, Pfeil, Sequenz, UML
+keywords.en: message, synchronous, call, arrow, sequence, UML
+keywords.es: mensaje, síncrono, llamada, flecha, secuencia, UML
+keywords.it: messaggio, sincrono, chiamata, freccia, sequenza, UML
+keywords.fr: message, synchrone, appel, flèche, séquence, UML
+text.de: nachricht()
+text.en: message()
+text.es: mensaje()
+text.it: messaggio()
+text.fr: message()
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 4 mm
+EndX = 50 mm
+EndY = 4 mm
+BeginY.us = 0.15 in
+EndX.us = 2 in
+EndY.us = 0.15 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 4
+LinePattern = 1
+TxtWidth = MAX(Width,20 mm)
+TxtWidth.us = MAX(Width,0.75 in)
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width*0.5
+TxtPinY = IF(ABS(Angle)>90 deg,Height*0.5-TxtHeight*0.5-1 mm,Height*0.5+TxtHeight*0.5+1 mm)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90 deg,180 deg,0 deg)
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+VerticalAlign = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Message"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

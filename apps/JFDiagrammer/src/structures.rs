@@ -456,15 +456,27 @@ pub(crate) fn marks(app: &mut Diagrammer) -> Vec<SeMark> {
 pub(crate) fn insert_at(app: &mut Diagrammer, ui: &mut Ui, tag: u32) {
     let Some(&(l, index)) = app.structs.marks.get(tag as usize) else { return };
     let Some(page) = app.model.page else { return };
-    let ms = masters(&app.stencils);
+    let Some(name) = app.opened.as_ref().map(|o| structure::item_master(&o.doc, l).unwrap_or_else(|| String::from("List item"))) else { return };
+    // (JD29) the item master: in the drawing already (a class's members came with it), else in
+    // a stencil of the app (the one that has the list's own master first)
+    let own = app.opened.as_ref().and_then(|o| o.doc.master_by_name_u(&name));
+    let src = if own.is_some() { None } else { item_source(app, l, &name) };
+    if own.is_none() && src.is_none() {
+        return;
+    }
+    let st = &app.stencils;
+    let src_doc = src.and_then(|k| st.loaded.get(k)).map(|x| &x.doc);
+    let lang = crate::stencils::lang();
     let Some(o) = app.opened.as_mut() else { return };
-    let item = structure::user_text(&o.doc, l, "msvSDListItemMaster").map(|t| item_master_name(&t)).unwrap_or_default();
-    let src = [ms.cff, ms.containers].into_iter().flatten().find(|d| master_in(d, &item).is_some()).or(ms.containers);
-    let Some(src) = src else { return };
-    let item = if master_in(src, &item).is_some() { item } else { String::from("List item") };
     let r = edit_doc::edit(o, t("Element einfügen"), true, |tx, eng| {
         let b = structure::shape_box(tx.doc(), l);
-        let s = place_master(tx, eng, src, &item, page, [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5])?;
+        let at = [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
+        let m = match (own, src_doc) {
+            (Some(m), _) => m,
+            (None, Some(d)) => instance::import_master(tx, d, d.master_by_name_u(&name).ok_or(EditError::NoMaster)?)?,
+            (None, None) => return Err(EditError::NoMaster),
+        };
+        let s = structure::place_item(tx, eng, page, m, at, lang)?;
         structure::add_members(tx, eng, l, &[s], Some(index))?;
         let moved = structure::settle(tx, eng, Owner::Page(page), &[l], false)?;
         edit_canvas::follow(tx, eng, Owner::Page(page), &moved)?;
@@ -477,11 +489,23 @@ pub(crate) fn insert_at(app: &mut Diagrammer, ui: &mut Ui, tag: u32) {
     ui.repass();
 }
 
-// "USE(\"Swimlane\")" or "Swimlane" -> Swimlane
-fn item_master_name(t: &str) -> String {
-    let t = t.trim();
-    let inner = t.strip_prefix("USE(").or_else(|| t.strip_prefix("use(")).and_then(|r| r.strip_suffix(')')).unwrap_or(t);
-    String::from(inner.trim().trim_matches('"'))
+// (JD29) the loaded stencil (index into Stencils::loaded) with master `name`: one that also has
+// the list's own master first, else any; the app's built-in stencils are read for it when needed
+fn item_source(app: &mut Diagrammer, l: ShapeRef, name: &str) -> Option<usize> {
+    let own: Option<String> = app.opened.as_ref().and_then(|o| {
+        let m = o.doc.master_of(l)?;
+        o.doc.master(m)?.header.name_u.map(|n| String::from(o.doc.str(n)))
+    });
+    let find = |st: &crate::stencils::Stencils| -> Option<usize> {
+        let has = |d: &Document, n: &str| d.master_by_name_u(n).is_some();
+        let ls = &st.loaded;
+        own.as_deref().and_then(|on| ls.iter().position(|x| has(&x.doc, name) && has(&x.doc, on))).or_else(|| ls.iter().position(|x| has(&x.doc, name)))
+    };
+    if let Some(k) = find(&app.stencils) {
+        return Some(k);
+    }
+    crate::stencils::init(app);
+    find(&app.stencils)
 }
 
 /// whether the page shown holds a cross-functional flowchart (its register shows)

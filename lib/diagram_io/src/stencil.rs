@@ -27,7 +27,8 @@
 //    ".metric" / ".us" line replaces the line without suffix.
 // 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
 //    one transaction: the Master attributes (Name and Prompt in the build language,
-//    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0,
+//    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
+//    with `line_end: true`, JD29),
 //    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
 //    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
 //    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
@@ -307,6 +308,9 @@ struct MasterInfo {
     // `hidden: true`: the master is in the file but not shown in the Shapes panel (Hidden="1";
     // dropped by code, e.g. the lists of a cross-functional flowchart)
     hidden: bool,
+    // (JD29) `line_end: true`: a custom line end (PatternFlags 1026, Visio's: a line end drawn
+    // unscaled), named by USE("NameU") in BeginArrow / EndArrow
+    line_end: bool,
     // (JD13) `scale: 1:N`: drawing units per page unit of the master page (1: no scale)
     scale: f64,
     // the size of the master page: the shape's Width x Height (2-D), BeginX+EndX x BeginY+EndY
@@ -336,6 +340,11 @@ struct PartInfo {
 }
 
 // the values of a key in five languages (`required`: an error when there is none)
+// (JD29) the texts with "\\n" as a line break
+pub(crate) fn line_breaks(t: [String; 5]) -> [String; 5] {
+    t.map(|x| x.replace("\\n", "\n"))
+}
+
 pub(crate) fn five(file: &str, es: &[&Entry], key: &str, required: bool, line: u32) -> Result<Option<[String; 5]>, SourceError> {
     let mut out: [Option<String>; 5] = Default::default();
     let mut first = None;
@@ -505,7 +514,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         }
     }
     let es = stencil_src::resolve(file, &src.header, m)?;
-    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size"])?;
+    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size", "line_end"])?;
     // (JD13) `scale: 1:20`: the master page's drawing scale (shapes drawn to scale, the rack)
     let scale = match single(file, &es, "scale")? {
         None => 1.0,
@@ -518,12 +527,19 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
     let names = five(file, &es, "name", true, line)?.unwrap_or_default();
     let prompts = five(file, &es, "prompt", true, line)?.unwrap_or_default();
     let keywords = five(file, &es, "keywords", false, line)?;
-    let text = five(file, &es, "text", false, line)?;
+    // (JD29) "\\n" in a text is a line break (a stereotype above a name)
+    let text = five(file, &es, "text", false, line)?.map(line_breaks);
     let hidden = match single(file, &es, "hidden")? {
         None => false,
         Some(e) if e.value.eq_ignore_ascii_case("true") => true,
         Some(e) if e.value.eq_ignore_ascii_case("false") => false,
         Some(e) => return Err(err(file, e.line, format!("hidden: „{}“ ist weder true noch false", e.value))),
+    };
+    let line_end = match single(file, &es, "line_end")? {
+        None => false,
+        Some(e) if e.value.eq_ignore_ascii_case("true") => true,
+        Some(e) if e.value.eq_ignore_ascii_case("false") => false,
+        Some(e) => return Err(err(file, e.line, format!("line_end: „{}“ ist weder true noch false", e.value))),
     };
     let style_of = |key: &str| -> Result<Option<(String, u32)>, SourceError> { Ok(single(file, &es, key)?.map(|e| (e.value.clone(), e.line))) };
     let all = style_of("style")?;
@@ -559,7 +575,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         for e in &pes {
             canon.push_str(&format!("{}\u{1f}{}\u{1f}{}\u{1e}", e.name, e.lang.map_or("", |l| LANGS[l]), e.value));
         }
-        let ptext = five(file, &pes, "text", false, p.line)?;
+        let ptext = five(file, &pes, "text", false, p.line)?.map(line_breaks);
         let pstyle = |key: &str| -> Result<Option<(String, u32)>, SourceError> { Ok(single(file, &pes, key)?.map(|e| (e.value.clone(), e.line))) };
         let pall = pstyle("style")?;
         let pstyles = [pstyle("line_style")?.or(pall.clone()), pstyle("fill_style")?.or(pall.clone()), pstyle("text_style")?.or(pall)];
@@ -596,7 +612,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
             return Err(err(file, p.line, "ein 1D-Master hat keine Teile ([Part])"));
         }
     }
-    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, scale, width, height, one_d, shape, sections, parts, canon })
+    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, scale, width, height, one_d, shape, sections, parts, canon })
 }
 
 // the sections of the master shape or of one part: the single cells of [Shape] and the other
@@ -961,7 +977,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
         ("AlignName", "2"),
         ("MatchByName", "0"),
         ("IconUpdate", "1"),
-        ("PatternFlags", "0"),
+        ("PatternFlags", if mi.line_end { "1026" } else { "0" }),
         ("Hidden", if mi.hidden { "1" } else { "0" }),
         ("MasterType", "2"),
     ];

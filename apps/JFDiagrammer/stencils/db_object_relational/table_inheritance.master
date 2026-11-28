@@ -1,0 +1,27 @@
+# Tabellenvererbung: durchgezogen, hohles Dreieck (14) am Ende.
+master: Table inheritance
+name.de: Tabellenvererbung
+name.en: Table inheritance
+name.es: Herencia de tablas
+name.it: Ereditarietà di tabelle
+name.fr: Héritage de tables
+prompt.de: Tabellenvererbung: hohles Dreieck an der Obertabelle.
+prompt.en: Table inheritance: hollow triangle at the parent table.
+prompt.es: Herencia de tablas: triángulo hueco en la tabla padre.
+prompt.it: Ereditarietà di tabelle: triangolo vuoto sulla tabella padre.
+prompt.fr: Héritage de tables : triangle creux vers la table parente.
+keywords.de: Tabellenvererbung, Vererbung, Obertabelle, objektrelational, Datenbank
+keywords.en: table inheritance, inheritance, parent table, object-relational, database
+keywords.es: herencia de tablas, herencia, tabla padre, objeto-relacional, base de datos
+keywords.it: ereditarietà di tabelle, ereditarietà, tabella padre, oggetto-relazionale, database
+keywords.fr: héritage de tables, héritage, table parente, objet-relationnel, base de données
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 14
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbInheritance"

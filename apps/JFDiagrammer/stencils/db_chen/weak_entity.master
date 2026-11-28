@@ -1,0 +1,53 @@
+# Schwache Entität: Rechteck mit innerem zweitem Rand (Abstand 1,5 mm).
+master: Weak Entity
+name.de: Schwache Entität
+name.en: Weak entity
+name.es: Entidad débil
+name.it: Entità debole
+name.fr: Entité faible
+prompt.de: Schwache Entität: ein Rechteck mit doppeltem Rand; sie hängt von einer anderen ab.
+prompt.en: Weak entity: a rectangle with a double border; it depends on another entity.
+prompt.es: Entidad débil: un rectángulo con borde doble; depende de otra entidad.
+prompt.it: Entità debole: un rettangolo con bordo doppio; dipende da un'altra entità.
+prompt.fr: Entité faible : un rectangle à double bordure ; elle dépend d'une autre entité.
+keywords.de: schwache Entität, abhängig, Doppelrand, Chen, Datenbank
+keywords.en: weak entity, dependent, double border, Chen, database
+keywords.es: entidad débil, dependiente, borde doble, Chen, base de datos
+keywords.it: entità debole, dipendente, bordo doppio, Chen, database
+keywords.fr: entité faible, dépendante, double bordure, Chen, base de données
+text.de: Schwache Entität
+text.en: Weak entity
+text.es: Entidad débil
+text.it: Entità debole
+text.fr: Entité faible
+
+[Shape]
+Width = 40 mm
+Height = 20 mm
+Width.us = 1.5 in
+Height.us = 0.75 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.5 mm; Y = 1.5 mm
+LineTo  X = Width-1.5 mm; Y = 1.5 mm
+LineTo  X = Width-1.5 mm; Y = Height-1.5 mm
+LineTo  X = 1.5 mm; Y = Height-1.5 mm
+LineTo  X = Geometry2.X1; Y = Geometry2.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

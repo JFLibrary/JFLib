@@ -1,0 +1,62 @@
+# Aktivierung (Ausführungsbalken): ein 1D-Shape, ein schmaler Kasten von Ende zu Ende; die Enden
+# kleben an der Lebenslinie.  Begründete Ausnahme von „1D-Shapes haben keine Verbindungspunkte“:
+# Nachrichten kleben an den Punkten beider Längsseiten (je neun).
+master: Activation
+name.de: Aktivierung
+name.en: Activation
+name.es: Activación
+name.it: Attivazione
+name.fr: Activation
+prompt.de: Aktivierung: die Zeit, in der das Objekt arbeitet. Kleben Sie die Enden auf die Lebenslinie.
+prompt.en: Activation: the time the object is busy. Glue the ends onto the lifeline.
+prompt.es: Activación: el tiempo en que el objeto trabaja. Pegue los extremos a la línea de vida.
+prompt.it: Attivazione: il tempo in cui l'oggetto lavora. Incolla le estremità sulla linea di vita.
+prompt.fr: Activation : le temps pendant lequel l'objet travaille. Collez les extrémités sur la ligne de vie.
+keywords.de: Aktivierung, Ausführung, Balken, Fokus, Lebenslinie, UML
+keywords.en: activation, execution, bar, focus of control, lifeline, UML
+keywords.es: activación, ejecución, barra, foco de control, línea de vida, UML
+keywords.it: attivazione, esecuzione, barra, focus di controllo, linea di vita, UML
+keywords.fr: activation, exécution, barre, focus de contrôle, ligne de vie, UML
+
+[Shape]
+BeginX = 2 mm
+BeginY = 40 mm
+EndX = 2 mm
+EndY = 0 mm
+BeginX.us = 0.08 in
+BeginY.us = 1.5 in
+EndX.us = 0.08 in
+EndY.us = 0 in
+Height = 4 mm
+Height.us = 0.16 in
+LockTextEdit = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Activation"
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.125; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.375; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.625; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.875; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*1; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.125; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.375; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.625; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.875; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*1; Y = Height; DirX = 0; DirY = 0

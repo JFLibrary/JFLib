@@ -1,0 +1,27 @@
+# Notiz (UML-Kommentar): ein Kasten mit Eselsohr, eine Beschriftung (JD10, msvStructureType
+# "Callout") wie Visios eigene: der gelbe Punkt zieht die gestrichelte Leitlinie auf das Element,
+# zu dem die Notiz gehört.  include: ../uml_common/note.inc
+master: Note
+name.de: Notiz
+name.en: Note
+name.es: Nota
+name.it: Nota
+name.fr: Note
+prompt.de: Kommentar mit Eselsohr. Ziehen Sie den gelben Punkt auf das Element, zu dem er gehört.
+prompt.en: Comment with a folded corner. Drag the yellow point onto the element it belongs to.
+prompt.es: Comentario con esquina doblada. Arrastre el punto amarillo hasta el elemento al que pertenece.
+prompt.it: Commento con angolo piegato. Trascina il punto giallo sull'elemento a cui appartiene.
+prompt.fr: Commentaire avec un coin replié. Faites glisser le point jaune sur l'élément auquel il appartient.
+keywords.de: Notiz, Kommentar, Anmerkung, Hinweis, UML, Eselsohr
+keywords.en: note, comment, remark, annotation, UML, folded corner
+keywords.es: nota, comentario, observación, anotación, UML, esquina doblada
+keywords.it: nota, commento, osservazione, annotazione, UML, angolo piegato
+keywords.fr: note, commentaire, remarque, annotation, UML, coin replié
+text.de: Notiz
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+include: ../uml_common/note.inc
+
+

@@ -1,0 +1,39 @@
+# Anfangsknoten: ein gefüllter Kreis; gefüllt in der Linienfarbe (FillForegnd = LineColor, eine
+# Formel auf das Design, keine feste Farbe).
+master: Initial node
+name.de: Anfangsknoten
+name.en: Initial node
+name.es: Nodo inicial
+name.it: Nodo iniziale
+name.fr: Nœud initial
+prompt.de: Anfangsknoten: hier beginnt die Aktivität.
+prompt.en: Initial node: the activity starts here.
+prompt.es: Nodo inicial: aquí empieza la actividad.
+prompt.it: Nodo iniziale: qui inizia l'attività.
+prompt.fr: Nœud initial : l'activité commence ici.
+keywords.de: Anfangsknoten, Start, Beginn, Punkt, Kreis, UML
+keywords.en: initial node, start, begin, dot, circle, UML
+keywords.es: nodo inicial, inicio, comienzo, punto, círculo, UML
+keywords.it: nodo iniziale, inizio, avvio, punto, cerchio, UML
+keywords.fr: nœud initial, départ, début, point, cercle, UML
+
+[Shape]
+Width = 8 mm
+Width.us = 0.3 in
+Height = 8 mm
+Height.us = 0.3 in
+ObjType = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+
+[User]
+msvShapeCategories:  Value = "UML;InitialNode"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

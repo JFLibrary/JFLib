@@ -452,6 +452,15 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
             }
             Ok(Val::Str(Rc::from(s.repeat(k as usize))))
         }
+        // (JD29) USE("name") names a master: a list's item master, a custom line end or pattern.
+        // Visio's value is the pattern's index in the document (254 for its first, so its own
+        // UML masters test BeginArrow=254); the name stays in the formula, where the renderer
+        // (custom line ends) and structure::item_master read it
+        Use => {
+            need!(n, 1, 1);
+            ev.text(a[0])?;
+            Ok(Val::Num(254.0))
+        }
         Lower | Upper | Trim => {
             need!(n, 1, 1);
             let s = ev.text(a[0])?;

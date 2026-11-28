@@ -1,0 +1,12 @@
+# UML-Zustandsautomat (SH-257, JD29; Visio nennt ihn „Statuscomputer“): Zustände, Pseudozustände,
+# zusammengesetzter Zustand (Container), Transition.
+stencil: UML State Machine
+file: uml_state
+name.de: UML-Zustandsautomat
+name.en: UML state machine
+name.es: Máquina de estados UML
+name.it: Macchina a stati UML
+name.fr: Machine à états UML
+category: software
+masters: state, initial_state, final_state, composite_state, transition
+quick: 3

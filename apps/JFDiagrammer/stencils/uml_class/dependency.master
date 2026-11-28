@@ -1,0 +1,24 @@
+# Abhängigkeit: gestrichelt (2), offene Spitze (12) am Ende.
+master: Dependency
+name.de: Abhängigkeit
+name.en: Dependency
+name.es: Dependencia
+name.it: Dipendenza
+name.fr: Dépendance
+prompt.de: Abhängigkeit: gestrichelt mit offener Spitze zum Element, von dem das andere abhängt.
+prompt.en: Dependency: dashed with an open arrowhead towards the element the other depends on.
+prompt.es: Dependencia: discontinua con punta abierta hacia el elemento del que depende el otro.
+prompt.it: Dipendenza: tratteggiata con punta aperta verso l'elemento da cui dipende l'altro.
+prompt.fr: Dépendance : en tirets avec une pointe ouverte vers l'élément dont l'autre dépend.
+keywords.de: Abhängigkeit, benutzt, gestrichelt, Pfeil, UML
+keywords.en: dependency, uses, dashed, arrow, UML
+keywords.es: dependencia, usa, discontinua, flecha, UML
+keywords.it: dipendenza, usa, tratteggiata, freccia, UML
+keywords.fr: dépendance, utilise, tirets, flèche, UML
+style: Connector
+include: ../uml_common/link.inc, ../uml_common/class_actions.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 2

@@ -1,0 +1,11 @@
+# UML-Aktivität (SH-251, JD29): Aktion, Knoten, Flüsse.
+stencil: UML Activity
+file: uml_activity
+name.de: UML-Aktivität
+name.en: UML activity
+name.es: Actividad UML
+name.it: Attività UML
+name.fr: Activité UML
+category: software
+masters: action, decision, initial_node, final_node, fork_node, control_flow
+quick: 4

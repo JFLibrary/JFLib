@@ -1,0 +1,33 @@
+# Klasse (UML 2.5): Name im Kopf, darunter Attribute, Trennlinie, Operationen als Zeilen
+# (uml_common/classifier.inc).  Beim Ablegen kommen Mitglied, Trennlinie, Mitglied mit.
+master: Class
+name.de: Klasse
+name.en: Class
+name.es: Clase
+name.it: Classe
+name.fr: Classe
+prompt.de: Klasse mit Namen, Attributen und Operationen. Weitere Zeilen über die Einfügemarken am linken Rand; die Klasse wächst mit.
+prompt.en: Class with a name, attributes and operations. Add rows with the insert marks on the left edge; the class grows with them.
+prompt.es: Clase con nombre, atributos y operaciones. Añada filas con las marcas de inserción del borde izquierdo; la clase crece con ellas.
+prompt.it: Classe con nome, attributi e operazioni. Aggiungi righe con i segni di inserimento sul bordo sinistro; la classe cresce con esse.
+prompt.fr: Classe avec un nom, des attributs et des opérations. Ajoutez des lignes avec les repères d'insertion du bord gauche ; la classe s'agrandit avec elles.
+keywords.de: Klasse, UML, Klassendiagramm, Attribut, Operation, Methode, Objekt
+keywords.en: class, UML, class diagram, attribute, operation, method, object
+keywords.es: clase, UML, diagrama de clases, atributo, operación, método, objeto
+keywords.it: classe, UML, diagramma delle classi, attributo, operazione, metodo, oggetto
+keywords.fr: classe, UML, diagramme de classes, attribut, opération, méthode, objet
+text.de: Klasse
+text.en: Class
+text.es: Clase
+text.it: Classe
+text.fr: Classe
+include: ../uml_common/classifier.inc
+
+[User]
+msvShapeCategories:               Value = "UML;Class"
+msvSDContainerRequiredCategories: Value = "Member;Separator"
+msvSDListRequiredCategories:      Value = "Member;Separator"
+msvSDListItemMaster:              Value = USE("Member")
+msvSDListItemMaster1:             Value = USE("Member")
+msvSDListItemMaster2:             Value = USE("Separator")
+msvSDListItemMaster3:             Value = USE("Member")

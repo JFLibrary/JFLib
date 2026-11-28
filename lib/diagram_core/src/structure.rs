@@ -357,6 +357,86 @@ pub fn list(doc: &Document, l: ShapeRef) -> Option<List> {
     })
 }
 
+/// (JD29) the master a list names: `USE("Member")` (Visio's form) or `Member` -> Member
+pub fn master_name(t: &str) -> String {
+    let t = t.trim();
+    let inner = t.get(..4).filter(|h| h.eq_ignore_ascii_case("USE(")).and_then(|_| t[4..].strip_suffix(')')).unwrap_or(t);
+    String::from(inner.trim().trim_matches('"'))
+}
+
+// a User cell naming a master: its value, else its formula (a file whose value is missing)
+fn user_master(doc: &Document, s: ShapeRef, name: &str) -> Option<String> {
+    let r = user_row(doc, s, name)?;
+    let c = r.get("Value");
+    let t = match (c.value(), c.formula()) {
+        (Value::Text(t), _) => String::from(doc.str(t)),
+        (_, crate::cell::Formula::Expr(f)) => String::from(doc.str(f)),
+        _ => String::new(),
+    };
+    let n = master_name(&t);
+    (!n.is_empty()).then_some(n)
+}
+
+/// (JD29) the NameU of a list's item master (msvSDListItemMaster): what an insert mark adds
+pub fn item_master(doc: &Document, l: ShapeRef) -> Option<String> {
+    user_master(doc, l, "msvSDListItemMaster")
+}
+
+/// (JD29) the most starting items a list may name
+pub const MAX_START_ITEMS: usize = 32;
+
+/// (JD29) a list's starting items, Visio's: the masters msvSDListItemMaster1, 2, 3 ... name, in
+/// order (Visio's class names Member, Separator, Member; its database entity a key, the key
+/// separator and two attributes); Visio drops an instance of each with the list
+pub fn start_items(doc: &Document, l: ShapeRef) -> Vec<String> {
+    if kind(doc, l) != Some(Kind::List) {
+        return Vec::new();
+    }
+    (1..=MAX_START_ITEMS).filter_map(|k| user_master(doc, l, &alloc::format!("msvSDListItemMaster{k}"))).collect()
+}
+
+/// (JD29) a list just dropped from stencil `src`: an instance of each of its starting items
+/// (masters of `src` by NameU, names in language `lang`) as its items in that order, the list
+/// laid out -> the new items.  A list that has items already, or that names a master `src`
+/// lacks, gets none of them.
+pub fn add_start_items(tx: &mut Transaction, eng: &mut Engine, l: ShapeRef, src: &Document, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
+    let names = start_items(tx.doc(), l);
+    let Owner::Page(page) = l.owner else { return Ok(Vec::new()) };
+    if names.is_empty() || !items(tx.doc(), l).is_empty() {
+        return Ok(Vec::new());
+    }
+    let Some(masters) = names.iter().map(|n| src.master_by_name_u(n)).collect::<Option<Vec<_>>>() else { return Ok(Vec::new()) };
+    let b = shape_box(tx.doc(), l);
+    let at = [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
+    let mut out = Vec::with_capacity(masters.len());
+    for m in masters {
+        let im = crate::instance::import_master(tx, src, m)?;
+        out.push(place_item(tx, eng, page, im, at, lang)?);
+    }
+    join(tx, l, &out, None)?;
+    let mut all = out.clone();
+    all.push(l);
+    recalc(tx, eng, &all)?;
+    layout_list(tx, eng, l)?;
+    Ok(out)
+}
+
+/// (JD29) an instance of master `m` of the document at page point `at`, computed (an item about
+/// to join a list)
+pub fn place_item(tx: &mut Transaction, eng: &mut Engine, page: crate::document::PageRef, m: crate::document::MasterRef, at: [f64; 2], lang: usize) -> Result<ShapeRef, EditError> {
+    let s = crate::instance::place(tx, page, m, at[0], at[1], lang)?;
+    let mut sheets = Vec::new();
+    let mut stack = alloc::vec![s];
+    while let Some(c) = stack.pop() {
+        sheets.push(SheetRef::Shape(c));
+        if let Some(sh) = tx.doc().shape(c) {
+            stack.extend(sh.children());
+        }
+    }
+    eng.recalc(tx, &sheets)?;
+    Ok(s)
+}
+
 // ---------------------------------------------------------------- relationships
 
 /// every member of a container: a list's items in list order first, then its other members
