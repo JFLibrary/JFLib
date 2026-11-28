@@ -497,7 +497,10 @@ Vierzehn Schablonen der Kategorie `software`. UML 2.5: `uml_class` (SH-253), `um
   offene Spitzen, 4 gefülltes Dreieck, 14 hohles Dreieck, 22 hohle Raute, 25 bis 30 die Krähenfüße, 42 der
   IDEF1X-Punkt. Die gefüllte Raute der Komposition hat Visio nicht als Nummer: `BeginArrow = USE("Composite")`
   nennt den verborgenen Master `composite` (`line_end: true`), den Visio und JFDiagrammer ungestreckt mit
-  seinem LocPin auf dem Linienende zeichnen (`render::Builder::custom_end`). Kontextmenüs:
+  seinem LocPin auf dem Linienende zeichnen (`render::Builder::custom_end`). Fläche und Rand des Masters sind
+  schwarz (als Formeln `RGB(0,0,0)`): Visio setzt in einem Linienende nur Schwarz durch die Linienfarbe. Jede
+  Beziehung nennt ihn zusätzlich in `User.JFD_CompositeEnd = USE("Composite")`, denn Visio kopiert beim Ablegen
+  nur Master, die eine Formel nennt, nicht die im Text einer Aktion. Kontextmenüs:
   `uml_common/class_actions.inc` (Art der UML-Beziehung), `db_common/crows_foot_actions.inc` (Kardinalität je
   Ende, identifizierend), `db_common/idef1x_actions.inc`.
 - **Kontrast** (Verzierung 3, volle Flächen ohne Linien): Linien auf einer Fläche (Trennlinien, Kopflinie,
