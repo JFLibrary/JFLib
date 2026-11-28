@@ -63949,10 +63949,10 @@ patterns, and line ends drawn by JFDiagrammer itself
                                   short of the tip
 
 The tables are JFDiagrammer's own approximations of what the numbers mean (FEATURES.md
-FM-01 .. FM-03); no artwork is taken from Visio.  Arrow kinds group into families (open,
-filled and hollow triangles, notched, circles, diamonds, squares, bars, crow's feet); where
-a number's look is unknown it gets the nearest family.  One place to tune them once the
-reference exports (PLAN.md, "Testen") show the differences.
+FM-01 .. FM-03); no artwork is taken from Visio.  The line ends are drawn after a sheet of
+all 45 that a real Visio 16 drew (JD27 Visio check, 1 pt lines, size 4): each end is a few
+parts (barbs, triangles, circles, bars, crow's feet) measured in thirds and quarters of
+`arrow_length`; hollow parts keep the line out of them.
 ```
 
 ```rust

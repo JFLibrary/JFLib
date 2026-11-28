@@ -20,7 +20,7 @@ expect listitem:"Sheet.5" rect 752 475 150 75
 # Automatisch ausrichten: the second shape's middle to the first one's, the connector straight
 cmd 4433
 expect listitem:"Sheet.5" rect 752 437 150 75
-expect listitem:"Sheet.6" rect 651 472 101 6
+expect listitem:"Sheet.6" rect 651 472 101 5
 key ctrl+z
 expect listitem:"Sheet.5" rect 752 475 150 75
 key ctrl+y

@@ -16,26 +16,26 @@ click 560,240
 click 560,400 shift
 click 560,560 shift
 cmd 5421
-expect listitem:"Sheet.7" rect 557 265 6 97
-expect listitem:"Sheet.8" rect 557 438 6 97
+expect listitem:"Sheet.7" rect 558 265 4 97
+expect listitem:"Sheet.8" rect 558 438 4 97
 # the middle one: healed
 click 560,400
 key delete
 expect listitem:"Raute" missing
 expect listitem:"Sheet.8" missing
-expect listitem:"Sheet.7" rect 557 265 6 270
+expect listitem:"Sheet.7" rect 558 265 4 270
 shot build/JFDiagrammer-autoconn-heal.png
 key ctrl+z
 expect listitem:"Raute" exists
-expect listitem:"Sheet.7" rect 557 265 6 97
-expect listitem:"Sheet.8" rect 557 438 6 97
+expect listitem:"Sheet.7" rect 558 265 4 97
+expect listitem:"Sheet.8" rect 558 438 4 97
 # the last one: its connector goes along
 wait 600
 click 560,560
 key delete
 expect listitem:"Ellipse" missing
 expect listitem:"Sheet.8" missing
-expect listitem:"Sheet.7" rect 557 265 6 97
+expect listitem:"Sheet.7" rect 558 265 4 97
 key ctrl+z
 expect listitem:"Sheet.8" exists
 # Verbinder mit Shapes löschen off: both connectors stay
@@ -49,5 +49,5 @@ wait 600
 click 560,400
 key delete
 expect listitem:"Raute" missing
-expect listitem:"Sheet.7" rect 557 265 6 97
-expect listitem:"Sheet.8" rect 557 438 6 97
+expect listitem:"Sheet.7" rect 558 265 4 97
+expect listitem:"Sheet.8" rect 558 438 4 97

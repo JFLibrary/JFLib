@@ -71,7 +71,7 @@ expect listitem:"Prüfen" rect 689 273 100 51
 expect listitem:"Ja" rect 840 374 100 50
 expect listitem:"Nein" rect 840 273 100 51
 # the connectors straight lines now (JD21v: Visio's straight style runs corner to corner)
-expect listitem:"Sheet.9" rect 525 296 38 6
+expect listitem:"Sheet.9" rect 525 296 38 5
 expect listitem:"Sheet.11" rect 789 324 51 50
 # the page keeps what the dialog set
 cmd 7247

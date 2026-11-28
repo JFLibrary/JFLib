@@ -39,7 +39,7 @@ drag 700,450 800,500
 cmd 4401
 drag 450,275 750,475
 cmd 4400
-expect listitem:"Sheet.8" rect 450 299 251 179
+expect listitem:"Sheet.8" rect 450 299 251 178
 click tab:"Entwurf"
 click #4880
 # (JD21) Linienübergänge anzeigen works (jumps.uis): the new page has jumps
@@ -54,7 +54,7 @@ expect text:"Rückgängig: Gebogen (Strg+Z)" exists
 move 1000,700
 click #4880
 click menuitem:"Rechtwinklig"
-expect listitem:"Sheet.8" rect 450 299 251 179
+expect listitem:"Sheet.8" rect 450 299 251 178
 # RW-05: Alle Designs › Aktuelles Design speichern: the design comes back under Gespeichert
 click button:"Alle Designs"
 click "Aktuelles Design speichern ..."

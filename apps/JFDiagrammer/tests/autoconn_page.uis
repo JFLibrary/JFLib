@@ -15,7 +15,7 @@ drag button:"Ellipse" 900,300
 click 560,300
 click 900,300 shift
 cmd 5421
-expect listitem:"Sheet.6" rect 610 297 252 6
+expect listitem:"Sheet.6" rect 610 298 252 4
 cmd 4886
 expect dialog:"Seite einrichten" exists
 expect checkbox:"Shapes auf Verbinder teilen" checked
@@ -28,14 +28,14 @@ wait 600
 drag button:"Raute" 736,300
 expect listitem:"Raute" rect 698 262 76 76
 expect listitem:"Sheet.8" missing
-expect listitem:"Sheet.6" rect 610 297 252 6
+expect listitem:"Sheet.6" rect 610 298 252 4
 key ctrl+z
 # dropped onto the rectangle: the rectangle goes up (the shortest way) to the page's spacing
 wait 600
 drag button:"Quadrat" 600,320
 expect listitem:"Quadrat" rect 562 282 76 76
 expect listitem:"Rechteck" rect 510 213 100 50
-expect listitem:"Sheet.6" rect 560 263 302 40
+expect listitem:"Sheet.6" rect 560 263 302 39
 shot build/JFDiagrammer-autoconn-plow.png
 key ctrl+z
 expect listitem:"Rechteck" rect 510 275 100 50
