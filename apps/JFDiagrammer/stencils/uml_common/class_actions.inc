@@ -1,9 +1,13 @@
 # Kontextmenü der UML-Klassenbeziehungen (JD29): die Art wechseln wie bei Visios eigenen
 # Beziehungen, je Zeile ein SETF der drei Zellen BeginArrow, EndArrow, LinePattern; ein Linienende
-# über 45 ist ein eigenes (USE("Composite"), Visios Wert 254).  Dazu link.inc.
+# über 45 ist ein eigenes (USE("Composite"), Visios Wert 254).  Dazu link.inc.  User.JFD_CompositeEnd
+# nennt den Master des Linienendes in einer Formel, damit er beim Ablegen mitkommt: Visio kopiert
+# nur Master, die eine Formel mit USE() nennt, nicht die im Text einer Aktion (in Visio geprüft);
+# JFDiagrammer liest beides.
 
 [User]
 msvShapeCategories:  Value = "UML;Relationship"
+JFD_CompositeEnd:    Value = USE("Composite")
 
 [Actions]
 Association:  Action = SETF(GETREF(BeginArrow),0)+SETF(GETREF(EndArrow),0)+SETF(GETREF(LinePattern),1)

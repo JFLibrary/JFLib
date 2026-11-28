@@ -1,6 +1,10 @@
 # Linienende der Komposition (gefüllte Raute), verborgen: ein Linienende-Master (line_end: true,
 # PatternFlags 1026), den die Komposition mit BeginArrow = USE("Composite") nennt.  Kopie aus
 # uml_class (gleicher NameU); siehe dort.
+# Fläche und Rand schwarz (als Formeln, eine Konstante gleich dem Wert der Formatvorlage liesse
+# der Schablonenbau weg): Visio setzt in einem Linienende Schwarz durch die Farbe der Linie, jede
+# andere Farbe bliebe (die helle Fläche des Designs gab eine hohle Raute); JFDiagrammer füllt mit
+# der Linienfarbe.
 master: Composite
 name.de: Kompositionsraute
 name.en: Composite
@@ -22,6 +26,9 @@ Height = 2.5 mm
 Height.us = 0.1 in
 LocPinX = Width
 LocPinY = Height*0.5
+FillForegnd = RGB(0,0,0)
+FillPattern = GUARD(1)
+LineColor = RGB(0,0,0)
 
 [Geometry]
 MoveTo  X = 0; Y = Height*0.5

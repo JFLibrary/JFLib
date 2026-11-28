@@ -3,6 +3,10 @@
 # JFDiagrammer (diagram_core::render, custom_end) zeichnen ihn ungestreckt, LocPin auf dem Linienende,
 # x nach außen: die Raute liegt auf der Linie, ihre Spitze am Ende.  5 x 2,5 mm wie die hohle Raute
 # der Aggregation (Linienende 22) in der Standardgröße; Farbe die der Linie.
+# Fläche und Rand schwarz (als Formeln, eine Konstante gleich dem Wert der Formatvorlage liesse
+# der Schablonenbau weg): Visio setzt in einem Linienende Schwarz durch die Farbe der Linie, jede
+# andere Farbe bliebe (die helle Fläche des Designs gab eine hohle Raute); JFDiagrammer füllt mit
+# der Linienfarbe.
 master: Composite
 name.de: Kompositionsraute
 name.en: Composite
@@ -24,6 +28,9 @@ Height = 2.5 mm
 Height.us = 0.1 in
 LocPinX = Width
 LocPinY = Height*0.5
+FillForegnd = RGB(0,0,0)
+FillPattern = GUARD(1)
+LineColor = RGB(0,0,0)
 
 [Geometry]
 MoveTo  X = 0; Y = Height*0.5

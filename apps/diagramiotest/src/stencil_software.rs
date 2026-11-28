@@ -440,6 +440,12 @@ fn probe_doc() -> Option<(Document, PageRef, Vec<ShapeRef>)> {
             m(link(&mut tx, eng, or, page, "Table inheritance", a, b, None));
         }
     }
+    // every shape recalculated once: a 1-D shape whose ends were set keeps its PinX, Width ...
+    // in the file (Visio does not recalculate on opening, it would draw the master's place)
+    let tops: Vec<ShapeRef> = tx.doc().top_shapes(Owner::Page(page)).collect();
+    for s in tops {
+        recalc_shape(&mut tx, eng, s);
+    }
     let _ = tx.commit();
     Some((doc, page, marked))
 }
