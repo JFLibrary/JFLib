@@ -5,9 +5,10 @@ Objektmodell seiner Zeichnung und speichert die Skripte einer Zeichnung in ihrer
 JFScripts [docs/RICHTUNG.md](https://github.com/JFLibrary/JFScript/blob/main/docs/RICHTUNG.md) (G3–G9, S4, S6),
 die Host-Schnittstelle in dessen docs/HOST.md.
 
-**Stand (2026-11-28): Welle 1 fertig** – das Objektmodell und die Speicherung, ohne Oberfläche, geprüft ohne
-Fenster. **Welle 2** bringt `jfscript-ide` in die App: das Fenster „Skripte“, Konsole, Debugger, Objektkatalog
-und die Leiste für Skripte in Zeichnungen (G5.2); was sie von Welle 1 nimmt, steht unten unter „Für Welle 2“.
+**Stand (2026-11-28): Welle 1 und 2 fertig.** Welle 1: das Objektmodell und die Speicherung. Welle 2:
+`jfscript-ide` in der App – der Aufgabenbereich „Skripte“ mit Editor, Konsole, Debugger, Objektkatalog und dem
+Fenster „Skripte“, Entwicklertools › Skripte, die Leiste für Skripte in Zeichnungen (G5.2), die Skripte einer
+Zeichnung bearbeiten, die Ereignisse in beide Richtungen ([unten](#die-ide-in-der-app)).
 
 | Datei | Inhalt |
 |---|---|
@@ -15,6 +16,10 @@ und die Leiste für Skripte in Zeichnungen (G5.2); was sie von Welle 1 nimmt, st
 | [`src/script_api.rs`](src/script_api.rs) | die Beschreibung `script::Api` für Editor, Prüfungen, benannte Argumente und den Objektkatalog |
 | [`src/script_store.rs`](src/script_store.rs) | die Skripte einer Zeichnung als Teile ihres Pakets |
 | [`src/script_check.rs`](src/script_check.rs) | `--check-scripts` (die Prüfungen ohne Fenster), `--bench-scripts [N]` (die Messung nach G6) |
+| [`src/script_ui.rs`](src/script_ui.rs) | (Welle 2) die IDE in der App: Aufgabenbereich, Befehle, Vertrauensleiste, die Skripte einer Zeichnung bearbeiten, der Takt des Runners |
+| [`src/script_events.rs`](src/script_events.rs) | (Welle 2) die Änderungen der App als Ereignisse der Skripte, die Runden, ein Takt mit der Zeichnung als Host |
+| [`src/script_check2.rs`](src/script_check2.rs) | (Welle 2) die Prüfungen der Anbindung an `jfscript-ide` (Teil von `--check-scripts`), `--write-script-files DIR` für visio_check |
+| [`lib/diagram_core/src/effects.rs`](../../lib/diagram_core/src/effects.rs) | allgemein: was eine Änderung getan hat (geschriebene Zellen, Shapes dazu und weg, Text) – für Zuhörer wie die Skripte |
 | [`lib/diagram_io/src/app_parts.rs`](../../lib/diagram_io/src/app_parts.rs) | allgemein: eigene Teile einer App im VSDX-Paket (JFLib kennt keine Skripte, G8) |
 
 ## Speicherung
@@ -44,7 +49,7 @@ Skript ist ein Teil; der Hauptteil (`/visio/document.xml`) nennt jedes mit einer
   bestimmt die App; ein Beziehungstyp außerhalb der Namensräume von Microsoft, OOXML und OPC ist der einer App,
   ein Teil dieses Typs, das keine Beziehung nennt, bekommt beim Schreiben eine vom Hauptteil. Namen unter
   `/visio/` sind dem Modell vorbehalten.
-- **Visio:** ob Visio die Teile beim Speichern behält, prüft Welle 2 mit `visio_check`.
+- **Visio:** siehe [Visio-Gegenprobe](#visio-gegenprobe-welle-2).
 
 ## Objektmodell
 
@@ -151,36 +156,101 @@ in höchstens 8 Runden, weitere gehen mit einer Meldung verloren. Nur Ereignisse
 
 | Ereignis | ausgelöst an | Handler bekommt | wann |
 |---|---|---|---|
-| `selection_changed` | document | die Seite | die Markierung ändert sich (Skript: `doc.selection`; App ab Welle 2: Klick, Rahmen, Löschen) |
-| `cell_changed` | shape, seine Seite, document; page, document; document | Besitzer (Shape, Seite oder Dokument) und Zellname | ein Skript schreibt eine Zelle oder eine Eigenschaft (`x` → `PinX`, `text` → `TheText` …); die App meldet ihre Bearbeitungen (Welle 2). Neu berechnete abhängige Zellen lösen nichts aus |
-| `shape_added` | Seite, document | das Shape | `add_*`, `drop`, `connect` (der Verbinder); die App ab Welle 2: Ablegen, Zeichnen, Einfügen |
-| `shape_deleted` | Seite, document | ID, Name, Seite | `delete()` (je gelöschtem Shape, Mitglieder eingeschlossen); die App ab Welle 2: Löschen |
-| `page_changed` | document | neue und vorige Seite (oder nil) | die Zeichenfläche zeigt eine andere Seite (`doc.active_page`, ab Welle 2 das Seitenregister) |
-| `saved` | document | die Datei | nach dem Speichern (die App ruft `ScriptModel::saved`, ab Welle 2) |
+| `selection_changed` | document | die Seite | die Markierung ändert sich (Skript: `doc.selection`; die App: Klick, Rahmen, Löschen, Seitenwechsel) |
+| `cell_changed` | shape, seine Seite, document; page, document; document | Besitzer (Shape, Seite oder Dokument) und Zellname | ein Skript schreibt eine Zelle oder eine Eigenschaft (`x` → `PinX`, `text` → `TheText` …); jede Geste und jeder Befehl der App, Rückgängig und Wiederholen (die Zellen, deren Formel oder Konstante sich änderte, mit dem Namen wie in Formeln: `PinX`, `Geometry1.X2`, `User.Kosten`, `Prop.Team.Label`; Text als `TheText`). Neu berechnete abhängige Zellen lösen nichts aus |
+| `shape_added` | Seite, document | das Shape | `add_*`, `drop`, `connect` (der Verbinder); die App: Ablegen, Zeichnen, Einfügen, Duplizieren, Rückgängig eines Löschens (eine Gruppe als ein Shape) |
+| `shape_deleted` | Seite, document | ID, Name, Seite | `delete()` (je gelöschtem Shape, Mitglieder eingeschlossen); die App: Löschen, Ausschneiden, Rückgängig eines Hinzufügens |
+| `page_changed` | document | neue und vorige Seite (oder nil) | die Zeichenfläche zeigt eine andere Seite (`doc.active_page`, das Seitenregister) |
+| `saved` | document | die Datei | nach dem Speichern |
 
 Das Protokoll von RX-10 (Ereignisüberwachung) kann `script_host::describe(&emit)` je Ereignis als Zeile nehmen.
 
-## Für Welle 2
+## Die IDE in der App
 
-- **Anlegen:** beim Öffnen und bei Neu ein `ScriptModel::new(&doc, name, path)` je Zeichnung (in `Opened`), die
-  Skripte mit `script_store::read(&doc)` an `ide.open_document(doc_id, name, scripts)` (aus, bis der Nutzer
-  zustimmt). Die globale `doc`: `ide.runner.set_global("doc", Arg::Object("document", 0))`. Die Beschreibung:
-  `script_api::api()` (bei Sprachwechsel `Runner::set_api`).
-- **Füttern:** in jedem Tick `ScriptHost { doc: &mut o.doc, eng: &mut o.ed.eng, model: &mut model, stencils:
-  &[StencilRef ..] }` als Host des Runners (die offenen Schablonen aus `app.stencils`, `key` ihr Schlüssel im
-  Panel). Vor jedem Aufruf (oder Tick) `model.begin(label, key)`, danach `model.take_change()` als
-  `edit_doc::Step` in `o.ed.history` legen (dazu `ed.changed`, `ed.rebuild`, `ed.rev` wie `edit_doc::edit`).
-  Gleicher Schlüssel über mehrere Ticks eines Aufrufs: die Liste verschmilzt die Schritte.
-- **Ereignisse weiterreichen:** `model.take_events()` → je `Emit { ty, id, event, args }` `ide.emit(ty, id, event,
-  &args)` (`EvArg` entspricht `ide::Arg`); `model.wants` aus `ScriptModel::wanted_by(vm)` aller Sätze ODER-verknüpft.
-  Die App meldet ihre eigenen Änderungen: `model.set_selection` (Markierung der Zeichenfläche), `model.set_active`
-  (Seitenregister), `model.saved(path)` (nach `edit_doc::save_to`), `model.cell_changed` / `shape_added` /
-  `shape_deleted` für Gesten und Befehle, und `model.fixup(&doc)` nach Rückgängig/Wiederholen. Umgekehrt nimmt die
-  Zeichenfläche `model.selection` und `model.active` nach einem Lauf (ein Skript markiert, wechselt die Seite).
-- **Speichern:** geänderte Skripte mit `script_store::write(&mut tx, &scripts)` in einer Transaktion vor
-  `vsdx::write`; unverändert nichts tun.
-- **Löschen in anderen VMs:** `delete()` entfernt die Handler eines gelöschten Shapes nur in der VM des Aufrufs;
-  die App ruft `vm.remove_listeners` in den anderen Sätzen.
+`jfscript-ide` (aus JFScripts Repository, wie `jfscript` per Git, beide im Lock auf demselben Commit) in
+JFDiagrammer, [`src/script_ui.rs`](src/script_ui.rs) und [`src/script_events.rs`](src/script_events.rs). Eine
+IDE je App: die eigenen Skripte des Anwenders und die Skripte der offenen Zeichnung.
+
+### Bedienung
+
+- **Wo:** Entwicklertools › Skripte (das Register erscheint mit Datei › Optionen › Erweitert › „Im
+  Entwicklermodus ausführen“, UI-31) und, für alle, Ansicht › Aufgabenbereiche › Skripte sowie **Alt+F11**
+  (Offices Taste für den Code-Editor; Visios VBA-Editor entfällt, KB-17). Der Aufgabenbereich „Skripte“ liegt
+  unter der Zeichenfläche: oben die Wahl des Skripts im Editor und Neues Skript, Skript umbenennen, Skript
+  löschen, Skript speichern; darunter die Symbolleiste; der Editor über der Konsole; rechts die Bereiche der
+  IDE: Debugger, Objektkatalog und das Fenster „Skripte“ (Liste, Einschalter, Vertrauen, Funktionen auf
+  Schaltflächen und Tastenkürzel).
+- **Eigene Skripte:** der Ordner `scripts` im Datenordner der App (`--scripts DIR`; ein Testlauf hält ihn im
+  Speicher). Sein `main.jfs` steht beim Start im Editor (`--user-script DATEI` für Tests); „Skript speichern“
+  schreibt es dorthin. Sie laufen mit „Ausführen“ (Symbolleiste, Entwicklertools, F5 im Editor) im Rahmen der
+  Rechte der App (PERMISSIONS, G5.1).
+- **Skripte der Zeichnung:** eine neue Zeichnung hat keine. **Hinzufügen:** „Neues Skript“ (im Bereich oder
+  Entwicklertools › Skripte) legt `skript1.jfs` (`skript2.jfs` …) in der aktiven Zeichnung an und zeigt es
+  im Editor; „Skript umbenennen“ und „Skript löschen“ wirken auf das Skript im Editor. Jedes ist ein
+  Rückgängig-Schritt der Zeichnung; die Zeichnung ist dann geändert, Speichern schreibt die Skripte in ihr
+  Paket (`.vsdx`, `.vsdm`). Was der Editor ändert, geht als „Skript bearbeiten“ in die Zeichnung: eine Sekunde
+  nach der letzten Änderung, wenn der Editor die Tastatur abgibt, und vor jedem Befehl (Speichern, Schließen,
+  Rückgängig …); Tippen am Stück ist ein Schritt. Rückgängig und Wiederholen geben dem Editor den Text der
+  Zeichnung zurück. Das Skript im Editor wählt das Feld „Skript:“ („Eigene Skripte: main.jfs“ oder
+  „Zeichnung1: skript1.jfs“).
+- **Ausführen eines Skripts der Zeichnung** (Symbolleiste des Bereichs, F5 in seinem Editor,
+  Entwicklertools › Ausführen, wenn es im Editor steht): der Satz der Zeichnung neu aus ihren Skripten, wie sie
+  jetzt sind, und eingeschaltet (der Anwender hat es verlangt, wie „Einmal ausführen“) – im engsten Rahmen:
+  nur die Zeichnung, alles andere fragt (G5.2). Ein Skript der Zeichnung läuft nie im Rahmen der eigenen
+  Skripte: es hat einen Editor für sich. Die Konsole rechnet im Satz des Skripts im Editor (der Zeichnung, wenn
+  er eingeschaltet ist). „Stopp“ hält alles an, was läuft oder wartet.
+- **Vertrauensleiste** über der Zeichenfläche, wenn eine Zeichnung mit Skripten aufgeht: die Skripte sind aus,
+  bis „Einmal ausführen“ oder „Diesem Dokument vertrauen“ (der Hash der Skripte in `ide-trust.txt` im
+  Einstellungsordner, `--ide-config DIR`; ein Testlauf im Speicher). Ein geändertes Skript ist ein anderer
+  Hash: beim nächsten Öffnen fragt die Leiste wieder, auch nach eigenen Änderungen.
+- **Sprache:** die Texte der App (fünf Sprachen), die von `jfscript-ide` und die Beschreibung des
+  Objektmodells (neu gebaut, wenn die Sprache wechselt) folgen der Sprache der Oberfläche.
+
+### Befehle, IDs, Tasten
+
+| Befehl | Nr. | Taste | Ort |
+|---|---|---|---|
+| Skripte (Bereich ein/aus) | 0x1D00 | Alt+F11 (alle fünf Sprachen) | Entwicklertools › Skripte, Ansicht › Aufgabenbereiche |
+| Ausführen | 0x1D01 | F5 nur im Bereich | Entwicklertools |
+| Stopp | 0x1D02 | Umschalt+F5 nur im Bereich, während etwas läuft | Entwicklertools |
+| Konsole (Bereich, Tastatur in die Eingabezeile) | 0x1D03 | – | Entwicklertools |
+| Debugger, Objektkatalog (Bereich, Tastatur auf die Reiter der Bereiche) | 0x1D04, 0x1D05 | – | Entwicklertools |
+| Neues Skript | 0x1D06 | – | Entwicklertools, Bereich |
+| Skript umbenennen, Skript löschen, Skript speichern | 0x1D07 – 0x1D09 | – | Bereich |
+
+- **IDs:** die IDE `0x7B10_0000` + `ide::IDS` (Editor `+0`, Konsole `+0x20`, Symbolleiste `+0x30`, Reiter der
+  Bereiche `+0x50`, Bereiche ab `+0x100`, die Vertrauensleiste `+0x380`), der Bereich selbst `0x7B11_0000` …
+  (`+1` Wahl des Skripts, `+0x100` Editor eines Skripts der Zeichnung, `+0x200` Umbenennen), der Timer des
+  Runners `0x7C53_0001`, Aufgabenbereich `P_SCRIPTS = 20`, Merge-Schlüssel `0x5300_0000 | n` (Läufe) und
+  `0x5310_0000 | n` (Skript bearbeiten).
+- **Tasten:** die Tasten des Debuggers (F5 Ausführen/Fortsetzen, F9, Strg+Umschalt+F9, F10, F11, Umschalt+F11,
+  Strg+F9, Umschalt+F5) gelten nur, solange der Bereich die Tastatur hat; außerhalb bleiben F5 (KB-14
+  Präsentationsmodus), F11 (Textdialog), Umschalt+F11 (Neue Seite), Umschalt+F5 (Seite einrichten) die der App.
+  Im Fenster „Skripte“ gebundene Kürzel (Strg+Umschalt+1 … 9) gelten überall, außer wo die App das Kürzel selbst
+  hat (Strg+Umschalt+1 ist das Verbindungspunkt-Tool): dort nur im Bereich.
+
+### Ereignisse in der App
+
+- **App → Skripte:** jede Geste und jeder Befehl geht durch `edit_doc::edit`; dort sagt
+  `Change::effects` (diagram_core), welche Zellen geschrieben, welche Shapes hinzugefügt und gelöscht wurden
+  und wessen Text sich änderte; daraus werden `cell_changed`, `shape_added`, `shape_deleted`. Rückgängig und
+  Wiederholen melden die Wirkung ihres Schritts ebenso und räumen Markierung und Seite auf (`fixup`). Die
+  Markierung der Zeichenfläche und das Seitenregister melden `selection_changed` und `page_changed`, Speichern
+  `saved`. Nur was ein Skript hört, wird überhaupt erzeugt (`ScriptModel::wants`, nach jedem Bild und Takt aus
+  allen VMs). Die Handler eines gelöschten Shapes gehen in allen Sätzen (`vm.remove_listeners`).
+- **Skripte → App:** nach jedem Takt übernimmt die Zeichenfläche `model.active` (die Seite) und
+  `model.selection` (die Markierung).
+- **Rückgängig:** ein Lauf – vom ersten Takt mit Arbeit, bis der Runner keine mehr hat, mit den Handlern, die
+  er auslöst – ist ein Schritt („Skript“, über mehrere Takte verschmolzen). Ein Timer, der später feuert, ist
+  ein neuer Lauf. Handler, die auf eine Geste der App reagieren, sind ein Schritt nach dem der Geste.
+- **Runden:** der Runner von `jfscript-ide` reiht Handler als eigene Aufrufe ein und kennt keine Tiefe. Die App
+  zählt: Ereignisse einer Geste, eines Hauptprogramms, einer Konsolenzeile, eines Timers sind Runde 1; was ein
+  Takt auslöst, in dem nur die Handler liefen, die die App eingereiht hat (nichts anderes in der Schlange, kein
+  Timer fällig), ist eine Runde mehr. Runde 9 geht nicht weiter: „3 Ereignisse verworfen: Ereignis-Handler
+  lösen einander mehr als 8 Runden lang aus“ in der Konsole (wie script_check.rs mit 8). Ein Timer, der eine
+  Zelle immer wieder ändert, ist keine Kette; eine Handler-Schleife neben einem Timer desselben Satzes wird so
+  nicht erkannt, läuft aber nur einen Handler je Takt (das Brennstoffbudget des Bildes), und Stopp beendet sie.
+- **Während einer Geste** (eine Vorschau beim Ziehen) warten die Takte, bis sie fertig ist.
 
 ## Prüfungen
 
@@ -192,6 +262,21 @@ Das Protokoll von RX-10 (Ereignisüberwachung) kann `script_host::describe(&emit
   nur einmal, `inherit`), Markierung, alle Ereignisse (auch aus der App, Tiefe 8 in einem Schritt), Sperren, G6
   mit 1000 Shapes.
 - `diagramiotest --check --only appparts` (22 Prüfungen): `diagram_io::app_parts` mit den Namen dieser Datei.
+- (Welle 2) in `--check-scripts` mit einer echten `ide::Ide`, getaktet wie vom Timer der App
+  ([`src/script_check2.rs`](src/script_check2.rs), 9 Prüfungen): ein Lauf ist ein Schritt, auch über mehrere
+  Takte verteilt; ein Handler von `selection_changed` auf die Markierung der App; die Runden (eine
+  Handler-Schleife stoppt nach 8 Runden mit Meldung, ein Timer ist keine Kette); die Handler eines gelöschten
+  Shapes in allen Sätzen weg; Gesten als Ereignisse und Rückgängig als Ereignisse; die Zellnamen.
+  `diagram_core`: `change_effects` (Unit-Test).
+- (Welle 2) Fensterskripte: [`scripts_pane.uis`](tests/scripts_pane.uis) (Register, Befehle, Bereich, F5 nur im
+  Bereich, Konsole, Alt+F11, Ansicht › Aufgabenbereiche), [`scripts_run_undo.uis`](tests/scripts_run_undo.uis)
+  (ein Lauf fügt zwei Shapes hinzu und verschiebt eines: ein Rückgängig-Schritt),
+  [`scripts_selection.uis`](tests/scripts_selection.uis) (ein Handler von `selection_changed` auf einen Klick;
+  die Markierung eines Skripts auf der Zeichenfläche), [`scripts_trust.uis`](tests/scripts_trust.uis) (die
+  Leiste beim Öffnen, geschlossen: aus; Ausführen; vertraut: ohne Leiste),
+  [`scripts_saved.uis`](tests/scripts_saved.uis) (Neues Skript, Löschen und Rückgängig, Umbenennen, Text,
+  gespeichert, neu geöffnet und ausgeführt), [`scripts_rounds.uis`](tests/scripts_rounds.uis) (die Grenze der
+  Runden), [`scripts_lang.uis`](tests/scripts_lang.uis) (Deutsch, Englisch, Französisch zur Laufzeit).
 
 ## Tempo (G6)
 
@@ -234,15 +319,29 @@ unten 13,1 s); ein Handler von `selection_changed` 19 µs; Rückgängig eines La
   den Graphen in Ruhe (eigener Commit, `lib/diagram_core/src/formula/engine.rs`). Das betraf auch die
   Gesten der App: Text, Rückgängig und Wiederholen großer Zeichnungen.
 
+## Visio-Gegenprobe (Welle 2)
+
+`JFDiagrammer --write-script-files DIR` schreibt `s6-skripte.vsdx` (drei Shapes, zwei Skripte: `main.jfs` und
+`Werkzeuge für alle.jfs`, UTF-8 mit Umlauten) und `s6-skripte.vsdm` (dasselbe mit einem VBA-Platzhalter, 64 Bytes
+wie diagramiotests Muster, neben den Skripten); `visio_check.py --save same` lässt Visio sie öffnen und wieder
+speichern.
+
+**Noch offen:** das Surface (WS33) war am 2026-11-28 abends nicht erreichbar; die Gegenprobe steht aus.
+
 ## Offene Punkte
 
-- Ob Visio die Skript-Teile beim Speichern behält (Welle 2, `visio_check`).
 - Die Reihenfolge der Skripte ist die des Pakets; schreibt ein anderes Programm die Teile um, kann sich das
   Programm (das erste Skript) ändern.
 - `cell_changed` meldet die Zellen, die geschrieben werden, nicht die von der Engine neu berechneten.
 - `page_changed` heißt „die Zeichenfläche zeigt eine andere Seite“; Seiten anlegen, löschen, umbenennen hat noch
   kein Ereignis.
 - Kein `FormulaForce` (GUARD überschreiben) und keine Seiten anlegen oder löschen aus Skripten.
-- Der Runner von `jfscript-ide` kennt keine Tiefe für Ereignisse, die Handler auslösen: ein Handler, der die
-  Zelle ändert, auf die er hört, liefe dort Tick für Tick weiter. Welle 2 zählt die Runden selbst (wie
-  `script_check.rs` mit 8) oder reicht Ereignisse aus Handler-Aufrufen nur begrenzt weiter.
+- Die Runden zählt die App, nicht der Runner (oben): eine Handler-Schleife neben einem Timer desselben Satzes
+  erkennt sie nicht. Genau ginge es nur mit der Ursache eines Aufrufs im Host (`jfscript-ide`).
+- „Debugger“ und „Objektkatalog“ können den Reiter der IDE nicht wählen (`jfscript-ide` hat kein
+  `Ide::show_panel`): sie öffnen den Bereich und geben den Reitern die Tastatur.
+- Weitere eigene Skripte des Ordners lassen sich im Fenster „Skripte“ ausführen und binden, aber nicht in den
+  Editor laden; der Editor zeigt `main.jfs`.
+- Ein eigenes geändertes Skript einer Zeichnung ist für die Vertrauensleiste ein fremdes: beim nächsten Öffnen
+  fragt sie (der Hash zählt).
+- Handler, die auf eine Geste reagieren, sind ein eigener Rückgängig-Schritt, nicht Teil der Geste.

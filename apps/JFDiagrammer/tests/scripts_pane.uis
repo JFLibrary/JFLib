@@ -1,0 +1,72 @@
+#!args --no-system-fonts --user-script apps/JFDiagrammer/tests/s6-hallo.jfs
+# JFDiagrammer, S6 wave 2 (UI-21, SCRIPTS.md): Entwicklertools › Skripte in developer mode (UI-31,
+# Optionen › Erweitert): the commands, the pane Skripte with the editor over the console and the
+# IDE's panels; Ansicht › Aufgabenbereiche › Skripte and Alt+F11 without developer mode; F5 runs the
+# user's script only inside the pane (outside it the key stays the app's); the console evaluates
+# a line; Konsole and Objektkatalog give the pane the keyboard.
+# Ids: the ribbon's commands #7424 Skripte, #7425 Ausführen, #7426 Stopp, #7427 Konsole, #7429
+# Objektkatalog, #7430 Neues Skript; the IDE (ID_IDE 0x7B10_0000): #2064646144 the editor,
+# #2064646177 the console's input, #2064646224 the panels' tabs
+size 1280 800
+wait 50
+expect tab:"Entwicklertools" missing
+click tab:"Datei"
+click button:"Optionen"
+click button:"Erweitert"
+click switch:"Im Entwicklermodus ausführen"
+key esc
+click tab:"Entwicklertools"
+expect tab:"Entwicklertools" selected
+expect text:"Skripte" exists
+expect #7424 enabled
+expect #7425 enabled
+expect #7426 disabled
+expect #7427 enabled
+expect #7429 enabled
+expect #7430 enabled
+expect #2064646144 missing
+# the pane: the script chosen, the tool bar, the editor over the console, the panels
+click #7424
+expect #7424 checked
+expect #2064646144 exists
+expect combo:"Eigene Skripte: s6-hallo.jfs" exists
+expect tab:"Debugger" exists
+expect tab:"Objektkatalog" exists
+expect "Skript: bereit" exists
+expect button:"Skript umbenennen" disabled
+expect button:"Skript löschen" disabled
+expect button:"Skript speichern" enabled
+shot build/JFDiagrammer-s6-pane.png
+# F5 on the canvas is the app's: the script does not run
+click canvas:"Zeichenfläche"
+key f5
+wait 50
+expect text:"Hallo aus Zeichnung1" missing
+# F5 in the editor runs it
+click #2064646144
+key f5
+wait 50
+expect text:"Hallo aus Zeichnung1" exists
+# the ribbon's Ausführen too; the console evaluates a line
+click tab:"Entwicklertools"
+click #7427
+expect #2064646177 focused
+type "1 + 2\n"
+wait 50
+expect text:"= 3" exists
+type "doc.name\n"
+wait 50
+expect text:"= \"Zeichnung1\"" exists
+# Objektkatalog: the panels' tabs get the keyboard
+click #7429
+expect #2064646224 focused
+# Alt+F11 hides and shows the pane; Ansicht › Aufgabenbereiche › Skripte as well
+click canvas:"Zeichenfläche"
+key alt+f11
+expect #2064646144 missing
+key alt+f11
+expect #2064646144 exists
+click tab:"Ansicht"
+click button:"Aufgabenbereiche"
+click menuitem:"Skripte"
+expect #2064646144 missing

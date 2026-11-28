@@ -1753,3 +1753,33 @@ Das Skript „{}“ ist größer als 1 MiB.	The script “{}” is larger than 1
 Mehr als 256 Skripte: „{}“ und die folgenden fehlen.	More than 256 scripts: “{}” and the ones after it are missing.	Más de 256 scripts: faltan «{}» y los siguientes.	Più di 256 script: mancano «{}» e i successivi.	Plus de 256 scripts : « {} » et les suivants manquent.
 Zwei Skripte heißen „{}“.	Two scripts are called “{}”.	Dos scripts se llaman «{}».	Due script si chiamano «{}».	Deux scripts s'appellent « {} ».
 Die Zeichnung lässt die Skripte nicht ändern ({}).	The drawing does not let its scripts be changed ({}).	El dibujo no permite cambiar los scripts ({}).	Il disegno non consente di modificare gli script ({}).	Le dessin ne permet pas de modifier les scripts ({}).
+# (S6 wave 2) jfscript-ide in the app: Entwicklertools › Skripte, the pane Skripte, a drawing's scripts (script_ui.rs, script_events.rs)
+Entwicklertools	Developer	Programador	Sviluppo	Développeur
+Skripte	Scripts	Scripts	Script	Scripts
+Ausführen|Skript	Run	Ejecutar	Esegui	Exécuter
+Stopp|Skript	Stop	Detener	Arresta	Arrêter
+Stopp	Stop	Detener	Arresta	Arrêter
+Konsole	Console	Consola	Console	Console
+Debugger	Debugger	Depurador	Debugger	Débogueur
+Objektkatalog	Object catalogue	Catálogo de objetos	Catalogo oggetti	Catalogue d'objets
+Neues Skript	New script	Nuevo script	Nuovo script	Nouveau script
+Skript umbenennen	Rename script	Cambiar nombre del script	Rinomina script	Renommer le script
+Skript löschen	Delete script	Eliminar script	Elimina script	Supprimer le script
+Skript speichern	Save script	Guardar script	Salva script	Enregistrer le script
+Skript bearbeiten	Edit script	Editar script	Modifica script	Modifier le script
+Skript hinzufügen	Add script	Agregar script	Aggiungi script	Ajouter un script
+Skript:	Script:	Script:	Script:	Script :
+skript	script	script	script	script
+Eigene Skripte	My scripts	Mis scripts	I miei script	Mes scripts
+Eigene Skripte: laufen mit Ausführen, mit den Rechten der App.	My scripts: they run with Run, with the app's rights.	Mis scripts: se ejecutan con Ejecutar, con los permisos de la aplicación.	I miei script: vengono eseguiti con Esegui, con i diritti dell'app.	Mes scripts : ils s'exécutent avec Exécuter, avec les droits de l'application.
+Das Skript im Editor: Ihre eigenen Skripte oder eines der Zeichnung	The script in the editor: your own scripts or one of the drawing's	El script del editor: sus propios scripts o uno del dibujo	Lo script nell'editor: i propri script o uno del disegno	Le script de l'éditeur : vos propres scripts ou l'un de ceux du dessin
+Die Skripte der Zeichnung neu laden und ausführen (F5 im Editor)	Reload and run the drawing's scripts (F5 in the editor)	Volver a cargar y ejecutar los scripts del dibujo (F5 en el editor)	Ricarica ed esegui gli script del disegno (F5 nell'editor)	Recharger et exécuter les scripts du dessin (F5 dans l'éditeur)
+Skripte der Zeichnung: {}	Drawing's scripts: {}	Scripts del dibujo: {}	Script del disegno: {}	Scripts du dessin : {}
+nicht geladen	not loaded	no cargados	non caricati	non chargés
+Die Skripte von „{}“ laufen.	The scripts of “{}” are running.	Los scripts de «{}» se están ejecutando.	Gli script di «{}» sono in esecuzione.	Les scripts de « {} » s'exécutent.
+{}: ein Skript der Zeichnung; läuft, wenn ihren Skripten vertraut wird, und mit Ausführen.	{}: a script of the drawing; it runs when its scripts are trusted, and with Run.	{}: un script del dibujo; se ejecuta cuando se confía en sus scripts y con Ejecutar.	{}: uno script del disegno; viene eseguito quando i suoi script sono attendibili e con Esegui.	{} : un script du dessin ; il s'exécute quand on fait confiance à ses scripts, et avec Exécuter.
+Neuer Name des Skripts	New name of the script	Nuevo nombre del script	Nuovo nome dello script	Nouveau nom du script
+Ein Skriptname hat 1 bis 128 Zeichen ohne Schrägstriche und Steuerzeichen.	A script name has 1 to 128 characters without slashes or control characters.	Un nombre de script tiene de 1 a 128 caracteres sin barras ni caracteres de control.	Un nome di script ha da 1 a 128 caratteri senza barre né caratteri di controllo.	Un nom de script comporte de 1 à 128 caractères sans barres obliques ni caractères de contrôle.
+Die Zeichnung hat schon ein Skript „{}“.	The drawing already has a script “{}”.	El dibujo ya tiene un script «{}».	Il disegno ha già uno script «{}».	Le dessin contient déjà un script « {} ».
+keine Zeichnung geöffnet	no drawing open	no hay ningún dibujo abierto	nessun disegno aperto	aucun dessin ouvert
+{} Ereignisse verworfen: Ereignis-Handler lösen einander mehr als {} Runden lang aus	{} events dropped: event handlers keep triggering each other for more than {} rounds	{} eventos descartados: los controladores de eventos se desencadenan entre sí durante más de {} rondas	{} eventi scartati: i gestori di eventi si attivano a vicenda per più di {} cicli	{} événements abandonnés : des gestionnaires d'événements se déclenchent mutuellement pendant plus de {} tours

@@ -1,0 +1,45 @@
+#!args --no-system-fonts
+# JFDiagrammer, S6 wave 2 (UI-21, LG-01): the pane Skripte follows the UI language -- the app's texts
+# (locales/ui.tsv), jfscript-ide's (its ide.tsv) and the object model's descriptions in the
+# catalogue -- German, English, French, switched at run time (File › Optionen › Sprache).
+# Ids: #7424 the pane Skripte; #101 the File register, #24586 Optionen, #24850 Sprache,
+# #174044583 the language box; #2064646689 the catalogue's search field
+size 1280 800
+cmd 7424
+wait 50
+expect "Eigene Skripte: main.jfs" exists
+expect button:"Neues Skript" exists
+expect tab:"Objektkatalog" exists
+expect "Skript: bereit" exists
+click tab:"Objektkatalog"
+expect "Globale Namen" exists
+# English
+click #101
+click #24586
+click #24850
+click #174044583
+click "English"
+key esc
+wait 50
+expect "My scripts: main.jfs" exists
+expect button:"New script" exists
+expect button:"Save script" exists
+expect tab:"Object catalogue" exists
+expect "Script: ready" exists
+expect "Global names" exists
+shot build/JFDiagrammer-s6-pane-en.png
+# French
+click #101
+click #24586
+click #24850
+click #174044583
+click "Français"
+key esc
+wait 50
+expect "Mes scripts: main.jfs" exists
+expect button:"Nouveau script" exists
+expect tab:"Catalogue d'objets" exists
+# (jfscript-ide writes a no-break space before the colon)
+expect "Script : prêt" exists
+expect "Noms globaux" exists
+shot build/JFDiagrammer-s6-pane-fr.png

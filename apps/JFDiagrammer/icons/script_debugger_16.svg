@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Debugger, 16 px</title>
+  <path class="ink" stroke="#1D2228" d="M7 3.5H14M7 7.5H12M7 11.5H14"/>
+  <circle class="tint" fill="#1F5FA8" cx="3.5" cy="7.5" r="2"/>
+  <path class="ink" stroke="#1D2228" d="M1 3.5H3M1 11.5H3"/>
+</svg>

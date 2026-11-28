@@ -133,6 +133,9 @@ pub(crate) struct ScriptModel {
     events: Vec<Emit>,
     /// events lost because MAX_EVENTS waited already
     pub dropped_events: u64,
+    /// (wave 2) the object ids of deleted shapes, whether a script listens or not: the app takes
+    /// their listeners out of every VM (take_gone)
+    gone: Vec<u64>,
     change: Option<Change>,
     label: String,
     key: u32,
@@ -179,6 +182,7 @@ impl ScriptModel {
             wants: 0,
             events: Vec::new(),
             dropped_events: 0,
+            gone: Vec::new(),
             change: None,
             label: String::from(t("Skript")),
             key: 1,
@@ -202,6 +206,11 @@ impl ScriptModel {
     /// the events waiting, oldest first
     pub(crate) fn take_events(&mut self) -> Vec<Emit> {
         core::mem::take(&mut self.events)
+    }
+
+    /// (wave 2) the object ids of the shapes deleted since the last take (their listeners go)
+    pub(crate) fn take_gone(&mut self) -> Vec<u64> {
+        core::mem::take(&mut self.gone)
     }
 
     // a committed edit joins the change of the invocation (the change held is applied and
@@ -332,6 +341,9 @@ impl ScriptModel {
     /// a shape (ID `id`, name `name`) of page `pid` was deleted: on the page and the document,
     /// with its ID, its name and the page
     pub(crate) fn shape_deleted(&mut self, pid: u32, id: u32, name: &str) {
+        if self.gone.len() < MAX_EVENTS {
+            self.gone.push(((pid as u64) << 32) | id as u64);
+        }
         let args = [EvArg::Int(id as i64), EvArg::Str(String::from(name)), EvArg::Object("page", pid as u64)];
         self.push(EV_DELETED, "page", pid as u64, "shape_deleted", &args);
         self.push(EV_DELETED, "document", 0, "shape_deleted", &args);

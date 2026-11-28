@@ -218,13 +218,13 @@ impl Bed {
     }
 }
 
-struct H {
+pub(crate) struct H {
     ok: u32,
     failed: u32,
 }
 
 impl H {
-    fn check(&mut self, name: &str, cond: bool, what: &str) {
+    pub(crate) fn check(&mut self, name: &str, cond: bool, what: &str) {
         if cond {
             self.ok += 1;
             out(&format!("ok   scripts/{name}: {what}\n"));
@@ -421,6 +421,8 @@ pub(crate) fn check() -> i32 {
 
     events(&mut h, &stencil);
     locks(&mut h, &stencil);
+    // (wave 2) the app's glue to jfscript-ide (script_check2.rs)
+    crate::script_check2::ide_checks(&mut h, &stencil);
     let (us, ok) = g6(1000, &stencil, false);
     h.check("g6/1000", ok, &format!("1000 shapes, LineWeight of each: {} ms (debug builds are slower; --bench-scripts for the measurement)", us / 1000));
 

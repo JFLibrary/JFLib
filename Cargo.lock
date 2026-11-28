@@ -37,6 +37,7 @@ dependencies = [
  "jflib-text",
  "jflib-ui",
  "jfscript",
+ "jfscript-ide",
 ]
 
 [[package]]
@@ -1532,9 +1533,21 @@ dependencies = [
 [[package]]
 name = "jfscript"
 version = "0.1.0"
-source = "git+https://github.com/JFLibrary/JFScript#e434a781a03502c1199c6818fb666c63ce23508e"
+source = "git+https://github.com/JFLibrary/JFScript#9befa89d5a25e2e0283ee2b60cd508a28ed76c4b"
 dependencies = [
  "jflib-agent-core",
+]
+
+[[package]]
+name = "jfscript-ide"
+version = "0.1.0"
+source = "git+https://github.com/JFLibrary/JFScript#9befa89d5a25e2e0283ee2b60cd508a28ed76c4b"
+dependencies = [
+ "jflib-crypto",
+ "jflib-plat",
+ "jflib-rt",
+ "jflib-ui",
+ "jfscript",
 ]
 
 [[package]]
