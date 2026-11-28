@@ -1963,8 +1963,8 @@ Fensterrand hinaus.
   und die Schriften des Systems; was Android nicht kennt (Prozesse, Dienste, `update`, Tray, Hotkeys), antwortet
   `Unsupported`. `jfWord` läuft als App auf Android; `coretest`, `plattest`, `asynctest` und der Selbsttest von
   `jfWord` laufen im Test-APK, lokal und als Workflow `android.yml` (`tools/android_ci.py`). Plan mit den
-  Meilensteinen AN0 bis AN5: [ANDROID.md](ANDROID.md). Offen: der erste grüne Lauf des Workflows auf GitHub,
-  `jfWord` auf einem echten Telefon von Hand, die Punkte unter „Offen nach AN4“ und „Stand AN5“.
+  Meilensteinen AN0 bis AN5: [ANDROID.md](ANDROID.md); der Workflow ist auf GitHub grün. Offen: `jfWord` auf einem
+  echten Telefon von Hand, die Punkte unter „Offen nach AN4“ und „Offen nach AN5“.
 - **P3** · *teilweise* (2026-11-14) · Intel-Macs (`x86_64-apple-darwin`) im selben Universal-Programm
   ([INTEL_MAC.md](INTEL_MAC.md), IM0 bis IM6). Fertig: der Bau (`--target mac --arch x86_64`, `lipo` in
   `tools/package.py` und `cargo jflib`, `-universal.dmg`, Update-Kanal für `macos-x86_64`), `rt` mit CPUID und x87

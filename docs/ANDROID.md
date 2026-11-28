@@ -1,7 +1,7 @@
 # Android-Plan: Android so weit wie Windows, Linux und Apple
 
 Stand 2026-11-28, auf Basis von `main` 7cdabce4. AN0 bis AN4 sind umgesetzt (Emulator und A56), AN5 auf dem Emulator
-(der CI-Job ist lokal geprüft, auf GitHub noch nicht gelaufen); die Aufwände sind geschätzt. Der Plan wartete auf ARM1 bis ARM3 ([ARM64.md](ARM64.md)): die Kernel-Tabellen
+und als CI-Job auf GitHub (grün); die Aufwände sind geschätzt. Der Plan wartete auf ARM1 bis ARM3 ([ARM64.md](ARM64.md)): die Kernel-Tabellen
 und `plat` auf Linux ARM64 ohne libc.
 
 ## Ziel
@@ -687,9 +687,8 @@ Offen nach AN4:
 
 **Fertig, wenn:** der CI-Job grün ist und die Dokumentation Android so beschreibt, wie es ist.
 
-**Stand 2026-11-28:** umgesetzt und auf dem Emulator (x86-64, API 35) geprüft. Der CI-Job ist lokal unter Windows
-gelaufen (dasselbe Skript wie auf GitHub), auf GitHub noch nicht: grün ist er erst nach dem ersten Lauf dort. Das A56
-war für `jfWord` noch nicht dran (nur auf Zuruf).
+**Stand 2026-11-28:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten). Das
+A56 war für `jfWord` noch nicht dran (nur auf Zuruf).
 
 - **`jfWord` hat Android** (Entscheidung des Nutzers vom 2026-11-28, Offene Frage 1): `android` in `TARGETS`, ein
   eigenes Manifest (`apps/jfWord/android/`, Paket `org.jfreund.jfWord`, keine Berechtigung, kein `INTERNET`: jfWord
@@ -738,6 +737,14 @@ war für `jfWord` noch nicht dran (nur auf Zuruf).
   der Schritt mit `sdkmanager` lief unter `bash -eo pipefail` (wie auf GitHub) mit einem nachgebauten `sdkmanager`:
   ein gescheiterter Download bricht ab und zeigt das Log. Nicht lokal prüfbar: die udev-Regel (kein sudo), der Bau
   mit dem Linux-NDK und der Emulator unter Linux.
+- **Auf GitHub** (`ubuntu-24.04`, Lauf 46186828620 vom 2026-11-28 auf dem Branch `claude/an5-android-ci`): grün, 8 von 8
+  wie lokal (`coretest` 5557 und 5554, `plattest` 219, 32, 65, 132, `asynctest`, `jfWord`), der Start des Emulators
+  in 31 s, der ganze Job in 9 Minuten (Emulator 37.3, JDK 17). Die beiden Läufe davor fanden zwei Lücken, die lokal
+  nicht zu sehen waren: Der QEMU des Emulators lädt `libpulse.so.0` auch mit `-no-audio`, und `ubuntu-24.04` hat sie
+  nicht (der Schritt „Libraries of the emulator“ installiert `libpulse0` und nennt, was `ldd` noch vermisst); und
+  `build_rs.py` baut Android in einem eigenen Arbeitsbereich mit `--offline`, auf einem frischen Runner fehlten die
+  Crates von außen im Cache (`cargo fetch --locked` vorher, wie in `crates.yml`). Ein Bau für Android unter Linux war
+  damit zum ersten Mal geprüft.
 - **Doku:** README (Plattformen, Apps, Android-Absatz, `android_ci.py`), GUIDE §12, `plat` (welche Module wo; daraus
   API.md und `lib/jflib/docs`), die README der Fassade, CHANGELOG, ROADMAP §9, `apps/jfWord/README.md` und
   `FEATURES.md`. Die Website (`jflibWebsite`) ist nicht geändert; der Text für die Plattformen wird zuerst mit dem
@@ -745,7 +752,6 @@ war für `jfWord` noch nicht dran (nur auf Zuruf).
 
 Offen nach AN5:
 
-- Der erste Lauf von `android.yml` auf GitHub (dort erst wird der Job grün).
 - `jfWord` auf dem A56 von Hand (nur auf Zuruf).
 - Androids Downloads-Anbieter gibt derselben Datei je nach Weg verschiedene `content://`-Namen (angelegt:
   `document/2`, geöffnet: `document/raw:…`); „Zuletzt verwendet“ kann sie zweimal zeigen.
@@ -827,7 +833,7 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Netz ins Internet | A56 im WLAN, Emulator | nur mit Zustimmung, nur öffentliche Prüfserver wie in `tls_web_check.py` |
 | Oberfläche | Skripte der `androidGallery`, `GalleryInstrumentation` | keine echte Eingabe, solange der Nutzer das Telefon bedient |
 | Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
-| CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
+| CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
 | `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |
 
 Die Regel gegen Fenster-Fluten gilt auch hier: höchstens drei Runden pro Variante, keine echte Eingabe unter dem
