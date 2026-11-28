@@ -32,15 +32,19 @@ Skript ist ein Teil; der Hauptteil (`/visio/document.xml`) nennt jedes mit einer
 | Teilname | `/jflib/scripts/<Dateiname>`; jedes Byte außer `A–Z a–z 0–9 - . ~` (und ein Punkt am Ende) als `_XX` (zwei große Hex-Ziffern): „Grüße und mehr.jfs“ wird `/jflib/scripts/Gr_C3_BC_C3_9Fe_20und_20mehr.jfs`. Nicht OPCs `%XX`: Visio 16 öffnet ein Paket mit `%C3%BC` oder `%2B` in einem Teilnamen gar nicht (Welle 2, [Visio-Gegenprobe](#visio-gegenprobe-welle-2)). Beim Lesen gelten `_XX` und `%XX`; ein `_` ohne zwei Hex-Ziffern dahinter steht für sich |
 | Inhaltstyp | `text/vnd.jflib.jfscript` (JFScript-Quelltext, UTF-8; ein BOM wird beim Lesen weggelassen) |
 | Beziehungstyp | `http://jflib.org/jfscript/2026/relationships/script`, Quelle der Hauptteil |
-| Reihenfolge | die des Pakets; das erste Skript ist das Programm, die übrigen folgen (wie `jfscript-ide` einen Satz lädt) |
+| Reihenfolge | aus den Namen, nie aus dem Paket (Entscheidung des Anwenders, 2026-11-29, nach der [Visio-Gegenprobe](#visio-gegenprobe-welle-2)): zuerst das Programm, das Skript `main.jfs` (Groß- und Kleinschreibung in ASCII egal, wie das Paket Teilnamen vergleicht), wenn es eines gibt; dann alle übrigen nach ihrem Namen in Kleinbuchstaben (`str::to_lowercase`, Unicodes Kleinschreibung), Zeichen für Zeichen nach Codepunkt verglichen; Namen, die in Kleinbuchstaben gleich sind („Ä.jfs“, „ä.jfs“), nach dem Namen selbst, ebenso. Ohne `main.jfs` ist das erste dieser Reihenfolge das Programm; die übrigen folgen ihm (wie `jfscript-ide` einen Satz lädt) |
 | Grenzen | höchstens 256 Skripte, je 1 MiB, Dateinamen 1–128 Zeichen ohne `/`, `\`, Steuerzeichen, Leerraum an den Enden, nicht `.`/`..`; zwei Namen, die sich nur in der Groß- und Kleinschreibung (ASCII) unterscheiden, sind ein Teil |
 
-- **Lesen:** `script_store::read(&doc)` gibt die Skripte in der Reihenfolge des Pakets; ein Teil dieses Typs, das
-  kein Skript ist (kein UTF-8, zu groß, Name außerhalb von `/jflib/scripts/`), fehlt mit einem `Problem` und bleibt
-  unverändert in der Datei.
+- **Lesen:** `script_store::read(&doc)` gibt die Skripte in ihrer Reihenfolge (oben, `script_store::order`); ein
+  Teil dieses Typs, das kein Skript ist (kein UTF-8, zu groß, Name außerhalb von `/jflib/scripts/`), fehlt mit
+  einem `Problem` und bleibt unverändert in der Datei; von zwei Namen, die nur die ASCII-Schreibung trennt, und
+  nach dem 256. zählt die Reihenfolge, nicht das Paket. So sind dieselben Skripte immer dieselbe Liste: der Satz
+  für die IDE, die Wahl im Editor und der Hash, nach dem `jfscript-ide` einer Zeichnung vertraut (Namen und
+  Texte in Reihenfolge), bleiben gleich, welches Programm das Paket auch schrieb.
 - **Schreiben:** `script_store::write(&mut tx, &scripts)` macht die Skripte der Zeichnung zu diesen, in einer
   Transaktion (ein Rückgängig-Schritt; die Lage der Teile ist Teil der Rückgängig-Schritte, darum nie an
-  Transaktionen vorbei). Sind es schon diese, ändert sich nichts.
+  Transaktionen vorbei), in ihrer Reihenfolge, gleich in welcher sie übergeben werden. Sind es schon diese,
+  ändert sich nichts.
 - **Unverändert durchgereicht:** JFDiagrammer schaut die Teile nicht an, solange niemand die Skripte ändert;
   Öffnen und Speichern behält sie Byte für Byte, auch mit Relationship-ID (diagramiotest `appparts/rewrite`,
   `appparts/round`). Neben einem VBA-Projekt bleiben beide in `.vsdm`; als `.vsdx` verlangt das VBA-Projekt wie
@@ -265,11 +269,14 @@ IDE je App: die eigenen Skripte des Anwenders und die Skripte der offenen Zeichn
   mit 1000 Shapes.
 - `diagramiotest --check --only appparts` (22 Prüfungen): `diagram_io::app_parts` mit den Namen dieser Datei.
 - (Welle 2) in `--check-scripts` mit einer echten `ide::Ide`, getaktet wie vom Timer der App
-  ([`src/script_check2.rs`](src/script_check2.rs), 10 Prüfungen): ein Lauf ist ein Schritt, auch über mehrere
+  ([`src/script_check2.rs`](src/script_check2.rs), 13 Prüfungen): ein Lauf ist ein Schritt, auch über mehrere
   Takte verteilt; ein Handler von `selection_changed` auf die Markierung der App; die Runden (eine
   Handler-Schleife stoppt nach 8 Runden mit Meldung, ein Timer ist keine Kette); die Handler eines gelöschten
   Shapes in allen Sätzen weg; nach einer anderen Zeichnung die Handler der eigenen Skripte an deren Seiten und
-  Shapes weg (die des Dokuments bleiben); Gesten als Ereignisse und Rückgängig als Ereignisse; die Zellnamen.
+  Shapes weg (die des Dokuments bleiben); Gesten als Ereignisse und Rückgängig als Ereignisse; die Zellnamen;
+  die Reihenfolge (`order/package`: ein Paket mit den Skripten in umgekehrter Folge liest sich gleich, gleicher
+  Hash; `order/program`: `main.jfs` vor einem Namen, der davor sortiert, ohne es das erste nach Namen, gleiche
+  Namen in Kleinbuchstaben; `order/write`: JFDiagrammer schreibt in dieser Folge).
   `diagram_core`: `change_effects` (Unit-Test).
 - (Welle 2) Fensterskripte: [`scripts_pane.uis`](tests/scripts_pane.uis) (Register, Befehle, Bereich, F5 nur im
   Bereich, Konsole, Alt+F11, Ansicht › Aufgabenbereiche), [`scripts_run_undo.uis`](tests/scripts_run_undo.uis)
@@ -279,7 +286,10 @@ IDE je App: die eigenen Skripte des Anwenders und die Skripte der offenen Zeichn
   Leiste beim Öffnen, geschlossen: aus; Ausführen; vertraut: ohne Leiste),
   [`scripts_saved.uis`](tests/scripts_saved.uis) (Neues Skript, Löschen und Rückgängig, Umbenennen, Text,
   gespeichert, neu geöffnet und ausgeführt), [`scripts_rounds.uis`](tests/scripts_rounds.uis) (die Grenze der
-  Runden), [`scripts_lang.uis`](tests/scripts_lang.uis) (Deutsch, Englisch, Französisch zur Laufzeit).
+  Runden), [`scripts_lang.uis`](tests/scripts_lang.uis) (Deutsch, Englisch, Französisch zur Laufzeit),
+  [`scripts_visio_order.uis`](tests/scripts_visio_order.uis) (die von Visio gespeicherte Zeichnung
+  `tests/s6-skripte-visio.vsdx`: ohne Leiste vertraut wie das Original, `main.jfs` ist ihr Programm und steht in
+  der Wahl zuerst).
 
 ## Tempo (G6)
 
@@ -334,27 +344,25 @@ speichern (Visio 16.0.14334 auf dem Surface WS33, 2026-11-28; alles in `Document
   behält jedes Skript Byte für Byte, mit Inhaltstyp und Beziehung vom Hauptteil; in der `.vsdm` bleibt das
   VBA-Projekt daneben ebenso (gespeichert als `.vsdm`; dafür speichert `visio_check --save same` eine Datei mit
   Makros jetzt wieder mit Makros). JFDiagrammer liest die von Visio gespeicherte Datei mit beiden Skripten.
-- **Aber die Reihenfolge nicht:** Visio schreibt das ZIP in eigener Reihenfolge („Werkzeuge für alle.jfs“ vor
-  „main.jfs“) und nummeriert die Beziehungen neu (`.vsdm`: rId5/rId6 statt rId4/rId5). Da das erste Skript
-  des Pakets das Programm ist, ist danach „Werkzeuge für alle.jfs“ das Programm. Offen (unten).
+- **Die Reihenfolge im Paket nicht:** Visio schreibt das ZIP in eigener Reihenfolge („Werkzeuge für alle.jfs“
+  vor „main.jfs“) und nummeriert die Beziehungen neu (`.vsdm`: rId5/rId6 statt rId4/rId5). Mit der
+  Paketreihenfolge von Welle 1 war danach „Werkzeuge für alle.jfs“ das Programm; seit der Reihenfolge aus den
+  Namen (oben, 2026-11-29) spielt das keine Rolle mehr: die von Visio gespeicherte Datei
+  (`tests/s6-skripte-visio.vsdx`) hat `main.jfs` als Programm und denselben Hash wie das Original
+  (scripts_visio_order.uis).
 - **Teilnamen:** der erste Lauf mit den Namen von Welle 1 (`%XX`) scheiterte: Visio öffnete keine der beiden
   Dateien („Ausnahme aufgetreten“). Eingegrenzt mit Varianten: ein Teilname mit `%C3%BC` (ein Umlaut als
   UTF-8 in OPCs Form) oder `%2B %28 %29` macht das ganze Paket für Visio unlesbar; `%20` allein geht; rohes
   UTF-8 und die IRI-Form gelten als „beschädigt“; ein ASCII-Escape ohne `%` geht. Darum schreibt
   `script_store::part_name` seit Welle 2 `_XX` (oben, „Teilname“). `diagram_io::app_parts` erlaubt `%XX`
   weiter (OPC-gültig); eine App, deren Dateien Visio öffnen soll, wählt Namen aus `A–Z a–z 0–9 - . _ ~`.
-- Ob die App warnen soll, wenn eine Zeichnung mit Skripten für Visio gespeichert wird: nach diesem Befund
-  bleiben die Skripte erhalten, nur die Reihenfolge nicht (Entscheidung offen, unten).
+- Eine Warnung beim Speichern einer Zeichnung mit Skripten für Visio braucht es danach nicht: die Skripte bleiben
+  erhalten, ihre Reihenfolge kommt aus den Namen.
 
 ## Offene Punkte
 
-- **Die Reihenfolge der Skripte (zu entscheiden):** sie ist die des Pakets, und Visio ändert sie beim Speichern
-  (Visio-Gegenprobe): danach ist ein anderes Skript das Programm. Die Beziehungs-IDs helfen nicht (Visio
-  nummeriert neu, und JFDiagrammer vergibt freie IDs beim Löschen und Hinzufügen nicht in Reihenfolge).
-  Möglich: (a) eine feste Regel statt der Paketreihenfolge, etwa `main.jfs` (sonst das erste nach Namen) ist
-  das Programm, die übrigen nach Namen; (b) die Reihenfolge ausdrücklich in der Zeichnung, etwa eine
-  User-Zelle des Dokuments (Visio behält sie, sichtbar im ShapeSheet); (c) so lassen und beim Speichern als
-  Visio-Datei warnen.
+- Die Reihenfolge der Skripte lässt sich nicht von Hand ändern: das Programm ist `main.jfs` (Umbenennen macht
+  ein anderes zum Programm), die übrigen folgen nach Namen.
 - `cell_changed` meldet die Zellen, die geschrieben werden, nicht die von der Engine neu berechneten.
 - `page_changed` heißt „die Zeichenfläche zeigt eine andere Seite“; Seiten anlegen, löschen, umbenennen hat noch
   kein Ereignis.

@@ -4,14 +4,15 @@
 //   REL_TYPE, CONTENT_TYPE, FOLDER     the names: the relationship type in jflib.org's
 //                                      namespace, the content type, the folder of the parts
 //   DocScript { name, text }           a script: its file name ("main.jfs") and its source
-//   read(&doc) -> Stored               the scripts in the package's order (the first is the
+//   read(&doc) -> Stored               the scripts in their order (below: the first is the
 //                                      program, the others follow, as jfscript-ide runs a set);
 //                                      parts that are no script are left out with a Problem and
 //                                      stay in the file untouched
 //   write(&mut tx, &scripts) -> Result<bool, Problem>   the drawing's scripts become these, in
 //                                      a transaction of the drawing (one undo step: the parts'
-//                                      positions are part of the undo history); false: they are
-//                                      these already, nothing changed
+//                                      positions are part of the undo history), written in their
+//                                      order; false: they are these already, nothing changed
+//   order(&mut scripts), is_program(name)   the order (below)
 //   part_name("Grüße.jfs") -> "/jflib/scripts/Gr_C3_BC_C3_9Fe.jfs", file_name(part) back
 //   problem_text(&p)                   a problem in the UI language
 //
@@ -21,6 +22,15 @@
 // VBA project of a .vsdm is), added and removed in transactions.  Text is UTF-8; a byte order mark
 // is dropped when read (the part keeps it until the scripts are written anew).  Scripts in a
 // drawing are off when it opens (G5.2 of JFScript's RICHTUNG.md); this module only keeps them.
+//
+// The order (the user's decision after wave 2's Visio check: Visio writes the parts in an order of
+// its own) comes from the names, never from the package: first the program, the script named
+// "main.jfs" (ASCII case ignored, as the package compares part names) if there is one; then every
+// other script by its name in lower case (str::to_lowercase, Unicode's lower case), compared code
+// point by code point; names equal in lower case ("Ä.jfs", "ä.jfs") by the name itself, code point
+// by code point.  Without main.jfs the first of that order is the program.  So the same scripts
+// are always the same list, and jfscript-ide's hash of a set (names and texts in order) and its
+// trust in a drawing stay the same whatever program wrote the package.
 
 use alloc::format;
 use alloc::string::String;
@@ -134,9 +144,22 @@ pub(crate) fn file_name(part: &str) -> Option<String> {
     name_ok(&name).then_some(name)
 }
 
-/// the scripts of a drawing, in the package's order (see the module comment)
+/// whether a script of this name is the program of a drawing's scripts (see the module comment)
+pub(crate) fn is_program(name: &str) -> bool {
+    name.eq_ignore_ascii_case("main.jfs")
+}
+
+/// the scripts in their order (see the module comment)
+pub(crate) fn order(scripts: &mut [DocScript]) {
+    scripts.sort_by_cached_key(|s| (!is_program(&s.name), s.name.to_lowercase(), s.name.clone()));
+}
+
+/// the scripts of a drawing in their order (see the module comment); the parts that are no
+/// script, two of one name (ASCII case ignored: the later in the order) and those after
+/// MAX_SCRIPTS are problems
 pub(crate) fn read(doc: &Document) -> Stored {
     let mut st = Stored::default();
+    let mut all: Vec<DocScript> = Vec::new();
     for (_, p) in app_parts::of_type(doc, REL_TYPE) {
         let part = doc.str(p.name);
         let Some(name) = file_name(part) else {
@@ -152,21 +175,25 @@ pub(crate) fn read(doc: &Document) -> Stored {
             st.problems.push(Problem::NotText(name));
             continue;
         };
-        if st.scripts.len() >= MAX_SCRIPTS {
-            st.problems.push(Problem::TooMany(name));
-            continue;
+        all.push(DocScript { name, text: String::from(text) });
+    }
+    // the order first, so which one stays does not depend on the package either
+    order(&mut all);
+    for s in all {
+        if st.scripts.iter().any(|x| x.name.eq_ignore_ascii_case(&s.name)) {
+            st.problems.push(Problem::Twice(s.name));
+        } else if st.scripts.len() >= MAX_SCRIPTS {
+            st.problems.push(Problem::TooMany(s.name));
+        } else {
+            st.scripts.push(s);
         }
-        if st.scripts.iter().any(|s| s.name.eq_ignore_ascii_case(&name)) {
-            st.problems.push(Problem::Twice(name));
-            continue;
-        }
-        st.scripts.push(DocScript { name, text: String::from(text) });
     }
     st
 }
 
-/// the drawing's scripts become `scripts` (in this order) inside the transaction -> whether
-/// anything changed; the names and sizes are checked first, so a refusal changes nothing
+/// the drawing's scripts become `scripts` inside the transaction, written in their order (see
+/// the module comment) -> whether anything changed; the names and sizes are checked first, so a
+/// refusal changes nothing
 pub(crate) fn write(tx: &mut Transaction, scripts: &[DocScript]) -> Result<bool, Problem> {
     if let Some(s) = scripts.get(MAX_SCRIPTS) {
         return Err(Problem::TooMany(s.name.clone()));
@@ -184,6 +211,8 @@ pub(crate) fn write(tx: &mut Transaction, scripts: &[DocScript]) -> Result<bool,
         }
         names.push(s.name.clone());
     }
+    let mut scripts = scripts.to_vec();
+    order(&mut scripts);
     let parts: Vec<String> = scripts.iter().map(|s| part_name(&s.name)).collect();
     let list: Vec<AppPart> = scripts.iter().zip(&parts).map(|(s, p)| AppPart { name: p, content_type: CONTENT_TYPE, data: s.text.as_bytes() }).collect();
     app_parts::set_of_type(tx, REL_TYPE, &list).map_err(Problem::Edit)

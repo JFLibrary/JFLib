@@ -291,6 +291,72 @@ pub(crate) fn ide_checks(h: &mut H, stencil: &Document) {
     .collect();
     let want = ["PinX", "Geometry1.X2", "Geometry2.NoFill", "Connections.X1", "User.Kosten", "Prop.Kosten.Label", "Char.Size[2]"];
     h.check("ide/cell_names", names == want, &names.join(", "));
+
+    order_checks(h);
+}
+
+// ------------------------------------------------------------------ the order of a drawing's scripts
+
+fn script(name: &str, text: &str) -> DocScript {
+    DocScript { name: String::from(name), text: String::from(text) }
+}
+
+/// a drawing whose package holds these scripts in exactly this order (app_parts directly, as
+/// another program -- Visio -- writes them)
+fn package_in_order(list: &[DocScript]) -> Document {
+    let mut doc = new_drawing();
+    let parts: Vec<String> = list.iter().map(|s| script_store::part_name(&s.name)).collect();
+    let app: Vec<diagram_io::app_parts::AppPart> =
+        list.iter().zip(&parts).map(|(s, p)| diagram_io::app_parts::AppPart { name: p, content_type: script_store::CONTENT_TYPE, data: s.text.as_bytes() }).collect();
+    let mut tx = doc.transaction("Skripte");
+    let _ = diagram_io::app_parts::set_of_type(&mut tx, script_store::REL_TYPE, &app);
+    let _ = tx.commit();
+    // through a file, as it would come
+    let bytes = vsdx::write(&doc, &WriteOptions::DEFAULT).unwrap_or_default();
+    vsdx::read(&bytes, &Limits::VSDX).map(|l| l.doc).unwrap_or(doc)
+}
+
+fn names(list: &[DocScript]) -> Vec<&str> {
+    list.iter().map(|s| s.name.as_str()).collect()
+}
+
+/// the hash jfscript-ide trusts a drawing's scripts by (ScriptSet::hash: names and texts in order)
+fn hash(list: &[DocScript]) -> [u8; 32] {
+    let s: Vec<Script> = list.iter().map(|x| Script::new(&x.name, &x.text)).collect();
+    ide::runner::scripts_hash(&s)
+}
+
+/// the order of SCRIPTS.md ("Reihenfolge"): main.jfs, then by name in lower case, then by the name;
+/// never the package's
+fn order_checks(h: &mut H) {
+    let forward = [script("main.jfs", "print(1)\n"), script("alpha.jfs", "fn a() {}\n"), script("Werkzeuge für alle.jfs", "fn w() {}\n"), script("zeta.jfs", "fn z() {}\n")];
+    let mut reversed = forward.clone();
+    reversed.reverse();
+    let a = script_store::read(&package_in_order(&forward)).scripts;
+    let rdoc = package_in_order(&reversed);
+    // (the package really holds them the other way round)
+    let raw: Vec<String> = diagram_io::app_parts::of_type(&rdoc, script_store::REL_TYPE).iter().filter_map(|(_, p)| script_store::file_name(rdoc.str(p.name))).collect();
+    let b = script_store::read(&rdoc).scripts;
+    let want = ["main.jfs", "alpha.jfs", "Werkzeuge für alle.jfs", "zeta.jfs"];
+    let raw_ok = raw.iter().map(|s| s.as_str()).collect::<Vec<_>>() == names(&reversed);
+    h.check("order/package", raw_ok && names(&a) == want && names(&b) == want && hash(&a) == hash(&b), &format!("{:?} | package {raw:?} reads as {:?}, hashes equal {}", names(&a), names(&b), hash(&a) == hash(&b)));
+
+    // main.jfs is the program even where a name sorts before it; without it the first by name;
+    // names equal in lower case by the name itself
+    let mut l = [script("Anfang.jfs", ""), script("MAIN.jfs", ""), script("ä.jfs", ""), script("Ä.jfs", ""), script("b.jfs", "")].to_vec();
+    script_store::order(&mut l);
+    let mut m = [script("b.jfs", ""), script("A.jfs", ""), script("c.jfs", "")].to_vec();
+    script_store::order(&mut m);
+    h.check("order/program", names(&l) == ["MAIN.jfs", "Anfang.jfs", "b.jfs", "Ä.jfs", "ä.jfs"] && names(&m) == ["A.jfs", "b.jfs", "c.jfs"], &format!("{:?} | {:?}", names(&l), names(&m)));
+
+    // JFDiagrammer writes them in that order, whatever order it is handed
+    let mut doc = new_drawing();
+    let mut tx = doc.transaction("Skripte");
+    let w = script_store::write(&mut tx, &reversed);
+    let _ = tx.commit();
+    let written: Vec<Option<String>> = diagram_io::app_parts::of_type(&doc, script_store::REL_TYPE).iter().map(|(_, p)| script_store::file_name(doc.str(p.name))).collect();
+    let in_order = written.iter().map(|n| n.as_deref().unwrap_or("?")).collect::<Vec<_>>() == want;
+    h.check("order/write", w == Ok(true) && in_order, &format!("{written:?}"));
 }
 
 // ------------------------------------------------------------------ visio_check's files
