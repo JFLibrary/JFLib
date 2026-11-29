@@ -178,6 +178,7 @@ fn sync(o: &OpCtl, ctx: &Ctx, rep: &Replica, p: &RestorePoint, s: &mut Session) 
 
 /// sync a replica to the job's newest point (or, undo, back to the point it shows)
 pub fn start_sync(ctx: &Arc<Ctx>, rep: &Replica, actor: &str, undo: bool) -> Result<String, (u16, String)> {
+    let admission = ctx.ops.reserve().map_err(|e| (429, e))?;
     if matches!(rep.state, ReplicaState::Syncing | ReplicaState::Failback) || ctx.ops.busy(&rep.id, "replica.sync") {
         return Err((409, String::from("Das Replikat wird gerade abgeglichen")));
     }
@@ -195,7 +196,7 @@ pub fn start_sync(ctx: &Arc<Ctx>, rep: &Replica, actor: &str, undo: bool) -> Res
     let mut session = engine::session_for(ctx, SessionKind::Replica, &job, &p.id);
     let rep = rep.clone();
     let title = format!("Replikat {}: {}", rep.name, if undo { "Failover verwerfen" } else { "Abgleich" });
-    Ok(Ops::start(ctx, "replica.sync", &title, actor, &rep.id.clone(), &session.id.clone(), Box::new(move |o| {
+    Ok(Ops::start(ctx, admission, "replica.sync", &title, actor, &rep.id.clone(), &session.id.clone(), Box::new(move |o| {
         let ctx = o.ctx().clone();
         let r = sync(o, &ctx, &rep, &p, &mut session);
         engine::finish_session(&ctx, &mut session, &r, o.cancelled());
@@ -225,7 +226,7 @@ pub fn sync_now(ctx: &Arc<Ctx>, c: &Call) -> Response {
             c.audit(if undo { "replica.undo" } else { "replica.sync" }, &rep.name, "");
             util::accepted(&op)
         }
-        Err((st, e)) => err(st, if st == 409 { code::BUSY } else { code::BAD_REQUEST }, &e),
+        Err((st, e)) => err(st, if st == 409 || st == 429 { code::BUSY } else { code::BAD_REQUEST }, &e),
     }
 }
 
@@ -292,6 +293,10 @@ fn failback(o: &OpCtl, ctx: &Arc<Ctx>, rep: &Replica, s: &mut Session) -> Result
 }
 
 pub fn failback_now(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(rep) = get(ctx, &c.param("id")) else { return not_found("Replikat nicht gefunden") };
     if rep.state != ReplicaState::Failover {
         return err(409, code::CONFLICT, "Failback nur aus dem Failover");
@@ -303,7 +308,7 @@ pub fn failback_now(ctx: &Arc<Ctx>, c: &Call) -> Response {
     set(ctx, &rep.id, |r| r.state = ReplicaState::Failback);
     let mut session = engine::session_for(ctx, SessionKind::Failback, &job, "");
     let rep2 = rep.clone();
-    let op = Ops::start(ctx, "replica.failback", &format!("Replikat {}: Failback", rep.name), &c.actor(), &rep.id, &session.id.clone(), Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "replica.failback", &format!("Replikat {}: Failback", rep.name), &c.actor(), &rep.id, &session.id.clone(), Box::new(move |o| {
         let ctx = o.ctx().clone();
         let r = failback(o, &ctx, &rep2, &mut session);
         engine::finish_session(&ctx, &mut session, &r, o.cancelled());
@@ -385,13 +390,17 @@ pub fn plan_delete(ctx: &Ctx, c: &Call) -> Response {
 }
 
 pub fn plan_run(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let id = c.param("id");
     let Some(plan): Option<FailoverPlan> = rec(ctx.get(C_PLANS, &id)) else { return not_found("Failover-Plan nicht gefunden") };
     if ctx.ops.busy(&id, "plan.run") {
         return err(409, code::BUSY, "Der Plan läuft bereits");
     }
     let p2 = plan.clone();
-    let op = Ops::start(ctx, "plan.run", &format!("Failover-Plan {}", plan.name), &c.actor(), &id, "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "plan.run", &format!("Failover-Plan {}", plan.name), &c.actor(), &id, "", Box::new(move |o| {
         let ctx = o.ctx().clone();
         let n = p2.replicas.len() as u64;
         let mut done = Vec::new();

@@ -20,8 +20,9 @@ ever written to disk.
 
 `archive::write(entries, limits)` writes an archive of stored parts with UTF-8 names and a fixed
 date, so the same parts always give the same bytes; `archive::write_with(entries, limits,
-Method::Deflate(6))` compresses them, just as deterministically. ZIP64 records appear only when an
-archive needs them (65535 parts or more, 4 GiB or more).
+Method::Deflate(6))` compresses them, just as deterministically, and stores a part DEFLATE would
+pack past `limits.ratio`, so a reader with the same limits reads what was written. ZIP64 records
+appear only when an archive needs them (65535 parts or more, 4 GiB or more).
 
 `archive::opc` adds the Open Packaging Conventions that DOCX, XLSX, PPTX and VSDX are built on: a
 `Package` with its parts, their content types (`[Content_Types].xml`) and relationships

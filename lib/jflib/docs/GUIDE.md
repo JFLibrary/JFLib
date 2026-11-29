@@ -1694,7 +1694,7 @@ ui.dialog_end(); // always
 * **Images** (`img_core::io`): the runtime registers PNG, JPEG, BMP, GIF and SVG (`.svg`,
   `.svgz`: drawn at their intrinsic size, section 31) at start-up and connects the file
   functions. For every other format call `img_all::use_all_codecs()` once in `App::init`
-  (TIFF, TGA, WebP, AVIF, HEIC, JPEG XL, JPEG XR, JPEG 2000, DDS, PDN, PSD).
+  (TIFF, TGA, WebP, AVIF, HEIC, JPEG XL, JPEG XR, JPEG 2000, JBIG2, DDS, PDN, PSD).
 
   ```rust
   match img_core::io::load_ex(path, None, None) {   // any registered format -> FMT_PARGB
@@ -1779,9 +1779,11 @@ let r = d.end();                                   // 0: on its way to the print
 
 * Windows: `PrintDlgExW` (with a page range of `1..=n` when `n > 0`) and GDI, one page after
   the other into the spooler; Linux: the portal's dialog, the pages as one PDF of several pages
-  (or the app's own PDF: `pdf_native()`) handed to the portal's `Print`. macOS, iOS, Android and
-  the browser have no jobs of several pages yet: `begin` answers `ERR_UNSUPPORTED` (outside the
-  test variant).
+  (or the app's own PDF: `pdf_native()`) handed to the portal's `Print`; Android: no dialog
+  before the pages, the PDF goes to the system's `PrintManager` at `end()`, whose dialog (a
+  printer or "Save as PDF", paper, copies, pages, a preview) comes after `end` returned (0: the
+  dialog has the job; `plat::print` the same with one page). macOS, iOS and the browser have no
+  jobs of several pages yet: `begin` answers `ERR_UNSUPPORTED` (outside the test variant).
 * Render each page for `page()` at the printer's resolution or a fixed one (300 dpi: `job.dpi_x
   = 300.0` with `PJS_DPI`, an image of `page.w / 72 * 300` pixels); `PJS_FIT` scales each image
   into the printable area. `d.abort()` drops the job, `end()` without a page is `ERR_DIMS`.
@@ -2077,8 +2079,10 @@ if (desc.render)(&args, &mut dst) == 0 {
   app's chain `ui.text.set_fallback_fonts(&[id, ...])`, then system fonts
   (`ui.text.set_system_fallback(on)`, on in window mode; off in headless runs so shots match
   on every machine). The system list (Segoe UI Symbol / Emoji, YaHei, ... on Windows; DejaVu,
-  Noto, WenQuanYi, ... on Linux) is found by scanning the font folders once (cached in
-  `cache://fontdb.fdb`). Environment: `jfgui_FONT_FALLBACK=0` turns system fonts off (`=1`
+  Noto, WenQuanYi, ... on Linux; on Android the families of `/system/etc/fonts.xml` in its
+  order, Roboto, the scripts' Noto fonts, Noto Sans CJK, Noto Color Emoji) is found by scanning
+  the font folders once (cached in `cache://fontdb.fdb`; Android: `/system/fonts`,
+  `/product/fonts`). Environment: `jfgui_FONT_FALLBACK=0` turns system fonts off (`=1`
   turns them on headless; a script turns them on from where it says
   `system env jfgui_FONT_FALLBACK 1`), `jfgui_FALLBACK_FONTS="Family;Family"` puts families
   first. A headless shot of text the app's fonts lack (CJK in a style with Latin fonts) shows
@@ -2180,6 +2184,13 @@ if (desc.render)(&args, &mut dst) == 0 {
   The output through the GPU: `android_gpu.py --serial S` (the swapchain, its life cycle, the fallback),
   `apps/gputest/tests/android.py --serial S` (`gputest` as a program for `adb shell`); the suite runs
   these two with `jfgui_TEST_ANDROID=S`.
+  Programs without a UI (`coretest`, `plattest`, `asynctest`) build for Android as a program for
+  `adb shell` and a test APK beside it; `python tools/android_console.py APP --serial S [-- ARGS]`
+  runs them both ways, the APK in an app's process with the system's seccomp filter
+  ([ANDROID.md](ANDROID.md), AN0). An app with an APK builds that way with
+  `jfgui_ANDROID_CONSOLE=1` (`apps/jfWord/tests/android.py`: its self-test and scripts).
+  `python tools/android_ci.py` does all of it on an emulator of its own, as the workflow
+  `android.yml` does on GitHub; the suite takes these runs too with `jfgui_TEST_ANDROID=S`.
 * Look at screenshots (`shot`) with an image viewer or the Read tool; test dark and light and
   150 %. Real windows: `python tools/wincap.py build/win/NAME.exe --out cap.png`,
   `python tools/wslcap.py --title T --out cap.png -- build/linux/NAME`.
@@ -2802,7 +2813,13 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   the stream's read timeout too.
 * `netio::Client` / `client::Session` -- requests with timeouts and size limits, kept-alive
   sessions; `with_connector(netio::trust::connector(..))` for https to a server with its own CA
-  (a CA file, a pinned fingerprint, or trust on first use).
+  (a CA file, a pinned fingerprint, or trust on first use). Bodies in gzip and br are asked for
+  and decoded by default (`decode`; also zstd and deflate, `max_body` after decoding); the rest
+  is switched on: `with_redirects(n)` (never from https to http; credentials stay with their
+  origin; `fetch` gives the last URL), `with_cookies(jar)` (`netpkt::cookie::Jar`, the public
+  suffix list deciding which Domain a site may set), `with_pool(Pool::new())` (keep-alive),
+  `with_proxy(netio::proxy::Proxy::from_env()?)` (HTTP proxies and CONNECT tunnels, NO_PROXY),
+  `deadline_ms` for a whole request.
 * `netio::tls` -- TLS 1.3 servers and clients (ChaCha20-Poly1305, AES-GCM; X25519MLKEM768,
   X25519, P-256, P-384; Ed25519, ECDSA and RSA certificates and keys, mutual authentication),
   certificates by SNI (`ServerConfig::identities`, `select`), ALPN (`ClientConfig::alpn`,
@@ -2853,6 +2870,19 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   the adapters' DNS servers with their scope (`plat::net::dns_servers`). `plat::net::ip_scope_parse`,
   `if_index` and `local_addrs` (the computer's own addresses) are the pieces; `SocketAddr::parse`
   and `Display` know `[fe80::1%2]:53`.
+* `netio::dns::lookup(name, rtype)` / `dns::Resolver` -- records of any type (MX, TXT, SRV, CAA,
+  TLSA, HTTPS ...; `netpkt::dns::TYPE_*`) as `Lookup { name, aliases, records, ttl }`; a
+  `Resolver` keeps answers as long as their TTL says (negative ones by their SOA). DNS over TLS
+  and over HTTPS by `Config::secure` (then the plain servers are not asked):
+
+  ```rust
+  let cfg = dns::Config { secure: vec![dns::Server::tls(SocketAddr::new(IpAddr::V4([1, 1, 1, 1]), 853), "cloudflare-dns.com")],
+                          ..dns::Config::default() };
+  let r = dns::Resolver::new(cfg);
+  for rr in r.lookup("gmail.com", netpkt::dns::TYPE_MX)?.records {
+      plat::write_stdout(format!("{}\n", rr.data.text()).as_bytes());   // "5 gmail-smtp-in.l.google.com"
+  }
+  ```
 * `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
   `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
   or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,
@@ -2900,7 +2930,8 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   pieces). `agent_core::json` / `jmap` and `base::xml` / `encoding` are the same
   modules under their names until 0.2.1.
 * `plat::watch::Watcher::new(&roots)` / `take(ms)` -- the changed paths below folders
-  (ReadDirectoryChangesW / inotify, recursive; `overflow` when events were lost). Every change
+  (ReadDirectoryChangesW / inotify, recursive; `overflow` when events were lost; Android: inotify
+  on the app's folders, `/data`, `/documents` ...). Every change
   after `new` returned is seen. A root that is deleted or moved away (Linux: also a folder that
   could not be watched or listed yet) is tried again every second; until it is watched again
   `watching()` is false and every `take` reports `overflow` after its wait, so a caller that

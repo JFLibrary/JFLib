@@ -49,12 +49,16 @@ start:
     mov bx, 0x8000
     int 0x13
     jc fail
+serial_message:
     mov si, msg
     call print
     mov ax, [0x8000]
     call hex16
     mov si, crlf
     call print
+%ifdef FLOOD_SERIAL
+    jmp serial_message
+%endif
 halt:
     hlt
     jmp halt

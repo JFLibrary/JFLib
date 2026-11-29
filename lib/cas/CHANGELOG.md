@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - The storage is a trait: cas::Store (lib/cas/store.rs) keeps a repository's objects by kind (store::Kind: Config, Pack, Index, Snapshot) and name, the way S3, SFTP or WebDAV keep files -- location, init (a new repository; NotEmpty), lock (one holder; InUse, a StoreLock guard), get, get_range (with a default that reads the whole object), put, delete, list with sizes; implemented for Box and Arc of a store. Its rules: a put is atomic and durable, a delete stays done, reads see every put before them, the lock keeps out holders of other processes and machines. cas::Folder is the store in a folder (the layout as before, also on vfs mounts such as mem://); Repo::create_in, Repo::open_in, Repo::store and peek_id_in take any store, Repo::create, Repo::open and peek_id a folder as before. store::name_ok says which names a store is asked for
+- On Android too: `jflib` takes the crate there now that `plat::fs` has the files (docs/ANDROID.md, AN3); docs.rs builds it for `aarch64-linux-android`
 
 ### Changed
 
@@ -25,6 +26,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Security
 
 - A repo.json without its MAC no longer opens (`Corrupt`). It was sealed again as genuine, so whoever could write it could change signers, retention and keys; every published version writes the MAC.
+- `Folder` lists and removes through open folders (`plat::fs::Dir`): the repository's folder is taken as it is, a folder below it that is a link -- data, a pack folder, index, snapshots -- is refused, also one swapped in after gc listed it. gc followed such a link and removed another repository's packs as orphans of its own (a gc of a repository whose data folder leads to another one now stops with the error). `Repo::set_immutable_days` reads the current value under the lock it writes with: a raise that came in between is never lowered
 
 ## [0.2.1] - 2026-11-16
 

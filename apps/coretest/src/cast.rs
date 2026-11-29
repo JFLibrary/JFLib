@@ -5,7 +5,8 @@
 // (Mem, a cas::Store written outside the crate, the way an S3 or SFTP store would be), the
 // tampering through the Store trait in both.  Then Mem's faults: a write that fails, short
 // ranges, listings with names no repository writes, a listing that fails (gc stops instead of
-// taking every chunk), and the repair that reads a pack's end only.
+// taking every chunk), and the repair that reads a pack's end only.  Last a folder whose pack
+// folders are links to another repository's: gc never removes that repository's packs.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -201,6 +202,71 @@ pub fn run(t: &mut T) {
     let mem = Mem::new();
     store(t, "mem", &|| Box::new(mem.clone()));
     faults(t);
+    links(t);
+}
+
+// gc of a folder repository whose data folder, or one of its pack folders, is a link to
+// another repository's (put there, or swapped in, by someone who may write into the
+// repository's folder): the other repository's packs stay, gc refuses or finds nothing of its
+// own there.  Without the right to make links (Windows without the privilege) that part is
+// left out; gc of an ordinary orphan, in a folder mount and in mem:// is checked anyway.
+fn links(t: &mut T) {
+    let dir = tmp("links");
+    let signer = Keypair::from_seed(&[5u8; 32]);
+    let o = opts([2u8; 32], None, &signer);
+    let (a, b) = (plat::fs::join(&dir, "a"), plat::fs::join(&dir, "b"));
+    let (true, Ok(ra), Ok(rb)) = (plat::mkdir(&dir), Repo::create(&a, &o), Repo::create(&b, &o)) else {
+        t.check("links: two repositories", false);
+        rm(&dir);
+        return;
+    };
+    let theirs = b"the other repository's pack".repeat(100);
+    let mut w = rb.writer();
+    let ids = put(&mut w, &theirs);
+    t.check("links: the other repository's pack", w.finish().is_ok());
+    let (adata, bdata) = (plat::fs::join(&a, "data"), plat::fs::join(&b, "data"));
+    let shard = plat::fs::read_dir(&bdata).unwrap_or_default().into_iter().find(|e| e.kind == plat::fs::FileKind::Dir).map(|e| e.name).unwrap_or_default();
+    let folder = plat::fs::join(&bdata, &shard);
+    let pack = plat::fs::read_dir(&folder).unwrap_or_default().into_iter().find(|e| e.name.ends_with(".pack")).map(|e| plat::fs::join(&folder, &e.name)).unwrap_or_default();
+    // (by its file: the other repository is not read before, its cached handle would keep
+    // Windows from deleting the pack and Linux would read it after an unlink)
+    let there = || !pack.is_empty() && plat::file_exists(&pack) == 1;
+    let jump = plat::fs::join(&adata, &shard);
+    if !shard.is_empty() && plat::fs::symlink(&folder, &jump, true) {
+        let g = ra.gc(&mut |_, _| true);
+        t.check("links: gc beside a pack folder that is a link", g.is_ok_and(|g| g.packs_deleted == 0) && there());
+        plat::delete(&jump);
+        rm(&adata);
+        t.check("links: the data folder a link", plat::fs::symlink(&bdata, &adata, true));
+        t.check("links: gc refuses it", ra.gc(&mut |_, _| true).is_err());
+        t.check("links: ... and the other repository's pack is there", there());
+        plat::delete(&adata);
+        t.check("links: the data folder again", plat::fs::mkdir_private(&adata));
+        t.check("links: the other repository reads whole", content(&rb, &ids) == theirs && rb.check(true, &mut |_, _| true).is_ok_and(|c| c.ok()));
+    } else {
+        plat::write_stdout(b"SKIP cas: links: no symbolic links here\n");
+    }
+    // an ordinary pack nothing references still goes
+    let mut w = ra.writer();
+    let _ = put(&mut w, b"an orphan of the first repository");
+    t.check("links: an orphan stored", w.finish().is_ok());
+    t.check("links: gc removes an orphan", ra.gc(&mut |_, _| true).is_ok_and(|g| g.packs_deleted > 0));
+    drop((ra, rb));
+    // a folder mount (opened through its OS folder) and mem:// (no OS files: by path)
+    let scheme = format!("castlinks{}", plat::random_u64() % 1_000_000);
+    t.check("links: a folder mount", plat::vfs::mount(&scheme, Arc::new(plat::vfs::DirFs::new(&dir))));
+    for path in [format!("{}://m", scheme), format!("mem://castlinks-{}", plat::random_u64())] {
+        let Ok(r) = Repo::create(&path, &o) else {
+            t.check(&format!("links: a repository in {}", path), false);
+            continue;
+        };
+        let mut w = r.writer();
+        let _ = put(&mut w, b"an orphan in a mount");
+        let stored = w.finish().is_ok() && r.stored_bytes() > 0;
+        t.check(&format!("links: gc removes an orphan in {}", path), stored && r.gc(&mut |_, _| true).is_ok_and(|g| g.packs_deleted > 0) && r.stored_bytes() == 0);
+    }
+    plat::vfs::unmount(&scheme);
+    rm(&dir);
 }
 
 fn chunking(t: &mut T) {

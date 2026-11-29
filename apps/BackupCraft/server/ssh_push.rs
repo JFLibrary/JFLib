@@ -126,6 +126,10 @@ fn run(cl: &mut Client, what: &str, cmd: &str, stdin: &[u8]) -> Result<String, S
 }
 
 pub fn push(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(r) = SshPushRequest::from_json(&c.body) else { return bad("Ungültige Anfrage") };
     if !ctx.tls {
         return err(409, code::CONFLICT, "Agenten koppeln sich nur über eine verschlüsselte Verbindung (Server mit --listen auf einer Netzwerkadresse oder --tls starten)");
@@ -153,7 +157,7 @@ pub fn push(ctx: &Arc<Ctx>, c: &Call) -> Response {
     let title = format!("Agent auf {} installieren", address);
     let (port, fp) = (r.port, r.host_fingerprint.clone());
     let target = address.clone();
-    let op = Ops::start(ctx, "host.ssh_push", &title, &actor, &target, "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "host.ssh_push", &title, &actor, &target, "", Box::new(move |o| {
         let ctx = o.ctx().clone();
         let total = 5u64;
         o.progress(0, total);

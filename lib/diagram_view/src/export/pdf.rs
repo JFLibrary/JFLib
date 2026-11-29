@@ -105,6 +105,8 @@ pub struct Sheets<'f> {
     runs: BTreeMap<(String, bool, bool), Option<RunFont>>,
     /// pictures by their bytes' hash and length
     pictures: BTreeMap<(u64, usize), Option<ImageId>>,
+    /// the page's pictures by source (each read and hashed once, not for each item twice)
+    by_source: BTreeMap<render::ImageSource, Option<ImageId>>,
     /// text runs left out (no usable font)
     skipped: u32,
 }
@@ -112,7 +114,7 @@ pub struct Sheets<'f> {
 impl<'f> Sheets<'f> {
     /// an empty document whose texts take their faces from `fonts`
     pub fn new(fonts: &'f mut FontSet) -> Sheets<'f> {
-        Sheets { pdf: pdf::Document::new(), fonts, embedded: Vec::new(), runs: BTreeMap::new(), pictures: BTreeMap::new(), skipped: 0 }
+        Sheets { pdf: pdf::Document::new(), fonts, embedded: Vec::new(), runs: BTreeMap::new(), pictures: BTreeMap::new(), by_source: BTreeMap::new(), skipped: 0 }
     }
 
     /// the document being written (outlines, information, language, compression)
@@ -134,7 +136,7 @@ impl<'f> Sheets<'f> {
         let id = self.pdf.add_page(size.0, size.1);
         let links = if with_links { links(doc, d) } else { Vec::new() };
         let runs = &self.runs;
-        let pictures = &self.pictures;
+        let pictures = &self.by_source;
         let mut c = self.pdf.canvas(id, Origin::BottomLeft);
         if let Some(r) = clip {
             c.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
@@ -154,7 +156,7 @@ impl<'f> Sheets<'f> {
                 ItemKind::Fill { path, paint } => fill(&mut c, path, paint),
                 ItemKind::Stroke { path, stroke } => line(&mut c, path, stroke),
                 ItemKind::Text(t) => text(&mut c, runs, t),
-                ItemKind::Image(img) => image(&mut c, doc, pictures, img),
+                ItemKind::Image(img) => image(&mut c, pictures, img),
             }
         }
         for l in &links {
@@ -183,6 +185,7 @@ impl<'f> Sheets<'f> {
 
     // fonts and pictures go into the document before the page's canvas takes it
     fn prepare(&mut self, doc: &Document, d: &Drawing) {
+        self.by_source.clear();
         for it in &d.items {
             match &it.kind {
                 ItemKind::Text(t) => {
@@ -198,9 +201,16 @@ impl<'f> Sheets<'f> {
                     }
                 }
                 ItemKind::Image(img) => {
-                    let Some(bytes) = picture::bytes(doc, &img.source) else { continue };
+                    if self.by_source.contains_key(&img.source) {
+                        continue;
+                    }
+                    let Some(bytes) = picture::bytes(doc, &img.source) else {
+                        self.by_source.insert(img.source.clone(), None);
+                        continue;
+                    };
                     let key = (hash(&bytes), bytes.len());
-                    if self.pictures.contains_key(&key) {
+                    if let Some(&id) = self.pictures.get(&key) {
+                        self.by_source.insert(img.source.clone(), id);
                         continue;
                     }
                     let im = if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) { pdf::Image::jpeg(bytes.clone()).ok() } else { None };
@@ -216,6 +226,7 @@ impl<'f> Sheets<'f> {
                     });
                     let id = im.map(|i| self.pdf.add_image(i));
                     self.pictures.insert(key, id);
+                    self.by_source.insert(img.source.clone(), id);
                 }
                 _ => {}
             }
@@ -405,8 +416,8 @@ fn text(c: &mut Canvas, runs: &BTreeMap<(String, bool, bool), Option<RunFont>>, 
     }
 }
 
-fn image(c: &mut Canvas, doc: &Document, pictures: &BTreeMap<(u64, usize), Option<ImageId>>, img: &ImageItem) {
-    let id = picture::bytes(doc, &img.source).and_then(|b| pictures.get(&(hash(&b), b.len())).copied().flatten());
+fn image(c: &mut Canvas, pictures: &BTreeMap<render::ImageSource, Option<ImageId>>, img: &ImageItem) {
+    let id = pictures.get(&img.source).copied().flatten();
     c.save();
     let q = &img.clip;
     c.move_to(q[0][0], q[0][1]);

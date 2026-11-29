@@ -516,9 +516,11 @@ impl Repo {
 
     /// raise the immutability (never lowers it)
     pub fn set_immutable_days(&self, days: u32) -> CasResult<()> {
-        let cur = self.immutable_days();
+        // the current value under the same lock as the write: a raise that came in between
+        // is never lowered again
         self.update_cfg(|v| {
-            v.insert("immutable_days", Value::u64(days.max(cur) as u64));
+            let cur = v.get("immutable_days").and_then(|x| x.as_u64()).unwrap_or(0);
+            v.insert("immutable_days", Value::u64((days as u64).max(cur)));
         })
     }
 

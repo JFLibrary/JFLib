@@ -1,6 +1,7 @@
 # Android-Plan: Android so weit wie Windows, Linux und Apple
 
-Stand 2026-11-18, auf Basis von `main` 7cdabce4. AN0 und AN1 sind umgesetzt (Emulator und A56), der Rest nicht; die Aufwände sind geschätzt. Der Plan wartete auf ARM1 bis ARM3 ([ARM64.md](ARM64.md)): die Kernel-Tabellen
+Stand 2026-11-28, auf Basis von `main` 7cdabce4. AN0 bis AN4 sind umgesetzt (Emulator und A56), AN5 auf dem Emulator
+und als CI-Job auf GitHub (grün); die Aufwände sind geschätzt. Der Plan wartete auf ARM1 bis ARM3 ([ARM64.md](ARM64.md)): die Kernel-Tabellen
 und `plat` auf Linux ARM64 ohne libc.
 
 ## Ziel
@@ -33,14 +34,18 @@ Was auf Android fehlt (Code auf `main` 7cdabce4):
   ([ARM64.md](ARM64.md), ARM6). (Seit AN1 behoben.)
 - **Keine Module ohne Oberfläche.** `process`, `sync`, `net`, `fs`, `service`, `watch` und `certs` sind in
   [`lib/plat/lib.rs`](../lib/plat/lib.rs) nur für Windows, Linux und Apple da. `rand` hat Android seit b5134991
-  (`arc4random_buf`).
+  (`arc4random_buf`). (`sync` seit AN1, `fs` und `watch` seit AN3, `process` und `service` seit AN4 als Module, die
+  „nicht unterstützt“ antworten.)
 - **Die Fassade lässt Crates weg.** [`lib/jflib/Cargo.toml`](../lib/jflib/Cargo.toml) nimmt `cas`, `datastore`,
-  `netio` und `update` auf Android und im Browser nicht auf („plat has no fs and net there“).
+  `netio` und `update` auf Android und im Browser nicht auf („plat has no fs and net there“). (`cas` und
+  `datastore` seit AN3.)
 - **Das Manifest kennt kein Netz.** Das Standard-Manifest von `cargo jflib android`
   ([`android.rs`](../lib/cargo_jflib/src/android.rs), `default_manifest`) hat keine `INTERNET`-Berechtigung, und
-  `tools/android.py` prüft nur `location` gegen das Manifest (`manifest_gaps`).
+  `tools/android.py` prüft nur `location` gegen das Manifest (`manifest_gaps`). (Seit AN2 behoben; `netio` ist seit
+  AN2 auch in der Fassade.)
 - **Kein Druck, keine Systemschriften.** `capabilities()` meldet auf Android weder `CAP_PRINT` noch
-  `CAP_SYSTEM_FONTS` noch `CAP_THREADS`; `policy::font_dirs()` kennt `/system/fonts` nicht.
+  `CAP_SYSTEM_FONTS` noch `CAP_THREADS`; `policy::font_dirs()` kennt `/system/fonts` nicht. (`CAP_THREADS` seit AN1,
+  der Rest seit AN4.)
 - **Kaum Tests ohne Oberfläche.** Nur `androidGallery`, `audiotest`, `gputest`, `portabletest`, `render2dtest` und
   `screentest` haben `android` in `TARGETS`; `coretest`, `plattest` und `asynctest` nicht. Es gibt keinen CI-Lauf
   auf Android, nur `cargo check` in `crates.yml`.
@@ -158,8 +163,8 @@ Funde von `plattest` (Fehler der Bibliothek auf Android):
    `bridge.c` noch der Java-Host. Das traf jede Android-App (Uhrzeit, Dateizeiten, Logs, in AN2 die Gültigkeit von
    Zertifikaten). Jetzt nimmt Android die Uhr des Systems (Bionics `CLOCK_REALTIME`), UTC wie Linux; die
    Umrechnung teilen sich Linux, Apple und Android (`utc_date` in `plat`). Die Zone bleibt Sache von AN3.
-2. **Offen: `plat::mkdir` über einer vorhandenen Datei meldet Erfolg.** `mkdirs` in
-   [`android_files.rs`](../lib/plat/android_files.rs) nimmt EEXIST auch hin, wenn der Name eine Datei ist.
+2. **Behoben in AN3: `plat::mkdir` über einer vorhandenen Datei meldete Erfolg.** `mkdirs` in
+   [`android_files.rs`](../lib/plat/android_files.rs) nahm EEXIST auch hin, wenn der Name eine Datei war.
 3. `plat::cpu_brand()` ist leer (rt nimmt auf Android den portablen CPU-Code); die Quelle wäre `/proc/cpuinfo`.
    `plattest` meldet das als „not on Android yet“, ebenso `mem_total()` (AN1).
 
@@ -380,6 +385,95 @@ Tick des Hosts (bis 250 ms). Ohne nice 10 für die Arbeiter lagen die längsten 
 sind, die Prüfungen von `tools/tls_web_check.py --internet` auf dem A56 öffentliche Server erreichen (das Skript
 bekommt dafür einen Android-Weg; nur mit Zustimmung, im WLAN) und ein Lauf ohne `INTERNET` die richtige Meldung zeigt.
 
+**Stand 2026-11-27:** fertig. Auf dem Emulator und dem A56 grün (beide Modi, auch ohne `INTERNET`), und auf dem A56
+erreicht `tools/tls_web_check.py` die öffentlichen Server aus der Shell und aus dem Test-APK (unten).
+
+- [`net.rs`](../lib/plat/net.rs): Android nimmt das Linux-Modul `sys` (Sockets über `rt::os` mit den Nummern aus
+  `rt::kernel`: TCP, UDP, IPv4, IPv6, Timeouts, `SO_PEERCRED`). Namen über Bionics `getaddrinfo` (`resolve_system`,
+  dieselbe Liste wie bei Apple, aber mit Bionics `struct addrinfo`), das `netd` fragt: privates DNS, VPN, das Netz der
+  App, `/system/etc/hosts`. `dns_servers()` ist leer (`netd` behält sie), `hostname()` aus Bionics `gethostname`.
+  Die Schnittstellen ohne Netlink und ohne MAC-Adressen: IPv4 über `SIOCGIFCONF`, IPv6 aus `/proc/net/if_inet6`, wo
+  die App es lesen darf, `if_index` über `/sys/class/net/NAME/ifindex`, sonst `SIOCGIFINDEX`; Dateien von `/proc` und
+  `/sys` über den echten Pfad (`proc_file` aus AN1), nicht über die Namen von `android_files.rs`.
+- Unix-Sockets bleiben auf Android vorerst weg: Pfad, Aufräumen und `socket_id` brauchen `plat::fs` (AN3).
+- **Ohne `INTERNET`** bekommt die App keinen IPv4- oder IPv6-Socket. Der Code ist nicht überall derselbe: EACCES,
+  wo der Kernel die Gruppe `inet` prüft, **EPERM** auf dem Emulator mit Android 15 und dem A56 mit Android 16 (dort
+  prüft das eBPF-Programm von `netd`). Beides wird `NetErrorKind::Denied` mit diesem Code; `NetError::no_internet()` erkennt es, die Meldung
+  nennt das Manifest. `getaddrinfo` sagt ohne `INTERNET` nur „keine Adresse“; schlägt eine Auflösung fehl, prüft
+  `resolve` deshalb mit einem Socket nach und meldet ebenfalls `no_internet`.
+- [`certs.rs`](../lib/plat/certs.rs): `root_bundle()` liest den ersten Ordner aus `ANDROID_CA_DIRS`, der Dateien hat
+  (`/apex/com.android.conscrypt/cacerts`, dann `/system/etc/security/cacerts`), eine Datei je CA (PEM, danach ein
+  Textauszug, den `pem::decode_all` überliest), sortiert nach Namen, über `getdents64` (ohne `plat::fs`).
+  `android_ca_dir()` nennt den Ordner. Nur die CAs des Systems (Entscheidung 6): `SSL_CERT_FILE` und
+  `SSL_CERT_DIR` zählen auf Android nicht, vom Nutzer installierte CAs auch nicht. `verify_tls_server` und
+  `verify_tls_server_roots` antworten `None` wie auf Linux; netio prüft selbst (`roots::verify_system`).
+- `policy`: `net.connect` und `net.listen` gelten auf Android (vorher blieben die Regeln dort ungenutzt). Dazu
+  zählen jetzt auch die Thread-Kennung (`plat_tid`) und das Warten anderer Threads auf eine Antwort (`wait_answer`);
+  bis AN2 hatten alle Threads unter Android die Kennung 0, die Bereiche von Plugins (`scoped_here`) hätten also
+  Threads verwechselt.
+- `netio::dns::resolve` nimmt auf Android den Weg des Systems (`plat::net::resolve`); `Config::system()` hat dort
+  keine Namensserver und keine Hosts-Datei (es gibt kein `/etc/resolv.conf`), `resolve_with` bleibt für Anfragen an
+  genannte Server.
+- Fassade: `netio` ist auf Android dabei (`lib/jflib/Cargo.toml`, `src/lib.rs`), `docs.rs` baut netio auch für
+  `aarch64-linux-android`. `cas`, `datastore` (AN3) und `update` (Bewusst nicht) fehlen dort weiter.
+- Manifest nach Entscheidung 5: `cargo jflib android` (`default_manifest`) schreibt `INTERNET`, wenn die App kein
+  `PERMISSIONS` hat oder dort `net.connect` oder `net.listen` nennt; `manifest_gaps` (dort und in
+  `tools/android.py`) verweigert ein eigenes Manifest ohne `INTERNET` bei diesen Regeln. Ein eigenes Manifest einer
+  App ohne `PERMISSIONS` darf `INTERNET` weglassen (die Sockets sagen es dann). Das Test-APK
+  (`build_console_apk`) bekommt `INTERNET` nach derselben Regel; `jfgui_ANDROID_NO_INTERNET=1` baut
+  `NAME-<abi>-console-nonet.apk` ohne, `tools/android_console.py --no-internet` startet es (nur der App-Modus, die
+  Shell hat das Netz immer).
+- `coretest`: die Gruppen `http`, `tls`, `tlsweb`, `systrust`, `tlsres`, `ocsp`, `acme`, `dns` und `tlscore` laufen
+  auf Android, dazu die Server-Modi außer SSH und in `plat` die Sockets (`addrs`, TCP über IPv4 und IPv6, UDP) und
+  `android_net`: `getaddrinfo` über `/system/etc/hosts` (`ip6-localhost`), ein unbekannter Name, die Adressen und
+  Schnittstellen, ohne `INTERNET` die Meldung. `systrust` prüft auf Android die CAs des Systems (ISRG Root X1 dabei,
+  `SSL_CERT_FILE` ohne Wirkung, eine eigene CA nicht darunter). `ssh` braucht Kindprozesse und bleibt aus.
+
+| Lauf (Emulator x86-64, API 35) | `adb shell` | App (`untrusted_app`, seccomp 2) |
+|---|---|---|
+| `coretest` (alle Gruppen) | 5143 von 5143 (vor AN2: 3281) | 5140 von 5140 (Fund 1) |
+| davon `http`, `tls`, `tlsweb`, `tlsres`, `ocsp`, `acme`, `tlscore` | 38, 52, 94, 62, 115, 76, 148 | dasselbe |
+| `dns` | 53 | 50 (Fund 1) |
+| `systrust` | 22, die CAs aus `/apex/com.android.conscrypt/cacerts` | dasselbe |
+| `plat` (mit Sockets und `android_net`) | 48 | 48 |
+| `coretest --only plat` ohne `INTERNET` (`--no-internet`) | – | 19 von 19, Meldung „lacks android.permission.INTERNET … (os error 1)“ |
+
+Auf dem A56 (SM-A566B, arm64, Android 16, API 36, im WLAN) dieselben Zahlen in jeder Zeile: `coretest` 5143 von 5143
+in der Shell (104 s) und 5140 von 5140 im APK (100 s), `dns` 53 und 50, `systrust` aus
+`/apex/com.android.conscrypt/cacerts`, ohne `INTERNET` 19 von 19 mit derselben Meldung (os error 1, also auch dort
+EPERM). Die Shell sieht dort die IPv4- und alle IPv6-Adressen, das APK nur `127.0.0.1` und die IPv4-Adresse (Fund 1).
+
+**Öffentliche Server:** `python tools/tls_web_check.py --internet-only --target android [--serial S] [--mode
+shell|app|both] [--allow-install]` ist der Android-Weg des Skripts. Es nimmt `build/android/coretest-<ABI>` und das
+Test-APK (`android_console.py`), installiert es einmal für alle Hosts und deinstalliert es am Ende; jeder Host läuft
+als eigenes `am instrument` mit `--tls-web URL`, ein Lauf außerhalb von `untrusted_app` mit seccomp zählt als
+falsch. Auf dem A56 im WLAN (2026-11-27) waren alle 12 gewerteten Hosts in beiden Modi richtig, keiner
+unerreichbar: www.google.com mit TLS 1.3 und X25519MLKEM768 (0x11EC), github.com mit TLS 1.3 und X25519, die
+badssl-Hosts mit TLS 1.2; expired und sha384 „certificate expired“, wrong.host „certificate for another name“,
+self-signed und untrusted-root „certificate not trusted“. Nur gezeigt: revoked.badssl.com wird genommen (wie auf
+Linux: ohne Staple kein Widerruf), incomplete-chain „not trusted“ (wie macOS und Linux, nichts wird nachgeladen).
+
+Funde:
+
+1. **Im App-Prozess keine IPv6-Adressen.** `/proc/net/if_inet6` darf eine App nicht lesen (seit Android 10), also
+   liefert `local_addrs()` dort nur IPv4 (`SIOCGIFCONF`); in der Shell kommen die IPv6-Adressen mit. `dns` übergeht
+   deshalb im APK die drei Prüfungen mit einem Namensserver auf einer link-lokalen Adresse. Ohne Netlink gibt es
+   keinen anderen Weg; Bionics `getifaddrs` fragt per `RTM_GETADDR`, was Apps noch dürfen (nur `bind` und
+   `RTM_GETLINK` sind gesperrt). Ob `local_addrs` das als Ausweg nehmen soll, ist offen (Entscheidung „ohne Netlink“).
+2. **EPERM statt EACCES.** Ohne `INTERNET` lehnen Android 15 (Emulator) und Android 16 (A56) `socket()` mit EPERM
+   ab, nicht mit EACCES wie im Plan (Fallen); `plat::net` nimmt beide.
+3. **`policy::tid()` war auf Android immer 0**, obwohl es seit AN1 Threads gibt; behoben (siehe oben).
+4. `ssh` und der TCP-Teil von `sshcore` brauchen den Test-Server aus `sshd.rs`, der `plat::process` nimmt; sie
+   bleiben auf Android aus. Unix-Sockets warten auf AN3.
+5. Clippy (`build_rs.py check --target android`) bricht auf x86-64 schon in `rt` ab: `rt/lib.rs` lädt
+   `portable/fx.rs` zweimal (`duplicate_mod`). Das ist älter als AN2; Clippy über `plat`, `netio` und `coretest` für
+   `aarch64-linux-android` ist sauber.
+
+Geprüft außerdem: `cargo check -p jflib` mit und ohne `std` ohne Warnung für Windows (x86-64, ARM64), Linux
+(x86-64, ARM64), wasm32, Android (x86-64, ARM64) und macOS (ARM64); `build_rs.py check` (Lint, Clippy für Windows
+und Linux); `build_rs.py test coretest` auf Windows und Linux; die Tests von `cargo-jflib`
+(`internet_follows_the_network_rules`).
+
 ### AN3: Dateisystem, Ordnerüberwachung, Crates (M)
 
 - `plat::fs` auf Android: `stat`, `lstat`, `read_dir`, Links, `set_times`, `free_space`, `write_file_private` mit
@@ -392,6 +486,75 @@ bekommt dafür einen Android-Weg; nur mit Zustimmung, im WLAN) und ein Lauf ohne
 
 **Fertig, wenn:** die Dateisystem- und `watch`-Tests von `coretest` und `plattest` sowie die Tests von `datastore`
 und `cas` im Test-APK grün sind und `android_files.py` unverändert besteht.
+
+**Stand 2026-11-28:** umgesetzt, auf dem Emulator und dem A56 grün (beide Modi; das A56 am 2026-11-28 auf Zuruf
+des Nutzers, siehe unten).
+
+- `plat::fs` und `plat::watch` sind auf Android die Linux-Teile von [`fs.rs`](../lib/plat/fs.rs) und
+  [`watch.rs`](../lib/plat/watch.rs) (nur `cfg`): die Syscalls über `rt::os`, `struct stat` aus `rt::kernel` (x86-64 und
+  ARM64). Sie nehmen die Namen von [`android_files.rs`](../lib/plat/android_files.rs): `os_z` macht daraus den echten
+  Pfad für den Kernel, die Regeln (`policy`) sehen den Namen. `\` trennt wie in diesen Namen und in den Regeln (`join`,
+  `parent`, die Namen eines `Dir`). `rt::os` hat auf Android dafür auch `rename` (`renameat2`, sonst `renameat`).
+- **Namen und echte Pfade (Entscheidung):** `/`, `/config`, `/data`, `/cache`, `/tmp`, `/documents`, `/imports` und
+  alles Übrige unter `/` bleiben Namen im Speicher der App. Die Ordner des Systems selbst (`/system`, `/system_ext`,
+  `/product`, `/vendor`, `/odm`, `/apex`, `/proc`, `/sys`, `/dev`, `/storage`, `/sdcard`, `/mnt`) sind ihre echten
+  Pfade, für `plat::fs` und genauso für `read_file`, `dir_list` und die übrigen Dateifunktionen: eine Regel in
+  `android_files.rs` (`SYSTEM`); so liest AN4 `/system/fonts` ohne eigenen Weg. Einen echten Pfad in den Speicher
+  der App (`/data/user/0/PAKET/files/...`) gibt es nicht: `/data` ist schon ein Name, und ein zweiter Name derselben
+  Datei liefe an den Regeln vorbei (`fs.write /data/**` träfe sonst `/config`). `std`-Apps nehmen für `std::fs` den
+  echten Ordner, für `plat` die Namen.
+- **Kein `openat2`:** `Dir::open_dir` geht auf Android immer Schritt für Schritt (`openat` mit `O_NOFOLLOW` unter dem
+  offenen Ordner); der Versuch mit `openat2` ist dort nicht einmal gebaut. `plattest --test kernel` läuft dafür jetzt
+  auch auf Android (ohne `fork`, `clone` und `dup2`, die Helfer von `rt::os` nur unter Linux): 65 von 65 im
+  App-Prozess des x86-64-Emulators, wo `openat2` SIGSYS gäbe, und des A56 (arm64, dort mit der `struct stat` von
+  ARM64; `openat2` wäre dort erlaubt und bleibt ungenutzt).
+- **Links:** ein absolutes Ziel (`symlink`, `Dir::symlink`) liegt als echter Pfad im Link (der Kernel löst Links auf
+  echten Pfaden auf), `read_link` liest es wieder als Namen; relative Ziele bleiben, wie sie sind.
+- **Hardlinks:** SELinux verweigert sie einer App (`avc: denied { link }` für `untrusted_app` auf `app_data_file`),
+  auch im eigenen Speicher, und `adb shell` ebenso. `fs::hard_link` antwortet auf Android `false`, ohne den Kernel zu
+  fragen (jeder Versuch hinterließe eine Zeile im Log); es ist `bool`, ein eigenes `Unsupported` hat es nicht.
+- **Zone:** `local_zone_id` nimmt `TZ`, sonst die Systemeigenschaft `persist.sys.timezone` (`__system_property_get`,
+  wie Bionics `tzset`); die Zone kennt `datetime` (Emulator: `GMT`).
+- **`watch`:** inotify wie unter Linux; Wurzeln und gemeldete Pfade sind Namen, die Uhren liegen auf den echten
+  Ordnern. Auch die Lücken (ein Watcher gleich nach `new`, eine gelöschte und neue Wurzel, eine verschobene Wurzel,
+  eine Liste, die beim ersten Mal scheitert) prüft `coretest` auf Android.
+- **Fund 2 von AN0 behoben:** `mkdirs` nimmt EEXIST am Ende nur noch für einen Ordner hin; `plat::mkdir` über einer
+  Datei ist `false`.
+- `File::create_new` gibt es auch auf Android (`O_EXCL`, 0600), damit auch die exklusiven Geschwister von
+  `AtomicFile` auf Ordner-Mounts; `plattest --test content` prüft es wieder.
+- Fassade: `cas` und `datastore` auch auf Android (`lib/jflib/Cargo.toml`, `src/lib.rs`), docs.rs baut sie für
+  `aarch64-linux-android`. `coretest` nimmt `datastore` und `cas` mit, seine Gruppe `plat` prüft Dateien, `watch`
+  und die Zone (`service` meldet AN4; das Netz seit dem Mischen mit AN2, ohne Unix-Sockets). `plattest`: `vfs`, `kernel`, `trash` (Android hat keinen
+  Papierkorb: `false`, die Datei bleibt) und `content` laufen auf Android.
+
+| Lauf (Emulator x86-64, API 35) | `adb shell` | App (`untrusted_app`, seccomp 2) |
+|---|---|---|
+| `coretest` | 4697 von 4697 | 4697 von 4697 |
+| darin `plat`, `datastore`, `cas` | 58, 95, 109 | 58, 95, 109 |
+| `plattest --test all` | 219 bestanden, 0 Fehler (Fund 2 behoben) | dasselbe |
+| `plattest --test kernel` (`fs::Dir`) | 65 von 65 | 65 von 65 |
+| `plattest --test vfs` | 132 von 132 | 132 von 132 |
+| `plattest --test content` | 97 von 97 | 97 von 97 |
+| `plattest --test trash` | 4 von 4 | 4 von 4 |
+| `asynctest --script tasks.uis`, `copy.uis` | grün | grün |
+
+**Auf dem A56** (SM-A566B, arm64, Android 16, API 36; auf Zuruf des Nutzers am 2026-11-28, je eine Runde, danach
+das Test-APK deinstalliert und `/data/local/tmp/jfgui_plattest` gelöscht; die Apps des Nutzers blieben unberührt).
+`coretest` (darin `plat`, `datastore`, `cas`) und `plattest --test all` liefen dort schon mit AN4 grün (siehe dort).
+
+| Lauf (A56, arm64) | `adb shell` | App (`untrusted_app`, seccomp 2) |
+|---|---|---|
+| `plattest --test kernel` (`fs::Dir`, arm64-`struct stat`) | 65 von 65 | 65 von 65 |
+| `plattest --test vfs` | 132 von 132 | 132 von 132 |
+| `plattest --test content` | 97 von 97 | 97 von 97 |
+| `plattest --test trash` | 4 von 4 | 4 von 4 |
+
+Offen nach AN3:
+
+- `plattest --test dirs` prüft auf Android die XDG-Ordner von Linux (25 Fehler, schon vor AN3; nicht in `all`).
+  Android kennt nur `/documents` und `/data` als Ordner der Logs; der Test braucht einen eigenen Zweig.
+- Unix-Sockets von `net` (mit `fs::socket_id`): nach dem Mischen von AN2 und AN3 sind beide Teile da, die Sockets
+  selbst sind auf Android noch nicht eingeschaltet.
 
 ### AN4: Drucken, Schriften, Rest (M)
 
@@ -406,9 +569,117 @@ und `cas` im Test-APK grün sind und `android_files.py` unverändert besteht.
 Druckdialog von Android öffnet und „Als PDF speichern“ das richtige Dokument schreibt (von Hand) und `fontdb` die
 Schriften des Systems findet (Roboto, Noto CJK).
 
+**Stand 2026-11-28:** fertig. Auf dem Emulator und dem A56 grün (beide Modi), und auf beiden öffnet die
+`androidGallery` den Druckdialog von Android und „Als PDF speichern“ schreibt das richtige Dokument (unten).
+
+- **Drucken:** [`android_print.rs`](../lib/plat/android_print.rs) (neu, aus `web.rs` eingebunden) legt den Auftrag wie
+  überall als PDF an (`print_pdf`, Papier und Lage des Auftrags) und gibt ihn mit der neuen Anfrage `REQUEST_PRINT`
+  (35) an den Host. [`GalleryPrint.java`](../android/GalleryPrint.java) legt das PDF in den Cache (`jfgui-print/`) und
+  ruft `PrintManager.print` mit einem `PrintDocumentAdapter`, der es unverändert weiterreicht; Papier und Lage des
+  Auftrags sind die erste Wahl des Dialogs. Der Dialog des Systems (Drucker oder „Als PDF speichern“, Papier, Kopien,
+  Seiten, Vorschau) kommt erst, wenn `print` zurück ist: der UI-Thread darf nicht warten (ANR), 0 heißt also „der Dialog
+  hat den Auftrag“, nicht „gedruckt“. `PrintDoc` hat keinen Dialog vor den Seiten: `begin` fragt den Host, ob es einen
+  Druckdienst gibt (`CALL_PRINT`, 70), die Seiten gehen in ein PDF (`pdf_native`, auch `add_pdf`), `end` übergibt es.
+  Ein Programm ohne Java-Host (`adb shell`, das Test-APK) antwortet `ERR_UNSUPPORTED`, die Testvariante
+  `jfgui_PRINT_TO` schreibt das PDF wie überall in eine Datei. `capabilities()` meldet `CAP_PRINT` und
+  `CAP_SYSTEM_FONTS` (fest, wie `CAP_SHARE`).
+- **Die Antwort des Dialogs:** `REQUEST_PRINT` ist eine „detached“ Anfrage. Der Host lehnt sofort ab (-3, `print`
+  sieht `ERR_UNSUPPORTED`) oder meldet in `onFinish` 2 (das System hat den Auftrag), -4 (abgebrochen) oder einen
+  Fehler. Wer den Dialog mit Zurück schließt, hinterlässt auf AOSP einen Auftrag im Zustand CREATED (der Spooler
+  vergisst ihn, die App behält den Zustand von `print()`), „Als PDF speichern“ endet dort gleich mit COMPLETED. Auf
+  dem A56 (One UI) steht der Auftrag in `onFinish` in beiden Fällen noch auf CREATED und erst einen Moment später auf
+  CANCELED oder COMPLETED: ein CREATED fragt `GalleryPrint` deshalb nach 1,5 s noch einmal, was dann noch CREATED ist,
+  zählt wie CANCELED als abgebrochen. Eine App liest die Antwort heute nicht (es gibt kein `print_poll` wie
+  `share_poll`).
+- **Systemschriften:** `policy::font_dirs()` nennt auf Android `/system/fonts` und `/product/fonts` (echte Pfade, Regel
+  `SYSTEM` aus AN3); mit Manifest darf die App auch `/system/etc/fonts.xml` lesen. [`fontconf.rs`](../lib/text/fontconf.rs)
+  liest diese Datei wie eine fontconfig-Datei (erkannt an `<familyset>`, auch über `jfgui_FONTCONF`): eine benannte
+  Familie wird ein Alias, der die Familien ihrer Schriften vorzieht (sans-serif → Roboto, monospace → Droid Sans
+  Mono), ein `<alias>` nimmt sein Ziel an (arial → sans-serif; sein Gewicht geht verloren), eine Ersatzfamilie einer
+  Sprache (ja, ko, zh-Hans, zh-Hant; nicht ein Schriftsystem allein wie `und-Arab`) kommt in sans-serif nach vorn und
+  ihre `fallbackFor="serif"`-Schriften in serif, `und-Zsye` sind die Emoji. Die Familiennamen liest
+  `fontdb::file_family` aus den Dateien (Kopf und `name`-Tabelle, etwa 25 Dateien).
+- **Ersatzreihenfolge:** [`fallback.rs`](../lib/text/fallback.rs) probiert auf Android nach den Schriften der Sprache
+  alle Familien der Datei in ihrer Reihenfolge (`FontConf::sys_families`: Roboto, die Schriftsysteme, CJK, Emoji,
+  Symbole; `ignore="true"` nicht), danach die eingebaute Liste. Fehlt die Datei, springen eingebaute Android-Regeln
+  und eine Ersatzliste nach AOSP ein.
+- **Gleichnamige Dateien:** FontDb behält von Gesichtern mit gleichem Namen, Gewicht und Stil nur eines. Android
+  verlinkt `DroidSans.ttf` und `DroidSans-Bold.ttf` auf `Roboto-Regular.ttf`, im Scan steht Roboto deshalb unter
+  `DroidSans-Bold.ttf`; `FontConf::sys_family` liest den Namen dann aus der Datei selbst (`FontDb::face_by_file` findet
+  sonst ein Gesicht nach seinem Dateinamen).
+- **`process` und `service`** sind auf Android Module (Entscheidung 8; [`process_android.rs`](../lib/plat/process_android.rs),
+  ein Android-Teil in `service.rs`): jeder Start antwortet `process::ENOTSUP` (95), `run_elevated` und die
+  Dienstverwaltung einen Text, `elevated()` ist false, `find()` None, ein Dienst `NotInstalled`, `run_service` ruft
+  die Funktion direkt. Die Fassade brauchte dafür nichts mehr (beide sind Teile von `plat`, ihre einzige
+  Android-Ausnahme bleibt `update`); der Inspektor (`ui/inspect_src.rs`) nimmt jetzt auch auf Android
+  `process::launch`.
+- Tests: `fonttest` hat `android` in `TARGETS` und `--fallback LANG CP..` (die Familien von `fonts.xml` in ihrer
+  Reihenfolge, dann die Ersatzschrift je Zeichen); sein Selbsttest liest eine `fonts.xml` über die Testschriften (auf
+  jedem Ziel). `coretest`: die Gruppe `plat` prüft `process` und `service` auf Android. Die `androidGallery` druckt aus
+  ihrer Karte 06 ein Testbild (vier Farbbänder, A4, 15 mm Rand), `android_system.py` prüft den Dialog, Zurück und
+  „Als PDF speichern“ (auf einem Telefon nur mit `--save-pdf`: es speichert dort und löscht danach nur die neue Datei;
+  der Knopf des Dialogs nur bei „Als PDF speichern“, nie bei einem echten Drucker). Für das Telefon hat das Skript
+  `--package` (ein Test-Build mit `jfgui_ANDROID_PACKAGE` neben der installierten Galerie), `--only print` (nur der
+  Druck, keine Einstellung des Systems ändert sich) und `--pdf-out DATEI` (eine Kopie des gespeicherten PDFs).
+
+| Lauf (Emulator x86-64, API 35) | `adb shell` | App (`untrusted_app`, seccomp 2) |
+|---|---|---|
+| `fonttest --scan` | 213 Gesichter, 185 Familien in 7 ms, darunter Roboto, Noto Sans CJK und Noto Serif CJK (JP, KR, SC, TC, HK), Noto Color Emoji | dasselbe |
+| `fonttest --fallback -` | 150 Familien aus `fonts.xml`; U+4E2D Noto Sans CJK SC, U+0627 Noto Naskh Arabic, U+05D0 Noto Sans Hebrew, U+0E01 Noto Sans Thai, U+0915 Noto Sans Devanagari, U+1F600 Noto Color Emoji, U+2603 Noto Sans Symbols, A Roboto | dasselbe |
+| `fonttest --fallback ja 4E2D` | Noto Sans CJK JP | dasselbe |
+| `fonttest --conf` | sans-serif, Arial, system-ui → Roboto; serif → Noto Serif; monospace → Droid Sans Mono; emoji → Noto Color Emoji; für ja zuerst Noto Sans CJK JP, für zh-TW Noto Sans CJK TC | dasselbe |
+| `plattest --test print`, `printdoc` | 12 von 12, 16 von 16 (ohne Host `ERR_UNSUPPORTED`, die Testvariante schreibt das PDF) | dasselbe |
+| `coretest --only plat` | 106 von 106 | 106 von 106 |
+| `plattest --test all` | 219 bestanden, 0 Fehler | dasselbe |
+| `coretest` | 5554 von 5554 | 5551 von 5551 (AN2, Fund 1) |
+
+`android_system.py` (Galerie-APK, Emulator): 59 von 59. Der Druck darin: „Drucken“ gibt 0, der Dialog des Spoolers
+(`com.android.printspooler/.ui.PrintActivity`) ist vorn und zeigt ISO A4 und 1/1; Zurück schließt ihn, der Auftrag
+endet mit -4. Danach „Als PDF speichern“ über den Speicherdialog (DocumentsUI): der Auftrag endet mit 2, und
+`Download/JFLib Galerie.pdf` (4374 Bytes) enthält unser Bild (die Pixel gleich, unser Inhaltsstrom: 15 mm Rand, mittig).
+Der Spooler schreibt die Datei mit PDFium neu (CRLF, `/ID`, MediaBox 595 × 841), unser `/Producer` und `/Title`
+bleiben.
+`GalleryInstrumentation`, `GalleryA11yInstrumentation` und `android_files.py` bleiben grün (`android_files.py` im
+zweiten Lauf; der erste scheiterte an der Zeit, wie in den Fallen von AN3).
+
+**Auf dem A56** (SM-A566B, arm64, Android 16, One UI; auf Zuruf des Nutzers, danach alles deinstalliert und gelöscht):
+
+| Lauf | `adb shell` | App |
+|---|---|---|
+| `fonttest --scan` | 289 Gesichter, 236 Familien in 14 ms (im APK 10 ms), darunter Roboto, Noto Sans CJK, Samsungs SEC CJK (JP, KR, SC, TC, HK), Noto Color Emoji, SamsungColorEmoji | dasselbe |
+| `fonttest --fallback -` | 159 Familien aus Samsungs `fonts.xml`; U+4E2D SEC CJK SC, U+0627 SEC Naskh Arabic, U+05D0 Noto Sans Hebrew, U+0E01 Noto Sans Thai, U+0915 SEC Devanagari, U+1F600 SamsungColorEmoji, U+2603 Noto Sans Symbols, U+AC00 One UI Sans KR, A Roboto | dasselbe |
+| `fonttest --conf` | sans-serif → Roboto (für ja zuerst SEC CJK JP, dann Noto Sans CJK JP), serif → Noto Serif, monospace → Droid Sans Mono, emoji → SamsungColorEmoji | dasselbe |
+| `plattest --test print`, `printdoc` | 12 von 12, 16 von 16 | dasselbe |
+| `plattest --test all` | 219 bestanden, 0 Fehler | dasselbe |
+| `coretest` | 5554 von 5554 (`plat` 106) | 5551 von 5551 |
+
+`android_system.py --package org.jflib.gallery.an4 --only print --save-pdf`: 19 von 19. Der Dialog des Spoolers zeigt
+ISO A4 und 1/1, Zurück → -4 (CREATED, dann CANCELED); „Als PDF speichern“ geht dort über Samsungs „Eigene Dateien“
+(`com.sec.android.app.myfiles`, Knopf „OK“), nicht über DocumentsUI, und legt `JFLib Galerie.PDF` in die Wurzel des
+Speichers (Endung groß). Der Auftrag endet mit 2 (CREATED, dann COMPLETED), die Datei (4374 Bytes, MediaBox
+595 × 841, `/Producer(jfguiLib)`) enthält unser Bild Pixel für Pixel, wie auf dem Emulator. Die ersten Läufe fanden den
+Knopf von „Eigene Dateien“ und die Datei nicht (das Skript suchte DocumentsUI, `.pdf` klein, und adb reicht die Wörter
+ungequotet an die Shell weiter); das Skript kennt beides jetzt.
+
+Geprüft außerdem: `cargo check -p jflib` mit und ohne `std` ohne Warnung für Windows (x86-64, ARM64), Linux (x86-64,
+ARM64), wasm32, Android (x86-64, ARM64) und macOS (ARM64); `build_rs.py check` (Lint, Clippy für Windows und Linux);
+Clippy mit denselben Regeln über `plat` und `text` für `aarch64-linux-android` (für x86-64 bricht es wie in AN2, Fund
+5, vorher in `rt` ab); `gendoc --check`; `build_rs.py test coretest` auf Windows und Linux; `fonttest --selftest` auf
+Windows und Linux mit den neuen Prüfungen grün (der Vergleich mit `expected.txt` scheitert wie bekannt an CRLF im
+Worktree).
+
+Offen nach AN4:
+
+- `NotoSansSymbols-Regular-Subsetted2.ttf` (`und-Zsym`) heißt wie `…-Subsetted.ttf` und fällt im Scan als Doppel weg;
+  seine 125 Symbole fehlen der Ersatzkette, bis FontDb gleichnamige Dateien verschiedenen Inhalts behält.
+- Die Familien des Herstellers (`/product/etc/fonts_customization.xml`) liest `fontconf` nicht, `/product/fonts` wird
+  nur durchsucht; Schriften, die das System nachlädt (`/data/fonts`), sieht die App nicht.
+- Die Antwort des Druckdialogs (gedruckt, abgebrochen) erreicht die App nicht (ein `print_poll` wäre der Weg).
+- `plattest --test policy` bleibt auf Android aus (Netz, Prozesse und echte Programme in einem Lauf).
+
 ### AN5: Apps, CI, Dokumentation (M)
 
-- `TARGETS`: welche Apps zusätzlich Android bekommen, entscheidet der Nutzer (Offene Fragen).
+- `TARGETS`: welche Apps zusätzlich Android bekommen, entscheidet der Nutzer (Offene Fragen; entschieden: `jfWord`).
 - CI: ein Job auf einem Ubuntu-Runner mit KVM, der den Emulator (x86-64, API 35) startet und `coretest`,
   `plattest` und `asynctest` im Test-APK laufen lässt. Ohne fremde Actions, mit `sdkmanager` und `emulator`.
 - Dokumentation: [API.md](API.md) (welche Module auf Android da sind), [GUIDE.md](GUIDE.md), die Tabelle der Plattformen im
@@ -416,18 +687,93 @@ Schriften des Systems findet (Roboto, Noto CJK).
 
 **Fertig, wenn:** der CI-Job grün ist und die Dokumentation Android so beschreibt, wie es ist.
 
+**Stand 2026-11-28:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten). Das
+A56 war für `jfWord` noch nicht dran (nur auf Zuruf).
+
+- **`jfWord` hat Android** (Entscheidung des Nutzers vom 2026-11-28, Offene Frage 1): `android` in `TARGETS`, ein
+  eigenes Manifest (`apps/jfWord/android/`, Paket `org.jfreund.jfWord`, keine Berechtigung, kein `INTERNET`: jfWord
+  öffnet keine Sockets; ein Platzhalter als Symbol). Auf dem Emulator von Hand: Start, neues Dokument, Tippen über die
+  Tastatur des Systems, eine Schrift des Systems aus der Liste (Dancing Script aus `/system/fonts`; die Liste zeigt die
+  Familien von `fonts.xml`), Speichern über den Dateiwähler (die Datei enthält Text und Schrift), Öffnen einer DOCX- und
+  einer RTF-Datei über den Wähler, Bearbeiten und Speichern an Ort und Stelle (`content://`), Drucken: der Druckdialog
+  von Android zeigt die Seite (ISO A4, 1/1), „Als PDF speichern“ schreibt `Dokument.pdf` (MediaBox 595 × 841,
+  `/Producer(jfguiLib)`).
+- **Funde in `jfWord` (behoben, auf jedem Ziel):** Der Dateityp kam aus dem Pfad, ein `content://`-Name hat aber keine
+  Endung: Speichern endete mit „Bitte als .docx speichern.“, die vom Wähler angelegte Datei blieb leer. Jetzt kommen
+  Dateityp und Titel aus dem Anzeigenamen (`plat::display_name`, einmal pro Pfad). Nach dem Speicherdialog des Systems
+  fragte jfWord noch einmal „Datei ersetzen“ (der Wähler legt das Dokument schon an); bei Namen des Wählers entfällt das.
+  Die Liste „Zuletzt verwendet“ setzte `content://`-Namen hinter den Arbeitsordner und zeigte die ID als Namen; sie
+  behält jetzt den Namen (`name=` in `recent.ini`) und sucht auch darin.
+- **Drucken in `jfWord`** gab es bisher auf keinem Ziel („Drucken“ war grau). Datei / Drucken legt jetzt die Seiten so
+  an, wie die Vorschau sie umbricht, ein Bild je Seite mit 200 dpi (`PageDraw::thumbnail`), und gibt sie an
+  `plat::PrintDoc` (Windows' Dialog, das Portal unter Linux, unter Android der Druckdialog nach den Seiten), in die
+  druckbare Fläche eingepasst; der Knopf ist da, wo `CAP_PRINT` gilt und das Dokument nicht im Erhaltungsmodus ist.
+  Ein PDF mit Text (FEATURES.md OUT-005) bleibt offen.
+- **Telefon:** In der Dateiansicht ist die Leiste 150 statt 200 DIP breit, die Liste „Zuletzt verwendet“ zeigt Name und
+  Datum ohne die Spalten Datum und Anheften (sie überlagerten sich auf 411 DIP). Der Editor mit Menüband, Linealen und
+  Statusleiste war ohne Änderung bedienbar (Menüband und Statusleiste rollen). Ein größerer Umbau für Telefone (etwa
+  ein einfaches Menüband) ist eigene Arbeit.
+- **`process`, `service`, `update`, Plugins, Dateizuordnungen:** jfWord nutzt keines davon; es gibt dafür keine Menüs.
+  „Exportieren“ und „Optionen“ sind wie auf dem Desktop grau (noch nicht gebaut, mit Hinweis).
+- **Tests:** `jfgui_ANDROID_CONSOLE=1 python build_rs.py app jfWord --target android` baut jfWord wie `asynctest` als
+  Programm ohne Oberfläche mit Test-APK. [`apps/jfWord/tests/android.py`](../apps/jfWord/tests/android.py) lässt den
+  Selbsttest und `files.uis`, `editor.uis` und das neue `print.uis` (Testvariante `jfgui_PRINT_TO`) per `adb shell` und
+  im App-Prozess laufen; Skripte, die eine Datei eines früheren Laufs ersetzen, bekommen eine leere
+  (`android_console.py --touch`). Die Suite nimmt das mit `jfgui_TEST_ANDROID` mit.
+- **CI:** [`tools/android_ci.py`](../tools/android_ci.py) baut `coretest`, `plattest`, `asynctest` und `jfWord` für
+  x86-64, legt ein AVD in einem eigenen Ordner an (Bild `system-images;android-35;default;x86_64`, nichts wird
+  geladen), startet den Emulator ohne Fenster, wartet auf den Start und lässt die Tests laufen (`coretest`, `plattest`
+  `all`, `threads`, `kernel`, `vfs`, `asynctest` `tasks.uis` und `copy.uis`, `jfWord`), danach Emulator weg, AVD
+  gelöscht; `--dry-run`, `--keep`, `--only`. [`.github/workflows/android.yml`](../.github/workflows/android.yml)
+  (von Hand gestartet, `ubuntu-24.04`): eine udev-Regel öffnet `/dev/kvm`, `sdkmanager` holt platform-tools,
+  `platforms;android-36`, `build-tools;36.0.0`, NDK r29, den Emulator und das Bild, dann das Skript; das Log des
+  Emulators als Artefakt, wenn etwas scheitert. Keine fremden Actions.
+- **Lokal geprüft:** `python tools/android_ci.py` unter Windows (das SDK des Rechners, nichts geladen): Start des
+  Emulators in 104 s, dann 8 von 8 grün, je per `adb shell` und im App-Prozess (`untrusted_app`, seccomp 2): `coretest`
+  5557 und 5554 Prüfungen (345 s), `plattest` `all` 219, `threads` 32, `kernel` 65, `vfs` 132, `asynctest` `tasks.uis`
+  und `copy.uis`, `jfWord` (Selbsttest 10669 von 10669, `files.uis`, `editor.uis`, `print.uis`; 87 s); zusammen etwa
+  11 Minuten nach dem Bau. Unter WSL Ubuntu-24.04 (Linux, ohne Android-SDK): die YAML lädt, die Skripte übersetzen,
+  `android_ci.py --dry-run` nennt die Schritte, ohne SDK und ohne Zugriff auf `/dev/kvm` bricht es mit klarer Meldung ab;
+  der Schritt mit `sdkmanager` lief unter `bash -eo pipefail` (wie auf GitHub) mit einem nachgebauten `sdkmanager`:
+  ein gescheiterter Download bricht ab und zeigt das Log. Nicht lokal prüfbar: die udev-Regel (kein sudo), der Bau
+  mit dem Linux-NDK und der Emulator unter Linux.
+- **Auf GitHub** (`ubuntu-24.04`, Lauf 46186828620 vom 2026-11-28 auf dem Branch `claude/an5-android-ci`): grün, 8 von 8
+  wie lokal (`coretest` 5557 und 5554, `plattest` 219, 32, 65, 132, `asynctest`, `jfWord`), der Start des Emulators
+  in 31 s, der ganze Job in 9 Minuten (Emulator 37.3, JDK 17). Die beiden Läufe davor fanden zwei Lücken, die lokal
+  nicht zu sehen waren: Der QEMU des Emulators lädt `libpulse.so.0` auch mit `-no-audio`, und `ubuntu-24.04` hat sie
+  nicht (der Schritt „Libraries of the emulator“ installiert `libpulse0` und nennt, was `ldd` noch vermisst); und
+  `build_rs.py` baut Android in einem eigenen Arbeitsbereich mit `--offline`, auf einem frischen Runner fehlten die
+  Crates von außen im Cache (`cargo fetch --locked` vorher, wie in `crates.yml`). Ein Bau für Android unter Linux war
+  damit zum ersten Mal geprüft.
+- **Doku:** README (Plattformen, Apps, Android-Absatz, `android_ci.py`), GUIDE §12, `plat` (welche Module wo; daraus
+  API.md und `lib/jflib/docs`), die README der Fassade, CHANGELOG, ROADMAP §9, `apps/jfWord/README.md` und
+  `FEATURES.md`. Die Website (`jflibWebsite`) ist nicht geändert; der Text für die Plattformen wird zuerst mit dem
+  Nutzer abgestimmt.
+
+Offen nach AN5:
+
+- `jfWord` auf dem A56 von Hand (nur auf Zuruf).
+- Androids Downloads-Anbieter gibt derselben Datei je nach Weg verschiedene `content://`-Namen (angelegt:
+  `document/2`, geöffnet: `document/raw:…`); „Zuletzt verwendet“ kann sie zweimal zeigen.
+- jfWord sichert nichts, wenn Android den Prozess im Hintergrund beendet (wie auf dem Desktop beim Absturz); eine
+  Wiederherstellung wäre eigene Arbeit.
+- Drucken in jfWord als Bilder; der Druck läuft auf dem UI-Thread (ein sehr langes Dokument kann unter Android einen
+  ANR auslösen).
+
 ## Bewusst nicht
 
 | Was | Warum |
 |---|---|
-| Kindprozesse (`process`), Programme aus `BINS` | Android führt ab `targetSdk` 29 nichts aus beschreibbaren Ordnern aus (W^X), nur aus dem Ordner der nativen Bibliotheken des APK |
-| Systemdienste (`service`) | Das Gegenstück wäre ein Vordergrunddienst oder WorkManager, ein anderes Modell (Offene Fragen) |
+| Kindprozesse (`process`), Programme aus `BINS` | Android führt ab `targetSdk` 29 nichts aus beschreibbaren Ordnern aus (W^X), nur aus dem Ordner der nativen Bibliotheken des APK; das Modul ist da, jeder Start antwortet `process::ENOTSUP` (AN4) |
+| Systemdienste (`service`) | Das Gegenstück wäre ein Vordergrunddienst oder WorkManager, ein anderes Modell (Offene Fragen); das Modul ist da, `install` und die übrigen antworten einen Fehlertext (AN4) |
 | `update` | Android-Apps aktualisieren über ihren Store ([UPDATES.md](UPDATES.md)) |
 | Native Plugins | Code nur aus dem APK, wie heute |
 | Tray, Taskleiste, globale Hotkeys | gibt es auf Android nicht; `hotkey` antwortet schon `Unavailable` |
 | Autostart | Activities dürfen seit Android 10 nicht aus dem Hintergrund starten |
 | Dateizuordnungen und Shell-Integration im Desktop-Sinn | laufen auf Android über Intents im Manifest |
 | Lokale IPC zwischen Programmen (`control_ipc`) | eine App ist auf Android ein Prozess; Einzelinstanz ist dort die Regel |
+| Hardlinks (`fs::hard_link`) | SELinux verweigert sie jeder App, auch im eigenen Speicher (AN3); `false` |
+| Papierkorb (`trash`) | eine App hat keinen, in den sie Dateien legen könnte; `false`, die Datei bleibt |
 
 ## Reihenfolge
 
@@ -456,15 +802,22 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
   `getaddrinfo`.
 - **Netlink ist eingeschränkt.** Apps ab `targetSdk` 30 dürfen `NETLINK_ROUTE` nicht binden und kein `RTM_GETLINK`
   senden. MAC-Adressen sind verborgen.
-- **Ohne `INTERNET` kein Socket.** Die App gehört dann nicht zur Gruppe `inet`, `socket()` gibt EACCES.
+- **Ohne `INTERNET` kein Socket.** Die App gehört dann nicht zur Gruppe `inet`, `socket()` gibt EACCES; auf dem
+  Emulator mit Android 15 und dem A56 mit Android 16 gibt es EPERM (das eBPF-Programm von `netd` prüft). `plat::net` nimmt beide (AN2).
 - **Network Security Config gilt nur für Java.** Klartext-Verbote und Pins des Manifests sehen die eigenen
   Sockets nicht. `netio` muss TLS selbst richtig machen, wie überall.
 - **Der UI-Thread darf nicht warten.** Fünf Sekunden ohne Antwort ergeben einen ANR. Netz nur über `task` und den
   Blocking-Pool, nie direkt im Ereignis.
 - **Im Hintergrund friert Android Prozesse ein** (Cached-Apps-Freezer, Doze). Threads stehen dann, Verbindungen
   laufen in Timeouts. Der Plan dokumentiert das, löst es aber nicht.
-- **Hardlinks** sind in der Shell verboten (ARM64.md); im App-Prozess prüfen.
+- **Hardlinks** sind in der Shell verboten (ARM64.md) und im App-Prozess auch (AN3: SELinux, `link` auf
+  `app_data_file`); `fs::hard_link` ist dort `false`.
 - **Kein `/etc/localtime`.** Die Zone kommt aus `persist.sys.timezone`.
+- **`fonts.xml` ist abgekündigt.** `/system/etc/fonts.xml` sagt selbst, Apps sollten sie nicht lesen; Android 15 hat
+  daneben `font_fallback.xml`, die schon `adb shell` nicht lesen darf. Die eingebauten Android-Regeln von `fontconf.rs`
+  und `fallback.rs` springen ein, wenn die Datei fehlt; der Weg des Systems wäre `ASystemFontIterator` (NDK, API 29).
+- **Der Druckdialog verdeckt die Activity.** Der Spooler und der Speicherdialog sind eigene Activities: die App
+  bekommt `onStop` / `onStart` (`UIC_SUSPEND`) wie beim Wechsel in eine andere App.
 - **Emulator und Gerät unterscheiden sich:** `x86_64` gegen ARM64 (`struct stat`, Syscall-Nummern), API 35 gegen
   Android 16. Jeder Meilenstein läuft auf beiden.
 - **big.LITTLE:** Das A56 hat schnelle und sparsame Kerne. Wie viele Pool-Threads sinnvoll sind, misst AN1, statt
@@ -479,8 +832,9 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Logik im App-Prozess | Test-APK auf Emulator und A56 | A56 nur auf Zuruf und unbedient |
 | Netz ins Internet | A56 im WLAN, Emulator | nur mit Zustimmung, nur öffentliche Prüfserver wie in `tls_web_check.py` |
 | Oberfläche | Skripte der `androidGallery`, `GalleryInstrumentation` | keine echte Eingabe, solange der Nutzer das Telefon bedient |
-| Drucken | A56 von Hand | „Als PDF speichern“, kein echter Drucker nötig |
-| CI | Ubuntu-Runner mit KVM und Emulator (AN5) | kein echtes Gerät |
+| Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
+| CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
+| `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |
 
 Die Regel gegen Fenster-Fluten gilt auch hier: höchstens drei Runden pro Variante, keine echte Eingabe unter dem
 Finger oder Zeiger des Nutzers.
@@ -489,6 +843,8 @@ Finger oder Zeiger des Nutzers.
 
 1. **Welche Apps bekommen Android?** Heute nur Test-Apps und die `androidGallery`. Vorschlag: nach AN2 `jfWord`
    oder `gallery`; JFPainter und JFNetworker entscheiden in ihren eigenen Repositories.
+   **Entschieden (Nutzer, 2026-11-28):** `jfWord` bekommt Android, sonst keine weitere App dieses Repositories.
+   JFPainter und JFNetworker entscheiden in ihren eigenen Repositories. (Umgesetzt in AN5.)
 2. **Hintergrundarbeit:** Braucht eine App (etwa der Agent von JFBackup) Arbeit, die ohne sichtbare Activity
    weiterläuft? Das wäre ein eigener Plan mit Vordergrunddienst oder WorkManager. Vorschlag: nicht in diesem Plan.
 3. **Prozesse aus dem Ordner der nativen Bibliotheken:** Braucht eine App eigene Helferprogramme auf Android?

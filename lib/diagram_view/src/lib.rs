@@ -40,7 +40,7 @@ mod view;
 
 pub use fonts::{class_of, Class, FontSet, FontSource};
 pub use measure::Metrics;
-pub use view::{PageView, SYNTHETIC_ITALIC};
+pub use view::{PageView, PIC_BUDGET, SYNTHETIC_ITALIC};
 
 pub(crate) fn sqrt(x: f64) -> f64 {
     rt::fx::sqrtd(x)

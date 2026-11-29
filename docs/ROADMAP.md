@@ -1958,10 +1958,13 @@ Fensterrand hinaus.
   VoiceOver ([VOICEOVER.md](VOICEOVER.md)). Plan mit den Meilensteinen AP0 bis AP8, zusammen mit iOS:
   [APPLE.md](APPLE.md).
 - **P2** · *erledigt* (2026-11-10) · Native iOS-Version, auf dem Host-Weg von Android ([APPLE.md](APPLE.md) AP5).
-- **P2** · *offen* · Android so weit wie Windows, Linux und Apple: echte Threads und der Pool (heute laufen Jobs auf
-  dem UI-Thread), `sync`, `net` mit `netio`, `fs` mit `datastore` und `cas`, `watch`, `certs`, Drucken und die
-  Schriften des Systems; was Android nicht kennt (Prozesse, Dienste, `update`, Tray, Hotkeys), antwortet
-  `Unsupported`. Plan mit den Meilensteinen AN0 bis AN5: [ANDROID.md](ANDROID.md).
+- **P2** · *erledigt* (2026-11-28) · Android so weit wie Windows, Linux und Apple: echte Threads und der Pool,
+  `sync`, `net` mit `netio`, `fs` mit `datastore` und `cas`, `watch`, `certs`, Drucken über den Dialog des Systems
+  und die Schriften des Systems; was Android nicht kennt (Prozesse, Dienste, `update`, Tray, Hotkeys), antwortet
+  `Unsupported`. `jfWord` läuft als App auf Android; `coretest`, `plattest`, `asynctest` und der Selbsttest von
+  `jfWord` laufen im Test-APK, lokal und als Workflow `android.yml` (`tools/android_ci.py`). Plan mit den
+  Meilensteinen AN0 bis AN5: [ANDROID.md](ANDROID.md); der Workflow ist auf GitHub grün. Offen: `jfWord` auf einem
+  echten Telefon von Hand, die Punkte unter „Offen nach AN4“ und „Offen nach AN5“.
 - **P3** · *teilweise* (2026-11-14) · Intel-Macs (`x86_64-apple-darwin`) im selben Universal-Programm
   ([INTEL_MAC.md](INTEL_MAC.md), IM0 bis IM6). Fertig: der Bau (`--target mac --arch x86_64`, `lipo` in
   `tools/package.py` und `cargo jflib`, `-universal.dmg`, Update-Kanal für `macos-x86_64`), `rt` mit CPUID und x87
@@ -2522,8 +2525,8 @@ Sicherheit:
 - **P1** · *teilweise* (2026-11-27, Sicherheitsplan 2d) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
   `tools/cov_fuzz.py` decken zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen
   DEFLATE, zlib, gzip und Brotli (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die
-  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze. Es fehlen
-  `archive` (ZIP, OPC), die
+  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit
+  2026-11-28 auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). Es fehlen `archive` (ZIP, OPC), die übrigen
   Bild-Decoder und die Schriften (bisher nur abgeschnittene und gekippte Kopien in den
   Python-Prüfungen, [`tools/imgtest_common.py`](../tools/imgtest_common.py),
   `tools/font_check.py --fuzz`), `doc_io` (RTF und HTML aus der Zwischenablage, die jedes andere
@@ -2608,8 +2611,8 @@ Grundbausteine am falschen Ort oder mehrfach:
   `Content-Encoding: br`) und in `coretest --only compress` / `--only stream`. Dazu
   `lz4::compress_hc` (wie `lz4 -9`). `cargo-jflib` nimmt jetzt `compress` (DEFLATE auf Stufe 9,
   LZ4 HC für das SquashFS, CRC-32) statt seines eigenen Deflate und LZ4; die Pakete werden dabei
-  0,2 bis 0,3 % kleiner. Offen: Content-Encoding gzip/br im HTTP-Client von `netio` (über die
-  Sicherheits-Sitzung, mit den Stream-Decodern).
+  0,2 bis 0,3 % kleiner. Seit 2026-11-28 (Sicherheitsplan 2e) entpackt der HTTP-Client von `netio`
+  Content-Encoding gzip, br, zstd und deflate mit diesen Stream-Decodern.
 - **P1** · *erledigt* (2026-11-21, U2) · JSON aus `agent_core` gelöst: die neue Blatt-Crate
   `formats` ([`formats/src/lib.rs`](../lib/formats/src/lib.rs), nur `alloc`) hat `json` und `jmap`
   aus `agent_core` und `xml` und `encoding` aus `base` übernommen, unverändert; die alten Pfade
@@ -2653,7 +2656,7 @@ Grundbausteine am falschen Ort oder mehrfach:
 
 Crates, die einer JF-App folgen:
 
-- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
+- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22 und U23) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
   `pdf::read::Document`). PDF 1.0 bis 2.0 mit klassischen Tabellen, Querverweis- und Objektströmen,
   inkrementellen Updates und hybriden Dateien; beschädigte, abgeschnittene und Dateien ohne Tabelle
   werden aus ihren Objekten neu aufgebaut. Verschlüsselung mit dem Standard-Handler (RC4 40 bis
@@ -2687,7 +2690,8 @@ Crates, die einer JF-App folgen:
   eingebettete Schriften aus einer `FontSource` (vorgegeben: die Schriften des Systems, für die 14
   Standardschriften die metrisch gleichen Familien), alle Render-Modi, Glyphen auf Viertelpixeln
   und je Dokument gecacht. Bilder aller Bittiefen und Farbräume mit Decode, Masken aller Arten,
-  JPEG, CCITT Gruppe 3 und 4 (ein eigener Decoder) und JPEG 2000 (U19, siehe unten), verkleinert
+  JPEG, CCITT Gruppe 3 und 4 (ein eigener Decoder), JPEG 2000 (U19) und JBIG2 (U20, beide siehe
+  unten), verkleinert
   gemittelt; Shadings aller
   sieben Typen, Kachelmuster farbig und ungefärbt; Alpha, die 16 Mischmodi, weiche Masken,
   Transparenzgruppen; Anmerkungen über ihre Erscheinungsbilder; Optional Content. Die Arbeit
@@ -2722,10 +2726,107 @@ Crates, die einer JF-App folgen:
     - 6000 beschädigte Kopien ohne Absturz
     - eine Seite von 2500 × 3500 in 0,50 s (OpenJPEG 0,37 s)
 
-  Offen: JBIG2-Bilder (U20), Knockout- und nicht
-  isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, ICC-Profile (wie ihre Gerätefarben),
-  Formulare ausfüllen und schreiben, Verschlüsselung, PDF/A und Signaturen beim Schreiben,
-  Signaturen prüfen, die vordefinierten CMaps Ostasiens außer Identity und den Unicode-CMaps.
+
+  JBIG2 (U20): Die neue Crate [`img_jbig2`](../lib/img_jbig2/src/lib.rs) ist ein eigener Decoder
+  nach ITU-T T.88.
+  - **Was sie liest:** die eingebettete Form von PDF mit `JBIG2Globals` und JBIG2-Dateien
+    (sequenziell und mit wahlfreiem Zugriff, alle Seiten).
+  - **Umfang:**
+    - generische Regionen: MMR und die Vorlagen 0 bis 3 mit AT-Pixeln und TPGDON
+    - Verfeinerung mit TPGRON
+    - Symbolwörterbücher und Textregionen, arithmetisch und Huffman (die Standardtabellen und
+      eigene), mit Verfeinerung, Aggregat und behaltenen Kontexten
+    - Muster und Halbtöne
+    - Streifen und Seiten unbekannter Höhe, alle Kombinationsoperatoren
+  - **In img_all:** als `IMGF_JBIG2`.
+  - **In pdf:** zeichnet `JBIG2Decode`, auch als Maske.
+  - **Geprüft** mit `tools/jbig2_check.py` gegen die 111 Testdateien von SerenityOS:
+    - jede bitgenau wie jbig2dec (über Ghostscript) und Poppler (`pdfimages`), oder, wo einer der
+      beiden sie leer oder anders zeichnet, wie der andere bzw. das Referenzbild von SerenityOS
+    - jede in einem PDF auch von pdf selbst gezeichnet
+    - 8000 beschädigte Kopien ohne Absturz, keine langsamer als 0,5 s; dafür hat ein Datenstrom
+      ein Arbeitsbudget von viermal `max_pixels` plus 2^22 (die Pixel seiner Seiten und
+      Regionen; die Segmente werden einmal in ihrer Reihenfolge decodiert, jedes auf die Seite,
+      der es zugeordnet ist), und Symbolwörterbücher und
+      Textregionen enden, wo ihre arithmetischen Daten aufgebraucht sind (vorher brauchte eine
+      Kopie mit zu vielen Symbolen bei den Standardoptionen 30 s)
+  - **Behoben** im CCITT-Decoder von pdf: Er suchte den Bezugspunkt einer Zeile vom Zeilenanfang
+    an, was mit vielen Wechseln quadratisch wurde.
+
+  CMaps Ostasiens (U21): Die neue Crate [`cidmap`](../lib/cidmap/src/lib.rs) hat die 59
+  vordefinierten CMaps aus ISO 32000-1 Tabelle 118 (Adobe-GB1, -CNS1, -Japan1, -Korea1) und die
+  Tabellen CID → Unicode der vier Sammlungen, 261 KB aus Adobes Dateien (BSD-3-Clause).
+  - **In pdf:** Codes werden richtig zerlegt (Shift-JIS, EUC, GBK, Big Five, UHC), CIDs und
+    damit Breiten und eingebettete CID-Glyphen stimmen; ohne ToUnicode kommt der Text aus der
+    Tabelle der Sammlung (9.10.2), auch unter Identity-H.
+  - **Zeichnen:** Eine nicht eingebettete CJK-Schrift bekommt eine Systemschrift ihrer Sprache
+    (`FontQuery::lang`: Noto CJK, Yu Gothic, Microsoft YaHei …), senkrechte Satzzeichen ihre
+    senkrechte Form.
+  - **Behoben:** Senkrechte Schrift wurde um das Mehrfache der Schriftgröße versetzt gezeichnet,
+    meist außerhalb der Seite.
+  - **Geprüft:**
+    - `tools/cidmap_gen.py --check`: jeder Code und jede CID wie in Adobes Dateien
+    - `tools/cjk_check.py`: 57 CMaps mit Text aus Pythons Codecs, als Originaltext gelesen und
+      wie pdftoppm gezeichnet
+
+  ICC-Profile (U22): Das neue Modul [`img_core::icc_cms`](../lib/img_core/icc_cms.rs) rechnet
+  zwischen Profilen jedes Geräteraums (Grau, RGB, CMYK, Lab, 2 bis 15 Farben; Matrix/TRC, lut8,
+  lut16, mAB, mBA), mit den vier Intents und BPC samt der Schwarzpunkt-Erkennung von LittleCMS;
+  eine Farbe in f64, viele Pixel über ein vorlinearisiertes Gitter.
+  - **In pdf:** ICCBased über sein Profil nach sRGB, die Intents aus `ri`, `RI` und `/Intent`,
+    Gerätefarben über `DefaultGray`/`DefaultRGB`/`DefaultCMYK` der Ressourcen, sonst über das
+    Profil der OutputIntents (PDF/X, PDF/A) wie bei MuPDF und Acrobat, das ICC-Profil eines
+    JP2-Kopfs.
+  - **Behoben:** Ein Farbraum namens G, RGB oder CMYK in den Ressourcen galt als die Abkürzung
+    aus Inline-Bildern.
+  - **Geprüft:**
+    - `tools/cms_check.py`: 1372 Transformationen auf 74 Profilen (71 installierte, 3 gebaute)
+      höchstens 0,0012 von LittleCMS 2.17 entfernt; deren Gitter höchstens eine Stufe von der
+      exakten Rechnung
+    - `tools/icc_pdf_check.py`: 283 Seiten wie pdftoppm (Poppler nutzt BPC, wie hier) oder wie
+      LittleCMS gezeichnet, höchstens eine Stufe Abweichung
+
+  Formulare (U23): [`pdf::edit::Update`](../lib/pdf/src/edit/mod.rs) ändert ein gelesenes Dokument
+  und speichert es als inkrementelles Update. Die Bytes davor bleiben, eine Signatur lässt sich
+  über die signierten Bytes also weiter prüfen; ob eine Zertifizierung (DocMDP) die Änderung
+  erlaubt, entscheidet der Prüfer (`/P 1` erlaubt keine). Eine verschlüsselte Datei bleibt
+  verschlüsselt (RC4, AES-128, AES-256), eine reparierte bekommt einen vollständigen Querverweis.
+  `set_field` und `flatten` ändern alles oder, wenn sie scheitern, nichts.
+  - **Ausfüllen** ([`edit/form.rs`](../lib/pdf/src/edit/form.rs)): Text-, Kontroll- und
+    Optionsfelder, Kombi- und Listenfelder nach ihrem vollen Namen, geprüft gegen Optionen,
+    MaxLen, MultiSelect und NoToggleToOff. Jedes Widget bekommt ein neues Erscheinungsbild
+    ([`appear.rs`](../lib/pdf/src/appear.rs)) wie bei Acrobat und Poppler: Ausrichtung,
+    mehrzeilig, Kamm, Passwort, automatische Größe, Rahmenstile, gedrehte Widgets, Listen mit
+    hinterlegter Auswahl, Kontrollzeichen als Pfad. Fehlen der `/DA`-Schrift Zeichen, kommt der
+    Text aus Schriften der `FontSource` (Latein, Griechisch, Kyrillisch sowie CJK, Arabisch,
+    Hebräisch, Thai, indische Schriften …), als Teilmenge eingebettet. Ein Formular mit
+    `NeedAppearances` bekommt die Erscheinungsbilder aller Felder und verliert das Flag, wie
+    Acrobat speichert; sonst zeichnete ein Viewer sie neu in der `/DA`-Schrift. `/XFA` entfällt.
+  - **Flachmachen:** die Felder (alle oder nach Namen) in ihre Seiten gezeichnet und aus dem
+    Formular genommen; Signaturfelder bleiben.
+  - **Neue Felder im Writer** ([`form.rs`](../lib/pdf/src/form.rs)): `Canvas::text_field`,
+    `check_box`, `radio`, `combo_box`, `list_box`, `push_button`, `signature_field`; Helvetica
+    oder eine ganz eingebettete Schrift.
+  - **Zeichnen:** Felder ohne Erscheinungsbild oder unter `NeedAppearances` aus ihrem Wert, wie
+    Poppler. Ohne `/BS` zeichnen wir den Rahmen aus `/MK /BC` 1 pt breit (ISO 32000-1, Acrobat);
+    Poppler zeichnet dann keinen.
+  - **Geprüft:**
+    - pdftest-Gruppe `form` (308 Prüfungen, auch unter Wine): die acht verschlüsselten Dateien
+      aus `tests/read`, Querverweis-Ströme mit Objektströmen, reparierte Dateien, direkte Felder,
+      Signaturen, feindliche Formulare (Zyklen, 200 Ebenen, 100 000 Widgets, Werte von 1 MB)
+    - `tools/pdf_form_check.py` (125 Prüfungen in 12 Fällen): qpdf findet in den ausgefüllten
+      und flachen Dateien keinen Fehler und liest jeden gesetzten Wert; Poppler liest sie wie wir,
+      unser Leser liest Popplers ausgefüllte Formulare, ausgefüllte und flache Seiten zeichnen wie
+      pdftoppm; die Signatur einer mit openssl signierten Datei lässt sich nach dem Ausfüllen
+      laut pdfsig weiter prüfen (über die signierten Bytes, pdfsig sieht die spätere Fassung);
+      die beiden Formulare von CUPS mit lateinischem und kyrillischem Text
+
+  Offen: Knockout- und nicht
+  isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,
+  Verschlüsselung, PDF/A und Signaturen beim Schreiben, Signaturen prüfen und erzeugen, das
+  vollständige Neuschreiben einer Datei (nur inkrementell), JavaScript der Formulare (Format,
+  Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte Formen, die nur das `vert`-Feature
+  einer Ersatzschrift kennt (ー).
 - **P2** · *erledigt* (2026-11-24, U18) · `physics`: Starrkörper mit Kontakten, Gelenken und einem Löser
   ([`physics/src/sim.rs`](../lib/physics/src/sim.rs), [PHYSICS.md](PHYSICS.md) „Starrkörper“). `Simulation` bewegt statische,
   kinematische und dynamische Körper in ihrer `World`, Strahlen, Casts und der Character-Controller sehen sie; Masse aus Form

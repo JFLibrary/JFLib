@@ -11,7 +11,7 @@
 //   wb.table(&area, header) / wb.sheet_table(i, header) -> Table   a rectangle as a table
 //   csv::read(bytes, &Options) -> Csv                    RFC 4180 and what Excel writes: the
 //        encoding (BOM, UTF-8, else Windows-1252) and the delimiter (; , TAB |) detected
-//   csv::to_table(&csv, header, infer) -> Table          with numbers, booleans and dates typed
+//   csv::to_table(&csv, header, infer, cells) -> Table   with numbers, booleans and dates typed
 //   xlsx::write(&BookOut, &WriteOptions) -> Vec<u8>      typed rows as a workbook Excel opens
 //        without repair (xlsx_write.rs): shared strings, dates with Excel's number formats, a
 //        bold and frozen header, column widths, a filter; Excel's limits as errors
@@ -35,9 +35,10 @@
 // Every file is untrusted input: the ZIP container is bounded before anything is inflated
 // (archive::Limits, the compression ratio included), the XML reader (formats::xml::Reader) takes
 // no DTD and no entity but the five predefined ones and bounds the nesting, rows, columns, cells,
-// shared strings and their bytes are bounded, no size a file advertises (<dimension>, count,
-// uniqueCount) sizes an allocation, cells are stored sparsely, nothing recurses.  A broken file
-// is an error, never a panic.
+// shared strings and their bytes, sheets and names are bounded, no size a file advertises
+// (<dimension>, count, uniqueCount) sizes an allocation, cells are stored sparsely, nothing
+// recurses, a CSV table pads its rows only within a count of cells.  A broken file is an error,
+// never a panic.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -442,6 +443,12 @@ fn side(s: &str) -> Option<Side> {
 /// area's `sheet` is None.  None for an unknown sheet, a 3-D reference (`Sheet1:Sheet3!A1`), an
 /// external one (`[1]Sheet1!A1`), a union (`A1,B2`), a function or `#REF!`.
 pub fn parse_area<S: AsRef<str>>(text: &str, sheets: &[S]) -> Option<Area> {
+    parse_area_by(text, |fold| sheets.iter().position(|s| s.as_ref().to_lowercase() == fold))
+}
+
+// parse_area with the sheet found by `find`, which gets the name in lower case (a workbook's own
+// map of its sheets: no search through all of them for each name)
+pub(crate) fn parse_area_by(text: &str, find: impl Fn(&str) -> Option<usize>) -> Option<Area> {
     let t = text.trim();
     let t = t.strip_prefix('=').unwrap_or(t).trim();
     let (sheet, rest) = if let Some(q) = t.strip_prefix('\'') {
@@ -472,8 +479,7 @@ pub fn parse_area<S: AsRef<str>>(text: &str, sheets: &[S]) -> Option<Area> {
             if name.is_empty() || name.contains(['[', ']', ':']) {
                 return None;
             }
-            let fold = name.to_lowercase();
-            Some(sheets.iter().position(|s| s.as_ref().to_lowercase() == fold)?)
+            Some(find(&name.to_lowercase())?)
         }
         None => None,
     };

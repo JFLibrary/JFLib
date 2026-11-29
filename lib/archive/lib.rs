@@ -73,7 +73,8 @@ pub enum Method {
     /// Uncompressed, as `write` stores them.
     Stored,
     /// DEFLATE at a level from 1 (fastest) to 9 (smallest); 6 is the usual choice, 0 counts as
-    /// 1 and higher values as 9. A part that does not get smaller is stored instead.
+    /// 1 and higher values as 9. A part that does not get smaller, or that would get denser than
+    /// the writer's `Limits::ratio`, is stored instead.
     Deflate(u8),
 }
 
@@ -418,7 +419,9 @@ fn put64(b: &mut Vec<u8>, n: u64) {
 pub fn write(entries: &[Entry], limits: Limits) -> Result<Vec<u8>, Error> {
     write_parts(&pairs(entries), limits, Method::Stored, false, M32 as u64)
 }
-/// `write` with DEFLATE when `method` asks for it; just as deterministic.
+/// `write` with DEFLATE when `method` asks for it; just as deterministic.  A part DEFLATE would
+/// not make smaller, or would pack past `limits.ratio` (a reader with the same limits would
+/// refuse it), is stored.
 pub fn write_with(entries: &[Entry], limits: Limits, method: Method) -> Result<Vec<u8>, Error> {
     write_parts(&pairs(entries), limits, method, false, M32 as u64)
 }
@@ -456,14 +459,17 @@ pub(crate) fn write_parts(list: &[(&str, &[u8])], limits: Limits, method: Method
     if total > limits.total_bytes {
         return Err(Error::Limit);
     }
-    // each part's method and stored bytes (DEFLATE only where it makes the part smaller)
+    // each part's method and stored bytes (DEFLATE only where it makes the part smaller, and not
+    // past limits.ratio: what is written within `limits` reads within them)
     let packed: Vec<(u16, Option<Vec<u8>>)> = entries
         .iter()
         .map(|e| match method {
             Method::Deflate(level) => {
                 let z = deflate::compress(e.data, level.clamp(1, 9) as i32);
+                let n = e.data.len() as u64;
+                let past_ratio = n > RATIO_FLOOR && n > (z.len() as u64).saturating_mul(limits.ratio as u64);
                 // (an empty result would be a failed compression, never a smaller part)
-                if !z.is_empty() && z.len() < e.data.len() { (8, Some(z)) } else { (0, None) }
+                if !z.is_empty() && z.len() < e.data.len() && !past_ratio { (8, Some(z)) } else { (0, None) }
             }
             Method::Stored => (0, None),
         })

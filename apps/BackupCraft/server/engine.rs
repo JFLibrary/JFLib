@@ -50,14 +50,21 @@ fn wrap_key(ctx: &Ctx) -> [u8; 32] {
 
 /// the open repository of a record
 pub fn open_repo(ctx: &Ctx, r: &Repository) -> Result<Arc<Repo>, String> {
-    if let Some(x) = ctx.repos.lock().get(&r.id) {
-        return Ok(x.clone());
+    let cached = ctx.repos.lock().get(&r.id).cloned();
+    if let Some(x) = cached {
+        if x.immutable_days() < r.immutable_days {
+            x.set_immutable_days(r.immutable_days).map_err(cas_err)?;
+        }
+        return Ok(x);
     }
     let k = wrap_key(ctx);
     let repo = Repo::open(&r.path, Unlock::Master(&k)).map_err(|e| match e {
         CasError::Locked => String::from("Das Repository gehört zu einem anderen Server (zum Einbinden das Recovery-Kit verwenden)"),
         e => format!("Repository „{}“: {}", r.name, e),
     })?;
+    if repo.immutable_days() < r.immutable_days {
+        repo.set_immutable_days(r.immutable_days).map_err(cas_err)?;
+    }
     let repo = Arc::new(repo);
     ctx.repos.lock().insert(r.id.clone(), repo.clone());
     Ok(repo)
@@ -69,7 +76,7 @@ fn repo_of(ctx: &Ctx, id: &str) -> Result<(Repository, Arc<Repo>), String> {
     Ok((r, repo))
 }
 
-pub fn repo_init(ctx: &Ctx, path: &str, id: &str) -> Result<RepoInfo, String> {
+pub fn repo_init(ctx: &Ctx, path: &str, id: &str, days: u32) -> Result<RepoInfo, String> {
     let o = CreateOptions {
         id: String::from(id),
         chunk_avg: 1 << 20,
@@ -77,23 +84,26 @@ pub fn repo_init(ctx: &Ctx, path: &str, id: &str) -> Result<RepoInfo, String> {
         master: wrap_key(ctx),
         recovery: ctx.keys.recovery_public(),
         signer: ctx.keys.signing.public,
-        immutable_days: 0,
+        immutable_days: days,
     };
     let repo = Repo::create(path, &o).map_err(|e| match e {
         CasError::NotEmpty => String::from("Der Ordner ist nicht leer (zum Einbinden „vorhandenes Repository“ wählen)"),
         e => cas_err(e),
     })?;
     ctx.repos.lock().insert(String::from(id), Arc::new(repo));
-    Ok(RepoInfo { id: String::from(id), used: 0, immutable_days: 0 })
+    Ok(RepoInfo { id: String::from(id), used: 0, immutable_days: days })
 }
 
-pub fn repo_attach(ctx: &Ctx, path: &str) -> Result<RepoInfo, String> {
+pub fn repo_attach(ctx: &Ctx, path: &str, days: u32) -> Result<RepoInfo, String> {
     let id = cas::peek_id(path).map_err(|_| String::from("Kein BackupCraft-Repository in diesem Ordner"))?;
     let k = wrap_key(ctx);
     let repo = Repo::open(path, Unlock::Master(&k)).map_err(|e| match e {
         CasError::Locked => String::from("Das Repository gehört zu einem anderen Server (zum Einbinden das Recovery-Kit verwenden)"),
         e => cas_err(e),
     })?;
+    if repo.immutable_days() < days {
+        repo.set_immutable_days(days).map_err(cas_err)?;
+    }
     // the restore points it holds become known (jobs may be gone: the points stay restorable)
     let mut known: Vec<String> = Vec::new();
     for sid in repo.snapshot_ids() {
@@ -286,6 +296,7 @@ pub fn start_backup_hint(ctx: &Arc<Ctx>, job: &Job, full: bool, actor: &str, hin
     if job.kind != JobKind::File {
         return Err(String::from("Diese Art von Job wird hier nicht gesichert"));
     }
+    let admission = ctx.ops.reserve()?;
     let host: Host = rec(ctx.get(C_HOSTS, &job.host_id)).ok_or("Der Host des Jobs fehlt")?;
     let r: Repository = rec(ctx.get(C_REPOS, &job.repository_id)).ok_or("Das Repository des Jobs fehlt")?;
     let mut session = new_session(ctx, SessionKind::Backup, job, "");
@@ -293,7 +304,7 @@ pub fn start_backup_hint(ctx: &Arc<Ctx>, job: &Job, full: bool, actor: &str, hin
     let job = job.clone();
     let title = format!("{}: {}", job.name, if full { "Aktive Vollsicherung" } else { "Sicherung" });
     let sid = session.id.clone();
-    let op = Ops::start(ctx, "job.run", &title, actor, &job.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "job.run", &title, actor, &job.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         log(&ctx, &session, LogLevel::Info, &format!("Sitzung gestartet: {}", job.name));
         let r = backup(o, &ctx, &job, &host, &r, full, &mut session, &host.roots, true, &[], hint, cdp);
@@ -465,25 +476,9 @@ pub(crate) struct Hint {
 }
 
 impl Hint {
-    pub(crate) fn new(paths: &[String], win: bool) -> Hint {
-        let norm = |p: &str| -> String {
-            let t = p.trim_end_matches(['/', '\\']);
-            if win { t.replace('/', "\\").to_lowercase() } else { String::from(t) }
-        };
-        let mut h = Hint { changed: BTreeSet::new(), touched: BTreeSet::new(), win };
-        for p in paths {
-            let c = norm(p);
-            let mut a = c.clone();
-            loop {
-                h.touched.insert(a.clone());
-                match a.rfind(['/', '\\']) {
-                    Some(i) if i > 0 => a.truncate(i),
-                    _ => break,
-                }
-            }
-            h.changed.insert(c);
-        }
-        h
+    pub(crate) fn new(paths: &[String], win: bool) -> Option<Hint> {
+        let (changed, touched) = crate::cdp::hint_sets(paths, win)?;
+        Some(Hint { changed, touched, win })
     }
 
     fn norm(&self, p: &str) -> String {
@@ -518,6 +513,7 @@ struct Walk<'a> {
     w: cas::Writer<'a>,
     full: bool,
     excludes: &'a [String],
+    allowed: &'a [String],
     session: &'a mut Session,
     stats: cas::SnapStats,
     /// bytes read or taken over so far / the expected total
@@ -685,7 +681,9 @@ impl Walk<'_> {
                 }
                 self.changed = true;
                 let r = match &self.src {
-                    Src::Local => match plat::File::open(&plat::fs::long_path(path), plat::FO_READ) {
+                    // opened in its folder, the folder opened from the shared folder: no link on
+                    // the way followed, also none swapped in after the walk listed the entry
+                    Src::Local => match bc_fs::root_of(self.allowed, path).and_then(|root| bc_fs::open_parent(Some(root), path, false).ok()).and_then(|(d, name)| d.open_file(&name)) {
                         None => Err(CasError::Io(String::from("Datei nicht lesbar (gesperrt oder keine Berechtigung)"))),
                         Some(f) => {
                             let mut off = 0u64;
@@ -793,17 +791,24 @@ fn backup(o: &OpCtl, ctx: &Arc<Ctx>, job: &Job, host: &Host, r: &Repository, ful
         crate::agents::info(ctx, h).map_err(|e| format!("Agent nicht erreichbar: {}", e))?;
     }
     let (codec, level) = codec_of(job.compression);
-    let hint = hint.filter(|_| !full && prev_snap.is_some()).map(|h| {
+    let hint = hint.filter(|_| !full && prev_snap.is_some()).and_then(|h| {
         log(ctx, s, LogLevel::Info, &format!("CDP: {} geänderte Pfade, unveränderte Ordner werden übernommen", h.len()));
         Hint::new(&h, crate::hosts::host_windows(host))
     });
-    let mut walk = Walk { o, ctx, repo: &repo, src, w: repo.writer().codec(codec, level), full, excludes: &job.excludes, session: s, stats: cas::SnapStats::default(), done: 0, total, last_save: 0, hint, changed: false };
+    let mut walk = Walk { o, ctx, repo: &repo, src, w: repo.writer().codec(codec, level), full, excludes: &job.excludes, allowed, session: s, stats: cas::SnapStats::default(), done: 0, total, last_save: 0, hint, changed: false };
     let mut roots = Vec::new();
     for (k, src) in job.sources.iter().enumerate() {
         let stored = names.get(k).unwrap_or(src);
         if !crate::hosts::inside(allowed, src) {
             walk.warn(src, "liegt nicht (mehr) in einem freigegebenen Ordner");
             continue;
+        }
+        if matches!(walk.src, Src::Local) {
+            let root = bc_fs::root_of(allowed, src).unwrap_or("");
+            if let Err(e) = bc_fs::no_links(root, src, false) {
+                walk.warn(src, &e);
+                continue;
+            }
         }
         log(ctx, walk.session, LogLevel::Info, &format!("Quelle wird gelesen: {}", src));
         let prev_root = prev_snap.as_ref().and_then(|p| p.roots.iter().find(|n| n.name == *stored));
@@ -1008,11 +1013,12 @@ pub fn browse_point(ctx: &Ctx, p: &RestorePoint, path: &str, offset: usize, _pas
 
 pub use crate::restore::start_restore;
 
-pub fn start_verify(ctx: &Arc<Ctx>, p: &RestorePoint, actor: &str) -> String {
+pub fn start_verify(ctx: &Arc<Ctx>, p: &RestorePoint, actor: &str) -> Result<String, String> {
+    let admission = ctx.ops.reserve()?;
     let job = rec::<Job>(ctx.get(C_JOBS, &p.job_id)).unwrap_or(Job { id: p.job_id.clone(), name: p.job_name.clone(), ..Job::default() });
     let mut session = new_session(ctx, SessionKind::Verify, &job, &p.id);
     let pp = p.clone();
-    Ops::start(ctx, "point.verify", &format!("{}: Prüfung", p.job_name), actor, &p.id, &session.id.clone(), Box::new(move |o| {
+    Ok(Ops::start(ctx, admission, "point.verify", &format!("{}: Prüfung", p.job_name), actor, &p.id, &session.id.clone(), Box::new(move |o| {
         let ctx = o.ctx().clone();
         let r = verify(o, &ctx, &pp, &mut session);
         close_session(&ctx, &mut session, &r, o.cancelled());
@@ -1022,7 +1028,7 @@ pub fn start_verify(ctx: &Arc<Ctx>, p: &RestorePoint, actor: &str) -> String {
             });
         }
         r
-    }))
+    })))
 }
 
 fn verify(o: &OpCtl, ctx: &Ctx, p: &RestorePoint, s: &mut Session) -> Result<String, String> {

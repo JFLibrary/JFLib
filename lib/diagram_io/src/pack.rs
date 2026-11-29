@@ -148,6 +148,8 @@ struct Plan<'d> {
     targets: BTreeSet<String>,
     // the masters in document order
     master_index: BTreeMap<MasterRef, usize>,
+    // "dir/stem" -> the N that `fresh` tries first (all below it are taken)
+    next_n: BTreeMap<String, u64>,
 }
 
 impl<'d> Plan<'d> {
@@ -160,20 +162,23 @@ impl<'d> Plan<'d> {
         true
     }
 
-    // `first` when it is free, else dir/stemN.xml with the smallest free N
+    // `first` when it is free, else dir/stemN.xml with the smallest free N (names are never given
+    // back: the search goes on where the last one ended, not from 1 for each part)
     fn fresh(&mut self, first: Option<&str>, dir: &str, stem: &str, role: Role) -> String {
         if let Some(f) = first {
             if self.claim(f, role) {
                 return String::from(f);
             }
         }
-        let mut n = 1u64;
+        let base = format!("{dir}/{stem}");
+        let mut n = self.next_n.get(&base).copied().unwrap_or(1);
         loop {
-            let name = format!("{dir}/{stem}{n}.xml");
+            let name = format!("{base}{n}.xml");
+            n += 1;
             if self.claim(&name, role) {
+                self.next_n.insert(base, n);
                 return name;
             }
-            n += 1;
         }
     }
 
@@ -536,6 +541,7 @@ pub(crate) fn write(doc: &Document, options: &WriteOptions) -> Result<Vec<u8>, W
         links: BTreeMap::new(),
         targets: BTreeSet::new(),
         master_index: BTreeMap::new(),
+        next_n: BTreeMap::new(),
     };
     plan.names(format)?;
     plan.keep();

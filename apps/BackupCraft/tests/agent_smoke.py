@@ -9,6 +9,7 @@ full and an incremental backup from the agent, restores onto the agent (byte for
 rules), the agent's rules (no read outside its folders, no link followed, no plain or foreign
 TLS client), and the revocation of a removed agent."""
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -160,7 +161,11 @@ def main():
         r = ctl("status")
         check(r.returncode == 0 and "agent-smoke" in r.stdout, f"bcctl with the kept fingerprint: {r.stdout} {r.stderr}")
         r = ctl("--ca", str(ca), "--server", f"https://localhost:{port}", "status")
-        check(r.returncode == 0, f"bcctl with --ca and the DNS name: {r.stderr}")
+        check(r.returncode != 0 and "nicht angemeldet" in r.stderr, f"a different hostname does not inherit the saved token: {r.returncode} {r.stderr}")
+        r = ctl("--ca", str(ca), "--server", f"https://localhost:{port}", "login", "--user", "admin")
+        check(r.returncode == 0, f"bcctl authenticates the DNS origin with --ca: {r.stderr}")
+        r = ctl("--ca", str(ca), "--server", f"https://localhost:{port}", "status")
+        check(r.returncode == 0, f"bcctl with --ca and the authenticated DNS name: {r.stderr}")
 
         # ---- pairing
         pc = api.ok("POST", "/api/hosts/pairing", {}, 201)
@@ -323,11 +328,21 @@ def main():
         api.call("DELETE", f"/api/replicas/{rep['id']}", expect=204)
 
         # ---- removal revokes the certificate
+        # Use fresh authenticated TLS requests. The heartbeat logger deliberately only
+        # reports online/offline transitions, so an earlier stale-socket error can hide
+        # the later HTTP refusal even though revocation works.
+        private_key = tmp / "agent-test-key.pem"
+        der = bytes.fromhex("302e020100300506032b657004220420") + bytes.fromhex((adata / "agent.key").read_text().strip())
+        with open(private_key, "w", opener=lambda path, flags: os.open(path, flags, 0o600)) as f:
+            f.write("-----BEGIN PRIVATE KEY-----\n" + base64.b64encode(der).decode() + "\n-----END PRIVATE KEY-----\n")
+        paired = Api(url, ca)
+        paired.ctx.load_cert_chain(str(adata / "agent.pem"), str(private_key))
+        private_key.unlink()
+        heartbeat = dict(version="test", name="smoke-agent", os="test", platform="test", address=f"127.0.0.1:{aport}", roots=[str(src)], restore_roots=[str(dst)])
+        paired.ok("POST", "/api/agent/heartbeat", heartbeat)
         api.call("DELETE", f"/api/jobs/{job['id']}")
         api.call("DELETE", f"/api/hosts/{agent['id']}", expect=204)
-        before = (tmp / "agent.log").read_text(encoding="utf-8", errors="replace").count("Server antwortet")
-        wait_for(lambda: (tmp / "agent.log").read_text(encoding="utf-8", errors="replace").count("Server antwortet") > before, "agent rejected after removal", 45)
-        check(True, "removed agent rejected")
+        check(paired.call("POST", "/api/agent/heartbeat", heartbeat)[0] in (401, 403, 404), "removed agent rejected")
         print(f"agent_smoke: {checks} checks passed")
     except Exception:
         for name in ("server.log", "agent.log"):

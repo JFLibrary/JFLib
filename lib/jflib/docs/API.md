@@ -21,7 +21,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [spell](#spell) -- spell checking: Hunspell dictionaries, the system's checker, a personal word list
   <br>[lib.rs](#spell-crate-root) · [hyphen.rs](#spellhyphenrs) · [speller.rs](#spellspellerrs) · [token.rs](#spelltokenrs)
 - [img_core](#img_core) -- image I/O dispatch, records, metadata, colour, resampling, image operations
-  <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
+  <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_cms.rs](#img_coreicc_cmsrs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
 - [img_all](#img_all) -- registration of every codec
   <br>[lib.rs](#img_all-crate-root) · [psd/mod.rs](#img_allpsdmodrs) · [psd/document.rs](#img_allpsddocumentrs)
 - [img_png](#img_png) -- PNG
@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -89,9 +89,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dns.rs](#netiodnsrs) · [http.rs](#netiohttprs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
-  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
+  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
@@ -115,7 +115,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
-  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/font.rs](#pdfsrcfontrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/shading.rs](#pdfsrcshadingrs)
+  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
   <br>[src/export/mod.rs](#diagram_viewsrcexportmodrs) · [src/export/pdf.rs](#diagram_viewsrcexportpdfrs) · [src/export/raster.rs](#diagram_viewsrcexportrasterrs) · [src/export/svg.rs](#diagram_viewsrcexportsvgrs) · [src/fonts.rs](#diagram_viewsrcfontsrs) · [src/image.rs](#diagram_viewsrcimagers) · [src/measure.rs](#diagram_viewsrcmeasurers) · [src/view.rs](#diagram_viewsrcviewrs)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
@@ -134,6 +134,10 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
   <br>[lib.rs](#img_jp2-crate-root)
+- [img_jbig2](#img_jbig2) -- JBIG2 decoder
+  <br>[lib.rs](#img_jbig2-crate-root)
+- [cidmap](#cidmap) -- a JFLib library crate
+  <br>[lib.rs](#cidmap-crate-root)
 
 ## ui
 
@@ -14016,9 +14020,11 @@ fallback -- characters a font lacks, drawn with another font (font fallback)
   set_fallback_fonts(ids)        (shaping.rs) the app's own chain, tried first; shaping uses
                                  it as well
   set_system_fallback(on)        then system fonts: the families of FAMILIES (this OS's
-                                 list: Windows, macOS / iOS, Linux and the rest; after
-                                 the ';' separated families of
-                                 jfgui_FALLBACK_FONTS), found with a FontDb of the font
+                                 list: Windows, macOS / iOS, Linux and the rest, Android;
+                                 after the ';' separated families of jfgui_FALLBACK_FONTS
+                                 and, where the system has a fonts.xml (Android), its
+                                 families in its order: FontConf::sys_families, their
+                                 files found in the FontDb), found with a FontDb of the font
                                  folders (scanned on the first missing character; its cache
                                  is cache://fontdb.fdb, not with jfgui_FONTDIRS) and loaded
                                  when first needed
@@ -14224,10 +14230,15 @@ fontconf -- generic families, substitutes and choices per language: a light font
   FontConf::new()                  no rules
   FontConf::system()               the rules of this system: on Linux the <alias> and
                                    language rules of fontconfig's files (/etc/fonts/fonts.conf
-                                   and what it includes) -- or instead the file of
-                                   jfgui_FONTCONF (the same format, every OS; tests) --, then
+                                   and what it includes), on Android those of
+                                   /system/etc/fonts.xml (familyset) -- or instead the file of
+                                   jfgui_FONTCONF (either format, every OS; tests) --, then
                                    the built-in rules of this OS
-  conf.parse(text, dir) / conf.load(path) -> bool   add the rules of a fontconfig file
+  conf.parse(text, dir) / conf.load(path) -> bool   add the rules of a fontconfig file (or
+                                   of Android's fonts.xml: a <familyset>, see familyset)
+  conf.sys_families() -> &[SysFamily]   (fonts.xml) the default family and the fallback
+                                   families in the file's order, their fonts as (file, face)
+  conf.sys_family(db, file, face) -> Option<String>   the family name of one of those fonts
   conf.add_alias(family, prefer, accept, default)    add an alias
   conf.add_lang(lang, family, mode, families)        add a language rule (LR_*)
   conf.candidates(family, lang) -> Vec<String>       the families to try, best first
@@ -14272,6 +14283,15 @@ GENERICS: [&str; 10] = ["sans-serif", "serif", "monospace", "cursive", "fantasy"
 - **`fn is_generic(name: &str) -> bool`**
   a generic family name (GENERICS)
 
+- **`struct SysFamily`**
+  one family of Android's fonts.xml in its order (sys_families): its languages (the lang
+  attribute's tags as written, "und-Arab", "ja", "zh-Hant"; none for the default family) and its
+  faces as (file name, face index), for sans-serif text and for serif text (fallbackFor="serif"),
+  each once
+  - `langs: Vec<String>`
+  - `faces: Vec<(String, u32)>`
+  - `serif: Vec<(String, u32)>`
+
 - **`struct FontConf`**
   generic families, substitutes and language choices (see the module header)
 
@@ -14281,7 +14301,16 @@ GENERICS: [&str; 10] = ["sans-serif", "serif", "monospace", "cursive", "fantasy"
 - **`fn system() -> FontConf`**
   the rules of this system (see the module header)
 - **`fn files(&self) -> usize`**
-  fontconfig files read
+  fontconfig files read (Android's fonts.xml counts as one)
+- **`fn sys_families(&self) -> &[SysFamily]`**
+  (Android) the families of fonts.xml in its order: the default family (its first named
+  one, sans-serif), then every fallback family (without a name; not those with
+  ignore="true") -- fallback.rs tries them in this order.  Empty without such a file
+- **`fn sys_family(&mut self, db: &crate::fontdb::FontDb, file: &str, index: u32) -> Option<String>`**
+  (fonts.xml) the family name of face `index` of a font file it names: the scan's face of
+  that file (db), else the name read from the file itself -- the scan keeps one of several
+  files with the same names (Android links DroidSans.ttf to Roboto-Regular.ttf), so the file
+  may stand there under another name.  None: no such font in the font folders
 - **`fn load(&mut self, path: &str) -> bool`**
   add the rules of a fontconfig file (and of what it includes) -> it could be read
 - **`fn parse(&mut self, text: &str, dir: &str) -> usize`**
@@ -14381,6 +14410,11 @@ FDFF_NOLATIN: u16 = 256
 
 - **`struct FontDb`**
 
+- **`fn file_family(path: &str, face: u32) -> Option<String>`**
+  the family name (name ID 1, as a scan groups the face) of face `face` of a font file, read
+  from its name table only -> None for a file that is no font or has no such face (fontconf.rs:
+  the families of Android's fonts.xml, which names files)
+
 - **`fn fnv64(d: &[u8]) -> u64`**
   FNV-1a 64 (hash_fnv64, seed 0 = the offset basis)
 
@@ -14398,6 +14432,9 @@ FDFF_NOLATIN: u16 = 256
   the faces of family i (empty when out of range)
 - **`fn face_count(&self) -> usize`**
 - **`fn face(&self, i: usize) -> Option<&FdFace>`**
+- **`fn face_by_file(&self, file: &str, index: u32) -> Option<usize>`**
+  the face `index` of the font file named `file` (its name in a folder of the scan, as
+  Android's fonts.xml names it; ASCII case-insensitive) -> face index
 - **`fn scan(&mut self, flags: u32) -> usize`**
   fontdb_scan(flags) -> number of faces
 - **`fn scan_dirs(&mut self, dirs: &[&str], flags: u32) -> usize`**
@@ -15526,6 +15563,7 @@ Modules (owners during the R6 wave, see rewrite/AGENTS.md):
   quantize                                                -- R6-bgt (bmp / gif / tga)
   resample, xform, mip, ops (imgops.s)                    -- R6-xf
   icc_xform (+ icc_eval, icc_bi: icc_xform.s, icc.inc)    -- R6-icc
+  icc_cms (every device space, f64 and grids; on icc_eval) -- U22
 
 Decoded images are gfx::Surface values (FMT_PARGB, or FMT_ARGB with IMGD_STRAIGHT).
 ```
@@ -15592,10 +15630,14 @@ IMGF_COUNT: u32 = 55
 /// (register_external stops before it)
 IMGF_SVG: u32 = IMGF_COUNT - 1
 /// JPEG 2000 (JP2, JPX, J2K): the slot before SVG's, outside the static table until
-/// img_all::use_all_codecs fills it with img_jp2's codec.  register_external stops before it:
-/// the external codecs keep their numbers 23 to 52; a 31st external registration, which got
-/// slot 53 before, now gets 0, and a stored 53 now names JPEG 2000
+/// img_all::use_all_codecs fills it with img_jp2's codec (a stored 53 names JPEG 2000;
+/// register_external stops before IMGF_JBIG2)
 IMGF_JP2: u32 = IMGF_COUNT - 2
+/// JBIG2 files (their first page): the slot before JPEG 2000's, outside the static table until
+/// img_all::use_all_codecs fills it with img_jbig2's codec.  register_external stops before it:
+/// the external codecs keep their numbers 23 to 51; a 30th external registration, which got
+/// slot 52 before, now gets 0, and a stored 52 now names JBIG2
+IMGF_JBIG2: u32 = IMGF_COUNT - 3
 ```
 
 *limits*
@@ -16202,6 +16244,118 @@ start and every thread may ask for them.
   the 'desc' tag of a profile as UTF-8 into buf (cap = buf.len(), NUL-terminated) -> text
   bytes (0 = none)  [icc_describe]
 
+### `img_core/icc_cms.rs`
+
+Source: [`lib/img_core/icc_cms.rs`](../lib/img_core/icc_cms.rs)
+
+```text
+icc_cms -- ICC colour transforms for every device space: one colour in f64, many pixels
+through a grid (icc_xform is the fast path of 8-bit RGB and grey rows)
+
+  ColorTransform::new(src, dst, intent, flags) -> ColorTransform | ERR_*
+       src / dst = profile bytes of class scnr / mntr / prtr / spac with a device space of 1
+       to 15 channels (GRAY, RGB, CMY, CMYK, 2CLR..FCLR, MCH1..MCHF, Lab, XYZ, YCbr, Luv,
+       Yxy, HSV, HLS) and PCS XYZ or Lab; dst None = the built-in sRGB (icc_builtin).
+       intent ICC_* (icc_xform), flags ICF_BPC.  ERR_TRUNC / ERR_HDR (a broken profile or
+       tag, channel counts that do not fit the spaces), ERR_UNSUPPORTED (abstract, link and
+       named colour profiles, other tag types such as mpet, a side without its LUT or
+       matrix/TRC), ERR_LIMIT (a curve of more than 2^20 entries, a CLUT of more than 2^25
+       values)
+  xf.inputs() / xf.outputs()   the channels of src / dst
+  xf.eval(input, out)          one colour: device values 0..1 -> destination values 0..1
+                               (Lab: L / 100, (a + 128) / 255, (b + 128) / 255; XYZ: the
+                               PCS encoding, X * 32768 / 65535); missing inputs count 0
+  ColorGrid::new(&xf) -> Some for 1 to 4 inputs: the transform sampled at 256, 65^2, 33^3
+                         or 17^4 nodes (f32); grid.eval(input, out), grid.rows8(src, dst)
+                         for interleaved 8-bit pixels
+  profile_info(data) -> ProfileInfo | ERR_*   class, space, PCS, channels, version
+
+The maths are LittleCMS 2's (the reference of tools/cms_check.py, and the CMM of Poppler and
+Ghostscript), in f64:
+  * tags: the intent's A2B / B2A (absolute: *1), else *0, else matrix/TRC (RGB) or kTRC
+    (grey); lut8 / lut16 (their matrix on 3 inputs when it is not the identity, input
+    tables, CLUT, output tables), mAB (A, CLUT, M, matrix, B) and mBA (B, matrix, M, CLUT, A)
+    with 1 to 15 channels.  CLUTs: 1 input linear, 2 bilinear, 3 tetrahedral (the B2A of a
+    Lab PCS trilinear, as lcms reads it), 4 and more linear in the first input between
+    the CLUTs of the others.  lut16 with a Lab PCS has the v2 encoding (65280 = 100), every
+    other Lab the v4 one; a lut16 of a Lab device space too.
+  * matrix/TRC destinations: the inverse matrix, linear values clamped to 0..1, the inverse
+    curves (para analytically, curv through a 4096-sample inverse as cmsReverseToneCurve).
+  * the absolute intent scales XYZ by the media whites (wtpt; D50 for v2 display profiles).
+  * black point compensation (ICF_BPC, and always for perceptual and saturation into a v4
+    destination) maps the source's black point to the destination's in XYZ; the black
+    points as cmsDetectBlackPoint / cmsDetectDestinationBlackPoint find them: v4 perceptual
+    and saturation the fixed perceptual black (matrix/TRC: the darkest colorant); a v2 CMYK
+    output profile under relative colorimetric the perceptual round trip of L* = 0; else the
+    darkest colorant made neutral with L* <= 50; LUT destinations of grey, RGB and CMYK by
+    Adobe's round trip of an L* ramp and its quadratic fit.
+A grid prelinearises as lcms does: the source's separable stages (TRCs, input tables or A
+curves before; after the CLUT a lut8 / lut16's output tables or an mAB's B curves) go per
+pixel through tables of 4097 values, an mAB's M curves and matrix with its B curves exactly;
+the nodes hold what lies between (the CLUT's outputs, a matrix/TRC's XYZ), so a CLUT on a grid
+of a multiple of its density is interpolated exactly (one of other densities, 65 points to a
+grid of 33, only approximately).  Each pixel goes on to XYZ, the intent's adjustment and the
+destination, whose grey and RGB curves end through a table at linear (j / 4096)^2.
+tools/cms_check.py measures: eval within 0.0012 of LittleCMS on 71 profiles, the grids of
+those within one 8-bit step of eval.  Curves are clipped to 0..1 (ICC.1).
+Every length and offset of a profile is checked before it is read (icc_check validated the
+tag table); a transform owns its tables, the profile bytes may go.
+```
+
+```rust
+/// the most channels of a space (15CLR)
+MAX_CHANNELS: usize = 15
+```
+
+- **`struct ProfileInfo`**
+  what the header of a profile says
+  - `class: [u8; 4]` -- the profile class (scnr, mntr, prtr, spac, link, abst, nmcl)
+  - `space: [u8; 4]` -- the data colour space (GRAY, RGB, CMYK, Lab, 4CLR ...)
+  - `pcs: [u8; 4]` -- the profile connection space (XYZ or Lab)
+  - `channels: usize` -- the channels of the data colour space (0 for a space this module does not know)
+  - `version: u32` -- the version field of the header (0x04300000 = 4.3)
+
+- **`fn profile_info(data: &[u8]) -> Result<ProfileInfo, i32>`**
+  the header of a profile (icc_check: size, 'acsp', version 2..5, the tag table)
+
+- **`struct ColorTransform`**
+  a colour transform from one profile to another, every device space
+
+**`impl ColorTransform`**
+
+- **`fn new(src: &[u8], dst: Option<&[u8]>, intent: u32, flags: u32) -> Result<ColorTransform, i32>`**
+  a transform from profile src to profile dst (None = the built-in sRGB)
+- **`fn inputs(&self) -> usize`**
+  the channels of the source profile's space
+- **`fn outputs(&self) -> usize`**
+  the channels of the destination profile's space
+- **`fn eval(&self, input: &[f64], out: &mut [f64])`**
+  one colour: inputs 0..1 in the source's encoding -> outputs 0..1 (as many as out holds,
+  at most outputs())
+
+- **`struct ColorGrid`**
+  a transform of 1 to 4 inputs sampled on a grid, for many pixels, as LittleCMS
+  prelinearises: the separable first stage of the source (its TRCs, input tables or A
+  curves) goes per pixel through tables, the grid holds the rest in the source's own PCS
+  (Lab or XYZ, the intent's adjustment applied).  A LUT's CLUT is piecewise linear there,
+  and on a grid of a multiple of its density the interpolation gives it exactly.  Each pixel
+  then goes to XYZ and through the destination; grey and RGB end through a table of the
+  inverse curve.
+
+**`impl ColorGrid`**
+
+- **`fn new(xf: &ColorTransform) -> Option<ColorGrid>`**
+  the grid of xf: 256 nodes (1 input), 65^2, 33^3, 17^4; None for more inputs
+- **`fn inputs(&self) -> usize`**
+  the channels of the source's space
+- **`fn outputs(&self) -> usize`**
+  the channels of the destination's space
+- **`fn eval(&self, input: &[f32], out: &mut [f32])`**
+  one colour: inputs 0..1 -> outputs 0..1 (as many as out holds, at most outputs())
+- **`fn rows8(&self, src: &[u8], dst: &mut [u8])`**
+  interleaved 8-bit pixels: src inputs() bytes each -> dst outputs() bytes each (as many
+  pixels as both hold)
+
 ### `img_core/icc_xform.rs`
 
 Source: [`lib/img_core/icc_xform.rs`](../lib/img_core/icc_xform.rs)
@@ -16360,8 +16514,8 @@ Extended API:
                                                it does not fit into cap bytes)
   register(fmt, codec) -> 0 / ERR_UNSUPPORTED  register_dyn(name, exts, mime, props, codec)
   register_slot(IMGF_SVG, name, exts, mime, props, codec)   (svg) a built-in format without
-                                               a static entry (img_svg::register; IMGF_JP2:
-                                               img_all::use_all_codecs)
+                                               a static entry (img_svg::register; IMGF_JP2
+                                               and IMGF_JBIG2: img_all::use_all_codecs)
   set_file_io(FileIo)                          the file functions of load / save (img_core
                                                does not depend on plat: the app sets them)
 Glue for the core codecs (imgcore.s):
@@ -16400,13 +16554,14 @@ metadata fields stay).
   slot is taken or name / exts is empty  [img_register_dyn]
 
 - **`fn register_external(name: &'static str, exts: &'static str, props: u32, c: &'static Codec) -> u32`**
-  Separate slots for external codec hosts, preserving the native plugin ABI's IDs: 23 to 52, or
-  0 when they are taken (the last two slots, IMGF_JP2 and IMGF_SVG, are kept for JPEG 2000 and
-  SVG; slot 53 went to JPEG 2000, so a 31st registration gets 0).
+  Separate slots for external codec hosts, preserving the native plugin ABI's IDs: 23 to 51, or
+  0 when they are taken (the last three slots, IMGF_JBIG2, IMGF_JP2 and IMGF_SVG, are kept for
+  JBIG2, JPEG 2000 and SVG; slots 52 and 53 went to JBIG2 and JPEG 2000, so a 30th registration
+  gets 0).
 
 - **`fn register_slot(fmt: u32, name: &'static str, exts: &'static str, mime: &'static str, props: u32, c: Option<&'static Codec>) -> i32`**
-  a built-in format that has no entry in the static table (IMGF_SVG, IMGF_JP2): its name,
-  extension list, MIME type, properties and codec into slot fmt (None empties the slot)
+  a built-in format that has no entry in the static table (IMGF_SVG, IMGF_JP2, IMGF_JBIG2): its
+  name, extension list, MIME type, properties and codec into slot fmt (None empties the slot)
   -> 0 / ERR_UNSUPPORTED (fmt out of range, or a static / runtime format's slot)
 
 - **`fn filter_list(need: u32, cap: usize) -> Vec<u8>`**
@@ -17165,7 +17320,8 @@ img_all -- registration of the codec crates in the format table  [src/img/imgreg
   use_core_codecs()   PNG, JPEG, BMP, GIF (the assembly registers them statically: call it
                       once at start-up, before worker threads decode)
   use_all_codecs()    every codec of the library, the core formats included
-                      (img_use_all_codecs); JPEG 2000 into its slot IMGF_JP2
+                      (img_use_all_codecs); JPEG 2000 and JBIG2 into their slots
+                      IMGF_JP2 and IMGF_JBIG2
 
 Each codec crate exports `pub static CODEC: img_core::Codec`; the codec agents add one
 registration line for their crate below.
@@ -22695,6 +22851,8 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   prepared before the removal does not record (Invalid): it prepares again
 - **`fn material_count(&self) -> u32`**
   (G7f) live materials
+- **`fn has_material(&self, id: MaterialId) -> bool`**
+  whether the material is there (false once it was removed)
 - **`fn alpha_class(&self, id: MaterialId) -> AlphaClass`**
   the alpha class of a material (Opaque for one the renderer does not have)
 - **`fn double_sided(&self, id: MaterialId) -> bool`**
@@ -28314,6 +28472,14 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
   (jxl-module) the loadable JPEG XL writer module: jxlenc_set_path / jxlenc_ready /
            jxlenc_encode (modhost.rs; the records in modabi.rs)
 
+Where: Windows, Linux, macOS, iOS and Android have every module above (docs/ANDROID.md AN0 to
+AN5: on Android threads, the pool, sync, net, fs, watch, certs, printing through the system's
+dialog and the system's fonts as on the desktop; process and service are there but answer
+ENOTSUP / an error, trash and hard links false, the tray's symbol, global hotkeys, autostart
+and the desktop's file types false / Unavailable -- docs/ANDROID.md "Bewusst nicht"; the facade
+jflib has every crate there but update).  The browser has no process, sync,
+fs, service, watch, certs or rand of its own; its net is the page's WebSocket.
+
 The layer knows events, pixel rows, files and threads only -- no UI, no gfx.  One of the
 four library crates that may contain `unsafe` (rt, simd, plat, gpu); nothing unsafe leaves it
 but dl_sym and dl_close (a symbol of a library loaded at run time is the caller's to trust).
@@ -28470,7 +28636,8 @@ Source: [`lib/plat/process.rs`](../lib/plat/process.rs)
 Native child processes for tools and application helpers; no assembly counterpart.
 run_elevated / elevated: a program with administrator or root rights (a service install).
 launch: a program on its own that outlives this one (the inspector's editor); find: the file
-a program name stands for.
+a program name stands for.  Android has none of it (process_android.rs): every start answers
+ENOTSUP (95), so apps build for every target without a cfg of their own.
 ```
 
 - **`struct Command<'a>`**
@@ -28607,6 +28774,43 @@ processes: there every start fails with the system's error.
 - **`fn terminate(&mut self)`**
   Terminate the owned process group and reap its leader.
 
+### `plat/process_android.rs`
+
+Source: [`lib/plat/process_android.rs`](../lib/plat/process_android.rs)
+
+```text
+Android has no child processes for an app (docs/ANDROID.md, "Bewusst nicht", decision 8): from
+targetSdk 29 on it executes nothing from writable folders (W^X), only from the APK's folder of
+native libraries.  The module is there all the same, so apps build for every target without a
+cfg of their own: every start answers ENOTSUP (95), run_elevated an error text, elevated()
+false, find() None.  A Child cannot exist (no start succeeds).
+```
+
+```rust
+/// the error number of every start on Android: ENOTSUP / EOPNOTSUPP ("not supported")
+ENOTSUP: u32 = 95
+```
+
+- **`struct Child`**
+  (never made on Android) a child process
+
+**`impl Child`**
+
+- **`fn read_stdout(&mut self, _bytes: &mut [u8]) -> Result<Option<usize>, u32>`**
+  read what the child wrote to stdout (never on Android)
+- **`fn read_stderr(&mut self, _bytes: &mut [u8]) -> Result<Option<usize>, u32>`**
+  read what the child wrote to stderr (never on Android)
+- **`fn write_stdin(&mut self, _bytes: &[u8]) -> Result<Option<usize>, u32>`**
+  write to the child's stdin (never on Android)
+- **`fn id(&self) -> u32`**
+  the child's process id (never on Android)
+- **`fn close_stdin(&mut self)`**
+  close the child's stdin (never on Android)
+- **`fn try_wait(&mut self) -> Result<Option<i32>, u32>`**
+  whether the child ended, its exit code (never on Android)
+- **`fn terminate(&mut self)`**
+  end the child and its tree (never on Android)
+
 ### `plat/sync.rs`
 
 Source: [`lib/plat/sync.rs`](../lib/plat/sync.rs)
@@ -28720,10 +28924,12 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             /sys/class/net/NAME/ifindex, else ioctl SIOCGIFINDEX; Windows: if_nametoindex) or
             by number ("%2")
   local_addrs() -> this computer's addresses (port 0, link-local ones with their scope):
-            Windows GetAdaptersAddresses; Linux SIOCGIFCONF (IPv4), /proc/net/if_inet6 (IPv6)
+            Windows GetAdaptersAddresses; Linux and Android SIOCGIFCONF (IPv4),
+            /proc/net/if_inet6 (IPv6; an Android app may not read it: then IPv4 only)
   dns_servers() -> (Windows) the DNS servers of the adapters that are up, with their scope
             (the well-known site-local fec0:0:0:ffff::1..3 Windows lists without IPv6 DNS
-            are left out); Linux: empty (netio::dns reads /etc/resolv.conf)
+            are left out); Linux: empty (netio::dns reads /etc/resolv.conf); Android: empty
+            (netd keeps them, names go through getaddrinfo)
   TcpListener::bind(&addr) / accept() / accept_timeout(ms) / local_addr()
   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
             set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
@@ -28733,17 +28939,24 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
   UnixListener::bind(path) / accept() / accept_timeout(ms); connect_unix(path, timeout_ms)
             (bind removes only a socket file nobody listens on; the drop only its own)
             -> UnixStream (the stream calls of TcpStream; addresses and nodelay do not apply)
-            Linux, and Windows 10 1803 and later (AF_UNIX)
+            Linux, and Windows 10 1803 and later (AF_UNIX); not on Android yet (plat::fs, AN3)
   resolve(host, port): numeric addresses, "localhost" and names under .localhost (the loopback
-            addresses, RFC 6761; with a final dot as well); Windows, macOS and iOS also the
-            system resolver (GetAddrInfoW, getaddrinfo).  Linux: other names NotFound, since
+            addresses, RFC 6761; with a final dot as well); Windows, macOS, iOS and Android
+            also the system resolver (GetAddrInfoW, getaddrinfo; on Android Bionic's, which asks
+            netd: private DNS, VPNs, the network of the app).  Linux: other names NotFound, since
             there is no libc here: netio::dns resolves them (/etc/hosts, the name servers).
   NetError: the kinds callers act on, with the OS code
 
 (G7d) Everywhere: the addresses, NetError and host_port.  The sockets, names and interfaces are
-Windows', Linux's and Apple's; the browser has WebSocket instead (web_net.rs: the page's
-WebSocket through the JS host, net.connect checked on the URL's host and port), Android nothing
-yet (docs/ANDROID.md).
+Windows', Linux's, Apple's and Android's; the browser has WebSocket instead (web_net.rs: the
+page's WebSocket through the JS host, net.connect checked on the URL's host and port).
+
+Android (docs/ANDROID.md AN2) takes the Linux sockets with rt::kernel's numbers, names through
+Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink and without MAC
+addresses.  An app whose manifest lacks android.permission.INTERNET gets no IPv4 or IPv6 socket:
+socket() answers EACCES where the kernel checks the group inet, EPERM where netd's eBPF program
+checks (Android 15 on the emulator).  Either becomes NetErrorKind::Denied with that code and a
+word on the manifest (NetError::no_internet; a lookup that fails checks for it as well).
 
 The app's permissions (policy.rs, net.connect / net.listen) are checked before connect,
 bind, send_to and a name lookup; Unix sockets follow the file rules (fs.write on the path).
@@ -28804,7 +29017,7 @@ one thread may read while another writes (Arc<TcpStream>).
 - **`fn dns_servers() -> Vec<SocketAddr>`**
   (Windows) the DNS servers of the network adapters that are up (port 53, link-local ones
   with their scope), in the system's adapter order; Linux: empty (netio::dns reads
-  /etc/resolv.conf)
+  /etc/resolv.conf); Android: empty (netd keeps them)
 
 - **`enum NetErrorKind`**
   - `TimedOut`
@@ -28815,7 +29028,9 @@ one thread may read while another writes (Arc<TcpStream>).
   - `Unreachable`
   - `NotFound`
   - `Eof` -- the peer closed the connection before all bytes arrived (read_exact)
-  - `Denied` -- the app's permissions (apps/NAME/PERMISSIONS) do not allow the address or name
+  - `Denied` -- the app's permissions (apps/NAME/PERMISSIONS) do not allow the address or name; on
+    Android with code 13 (EACCES) or 1 (EPERM): the app's manifest lacks
+    android.permission.INTERNET (NetError::no_internet)
   - `Other`
 
 - **`struct NetError`**
@@ -28825,6 +29040,11 @@ one thread may read while another writes (Arc<TcpStream>).
 **`impl NetError`**
 
 - **`const fn new(kind: NetErrorKind, code: i32) -> NetError`**
+- **`fn no_internet(&self) -> bool`**
+  (Android) the app's manifest lacks android.permission.INTERNET: Android refuses it every
+  IPv4 and IPv6 socket (EACCES or EPERM), and the system's resolver every name.  The manifest
+  `cargo jflib android` writes has it when the app has no PERMISSIONS or names net.connect
+  or net.listen there; an own AndroidManifest.xml needs it too.  Always false elsewhere
 
 - **`type NetResult<T> = Result<T, NetError>`**
 
@@ -28938,8 +29158,8 @@ one thread may read while another writes (Arc<TcpStream>).
 - **`fn resolve(host: &str, port: u16) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a host: numeric forms, "localhost" and names under .localhost, with a final
   dot as well (both loopback addresses, RFC 6761 6.3, as netio::dns answers them) everywhere;
-  on Windows, macOS and iOS other names through the system resolver, on Linux NotFound for them
-  (no libc here: netio::dns::resolve reads /etc/hosts and asks the name servers).  The
+  on Windows, macOS, iOS and Android other names through the system resolver, on Linux NotFound
+  for them (no libc here: netio::dns::resolve reads /etc/hosts and asks the name servers).  The
   addresses of a name are registered with the app's rules (policy::net_resolved), so a rule
   for the name (app.localhost:8080) covers connections to them
 
@@ -29081,6 +29301,14 @@ fs -- file system access for backup and restore
   fd_path(File) (Linux)                        a name of the open file itself for a program
                                                this one starts (/proc/<pid>/fd/<n>)
 
+Android (docs/ANDROID.md AN3): the Linux code (the kernel's calls through rt::os) on the names of
+android_files.rs -- /config, /data, /cache, /tmp, /documents, /imports and the rest of "/" are the
+app's storage, /system, /product, /proc and the other folders of the system's own their real
+paths --, '\' separates as in those names; Dir opens component by component (never openat2:
+SIGSYS); an absolute link target is kept as its real path and read back as its name; no hard
+links (SELinux refuses apps every one: hard_link is false); local_zone_id from the property
+persist.sys.timezone.
+
 Windows: reparse points count as links only for symbolic links and junctions; other tags
 (deduplication, cloud placeholders) are ordinary files whose data is read.  Files are
 opened with backup semantics (directories, and backup privileges when the process holds
@@ -29126,7 +29354,8 @@ modes or free space.
   - `kind: FileKind`
 
 - **`fn join(dir: &str, name: &str) -> String`**
-  "a/b" + "c" with the platform separator (Linux, macOS: a '\\' is part of a name)
+  "a/b" + "c" with the platform separator (Linux, macOS: a '\\' is part of a name; Android: '/',
+  a '\\' separates there too)
 
 - **`fn parent(path: &str) -> &str`**
   the parent directory of a path ("" for a bare name; Linux, macOS: a '\\' is part of a name)
@@ -29153,7 +29382,8 @@ modes or free space.
 
 - **`fn hard_link(existing: &str, new: &str) -> bool`**
   a second name new for the file existing (both OS paths or folder mounts); with a manifest
-  the app needs write access to both (writing through new changes existing)
+  the app needs write access to both (writing through new changes existing); Android: false
+  (SELinux allows an app no hard links)
 
 - **`fn set_times(path: &str, atime_ns: i64, mtime_ns: i64) -> bool`**
   access and modification times (ns since 1970), on a link itself, never its target; a
@@ -29200,7 +29430,8 @@ modes or free space.
                                     link on the way: Linux openat2 (RESOLVE_BENEATH |
                                     RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS), else openat
                                     with O_NOFOLLOW for every component (kernels before 5.6,
-                                    a seccomp filter that refuses openat2)
+                                    a seccomp filter that refuses openat2; Android always:
+                                    its filter may end the app on openat2)
   names                             one component: no separator, not "." or ".." (Windows:
                                     no ':' either); "" is the folder itself where noted
   lstat / read_link / read_dir      links are reported, never followed
@@ -29305,6 +29536,9 @@ service -- programs that run as a system service
   unit_text(&ServiceSpec) -> the systemd unit install writes (Linux)
   plist_text(&ServiceSpec) -> the launchd property list install writes (macOS: a daemon in
       /Library/LaunchDaemons, launchctl bootstrap / bootout / kickstart; iOS has no services)
+  Android has no system services for an app (docs/ANDROID.md, decision 8): run_service runs
+      run() directly, program_path is None, install / start / stop / uninstall answer an error
+      text, state NotInstalled -- the module is there so apps build without a cfg of their own
 ```
 
 - **`fn stop_requested() -> bool`**
@@ -29363,6 +29597,8 @@ folders).  A folder that could not be watched or listed for a passing reason (th
 limit, no descriptors left) is tried again every second; a root moved or deleted ends its
 watches (their events would name the old paths) and is watched again once a folder is at
 its path.  Until then watching() is false.
+Android (docs/ANDROID.md AN3): the Linux way, on the app's names (android_files.rs: /data,
+/documents ...; the watches on the real paths behind them); changes come back under those names.
 macOS: FSEvents with file events (dropped events report an overflow); iOS: none.
 Paths are absolute, in the form of the platform; the folder of a change is enough for a
 caller that walks the tree again.
@@ -29404,18 +29640,19 @@ certs -- the operating system's trusted certificate authorities
        and the stapled response, without network access.  Either way the system's policy
        applies to the extra CAs as well, and its answer is the whole answer.  Some(Err) says
        why the system refuses.  Linux: None (netio checks against the bundle, then the extra
-       CAs).
+       CAs).  Android: None as well (the same way with the system's CA folders).
   verify_tls_server_roots(chain, host, roots, time) -> Option<Result<(), Refused>>
        the same with only these CAs as trust anchors (DER), not the system's: nothing
        fetched, no revocation; the system's checks against a PKI of one's own
-       (tools/limbo_check.py --system).  An empty host: no name checked.  Linux: None.
+       (tools/limbo_check.py --system).  An empty host: no name checked.  Linux, Android: None.
   Refused { reason, text }   Reason: UnknownCa, Expired, Name, Revoked, Usage, Other; text:
        the system's own words (and its code)
   root_bundle() -> Option<Vec<u8>>
        Linux: PEM -- the file SSL_CERT_FILE names, else the distribution's CA bundle (Debian /
        Ubuntu, Fedora / RHEL, openSUSE, Alpine), and the files in the folders of SSL_CERT_DIR
-       (':' between them), as OpenSSL takes the two; macOS: /etc/ssl/cert.pem.  Windows,
-       iOS: None.
+       (':' between them), as OpenSSL takes the two; macOS: /etc/ssl/cert.pem; Android: the
+       system's CA folder (/apex/com.android.conscrypt/cacerts, else
+       /system/etc/security/cacerts; only the system's CAs).  Windows, iOS: None.
 ```
 
 - **`enum Reason`**
@@ -29441,9 +29678,24 @@ certs -- the operating system's trusted certificate authorities
 
 - **`fn root_bundle() -> Option<Vec<u8>>`** *(Windows)*
 
-- **`fn verify_tls_server(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`** *(Linux)*
+```rust
+/// the CA folders of Android, newest first: Conscrypt's APEX (Android 14 and later, updated with
+/// Conscrypt), else the system image's
+ANDROID_CA_DIRS: [&str; 2] = ["/apex/com.android.conscrypt/cacerts", "/system/etc/secu ...
+```
 
-- **`fn verify_tls_server_roots(_chain: &[&[u8]], _host: &str, _roots: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`** *(Linux)*
+- **`fn root_bundle() -> Option<Vec<u8>>`**
+  Android: the system's CAs (docs/ANDROID.md decision 6) -- the files of the first folder of
+  ANDROID_CA_DIRS that has any, one certificate per file (its PEM, then a text dump), in the
+  order of their names.  The CAs the user installed stay out, as for every Android app since API
+  24 (Network Security Config); so do SSL_CERT_FILE and SSL_CERT_DIR
+
+- **`fn android_ca_dir() -> Option<&'static str>`**
+  (Android) the folder root_bundle reads: the first of ANDROID_CA_DIRS with files in it
+
+- **`fn verify_tls_server(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`**
+
+- **`fn verify_tls_server_roots(_chain: &[&[u8]], _host: &str, _roots: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`**
 
 - **`fn verify_tls_server(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Windows)*
 
@@ -30035,8 +30287,9 @@ STORE: &str = "config://permission-decisions.txt"
 - **`fn font_dirs() -> Vec<String>`**
   the system font folders in the order fontdb scans them: jfgui_FONTDIRS (';' separated,
   on Linux also ':'), else the Windows / XDG folders (macOS and iOS: /System/Library/Fonts,
-  /Library/Fonts, ~/Library/Fonts); on Linux then fontconfig's own folders (fontconfig_dirs:
-  NixOS, TeX fonts, a &lt;dir> of the user) and in Flatpak the host's fonts
+  /Library/Fonts, ~/Library/Fonts; Android: /system/fonts, /product/fonts, real paths as
+  android_files.rs keeps the system's folders); on Linux then fontconfig's own folders
+  (fontconfig_dirs: NixOS, TeX fonts, a &lt;dir> of the user) and in Flatpak the host's fonts
 
 - **`fn net_connect_allowed(addr: &crate::net::SocketAddr) -> bool`**
   whether a TCP connection or a UDP datagram to addr is allowed: a net.connect rule with
@@ -34851,6 +35104,12 @@ apps" entry (HKLM for a setup for all users), starting a command line
   reg_create_in / reg_delete_in / reg_delete_tree_in / reg_delete_value_in(Root, ..)   the
                                   same in HKCU (Root::User) or HKLM (Root::Machine: a setup
                                   for all users, with administrator rights)
+  reg_exists_in(root, subkey) / reg_get_sz_in(root, subkey, name)   reading: whether a key is
+                                  there, a string value
+  secure_dir(path) -> bool        (administrator rights) a folder for all users: created, or
+                                  taken over, with the administrators as owner and a DACL of
+                                  its own -- SYSTEM and the administrators full, the users read
+                                  and run (what the folder had from above does not count)
   assoc_changed()                 SHChangeNotify(SHCNE_ASSOCCHANGED): Explorer re-reads the
                                   file types and URL schemes
   run_cmdline(cmdline, dir, hidden) -> bool    CreateProcessW (dir None = the current one,
@@ -34922,6 +35181,21 @@ PATH_CAP: usize = 520
   a REG_SZ value (UTF-8 in, UTF-16 stored, PATH_CAP wide chars)  [sh_reg_sz]
 - **`fn set_dword(&self, name: &str, value: u32)`**
   a REG_DWORD value  [sh_reg_dword]
+
+- **`fn reg_exists_in(root: Root, subkey: &str) -> bool`**
+  whether root\\subkey exists (and may be read)
+
+- **`fn reg_get_sz_in(root: Root, subkey: &str, name: &str) -> Option<String>`**
+  a string value of root\\subkey ("" = its default value; REG_EXPAND_SZ as stored) -> None when
+  it or the key is missing, or of another type
+
+- **`fn secure_dir(path: &str) -> bool`**
+  the folder of an installation for all users (administrator rights): created with, or (when it
+  is there) given, the administrators as owner and a protected DACL -- SYSTEM and the
+  administrators full access, the users read and run, inherited by what is made in it.  A
+  folder chosen elsewhere than in Program Files kept what its parent gave (on D:\\ the
+  authenticated users may change files): a user could swap the program or the uninstaller
+  that runs with administrator rights.  What lies in an existing folder keeps its own rights
 
 - **`fn reg_delete(subkey: &str) -> bool`**
   RegDeleteKeyW(HKCU, subkey)  [sh_reg_delete, real mode]
@@ -37803,6 +38077,11 @@ REQUEST_SECRET: u32 = 13
 /// length + UTF-8 each), u32 count, per file its name and its bytes (u32 length + bytes each); the
 /// host completes with 2 (shared), -4 (closed without a target), anything else (failed)
 REQUEST_SHARE: u32 = 34
+/// (Android) a print job for the system's PrintManager (android_print.rs): the title (u32 length +
+/// UTF-8), u32 paper (PAPER_*), u32 flags (PJF_LANDSCAPE), u32 pages (0 unknown), then the PDF;
+/// detached: refused at once (-3) when there is no print service, completed later with 2 (the
+/// system took the job), -4 (cancelled in its dialog) or a failure
+REQUEST_PRINT: u32 = 35
 /// (browser) read a file of the user's own (/handles/..) again: the path (UTF-8); the host asks
 /// for the permission the handle needs (from the user's gesture), imports the file and
 /// completes with 2
@@ -37986,7 +38265,8 @@ REQUEST_UNSAVED: u32 = 22
   failed.
 
 - **`fn print(_job: &mut crate::PrintJob<'_>) -> i32`**
-  Native printing is disabled until a browser print adapter has been connected.
+  Native printing is disabled until a browser print adapter has been connected (Android:
+  android_print.rs).
 
 - **`fn open_folder(_path: &str) -> i32`**
   Operating-system folder launch is unavailable.
@@ -38116,9 +38396,13 @@ layout) on real files of the app's internal storage, through Bionic.  They survi
 
   /cache/..  -> <cacheDir>/cache/..   (the system may clear it when storage runs low)
   /tmp/..    -> <cacheDir>/tmp/..     (emptied when the app starts)
+  /system/.., /product/.., /proc/.. and the other folders of the system's own (SYSTEM): the
+             real paths (fonts, certificates, /proc; read only for an app)
   /..        -> <filesDir>/fs/..      (config, data, documents, imports and anything else)
 GalleryActivity passes filesDir / cacheDir before the start (jfgui_ANDROID_FILES,
-jfgui_ANDROID_CACHE); without them every file call fails.
+jfgui_ANDROID_CACHE); without them every file call fails but those of the system's folders.
+The app's storage has no real name here: /data is a virtual name (docs/ANDROID.md AN3).
+plat::fs and plat::watch take the same names (os_z: the kernel's calls on the real path).
 
 write_file and AtomicFile write a sibling "NAME.tmp-PID-SEQ-TIME", fsync it and rename it
 over the target (readers see the old or the new file, also after a crash).  FileLock is
@@ -38958,6 +39242,40 @@ that leaves a thread ends the program with exit code 3, rt::abort_on_unwind).
 
 - **`fn mem_total() -> u64`**
   physical memory in bytes (MemTotal of /proc/meminfo), 0 unknown  [plat_mem_total]
+
+### `plat/android_print.rs`
+
+Source: [`lib/plat/android_print.rs`](../lib/plat/android_print.rs)
+
+```text
+android_print -- printing on Android: the job as our PDF (print.rs) to the system's PrintManager
+(android/GalleryPrint.java: a PrintDocumentAdapter that hands the PDF over; docs/ANDROID.md AN4)
+
+  print(job) -> 0 the system's print dialog has the job / ERR_UNSUPPORTED / ERR_DIMS / ERR_IO /
+       ERR_NOMEM.  The job laid out on its paper (job.paper, PJF_LANDSCAPE) as a one-page PDF
+       (print_pdf), handed to PrintManager.print.  The system's dialog -- a printer or "Save as
+       PDF", paper, copies, pages, with a preview of the PDF -- runs after print returns (the UI
+       thread must not wait for it: five seconds without an answer are an ANR), so 0 says the
+       dialog has the job, not that paper came out; job.copies = 1.  The job's paper and
+       orientation are the dialog's first choice; another paper scales the page (the print
+       spooler does that).
+  doc_begin / doc_image / doc_end / doc_abort   (print.rs PrintDoc, E9) no dialog before the
+       pages (the system's comes with the document, at end): page() is the job's paper, the pages
+       go into one PDF (pdf_native; add_pdf takes the app's own), end hands it over.
+  available() -> bool   the host has a print service and an activity (CALL_PRINT); a program
+       without the Java host (android/exe_main.c, the test APK) has none: ERR_UNSUPPORTED.
+  Test variant (never a dialog): jfgui_PRINT_TO=FILE writes the PDF into FILE, as on Linux
+       (jfgui_PRINT_SMASK=1: alpha as /SMask instead of white).
+
+REQUEST_PRINT (web.rs, detached): the title (u32 length + UTF-8), u32 paper (PAPER_*), u32
+flags (PJF_LANDSCAPE), u32 pages, then the PDF.  GalleryPrint takes it (the request stays
+pending) or refuses it at once (-3: no print service, no activity; the request is gone right
+after host_request, which print reads as ERR_UNSUPPORTED); later it completes with 2 (the
+system took the job), -4 (cancelled in the dialog) or a failure.
+```
+
+- **`fn print(job: &mut PrintJob<'_>) -> i32`**
+  print one image on one page (see the file header)  [plat_print]
 
 ### `plat/clipdrop.rs`
 
@@ -45509,7 +45827,7 @@ its Window_Size (the content size when it is smaller), refused above the decoder
 error, as in the zstd tool's streaming decoder (dec.rs's one-shot decompress allows any
 distance inside the frame).  The next block is decoded once the caller has taken the
 output of the last one; the window moves when it holds more than twice its size.  With a
-dictionary (with_dictionary), its content goes into the window before the frame's output
+dictionary (with_dictionary), its content stands before the frame's output (not copied)
 (not given to the caller) and widens the reach by its length.
 ```
 
@@ -45818,7 +46136,9 @@ netio -- network protocols on top of plat::net
   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
              the HTTP/1.1 wire format (bounded parsing, chunked transfer, keep-alive)
   server     Server::start(addr, ServerConfig, handler): accept thread + worker pool
-  client     Client::request(...): blocking, timeouts, size limit
+  client     Client::request(...): blocking, timeouts, size limits; Content-Encoding decoded,
+             redirects, cookies (netpkt::cookie), a connection pool, proxies
+  proxy      HTTP proxies (absolute form, CONNECT tunnels), NO_PROXY, from the environment
   tls        TLS 1.3 servers and clients (ChaCha20-Poly1305, AES-GCM; X25519MLKEM768,
              X25519, P-256, P-384; Ed25519, ECDSA, RSA keys; SNI, ALPN, mutual auth;
              resumption with tickets, 0-RTT where the server allows it, OCSP stapling) and the TLS 1.2
@@ -46186,16 +46506,55 @@ MAX_CHAIN: usize = 1 << 20
 Source: [`lib/netio/client.rs`](../lib/netio/client.rs)
 
 ```text
-client -- a blocking HTTP/1.1 client: one connection per request, timeouts, a size limit,
-an optional connector for https (TLS wraps the TCP connection)
+client -- a blocking HTTP/1.1 client
 
   Client::new().request("GET", &url, &headers, body) -> Result<Response, HttpError>
+  client.fetch(method, &url, &headers, body) -> Fetched { url: the last one, response }
   client.get_to(&url, &headers, max, on)   a download piece by piece (Part::Head, Part::Data)
+  client.request_on(&stream, method, &url, &headers, body)   one request over a connection the
+                                           caller opened (no proxy, no pool, no redirects)
   client.with_connector(Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError>>)
+  client.with_proxy(Proxy)          HTTP proxies (netio::proxy; Proxy::from_env)
+  client.with_pool(Arc<Pool>)       connections kept open for the next requests
+  client.with_cookies(Arc<Mutex<Jar>>)   netpkt::cookie's jar: Set-Cookie stored, Cookie sent
+  client.with_redirect_check(f)     f(from, to) before each redirect (false: the 3xx answer)
   client.request_async(method, &url, &headers, body) -> future of the answer (the request on
   plat::task's blocking pool: ui.spawn / block_on await it without blocking)
   client.download(&url, &headers, path, &ctl) -> future of the status: the body into the file
   (plat::AtomicFile: replaced only by a whole 2xx body), progress and cancel in ctl
+
+The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
+its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
+user_agent, redirects (followed at most; 0: a 3xx answer comes back as it is) and decode.
+
+decode (on by default): without an Accept-Encoding or Range header of the caller's, a request
+offers "gzip, br" and a body in gzip, br, zstd (window up to 8 MiB, RFC 9659) or deflate (zlib)
+is decoded as it arrives, through compress's stream decoders; Content-Encoding and
+Content-Length then leave the answer's headers.  A body that does not decode is
+HttpError::Encoding; stacked or unknown codings come back as they are.
+
+Redirects (301, 302, 303, 307, 308 with a Location, RFC 9110 15.4): the Location is resolved
+against the request's URL (Url::join) and handed to the redirect check; one from https to http
+that it lets pass is refused (HttpError::Redirect);
+303 (not after HEAD) and 301 / 302 after POST go on as GET without the body and its headers;
+to another origin, Authorization, Cookie, Proxy-Authorization and Host stay behind (the jar's
+cookies are those of the new URL).
+
+Answers are read as RFC 9112 6.3 says: a status line "HTTP/1.x NNN" with a code of 100 to 599,
+interim answers (1xx) skipped up to 16 of them, 101 refused (no upgrade was asked for); no body
+after HEAD or with 204 and 304 (whatever Content-Length says), else the body by
+Transfer-Encoding: chunked, else Content-Length, else up to the end of the connection.
+A connection carries another request (the pool, Session) only after a body of known length
+that was read to its end with no byte beyond it, and when neither side said close.
+
+deadline_ms: each address connected to gets connect_ms or the time left, whichever is less;
+every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
+a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
+that takes a piece byte by byte can still keep that piece's write going past the deadline; a
+write that runs out of time is TimedOut. Outside the deadline: the name lookup (the resolver's
+own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
+the time left when it begins, and each of its reads and writes may take that long; a handshake
+that ends past the deadline, done or failed, is TimedOut).
 ```
 
 - **`enum HttpError`**
@@ -46206,34 +46565,88 @@ an optional connector for https (TLS wraps the TCP connection)
   - `TooLarge` -- an answer over the size limit
   - `File` -- (download) the target file could not be created, written or put in place
   - `Cancelled` -- (download) cancelled through the Ctl, or the future was dropped
+  - `Redirect(String)` -- a redirect that is not followed: from https to http, a Location that is not a URL, more
+    than Client::redirects of them
+  - `Proxy(u16)` -- the proxy refused the tunnel (its status; 407: it wants other credentials)
+  - `Encoding` -- the body does not decode as its Content-Encoding says
 
 - **`type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>`**
+
+- **`type RedirectCheck = Arc<dyn Fn(&Url, &Url) -> bool + Send + Sync>`**
+  asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
 
 - **`enum Part<'a>`**
   a piece of an answer that Client::get_to streams
   - `Head(u16, &'a Headers)` -- the status and the headers (first)
   - `Data(&'a [u8])` -- the next bytes of the body
 
+- **`struct Fetched`**
+  an answer and the URL it came from (after redirects)
+  - `url: Url`
+  - `response: Response`
+
 - **`struct Client`**
   - `connect_ms: u32`
   - `timeout_ms: u32` -- the longest wait for any read or write
+  - `deadline_ms: u32` -- the longest a whole request may take, from connecting to the last byte of the body,
+    redirects and retries included; what it bounds and what not: the module header (0: no
+    limit beyond timeout_ms per read)
   - `max_body: usize`
   - `user_agent: String`
+  - `redirects: u8` -- redirects followed at most (0: a 3xx answer comes back as it is)
+  - `decode: bool` -- offer gzip and br and decode the body (see the module header)
+
+- **`struct Pool`**
+  connections kept open between requests (Client::with_pool): per origin, proxy and TLS
+  layer, at most `per_host` of them and `idle_ms` long
+  - `per_host: usize`
+  - `max_idle: usize`
+  - `idle_ms: u32`
+
+**`impl Pool`**
+
+- **`fn new() -> Arc<Pool>`**
+  4 per host, 64 in all, 60 s
+- **`fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool>`**
+- **`fn idle(&self) -> usize`**
+  the connections waiting now
+- **`fn clear(&self)`**
+  close them all
 
 **`impl Client`**
 
 - **`fn new() -> Client`**
 - **`fn with_connector(mut self, c: Connector) -> Client`**
   the TLS layer for https URLs
+- **`fn with_proxy(mut self, p: Proxy) -> Client`**
+  requests go through these proxies (netio::proxy)
+- **`fn with_pool(mut self, p: Arc<Pool>) -> Client`**
+  connections stay open for the next requests (keep-alive); clones of the client share them
+- **`fn with_cookies(mut self, jar: Arc<Mutex<Jar>>) -> Client`**
+  cookies: what answers set is stored in the jar, a request without a Cookie header of the
+  caller's sends the jar's for its URL (netpkt::cookie, with the public suffix list)
+- **`fn with_redirects(mut self, n: u8) -> Client`**
+  redirects: followed up to `n` (0: none)
+- **`fn with_redirect_check(mut self, f: RedirectCheck) -> Client`**
+  each redirect first asks f(from, to); false: the 3xx answer is the result
+- **`fn cookies(&self) -> Option<&Arc<Mutex<Jar>>>`**
+  the jar given to with_cookies
 - **`fn connect(&self, url: &Url) -> Result<Box<dyn Stream>, HttpError>`**
-  open the connection a request to `url` goes over
+  open the connection a request to `url` goes over, directly (no proxy)
 - **`fn request(&self, method: &str, url: &Url, headers: &Headers, body: &[u8]) -> Result<Response, HttpError>`**
   send one request and read the whole answer
+- **`fn fetch(&self, method: &str, url: &Url, headers: &Headers, body: &[u8]) -> Result<Fetched, HttpError>`**
+  request(), and the URL the answer came from (after redirects)
+- **`fn request_on(&self, s: &dyn Stream, method: &str, url: &Url, headers: &Headers, body: &[u8]) -> Result<Response, HttpError>`**
+  One request over a connection the caller opened (a socket of its own, a test's stream):
+  the client's headers, cookies and decoding, no proxy, pool or redirects; the request asks
+  to close the connection, and the stream stays open (with deadline_ms, its timeouts are
+  the time left as the request goes)
 - **`fn get_to(&self, url: &Url, headers: &Headers, max: u64, on: &mut dyn FnMut(Part<'_>) -> bool) -> Result<(u16, Headers), HttpError>`**
   a GET whose answer goes piece by piece to `on` (downloads larger than memory): first
   Part::Head (false: skip the body), then Part::Data for every piece of the body (false:
-  stop, Err(HttpError::Bad)).  The body may have up to `max` bytes.  -> the status and the
-  headers
+  stop, Err(HttpError::Bad)).  The body may have up to `max` bytes.  Redirects the client
+  follows do not reach `on`.  -> the status and the headers
 - **`fn get(&self, url: &Url, headers: &Headers) -> Result<Response, HttpError>`**
 - **`fn request_async(&self, method: &str, url: &Url, headers: &Headers, body: Vec<u8>) -> impl Future<Output = Result<Response, HttpError>> + use<>`**
   request() on the blocking pool (plat::task::spawn_blocking): a future of the answer
@@ -46245,7 +46658,8 @@ an optional connector for https (TLS wraps the TCP connection)
   Err(Cancelled), the file unchanged.  -> the status
 
 - **`struct Session`**
-  requests over one kept-alive connection (reconnected when the server closed it)
+  requests over one kept-alive connection (reconnected when the server closed it); the
+  client's proxy, cookies and decoding apply, its pool and redirects do not
 
 **`impl Session`**
 
@@ -46257,45 +46671,94 @@ an optional connector for https (TLS wraps the TCP connection)
 - **`fn json_headers(token: &str) -> Headers`**
   "Bearer &lt;token>" headers plus JSON content type
 
-### `netio/dns.rs`
+### `netio/dns/mod.rs`
 
-Source: [`lib/netio/dns.rs`](../lib/netio/dns.rs)
+Source: [`lib/netio/dns/mod.rs`](../lib/netio/dns/mod.rs)
 
 ```text
-dns -- host names to addresses
+dns -- host names to addresses, and the records of any type
 
   resolve(host, port) -> NetResult<Vec<SocketAddr>>   numeric addresses, "localhost" and
                     names under .localhost, with a final dot as well (the loopback addresses,
-                    RFC 6761) directly, on every system; Windows, macOS and iOS: the system
-                    resolver (plat::net::resolve, getaddrinfo on Apple: VPNs with name
+                    RFC 6761) directly, on every system; Windows, macOS, iOS and Android: the
+                    system resolver (plat::net::resolve, getaddrinfo on Apple: VPNs with name
                     servers of their own, .local over mDNS, iOS's profiles and the app
-                    sandbox, none of which /etc/resolv.conf shows); Linux: /etc/hosts, then
+                    sandbox, none of which /etc/resolv.conf shows; on Android Bionic's, which
+                    asks netd: private DNS, VPNs, the app's network); Linux: /etc/hosts, then
                     the name servers of /etc/resolv.conf
                     (search domains, ndots)
-  resolve_with(host, port, &Config)   the same with a given configuration (tests)
+  resolve_with(host, port, &Config)   the same with a given configuration (tests, a server
+                                      of one's own, encrypted servers)
+  lookup(name, rtype) -> NetResult<Lookup>   the records of one type (netpkt::dns::TYPE_MX,
+                    TXT, SRV, CAA, TLSA, HTTPS, ...) from this computer's name servers
+                    (Config::system; search domains as for resolve)
+  Resolver::new(Config) / Resolver::system()   lookups with a cache: lookup(name, rtype),
+                    resolve(host, port), with_cache(entries), clear_cache()
+  Lookup { name, aliases, records, ttl }   the records (netpkt::dns::Rr) of the asked type,
+                    of the name the CNAME chain led to (aliases: the names before it)
   Config::system()                    /etc/hosts + /etc/resolv.conf; Windows: the hosts file
                                       of %SystemRoot% and the DNS servers of the adapters
-                                      (plat::net::dns_servers)
+                                      (plat::net::dns_servers); Android: no name servers
+                                      (there is no /etc/resolv.conf, netd keeps them) and no
+                                      hosts: resolve_with answers numbers and localhost only
+  Config { secure: [Server::tls(addr, "dns.example"), Server::https(url)?], .. }   DNS over
+                    TLS (RFC 7858) and over HTTPS (RFC 8484); Server::Tls / Server::Https
+                    with a tls::ClientConfig of one's own (a private CA, a pinned key)
+  read_reply(answer, query) -> Reply   what an answer to one of these queries says (the
+                    checks below), for a transport of the caller's
 
 Name servers on IPv6 link-local addresses carry their zone into the socket address
 (sin6_scope_id): "nameserver fe80::1%eth0" (the interface by name or by number, "%2";
 plat::net::ip_scope_parse), the adapter's index on Windows.  A server whose zone names no
 interface of this computer is left out.
 
-Queries of this resolver (resolve on Linux, resolve_with everywhere; the system resolver of
-Windows, macOS and iOS checks its answers in its own way): A and AAAA over UDP (2 s per server
-and attempt, two rounds), over TCP when the answer is truncated; an answer must come from the
-server asked and carry the query's id and question (an NXDOMAIN too), and only addresses of the
-asked name count, or of the name its CNAME chain in the answer leads to (at most 8 steps):
-records for other names in an answer are ignored, names compared label by label.
-IPv4 addresses come first (the system resolver keeps its own order, RFC 6724's, and a
-link-local address's zone).  Not here: DNSSEC validation, mDNS, caching.
+Queries of this resolver (resolve on Linux, resolve_with, lookup and Resolver everywhere; the
+system resolver of Windows, macOS, iOS and Android checks its answers in its own way): one
+question with recursion desired and EDNS(0) offering 1232 bytes over UDP (the DNS flag day
+2020); a server that answers FORMERR without EDNS is asked again without it (RFC 6891 7);
+timeout_ms per server and attempt (2 s; resolv.conf "options timeout:" in seconds), attempts
+rounds over the servers (2; "attempts:"); over TCP when the answer is truncated.  Over UDP an
+answer counts only from the server asked, with the query's id, as a response (QR) to a
+standard query; any answer must carry the query's question (an NXDOMAIN too; only a FORMERR
+without EDNS to a query with EDNS may leave it out, and the query goes again without EDNS),
+and only records
+of the asked name count, or of the name its CNAME chain in the answer leads to (at most 8
+steps): records for other names, of other classes and the authority and additional sections
+are not taken (but an SOA there for the TTL of a negative answer), names compared label by
+label, ASCII case ignored.  Over UDP an answer that does not fit is ignored and the wait goes
+on.  A malformed message (netpkt::dns::Message::parse) does not count.
+
+Results: records of the type (Ok), none because the name has none of the type (NODATA: Ok,
+records empty), no such name (NXDOMAIN: NetErrorKind::NotFound), the servers failed or refused
+(SERVFAIL, REFUSED, ...: Other), none answered (TimedOut; the names of the search list are not
+asked then), no server configured (Other).  The search list: a name with fewer than ndots dots
+and no final dot is tried with each search domain first; the next name is asked after NXDOMAIN
+and NODATA, the first NODATA comes back when no name has records.  IPv4 addresses come first
+in resolve (the system resolver keeps its own order, RFC 6724's, and a link-local address's
+zone).
+
+The cache (Resolver; not resolve, resolve_with and lookup, which leave caching to the system's
+resolver): per name and type, the answers this resolver took (never another record of a
+message), as long as their lowest TTL says (at most a day; a TTL over 2^31 - 1 counts as 0,
+RFC 2181 8), negative answers by their SOA (the lower of its TTL and MINIMUM, RFC 2308 5; at
+most an hour; without an SOA none); at most `entries` (1000), the one that expires first
+goes when it is full.  A cached answer comes back with the TTLs counted down.
+
+Encrypted servers (Config::secure): when there are any, only they are asked -- no fallback to
+the plain name servers; queries are padded to a multiple of 128 bytes (RFC 8467 4.1).  TLS:
+port 853 by the caller's address, the certificate checked for the server's name (the strict
+profile of RFC 8310: the system's CAs unless the ClientConfig says else), the connection kept
+for the next query (a new one when the server closed it).  HTTPS: POST of the query with id 0
+(RFC 8484 4.1) as application/dns-message, an answer counts with status 200 and that type;
+the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
+URL's host); connections kept (Client's Pool).  Not here: DNSSEC validation, mDNS.
 
 The app's permissions: a name its net.connect rules do not cover fails with
 NetErrorKind::Denied before any query; the addresses of a covered name are registered
 (plat::policy::net_resolved), so connections to them follow that name's ports.  Names under
 .localhost need no rule, since nothing is asked for them, but their loopback addresses are
-registered too: a rule for app.localhost:8080 covers them.
+registered too: a rule for app.localhost:8080 covers them.  An encrypted server is a
+connection like any other: its address and port (853), or the DoH URL's host, need a rule.
 ```
 
 - **`struct Config`**
@@ -46303,6 +46766,9 @@ registered too: a rule for app.localhost:8080 covers them.
   - `nameservers: Vec<SocketAddr>`
   - `search: Vec<String>`
   - `ndots: usize` -- names with at least this many dots are tried as they are first
+  - `secure: Vec<Server>` -- encrypted name servers: when there are any, `nameservers` is not asked
+  - `timeout_ms: u32` -- how long one server is waited for in each attempt (0: 2000)
+  - `attempts: u32` -- rounds over the servers (0: 2)
 
 **`impl Config`**
 
@@ -46310,26 +46776,107 @@ registered too: a rule for app.localhost:8080 covers them.
   /etc/hosts and /etc/resolv.conf of this machine
 - **`fn from_resolv_conf(text: &str) -> Config`**
 
+- **`struct Lookup`**
+  the records a lookup found
+  - `name: String` -- the name the records belong to: the asked one, or where its CNAME chain led
+  - `aliases: Vec<String>` -- the names of the CNAME chain before `name`, the asked one first (empty without a chain)
+  - `records: Vec<netpkt::dns::Rr>` -- the records of the asked type (none: the name has none of it)
+  - `ttl: u32` -- how many seconds the answer may be kept (the lowest TTL, of the chain too)
+
 - **`fn hosts_lookup(hosts: &str, name: &str) -> Vec<IpAddr>`**
-  the addresses of `name` in a hosts file (names compare case-insensitively)
+  the addresses of a hosts file's lines for `name` (names compare case-insensitively)
 
 - **`fn query(id: u16, name: &str, qtype: u16) -> Option<Vec<u8>>`**
-  a query for one name and type
+  a query for one name and type (no EDNS: the plain form of RFC 1035)
 
 - **`enum Answer`**
-  what an answer says
+  what an answer says (parse_answer: addresses only)
   - `Found(Vec<IpAddr>)` -- the addresses of the asked type (maybe none: the name exists without them)
   - `NoName` -- the name does not exist
   - `Truncated` -- too large for UDP: ask over TCP
   - `Bad` -- a server failure or an answer that does not fit the question
 
 - **`fn parse_answer(m: &[u8], q: &[u8], qtype: u16) -> Answer`**
-  read an answer to `q` (the query it answers)
+  the A or AAAA records of an answer to `q` (a query of `query`), with the checks of
+  read_reply
 
 - **`fn resolve_with(host: &str, port: u16, cfg: &Config) -> NetResult<Vec<SocketAddr>>`**
 
+- **`fn lookup(name: &str, rtype: u16) -> NetResult<Lookup>`**
+  the records of `name` of one type (see the top of this file)
+
 - **`fn resolve(host: &str, port: u16) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a host (see the top of this file)
+
+### `netio/dns/resolver.rs`
+
+Source: [`lib/netio/dns/resolver.rs`](../lib/netio/dns/resolver.rs)
+
+```text
+the resolver: queries over UDP and TCP and the encrypted transports, answers bound to their
+question (read_reply), the search list, the cache
+```
+
+- **`enum Reply`**
+  what an answer says about its question
+  - `Found(Lookup)` -- the name exists: its records of the type (none: NODATA) and how long they may be kept
+  - `NoName(Option<u32>)` -- no such name (NXDOMAIN); how many seconds that may be kept (None: not at all, no SOA)
+  - `Truncated` -- too large for UDP: ask over TCP
+  - `NoEdns` -- FORMERR without EDNS in the answer to a query with it: ask again without (RFC 6891 7)
+  - `Failed(u16)` -- the server failed or refused (its whole RCODE: SERVFAIL 2, NOTIMP 4, REFUSED 5, ...)
+  - `Bad` -- malformed, or not an answer to the query
+
+- **`fn read_reply(m: &[u8], q: &[u8]) -> Reply`**
+  what the answer `m` says to the query `q` (both whole messages): the id, the response bit, a
+  standard query, the question, the RCODE; the records of the asked name or of the end of its
+  CNAME chain in the answer section, of the asked type and class IN
+
+- **`struct Resolver`**
+  a resolver with its configuration, its encrypted servers' connections and a cache
+
+**`impl Resolver`**
+
+- **`fn new(cfg: Config) -> Resolver`**
+  a resolver of this configuration with a cache of 1000 entries
+- **`fn system() -> Resolver`**
+  this computer's configuration (Config::system)
+- **`fn with_cache(self, entries: usize) -> Resolver`**
+  a cache of at most this many answers (0: none)
+- **`fn config(&self) -> &Config`**
+  the configuration it was made with
+- **`fn clear_cache(&self)`**
+  forgets the cached answers
+- **`fn lookup(&self, name: &str, rtype: u16) -> NetResult<Lookup>`**
+  the records of `name` of type `rtype` (see the top of dns.rs)
+- **`fn resolve(&self, host: &str, port: u16) -> NetResult<Vec<SocketAddr>>`**
+  the addresses of a host (as dns::resolve_with: numbers, localhost, the hosts file, the
+  app's permissions), A and AAAA through this resolver and its cache
+
+### `netio/dns/secure.rs`
+
+Source: [`lib/netio/dns/secure.rs`](../lib/netio/dns/secure.rs)
+
+```text
+encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
+```
+
+- **`enum Server`**
+  an encrypted name server
+  - `Tls { addr: SocketAddr, tls: ClientConfig }` -- DNS over TLS at `addr` (port 853 as a rule); `tls.server_name` is the name its
+    certificate must carry (a DNS name or the IP address)
+  - `Https { url: Url, addrs: Vec<SocketAddr>, tls: ClientConfig }` -- DNS over HTTPS: POST to `url`; its host by dns::resolve, or at `addrs` when there are
+    any (bootstrap addresses); `tls.server_name` the URL's host
+
+**`impl Server`**
+
+- **`fn tls(addr: SocketAddr, name: &str) -> Server`**
+  DNS over TLS to `addr` whose certificate names `name`, checked against the system's CAs;
+  sessions resumed
+- **`fn https(url: &str) -> Option<Server>`**
+  DNS over HTTPS to an https URL ("https://dns.example/dns-query"), the system's CAs; None
+  when it is not one
+- **`fn at(self, addrs: Vec<SocketAddr>) -> Server`**
+  the same server at these addresses (DNS over HTTPS without a lookup of its host)
 
 ### `netio/http.rs`
 
@@ -46460,8 +47007,8 @@ MAX_HEADERS: usize = 100
   call, counted after a first `grace_ms` (a body that dribbles in a byte now and then, each
   within the stream's timeout, must not hold the reader for hours); None: no such limit
 - **`fn set_deadline(&mut self, deadline_us: Option<u64>)`**
-  reads fail with TimedOut once plat::time_us() is past this (a limit for a whole head,
-  where the stream's timeout counts each read)
+  reads fail with TimedOut once plat::time_us() is past this, and a read waits for bytes
+  only until then (a limit for a whole head, where the stream's timeout counts each read)
 - **`fn has_buffered(&self) -> bool`**
   whether unread bytes are buffered (a pipelined next request)
 - **`fn take_buffered(&mut self) -> Vec<u8>`**
@@ -46544,6 +47091,75 @@ pem -- "-----BEGIN LABEL-----" blocks (RFC 7468): each marker on a line of its o
 
 - **`fn decode(text: &str, label: &str) -> Option<Vec<u8>>`**
   the first block with this label
+
+### `netio/proxy.rs`
+
+Source: [`lib/netio/proxy.rs`](../lib/netio/proxy.rs)
+
+```text
+proxy -- which HTTP proxy a request goes through (Client::with_proxy)
+
+  Proxy::new("http://user:pw@proxy.lan:3128")   one proxy for http and https
+  Proxy::none().http(..).https(..)               a proxy per scheme (Endpoint::parse)
+  proxy.no_proxy("localhost, .corp.example, 10.0.0.0/8")
+  Proxy::from_env()    http_proxy (lower case only), https_proxy / HTTPS_PROXY, all_proxy /
+                       ALL_PROXY, no_proxy / NO_PROXY -- as curl reads them: HTTP_PROXY in
+                       upper case is left alone, since a CGI program gets the request's
+                       "Proxy:" header as that variable (httpoxy, CVE-2016-5385 and others)
+  proxy.for_url(&url) -> Option<&Endpoint>
+
+http:// goes to the proxy as an absolute-form request (RFC 9112 3.2.2); https:// through a
+CONNECT tunnel (RFC 9110 9.3.6), in which TLS checks the server itself, not the proxy.  Only
+plain-HTTP proxies: an https:// or socks proxy URL is refused (None).  Loopback addresses and
+localhost never go through a proxy (as Go's net/http): a local service is not sent elsewhere.
+NO_PROXY: "*" for all, names (a leading "." or "*." optional) for themselves and the names
+below them, IP addresses and CIDR ranges for URLs that name an address (no lookup); an entry
+may end in ":port".
+```
+
+- **`struct Endpoint`**
+  a proxy server: where to connect and the credentials it gets (Basic)
+  - `host: String`
+  - `port: u16`
+
+**`impl Endpoint`**
+
+- **`fn parse(s: &str) -> Option<Endpoint>`**
+  "http://[user[:password]@]host[:port][/]" or "host[:port]" (http assumed); the port
+  defaults to 80.  None for another scheme (https://, socks5://), a path, or a bad host
+- **`fn with_auth(mut self, user: &str, password: &str) -> Endpoint`**
+  with these credentials (Basic: "user:password" in base64)
+- **`fn authorization(&self) -> Option<&str>`**
+  the Proxy-Authorization header's value
+- **`fn url(&self) -> Url`**
+  the proxy as a URL of its own (where the client connects)
+- **`fn key(&self) -> String`**
+  "host:port"
+
+- **`struct Proxy`**
+  the proxies of a client: one per scheme, and the hosts that go direct
+
+**`impl Proxy`**
+
+- **`fn none() -> Proxy`**
+  no proxy (to add them one by one)
+- **`fn new(url: &str) -> Option<Proxy>`**
+  one proxy for http and https (Endpoint::parse) -> None when it is not one
+- **`fn http(mut self, e: Endpoint) -> Proxy`**
+  the proxy for http:// URLs
+- **`fn https(mut self, e: Endpoint) -> Proxy`**
+  the proxy for https:// URLs (a CONNECT tunnel)
+- **`fn no_proxy(mut self, list: &str) -> Proxy`**
+  hosts that go direct: a comma-separated list as NO_PROXY writes it (entries that are not
+  one are left out)
+- **`fn from_env() -> Option<Proxy>`**
+  the proxies the environment names (see the module header); None when it names none
+- **`fn from_vars(get: &dyn Fn(&str) -> Option<String>) -> Option<Proxy>`**
+  from_env with the variables from `get` (tests, or a configuration of the app's own)
+- **`fn bypass(&self, url: &Url) -> bool`**
+  whether a URL goes direct: loopback, localhost, or an entry of no_proxy
+- **`fn for_url(&self, url: &Url) -> Option<&Endpoint>`**
+  the proxy a request to `url` goes through (None: direct)
 
 ### `netio/roots.rs`
 
@@ -47581,7 +48197,18 @@ UNTRUSTED: &str = "untrusted-ca"
 Source: [`lib/netio/url.rs`](../lib/netio/url.rs)
 
 ```text
-url -- absolute http(s) URLs, percent encoding, query strings
+url -- absolute http(s) URLs, references resolved against them, percent encoding, query
+strings
+
+  Url::parse("https://host:9443/api?x=1")   the host checked: a name of letters, digits,
+       - . _ ~ (no IDN: give its A-label, "xn--..."), an IPv4 address in dotted form, or an IPv6
+       literal in brackets; a name that ends in a number must be a dotted IPv4 address (no
+       "0x7f.1" or "2130706433", which some resolvers read as 127.0.0.1); no user:password@
+  url.join(reference)   RFC 3986 5.2 (netpkt::uri): "https://other/x", "//host/x", "/x", "../x"
+  url.same_origin(&other), url.authority() ("host:port", for CONNECT), url.path()
+
+Bytes beyond ASCII and " < > ` { } in a path or query are percent-encoded; a fragment is
+dropped (it never goes to a server).
 ```
 
 - **`struct Url`**
@@ -47598,10 +48225,22 @@ url -- absolute http(s) URLs, percent encoding, query strings
 - **`fn is_https(&self) -> bool`**
 - **`fn host_header(&self) -> String`**
   "host:port" for the Host header (port left out when it is the default)
+- **`fn authority(&self) -> String`**
+  "host:port" with the port always (a CONNECT request's target)
 - **`fn with_target(&self, target: &str) -> Url`**
   the URL with another target ("/api/jobs")
 - **`fn origin(&self) -> String`**
   "https://host:port"
+- **`fn same_origin(&self, other: &Url) -> bool`**
+  the same scheme, host and port (RFC 6454): what a redirect must keep for credentials to
+  go along
+- **`fn path(&self) -> &str`**
+  the path without the query
+- **`fn join(&self, reference: &str) -> Option<Url>`**
+  a reference resolved against this URL as RFC 3986 5.2 does it (netpkt::uri): absolute
+  ("https://other/x"), network-path ("//host/x"), absolute path ("/x"), relative path ("x",
+  "../x"), query ("?q") or empty; dot segments removed, the fragment dropped.  None for
+  another scheme, a reference with spaces or controls, or a URL Url::parse refuses
 
 - **`fn percent_encode(s: &str) -> String`**
   percent-encode everything but the unreserved characters (RFC 3986)
@@ -47923,6 +48562,8 @@ on every target (simulators, packet tools, tests).
   cookie    SetCookie::parse, parse_date, domain_match, path_match, default_path, site_of; Jar:
             store, header, matching, script_text, purge, drop_session; SameSite as far as a small
             browser needs it; the time comes from the caller          (RFC 6265, 6265bis)
+  psl       the Public Suffix List: public_suffix, registrable_domain, is_public_suffix (the
+            list as a table, psl_data.rs, MPL-2.0; tools/psl_gen.py makes it)  (publicsuffix.org)
   x509      certificates: the crate jflib-x509 (netio's as well), CertSpec as its builder's
             earlier name, check_chain: what is wrong with a chain as fault bits for dialogs
             signed_by, check_chain with F_* faults; no clock; uses crate crypto  (RFC 5280, 8410)
@@ -48672,13 +49313,28 @@ Source: [`lib/netpkt/dns.rs`](../lib/netpkt/dns.rs)
 
 ```text
 dns -- the Domain Name System message format (RFC 1035; AAAA RFC 3596; negative answers
-RFC 2308; the EDNS(0) OPT record of RFC 6891 is kept as raw data)
+RFC 2308; EDNS(0) RFC 6891; SRV RFC 2782; DNAME RFC 6672; the DNSSEC records RFC 4034 and
+5155; SSHFP RFC 4255; TLSA RFC 6698; CDS/CDNSKEY RFC 7344; SVCB/HTTPS RFC 9460; CAA RFC 8659)
 
   Header { id, qr, opcode, aa, tc, rd, ra, ad, cd, rcode }   flags() / from_flags(id, f)
   Question { name, qtype, qclass }
   Rr { name, rtype, class, ttl, data: RData }      Rr::new(name, ttl, data)
   RData            A, Aaaa, Ns, Cname, Ptr, Mx { pref, host }, Soa(Soa), Txt(strings),
-                   Other(bytes); rtype() / text()
+                   Srv { priority, weight, port, target }, Dname, Caa { flags, tag, value },
+                   Tlsa { usage, selector, matching, data }, Sshfp, Ds / Cds (Ds),
+                   Dnskey / Cdnskey (Dnskey: key_tag()), Rrsig, Nsec { next, types },
+                   Nsec3, Nsec3Param, Svcb / Https (Svcb: param, alpn, port, hints, ech),
+                   Other(bytes); rtype() / text() (zone-file form, as dig prints it)
+  Edns { udp_size, ext_rcode, version, dnssec_ok, options }   the OPT record: Message::edns()
+                   (several or a malformed one: an error) / set_edns / rcode() (all 12 bits);
+                   ede() an Extended DNS Error (RFC 8914)
+
+Names inside the data of the newer types are written without compression (RFC 3597 4) and
+read only without it, but for SRV, whose target may come compressed (RFC 3597 4).  A record
+whose data does not fit its type is refused (DnsErr::BadRecord): an SVCB/HTTPS record in
+service mode with keys out of order, a mandatory key it lacks, or a known key's value of the
+wrong form (RFC 9460 2.2, 8); a CAA tag that is empty or not letters and digits; a type bitmap
+whose windows are out of order or of length 0 or over 32 (RFC 4034 4.1.2).
   Message { header, questions, answers, authority, additional }
                    parse(b) (names with compression pointers; loops, forward pointers, more
                    than 126 pointers and names over 255 bytes are refused) / to_bytes() (names compressed against
@@ -48707,9 +49363,41 @@ TYPE_MX: u16 = 15
 TYPE_TXT: u16 = 16
 TYPE_AAAA: u16 = 28
 TYPE_SRV: u16 = 33
+TYPE_NAPTR: u16 = 35
+TYPE_DNAME: u16 = 39
 TYPE_OPT: u16 = 41
+TYPE_DS: u16 = 43
+TYPE_SSHFP: u16 = 44
+TYPE_RRSIG: u16 = 46
+TYPE_NSEC: u16 = 47
+TYPE_DNSKEY: u16 = 48
+TYPE_NSEC3: u16 = 50
+TYPE_NSEC3PARAM: u16 = 51
+TYPE_TLSA: u16 = 52
+TYPE_CDS: u16 = 59
+TYPE_CDNSKEY: u16 = 60
+TYPE_SVCB: u16 = 64
+TYPE_HTTPS: u16 = 65
 TYPE_ANY: u16 = 255
+TYPE_CAA: u16 = 257
 CLASS_IN: u16 = 1
+/// the keys of SVCB / HTTPS parameters (RFC 9460 14.3.2; dohpath RFC 9461, ohttp RFC 9540)
+SVC_MANDATORY: u16 = 0
+SVC_ALPN: u16 = 1
+SVC_NO_DEFAULT_ALPN: u16 = 2
+SVC_PORT: u16 = 3
+SVC_IPV4HINT: u16 = 4
+SVC_ECH: u16 = 5
+SVC_IPV6HINT: u16 = 6
+SVC_DOHPATH: u16 = 7
+SVC_OHTTP: u16 = 8
+/// EDNS(0) options (RFC 6891 and the IANA registry)
+OPT_NSID: u16 = 3
+OPT_CLIENT_SUBNET: u16 = 8
+OPT_COOKIE: u16 = 10
+OPT_TCP_KEEPALIVE: u16 = 11
+OPT_PADDING: u16 = 12
+OPT_EDE: u16 = 15
 OPCODE_QUERY: u8 = 0
 RCODE_NOERROR: u8 = 0
 RCODE_FORMERR: u8 = 1
@@ -48717,6 +49405,8 @@ RCODE_SERVFAIL: u8 = 2
 RCODE_NXDOMAIN: u8 = 3
 RCODE_NOTIMP: u8 = 4
 RCODE_REFUSED: u8 = 5
+/// the extended RCODE of an EDNS version the server does not know (Message::rcode, RFC 6891)
+RCODE_BADVERS: u16 = 16
 ```
 
 - **`fn type_name(t: u16) -> String`**
@@ -48778,14 +49468,112 @@ RCODE_REFUSED: u8 = 5
   - `Mx { pref: u16, host: String }`
   - `Soa(Soa)`
   - `Txt(Vec<Vec<u8>>)` -- character strings of up to 255 bytes each
+  - `Srv { priority: u16, weight: u16, port: u16, target: String }` -- a service's host and port (RFC 2782)
+  - `Dname(String)` -- the names below this one are those below the target (RFC 6672)
+  - `Caa { flags: u8, tag: String, value: Vec<u8> }` -- which CAs may issue certificates for the name (RFC 8659): tag "issue", "issuewild",
+    "iodef", ...; flag 128 is critical
+  - `Tlsa { usage: u8, selector: u8, matching: u8, data: Vec<u8> }` -- a certificate or key of a TLS service (DANE, RFC 6698): usage 0-3, selector 0 (the whole
+    certificate) or 1 (its public key), matching 0 (the data itself), 1 (SHA-256), 2 (SHA-512)
+  - `Sshfp { algorithm: u8, fp_type: u8, fingerprint: Vec<u8> }` -- an SSH host key's fingerprint (RFC 4255, 6594, 7479)
+  - `Ds(Ds)`
+  - `Cds(Ds)` -- a DS the child zone publishes for its parent (RFC 7344)
+  - `Dnskey(Dnskey)`
+  - `Cdnskey(Dnskey)` -- a DNSKEY the child zone publishes for its parent (RFC 7344)
+  - `Rrsig(Rrsig)`
+  - `Nsec { next: String, types: Vec<u16> }` -- the next name of the zone and the types this one has (RFC 4034 4)
+  - `Nsec3(Nsec3)`
+  - `Nsec3Param(Nsec3Param)`
+  - `Svcb(Svcb)`
+  - `Https(Svcb)` -- SVCB for https (RFC 9460 9)
   - `Other(Vec<u8>)` -- any other type, as it was on the wire
+
+- **`struct Ds`**
+  a delegation signer: the digest of a child zone's key (RFC 4034 5)
+  - `key_tag: u16`
+  - `algorithm: u8`
+  - `digest_type: u8` -- 1 SHA-1, 2 SHA-256, 4 SHA-384
+  - `digest: Vec<u8>`
+
+- **`struct Dnskey`**
+  a zone's public key (RFC 4034 2)
+  - `flags: u16` -- 256: a zone key; 257: a zone key and a secure entry point (a KSK); 128 revoked (RFC 5011)
+  - `protocol: u8` -- always 3; a key with another value does not verify anything (RFC 4034 2.1.2)
+  - `algorithm: u8`
+  - `key: Vec<u8>`
+
+**`impl Dnskey`**
+
+- **`fn rdata(&self) -> Vec<u8>`**
+  the record's data on the wire
+- **`fn key_tag(&self) -> u16`**
+  the key tag that DS and RRSIG records name (RFC 4034 appendix B; not for algorithm 1)
+
+- **`struct Rrsig`**
+  a signature over the records of one name and type (RFC 4034 3)
+  - `type_covered: u16`
+  - `algorithm: u8`
+  - `labels: u8` -- the labels of the signed name, a leading "\*" not counted
+  - `original_ttl: u32`
+  - `expiration: u32` -- seconds since 1970 (serial number arithmetic, RFC 1982)
+  - `inception: u32`
+  - `key_tag: u16`
+  - `signer: String` -- the zone that signed
+  - `signature: Vec<u8>`
+
+- **`struct Nsec3`**
+  hashed denial of existence (RFC 5155 3)
+  - `hash: u8` -- 1: SHA-1
+  - `flags: u8` -- 1: opt-out
+  - `iterations: u16`
+  - `salt: Vec<u8>`
+  - `next: Vec<u8>` -- the next hashed owner name (raw, not in base32)
+  - `types: Vec<u16>`
+
+- **`struct Nsec3Param`**
+  the NSEC3 parameters of a zone (RFC 5155 4)
+  - `hash: u8`
+  - `flags: u8`
+  - `iterations: u16`
+  - `salt: Vec<u8>`
+
+- **`struct Svcb`**
+  a service binding (RFC 9460): priority 0 is alias mode (another name for the service, its
+  parameters ignored), above that service mode with the parameters (key, value) in the order
+  of their keys
+  - `priority: u16`
+  - `target: String` -- "" (the root, "."): the owner name itself in service mode
+  - `params: Vec<(u16, Vec<u8>)>`
+
+**`impl Svcb`**
+
+- **`fn param(&self, key: u16) -> Option<&[u8]>`**
+  the value of a parameter
+- **`fn is_alias(&self) -> bool`**
+  alias mode: the target names the service
+- **`fn alpn(&self) -> Vec<Vec<u8>>`**
+  the protocols of "alpn" (empty without)
+- **`fn port(&self) -> Option<u16>`**
+  the port of "port" (None: the scheme's own)
+- **`fn ipv4_hints(&self) -> Vec<Ipv4>`**
+  the addresses of "ipv4hint" (empty without)
+- **`fn ipv6_hints(&self) -> Vec<Ipv6>`**
+  the addresses of "ipv6hint" (empty without)
+- **`fn ech(&self) -> Option<&[u8]>`**
+  the ECHConfigList of "ech" (RFC 9849)
+- **`fn text(&self) -> String`**
+  "1 . alpn=\\"h3,h2\\" ipv4hint=192.0.2.1" (RFC 9460 appendix A)
+
+- **`fn base32hex(b: &[u8]) -> String`**
+  base32 with the extended hex alphabet, no padding (RFC 4648 7; NSEC3's hashed names)
 
 **`impl RData`**
 
 - **`fn rtype(&self) -> Option<u16>`**
   the record type of the data (None for Other)
 - **`fn text(&self) -> String`**
-  the data in zone-file form ("10.0.0.1", "10 mail.example.com", "\\"text\\"")
+  the data in zone-file form ("10.0.0.1", "10 mail.example.com", "\\"text\\""; names in the
+  data without the final dot, the root as "."; keys and signatures in base64, digests in
+  hex, as dig +nosplit prints them)
 
 - **`struct Rr`**
   a resource record
@@ -48807,6 +49595,27 @@ RCODE_REFUSED: u8 = 5
   - `answers: Vec<Rr>`
   - `authority: Vec<Rr>`
   - `additional: Vec<Rr>`
+
+- **`struct Edns`**
+  the OPT pseudo-record of EDNS(0) (RFC 6891 6)
+  - `udp_size: u16` -- the largest UDP message the sender takes (the record's class; below 512 counts as 512)
+  - `ext_rcode: u8` -- the upper eight bits of the RCODE
+  - `version: u8`
+  - `dnssec_ok: bool` -- DNSSEC OK: the sender wants DNSSEC records (RFC 3225)
+  - `options: Vec<(u16, Vec<u8>)>` -- (code, data) of each option, in order
+
+**`impl Edns`**
+
+- **`fn new(udp_size: u16) -> Edns`**
+  version 0, this UDP size, DO clear, no options
+- **`fn option(&self, code: u16) -> Option<&[u8]>`**
+  the data of the first option with this code
+- **`fn ede(&self) -> Option<(u16, String)>`**
+  an Extended DNS Error (RFC 8914): its INFO-CODE and EXTRA-TEXT
+- **`fn from_rr(r: &Rr) -> Option<Edns>`**
+  the OPT record read (None: not OPT, not at the root, or options that do not fit)
+- **`fn to_rr(&self) -> Rr`**
+  the OPT record of this (at the root; its class is the UDP size, its TTL the flags)
 
 - **`fn labels(name: &str) -> Option<Vec<Vec<u8>>>`**
   the labels of a name in text form (None: empty label, label over 63 bytes, name over 255
@@ -48851,6 +49660,13 @@ RCODE_REFUSED: u8 = 5
   a query for one name
 - **`fn reply_to(q: &Message) -> Message`**
   an empty response to a query: same id, opcode, question and recursion wish
+- **`fn edns(&self) -> Result<Option<Edns>, DnsErr>`**
+  the EDNS(0) record of the additional section (None without one); several or a
+  malformed one is an error (FORMERR, RFC 6891 6.1.1)
+- **`fn set_edns(&mut self, e: Option<&Edns>)`**
+  replaces the OPT record (None: removes it)
+- **`fn rcode(&self) -> u16`**
+  the whole RCODE: the header's four bits and EDNS's upper eight (RFC 6891 6.1.3)
 - **`fn parse(b: &[u8]) -> Result<Message, DnsErr>`**
 - **`fn to_bytes(&self) -> Vec<u8>`**
   the message in wire form, names compressed
@@ -54487,8 +55303,8 @@ seconds since 1970, so a jar on a simulated clock works like one on a real one
   parse_date(text)               the tolerant date of an Expires attribute (5.1.1)
   domain_match(host, domain)     5.1.3; path_match(request, cookie) 5.1.4; default_path(path) 5.1.4
   canonical_host(host)           lower case, without the dot at the end (5.1.2, no IDNA here)
-  site_of(host)                  what "same site" compares: an address itself, else the last two
-                                 labels of the name (no public suffix list)
+  site_of(host)                  what "same site" compares: an address itself, else the name's
+                                 registrable domain by the public suffix list (netpkt::psl)
   Origin                         who stores: host, path, secure (https), http (false: a script)
   Asks                           who reads: host, path, secure, http, the site that asks (None:
                                  the user), a top-level navigation, a safe method
@@ -54504,9 +55320,10 @@ seconds since 1970, so a jar on a simulated clock works like one on a real one
 From RFC 6265bis, as far as a small browser needs it: SameSite (Strict is sent only within the
 site, Lax and no attribute also on a top-level navigation with a safe method, None always but
 only with Secure), a page without https cannot set Secure nor overwrite a Secure cookie, name and
-value together hold at most MAX_COOKIE bytes.  Without a public suffix list a Domain without a dot
-counts as a public suffix (5.3 step 5): the same name as the host makes a host-only cookie, any
-other is refused.  A jar holds at most MAX_PER_DOMAIN cookies of a domain and MAX_COOKIES in all;
+value together hold at most MAX_COOKIE bytes.  A Domain that is a public suffix (netpkt::psl, the
+Public Suffix List: "com", "co.uk", "github.io") makes a host-only cookie when it is the host's
+own name and is refused otherwise (6265bis 5.6 step 9), so a site cannot set cookies for the
+sites beside it.  A jar holds at most MAX_PER_DOMAIN cookies of a domain and MAX_COOKIES in all;
 beyond that the oldest go.
 ```
 
@@ -54566,7 +55383,8 @@ MAX_COOKIES: usize = 500
   the path a cookie without one gets from its request's (RFC 6265 5.1.4)
 
 - **`fn site_of(host: &str) -> String`**
-  what "same site" compares: an address itself, else the last two labels of the name
+  what "same site" compares: an address itself, else the name's registrable domain (the public
+  suffix and one label: "example.co.uk"); a public suffix itself is its own site
 
 - **`struct Cookie`**
   a stored cookie
@@ -54639,6 +55457,44 @@ MAX_COOKIES: usize = 500
 - **`fn remove(&mut self, name: &str, domain: &str, path: &str) -> bool`**
   one cookie goes -> there was one
 - **`fn clear(&mut self)`**
+
+### `netpkt/psl.rs`
+
+Source: [`lib/netpkt/psl.rs`](../lib/netpkt/psl.rs)
+
+```text
+psl -- the Public Suffix List (publicsuffix.org): where a name stops being one that a single
+party registers ("co.uk", "github.io", "*.ck" but not "www.ck")
+
+  public_suffix(host) -> &str        "example.co.uk" -> "co.uk", "a.b.github.io" -> "github.io";
+                                     a name the list does not know: its last label (the rule *)
+  registrable_domain(host) -> Option<&str>   one label more ("example.co.uk"); None for a public
+                                     suffix itself, an address, or ""
+  is_public_suffix(name) -> bool
+  LIST_COMMIT, LIST_DATE             the list the table was made from (tools/psl_gen.py)
+
+The names are taken as they come: lower case, A-labels ("xn--..."), without a dot at the end
+(cookie::canonical_host gives that).  Both sections of the list count, ICANN and PRIVATE, as
+browsers take them for cookies.  The table (psl_data.rs, MPL-2.0) holds the rules as one
+sorted string; a lookup is a binary search per label.
+```
+
+```rust
+/// the commit of publicsuffix/list the table was generated from
+LIST_COMMIT: &str = data::COMMIT
+/// that commit's date
+LIST_DATE: &str = data::DATE
+```
+
+- **`fn public_suffix(host: &str) -> &str`**
+  the public suffix of a name (the whole of it when it is one; "" for "" or an address)
+
+- **`fn registrable_domain(host: &str) -> Option<&str>`**
+  the public suffix and one label more: what a party registers ("example.co.uk"); None when the
+  name is a public suffix itself, an address, or not a name
+
+- **`fn is_public_suffix(name: &str) -> bool`**
+  whether a name is a public suffix ("com", "co.uk", "github.io", "foo.ck"; not "www.ck")
 
 ### `netpkt/x509.rs`
 
@@ -55504,7 +56360,10 @@ and index names are random, snapshot names are the ids given to save_snapshot.
   two hex digits), index/&lt;pack>.idx, snapshots/&lt;id>.snap and LOCK (plat::FileLock: one
   holder at a time on this machine).  Files and folders are the owner's only
   (write_file_private, mkdir_private); a write goes to a temporary sibling that is synced
-  and renamed into place.  The path can be a vfs name too (mem://, a mount).
+  and renamed into place.  The path can be a vfs name too (mem://, a mount).  Listings and
+  removals go through open folders (plat::fs::Dir): the repository's folder is taken as it
+  is, a folder below it that is a link (data, a pack folder, index, snapshots) is refused, so
+  gc never removes another repository's packs through it.
 
 **`impl Folder`**
 
@@ -55999,7 +56858,8 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   How `write_with` stores the parts.
   - `Stored` -- Uncompressed, as `write` stores them.
   - `Deflate(u8)` -- DEFLATE at a level from 1 (fastest) to 9 (smallest); 6 is the usual choice, 0 counts as
-    1 and higher values as 9. A part that does not get smaller is stored instead.
+    1 and higher values as 9. A part that does not get smaller, or that would get denser than
+    the writer's `Limits::ratio`, is stored instead.
 
 - **`fn read(b: &[u8], limits: Limits) -> Result<Vec<Entry>, Error>`**
   Read stored/DEFLATE ZIP files, ZIP64 included. Reject encryption, multi-disk archives,
@@ -56013,7 +56873,9 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   more, a size or offset of 4 GiB or more).
 
 - **`fn write_with(entries: &[Entry], limits: Limits, method: Method) -> Result<Vec<u8>, Error>`**
-  `write` with DEFLATE when `method` asks for it; just as deterministic.
+  `write` with DEFLATE when `method` asks for it; just as deterministic.  A part DEFLATE would
+  not make smaller, or would pack past `limits.ratio` (a reader with the same limits would
+  refuse it), is stored.
 
 - **`fn write_zip64_from(entries: &[Entry], limits: Limits, method: Method, at: u64) -> Result<Vec<u8>, Error>`**
   For tests: `write_with` that writes ZIP64 records for every size and offset from `at` bytes
@@ -58885,7 +59747,9 @@ linked to shapes (DA-04, DA-05, DF-12)
   auto_link(tx, shapes, rs, pairs, replace)   AS-04: a column against a shape field (text,
                                   name or a shape data field) -> the rows bound where they match
   refresh(tx, rs, columns, rows, now)   DA-05: new data for a recordset: rows matched by key
-                                  (or by order), linked shapes updated, conflicts reported
+                                  (or by order), linked shapes updated, conflicts reported;
+                                  missing_key(doc, rs, columns): key columns the source lacks
+                                  (refresh refuses those)
   user_edited(tx, sheet, name)    a user's change of a linked value: DataLinked = 0, so a
                                   refresh keeps it (unless the recordset overwrites all)
   resolve_*                       what the user decides about a conflict
@@ -59154,6 +60018,10 @@ DATA_LINKED: &str = "DataLinked"
   - `conflicts: Vec<Conflict>` -- what needs the user
   - `written: Vec<Written>` -- the Value cells written
 
+- **`fn missing_key(doc: &Document, rs: u32, headers: &[String]) -> Vec<String>`**
+  the key columns of recordset `rs` (their source names) that the source's `headers` lack:
+  refresh refuses such data (ask the user to choose the key again)
+
 - **`fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<DataValue>>, now: &str) -> Result<Refreshed, EditError>`**
   DA-05: new data for recordset `rs` (the source's columns by name and its rows in source
   order).  Rows keep their IDs while their key matches (without key: their position); new
@@ -59161,7 +60029,9 @@ DATA_LINKED: &str = "DataLinked"
   new ones are added.  Every bound shape gets the new values -- a value the user changed
   (DataLinked = 0) only when the recordset overwrites all, else it stays and is reported.
   Shapes whose row is gone stay bound and are reported (and kept as RefreshConflict).
-  `now` is the time to note ("2026-11-23T14:05:00").
+  `now` is the time to note ("2026-11-23T14:05:00").  Invalid, with nothing changed, when the
+  source lacks a key column (missing_key): matched by position instead, each bound shape got
+  another row's data without a word
 
 - **`fn resolve_take_data(tx: &mut Transaction, shape: ShapeRef, rs: u32, column: &str) -> Result<Vec<Written>, EditError>`**
   a conflict resolved by taking the source's value over the user's (DataLinked = 1 again)
@@ -66725,7 +67595,8 @@ the attribute when it is a plain name (else cN with rs:name), hex character refe
 it keeps a data part it has not loaded as it was.
 
 Everything is untrusted: the parts are bounded by the ZIP limits (part size), the XML by the
-reader's depth and attribute limits; nothing recurses.
+reader's depth and attribute limits; nothing recurses, and IDs, columns, keys and part names
+are looked up in maps (no search through all of them for each one).
 ```
 
 - **`fn ado(rs: &Recordset) -> String`**
@@ -68398,10 +69269,11 @@ and alpha, hatches of parallel lines), images (JPEG passed through, other pixels
 FlateDecode and their alpha as a soft mask), text in embedded TrueType / OpenType subsets
 (CID fonts with Identity-H, ToUnicode for search and copy, glyphs and widths from the
 library's shaping), links to URIs and to places in the document, nested outlines
-(bookmarks), the document information and XMP metadata.  PDF 1.7 with a classic xref table;
-the same document always gives the same bytes.  Not here: PDF/A, encryption, forms.  And a
-reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
-(below).
+(bookmarks), the document information and XMP metadata, form fields (form.rs).  PDF 1.7 with
+a classic xref table; the same document always gives the same bytes.  Not here: PDF/A,
+encryption.  And a reader, pdf::read: structure, encryption, text, outlines, forms,
+attachments, and drawing pages (below); pdf::edit changes what it read and saves it as an
+incremental update (forms filled in and flattened).
 
   let mut doc = Document::new();
   let page = doc.add_page(A4.0, A4.1);              // points (1/72 inch); mm(210.0) converts
@@ -68427,7 +69299,9 @@ reader, pdf::read: structure, encryption, text, outlines, forms, attachments, an
                append_path), fill / stroke / fill_stroke / clip / end_path, shade /
                fill_shading (gradients), fill_hatch, image / image_transform, text /
                text_fallback / glyphs, set_text_mode, link_uri / link_dest, dest (a
-               destination at a point of this canvas)
+               destination at a point of this canvas), text_field / check_box / radio /
+               combo_box / list_box / push_button / signature_field (TextField, FieldStyle,
+               FieldFont, Align)
   Path         the same path building, kept and drawn later (Canvas::fill_path, stroke_path)
   Shading      a gradient: ShadingKind Axial / Radial (PDF shading types 2 and 3), stops
                (t, colour, alpha), extend; Shading::axial / radial
@@ -68705,6 +69579,149 @@ buffered until it is painted, so no state operator ever lands inside a path obje
   a destination showing the point (x, y) of this canvas at the top left of the window,
   the zoom unchanged
 
+### `pdf/src/edit/mod.rs`
+
+Source: [`lib/pdf/src/edit/mod.rs`](../lib/pdf/src/edit/mod.rs)
+
+```text
+pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
+32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
+ones follow with a cross-reference section and a trailer of their own.  The bytes a signature
+covers stay as they are, so it still verifies over them (whether a certification's DocMDP
+permissions allow the change is the verifier's judgement: /P 1 allows none); an encrypted file
+stays encrypted with its key.
+
+  let doc = read::Document::open(bytes)?;
+  let mut up = edit::Update::new(&doc);
+  up.set_field("person.name", FieldValue::Text("Jakob"))?;   // form.rs: fill in a form
+  up.flatten(None)?;                                        // the fields into the pages
+  let r = up.add(Object::Dict(d))?;                         // any object -> its Ref
+  up.set(page_ref, Object::Dict(changed))?;                 // replace one
+  let s = up.add_stream(dict, &data)?;                      // FlateDecode
+  let out: Vec<u8> = up.save()?;                            // the file and the update
+
+set_field and flatten change all they would or, when they fail, nothing.
+
+  Update       new, document, get / resolve (as the update will have it), add / add_stream /
+               add_stream_raw / set / set_stream / delete, save; set_field / flatten /
+               set_fonts / set_lang (form.rs)
+  FieldValue   Text, Check, Choice
+
+The section: a cross-reference stream when the newest section of the file is one, else a
+table; /Prev is that section.  A file that was repaired (its cross-reference rebuilt from its
+objects) gets a section that lists every object, and no /Prev: it is whole again (a stream
+when objects lie in object streams).  The trailer keeps /Root, /Info and /Encrypt; /ID keeps
+its first string, the second is a hash of what was added (the same update gives the same
+bytes).  In an encrypted file the strings and streams of what is written are encrypted with
+the document's key (crypt.rs: RC4, AES-128, AES-256); cross-reference streams, a signature's
+/Contents and metadata a file keeps clear (EncryptMetadata false) are not.
+
+An existing stream is written again only as set_stream / set gives it: its data as it is in
+the file when it stays the same object (its key is its number), else decrypted first.
+```
+
+- **`struct Update<'a>`**
+  the changes to one document, written by save() as an incremental update
+
+**`impl<'a> Update<'a>`**
+
+- **`fn new(doc: &'a Document) -> Update<'a>`**
+  no changes yet
+- **`fn document(&self) -> &'a Document`**
+  the document the update changes
+- **`fn get(&self, r: Ref) -> Object`**
+  an object as the update will have it: changed, added, or as in the file (Null when
+  deleted or missing; a stream added here gives its dictionary)
+- **`fn resolve(&self, o: &Object) -> Object`**
+  follow references until an object that is none (Null after too many)
+- **`fn add(&mut self, o: Object) -> Result<Ref, Error>`**
+  a new object (not a stream: add_stream), and its reference
+- **`fn add_stream(&mut self, dict: Dict, data: &[u8]) -> Result<Ref, Error>`**
+  a new stream of `data`, compressed with FlateDecode (dict: its other keys)
+- **`fn add_stream_raw(&mut self, dict: Dict, encoded: Vec<u8>) -> Result<Ref, Error>`**
+  a new stream whose data is encoded already as the filters of `dict` say
+- **`fn set(&mut self, r: Ref, o: Object) -> Result<(), Error>`**
+  object r becomes `o`.  A stream from the document keeps its data (decrypted first when
+  it was another object's)
+- **`fn set_stream(&mut self, r: Ref, dict: Dict, data: &[u8]) -> Result<(), Error>`**
+  stream r becomes `data`, compressed with FlateDecode (dict: its other keys)
+- **`fn delete(&mut self, r: Ref)`**
+  object r is gone (a free entry with the next generation)
+- **`fn is_empty(&self) -> bool`**
+  nothing changed
+- **`fn save(&self) -> Result<Vec<u8>, Error>`**
+  the file with the update after it (the file as it was when nothing changed)
+
+### `pdf/src/edit/form.rs`
+
+Source: [`lib/pdf/src/edit/form.rs`](../lib/pdf/src/edit/form.rs)
+
+```text
+edit::form -- filling in the fields of an interactive form (ISO 32000-1, 12.7) and flattening
+them into their pages.
+
+set_field finds a terminal field by its full name (the partial names of the parents joined by
+dots), checks the value against the field's kind and gives the field its /V and each widget
+a new normal appearance (appear.rs) or, for buttons, its /AS:
+
+  Text(s)          a text field (MaxLen counts characters), an editable combo box
+  Choice(values)   a list box or combo box: export values or the texts shown (/Opt), several
+                   only with MultiSelect; a radio button group or check box: the export
+                   value or state name of the button to turn on (none: all off)
+  Check(on)        a check box
+
+A text field's /RV is dropped (it would show the old value), the AcroForm's /XFA too (Acrobat
+would show the XFA data instead).  A form with NeedAppearances gets the appearances of all its
+fields with the first value set, and the flag goes (as Acrobat saves): a viewer would else
+make them again in the /DA font and lose what a fallback font shows.  Read-only fields are filled as any other (Field::read_only
+says which they are); signature fields and push buttons take no value.  JavaScript (format,
+calculate, /AA) is not run.
+
+The text is set in the font of /DA from the form's /DR when it has every character (a simple
+font: its encoding; an embedded subset only for the codes it has widths for).  Otherwise the
+whole text takes fonts of the FontSource (set_fonts; SystemFonts by default): a sans-serif
+substitute of the /DA font for Latin, Greek and Cyrillic, and one of the language for other
+scripts (kana ja, hangul ko, Han after set_lang or the document's /Lang, else zh-Hans; Arabic,
+Hebrew, Thai, Indic and others by their language, then the usual families of Windows, macOS
+and Linux for the script), each the first that has the characters it is for; embedded as
+subsets in the update, once for all its appearances.  /DA itself stays as it is.  Drawing
+(widget_ap) makes appearances from the same parts, in the /DA font alone.
+
+flatten draws each visible widget's appearance into its page (a form XObject after the page's
+content, which is wrapped in q .. Q; under the widget's /OC as marked content) and takes the
+widget off the page and the field out of the form, parents left without kids too; flattening
+every field removes the AcroForm.  Signature fields stay.  Fields whose appearance is missing
+or that NeedAppearances asks for get one first, from the value they have (/V inherited too,
+/I choosing among options of one export value); their values do not change, and an
+appearance that cannot be made again stays as it is.  A form with NeedAppearances keeps the
+flag when one of its fields' appearances cannot be made.
+
+set_field and flatten are transactions: when they fail, the update is as it was (the objects
+they added gone, those they changed as before).
+
+Fields are indirect objects (12.7.3.1); one that is not is changed inside the object that
+holds it.
+```
+
+- **`enum FieldValue<'a>`**
+  a value for Update::set_field
+  - `Text(&'a str)`
+  - `Check(bool)`
+  - `Choice(&'a [&'a str])`
+
+**`impl Update<'_>`**
+
+- **`fn set_fonts(&mut self, fonts: Rc<dyn crate::read::FontSource>)`**
+  where fallback fonts come from (SystemFonts by default)
+- **`fn set_lang(&mut self, lang: &str)`**
+  the language of Han characters in values (zh-Hans, zh-Hant, ja, ko; else the
+  document's /Lang)
+- **`fn set_field(&mut self, name: &str, value: FieldValue) -> Result<(), Error>`**
+  fill in a field (see the head of edit/form.rs); when it fails, the update is as it was
+- **`fn flatten(&mut self, names: Option<&[&str]>) -> Result<(), Error>`**
+  draw the fields (all, or those named and their kids) into their pages and take them out
+  of the form; when it fails, the update is as it was
+
 ### `pdf/src/font.rs`
 
 Source: [`lib/pdf/src/font.rs`](../lib/pdf/src/font.rs)
@@ -68730,6 +69747,91 @@ almost nothing.
   - `cap_height: i16`
   - `x_height: i16`
   - `glyphs: u16` -- how many glyphs the font has
+
+### `pdf/src/form.rs`
+
+Source: [`lib/pdf/src/form.rs`](../lib/pdf/src/form.rs)
+
+```text
+form -- the fields of an interactive form the writer makes (ISO 32000-1, 12.7): text fields,
+check boxes, radio buttons, combo and list boxes, push buttons and empty signature fields,
+each a widget on its page with its appearance streams (appear.rs), in the document's
+AcroForm.
+
+  c.text_field(x, y, w, h, "person.name", &TextField { value: "Jakob", ..TextField::default() });
+  c.check_box(x, y, w, h, "agree", true, &FieldStyle::default());
+  c.radio(x, y, w, h, "size", "M", true, &style);      // one name: one group of buttons
+  c.combo_box(x, y, w, h, "land", &["DE", "AT"], "DE", false, &style);
+  c.list_box(x, y, w, h, "colours", &["red", "blue"], &["blue"], false, &style);
+  c.push_button(x, y, w, h, "ok", "OK", Some("https://example.org/"), &style);
+  c.signature_field(x, y, w, h, "signature");
+
+Names with dots make parent fields ("person.name" is the field "name" under "person").  A
+name given to fields of two kinds, or both to a field and as a parent, a font that is not the
+document's, a combo box's value that is none of its options (unless it is editable) make
+write() fail (Error::Invalid).  A radio button's on state is its place in its group ("0",
+"1", ...) and its export value that place of the group's /Opt, so any text is an export
+value; a check box's on state is /Yes.  A widget keeps its border's width in /BS, so an
+appearance made again has it; a comb is one line (with multiline or password, no comb).
+
+Fonts: FieldStyle::font is Helvetica (one of the 14 standard fonts, WinAnsiEncoding, not
+embedded; a character outside WinAnsi makes write() fail) or a font of the document, which is
+then embedded in full (no subset tag, every glyph, the widths of every glyph) so a viewer can
+set any text the font has.  Size 0 is automatic.  Check boxes and radio buttons draw
+ZapfDingbats' check mark and dot.  The form's /DA is "/Helv 0 Tf 0 g"; NeedAppearances is not
+set, every widget has its appearance.
+```
+
+- **`enum Align`**
+  how a text field's lines sit (/Q)
+  - `Left`
+  - `Center`
+  - `Right`
+
+- **`enum FieldFont`**
+  the font of a field's text
+  - `Helvetica` -- the standard font Helvetica (WinAnsiEncoding, not embedded)
+  - `Embedded(FontId)` -- a font of the document, embedded in full
+
+- **`struct FieldStyle`**
+  what a field looks like
+  - `border: Option<Rgb>` -- the border's colour (None: no border) and width
+  - `border_width: f64`
+  - `background: Option<Rgb>`
+  - `text: Rgb`
+  - `font: FieldFont`
+  - `size: f64` -- points; 0 is automatic
+
+- **`struct TextField<'a>`**
+  a text field
+  - `value: &'a str`
+  - `align: Align`
+  - `multiline: bool`
+  - `password: bool`
+  - `max_len: Option<u32>`
+  - `comb: bool` -- max_len cells of one character each
+  - `read_only: bool`
+  - `required: bool`
+  - `style: FieldStyle`
+
+**`impl Canvas<'_>`**
+
+- **`fn text_field(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, f: &TextField)`**
+  a text field on the rectangle x, y, w, h
+- **`fn check_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, checked: bool, style: &FieldStyle)`**
+  a check box, checked or not
+- **`fn radio(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, value: &str, selected: bool, style: &FieldStyle)`**
+  a radio button of the group `name` with the export value `value`; the last one selected
+  of a group is on.  Its on state is its place in the group ("0", "1", ...), its export
+  value that place of the group's /Opt (12.7.4.2.4), so any text is an export value
+- **`fn combo_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], value: &str, editable: bool, style: &FieldStyle)`**
+  a combo box: one of the options shown, typed text too when editable
+- **`fn list_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], selected: &[&str], multi: bool, style: &FieldStyle)`**
+  a list box with the options `selected` chosen (several only with `multi`)
+- **`fn push_button(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, caption: &str, uri: Option<&str>, style: &FieldStyle)`**
+  a push button with a caption, opening `uri` when pressed
+- **`fn signature_field(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str)`**
+  an empty signature field, to be signed later
 
 ### `pdf/src/geom.rs`
 
@@ -68915,10 +70017,13 @@ references, page trees, outlines and form XObjects are bounded; every decoded st
 most Options::max_stream bytes.  Permissions are reported, not enforced: what a program
 allows its user to do with the document is its own decision.
 
+Composite fonts: every predefined CMap of ISO 32000-1 Table 118 (lib/cidmap: the code space,
+code -> CID), and without a ToUnicode the text of Adobe's four CJK collections through their
+CID -> Unicode tables (9.10.2); both unpacked once per document.
+
 Not here: the image filters for decode_until_image (it stops before DCT, JPX, JBIG2 and
-CCITTFax; drawing decodes DCT, CCITTFax and JPX), JBIG2 images at all, the predefined CMaps
-of East Asian fonts other than Identity and the Unicode ones, verifying signatures, changing
-and saving documents.
+CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures.  pdf::edit
+changes a document and saves it as an incremental update (forms filled in and flattened).
 ```
 
 - **`struct Options`**
@@ -68933,6 +70038,7 @@ and saving documents.
   - `Password` -- encrypted, and the password is missing or wrong
   - `Unsupported(&'static str)` -- something this reader does not do (a security handler other than the standard one, an
     image filter)
+  - `Invalid(&'static str)` -- a change pdf::edit cannot make: a field that is not there, a value it does not take
   - `Limit(&'static str)` -- more than the Options allow
   - `NoPage` -- a page number past the last page
 
@@ -68982,7 +70088,6 @@ and saving documents.
 - **`fn resolve(&self, o: &Object) -> Object`**
   follow references until an object that is none (Null after too many)
 - **`fn decode(&self, s: &Stream) -> Result<Vec<u8>, Error>`**
-  a stream's data with all its filters applied (an image filter is Error::Unsupported)
 - **`fn decode_until_image(&self, s: &Stream) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error>`**
   a stream's data with its filters applied up to an image filter: the data, and the image
   filter with its parameters (DCTDecode is a JPEG file then, JPXDecode a JPEG 2000 one)
@@ -69109,7 +70214,8 @@ walked with a set of the objects seen and a budget, so a loop or a huge tree end
   a field of the interactive form
   - `name: String` -- the full name: the partial names of its parents and its own, with dots
   - `kind: FieldKind`
-  - `value: Vec<String>` -- the value: text, the chosen option(s), a button's state ("Off" when not checked)
+  - `value: Vec<String>` -- the value: text, the chosen option(s), a button's state ("Off" when not checked; the
+    export value of /Opt when the state is a place in it)
   - `flags: u32` -- /Ff
   - `read_only: bool`
   - `required: bool`
@@ -69169,8 +70275,10 @@ where its data lies in the file; Document::decode gives the data with the filter
 - **`fn to_text(&self) -> String`**
   the name as text (bytes that are not UTF-8 become U+FFFD)
 
-- **`struct Dict(pub(crate) BTreeMap<Name, Object>)`**
-  a dictionary; a key given twice keeps its last value
+- **`struct Dict(pub(crate) Arc<BTreeMap<Name, Object>>)`**
+  a dictionary; a key given twice keeps its last value.  Copies share their entries until one
+  of them changes (inherited resources, the pages of a tree and the caches of drawing copy
+  dictionaries freely; a hostile file must not turn that into memory without end)
 
 **`impl Dict`**
 
@@ -69180,6 +70288,8 @@ where its data lies in the file; Document::decode gives the data with the filter
 - **`fn get_bytes(&self, key: &[u8]) -> Option<&Object>`**
 - **`fn contains(&self, key: &str) -> bool`**
 - **`fn insert(&mut self, key: &str, value: Object)`**
+- **`fn remove(&mut self, key: &str) -> Option<Object>`**
+  the value of a key, taken out
 - **`fn len(&self) -> usize`**
 - **`fn is_empty(&self) -> bool`**
 - **`fn iter(&self) -> impl Iterator<Item = (&Name, &Object)>`**
@@ -69241,9 +70351,11 @@ where its data lies in the file; Document::decode gives the data with the filter
 Source: [`lib/pdf/src/read/render/mod.rs`](../lib/pdf/src/read/render/mod.rs)
 
 ```text
-Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels.  The content
-stream runs through a graphics state (q / Q, cm, the line style, colours in every colour
-space, ExtGState with alpha, blend mode and soft mask), paths are filled with the non-zero or
+Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels (sRGB).  The
+content stream runs through a graphics state (q / Q, cm, the line style, colours in every
+colour space with ICC profiles, the Default* spaces and the output intent (color.rs), the
+rendering intent of ri and RI, ExtGState with alpha, blend mode and soft mask), paths are
+filled with the non-zero or
 even-odd rule and stroked with caps, joins, miter limit and dashes in user space (also under
 a non-uniform matrix), clipping paths and text clipping are masks.  Text through the glyph
 outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or substitutes
@@ -69251,9 +70363,10 @@ outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or subs
 stencil masks, colour-key masks, soft masks, the JPEG filter (through img_jpeg) and
 CCITTFax; shadings of every type (sh and as patterns), tiling patterns coloured and
 uncoloured; form XObjects, transparency groups and soft masks (luminosity and alpha, with
-backdrop and transfer function); the annotations' appearances; optional content (the
-default configuration, membership dictionaries); JPXDecode images through img_jp2.  Not here:
-JBIG2Decode images (left out), knockout and non-isolated groups (drawn as isolated ones),
+backdrop and transfer function); the annotations' appearances, and for a form field without
+one (or under NeedAppearances) the appearance edit::form makes from its value; optional content (the
+default configuration, membership dictionaries); JPXDecode images through img_jp2, JBIG2Decode
+images through img_jbig2.  Not here: knockout and non-isolated groups (drawn as isolated ones),
 overprint, halftones, transfer functions outside soft masks.
 
   let doc = read::Document::open(bytes)?;
@@ -69283,6 +70396,8 @@ a page that needs more gives Error::Limit.
   - `fixed: bool`
   - `symbolic: bool`
   - `text: bool` -- a simple font (one byte per code), not a composite one
+  - `lang: Option<&'a str>` -- a composite font of one of Adobe's CJK collections: the language of its text (zh-Hans,
+    zh-Hant, ja, ko), so a substitute has its characters (in its forms)
 
 - **`trait FontSource`**
   where substitutes for fonts that are not embedded come from: a TrueType, OpenType or Type 1
@@ -69292,7 +70407,9 @@ a page that needs more gives Error::Limit.
 - **`struct SystemFonts`**
   the system's fonts (text::fontdb), searched once: for the 14 standard fonts their
   metric-compatible families (URW's Nimbus, Liberation, the Windows fonts), others by name and
-  flags
+  flags; a font with a language (`FontQuery::lang`) by its own name, else the system's serif or
+  sans-serif font for the language (text::fontconf: fontconfig's rules on Linux, Noto Sans CJK
+  JP for ja, say; the built-in ones elsewhere)
 
 **`impl SystemFonts`**
 
@@ -69323,7 +70440,7 @@ the colour of the scn) that repeats with the pattern's steps.
 
 **`impl Shading`**
 
-- **`fn parse(doc: &Document, o: &Object, res: &Dict) -> Option<Shading>`**
+- **`fn parse(doc: &Document, o: &Object, res: &Dict, oi: &super::color::Oi, intent: u8) -> Option<Shading>`**
 
 ### `pdf/src/read/text.rs`
 
@@ -69882,6 +70999,8 @@ update well under a millisecond, the drawing of the page dominates.
 ```rust
 /// how far a synthetic italic leans (radians)
 SYNTHETIC_ITALIC: f64 = 0.2
+/// the pixels a view's pictures hold together (256 MB): past it a picture is a placeholder
+PIC_BUDGET: u64 = 1 << 26
 ```
 
 - **`struct PageView`**
@@ -69897,6 +71016,9 @@ SYNTHETIC_ITALIC: f64 = 0.2
   the font families drawn with a substitute (TX-09: shown to the user)
 - **`fn refused(&self) -> u32`**
   items render2d did not take (geometry it calls invalid)
+- **`fn picture_pixels(&self) -> u64`**
+  the pixels the view's decoded pictures hold together (at most PIC_BUDGET; each source
+  once, whatever number of items show it)
 - **`fn update(&mut self, doc: &Document, fonts: &mut FontSet, shapes: &[ShapeRef]) -> Option<[f64; 4]>`**
   the named shapes made anew (their top-level shapes; subshapes name their group, shapes
   of other pages are passed over): the box of what changed (old and new, paper inches,
@@ -71977,7 +73099,7 @@ the same frames on every target loads with Loading::Frames.
 - **`fn state_of(&self, id: AssetId) -> Option<State>`**
   the state of an entry by its id (None: gone)
 - **`fn get(&self, h: &Handle<T>) -> Option<&T>`**
-  the value once Ready
+  the value once Ready (while it is read again by reload: the one so far)
 - **`fn get_id(&self, id: AssetId) -> Option<&T>`**
   the value of an entry by its id (None: not ready, failed or gone)
 - **`fn error(&self, h: &Handle<T>) -> Option<&str>`**
@@ -71997,7 +73119,8 @@ the same frames on every target loads with Loading::Frames.
   the ids of every entry that lives, in index order
 - **`fn reload(&mut self, h: &Handle<T>)`**
   read and decode the asset again (a file that changed): Loading until then; its value stays until the new
-  one has come (a failed reload keeps the old value and reports Failed only when there was none)
+  one has come: get() gives it meanwhile (a failed reload keeps the old value, without a change, and reports
+  Failed only when there was none)
 - **`fn update(&mut self) -> Vec<Change>`**
   once a frame: decodes that finished (Frames: decoded now, within the budget) become Ready or Failed; assets
   nobody holds are unloaded -> what happened
@@ -74830,6 +75953,8 @@ last: a write that would change nothing is left out.
   - `switched: u32` -- meshes or materials switched (Scene::set_mesh, set_material)
   - `moved: u32` -- transforms written (Scene::set_transform)
   - `visited: u32` -- poses looked at (changed since the last sync, or between two ticks)
+  - `failed: u32` -- entities render3d refused (a mesh or material it does not have, a transform that is not finite): left out,
+    the others go on; tried again by the next sync (a pose: when it changes again)
 
 ```rust
 /// the origin's step unless set (metres): f32 has a step of 0.06 mm at 1 km from the origin
@@ -74862,9 +75987,10 @@ ORIGIN_STEP: f64 = 512.0
   instances using material m
 - **`fn sync(&mut self, world: &World, scene: &mut Scene, alpha: f64) -> Result<SyncStats>`**
   the world into the scene for a frame at `alpha` (FixedTick::alpha; Pose::interpolate) -> what it
-  did.  The scene is the one the bridge has filled so far (another one after reset).  An error of
-  render3d (a mesh or material it does not have, a removed one) ends the sync there; the next one goes
-  on from the same place
+  did.  The scene is the one the bridge has filled so far (another one after reset).  An entity render3d
+  refuses (a mesh or material it does not have, a removed one, a transform that is not finite) is left
+  out and counted (SyncStats::failed); the others go on, and the next sync tries it again (so far
+  nothing else fails: the Result stays for what would not be one entity's)
 - **`fn reset(&mut self)`**
   the scene went with its device (GpuContent::detach): forget every instance, the next sync adds
   everything to the new scene
@@ -74906,7 +76032,8 @@ ready, and entities that draw a model (docs/GAMECORE.md "Assets")
                              scene (Bridge::sync_models); nothing while the model loads or failed
   Models                     the models on a Renderer: update(&assets, &changes, &mut renderer) puts what became
                              Ready on the GPU (meshes, textures, materials) and takes off what was unloaded
-                             (Renderer::remove_mesh / remove_material / remove_texture); parts(id)
+                             (Renderer::remove_mesh / remove_material / remove_texture; what instances still use
+                             comes off with the next update, waiting()); parts(id)
   Textures                   the same for images: texture(id) -> TextureId once it is up
   Bridge::sync_models        entities with a ModelRef as instances: they appear when their model is up, follow
                              their poses (only what changed), go with the entity, the component or the model
@@ -74958,7 +76085,8 @@ IMAGE_PIXELS: u64 = 1 << 26
   once a frame, after Assets::update (its changes) and before the bridge: what became Ready goes up, what was
   unloaded comes off.  The first update on a renderer (and the first after reset) puts every Ready model up.
   A model the renderer refuses counts as not up (its entities show nothing); the first error is returned after
-  everything else was done
+  everything else was done.  What the renderer will not take off yet (the bridge's instances still use it until
+  sync_models) comes off with the next update
 - **`fn parts(&self, id: AssetId) -> Option<&[Part]>`**
   the parts of a model that is up
 - **`fn serial(&self, id: AssetId) -> Option<u64>`**
@@ -74970,6 +76098,9 @@ IMAGE_PIXELS: u64 = 1 << 26
 - **`fn len(&self) -> usize`**
   models up now
 - **`fn is_empty(&self) -> bool`**
+- **`fn waiting(&self) -> usize`**
+  meshes, materials and textures of models that came off and wait for the renderer to let them go (the next
+  update, once no instance uses them)
 - **`fn reset(&mut self)`**
   the renderer went with its device: forget what was up (the next update puts every Ready model up again)
 
@@ -74982,9 +76113,12 @@ IMAGE_PIXELS: u64 = 1 << 26
 
 - **`fn new() -> Textures`**
 - **`fn update(&mut self, assets: &Assets<Image>, changes: &[Change], r: &mut Renderer) -> Result<u32>`**
-  once a frame after Assets::update: Ready images up, unloaded ones off -> textures put up now
+  once a frame after Assets::update: Ready images up, unloaded ones off -> textures put up now.  A texture that
+  a material still names stays on the renderer until the material lets it go; each update tries again
 - **`fn texture(&self, id: AssetId) -> Option<TextureId>`**
   the texture of an image once it is up
+- **`fn waiting(&self) -> usize`**
+  textures of images that came off and wait for the renderer to let them go
 - **`fn reset(&mut self)`**
   the renderer went: forget every texture (the next update puts them up again)
 
@@ -74994,7 +76128,7 @@ IMAGE_PIXELS: u64 = 1 << 26
   the entities with a ModelRef into the scene for a frame at `alpha` (see the module header): an entity whose
   model is up (Models) gets an instance per part, at its Pose composed with the part's place; a model that is
   not up shows nothing; a pose that changed moves every part.  Instances it adds are the bridge's (clear,
-  reset); the counts as sync's
+  reset); the counts as sync's, an entity render3d refuses left out as there
 - **`fn model_entities(&self) -> u32`**
   entities drawn through sync_models now
 
@@ -75971,8 +77105,9 @@ client -- a game client's channel to its server (G7d)
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
-WebSocket: netchan::ws (the browser's own, or netio's on threads).  In the browser only
-Endpoint::WebSocket exists; on Android nothing yet (Unsupported).
+WebSocket: netchan::ws (the browser's own, or netio's on threads); a packet of the client's own
+that it cannot queue (max_unsent bytes waiting) ends the connection, Disconnected(Closed(1011)).
+In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsupported).
 ```
 
 - **`enum Endpoint`**
@@ -76853,7 +77988,7 @@ in JFLib"; the writers JD19, EX-12 shape reports and EX-16 data export as CSV / 
   wb.table(&area, header) / wb.sheet_table(i, header) -> Table   a rectangle as a table
   csv::read(bytes, &Options) -> Csv                    RFC 4180 and what Excel writes: the
        encoding (BOM, UTF-8, else Windows-1252) and the delimiter (; , TAB |) detected
-  csv::to_table(&csv, header, infer) -> Table          with numbers, booleans and dates typed
+  csv::to_table(&csv, header, infer, cells) -> Table   with numbers, booleans and dates typed
   xlsx::write(&BookOut, &WriteOptions) -> Vec<u8>      typed rows as a workbook Excel opens
        without repair (xlsx_write.rs): shared strings, dates with Excel's number formats, a
        bold and frozen header, column widths, a filter; Excel's limits as errors
@@ -76877,9 +78012,10 @@ deliver the same typed Table.
 Every file is untrusted input: the ZIP container is bounded before anything is inflated
 (archive::Limits, the compression ratio included), the XML reader (formats::xml::Reader) takes
 no DTD and no entity but the five predefined ones and bounds the nesting, rows, columns, cells,
-shared strings and their bytes are bounded, no size a file advertises (<dimension>, count,
-uniqueCount) sizes an allocation, cells are stored sparsely, nothing recurses.  A broken file
-is an error, never a panic.
+shared strings and their bytes, sheets and names are bounded, no size a file advertises
+(<dimension>, count, uniqueCount) sizes an allocation, cells are stored sparsely, nothing
+recurses, a CSV table pads its rows only within a count of cells.  A broken file is an error,
+never a panic.
 ```
 
 ### `sheet_io` crate root
@@ -77024,7 +78160,7 @@ csv -- delimited text: RFC 4180 and what Excel writes
   read(bytes, &Options) -> Csv         decode, find the delimiter, split into records
   decode(bytes) -> (String, Encoding)  a BOM decides; else valid UTF-8; else Windows-1252
   detect_delimiter(text) -> u8         ; , TAB or |
-  to_table(&csv, header, infer) -> Table   numbers, booleans and dates typed on request
+  to_table(&csv, header, infer, cells) -> Table   numbers, booleans and dates typed on request
   write(rows, &WriteOptions) / write_table(&table, &WriteOptions) -> Vec<u8>   the other way
        (JD19, FEATURES.md EX-12 / EX-16): delimiter, line end, encoding, decimal separator,
        an optional guard against formula injection; what is written reads back with read
@@ -77117,7 +78253,7 @@ bytes of one field; nothing recurses.
 - **`fn read(bytes: &[u8], opts: &Options) -> Result<Csv, Error>`**
   Read a CSV file (see the module's head for the grammar).
 
-- **`fn to_table(csv: &Csv, header: bool, infer: bool) -> Table`**
+- **`fn to_table(csv: &Csv, header: bool, infer: bool, cells: usize) -> Result<Table, Error>`**
   The records as a Table.  `header`: the first record names the columns (see
   `Table::columns`).  The table is as wide as the longest record: shorter records are padded
   with Empty, nothing is cut off; with a header, columns past it that are empty in every
@@ -77136,6 +78272,10 @@ bytes of one field; nothing recurses.
   ```text
   `d.m.yyyy` (`23.11.2026`, `1.2.2026 14:05`) as `Value::Date`
   ```
+
+  At most `cells` values (rows times the width, the padding included), else `Limit("cells")`:
+  one long record over many short ones pads them all (`CsvLimits::cells` bounds only the fields
+  read).
 
 - **`enum LineEnd`**
   How the lines of a CSV file written end.
@@ -77241,8 +78381,9 @@ are two cells.
 
 Untrusted input: the ZIP within Limits::archive (the compression ratio checked before
 inflating), the XML without DTD and with the nesting bounded (Limits::depth), the rows,
-columns, cells, shared strings and their bytes bounded; <dimension>, count and uniqueCount are
-never read; a shared-string index out of range is Invalid.
+columns, cells, shared strings and their bytes, sheets and names bounded; <dimension>, count
+and uniqueCount are never read; a shared-string index out of range is Invalid.  Names find
+their sheet in a map, each worksheet part and each table part is read once.
 ```
 
 - **`struct Limits`**
@@ -77256,6 +78397,8 @@ never read; a shared-string index out of range is Invalid.
   - `strings: usize` -- entries of the shared-string table
   - `string_bytes: usize` -- bytes of the shared strings together, and of the texts of one sheet together
   - `depth: usize` -- nesting of the XML elements of a part
+  - `sheets: usize` -- sheets the workbook lists
+  - `names: usize` -- defined names and tables together
 
 **`impl Limits`**
 
@@ -77530,8 +78673,9 @@ resolution (each level halves the size).
 Not here: Part 2 (other wavelets, multiple-component transforms beyond RCT / ICT, trellis
 quantisation), precision above 24 bits.  A file that is cut short gives what was decoded up to
 there (like the common readers); limits (`Options::max_pixels` also for the channels a palette
-makes, tiles times components, code-blocks, precincts, the packets the progression looks at)
-refuse hostile files before they cost memory or time.
+makes, tiles times components, code-blocks, precincts, the packets and the layer-resolution
+passes the progression looks at, the bytes a tile's structures hold, `Options::max_mem` for all
+of it) refuse hostile files before they cost memory or time.
 ```
 
 ### `img_jp2` crate root
@@ -77550,6 +78694,9 @@ refuse hostile files before they cost memory or time.
   - `max_pixels: u64` -- the largest width \* height (the default: img_core's IMG_MAXPX_DEF)
   - `convert_sycc: bool` -- convert sYCC to sRGB (the default); false leaves the components as they are coded, with
     `Color::Unknown` (a reader that takes the colour space from elsewhere, like PDF)
+  - `max_mem: u64` -- the most bytes the decode may hold at once: the samples, a tile's planes and its structures
+    (0, the default: no limit beyond `max_pixels`; the structures of a tile then stay within the
+    size of the samples, at least 64 MB)
 
 - **`enum Color`**
   the colour space the JP2 header names (Unknown for a raw codestream)
@@ -77587,3 +78734,181 @@ refuse hostile files before they cost memory or time.
 
 - **`static CODEC: Codec`**
   jp2_codec: JP2, JPX and raw codestreams as 8-bit ARGB
+
+## img_jbig2
+
+*JBIG2 decoder* -- crate root [`lib/img_jbig2/src/lib.rs`](../lib/img_jbig2/src/lib.rs)
+
+```text
+img_jbig2 -- JBIG2 decoder (ITU-T T.88 | ISO/IEC 14492): bilevel images as PDF embeds them
+(JBIG2Decode, with its JBIG2Globals) and JBIG2 files
+
+  decode_embedded(data, globals, &Options) -> Bitmap / Error   PDF's JBIG2Decode: page 1
+  decode_file(data, &Options) -> Vec<Bitmap> / Error           a .jb2 / .jbig2 file: every page
+  probe(data) -> bool                                          the file header's id
+  Bitmap { width, height, stride, bits }                       1 = black, MSB first, rows
+                                                               padded to bytes
+  CODEC                                                        img_core's codec (page 1 as an
+                                                               8-bit ARGB surface) for img_all
+
+Modules: mq (the arithmetic decoder, integer decoding), huff (the Huffman tables), mmr (T.6),
+bitmap (images and combination operators), generic (generic and refinement regions), symbol
+(symbol dictionaries, text regions), halftone (pattern dictionaries, halftone regions).
+
+What it decodes: every segment type of a page -- page information (striped pages, pages of
+unknown height growing with their stripes, the default pixel and operator), end of stripe, end
+of page, end of file, tables; symbol dictionaries (arithmetic and Huffman, refinement /
+aggregate coding, collective bitmaps uncompressed or MMR, exports, contexts retained and used
+again), text regions (arithmetic and Huffman, refinement, transposed, every reference corner and
+combination operator), pattern dictionaries and halftone regions (MMR or arithmetic, skip,
+grids at any angle), generic regions (MMR; templates 0 to 3 with adaptive pixels and TPGDON;
+data of unknown length ended by its marker) and refinement regions (templates 0 and 1, TPGRON),
+each intermediate, immediate or lossless; the combination operators OR, AND, XOR, XNOR and
+REPLACE.  The file organisations sequential and random-access.
+
+Not here: colour (JBIG2 Amendment 3: colour palettes and coloured regions are ignored, the page
+stays bilevel), extension segments.  The segments are decoded once, in their order: the global
+ones where they stand, a page's onto the page their association names (a file's pages may
+interleave; PDF's embedded form has one page).  A damaged segment ends its page with what was
+decoded before it and that page's further segments are left out; the global ones and the other
+pages go on.  Limits (`Options::max_pixels`, symbol counts, the work of a stream: its pages' and
+regions' pixels, at most four times `max_pixels` plus 2^22) refuse hostile files before they
+cost memory or time, and symbol dictionaries and text regions stop where their arithmetic data
+has run out (mq.rs).
+```
+
+### `img_jbig2` crate root
+
+- **`enum Error`**
+  why a stream could not be decoded
+  - `NotJbig2` -- no JBIG2 file header (decode_file)
+  - `Truncated` -- the data ends early
+  - `Corrupt` -- a segment that breaks the standard
+  - `Unsupported` -- valid, but not decoded here
+  - `Limit` -- larger than the limits allow (or than the memory the allocator gives)
+  - `NoPage` -- no page in the data
+
+- **`struct Options`**
+  what to decode
+  - `max_pixels: u64` -- the largest width \* height of the page and of any region
+
+- **`struct Bitmap`**
+  a decoded page: 1 = black, MSB first, `stride` bytes a row
+  - `width: u32`
+  - `height: u32`
+  - `stride: usize`
+  - `bits: Vec<u8>`
+
+**`impl Bitmap`**
+
+- **`fn get(&self, x: u32, y: u32) -> bool`**
+  the pixel at (x, y): true for black
+
+- **`fn probe(d: &[u8]) -> bool`**
+  a JBIG2 file (its header's id)
+
+- **`fn decode_embedded(data: &[u8], globals: Option<&[u8]>, opt: &Options) -> Result<Bitmap, Error>`**
+  PDF's JBIG2Decode: the embedded segments (and those of JBIG2Globals) -> the first page
+
+- **`fn decode_file(data: &[u8], opt: &Options) -> Result<Vec<Bitmap>, Error>`**
+  a JBIG2 file (sequential or random-access) -> its pages, in the order of their page information
+  segments; one budget of work for the file (four times `Options::max_pixels` plus 2^22): the
+  pages past it are left out
+
+- **`static CODEC: Codec`**
+  jbig2_codec: the first page of a JBIG2 file as 8-bit ARGB (black on white)
+
+## cidmap
+
+*a JFLib library crate* -- crate root [`lib/cidmap/src/lib.rs`](../lib/cidmap/src/lib.rs)
+
+```text
+cidmap -- the predefined CMaps of Adobe's Chinese, Japanese and Korean character collections
+(character code -> CID) and their CID -> Unicode tables
+
+  predefined(name) -> Option<CMap>      a CMap of ISO 32000-1 Table 118 by its name
+                                        (90ms-RKSJ-H, GBK-EUC-H, UniJIS-UTF16-V, ...)
+  names() -> Vec<&'static str>          the CMaps this crate has (59)
+  CMap { name, collection, vertical, codespace }
+    code_len(bytes) -> usize            the length of the code at the start (1 to 4 bytes)
+    cid(code, len) -> Option<u32>       a code's CID (its CID range, else its notdef range)
+    ranges() -> &[CidRange]             every code -> CID range, with what usecmap brings in
+  Collection { Gb1, Cns1, Japan1, Korea1 }
+    from_ordering(b"Japan1"), ordering(), lang() (zh-Hans, zh-Hant, ja, ko)
+  to_unicode(collection) -> ToUnicode   CID -> text (Adobe's Adobe-Japan1-UCS2 and the like)
+    get(cid) -> Option<&str>, len()
+
+The data (data/cidmap.bin, made by tools/cidmap_gen.py from Adobe's files, BSD-3-Clause:
+licenses/adobe-cmap-resources-LICENSE.md) is one zstd frame per collection, unpacked when a
+CMap or table of it is asked for; callers keep what they use.  Identity-H and -V are not here:
+their CID is the two-byte code, with no collection.
+```
+
+### `cidmap` crate root
+
+- **`enum Collection`**
+  one of Adobe's four CJK character collections (Registry "Adobe")
+  - `Gb1` -- Adobe-GB1: simplified Chinese
+  - `Cns1` -- Adobe-CNS1: traditional Chinese
+  - `Japan1` -- Adobe-Japan1: Japanese
+  - `Korea1` -- Adobe-Korea1: Korean
+
+**`impl Collection`**
+
+- **`const ALL: [Collection; 4] = [Collection::Gb1, Collection::Cns1, Collection::Japan1, C ...`**
+- **`fn from_ordering(o: &[u8]) -> Option<Collection>`**
+  a CIDSystemInfo's Ordering (with Registry "Adobe")
+- **`fn ordering(self) -> &'static str`**
+- **`fn lang(self) -> &'static str`**
+  the language tag of its text, for choosing a font (Han characters take its forms)
+
+- **`struct CodeSpace`**
+  a range of the code space: codes of `len` bytes whose every byte lies between that of `lo`
+  and `hi`
+  - `len: u8`
+  - `lo: [u8; 4]`
+  - `hi: [u8; 4]`
+
+- **`struct CidRange`**
+  the codes `lo..=hi` of `len` bytes (big-endian, as u32) -> the CIDs from `cid` on
+  - `len: u8`
+  - `lo: u32`
+  - `hi: u32`
+  - `cid: u32`
+
+- **`struct CMap`**
+  a predefined CMap, with what it takes in by usecmap
+  - `name: &'static str`
+  - `collection: Collection`
+  - `vertical: bool` -- WMode 1: vertical writing
+  - `codespace: Vec<CodeSpace>`
+
+**`impl CMap`**
+
+- **`fn code_len(&self, b: &[u8]) -> usize`**
+  the length of the code at the start of `b` (1 to 4 bytes): the shortest the code space
+  has for it, else the code space's shortest length
+- **`fn cid(&self, code: u32, len: u8) -> Option<u32>`**
+  the CID of a code of `len` bytes: its CID range's, else its notdef range's
+- **`fn ranges(&self) -> &[CidRange]`**
+  every code -> CID range, sorted by (len, lo)
+
+- **`struct ToUnicode`**
+  CID -> Unicode text of a collection
+
+**`impl ToUnicode`**
+
+- **`fn get(&self, cid: u32) -> Option<&str>`**
+  a CID's text (a character, or a few of them)
+- **`fn len(&self) -> usize`**
+  the number of CIDs (with text or not)
+- **`fn is_empty(&self) -> bool`**
+
+- **`fn predefined(name: &[u8]) -> Option<CMap>`**
+  a predefined CMap by its name (ISO 32000-1 Table 118: GB-EUC-H to UniKS-UTF16-V)
+
+- **`fn names() -> Vec<&'static str>`**
+  the names of the CMaps this crate has, in the order of the data file
+
+- **`fn to_unicode(c: Collection) -> ToUnicode`**
+  a collection's CID -> Unicode table (empty if the data is damaged, which the tests rule out)

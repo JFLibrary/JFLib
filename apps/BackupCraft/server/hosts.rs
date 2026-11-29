@@ -172,9 +172,13 @@ pub fn browse(ctx: &Ctx, c: &Call) -> Response {
 }
 
 pub fn check(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(h): Option<Host> = rec(ctx.get(C_HOSTS, &c.param("id"))) else { return not_found("Host nicht gefunden") };
     let hh = h.clone();
-    let op = Ops::start(ctx, "host.check", &format!("Verbindung zu {} prüfen", h.name), &c.actor(), &h.id, "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "host.check", &format!("Verbindung zu {} prüfen", h.name), &c.actor(), &h.id, "", Box::new(move |o| {
         if hh.kind == HostKind::Server {
             return Ok(String::from("Der Backup-Server selbst ist erreichbar"));
         }

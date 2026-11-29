@@ -5,6 +5,10 @@
 // with only permissions set.  Passwords of revisions 5 and 6 are UTF-8 (SASLprep is not
 // applied: passwords with characters it changes need the form it gives), older ones
 // PDFDocEncoding (characters outside Latin-1 become "?").
+//
+// An incremental update (pdf::edit) encrypts what it adds with the document's key: RC4 as it
+// is, AES-CBC with PKCS#7 padding behind an IV that a hash of the key, the object and the data
+// gives (the same update always gives the same bytes; equal data in one object is all it shows).
 
 use super::object::{Dict, Name, Object, Ref};
 use super::Error;
@@ -81,6 +85,26 @@ fn aes_cbc_encrypt(aes: &Aes, iv: &[u8], data: &mut [u8]) {
         aes.encrypt(&mut prev);
         block.copy_from_slice(&prev);
     }
+}
+
+/// encrypt with AES-CBC and PKCS#7 padding, the IV in front (from a hash of the key, the
+/// object and the data)
+fn aes_seal(key: &[u8], r: Ref, data: &[u8]) -> Vec<u8> {
+    let Some(aes) = Aes::new(key) else { return data.to_vec() };
+    let mut h = crypto::Sha256::new();
+    h.update(key);
+    h.update(&r.num.to_le_bytes());
+    h.update(&r.generation.to_le_bytes());
+    h.update(data);
+    let iv = h.finalize();
+    let pad = 16 - data.len() % 16;
+    let mut body = Vec::with_capacity(16 + data.len() + pad);
+    body.extend_from_slice(&iv[..16]);
+    body.extend_from_slice(data);
+    body.resize(16 + data.len() + pad, pad as u8);
+    let (head, rest) = body.split_at_mut(16);
+    aes_cbc_encrypt(&aes, head, rest);
+    body
 }
 
 /// decrypt with AES-CBC, the IV in front, PKCS#7 padding removed when it is valid
@@ -334,6 +358,35 @@ impl Crypt {
         self.run(self.strings, r, data)
     }
 
+    fn seal(&self, method: Method, r: Ref, data: &[u8]) -> Vec<u8> {
+        match method {
+            Method::None => data.to_vec(),
+            Method::Rc4 => {
+                let mut out = data.to_vec();
+                rc4(&self.object_key(r, false), &mut out);
+                out
+            }
+            Method::Aes128 => aes_seal(&self.object_key(r, true), r, data),
+            Method::Aes256 => aes_seal(&self.key, r, data),
+        }
+    }
+
+    /// encrypt a string of object r
+    pub fn seal_string(&self, r: Ref, data: &[u8]) -> Vec<u8> {
+        self.seal(self.strings, r, data)
+    }
+
+    /// encrypt the data of stream r (encoded by its filters, without a /Crypt filter); `file`
+    /// an embedded file
+    pub fn seal_stream(&self, r: Ref, data: &[u8], file: bool) -> Vec<u8> {
+        self.seal(if file { self.files } else { self.streams }, r, data)
+    }
+
+    /// encrypt the strings of an object written as r (not a signature's /Contents)
+    pub fn seal_strings(&self, r: Ref, o: &mut Object) {
+        self.each_string(r, o, 0, &|s| *s = self.seal_string(r, s));
+    }
+
     /// a stream's data: `filter` is the name of a /Crypt filter of the stream, `file` an
     /// embedded file (EFF)
     pub fn stream(&self, r: Ref, data: &[u8], filter: Option<&[u8]>, file: bool) -> Vec<u8> {
@@ -349,25 +402,29 @@ impl Crypt {
     /// decrypt the strings of an object loaded from the file (not those of a signature's
     /// /Contents, which are never encrypted)
     pub fn strings_in(&self, r: Ref, o: &mut Object, depth: u32) {
+        self.each_string(r, o, depth, &|s| *s = self.string(r, s));
+    }
+
+    fn each_string(&self, r: Ref, o: &mut Object, depth: u32, f: &dyn Fn(&mut Vec<u8>)) {
         if depth > super::lex::MAX_DEPTH {
             return;
         }
         match o {
-            Object::String(s) => *s = self.string(r, s),
-            Object::Array(a) => a.iter_mut().for_each(|v| self.strings_in(r, v, depth + 1)),
-            Object::Dict(d) => self.dict_strings(r, d, depth),
-            Object::Stream(s) => self.dict_strings(r, &mut s.dict, depth),
+            Object::String(s) => f(s),
+            Object::Array(a) => a.iter_mut().for_each(|v| self.each_string(r, v, depth + 1, f)),
+            Object::Dict(d) => self.dict_strings(r, d, depth, f),
+            Object::Stream(s) => self.dict_strings(r, &mut s.dict, depth, f),
             _ => {}
         }
     }
 
-    fn dict_strings(&self, r: Ref, d: &mut Dict, depth: u32) {
+    fn dict_strings(&self, r: Ref, d: &mut Dict, depth: u32, f: &dyn Fn(&mut Vec<u8>)) {
         let sig = d.contains("ByteRange") && (d.is("Type", "Sig") || d.is("Type", "DocTimeStamp") || d.contains("SubFilter"));
-        for (k, v) in d.0.iter_mut() {
+        for (k, v) in d.map_mut().iter_mut() {
             if sig && k.as_bytes() == b"Contents" {
                 continue;
             }
-            self.strings_in(r, v, depth + 1);
+            self.each_string(r, v, depth + 1, f);
         }
     }
 }

@@ -3,24 +3,36 @@
 
 use alloc::string::String;
 
-use crate::props::escape;
+use crate::props::{escape, escaped_len};
 use crate::vsdx::Error;
 
 pub(super) struct Out {
     pub s: String,
     max: usize,
+    // a value that would not have fit was left out: the next check fails
+    over: bool,
 }
 
 impl Out {
     pub fn new(max: usize) -> Out {
-        Out { s: String::with_capacity(1 << 16), max }
+        Out { s: String::with_capacity(1 << 16), max, over: false }
     }
 
     fn check(&self) -> Result<(), Error> {
-        if self.s.len() > self.max {
+        if self.over || self.s.len() > self.max {
             return Err(Error::Limit("file"));
         }
         Ok(())
+    }
+
+    // escape `t` when what it becomes fits (checked before: escaping makes up to six bytes of
+    // one), else mark the writer as over its limit
+    fn escaped(&mut self, t: &str) {
+        if self.s.len().saturating_add(escaped_len(t)) > self.max {
+            self.over = true;
+        } else {
+            escape(t, &mut self.s);
+        }
     }
 
     /// `<name` (attributes follow, then `close` or `end_empty`)
@@ -34,7 +46,7 @@ impl Out {
         self.s.push(' ');
         self.s.push_str(name);
         self.s.push_str("='");
-        escape(value, &mut self.s);
+        self.escaped(value);
         self.s.push('\'');
     }
 
@@ -60,7 +72,7 @@ impl Out {
 
     /// text content (escaped)
     pub fn text(&mut self, t: &str) -> Result<(), Error> {
-        escape(t, &mut self.s);
+        self.escaped(t);
         self.check()
     }
 
@@ -80,7 +92,7 @@ impl Out {
             self.attr("F", f);
         }
         self.s.push('>');
-        escape(value, &mut self.s);
+        self.escaped(value);
         self.end(name)
     }
 }

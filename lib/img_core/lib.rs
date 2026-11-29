@@ -22,6 +22,7 @@
 //   quantize                                                -- R6-bgt (bmp / gif / tga)
 //   resample, xform, mip, ops (imgops.s)                    -- R6-xf
 //   icc_xform (+ icc_eval, icc_bi: icc_xform.s, icc.inc)    -- R6-icc
+//   icc_cms (every device space, f64 and grids; on icc_eval) -- U22
 //
 // Decoded images are gfx::Surface values (FMT_PARGB, or FMT_ARGB with IMGD_STRAIGHT).
 #![no_std]
@@ -45,6 +46,7 @@ pub mod exif;
 pub mod gzip;
 pub mod icc;
 mod icc_bi; // R6-icc
+pub mod icc_cms; // U22: every device space, f64
 mod icc_eval; // R6-icc
 pub mod icc_xform; // R6-icc
 pub mod inflate;
@@ -118,10 +120,14 @@ pub const IMGF_COUNT: u32 = 55;
 /// (register_external stops before it)
 pub const IMGF_SVG: u32 = IMGF_COUNT - 1;
 /// JPEG 2000 (JP2, JPX, J2K): the slot before SVG's, outside the static table until
-/// img_all::use_all_codecs fills it with img_jp2's codec.  register_external stops before it:
-/// the external codecs keep their numbers 23 to 52; a 31st external registration, which got
-/// slot 53 before, now gets 0, and a stored 53 now names JPEG 2000
+/// img_all::use_all_codecs fills it with img_jp2's codec (a stored 53 names JPEG 2000;
+/// register_external stops before IMGF_JBIG2)
 pub const IMGF_JP2: u32 = IMGF_COUNT - 2;
+/// JBIG2 files (their first page): the slot before JPEG 2000's, outside the static table until
+/// img_all::use_all_codecs fills it with img_jbig2's codec.  register_external stops before it:
+/// the external codecs keep their numbers 23 to 51; a 30th external registration, which got
+/// slot 52 before, now gets 0, and a stored 52 now names JBIG2
+pub const IMGF_JBIG2: u32 = IMGF_COUNT - 3;
 
 // ------------------------------------------------------------------ limits
 pub const IMG_MAXDIM: u32 = 65535; // largest width / height (ERR_DIMS)

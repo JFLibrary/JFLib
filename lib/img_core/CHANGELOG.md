@@ -10,8 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- `icc_cms`: ICC colour transforms for every device space. `ColorTransform::new(src, dst, intent, flags)` takes profiles of class scnr, mntr, prtr or spac with grey, RGB, CMY, CMYK, 2 to 15 colours (nCLR, MCHn), Lab, XYZ or another three-channel space and a PCS of XYZ or Lab (dst `None`: the built-in sRGB): matrix/TRC, kTRC and lut8, lut16, mAB and mBA tags of 1 to 15 channels, all four intents, black point compensation (`ICF_BPC`) with LittleCMS's black point detection. `eval` converts one colour in f64; `ColorGrid` samples a transform of 1 to 4 inputs for many pixels (`eval`, `rows8`), prelinearised as LittleCMS does; `profile_info` reads a profile's header. Curves are clipped to 0..1 (ICC.1); an mAB or mBA without B curves is `ERR_HDR`. Within 0.0012 of LittleCMS 2.17 on the 74 profiles of tools/cms_check.py; abstract, link and named colour profiles and mpet tags give `ERR_UNSUPPORTED`, hostile ones an error, a non-monotonic curve of 2^20 entries as a destination builds in bounded time
 - JDF_RAW_CMYK: a 4-component JPEG's samples as stored (YCCK after its YCC step, as libjpeg gives them) in the bytes R, G, B and A, for a caller with its own CMYK conversion
 - `IMGF_JP2`: the slot of JPEG 2000, the one before `IMGF_SVG`, outside the static table (img_all fills it with img_jp2's codec); `register_slot` takes it as it takes `IMGF_SVG`, and `register_external` stops before it, so the external codecs keep their numbers 23 to 52 (a 31st external registration, which got slot 53 before, now gets 0, and a stored 53 now names JPEG 2000)
+- `IMGF_JBIG2`: the slot of JBIG2, the one before `IMGF_JP2`, outside the static table (img_all fills it with img_jbig2's codec); `register_slot` takes it as it takes `IMGF_SVG`, and `register_external` stops before it, so the external codecs keep their numbers 23 to 51 (a 30th external registration, which got slot 52 before, now gets 0, and a stored 52 now names JBIG2)
 
 ### Changed
 

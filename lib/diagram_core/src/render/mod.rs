@@ -323,7 +323,7 @@ pub struct ImageItem {
     pub format: String,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ImageSource {
     /// a part of the package: Document::parts, by name
     Part(Sym),

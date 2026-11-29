@@ -154,12 +154,13 @@ fn run_backup(o: &OpCtl, ctx: &Ctx, job: &Job, r: &Repository, s: &mut Session) 
 }
 
 pub fn start_job(ctx: &Arc<Ctx>, job: &Job, actor: &str) -> Result<String, String> {
+    let admission = ctx.ops.reserve()?;
     let r: Repository = rec(ctx.get(C_REPOS, &job.repository_id)).ok_or("Das Repository des Jobs fehlt")?;
     let mut session = engine::session_for(ctx, SessionKind::Backup, job, "");
     engine::set_status(ctx, &job.id, SessionStatus::Running, None);
     let job = job.clone();
     let sid = session.id.clone();
-    let op = Ops::start(ctx, "job.run", &format!("{}: Sicherung", job.name), actor, &job.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "job.run", &format!("{}: Sicherung", job.name), actor, &job.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         engine::session_log(&ctx, &session, LogLevel::Info, &format!("Sitzung gestartet: {}", job.name));
         let res = run_backup(o, &ctx, &job, &r, &mut session);

@@ -95,6 +95,14 @@
 //   (jxl-module) the loadable JPEG XL writer module: jxlenc_set_path / jxlenc_ready /
 //            jxlenc_encode (modhost.rs; the records in modabi.rs)
 //
+// Where: Windows, Linux, macOS, iOS and Android have every module above (docs/ANDROID.md AN0 to
+// AN5: on Android threads, the pool, sync, net, fs, watch, certs, printing through the system's
+// dialog and the system's fonts as on the desktop; process and service are there but answer
+// ENOTSUP / an error, trash and hard links false, the tray's symbol, global hotkeys, autostart
+// and the desktop's file types false / Unavailable -- docs/ANDROID.md "Bewusst nicht"; the facade
+// jflib has every crate there but update).  The browser has no process, sync,
+// fs, service, watch, certs or rand of its own; its net is the page's WebSocket.
+//
 // The layer knows events, pixel rows, files and threads only -- no UI, no gfx.  One of the
 // four library crates that may contain `unsafe` (rt, simd, plat, gpu); nothing unsafe leaves it
 // but dl_sym and dl_close (a symbol of a library loaded at run time is the caller's to trust).
@@ -104,8 +112,9 @@ extern crate std;
 
 extern crate alloc;
 
-/// Owned native child processes with pipes and process-tree lifetime management.
-#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+/// Owned native child processes with pipes and process-tree lifetime management (Android: none,
+/// every start answers ENOTSUP).
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 pub mod process;
 /// Mutex, Condvar, RwLock and bounded channels for worker threads.
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
@@ -114,16 +123,17 @@ pub mod sync;
 /// errors, in the browser the page's WebSocket (G7d).
 pub mod net;
 /// Metadata, directory listings, links, times, free space, owner-only files, the local zone.
-#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 pub mod fs;
-/// Running as a system service (Windows service control manager, systemd units).
-#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+/// Running as a system service (Windows service control manager, systemd units; Android: none,
+/// install and the others answer an error).
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 pub mod service;
 /// Changes below folders as they happen (continuous data protection).
-#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 pub mod watch;
 /// The operating system's trusted certificate authorities (TLS clients of public servers).
-#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 pub mod certs;
 // The system's cryptographic random numbers (fill_random, random_bytes): Windows, Linux, Apple
 // and Android; not in the browser (there the page's crypto.getRandomValues).

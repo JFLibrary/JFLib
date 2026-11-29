@@ -144,7 +144,10 @@ const OPEN_FILES: usize = 32;
 /// two hex digits), index/<pack>.idx, snapshots/<id>.snap and LOCK (plat::FileLock: one
 /// holder at a time on this machine).  Files and folders are the owner's only
 /// (write_file_private, mkdir_private); a write goes to a temporary sibling that is synced
-/// and renamed into place.  The path can be a vfs name too (mem://, a mount).
+/// and renamed into place.  The path can be a vfs name too (mem://, a mount).  Listings and
+/// removals go through open folders (plat::fs::Dir): the repository's folder is taken as it
+/// is, a folder below it that is a link (data, a pack folder, index, snapshots) is refused, so
+/// gc never removes another repository's packs through it.
 pub struct Folder {
     path: String,
     files: Mutex<Vec<(String, Arc<plat::File>)>>,
@@ -173,17 +176,51 @@ impl Folder {
     }
 
     fn file(&self, kind: Kind, name: &str) -> CasResult<String> {
+        let (sub, leaf) = Folder::place(kind, name)?;
+        let dir = if sub.is_empty() { self.path.clone() } else { self.join(&sub) };
+        Ok(plat::fs::join(&dir, &leaf))
+    }
+
+    // the folder of an object below the repository's ("": the repository's own, "data/ab") and
+    // its file name there
+    fn place(kind: Kind, name: &str) -> CasResult<(String, String)> {
         // (a pack goes into the folder of its first two bytes: they must be whole letters,
         // name_ok lets "€a" through, and &name[..2] cut the euro sign in two)
         if !name_ok(name) || (kind == Kind::Pack && !name.is_char_boundary(2)) {
             return Err(CasError::Io(format!("invalid name {:?}", name)));
         }
         Ok(match kind {
-            Kind::Config => self.join(&format!("{}.json", name)),
-            Kind::Pack => plat::fs::join(&plat::fs::join(&self.dir(Kind::Pack), &name[..2]), &format!("{}.pack", name)),
-            Kind::Index => plat::fs::join(&self.dir(kind), &format!("{}.idx", name)),
-            Kind::Snapshot => plat::fs::join(&self.dir(kind), &format!("{}.snap", name)),
+            Kind::Config => (String::new(), format!("{}.json", name)),
+            Kind::Pack => (format!("data/{}", &name[..2]), format!("{}.pack", name)),
+            Kind::Index => (String::from("index"), format!("{}.idx", name)),
+            Kind::Snapshot => (String::from("snapshots"), format!("{}.snap", name)),
         })
+    }
+
+    // The folder `sub` of the repository opened by handle ("": the repository's folder as it is,
+    // also through a link: the configured place).  Every folder below it is opened without
+    // following a link, so a folder of the repository that is (or becomes) a link -- to another
+    // repository, say -- never leads a listing or a removal there.  A mount without OS files
+    // has no links: by path as before.
+    fn under(&self, sub: &str) -> CasResult<Under> {
+        if plat::vfs::os_path(&self.path).is_none() {
+            return Ok(Under::Path);
+        }
+        let Some(mut d) = plat::fs::Dir::open(&self.path) else {
+            return if missing(&self.path) { Ok(Under::Os(None)) } else { Err(io("cannot open", &self.path)) };
+        };
+        let mut path = self.path.clone();
+        for name in sub.split('/').filter(|n| !n.is_empty()) {
+            path = plat::fs::join(&path, name);
+            match d.lstat(name) {
+                None if missing(&path) => return Ok(Under::Os(None)),
+                None => return Err(io("cannot open", &path)),
+                Some(m) if !m.is_dir() => return Err(io("no folder of the repository (a link?)", &path)),
+                Some(_) => {}
+            }
+            d = d.open_dir(name).ok_or_else(|| io("cannot open", &path))?;
+        }
+        Ok(Under::Os(Some(d)))
     }
 
     fn open(&self, path: &str) -> CasResult<Option<Arc<plat::File>>> {
@@ -214,6 +251,25 @@ impl Folder {
         }
     }
 
+    // listed() for the folder `sub` of the repository (`dir`: its path), by handle where there
+    // are OS files: regular files only, sizes of the entries themselves
+    fn listed_under(&self, sub: &str, dir: &str, suffix: &str, out: &mut Vec<(String, u64)>) -> CasResult<()> {
+        let d = match self.under(sub)? {
+            Under::Path => return self.listed(dir, suffix, out),
+            Under::Os(None) => return Ok(()),
+            Under::Os(Some(d)) => d,
+        };
+        for e in d.read_dir().ok_or_else(|| io("cannot list", dir))? {
+            let Some(stem) = e.name.strip_suffix(suffix) else { continue };
+            if e.kind != plat::fs::FileKind::File || !name_ok(stem) {
+                continue;
+            }
+            let Some(m) = d.lstat(&e.name) else { continue }; // (gone since the listing)
+            out.push((String::from(stem), m.size));
+        }
+        Ok(())
+    }
+
     fn listed(&self, dir: &str, suffix: &str, out: &mut Vec<(String, u64)>) -> CasResult<()> {
         for e in Folder::entries(dir)? {
             let Some(stem) = e.name.strip_suffix(suffix) else { continue };
@@ -231,6 +287,14 @@ impl Folder {
 
 fn io(what: &str, path: &str) -> CasError {
     CasError::Io(format!("{} {}", what, path))
+}
+
+// a folder of a repository (Folder::under)
+enum Under {
+    // an OS folder or a folder mount, opened (None: not there)
+    Os(Option<plat::fs::Dir>),
+    // a mount without OS files: by path
+    Path,
 }
 
 // nothing there (not: there, but unreadable)
@@ -303,10 +367,23 @@ impl Store for Folder {
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let p = self.file(kind, name)?;
+        let (sub, leaf) = Folder::place(kind, name)?;
         // an open handle keeps Windows from deleting the file
         self.files.lock().retain(|(q, _)| *q != p);
-        if !plat::delete(&p) && !missing(&p) {
-            return Err(io("cannot delete", &p));
+        // in the folder opened by handle: one swapped for a link after gc listed it (to another
+        // repository's packs) is refused, the file itself removed as what it is
+        match self.under(&sub)? {
+            Under::Path => {
+                if !plat::delete(&p) && !missing(&p) {
+                    return Err(io("cannot delete", &p));
+                }
+            }
+            Under::Os(None) => {} // (no folder: no object either)
+            Under::Os(Some(d)) => {
+                if !d.remove(&leaf) && d.lstat(&leaf).is_some() {
+                    return Err(io("cannot delete", &p));
+                }
+            }
         }
         plat::fs::sync_dir(plat::fs::parent(&p));
         Ok(())
@@ -317,25 +394,29 @@ impl Store for Folder {
         match kind {
             Kind::Pack => {
                 let data = self.dir(Kind::Pack);
-                for d in Folder::entries(&data)? {
-                    if d.kind == plat::fs::FileKind::Dir {
-                        let at = out.len();
-                        self.listed(&plat::fs::join(&data, &d.name), ".pack", &mut out)?;
-                        // only where get finds them: below their first two characters
-                        let mut k = at;
-                        while k < out.len() {
-                            if out[k].0.get(..2) == Some(d.name.as_str()) {
-                                k += 1;
-                            } else {
-                                out.swap_remove(k);
-                            }
+                let names: Vec<String> = match self.under("data")? {
+                    Under::Path => Folder::entries(&data)?.into_iter().filter(|d| d.kind == plat::fs::FileKind::Dir).map(|d| d.name).collect(),
+                    Under::Os(None) => Vec::new(),
+                    // (a link among them is no folder of packs: left out)
+                    Under::Os(Some(d)) => d.read_dir().ok_or_else(|| io("cannot list", &data))?.into_iter().filter(|e| e.kind == plat::fs::FileKind::Dir && name_ok(&e.name)).map(|e| e.name).collect(),
+                };
+                for name in names {
+                    let at = out.len();
+                    self.listed_under(&format!("data/{}", name), &plat::fs::join(&data, &name), ".pack", &mut out)?;
+                    // only where get finds them: below their first two characters
+                    let mut k = at;
+                    while k < out.len() {
+                        if out[k].0.get(..2) == Some(name.as_str()) {
+                            k += 1;
+                        } else {
+                            out.swap_remove(k);
                         }
                     }
                 }
             }
-            Kind::Config => self.listed(&self.path, ".json", &mut out)?,
-            Kind::Index => self.listed(&self.dir(kind), ".idx", &mut out)?,
-            Kind::Snapshot => self.listed(&self.dir(kind), ".snap", &mut out)?,
+            Kind::Config => self.listed_under("", &self.path, ".json", &mut out)?,
+            Kind::Index => self.listed_under("index", &self.dir(kind), ".idx", &mut out)?,
+            Kind::Snapshot => self.listed_under("snapshots", &self.dir(kind), ".snap", &mut out)?,
         }
         Ok(out)
     }

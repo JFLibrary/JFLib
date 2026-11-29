@@ -10,6 +10,7 @@
 //   lzss(&data, Pack::Repeats) / bomb(n)        LZSS as the streams use it
 //   chunk / list_chunk / chunk_raw / SEP        chunks and the zero words between them
 //   stencil(&masters) -> Stream                 a small stencil: names, masters, a shape each
+//   stencil_with(&masters, &shape)              the same with these chunks as each shape
 //   file(&doc) -> Vec<u8>                       a compound file with the stream VisioDocument
 //
 // The stream's layout (stream.rs): "Visio (TM) Drawing\r\n" at 0, the version (u16) at 0x1A, the
@@ -398,6 +399,11 @@ pub fn shape_chunks(id: u32, w: f64, h: f64) -> Vec<u8> {
 /// list each (page sheet, prompt, one shape of 1 x 0.5 in at pointer index 3) and the masters'
 /// name index; the masters' IDs are their pointer indices 0, 1, ..
 pub fn stencil(masters: &[(&str, &str)]) -> Stream {
+    stencil_with(masters, &shape_chunks(3, 1.0, 0.5))
+}
+
+/// `stencil` with `shape` (a chunk stream) as each master's shape
+pub fn stencil_with(masters: &[(&str, &str)], shape: &[u8]) -> Stream {
     let mut names = Vec::new();
     for (n, nu) in masters {
         for s in [n, nu] {
@@ -418,7 +424,7 @@ pub fn stencil(masters: &[(&str, &str)]) -> Stream {
                 Stream::chunks(T_PAGE_SHEET, &sheet).packed(Pack::Repeats).s(),
                 Entry::Null,
                 Stream::blob(T_PROMPT, &utf16z(&alloc::format!("Hinweis {k}"))).s(),
-                Stream::chunks(T_SHAPE, &shape_chunks(3, 1.0, 0.5)).packed(Pack::Repeats).s(),
+                Stream::chunks(T_SHAPE, shape).packed(Pack::Repeats).s(),
             ],
         )
         .packed(Pack::Repeats);

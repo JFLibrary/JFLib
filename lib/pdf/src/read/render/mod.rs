@@ -1,6 +1,8 @@
-// Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels.  The content
-// stream runs through a graphics state (q / Q, cm, the line style, colours in every colour
-// space, ExtGState with alpha, blend mode and soft mask), paths are filled with the non-zero or
+// Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels (sRGB).  The
+// content stream runs through a graphics state (q / Q, cm, the line style, colours in every
+// colour space with ICC profiles, the Default* spaces and the output intent (color.rs), the
+// rendering intent of ri and RI, ExtGState with alpha, blend mode and soft mask), paths are
+// filled with the non-zero or
 // even-odd rule and stroked with caps, joins, miter limit and dashes in user space (also under
 // a non-uniform matrix), clipping paths and text clipping are masks.  Text through the glyph
 // outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or substitutes
@@ -8,9 +10,10 @@
 // stencil masks, colour-key masks, soft masks, the JPEG filter (through img_jpeg) and
 // CCITTFax; shadings of every type (sh and as patterns), tiling patterns coloured and
 // uncoloured; form XObjects, transparency groups and soft masks (luminosity and alpha, with
-// backdrop and transfer function); the annotations' appearances; optional content (the
-// default configuration, membership dictionaries); JPXDecode images through img_jp2.  Not here:
-// JBIG2Decode images (left out), knockout and non-isolated groups (drawn as isolated ones),
+// backdrop and transfer function); the annotations' appearances, and for a form field without
+// one (or under NeedAppearances) the appearance edit::form makes from its value; optional content (the
+// default configuration, membership dictionaries); JPXDecode images through img_jp2, JBIG2Decode
+// images through img_jbig2.  Not here: knockout and non-isolated groups (drawn as isolated ones),
 // overprint, halftones, transfer functions outside soft masks.
 //
 //   let doc = read::Document::open(bytes)?;
@@ -29,7 +32,7 @@ mod shade;
 mod type1;
 
 use super::content::Ops;
-use super::object::{Dict, Object, Ref};
+use super::object::{Dict, Object, Ref, Stream};
 use super::{Document, Error, Page};
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::rc::Rc;
@@ -81,6 +84,9 @@ pub struct FontQuery<'a> {
     pub symbolic: bool,
     /// a simple font (one byte per code), not a composite one
     pub text: bool,
+    /// a composite font of one of Adobe's CJK collections: the language of its text (zh-Hans,
+    /// zh-Hant, ja, ko), so a substitute has its characters (in its forms)
+    pub lang: Option<&'a str>,
 }
 
 /// where substitutes for fonts that are not embedded come from: a TrueType, OpenType or Type 1
@@ -91,14 +97,17 @@ pub trait FontSource {
 
 /// the system's fonts (text::fontdb), searched once: for the 14 standard fonts their
 /// metric-compatible families (URW's Nimbus, Liberation, the Windows fonts), others by name and
-/// flags
+/// flags; a font with a language (`FontQuery::lang`) by its own name, else the system's serif or
+/// sans-serif font for the language (text::fontconf: fontconfig's rules on Linux, Noto Sans CJK
+/// JP for ja, say; the built-in ones elsewhere)
 pub struct SystemFonts {
     db: RefCell<Option<text::fontdb::FontDb>>,
+    conf: RefCell<Option<text::fontconf::FontConf>>,
 }
 
 impl Default for SystemFonts {
     fn default() -> SystemFonts {
-        SystemFonts { db: RefCell::new(None) }
+        SystemFonts { db: RefCell::new(None), conf: RefCell::new(None) }
     }
 }
 
@@ -133,6 +142,32 @@ fn families(q: &FontQuery) -> Vec<&'static str> {
     if q.serif { serif.to_vec() } else { sans.to_vec() }
 }
 
+/// the families for a CJK font's language, best first: Noto CJK and Source Han (any system), then
+/// those of Windows, macOS and Linux; a serif font tries the serif ones (Mincho, Song, Ming,
+/// Batang) first
+fn cjk_families(lang: &str, serif: bool) -> Vec<&'static str> {
+    let (sans, ser): (&[&str], &[&str]) = match lang {
+        "ja" => (
+            &["Noto Sans CJK JP", "Source Han Sans JP", "Yu Gothic", "Meiryo", "MS Gothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "IPAexGothic", "IPAGothic", "TakaoGothic", "VL Gothic"],
+            &["Noto Serif CJK JP", "Source Han Serif JP", "Yu Mincho", "MS Mincho", "Hiragino Mincho ProN", "IPAexMincho", "IPAMincho", "TakaoMincho"],
+        ),
+        "zh-Hans" => (
+            &["Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "DengXian", "SimHei", "PingFang SC", "Hiragino Sans GB", "Heiti SC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei"],
+            &["Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "NSimSun", "STSong", "Songti SC", "AR PL UMing CN", "AR PL SungtiL GB"],
+        ),
+        "zh-Hant" => (
+            &["Noto Sans CJK TC", "Source Han Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei"],
+            &["Noto Serif CJK TC", "Source Han Serif TC", "PMingLiU", "MingLiU", "LiSong Pro", "Songti TC", "AR PL UMing TW", "AR PL New Sung"],
+        ),
+        "ko" => (
+            &["Noto Sans CJK KR", "Source Han Sans KR", "Malgun Gothic", "Gulim", "Dotum", "Apple SD Gothic Neo", "NanumGothic", "UnDotum", "Baekmuk Gulim"],
+            &["Noto Serif CJK KR", "Source Han Serif KR", "Batang", "AppleMyungjo", "NanumMyeongjo", "UnBatang", "Baekmuk Batang"],
+        ),
+        _ => (&[], &[]),
+    };
+    if serif { ser.iter().chain(sans).copied().collect() } else { sans.iter().chain(ser).copied().collect() }
+}
+
 impl FontSource for SystemFonts {
     fn find(&self, q: &FontQuery) -> Option<(Vec<u8>, u32)> {
         let mut db = self.db.borrow_mut();
@@ -148,7 +183,19 @@ impl FontSource for SystemFonts {
         if !own.is_empty() && !q.name.to_ascii_lowercase().contains("helvetica") && !q.name.to_ascii_lowercase().starts_with("times") {
             tries.push(own.into());
         }
-        tries.extend(families(q).into_iter().map(String::from));
+        // a CJK font: the usual fonts of its language (a Latin family lacks its characters), then
+        // what fontconfig's rules put first for the language, then its serif or sans-serif choice
+        if let Some(lang) = q.lang {
+            tries.extend(cjk_families(lang, q.serif).into_iter().map(String::from));
+            let mut conf = self.conf.borrow_mut();
+            let conf = conf.get_or_insert_with(text::fontconf::FontConf::system);
+            tries.extend(conf.lang_families(lang));
+            if let Some((_, _, fam)) = db.resolve(conf, if q.serif { "serif" } else { "sans-serif" }, lang, weight, q.italic) {
+                tries.push(fam);
+            }
+        } else {
+            tries.extend(families(q).into_iter().map(String::from));
+        }
         for fam in &tries {
             if let Some((i, _)) = db.find(fam, weight, q.italic) {
                 let face = db.face(i)?;
@@ -171,8 +218,57 @@ pub(crate) struct Cache {
     /// glyphs drawn: (font, code, the glyph's device matrix, its quarter-pixel phase)
     glyphs: RefCell<BTreeMap<(usize, u32, [u64; 4], u8), (Rc<fonts::GFont>, Option<Rc<canvas::Cover>>)>>,
     glyph_bytes: core::cell::Cell<usize>,
-    subst: RefCell<BTreeMap<(String, bool, bool, bool), Option<Rc<fonts::Prog>>>>,
+    subst: RefCell<BTreeMap<(String, bool, bool, bool, Option<String>), Option<Rc<fonts::Prog>>>>,
+    /// the font programs by where they are: an embedded one by its stream (and kind), a
+    /// substitute by its size, face and a fingerprint of its bytes (many names find one file);
+    /// the bytes of all programs held stay within PROG_CACHE
+    progs: RefCell<BTreeMap<(usize, usize, u64), Option<Rc<fonts::Prog>>>>,
+    prog_bytes: core::cell::Cell<usize>,
     system: OnceCell<Rc<dyn FontSource>>,
+    /// ICC profiles by their stream (color::Icc::of), and the ColorGrids the document may
+    /// still build
+    icc: RefCell<BTreeMap<Ref, Option<Rc<color::Icc>>>>,
+    icc_grids: OnceCell<Rc<core::cell::Cell<usize>>>,
+    /// the last key given to resources with Default* spaces (Res::key)
+    res_keys: core::cell::Cell<u64>,
+    /// the codes of the fonts of fields whose appearances drawing makes (edit::widget_ap)
+    pub(crate) field_codes: crate::edit::CodeCache,
+}
+
+impl Cache {
+    fn res_key(&self) -> u64 {
+        let k = self.res_keys.get().wrapping_add(1).max(1);
+        self.res_keys.set(k);
+        k
+    }
+
+    fn icc_grids(&self) -> Rc<core::cell::Cell<usize>> {
+        self.icc_grids.get_or_init(|| Rc::new(core::cell::Cell::new(color::ICC_GRIDS))).clone()
+    }
+
+    /// keep a program of `len` bytes; past PROG_CACHE everything that holds programs is let go
+    /// first (4096 font dictionaries on one FontFile2 of 50 MB held 4096 copies of it)
+    fn keep_prog(&self, key: (usize, usize, u64), p: Option<Rc<fonts::Prog>>, len: usize) {
+        if self.prog_bytes.get() + len > PROG_CACHE {
+            self.progs.borrow_mut().clear();
+            self.subst.borrow_mut().clear();
+            self.fonts.borrow_mut().clear();
+            self.glyphs.borrow_mut().clear();
+            self.glyph_bytes.set(0);
+            self.prog_bytes.set(0);
+        }
+        self.prog_bytes.set(self.prog_bytes.get() + len);
+        self.progs.borrow_mut().insert(key, p);
+    }
+}
+
+/// a fingerprint of a font file: its length and FNV-1a of its first and last 4 KB
+fn fingerprint(d: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ d.len() as u64;
+    for &c in d.iter().take(4096).chain(d.iter().skip(d.len().saturating_sub(4096))) {
+        h = (h ^ c as u64).wrapping_mul(0x0100_0000_01b3);
+    }
+    h
 }
 
 pub(super) type M = [f64; 6];
@@ -230,28 +326,59 @@ const GLYPH_CACHE: usize = 16 << 20;
 /// the pixels painted for a page: this many per pixel of the page, at least MIN_WORK
 const WORK_PER_PX: u64 = 1024;
 const MIN_WORK: u64 = 1 << 27;
+/// a content stream costs an operator for this many of its bytes each time it is run (a form of
+/// a megabyte of white space drawn a million times has no operators), as does decoding a form,
+/// a CharProc or a font program
+const BYTES_PER_OP: usize = 64;
+/// the masks a page makes (clips that are no rectangle, soft masks), in bytes: this many per
+/// pixel of the page, at least MIN_MASKS (each q may hold one)
+const MASK_PER_PX: u64 = 64;
+const MIN_MASKS: u64 = 1 << 28;
+/// the decoded CharProcs of Type 3 glyphs kept for a page, in bytes
+const T3_CACHE: usize = 32 << 20;
+/// the decoded images kept for a page, in bytes
+const IMAGE_CACHE: usize = 256 << 20;
+/// the font programs kept for a document, in bytes
+const PROG_CACHE: usize = 256 << 20;
+/// the patterns kept for a page (by reference and the matrix of their space)
+const PATTERN_CACHE: usize = 256;
 
-/// a colour of the graphics state: its space, components, RGB, or a pattern
+/// a colour of the graphics state: its space, components, RGB (under intent), or a pattern
 #[derive(Clone)]
 struct Paint {
     cs: Rc<Cs>,
     comps: Vec<f64>,
     rgb: [u8; 3],
     pat: Option<Rc<shade::Pattern>>,
+    intent: u8,
 }
 
 impl Paint {
-    fn new(cs: Rc<Cs>) -> Paint {
+    fn new(cs: Rc<Cs>, intent: u8) -> Paint {
         let comps = cs.initial();
-        let c = cs.rgb(&comps);
-        Paint { cs, comps, rgb: [to8(c[0]), to8(c[1]), to8(c[2])], pat: None }
+        let c = cs.rgb_i(&comps, intent, false);
+        Paint { cs, comps, rgb: [to8(c[0]), to8(c[1]), to8(c[2])], pat: None, intent }
     }
 
     fn set(&mut self, comps: &[f64]) {
         let n = self.cs.n();
         self.comps = comps.iter().take(n).copied().collect();
         self.comps.resize(n, 0.0);
-        let c = self.cs.rgb(&self.comps);
+        let c = self.cs.rgb_i(&self.comps, self.intent, false);
+        self.rgb = [to8(c[0]), to8(c[1]), to8(c[2])];
+    }
+
+    /// the colour under another rendering intent
+    fn reintent(&mut self, intent: u8) {
+        if self.intent == intent {
+            return;
+        }
+        self.intent = intent;
+        let c = match &*self.cs {
+            Cs::Pattern { under: Some(u) } => u.rgb_i(&self.comps, intent, false),
+            Cs::Pattern { under: None } => return,
+            cs => cs.rgb_i(&self.comps, intent, false),
+        };
         self.rgb = [to8(c[0]), to8(c[1]), to8(c[2])];
     }
 }
@@ -280,6 +407,40 @@ struct Gs {
     tl: f64,
     rise: f64,
     mode: i64,
+    /// the rendering intent (ri, RI; 8.6.5.8)
+    intent: u8,
+}
+
+impl Gs {
+    /// the state a page begins with (and an annotation's appearance, as for a page of its own)
+    fn fresh(ctm: M, rect: Rect) -> Gs {
+        let gray = Rc::new(Cs::Gray);
+        Gs {
+            ctm,
+            clip: Clip { rect, mask: None },
+            fill: Paint::new(gray.clone(), color::RI_RELATIVE),
+            stroke: Paint::new(gray, color::RI_RELATIVE),
+            lw: 1.0,
+            cap: 0,
+            join: 0,
+            miter: 10.0,
+            dash: Rc::new(Vec::new()),
+            phase: 0.0,
+            fill_alpha: 1.0,
+            stroke_alpha: 1.0,
+            blend: Blend::Normal,
+            smask: None,
+            font: None,
+            size: 0.0,
+            tc: 0.0,
+            tw: 0.0,
+            th: 1.0,
+            tl: 0.0,
+            rise: 0.0,
+            mode: 0,
+            intent: color::RI_RELATIVE,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -299,12 +460,20 @@ struct Res {
     patterns: Dict,
     shadings: Dict,
     props: Dict,
+    /// what DeviceGray, DeviceRGB and DeviceCMYK are under these resources (Cs::device)
+    dev: OnceCell<[Rc<Cs>; 3]>,
+    /// 0, or for resources with Default* spaces a key of their own: what is resolved under them
+    /// (colour spaces, shadings, images) is cached under it
+    key: u64,
 }
 
 impl Res {
     fn of(doc: &Document, res: &Dict) -> Res {
         let get = |k: &str| res.get(k).map(|o| doc.dict(o)).unwrap_or_default();
+        let cs = get("ColorSpace");
+        let key = if ["DefaultGray", "DefaultRGB", "DefaultCMYK"].iter().any(|k| cs.get(k).is_some()) { doc.render_cache().res_key() } else { 0 };
         Res {
+            key,
             all: res.clone(),
             fonts: get("Font"),
             xobjects: get("XObject"),
@@ -312,6 +481,7 @@ impl Res {
             patterns: get("Pattern"),
             shadings: get("Shading"),
             props: get("Properties"),
+            dev: OnceCell::new(),
         }
     }
 }
@@ -343,12 +513,24 @@ struct Run<'d> {
     depth: usize,
     forms: Vec<Ref>,
     form_cache: BTreeMap<Ref, Option<Rc<Form>>>,
-    images: BTreeMap<Ref, Option<Rc<image::Img>>>,
-    cs_cache: BTreeMap<Ref, Option<Rc<Cs>>>,
-    shadings: BTreeMap<Ref, Option<Rc<shade::Shading>>>,
+    /// images by reference, the rendering intent and the resources' key
+    images: BTreeMap<(Ref, u8, u64), Option<Rc<image::Img>>>,
+    image_bytes: usize,
+    /// colour spaces by reference and the resources' key (Default* resolves inside them)
+    cs_cache: BTreeMap<(Ref, u64), Option<Rc<Cs>>>,
+    /// shadings by reference and rendering intent
+    shadings: BTreeMap<(Ref, u8, u64), Option<Rc<shade::Shading>>>,
+    /// patterns by reference and the matrix of their space (each scn parsed and drew it anew)
+    patterns: BTreeMap<(Ref, [u64; 6], u8), Option<Rc<shade::Pattern>>>,
+    /// Type 3 CharProcs decoded, by where their data is
+    t3_procs: BTreeMap<(usize, usize), Option<Rc<Vec<u8>>>>,
+    t3_bytes: usize,
     ops: u64,
     work: u64,
     budget: u64,
+    /// the bytes of the masks made so far, and the most for the page
+    mask_bytes: u64,
+    mask_cap: u64,
     /// the OCGs off in the default configuration, the marked content open (true: hidden)
     oc_off: BTreeSet<Ref>,
     mc: Vec<bool>,
@@ -360,6 +542,8 @@ struct Run<'d> {
     t3_clip: bool,
     codes: Vec<(u32, u8)>,
     error: Option<Error>,
+    /// the page's output intents (color::output_intents)
+    oi: color::Oi,
 }
 
 impl Document {
@@ -392,6 +576,7 @@ impl Document {
         let pixels = (rw as u64) * (rh as u64);
         let mut run = Run::new(self, opt, layer, dev, pixels);
         run.oc_off = self.oc_off();
+        run.oi = color::output_intents(self, &p.dict);
         let res = Rc::new(Res::of(self, &p.resources));
         let content = self.contents(page)?;
         // the page is clipped to its crop box
@@ -481,31 +666,7 @@ fn device_matrix(p: &Page, dpi: f64, rx: f64, ry: f64) -> M {
 impl<'d> Run<'d> {
     fn new(doc: &'d Document, opt: &'d RenderOptions, layer: Layer, dev: M, pixels: u64) -> Run<'d> {
         let rect = layer.rect;
-        let gray = Rc::new(Cs::Gray);
-        let gs = Gs {
-            ctm: dev,
-            clip: Clip { rect, mask: None },
-            fill: Paint::new(gray.clone()),
-            stroke: Paint::new(gray),
-            lw: 1.0,
-            cap: 0,
-            join: 0,
-            miter: 10.0,
-            dash: Rc::new(Vec::new()),
-            phase: 0.0,
-            fill_alpha: 1.0,
-            stroke_alpha: 1.0,
-            blend: Blend::Normal,
-            smask: None,
-            font: None,
-            size: 0.0,
-            tc: 0.0,
-            tw: 0.0,
-            th: 1.0,
-            tl: 0.0,
-            rise: 0.0,
-            mode: 0,
-        };
+        let gs = Gs::fresh(dev, rect);
         Run {
             doc,
             opt,
@@ -520,11 +681,17 @@ impl<'d> Run<'d> {
             forms: Vec::new(),
             form_cache: BTreeMap::new(),
             images: BTreeMap::new(),
+            image_bytes: 0,
             cs_cache: BTreeMap::new(),
             shadings: BTreeMap::new(),
+            patterns: BTreeMap::new(),
+            t3_procs: BTreeMap::new(),
+            t3_bytes: 0,
             ops: 0,
             work: 0,
             budget: pixels.saturating_mul(WORK_PER_PX).max(MIN_WORK),
+            mask_bytes: 0,
+            mask_cap: pixels.saturating_mul(MASK_PER_PX).max(MIN_MASKS),
             oc_off: BTreeSet::new(),
             mc: Vec::new(),
             hidden: 0,
@@ -532,6 +699,7 @@ impl<'d> Run<'d> {
             text_clip: None,
             t3_clip: false,
             codes: Vec::new(),
+            oi: color::Oi::default(),
             error: None,
         }
     }
@@ -548,6 +716,49 @@ impl<'d> Run<'d> {
 
     fn stopped(&self) -> bool {
         self.error.is_some()
+    }
+
+    /// count operators (bytes read and decoded, glyphs shown); false when the page has used them up
+    fn charge(&mut self, ops: u64) -> bool {
+        self.ops = self.ops.saturating_add(ops);
+        if self.ops > MAX_OPS {
+            self.error.get_or_insert(Error::Limit("the operators of a page"));
+            return false;
+        }
+        true
+    }
+
+    /// a mask of `px` bytes is kept: what the masks of a page come to together (each q may hold
+    /// one: 256 of them on each of 12 levels were tens of GB)
+    fn mask_kept(&mut self, px: u64) -> bool {
+        self.mask_bytes = self.mask_bytes.saturating_add(px);
+        if self.mask_bytes > self.mask_cap {
+            self.error.get_or_insert(Error::Limit("memory"));
+            return false;
+        }
+        true
+    }
+
+    /// the clip and the area of the rasterizer's lines (a mask of their pixels when that is no
+    /// rectangle); the pixels count as work
+    fn clip_ras(&mut self, rule: u32) {
+        let px = self.gs.clip.path_area(&self.ras);
+        if !self.spend(px) {
+            return;
+        }
+        match self.gs.clip.and_path(&mut self.ras, rule) {
+            Some(c) => {
+                if let Some(m) = &c.mask {
+                    if !self.mask_kept(m.a.len() as u64) {
+                        return;
+                    }
+                }
+                self.gs.clip = c;
+            }
+            None => {
+                self.error.get_or_insert(Error::Limit("memory"));
+            }
+        }
     }
 
     fn layer_rect(&self) -> Rect {
@@ -759,9 +970,7 @@ impl<'d> Run<'d> {
             return;
         }
         self.lines(&segs, &ctm);
-        if let Some(c) = self.gs.clip.and_path(&mut self.ras, RULE_NONZERO) {
-            self.gs.clip = c;
-        }
+        self.clip_ras(RULE_NONZERO);
     }
 
     /// the source of a paint for the pixels of a fill
@@ -830,12 +1039,7 @@ impl<'d> Run<'d> {
                 return;
             }
             self.lines(&segs, &ctm);
-            match self.gs.clip.and_path(&mut self.ras, rule) {
-                Some(c) => self.gs.clip = c,
-                None => {
-                    self.error.get_or_insert(Error::Limit("memory"));
-                }
-            }
+            self.clip_ras(rule);
         }
         self.path.clear();
     }
@@ -846,15 +1050,28 @@ impl<'d> Run<'d> {
         // a named space of the resources by its reference, parsed once
         if let Object::Name(n) = o {
             if let Some(r) = res.all.get("ColorSpace").map(|c| self.doc.dict(c)).and_then(|d| d.get_bytes(&n.0).and_then(Object::as_ref)) {
-                if let Some(c) = self.cs_cache.get(&r) {
+                if let Some(c) = self.cs_cache.get(&(r, res.key)) {
                     return c.clone();
                 }
-                let c = Cs::parse(self.doc, &Object::Ref(r), &res.all);
-                self.cs_cache.insert(r, c.clone());
+                let c = Cs::parse(self.doc, &Object::Ref(r), &res.all, &self.oi);
+                self.cs_cache.insert((r, res.key), c.clone());
                 return c;
             }
         }
-        Cs::parse(self.doc, o, &res.all)
+        Cs::parse(self.doc, o, &res.all, &self.oi)
+    }
+
+    /// DeviceGray (0), DeviceRGB (1), DeviceCMYK (2) under the resources res
+    fn device_cs(&self, k: usize, res: &Res) -> Rc<Cs> {
+        let d = res.dev.get_or_init(|| [0, 1, 2].map(|k| Cs::device(self.doc, &res.all, &self.oi, k)));
+        d[k.min(2)].clone()
+    }
+
+    /// the rendering intent of the graphics state, and the colours set under it
+    fn set_intent(&mut self, intent: u8) {
+        self.gs.intent = intent;
+        self.gs.fill.reintent(intent);
+        self.gs.stroke.reintent(intent);
     }
 
     fn set_color(&mut self, stroke: bool, a: &[Object], res: &Res) {
@@ -873,11 +1090,25 @@ impl<'d> Run<'d> {
                 let pat = res.patterns.get_bytes(&n.0).cloned();
                 let base = self.base;
                 let doc = self.doc;
-                let pat = pat.and_then(|o| shade::Pattern::parse(doc, &o, &base, self));
+                // a pattern by its reference and the matrix of its space, parsed and its tile
+                // drawn once (each scn did it again: many /P0 scn ... f put a page over its work)
+                let key = pat.as_ref().and_then(Object::as_ref).map(|r| (r, base.map(f64::to_bits), self.gs.intent));
+                let pat = match key.and_then(|k| self.patterns.get(&k).cloned()) {
+                    Some(p) => p,
+                    None => {
+                        let p = pat.and_then(|o| shade::Pattern::parse(doc, &o, &base, self));
+                        if let Some(k) = key {
+                            if self.patterns.len() < PATTERN_CACHE {
+                                self.patterns.insert(k, p.clone());
+                            }
+                        }
+                        p
+                    }
+                };
                 let p = if stroke { &mut self.gs.stroke } else { &mut self.gs.fill };
                 p.pat = pat;
                 if let Some(u) = under {
-                    let c = u.rgb(&comps);
+                    let c = u.rgb_i(&comps, p.intent, false);
                     p.rgb = [to8(c[0]), to8(c[1]), to8(c[2])];
                     p.comps = comps;
                 }
@@ -892,7 +1123,7 @@ impl<'d> Run<'d> {
         if self.uncolored {
             return;
         }
-        let p = Paint::new(cs);
+        let p = Paint::new(cs, self.gs.intent);
         if stroke {
             self.gs.stroke = p;
         } else {
@@ -921,6 +1152,9 @@ impl<'d> Run<'d> {
                 self.gs.dash = Rc::new(p.iter().filter_map(|v| doc.resolve(v).as_f64()).take(64).collect());
                 self.gs.phase = a.get(1).and_then(|v| doc.resolve(v).as_f64()).unwrap_or(0.0);
             }
+        }
+        if let Object::Name(n) = doc.key(d, "RI") {
+            self.set_intent(color::intent_of(&n.0));
         }
         if let Some(v) = doc.key(d, "CA").as_f64() {
             self.gs.stroke_alpha = v.clamp(0.0, 1.0);
@@ -962,7 +1196,9 @@ impl<'d> Run<'d> {
             Object::Stream(s) => s.dict.clone(),
             _ => return None,
         };
-        let group_cs = doc.dict(&gd.get("Group").cloned().unwrap_or_default()).get("CS").cloned().and_then(|c| Cs::parse(doc, &c, &Dict::new()));
+        // the group's colour space under its own resources (their Default*)
+        let gres = form.res.as_ref().map_or_else(|| _res.all.clone(), |r| r.all.clone());
+        let group_cs = doc.dict(&gd.get("Group").cloned().unwrap_or_default()).get("CS").cloned().and_then(|c| Cs::parse(doc, &c, &gres, &self.oi));
         let ctm = finite(mul(&form.matrix, &self.gs.ctm));
         // where the group can paint: its bbox on the device, within the page
         let page = self.layers[0].rect;
@@ -976,7 +1212,7 @@ impl<'d> Run<'d> {
         };
         let back = if luminosity {
             let cs = group_cs.clone().unwrap_or_else(|| Rc::new(Cs::Rgb));
-            let c = if bc.is_empty() { [0.0; 3] } else { cs.rgb(&bc) };
+            let c = if bc.is_empty() { [0.0; 3] } else { cs.rgb_i(&bc, self.gs.intent, false) };
             [to8(c[0]), to8(c[1]), to8(c[2]), 255]
         } else {
             [0, 0, 0, 0]
@@ -999,6 +1235,12 @@ impl<'d> Run<'d> {
         let outside = lut[if luminosity { lum(back) } else { 0 } as usize];
         if canvas::is_empty(rect) {
             return Some(Rc::new(Mask { rect, a: Vec::new(), outside }));
+        }
+        // the group's layer is filled, drawn and read: its pixels count as work, the mask as
+        // memory (a page-size soft mask a million times, each held by a q)
+        let px = (rect[2] - rect[0]) as u64 * (rect[3] - rect[1]) as u64;
+        if !self.spend(px.saturating_mul(4)) || !self.mask_kept(px) {
+            return None;
         }
         let mut layer = Layer::new(rect)?;
         layer.fill(back);
@@ -1049,16 +1291,44 @@ impl<'d> Run<'d> {
             return None;
         }
         let source = self.opt.fonts.clone().unwrap_or_else(|| cache.system.get_or_init(|| Rc::new(SystemFonts::new())).clone());
+        // the bytes read and decoded for programs count as operators
+        let read = core::cell::Cell::new(0usize);
+        let mut embedded = |s: &Stream, kind: u8| -> Option<Rc<fonts::Prog>> {
+            let key = (s.start, s.end, kind as u64);
+            if let Some(p) = cache.progs.borrow().get(&key) {
+                return p.clone();
+            }
+            let data = doc.decode(s).ok()?;
+            read.set(read.get() + s.raw_len() + data.len());
+            let len = data.len();
+            let p = fonts::Prog::open(data, 0, kind).map(Rc::new);
+            cache.keep_prog(key, p.clone(), len);
+            p
+        };
         let mut subst = |q: &FontQuery| -> Option<Rc<fonts::Prog>> {
-            let key = (String::from(q.name), q.bold, q.italic, q.fixed);
+            let key = (String::from(q.name), q.bold, q.italic, q.fixed, q.lang.map(String::from));
             if let Some(p) = cache.subst.borrow().get(&key) {
                 return p.clone();
             }
-            let p = source.find(q).and_then(|(data, face)| fonts::Prog::open(data, face, 2)).map(Rc::new);
+            let p = source.find(q).and_then(|(data, face)| {
+                read.set(read.get() + data.len());
+                // another name that found the same file shares its program
+                let fkey = (usize::MAX, face as usize, fingerprint(&data));
+                if let Some(p) = cache.progs.borrow().get(&fkey) {
+                    return p.clone();
+                }
+                let len = data.len();
+                let p = fonts::Prog::open(data, face, 2).map(Rc::new);
+                cache.keep_prog(fkey, p.clone(), len);
+                p
+            });
             cache.subst.borrow_mut().insert(key, p.clone());
             p
         };
-        let f = Rc::new(fonts::GFont::load(doc, &d, &mut subst));
+        let f = Rc::new(fonts::GFont::load(doc, &d, &mut embedded, &mut subst));
+        if !self.charge((read.get() / BYTES_PER_OP) as u64) {
+            return None;
+        }
         if let Some(r) = r {
             let mut c = cache.fonts.borrow_mut();
             if c.len() < 4096 {
@@ -1072,6 +1342,11 @@ impl<'d> Run<'d> {
         let Some(font) = self.gs.font.clone() else { return };
         let mut codes = core::mem::take(&mut self.codes);
         font.base.codes(s, &mut codes);
+        // each glyph counts, an invisible one too (a Type 3 glyph runs its CharProc)
+        if !self.charge(codes.len() as u64) {
+            self.codes = codes;
+            return;
+        }
         for &(code, len) in &codes {
             if self.stopped() {
                 break;
@@ -1080,9 +1355,10 @@ impl<'d> Run<'d> {
             let w0 = font.base.width(code);
             let mut trm = mul(&[gs.size * gs.th, 0.0, 0.0, gs.size, 0.0, gs.rise], tm);
             if font.base.vertical {
-                // the origin of a vertical glyph: half its width left, 0.88 up
+                // the origin of a vertical glyph: half its width left, 0.88 up -- in glyph space,
+                // which trm scales by the size (and the horizontal scaling) itself
                 let hw = font.base.h_width(code);
-                trm = mul(&[1.0, 0.0, 0.0, 1.0, -hw / 2.0 * gs.size * gs.th, -0.88 * gs.size], &trm);
+                trm = mul(&[1.0, 0.0, 0.0, 1.0, -hw / 2.0, -0.88], &trm);
             }
             self.glyph(&font, code, &trm, res);
             let w0 = font.width(code).unwrap_or(w0);
@@ -1124,7 +1400,20 @@ impl<'d> Run<'d> {
         let fill = matches!(mode, 0 | 2 | 4 | 6);
         let stroke = matches!(mode, 1 | 2 | 5 | 6);
         let clip = mode >= 4;
-        if fill && placed && self.hidden == 0 && !self.stopped() {
+        // the glyph's box around its origin on the device: one far from its origin or larger
+        // than the coverage cache takes is filled as a path (the cache draws it where every
+        // coordinate is positive, a million pixels away if need be)
+        let (mut mx, mut my, mut nx, mut ny) = (0f64, 0f64, 0f64, 0f64);
+        for &(x, y) in &g.pts {
+            let (a, b) = apply(&[dev[0], dev[1], dev[2], dev[3], 0.0, 0.0], x as f64, y as f64);
+            mx = mx.min(a);
+            my = my.min(b);
+            nx = nx.max(a);
+            ny = ny.max(b);
+        }
+        let side = (canvas::COVER_SIDE / 2) as f64;
+        let small = mx > -side && my > -side && nx < side && ny < side && (nx - mx + 4.0) * (ny - my + 4.0) < (1u64 << 22) as f64;
+        if fill && placed && small && self.hidden == 0 && !self.stopped() {
             // a glyph drawn once per font, code, size and quarter pixel, then placed
             let (gx, gy) = (qx.div_euclid(4), py);
             let phase = qx.rem_euclid(4) as u8;
@@ -1135,13 +1424,7 @@ impl<'d> Run<'d> {
                 Some(c) => c,
                 None => {
                     // drawn where every coordinate is positive (the rasterizer's rows start there)
-                    let (mut mx, mut my) = (0f64, 0f64);
-                    for &(x, y) in &g.pts {
-                        let (a, b) = apply(&[dev[0], dev[1], dev[2], dev[3], 0.0, 0.0], x as f64, y as f64);
-                        mx = mx.min(a);
-                        my = my.min(b);
-                    }
-                    let (sx, sy) = (color::ceil(-mx).clamp(0.0, 1e6) + 2.0, color::ceil(-my).clamp(0.0, 1e6) + 2.0);
+                    let (sx, sy) = (color::ceil(-mx).clamp(0.0, side) + 2.0, color::ceil(-my).clamp(0.0, side) + 2.0);
                     let local = [dev[0], dev[1], dev[2], dev[3], phase as f64 / 4.0 + sx, sy];
                     self.lines(&segs, &local);
                     let c = canvas::Cover::of(&mut self.ras, sx as i32, sy as i32).map(Rc::new);
@@ -1214,9 +1497,26 @@ impl<'d> Run<'d> {
         if self.depth >= MAX_DEPTH {
             return;
         }
-        let Ok(data) = self.doc.decode(proc_) else { return };
+        // decoded once for the page (each glyph decoded its CharProc again), within T3_CACHE
+        let key = (proc_.start, proc_.end);
+        let data = match self.t3_procs.get(&key) {
+            Some(d) => d.clone(),
+            None => {
+                let d = self.doc.decode(proc_).ok().map(Rc::new);
+                let n = d.as_ref().map_or(0, |d| d.len());
+                if !self.charge(((proc_.raw_len() + n) / BYTES_PER_OP) as u64) {
+                    return;
+                }
+                if self.t3_bytes + n <= T3_CACHE {
+                    self.t3_bytes += n;
+                    self.t3_procs.insert(key, d.clone());
+                }
+                d
+            }
+        };
+        let Some(data) = data else { return };
         let fres = match &t3.res {
-            Some(r) => Rc::new(Res::of(self.doc, r)),
+            Some(r) => t3.run_res.get_or_init(|| Rc::new(Res::of(self.doc, r))).clone(),
             None => res.clone(),
         };
         let saved = self.gs.clone();
@@ -1244,8 +1544,10 @@ impl<'d> Run<'d> {
             return f.clone();
         }
         let doc = self.doc;
+        let mut read = 0;
         let built = match doc.resolve(o) {
             Object::Stream(s) => doc.decode(&s).ok().map(|data| {
+                read = s.raw_len() + data.len();
                 let res = s.dict.get("Resources").map(|x| Rc::new(Res::of(doc, &doc.dict(x))));
                 let matrix = m6(&color::nums(doc, &doc.key(&s.dict, "Matrix"))).map(finite).unwrap_or(ID);
                 let bbox = doc.key(&s.dict, "BBox").as_rect();
@@ -1254,6 +1556,9 @@ impl<'d> Run<'d> {
             }),
             _ => None,
         };
+        if !self.charge((read / BYTES_PER_OP) as u64) {
+            return None;
+        }
         if let Some(r) = r {
             self.form_cache.insert(r, built.clone());
         }
@@ -1266,6 +1571,14 @@ impl<'d> Run<'d> {
             return;
         }
         let Some(form) = self.form(o) else { return };
+        self.draw_built(&form, r, res, extra);
+    }
+
+    /// a form XObject loaded (or made: a field's appearance) drawn under the current state
+    fn draw_built(&mut self, form: &Rc<Form>, r: Option<Ref>, res: &Rc<Res>, extra: Option<M>) {
+        if self.depth >= MAX_DEPTH {
+            return;
+        }
         if let Some(oc) = &form.oc {
             if !self.oc_visible(oc) {
                 return;
@@ -1329,12 +1642,15 @@ impl<'d> Run<'d> {
                 if self.hidden > 0 {
                     return;
                 }
-                let img = match o.as_ref() {
+                let img = match o.as_ref().map(|r| (r, self.gs.intent, res.key)) {
                     Some(r) => match self.images.get(&r) {
                         Some(i) => i.clone(),
                         None => {
                             let i = image::Img::load_xobject(self, &o, res);
-                            if self.images.len() < 256 {
+                            // kept within IMAGE_CACHE bytes (256 images of a GB each before)
+                            let n = i.as_ref().map_or(0, |i| i.px.len());
+                            if self.images.len() < 256 && self.image_bytes + n <= IMAGE_CACHE {
+                                self.image_bytes += n;
                                 self.images.insert(r, i.clone());
                             }
                             i
@@ -1380,6 +1696,9 @@ impl<'d> Run<'d> {
     // ------------------------------------------------------------ the content stream
 
     fn run(&mut self, content: &[u8], res: &Rc<Res>) {
+        if !self.charge((content.len() / BYTES_PER_OP) as u64) {
+            return;
+        }
         let mut stack: Vec<Gs> = Vec::new();
         let mut extra_q = 0usize;
         let (mut tm, mut tlm) = (ID, ID);
@@ -1489,15 +1808,23 @@ impl<'d> Run<'d> {
                         }
                     }
                 }
+                b"ri" => {
+                    if let Some(n) = a.first().and_then(Object::as_name) {
+                        self.set_intent(color::intent_of(n));
+                    }
+                }
                 b"SC" | b"SCN" => self.set_color(true, a, res),
                 b"sc" | b"scn" => self.set_color(false, a, res),
                 b"G" | b"g" | b"RG" | b"rg" | b"K" | b"k" => {
                     let stroke = op.operator[0].is_ascii_uppercase();
-                    let cs = Rc::new(match op.operator {
-                        b"G" | b"g" => Cs::Gray,
-                        b"RG" | b"rg" => Cs::Rgb,
-                        _ => Cs::Cmyk,
-                    });
+                    let cs = self.device_cs(
+                        match op.operator {
+                            b"G" | b"g" => 0,
+                            b"RG" | b"rg" => 1,
+                            _ => 2,
+                        },
+                        res,
+                    );
                     if !self.uncolored {
                         self.set_space(stroke, cs);
                         let p = if stroke { &mut self.gs.stroke } else { &mut self.gs.fill };
@@ -1521,9 +1848,7 @@ impl<'d> Run<'d> {
                 b"ET" => {
                     if let Some(p) = self.text_clip.take() {
                         p.fill_lines(&mut self.ras);
-                        if let Some(c) = self.gs.clip.and_path(&mut self.ras, RULE_NONZERO) {
-                            self.gs.clip = c;
-                        }
+                        self.clip_ras(RULE_NONZERO);
                     } else if self.gs.mode >= 4 && !self.t3_clip {
                         // clip text that drew nothing clips everything away
                         self.gs.clip = Clip { rect: [0, 0, 0, 0], mask: None };
@@ -1660,6 +1985,8 @@ impl<'d> Run<'d> {
         let doc = self.doc;
         let Object::Array(annots) = doc.key(&page.dict, "Annots") else { return };
         let dev = self.base;
+        // fields whose appearance the viewer is to make (12.7.2)
+        let need = doc.dict(&doc.catalog().get("AcroForm").cloned().unwrap_or_default()).get("NeedAppearances").map(|o| doc.resolve(o)).and_then(|o| o.as_bool()) == Some(true);
         for a in annots.iter().take(1 << 14) {
             if self.stopped() {
                 break;
@@ -1675,6 +2002,21 @@ impl<'d> Run<'d> {
                 }
             }
             let Some(rect) = doc.key(&d, "Rect").as_rect() else { continue };
+            if d.is("Subtype", "Widget") {
+                if let Some((ap, resd, work)) = crate::edit::widget_ap(doc, &d, a.as_ref(), need, &doc.render.field_codes) {
+                    if !self.charge((ap.content.len() / BYTES_PER_OP) as u64 + 1 + work / 64) {
+                        break;
+                    }
+                    let form = Rc::new(Form { data: ap.content, res: Some(Rc::new(Res::of(doc, &resd))), matrix: ap.matrix.unwrap_or(ID), bbox: Some(ap.bbox), group: false, oc: None });
+                    let fit = fit_rect(&ap.bbox, &form.matrix, &rect);
+                    let res = Rc::new(Res::of(doc, &page.resources));
+                    // the state of a page's beginning, not where its content left it (Tr 3 ...)
+                    let saved = core::mem::replace(&mut self.gs, Gs::fresh(dev, self.layers[0].rect));
+                    self.draw_built(&form, None, &res, Some(fit));
+                    self.gs = saved;
+                    continue;
+                }
+            }
             let ap = doc.dict(&d.get("AP").cloned().unwrap_or_default());
             let Some(n) = ap.get("N").cloned() else { continue };
             let stream = match doc.resolve(&n) {
@@ -1690,21 +2032,23 @@ impl<'d> Run<'d> {
             };
             let Some(form) = self.form(&stream) else { continue };
             let Some(bbox) = form.bbox else { continue };
-            // Algorithm 8.1: the form's bbox through its matrix, fitted onto Rect
-            let r = [rect[0].min(rect[2]), rect[1].min(rect[3]), rect[0].max(rect[2]), rect[1].max(rect[3])];
-            let tb = transform_box(&bbox, &form.matrix);
-            let (bw, bh) = (tb[2] - tb[0], tb[3] - tb[1]);
-            let sx = if bw.abs() > 1e-9 { (r[2] - r[0]) / bw } else { 1.0 };
-            let sy = if bh.abs() > 1e-9 { (r[3] - r[1]) / bh } else { 1.0 };
-            let fit = [sx, 0.0, 0.0, sy, r[0] - tb[0] * sx, r[1] - tb[1] * sy];
+            let fit = fit_rect(&bbox, &form.matrix, &rect);
             let res = Rc::new(Res::of(doc, &page.resources));
-            let saved = self.gs.clone();
-            self.gs.ctm = dev;
-            self.gs.clip = Clip { rect: self.layers[0].rect, mask: None };
+            let saved = core::mem::replace(&mut self.gs, Gs::fresh(dev, self.layers[0].rect));
             self.draw_form(&stream, &res, Some(fit));
             self.gs = saved;
         }
     }
+}
+
+/// Algorithm 8.1: a form's bbox through its matrix, fitted onto a rectangle
+fn fit_rect(bbox: &[f64; 4], m: &M, rect: &[f64; 4]) -> M {
+    let r = [rect[0].min(rect[2]), rect[1].min(rect[3]), rect[0].max(rect[2]), rect[1].max(rect[3])];
+    let tb = transform_box(bbox, m);
+    let (bw, bh) = (tb[2] - tb[0], tb[3] - tb[1]);
+    let sx = if bw.abs() > 1e-9 { (r[2] - r[0]) / bw } else { 1.0 };
+    let sy = if bh.abs() > 1e-9 { (r[3] - r[1]) / bh } else { 1.0 };
+    [sx, 0.0, 0.0, sy, r[0] - tb[0] * sx, r[1] - tb[1] * sy]
 }
 
 /// the corners of a box through m, as a box

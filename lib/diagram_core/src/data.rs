@@ -23,7 +23,9 @@
 //   auto_link(tx, shapes, rs, pairs, replace)   AS-04: a column against a shape field (text,
 //                                   name or a shape data field) -> the rows bound where they match
 //   refresh(tx, rs, columns, rows, now)   DA-05: new data for a recordset: rows matched by key
-//                                   (or by order), linked shapes updated, conflicts reported
+//                                   (or by order), linked shapes updated, conflicts reported;
+//                                   missing_key(doc, rs, columns): key columns the source lacks
+//                                   (refresh refuses those)
 //   user_edited(tx, sheet, name)    a user's change of a linked value: DataLinked = 0, so a
 //                                   refresh keeps it (unless the recordset overwrites all)
 //   resolve_*                       what the user decides about a conflict
@@ -37,7 +39,7 @@
 // 2 number, 3 Boolean, 4 variable list, 5 date, 6 duration, 7 currency.  New columns get Visio's
 // row names ("_VisDM_" and the source name's letters and digits, ROW_PREFIX).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -834,21 +836,44 @@ pub fn auto_link(tx: &mut Transaction, shapes: &[ShapeRef], rs: u32, pairs: &[(u
         }
         by_key.entry(k.join("\t")).or_insert(r.id);
     }
-    let mut plan = Vec::new();
+    // the shapes bound to the recordset already, and the rows by ID: no search per shape
+    let bound: BTreeSet<(u32, u32)> = set.links.iter().map(|l| (l.page, l.shape)).collect();
+    let row_at: BTreeMap<u32, usize> = set.rows.iter().enumerate().map(|(i, r)| (r.id, i)).rev().collect();
+    let mut plan: Vec<(ShapeRef, u32)> = Vec::new();
+    let mut ids: Vec<(u32, u32)> = Vec::new();
+    let mut in_plan: BTreeSet<(u32, u32)> = BTreeSet::new();
     for &s in shapes {
-        if !replace && tx.doc().data_link(s, rs).is_some() {
+        let Some(id) = tx.doc().data_ids(s) else { continue };
+        if (!replace && bound.contains(&id)) || in_plan.contains(&id) {
             continue;
         }
         let k: Option<Vec<String>> = pairs.iter().map(|(_, f)| shape_field(tx.doc(), s, f).map(|t| norm(&t))).collect();
         let Some(k) = k else { continue };
         if let Some(&row) = by_key.get(&k.join("\t")) {
             plan.push((s, row));
+            ids.push(id);
+            in_plan.insert(id);
         }
     }
     tx.atomic(|tx| {
+        // every binding in one change of the data sets, as link does it for one shape (link
+        // for each shape copied all data sets each time, each copy a step of the undo)
+        let planned: BTreeSet<(u32, u32)> = ids.iter().copied().collect();
+        with_data(tx, |d| {
+            let r = d.recordsets.iter_mut().find(|r| r.id == rs).ok_or(EditError::Invalid)?;
+            r.links.retain(|l| !planned.contains(&(l.page, l.shape)));
+            r.conflicts.retain(|l| !planned.contains(&(l.page, l.shape)));
+            r.links.extend(plan.iter().zip(&ids).map(|(&(_, row), &(page, shape))| RowLink { row, page, shape }));
+            Ok(())
+        })?;
         let mut out = Vec::new();
         for &(s, row) in &plan {
-            out.extend(link(tx, s, rs, row)?);
+            let Some(data) = row_at.get(&row).map(|&i| &set.rows[i]) else { continue };
+            let sheet = SheetRef::Shape(s);
+            for (c, col) in set.columns.iter().enumerate() {
+                let v = data.values.get(c).cloned().unwrap_or_default();
+                write_field(tx, sheet, col, &v, &mut out)?;
+            }
         }
         Ok((plan.clone(), out))
     })
@@ -887,31 +912,49 @@ pub struct Refreshed {
     pub written: Vec<Written>,
 }
 
+/// the key columns of recordset `rs` (their source names) that the source's `headers` lack:
+/// refresh refuses such data (ask the user to choose the key again)
+pub fn missing_key(doc: &Document, rs: u32, headers: &[String]) -> Vec<String> {
+    let Some(set) = doc.recordset(rs) else { return Vec::new() };
+    set.key.iter().filter(|k| !headers.iter().any(|h| h.trim() == k.column)).map(|k| k.column.clone()).collect()
+}
+
 /// DA-05: new data for recordset `rs` (the source's columns by name and its rows in source
 /// order).  Rows keep their IDs while their key matches (without key: their position); new
 /// rows get new IDs; columns keep their Name, label and type when the source still has them,
 /// new ones are added.  Every bound shape gets the new values -- a value the user changed
 /// (DataLinked = 0) only when the recordset overwrites all, else it stays and is reported.
 /// Shapes whose row is gone stay bound and are reported (and kept as RefreshConflict).
-/// `now` is the time to note ("2026-11-23T14:05:00").
+/// `now` is the time to note ("2026-11-23T14:05:00").  Invalid, with nothing changed, when the
+/// source lacks a key column (missing_key): matched by position instead, each bound shape got
+/// another row's data without a word
 pub fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<DataValue>>, now: &str) -> Result<Refreshed, EditError> {
     let old = tx.doc().recordset(rs).ok_or(EditError::Invalid)?.clone();
+    if !missing_key(tx.doc(), rs, headers).is_empty() {
+        return Err(EditError::Invalid);
+    }
     let mut new = old.clone();
     // columns: kept by source name, new ones appended (types guessed), gone ones dropped
     let mut columns: Vec<Column> = Vec::new();
+    // the old columns by source name (the first of a name), the names taken in lower case
+    let mut old_col: BTreeMap<&str, usize> = BTreeMap::new();
+    for (j, c) in old.columns.iter().enumerate() {
+        old_col.entry(c.id.as_str()).or_insert(j);
+    }
+    let mut taken: BTreeSet<String> = old.columns.iter().map(|c| c.name.to_ascii_lowercase()).collect();
     for (i, h) in headers.iter().enumerate() {
         let h = h.trim();
-        match old.columns.iter().find(|c| c.id == h) {
-            Some(c) => columns.push(c.clone()),
+        match old_col.get(h) {
+            Some(&j) => columns.push(old.columns[j].clone()),
             None => {
                 let data_type = guess_kind(rows.iter().filter_map(|r| r.get(i)));
-                let name = unique(&row_name(h), |c| old.columns.iter().chain(columns.iter()).any(|x| x.name.eq_ignore_ascii_case(c)));
+                let name = unique(&row_name(h), |c| taken.contains(&c.to_ascii_lowercase()));
+                taken.insert(name.to_ascii_lowercase());
                 columns.push(Column { id: String::from(h), name, label: String::from(h), data_type, ..Column::default() });
             }
         }
     }
     new.columns = columns;
-    new.key.retain(|k| new.columns.iter().any(|c| c.id == k.column));
     new.row_order = new.key.is_empty();
     let n = new.columns.len();
     // old rows by key
@@ -928,6 +971,10 @@ pub fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<
     let mut res = Refreshed::default();
     let mut next = old.next_row.max(old.rows.iter().map(|r| r.id + 1).max().unwrap_or(1));
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
+    // a duplicate key -> its conflict in res.conflicts
+    let mut dup_at: BTreeMap<String, usize> = BTreeMap::new();
+    // each new column's place among the old ones (same_values)
+    let old_of: Vec<Option<usize>> = new.columns.iter().map(|c| old_col.get(c.id.as_str()).copied()).collect();
     let mut out_rows = Vec::with_capacity(rows.len());
     for (pos, mut values) in rows.into_iter().enumerate() {
         values.resize(n, DataValue::Empty);
@@ -936,17 +983,23 @@ pub fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<
         let id = match (seen.get(&key), old_by_key.get(&key)) {
             (Some(_), _) => {
                 // the same key again: a new row of its own, reported once per key
-                if !res.conflicts.iter().any(|c| matches!(c, Conflict::DuplicateKey { key: k, .. } if *k == key)) {
-                    res.conflicts.push(Conflict::DuplicateKey { key: key.clone(), rows: 2 });
-                } else if let Some(Conflict::DuplicateKey { rows, .. }) = res.conflicts.iter_mut().find(|c| matches!(c, Conflict::DuplicateKey { key: k, .. } if *k == key)) {
-                    *rows += 1;
+                match dup_at.get(&key) {
+                    None => {
+                        dup_at.insert(key.clone(), res.conflicts.len());
+                        res.conflicts.push(Conflict::DuplicateKey { key: key.clone(), rows: 2 });
+                    }
+                    Some(&at) => {
+                        if let Some(Conflict::DuplicateKey { rows, .. }) = res.conflicts.get_mut(at) {
+                            *rows += 1;
+                        }
+                    }
                 }
                 res.added += 1;
                 next += 1;
                 next - 1
             }
             (None, Some(o)) => {
-                if !same_values(&old, o, &new, &probe) {
+                if !same_values(&old_of, o, &probe) {
                     res.changed += 1;
                 }
                 o.id
@@ -965,7 +1018,8 @@ pub fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<
         seen.entry(key).or_insert(id);
         out_rows.push(DataRow { id, values: probe.values });
     }
-    res.removed = old.rows.iter().filter(|r| !out_rows.iter().any(|n| n.id == r.id)).count();
+    let kept: BTreeSet<u32> = out_rows.iter().map(|r| r.id).collect();
+    res.removed = old.rows.iter().filter(|r| !kept.contains(&r.id)).count();
     new.next_row = next.max(out_rows.iter().map(|r| r.id + 1).max().unwrap_or(1));
     new.rows = Arc::new(out_rows);
     new.update_key_values();
@@ -976,12 +1030,13 @@ pub fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<
         new.checksum = None;
     }
     new.conflicts.clear();
-    // bound shapes
+    // bound shapes (the new rows by ID: no search per link)
     let doc = tx.doc();
+    let row_at: BTreeMap<u32, usize> = new.rows.iter().enumerate().map(|(i, r)| (r.id, i)).rev().collect();
     let mut updates: Vec<(ShapeRef, u32)> = Vec::new();
     for l in &new.links {
         let Some(shape) = doc.data_shape(l.page, l.shape) else { continue };
-        if new.row(l.row).is_some() {
+        if row_at.contains_key(&l.row) {
             updates.push((shape, l.row));
         } else {
             res.conflicts.push(Conflict::RowGone { row: l.row, shape });
@@ -994,7 +1049,7 @@ pub fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<
         set_recordset(tx, new.clone())?;
         for &(shape, row) in &updates {
             let sheet = SheetRef::Shape(shape);
-            let Some(data) = new.row(row) else { continue };
+            let Some(data) = row_at.get(&row).map(|&i| &new.rows[i]) else { continue };
             let mut touched = false;
             for (c, col) in new.columns.iter().enumerate() {
                 let v = data.values.get(c).cloned().unwrap_or_default();
@@ -1021,9 +1076,11 @@ pub fn refresh(tx: &mut Transaction, rs: u32, headers: &[String], rows: Vec<Vec<
     Ok(res)
 }
 
-fn same_values(a: &Recordset, ra: &DataRow, b: &Recordset, rb: &DataRow) -> bool {
-    b.columns.iter().enumerate().all(|(i, c)| {
-        let old = a.column_by_id(&c.id).and_then(|j| ra.values.get(j)).cloned().unwrap_or_default();
+// whether a new row holds the old row's values; `old_of`: each new column's index among the
+// old columns (column_by_id, looked up once)
+fn same_values(old_of: &[Option<usize>], ra: &DataRow, rb: &DataRow) -> bool {
+    old_of.iter().enumerate().all(|(i, j)| {
+        let old = j.and_then(|j| ra.values.get(j)).cloned().unwrap_or_default();
         rb.values.get(i).cloned().unwrap_or_default() == old
     })
 }

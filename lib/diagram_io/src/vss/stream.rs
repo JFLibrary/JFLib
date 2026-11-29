@@ -26,6 +26,7 @@
 // the chunks: an object (shape, style, sheet) at level 0, its lists (sections) at level 1, their
 // rows at level 2 (a style's at 2 and 3).
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use crate::vsdx::{Error, Limits};
@@ -195,7 +196,9 @@ struct Walk<'a> {
     streams: usize,
     // the streams read (offset, length): a file that points at one twice is refused, so no tree
     // of pointers grows beyond the file
-    used: Vec<(u32, u32)>,
+    used: BTreeSet<(u32, u32)>,
+    // their bytes in the file: past the file's length some overlap (each would be read again)
+    raw: usize,
 }
 
 /// read the header and the tree of streams of a VisioDocument stream
@@ -208,7 +211,7 @@ pub(super) fn tree(doc: &[u8], lim: &Limits) -> R<Tree> {
         return Err(Error::Binary { offset: 0x1A, what: if version == 6 { "version 6 (Visio 2000/2002)" } else { "version" } });
     }
     let trailer = Pointer::at(doc, 0x24).ok_or_else(|| bad(0x24, "header"))?;
-    let mut w = Walk { doc, lim, total: 0, streams: 0, used: Vec::new() };
+    let mut w = Walk { doc, lim, total: 0, streams: 0, used: BTreeSet::new(), raw: 0 };
     let root = w.node(trailer, 0)?;
     Ok(Tree { root })
 }
@@ -225,10 +228,13 @@ impl Walk<'_> {
         let (start, len) = (p.offset as usize, p.length as usize);
         let raw = start.checked_add(len).and_then(|end| self.doc.get(start..end)).ok_or_else(|| bad(start, "a pointer outside the stream"))?;
         if len > 0 {
-            if self.used.contains(&(p.offset, p.length)) {
+            if !self.used.insert((p.offset, p.length)) {
                 return Err(bad(start, "a stream pointed at twice"));
             }
-            self.used.push((p.offset, p.length));
+            self.raw += len;
+            if self.raw > self.doc.len() {
+                return Err(bad(start, "streams that overlap"));
+            }
         }
         let max = self.lim.zip.part_bytes.min(self.lim.zip.total_bytes.saturating_sub(self.total));
         let bytes = if p.compressed() {

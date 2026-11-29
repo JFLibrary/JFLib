@@ -1,11 +1,26 @@
 // dns -- the Domain Name System message format (RFC 1035; AAAA RFC 3596; negative answers
-// RFC 2308; the EDNS(0) OPT record of RFC 6891 is kept as raw data)
+// RFC 2308; EDNS(0) RFC 6891; SRV RFC 2782; DNAME RFC 6672; the DNSSEC records RFC 4034 and
+// 5155; SSHFP RFC 4255; TLSA RFC 6698; CDS/CDNSKEY RFC 7344; SVCB/HTTPS RFC 9460; CAA RFC 8659)
 //
 //   Header { id, qr, opcode, aa, tc, rd, ra, ad, cd, rcode }   flags() / from_flags(id, f)
 //   Question { name, qtype, qclass }
 //   Rr { name, rtype, class, ttl, data: RData }      Rr::new(name, ttl, data)
 //   RData            A, Aaaa, Ns, Cname, Ptr, Mx { pref, host }, Soa(Soa), Txt(strings),
-//                    Other(bytes); rtype() / text()
+//                    Srv { priority, weight, port, target }, Dname, Caa { flags, tag, value },
+//                    Tlsa { usage, selector, matching, data }, Sshfp, Ds / Cds (Ds),
+//                    Dnskey / Cdnskey (Dnskey: key_tag()), Rrsig, Nsec { next, types },
+//                    Nsec3, Nsec3Param, Svcb / Https (Svcb: param, alpn, port, hints, ech),
+//                    Other(bytes); rtype() / text() (zone-file form, as dig prints it)
+//   Edns { udp_size, ext_rcode, version, dnssec_ok, options }   the OPT record: Message::edns()
+//                    (several or a malformed one: an error) / set_edns / rcode() (all 12 bits);
+//                    ede() an Extended DNS Error (RFC 8914)
+//
+// Names inside the data of the newer types are written without compression (RFC 3597 4) and
+// read only without it, but for SRV, whose target may come compressed (RFC 3597 4).  A record
+// whose data does not fit its type is refused (DnsErr::BadRecord): an SVCB/HTTPS record in
+// service mode with keys out of order, a mandatory key it lacks, or a known key's value of the
+// wrong form (RFC 9460 2.2, 8); a CAA tag that is empty or not letters and digits; a type bitmap
+// whose windows are out of order or of length 0 or over 32 (RFC 4034 4.1.2).
 //   Message { header, questions, answers, authority, additional }
 //                    parse(b) (names with compression pointers; loops, forward pointers, more
 //                    than 126 pointers and names over 255 bytes are refused) / to_bytes() (names compressed against
@@ -41,9 +56,43 @@ pub const TYPE_MX: u16 = 15;
 pub const TYPE_TXT: u16 = 16;
 pub const TYPE_AAAA: u16 = 28;
 pub const TYPE_SRV: u16 = 33;
+pub const TYPE_NAPTR: u16 = 35;
+pub const TYPE_DNAME: u16 = 39;
 pub const TYPE_OPT: u16 = 41;
+pub const TYPE_DS: u16 = 43;
+pub const TYPE_SSHFP: u16 = 44;
+pub const TYPE_RRSIG: u16 = 46;
+pub const TYPE_NSEC: u16 = 47;
+pub const TYPE_DNSKEY: u16 = 48;
+pub const TYPE_NSEC3: u16 = 50;
+pub const TYPE_NSEC3PARAM: u16 = 51;
+pub const TYPE_TLSA: u16 = 52;
+pub const TYPE_CDS: u16 = 59;
+pub const TYPE_CDNSKEY: u16 = 60;
+pub const TYPE_SVCB: u16 = 64;
+pub const TYPE_HTTPS: u16 = 65;
 pub const TYPE_ANY: u16 = 255;
+pub const TYPE_CAA: u16 = 257;
 pub const CLASS_IN: u16 = 1;
+
+/// the keys of SVCB / HTTPS parameters (RFC 9460 14.3.2; dohpath RFC 9461, ohttp RFC 9540)
+pub const SVC_MANDATORY: u16 = 0;
+pub const SVC_ALPN: u16 = 1;
+pub const SVC_NO_DEFAULT_ALPN: u16 = 2;
+pub const SVC_PORT: u16 = 3;
+pub const SVC_IPV4HINT: u16 = 4;
+pub const SVC_ECH: u16 = 5;
+pub const SVC_IPV6HINT: u16 = 6;
+pub const SVC_DOHPATH: u16 = 7;
+pub const SVC_OHTTP: u16 = 8;
+
+/// EDNS(0) options (RFC 6891 and the IANA registry)
+pub const OPT_NSID: u16 = 3;
+pub const OPT_CLIENT_SUBNET: u16 = 8;
+pub const OPT_COOKIE: u16 = 10;
+pub const OPT_TCP_KEEPALIVE: u16 = 11;
+pub const OPT_PADDING: u16 = 12;
+pub const OPT_EDE: u16 = 15;
 
 pub const OPCODE_QUERY: u8 = 0;
 pub const RCODE_NOERROR: u8 = 0;
@@ -52,43 +101,53 @@ pub const RCODE_SERVFAIL: u8 = 2;
 pub const RCODE_NXDOMAIN: u8 = 3;
 pub const RCODE_NOTIMP: u8 = 4;
 pub const RCODE_REFUSED: u8 = 5;
+/// the extended RCODE of an EDNS version the server does not know (Message::rcode, RFC 6891)
+pub const RCODE_BADVERS: u16 = 16;
+
+const TYPE_NAMES: &[(u16, &str)] = &[
+    (TYPE_A, "A"),
+    (TYPE_NS, "NS"),
+    (TYPE_CNAME, "CNAME"),
+    (TYPE_SOA, "SOA"),
+    (TYPE_PTR, "PTR"),
+    (TYPE_MX, "MX"),
+    (TYPE_TXT, "TXT"),
+    (TYPE_AAAA, "AAAA"),
+    (TYPE_SRV, "SRV"),
+    (TYPE_NAPTR, "NAPTR"),
+    (TYPE_DNAME, "DNAME"),
+    (TYPE_OPT, "OPT"),
+    (TYPE_DS, "DS"),
+    (TYPE_SSHFP, "SSHFP"),
+    (TYPE_RRSIG, "RRSIG"),
+    (TYPE_NSEC, "NSEC"),
+    (TYPE_DNSKEY, "DNSKEY"),
+    (TYPE_NSEC3, "NSEC3"),
+    (TYPE_NSEC3PARAM, "NSEC3PARAM"),
+    (TYPE_TLSA, "TLSA"),
+    (TYPE_CDS, "CDS"),
+    (TYPE_CDNSKEY, "CDNSKEY"),
+    (TYPE_SVCB, "SVCB"),
+    (TYPE_HTTPS, "HTTPS"),
+    (TYPE_ANY, "ANY"),
+    (TYPE_CAA, "CAA"),
+];
 
 /// "A", "MX", ... ("TYPE99" for others, RFC 3597)
 pub fn type_name(t: u16) -> String {
-    let s = match t {
-        TYPE_A => "A",
-        TYPE_NS => "NS",
-        TYPE_CNAME => "CNAME",
-        TYPE_SOA => "SOA",
-        TYPE_PTR => "PTR",
-        TYPE_MX => "MX",
-        TYPE_TXT => "TXT",
-        TYPE_AAAA => "AAAA",
-        TYPE_SRV => "SRV",
-        TYPE_OPT => "OPT",
-        TYPE_ANY => "ANY",
-        _ => return format!("TYPE{}", t),
-    };
-    String::from(s)
+    match TYPE_NAMES.iter().find(|x| x.0 == t) {
+        Some(x) => String::from(x.1),
+        None => format!("TYPE{}", t),
+    }
 }
 
 /// the type of a mnemonic ("a", "MX", "TYPE99")
 pub fn type_by_name(s: &str) -> Option<u16> {
     let u = s.to_ascii_uppercase();
-    Some(match u.as_str() {
-        "A" => TYPE_A,
-        "NS" => TYPE_NS,
-        "CNAME" => TYPE_CNAME,
-        "SOA" => TYPE_SOA,
-        "PTR" => TYPE_PTR,
-        "MX" => TYPE_MX,
-        "TXT" => TYPE_TXT,
-        "AAAA" => TYPE_AAAA,
-        "SRV" => TYPE_SRV,
-        "OPT" => TYPE_OPT,
-        "ANY" => TYPE_ANY,
-        _ => return u.strip_prefix("TYPE").and_then(|n| n.parse().ok()),
-    })
+    if let Some(x) = TYPE_NAMES.iter().find(|x| x.1 == u) {
+        return Some(x.0);
+    }
+    u.strip_prefix("TYPE").filter(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit())).and_then(|n| n.parse().ok())
 }
 
 /// "NOERROR", "NXDOMAIN", ...
@@ -191,6 +250,7 @@ pub struct Soa {
 
 /// the data of a resource record
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RData {
     A(Ipv4),
     Aaaa(Ipv6),
@@ -201,8 +261,341 @@ pub enum RData {
     Soa(Soa),
     /// character strings of up to 255 bytes each
     Txt(Vec<Vec<u8>>),
+    /// a service's host and port (RFC 2782)
+    Srv { priority: u16, weight: u16, port: u16, target: String },
+    /// the names below this one are those below the target (RFC 6672)
+    Dname(String),
+    /// which CAs may issue certificates for the name (RFC 8659): tag "issue", "issuewild",
+    /// "iodef", ...; flag 128 is critical
+    Caa { flags: u8, tag: String, value: Vec<u8> },
+    /// a certificate or key of a TLS service (DANE, RFC 6698): usage 0-3, selector 0 (the whole
+    /// certificate) or 1 (its public key), matching 0 (the data itself), 1 (SHA-256), 2 (SHA-512)
+    Tlsa { usage: u8, selector: u8, matching: u8, data: Vec<u8> },
+    /// an SSH host key's fingerprint (RFC 4255, 6594, 7479)
+    Sshfp { algorithm: u8, fp_type: u8, fingerprint: Vec<u8> },
+    Ds(Ds),
+    /// a DS the child zone publishes for its parent (RFC 7344)
+    Cds(Ds),
+    Dnskey(Dnskey),
+    /// a DNSKEY the child zone publishes for its parent (RFC 7344)
+    Cdnskey(Dnskey),
+    Rrsig(Rrsig),
+    /// the next name of the zone and the types this one has (RFC 4034 4)
+    Nsec { next: String, types: Vec<u16> },
+    Nsec3(Nsec3),
+    Nsec3Param(Nsec3Param),
+    Svcb(Svcb),
+    /// SVCB for https (RFC 9460 9)
+    Https(Svcb),
     /// any other type, as it was on the wire
     Other(Vec<u8>),
+}
+
+/// a delegation signer: the digest of a child zone's key (RFC 4034 5)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ds {
+    pub key_tag: u16,
+    pub algorithm: u8,
+    /// 1 SHA-1, 2 SHA-256, 4 SHA-384
+    pub digest_type: u8,
+    pub digest: Vec<u8>,
+}
+
+/// a zone's public key (RFC 4034 2)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Dnskey {
+    /// 256: a zone key; 257: a zone key and a secure entry point (a KSK); 128 revoked (RFC 5011)
+    pub flags: u16,
+    /// always 3; a key with another value does not verify anything (RFC 4034 2.1.2)
+    pub protocol: u8,
+    pub algorithm: u8,
+    pub key: Vec<u8>,
+}
+
+impl Dnskey {
+    /// the record's data on the wire
+    pub fn rdata(&self) -> Vec<u8> {
+        let mut d = Vec::with_capacity(4 + self.key.len());
+        d.extend_from_slice(&self.flags.to_be_bytes());
+        d.push(self.protocol);
+        d.push(self.algorithm);
+        d.extend_from_slice(&self.key);
+        d
+    }
+    /// the key tag that DS and RRSIG records name (RFC 4034 appendix B; not for algorithm 1)
+    pub fn key_tag(&self) -> u16 {
+        let mut ac: u32 = 0;
+        for (i, &b) in self.rdata().iter().enumerate() {
+            ac += if i & 1 == 1 { b as u32 } else { (b as u32) << 8 };
+        }
+        ac += (ac >> 16) & 0xFFFF;
+        (ac & 0xFFFF) as u16
+    }
+}
+
+/// a signature over the records of one name and type (RFC 4034 3)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Rrsig {
+    pub type_covered: u16,
+    pub algorithm: u8,
+    /// the labels of the signed name, a leading "*" not counted
+    pub labels: u8,
+    pub original_ttl: u32,
+    /// seconds since 1970 (serial number arithmetic, RFC 1982)
+    pub expiration: u32,
+    pub inception: u32,
+    pub key_tag: u16,
+    /// the zone that signed
+    pub signer: String,
+    pub signature: Vec<u8>,
+}
+
+/// hashed denial of existence (RFC 5155 3)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Nsec3 {
+    /// 1: SHA-1
+    pub hash: u8,
+    /// 1: opt-out
+    pub flags: u8,
+    pub iterations: u16,
+    pub salt: Vec<u8>,
+    /// the next hashed owner name (raw, not in base32)
+    pub next: Vec<u8>,
+    pub types: Vec<u16>,
+}
+
+/// the NSEC3 parameters of a zone (RFC 5155 4)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Nsec3Param {
+    pub hash: u8,
+    pub flags: u8,
+    pub iterations: u16,
+    pub salt: Vec<u8>,
+}
+
+/// a service binding (RFC 9460): priority 0 is alias mode (another name for the service, its
+/// parameters ignored), above that service mode with the parameters (key, value) in the order
+/// of their keys
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Svcb {
+    pub priority: u16,
+    /// "" (the root, "."): the owner name itself in service mode
+    pub target: String,
+    pub params: Vec<(u16, Vec<u8>)>,
+}
+
+impl Svcb {
+    /// the value of a parameter
+    pub fn param(&self, key: u16) -> Option<&[u8]> {
+        self.params.iter().find(|p| p.0 == key).map(|p| p.1.as_slice())
+    }
+    /// alias mode: the target names the service
+    pub fn is_alias(&self) -> bool {
+        self.priority == 0
+    }
+    /// the protocols of "alpn" (empty without)
+    pub fn alpn(&self) -> Vec<Vec<u8>> {
+        self.param(SVC_ALPN).and_then(alpn_ids).map(|v| v.into_iter().map(|s| s.to_vec()).collect()).unwrap_or_default()
+    }
+    /// the port of "port" (None: the scheme's own)
+    pub fn port(&self) -> Option<u16> {
+        self.param(SVC_PORT).filter(|v| v.len() == 2).map(|v| u16::from_be_bytes([v[0], v[1]]))
+    }
+    /// the addresses of "ipv4hint" (empty without)
+    pub fn ipv4_hints(&self) -> Vec<Ipv4> {
+        self.param(SVC_IPV4HINT).map(|v| v.chunks_exact(4).map(|c| Ipv4([c[0], c[1], c[2], c[3]])).collect()).unwrap_or_default()
+    }
+    /// the addresses of "ipv6hint" (empty without)
+    pub fn ipv6_hints(&self) -> Vec<Ipv6> {
+        self.param(SVC_IPV6HINT).map(|v| v.chunks_exact(16).map(|c| Ipv6(c.try_into().unwrap_or([0; 16]))).collect()).unwrap_or_default()
+    }
+    /// the ECHConfigList of "ech" (RFC 9849)
+    pub fn ech(&self) -> Option<&[u8]> {
+        self.param(SVC_ECH)
+    }
+    /// service mode's rules (RFC 9460 2.2, 8): keys in rising order, each once; the keys
+    /// "mandatory" names, in rising order, present and not "mandatory" itself; the known keys'
+    /// values of their form
+    fn well_formed(&self) -> bool {
+        if self.params.windows(2).any(|w| w[0].0 >= w[1].0) {
+            return false;
+        }
+        self.params.iter().all(|(k, v)| match *k {
+            SVC_MANDATORY => {
+                let keys: Vec<u16> = v.chunks(2).map(|c| u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)])).collect();
+                !v.is_empty()
+                    && v.len() % 2 == 0
+                    && keys.windows(2).all(|w| w[0] < w[1])
+                    // the parameters are in rising order (checked above): a search per key, so
+                    // a long list in one record costs no more than its length times a logarithm
+                    && keys.iter().all(|&m| m != SVC_MANDATORY && self.params.binary_search_by_key(&m, |p| p.0).is_ok())
+            }
+            SVC_ALPN => !v.is_empty() && alpn_ids(v).is_some(),
+            SVC_NO_DEFAULT_ALPN => v.is_empty(),
+            SVC_PORT => v.len() == 2,
+            SVC_IPV4HINT => !v.is_empty() && v.len() % 4 == 0,
+            SVC_IPV6HINT => !v.is_empty() && v.len() % 16 == 0,
+            _ => true,
+        })
+    }
+    /// "1 . alpn=\"h3,h2\" ipv4hint=192.0.2.1" (RFC 9460 appendix A)
+    pub fn text(&self) -> String {
+        let mut t = format!("{} {}", self.priority, name_text(&self.target));
+        for (k, v) in &self.params {
+            t.push(' ');
+            t.push_str(&svc_param_text(*k, v));
+        }
+        t
+    }
+}
+
+/// the protocol ids of an "alpn" value: each with its length, none empty
+fn alpn_ids(v: &[u8]) -> Option<Vec<&[u8]>> {
+    let mut out = Vec::new();
+    let mut q = 0;
+    while q < v.len() {
+        let l = v[q] as usize;
+        let id = v.get(q + 1..q + 1 + l)?;
+        if l == 0 {
+            return None;
+        }
+        out.push(id);
+        q += 1 + l;
+    }
+    Some(out)
+}
+
+fn svc_key_name(k: u16) -> String {
+    let s = match k {
+        SVC_MANDATORY => "mandatory",
+        SVC_ALPN => "alpn",
+        SVC_NO_DEFAULT_ALPN => "no-default-alpn",
+        SVC_PORT => "port",
+        SVC_IPV4HINT => "ipv4hint",
+        SVC_ECH => "ech",
+        SVC_IPV6HINT => "ipv6hint",
+        SVC_DOHPATH => "dohpath",
+        SVC_OHTTP => "ohttp",
+        _ => return format!("key{}", k),
+    };
+    String::from(s)
+}
+
+/// a character string's inside in zone-file form ("\"" and "\\" escaped, \DDD outside
+/// printable ASCII); `comma`: a comma escaped too, as a value list's items need (RFC 9460 A.1)
+fn escaped(s: &[u8], comma: bool, t: &mut String) {
+    for &c in s {
+        match c {
+            b',' if comma => t.push_str("\\\\,"),
+            b'\\' if comma => t.push_str("\\\\\\\\"),
+            b'"' | b'\\' => {
+                t.push('\\');
+                t.push(c as char);
+            }
+            0x20..=0x7E => t.push(c as char),
+            _ => t.push_str(&format!("\\{:03}", c)),
+        }
+    }
+}
+
+fn svc_param_text(k: u16, v: &[u8]) -> String {
+    let name = svc_key_name(k);
+    let list = |parts: Vec<String>| parts.join(",");
+    match k {
+        SVC_MANDATORY if !v.is_empty() && v.len() % 2 == 0 => {
+            format!("{}={}", name, list(v.chunks(2).map(|c| svc_key_name(u16::from_be_bytes([c[0], c[1]]))).collect()))
+        }
+        SVC_ALPN if alpn_ids(v).is_some_and(|ids| !ids.is_empty()) => {
+            let mut t = String::from("alpn=\"");
+            for (i, id) in alpn_ids(v).unwrap_or_default().iter().enumerate() {
+                if i > 0 {
+                    t.push(',');
+                }
+                escaped(id, true, &mut t);
+            }
+            t.push('"');
+            t
+        }
+        SVC_NO_DEFAULT_ALPN if v.is_empty() => name,
+        SVC_PORT if v.len() == 2 => format!("port={}", u16::from_be_bytes([v[0], v[1]])),
+        SVC_IPV4HINT if !v.is_empty() && v.len() % 4 == 0 => {
+            format!("{}={}", name, list(v.chunks(4).map(|c| format!("{}", Ipv4([c[0], c[1], c[2], c[3]]))).collect()))
+        }
+        SVC_IPV6HINT if !v.is_empty() && v.len() % 16 == 0 => {
+            format!("{}={}", name, list(v.chunks(16).map(|c| format!("{}", Ipv6(c.try_into().unwrap_or([0; 16])))).collect()))
+        }
+        SVC_ECH => format!("ech={}", crypto::b64::encode(v)),
+        _ if v.is_empty() => name,
+        _ => {
+            let mut t = format!("{}=\"", name);
+            escaped(v, false, &mut t);
+            t.push('"');
+            t
+        }
+    }
+}
+
+/// a name in record data as zone files write it: the root is "."
+fn name_text(n: &str) -> &str {
+    if n.is_empty() { "." } else { n }
+}
+
+/// upper-case hex, "-" for none (as dig writes a salt)
+fn hex(b: &[u8]) -> String {
+    if b.is_empty() {
+        return String::from("-");
+    }
+    let mut t = String::with_capacity(b.len() * 2);
+    for c in b {
+        t.push_str(&format!("{:02X}", c));
+    }
+    t
+}
+
+/// base32 with the extended hex alphabet, no padding (RFC 4648 7; NSEC3's hashed names)
+pub fn base32hex(b: &[u8]) -> String {
+    const A: &[u8; 32] = b"0123456789ABCDEFGHIJKLMNOPQRSTUV";
+    let mut out = String::new();
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for &x in b {
+        acc = (acc << 8) | x as u32;
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(A[((acc >> bits) & 31) as usize] as char);
+        }
+        acc &= (1 << bits) - 1;
+    }
+    if bits > 0 {
+        out.push(A[((acc << (5 - bits)) & 31) as usize] as char);
+    }
+    out
+}
+
+/// " A NS SOA" for a type bitmap
+fn types_text(types: &[u16]) -> String {
+    let mut t = String::new();
+    for &ty in types {
+        t.push(' ');
+        t.push_str(&type_name(ty));
+    }
+    t
+}
+
+/// YYYYMMDDHHmmSS of seconds since 1970 (RRSIG, RFC 4034 3.2)
+fn time_text(secs: u32) -> String {
+    let days = (secs / 86400) as i64;
+    let rem = secs % 86400;
+    // days to a civil date (H. Hinnant's algorithm)
+    let z = days + 719_468;
+    let (era, doe) = (z.div_euclid(146_097), z.rem_euclid(146_097));
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{:04}{:02}{:02}{:02}{:02}{:02}", y, m, d, rem / 3600, rem / 60 % 60, rem % 60)
 }
 
 impl RData {
@@ -217,38 +610,73 @@ impl RData {
             RData::Mx { .. } => TYPE_MX,
             RData::Soa(_) => TYPE_SOA,
             RData::Txt(_) => TYPE_TXT,
+            RData::Srv { .. } => TYPE_SRV,
+            RData::Dname(_) => TYPE_DNAME,
+            RData::Caa { .. } => TYPE_CAA,
+            RData::Tlsa { .. } => TYPE_TLSA,
+            RData::Sshfp { .. } => TYPE_SSHFP,
+            RData::Ds(_) => TYPE_DS,
+            RData::Cds(_) => TYPE_CDS,
+            RData::Dnskey(_) => TYPE_DNSKEY,
+            RData::Cdnskey(_) => TYPE_CDNSKEY,
+            RData::Rrsig(_) => TYPE_RRSIG,
+            RData::Nsec { .. } => TYPE_NSEC,
+            RData::Nsec3(_) => TYPE_NSEC3,
+            RData::Nsec3Param(_) => TYPE_NSEC3PARAM,
+            RData::Svcb(_) => TYPE_SVCB,
+            RData::Https(_) => TYPE_HTTPS,
             RData::Other(_) => return None,
         })
     }
-    /// the data in zone-file form ("10.0.0.1", "10 mail.example.com", "\"text\"")
+    /// the data in zone-file form ("10.0.0.1", "10 mail.example.com", "\"text\""; names in the
+    /// data without the final dot, the root as "."; keys and signatures in base64, digests in
+    /// hex, as dig +nosplit prints them)
     pub fn text(&self) -> String {
         match self {
             RData::A(a) => format!("{}", a),
             RData::Aaaa(a) => format!("{}", a),
-            RData::Ns(n) | RData::Cname(n) | RData::Ptr(n) => n.clone(),
-            RData::Mx { pref, host } => format!("{} {}", pref, host),
-            RData::Soa(s) => format!("{} {} {} {} {} {} {}", s.mname, s.rname, s.serial, s.refresh, s.retry, s.expire, s.minimum),
+            RData::Ns(n) | RData::Cname(n) | RData::Ptr(n) | RData::Dname(n) => String::from(name_text(n)),
+            RData::Mx { pref, host } => format!("{} {}", pref, name_text(host)),
+            RData::Soa(s) => format!("{} {} {} {} {} {} {}", name_text(&s.mname), name_text(&s.rname), s.serial, s.refresh, s.retry, s.expire, s.minimum),
             RData::Txt(v) => {
                 let parts: Vec<String> = v
                     .iter()
                     .map(|s| {
                         let mut t = String::from("\"");
-                        for &c in s {
-                            match c {
-                                b'"' | b'\\' => {
-                                    t.push('\\');
-                                    t.push(c as char);
-                                }
-                                0x20..=0x7E => t.push(c as char),
-                                _ => t.push_str(&format!("\\{:03}", c)),
-                            }
-                        }
+                        escaped(s, false, &mut t);
                         t.push('"');
                         t
                     })
                     .collect();
                 parts.join(" ")
             }
+            RData::Srv { priority, weight, port, target } => format!("{} {} {} {}", priority, weight, port, name_text(target)),
+            RData::Caa { flags, tag, value } => {
+                let mut t = format!("{} {} \"", flags, tag);
+                escaped(value, false, &mut t);
+                t.push('"');
+                t
+            }
+            RData::Tlsa { usage, selector, matching, data } => format!("{} {} {} {}", usage, selector, matching, hex(data)),
+            RData::Sshfp { algorithm, fp_type, fingerprint } => format!("{} {} {}", algorithm, fp_type, hex(fingerprint)),
+            RData::Ds(d) | RData::Cds(d) => format!("{} {} {} {}", d.key_tag, d.algorithm, d.digest_type, hex(&d.digest)),
+            RData::Dnskey(k) | RData::Cdnskey(k) => format!("{} {} {} {}", k.flags, k.protocol, k.algorithm, crypto::b64::encode(&k.key)),
+            RData::Rrsig(r) => format!(
+                "{} {} {} {} {} {} {} {} {}",
+                type_name(r.type_covered),
+                r.algorithm,
+                r.labels,
+                r.original_ttl,
+                time_text(r.expiration),
+                time_text(r.inception),
+                r.key_tag,
+                name_text(&r.signer),
+                crypto::b64::encode(&r.signature)
+            ),
+            RData::Nsec { next, types } => format!("{}{}", name_text(next), types_text(types)),
+            RData::Nsec3(n) => format!("{} {} {} {} {}{}", n.hash, n.flags, n.iterations, hex(&n.salt), base32hex(&n.next), types_text(&n.types)),
+            RData::Nsec3Param(n) => format!("{} {} {} {}", n.hash, n.flags, n.iterations, hex(&n.salt)),
+            RData::Svcb(s) | RData::Https(s) => s.text(),
             RData::Other(b) => {
                 let mut t = format!("\\# {}", b.len());
                 if !b.is_empty() {
@@ -288,6 +716,63 @@ pub struct Message {
     pub answers: Vec<Rr>,
     pub authority: Vec<Rr>,
     pub additional: Vec<Rr>,
+}
+
+/// the OPT pseudo-record of EDNS(0) (RFC 6891 6)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Edns {
+    /// the largest UDP message the sender takes (the record's class; below 512 counts as 512)
+    pub udp_size: u16,
+    /// the upper eight bits of the RCODE
+    pub ext_rcode: u8,
+    pub version: u8,
+    /// DNSSEC OK: the sender wants DNSSEC records (RFC 3225)
+    pub dnssec_ok: bool,
+    /// (code, data) of each option, in order
+    pub options: Vec<(u16, Vec<u8>)>,
+}
+
+impl Edns {
+    /// version 0, this UDP size, DO clear, no options
+    pub fn new(udp_size: u16) -> Edns {
+        Edns { udp_size, ext_rcode: 0, version: 0, dnssec_ok: false, options: Vec::new() }
+    }
+    /// the data of the first option with this code
+    pub fn option(&self, code: u16) -> Option<&[u8]> {
+        self.options.iter().find(|o| o.0 == code).map(|o| o.1.as_slice())
+    }
+    /// an Extended DNS Error (RFC 8914): its INFO-CODE and EXTRA-TEXT
+    pub fn ede(&self) -> Option<(u16, String)> {
+        let v = self.option(OPT_EDE).filter(|v| v.len() >= 2)?;
+        Some((u16::from_be_bytes([v[0], v[1]]), String::from_utf8_lossy(&v[2..]).into_owned()))
+    }
+    /// the OPT record read (None: not OPT, not at the root, or options that do not fit)
+    pub fn from_rr(r: &Rr) -> Option<Edns> {
+        if r.rtype != TYPE_OPT || !r.name.is_empty() {
+            return None;
+        }
+        let RData::Other(d) = &r.data else { return None };
+        let mut options = Vec::new();
+        let mut q = 0;
+        while q < d.len() {
+            let h = d.get(q..q + 4)?;
+            let (code, len) = (u16::from_be_bytes([h[0], h[1]]), u16::from_be_bytes([h[2], h[3]]) as usize);
+            options.push((code, d.get(q + 4..q + 4 + len)?.to_vec()));
+            q += 4 + len;
+        }
+        Some(Edns { udp_size: r.class, ext_rcode: (r.ttl >> 24) as u8, version: (r.ttl >> 16) as u8, dnssec_ok: r.ttl & 0x8000 != 0, options })
+    }
+    /// the OPT record of this (at the root; its class is the UDP size, its TTL the flags)
+    pub fn to_rr(&self) -> Rr {
+        let mut d = Vec::new();
+        for (code, v) in &self.options {
+            d.extend_from_slice(&code.to_be_bytes());
+            d.extend_from_slice(&(v.len().min(0xFFFF) as u16).to_be_bytes());
+            d.extend_from_slice(&v[..v.len().min(0xFFFF)]);
+        }
+        let ttl = (self.ext_rcode as u32) << 24 | (self.version as u32) << 16 | (self.dnssec_ok as u32) << 15;
+        Rr { name: String::new(), rtype: TYPE_OPT, class: self.udp_size, ttl, data: RData::Other(d) }
+    }
 }
 
 // ---------------------------------------------------------------- names
@@ -589,10 +1074,17 @@ impl Rd<'_> {
                 }
                 RData::Txt(v)
             }
+            // the one newer type whose target may come compressed (RFC 3597 4)
+            TYPE_SRV => {
+                let (priority, weight, port) = (self.u16()?, self.u16()?, self.u16()?);
+                RData::Srv { priority, weight, port, target: self.name()? }
+            }
+            TYPE_DNAME | TYPE_CAA | TYPE_TLSA | TYPE_SSHFP | TYPE_DS | TYPE_CDS | TYPE_DNSKEY | TYPE_CDNSKEY | TYPE_RRSIG | TYPE_NSEC
+            | TYPE_NSEC3 | TYPE_NSEC3PARAM | TYPE_SVCB | TYPE_HTTPS => typed(rtype, d)?,
             _ => RData::Other(d.to_vec()),
         };
         // names inside the data must end exactly at its length
-        if matches!(rtype, TYPE_NS | TYPE_CNAME | TYPE_PTR | TYPE_MX | TYPE_SOA) && self.p != end {
+        if matches!(rtype, TYPE_NS | TYPE_CNAME | TYPE_PTR | TYPE_MX | TYPE_SOA | TYPE_SRV) && self.p != end {
             return Err(DnsErr::BadRecord);
         }
         self.p = end;
@@ -600,7 +1092,209 @@ impl Rd<'_> {
     }
 }
 
+/// reads record data inside its own bytes: names without compression pointers
+struct Sl<'a> {
+    b: &'a [u8],
+    p: usize,
+}
+
+impl<'a> Sl<'a> {
+    fn take(&mut self, n: usize) -> Result<&'a [u8], DnsErr> {
+        let s = self.b.get(self.p..self.p + n).ok_or(DnsErr::BadRecord)?;
+        self.p += n;
+        Ok(s)
+    }
+    fn u8(&mut self) -> Result<u8, DnsErr> {
+        Ok(self.take(1)?[0])
+    }
+    fn u16(&mut self) -> Result<u16, DnsErr> {
+        let s = self.take(2)?;
+        Ok(u16::from_be_bytes([s[0], s[1]]))
+    }
+    fn u32(&mut self) -> Result<u32, DnsErr> {
+        let s = self.take(4)?;
+        Ok(u32::from_be_bytes([s[0], s[1], s[2], s[3]]))
+    }
+    fn rest(&mut self) -> &'a [u8] {
+        let s = &self.b[self.p..];
+        self.p = self.b.len();
+        s
+    }
+    fn name(&mut self) -> Result<String, DnsErr> {
+        let (n, e) = flat_name(self.b, self.p).ok_or(DnsErr::BadRecord)?;
+        self.p = e;
+        Ok(n)
+    }
+}
+
+/// a name in record data that may not be compressed (RFC 3597 4, RFC 4034 3.1.7, RFC 9460 2.2)
+fn flat_name(b: &[u8], off: usize) -> Option<(String, usize)> {
+    let mut s = String::new();
+    let (mut p, mut wire) = (off, 1usize);
+    loop {
+        let l = *b.get(p)? as usize;
+        if l == 0 {
+            return Some((s, p + 1));
+        }
+        if l & 0xC0 != 0 {
+            return None;
+        }
+        let lab = b.get(p + 1..p + 1 + l)?;
+        wire += l + 1;
+        if wire > 255 {
+            return None;
+        }
+        if !s.is_empty() {
+            s.push('.');
+        }
+        push_label_text(&mut s, lab);
+        p += 1 + l;
+    }
+}
+
+/// a type bitmap (RFC 4034 4.1.2): windows in rising order, each of 1 to 32 bytes
+fn read_types(d: &[u8]) -> Result<Vec<u16>, DnsErr> {
+    let mut out = Vec::new();
+    let (mut q, mut last) = (0usize, None::<u8>);
+    while q < d.len() {
+        let (win, len) = (d[q], *d.get(q + 1).ok_or(DnsErr::BadRecord)? as usize);
+        if last.is_some_and(|l| win <= l) || len == 0 || len > 32 {
+            return Err(DnsErr::BadRecord);
+        }
+        let bits = d.get(q + 2..q + 2 + len).ok_or(DnsErr::BadRecord)?;
+        for (i, &b) in bits.iter().enumerate() {
+            for j in 0..8 {
+                if b & (0x80 >> j) != 0 {
+                    out.push(u16::from(win) << 8 | (i * 8 + j) as u16);
+                }
+            }
+        }
+        last = Some(win);
+        q += 2 + len;
+    }
+    Ok(out)
+}
+
+/// the data of the newer types, read inside their own bytes
+fn typed(rtype: u16, d: &[u8]) -> Result<RData, DnsErr> {
+    let mut s = Sl { b: d, p: 0 };
+    let r = match rtype {
+        TYPE_DNAME => {
+            // the target and nothing after it
+            let n = s.name()?;
+            if s.p != d.len() {
+                return Err(DnsErr::BadRecord);
+            }
+            RData::Dname(n)
+        }
+        TYPE_CAA => {
+            let flags = s.u8()?;
+            let l = s.u8()? as usize;
+            let tag = s.take(l)?;
+            if tag.is_empty() || !tag.iter().all(u8::is_ascii_alphanumeric) {
+                return Err(DnsErr::BadRecord);
+            }
+            RData::Caa { flags, tag: tag.iter().map(|&c| c as char).collect(), value: s.rest().to_vec() }
+        }
+        TYPE_TLSA => {
+            let (usage, selector, matching) = (s.u8()?, s.u8()?, s.u8()?);
+            RData::Tlsa { usage, selector, matching, data: s.rest().to_vec() }
+        }
+        TYPE_SSHFP => {
+            let (algorithm, fp_type) = (s.u8()?, s.u8()?);
+            RData::Sshfp { algorithm, fp_type, fingerprint: s.rest().to_vec() }
+        }
+        TYPE_DS | TYPE_CDS => {
+            let ds = Ds { key_tag: s.u16()?, algorithm: s.u8()?, digest_type: s.u8()?, digest: s.rest().to_vec() };
+            if rtype == TYPE_DS { RData::Ds(ds) } else { RData::Cds(ds) }
+        }
+        TYPE_DNSKEY | TYPE_CDNSKEY => {
+            let k = Dnskey { flags: s.u16()?, protocol: s.u8()?, algorithm: s.u8()?, key: s.rest().to_vec() };
+            if rtype == TYPE_DNSKEY { RData::Dnskey(k) } else { RData::Cdnskey(k) }
+        }
+        TYPE_RRSIG => RData::Rrsig(Rrsig {
+            type_covered: s.u16()?,
+            algorithm: s.u8()?,
+            labels: s.u8()?,
+            original_ttl: s.u32()?,
+            expiration: s.u32()?,
+            inception: s.u32()?,
+            key_tag: s.u16()?,
+            signer: s.name()?,
+            signature: s.rest().to_vec(),
+        }),
+        TYPE_NSEC => {
+            let next = s.name()?;
+            RData::Nsec { next, types: read_types(s.rest())? }
+        }
+        TYPE_NSEC3 => {
+            let (hash, flags, iterations) = (s.u8()?, s.u8()?, s.u16()?);
+            let l = s.u8()? as usize;
+            let salt = s.take(l)?.to_vec();
+            let l = s.u8()? as usize;
+            if l == 0 {
+                return Err(DnsErr::BadRecord);
+            }
+            let next = s.take(l)?.to_vec();
+            RData::Nsec3(Nsec3 { hash, flags, iterations, salt, next, types: read_types(s.rest())? })
+        }
+        TYPE_NSEC3PARAM => {
+            let (hash, flags, iterations) = (s.u8()?, s.u8()?, s.u16()?);
+            let l = s.u8()? as usize;
+            let salt = s.take(l)?.to_vec();
+            if s.p != d.len() {
+                return Err(DnsErr::BadRecord);
+            }
+            RData::Nsec3Param(Nsec3Param { hash, flags, iterations, salt })
+        }
+        TYPE_SVCB | TYPE_HTTPS => {
+            let priority = s.u16()?;
+            let target = s.name()?;
+            let mut params = Vec::new();
+            while s.p < d.len() {
+                let key = s.u16()?;
+                let l = s.u16()? as usize;
+                params.push((key, s.take(l)?.to_vec()));
+            }
+            let v = Svcb { priority, target, params };
+            // alias mode: the parameters are ignored (RFC 9460 2.4.2)
+            if !v.is_alias() && !v.well_formed() {
+                return Err(DnsErr::BadRecord);
+            }
+            if rtype == TYPE_SVCB { RData::Svcb(v) } else { RData::Https(v) }
+        }
+        _ => RData::Other(s.rest().to_vec()),
+    };
+    Ok(r)
+}
+
 // ---------------------------------------------------------------- writing
+
+/// a name without compression (the newer types' data)
+fn write_flat(out: &mut Vec<u8>, name: &str) -> bool {
+    write_name(out, name, &mut Compressor { off: true, ..Compressor::default() })
+}
+
+/// a type bitmap: windows in rising order, each as short as its highest type allows
+fn write_types(out: &mut Vec<u8>, types: &[u16]) {
+    let mut ts = types.to_vec();
+    ts.sort_unstable();
+    ts.dedup();
+    let mut i = 0;
+    while i < ts.len() {
+        let win = (ts[i] >> 8) as u8;
+        let (mut bits, mut len) = ([0u8; 32], 0usize);
+        while i < ts.len() && (ts[i] >> 8) as u8 == win {
+            let lo = (ts[i] & 0xFF) as usize;
+            bits[lo / 8] |= 0x80 >> (lo % 8);
+            len = len.max(lo / 8 + 1);
+            i += 1;
+        }
+        out.push(win);
+        out.push(len as u8);
+        out.extend_from_slice(&bits[..len]);
+    }
+}
 
 fn write_rr(out: &mut Vec<u8>, r: &Rr, c: &mut Compressor) -> bool {
     if !write_name(out, &r.name, c) {
@@ -640,6 +1334,84 @@ fn write_rr(out: &mut Vec<u8>, r: &Rr, c: &mut Compressor) -> bool {
             }
             true
         }
+        RData::Srv { priority, weight, port, target } => {
+            for v in [*priority, *weight, *port] {
+                out.extend_from_slice(&v.to_be_bytes());
+            }
+            write_flat(out, target)
+        }
+        RData::Dname(n) => write_flat(out, n),
+        RData::Caa { flags, tag, value } => {
+            out.push(*flags);
+            out.push(tag.len() as u8);
+            out.extend_from_slice(tag.as_bytes());
+            out.extend_from_slice(value);
+            !tag.is_empty() && tag.len() <= 255
+        }
+        RData::Tlsa { usage, selector, matching, data } => {
+            out.extend_from_slice(&[*usage, *selector, *matching]);
+            out.extend_from_slice(data);
+            true
+        }
+        RData::Sshfp { algorithm, fp_type, fingerprint } => {
+            out.extend_from_slice(&[*algorithm, *fp_type]);
+            out.extend_from_slice(fingerprint);
+            true
+        }
+        RData::Ds(d) | RData::Cds(d) => {
+            out.extend_from_slice(&d.key_tag.to_be_bytes());
+            out.extend_from_slice(&[d.algorithm, d.digest_type]);
+            out.extend_from_slice(&d.digest);
+            true
+        }
+        RData::Dnskey(k) | RData::Cdnskey(k) => {
+            out.extend_from_slice(&k.rdata());
+            true
+        }
+        RData::Rrsig(r) => {
+            out.extend_from_slice(&r.type_covered.to_be_bytes());
+            out.extend_from_slice(&[r.algorithm, r.labels]);
+            for v in [r.original_ttl, r.expiration, r.inception] {
+                out.extend_from_slice(&v.to_be_bytes());
+            }
+            out.extend_from_slice(&r.key_tag.to_be_bytes());
+            let ok = write_flat(out, &r.signer);
+            out.extend_from_slice(&r.signature);
+            ok
+        }
+        RData::Nsec { next, types } => {
+            let ok = write_flat(out, next);
+            write_types(out, types);
+            ok
+        }
+        RData::Nsec3(n) => {
+            out.extend_from_slice(&[n.hash, n.flags]);
+            out.extend_from_slice(&n.iterations.to_be_bytes());
+            out.push(n.salt.len() as u8);
+            out.extend_from_slice(&n.salt);
+            out.push(n.next.len() as u8);
+            out.extend_from_slice(&n.next);
+            write_types(out, &n.types);
+            n.salt.len() <= 255 && (1..=255).contains(&n.next.len())
+        }
+        RData::Nsec3Param(n) => {
+            out.extend_from_slice(&[n.hash, n.flags]);
+            out.extend_from_slice(&n.iterations.to_be_bytes());
+            out.push(n.salt.len() as u8);
+            out.extend_from_slice(&n.salt);
+            n.salt.len() <= 255
+        }
+        RData::Svcb(s) | RData::Https(s) => {
+            out.extend_from_slice(&s.priority.to_be_bytes());
+            let mut ok = write_flat(out, &s.target);
+            for (k, v) in &s.params {
+                out.extend_from_slice(&k.to_be_bytes());
+                out.extend_from_slice(&(v.len() as u16).to_be_bytes());
+                out.extend_from_slice(v);
+                ok &= v.len() <= 0xFFFF;
+            }
+            ok
+        }
         RData::Other(b) => {
             out.extend_from_slice(b);
             true
@@ -669,6 +1441,31 @@ impl Message {
             questions: q.questions.clone(),
             ..Message::default()
         }
+    }
+
+    /// the EDNS(0) record of the additional section (None without one); several or a
+    /// malformed one is an error (FORMERR, RFC 6891 6.1.1)
+    pub fn edns(&self) -> Result<Option<Edns>, DnsErr> {
+        let mut opts = self.additional.iter().filter(|r| r.rtype == TYPE_OPT);
+        let Some(first) = opts.next() else { return Ok(None) };
+        if opts.next().is_some() {
+            return Err(DnsErr::BadRecord);
+        }
+        Edns::from_rr(first).map(Some).ok_or(DnsErr::BadRecord)
+    }
+
+    /// replaces the OPT record (None: removes it)
+    pub fn set_edns(&mut self, e: Option<&Edns>) {
+        self.additional.retain(|r| r.rtype != TYPE_OPT);
+        if let Some(e) = e {
+            self.additional.push(e.to_rr());
+        }
+    }
+
+    /// the whole RCODE: the header's four bits and EDNS's upper eight (RFC 6891 6.1.3)
+    pub fn rcode(&self) -> u16 {
+        let ext = self.edns().ok().flatten().map_or(0, |e| e.ext_rcode as u16);
+        ext << 4 | self.header.rcode as u16
     }
 
     pub fn parse(b: &[u8]) -> Result<Message, DnsErr> {

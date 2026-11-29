@@ -242,6 +242,10 @@ impl H {
     pub fn on(&self, name: &str) -> bool {
         self.only.as_ref().is_none_or(|o| name.starts_with(o.as_str()))
     }
+    /// whether a group runs: `on`, or --only names one of its checks (each check then asks `on`)
+    pub fn under(&self, group: &str) -> bool {
+        self.only.as_ref().is_none_or(|o| group.starts_with(o.as_str()) || o.starts_with(group))
+    }
     pub fn check(&mut self, name: &str, cond: bool, what: String) {
         if cond {
             self.ok += 1;

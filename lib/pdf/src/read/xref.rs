@@ -29,39 +29,87 @@ pub(crate) struct Xref {
     pub repaired: bool,
     /// object streams the scan found (their objects are added once streams can be decoded)
     pub objstms: Vec<u32>,
+    /// where the newest section begins (startxref), and whether it is a cross-reference stream;
+    /// None for a scanned file (an incremental update lists all its objects then)
+    pub start: Option<(usize, bool)>,
+    /// objects a section marked free -> that section (0 the newest): a newer section's free
+    /// entry deletes what older ones have
+    freed: BTreeMap<u32, usize>,
+    /// the section being read, and how many there were
+    section: usize,
+    sections: usize,
+    /// the stream a hybrid file's table names is being read (its free entries delete nothing:
+    /// it adds to the table, 7.5.8.4)
+    hybrid: bool,
+    /// free entries kept, at most as many as at_max
+    free_count: usize,
+    /// entries at an offset so far, and the most the file has room for ("1 0 obj" is 7 bytes)
+    at_count: usize,
+    at_max: usize,
 }
 
 /// at most this many sections through /Prev
 const MAX_SECTIONS: usize = 4096;
-/// the cross-reference stream's own size limit
+/// the decoded cross-reference streams of a file together (each one decoded once)
 const XREF_STREAM_MAX: usize = 1 << 28;
+/// the largest object number (ISO 32000-1, Annex C); entries for larger ones are dropped
+pub(crate) const MAX_NUM: u32 = 8_388_607;
 
 impl Xref {
-    fn new() -> Xref {
-        Xref { entries: BTreeMap::new(), trailer: Dict::new(), repaired: false, objstms: Vec::new() }
+    /// for a file of `len` bytes
+    fn new(len: usize) -> Xref {
+        Xref { entries: BTreeMap::new(), trailer: Dict::new(), repaired: false, objstms: Vec::new(), start: None, freed: BTreeMap::new(), section: 0, sections: 0, hybrid: false, free_count: 0, at_count: 0, at_max: len / 7 + 1 }
     }
 
-    /// a newer section's entry stays; a free one gives way to an older one that is used
-    /// (hybrid files mark their stream objects free in the table)
+    /// a newer section's entry stays.  A free entry deletes the object for the older sections
+    /// (an incremental update that deleted it); within its own section an entry of the stream
+    /// a hybrid file names may still fill it in (such files mark their stream objects free in
+    /// the table), and that stream's own free entries delete nothing.  Object numbers past
+    /// MAX_NUM, and more objects (used or free) than "n g obj" headers fit into the file, are
+    /// dropped (a cross-reference stream of a few KB can name hundreds of millions)
     fn set(&mut self, num: u32, e: Entry, generation: u16) {
-        match self.entries.get(&num) {
-            None => {
-                self.entries.insert(num, (e, generation));
-            }
-            Some((Entry::Free, _)) if e != Entry::Free => {
-                self.entries.insert(num, (e, generation));
-            }
-            _ => {}
+        if num > MAX_NUM || self.entries.contains_key(&num) {
+            return;
         }
+        if self.freed.get(&num).is_some_and(|&s| s != self.section) {
+            return;
+        }
+        if e == Entry::Free {
+            if !self.hybrid && self.free_count < self.at_max && !self.freed.contains_key(&num) {
+                self.freed.insert(num, self.section);
+                self.free_count += 1;
+            }
+            return;
+        }
+        if let Entry::At(_) = e {
+            if self.at_count >= self.at_max {
+                return;
+            }
+            self.at_count += 1;
+        }
+        self.entries.insert(num, (e, generation));
+    }
+
+    /// an object a section marked free while an older section is behind it: deleted by an
+    /// incremental update (the oldest section's free entries may be a damaged table's, whose
+    /// objects a scan still finds)
+    pub fn deleted(&self, num: u32) -> bool {
+        !self.repaired && !self.entries.contains_key(&num) && self.freed.get(&num).is_some_and(|&s| s + 1 < self.sections)
     }
 
     fn merge_trailer(&mut self, t: &Dict) {
         for (k, v) in t.iter() {
             if !self.trailer.0.contains_key(k) {
-                self.trailer.0.insert(k.clone(), v.clone());
+                self.trailer.map_mut().insert(k.clone(), v.clone());
             }
         }
     }
+}
+
+/// what the cross-reference streams of one file may still decode, and which ones were read
+struct Budget {
+    left: usize,
+    read: BTreeSet<usize>,
 }
 
 /// the cross-reference of `b`: through startxref, else by a scan
@@ -78,10 +126,11 @@ fn from_startxref(b: &[u8]) -> Option<Xref> {
     let p = lex::rfind(b, b"startxref", b.len())?;
     let mut lx = Lexer::new(b, p + 9);
     let Tok::Int(first) = lx.next() else { return None };
-    let mut x = Xref::new();
+    let mut x = Xref::new(b.len());
     let ends = OnceCell::new();
     let ends = |from: usize| ends.get_or_init(|| lex::Ends::of(b)).after(from);
     let mut seen = BTreeSet::new();
+    let mut budget = Budget { left: XREF_STREAM_MAX, read: BTreeSet::new() };
     let mut next = Some(first);
     let mut sections = 0;
     while let Some(off) = next.take() {
@@ -89,22 +138,28 @@ fn from_startxref(b: &[u8]) -> Option<Xref> {
             break;
         }
         let off = usize::try_from(off).ok().filter(|&o| o < b.len());
-        let t = off.and_then(|o| section(b, o, &mut x, &ends));
-        let Some(t) = t else {
+        x.section = sections;
+        let t = off.and_then(|o| section(b, o, &mut x, &ends, &mut budget));
+        let Some((t, is_stream)) = t else {
             if sections == 0 {
                 return None;
             }
             break;
         };
+        if sections == 0 {
+            x.start = off.map(|o| (o, is_stream));
+        }
         sections += 1;
         x.merge_trailer(&t);
         next = t.get("Prev").and_then(Object::as_int);
     }
+    x.sections = sections;
     Some(x)
 }
 
-/// one section at `off`: a table with its trailer, or a cross-reference stream -> its trailer
-fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>) -> Option<Dict> {
+/// one section at `off`: a table with its trailer, or a cross-reference stream -> its trailer,
+/// and whether it was a stream
+fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<(Dict, bool)> {
     let mut lx = Lexer::new(b, off);
     if lx.next() == Tok::Kw(b"xref") {
         table(&mut lx, x)?;
@@ -112,15 +167,18 @@ fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<us
             Ok(Object::Dict(d)) => d,
             _ => return None,
         };
-        // a hybrid file: the stream's entries for the objects in object streams
+        // a hybrid file: the stream's entries for the objects in object streams (once: every
+        // section of a file may name the same stream)
         if let Some(s) = t.get("XRefStm").and_then(Object::as_int).and_then(|o| usize::try_from(o).ok()) {
-            if s < b.len() {
-                stream(b, s, x, ends);
+            if s < b.len() && !budget.read.contains(&s) {
+                x.hybrid = true;
+                stream(b, s, x, ends, budget);
+                x.hybrid = false;
             }
         }
-        return Some(t);
+        return Some((t, false));
     }
-    stream(b, off, x, ends)
+    stream(b, off, x, ends, budget).map(|t| (t, true))
 }
 
 /// the subsections of a table after "xref", up to and with "trailer"
@@ -158,12 +216,13 @@ fn table(lx: &mut Lexer, x: &mut Xref) -> Option<()> {
 }
 
 /// a cross-reference stream at `off` -> its dictionary (the trailer)
-fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>) -> Option<Dict> {
-    let (_, obj) = lex::indirect(b, off, &mut |_| None, ends)?;
+fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<Dict> {
+    let (_, obj) = lex::indirect(b, off, b.len(), &mut |_| None, ends)?;
     let Object::Stream(s) = obj else { return None };
     if !s.dict.is("Type", "XRef") {
         return None;
     }
+    budget.read.insert(off);
     let w: Vec<usize> = s.dict.get("W")?.as_array()?.iter().map(|o| o.as_int().unwrap_or(0).clamp(0, 8) as usize).collect();
     if w.len() < 3 {
         return None;
@@ -174,7 +233,18 @@ fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usi
         None => alloc::vec![0, size],
     };
     let raw = b.get(s.start..s.end)?.to_vec();
-    let (data, img) = filter::apply(&filter::chain(&s.dict), raw, XREF_STREAM_MAX).ok()?;
+    // what a stream decodes counts against all of them; one that went past the rest used it
+    // all (the filters fail early otherwise)
+    let (data, img) = match filter::apply(&filter::chain(&s.dict), raw, budget.left) {
+        Ok(d) => d,
+        Err(e) => {
+            if let super::Error::Limit(_) = e {
+                budget.left = 0;
+            }
+            return None;
+        }
+    };
+    budget.left -= data.len().min(budget.left);
     if img.is_some() {
         return None;
     }
@@ -248,18 +318,41 @@ pub(crate) fn scan_objects(b: &[u8]) -> BTreeMap<u32, (usize, u16)> {
     out
 }
 
+/// where the objects of a file begin, in order (from scan_objects)
+pub(crate) struct Heads(Vec<usize>);
+
+impl Heads {
+    pub fn of(objs: &BTreeMap<u32, (usize, u16)>) -> Heads {
+        Heads::from_offsets(objs.values().map(|e| e.0))
+    }
+
+    pub fn from_offsets(offs: impl Iterator<Item = usize>) -> Heads {
+        let mut v: Vec<usize> = offs.collect();
+        v.sort_unstable();
+        Heads(v)
+    }
+
+    /// the first header after `off`, else `len`
+    pub fn after(&self, off: usize, len: usize) -> usize {
+        self.0.get(self.0.partition_point(|&p| p <= off)).copied().unwrap_or(len).min(len)
+    }
+}
+
 /// the cross-reference rebuilt from the objects and trailers of the file
 pub(crate) fn scan(b: &[u8]) -> Xref {
-    let mut x = Xref::new();
+    let mut x = Xref::new(b.len());
     x.repaired = true;
     let objs = scan_objects(b);
-    let ends = lex::Ends::of(b);
+    let heads = Heads::of(&objs);
     let mut catalog = None;
     let mut trailers: Vec<(usize, Dict)> = Vec::new();
     for (&num, &(off, generation)) in &objs {
         x.entries.insert(num, (Entry::At(off), generation));
-        // what kind of object: catalogs, object streams, cross-reference streams
-        let Some((_, obj)) = lex::indirect(b, off, &mut |_| None, &|from| ends.after(from)) else { continue };
+        // what kind of object: catalogs, object streams, cross-reference streams.  Only its
+        // dictionary, read up to the next object's header: a string that runs on through the
+        // objects after it ("1 0 obj ( 2 0 obj ( ...") would be read again for each of them
+        let Some((_, pos)) = lex::obj_header(b, off) else { continue };
+        let Ok(obj) = Lexer::new(&b[..heads.after(off, b.len())], pos).object(true) else { continue };
         let Some(d) = obj.as_dict() else { continue };
         if d.is("Type", "Catalog") && catalog.is_none_or(|(o, _)| o < off) {
             catalog = Some((off, Ref { num, generation }));
@@ -292,6 +385,6 @@ pub(crate) fn scan(b: &[u8]) -> Xref {
             x.trailer.insert("Root", Object::Ref(r));
         }
     }
-    x.trailer.0.remove(b"Prev".as_slice());
+    x.trailer.map_mut().remove(b"Prev".as_slice());
     x
 }

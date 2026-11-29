@@ -32,6 +32,17 @@ the answer's size. `get_to` hands a large body over piece by piece, `download` w
 file that is replaced only by a complete 2xx answer, with progress and cancellation, and
 `client::Session` keeps one connection alive for many requests.
 
+A body in gzip or br is asked for and decoded by default (zstd and deflate are decoded too, and
+`max_body` counts the decoded bytes, so a small bomb stays small). Everything else is switched on
+by the program: `with_redirects(n)` follows 301, 302, 303, 307 and 308 (never from https to http; Authorization
+and Cookie do not go to another origin; `fetch` says where the answer came from),
+`with_cookies(jar)` keeps cookies in a `netpkt::cookie::Jar` (the Public Suffix List decides
+which Domain a site may set), `with_pool(Pool::new())` keeps connections open, and
+`with_proxy(proxy::Proxy::from_env()?)` goes through an HTTP proxy (CONNECT tunnels for https,
+NO_PROXY, credentials in the proxy's URL; `http_proxy` only in lower case, against httpoxy).
+`deadline_ms` limits a whole request. A connection is used again only after an answer whose
+length was known and read to its end, so a server cannot slip a second answer in.
+
 ```rust
 use jflib::netio::{trust, Client, Headers, Url};
 
@@ -42,6 +53,12 @@ match client.get(&url, &Headers::new()) {
     Ok(answer) => { /* answer.status, answer.body_bytes() */ }
     Err(e) => { /* HttpError: the address, the network, TLS, a malformed or too large answer */ }
 }
+
+// redirects, cookies and kept connections
+use alloc::sync::Arc;
+use jflib::{netio::Pool, netpkt::cookie::Jar};
+let jar = Arc::new(jflib::plat::sync::Mutex::new(Jar::new()));
+let client = client.with_redirects(5).with_cookies(jar).with_pool(Pool::new());
 ```
 
 ```rust
@@ -199,7 +216,14 @@ it reads the hosts file and then asks the name servers of `/etc/resolv.conf` its
 over TCP when an answer was truncated, and accepts an answer only from the server it asked, with
 the query's id and question (a "no such name" too) and only for the asked name or its CNAME chain,
 compared label by label. A name server on an IPv6 link-local address keeps its zone
-(`nameserver fe80::1%eth0`). That resolver has no DNSSEC, mDNS or cache.
+(`nameserver fe80::1%eth0`).
+
+`dns::lookup(name, rtype)` and `dns::Resolver` ask for records of any type (MX, TXT, SRV, CAA,
+TLSA, HTTPS, DNSKEY ...) with the same checks, EDNS(0) and the search list; NXDOMAIN is `NotFound`,
+a name without records of the type comes back without records. A `Resolver` keeps answers as long
+as their TTL says and negative ones as their SOA says. `Config::secure` takes servers for DNS over
+TLS (`Server::tls(addr, name)`) and over HTTPS (`Server::https(url)`, HTTP/1.1); with them no
+plain server is asked, and queries are padded. Not yet: DNSSEC validation and mDNS.
 
 `ssh::Client` runs commands on another machine: it connects with curve25519-sha256 and the strict
 key exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint,

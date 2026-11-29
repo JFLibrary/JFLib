@@ -149,13 +149,75 @@ pub(super) fn function(id: u16) -> Option<(&'static str, usize)> {
     })
 }
 
+// a value on the stack: a chain of pieces, its first and last and the bytes of its text
+#[derive(Clone, Copy)]
+struct Chain {
+    head: usize,
+    tail: usize,
+    len: usize,
+}
+
+// The pieces of the values: an operator links the chains of its values instead of copying their
+// text, so a value costs its length once, not once for each operator around it (a block of 0xE4
+// after 0xE4 copied the whole text each time: quadratic).  `max` bounds a value's text.
+struct Chains {
+    text: Vec<String>,
+    next: Vec<usize>,
+    max: usize,
+}
+
+impl Chains {
+    fn piece(&mut self, s: String) -> Option<Chain> {
+        if s.len() > self.max {
+            return None;
+        }
+        let i = self.text.len();
+        let len = s.len();
+        self.text.push(s);
+        self.next.push(usize::MAX);
+        Some(Chain { head: i, tail: i, len })
+    }
+
+    fn word(&mut self, s: &str) -> Option<Chain> {
+        self.piece(String::from(s))
+    }
+
+    // a, then b (each chain is linked once: a value leaves the stack when an operator takes it)
+    fn join(&mut self, a: Chain, b: Chain) -> Option<Chain> {
+        let len = a.len.checked_add(b.len).filter(|&n| n <= self.max)?;
+        self.next[a.tail] = b.head;
+        Some(Chain { head: a.head, tail: b.tail, len })
+    }
+
+    fn string(&self, c: Chain) -> String {
+        let mut out = String::with_capacity(c.len);
+        let mut i = c.head;
+        loop {
+            out.push_str(&self.text[i]);
+            if i == c.tail {
+                return out;
+            }
+            i = self.next[i];
+        }
+    }
+}
+
 // a call of `name` with the last `n` values as its arguments
-fn call(st: &mut Vec<String>, name: &str, n: usize) -> Option<()> {
+fn call(f: &mut Chains, st: &mut Vec<Chain>, name: &str, n: usize) -> Option<()> {
     if n > st.len() {
         return None;
     }
     let args = st.split_off(st.len() - n);
-    st.push(format!("{name}({})", args.join(",")));
+    let mut c = f.piece(format!("{name}("))?;
+    for (k, a) in args.into_iter().enumerate() {
+        if k > 0 {
+            let comma = f.word(",")?;
+            c = f.join(c, comma)?;
+        }
+        c = f.join(c, a)?;
+    }
+    let close = f.word(")")?;
+    st.push(f.join(c, close)?);
     Some(())
 }
 
@@ -253,19 +315,21 @@ fn number(code: u8, v: f64) -> Option<String> {
     Some(format!("{}{unit}", fnum(v * k)))
 }
 
-/// the formula text of a block's tokens; None when a token or a name is unknown
-pub(super) fn decode(t: &[u8], cx: &Ctx) -> Option<String> {
-    let mut st: Vec<String> = Vec::new();
+/// the formula text of a block's tokens; None when a token or a name is unknown or when the text
+/// would be longer than `max` bytes
+pub(super) fn decode(t: &[u8], cx: &Ctx, max: usize) -> Option<String> {
+    let mut f = Chains { text: Vec::new(), next: Vec::new(), max };
+    let mut st: Vec<Chain> = Vec::new();
     let mut i = 0;
     while i < t.len() {
         let c = t[i];
         i += 1;
         match c {
-            0xFE => return if i == t.len() && st.len() == 1 { st.pop() } else { None },
+            0xFE => return if i == t.len() && st.len() == 1 { st.pop().map(|c| f.string(c)) } else { None },
             0x20..=0x5F => {
                 let v = f64at(t, i)?;
                 i += 8;
-                st.push(number(c, v)?);
+                st.push(f.piece(number(c, v)?)?);
             }
             0x60 | 0x69 => {
                 let (n, w) = if c == 0x60 { (*t.get(i)? as usize, 1) } else { (u32at(t, i)? as usize, 4) };
@@ -274,44 +338,44 @@ pub(super) fn decode(t: &[u8], cx: &Ctx) -> Option<String> {
                 i = end + 2;
                 let units: Vec<u16> = b.chunks_exact(2).map(|x| u16::from_le_bytes([x[0], x[1]])).collect();
                 let s = String::from_utf16_lossy(&units);
-                st.push(format!("\"{}\"", s.replace('"', "\"\"")));
+                st.push(f.piece(format!("\"{}\"", s.replace('"', "\"\"")))?);
             }
             0x61 => {
-                st.push(String::from(if *t.get(i)? != 0 { "TRUE" } else { "FALSE" }));
+                st.push(f.piece(String::from(if *t.get(i)? != 0 { "TRUE" } else { "FALSE" }))?);
                 i += 1;
             }
             0x62 => {
-                st.push(format!("{}", u16at(t, i)?));
+                st.push(f.piece(format!("{}", u16at(t, i)?))?);
                 i += 2;
             }
             0x63 => {
-                st.push(format!("{}", u32at(t, i)? as i32));
+                st.push(f.piece(format!("{}", u32at(t, i)? as i32))?);
                 i += 4;
             }
             0x75 => {
                 let n = *t.get(i)?;
                 i += 4;
-                st.push(String::from(object_cell(n)?));
+                st.push(f.piece(String::from(object_cell(n)?))?);
             }
             0x74 => {
                 let n = *t.get(i)?;
                 let id = u32at(t, i + 4)?;
                 i += 8;
                 let c = object_cell(n)?;
-                st.push(if id == cx.own { String::from(c) } else { format!("Sheet.{id}!{c}") });
+                st.push(f.piece(if id == cx.own { String::from(c) } else { format!("Sheet.{id}!{c}") })?);
             }
             0x72 => {
                 let row = u32at(t, i)?;
                 let (sec, cell) = (*t.get(i + 4)?, *t.get(i + 5)?);
                 i += 7;
-                st.push(row_ref(cx, None, row, sec, cell)?);
+                st.push(f.piece(row_ref(cx, None, row, sec, cell)?)?);
             }
             0x70 => {
                 let id = u32at(t, i)?;
                 let row = u32at(t, i + 4)?;
                 let (sec, cell) = (*t.get(i + 8)?, *t.get(i + 9)?);
                 i += 11;
-                st.push(row_ref(cx, Some(id), row, sec, cell)?);
+                st.push(f.piece(row_ref(cx, Some(id), row, sec, cell)?)?);
             }
             0x76 => {
                 let id = u32at(t, i + 6)?;
@@ -319,42 +383,47 @@ pub(super) fn decode(t: &[u8], cx: &Ctx) -> Option<String> {
                 let (sec, cell) = (*t.get(i + 14)?, *t.get(i + 15)?);
                 i += 17;
                 let r = row_ref(cx, Some(id), row, sec, cell)?;
-                st.push(format!("GetRef({r})"));
+                st.push(f.piece(format!("GetRef({r})"))?);
             }
             0x80 | 0x7A => {
                 let id = u16at(t, i)?;
                 i += 4;
                 let (name, n) = function(id)?;
-                call(&mut st, name, n)?;
+                call(&mut f, &mut st, name, n)?;
             }
             0x81 | 0x7B => {
                 let n = u32at(t, i)? as usize;
                 let id = u16at(t, i + 4)?;
                 i += 8;
                 let (name, _) = function(id)?;
-                call(&mut st, name, n)?;
+                call(&mut f, &mut st, name, n)?;
             }
-            0x90 => call(&mut st, "IF", 3)?,
+            0x90 => call(&mut f, &mut st, "IF", 3)?,
             0x91 | 0x92 => {
                 let n = (u32at(t, i)? as usize).div_ceil(2);
                 i += 4;
-                call(&mut st, if c == 0x91 { "AND" } else { "OR" }, n)?;
+                call(&mut f, &mut st, if c == 0x91 { "AND" } else { "OR" }, n)?;
             }
             0x93 => {}
             0xA0..=0xA3 => i += 4,
             0x13 => {
                 let x = st.pop()?;
-                st.push(format!("-{x}"));
+                let minus = f.word("-")?;
+                st.push(f.join(minus, x)?);
             }
             0xE4 => {
                 let x = st.pop()?;
-                st.push(format!("({x})"));
+                let (open, close) = (f.word("(")?, f.word(")")?);
+                let inner = f.join(open, x)?;
+                st.push(f.join(inner, close)?);
             }
             _ => {
                 let op = binary(c)?;
                 let b = st.pop()?;
                 let a = st.pop()?;
-                st.push(format!("{a}{op}{b}"));
+                let op = f.word(op)?;
+                let left = f.join(a, op)?;
+                st.push(f.join(left, b)?);
             }
         }
     }

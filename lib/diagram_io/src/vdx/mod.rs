@@ -300,7 +300,13 @@ impl<'a> Vx<'a, '_> {
                         names.push(c.local);
                     }
                 }
-                Event::Text(t) => props::escape(&t, &mut out),
+                Event::Text(t) => {
+                    // checked before: escaping makes up to six bytes of one
+                    if out.len().saturating_add(props::escaped_len(&t)) > max {
+                        return Err(Error::Limit("text"));
+                    }
+                    props::escape(&t, &mut out);
+                }
                 Event::End { .. } => {
                     let n = names.pop().unwrap_or("");
                     out.push_str("</");

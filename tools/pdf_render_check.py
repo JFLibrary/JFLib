@@ -7,14 +7,15 @@ fixtures, Ghostscript, LibreOffice, cairo, the system's PDFs) and pages made her
   - paths: fill rules, curves, caps, joins, miter limits, dashes, hairlines, a stroke under a
     non-uniform matrix, clipping paths inside each other
   - colours: every colour space (Indexed, Separation with type 2 and type 4 functions, DeviceN,
-    Lab, ICCBased, CalRGB, Separation /All)
+    Lab, ICCBased RGB and CMYK, CalRGB, Separation /All; tools/icc_pdf_check.py checks ICC
+    profiles closely)
   - shadings: axial, radial (with and without Extend), function-based, free-form and lattice
     triangles, Coons and tensor-product patches (also with bit widths that are not bytes),
     shading patterns
   - images: every bit depth, Decode, Indexed, stencil masks, colour-key and explicit masks, soft
     masks, inline images, turned images, enlarged and shrunk, JPEG (RGB, grey, CMYK), CCITT
     Group 3 and 4, JPEG 2000 (lossless and lossy, the colour space of the JP2 header, 16-bit grey,
-    a tiled raw codestream, SMaskInData)
+    a tiled raw codestream, SMaskInData), JBIG2 (an MMR generic region)
   - transparency: alpha, the sixteen blend modes, soft masks (luminosity, alpha), groups
   - text: the 14 standard fonts, embedded Type 1, CFF, TrueType, OpenType and CID fonts, Type 3,
     every render mode
@@ -135,6 +136,8 @@ def colours(d):
     samp = doc.stream(b"/FunctionType 0 /Domain [0 1] /Range [0 1 0 1 0 1] /Size [3] /BitsPerSample 8", bytes([255, 0, 0, 0, 255, 0, 0, 0, 255]))
     icc_path = Path("/usr/share/color/icc/ghostscript/srgb.icc")
     icc = doc.stream(b"/N 3 /Alternate /DeviceRGB", icc_path.read_bytes()) if icc_path.exists() else None
+    cmyk_path = Path("/usr/share/color/icc/ghostscript/default_cmyk.icc")
+    icc4 = doc.stream(b"/N 4 /Alternate /DeviceCMYK", cmyk_path.read_bytes()) if cmyk_path.exists() else None
     cs = (b"/ColorSpace << /CS0 [/Indexed /DeviceRGB 3 <ff0000 00ff00 0000ff ffff00>] "
           b"/CS1 [/Separation /Spot /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 0.5 1 0] /N 1 >>] "
           b"/CS2 [/Separation /Spot2 /DeviceRGB %d 0 R] /CS3 [/DeviceN [/Cyan /Magenta] /DeviceCMYK %d 0 R] "
@@ -143,12 +146,16 @@ def colours(d):
           b"/CS8 [/Separation /Ramp /DeviceRGB %d 0 R] " % (ps, psn, samp))
     if icc:
         cs += b"/CS5 [/ICCBased %d 0 R] " % icc
+    if icc4:
+        cs += b"/CS9 [/ICCBased %d 0 R] " % icc4
     cs += b">>"
     rows = [b"0.5 g", b"0.2 0.6 0.9 rg", b"0 0 0 0.5 k", b"0.2 0.3 0.4 0.1 k", b"/CS0 cs 2 sc", b"/CS0 cs 3 sc", b"/CS1 cs 0.7 scn", b"/CS1 cs 0.3 scn",
             b"/CS2 cs 0.4 scn", b"/CS3 cs 0.5 0.8 scn", b"/CS4 cs 50 40 -30 scn", b"/CS4 cs 80 -60 50 scn", b"/CS6 cs 0.8 0.3 0.6 scn",
             b"/CS7 cs 0.6 scn", b"/CS8 cs 0.25 scn", b"/CS8 cs 0.75 scn"]
     if icc:
         rows.append(b"/CS5 cs 0.2 0.7 0.3 scn")
+    if icc4:
+        rows.append(b"/CS9 cs 0.1 0.6 0.9 0.1 scn")
     c = bytearray()
     for i, r in enumerate(rows):
         x, y = 20 + (i % 4) * 95, 320 - (i // 4) * 70
@@ -263,6 +270,16 @@ def png_rows(w, h, f):
     return bytes(v for y in range(h) for x in range(w) for v in f(x, y))
 
 
+def jbig2_mmr_page(w, h, mmr):
+    """an embedded JBIG2 stream: page information, an immediate lossless generic region of the whole
+    page with MMR data, the end of the page (ITU-T T.88 7.2)"""
+    def seg(num, ty, data):
+        return struct.pack(">IBBBI", num, ty, 0, 1, len(data)) + data
+    info = struct.pack(">IIIIBH", w, h, 0, 0, 0, 0)
+    region = struct.pack(">IIIIB", w, h, 0, 0, 0) + b"\x01" + mmr
+    return seg(0, 48, info) + seg(1, 39, region) + seg(2, 49, b"")
+
+
 def images(d):
     doc = Doc()
     im = {}
@@ -347,6 +364,9 @@ EI Q
             off, n = t.tag_v2[273][0], t.tag_v2[279][0]
             data = tb.getvalue()[off:off + n]
             j[name] = doc.stream(b"/Type /XObject /Subtype /Image /Width 96 /Height 40 /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /CCITTFaxDecode /DecodeParms << /K %d /Columns 96 /Rows 40 /BlackIs1 true >>" % k, data, compress=False)
+            if comp == "group4":
+                # the same rows as JBIG2: a page with one generic region of MMR data (T.6 is MMR)
+                j[b"B2"] = doc.stream(b"/Type /XObject /Subtype /Image /Width 96 /Height 40 /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /JBIG2Decode", jbig2_mmr_page(96, 40, data), compress=False)
         res = b"/XObject << " + b" ".join(b"/" + k + b" %d 0 R" % v for k, v in j.items()) + b" >>"
         c = b"""q 128 0 0 96 10 290 cm /J0 Do Q
 q 128 0 0 96 150 290 cm /J1 Do Q
@@ -354,6 +374,7 @@ q 128 0 0 96 10 180 cm /J2 Do Q
 q 192 0 0 80 150 180 cm /C4 Do Q
 q 192 0 0 80 150 90 cm /C3 Do Q
 q 48 0 0 20 20 100 cm /C4 Do Q
+q 120 0 0 50 20 20 cm /B2 Do Q
 """
         doc.page(c, res)
         # (left out when Pillow was built without OpenJPEG)

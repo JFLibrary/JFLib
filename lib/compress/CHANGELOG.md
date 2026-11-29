@@ -25,6 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - zstd: `decompress` refuses a match that reaches farther back than the frame's window (its Window_Size, the content size when that is smaller, and a dictionary's content), as the stream decoder and the zstd tool do; before, it took such frames (nothing was read outside the output, but the two decoders answered differently for the same bytes)
 - Brotli: compressing text with dictionary words of 4 to 8 letters no longer subtracts past zero (a panic where overflow checks are on, as in the debug builds of apps)
+- zstd: a dictionary's content stands before each frame's output as a history of its own instead of being copied into the output and out again for every frame, in decompress_with_dict and the stream Decoder (110000 empty frames of 9 bytes under a dictionary of 1 MiB took 63 s).
 
 ## [0.2.1] - 2026-11-16
 
