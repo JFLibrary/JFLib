@@ -28,6 +28,24 @@ Schleife, sondern im Anlegen der Objekte, im Sammler und vor allem in einer quad
 (`object_value` durchsucht bei jedem neuen Objekt die Liste der freigegebenen, [unten](#wohin-die-zeit-geht)):
 ohne sie 3,3 bis 4,3 ms statt 35 ms.
 
+## Nach S5 (JFScript d78579a)
+
+Die quadratische Stelle ist behoben (die Freigaben bleiben bis zur Meldung liegen, ein Objekt, das wieder lebt,
+wird dann ausgelassen), und JFScript rechnet `+ − × ÷`, die Wurzel und `math.*` in Hardware (JFScript
+`docs/FLOAT.md`). Der Handler auf dem Ryzen unter Last, gleicher Brennstoff und gleiche Zahl der Sammelläufe:
+
+| Handler, markierte Objekte | vorher: Mittel / 99 % (µs) | nachher |
+| --- | ---: | ---: |
+| zählen, 1000 | 1822 / 82 789 | 484 / 2082 |
+| zählen, 10 000 | 96 415 / 271 121 | 4126 / 6201 |
+| Statuszeile, 1000 | 1648 / 43 937 | 559 / 1958 |
+| Statuszeile, 10 000 | 91 613 / 244 848 | 5549 / 9510 |
+
+Auf dem ThinkPad zeigte der Versuch an der Kopie der VM 3,3 ms für 10 000 (Ziel 5 ms). Die Schleifen mit
+Gleitkomma (Messung des Gleitkomma-Agenten, Ryzen unter Last, bestes von 7): drei Rechnungen 161 → 106 ns je
+Runde, `math.sin` 902 → 237 ns, `math.sqrt` 799 → 188 ns, `pow` mit `exp` 3667 → 531 ns. `modeltool` behält seine
+Prüfsumme `ff9e060c8233c600` Bit für Bit.
+
 ## Die Rechner
 
 | | Entwicklungsrechner | ThinkPad (Zielklasse Iris Xe) |

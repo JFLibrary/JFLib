@@ -337,6 +337,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Changed
 
+- **tests:** modeltool and editortest take JFScript d78579a (its stage S5: hardware floating point with the software's bits, JFScript's docs/FLOAT.md; no scan of the pending drops per new host object); the root Cargo.toml takes `jflib-rt` from this workspace for it too, beside `jflib-agent-core`. modeltool's checksum stays `ff9e060c8233c600`; the measurements of S5 are in docs/S5_MEASUREMENTS.md (`modeltool --bench`, `tools/script_bench.py`, `tools/script_event_bench`)
 - **netio:** `dns::Config` has the fields `secure`, `timeout_ms` and `attempts`, so a struct literal of it needs `..Config::default()`. `resolve_with` (and `resolve` on Linux) ask through `Resolver` without a cache: with EDNS(0); an answer over UDP that does not fit is ignored and the wait goes on (before: the next server); after no server answered no other name of the search list is asked (`TimedOut` at once); servers that failed (SERVFAIL, REFUSED) are `Other` instead of `TimedOut`. `dns::parse_answer` makes `read_reply`'s checks
 - **netpkt:** `dns::RData` is `#[non_exhaustive]` and has variants for the new types (records of them were `RData::Other`; a match over it needs a `_` arm); `RData::text` writes the root as "." in names (a null MX: "0 ."); `type_by_name` takes "TYPE" only with digits after it
 - **pdf:** `FontQuery` has a field `lang` (the language of a CJK font's collection), so a struct literal of it needs one more field

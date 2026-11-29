@@ -424,3 +424,5 @@ strip = "symbols"
 # is one jflib-rt (links = "jflib_rt").  JFScript has to follow a new JFLib version.
 [patch.crates-io]
 jflib-agent-core = { path = "lib/agent_core" }
+# (JFScript S5) its crate takes jflib-rt directly (the hardware float's sqrt): from this workspace too
+jflib-rt = { path = "lib/rt" }
