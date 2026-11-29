@@ -15,11 +15,14 @@
 // its validity is checked (5.1); DANE-TA (2) a certificate of the chain the server sent (or the
 // record's own, for 2 0 0) is the trust anchor: the chain up to it must hold, the server's name
 // included (5.2); PKIX-TA (0) and PKIX-EE (1) as well as the system's check of the chain
-// (crate::roots::verify_system), the record then matching a CA of the chain or the server's
-// certificate.  Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; matching: 0
-// exact, 1 SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of
-// a digest of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable
-// record that matches is enough.  The resolver must validate (Config::dnssec): without it
+// (crate::roots::verify_system_chain), the record then matching a CA of the PKIX path or the
+// server's certificate: PKIX-TA a CA of the path the system built and trusts (the root the
+// server left out included, from Windows' and Apple's own store as from the bundle: RFC 6698
+// 2.1.1, RFC 7671 5.4), or one the server sent or of the bundle that the chain leads to.
+// Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; matching: 0 exact, 1
+// SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of a digest
+// of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable record that
+// matches is enough.  The resolver must validate (Config::dnssec): without it
 // lookup finds no secure records.  A host name with a final dot is looked up as it is, without
 // the search domains.  Revocation (tls::Revocation, a stapled OCSP response) counts where the
 // system's check decides (PKIX-TA, PKIX-EE, no usable record), not for DANE-EE and DANE-TA,
@@ -162,9 +165,10 @@ pub fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, ocsp: Option<&[u8]>, now
         return crate::roots::verify_system(chain, name, &[], ocsp, now).map(|_| Match::System).map_err(|e| format!("{:?}", e.reason));
     }
     let mut why = String::from("no TLSA record matches the server's certificates");
-    // the system's verdict, asked once and only for a PKIX usage
-    let mut pkix: Option<bool> = None;
-    let mut pkix_ok = || *pkix.get_or_insert_with(|| crate::roots::verify_system(chain, name, &[], ocsp, now).is_ok());
+    // the system's verdict and the path it trusts (None: it refuses), asked once and only for
+    // a PKIX usage
+    let mut pkix: Option<Option<Vec<Cert>>> = None;
+    let ask = || crate::roots::verify_system_chain(chain, name, &[], ocsp, now).ok();
     for t in usable {
         match t.usage {
             USAGE_DANE_EE if t.matches(leaf) => return Ok(Match::Record(USAGE_DANE_EE)),
@@ -181,27 +185,35 @@ pub fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, ocsp: Option<&[u8]>, now
                 }
             }
             USAGE_PKIX_EE if t.matches(leaf) => {
-                if pkix_ok() {
+                if pkix.get_or_insert_with(ask).is_some() {
                     return Ok(Match::Record(USAGE_PKIX_EE));
                 }
                 why = String::from("PKIX-EE: the system does not trust the chain");
             }
             USAGE_PKIX_TA => {
-                // a CA of the chain: one the server sent, or a root of the system's bundle it
-                // leads to (servers leave the root out; RFC 7671 5.4); empty on Windows and iOS,
-                // where only a CA the server sent can match
+                // a CA of the PKIX path (RFC 6698 2.1.1, RFC 7671 5.4): first of the path the
+                // system built and trusts -- the root the server left out comes from the
+                // system's store (Windows, Apple) or the bundle (Linux, Android); the system
+                // checked that path, so a match there is enough
+                let Some(path) = pkix.get_or_insert_with(ask) else {
+                    // (no path then: whether the record names its root is not known)
+                    why = String::from("PKIX-TA: the system does not trust the chain");
+                    continue;
+                };
+                if path.iter().skip(1).any(|c| t.matches(c)) {
+                    return Ok(Match::Record(USAGE_PKIX_TA));
+                }
+                // else a CA the server sent or of the bundle that the chain leads to on another
+                // path than the system's
                 let roots = crate::roots::system_anchors();
                 let cas: Vec<Cert> = chain.iter().skip(1).chain(roots.iter()).filter(|c| t.matches(c)).cloned().collect();
                 if cas.is_empty() {
                     continue;
                 }
-                if !pkix_ok() {
-                    why = String::from("PKIX-TA: the system does not trust the chain");
-                } else if x509::verify_chain(chain, &cas, now, Some(name), Usage::Server).is_ok() {
+                if x509::verify_chain(chain, &cas, now, Some(name), Usage::Server).is_ok() {
                     return Ok(Match::Record(USAGE_PKIX_TA));
-                } else {
-                    why = String::from("PKIX-TA: the chain does not lead to the CA of the record");
                 }
+                why = String::from("PKIX-TA: the chain does not lead to the CA of the record");
             }
             _ => {}
         }
