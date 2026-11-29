@@ -50,11 +50,20 @@ pub fn enroll(ctx: &Ctx, c: &Call) -> Response {
     }
     let Some(r) = EnrollRequest::from_json(&c.body) else { return bad("Ungültige Anfrage") };
     let key = crypto::hex(&crypto::blake3::hash(r.code.trim().to_uppercase().as_bytes()));
-    let Some(pc) = ctx.db.get(C_PAIRING, &key) else {
+    let mut pc = None;
+    if ctx.db.write(|data, tx| {
+        pc = data.get(C_PAIRING).and_then(|codes| codes.get(&key)).cloned();
+        if pc.is_some() {
+            tx.delete(C_PAIRING, &key);
+        }
+        Ok::<(), datastore::StoreError>(())
+    }).is_err() {
+        return util::internal("");
+    }
+    let Some(pc) = pc else {
         c.audit_as(&format!("agent:{}", r.name), "host.enroll", &r.name, "Unbekannter Pairing-Code");
         return field(code::FORBIDDEN, "Der Pairing-Code ist unbekannt oder schon verwendet", "code");
     };
-    let _ = ctx.db.delete(C_PAIRING, &key); // once
     if pc.get("expires").and_then(|v| v.as_i64()).unwrap_or(0) < now() {
         return field(code::FORBIDDEN, "Der Pairing-Code ist abgelaufen", "code");
     }

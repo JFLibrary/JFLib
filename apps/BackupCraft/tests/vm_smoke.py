@@ -1,7 +1,7 @@
 """vm_smoke.py -- QEMU/KVM in bc-server end to end (Linux with qemu-system-x86_64, qemu-img,
 nasm; /dev/kvm when there, else slower without).
 
-    python3 apps/BackupCraft/tests/vm_smoke.py [--server build/linux/bc-server] [--keep]
+    python3 apps/BackupCraft/tests/vm_smoke.py [--server build/linux/bc-server] [--keep] [--flood-console]
     (from Windows: wsl.exe -d Ubuntu-24.04 -- python3 apps/BackupCraft/tests/vm_smoke.py)
 
 The guest is tests/guest/boot.asm: a boot sector that counts its boots on its disk and prints
@@ -57,11 +57,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", default=str(ROOT / "build" / "linux" / "bc-server"))
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--flood-console", action="store_true", help="a guest that keeps printing: console.log stays at 1 MiB")
     a = ap.parse_args()
     tmp = Path(tempfile.mkdtemp(prefix="bc-vm-"))
     qdir = tmp / "qmp"
     qdir.mkdir()
-    subprocess.run(["nasm", "-f", "bin", "-o", str(tmp / "boot.bin"), str(Path(__file__).parent / "guest" / "boot.asm")], check=True)
+    subprocess.run(["nasm", *(["-DFLOOD_SERIAL"] if a.flood_console else []), "-f", "bin", "-o", str(tmp / "boot.bin"), str(Path(__file__).parent / "guest" / "boot.asm")], check=True)
     raw = bytearray(64 * MB)
     raw[:512] = (tmp / "boot.bin").read_bytes()
     (tmp / "vm1.raw").write_bytes(raw)
@@ -199,6 +200,14 @@ def main():
         sess = [s for s in api.ok("GET", "/api/instant-start") if s["state"] == "running"][0]
         check(sess["memory_mb"] == 128 and sess["network"] == "isolated", "memory and network as asked")
         check(wait_for(lambda: "boot=0003" in console(sess["id"]), 30), "second instant boot")
+        if a.flood_console:
+            serial = tmp / "data" / "vm" / "instant" / sess["id"] / "console.log"
+            # (each character is an exit of the guest: about 17 KB/s, a minute or more for 1 MiB)
+            check(wait_for(lambda: serial.exists() and serial.stat().st_size == MB, 240),
+                  f"a guest that keeps printing fills console.log up to 1 MiB ({serial.stat().st_size if serial.exists() else 'no file'} bytes)")
+            time.sleep(1)
+            check(serial.stat().st_size == MB and len(console(sess["id"]).encode()) <= 16 * 1024,
+                  "... and no further, the console answer stays at 16 KiB")
         st, e = api.call("POST", f"/api/instant-start/{sess['id']}/migrate", {"target": "/somewhere/else"})
         check(st == 403, "merge only into restore folders")
         # a link in the restore folder that leads out of it: the merge does not follow it

@@ -168,6 +168,10 @@ pub fn check(ctx: &Ctx, c: &Call) -> Response {
 }
 
 pub fn download(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let s = stored(ctx);
     if !s.available || s.file.is_empty() {
         return err(409, bc_proto::api::code::CONFLICT, "Kein Update für diese Plattform bekannt (zuerst nach Updates suchen)");
@@ -178,7 +182,7 @@ pub fn download(ctx: &Arc<Ctx>, c: &Call) -> Response {
     let url = sibling(ctx.setting("update.url").trim(), &s.file);
     let title = format!("Update {} herunterladen", s.latest);
     let version = s.latest.clone();
-    let op = Ops::start(ctx, "update.download", &title, &c.actor(), "", "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "update.download", &title, &c.actor(), "", "", Box::new(move |o| {
         let ctx = o.ctx().clone();
         o.progress(0, s.size.max(1));
         let body = fetch(&ctx, &url, s.size as usize + 1)?;

@@ -172,6 +172,20 @@ const D_CONSOLE: u32 = ID_DLG + 0x1700;
 const D_MERGE: u32 = ID_DLG + 0x1800;
 
 impl Dialogs {
+    /// forget every dialog of the session (sign-out): the Shared flags are closed first, the
+    /// UI may still hold clones of them
+    pub fn reset_session(&mut self) {
+        for flag in [&self.confirm, &self.log, &self.password, &self.roots, &self.repo,
+                     &self.imm, &self.cred, &self.user, &self.kit, &self.cfg_backup,
+                     &self.cfg_restore, &self.replica, &self.plan, &self.fleet,
+                     &self.fleet_token, &self.tapes_add, &self.tape_assign, &self.pool,
+                     &self.tape_write, &self.set_restore, &self.instant, &self.boot_check,
+                     &self.console, &self.merge] {
+            flag.set(0);
+        }
+        *self = Self::default();
+    }
+
     pub fn confirm(&mut self, what: Confirm, title: &str, text: &str, button: &str) {
         self.confirm_what = Some(what);
         self.confirm_title = String::from(title);

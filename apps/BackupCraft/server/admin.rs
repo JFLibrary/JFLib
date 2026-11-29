@@ -281,12 +281,16 @@ pub fn write_config_backup(ctx: &Ctx, pass: &str, auto: bool) -> Result<String, 
 }
 
 pub fn config_backup(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(r) = ConfigBackupRequest::from_json(&c.body) else { return bad("Ungültige Anfrage") };
     if r.passphrase.chars().count() < 12 {
         return field(code::BAD_REQUEST, "Die Passphrase braucht mindestens 12 Zeichen", "passphrase");
     }
     let pass = r.passphrase;
-    let op = Ops::start(ctx, "config.backup", "Konfiguration sichern", &c.actor(), "", "", alloc::boxed::Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "config.backup", "Konfiguration sichern", &c.actor(), "", "", alloc::boxed::Box::new(move |o| {
         write_config_backup(o.ctx(), &pass, false).map(|n| format!("Gesichert als {}", n))
     }));
     c.audit("config.backup", "", "");
