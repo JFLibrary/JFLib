@@ -51,9 +51,6 @@ pub(crate) enum Reg {
     Cff,
     /// (JD19) Überprüfen, between Daten and Ansicht (last here: the other registers keep their ids)
     Review,
-    /// (S6 wave 2) Entwicklertools in developer mode (UI-31; Optionen › Erweitert): Skripte for now,
-    /// JD23 brings Shape-Design and the rest
-    Dev,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -65,7 +62,6 @@ const L_DESIGN: &str = "Entwurf";
 const L_VIEW: &str = "Ansicht";
 const L_DATA: &str = "Daten";
 const L_REVIEW: &str = "Überprüfen";
-const L_DEV: &str = "Entwicklertools";
 const L_CONTAINER_SET: &str = "Container-Tools";
 const L_CONTAINER: &str = "Format|Register";
 const L_TEXT_SET: &str = "Textwerkzeuge";
@@ -75,10 +71,6 @@ const L_CFF: &str = "Funktionsübergreifendes Flussdiagramm";
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     let mut v = alloc::vec![Reg::File, Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View];
-    // (S6 wave 2, UI-31) Entwicklertools after Ansicht, in developer mode
-    if app.opts.get(&crate::options::DEV) {
-        v.push(Reg::Dev);
-    }
     // (JD13, VL-04) also when the drawing's template brought the register
     if crate::structures::has_cff(app) || crate::templates::has_register(app, "cff") {
         v.push(Reg::Cff);
@@ -102,7 +94,6 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Data => RibbonTab::new(t(L_DATA)),
             Reg::Review => RibbonTab::new(t(L_REVIEW)),
             Reg::View => RibbonTab::new(t(L_VIEW)),
-            Reg::Dev => RibbonTab::new(t(L_DEV)),
             Reg::Container => RibbonTab::context(tc(L_CONTAINER), t(L_CONTAINER_SET), ui.color(T_OK)),
             Reg::Text => RibbonTab::context(tc(L_TEXT), t(L_TEXT_SET), ui.color(T_WARN)),
             Reg::Cff => RibbonTab::new(t(L_CFF)),
@@ -209,8 +200,7 @@ static GOV_MENU: [It; 2] = [C(SIZE_GOV_LETTER), C(SIZE_GOV_LEGAL)];
 // (JD11) the variants' own menus (TH-05: new colours, effects, connectors, fonts, embellishment) are P2
 static THEME_MENU: [It; 0] = [];
 static CONN_MENU: [It; 8] = [C(CONN_RIGHT_ANGLE), C(CONN_STRAIGHT), C(CONN_CURVED), Sep, C(LINE_JUMPS), C(REROUTE), Sep, C(CONNECT_SHAPES)];
-// (S6 wave 2) Skripte is a task pane too, so it is there without developer mode
-static PANES_MENU: [It; 6] = [C(PANE_SHAPES), C(PANE_DATA), C(PANE_SIZEPOS), C(PANE_PANZOOM), C(PANE_FORMAT), C(SCRIPTS_WINDOW)];
+static PANES_MENU: [It; 5] = [C(PANE_SHAPES), C(PANE_DATA), C(PANE_SIZEPOS), C(PANE_PANZOOM), C(PANE_FORMAT)];
 static MARGIN_MENU: [It; 4] = [C(CT_MARGIN_0), C(CT_MARGIN_1), C(CT_MARGIN_2), C(CT_MARGIN_3)];
 
 // i18n
@@ -324,15 +314,6 @@ static VIEW: [Group; 4] = [
 // (JD21 tools) Maßlinien: the three kinds
 static DIM_MENU: [It; 3] = [C(DIM_HORIZONTAL), C(DIM_VERTICAL), C(DIM_ALIGNED)];
 
-// (S6 wave 2) Entwicklertools: the group Skripte in place of Visio's Code (VBA, RX-01 entfällt;
-// UI-21, RX-10); JD23 adds Shape-Design, Schablone and Einblenden
-// i18n
-static DEV: [Group; 1] = [Group("Skripte", 0, &[
-    Col::Big(SCRIPTS_WINDOW),
-    Col::Small(&[Sm::Btn(SCRIPT_RUN), Sm::Btn(SCRIPT_STOP), Sm::Btn(SCRIPT_NEW)]),
-    Col::Small(&[Sm::Btn(SCRIPT_CONSOLE), Sm::Btn(SCRIPT_DEBUGGER), Sm::Btn(SCRIPT_CATALOG)]),
-])];
-
 // i18n
 static CONTAINER_FORMAT: [Group; 3] = [
     Group("Größe", 0, &[Col::BigMenu(CT_MARGINS, &MARGIN_MENU), Col::Big(CT_FIT), Col::BigMenu(CT_AUTOSIZE, &CT_AUTOSIZE_MENU)]),
@@ -381,7 +362,6 @@ fn groups(reg: Reg) -> &'static [Group] {
         Reg::Data => &DATA,
         Reg::Review => &REVIEW,
         Reg::View => &VIEW,
-        Reg::Dev => &DEV,
         Reg::Container => &CONTAINER_FORMAT,
         Reg::Text => &TEXT_TOOLS,
         _ => &START,
@@ -389,7 +369,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 10] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Container, Reg::Text, Reg::Dev];
+const RIBBONS: [Reg; 9] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Container, Reg::Text];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {

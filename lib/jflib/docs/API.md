@@ -109,9 +109,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/effects.rs](#diagram_coresrceffectsrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
-  <br>[src/app_parts.rs](#diagram_iosrcapp_partsrs) · [src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
+  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
@@ -61145,41 +61145,6 @@ a Del="1" mark; restore_row and restore_section remove it again.
   change the type (T) of a row the sheet has (Geometry: "MoveTo", "LineTo" ...); an
   inherited row gets an entry of the sheet's own that names the type
 
-### `diagram_core/src/effects.rs`
-
-Source: [`lib/diagram_core/src/effects.rs`](../lib/diagram_core/src/effects.rs)
-
-```text
-effects -- what a change did when it last ran (committed, undone or redone): the cells it
-wrote, the shapes it added and removed, the shapes whose text it set.  For listeners of the
-model that come after the fact -- an app's event monitor, scripts' events (JFDiagrammer's
-cell_changed, shape_added, shape_deleted) -- without a hook in every edit.
-
-  change.effects(&doc) -> Effects   read against the document as it is right after that run
-
-A change holds the steps that take its last run back (Change's own rule), so what it did is
-the opposite of what it holds: a held ShapeRemove means the run added that shape, a held
-ShapeInsert that it removed those shapes (their data comes along: ID and name), a held CellSet
-that it replaced a cell.  Cells the formula engine recalculated are left out: a cell whose
-formula (an expression, or inherited) stayed the same and only got another result was not
-written by the edit.  Positions are those of the document after the run; a step whose place is
-gone by now is skipped (the summary is for listeners, not for undo).
-```
-
-- **`struct Effects`**
-  what a change did (see the module comment)
-  - `cells: Vec<(SheetRef, CellAddr)>` -- cells whose formula or constant it set, added or removed: sheet, address (in the order of
-    the edits, each once)
-  - `added: Vec<ShapeRef>` -- the shapes it added (they exist now); a group's members come with the group
-  - `removed: Vec<(Owner, u32, String)>` -- the shapes it removed: owner, ID, shown name (as Shape::name gives it); members of a
-    removed group too
-  - `texts: Vec<ShapeRef>` -- shapes whose text it set
-
-**`impl Change`**
-
-- **`fn effects(&self, doc: &Document) -> Effects`**
-  what the change did when it last ran (see the module comment)
-
 ### `diagram_core/src/field.rs`
 
 Source: [`lib/diagram_core/src/field.rs`](../lib/diagram_core/src/field.rs)
@@ -67146,11 +67111,6 @@ format follows the public specification [MS-VSDX]; no code of other implementati
   windows::drawing_window(&doc) / set_drawing_window(&mut doc, &w)
                       (JD16) the drawing window of windows.xml: page, zoom, centre, what is
                       shown; vsdx::remove_macros takes a macro project out
-  app_parts::of_type(&doc, rel_type) / set_of_type(&mut tx, rel_type, &parts)
-                      (S6) parts an app keeps in the package (its own name, content type and
-                      relationship type, named from the main part): read, written back
-                      unchanged, added and removed in transactions; JFDiagrammer keeps a
-                      drawing's scripts so
   data::ado(&recordset) -> String
                       (JD18) a recordset's rows as an ADO persisted recordset (the recordset
                       parts of a .vsdx; Visio's DataAsXML format)
@@ -67176,68 +67136,6 @@ Every file is untrusted input: sizes, counts and nesting are bounded, a file tha
 rule is an error and never a panic, external links are kept as data and never followed, and
 nothing in a file is ever run (the macro project of a .vsdm is kept as bytes).
 ```
-
-### `diagram_io/src/app_parts.rs`
-
-Source: [`lib/diagram_io/src/app_parts.rs`](../lib/diagram_io/src/app_parts.rs)
-
-```text
-app_parts -- parts an app keeps in a package of the VSDX family beside the model: the app
-chooses their names, content type and relationship type, the main part names them
-
-  is_app_type(rel_type)               whether a relationship type is an app's own: outside the
-                                      namespaces of Microsoft, OOXML (transitional and strict)
-                                      and OPC, which the formats use
-  of_type(&doc, rel_type) -> Vec<(usize, &Part)>   the parts of that type with their index in
-                                      Document::parts, in its order (the package's as read)
-  set_of_type(&mut tx, rel_type, &[AppPart]) -> Result<bool, EditError>
-                                      the parts of that type become these, in this order, in
-                                      the transaction (Transaction::add_part / remove_part, so
-                                      undo knows the parts' positions); nothing happens when
-                                      they are the same already (false)
-  part_name_ok(name)                  whether a package takes the name for such a part
-
-What the format does with them (vsdx.rs reads, pack.rs writes): every part the model does not
-hold is kept as a diagram_core::Part with the type of the relationship that names it, every
-relationship in Document::rels; writing puts each Part back with its bytes and content type
-and keeps the relationships whose source and target are still written, with their ids.  A
-Part of an app's own relationship type that no relationship names (one an app added) gets one
-from the main part (/visio/document.xml) with the first free rIdN.  So:
-  * read and written unchanged: the part, its content type and its relationship (source, id,
-    type, target) come back as they were, and the bytes of the whole file are the same;
-  * added: named from the main part; removed: its relationship goes with it;
-  * the bytes are never looked at, nothing is run.
-JFLib knows no app's parts (JFDiagrammer's scripts are its own: apps/JFDiagrammer/SCRIPTS.md).
-The model's own parts (/visio/..., the relationships and content types) are not an app's: a
-name below /visio/ is refused, as is a relationship type of the formats' namespaces.
-```
-
-- **`struct AppPart<'a>`**
-  a part an app puts into the package (set_of_type)
-  - `name: &'a str` -- the part name, from the package's root ("/jflib/scripts/main.jfs")
-  - `content_type: &'a str` -- its content type ("text/vnd.jflib.jfscript")
-  - `data: &'a [u8]` -- its bytes
-
-- **`fn is_app_type(rel_type: &str) -> bool`**
-  whether a relationship type is an app's own: not empty and outside the namespaces of the
-  formats (Microsoft's, OOXML's, OPC's); such a part hangs on the main part when it is written
-
-- **`fn part_name_ok(name: &str) -> bool`**
-  whether a package takes `name` as the name of an app's part: a valid OPC part name (no '?',
-  '#', ':', '\\\\', control characters, empty, "." or ".." segments; escapes as OPC allows), not a
-  relationship part or the content types item, not below /visio/ (the model's parts)
-
-- **`fn of_type<'d>(doc: &'d Document, rel_type: &str) -> Vec<(usize, &'d Part)>`**
-  the parts of relationship type `rel_type` with their index in Document::parts, in its order
-  (for a file read: the order of the package)
-
-- **`fn set_of_type(tx: &mut Transaction, rel_type: &str, parts: &[AppPart]) -> Result<bool, EditError>`**
-  the parts of relationship type `rel_type` become `parts`, in this order, inside the
-  transaction -> whether anything changed (false: they were these already, the document is
-  untouched).  Invalid: `rel_type` is no app's own type (is_app_type), a name is no valid part
-  name for it (part_name_ok), two names are the same part (ASCII case ignored, as OPC compares
-  them), a content type is empty; Exists: a part of another type has one of the names.  The
-  checks come first, so a refusal leaves the transaction as it was
 
 ### `diagram_io/src/blank.rs`
 

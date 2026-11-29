@@ -146,8 +146,6 @@ pub(crate) fn edit<T>(o: &mut Opened, label: &str, done: bool, f: impl FnOnce(&m
                 let structural = changes_structure(&c);
                 ed.touched(&c, structural);
                 if done {
-                    // (S6 wave 2) the scripts hear of it (cell_changed, shape_added, shape_deleted)
-                    crate::script_events::app_change(&mut o.script.model, &o.doc, &c);
                     ed.history.record(Box::new(Step(c)));
                 } else {
                     ed.preview = Some(c);
@@ -196,8 +194,6 @@ pub(crate) fn undo(o: &mut Opened) -> bool {
     }
     let sheets = o.ed.history.redo_value().and_then(|v| v.downcast_ref::<Step>()).map(|s| s.0.sheets()).unwrap_or_default();
     after_history(o, sheets);
-    // (S6 wave 2) what the step undid, as the scripts' events
-    crate::script_events::after_history(o, true);
     true
 }
 
@@ -209,16 +205,7 @@ pub(crate) fn redo(o: &mut Opened) -> bool {
     }
     let sheets = o.ed.history.undo_value().and_then(|v| v.downcast_ref::<Step>()).map(|s| s.0.sheets()).unwrap_or_default();
     after_history(o, sheets);
-    crate::script_events::after_history(o, false);
     true
-}
-
-/// (S6 wave 2) a change made outside edit -- a script's run, a drawing's script edited -- as one
-/// undo step (steps of one merge key merge)
-pub(crate) fn record(o: &mut Opened, c: Change) {
-    let structural = changes_structure(&c);
-    o.ed.touched(&c, structural);
-    o.ed.history.record(Box::new(Step(c)));
 }
 
 fn after_history(o: &mut Opened, sheets: Vec<SheetRef>) {
@@ -349,8 +336,6 @@ pub(crate) fn save_to(app: &mut Diagrammer, ui: &mut Ui, path: &str) -> bool {
         return false;
     }
     take_back(o);
-    // (S6 wave 2) what the editor of a drawing's script holds goes into the drawing first
-    crate::script_ui::flush_doc(o);
     // (JD15, DM-04) the page shown is the file's TopPage, as Visio writes it
     if let Some(id) = o.tabs.get(shown).and_then(|tab| o.doc.page(tab.page)).map(|p| p.header.id) {
         o.doc.settings.top_page = Some(id);
@@ -379,8 +364,6 @@ pub(crate) fn save_to(app: &mut Diagrammer, ui: &mut Ui, path: &str) -> bool {
     o.ed.format = format;
     o.ed.history.mark_saved();
     o.ed.read_only = false;
-    // (S6 wave 2) the scripts' saved event
-    crate::script_ui::saved(o, &path);
     app.error = None;
     ui.recent_add(&path);
     ui.repass();

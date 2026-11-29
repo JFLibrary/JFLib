@@ -422,11 +422,5 @@ strip = "symbols"
 # JFScript lives in its own repository (editortest shows its language services, https://github.com/JFLibrary/JFScript).
 # It names jflib-agent-core from crates.io; this takes that crate from this workspace, so that there
 # is one jflib-rt (links = "jflib_rt").  JFScript has to follow a new JFLib version.
-# (S6 wave 2) jfscript-ide (JFDiagrammer's window "Skripte") names jflib-rt, jflib-plat, jflib-ui and
-# jflib-crypto too: from this workspace as well, so one copy of each JFLib crate is built.
 [patch.crates-io]
 jflib-agent-core = { path = "lib/agent_core" }
-jflib-rt = { path = "lib/rt" }
-jflib-plat = { path = "lib/plat" }
-jflib-ui = { path = "lib/ui" }
-jflib-crypto = { path = "lib/crypto" }

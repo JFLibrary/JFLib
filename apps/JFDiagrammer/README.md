@@ -7,7 +7,6 @@ Bibliotheks-Crates [`lib/diagram_core`](../../lib/diagram_core) und [`lib/diagra
 
 - [FEATURES.md](FEATURES.md): die Feature-Liste mit den Entscheidungen des Nutzers
 - [PLAN.md](PLAN.md): Phase 2 in Etappen JD0–JD14, Architekturentscheidungen V1–V5
-- [SCRIPTS.md](SCRIPTS.md): Skripte mit JFScript (Stufe S6): Objektmodell, Speicherung im Paket, Ereignisse, Prüfungen
 
 **Stand: JD0 (Gerüst).** Das Hauptfenster im NetLab-Style zeigt die Registerzeile mit Start,
 Einfügen, Entwurf und Ansicht, das Menüband mit Platzhalter-Gruppen (alle Knöpfe deaktiviert),

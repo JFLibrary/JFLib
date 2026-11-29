@@ -39,11 +39,6 @@
 //   windows::drawing_window(&doc) / set_drawing_window(&mut doc, &w)
 //                       (JD16) the drawing window of windows.xml: page, zoom, centre, what is
 //                       shown; vsdx::remove_macros takes a macro project out
-//   app_parts::of_type(&doc, rel_type) / set_of_type(&mut tx, rel_type, &parts)
-//                       (S6) parts an app keeps in the package (its own name, content type and
-//                       relationship type, named from the main part): read, written back
-//                       unchanged, added and removed in transactions; JFDiagrammer keeps a
-//                       drawing's scripts so
 //   data::ado(&recordset) -> String
 //                       (JD18) a recordset's rows as an ADO persisted recordset (the recordset
 //                       parts of a .vsdx; Visio's DataAsXML format)
@@ -73,8 +68,6 @@
 
 extern crate alloc;
 
-// (S6) an app's own parts in the package
-pub mod app_parts;
 mod blank;
 pub mod data;
 mod pack;

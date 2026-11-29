@@ -42,9 +42,6 @@ pub(crate) const P_EXTERNAL: u32 = 15;
 pub(crate) const P_CONFLICTS: u32 = 16;
 /// (JD19, AB-12, DA-08) Datengrafikfelder: on the right (data_graphics_pane.rs)
 pub(crate) const P_DG_FIELDS: u32 = 19;
-/// (S6 wave 2, UI-21) Skripte: the editor over the console and the IDE's panels, under the canvas
-/// (script_ui.rs)
-pub(crate) const P_SCRIPTS: u32 = 20;
 
 pub(crate) const ID_DOCK: u32 = 500;
 /// the canvas (JD8 rest: the task panes hand the keyboard back to it after Enter)
@@ -56,7 +53,7 @@ const ID_STATUS: u32 = 0x5800;
 const SIDEBAR_W: i32 = 240;
 
 /// the panels (titles in the current language)
-pub(crate) fn panels() -> [DockPanel<'static>; 9] {
+pub(crate) fn panels() -> [DockPanel<'static>; 8] {
     [
         DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0),
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_FORMAT, crate::tc("Shape formatieren|Bereich"), JD_FILL).at(DOCK_RIGHT, 0) },
@@ -66,7 +63,6 @@ pub(crate) fn panels() -> [DockPanel<'static>; 9] {
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_EXTERNAL, t("Externe Daten"), JD_EXTERNAL_DATA).at(DOCK_BOTTOM, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_CONFLICTS, t("Aktualisierungskonflikte"), JD_REFRESH_ALL).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_DG_FIELDS, t("Datengrafikfelder"), JD_DG_FIELDS).at(DOCK_RIGHT, 0) },
-        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_SCRIPTS, t("Skripte"), JD_SCRIPTS).at(DOCK_BOTTOM, 0) },
     ]
 }
 
@@ -88,7 +84,6 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         P_EXTERNAL => crate::data_pane::pane(app, ui),
         P_CONFLICTS => crate::data_refresh::pane(app, ui),
         P_DG_FIELDS => crate::data_graphics_pane::pane(app, ui, crate::data_graphics_pane::ID_PANE_BOX),
-        P_SCRIPTS => crate::script_ui::pane(app, ui),
         _ => {}
     }
 }
@@ -145,8 +140,6 @@ static TAB_MENU: [Mi; 8] = [
 pub(crate) fn center(app: &mut Diagrammer, ui: &mut Ui) {
     ui.next_size(-1, -1);
     ui.box_begin(0, BOX_V, 0);
-    // (S6 wave 2) a drawing's scripts: the trust bar, a script's question
-    crate::script_ui::bars(app, ui);
     // (JD21 groups) the bar of a group opened on the canvas (groups_view.rs)
     crate::groups_view::bar(app, ui);
     // (JD7) the canvas with the rulers and the edit layer (edit_canvas.rs); the shape's menu while
