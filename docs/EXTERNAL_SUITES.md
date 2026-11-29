@@ -21,7 +21,7 @@ python tools/pebble_check.py          # Pebble v2.10.1 (Let's Encrypt's ACME tes
 python tools/brotli_check.py --vectors   # google/brotli @ 717514a67b3f: tests/testdata without bb.binast, 3.4 MB
 python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 cookie tests (28 KB) through netio's client
 python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
-python tools/dnssec_check.py          # DNSSEC against delv, DANE against openssl s_client (zones of the internet)
+python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
 ```
@@ -45,7 +45,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | Brotli's test data (2026-11-27) | 45 streams, 23 originals | 68 | 0 | 0 | 26 s |
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
-| DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 39 + 3 known | 39 | 0 | 3 known | 2 min |
+| DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -595,6 +595,44 @@ show on demand: RFC 8080's Ed25519 and Ed448 examples -- whose RRSIGs are wrong 
 makes the signatures of its verified Errata ID 4935 byte for byte --, RFC 6605's ECDSA, RFC 5702's
 RSA/SHA-512, RFC 5155's NSEC3 hashes and proofs, and zones signed in the test with each case of
 secure, insecure and bogus.
+
+### Zones signed by BIND and by ldns
+
+The same script signs one zone 108 ways and serves the copies from Unbound 1.24's auth-zone on
+loopback (port 55354). netio validates each answer with the zone's DS as its anchor and is
+compared with delv (same anchor) and with a second, validating Unbound (port 55355, the zones' DS
+as trust anchors). It needs `bind9-dnsutils` (delv), `bind9-utils` (dnssec-signzone),
+`ldnsutils` (ldns-signzone) and `unbound`; `--no-internet` runs this part alone.
+
+| Part | Cases |
+| --- | --- |
+| signers | `dnssec-signzone` (BIND 9.20), `ldns-signzone` (ldns 1.8.4) |
+| algorithms | RSA/SHA-256, RSA/SHA-512 (2048 bits with ldns), ECDSA P-256 and P-384, Ed25519, Ed448 |
+| denial | NSEC; NSEC3 (no salt, 0 iterations); NSEC3 with opt-out |
+| names (10 per zone) | A and TXT, a CNAME, a wildcard's A and its NODATA, an empty non-terminal, NODATA, NXDOMAIN, the apex's DNSKEY and SOA |
+| broken copies | signatures that expired 10 days ago; one base64 letter of host's A signature changed |
+
+828 the same, 36 known differences, all on purpose:
+
+- **A wildcard's NSEC (24):** in an NSEC zone, Unbound's auth-zone answers a name below the
+  wildcard with the wildcard's NSEC expanded to that name (`x.wild NSEC`, signed as `*.wild`).
+  RFC 4592 4.7 says such a synthesized NSEC is never used for a negative response. netio and
+  delv refuse it (bogus). Unbound's validator turns it back into `*.wild`'s own NSEC and uses it
+  (secure).
+- **A wildcard's NODATA with opt-out (12):** the NSEC3 that covers the next closer name has
+  opt-out set, so an unsigned delegation could be there; RFC 5155 8.7 does not say what then.
+  netio and Unbound call the answer insecure, delv secure.
+
+Found with it:
+
+- **A security bug in netio:** netio took such an expanded NSEC as the name's own. Signed as it
+  is, it would have proven NODATA for any name below the wildcard, so an attacker on the path
+  could deny the types of a name that has them (`dnsval` checks it now: a name with an MX denied
+  with the wildcard's NSEC). Now it proves nothing.
+- **Unbound answers `test.` itself:** the auth-zones need `local-zone: "test." nodefault`, since
+  `test.` is one of RFC 6761's names.
+- **A pipe nobody reads:** Unbound stops in a write to a full one, then gives no answers and
+  takes no `unbound-control stop`. The script reads its log as it comes.
 
 ## SerenityOS's JPEG 2000 images
 

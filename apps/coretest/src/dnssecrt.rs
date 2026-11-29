@@ -5,9 +5,9 @@
 // CNAME chains across zones, a DNAME), and the resolver with the test root's key as its only
 // anchor: secure answers, insecure ones (no DS, opt-out, a DS of an unknown algorithm, NSEC3
 // with 100 iterations), bogus ones (a signature changed, expired or left out, an NXDOMAIN
-// without proof, a DS that names no key, a DS answer stripped of its proof); then DANE: TLSA
-// records of these zones for a TLS server of its own (DANE-EE, DANE-TA, a mismatch, a wrong
-// name, an insecure zone)
+// without proof, a DS that names no key, a DS answer stripped of its proof, a wildcard's NSEC
+// expanded to a name to deny its types); then DANE: TLSA records of these zones for a TLS
+// server of its own (DANE-EE, DANE-TA, a mismatch, a wrong name, an insecure zone)
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -72,6 +72,9 @@ enum Tweak {
     FakeNx,
     /// a signature that ends in 100 seconds
     Soon,
+    /// NODATA with the NSEC of the wildcard above, its owner expanded to the name (as Unbound
+    /// 1.24's auth-zone sends it): signed, but no proof for that name (RFC 4035 5.4)
+    WildNsec,
 }
 
 struct Zone {
@@ -313,6 +316,18 @@ impl Universe {
             self.soa(z, &mut m.authority);
             return;
         }
+        if z.tweak(&qn) == Some(Tweak::WildNsec) {
+            let mut wc = Vec::from(&b"\x01*"[..]);
+            wc.extend_from_slice(sec::parent_of(&qn));
+            if let Some(r) = self.nsec_chain(z).into_iter().find(|r| sec::wire(&r.name).as_deref() == Some(wc.as_slice())) {
+                let mut sigs = Vec::new();
+                self.sign(z, core::slice::from_ref(&r), &mut sigs);
+                self.soa(z, &mut m.authority);
+                m.authority.push(Rr { name: String::from(qname), ..r });
+                m.authority.extend(sigs.into_iter().map(|x| Rr { name: String::from(qname), ..x }));
+            }
+            return;
+        }
         let names = z.names();
         if names.contains(&qn) {
             let set = z.rrs_at(&qn, qtype);
@@ -467,6 +482,11 @@ fn universe(port: u16, leaf: &Cert, ca: &Cert) -> (Universe, Vec<Ds>) {
     secure.add("www.secure.test", RData::Cname(String::from("host.secure.test")));
     secure.add("alias.secure.test", RData::Cname(String::from("host.nsec3.test")));
     secure.add("*.wild.secure.test", a(2));
+    // a name below a wildcard that has an MX of its own, denied with the wildcard's NSEC
+    secure.add("*.wc.secure.test", a(2));
+    secure.add("real.wc.secure.test", RData::Mx { pref: 10, host: String::from("host.secure.test") });
+    secure.tweaks.push((String::from("real.wc.secure.test"), Tweak::WildNsec));
+    secure.tweaks.push((String::from("y.wild.secure.test"), Tweak::WildNsec));
     secure.add("a.ent.secure.test", a(3));
     secure.add("dn.secure.test", RData::Dname(String::from("nsec3.test")));
     // more than 1232 bytes: truncated over UDP, asked again over TCP
@@ -672,6 +692,8 @@ pub fn run(t: &mut T) {
         ("expired.secure.test", a, "bogus"),
         ("nosig.secure.test", a, "bogus"),
         ("fakenx.secure.test", a, "bogus"),
+        ("real.wc.secure.test", mx, "bogus"),
+        ("y.wild.secure.test", mx, "bogus"),
         ("host.badds.test", a, "bogus"),
         ("host.stripds.test", a, "bogus"),
         (".", wire::TYPE_DNSKEY, "1 Secure"),

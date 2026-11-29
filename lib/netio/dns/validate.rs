@@ -218,7 +218,8 @@ impl Resolver {
         self.unsigned(owner, w)
     }
 
-    /// the NSEC and NSEC3 records of a section that verify with a zone's keys
+    /// the NSEC and NSEC3 records of a section that verify with a zone's keys, none expanded
+    /// from a wildcard
     fn valid_denials(&self, rs: &[Record], zone: &[u8], keys: &[&Record], w: &mut Work) -> NetResult<Vec<Record>> {
         let mut out: Vec<Record> = Vec::new();
         for r in rs.iter().filter(|r| matches!(r.rtype, TYPE_NSEC | TYPE_NSEC3)) {
@@ -228,6 +229,10 @@ impl Resolver {
             let set = sec::rrset(rs, &r.owner, r.rtype);
             let sg: Vec<_> = sec::sigs(rs, &r.owner, r.rtype).into_iter().filter(|(_, x)| sec::wire(&x.signer).as_deref() == Some(zone)).collect();
             match sec::verify_rrset(&set, &sg, keys, w.now, &w.d.policy, &mut w.sigs) {
+                // an NSEC expanded from a wildcard ("*.w NSEC" sent as "x.w NSEC", the RRSIG's
+                // labels fewer than the owner's) is the wildcard's and proves nothing of the
+                // name it is sent as (RFC 4035 5.4): it would deny the types of any name below
+                Ok(c) if c.wildcard.is_some() => {}
                 Ok(c) => {
                     w.ttl = w.ttl.min(c.ttl);
                     out.extend(set.into_iter().cloned());
