@@ -39106,6 +39106,12 @@ This adapter shares the host's single UI thread and never invokes Android under 
 - **`extern "C" fn jfgui_editor_replace(id: u32, len: u32, anchor: u32, caret: u32) -> u32`**
   Queue a bounded, valid editor replacement from the shared JNI input buffer.
 
+- **`extern "C" fn jfgui_preedit(len: u32, caret: u32) -> u32`**
+  A field the app draws itself (ui.richtext, ui.code_editor, a canvas with ime_inline) has the
+  keyboard and no text box is published: GalleryInputConnection hands the keyboard's composition
+  over as the preedit the field draws at its caret (text from the shared JNI input buffer, the
+  caret a byte offset in it; empty: none), as iOS does; the commit comes as text (jfgui_text).
+
 ### `plat/android_edges.rs`
 
 Source: [`lib/plat/android_edges.rs`](../lib/plat/android_edges.rs)

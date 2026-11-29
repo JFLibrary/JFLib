@@ -688,8 +688,8 @@ Offen nach AN4:
 **Fertig, wenn:** der CI-Job grün ist und die Dokumentation Android so beschreibt, wie es ist.
 
 **Stand 2026-11-29:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten).
-`jfWord` lief am 2026-11-29 auch auf dem A56 (auf Zuruf des Nutzers; Fund 1 unten: die Bildschirmtastatur erreicht
-den Text der Seite nicht).
+`jfWord` lief am 2026-11-29 auch auf dem A56 (auf Zuruf des Nutzers); dessen zwei Funde (die Bildschirmtastatur,
+der Name des PDFs) sind behoben und auf dem Emulator geprüft, der Nachtest auf dem A56 steht aus.
 
 - **`jfWord` hat Android** (Entscheidung des Nutzers vom 2026-11-28, Offene Frage 1): `android` in `TARGETS`, ein
   eigenes Manifest (`apps/jfWord/android/`, Paket `org.jfreund.jfWord`, keine Berechtigung, kein `INTERNET`: jfWord
@@ -769,27 +769,59 @@ gelesen; die Dateinamen in `/sdcard`, `Download` und `Documents` sind wie vorher
   `/Producer(jfguiLib)`, das Seitenbild 1653 × 2337, also 200 dpi). Danach ist jfWord wieder beim Dokument.
 - Das Menüband rollt seitwärts mit dem Finger, die Statusleiste ebenso; die Seite ist breiter als der Bildschirm.
 
-Funde auf dem A56:
+Funde auf dem A56 (beide behoben am 2026-11-29, auf dem Emulator geprüft; der Nachtest auf dem A56 steht aus):
 
-1. **Die Bildschirmtastatur erreicht den Text der Seite nicht.** Die Samsung-Tastatur öffnet sich, nimmt Tippen an
-   (sie zeigt Vorschläge), aber im Dokument kommt nichts an; Tastenereignisse (`adb input text`, eine echte Tastatur)
-   gehen. Ursache: [`GalleryInputConnection`](../android/GalleryInputConnection.java) gibt Text der Eingabemethode
-   nur an einen Editor weiter, der seinen Text veröffentlicht hat (`publish()` endet bei `editorId == 0`). Das tun nur
-   die Textfelder (`tb_finish` in [`edit.rs`](../lib/ui/edit.rs): `plat::android_ime_publish`, zurück über
-   `android_ime_take`). Der Rich-Text-Editor ([`rich_edit.rs`](../lib/ui/rich_edit.rs)), den jfWords Seite nimmt,
-   liest nur Tastenereignisse (`text_take`) und schaltet mit `ime_inline` / `ime_pos` die Tastatur ein, veröffentlicht
-   aber nie. Das trifft jede App mit `ui.richtext` oder `ui.code_editor` auf Android, auch auf dem Emulator (dort fiel
-   es nicht auf: `adb input text` schickt Tastenereignisse). Der Weg wäre, dass der Rich-Text-Editor wie die
-   Textfelder seinen Absatz um die Einfügemarke veröffentlicht und die Änderungen der Eingabemethode übernimmt; das
-   ist eigene Arbeit, nicht in AN5 gebaut.
-2. **Der Name des PDFs trägt die Endung des Dokuments** („Dokument.docx.PDF“): jfWord gibt dem Druckauftrag den
-   Anzeigenamen samt `.docx` als Titel, „Als PDF speichern“ hängt `.PDF` an. Ein Titel ohne Endung wäre eine Zeile in
-   `print_ui.rs`.
+1. **Behoben: Die Bildschirmtastatur erreichte den Text der Seite nicht.** Die Samsung-Tastatur öffnete sich, nahm
+   Tippen an (sie zeigte Vorschläge), aber im Dokument kam nichts an; Tastenereignisse (`adb input text`, eine echte
+   Tastatur) gingen. Auf dem Emulator fiel das nicht auf, weil `adb input text` Tastenereignisse schickt. Der Host
+   [`GalleryInputConnection`](../android/GalleryInputConnection.java) spiegelt den Text eines Editors, der ihn
+   veröffentlicht (`plat::android_ime_publish`), und gibt die Änderungen der Tastatur zurück (`android_ime_take`).
+   Zwei Lücken, beide in geteiltem Code:
+   - **`ui.textbox_surface`** (jfWords Seite) veröffentlichte seinen Text (über `tb_finish` wie ein Textfeld), holte
+     die Änderungen aber nie ab (`tb_android_ime` fehlte, anders als in `tb_core`): die Eingabe blieb in der
+     Warteschlange, der nächste Abgleich setzte den Spiegel zurück. Jetzt holt die Oberfläche sie ab. Dabei zwei
+     Fehler von `tb_android_ime`, die jedes Textfeld betrafen: es ersetzte den ganzen Puffer (bei einer Oberfläche
+     hätte der Aufrufer die Formate vor der Änderung verloren) und filterte jedes Zeichen unter 32, also auch `\n`
+     (ein mehrzeiliges Feld verlor bei jeder Änderung der Tastatur seine Zeilen, der Enter der Tastatur ging
+     verloren). Jetzt ersetzt es nur den geänderten Teil, beginnend nicht hinter der Auswahl davor (ein doppelter
+     Buchstabe landet dort, wo getippt wurde), und ein mehrzeiliges Feld behält `\n`.
+   - **Felder, die die App selbst zeichnet** (`ui.richtext`, `ui.code_editor`, eine Leinwand mit `ime_inline`)
+     veröffentlichen nichts (Editor 0), und `publish()` warf dann jede Änderung weg. Jetzt arbeitet der Host dort
+     wie unter iOS: der Spiegel ist nur der Vorschlagstext, der als Preedit an das Feld geht (`nativePreedit` →
+     [`jfgui_preedit`](../lib/plat/android_ime.rs) → `ime_preedit_set`; das Feld zeichnet ihn unterstrichen an der
+     Einfügemarke), der festgelegte Text kommt als getippter Text (`jfgui_text`), Löschen über den Vorschlag hinaus
+     und Enter als Tasten; die Tastatur bekommt ein mehrzeiliges Feld.
+   - **iOS und der Browser** haben die Lücke nicht: iOS gibt Text über `insertText` / `deleteBackward` und den
+     markierten Text als Preedit, der Browser über `beforeinput` / `compositionend`; beides lesen die Editoren
+     (`text_take`, `ed_preedit`) schon.
+   - **Geprüft:** [`JfWordImeInstrumentation`](../apps/jfWord/android/tests/JfWordImeInstrumentation.java) treibt
+     jfWords Seite über eine echte `GalleryInputConnection` (wie `GalleryInstrumentation` die Textfelder): Vorschläge,
+     die sich ersetzen, ohne Verdopplung, `commitText`, `finishComposingText`, ein früheres Wort neu gesetzt
+     (`setComposingRegion`), `deleteSurroundingText` (auch in Codepunkten), Auswahl, ein doppelter Buchstabe, Unicode
+     außerhalb der BMP, ein Zeilenumbruch als neuer Absatz und eine Änderung im zweiten Absatz, eine alte Sitzung:
+     23 von 23 auf dem Emulator. Von Hand mit der echten Bildschirmtastatur des Emulators (AOSP-Tastatur, Tasten
+     getippt): Text, Schrift des Systems, Enter, Löschtaste, ein Zeichen im ersten Absatz; die gespeicherte Datei hat
+     beide Absätze in Dancing Script. `GalleryInstrumentation` (78) und `GalleryA11yInstrumentation` (31) bleiben
+     grün.
+     [`GalleryOwnImeInstrumentation`](../apps/androidGallery/android/tests/GalleryOwnImeInstrumentation.java)
+     prüft den Weg der selbst gezeichneten Felder an einem Rich-Text-Feld am Ende der Seite „Texteingabe“ der
+     `androidGallery` (über UiAutomation gefunden und fokussiert, der Text aus dem Barrierefreiheitsbaum): ein
+     Vorschlag ist nicht Text des Felds, der Commit kommt einmal an, Löschen über den Vorschlag hinaus, Enter,
+     Unicode, eine alte Sitzung: 10 von 10. Von Hand ging das nicht: das Textwerkzeug von JFDiagrammer (das
+     `ui.richtext` nimmt) legt am Telefon weder mit Tippen noch mit Ziehen einen Textrahmen an (dessen eigener
+     Touch-Weg, nicht weiter verfolgt).
+2. **Behoben: Der Name des PDFs trug die Endung des Dokuments** („Dokument.docx.PDF“): jfWord gab dem Druckauftrag
+   den Anzeigenamen samt `.docx`. Der Titel ist jetzt der Name ohne Endung (`job_title` in `print_ui.rs`), „Als PDF
+   speichern“ schlägt „Dokument.pdf“ vor.
 
 Offen nach AN5:
 
-- Fund 1 vom A56: Eingaben der Bildschirmtastatur im Rich-Text-Editor (`ui.richtext`, jfWords Seite).
-- Fund 2 vom A56: der Titel des Druckauftrags ohne Endung.
+- Der Nachtest beider Funde auf dem A56 (Samsung-Tastatur mit Vorschlägen, der Name des PDFs), nur auf Zuruf.
+- Den Vorschlagstext zeigen Textfelder und `ui.textbox_surface` auf Android als normalen Text (ersetzt, nicht
+  unterstrichen): der Spiegel gibt Rust den Bereich des Vorschlags nicht mit.
+- Ein selbst gezeichnetes Feld gibt der Tastatur keinen Text um die Einfügemarke (die Tastatur sieht nur ihren
+  Vorschlag): Autokorrektur früherer Wörter und Vorschläge aus dem Zusammenhang fehlen dort; `deleteSurroundingText`
+  ohne Vorschlag zählt UTF-16-Einheiten als Tasten (ein Emoji wären zwei).
 - Androids Downloads-Anbieter gibt derselben Datei je nach Weg verschiedene `content://`-Namen (angelegt:
   `document/2`, geöffnet: `document/raw:…`); „Zuletzt verwendet“ kann sie zweimal zeigen.
 - jfWord sichert nichts, wenn Android den Prozess im Hintergrund beendet (wie auf dem Desktop beim Absturz); eine

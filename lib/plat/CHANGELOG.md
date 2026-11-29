@@ -120,6 +120,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `win_test_composed(w)` (test aid): window w's client area as the system composes it, PrintWindow with `PW_RENDERFULLCONTENT` on Windows (the GPU child's swapchain too, nothing of what lies on top: other windows, overlays that take no clicks, shadows; None on the other systems). With it ui's `gpu expect screen` no longer fails where an overlay such as Discord's or the GPU driver's draws over a script's window, which hit tests (`WT_FROM_POINT`) pass through. docs/GPU.md
 - policy on Android: the thread id of the asking thread (`plat_tid`) and other threads waiting for an answer, as on the other systems; with threads since AN1 every thread had id 0 there, so a plugin's scope could have covered other threads
 - Android: `plat::mkdir` over an existing file reported success (docs/ANDROID.md, AN0 finding 2)
+- Android: a field the app draws itself (`ui.richtext`, `ui.code_editor`, a canvas with `ime_inline`) gets the on-screen keyboard as on iOS: with no text box published the host (`GalleryInputConnection`) hands the composition over as the field's preedit (`jfgui_preedit`) and the committed text as typed text; deleting past the composition and Enter are keys. Before, every edit of the keyboard was dropped there
 
 ### Security
 

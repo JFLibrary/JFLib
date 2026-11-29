@@ -1816,22 +1816,37 @@ impl Ui {
 
     // Android sends each composing revision immediately, with selection, through the
     // same capacity/filter/undo rules as normal typing. No wait for a word to commit.
+    // The IME's text replaces only the part that differs, starting no later than the selection
+    // it edited: a surface's caller (textbox_surface, jfWord's page) keeps the formats around
+    // it, and a repeated letter goes where it was typed.
     #[cfg(target_os = "android")]
-    fn tb_android_ime(&mut self) {
+    pub(crate) fn tb_android_ime(&mut self) {
         let Some((bytes, anchor, caret)) = plat::android_ime_take(self.m.edit.tb_id) else { return; };
         if self.m.edit.tb_flags & TB_READONLY != 0 { return; }
         let mut filtered = Vec::new();
         let mut positions = [0; 2];
+        // a multi-line box keeps its line breaks (the mirror holds them; the keyboard's Enter
+        // commits one): typed characters below 32 come as keys elsewhere, so tb_accept drops them
+        let flags = self.m.edit.tb_flags;
+        let lines = flags & TB_MULTI != 0 && flags & TB_PASSWORD == 0;
         for (i, c) in core::str::from_utf8(&bytes).unwrap_or("").char_indices() {
-            if tb_accept(c as u32, self.m.edit.tb_flags) { u8_push(&mut filtered, c as u32); }
+            if tb_accept(c as u32, flags) || (lines && c == '\n') { u8_push(&mut filtered, c as u32); }
             if i < anchor { positions[0] = filtered.len(); }
             if i < caret { positions[1] = filtered.len(); }
         }
         if filtered != self.m.edit.buf {
             if !self.m.edit.ed_merge { self.ud_push(); }
-            self.m.edit.ed_anchor = 0;
-            self.m.edit.ed_caret = self.m.edit.buf.len();
-            self.tb_replace(&filtered);
+            let old = &self.m.edit.buf;
+            let starts = |b: &[u8], i: usize| i >= b.len() || b[i] & 0xC0 != 0x80;
+            let (lo, _) = self.tb_sel();
+            let mut p = old.iter().zip(&filtered).take_while(|(a, b)| a == b).count().min(lo);
+            while p > 0 && !(starts(old, p) && starts(&filtered, p)) { p -= 1; }
+            let mut s = old[p..].iter().rev().zip(filtered[p..].iter().rev()).take_while(|(a, b)| a == b).count();
+            while s > 0 && !(starts(old, old.len() - s) && starts(&filtered, filtered.len() - s)) { s -= 1; }
+            let (end, middle) = (old.len() - s, filtered[p..filtered.len() - s].to_vec());
+            self.m.edit.ed_anchor = p;
+            self.m.edit.ed_caret = end;
+            self.tb_replace(&middle);
             self.m.edit.ed_merge = true;
         }
         self.m.edit.ed_anchor = Self::tb_fix_index(&self.m.edit.buf, positions[0]);
