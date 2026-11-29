@@ -427,17 +427,21 @@ pub struct Textures {
     pub nearest: bool,
     /// textures the renderer did not take off yet (a material still names them)
     waiting: Waiting,
+    /// images the renderer refused (its class full, too many layers): tried again by the next update
+    retry: Vec<AssetId>,
 }
 
 impl Textures {
     pub fn new() -> Textures {
-        Textures { up: BTreeMap::new(), fresh: true, linear: false, nearest: false, waiting: Waiting::default() }
+        Textures { up: BTreeMap::new(), fresh: true, linear: false, nearest: false, waiting: Waiting::default(), retry: Vec::new() }
     }
 
     /// once a frame after Assets::update: Ready images up, unloaded ones off -> textures put up now.  A texture that
-    /// a material still names stays on the renderer until the material lets it go; each update tries again
+    /// a material still names stays on the renderer until the material lets it go; each update tries again.  An image
+    /// the renderer refuses gives the first such error after the others went up, and is tried again by the next update
+    /// (one refused image stopped every later one of the frame for good)
     pub fn update(&mut self, assets: &Assets<Image>, changes: &[Change], r: &mut Renderer) -> Result<u32> {
-        let mut want: Vec<AssetId> = Vec::new();
+        let mut want: Vec<AssetId> = core::mem::take(&mut self.retry);
         self.waiting.retry(r);
         if self.fresh {
             self.fresh = false;
@@ -459,16 +463,29 @@ impl Textures {
             }
         }
         let mut n = 0;
+        let mut first_err = None;
         for id in want {
             if self.up.contains_key(&id) {
                 continue;
             }
             let Some(im) = assets.get_id(id) else { continue };
-            let t = r.add_texture(&TextureData { width: im.width, height: im.height, rgba: &im.rgba, srgb: !self.linear, nearest: self.nearest })?;
-            self.up.insert(id, t);
-            n += 1;
+            match r.add_texture(&TextureData { width: im.width, height: im.height, rgba: &im.rgba, srgb: !self.linear, nearest: self.nearest }) {
+                Ok(t) => {
+                    self.up.insert(id, t);
+                    n += 1;
+                }
+                Err(e) => {
+                    if !self.retry.contains(&id) {
+                        self.retry.push(id);
+                    }
+                    first_err.get_or_insert(e);
+                }
+            }
         }
-        Ok(n)
+        match first_err {
+            Some(e) => Err(e),
+            None => Ok(n),
+        }
     }
 
     /// the texture of an image once it is up

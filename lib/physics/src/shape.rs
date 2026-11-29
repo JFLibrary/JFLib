@@ -60,6 +60,18 @@ impl Shape {
         Shape::Mesh(Arc::new(mesh))
     }
 
+    /// whether its sizes can make a body: a radius and a box's half sizes finite and positive, a capsule's
+    /// half height finite and not negative (hulls and meshes check theirs when they are made)
+    pub fn sizes_ok(&self) -> bool {
+        let pos = |v: f64| v.is_finite() && v > 0.0;
+        match self {
+            Shape::Sphere { radius } => pos(*radius),
+            Shape::Capsule { half_height, radius } => pos(*radius) && half_height.is_finite() && *half_height >= 0.0,
+            Shape::Box { half } => pos(half.x) && pos(half.y) && pos(half.z),
+            Shape::Hull(_) | Shape::Mesh(_) => true,
+        }
+    }
+
     /// everything but a mesh
     #[inline]
     pub fn is_convex(&self) -> bool {

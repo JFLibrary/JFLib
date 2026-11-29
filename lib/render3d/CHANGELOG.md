@@ -30,6 +30,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `Scene`: a buffer that could not be made while growing makes every capacity start again at the next frame (the raised ones no longer fit the buffers); `wait_slot` after a timeout waits again at the next call (it went on writing into a slot the GPU still used).
 - A scene whose draw records grew without its list_first (once detail levels had made that grow first) drew nothing: the culling counted into the old records
 - `FrameStats::visible` and `late` of a scene without blended instances added what the read-back's place of the blended draw happened to hold (G7f part 1; on llvmpipe garbage, elsewhere usually 0): it is cleared now
+- Particles: the places of records older than the longest life (particles::LIFE_MAX, 4000 s) are zeroed before their age in 32-bit microseconds wraps (4295 s): a lasting emitter keeps the clock's epoch, and records the ring never overwrote woke 71.6 min after their birth for their life again (10 alive instead of 4 in render3dtest's particles check).
 
 ## [0.2.1] - 2026-11-16
 

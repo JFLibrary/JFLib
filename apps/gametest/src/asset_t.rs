@@ -110,6 +110,20 @@ fn frames(c: &mut Ctx) {
     drop(back);
     let n = (0..3).map(|_| s.update()).filter(|ch| ch.contains(&Change::Unloaded(lid))).count();
     c.check(n == 1 && s.state_of(lid).is_none(), || format!("linger 2: unloaded on the third update ({n})"));
+    // (third review) dropped while it waits for its decode, loaded again within the linger: queued again (an update took
+    // it out of the queue while nobody held it, and it stayed Loading for good)
+    c.check(put("f8.bin", &data(8)), || String::from("mem:// f8.bin not written"));
+    let wait = s.load(&path("f8.bin"));
+    let wid = wait.id();
+    drop(wait);
+    let _ = s.update();
+    let wait = s.load(&path("f8.bin"));
+    let ch = s.update();
+    c.check(wait.id() == wid && ch.contains(&Change::Ready(wid)) && s.state(&wait) == State::Ready, || format!("loaded again while it lingered: {:?} {ch:?}", s.state(&wait)));
+    drop(wait);
+    for _ in 0..3 {
+        let _ = s.update();
+    }
     s.set_linger(0);
     // a handle dropped while it loads: never decoded
     let decoded = s.stats().decoded;

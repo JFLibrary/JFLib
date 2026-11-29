@@ -25,6 +25,7 @@
 // the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, one draw
 // draws it (lib.rs draw_blend).
 
+use alloc::collections::VecDeque;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -618,6 +619,49 @@ pub(crate) struct Particles {
     epoch: f64,
     alive_until: f64,
     pub frame_ubo: Buffer,
+    /// the records written so far (global numbers: a record's place is its number modulo cap), and the writes of the
+    /// last LIFE_MAX seconds: (first number, records, time)
+    total: u64,
+    writes: VecDeque<(u64, u32, f64)>,
+    /// places whose records died LIFE_MAX ago and are still there: zeroed by the next frame (a zero record has life 0)
+    zeros: Vec<(u32, u32)>,
+    /// those the frame in preparation zeroes (until it went to the GPU)
+    pub zero_frame: Vec<(u32, u32)>,
+}
+
+impl Particles {
+    // (G7f, third review) the records last written more than the longest life ago are dead: zero their places before
+    // their age in 32-bit microseconds wraps (4295 s) and wakes them; a lasting emitter keeps the epoch, so records the
+    // ring never overwrites would come back 71.6 min after their birth
+    fn bury(&mut self, now: f64) {
+        while let Some(&(g0, n, at)) = self.writes.front() {
+            let g1 = g0 + n as u64;
+            let held = self.total.saturating_sub(self.cap as u64);
+            if g1 <= held {
+                // overwritten since
+                self.writes.pop_front();
+                continue;
+            }
+            if now - at <= particles::LIFE_MAX as f64 {
+                break;
+            }
+            self.writes.pop_front();
+            let (a, b) = (g0.max(held), g1);
+            let cap = self.cap as u64;
+            let first = (a % cap) as u32;
+            let run = (b - a).min(cap - a % cap) as u32;
+            self.zeros.push((first, run));
+            if ((b - a) as u32) > run {
+                self.zeros.push((0, (b - a) as u32 - run));
+            }
+        }
+    }
+
+    // a new ring (cleared by the next frame): nothing written, nothing to zero
+    fn reset_log(&mut self) {
+        self.writes.clear();
+        self.zeros.clear();
+    }
 }
 
 fn storage(dev: &Device, size: u64, more: BufferUsage) -> Result<Buffer> {
@@ -1269,7 +1313,8 @@ impl Scene {
         let list = BlendList { buf: blend_buf(&self.dev, room)?, cap: room, render: None, sort: None };
         let frame_ubo = self.dev.create_buffer(&BufferDesc { size: PFRAME_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
         self.particles = Some(Particles { cap: capacity, buf, list, cs_group: None, render: None, fresh: true, head: 0, pending: Vec::new(), first: 0, last: Vec::new(),
-                                          last_first: 0, copies: [(0, 0, 0); 2], epoch: self.time, alive_until: self.time, frame_ubo });
+                                          last_first: 0, copies: [(0, 0, 0); 2], epoch: self.time, alive_until: self.time, frame_ubo,
+                                          total: 0, writes: VecDeque::new(), zeros: Vec::new(), zero_frame: Vec::new() });
         Ok(())
     }
 
@@ -1285,12 +1330,16 @@ impl Scene {
             return;
         }
         self.time = t;
-        // (the clock counts microseconds in 32 bits on the GPU: a new epoch when nothing lives)
+        // (the clock counts microseconds in 32 bits on the GPU: a new epoch when nothing lives; while something lives, the
+        // places of records older than the longest life are zeroed before their age wraps)
         if let Some(p) = &mut self.particles {
             if t >= p.alive_until && t - p.epoch > 1800.0 {
                 p.epoch = t;
                 p.fresh = true;
                 p.pending.clear();
+                p.reset_log();
+            } else {
+                p.bury(t);
             }
         }
     }
@@ -1363,6 +1412,10 @@ impl Scene {
             p.pending.push(particles::spawn(&e, &aim, x.serial.wrapping_add(j), place, birth));
         }
         x.serial = x.serial.wrapping_add(count);
+        if count > skip {
+            p.writes.push_back((p.total + skip as u64, count - skip, time));
+        }
+        p.total += count as u64;
         p.head = ((p.head as u64 + count as u64) % p.cap as u64) as u32;
         if p.pending.len() > p.cap as usize {
             let drop = p.pending.len() - p.cap as usize;
@@ -1380,6 +1433,7 @@ impl Scene {
             p.pending.clear();
             p.last.clear();
             p.alive_until = self.time;
+            p.reset_log();
         }
     }
 
@@ -1981,6 +2035,8 @@ impl Scene {
         let Some(p) = &mut self.particles else { return Ok(()) };
         p.copies = [(0, 0, 0); 2];
         p.last.clear();
+        let z = core::mem::take(&mut p.zeros);
+        p.zero_frame.extend(z);
         if p.pending.is_empty() {
             return Ok(());
         }
@@ -2017,6 +2073,7 @@ impl Scene {
         if let Some(p) = &mut self.particles {
             p.fresh = false;
             p.last.clear();
+            p.zero_frame.clear();
         }
     }
 }

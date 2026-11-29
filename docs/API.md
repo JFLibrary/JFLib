@@ -23109,6 +23109,12 @@ vertices per particle draws it.  No read-back, no state on the GPU besides the b
   gravity along -y, drag k: v(t) = a + (v0 - a) e^(-k t) with a = g / k, p(t) = p0 + a t + (v0 - a)(1 - e^(-k t)) / k; without
   drag (k below 1e-4) p0 + v0 t + g t^2 / 2.  In f64 (tests and tools)
 
+```rust
+/// the longest life of a particle (seconds): records older than this are dead (scene.rs zeroes them before their age
+/// in 32-bit microseconds wraps at 4295 s)
+LIFE_MAX: f32 = 4000.0
+```
+
 ### `render3d/post.rs`
 
 Source: [`lib/render3d/post.rs`](../lib/render3d/post.rs)
@@ -25289,6 +25295,10 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 - **`fn write_glb(json: &[u8], bin: Option<&[u8]>) -> Vec<u8>`**
   a .glb of a JSON text and a binary buffer (tools and tests; write_document builds both from a Document):
   chunks padded with spaces and zeros
+
+- **`fn try_write_glb(json: &[u8], bin: Option<&[u8]>) -> Result<Vec<u8>>`**
+  write_glb, Err(Limit) when the file would be 4 GiB or more (its lengths are 32-bit: write_glb wrote them
+  cut off, a file no reader takes)
 
 - **`fn base64_decode(s: &[u8]) -> Option<Vec<u8>>`**
   standard base64 (padding optional); None for anything else
@@ -73160,6 +73170,9 @@ mesh (two-sided triangles)
   the convex hull of `points`
 - **`fn mesh(mesh: TriMesh) -> Shape`**
   a triangle mesh (for a static or kinematic body), shared
+- **`fn sizes_ok(&self) -> bool`**
+  whether its sizes can make a body: a radius and a box's half sizes finite and positive, a capsule's
+  half height finite and not negative (hulls and meshes check theirs when they are made)
 - **`fn is_convex(&self) -> bool`**
   everything but a mesh
 - **`fn margin(&self) -> f64`**
@@ -73278,6 +73291,8 @@ target as the queries (checked by physicstest's checksums).
   - `DynamicMesh` -- a mesh can be static or kinematic, not dynamic
   - `Mass` -- no valid mass: the density is not positive, or the given mass properties are not those of a body
   - `NotFinite` -- the pose, a velocity or a parameter is not finite
+  - `Shape` -- a sphere's or capsule's radius, a capsule's half height or a box's half size is not finite or not positive
+    (one NaN size of a static body broke the tree of every body near it)
 
 - **`struct SimParams`**
   How the simulation steps.  The defaults suit bodies from centimetres to tens of metres at 60 steps a
@@ -76746,7 +76761,9 @@ IMAGE_PIXELS: u64 = 1 << 26
 - **`fn new() -> Textures`**
 - **`fn update(&mut self, assets: &Assets<Image>, changes: &[Change], r: &mut Renderer) -> Result<u32>`**
   once a frame after Assets::update: Ready images up, unloaded ones off -> textures put up now.  A texture that
-  a material still names stays on the renderer until the material lets it go; each update tries again
+  a material still names stays on the renderer until the material lets it go; each update tries again.  An image
+  the renderer refuses gives the first such error after the others went up, and is tried again by the next update
+  (one refused image stopped every later one of the frame for good)
 - **`fn texture(&self, id: AssetId) -> Option<TextureId>`**
   the texture of an image once it is up
 - **`fn waiting(&self) -> usize`**
@@ -76986,6 +77003,9 @@ cone, the rings of a sphere) fall together into one point of the output.
 WELD_RATIO: f64 = 1e-9
 /// the most cells a solid may have (a limit against runaway splitting)
 MAX_CELLS: usize = 20_000
+/// the most planes of one cell: a cell costs the square of its planes (a bevel of 64 segments made some 33 000,
+/// a sphere of 256 x 128 faces as many: minutes; a sphere of 64 x 32 has about 2000)
+MAX_PLANES: usize = 4096
 ```
 
 - **`struct Plane`**

@@ -82,7 +82,7 @@ impl Emitter {
         let fine = fin(&self.life) && fin(&self.speed) && fin(&self.size) && fin(&self.color[0]) && fin(&self.color[1])
             && fin(&[self.stretch, self.spread, self.radius, self.gravity, self.drag]) && self.life[0] > 0.0 && range(self.life) && range(self.speed)
             && self.speed[0] >= 0.0 && self.size.iter().all(|&s| s >= 0.0) && self.stretch >= 0.0 && (0.0..=core::f32::consts::PI).contains(&self.spread)
-            && self.radius >= 0.0 && self.drag >= 0.0 && self.life[1] <= 4000.0 && self.size.iter().all(|&s| s <= 60000.0) && self.gravity.abs() <= 60000.0
+            && self.radius >= 0.0 && self.drag >= 0.0 && self.life[1] <= LIFE_MAX && self.size.iter().all(|&s| s <= 60000.0) && self.gravity.abs() <= 60000.0
             && self.drag <= 60000.0 && self.stretch <= 60000.0 && self.color.iter().flatten().all(|&c| (0.0..=60000.0).contains(&c));
         if fine {
             Ok(())
@@ -227,6 +227,10 @@ pub fn motion(rec: &[u32; 16], t: f64) -> (V3, V3) {
         (math::add(math::add(p0, math::mul(v0, t)), math::mul(acc, 0.5 * t * t)), math::add(v0, math::mul(acc, t)))
     }
 }
+
+/// the longest life of a particle (seconds): records older than this are dead (scene.rs zeroes them before their age
+/// in 32-bit microseconds wraps at 4295 s)
+pub const LIFE_MAX: f32 = 4000.0;
 
 /// the particles' clock in microseconds (wrapping after 71 minutes: ages are differences)
 pub(crate) fn micros(t: f64) -> u32 {
