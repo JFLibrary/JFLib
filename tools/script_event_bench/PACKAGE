@@ -1,0 +1,7 @@
+# script_event_bench/PACKAGE: the program's identity (docs/PACKAGING.md); it is never packaged
+display=script_event_bench
+version=0.1.0
+publisher=JFLib
+summary=Misst Ereignis-Handler von JFScript (G6, S5)
+app_id=org.jflib.script_event_bench
+license=MIT OR Apache-2.0

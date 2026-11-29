@@ -792,6 +792,11 @@ Listen 37 bis 41 ms. `--checksum` (0,31 s) und die Beispiele (rund 220 ms) sind 
 Schleife ohne Host (3 Mio. `s += i`) braucht mit S2 116 bis 126 ms, mit S1 107 bis 119 ms (Minimum bis Median,
 auch zwischen zwei Builds desselben Stands um einige Prozent verschieden).
 
+Ein Modell mit 1000 Teilen (`examples/siedlung.jfs`, 28 Häuser, 1023 Teile, 51 412 Dreiecke) misst
+`modeltool --bench` für das Ziel von JFScript (G6, Stufe S5): der Skript-Teil braucht im Release-Build 8,5 ms auf
+einem i7-1165G7 mit Iris Xe (Ziel unter 1 s), die Geometrie 38 ms, die Prüfungen 111 ms; die Zahlen, die Aufteilung
+und die Befehle in [S5_MEASUREMENTS.md](S5_MEASUREMENTS.md).
+
 ## Was nicht getestet ist
 
 - Android und iOS (`cargo check -p jflib` für `aarch64-linux-android` geht mit und ohne `std`; `modeltool` steht nicht
