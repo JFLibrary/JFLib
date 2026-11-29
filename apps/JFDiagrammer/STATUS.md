@@ -100,6 +100,32 @@ P2-Zeilen, die schon fertig sind (64): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21,
   UICat/UICod/UIFmt, Annahme: Visio zeigt sie als eigene Formel), Platzierungsstil und -richtung (PG-11, Werte von
   PlaceFlip nach Annahme), Actions-Zeilen im Kontextmenü (SP-12).
 
+## Skripte (S6, P3-Zeilen außerhalb der Tabellen)
+
+Die Tabellen unten halten P1 und P2 fest (check_status.py); UI-21 und RX-10 sind P3, ihr Stand steht hier
+([SCRIPTS.md](SCRIPTS.md)):
+
+- **UI-21 Skript- und Erweiterungsschnittstelle: teilweise.** JFScripts Stufe S6, Welle 1 (2026-11-28): das
+  Objektmodell (Dokument, Seiten, Shapes mit ihren Zellen, Markierung, Verbinden und Kleben, Ablegen aus
+  Schablonen), die Ereignisse aus RX-10, ein Rückgängig-Schritt je Skriptaufruf, die Skripte einer Zeichnung als
+  Teile ihres Pakets (unverändert durchgereicht). Welle 2 (2026-11-28): `jfscript-ide` in der App – der
+  Aufgabenbereich „Skripte“ (Editor über der Konsole, Debugger, Objektkatalog, Fenster „Skripte“),
+  Entwicklertools › Skripte im Entwicklermodus, Ansicht › Aufgabenbereiche › Skripte, Alt+F11, die
+  Vertrauensleiste über der Zeichenfläche, die eigenen Skripte im Datenordner, die Skripte einer Zeichnung
+  hinzufügen, umbenennen, löschen und bearbeiten (Rückgängig-Schritte der Zeichnung, gespeichert im Paket), die
+  Ereignisse in beide Richtungen mit einer Grenze von 8 Runden, fünf Sprachen. Beleg: script_model.uis
+  (`--check-scripts`, mit den Prüfungen der Anbindung an eine echte `ide::Ide`), dio appparts, core
+  change_effects, scripts_pane.uis, scripts_run_undo.uis, scripts_selection.uis, scripts_trust.uis,
+  scripts_saved.uis, scripts_rounds.uis, scripts_lang.uis, scripts_visio_order.uis; Visio behält die Skripte beim
+  Speichern (visio_check, 2026-11-28), ihre Reihenfolge kommt aus den Namen (main.jfs ist das Programm). Fehlt:
+  Erweiterungen (UI-20); die Punkte unter
+  „Offene Punkte“ in SCRIPTS.md (Reiter der IDE von außen wählen, weitere eigene Skripte im Editor).
+- **RX-10 Ereignisüberwachung: teilweise.** Die Ereignisse gibt es für Skripte (`doc.on(..)`: Markierung, Zelle
+  geändert, Shape hinzugefügt und gelöscht, Seite, gespeichert), seit Welle 2 auch aus den Gesten und Befehlen
+  der App, Rückgängig und Wiederholen (`Change::effects`); `script_host::describe` gibt die Zeile eines
+  Protokolls. Beleg: script_model.uis (ide/gesture, ide/undo), scripts_selection.uis. Fehlt: das
+  Protokollfenster (Register Entwicklertools hat erst die Gruppe Skripte; JD23).
+
 ## In JD15 geschlossen
 
 | Bereich | IDs | Checks |
@@ -486,7 +512,7 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | UI-15 | Optionen – Speichern | P1 | teilweise | tests/options.uis, tests/templates_own.uis (Ort persönlicher Vorlagen), tests/file_options.uis (Standardspeicherort für Zeichnungen) | AutoWiederherstellen (DM-10, JD25) |
 | UI-16 | Optionen – Sprache | P1 | teilweise | tests/lang_switch.uis (5 Sprachen ohne Neustart), tests/options.uis (Region) | Bearbeitungs-/Korrektursprachen mit Reihenfolge |
 | UI-17 | Optionen – Barrierefreiheit | P2 | fehlt | – | (JD20) |
-| UI-18 | Optionen – Erweitert | P1 | teilweise | tests/options.uis (Verbindungspfeile), tests/file_options.uis (Rückgängig-Tiefe ab der nächsten Zeichnung, Eingabetaste beendet Text) | wirkungslos: Livedynamik, Verbinder teilen, Verbinder mit Shapes löschen, Rad zoomt, Auswahl beim Zoomen zentrieren, Maßeinheit, Entwicklermodus; ganz fehlend: Übergänge, mehr Griffe, Formel-Autovervollständigen, Text-Zoom, Freihand, Seitenansicht drehen, Warnungen, Visio-Daten in SVG, Speicherorte Schablonen |
+| UI-18 | Optionen – Erweitert | P1 | teilweise | tests/options.uis (Verbindungspfeile), tests/file_options.uis (Rückgängig-Tiefe ab der nächsten Zeichnung, Eingabetaste beendet Text), tests/scripts_pane.uis (Entwicklermodus: das Register Entwicklertools, S6) | wirkungslos: Livedynamik, Verbinder teilen, Verbinder mit Shapes löschen, Rad zoomt, Auswahl beim Zoomen zentrieren, Maßeinheit; ganz fehlend: Übergänge, mehr Griffe, Formel-Autovervollständigen, Text-Zoom, Freihand, Seitenansicht drehen, Warnungen, Visio-Daten in SVG, Speicherorte Schablonen |
 | UI-19 | Menüband/Schnellzugriff anpassen | P2 | teilweise | tests/qat.uis (beliebige Befehle, Reihenfolge, Zurücksetzen) | unter dem Menüband, Import/Export (Menüband anpassen P3) |
 
 ### 3.2 Titelleiste, Registerzeile und Menüband allgemein
@@ -494,7 +520,7 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | UI-30 | Schnellzugriff | P1 | fertig | tests/qat.uis, tests/status_ribbon.uis (QuickInfo „Rückgängig: Ausrichtung (Strg+Z)“), tests/status_ribbon_2.uis | – |
-| UI-31 | Registerzeile | P1 | teilweise | tests/smoke.uis | Register Zeichnen, Daten, Prozess, Überprüfen, Entwicklertools (Entwicklermodus), Hilfe |
+| UI-31 | Registerzeile | P1 | teilweise | tests/smoke.uis, tests/scripts_pane.uis (Entwicklertools im Entwicklermodus, S6) | Register Zeichnen, Daten, Prozess, Überprüfen, Hilfe; Entwicklertools hat erst die Gruppe Skripte (Shape-Design usw.: JD23) |
 | UI-32 | Befehlssuche | P2 | fehlt | – | kein Feld in der Registerzeile (JD25) |
 | UI-33 | Kommentare-Knopf | P2 | fehlt | – | (JD20) |
 | UI-34 | Menüband-Verhalten | P1 | teilweise | tests/smoke.uis (DS, groß/klein), tests/status_ribbon_2.uis (schmales Fenster: nur Icons, Gruppen falten zu einem Knopf), tests/keytips.uis | Menüband reduzieren / automatisch ausblenden / nur Register, Touch-Modus, QuickInfos mit Beschreibung (nur Name + Kürzel), Kataloge mit Scrollpfeilen (Designs nur ▾-Menü) |

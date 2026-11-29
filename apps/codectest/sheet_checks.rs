@@ -14,10 +14,13 @@
 //                  laughs), an undefined entity, an unclosed part
 //   xlsx_rels      a sheet whose relationship names the workbook, shared strings that are a
 //                  worksheet, a sheet without relationship
+//   xlsx_names     too many sheets and names (Limits::sheets, ::names); 10000 sheets with 100000
+//                  names and 10000 sheets on one worksheet naming one table 29000 times, in time
 //   xlsx_large     control: 50000 rows of 8 columns (shared strings, numbers, dates) read and
 //                  turned into a Table in bounded time
 //   csv_limits     64 MiB of delimiters, a quote that never closes, too many records, a header of
-//                  16384 equal names (no quadratic naming)
+//                  16384 equal names (no quadratic naming), one long record over 100000 short
+//                  ones (to_table's cells)
 //   csv_large      control: 200000 records of German CSV in Windows-1252, typed
 //   xlsx_write     control: 50000 rows of 8 columns (1000 distinct texts, numbers, dates,
 //                  booleans) written and read back as the same Table; refused quickly: a value
@@ -257,7 +260,41 @@ fn csv_limits(t: &mut H) {
     t.quick("csv_limits/open_quote", Some(csv::Error::Limit("field_bytes")), || csv::read(open_quote.as_bytes(), &Options::DEFAULT).err());
     t.quick("csv_limits/bytes", Some(csv::Error::Limit("bytes")), || csv::read(&commas, &Options { limits: CsvLimits { bytes: 1 << 20, ..CsvLimits::DEFAULT }, ..Options::DEFAULT }).err());
     let header = format!("{}\n", vec!["Name"; 16_384].join(";"));
-    t.quick("csv_limits/names", Some(String::from("Name16383")), || csv::read(header.as_bytes(), &Options::DEFAULT).ok().map(|c| csv::to_table(&c, true, false).columns[16_383].clone()));
+    t.quick("csv_limits/names", Some(String::from("Name16383")), || csv::read(header.as_bytes(), &Options::DEFAULT).ok().and_then(|c| csv::to_table(&c, true, false, CsvLimits::DEFAULT.cells).ok()).map(|t| t.columns[16_383].clone()));
+    // one record of 16384 fields over 100000 short ones: a table of 1.6 billion values (52 GB)
+    // refused before it is built; the header loop no longer walks every record for each column
+    let wide = format!("{}{}", vec!["a"; 16_384].join(";"), "\nx".repeat(100_000));
+    for (name, header) in [("csv_limits/table", true), ("csv_limits/table_plain", false)] {
+        t.quick(name, Some(csv::Error::Limit("cells")), || csv::read(wide.as_bytes(), &Options::DEFAULT).ok().and_then(|c| csv::to_table(&c, header, false, CsvLimits::DEFAULT.cells).err()));
+    }
+}
+
+// workbooks with many sheets and names (third review, group 5)
+fn xlsx_names(t: &mut H) {
+    let d = Limits::DEFAULT;
+    // `n` sheets, all on the one worksheet part, and the defined names `names` (XML)
+    let wb = |n: usize, names: &str| {
+        let mut e = book(&ws(r#"<row r="1"><c r="A1"><v>1</v></c></row>"#), "", &[], "");
+        let sheets: String = (0..n).map(|i| format!("<sheet name=\"S{i}\" sheetId=\"{}\" r:id=\"rId1\"/>", i + 1)).collect();
+        e[2].data = format!("{DECL}<workbook xmlns=\"{MAIN}\" xmlns:r=\"{R}\"><sheets>{sheets}</sheets><definedNames>{names}</definedNames></workbook>").into_bytes();
+        e
+    };
+    t.quick("xlsx_names/sheets", Some(Error::Limit("sheets")), || open(&zip(&wb(10_001, "")), d).err());
+    let names = |n: usize| (0..n).map(|i| format!("<definedName name=\"N{i}\">'zz'!$A$1</definedName>")).collect::<String>();
+    t.quick("xlsx_names/names", Some(Error::Limit("names")), || open(&zip(&wb(1, &names(100_001))), d).err());
+    // 10000 sheets and 100000 names on a sheet that is not there: each name looked up in a map
+    // (every sheet name lowered for each name before: 10^9 strings)
+    let z = zip(&wb(10_000, &names(100_000)));
+    t.within("xlsx_names/lookup", Some((10_000, 100_000)), WORK_US, || open(&z, d).ok().map(|wb| (wb.sheets().len(), wb.names().len())));
+    // 10000 sheets on one worksheet whose relationships name one table 29000 times: the table
+    // read once (each sheet read the relationships again, each relationship the table: 290
+    // million names)
+    let mut e = wb(10_000, "");
+    let rels: String = (0..29_000).map(|i| format!("<Relationship Id=\"rId{i}\" Type=\"{R}/table\" Target=\"../tables/table1.xml\"/>")).collect();
+    e.push(Entry { name: String::from("xl/worksheets/_rels/sheet1.xml.rels"), data: format!("{DECL}<Relationships xmlns=\"{PKG_R}\">{rels}</Relationships>").into_bytes() });
+    e.push(Entry { name: String::from("xl/tables/table1.xml"), data: format!("{DECL}<table xmlns=\"{MAIN}\" id=\"1\" name=\"T\" displayName=\"T\" ref=\"A1:B2\"/>").into_bytes() });
+    let z = zip(&e);
+    t.within("xlsx_names/tables", Some(1), WORK_US, || open(&z, d).ok().map(|wb| wb.names().iter().filter(|n| n.table).count()));
 }
 
 fn csv_large(t: &mut H) {
@@ -268,7 +305,7 @@ fn csv_large(t: &mut H) {
     // Windows-1252: the umlauts as single bytes
     let bytes: Vec<u8> = String::from_utf8(text).unwrap_or_default().chars().map(|c| c as u32 as u8).collect();
     let t0 = plat::time_us();
-    let r = csv::read(&bytes, &Options::DEFAULT).map(|c| (c.encoding, c.delimiter, csv::to_table(&c, true, true)));
+    let r = csv::read(&bytes, &Options::DEFAULT).and_then(|c| csv::to_table(&c, true, true, CsvLimits::DEFAULT.cells).map(|t| (c.encoding, c.delimiter, t)));
     let ms = plat::time_us().wrapping_sub(t0) / 1000;
     let ok = r.as_ref().is_ok_and(|(enc, d, tab)| {
         *enc == csv::Encoding::Windows1252
@@ -328,7 +365,7 @@ fn csv_write(t: &mut H) {
     let t0 = plat::time_us();
     let b = csv::write_table(&table, &opts);
     let write_ms = plat::time_us().wrapping_sub(t0) / 1000;
-    let back = b.as_ref().ok().map(|b| csv::read(b, &Options::DEFAULT).map(|c| (c.encoding, c.delimiter, csv::to_table(&c, true, true))));
+    let back = b.as_ref().ok().map(|b| csv::read(b, &Options::DEFAULT).and_then(|c| csv::to_table(&c, true, true, CsvLimits::DEFAULT.cells).map(|t| (c.encoding, c.delimiter, t))));
     let ms = plat::time_us().wrapping_sub(t0) / 1000;
     let ok = matches!(&back, Some(Ok((csv::Encoding::Windows1252, b';', tab))) if *tab == table);
     t.check("csv_write/table", ok && ms < 30_000, format!("{} KB, 200000 records written in {write_ms} ms, read back equal in {ms} ms ({:?})", b.as_ref().map_or(0, |b| b.len() / 1024), b.as_ref().err()));
@@ -341,12 +378,13 @@ fn csv_write(t: &mut H) {
 /// run every group -> exit code
 pub fn run(only: Option<&str>) -> i32 {
     let mut t = H { ok: 0, failed: 0, only: only.map(String::from) };
-    let groups: [(&str, fn(&mut H)); 10] = [
+    let groups: [(&str, fn(&mut H)); 11] = [
         ("xlsx_zip", xlsx_zip),
         ("xlsx_sparse", xlsx_sparse),
         ("xlsx_limits", xlsx_limits),
         ("xlsx_xml", xlsx_xml),
         ("xlsx_rels", xlsx_rels),
+        ("xlsx_names", xlsx_names),
         ("xlsx_large", xlsx_large),
         ("csv_limits", csv_limits),
         ("csv_large", csv_large),
@@ -385,10 +423,10 @@ pub fn dump(path: &str) -> i32 {
         }
     };
     if path.to_ascii_lowercase().ends_with(".csv") || path.to_ascii_lowercase().ends_with(".txt") {
-        return match csv::read(&bytes, &Options::DEFAULT) {
-            Ok(c) => {
+        return match csv::read(&bytes, &Options::DEFAULT).and_then(|c| csv::to_table(&c, true, true, CsvLimits::DEFAULT.cells).map(|t| (c, t))) {
+            Ok((c, t)) => {
                 say(format!("{path}: CSV, delimiter {:?}, {:?}, {} records\n", c.delimiter as char, c.encoding, c.records.len()));
-                table(&csv::to_table(&c, true, true));
+                table(&t);
                 0
             }
             Err(e) => {

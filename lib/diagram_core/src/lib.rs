@@ -110,6 +110,8 @@ pub mod design;
 pub mod dock;
 mod document;
 mod edit;
+// what a change did, for listeners (S6: scripts' events)
+mod effects;
 pub mod field;
 pub mod formula;
 pub mod geometry;
@@ -146,6 +148,7 @@ pub use document::{
     Relationship, Shape, ShapeRef, SheetRef, StyleRef, Theme,
 };
 pub use edit::{Change, EditError, Transaction};
+pub use effects::Effects;
 pub use inherit::{guarded, EffRow, Resolved};
 pub use names::{named_rows, Category};
 pub use page::{attr, Connect, Master, MasterHeader, Page, PageHeader, Style, StyleHeader};

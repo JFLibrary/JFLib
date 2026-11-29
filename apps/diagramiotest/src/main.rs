@@ -146,6 +146,10 @@
 //             connection points and their kinds, points made at a vertex and a handle, an end on
 //             a guide: Connect entries, rows and formulas written and read back, following after
 //             reading
+//   appparts  (S6, app_parts.rs) parts an app keeps in the package (diagram_io::app_parts) with
+//             JFDiagrammer's scripts as the example: added, written with a relationship from the
+//             main part, read back in order, written again byte for byte, replaced, removed,
+//             undone; beside a macro project, in a template and a stencil, from a foreign file
 //
 // Why an app of its own and not codectest: codectest is the image codecs' runner (with the
 // assembly-parity protocol and every image codec linked); the diagram codecs grow with JD5
@@ -160,6 +164,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+// (S6) an app's own parts in the package (JFDiagrammer's scripts)
+mod app_parts;
 mod build;
 mod cfbkit;
 mod corpus;
@@ -226,6 +232,10 @@ pub struct H {
 impl H {
     pub fn on(&self, name: &str) -> bool {
         self.only.as_ref().is_none_or(|o| name.starts_with(o.as_str()))
+    }
+    /// whether a group runs: `on`, or --only names one of its checks (each check then asks `on`)
+    pub fn under(&self, group: &str) -> bool {
+        self.only.as_ref().is_none_or(|o| group.starts_with(o.as_str()) || o.starts_with(group))
     }
     pub fn check(&mut self, name: &str, cond: bool, what: String) {
         if cond {
@@ -467,6 +477,10 @@ fn run() -> i32 {
         // (JD21 glue) glue of control points, to vertices, handles, guides; new connection points
         if h.on("pointglue") {
             pointglue::check(&mut h);
+        }
+        // (S6) an app's own parts in the package (JFDiagrammer's scripts)
+        if h.on("appparts") {
+            app_parts::check(&mut h);
         }
     }
     if h.on("corpus") {

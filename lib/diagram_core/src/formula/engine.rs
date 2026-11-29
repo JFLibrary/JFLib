@@ -571,9 +571,11 @@ pub enum Input<'a> {
 /// the formula engine of one document
 pub struct Engine {
     cache: ParseCache,
-    // what each computed cell read, and who read each cell
+    // what each computed cell read, and who read each cell (a set: a cell that every shape reads
+    // -- a style's, a page's -- has as many readers as the drawing has cells, and one reader more
+    // or less must not cost a move of all of them)
     fwd: BTreeMap<NodeKey, Vec<NodeKey>>,
-    rev: BTreeMap<NodeKey, Vec<NodeKey>>,
+    rev: BTreeMap<NodeKey, BTreeSet<NodeKey>>,
     // dependencies recorded by calculate, made into fwd/rev when a recalc needs them
     pending: Vec<(NodeKey, Vec<NodeKey>)>,
     built: bool,
@@ -692,7 +694,7 @@ impl Engine {
                     _ => rev.push((r, alloc::vec![k])),
                 }
             }
-            self.rev = rev.into_iter().collect();
+            self.rev = rev.into_iter().map(|(r, v)| (r, v.into_iter().collect())).collect();
         }
     }
 
@@ -700,12 +702,14 @@ impl Engine {
         reads.sort_unstable();
         reads.dedup();
         reads.retain(|r| *r != k);
+        // (S6) the same reads as before (a value changed, not a formula): nothing to do
+        if self.fwd.get(&k) == Some(&reads) {
+            return;
+        }
         if let Some(old) = self.fwd.remove(&k) {
             for r in old {
                 if let Some(v) = self.rev.get_mut(&r) {
-                    if let Ok(p) = v.binary_search(&k) {
-                        v.remove(p);
-                    }
+                    v.remove(&k);
                     if v.is_empty() {
                         self.rev.remove(&r);
                     }
@@ -713,10 +717,7 @@ impl Engine {
             }
         }
         for r in &reads {
-            let v = self.rev.entry(*r).or_default();
-            if let Err(p) = v.binary_search(&k) {
-                v.insert(p, k);
-            }
+            self.rev.entry(*r).or_default().insert(k);
         }
         self.fwd.insert(k, reads);
     }

@@ -1,0 +1,7 @@
+#!args --check-scripts
+# JFDiagrammer, S6 wave 1 (SCRIPTS.md): the object model for JFScript without a window.
+# --check-scripts runs the checks of src/script_check.rs -- the description (script::Api), the
+# storage of a drawing's scripts in its package, cells through the formula engine, shapes,
+# connecting and gluing, dropping masters, the selection, every event, undo of a script's
+# changes, named arguments and forms, errors and locks, a run over 1000 shapes -- and ends with
+# exit code 1 when one fails; it ignores this script (build_rs.py test passes --script)

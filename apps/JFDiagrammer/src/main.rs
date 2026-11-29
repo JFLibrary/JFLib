@@ -115,6 +115,15 @@
 //                     Datengrafiken and Erweiterte Datengrafiken with rendered tiles),
 //                     data_graphics_pane (Datengrafikfelder), data_graphics_dlg (Datengrafik
 //                     bearbeiten, Element bearbeiten, Umbenennen)
+//   src/script_*.rs   (S6, JFScript's stage S6 wave 1) the object model for scripts (SCRIPTS.md):
+//                     script_host (script::Host over the drawing: document, pages, shapes, cells,
+//                     masters, stencils, the selection, events, one undo step per invocation),
+//                     script_api (its script::Api description, texts through the catalogue),
+//                     script_store (a drawing's scripts as parts of its package), script_check
+//                     (--check-scripts: the model without a window; --bench-scripts [N]: G6);
+//                     (wave 2) script_ui (jfscript-ide in the app: the pane Skripte, Entwicklertools
+//                     › Skripte, the trust bar, a drawing's scripts edited, the runner's ticks),
+//                     script_events (the app's changes as the scripts' events, their rounds)
 //   build.rs, build_steps.rs, stencils/   (JD9) the stencil sources and their build into .vssx
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
@@ -142,6 +151,12 @@
 // --check-commands shows which commands still lack a function as the notice (JD8 rest,
 // cmds_later.rs).
 // (JD18) --data-dir DIR is where Benutzerdefinierter Import's file dialog starts (scripts).
+// (S6) --check-scripts runs the script object model's checks without a window and ends (exit code
+// 1 when one fails; tests/script_model.uis), --bench-scripts [N] the G6 measurement over N shapes;
+// (wave 2) --scripts DIR is the user's scripts folder (default: "scripts" in the app's data folder,
+// a test run: in memory), --ide-config DIR where jfscript-ide keeps its trust store and bindings
+// (default config://, a test run: in memory), --user-script FILE the editor's script at start,
+// --write-script-files DIR writes the drawings with scripts for visio_check and ends.
 //
 //   python build_rs.py run JFDiagrammer
 //   python build_rs.py test JFDiagrammer          tests/*.uis
@@ -249,6 +264,14 @@ mod reports_wizard;
 mod rack;
 mod ribbon;
 mod select_type;
+// (S6) the object model for JFScript: host, description, a drawing's scripts, the checks
+mod script_api;
+mod script_check;
+mod script_check2;
+mod script_events;
+mod script_host;
+mod script_store;
+mod script_ui;
 // (JD21) Vorgänge: Gesamtmenge, Kombinieren, In Einzelmengen zerlegen, Schnittmenge bilden,
 // Subtrahieren, Ausrichtungsfeld aktualisieren
 mod shapeops_cmds;
@@ -419,6 +442,8 @@ pub(crate) struct Diagrammer {
     pub dg: data_graphics::DgState,
     /// (JD19) the dialog Berichte, the wizard, running reports, Daten exportieren (reports*.rs)
     pub reports: reports::ReportsState,
+    /// (S6 wave 2) jfscript-ide: the user's scripts and the drawing's, the pane Skripte
+    pub scripts: script_ui::Scripts,
 }
 
 impl Diagrammer {
@@ -501,6 +526,7 @@ impl Diagrammer {
             glue: glue_tools::GlueState::default(),
             dg: data_graphics::DgState::default(),
             reports: reports::ReportsState::default(),
+            scripts: script_ui::Scripts::default(),
             page_views: alloc::vec::Vec::new(),
             view_page: None,
         }
@@ -608,6 +634,8 @@ impl App for Diagrammer {
             _ => ribbon::SEL_NONE,
         };
         self.apply_language(ui);
+        // (S6 wave 2) jfscript-ide (its texts follow the language set just now)
+        script_ui::init(self);
         let theme = self.opts.get(&options::THEME);
         if theme != 0 && !ui.headless() {
             ui.theme_set(options::theme_mode(theme));
@@ -644,6 +672,9 @@ impl App for Diagrammer {
         }
         // (JD8 rest) the page tabs follow the pages (also after undo and redo)
         pages::sync(self);
+        // (S6 wave 2) the scripts: the description's language, the drawing as their document, the
+        // IDE's keys and timer
+        script_ui::frame(self, ui);
         // (JD8 rest) what the system's clipboard offers (Einfügen, Inhalte einfügen)
         cmds_paste::poll(self, ui);
         commands::states(self, ui);
@@ -704,9 +735,17 @@ impl App for Diagrammer {
         data_graphics_dlg::dialogs(self, ui);
         // (JD19) Berichte, the wizard, Bericht ausführen, Daten exportieren
         reports::dialog(self, ui);
+        // (S6 wave 2) the scripts: what the editor of a drawing's script changed into the drawing,
+        // the canvas' page and selection and the app's changes as events
+        script_ui::after_frame(self, ui);
     }
 
-    fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {
+    fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
+        // (S6 wave 2) the scripts' tick; before any other command a drawing's script edited goes
+        // into the drawing
+        if script_ui::command(self, ui, id, arg) {
+            return true;
+        }
         // (JD15, SP-12) a row of the shape's Actions section
         if cmds_actions::command(self, ui, id) {
             return true;
@@ -745,5 +784,17 @@ ui::main!({
         return if written.len() == 2 * templates::BUILTIN.len() { 0 } else { 1 };
     }
     i18n::set_catalog(Catalog::from_tsv(include_str!("../locales/ui.tsv")));
+    // (S6) the script object model without a window: its checks, the G6 measurement
+    if plat::args().iter().any(|a| a == "--check-scripts") {
+        return script_check::check();
+    }
+    // (S6 wave 2) the drawings with scripts for visio_check
+    if let Some(dir) = plat::arg_value("--write-script-files") {
+        return script_check2::write_files(&dir);
+    }
+    if plat::args().iter().any(|a| a == "--bench-scripts") {
+        let n = plat::arg_value("--bench-scripts").and_then(|v| v.parse::<usize>().ok()).unwrap_or(10_000);
+        return script_check::bench(n);
+    }
     ui::launch(&DESC.translated(), Diagrammer::new(), &style::STYLE)
 });

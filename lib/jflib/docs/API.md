@@ -109,9 +109,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/effects.rs](#diagram_coresrceffectsrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
-  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
+  <br>[src/app_parts.rs](#diagram_iosrcapp_partsrs) · [src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
@@ -45807,7 +45807,7 @@ its Window_Size (the content size when it is smaller), refused above the decoder
 error, as in the zstd tool's streaming decoder (dec.rs's one-shot decompress allows any
 distance inside the frame).  The next block is decoded once the caller has taken the
 output of the last one; the window moves when it holds more than twice its size.  With a
-dictionary (with_dictionary), its content goes into the window before the frame's output
+dictionary (with_dictionary), its content stands before the frame's output (not copied)
 (not given to the caller) and widens the reach by its length.
 ```
 
@@ -56531,7 +56531,8 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   How `write_with` stores the parts.
   - `Stored` -- Uncompressed, as `write` stores them.
   - `Deflate(u8)` -- DEFLATE at a level from 1 (fastest) to 9 (smallest); 6 is the usual choice, 0 counts as
-    1 and higher values as 9. A part that does not get smaller is stored instead.
+    1 and higher values as 9. A part that does not get smaller, or that would get denser than
+    the writer's `Limits::ratio`, is stored instead.
 
 - **`fn read(b: &[u8], limits: Limits) -> Result<Vec<Entry>, Error>`**
   Read stored/DEFLATE ZIP files, ZIP64 included. Reject encryption, multi-disk archives,
@@ -56545,7 +56546,9 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   more, a size or offset of 4 GiB or more).
 
 - **`fn write_with(entries: &[Entry], limits: Limits, method: Method) -> Result<Vec<u8>, Error>`**
-  `write` with DEFLATE when `method` asks for it; just as deterministic.
+  `write` with DEFLATE when `method` asks for it; just as deterministic.  A part DEFLATE would
+  not make smaller, or would pack past `limits.ratio` (a reader with the same limits would
+  refuse it), is stored.
 
 - **`fn write_zip64_from(entries: &[Entry], limits: Limits, method: Method, at: u64) -> Result<Vec<u8>, Error>`**
   For tests: `write_with` that writes ZIP64 records for every size and offset from `at` bytes
@@ -61139,6 +61142,41 @@ a Del="1" mark; restore_row and restore_section remove it again.
 - **`fn set_row_kind(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey, kind: &str) -> Result<(), EditError>`**
   change the type (T) of a row the sheet has (Geometry: "MoveTo", "LineTo" ...); an
   inherited row gets an entry of the sheet's own that names the type
+
+### `diagram_core/src/effects.rs`
+
+Source: [`lib/diagram_core/src/effects.rs`](../lib/diagram_core/src/effects.rs)
+
+```text
+effects -- what a change did when it last ran (committed, undone or redone): the cells it
+wrote, the shapes it added and removed, the shapes whose text it set.  For listeners of the
+model that come after the fact -- an app's event monitor, scripts' events (JFDiagrammer's
+cell_changed, shape_added, shape_deleted) -- without a hook in every edit.
+
+  change.effects(&doc) -> Effects   read against the document as it is right after that run
+
+A change holds the steps that take its last run back (Change's own rule), so what it did is
+the opposite of what it holds: a held ShapeRemove means the run added that shape, a held
+ShapeInsert that it removed those shapes (their data comes along: ID and name), a held CellSet
+that it replaced a cell.  Cells the formula engine recalculated are left out: a cell whose
+formula (an expression, or inherited) stayed the same and only got another result was not
+written by the edit.  Positions are those of the document after the run; a step whose place is
+gone by now is skipped (the summary is for listeners, not for undo).
+```
+
+- **`struct Effects`**
+  what a change did (see the module comment)
+  - `cells: Vec<(SheetRef, CellAddr)>` -- cells whose formula or constant it set, added or removed: sheet, address (in the order of
+    the edits, each once)
+  - `added: Vec<ShapeRef>` -- the shapes it added (they exist now); a group's members come with the group
+  - `removed: Vec<(Owner, u32, String)>` -- the shapes it removed: owner, ID, shown name (as Shape::name gives it); members of a
+    removed group too
+  - `texts: Vec<ShapeRef>` -- shapes whose text it set
+
+**`impl Change`**
+
+- **`fn effects(&self, doc: &Document) -> Effects`**
+  what the change did when it last ran (see the module comment)
 
 ### `diagram_core/src/field.rs`
 
@@ -67106,6 +67144,11 @@ format follows the public specification [MS-VSDX]; no code of other implementati
   windows::drawing_window(&doc) / set_drawing_window(&mut doc, &w)
                       (JD16) the drawing window of windows.xml: page, zoom, centre, what is
                       shown; vsdx::remove_macros takes a macro project out
+  app_parts::of_type(&doc, rel_type) / set_of_type(&mut tx, rel_type, &parts)
+                      (S6) parts an app keeps in the package (its own name, content type and
+                      relationship type, named from the main part): read, written back
+                      unchanged, added and removed in transactions; JFDiagrammer keeps a
+                      drawing's scripts so
   data::ado(&recordset) -> String
                       (JD18) a recordset's rows as an ADO persisted recordset (the recordset
                       parts of a .vsdx; Visio's DataAsXML format)
@@ -67131,6 +67174,68 @@ Every file is untrusted input: sizes, counts and nesting are bounded, a file tha
 rule is an error and never a panic, external links are kept as data and never followed, and
 nothing in a file is ever run (the macro project of a .vsdm is kept as bytes).
 ```
+
+### `diagram_io/src/app_parts.rs`
+
+Source: [`lib/diagram_io/src/app_parts.rs`](../lib/diagram_io/src/app_parts.rs)
+
+```text
+app_parts -- parts an app keeps in a package of the VSDX family beside the model: the app
+chooses their names, content type and relationship type, the main part names them
+
+  is_app_type(rel_type)               whether a relationship type is an app's own: outside the
+                                      namespaces of Microsoft, OOXML (transitional and strict)
+                                      and OPC, which the formats use
+  of_type(&doc, rel_type) -> Vec<(usize, &Part)>   the parts of that type with their index in
+                                      Document::parts, in its order (the package's as read)
+  set_of_type(&mut tx, rel_type, &[AppPart]) -> Result<bool, EditError>
+                                      the parts of that type become these, in this order, in
+                                      the transaction (Transaction::add_part / remove_part, so
+                                      undo knows the parts' positions); nothing happens when
+                                      they are the same already (false)
+  part_name_ok(name)                  whether a package takes the name for such a part
+
+What the format does with them (vsdx.rs reads, pack.rs writes): every part the model does not
+hold is kept as a diagram_core::Part with the type of the relationship that names it, every
+relationship in Document::rels; writing puts each Part back with its bytes and content type
+and keeps the relationships whose source and target are still written, with their ids.  A
+Part of an app's own relationship type that no relationship names (one an app added) gets one
+from the main part (/visio/document.xml) with the first free rIdN.  So:
+  * read and written unchanged: the part, its content type and its relationship (source, id,
+    type, target) come back as they were, and the bytes of the whole file are the same;
+  * added: named from the main part; removed: its relationship goes with it;
+  * the bytes are never looked at, nothing is run.
+JFLib knows no app's parts (JFDiagrammer's scripts are its own: apps/JFDiagrammer/SCRIPTS.md).
+The model's own parts (/visio/..., the relationships and content types) are not an app's: a
+name below /visio/ is refused, as is a relationship type of the formats' namespaces.
+```
+
+- **`struct AppPart<'a>`**
+  a part an app puts into the package (set_of_type)
+  - `name: &'a str` -- the part name, from the package's root ("/jflib/scripts/main.jfs")
+  - `content_type: &'a str` -- its content type ("text/vnd.jflib.jfscript")
+  - `data: &'a [u8]` -- its bytes
+
+- **`fn is_app_type(rel_type: &str) -> bool`**
+  whether a relationship type is an app's own: not empty and outside the namespaces of the
+  formats (Microsoft's, OOXML's, OPC's); such a part hangs on the main part when it is written
+
+- **`fn part_name_ok(name: &str) -> bool`**
+  whether a package takes `name` as the name of an app's part: a valid OPC part name (no '?',
+  '#', ':', '\\\\', control characters, empty, "." or ".." segments; escapes as OPC allows), not a
+  relationship part or the content types item, not below /visio/ (the model's parts)
+
+- **`fn of_type<'d>(doc: &'d Document, rel_type: &str) -> Vec<(usize, &'d Part)>`**
+  the parts of relationship type `rel_type` with their index in Document::parts, in its order
+  (for a file read: the order of the package)
+
+- **`fn set_of_type(tx: &mut Transaction, rel_type: &str, parts: &[AppPart]) -> Result<bool, EditError>`**
+  the parts of relationship type `rel_type` become `parts`, in this order, inside the
+  transaction -> whether anything changed (false: they were these already, the document is
+  untouched).  Invalid: `rel_type` is no app's own type (is_app_type), a name is no valid part
+  name for it (part_name_ok), two names are the same part (ASCII case ignored, as OPC compares
+  them), a content type is empty; Exists: a part of another type has one of the names.  The
+  checks come first, so a refusal leaves the transaction as it was
 
 ### `diagram_io/src/blank.rs`
 
@@ -67234,7 +67339,8 @@ the attribute when it is a plain name (else cN with rs:name), hex character refe
 it keeps a data part it has not loaded as it was.
 
 Everything is untrusted: the parts are bounded by the ZIP limits (part size), the XML by the
-reader's depth and attribute limits; nothing recurses.
+reader's depth and attribute limits; nothing recurses, and IDs, columns, keys and part names
+are looked up in maps (no search through all of them for each one).
 ```
 
 - **`fn ado(rs: &Recordset) -> String`**
@@ -77384,7 +77490,7 @@ in JFLib"; the writers JD19, EX-12 shape reports and EX-16 data export as CSV / 
   wb.table(&area, header) / wb.sheet_table(i, header) -> Table   a rectangle as a table
   csv::read(bytes, &Options) -> Csv                    RFC 4180 and what Excel writes: the
        encoding (BOM, UTF-8, else Windows-1252) and the delimiter (; , TAB |) detected
-  csv::to_table(&csv, header, infer) -> Table          with numbers, booleans and dates typed
+  csv::to_table(&csv, header, infer, cells) -> Table   with numbers, booleans and dates typed
   xlsx::write(&BookOut, &WriteOptions) -> Vec<u8>      typed rows as a workbook Excel opens
        without repair (xlsx_write.rs): shared strings, dates with Excel's number formats, a
        bold and frozen header, column widths, a filter; Excel's limits as errors
@@ -77408,9 +77514,10 @@ deliver the same typed Table.
 Every file is untrusted input: the ZIP container is bounded before anything is inflated
 (archive::Limits, the compression ratio included), the XML reader (formats::xml::Reader) takes
 no DTD and no entity but the five predefined ones and bounds the nesting, rows, columns, cells,
-shared strings and their bytes are bounded, no size a file advertises (<dimension>, count,
-uniqueCount) sizes an allocation, cells are stored sparsely, nothing recurses.  A broken file
-is an error, never a panic.
+shared strings and their bytes, sheets and names are bounded, no size a file advertises
+(<dimension>, count, uniqueCount) sizes an allocation, cells are stored sparsely, nothing
+recurses, a CSV table pads its rows only within a count of cells.  A broken file is an error,
+never a panic.
 ```
 
 ### `sheet_io` crate root
@@ -77555,7 +77662,7 @@ csv -- delimited text: RFC 4180 and what Excel writes
   read(bytes, &Options) -> Csv         decode, find the delimiter, split into records
   decode(bytes) -> (String, Encoding)  a BOM decides; else valid UTF-8; else Windows-1252
   detect_delimiter(text) -> u8         ; , TAB or |
-  to_table(&csv, header, infer) -> Table   numbers, booleans and dates typed on request
+  to_table(&csv, header, infer, cells) -> Table   numbers, booleans and dates typed on request
   write(rows, &WriteOptions) / write_table(&table, &WriteOptions) -> Vec<u8>   the other way
        (JD19, FEATURES.md EX-12 / EX-16): delimiter, line end, encoding, decimal separator,
        an optional guard against formula injection; what is written reads back with read
@@ -77648,7 +77755,7 @@ bytes of one field; nothing recurses.
 - **`fn read(bytes: &[u8], opts: &Options) -> Result<Csv, Error>`**
   Read a CSV file (see the module's head for the grammar).
 
-- **`fn to_table(csv: &Csv, header: bool, infer: bool) -> Table`**
+- **`fn to_table(csv: &Csv, header: bool, infer: bool, cells: usize) -> Result<Table, Error>`**
   The records as a Table.  `header`: the first record names the columns (see
   `Table::columns`).  The table is as wide as the longest record: shorter records are padded
   with Empty, nothing is cut off; with a header, columns past it that are empty in every
@@ -77667,6 +77774,10 @@ bytes of one field; nothing recurses.
   ```text
   `d.m.yyyy` (`23.11.2026`, `1.2.2026 14:05`) as `Value::Date`
   ```
+
+  At most `cells` values (rows times the width, the padding included), else `Limit("cells")`:
+  one long record over many short ones pads them all (`CsvLimits::cells` bounds only the fields
+  read).
 
 - **`enum LineEnd`**
   How the lines of a CSV file written end.
@@ -77772,8 +77883,9 @@ are two cells.
 
 Untrusted input: the ZIP within Limits::archive (the compression ratio checked before
 inflating), the XML without DTD and with the nesting bounded (Limits::depth), the rows,
-columns, cells, shared strings and their bytes bounded; <dimension>, count and uniqueCount are
-never read; a shared-string index out of range is Invalid.
+columns, cells, shared strings and their bytes, sheets and names bounded; <dimension>, count
+and uniqueCount are never read; a shared-string index out of range is Invalid.  Names find
+their sheet in a map, each worksheet part and each table part is read once.
 ```
 
 - **`struct Limits`**
@@ -77787,6 +77899,8 @@ never read; a shared-string index out of range is Invalid.
   - `strings: usize` -- entries of the shared-string table
   - `string_bytes: usize` -- bytes of the shared strings together, and of the texts of one sheet together
   - `depth: usize` -- nesting of the XML elements of a part
+  - `sheets: usize` -- sheets the workbook lists
+  - `names: usize` -- defined names and tables together
 
 **`impl Limits`**
 

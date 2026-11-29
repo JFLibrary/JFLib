@@ -37,6 +37,14 @@ pdf.workspace = true
 style = { package = "jflib-style-netlab", path = "../../styles/netlab" }
 # (JD8 rest) the local time of fields (NOW, the document's dates in local time)
 datetime.workspace = true
+# (S6) the script object model (script_host.rs): JFScript lives in its own repository and comes by
+# git, as for modeltool and editortest; the root Cargo.toml takes its jflib-agent-core from this
+# workspace ([patch.crates-io])
+script = { package = "jfscript", git = "https://github.com/JFLibrary/JFScript" }
+# (S6 wave 2) jfscript-ide from the same repository (the lock pins both at one commit): the window
+# "Skripte", console, editor, debugger, object catalogue and the trust bar (script_ui.rs); its
+# jflib-* crates come from this workspace ([patch.crates-io] in the root Cargo.toml)
+ide = { package = "jfscript-ide", git = "https://github.com/JFLibrary/JFScript" }
 
 [build-dependencies]
 jflib-build.workspace = true

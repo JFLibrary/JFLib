@@ -262,6 +262,14 @@
 1AD | event_monitor | 16 | P3 | Ereignisüberwachung | Entwicklertools · Debuggen | Liste mit Pulslinie
 1AE | persistent_events | 16 | P3 | Beständige Ereignisse | Entwicklertools · Debuggen | Blatt mit Blitz
 1AF | print_shapesheet | 16 | P3 | ShapeSheet drucken | Entwicklertools · Debuggen | Tabellengitter mit Drucker
+# (S6 wave 2) Entwicklertools · Skripte, the pane Skripte (jfscript-ide); numbers from 300
+300 | scripts | 16 32 | P3 | Skripte | Entwicklertools · Skripte, Ansicht · Aufgabenbereiche | Blatt mit geschweifter Klammer
+301 | script_run | 16 | P3 | Skript ausführen | Entwicklertools · Skripte | Dreieck nach rechts
+302 | script_stop | 16 | P3 | Skript anhalten | Entwicklertools · Skripte | Quadrat
+303 | script_console | 16 | P3 | Konsole | Entwicklertools · Skripte | Fenster mit Eingabezeichen
+304 | script_debugger | 16 | P3 | Debugger | Entwicklertools · Skripte | Codezeilen mit Haltepunkt
+305 | script_catalog | 16 | P3 | Objektkatalog | Entwicklertools · Skripte | Baum mit betonter Wurzel
+306 | script_new | 16 | P3 | Neues Skript | Entwicklertools · Skripte, Bereich Skripte | Blatt mit Klammer und Plus
 1B0 | help | 32 | P2 | Hilfe | Hilfe | Fragezeichen in einem Quadrat
 1B1 | training | 32 | P3 | Schulung | Hilfe | Doktorhut
 1B2 | feedback | 32 | P3 | Feedback | Hilfe | Sprechblase mit Herz

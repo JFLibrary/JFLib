@@ -1,0 +1,28 @@
+#!args --no-system-fonts --user-script apps/JFDiagrammer/tests/s6-selection.jfs
+# JFDiagrammer, S6 wave 2 (UI-21, RX-10, SCRIPTS.md "Ereignisse"): a script's handler of
+# selection_changed reacts to a click on the canvas (the app passes its selection on), its change
+# is an undo step of its own; a script's selection goes onto the canvas.
+# #7424 the pane Skripte, #7425 Ausführen, #2064646177 the console's input; #4112 Rückgängig
+size 1280 800
+cmd 7424
+cmd 7425
+wait 50
+cmd 7424
+expect listitem:"Ziel" unselected
+click listitem:"Ziel"
+wait 50
+expect listitem:"markiert" selected
+cmd 7424
+expect text:"Auswahl: 1" exists
+# a click beside it: nothing selected
+cmd 7424
+click 700,250
+wait 50
+cmd 7424
+expect text:"Auswahl: 0" exists
+# the script selects: the canvas follows
+click #2064646177
+type "doc.selection = doc.active_page.shape(\"Ziel\")\n"
+wait 50
+cmd 7424
+expect listitem:"markiert" selected

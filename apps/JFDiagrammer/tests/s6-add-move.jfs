@@ -1,0 +1,9 @@
+// S6 wave 2 (scripts_run_undo.uis): a run that adds two shapes and moves one -- one undo step
+let p = doc.active_page
+let a = p.add_rect(60, 120, 40, 20)
+a.name = "Kasten A"
+let b = p.add_ellipse(140, 120, 30, 30)
+b.name = "Kreis B"
+b.x = 180
+a.text = "von Skript"
+print("Formen:", len(p.shapes), b.x)

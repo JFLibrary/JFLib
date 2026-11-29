@@ -1,0 +1,44 @@
+#!args apps/JFDiagrammer/tests/s6-skripte.vsdx --no-system-fonts
+# JFDiagrammer, S6 wave 2 (UI-21, G5.2 of JFScript's RICHTUNG.md): a drawing with scripts
+# (s6-skripte.vsdx: main.jfs and "Werkzeuge für alle.jfs", written by --write-script-files) opens
+# with its scripts off and the trust bar above the canvas.  Its close button leaves them off;
+# Ausführen of the drawing's script in the pane runs them (the user asked); "Diesem Dokument
+# vertrauen" keeps the scripts' hash (a test run keeps the store in memory), so the drawing opened
+# again from Zuletzt verwendet runs them without the bar.
+# Ids: #2064647041 the trust bar's close button; #7424 the pane Skripte, #2064711681 the choice
+# of the script in the editor; #4097 Neu, #4098 Öffnen
+size 1280 800
+expect box:"Dieses Dokument enthält Skripte" exists
+expect button:"Einmal ausführen" exists
+expect button:"Diesem Dokument vertrauen" exists
+shot build/JFDiagrammer-s6-trust.png
+# closed: they stay off
+click #2064647041
+expect box:"Dieses Dokument enthält Skripte" missing
+cmd 7424
+expect text:"Die Skripte von „s6-skripte.vsdx“ bleiben aus" exists
+expect text:"[s6-skripte.vsdx] Zeichnungsskript: s6-skripte 1" missing
+# the drawing's script in the editor: its own tool bar; Ausführen runs the drawing's scripts
+click #2064711681
+click "s6-skripte: main.jfs"
+expect "Skripte der Zeichnung: aus" exists
+click button:"Ausführen"
+wait 50
+expect text:"[s6-skripte.vsdx] Zeichnungsskript: s6-skripte 1" exists
+expect "Skripte der Zeichnung: bereit" exists
+# trusted: opened again, no bar, they run at once
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"s6-skripte.vsdx"
+expect box:"Dieses Dokument enthält Skripte" exists
+click button:"Diesem Dokument vertrauen"
+expect box:"Dieses Dokument enthält Skripte" missing
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"s6-skripte.vsdx"
+expect box:"Dieses Dokument enthält Skripte" missing
+expect text:"„s6-skripte.vsdx“ ist vertraut: seine Skripte laufen" exists

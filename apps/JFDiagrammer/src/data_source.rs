@@ -60,7 +60,7 @@ pub(crate) fn read(source: &Source) -> Result<Loaded, ReadError> {
         Source::Text { path, header } => {
             let bytes = read_bytes(path)?;
             let c = text(&bytes)?;
-            Ok(loaded(csv::to_table(&c, *header, true)))
+            Ok(loaded(text_table(&c, *header)?))
         }
         Source::Other => Err(ReadError::Invalid(String::from(ui::i18n::t("keine Excel-Arbeitsmappe und keine Textdatei")))),
     }
@@ -82,6 +82,11 @@ pub(crate) fn workbook(bytes: &[u8]) -> Result<xlsx::Workbook, ReadError> {
 /// a text file's records (encoding and delimiter detected)
 pub(crate) fn text(bytes: &[u8]) -> Result<csv::Csv, ReadError> {
     csv::read(bytes, &csv::Options::DEFAULT).map_err(|e| ReadError::Invalid(e.text()))
+}
+
+/// a text file's records as a table, typed, at most as many values as a workbook's sheet
+pub(crate) fn text_table(c: &csv::Csv, header: bool) -> Result<Table, ReadError> {
+    csv::to_table(c, header, true, xlsx::Limits::DEFAULT.cells).map_err(|e| ReadError::Invalid(e.text()))
 }
 
 /// the table a connection names in a workbook: a sheet's used range, a range of a sheet, a

@@ -473,6 +473,17 @@ commands! {
     REPORTS = 0x19C0, "Shape-Berichte", JD_SHAPE_REPORTS, JD_SHAPE_REPORTS_L;
     REPORT_REFRESH = 0x19C1, "Bericht aktualisieren", JD_REPORT_REFRESH, 0;
     DATA_EXPORT = 0x19C2, "Daten exportieren", JD_DATA_EXPORT, JD_DATA_EXPORT_L;
+    // (S6 wave 2) Entwicklertools › Skripte and the pane Skripte (script_ui.rs, SCRIPTS.md)
+    SCRIPTS_WINDOW = 0x1D00, "Skripte", JD_SCRIPTS, JD_SCRIPTS_L;
+    SCRIPT_RUN = 0x1D01, "Ausführen|Skript", JD_SCRIPT_RUN, 0;
+    SCRIPT_STOP = 0x1D02, "Stopp|Skript", JD_SCRIPT_STOP, 0;
+    SCRIPT_CONSOLE = 0x1D03, "Konsole", JD_SCRIPT_CONSOLE, 0;
+    SCRIPT_DEBUGGER = 0x1D04, "Debugger", JD_SCRIPT_DEBUGGER, 0;
+    SCRIPT_CATALOG = 0x1D05, "Objektkatalog", JD_SCRIPT_CATALOG, 0;
+    SCRIPT_NEW = 0x1D06, "Neues Skript", JD_SCRIPT_NEW, 0;
+    SCRIPT_RENAME = 0x1D07, "Skript umbenennen", 0, 0;
+    SCRIPT_DELETE = 0x1D08, "Skript löschen", 0, 0;
+    SCRIPT_SAVE = 0x1D09, "Skript speichern", 0, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -802,10 +813,23 @@ static HANDLERS: &[(u32, Handler)] = &[
     (REPORTS, crate::reports::open),
     (REPORT_REFRESH, crate::reports::refresh),
     (DATA_EXPORT, crate::reports_export::open),
+    // (S6 wave 2) Entwicklertools › Skripte, the pane Skripte (script_ui.rs)
+    (SCRIPTS_WINDOW, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPTS_WINDOW)),
+    (SCRIPT_RUN, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_RUN)),
+    (SCRIPT_STOP, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_STOP)),
+    (SCRIPT_CONSOLE, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_CONSOLE)),
+    (SCRIPT_DEBUGGER, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_DEBUGGER)),
+    (SCRIPT_CATALOG, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_CATALOG)),
+    (SCRIPT_NEW, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_NEW)),
+    (SCRIPT_RENAME, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_RENAME)),
+    (SCRIPT_DELETE, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_DELETE)),
+    (SCRIPT_SAVE, |a, ui| crate::script_ui::run_cmd(a, ui, SCRIPT_SAVE)),
 ];
 
 // toggles: whether the command is on
 static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
+    // (S6 wave 2) the pane Skripte
+    (SCRIPTS_WINDOW, crate::script_ui::shown),
     (POINTER, |a| a.tool == POINTER),
     (CONNECTOR_TOOL, |a| a.tool == CONNECTOR_TOOL),
     (TEXT_TOOL, |a| a.tool == TEXT_TOOL),
@@ -947,6 +971,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::data_graphics::available(app, id)
         // (JD19) the report commands
         && crate::reports::available(app, id)
+        // (S6 wave 2) the scripts' commands
+        && crate::script_ui::available(app, id)
 }
 
 /// the toggle is on

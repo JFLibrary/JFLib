@@ -40,6 +40,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - Archives with many parts: the checks for duplicate names and overlapping records take
   O(n log n) instead of quadratic time.
+- write_with stores a part DEFLATE would pack past the writer's Limits::ratio: what is written within limits reads within them (a VSDX or XLSX with a large uniform part, written with the readers' ratio 200, was refused by the same reader).
 
 ## [0.2.1] - 2026-11-16
 

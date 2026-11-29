@@ -1,0 +1,55 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, S6 wave 2 (UI-21, SCRIPTS.md "Skripte einer Zeichnung"): a new drawing has no
+# scripts; Neues Skript adds skript1.jfs to it (an undo step), Umbenennen and Löschen act on the
+# one the editor shows (undo brings it back); what the editor changes goes into the drawing;
+# Speichern writes it, and the drawing opened again has the script (the trust bar asks first).
+# Ids: #7430 Neues Skript, #7431 Skript umbenennen, #7432 Skript löschen, #2064711936 the editor of
+# a drawing's script, #2064712193 the new name's box; #4099 Speichern, #4097 Neu, #4098 Öffnen,
+# #4112 Rückgängig; #28940 the file name of Speichern unter
+size 1280 800
+expect "Eigene Skripte: main.jfs" missing
+cmd 7430
+expect "Zeichnung1: skript1.jfs" exists
+expect button:"Skript umbenennen" enabled
+expect button:"Skript speichern" disabled
+# Löschen, undone
+cmd 7432
+expect "Eigene Skripte: main.jfs" exists
+cmd 4112
+wait 20
+cmd 7424
+cmd 7424
+click #2064711681
+click "Zeichnung1: skript1.jfs"
+expect "Zeichnung1: skript1.jfs" exists
+# Umbenennen
+cmd 7431
+click #2064712193
+key ctrl+a
+type "start.jfs\n"
+expect "Zeichnung1: start.jfs" exists
+# the editor's text into the drawing
+click #2064711936
+key ctrl+end
+type "print(\"gespeichert\")\n"
+cmd 4099
+expect dialog:"Speichern unter" exists
+click #28940
+key ctrl+a
+type "s6-save.vsdx"
+click button:"Speichern"
+expect dialog:"Speichern unter" missing
+expect text:"s6-save – JFDiagrammer" exists
+# a new drawing has none
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+expect "Zeichnung2: start.jfs" missing
+expect box:"Dieses Dokument enthält Skripte" missing
+# opened again: the bar asks, Einmal ausführen runs the saved script
+cmd 4098
+click button:"s6-save.vsdx"
+expect box:"Dieses Dokument enthält Skripte" exists
+click button:"Einmal ausführen"
+wait 50
+expect text:"[s6-save.vsdx] gespeichert" exists

@@ -13,8 +13,8 @@ Each run copies FILE... to the Visio machine, opens every Visio file there in an
     BASE-shapes.tsv      every shape (subshapes four levels deep): page, id, parent, NameU, master,
                          type, 1-D, PinX, PinY, Width, Height, Angle (internal units, inches and
                          radians), geometry sections, text
-    BASE-visio.EXT       the file saved again by Visio (--save same: .vsdx/.vssx/.vstx; --save old:
-                         .vsd/.vss/.vst of Visio 2003-2010)
+    BASE-visio.EXT       the file saved again by Visio (--save same: .vsdx/.vssx/.vstx, a macro-enabled
+                         one .vsdm/.vssm/.vstm; --save old: .vsd/.vss/.vst of Visio 2003-2010)
     BASE.pdf             --pdf
 
 --script CHECK.vbs adds a check of your own: VBScript run in the same Visio, which may define

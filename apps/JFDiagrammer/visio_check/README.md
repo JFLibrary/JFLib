@@ -18,7 +18,7 @@ The machine comes from `--host USER@HOST` or `JFD_VISIO_HOST`, the SSH key from 
 | `report.txt` | per file: opened or `OPEN FAILED`, `ALERT` (a question Visio asked while opening, with its text), `changed on open`, pages with size and shape count, a stencil's masters, the number of data recordsets, errors of exports and saves, the lines of a check script; at the end `MISMATCH` lines |
 | `BASE-pNN.png`, `.svg` | every page as Visio draws it (`--pages png,svg` or `none`); Visio crops a page export to its shapes |
 | `BASE-shapes.tsv` | every shape (subshapes four levels deep): page, ID, parent, NameU, master, type, 1-D, PinX, PinY, Width, Height, Angle (internal units: inches, radians), geometry sections, text |
-| `BASE-visio.EXT` | the file saved again by Visio: `--save same` (.vsdx/.vssx/.vstx), `--save old` (Visio 2003-2010 binary .vsd/.vss/.vst) |
+| `BASE-visio.EXT` | the file saved again by Visio: `--save same` (.vsdx/.vssx/.vstx; a macro-enabled file as .vsdm/.vssm/.vstm), `--save old` (Visio 2003-2010 binary .vsd/.vss/.vst) |
 | `BASE.pdf` | `--pdf` |
 
 `MISMATCH`: Visio driven this way repairs a broken file without a word (a page cut in half opens

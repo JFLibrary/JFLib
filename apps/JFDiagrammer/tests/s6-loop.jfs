@@ -1,0 +1,10 @@
+// S6 wave 2 (scripts_rounds.uis): a listener that moves the shape it listens to -- the app passes
+// on 8 rounds of the events listeners raise, then it stops with a note in the console
+let s = doc.active_page.add_rect(50, 50, 20, 20)
+s.name = "Schleife"
+s.on("cell_changed", fn(o, c) {
+    if c == "PinX" {
+        s.x = s.x + 1
+    }
+})
+s.x = s.x + 1

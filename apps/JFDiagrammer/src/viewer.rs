@@ -64,12 +64,15 @@ pub(crate) struct Opened {
     pub serial: u32,
     /// (JD7) undo, the preview of a gesture, the file
     pub ed: crate::edit_doc::EditState,
+    /// (S6 wave 2) the scripts' model of this drawing, the drawing's script in the editor
+    pub script: crate::script_ui::DocScripts,
 }
 
 impl Opened {
     pub(crate) fn new(doc: Document, name: String, tabs: Vec<PageTab>, notice: Option<(String, String)>, serial: u32, ed: crate::edit_doc::EditState) -> Opened {
         let n = tabs.len();
-        Opened { doc, name, tabs, paints: (0..n).map(|_| None).collect(), notice, serial, ed }
+        let script = crate::script_ui::DocScripts::new(&doc, &name, ed.path.as_deref());
+        Opened { doc, name, tabs, paints: (0..n).map(|_| None).collect(), notice, serial, ed, script }
     }
 
     /// page k's paint when it is built
