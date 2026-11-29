@@ -687,8 +687,9 @@ Offen nach AN4:
 
 **Fertig, wenn:** der CI-Job grün ist und die Dokumentation Android so beschreibt, wie es ist.
 
-**Stand 2026-11-28:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten). Das
-A56 war für `jfWord` noch nicht dran (nur auf Zuruf).
+**Stand 2026-11-29:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten).
+`jfWord` lief am 2026-11-29 auch auf dem A56 (auf Zuruf des Nutzers; Fund 1 unten: die Bildschirmtastatur erreicht
+den Text der Seite nicht).
 
 - **`jfWord` hat Android** (Entscheidung des Nutzers vom 2026-11-28, Offene Frage 1): `android` in `TARGETS`, ein
   eigenes Manifest (`apps/jfWord/android/`, Paket `org.jfreund.jfWord`, keine Berechtigung, kein `INTERNET`: jfWord
@@ -750,9 +751,45 @@ A56 war für `jfWord` noch nicht dran (nur auf Zuruf).
   `FEATURES.md`. Die Website (`jflibWebsite`) ist nicht geändert; der Text für die Plattformen wird zuerst mit dem
   Nutzer abgestimmt.
 
+**`jfWord` auf dem A56** (SM-A566B, Android 16, One UI, 1080 × 2340 bei 450 dpi, also ein Telefon; 2026-11-29 auf
+Zuruf des Nutzers, Stand origin/main c1936415; als Test-Build `jfgui_ANDROID_PACKAGE=org.jfreund.jfword.a56test`
+neben den Apps des Nutzers, je eine Runde, danach deinstalliert und die Testdateien gelöscht, die Mediendatenbank neu
+gelesen; die Dateinamen in `/sdcard`, `Download` und `Documents` sind wie vorher):
+
+- Start in 0,5 s, im dunklen Design des Systems; die Dateiansicht mit der schmalen Leiste fürs Telefon.
+- Neues Dokument, Text über Tastenereignisse (`adb shell input text`), alles markieren und eine Schrift des Systems:
+  die Liste zeigt die Familien von Samsungs `fonts.xml` (darunter „New SEC Num VF“), Dancing Script wird angewendet.
+- Speichern über Googles Dateiwähler (`com.google.android.documentsui`, nicht Samsungs): `Download/Dokument.docx` mit
+  Text und Schrift, keine zweite Frage. Die Liste „Zuletzt verwendet“ zeigt „Dokument.docx“ mit Datum.
+- Öffnen über den Wähler (Suche nach dem Namen), Bearbeiten, Speichern an Ort und Stelle: die Datei enthält den neuen
+  Text.
+- Drucken: der Druckdialog von One UI mit „Als PDF speichern“ schon gewählt, ISO A4, 1 Kopie, die Vorschau zeigt die
+  Seite; der Knopf „PDF“ öffnet Samsungs „Eigene Dateien“ in der Wurzel des Speichers, der Knopf heißt dort jetzt
+  „Speichern“ (in AN4 „OK“). Die Datei `/sdcard/Dokument.docx.PDF` (20 936 Bytes, MediaBox 595 × 841,
+  `/Producer(jfguiLib)`, das Seitenbild 1653 × 2337, also 200 dpi). Danach ist jfWord wieder beim Dokument.
+- Das Menüband rollt seitwärts mit dem Finger, die Statusleiste ebenso; die Seite ist breiter als der Bildschirm.
+
+Funde auf dem A56:
+
+1. **Die Bildschirmtastatur erreicht den Text der Seite nicht.** Die Samsung-Tastatur öffnet sich, nimmt Tippen an
+   (sie zeigt Vorschläge), aber im Dokument kommt nichts an; Tastenereignisse (`adb input text`, eine echte Tastatur)
+   gehen. Ursache: [`GalleryInputConnection`](../android/GalleryInputConnection.java) gibt Text der Eingabemethode
+   nur an einen Editor weiter, der seinen Text veröffentlicht hat (`publish()` endet bei `editorId == 0`). Das tun nur
+   die Textfelder (`tb_finish` in [`edit.rs`](../lib/ui/edit.rs): `plat::android_ime_publish`, zurück über
+   `android_ime_take`). Der Rich-Text-Editor ([`rich_edit.rs`](../lib/ui/rich_edit.rs)), den jfWords Seite nimmt,
+   liest nur Tastenereignisse (`text_take`) und schaltet mit `ime_inline` / `ime_pos` die Tastatur ein, veröffentlicht
+   aber nie. Das trifft jede App mit `ui.richtext` oder `ui.code_editor` auf Android, auch auf dem Emulator (dort fiel
+   es nicht auf: `adb input text` schickt Tastenereignisse). Der Weg wäre, dass der Rich-Text-Editor wie die
+   Textfelder seinen Absatz um die Einfügemarke veröffentlicht und die Änderungen der Eingabemethode übernimmt; das
+   ist eigene Arbeit, nicht in AN5 gebaut.
+2. **Der Name des PDFs trägt die Endung des Dokuments** („Dokument.docx.PDF“): jfWord gibt dem Druckauftrag den
+   Anzeigenamen samt `.docx` als Titel, „Als PDF speichern“ hängt `.PDF` an. Ein Titel ohne Endung wäre eine Zeile in
+   `print_ui.rs`.
+
 Offen nach AN5:
 
-- `jfWord` auf dem A56 von Hand (nur auf Zuruf).
+- Fund 1 vom A56: Eingaben der Bildschirmtastatur im Rich-Text-Editor (`ui.richtext`, jfWords Seite).
+- Fund 2 vom A56: der Titel des Druckauftrags ohne Endung.
 - Androids Downloads-Anbieter gibt derselben Datei je nach Weg verschiedene `content://`-Namen (angelegt:
   `document/2`, geöffnet: `document/raw:…`); „Zuletzt verwendet“ kann sie zweimal zeigen.
 - jfWord sichert nichts, wenn Android den Prozess im Hintergrund beendet (wie auf dem Desktop beim Absturz); eine
