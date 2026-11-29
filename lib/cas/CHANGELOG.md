@@ -26,6 +26,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Security
 
 - A repo.json without its MAC no longer opens (`Corrupt`). It was sealed again as genuine, so whoever could write it could change signers, retention and keys; every published version writes the MAC.
+- `Folder` lists and removes through open folders (`plat::fs::Dir`): the repository's folder is taken as it is, a folder below it that is a link -- data, a pack folder, index, snapshots -- is refused, also one swapped in after gc listed it. gc followed such a link and removed another repository's packs as orphans of its own (a gc of a repository whose data folder leads to another one now stops with the error). `Repo::set_immutable_days` reads the current value under the lock it writes with: a raise that came in between is never lowered
 
 ## [0.2.1] - 2026-11-16
 
