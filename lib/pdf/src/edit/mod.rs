@@ -1,9 +1,12 @@
 // pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
 // 32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
-// ones follow with a cross-reference section and a trailer of their own.  The bytes a signature
-// covers stay as they are, so it still verifies over them (whether a certification's DocMDP
-// permissions allow the change is the verifier's judgement: /P 1 allows none); an encrypted file
-// stays encrypted with its key.
+// ones follow with a cross-reference section and a trailer of their own.  Or written again in
+// full (full.rs: save_full, with its encryption, decrypted, or encrypted anew).  An incremental
+// update (save) keeps the bytes a signature covers as they are, so it still verifies over them
+// (whether a certification's DocMDP permissions allow the change is the verifier's judgement:
+// /P 1 allows none), and an encrypted file stays encrypted with its key; save_full writes new
+// bytes, so signatures break (it asks for Full::break_signatures) and the encryption is what
+// Full::security says.
 //
 //   let doc = read::Document::open(bytes)?;
 //   let mut up = edit::Update::new(&doc);
@@ -13,13 +16,15 @@
 //   up.set(page_ref, Object::Dict(changed))?;                 // replace one
 //   let s = up.add_stream(dict, &data)?;                      // FlateDecode
 //   let out: Vec<u8> = up.save()?;                            // the file and the update
+//   let all: Vec<u8> = up.save_full(&Full::default())?;       // or a new file of it all
 //
 // set_field and flatten change all they would or, when they fail, nothing.
 //
 //   Update       new, document, get / resolve (as the update will have it), add / add_stream /
 //                add_stream_raw / set / set_stream / delete, save; set_field / flatten /
-//                set_fonts / set_lang (form.rs)
+//                set_fonts / set_lang (form.rs); save_full (full.rs)
 //   FieldValue   Text, Check, Choice
+//   Full         security (Security::Keep / None / Encrypt(&Encryption)), break_signatures
 //
 // The section: a cross-reference stream when the newest section of the file is one, else a
 // table; /Prev is that section.  A file that was repaired (its cross-reference rebuilt from its
@@ -34,9 +39,11 @@
 // the file when it stays the same object (its key is its number), else decrypted first.
 
 mod form;
-mod ser;
+mod full;
+pub(crate) mod ser;
 
 pub use form::FieldValue;
+pub use full::{Full, Security};
 pub(crate) use form::{widget_ap, CodeCache};
 
 use crate::font::FontData;
