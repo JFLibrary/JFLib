@@ -27,7 +27,7 @@ From then on the rules can only grow by files the user hands over.
 | --- | --- |
 | Rules, path normalisation, checks, denials | [`lib/plat/policy.rs`](../lib/plat/policy.rs) |
 | Checked file functions (`read_file`, `File::open`, ...) | [`lib/plat/guarded.rs`](../lib/plat/guarded.rs), [`lib/plat/fs.rs`](../lib/plat/fs.rs) |
-| Checked sockets and name lookups | [`lib/plat/net.rs`](../lib/plat/net.rs), [`lib/netio/dns.rs`](../lib/netio/dns.rs) |
+| Checked sockets and name lookups | [`lib/plat/net.rs`](../lib/plat/net.rs), [`lib/netio/dns/mod.rs`](../lib/netio/dns/mod.rs) |
 | Checked secret store | [`lib/plat/secret.rs`](../lib/plat/secret.rs) ([SECRETS.md](SECRETS.md)) |
 | Checked autostart entry | [`lib/plat/autostart.rs`](../lib/plat/autostart.rs) |
 | Checked sound output (streams, `play`, the system's sounds; `ui.beep`, `ui.dialog_sound`) | [`lib/plat/audio.rs`](../lib/plat/audio.rs), [`lib/ui/sound.rs`](../lib/ui/sound.rs) |

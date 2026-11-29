@@ -141,6 +141,10 @@ impl Up {
 
     fn over_https(&self, url: &Url, addrs: &[SocketAddr], name: &str, rtype: u16) -> NetResult<Reply> {
         let Some(client) = &self.client else { return Err(NetError::new(NetErrorKind::Other, 0)) };
+        // Server::Https can be built without Server::https: nothing goes out unencrypted
+        if !url.is_https() {
+            return Err(NetError::new(NetErrorKind::Other, 0));
+        }
         // id 0: the answers of a cache in between stay the same (RFC 8484 4.1)
         let q = make_query(0, name, rtype, true, true).ok_or(NetError::new(NetErrorKind::NotFound, 0))?;
         let mut h = Headers::new();
@@ -150,7 +154,8 @@ impl Up {
             vec![url.clone()]
         } else {
             h.set("Host", &url.host_header());
-            addrs.iter().map(|a| Url { host: format!("{}", a.ip), port: a.port, ..url.clone() }).collect()
+            // a link-local address keeps its zone ("fe80::1%2"), which dns::resolve reads back
+            addrs.iter().map(|a| Url { host: if a.scope != 0 { format!("{}%{}", a.ip, a.scope) } else { format!("{}", a.ip) }, port: a.port, ..url.clone() }).collect()
         };
         let mut last = NetError::new(NetErrorKind::TimedOut, 0);
         for u in &targets {

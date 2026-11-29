@@ -60,7 +60,7 @@ fn negative_ttl(a: &Message, name: &str) -> Option<u32> {
 pub fn read_reply(m: &[u8], q: &[u8]) -> Reply {
     let Ok(qm) = Message::parse(q) else { return Reply::Bad };
     let Some(question) = qm.questions.first() else { return Reply::Bad };
-    let Ok(a) = Message::parse(m) else { return Reply::Bad };
+    let Ok(a) = Message::parse(m) else { return truncated(m, &qm, question) };
     let h = a.header;
     if h.id != qm.header.id || !h.qr || h.opcode != wire::OPCODE_QUERY {
         return Reply::Bad;
@@ -95,7 +95,8 @@ pub fn read_reply(m: &[u8], q: &[u8]) -> Reply {
     }
     match rcode {
         0 => {}
-        3 => return Reply::NoName(negative_ttl(&a, &name)),
+        // at the end of a CNAME chain: no longer than the chain holds
+        3 => return Reply::NoName(negative_ttl(&a, &name).map(|t| t.min(ttl))),
         r => return Reply::Failed(r),
     }
     let any = question.qtype == wire::TYPE_ANY;
@@ -116,6 +117,23 @@ pub fn read_reply(m: &[u8], q: &[u8]) -> Reply {
         ttl = 0;
     }
     Reply::Found(Lookup { name, aliases, records, ttl })
+}
+
+/// a message that does not parse: Truncated when it is a truncated answer to q (TC set, the
+/// query's id, a response to a standard query, its one question), else Bad.  A server may cut
+/// the message in the middle of a record (systemd-resolved cuts at the size the query offered),
+/// so only the header and the question are read
+fn truncated(m: &[u8], qm: &Message, question: &wire::Question) -> Reply {
+    let Some(h) = m.get(..12) else { return Reply::Bad };
+    let (id, flags, qd) = (u16::from_be_bytes([h[0], h[1]]), u16::from_be_bytes([h[2], h[3]]), u16::from_be_bytes([h[4], h[5]]));
+    let (qr, opcode, tc) = (flags & 0x8000 != 0, ((flags >> 11) & 0xF) as u8, flags & 0x0200 != 0);
+    if !tc || !qr || id != qm.header.id || opcode != wire::OPCODE_QUERY || qd != 1 {
+        return Reply::Bad;
+    }
+    let Some((name, at)) = wire::read_name(m, 12) else { return Reply::Bad };
+    let Some(tail) = m.get(at..at + 4) else { return Reply::Bad };
+    let (qtype, qclass) = (u16::from_be_bytes([tail[0], tail[1]]), u16::from_be_bytes([tail[2], tail[3]]));
+    if wire::name_eq(&name, &question.name) && qtype == question.qtype && qclass == question.qclass { Reply::Truncated } else { Reply::Bad }
 }
 
 /// a query: recursion desired, EDNS(0) with 1232 bytes unless `edns` is false, padded to a
