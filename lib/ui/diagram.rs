@@ -231,11 +231,21 @@ impl Viewport {
 
     /// show the world rectangle b (x0, y0, x1, y1) with `margin` DIP around it, at most 100 %
     pub fn fit(&mut self, b: [f32; 4], margin: i32) {
+        self.fit_up_to(b, margin, 1.0);
+    }
+
+    /// show the world rectangle b as large as the canvas holds it, up to ZOOM_MAX (a zoom
+    /// rectangle drawn at 400 %: further in, not out to 100 % as fit would)
+    pub fn zoom_to(&mut self, b: [f32; 4]) {
+        self.fit_up_to(b, 0, Self::ZOOM_MAX as f64);
+    }
+
+    fn fit_up_to(&mut self, b: [f32; 4], margin: i32, max: f64) {
         let m = dp_at(margin, self.dpi) as f64 * 2.0;
         let (w, h) = ((b[2] - b[0]) as f64, (b[3] - b[1]) as f64);
         let (vw, vh) = (self.rect[2] as f64 - m, self.rect[3] as f64 - m);
         let d = self.dpi.max(1) as f64 / 96.0;
-        let mut z = 1.0f64;
+        let mut z = max;
         if w > 0.0 && vw > 0.0 {
             z = z.min(vw / (w * d));
         }
@@ -250,6 +260,28 @@ impl Viewport {
 
 pub(crate) fn clampz(z: f32) -> f32 {
     if z > 0.0 { z.clamp(Viewport::ZOOM_MIN, Viewport::ZOOM_MAX) } else { 1.0 }
+}
+
+// the part of the segment a..b inside the rectangle r (x0, y0, x1, y1) as parameters ta <= tb
+// in 0..1 (Liang-Barsky); None: it misses r
+pub(crate) fn clip_segment(a: [f32; 2], b: [f32; 2], r: [f32; 4]) -> Option<(f32, f32)> {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let (mut t0, mut t1) = (0.0f32, 1.0f32);
+    for (p, q) in [(-dx, a[0] - r[0]), (dx, r[2] - a[0]), (-dy, a[1] - r[1]), (dy, r[3] - a[1])] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return None;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+        }
+    }
+    (t0 <= t1 && t0.is_finite() && t1.is_finite()).then_some((t0, t1))
 }
 
 // ------------------------------------------------------------------ model and events
@@ -2270,7 +2302,10 @@ impl Ui {
         // a notch: the system's lines of WHEEL_LINE_DIP (a page: the view), sideways its characters
         let line = self.dp(WHEEL_LINE_DIP);
         let notch = [self.wheel_notch_px(line, r[3], false), self.wheel_notch_px(line, r[2], true)];
-        let ev = self.behave(id, HB_FOCUS | HB_MOVES | HB_GRAB_H | HB_GRAB_V | cur << HB_CURSOR_SHIFT);
+        // DG_EDIT: Enter and Space are the edit layer's (Enter edits the text of the selection,
+        // se_keys): behave must not take them as a click
+        let own = if tool == DG_EDIT { HB_OWNKEYS } else { 0 };
+        let ev = self.behave(id, HB_FOCUS | own | HB_MOVES | HB_GRAB_H | HB_GRAB_V | cur << HB_CURSOR_SHIFT);
         let state = self.wp.ctx.last_state;
         let c = &self.wp.ctx;
         let (now, dbl) = (self.now_ms, self.dbl_ms);
@@ -2576,16 +2611,23 @@ impl Ui {
         }
     }
 
-    // a dashed line between two px points
+    // a dashed line between two px points; only its part in the window is drawn, the dashes
+    // in their phase from a (at most 400 of them counted from the window's edge: from a, a
+    // long edge of a container zoomed far in showed no frame where it was in view)
     pub(crate) fn dg_dashed(&mut self, a: [f32; 2], b: [f32; 2], w: f32, c: u32) {
         let len = dist(a, b);
         if !(len > 0.5) {
             return;
         }
+        let (cw, ch) = self.client_size();
+        let pad = w + 2.0;
+        let Some((ta, tb)) = clip_segment(a, b, [-pad, -pad, cw as f32 + pad, ch as f32 + pad]) else { return };
         self.draw_color(c);
         let (on, off) = (self.dp(6) as f32, self.dp(4) as f32);
-        let n = ((len / (on + off)) as i32 + 1).min(400);
-        for k in 0..n {
+        let step = on + off;
+        let k0 = (ta * len / step).max(0.0) as i32; // (truncation: the floor of a value >= 0)
+        let n = (((tb - ta) * len / step) as i32 + 2).min(400);
+        for k in k0..k0 + n {
             let t0 = k as f32 * (on + off) / len;
             if t0 >= 1.0 {
                 break;

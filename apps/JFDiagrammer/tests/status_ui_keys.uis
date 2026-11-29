@@ -21,8 +21,10 @@ expect button:"50 %" exists
 wheel 700,400 120 ctrl shift
 wait 400
 expect button:"67 %" exists
+# (the rectangle as large as the canvas holds it: 211 %; it stopped at 100 % before the third
+# review, group 7)
 drag 380,280 700,380 ctrl shift
-expect button:"100 %" exists
+expect button:"211 %" exists
 key ctrl+shift+w
 expect button:"67 %" exists
 # KB-04: the wheel scrolls the page up and down, with Shift sideways

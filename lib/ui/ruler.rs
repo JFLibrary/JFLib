@@ -116,7 +116,9 @@ impl Ui {
             if inside {
                 ev = RulerEv::Guide { at: if v { w[0] } else { w[1] }, done: false };
             }
-            if self.key_peek(VK_ESCAPE) {
+            // Esc ends the guide and is used up (left in the queue, the drawing took it too and
+            // dropped its selection)
+            if self.key(VK_ESCAPE) {
                 ev = RulerEv::GuideCancel;
                 self.wp.ctx.active = 0;
             }
