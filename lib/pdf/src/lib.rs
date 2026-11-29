@@ -5,10 +5,11 @@
 // FlateDecode and their alpha as a soft mask), text in embedded TrueType / OpenType subsets
 // (CID fonts with Identity-H, ToUnicode for search and copy, glyphs and widths from the
 // library's shaping), links to URIs and to places in the document, nested outlines
-// (bookmarks), the document information and XMP metadata.  PDF 1.7 with a classic xref table;
-// the same document always gives the same bytes.  Not here: PDF/A, encryption, forms.  And a
-// reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
-// (below).
+// (bookmarks), the document information and XMP metadata, form fields (form.rs).  PDF 1.7 with
+// a classic xref table; the same document always gives the same bytes.  Not here: PDF/A,
+// encryption.  And a reader, pdf::read: structure, encryption, text, outlines, forms,
+// attachments, and drawing pages (below); pdf::edit changes what it read and saves it as an
+// incremental update (forms filled in and flattened).
 //
 //   let mut doc = Document::new();
 //   let page = doc.add_page(A4.0, A4.1);              // points (1/72 inch); mm(210.0) converts
@@ -34,7 +35,9 @@
 //                append_path), fill / stroke / fill_stroke / clip / end_path, shade /
 //                fill_shading (gradients), fill_hatch, image / image_transform, text /
 //                text_fallback / glyphs, set_text_mode, link_uri / link_dest, dest (a
-//                destination at a point of this canvas)
+//                destination at a point of this canvas), text_field / check_box / radio /
+//                combo_box / list_box / push_button / signature_field (TextField, FieldStyle,
+//                FieldFont, Align)
 //   Path         the same path building, kept and drawn later (Canvas::fill_path, stroke_path)
 //   Shading      a gradient: ShadingKind Axial / Radial (PDF shading types 2 and 3), stops
 //                (t, colour, alpha), extend; Shading::axial / radial
@@ -66,9 +69,12 @@
 
 extern crate alloc;
 
+mod appear;
 mod canvas;
 mod cff;
+pub mod edit;
 mod font;
+mod form;
 mod geom;
 mod image;
 mod obj;
@@ -82,6 +88,7 @@ use alloc::vec::Vec;
 
 pub use canvas::{Canvas, Origin};
 pub use font::FontMetrics;
+pub use form::{Align, FieldFont, FieldStyle, TextField};
 pub use geom::{FillRule, LineCap, LineJoin, Matrix, Path, Rgb, TextMode};
 pub use image::Image;
 pub use shading::{Hatch, Shading, ShadingKind};
@@ -272,6 +279,11 @@ pub struct Document {
     pub(crate) info: Info,
     pub(crate) lang: Option<String>,
     pub(crate) level: u8,
+    /// the fields of the interactive form (form.rs), by full name
+    pub(crate) fields: Vec<form::FieldData>,
+    pub(crate) field_ids: BTreeMap<String, usize>,
+    /// why write() fails for the form: two fields of one name, ...
+    pub(crate) form_error: Option<&'static str>,
 }
 
 impl Default for Document {
@@ -296,6 +308,9 @@ impl Document {
             info: Info::default(),
             lang: None,
             level: 6,
+            fields: Vec::new(),
+            field_ids: BTreeMap::new(),
+            form_error: None,
         }
     }
 

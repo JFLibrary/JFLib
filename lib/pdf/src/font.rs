@@ -47,6 +47,8 @@ pub(crate) struct FontData {
     italic_angle: f64,
     stem_v: f64,
     no_subset: bool,
+    /// embedded in full (a form field's font): every glyph, the widths of all, no subset tag
+    pub(crate) full: bool,
     pub(crate) engine: text_shape::Engine,
     /// the glyphs drawn, with the text the first of them stood for
     pub(crate) used: BTreeMap<u16, Option<String>>,
@@ -112,6 +114,7 @@ impl FontData {
             italic_angle: 0.0,
             stem_v: 0.0,
             no_subset: false,
+            full: false,
             engine: text_shape::Engine::new(d, face).ok_or(Error::Font("the shaper does not take the font"))?,
             used: BTreeMap::new(),
         };
@@ -275,7 +278,7 @@ impl FontData {
     }
 
     fn keep(&self) -> Vec<bool> {
-        let mut keep = vec![self.no_subset; self.glyphs as usize];
+        let mut keep = vec![self.no_subset || self.full; self.glyphs as usize];
         keep[0] = true;
         for &g in self.used.keys() {
             if let Some(k) = keep.get_mut(g as usize) {
@@ -304,8 +307,11 @@ impl FontData {
         tag
     }
 
-    /// TAG+PostScriptName
+    /// TAG+PostScriptName (the name alone for a font embedded in full)
     pub(crate) fn base_font(&self) -> Vec<u8> {
+        if self.full {
+            return self.ps_name.clone();
+        }
         let mut n = self.subset_tag().to_vec();
         n.push(b'+');
         n.extend_from_slice(&self.ps_name);
@@ -430,6 +436,18 @@ impl FontData {
     pub(crate) fn widths(&self) -> Vec<u8> {
         let mut o = Vec::new();
         o.push(b'[');
+        if self.full {
+            // every glyph, one run from 0
+            o.extend_from_slice(b"0 [");
+            for g in 0..self.glyphs {
+                if g > 0 {
+                    o.push(b' ');
+                }
+                num(&mut o, self.width(g));
+            }
+            o.extend_from_slice(b"]]");
+            return o;
+        }
         let mut prev: Option<u16> = None;
         for &g in self.used.keys().chain(core::iter::once(&0)).collect::<alloc::collections::BTreeSet<_>>() {
             if prev.is_some_and(|p| p + 1 == g) {

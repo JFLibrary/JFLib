@@ -4,8 +4,10 @@
 // then per page its page object, content stream and link annotations, then the fonts the
 // pages use (Type0, CIDFont, FontDescriptor, font program, ToUnicode), the images they use
 // (with their soft masks), the shadings (gradients), the soft mask groups of gradients with
-// varying alpha (form XObjects; their ExtGStates sit in the page resources like the alpha ones)
-// and the outlines.  Fonts, images and shadings no page draws are left out.
+// varying alpha (form XObjects; their ExtGStates sit in the page resources like the alpha ones),
+// the outlines and the interactive form (form.rs: the AcroForm, parent fields, fields and their
+// widgets, which the pages list in /Annots, the appearance streams, Helvetica and ZapfDingbats).
+// Fonts, images and shadings no page draws are left out; a field's font is embedded in full.
 // The file ID is a hash of the bytes before the xref table.
 
 use alloc::boxed::Box;
@@ -118,7 +120,11 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
         check(&o.dest)?;
     }
     // the font programs first: a damaged font fails before anything is written
-    let used_fonts: BTreeSet<usize> = doc.pages.iter().flat_map(|p| p.fonts.iter().copied()).collect();
+    let field_fonts = doc.fields.iter().filter_map(|f| match f.font {
+        crate::FieldFont::Embedded(id) if (id.0 as usize) < doc.fonts.len() => Some(id.0 as usize),
+        _ => None,
+    });
+    let used_fonts: BTreeSet<usize> = doc.pages.iter().flat_map(|p| p.fonts.iter().copied()).chain(field_fonts).collect();
     let used_images: BTreeSet<usize> = doc.pages.iter().flat_map(|p| p.images.iter().copied()).collect();
     let used_masks: BTreeSet<usize> = doc.pages.iter().flat_map(|p| p.masks.iter().copied()).collect();
     let used_shadings: BTreeSet<usize> = doc.pages.iter().flat_map(|p| p.shadings.iter().copied()).chain(used_masks.iter().map(|&m| doc.masks[m].0)).collect();
@@ -157,6 +163,7 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
         plan.outline_root = take(1);
         plan.outlines = (0..doc.outlines.len()).map(|_| take(1)).collect();
     }
+    let form = crate::form::plan(doc, &mut take)?;
     plan.size = next;
 
     let mut w = W { o: Vec::new(), offs: vec![0; plan.size as usize], st: DeflateState::new(), level: doc.level };
@@ -176,6 +183,10 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
     }
     if doc.info.title.is_some() {
         b.extend_from_slice(b" /ViewerPreferences << /DisplayDocTitle true >>");
+    }
+    if let Some(f) = &form {
+        b.extend_from_slice(b" /AcroForm ");
+        obj::r(&mut b, f.acroform);
     }
     w.dict(CATALOG, &b);
 
@@ -245,9 +256,10 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
         }
         b.extend_from_slice(b" >> /Contents ");
         obj::r(&mut b, plan.content[i]);
-        if !plan.annots[i].is_empty() {
+        let widgets: &[u32] = form.as_ref().and_then(|f| f.page_widgets.get(i)).map_or(&[], |v| v);
+        if !plan.annots[i].is_empty() || !widgets.is_empty() {
             b.extend_from_slice(b" /Annots [");
-            for (k, &n) in plan.annots[i].iter().enumerate() {
+            for (k, &n) in plan.annots[i].iter().chain(widgets).enumerate() {
                 if k > 0 {
                     b.push(b' ');
                 }
@@ -278,6 +290,16 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
                 }
             }
             w.dict(plan.annots[i][k], &b);
+        }
+    }
+
+    // the interactive form
+    if let Some(f) = &form {
+        for (n, dict, data) in crate::form::objects(doc, f, &plan.page, &plan.fonts) {
+            match data {
+                Some(d) => w.stream(n, &dict, &d),
+                None => w.dict(n, &dict),
+            }
         }
     }
 

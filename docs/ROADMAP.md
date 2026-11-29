@@ -2656,7 +2656,7 @@ Grundbausteine am falschen Ort oder mehrfach:
 
 Crates, die einer JF-App folgen:
 
-- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
+- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22 und U23) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
   `pdf::read::Document`). PDF 1.0 bis 2.0 mit klassischen Tabellen, Querverweis- und Objektströmen,
   inkrementellen Updates und hybriden Dateien; beschädigte, abgeschnittene und Dateien ohne Tabelle
   werden aus ihren Objekten neu aufgebaut. Verschlüsselung mit dem Standard-Handler (RC4 40 bis
@@ -2786,10 +2786,47 @@ Crates, die einer JF-App folgen:
     - `tools/icc_pdf_check.py`: 283 Seiten wie pdftoppm (Poppler nutzt BPC, wie hier) oder wie
       LittleCMS gezeichnet, höchstens eine Stufe Abweichung
 
+  Formulare (U23): [`pdf::edit::Update`](../lib/pdf/src/edit/mod.rs) ändert ein gelesenes Dokument
+  und speichert es als inkrementelles Update. Die Bytes davor bleiben, eine Signatur lässt sich
+  über die signierten Bytes also weiter prüfen; ob eine Zertifizierung (DocMDP) die Änderung
+  erlaubt, entscheidet der Prüfer (`/P 1` erlaubt keine). Eine verschlüsselte Datei bleibt
+  verschlüsselt (RC4, AES-128, AES-256), eine reparierte bekommt einen vollständigen Querverweis.
+  `set_field` und `flatten` ändern alles oder, wenn sie scheitern, nichts.
+  - **Ausfüllen** ([`edit/form.rs`](../lib/pdf/src/edit/form.rs)): Text-, Kontroll- und
+    Optionsfelder, Kombi- und Listenfelder nach ihrem vollen Namen, geprüft gegen Optionen,
+    MaxLen, MultiSelect und NoToggleToOff. Jedes Widget bekommt ein neues Erscheinungsbild
+    ([`appear.rs`](../lib/pdf/src/appear.rs)) wie bei Acrobat und Poppler: Ausrichtung,
+    mehrzeilig, Kamm, Passwort, automatische Größe, Rahmenstile, gedrehte Widgets, Listen mit
+    hinterlegter Auswahl, Kontrollzeichen als Pfad. Fehlen der `/DA`-Schrift Zeichen, kommt der
+    Text aus Schriften der `FontSource` (Latein, Griechisch, Kyrillisch sowie CJK, Arabisch,
+    Hebräisch, Thai, indische Schriften …), als Teilmenge eingebettet. Ein Formular mit
+    `NeedAppearances` bekommt die Erscheinungsbilder aller Felder und verliert das Flag, wie
+    Acrobat speichert; sonst zeichnete ein Viewer sie neu in der `/DA`-Schrift. `/XFA` entfällt.
+  - **Flachmachen:** die Felder (alle oder nach Namen) in ihre Seiten gezeichnet und aus dem
+    Formular genommen; Signaturfelder bleiben.
+  - **Neue Felder im Writer** ([`form.rs`](../lib/pdf/src/form.rs)): `Canvas::text_field`,
+    `check_box`, `radio`, `combo_box`, `list_box`, `push_button`, `signature_field`; Helvetica
+    oder eine ganz eingebettete Schrift.
+  - **Zeichnen:** Felder ohne Erscheinungsbild oder unter `NeedAppearances` aus ihrem Wert, wie
+    Poppler. Ohne `/BS` zeichnen wir den Rahmen aus `/MK /BC` 1 pt breit (ISO 32000-1, Acrobat);
+    Poppler zeichnet dann keinen.
+  - **Geprüft:**
+    - pdftest-Gruppe `form` (308 Prüfungen, auch unter Wine): die acht verschlüsselten Dateien
+      aus `tests/read`, Querverweis-Ströme mit Objektströmen, reparierte Dateien, direkte Felder,
+      Signaturen, feindliche Formulare (Zyklen, 200 Ebenen, 100 000 Widgets, Werte von 1 MB)
+    - `tools/pdf_form_check.py` (125 Prüfungen in 12 Fällen): qpdf findet in den ausgefüllten
+      und flachen Dateien keinen Fehler und liest jeden gesetzten Wert; Poppler liest sie wie wir,
+      unser Leser liest Popplers ausgefüllte Formulare, ausgefüllte und flache Seiten zeichnen wie
+      pdftoppm; die Signatur einer mit openssl signierten Datei lässt sich nach dem Ausfüllen
+      laut pdfsig weiter prüfen (über die signierten Bytes, pdfsig sieht die spätere Fassung);
+      die beiden Formulare von CUPS mit lateinischem und kyrillischem Text
+
   Offen: Knockout- und nicht
   isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,
-  Formulare ausfüllen und schreiben, Verschlüsselung, PDF/A und Signaturen beim Schreiben,
-  Signaturen prüfen, senkrechte Formen, die nur das `vert`-Feature einer Ersatzschrift kennt (ー).
+  Verschlüsselung, PDF/A und Signaturen beim Schreiben, Signaturen prüfen und erzeugen, das
+  vollständige Neuschreiben einer Datei (nur inkrementell), JavaScript der Formulare (Format,
+  Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte Formen, die nur das `vert`-Feature
+  einer Ersatzschrift kennt (ー).
 - **P2** · *erledigt* (2026-11-24, U18) · `physics`: Starrkörper mit Kontakten, Gelenken und einem Löser
   ([`physics/src/sim.rs`](../lib/physics/src/sim.rs), [PHYSICS.md](PHYSICS.md) „Starrkörper“). `Simulation` bewegt statische,
   kinematische und dynamische Körper in ihrer `World`, Strahlen, Casts und der Character-Controller sehen sie; Masse aus Form
