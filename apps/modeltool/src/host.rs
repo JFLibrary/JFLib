@@ -223,6 +223,31 @@ pub struct Model {
     pub uv_scale: f64,
 }
 
+/// (--bench, bench.rs) what the host did in a run: its functions and the methods of a mesh or a vec by name with
+/// their calls and microseconds; the operators of a vec and the properties only counted (not timed, as in host_us);
+/// the meshes the collector freed (Host::drop) with the time it took (outside host_us: in the VM's share)
+#[derive(Clone, Debug, Default)]
+pub struct Prof {
+    /// (type, name, calls, microseconds): ("", "geom.box", ..) for a function, ("mesh", "move", ..) for a method
+    pub calls: Vec<(&'static str, String, u64, u64)>,
+    pub ops: u64,
+    pub gets: u64,
+    pub drops: u64,
+    pub drop_us: u64,
+}
+
+impl Prof {
+    fn note(&mut self, ty: &'static str, name: &str, us: u64) {
+        match self.calls.iter_mut().find(|c| c.0 == ty && c.1 == name) {
+            Some(c) => {
+                c.2 += 1;
+                c.3 += us;
+            }
+            None => self.calls.push((ty, String::from(name), 1, us)),
+        }
+    }
+}
+
 /// the host of one run
 pub struct ModelHost<'a> {
     api: &'a Api,
@@ -250,6 +275,8 @@ pub struct ModelHost<'a> {
     pub imports: Vec<(String, String)>,
     /// microseconds spent in host functions and the methods of a mesh or a vec (the geometry)
     pub host_us: u64,
+    /// (--bench) the calls by name; None in every other run (counting costs time outside host_us)
+    pub prof: Option<Prof>,
 }
 
 impl<'a> ModelHost<'a> {
@@ -271,21 +298,26 @@ impl<'a> ModelHost<'a> {
             loader,
             imports: Vec::new(),
             host_us: 0,
+            prof: None,
         }
     }
 
-    /// f with the time it takes counted as geometry
-    fn timed<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+    /// f with the time it takes counted as geometry (and, with --bench, under the type and name of the call)
+    fn timed<T>(&mut self, ty: &'static str, name: &str, f: impl FnOnce(&mut Self) -> T) -> T {
         let t0 = plat::time_us();
         let r = f(self);
-        self.host_us += plat::time_us().saturating_sub(t0);
+        let us = plat::time_us().saturating_sub(t0);
+        self.host_us += us;
+        if let Some(p) = self.prof.as_mut() {
+            p.note(ty, name, us);
+        }
         r
     }
 }
 
 impl Host for ModelHost<'_> {
     fn call(&mut self, cx: &mut Cx, name: &str, args: &[Value]) -> Result<Value, Fail> {
-        self.timed(|h| {
+        self.timed("", name, |h| {
             let r = h.dispatch(cx, name, args);
             if r.is_ok() {
                 extra_arguments(cx, &h.api.sigs(name), name, args.len());
@@ -309,6 +341,9 @@ impl Host for ModelHost<'_> {
 
     // m.tris, v.x (not timed, as the operators)
     fn get(&mut self, cx: &mut Cx, obj: Object, name: &str) -> Result<Value, Fail> {
+        if let Some(p) = self.prof.as_mut() {
+            p.gets += 1;
+        }
         match (obj.ty, name) {
             ("mesh", "tris") => Ok(Value::Int(self.meshes.get(obj.id as usize).map_or(0, |m| m.triangle_count()) as i64)),
             ("vec", "x" | "y" | "z") => {
@@ -335,7 +370,7 @@ impl Host for ModelHost<'_> {
     }
 
     fn method(&mut self, cx: &mut Cx, obj: Object, name: &str, args: &[Value]) -> Result<Value, Fail> {
-        self.timed(|h| {
+        self.timed(obj.ty, name, |h| {
             let r = match obj.ty {
                 "mesh" => h.mesh_method(cx, obj.id as usize, name, args),
                 "vec" => h.vec_method(cx, obj.value, name, args),
@@ -352,6 +387,9 @@ impl Host for ModelHost<'_> {
     // the operators of vec: + - between vectors, * / with a number (also 2 * v), the minus (not timed as geometry:
     // the clock would cost more than the sum)
     fn op(&mut self, cx: &mut Cx, op: Operator, a: Value, b: Value) -> Result<Value, Fail> {
+        if let Some(p) = self.prof.as_mut() {
+            p.ops += 1;
+        }
         let (va, vb) = (vec_data(cx, a), vec_data(cx, b));
         let (sa, sb) = (number_of(a), number_of(b));
         let r: [f64; 3] = match (op, va, vb) {
@@ -387,6 +425,7 @@ impl Host for ModelHost<'_> {
     // the script holds this mesh no more: its vertices and cells go, the id is used again (a part of the model has
     // its own copy)
     fn drop(&mut self, obj: Object) {
+        let t0 = if self.prof.is_some() { plat::time_us() } else { 0 };
         let id = obj.id as usize;
         if obj.ty == "mesh" && self.live.get(id) == Some(&true) {
             self.meshes[id] = Mesh::default();
@@ -394,6 +433,10 @@ impl Host for ModelHost<'_> {
             self.live[id] = false;
             self.alive -= 1;
             self.free.push(id);
+        }
+        if let Some(p) = self.prof.as_mut() {
+            p.drops += 1;
+            p.drop_us += plat::time_us().saturating_sub(t0);
         }
     }
 }

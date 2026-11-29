@@ -1,0 +1,40 @@
+# script_event_bench: the third speed target of JFScript (G6 of its docs/RICHTUNG.md, stage S5), "an event
+# handler (selection changed) in under 5 ms", with a minimal host (main.rs).  Not a member of JFLib's
+# workspace (its own [workspace] below): like a program outside JFLib it takes JFLib 0.2.1 from crates.io and
+# JFScript by git, so JFLib stays free of JFScript.  It belongs in JFScript's repository (scripttest --bench);
+# docs/S5_MEASUREMENTS.md has the commands, also for a local JFScript checkout.
+[package]
+name = "script_event_bench"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+autobins = false
+
+[[bin]]
+name = "script_event_bench"
+path = "main.rs"
+test = false
+bench = false
+
+[dependencies]
+rt = { package = "jflib-rt", version = "=0.2.1" }
+plat = { package = "jflib-plat", version = "=0.2.1" }
+script = { package = "jfscript", git = "https://github.com/JFLibrary/JFScript", rev = "1641228a1bd013e160787524bbf6dc893d991dc7" }
+
+[build-dependencies]
+jflib-build = "=0.2.1"
+
+[profile.dev]
+panic = "abort"
+
+# as JFScript's own release builds (jfs, scripttest)
+[profile.release]
+panic = "abort"
+opt-level = 2
+codegen-units = 1
+lto = "fat"
+debug = 0
+strip = "symbols"
+
+[workspace]
