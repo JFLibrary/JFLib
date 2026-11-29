@@ -1,10 +1,12 @@
 // pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
 // 32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
 // ones follow with a cross-reference section and a trailer of their own.  Or written again in
-// full (full.rs: save_full, with its encryption, decrypted, or encrypted anew).  The bytes a signature
-// covers stay as they are, so it still verifies over them (whether a certification's DocMDP
-// permissions allow the change is the verifier's judgement: /P 1 allows none); an encrypted file
-// stays encrypted with its key.
+// full (full.rs: save_full, with its encryption, decrypted, or encrypted anew).  An incremental
+// update (save) keeps the bytes a signature covers as they are, so it still verifies over them
+// (whether a certification's DocMDP permissions allow the change is the verifier's judgement:
+// /P 1 allows none), and an encrypted file stays encrypted with its key; save_full writes new
+// bytes, so signatures break (it asks for Full::break_signatures) and the encryption is what
+// Full::security says.
 //
 //   let doc = read::Document::open(bytes)?;
 //   let mut up = edit::Update::new(&doc);

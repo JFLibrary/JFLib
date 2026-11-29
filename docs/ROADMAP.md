@@ -2825,24 +2825,29 @@ Crates, die einer JF-App folgen:
   ([`encrypt.rs`](../lib/pdf/src/encrypt.rs)) mit AES-256 (Revision 6; in PDF 1.7 mit Adobes
   Erweiterungsstufe 8) oder AES-128 (Revision 4), mit Benutzer- und Besitzerpasswort und den
   Rechten des Benutzers; RC4 wird nicht geschrieben. Schlüssel, Salze und Datei-ID kommen aus dem
-  Zufall des Systems oder aus einem Seed (gleicher Seed, gleiche Bytes; im Browser nötig).
+  Zufall des Systems oder aus einem Seed (gleiches Dokument, gleiche Optionen und gleicher Seed
+  geben gleiche Bytes; im Browser nötig). Der Seed ist der Schlüssel: geheim, zufällig und für
+  jede Verschlüsselung neu, feste Seeds nur für reproduzierbare Ausgaben wie Tests.
   `Update::save_full` ([`edit/full.rs`](../lib/pdf/src/edit/full.rs)) schreibt eine Datei
   vollständig neu: alles, was der Trailer erreicht, mit den Änderungen des Updates, ohne ältere
   Fassungen und Unerreichbares, mit Objektströmen und Querverweis-Strom, wenn die Datei welche
   hatte. Die Verschlüsselung bleibt, fällt weg oder wird neu gesetzt; sie zu ändern verlangt das
   Besitzerpasswort, eine Datei mit Signaturen verlangt `break_signatures`.
   - **Geprüft:**
-    - pdftest-Gruppe `crypt` (475 Prüfungen, auch unter Wine): Passwörter in UTF-8 und Latin-1,
-      127 Bytes, Rechte, keine Markierung im Klartext, gleiche Pixel wie unverschlüsselt, Seeds;
+    - pdftest-Gruppe `crypt` (518 Prüfungen, auch unter Wine): Passwörter in UTF-8 und Latin-1,
+      127 Bytes (auch mitten in einem Zeichen), ein Passwort für beide, Rechte, keine Markierung im Klartext, gleiche Pixel wie unverschlüsselt, Seeds;
       die acht Dateien aus `tests/read` behalten, entschlüsselt und neu verschlüsselt; Tabellen,
       Querverweis- und Objektströme, aktualisierte, reparierte und signierte Dateien; 600
-      veränderte und abgeschnittene Dateien durch `save_full`
-    - `tools/pdf_sign_check.py` (278 Prüfungen in 17 Fällen): qpdf öffnet unsere Dateien mit dem
+      veränderte und abgeschnittene Dateien durch `save_full`; indirekte und vom Update
+      hinzugefügte `/Crypt`-Filter, Objektnummern bis 8 Millionen, ein direktes `/Root`
+    - `tools/pdf_sign_check.py` (294 Prüfungen in 21 Fällen): qpdf öffnet unsere Dateien mit dem
       Passwort und ohne Fehler, lehnt sie ohne ab und liest die Rechte; Poppler ebenso, mit Titel
       und Text; pdftoppm zeichnet sie wie wir. Von qpdf verschlüsselte Dateien (AES-256, AES-128,
       mit und ohne Objektströme) entschlüsselt, neu verschlüsselt und behalten; die acht Dateien
       aus `tests/read` entschlüsselt, mit demselben Text bei Poppler und denselben Pixeln bei
-      pdftoppm
+      pdftoppm; ein Passwort von 128 Bytes wie bei qpdf auf 127 gekürzt; eine Datei, die Strings
+      verschlüsselt und Ströme nicht, behält ihren Schutz; ein abgeschnittener AES-Strom ist beim
+      Entschlüsseln ein Fehler
 
   Offen: Knockout- und nicht
   isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,

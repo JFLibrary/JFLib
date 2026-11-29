@@ -1,10 +1,11 @@
 // The standard security handler (ISO 32000-1, 7.6.3; ISO 32000-2, 7.6.4): RC4 with 40 to 128
 // bit keys (revisions 2 to 4), AES-128 through crypt filters (revision 4, AESV2), AES-256
 // (revision 6 of PDF 2.0, and revision 5 of Adobe's extension level 3).  The password is tried
-// as the user password, then as the owner password; the empty password opens what most files
-// with only permissions set.  Passwords of revisions 5 and 6 are UTF-8 (SASLprep is not
-// applied: passwords with characters it changes need the form it gives), older ones
-// PDFDocEncoding (characters outside Latin-1 become "?").
+// as the owner password, then as the user password (so one that is both opens as the owner);
+// the empty password opens what most files with only permissions set.  Passwords of revisions 5
+// and 6 are UTF-8, its first 127 bytes (SASLprep is not applied: passwords with characters it
+// changes need the form it gives), older ones PDFDocEncoding (characters outside Latin-1 become
+// "?").
 //
 // An incremental update (pdf::edit) encrypts what it adds with the document's key: RC4 as it
 // is, AES-CBC with PKCS#7 padding behind an IV that a hash of the key, the object and the data
@@ -217,13 +218,10 @@ fn user_ok(key: &[u8], u: &[u8], id0: &[u8], r: u8) -> bool {
     u.len() >= 16 && x[..] == u[..16]
 }
 
-/// a password of revisions 5 and 6: UTF-8, at most 127 bytes (cut at a character)
+/// a password of revisions 5 and 6: its UTF-8 bytes, the first 127 (ISO 32000-2, 7.6.4.3.3:
+/// cut at the byte, also inside a character, as qpdf and Acrobat do)
 fn utf8_password(password: &str) -> &[u8] {
-    let mut n = password.len().min(127);
-    while !password.is_char_boundary(n) {
-        n -= 1;
-    }
-    &password.as_bytes()[..n]
+    &password.as_bytes()[..password.len().min(127)]
 }
 
 /// a password of revisions 2 to 4 padded to 32 bytes (Algorithm 2, step a)
@@ -382,11 +380,12 @@ impl Crypt {
                 let _ = aes_cbc_decrypt(&h, &[0; 16], &mut k);
                 k
             };
-            if hash6(pw, &u[32..40], &[], r) == u[..32] {
-                c.key = file_key(hash6(pw, &u[40..48], &[], r), &ue);
-            } else if hash6(pw, &o[32..40], &u[..48], r) == o[..32] {
+            // the owner first: a password that is both is the owner's
+            if hash6(pw, &o[32..40], &u[..48], r) == o[..32] {
                 c.key = file_key(hash6(pw, &o[40..48], &u[..48], r), &oe);
                 c.owner = true;
+            } else if hash6(pw, &u[32..40], &[], r) == u[..32] {
+                c.key = file_key(hash6(pw, &u[40..48], &[], r), &ue);
             } else {
                 return Err(Error::Password);
             }
@@ -408,17 +407,9 @@ impl Crypt {
         if o.len() < 32 {
             return Err(Error::Damaged("the encryption dictionary"));
         }
-        let key = key_r4(&pw, &o, p, id0, r, n, meta);
-        if user_ok(&key, &u, id0, r) {
-            c.key = key;
-            return Ok(c);
-        }
-        // Algorithm 7: the owner password gives the user password
-        let mut padded = [0u8; 32];
-        let l = pw.len().min(32);
-        padded[..l].copy_from_slice(&pw[..l]);
-        padded[l..].copy_from_slice(&PAD[..32 - l]);
-        let mut h = crypto::md5(&padded);
+        // Algorithm 7 first: the owner password gives the user password (a password that is both
+        // is the owner's), then the password as the user's
+        let mut h = crypto::md5(&padded(&pw));
         if r >= 3 {
             for _ in 0..50 {
                 h = crypto::md5(&h[..n]);
@@ -438,6 +429,11 @@ impl Crypt {
         if user_ok(&key, &u, id0, r) {
             c.key = key;
             c.owner = true;
+            return Ok(c);
+        }
+        let key = key_r4(&pw, &o, p, id0, r, n, meta);
+        if user_ok(&key, &u, id0, r) {
+            c.key = key;
             return Ok(c);
         }
         Err(Error::Password)
@@ -504,13 +500,33 @@ impl Crypt {
     /// a stream's data: `filter` is the name of a /Crypt filter of the stream, `file` an
     /// embedded file (EFF)
     pub fn stream(&self, r: Ref, data: &[u8], filter: Option<&[u8]>, file: bool) -> Vec<u8> {
-        let m = match filter {
+        self.run(self.stream_method(filter, file), r, data)
+    }
+
+    fn stream_method(&self, filter: Option<&[u8]>, file: bool) -> Method {
+        match filter {
             Some(b"Identity") => Method::None,
             Some(n) => self.filters.get(n).copied().unwrap_or(self.streams),
             None if file => self.files,
             None => self.streams,
-        };
-        self.run(m, r, data)
+        }
+    }
+
+    /// as stream(), but None for bytes AES cannot have made: not empty and shorter than the IV,
+    /// or not whole blocks after it (stream() gives what it can of those, an empty stream for a
+    /// cut IV; what is written again in full must not lose them unnoticed)
+    pub fn stream_checked(&self, r: Ref, data: &[u8], filter: Option<&[u8]>, file: bool) -> Option<Vec<u8>> {
+        let aes = matches!(self.stream_method(filter, file), Method::Aes128 | Method::Aes256);
+        if aes && !data.is_empty() && (data.len() < 16 || (data.len() - 16) % 16 != 0) {
+            return None;
+        }
+        Some(self.stream(r, data, filter, file))
+    }
+
+    /// whether the streams are encrypted wherever the strings are: then the objects of an
+    /// object stream keep the protection of their strings
+    pub fn streams_cover_strings(&self) -> bool {
+        self.strings == Method::None || (self.streams != Method::None && self.files != Method::None)
     }
 
     /// decrypt the strings of an object loaded from the file (not those of a signature's

@@ -578,18 +578,17 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
     }
 
     // xref and trailer
-    let id_a = obj::hash64(1, &w.o);
-    let id_b = obj::hash64(2, &w.o);
+    // the ID: the encryption's, else a hash of the bytes before the table
+    let id = fixed_id.unwrap_or_else(|| {
+        let mut id = [0u8; 16];
+        id[..8].copy_from_slice(&obj::hash64(1, &w.o).to_be_bytes());
+        id[8..].copy_from_slice(&obj::hash64(2, &w.o).to_be_bytes());
+        id
+    });
     let xref = w.o.len();
     let _ = write!(Fmt(&mut w.o), "xref\n0 {}\n0000000000 65535 f \n", plan.size);
     for n in 1..plan.size as usize {
         let _ = write!(Fmt(&mut w.o), "{:010} 00000 n \n", w.offs[n]);
-    }
-    let mut id = [0u8; 16];
-    id[..8].copy_from_slice(&id_a.to_be_bytes());
-    id[8..].copy_from_slice(&id_b.to_be_bytes());
-    if let Some(f) = fixed_id {
-        id = f;
     }
     let _ = write!(Fmt(&mut w.o), "trailer\n<< /Size {} /Root 1 0 R /Info 3 0 R", plan.size);
     w.o.extend_from_slice(&encrypt_ref);

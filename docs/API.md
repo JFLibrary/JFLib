@@ -69223,8 +69223,8 @@ FlateDecode and their alpha as a soft mask), text in embedded TrueType / OpenTyp
 (CID fonts with Identity-H, ToUnicode for search and copy, glyphs and widths from the
 library's shaping), links to URIs and to places in the document, nested outlines
 (bookmarks), the document information and XMP metadata, form fields (form.rs), encryption with
-AES-256 or AES-128 (encrypt.rs).  PDF 1.7 with a classic xref table; the same document always
-gives the same bytes (an encrypted one with Encryption::with_seed).  Not here: PDF/A.  And a
+AES-256 or AES-128 (encrypt.rs).  PDF 1.7 with a classic xref table; the same document with the
+same options always gives the same bytes (an encrypted one with the same Encryption::with_seed).  Not here: PDF/A.  And a
 reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
 (below); pdf::edit changes what it read and saves it as an incremental update (forms filled in
 and flattened) or writes it again in full (encrypted, decrypted, with another password).
@@ -69246,7 +69246,7 @@ and flattened) or writes it again in full (encrypted, decrypted, with another pa
   Document     add_page / page_size / page_count, canvas(page, origin) -> Canvas,
                add_font -> FontId, font_metrics, shape, text_width, add_image(Image) -> ImageId,
                add_outline -> OutlineId, set_outline_open, set_info(Info), set_language,
-               set_compression, set_encryption(Encryption), write() -> bytes
+               set_compression, set_encryption(Some(Encryption)), write() -> bytes
   Encryption   aes256 / aes128(user, owner), permissions(Permissions), encrypt_metadata,
                with_seed; Permissions PRINT, MODIFY, COPY, ANNOTATE, FILL_FORMS, ...
   Canvas       save / restore, transform / translate / scale / rotate, fill / stroke colour and
@@ -69545,10 +69545,12 @@ Source: [`lib/pdf/src/edit/mod.rs`](../lib/pdf/src/edit/mod.rs)
 pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
 32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
 ones follow with a cross-reference section and a trailer of their own.  Or written again in
-full (full.rs: save_full, with its encryption, decrypted, or encrypted anew).  The bytes a signature
-covers stay as they are, so it still verifies over them (whether a certification's DocMDP
-permissions allow the change is the verifier's judgement: /P 1 allows none); an encrypted file
-stays encrypted with its key.
+full (full.rs: save_full, with its encryption, decrypted, or encrypted anew).  An incremental
+update (save) keeps the bytes a signature covers as they are, so it still verifies over them
+(whether a certification's DocMDP permissions allow the change is the verifier's judgement:
+/P 1 allows none), and an encrypted file stays encrypted with its key; save_full writes new
+bytes, so signatures break (it asks for Full::break_signatures) and the encryption is what
+Full::security says.
 
   let doc = read::Document::open(bytes)?;
   let mut up = edit::Update::new(&doc);
@@ -69691,9 +69693,10 @@ Source: [`lib/pdf/src/edit/full.rs`](../lib/pdf/src/edit/full.rs)
 edit::full -- a document written again in full (Update::save_full): every object the trailer
 reaches (/Root, /Info), as the update has it, in a new file with one cross-reference section.
 What no object reaches any longer, and the older revisions of the incremental updates, are
-left out; the objects keep their numbers (the gaps are free entries).  A file whose newest
-section is a cross-reference stream, or that has object streams, gets object streams (of up
-to 100 objects) and a cross-reference stream again; any other a table.
+left out; the objects keep their numbers (the section lists the runs of numbers there are, so
+a number far up costs nothing between).  A file whose newest section is a cross-reference
+stream, or that has object streams, gets object streams (of up to 100 objects) and a
+cross-reference stream again; any other a table.
 
   let out = up.save_full(&Full::default())?;                              // its encryption
   let out = up.save_full(&Full { security: Security::None, ..Full::default() })?;  // decrypted
@@ -69701,14 +69704,18 @@ to 100 objects) and a cross-reference stream again; any other a table.
 
 Security::Keep keeps /Encrypt, the key and the first /ID string, and copies the streams that
 stay the same objects as they are; Security::None and Security::Encrypt decrypt every string
-and stream (a /Crypt filter of a stream is taken off) and write them in the clear or with the
-new key.  Changing or removing the encryption of an encrypted file needs the owner password
-(read::Document::opened_as_owner), as viewers ask for it.  A file with signatures (a signature
-dictionary with /ByteRange anywhere the trailer reaches, also usage rights /Perms /UR3) is not
-written in full unless Full::break_signatures: the bytes they cover are gone, so they no
-longer verify.  The first /ID string stays (a new file has it from the bytes, or from the seed
-when it is encrypted); the second is a hash of the new bytes.  AES-256 in a file older than
-PDF 2.0 adds Adobe's extension level 8 to the catalog, as the writer does.
+and stream (a /Crypt filter of a stream is taken off; bytes AES cannot have made are an error,
+not an empty stream) and write them in the clear or with the new key.  Changing or removing the
+encryption of an encrypted file needs the owner password (read::Document::opened_as_owner), as
+viewers ask for it.  A file with signatures (a signed field of the document as it was opened, a
+signature dictionary with /ByteRange anywhere the trailer reaches now, usage rights or a
+certification in /Perms) is not written in full unless Full::break_signatures: the bytes they
+cover are gone, so they no longer verify.  The first /ID string stays (a new file has it from
+the bytes, or from the seed when it is encrypted); the second is a hash of the new bytes.
+AES-256 in a file older than PDF 2.0 adds Adobe's extension level 8 to the catalog, as the
+writer does.  Objects go into object streams only where their strings stay as protected as
+they were (not when a file encrypts strings but not streams), and the catalog of an encrypted
+file stays out of them (ISO 32000-2, 7.5.7).
 ```
 
 - **`enum Security<'e>`**
@@ -69751,9 +69758,12 @@ written (pdf::read still opens it).
 Passwords of AES-256 are UTF-8, truncated to 127 bytes as ISO 32000-2 says (SASLprep is not
 applied, as pdf::read does not); those of AES-128 are Latin-1, other characters are refused.
 The key, the salts and the file ID come from the system's random numbers (plat::fill_random),
-or from the seed given: the same seed gives the same bytes, and the file key of AES-256 is the
-seed's, so a seed must be as secret and as random as a key (one seed for two documents gives
-both the same key).  The browser has no random numbers of plat, so there with_seed is needed
+or from the seed given: the same document, the same options and the same seed give the same
+bytes, and the file key of AES-256 is the seed's, so a seed must be as secret and as random as
+a key: one seed for two documents gives both the same key, and a seed used again when the
+passwords change keeps the old key (who knew it still decrypts).  Leave the seed out for real
+encryption on the systems that have random numbers; fixed seeds are for output that must be
+reproducible, as in tests.  The browser has no random numbers of plat, so there with_seed is needed
 (from the page's crypto.getRandomValues).  Permissions are the file's request to the viewer;
 nothing in the format enforces them.
 ```
@@ -69809,8 +69819,10 @@ nothing in the format enforces them.
   whether the XMP metadata is encrypted too (true)
 - **`fn with_seed(mut self, seed: [u8; 32]) -> Encryption`**
   the bytes the key, the salts and the file ID come from (instead of the system's random
-  numbers): the same seed gives the same file.  Keep it as secret as a key, and random: who
-  knows the seed can decrypt without a password
+  numbers): the same document and the same seed give the same file.  Keep it as secret as a
+  key, random, and fresh for each encryption (a seed used again when the passwords change
+  keeps the old key): who knows the seed can decrypt without a password.  Fixed seeds are
+  for reproducible output such as tests
 - **`fn cipher(&self) -> Cipher`**
 
 ### `pdf/src/font.rs`

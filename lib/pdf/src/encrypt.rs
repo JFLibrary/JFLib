@@ -16,9 +16,12 @@
 // Passwords of AES-256 are UTF-8, truncated to 127 bytes as ISO 32000-2 says (SASLprep is not
 // applied, as pdf::read does not); those of AES-128 are Latin-1, other characters are refused.
 // The key, the salts and the file ID come from the system's random numbers (plat::fill_random),
-// or from the seed given: the same seed gives the same bytes, and the file key of AES-256 is the
-// seed's, so a seed must be as secret and as random as a key (one seed for two documents gives
-// both the same key).  The browser has no random numbers of plat, so there with_seed is needed
+// or from the seed given: the same document, the same options and the same seed give the same
+// bytes, and the file key of AES-256 is the seed's, so a seed must be as secret and as random as
+// a key: one seed for two documents gives both the same key, and a seed used again when the
+// passwords change keeps the old key (who knew it still decrypts).  Leave the seed out for real
+// encryption on the systems that have random numbers; fixed seeds are for output that must be
+// reproducible, as in tests.  The browser has no random numbers of plat, so there with_seed is needed
 // (from the page's crypto.getRandomValues).  Permissions are the file's request to the viewer;
 // nothing in the format enforces them.
 
@@ -136,8 +139,10 @@ impl Encryption {
     }
 
     /// the bytes the key, the salts and the file ID come from (instead of the system's random
-    /// numbers): the same seed gives the same file.  Keep it as secret as a key, and random: who
-    /// knows the seed can decrypt without a password
+    /// numbers): the same document and the same seed give the same file.  Keep it as secret as a
+    /// key, random, and fresh for each encryption (a seed used again when the passwords change
+    /// keeps the old key): who knows the seed can decrypt without a password.  Fixed seeds are
+    /// for reproducible output such as tests
     pub fn with_seed(mut self, seed: [u8; 32]) -> Encryption {
         self.seed = Some(seed);
         self

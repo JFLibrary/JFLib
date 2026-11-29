@@ -128,9 +128,12 @@ fn writer(t: &mut T) {
         t.check(&format!("{name}: another seed other bytes"), d2.write().is_ok_and(|b| b != bytes));
         // without a seed: the system's random numbers, a file that opens
         d2.set_encryption(Some(enc.clone()));
-        let a = d2.write().ok();
-        let b = d2.write().ok();
-        t.check(&format!("{name}: random keys differ and open"), a.is_some() && a != b && a.as_ref().is_some_and(|a| with(a, "benutzer").is_ok()));
+        let a = t.ok(&format!("{name}: written with random keys"), d2.write().map_err(|e| format!("{e:?}")));
+        let b = t.ok(&format!("{name}: written with random keys again"), d2.write().map_err(|e| format!("{e:?}")));
+        if let (Some(a), Some(b)) = (a, b) {
+            t.check(&format!("{name}: random keys differ"), a != b);
+            t.check(&format!("{name}: both open"), with(&a, "benutzer").is_ok() && with(&b, "benutzer").is_ok());
+        }
         // metadata in the clear
         d2.set_encryption(Some(enc.clone().encrypt_metadata(false).with_seed(SEED)));
         if let Some(b) = t.ok(&format!("{name}: metadata clear written"), d2.write().map_err(|e| format!("{e:?}"))) {
@@ -155,34 +158,50 @@ fn writer(t: &mut T) {
 }
 
 fn passwords(t: &mut T) {
-    let doc_with = |e: Encryption| -> Option<Vec<u8>> {
+    let doc_with = |t: &mut T, name: &str, e: Encryption| -> Option<Vec<u8>> {
         let mut d = pdf::Document::new();
         d.add_page(100.0, 100.0);
         d.set_encryption(Some(e.with_seed(SEED)));
-        d.write().ok()
+        t.ok(&format!("passwords: {name} written"), d.write().map_err(|e| format!("{e:?}")))
     };
     // UTF-8 for AES-256, 127 bytes
-    if let Some(b) = doc_with(Encryption::aes256("pässwörd€", "")) {
+    if let Some(b) = doc_with(t, "UTF-8", Encryption::aes256("pässwörd€", "")) {
         t.check("passwords: UTF-8 opens", with(&b, "pässwörd€").is_ok());
-        t.check("passwords: an empty owner password: the user's opens as the user", with(&b, "pässwörd€").is_ok_and(|d| !d.opened_as_owner()));
+        t.check("passwords: an empty owner password is the user's: it opens as the owner", with(&b, "pässwörd€").is_ok_and(|d| d.opened_as_owner()));
         t.check("passwords: not the Latin-1 bytes", matches!(with(&b, "pässword€"), Err(Error::Password)));
     }
     let long: String = "x".repeat(130);
-    if let Some(b) = doc_with(Encryption::aes256(&long, "o")) {
+    if let Some(b) = doc_with(t, "130 bytes", Encryption::aes256(&long, "o")) {
         t.check("passwords: 130 bytes open", with(&b, &long).is_ok());
         t.check("passwords: the first 127 open too", with(&b, &long[..127]).is_ok());
         t.check("passwords: 126 do not", matches!(with(&b, &long[..126]), Err(Error::Password)));
     }
+    // cut at the byte, also inside a character (ISO 32000-2, qpdf): "é" and "è" share their first byte
+    let e_acute = format!("{}é", "x".repeat(126));
+    if let Some(b) = doc_with(t, "128 bytes", Encryption::aes256(&e_acute, "o")) {
+        t.check("passwords: 126 letters and é open", with(&b, &e_acute).is_ok());
+        t.check("passwords: cut inside the é: è opens too", with(&b, &format!("{}è", "x".repeat(126))).is_ok());
+        t.check("passwords: the 126 letters alone do not", matches!(with(&b, &"x".repeat(126)), Err(Error::Password)));
+    }
     // Latin-1 for AES-128, others refused
-    if let Some(b) = doc_with(Encryption::aes128("grüß", "o")) {
+    if let Some(b) = doc_with(t, "AES-128 Latin-1", Encryption::aes128("grüß", "o")) {
         t.check("passwords: AES-128 Latin-1 opens", with(&b, "grüß").is_ok());
+    }
+    // one password for both: it opens as the owner, so the encryption may change
+    for (name, enc) in [("aes256", Encryption::aes256("geheim", "")), ("aes128", Encryption::aes128("geheim", "geheim"))] {
+        if let Some(b) = doc_with(t, &format!("one password, {name}"), enc) {
+            let doc = with(&b, "geheim").ok();
+            t.check(&format!("passwords: one password, {name}: the owner"), doc.as_ref().is_some_and(Document::opened_as_owner));
+            let clear = doc.as_ref().map(|d| full(d, Security::None));
+            t.check(&format!("passwords: one password, {name}: decrypted"), clear.is_some_and(|c| c.is_ok_and(|c| with(&c, "").is_ok_and(|d| !d.is_encrypted()))));
+        }
     }
     let mut d = pdf::Document::new();
     d.add_page(100.0, 100.0);
     d.set_encryption(Some(Encryption::aes128("€uro", "o").with_seed(SEED)));
     t.check("passwords: AES-128 refuses characters outside Latin-1", matches!(d.write(), Err(pdf::Error::Invalid(_))));
     // no permissions; the empty user password
-    if let Some(b) = doc_with(Encryption::aes256("", "o").permissions(Permissions::NONE)) {
+    if let Some(b) = doc_with(t, "no permissions", Encryption::aes256("", "o").permissions(Permissions::NONE)) {
         let doc = with(&b, "").ok();
         t.eq("passwords: no permissions", doc.as_ref().and_then(Document::permissions), Some(0xFFFF_F0C0));
         t.check("passwords: the empty user password opens without one", Document::open(b.clone()).is_ok());
@@ -296,7 +315,7 @@ fn rewrite(t: &mut T) {
         let out = full(&doc, Security::Keep);
         t.check("repaired: whole again", out.is_ok_and(|o| with(&o, "").is_ok_and(|d| !d.was_repaired() && d.fields().len() == 1)));
     }
-    // signatures: refused unless they may break
+    // signatures: refused unless they may break, also when the update took them out
     let mut s = hand();
     s.add(6, "<< /Fields [7 0 R 11 0 R] /SigFlags 3 >>")
         .add(11, "<< /FT /Sig /T (s) /V 12 0 R /Type /Annot /Subtype /Widget /Rect [0 0 0 0] /P 3 0 R >>")
@@ -305,6 +324,78 @@ fn rewrite(t: &mut T) {
         t.check("signed: refused", full(&doc, Security::Keep).is_err_and(|m| m.contains("signature")));
         let out = Update::new(&doc).save_full(&Full { break_signatures: true, ..Full::default() });
         t.check("signed: written when they may break", out.is_ok_and(|o| with(&o, "").is_ok_and(|d| d.fields().len() == 2)));
+        let mut up = Update::new(&doc);
+        let mut acro = pdf::read::Dict::new();
+        acro.insert("Fields", Object::Array(vec![Object::Ref(pdf::read::Ref { num: 7, generation: 0 })]));
+        let gone = up.set(pdf::read::Ref { num: 6, generation: 0 }, Object::Dict(acro));
+        t.check("signed: the field taken out by the update", gone.is_ok());
+        t.check("signed: still refused (the file was signed)", up.save_full(&Full::default()).is_err_and(|e| format!("{e}").contains("signature")));
+    }
+    // a reference to a /Crypt filter, given indirectly: resolved, taken off, the stream encrypted
+    let mut c = hand();
+    c.add(4, "<< /Filter 13 0 R /DecodeParms 14 0 R /Length 20 >>\nstream\nBT /F1 12 Tf 10 50 Td (Seiteninhalt) Tj ET\nendstream")
+        .add(13, "[/Crypt]")
+        .add(14, "[<< /Name /Identity >>]");
+    let cdata = c.table("/Root 1 0 R");
+    if let Ok(doc) = with(&cdata, "") {
+        let enc = Encryption::aes256("u", "o").with_seed(SEED);
+        if let Some(out) = t.ok("indirect /Crypt: encrypted", full(&doc, Security::Encrypt(&enc))) {
+            t.check("indirect /Crypt: no /Crypt left", !has(&out, b"/Crypt"));
+            t.check("indirect /Crypt: the text not in the clear", !has(&out, b"Seiteninhalt"));
+            t.check("indirect /Crypt: the text read with the password", with(&out, "u").is_ok_and(|d| d.text(0).is_ok_and(|s| s.contains("Seiteninhalt"))));
+        }
+    }
+    // streams the update adds with an Identity /Crypt filter: taken off; another is refused
+    let base = hand().table("/Root 1 0 R");
+    if let Ok(doc) = with(&base, "") {
+        let page = pdf::read::Ref { num: 3, generation: 0 };
+        let add = |name: &[u8]| -> Result<Update<'_>, Error> {
+            let mut up = Update::new(&doc);
+            let mut d = pdf::read::Dict::new();
+            d.insert("Filter", Object::Array(vec![Object::name("Crypt")]));
+            let mut p = pdf::read::Dict::new();
+            p.insert("Name", Object::Name(pdf::read::Name(name.to_vec())));
+            d.insert("DecodeParms", Object::Array(vec![Object::Dict(p)]));
+            let s = up.add_stream_raw(d, b"BT /F1 12 Tf 10 50 Td (Neuinhalt) Tj ET".to_vec())?;
+            let mut pd = match up.get(page) {
+                Object::Dict(d) => d,
+                _ => pdf::read::Dict::new(),
+            };
+            pd.insert("Contents", Object::Ref(s));
+            up.set(page, Object::Dict(pd))?;
+            Ok(up)
+        };
+        if let Ok(up) = add(b"Identity") {
+            let enc = Encryption::aes128("u", "o").with_seed(SEED);
+            let e = up.save_full(&Full { security: Security::Encrypt(&enc), ..Full::default() });
+            t.check("added /Crypt Identity: encrypted, no /Crypt, not in the clear", e.as_ref().is_ok_and(|o| !has(o, b"/Crypt") && !has(o, b"Neuinhalt")));
+            t.check("added /Crypt Identity: read with the password", e.as_ref().is_ok_and(|o| with(o, "u").is_ok_and(|d| d.text(0).is_ok_and(|s| s.contains("Neuinhalt")))));
+            let n = up.save_full(&Full { security: Security::None, ..Full::default() });
+            t.check("added /Crypt Identity: decrypted, no /Crypt", n.is_ok_and(|o| !has(&o, b"/Crypt") && with(&o, "").is_ok_and(|d| d.text(0).is_ok_and(|s| s.contains("Neuinhalt")))));
+        }
+        if let Ok(up) = add(b"StdCF") {
+            t.check("added /Crypt StdCF: refused", up.save_full(&Full { security: Security::None, ..Full::default() }).is_err());
+        }
+    }
+    // the catalog of an encrypted file stays out of object streams; what the catalog no longer
+    // reaches is gone; a number far up costs no more than its own entry
+    let mut big = hand();
+    big.add(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm 6 0 R /Extensions 20 0 R /Weit 8000000 0 R >>")
+        .add(20, "<< /Alt (Erweiterungsmarke) >>")
+        .add(8_000_000, "<< /Fern (Fernmarke) >>");
+    for (name, data) in [("table", big.table("/Root 1 0 R")), ("object streams", big.xref_stream("/Root 1 0 R", true))] {
+        let Ok(doc) = with(&data, "") else {
+            t.check(&format!("far numbers, {name}: opens"), false);
+            continue;
+        };
+        let enc = Encryption::aes256("u", "o").with_seed(SEED);
+        let r = timed(t, &format!("far numbers, {name}"), || full(&doc, Security::Encrypt(&enc)));
+        let Some(out) = t.ok(&format!("far numbers, {name}: encrypted"), r) else { continue };
+        t.check(&format!("far numbers, {name}: small ({} bytes)", out.len()), out.len() < 60_000);
+        let d = with(&out, "u").ok();
+        t.check(&format!("far numbers, {name}: object 8000000 read"), d.as_ref().is_some_and(|d| d.get(pdf::read::Ref { num: 8_000_000, generation: 0 }).as_dict().is_some()));
+        t.check(&format!("far numbers, {name}: the old /Extensions gone"), d.as_ref().is_some_and(|d| d.get(pdf::read::Ref { num: 20, generation: 0 }).is_null()));
+        t.check(&format!("far numbers, {name}: the catalog outside object streams"), has(&out, b"\n1 0 obj\n"));
     }
     // the writer's sample: every kind of object, in full and encrypted
     if let Ok(sample) = crate::sample::build() {
@@ -372,12 +463,21 @@ fn hostile(t: &mut T) {
     let data = m.table("/Root 1 0 R /Info 10 0 R");
     let r = timed(t, "hostile: a chain of 100 000 objects", || with(&data, "").map_err(|e| format!("{e}")).and_then(|d| full(&d, Security::Keep)));
     t.check("hostile: the chain written", r.is_ok_and(|o| with(&o, "").is_ok()));
-    // a trailer whose /Root is a dictionary, a /Root that is missing
+    // a trailer whose /Root is a dictionary; one whose pages are object 1 and that has no /Info
     let m = hand();
     let direct = m.table("/Root << /Type /Catalog /Pages 2 0 R >> /Info 10 0 R");
     if let Ok(d) = with(&direct, "") {
         let r = full(&d, Security::Keep);
         t.check("hostile: a direct /Root becomes an object", r.is_ok_and(|o| with(&o, "").is_ok_and(|d| d.page_count() == 1)));
+    }
+    let mut m1 = Mk::new();
+    m1.add(1, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+        .add(3, "<< /Type /Page /Parent 1 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>")
+        .add(4, flate("", b"BT /F1 12 Tf 10 50 Td (Seiteninhalt) Tj ET"))
+        .add(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    if let Ok(d) = with(&m1.table("/Root << /Type /Catalog /Pages 1 0 R >>"), "") {
+        let r = full(&d, Security::Keep);
+        t.check("hostile: a direct /Root whose pages are object 1", r.is_ok_and(|o| with(&o, "").is_ok_and(|d| d.page_count() == 1 && d.text(0).is_ok_and(|s| s.contains("Seiteninhalt")))));
     }
     // the encrypted sample cut at every 1499th byte, and mutated files: no panic
     let mut seeds: Vec<Vec<u8>> = FIX.iter().filter(|f| f.2 <= 4).map(|f| f.1.to_vec()).collect();
@@ -442,14 +542,17 @@ fn hostile(t: &mut T) {
 
 // ---------------------------------------------------------------------- --encrypt, --rewrite
 
+/// the encryption --cipher (or --security) names: None for none, keep and when not given; an
+/// unknown name is an error
 fn encryption_args() -> Result<Option<Encryption>, String> {
-    let cipher = plat::arg_value("--cipher").or_else(|| plat::arg_value("--security")).unwrap_or_default();
+    let cipher = plat::arg_value("--cipher").or_else(|| plat::arg_value("--security"));
     let user = plat::arg_value("--user").unwrap_or_default();
     let owner = plat::arg_value("--owner").unwrap_or_default();
-    let mut e = match cipher.as_str() {
-        "aes256" => Encryption::aes256(&user, &owner),
-        "aes128" => Encryption::aes128(&user, &owner),
-        _ => return Ok(None),
+    let mut e = match cipher.as_deref() {
+        Some("aes256") => Encryption::aes256(&user, &owner),
+        Some("aes128") => Encryption::aes128(&user, &owner),
+        None | Some("none" | "keep") => return Ok(None),
+        Some(x) => return Err(format!("not a cipher: {x} (aes256, aes128)")),
     };
     if let Some(p) = plat::arg_value("--permissions") {
         let p = p.trim_start_matches("0x");
@@ -506,7 +609,8 @@ pub fn rewrite_cli(path: &str) -> i32 {
         let security = match (plat::arg_value("--security").as_deref(), &enc) {
             (Some("none"), _) => Security::None,
             (_, Some(e)) => Security::Encrypt(e),
-            _ => Security::Keep,
+            (None | Some("keep"), None) => Security::Keep,
+            (Some(x), None) => return Err(format!("not a security mode: {x} (keep, none, aes256, aes128)")),
         };
         let break_signatures = plat::args().iter().any(|a| a == "--break-signatures");
         Update::new(&doc).save_full(&Full { security, break_signatures }).map_err(|e| format!("{e}"))

@@ -42,12 +42,17 @@ the standard library and without a line of `unsafe` code.
 - **Encryption** with a user and an owner password and the permissions of the user (print, copy,
   change, annotate, fill in forms, ...): AES-256 (revision 6 of the standard security handler,
   what readers since Acrobat X open), or AES-128 (revision 4) for older ones. Every string and
-  stream is encrypted, the XMP metadata too unless you keep it readable. RC4 is not written.
+  stream is encrypted, but for the XMP metadata stream when you keep it readable. RC4 is not
+  written.
 
 The output is PDF 1.7 with a classic cross-reference table. It is deterministic: the same
-document always gives the same bytes, with no time stamp unless you set one; an encrypted one
-draws its key from the system's random numbers, or from a seed you give (the same seed, the same
-bytes; in the browser the seed is needed; keep it as secret as a key). Not supported: PDF/A. Fonts whose licence (OS/2
+document with the same options always gives the same bytes, with no time stamp unless you set
+one. An encrypted one draws its key from the system's random numbers, or from a seed you give
+(then the same document and seed give the same bytes). The seed is the key: keep it secret and
+use a fresh random one for each encryption, also when the passwords change (the same seed keeps
+the old key); leave it out where the system has random numbers, and keep fixed seeds for output
+that must be reproducible, such as tests. In the browser a seed is needed (from
+`crypto.getRandomValues`). Not supported: PDF/A. Fonts whose licence (OS/2
 `fsType`) forbids embedding are refused.
 
 ## What it reads

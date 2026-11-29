@@ -28,7 +28,8 @@
 //   build/win/pdftest.exe --rewrite IN --out OUT [--password PW] [--security keep|none|aes256|aes128]
 //                                            [--user U --owner O ...] [--break-signatures]
 //                                            IN written again in full (rcrypt.rs;
-//                                            tools/pdf_sign_check.py)
+//                                            tools/pdf_sign_check.py); another mode or
+//                                            cipher is an error
 //   build/win/pdftest.exe --cidmap NAME      a predefined CMap of lib/cidmap, a line
 //                                            "length code cid" per code (the code in hex), or
 //                                            the table Adobe-<Ordering>-UCS2, a line "cid text"

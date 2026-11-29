@@ -18,12 +18,19 @@ the eight encrypted files of apps/pdftest/tests/read decrypted.  qpdf checks eve
 opens it with the password it should take, Poppler finds the same text on every page as in the
 file before, and pdftoppm draws it as before.  The user password does not decrypt.
 
+And: a password of 126 ASCII characters and an "é" (128 bytes) opens our file in qpdf, which
+takes the first 127 bytes, as does the same with "è"; a file that encrypts strings but not streams
+(/StmF /Identity, with a cross-reference stream) kept in full has no object stream, so its title
+stays encrypted; a cut AES stream makes decrypting fail instead of writing it empty; unknown
+modes of --rewrite and --encrypt are errors.
+
   python tools/pdf_sign_check.py [--exe build/linux/pdftest] [--keep DIR] [--only NAME]
 
 Nothing is downloaded.  Exit code 1 when a check fails.
 """
 import argparse
 import ctypes
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pdf_form_check import Poppler, Qpdf, compare_render, gs_reads, run  # noqa: E402
+from pdf_read_check import PAGES_DE, base_doc, encrypt_doc  # noqa: E402
 
 try:
     from PIL import Image
@@ -62,6 +70,20 @@ class QpdfMore(Qpdf):
         L.qpdf_set_r6_encryption_parameters2.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, b, b, b, b, b, b, ctypes.c_int, b]
         L.qpdf_set_r4_encryption_parameters_insecure.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, b, b, b, b, b, b, ctypes.c_int, b, b]
         L.qpdf_set_object_stream_mode.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        L.qpdf_get_info_key.restype = ctypes.c_char_p
+        L.qpdf_get_info_key.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+
+    def info(self, path, pw, key):
+        """a key of the document information as qpdf reads it (UTF-8), or None"""
+        q, r = self._open(path, pw)
+        try:
+            if r & 2:
+                self.l.qpdf_get_error(q)
+                return None
+            v = self.l.qpdf_get_info_key(q, key.encode())
+            return v.decode(errors="replace") if v is not None else None
+        finally:
+            self._close(q)
 
     def opens(self, path, pw):
         q, r = self._open(path, pw)
@@ -146,7 +168,7 @@ def main():
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("--exe", default=str(ROOT / "build/linux/pdftest"))
     ap_.add_argument("--keep")
-    ap_.add_argument("--only", help="the cases whose name holds this (writer_sample_aes256, ..., qpdf_aes256, ..., fix_r2_rc4_40, ..., user)")
+    ap_.add_argument("--only", help="the cases whose name holds this (writer_sample_aes256, ..., qpdf_aes256, ..., fix_r2_rc4_40, ..., user, long_password, identity, damaged, modes)")
     ap_.add_argument("--max", type=float, default=0.5)
     a = ap_.parse_args()
     if Image is None:
@@ -255,7 +277,7 @@ def checks(a, d):
                 gs_reads(n, [out], new_pw or None)
         if chosen("user"):
             src = d / "qpdf_user.pdf"
-            if q.encrypt(sample, src, "u", "o"):
+            if check("user: qpdf encrypts the sample", q.encrypt(sample, src, "u", "o")):
                 r = run(a.exe, "--rewrite", src, "--out", d / "user_none.pdf", "--password", "u", "--security", "none")
                 check("user: the user password does not decrypt", r.returncode != 0 and "owner" in r.stdout, r.stdout)
 
@@ -278,12 +300,74 @@ def checks(a, d):
         check(f"{name}: Poppler finds the same text and title", before is not None and after is not None and before[1:] == after[1:], str((before or [])[1:2]) + " / " + str((after or [])[1:2]))
         drawn_as_before(name, out, None, f, before_pw)
 
+    # a password cut at 127 bytes inside a character, as qpdf cuts it
+    if chosen("long_password"):
+        f = d / "long_password.pdf"
+        pw = "x" * 126 + "é"
+        r = run(a.exe, "--encrypt", f, "--what", "sample", "--cipher", "aes256", "--user", pw, "--owner", "chef")
+        if check("long_password: written", r.returncode == 0, r.stdout + r.stderr):
+            check("long_password: qpdf opens it", q.opens(f, pw))
+            check("long_password: and with the same 127 bytes (\"è\" for \"é\")", q.opens(f, "x" * 126 + "è"))
+            check("long_password: not with 126", not q.opens(f, "x" * 126))
+
+    # strings encrypted, streams not: kept in full without object streams
+    if chosen("identity"):
+        p, info = base_doc(PAGES_DE, title="Stringschutz")
+        enc, id0 = encrypt_doc(p, 1, info, 4, b"user", b"owner", True, streams=False)
+        f = d / "identity.pdf"
+        f.write_bytes(p.write(1, info, trailer_extra=b" /Encrypt %d 0 R /ID [<%s> <%s>]" % (enc, id0.hex().encode(), id0.hex().encode()), xref_stream=True))
+        check("identity: the title is encrypted before", b"Stringschutz" not in f.read_bytes())
+        out = d / "identity_keep.pdf"
+        r = run(a.exe, "--rewrite", f, "--out", out, "--password", "user", "--security", "keep")
+        if check("identity: kept in full", r.returncode == 0, r.stdout + r.stderr):
+            b = out.read_bytes()
+            inflated = b"".join(inflate_all(b))
+            check("identity: no object stream", b"/ObjStm" not in b and b"/ObjStm" not in inflated)
+            check("identity: the title not in the clear", b"Stringschutz" not in b and b"Stringschutz" not in inflated)
+            # Poppler does not decrypt such files (version 4 with /StmF /Identity), qpdf does
+            title = q.info(out, "user", "/Title")
+            check("identity: qpdf reads the title with the password", title == "Stringschutz", str(title))
+            check("identity: and of the file before", q.info(f, "user", "/Title") == "Stringschutz")
+            good, msgs = q.check(out, "user")
+            check("identity: qpdf finds no errors", good, "; ".join(msgs[:3]))
+
+    # a cut AES stream: an error when decrypting, kept as it is
+    if chosen("damaged"):
+        p, info = base_doc(PAGES_DE)
+        enc, id0 = encrypt_doc(p, 1, info, 6, b"user", b"owner", True)
+        n = next(k for k, v in sorted(p.objs.items()) if b"stream\n" in v and b"/Type" not in v.split(b"stream\n")[0])
+        head, rest = p.objs[n].split(b"stream\n", 1)
+        p.objs[n] = re.sub(rb"/Length \d+", b"/Length 15", head) + b"stream\n" + rest[:15] + b"\nendstream"
+        f = d / "damaged.pdf"
+        f.write_bytes(p.write(1, info, trailer_extra=b" /Encrypt %d 0 R /ID [<%s> <%s>]" % (enc, id0.hex().encode(), id0.hex().encode())))
+        r = run(a.exe, "--rewrite", f, "--out", d / "damaged_none.pdf", "--password", "owner", "--security", "none")
+        check("damaged: decrypting a cut AES stream fails", r.returncode != 0 and "AES" in r.stdout, r.stdout)
+        r = run(a.exe, "--rewrite", f, "--out", d / "damaged_keep.pdf", "--password", "user", "--security", "keep")
+        check("damaged: kept as it is", r.returncode == 0, r.stdout)
+
+    # unknown modes
+    if chosen("modes"):
+        r = run(a.exe, "--rewrite", sample, "--out", d / "modes.pdf", "--security", "aes265")
+        check("modes: --security aes265 refused", r.returncode != 0 and "aes265" in r.stdout, r.stdout)
+        r = run(a.exe, "--encrypt", d / "modes2.pdf", "--cipher", "rc4", "--user", "u")
+        check("modes: --cipher rc4 refused", r.returncode != 0 and "rc4" in r.stdout, r.stdout)
+
     if results["cases"] == 0:
         print(f"pdf_sign_check: no case matches --only {a.only}")
         return 1
     total = results["ok"] + results["fail"]
     print(f"pdf_sign_check: {results['ok']} of {total} checks passed in {results['cases']} cases" + (f" (files in {d})" if a.keep else ""))
     return 1 if results["fail"] else 0
+
+
+def inflate_all(b):
+    """the data of every FlateDecode stream of b that inflates"""
+    import zlib
+    for m in re.finditer(rb"stream\r?\n", b):
+        try:
+            yield zlib.decompressobj().decompress(b[m.end():])
+        except zlib.error:
+            continue
 
 
 def poppler_page(f, out, pw=None, page=1):

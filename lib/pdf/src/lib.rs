@@ -6,8 +6,8 @@
 // (CID fonts with Identity-H, ToUnicode for search and copy, glyphs and widths from the
 // library's shaping), links to URIs and to places in the document, nested outlines
 // (bookmarks), the document information and XMP metadata, form fields (form.rs), encryption with
-// AES-256 or AES-128 (encrypt.rs).  PDF 1.7 with a classic xref table; the same document always
-// gives the same bytes (an encrypted one with Encryption::with_seed).  Not here: PDF/A.  And a
+// AES-256 or AES-128 (encrypt.rs).  PDF 1.7 with a classic xref table; the same document with the
+// same options always gives the same bytes (an encrypted one with the same Encryption::with_seed).  Not here: PDF/A.  And a
 // reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
 // (below); pdf::edit changes what it read and saves it as an incremental update (forms filled in
 // and flattened) or writes it again in full (encrypted, decrypted, with another password).
@@ -29,7 +29,7 @@
 //   Document     add_page / page_size / page_count, canvas(page, origin) -> Canvas,
 //                add_font -> FontId, font_metrics, shape, text_width, add_image(Image) -> ImageId,
 //                add_outline -> OutlineId, set_outline_open, set_info(Info), set_language,
-//                set_compression, set_encryption(Encryption), write() -> bytes
+//                set_compression, set_encryption(Some(Encryption)), write() -> bytes
 //   Encryption   aes256 / aes128(user, owner), permissions(Permissions), encrypt_metadata,
 //                with_seed; Permissions PRINT, MODIFY, COPY, ANNOTATE, FILL_FORMS, ...
 //   Canvas       save / restore, transform / translate / scale / rotate, fill / stroke colour and
