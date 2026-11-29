@@ -81,7 +81,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datetime](#datetime) -- timestamps, civil dates, RFC 3339, IANA time zones with DST, cron schedules
   <br>[lib.rs](#datetime-crate-root) · [cron.rs](#datetimecronrs) · [tz.rs](#datetimetzrs)
 - [crypto](#crypto) -- hashes, MACs, KDFs, Argon2id, AEAD, X25519, Ed25519, sealed boxes (no randomness inside)
-  <br>[lib.rs](#crypto-crate-root) · [aead.rs](#cryptoaeadrs) · [aes.rs](#cryptoaesrs) · [argon2.rs](#cryptoargon2rs) · [b64.rs](#cryptob64rs) · [blake2b.rs](#cryptoblake2brs) · [blake3.rs](#cryptoblake3rs) · [bn.rs](#cryptobnrs) · [chacha.rs](#cryptochachars) · [ecdsa.rs](#cryptoecdsars) · [ed25519.rs](#cryptoed25519rs) · [gcm.rs](#cryptogcmrs) · [hmac.rs](#cryptohmacrs) · [p256.rs](#cryptop256rs) · [p384.rs](#cryptop384rs) · [poly1305.rs](#cryptopoly1305rs) · [rsa.rs](#cryptorsars) · [sealbox.rs](#cryptosealboxrs) · [sha2.rs](#cryptosha2rs) · [sha3.rs](#cryptosha3rs) · [x25519.rs](#cryptox25519rs) · [sha1.rs](#cryptosha1rs) · [keywrap.rs](#cryptokeywraprs) · [cmac.rs](#cryptocmacrs) · [md5.rs](#cryptomd5rs) · [mlkem.rs](#cryptomlkemrs) · [eappwd.rs](#cryptoeappwdrs)
+  <br>[lib.rs](#crypto-crate-root) · [aead.rs](#cryptoaeadrs) · [aes.rs](#cryptoaesrs) · [argon2.rs](#cryptoargon2rs) · [b64.rs](#cryptob64rs) · [blake2b.rs](#cryptoblake2brs) · [blake3.rs](#cryptoblake3rs) · [bn.rs](#cryptobnrs) · [chacha.rs](#cryptochachars) · [ecdsa.rs](#cryptoecdsars) · [ed25519.rs](#cryptoed25519rs) · [ed448.rs](#cryptoed448rs) · [gcm.rs](#cryptogcmrs) · [hmac.rs](#cryptohmacrs) · [p256.rs](#cryptop256rs) · [p384.rs](#cryptop384rs) · [poly1305.rs](#cryptopoly1305rs) · [rsa.rs](#cryptorsars) · [sealbox.rs](#cryptosealboxrs) · [sha2.rs](#cryptosha2rs) · [sha3.rs](#cryptosha3rs) · [x25519.rs](#cryptox25519rs) · [sha1.rs](#cryptosha1rs) · [keywrap.rs](#cryptokeywraprs) · [cmac.rs](#cryptocmacrs) · [md5.rs](#cryptomd5rs) · [mlkem.rs](#cryptomlkemrs) · [eappwd.rs](#cryptoeappwdrs)
 - [x509](#x509) -- X.509 certificates: strict parsing, path validation with name constraints, a private Ed25519 CA's builder, the DER reader and writer (netio::x509 and netpkt::x509 are this crate)
   <br>[lib.rs](#x509-crate-root) · [csr.rs](#x509csrrs) · [der.rs](#x509derrs) · [ip.rs](#x509iprs) · [key.rs](#x509keyrs) · [ocsp.rs](#x509ocsprs)
 - [compress](#compress) -- DEFLATE, zlib, gzip, Brotli, LZ4, Zstandard, CRC-32, Adler-32 and xxHash, codec ids
@@ -89,9 +89,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
-  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
+  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
@@ -43086,6 +43086,7 @@ crypto -- the primitives BackupCraft (and anything else) builds on, in plain Rus
   aead      ChaCha20-Poly1305 and XChaCha20-Poly1305 seal / open            (RFC 8439)
   x25519    Diffie-Hellman over Curve25519                                  (RFC 7748)
   ed25519   signatures, strict verification                                 (RFC 8032)
+  ed448     Ed448 signatures (SHAKE256, contexts), strict verification     (RFC 8032 5.2)
   sealbox   anonymous public-key encryption: X25519 + HKDF-SHA256 + XChaCha20-Poly1305
   aes, gcm  AES-128/192/256 (bitsliced, constant time; both directions), AES-GCM seal / open
             (FIPS 197, SP 800-38D)
@@ -43564,6 +43565,54 @@ Scalar multiplication: double and add-always with masked selects (no branches on
 - **`fn valid_public_key(public: &[u8; 32]) -> bool`**
   whether 32 bytes are a valid (canonical, on-curve) public key
 
+### `crypto/ed448.rs`
+
+Source: [`lib/crypto/ed448.rs`](../lib/crypto/ed448.rs)
+
+```text
+ed448 -- Ed448 signatures (RFC 8032 5.2), strict verification
+
+  Keypair::from_seed(&seed) -> Keypair { public }     sign(&msg) -> [u8; 114]
+  sign_ctx(&msg, &context) -> Option<[u8; 114]>       (a context of at most 255 bytes)
+  verify(&public, &msg, &sig) -> bool                 verify_ctx(&public, &msg, &context, &sig)
+  valid_public_key(&public) -> bool
+
+Ed448 over edwards448 (x^2 + y^2 = 1 + d x^2 y^2, d = -39081, p = 2^448 - 2^224 - 1) with
+SHAKE256 and dom4 (RFC 8032 2).  Keys are 57 bytes, signatures 114 (R || S).  Ed448ph (the
+pre-hashed variant) is not here.
+
+Verification is strict like ed25519's: the public key and R must be canonical points, S must
+be below the group order, and [S]B == R + [k]A must hold exactly (no cofactor).
+Field elements: eight 56-bit limbs; 2^448 = 2^224 + 1 folds the upper half of a product into
+the lower.  Scalar multiplication: double and add-always with masked selects; scalars modulo
+L bit-serial with masked subtraction (no branches on secret values).  The base point is
+decoded from its encoding (RFC 7748's X(P), Y(P)), which checks it is on the curve.
+```
+
+- **`struct Keypair`**
+  an Ed448 key pair from its 57-byte seed (the private key of RFC 8032)
+  - `public: [u8; 57]`
+
+**`impl Keypair`**
+
+- **`fn from_seed(seed: &[u8; 57]) -> Keypair`**
+  the key pair of a seed: SHAKE256 of it, the scalar pruned as RFC 8032 5.2.5 says
+- **`fn seed(&self) -> &[u8; 57]`**
+  the seed (to store the key)
+- **`fn sign(&self, msg: &[u8]) -> [u8; 114]`**
+  Ed448 with the empty context
+- **`fn sign_ctx(&self, msg: &[u8], context: &[u8]) -> Option<[u8; 114]>`**
+  Ed448 with a context (at most 255 bytes; None for a longer one)
+
+- **`fn verify(public: &[u8; 57], msg: &[u8], sig: &[u8; 114]) -> bool`**
+  strict verification of an Ed448 signature with the empty context
+
+- **`fn verify_ctx(public: &[u8; 57], msg: &[u8], context: &[u8], sig: &[u8; 114]) -> bool`**
+  strict verification with a context (a context over 255 bytes verifies nothing)
+
+- **`fn valid_public_key(public: &[u8; 57]) -> bool`**
+  whether 57 bytes are a valid (canonical, on-curve) public key
+
 ### `crypto/gcm.rs`
 
 Source: [`lib/crypto/gcm.rs`](../lib/crypto/gcm.rs)
@@ -43793,6 +43842,10 @@ variable time and meant for simulators and tests, where the random bytes are no 
 - **`fn bits(&self) -> usize`**
 - **`fn verify_pkcs1(&self, hash: HashAlg, digest: &[u8], sig: &[u8]) -> bool`**
   RSASSA-PKCS1-v1_5 (the DigestInfo with or without the NULL parameter)
+- **`fn verify_pkcs1_sha1(&self, digest: &[u8], sig: &[u8]) -> bool`**
+  RSASSA-PKCS1-v1_5 with SHA-1 (a 20-byte digest): only for protocols defined with it, as
+  DNSSEC's algorithms 5 and 7 (RFC 3110, 5155), which RFC 9905 deprecates; HashAlg has
+  no SHA-1, so nothing else signs or verifies with it by accident
 - **`fn verify_pss(&self, hash: HashAlg, digest: &[u8], sig: &[u8], salt_len: Option<usize>) -> bool`**
   RSASSA-PSS with MGF1 of the same hash
 
@@ -45999,7 +46052,10 @@ Journal::rekey rewrites the files for another key, or none.
 netio -- network protocols on top of plat::net
 
   dns        host names to addresses (Linux: /etc/hosts, resolv.conf, UDP / TCP queries;
-             Windows: the system resolver)
+             Windows: the system resolver); records of any type, a cache, DNS over TLS and
+             HTTPS, DNSSEC validation (Config::dnssec, Lookup::security)
+  dane       TLSA records (DNSSEC-secure) for a TLS server: lookup, trust -> Trust::Dane
+             (RFC 6698, 7671)
   url        Url::parse("https://host:9443/api?x=1"), percent_encode / percent_decode,
              query_pairs
   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
@@ -46540,6 +46596,84 @@ that ends past the deadline, done or failed, is TimedOut).
 - **`fn json_headers(token: &str) -> Headers`**
   "Bearer &lt;token>" headers plus JSON content type
 
+### `netio/dane.rs`
+
+Source: [`lib/netio/dane.rs`](../lib/netio/dane.rs)
+
+```text
+dane -- TLS servers authenticated by TLSA records that DNSSEC vouches for (RFC 6698, 7671)
+
+  Tlsa { usage, selector, matching, data }   Tlsa::from_rr(&Rr)   usable()
+  lookup(&Resolver, host, port) -> NetResult<Option<Vec<Tlsa>>>   the TLSA RRset of
+                    _PORT._tcp.HOST when DNSSEC says it is secure; None when there is none
+                    (NODATA, NXDOMAIN) or it is insecure; bogus is an error (RFC 6698 4.1:
+                    the client must not connect)
+  trust(&Resolver, host, port) -> NetResult<Trust>   Trust::Dane with the usable records, or
+                    Trust::System without them (RFC 7671 4.1: then PKIX as usual)
+  check(&[Tlsa], chain, name, now) -> Result<(), String>   what Trust::Dane does in the handshake
+
+Usages (RFC 7671): DANE-EE (3) the server's certificate or key itself: neither its name nor
+its validity is checked (5.1); DANE-TA (2) a certificate of the chain the server sent (or the
+record's own, for 2 0 0) is the trust anchor: the chain up to it must hold, the server's name
+included (5.2); PKIX-TA (0) and PKIX-EE (1) as well as the system's check of the chain
+(crate::roots::verify_system), the record then matching a CA of the chain or the server's
+certificate.  Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; matching: 0
+exact, 1 SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of
+a digest of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable
+record that matches is enough.  The resolver must validate (Config::dnssec): without it
+lookup finds no secure records.
+```
+
+```rust
+/// certificate usage: a CA of the chain, with the system's check (RFC 7218 names)
+USAGE_PKIX_TA: u8 = 0
+/// the server's certificate, with the system's check
+USAGE_PKIX_EE: u8 = 1
+/// a CA of the chain as the trust anchor
+USAGE_DANE_TA: u8 = 2
+/// the server's certificate or key itself
+USAGE_DANE_EE: u8 = 3
+/// selector: the whole certificate (DER)
+SELECTOR_CERT: u8 = 0
+/// selector: its SubjectPublicKeyInfo (DER)
+SELECTOR_SPKI: u8 = 1
+/// matching type: the selected bytes themselves
+MATCH_EXACT: u8 = 0
+/// matching type: their SHA-256
+MATCH_SHA256: u8 = 1
+/// matching type: their SHA-512
+MATCH_SHA512: u8 = 2
+```
+
+- **`struct Tlsa`**
+  a TLSA record's data (RFC 6698 2.1)
+  - `usage: u8`
+  - `selector: u8`
+  - `matching: u8`
+  - `data: Vec<u8>`
+
+**`impl Tlsa`**
+
+- **`fn from_rr(r: &Rr) -> Option<Tlsa>`**
+  the data of a TLSA record (None for another type)
+- **`fn usable(&self) -> bool`**
+  whether this side can use the record: a known usage, selector and matching type, a
+  digest of its length
+- **`fn matches(&self, c: &Cert) -> bool`**
+  whether a certificate is the one the record names
+
+- **`fn lookup(r: &Resolver, host: &str, port: u16) -> NetResult<Option<Vec<Tlsa>>>`**
+  the TLSA records of \_port.\_tcp.host when DNSSEC says they are secure
+
+- **`fn trust(r: &Resolver, host: &str, port: u16) -> NetResult<Trust>`**
+  the trust for a TLS connection to host:port: DANE with the usable secure TLSA records, the
+  system's CAs without them
+
+- **`fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, now: i64) -> Result<(), String>`**
+  a server's chain (leaf first) against TLSA records; name is the server's name (DANE-TA and
+  the PKIX usages check it), now Unix seconds.  Without a usable record the system's check
+  decides (RFC 7671 4.1)
+
 ### `netio/dns/mod.rs`
 
 Source: [`lib/netio/dns/mod.rs`](../lib/netio/dns/mod.rs)
@@ -46563,8 +46697,9 @@ dns -- host names to addresses, and the records of any type
                     (Config::system; search domains as for resolve)
   Resolver::new(Config) / Resolver::system()   lookups with a cache: lookup(name, rtype),
                     resolve(host, port), with_cache(entries), clear_cache()
-  Lookup { name, aliases, records, ttl }   the records (netpkt::dns::Rr) of the asked type,
-                    of the name the CNAME chain led to (aliases: the names before it)
+  Lookup { name, aliases, records, ttl, security }   the records (netpkt::dns::Rr) of the
+                    asked type, of the name the CNAME chain led to (aliases: the names before
+                    it); security: what DNSSEC says (Secure, Insecure; Unchecked when it is off)
   Config::system()                    /etc/hosts + /etc/resolv.conf; Windows: the hosts file
                                       of %SystemRoot% and the DNS servers of the adapters
                                       (plat::net::dns_servers); Android: no name servers
@@ -46575,6 +46710,9 @@ dns -- host names to addresses, and the records of any type
                     with a tls::ClientConfig of one's own (a private CA, a pinned key)
   read_reply(answer, query) -> Reply   what an answer to one of these queries says (the
                     checks below), for a transport of the caller's
+  Config { dnssec: Some(Dnssec::root()), .. }   DNSSEC validation (off by default): the root's
+                    keys as anchors, or others (Dnssec::none().anchor(zone, ds)); RSA/SHA-1
+                    with .sha1(true); a bogus answer is NetErrorKind::Other with code BOGUS
 
 Name servers on IPv6 link-local addresses carry their zone into the socket address
 (sin6_scope_id): "nameserver fe80::1%eth0" (the interface by name or by number, "%2";
@@ -46618,7 +46756,31 @@ profile of RFC 8310: the system's CAs unless the ClientConfig says else), the co
 for the next query (a new one when the server closed it).  HTTPS: POST of the query with id 0
 (RFC 8484 4.1) as application/dns-message, an answer counts with status 200 and that type;
 the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
-URL's host); connections kept (Client's Pool).  Not here: DNSSEC validation, mDNS.
+URL's host); connections kept (Client's Pool).  Not here: mDNS.
+
+DNSSEC (Config::dnssec; validate.rs, netpkt::dnssec): queries carry DO and CD (RFC 4035
+4.9.2: the server's validation off, this side checks), so the server must pass signatures
+through (systemd-resolved, Unbound, the public resolvers do).  Every RRset an answer is made
+of is checked against the keys of the zone that signed it, and those keys up to an anchor:
+each zone's DNSKEY RRset must be signed by a key a DS of its parent names (or an anchor), each
+DS RRset by the parent's keys.  The DNSKEY and DS records are asked for as needed and what they
+showed is kept per zone (500 zones, their TTL, at most a day).  NXDOMAIN and NODATA need their
+NSEC or NSEC3 proof (RFC 4035 5.4, RFC 5155 8; empty non-terminals, wildcards, RFC 9824's
+compact answers, which come back as NXDOMAIN), a wildcard's answer the proof that the name
+itself is not there, a DNAME's CNAME may be unsigned.  Unsigned data is checked from the
+anchor down, one DS query per label, until a delegation turns out unsigned.  A secure answer is
+kept no longer than its signatures hold (RFC 4035 5.3.3).  Secure: all of
+it verified.  Insecure: part of it lies below a delegation without DS (by NSEC, NSEC3 or
+opt-out), below DS records of no supported algorithm or digest, or is denied by NSEC3 with more
+than 50 iterations (RFC 9276), or no anchor is above it.  Anything else is bogus: refused, and
+kept 30 s so it is not checked again at once.  Algorithms: RSA/SHA-256, RSA/SHA-512, ECDSA
+P-256 and P-384, Ed25519, Ed448; RSA/SHA-1 (5, 7) counts as unsupported (RFC 9905) unless
+Dnssec::sha1 says else; DS digests SHA-1, SHA-256, SHA-384 (a SHA-1 one is ignored beside
+the others, RFC 4509 3).  Signatures hold from their inception to their expiration with a
+tenth of that span as skew (one hour to a day).  One lookup may cost 48 queries and 64
+signatures at most (KeyTrap, CVE-2023-50387); beyond that it is bogus.  The anchors of
+Dnssec::root are the root zone's KSK-2017 and KSK-2024 (no RFC 5011 tracking: a later
+rollover needs new ones).
 
 The app's permissions: a name its net.connect rules do not cover fails with
 NetErrorKind::Denied before any query; the addresses of a covered name are registered
@@ -46628,6 +46790,8 @@ registered too: a rule for app.localhost:8080 covers them.  An encrypted server 
 connection like any other: its address and port (853), or the DoH URL's host, need a rule.
 ```
 
+Re-exports: `netpkt::dnssec::Policy`
+
 - **`struct Config`**
   - `hosts: String` -- the text of a hosts file
   - `nameservers: Vec<SocketAddr>`
@@ -46636,6 +46800,39 @@ connection like any other: its address and port (853), or the DoH URL's host, ne
   - `secure: Vec<Server>` -- encrypted name servers: when there are any, `nameservers` is not asked
   - `timeout_ms: u32` -- how long one server is waited for in each attempt (0: 2000)
   - `attempts: u32` -- rounds over the servers (0: 2)
+  - `dnssec: Option<Dnssec>` -- DNSSEC validation (None: off): answers checked against these trust anchors, the bogus
+    ones refused (NetErrorKind::Other, code BOGUS), Lookup::security for the rest
+
+```rust
+/// NetError::code of an answer DNSSEC refuses (bogus): Extended DNS Error 6, "DNSSEC Bogus"
+/// (RFC 8914), negated so that it is no operating system's error code
+BOGUS: i32 = -6
+```
+
+- **`enum Security`**
+  what DNSSEC says of a Lookup
+  - `Unchecked` -- not checked: DNSSEC validation is off (Config::dnssec), or the name is localhost
+  - `Secure` -- every record of the answer (the CNAME chain too, or the proof that there is none)
+    verified up to a trust anchor
+  - `Insecure` -- part of the answer is provably unsigned: below a delegation without DS, DS records of
+    unsupported algorithms or digests only, NSEC3 opt-out or too many iterations
+
+- **`struct Dnssec`**
+  DNSSEC validation's settings (Config::dnssec)
+  - `anchors: Vec<(String, netpkt::dns::Ds)>` -- where the chain of trust starts: DS records of these zones' keys ("." the root)
+  - `policy: netpkt::dnssec::Policy` -- the algorithms that count (RSA/SHA-1 not, RFC 9905; Policy::sha1 turns it on)
+
+**`impl Dnssec`**
+
+- **`fn root() -> Dnssec`**
+  the root zone's key signing keys as anchors: KSK-2017 (20326) and KSK-2024 (38696), as
+  IANA publishes them (root-anchors.xml); RFC 9905's policy
+- **`fn none() -> Dnssec`**
+  no anchors: only those added with `anchor` (a zone of one's own, a test)
+- **`fn anchor(mut self, zone: &str, ds: netpkt::dns::Ds) -> Dnssec`**
+  one more trust anchor: a DS record of the zone's key
+- **`fn sha1(mut self, on: bool) -> Dnssec`**
+  RSA/SHA-1 (algorithms 5 and 7) counts as supported (RFC 9905: operators treat it as not)
 
 **`impl Config`**
 
@@ -46649,6 +46846,7 @@ connection like any other: its address and port (853), or the DoH URL's host, ne
   - `aliases: Vec<String>` -- the names of the CNAME chain before `name`, the asked one first (empty without a chain)
   - `records: Vec<netpkt::dns::Rr>` -- the records of the asked type (none: the name has none of it)
   - `ttl: u32` -- how many seconds the answer may be kept (the lowest TTL, of the chain too)
+  - `security: Security` -- what DNSSEC says of the answer (Unchecked when validation is off)
 
 - **`fn hosts_lookup(hosts: &str, name: &str) -> Vec<IpAddr>`**
   the addresses of a hosts file's lines for `name` (names compare case-insensitively)
@@ -46712,7 +46910,7 @@ question (read_reply), the search list, the cache
 - **`fn config(&self) -> &Config`**
   the configuration it was made with
 - **`fn clear_cache(&self)`**
-  forgets the cached answers
+  forgets the cached answers (and what DNSSEC knows of zones)
 - **`fn lookup(&self, name: &str, rtype: u16) -> NetResult<Lookup>`**
   the records of `name` of type `rtype` (see the top of dns.rs)
 - **`fn resolve(&self, host: &str, port: u16) -> NetResult<Vec<SocketAddr>>`**
@@ -47375,7 +47573,7 @@ tls -- TLS 1.3 servers and clients, and TLS 1.2 towards public servers (RFC 8446
   Ed25519, ECDSA, RSA; PKCS #8, SEC 1, PKCS #1)
   Trust::Anchors(CAs) / Pinned(SHA-256 of the leaf) / Any (trust on first use: the caller
   shows the fingerprint and pins it) / System(extra CAs) (the operating system's check, the
-  extra CAs under its policy)
+  extra CAs under its policy) / Dane(TLSA records) (RFC 6698, 7671: crate::dane)
 
 conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over a Stream.
 ```
@@ -47408,6 +47606,10 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   - `Custom(Verifier)` -- a check the program brings (a PKI of its own, keys pinned by their SPKI, Certificate
     Transparency, the platform's verifier, a test peer); a client offers with it what it
     offers with System (TLS 1.2, the public suites)
+  - `Dane(Vec<crate::dane::Tlsa>)` -- DANE: the server's TLSA records, from a lookup DNSSEC found secure (crate::dane::lookup,
+    dane::trust): DANE-EE the server's key itself, DANE-TA a CA of its chain, PKIX-TA /
+    PKIX-EE with the system's check (crate::dane::check, RFC 7671); without a usable record
+    the system's check alone.  Allows TLS 1.2 and the public suites, as System
 
 - **`type Verifier = Arc<dyn Fn(&[Cert], &str, i64) -> Result<(), String> + Send + Sync>`**
   the check of Trust::Custom: the certificates the peer sent that could be read (leaf first),
@@ -48353,6 +48555,8 @@ on every target (simulators, packet tools, tests).
   tcp       TcpView, TcpHdr, TcpOpts (MSS, WS, SACK, TS), seq_lt ...   (RFC 9293, 7323, 2018)
   dhcp      DhcpView, Dhcp with typed options (Opt), MsgType           (RFC 2131, 2132, 3046)
   dns       Message, Header, Question, Rr, RData, names with compression   (RFC 1035, 3596)
+  dnssec    canonical records, RRSIG / DS checks, NSEC and NSEC3 denial (RFC 4033-4035,
+            5155, 6840, 9276, 9824, 9905); the chain of trust is netio::dns's
   ntp       NtpView, Ntp, Ts (32.32 timestamps), offset_delay           (RFC 5905)
   syslog    pri / bsd / ios formatting, parse                           (RFC 3164, IOS)
   decode    stack / proto_mask / layers / info: layers with fields and byte ranges for
@@ -49541,6 +49745,220 @@ RCODE_BADVERS: u16 = 16
   at most `limit` bytes: records that do not fit are left out whole and TC is set
   (RFC 2181 9: true when something was left out); a record with an invalid name is
   skipped
+
+### `netpkt/dnssec.rs`
+
+Source: [`lib/netpkt/dnssec.rs`](../lib/netpkt/dnssec.rs)
+
+```text
+dnssec -- DNSSEC's checks without I/O (RFC 4033-4035, 5155, 6840, 8624, 9276, 9824, 9905):
+records and names in canonical form, signatures over RRsets, DS digests, and the proofs of
+denial with NSEC and NSEC3.  netio::dns asks for the records and builds the chain of trust.
+
+  records(&msg) -> Signed { message, answers, authority, additional }: each Record with its
+    owner and RDATA in canonical form (RFC 4034 6.2 and RFC 6840 5.1), taken from the bytes
+    as they came: a record written again from its parsed form need not be the same bytes
+  rrset(section, owner, type) / sigs(section, owner, type): an RRset and its RRSIGs
+  verify_rrset(set, sigs, keys, now, &Policy, &mut budget) -> Checked { ttl, signer, wildcard }
+  signing_input(set, &Rrsig): the bytes an RRSIG signs (for a signer as for the check)
+  verify_sig(alg, key, data, sig, &Policy)   ds_matches(&Ds, &dnskey record)   key_usable
+  deny_nsec / deny_nsec3(qname, qtype, ..) -> Denial (NXDOMAIN, NODATA, an opt-out delegation)
+  deny_ds(name, ..) -> DsDenial: an unsigned delegation, no delegation there, opt-out
+  wildcard_nsec / wildcard_nsec3: that the name a wildcard answered does not exist
+  nsec3_hash(name, salt, iterations)    canonical_cmp(a, b) (RFC 4034 6.1)    wire(name)
+  unbase32hex(label): an NSEC3 owner's hash
+
+Algorithms: RSA/SHA-256 (8), RSA/SHA-512 (10), ECDSA P-256 / SHA-256 (13), P-384 / SHA-384
+(14), Ed25519 (15), Ed448 (16).  RSA/SHA-1 (5, and 7 for NSEC3) only with Policy::sha1: RFC
+9905 has operators treat them as unsupported, which makes a zone signed only with them
+insecure.  DS digests: SHA-1 (1; RFC 9905 keeps it RECOMMENDED for validation), SHA-256 (2),
+SHA-384 (4).  Names here are wire bytes in lower case: labels with their lengths, the root's
+zero at the end.
+
+Limits against work an attacker can cause (KeyTrap, CVE-2023-50387; NSEC3 hashing,
+CVE-2023-50868): verify_rrset counts every signature it computes against the caller's
+budget; NSEC3 with more than NSEC3_MAX_ITERATIONS iterations gives Denial::Iterations (the
+answer is insecure, RFC 9276 3.2) without hashing; at most NSEC3_MAX_RECORDS are looked at.
+```
+
+```rust
+/// DNSSEC algorithm numbers (IANA's registry): RSA/SHA-1 (RFC 3110; unsupported by default, RFC 9905)
+ALG_RSASHA1: u8 = 5
+/// RSA/SHA-1 for NSEC3 zones (RFC 5155; unsupported by default)
+ALG_RSASHA1_NSEC3_SHA1: u8 = 7
+/// RSA/SHA-256 (RFC 5702)
+ALG_RSASHA256: u8 = 8
+/// RSA/SHA-512 (RFC 5702)
+ALG_RSASHA512: u8 = 10
+/// ECDSA on P-256 with SHA-256 (RFC 6605)
+ALG_ECDSAP256SHA256: u8 = 13
+/// ECDSA on P-384 with SHA-384 (RFC 6605)
+ALG_ECDSAP384SHA384: u8 = 14
+/// Ed25519 (RFC 8080)
+ALG_ED25519: u8 = 15
+/// Ed448 (RFC 8080)
+ALG_ED448: u8 = 16
+/// DS digest types: SHA-1 (RFC 4034; still checked, RFC 9905)
+DIGEST_SHA1: u8 = 1
+/// SHA-256 (RFC 4509)
+DIGEST_SHA256: u8 = 2
+/// SHA-384 (RFC 6605)
+DIGEST_SHA384: u8 = 4
+/// RFC 9824's NXNAME: in an NSEC's types, the name does not exist (a compact answer)
+TYPE_NXNAME: u16 = 128
+/// DNSKEY flag: a zone key (RFC 4034 2.1.1); only zone keys verify signatures
+FLAG_ZONE: u16 = 0x0100
+/// DNSKEY flag: revoked (RFC 5011 3); such a key verifies nothing here
+FLAG_REVOKE: u16 = 0x0080
+/// DNSKEY flag: a secure entry point, a KSK (RFC 4034 2.1.1; a hint only)
+FLAG_SEP: u16 = 0x0001
+/// above this NSEC3 counts as insecure (RFC 9276 3.2; BIND's limit)
+NSEC3_MAX_ITERATIONS: u16 = 50
+/// NSEC3 records looked at in one answer
+NSEC3_MAX_RECORDS: usize = 32
+```
+
+- **`struct Policy`**
+  what a validator accepts
+  - `sha1: bool` -- RSA/SHA-1 (algorithms 5 and 7) counts as supported; RFC 9905 has operators treat it as
+    unsupported (false: a zone signed only with it is insecure)
+
+**`impl Policy`**
+
+- **`const fn new() -> Policy`**
+  RFC 9905's: RSA/SHA-1 unsupported
+
+- **`fn alg_supported(alg: u8, p: &Policy) -> bool`**
+  whether signatures of this algorithm are checked
+
+- **`fn digest_supported(d: u8) -> bool`**
+  whether DS records of this digest type are checked
+
+- **`fn wire(name: &str) -> Option<Vec<u8>>`**
+  a name in netpkt::dns's text form as wire bytes in lower case (None: not a valid name)
+
+- **`fn text(n: &[u8]) -> String`**
+  a wire name as text (netpkt::dns's form: the root as ".", no final dot otherwise)
+
+- **`fn label_count(n: &[u8]) -> usize`**
+  the labels of a name as an RRSIG counts them: without the root and a leading "\*"
+
+- **`fn parent_of(n: &[u8]) -> &[u8]`**
+  the name without its leftmost label (the root's parent is the root)
+
+- **`fn is_below_or_eq(n: &[u8], zone: &[u8]) -> bool`**
+  whether n is zone or below it (wire names in lower case)
+
+- **`fn canonical_cmp(a: &[u8], b: &[u8]) -> Ordering`**
+  the canonical order of names (RFC 4034 6.1): label by label from the right, each as bytes
+  in lower case, a shorter one first
+
+- **`struct Record`**
+  a record as DNSSEC sees it
+  - `name: String` -- the owner as netpkt::dns writes it
+  - `owner: Vec<u8>` -- the owner in wire form, lower case
+  - `rtype: u16`
+  - `class: u16`
+  - `ttl: u32`
+  - `rdata: Vec<u8>` -- the RDATA in canonical form: names expanded, in lower case where RFC 4034 6.2 (with RFC
+    6840 5.1: not in NSEC, not in HINFO) says
+  - `data: RData`
+
+- **`struct Signed`**
+  a message with its records in canonical form
+  - `message: Message`
+  - `answers: Vec<Record>`
+  - `authority: Vec<Record>`
+  - `additional: Vec<Record>`
+
+- **`fn records(msg: &[u8]) -> Result<Signed, DnsErr>`**
+  a message's records in canonical form, beside netpkt::dns's parse of it
+
+- **`fn rrset<'a>(rs: &'a [Record], owner: &[u8], rtype: u16) -> Vec<&'a Record>`**
+  the records of one RRset in a section (owner in wire form)
+
+- **`fn sigs<'a>(rs: &'a [Record], owner: &[u8], rtype: u16) -> Vec<(&'a Record, &'a Rrsig)>`**
+  the RRSIGs in a section that cover an RRset
+
+- **`enum Fail`**
+  why an RRset or a denial does not count
+  - `NoKey` -- no signature of a supported algorithm by one of the keys given
+  - `Signature` -- signatures by the keys, none of them valid
+  - `Time` -- the signatures are outside their time
+  - `Malformed` -- an RRSIG that does not fit its RRset (labels, signer, owner, class)
+  - `Budget` -- more signatures than the budget allows (colliding key tags: KeyTrap)
+  - `Proof` -- a denial without the proof it needs
+
+- **`struct Checked`**
+  what a valid signature tells
+  - `ttl: u32` -- how long the RRset may be kept: its records' TTL, the RRSIG's original TTL and the time
+    left of the signature, the lowest (RFC 4035 5.3.3)
+  - `signer: Vec<u8>` -- the zone that signed (wire)
+  - `wildcard: Option<Vec<u8>>` -- the owner was expanded from a wildcard: the wildcard's parent, the closest encloser
+    (the caller must see the proof that the name itself does not exist)
+
+- **`fn key_usable(key: &Record) -> bool`**
+  whether a DNSKEY record may verify signatures: a zone key of protocol 3, not revoked
+
+- **`fn signing_input(set: &[&Record], s: &Rrsig) -> Option<Vec<u8>>`**
+  the bytes an RRSIG over an RRset signs (RFC 4034 3.1.8.1): the RRSIG's RDATA without the
+  signature (its signer in lower case), then the RRset's records in canonical form and order,
+  each once, with the original TTL; a wildcard's owner as "\*" and the RRSIG's labels (an
+  answer expanded from it).  What a signer signs and verify_rrset checks; None when the
+  signer is no name or the labels are more than the owner has
+
+- **`fn verify_rrset(set: &[&Record], sigs: &[(&Record, &Rrsig)], keys: &[&Record], now: u32, p: &Policy, budget: &mut u32) -> Result<Checked, Fail>`**
+  an RRset checked against its RRSIGs and the keys of the zone that signed it (validated
+  DNSKEY records): Ok with the first signature that verifies.  Each signature computed takes
+  one from budget
+
+- **`fn verify_sig(alg: u8, key: &[u8], data: &[u8], sig: &[u8], p: &Policy) -> bool`**
+  one signature of a DNSSEC algorithm over data with a DNSKEY's public key
+
+- **`fn ds_digest(owner: &[u8], dnskey_rdata: &[u8], digest_type: u8) -> Option<Vec<u8>>`**
+  the digest a DS of this type holds for a DNSKEY (owner in wire form, the key's RDATA)
+
+- **`fn ds_matches(ds: &Ds, key: &Record) -> bool`**
+  whether a DS names this DNSKEY record (tag, algorithm and digest; a digest type checked)
+
+- **`enum Denial`**
+  what a proof of denial shows
+  - `NoName` -- the name does not exist (NXDOMAIN; RFC 9824's compact answer: NXNAME)
+  - `NoData` -- the name exists without records of the type (NODATA; an empty non-terminal too)
+  - `OptOut` -- NSEC3 opt-out covers the name: an unsigned delegation may be there, so what the answer
+    says is insecure (RFC 5155 6, 8.6, 9.2)
+  - `Iterations` -- NSEC3 with more iterations than NSEC3_MAX_ITERATIONS: insecure (RFC 9276 3.2)
+
+- **`fn deny_nsec(qname: &[u8], qtype: u16, rs: &[&Record], zone: &[u8]) -> Result<Denial, Fail>`**
+  what validated NSEC records (owners and signatures checked by the caller, from the zone
+  whose apex is zone) prove about qname and qtype
+
+- **`enum DsDenial`**
+  what a DS query's NODATA answer (from the parent zone) proves about the name n
+  - `Delegation` -- n is a delegation without DS: the zone below is unsigned
+  - `NoCut` -- n is a name inside the zone (or an empty non-terminal): no delegation there
+  - `OptOut` -- NSEC3 opt-out covers n: an unsigned delegation may be there (RFC 5155 6)
+  - `Iterations` -- NSEC3 with more iterations than NSEC3_MAX_ITERATIONS: insecure
+
+- **`fn deny_ds(n: &[u8], rs: &[&Record], zone: &[u8]) -> Result<DsDenial, Fail>`**
+  the proof of validated NSEC or NSEC3 records of the zone (its apex: zone) that n has no DS
+
+- **`fn wildcard_nsec(qname: &[u8], rs: &[&Record]) -> Result<(), Fail>`**
+  that the name a wildcard answered for does not exist (the closest encloser from the RRSIG's
+  labels): an NSEC covers it
+
+- **`fn unbase32hex(s: &[u8]) -> Option<Vec<u8>>`**
+  base32hex without padding (RFC 4648 7), as an NSEC3 owner's first label holds the hash
+
+- **`fn nsec3_hash(name: &[u8], salt: &[u8], iterations: u16) -> [u8; 20]`**
+  NSEC3's hash of a name (RFC 5155 5): SHA-1 over the name and the salt, iterations times more
+
+- **`fn deny_nsec3(qname: &[u8], qtype: u16, rs: &[&Record], zone: &[u8]) -> Result<Denial, Fail>`**
+  what validated NSEC3 records of the zone whose apex is zone prove about qname and qtype
+
+- **`fn wildcard_nsec3(qname: &[u8], ce: &[u8], rs: &[&Record], zone: &[u8]) -> Result<Option<Denial>, Fail>`**
+  that the name a wildcard answered for does not exist: the next closer name below the closest
+  encloser is covered (RFC 5155 8.8); Denial::OptOut when an opt-out NSEC3 covers it
 
 ### `netpkt/eth.rs`
 

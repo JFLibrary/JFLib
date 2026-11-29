@@ -1,7 +1,10 @@
 // netio -- network protocols on top of plat::net
 //
 //   dns        host names to addresses (Linux: /etc/hosts, resolv.conf, UDP / TCP queries;
-//              Windows: the system resolver)
+//              Windows: the system resolver); records of any type, a cache, DNS over TLS and
+//              HTTPS, DNSSEC validation (Config::dnssec, Lookup::security)
+//   dane       TLSA records (DNSSEC-secure) for a TLS server: lookup, trust -> Trust::Dane
+//              (RFC 6698, 7671)
 //   url        Url::parse("https://host:9443/api?x=1"), percent_encode / percent_decode,
 //              query_pairs
 //   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
@@ -42,6 +45,7 @@ extern crate alloc;
 
 pub mod acme;
 pub mod client;
+pub mod dane;
 pub mod dns;
 pub mod http;
 pub mod ocsp;

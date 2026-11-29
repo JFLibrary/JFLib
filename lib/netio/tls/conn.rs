@@ -588,7 +588,7 @@ impl Conn {
         let mut c = Conn::new(false);
         c.session_id = Vec::from(&plat::random_bytes::<32>()[..]);
         c.client_random = plat::random_bytes();
-        c.web = matches!(cfg.trust, Trust::System(_) | Trust::Custom(_));
+        c.web = matches!(cfg.trust, Trust::System(_) | Trust::Custom(_) | Trust::Dane(_));
         if let Some(cache) = cfg.sessions.as_ref() {
             c.session_key = session::session_key(&cfg);
             // Required takes no session whose handshake checked no good staple
@@ -2654,5 +2654,6 @@ fn check_trust(trust: &Trust, chain: &[Cert], name: Option<&String>, usage: Usag
             })
         }
         Trust::Custom(check) => check(chain, name.map(|s| s.as_str()).unwrap_or(""), now).map_err(|_| fail(AL_BAD_CERTIFICATE, "certificate refused by the program's check")),
+        Trust::Dane(tlsa) => crate::dane::check(tlsa, chain, name.map(|s| s.as_str()).unwrap_or(""), now).map_err(|_| fail(AL_BAD_CERTIFICATE, "certificate does not match the TLSA records")),
     }
 }

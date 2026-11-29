@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- `ed448` (new): Ed448 signatures (RFC 8032 5.2): `Keypair::from_seed(&[u8; 57])`, `sign`, `sign_ctx` (a context of at most 255 bytes), `verify`, `verify_ctx`, `valid_public_key`; strict verification as ed25519's (canonical points, S below L, [S]B = R + [k]A without the cofactor); the field in 56-bit limbs, 2^448 folded as 2^224 + 1; scalar multiplication with masked selects and scalars modulo L bit by bit (tools/ct_check.py: `ed448_keypair` and `ed448_sign` take one way at every level, memcheck sees no branch or address made from the secret). Checked with RFC 8032 7.4's vectors (a context too) and Wycheproof's ed448_test.json (87 of 87)
+- `rsa::PublicKey::verify_pkcs1_sha1(digest, sig)`: RSASSA-PKCS1-v1_5 with SHA-1, for protocols defined with it (DNSSEC's algorithms 5 and 7); `HashAlg` stays without SHA-1, so nothing else signs or verifies with it
 - `argon2::VERIFY_WORK`: the most work `verify` does for a PHC string.
 - SHA-224 (sha2::Sha224, sha224) and SHA-3 / SHAKE (FIPS 202, lib/crypto/sha3.rs): Sha3_224, Sha3_256, Sha3_384, Sha3_512 and sha3_224 .. sha3_512, Shake128 / Shake256 with finalize_xof and ShakeReader::read for any output length, shake128 / shake256 (an XOF, not a crypto::Hash). SHA-224 and the four SHA-3 hashes are crypto::Hash (HMAC, HKDF, PBKDF2 over them; Hash::BLOCK may now be up to 168 bytes, SHA3-224's is 144). HashAlg has Sha224 and Sha3_224 .. Sha3_512 (signatures over them, MGF1 with them), and HashAlg::hmac(key, data)
 - AES-192: aes::Aes::new, gcm::AesGcm::new, aes_wrap / aes_unwrap and cmac_aes take 24-byte keys

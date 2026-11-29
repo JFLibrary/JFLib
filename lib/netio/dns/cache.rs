@@ -14,6 +14,8 @@ const MAX_NEGATIVE_TTL: u32 = 3_600;
 pub(super) enum Cached {
     Found(Lookup),
     NoName,
+    /// DNSSEC refused the answer: kept a little so it is not checked again at once
+    Bogus,
 }
 
 struct Entry {
@@ -54,13 +56,14 @@ impl Cache {
                 Cached::Found(l)
             }
             Cached::NoName => Cached::NoName,
+            Cached::Bogus => Cached::Bogus,
         })
     }
 
     /// keeps an answer for `ttl` seconds (capped; 0: not at all); a full cache drops what has
     /// run out, then the entry that would run out first
     pub(super) fn put(&mut self, name: &str, rtype: u16, what: Cached, ttl: u32, now: u64) {
-        let ttl = ttl.min(if matches!(what, Cached::NoName) { MAX_NEGATIVE_TTL } else { MAX_TTL });
+        let ttl = ttl.min(if matches!(what, Cached::NoName | Cached::Bogus) { MAX_NEGATIVE_TTL } else { MAX_TTL });
         if self.max == 0 || ttl == 0 {
             return;
         }

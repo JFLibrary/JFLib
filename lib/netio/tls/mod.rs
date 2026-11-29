@@ -22,7 +22,7 @@
 //   Ed25519, ECDSA, RSA; PKCS #8, SEC 1, PKCS #1)
 //   Trust::Anchors(CAs) / Pinned(SHA-256 of the leaf) / Any (trust on first use: the caller
 //   shows the fingerprint and pins it) / System(extra CAs) (the operating system's check, the
-//   extra CAs under its policy)
+//   extra CAs under its policy) / Dane(TLSA records) (RFC 6698, 7671: crate::dane)
 //
 // conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over a Stream.
 
@@ -103,6 +103,11 @@ pub enum Trust {
     /// Transparency, the platform's verifier, a test peer); a client offers with it what it
     /// offers with System (TLS 1.2, the public suites)
     Custom(Verifier),
+    /// DANE: the server's TLSA records, from a lookup DNSSEC found secure (crate::dane::lookup,
+    /// dane::trust): DANE-EE the server's key itself, DANE-TA a CA of its chain, PKIX-TA /
+    /// PKIX-EE with the system's check (crate::dane::check, RFC 7671); without a usable record
+    /// the system's check alone.  Allows TLS 1.2 and the public suites, as System
+    Dane(Vec<crate::dane::Tlsa>),
 }
 
 /// the check of Trust::Custom: the certificates the peer sent that could be read (leaf first),

@@ -2883,6 +2883,18 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
       plat::write_stdout(format!("{}\n", rr.data.text()).as_bytes());   // "5 gmail-smtp-in.l.google.com"
   }
   ```
+  DNSSEC validation is off by default; `Config::dnssec: Some(dns::Dnssec::root())` checks every
+  answer up to the root zone's keys: `Lookup::security` says `Secure` or `Insecure` (an unsigned
+  zone), a bogus answer is an error with `code == dns::BOGUS`. `netio::dane::trust(&r, host,
+  port)` makes a TLS trust of the host's TLSA records when they are secure (`Trust::Dane`,
+  RFC 7671), else the system's CAs:
+
+  ```rust
+  let r = dns::Resolver::new(dns::Config { dnssec: Some(dns::Dnssec::root()), ..dns::Config::system() });
+  let trust = netio::dane::trust(&r, "www.example.org", 443)?;
+  let tcp = plat::net::TcpStream::connect(&r.resolve("www.example.org", 443)?[0], 5000)?;
+  let tls = netio::tls::connect(Box::new(tcp), netio::tls::ClientConfig::new(trust, "www.example.org"));
+  ```
 * `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
   `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
   or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,

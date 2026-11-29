@@ -1650,6 +1650,7 @@ fn jbig2_seeds() -> Vec<Vec<u8>> {
 pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
     let (dq, dm) = dns_seed();
     let (tq, typed) = dns_typed_seeds();
+    let typed_dnssec = typed.clone();
     let certs = pem_certs(seed_dir);
     let anchors: Vec<netio::x509::Cert> = certs.iter().filter_map(|c| netio::x509::Cert::parse(c)).take(20).collect();
     let id = tls_ids();
@@ -1715,10 +1716,51 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         })),
         // netio's resolver on an answer to a query with EDNS: the question, the RCODE, the CNAME
         // chain, the records of the name it leads to
-        ("dns_reply", [vec![dm], typed].concat(), Box::new(move |d: &[u8]| {
+        ("dns_reply", [vec![dm], typed.clone()].concat(), Box::new(move |d: &[u8]| {
             if let netio::dns::Reply::Found(l) = netio::dns::read_reply(d, &tq) {
                 assert!(l.aliases.len() <= 8, "a CNAME chain longer than 8 steps");
                 assert!(l.records.iter().all(|r| netpkt::dns::name_eq(&r.name, &l.name)), "a record of another name");
+            }
+        })),
+        // netpkt::dnssec on any message: its records in canonical form, every RRset checked with
+        // the DNSKEYs the message carries (the budget holds), the proofs of denial for its
+        // question at each of its zones, the canonical order consistent
+        ("dnssec", [typed_dnssec.clone(), dnssec_seeds()].concat(), Box::new(|d: &[u8]| {
+            use netpkt::dnssec as sec;
+            let Ok(s) = sec::records(d) else { return };
+            let mut p = sec::Policy::new();
+            p.sha1 = true;
+            let all: Vec<&sec::Record> = s.answers.iter().chain(&s.authority).chain(&s.additional).collect();
+            let keys: Vec<&sec::Record> = all.iter().copied().filter(|r| r.rtype == netpkt::dns::TYPE_DNSKEY).collect();
+            let mut budget = 16u32;
+            for sect in [&s.answers, &s.authority] {
+                for r in sect.iter() {
+                    let set = sec::rrset(sect, &r.owner, r.rtype);
+                    let sigs = sec::sigs(sect, &r.owner, r.rtype);
+                    let before = budget;
+                    match sec::verify_rrset(&set, &sigs, &keys, 1_440_000_000, &p, &mut budget) {
+                        Err(sec::Fail::Budget) => assert_eq!(budget, 0, "Budget before the budget ran out"),
+                        _ => assert!(budget <= before, "the budget grew"),
+                    }
+                    if let Some((_, s)) = sigs.first() {
+                        let _ = sec::signing_input(&set, s);
+                    }
+                }
+            }
+            if let Some(q) = s.message.questions.first().and_then(|q| sec::wire(&q.name).map(|w| (w, q.qtype))) {
+                let mut zone = q.0.clone();
+                loop {
+                    let _ = (sec::deny_nsec(&q.0, q.1, &all, &zone), sec::deny_nsec3(&q.0, q.1, &all, &zone), sec::deny_ds(&q.0, &all, &zone));
+                    let _ = (sec::wildcard_nsec(&q.0, &all), sec::wildcard_nsec3(&q.0, &zone, &all, &zone));
+                    if zone == [0] {
+                        break;
+                    }
+                    zone = sec::parent_of(&zone).to_vec();
+                }
+            }
+            for w in all.windows(2) {
+                let (a, b) = (&w[0].owner, &w[1].owner);
+                assert_eq!(sec::canonical_cmp(a, b), sec::canonical_cmp(b, a).reverse(), "the canonical order is not antisymmetric");
             }
         })),
         ("http_netio", http_seeds(), Box::new(|d: &[u8]| {
@@ -2040,4 +2082,22 @@ static SET: OnceLock<Vec<(&'static str, Vec<Vec<u8>>, Fun)>> = OnceLock::new();
 pub fn get(name: &str) -> &'static Fun {
     let set = SET.get_or_init(|| targets(&std::env::var("NET_FUZZ_SEEDS").unwrap_or_default()));
     &set.iter().find(|t| t.0 == name).unwrap_or_else(|| panic!("no target {}", name)).2
+}
+
+/// a signed message: RFC 8080 6.1's MX with its RRSIG (Errata ID 4935) and its DNSKEY; an NXDOMAIN
+/// with an NSEC and an NSEC3
+fn dnssec_seeds() -> Vec<Vec<u8>> {
+    use netpkt::dns::{Dnskey, Message, Nsec3, RData, Rr, Rrsig, TYPE_MX};
+    let b = |s: &str| crypto::b64::decode(s).unwrap_or_default();
+    let mut m = Message::query(7, "example.com", TYPE_MX, true);
+    m.header.qr = true;
+    m.answers.push(Rr::new("example.com", 3600, RData::Mx { pref: 10, host: String::from("mail.example.com") }));
+    m.answers.push(Rr::new("example.com", 3600, RData::Rrsig(Rrsig { type_covered: TYPE_MX, algorithm: 15, labels: 2, original_ttl: 3600, expiration: 1_440_021_600, inception: 1_438_207_200, key_tag: 3613, signer: String::from("example.com"), signature: b("oL9krJun7xfBOIWcGHi7mag5/hdZrKWw15jPGrHpjQeRAvTdszaPD+QLs3fx8A4M3e23mRZ9VrbpMngwcrqNAg==") })));
+    m.additional.push(Rr::new("example.com", 3600, RData::Dnskey(Dnskey { flags: 257, protocol: 3, algorithm: 15, key: b("l02Woi0iS8Aa25FQkUd9RMzZHJpBoRQwAQEX1SxZJA4=") })));
+    let mut n = m.clone();
+    n.answers.clear();
+    n.header.rcode = 3;
+    n.authority.push(Rr::new("a.example.com", 3600, RData::Nsec { next: String::from("z.example.com"), types: vec![1, 46, 47] }));
+    n.authority.push(Rr::new("0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.com", 3600, RData::Nsec3(Nsec3 { hash: 1, flags: 1, iterations: 0, salt: Vec::new(), next: vec![0xff; 20], types: vec![2, 6] })));
+    vec![m.to_bytes(), n.to_bytes()]
 }

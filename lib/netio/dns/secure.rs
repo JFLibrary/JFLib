@@ -11,7 +11,7 @@ use core::fmt;
 use plat::net::{NetError, NetErrorKind, NetResult, SocketAddr, TcpStream};
 use plat::sync::Mutex;
 
-use super::resolver::{framed_write, make_query, stream_reply, Reply};
+use super::resolver::{framed_write, make_query, stream_reply, Answer, Reply};
 use crate::client::{Client, HttpError, Pool};
 use crate::http::{Body, Headers};
 use crate::tls::{self, ClientConfig, Sessions, Trust};
@@ -101,15 +101,15 @@ impl Up {
     }
 
     /// one name and type
-    pub(super) fn ask(&self, name: &str, rtype: u16) -> NetResult<Reply> {
+    pub(super) fn ask(&self, name: &str, rtype: u16, dnssec: bool) -> NetResult<Answer> {
         match &self.server {
-            Server::Tls { addr, tls } => self.over_tls(addr, tls, name, rtype),
-            Server::Https { url, addrs, .. } => self.over_https(url, addrs, name, rtype),
+            Server::Tls { addr, tls } => self.over_tls(addr, tls, name, rtype, dnssec),
+            Server::Https { url, addrs, .. } => self.over_https(url, addrs, name, rtype, dnssec),
         }
     }
 
-    fn over_tls(&self, addr: &SocketAddr, cfg: &ClientConfig, name: &str, rtype: u16) -> NetResult<Reply> {
-        let q = make_query(u16::from_le_bytes(plat::random_bytes()), name, rtype, true, true).ok_or(NetError::new(NetErrorKind::NotFound, 0))?;
+    fn over_tls(&self, addr: &SocketAddr, cfg: &ClientConfig, name: &str, rtype: u16, dnssec: bool) -> NetResult<Answer> {
+        let q = make_query(u16::from_le_bytes(plat::random_bytes()), name, rtype, true, true, dnssec).ok_or(NetError::new(NetErrorKind::NotFound, 0))?;
         // another thread's query holds the kept connection: one of its own
         let mut own = None;
         let mut guard = self.conn.try_lock();
@@ -139,10 +139,10 @@ impl Up {
         Err(NetError::new(NetErrorKind::TimedOut, 0))
     }
 
-    fn over_https(&self, url: &Url, addrs: &[SocketAddr], name: &str, rtype: u16) -> NetResult<Reply> {
+    fn over_https(&self, url: &Url, addrs: &[SocketAddr], name: &str, rtype: u16, dnssec: bool) -> NetResult<Answer> {
         let Some(client) = &self.client else { return Err(NetError::new(NetErrorKind::Other, 0)) };
         // id 0: the answers of a cache in between stay the same (RFC 8484 4.1)
-        let q = make_query(0, name, rtype, true, true).ok_or(NetError::new(NetErrorKind::NotFound, 0))?;
+        let q = make_query(0, name, rtype, true, true, dnssec).ok_or(NetError::new(NetErrorKind::NotFound, 0))?;
         let mut h = Headers::new();
         h.set("Content-Type", "application/dns-message");
         h.set("Accept", "application/dns-message");
@@ -158,14 +158,15 @@ impl Up {
                 Ok(resp) => {
                     let ctype = resp.headers.get("content-type").unwrap_or("");
                     let ok = resp.status == 200 && ctype.split(';').next().is_some_and(|t| t.trim().eq_ignore_ascii_case("application/dns-message"));
-                    let Body::Bytes(body) = resp.body else { return Ok(Reply::Bad) };
+                    let Body::Bytes(body) = resp.body else { return Ok(Answer { reply: Reply::Bad, raw: Vec::new() }) };
                     if !ok {
-                        return Ok(Reply::Bad);
+                        return Ok(Answer { reply: Reply::Bad, raw: Vec::new() });
                     }
-                    return Ok(match super::read_reply(&body, &q) {
+                    let reply = match super::read_reply(&body, &q) {
                         Reply::Truncated => Reply::Bad,
                         r => r,
-                    });
+                    };
+                    return Ok(Answer { reply, raw: body });
                 }
                 Err(HttpError::Net(e)) => last = e,
                 Err(_) => last = NetError::new(NetErrorKind::Refused, 0),
