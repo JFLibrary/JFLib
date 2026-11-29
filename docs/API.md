@@ -56342,7 +56342,10 @@ and index names are random, snapshot names are the ids given to save_snapshot.
   two hex digits), index/&lt;pack>.idx, snapshots/&lt;id>.snap and LOCK (plat::FileLock: one
   holder at a time on this machine).  Files and folders are the owner's only
   (write_file_private, mkdir_private); a write goes to a temporary sibling that is synced
-  and renamed into place.  The path can be a vfs name too (mem://, a mount).
+  and renamed into place.  The path can be a vfs name too (mem://, a mount).  Listings and
+  removals go through open folders (plat::fs::Dir): the repository's folder is taken as it
+  is, a folder below it that is a link (data, a pack folder, index, snapshots) is refused, so
+  gc never removes another repository's packs through it.
 
 **`impl Folder`**
 
