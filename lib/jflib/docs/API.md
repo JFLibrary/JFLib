@@ -192,7 +192,7 @@ hclip_text_* / open_folder / open_url (ui-edit).
 - [Context: input, focus, timers, commands, semantics](#context-input-focus-timers-commands-semantics): `now`, `mods`, `mouse`, `pen`, `pointer_lock`, `pointer_lock_state`, `pointer_motion`, `key_code_down`, `focus`, `focus_quiet`, `focused`, `key`, `capture_shortcut`, `key_peek`, `key_down`, `key_first`, `key_take`, `key_event_take`, `text_take`, `cursor_at`, `hit_flags_at`, `hit`, `behave`, `hit_rect`, `focus_ring`, `slot`, `anim`, `anim_ex`, `anim_color`, `cmd_run`, `timer`, `last_reset`, `last_set`, `last_state`, `mbtn`, `pressed`, `released`, `sem`, `sem_rect`, `clip_push`, `clip_pop`, `layer_set`, `begin_pass`, `end_pass`, `repass`, `modal`, `modal_active`, `disabled_push`, `disabled_pop`, `warn`
 - [Keyboard: Tab order, focus groups, panes and windows (F6), splitters (F8)](#keyboard-tab-order-focus-groups-panes-and-windows-f6-splitters-f8): `focus_group_begin`, `focus_group_end`, `focus_pane_begin`, `focus_pane_end`, `group_arrived`, `splitter_keys`
 - [Widgets](#widgets): `hair`, `focus_ring_draw`, `text`, `heading`, `button`, `label_button`, `link`, `accent_button`, `icon_button`, `toggle_button`, `tool_button`, `checkbox`, `checkbox_wrap`, `radio_wrap`, `radio`, `switch`, `slider`, `progress`, `separator`, `icon`, `image`, `canvas`, `canvas_label`
-- [Popups, menus, command table, tooltips](#popups-menus-command-table-tooltips): `accel_run`, `popup_is_open`, `popup_count`, `popup_open`, `popup_open_at`, `popup_close`, `popup_close_id`, `flyout_begin`, `popup_ext`, `popup_rect`, `flyout_end`, `cmd_find`, `cmd_state`, `cmd_flags`, `cmd_label`, `accel_text`, `accel_order_set`, `cmd_button`, `menu_item`, `menu_item_keys`, `key_text`, `menu_cmd`, `menu_sep`, `menu_list_empty`, `menu_list`, `menubar`, `menu_popup`, `menu_popup_at`, `context_menu`, `context_target`, `dropdown_button`, `split_button`, `combobox`, `tooltip`, `tooltip_part`, `tooltips_set`, `tooltips_on`
+- [Popups, menus, command table, tooltips](#popups-menus-command-table-tooltips): `accel_run`, `popup_is_open`, `popup_count`, `popup_open`, `popup_open_at`, `popup_close`, `popup_close_id`, `flyout_begin`, `popup_ext`, `popup_rect`, `flyout_end`, `cmd_find`, `cmd_state`, `cmd_flags`, `cmd_label`, `accel_text`, `accel_order_set`, `cmd_button`, `menu_item`, `menu_item_keys`, `key_text`, `menu_cmd`, `menu_sep`, `menu_list_empty`, `menu_list`, `menu_list_flags`, `menubar`, `menu_popup`, `menu_popup_at`, `context_menu`, `context_target`, `dropdown_button`, `split_button`, `combobox`, `tooltip`, `tooltip_part`, `tooltips_set`, `tooltips_on`
 - [Text boxes and the clipboard](#text-boxes-and-the-clipboard): `textbox_selection`, `textbox_select`, `textbox`, `textbox_icon`, `textbox_presented`, `ime_preedit`, `ime_enable`, `ime_pos`, `clip_set_many`, `clip_set`, `clip_get`, `open_folder`, `open_url`, `number_box`, `number_box_f`, `nb_live`, `nb_live_f`, `spell_enable`, `spell_language`, `spell_sources`, `spell_set`, `spell_suggest_async`, `spell_state`, `speller`, `spell_errors`
 - [Rich-text and code editors](#rich-text-and-code-editors): `richtext`, `richtext_link`, `richtext_link_dialog`, `richtext_toolbar`, `code_theme`, `code_theme_set`, `code_font_size`, `code_find`, `code_reveal`, `code_status`, `code_diag`, `code_events`, `code_popup_item`, `code_editor`, `code_editor_with`
 - [Lists, scrolling, tabs, expanders](#lists-scrolling-tabs-expanders): `scroll_begin`, `scroll_end`, `scroll_to`, `scroll_pos`, `scroll_extent`, `scrollbar`, `list_begin`, `list_item`, `list_item_begin`, `list_sel`, `list_item_end`, `list_end`, `list_end_full`, `tabs_scrolling`, `tabs`, `expander_begin`, `expander_end`
@@ -1107,6 +1107,9 @@ checked row with an icon gives the flyout a check column and an icon column):
   menu_cmd(cmd) -> EV   menu_sep()    a row for a command (queues it), a separator
   menu_list(base, rows)               the rows of the Mi::List with that base (the asm's
                                       app-owned STRLIST buffer)
+  menu_list_flags(base, flags)        (JD27) ML_* per row, after menu_list: ML_CHILD rows go
+                                      into the submenu of the row before them (Visio's
+                                      FlyoutChild), ML_SEP draws a separator above a row
 Drop-down controls:
   dropdown_button(id, label) -> EV    button with a chevron; opens popup `id` (EV_OPEN)
   split_button(id, label) -> EV       EV_ACT from the main part; the chevron part
@@ -1126,7 +1129,8 @@ popups, command accelerators.
 
 Ids: a menu's popup id is a hash of the menu's address (menu_pid), the menu bar's item
 ids a hash of the bar's address -- like the asm, whose dumps therefore show other
-numbers for them.
+numbers for them.  (JD27) The submenu of a Mi::List row has a popup id of its own range
+0xF... (list_sub_pid: the list's base and the row), never one of menu_pid's 0xB....
 ```
 
 - **`struct Command`**
@@ -1153,7 +1157,8 @@ numbers for them.
   - `List(u32, u16, &'static str)` -- MI_LIST base, max, "placeholder": one row per string of the rows set with
     Ui::menu_list(base, ..) (at most max); row k runs App::command(base + k, 0) and has
     the widget id base + k, checked or disabled by cmd_state(base + k, CF_\*) like a command;
-    no rows: the placeholder as a disabled row ("" = none)  (U1)
+    no rows: the placeholder as a disabled row ("" = none)  (U1).  Ui::menu_list_flags puts
+    rows into submenus of other rows and separators between them (JD27)
 
 **`impl Ui`**
 
@@ -1233,6 +1238,16 @@ numbers for them.
 - **`fn menu_list<T: AsRef<str>>(&mut self, base: u32, rows: &[T])`**
   the rows of the Mi::List menus with this base id (row k: id base + k; the asm app's
   STRLIST buffer); the list ends at the first empty string
+- **`fn menu_list_flags(&mut self, base: u32, flags: &[u8])`**
+  (JD27) the ML_\* flags of the rows of the Mi::List menus with this base id, set after
+  menu_list (which clears them; flags[k] for row k, rows past the end of `flags`: 0).
+  ML_CHILD: row k goes into the submenu of the nearest row before it without ML_CHILD --
+  that row shows a chevron, opens its submenu as an MI_SUB row does (hover, click, Enter,
+  Right; not while it is disabled) and runs no command itself; the submenu's rows run
+  App::command(base + k, 0) with their cmd_state as other rows; ML_CHILD rows before every
+  row without it stay plain rows.  ML_SEP: a separator line above the row (not above the
+  first row of the list or of a submenu).  Visio's FlyoutChild and BeginGroup of a shape's
+  Actions rows.
 - **`fn menubar(&mut self, menubar: Option<&'static [Mi]>) -> u32`**
   ui_menubar(menubar) -> EV_OPEN while one of its menus is open (None = the one of
   AppDesc::menubar).  WinUI MenuBar: subtle 32 DIP items, a flyout per menu.
@@ -6344,6 +6359,9 @@ MIF_OPEN: u32 = 8
 MIF_SELECTED: u32 = 16
 MIF_LIST: u32 = 32
 MIF_TWOCOL: u32 = 64
+// (JD27) the rows of a Mi::List (Ui::menu_list_flags: one byte per row)
+ML_CHILD: u8 = 1  // in the submenu of the nearest row before it without ML_CHILD (Visio's FlyoutChild)
+ML_SEP: u8 = 2  // a separator line above the row (Visio's BeginGroup)
 ```
 
 *data views (data.rs, chart.rs)*
