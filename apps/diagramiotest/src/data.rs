@@ -69,7 +69,8 @@ fn drawing(xlsx: &str, csv: &str) -> (Document, Vec<ShapeRef>) {
     let (cs, cmd) = data::excel_connection(xlsx, &ExcelTable::Sheet(s("Geräte")), true);
     rs.command = Some(cmd.clone());
     rs.time_refreshed = Some(s("2026-11-23T14:05:00"));
-    let conn = Connection { connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
+    // FileName the workbook, as Visio writes it for an Excel source
+    let conn = Connection { file_name: s(xlsx), connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
     let id = data::add_recordset(&mut tx, Some(conn), rs).expect("recordset");
     let _ = data::auto_link(&mut tx, &shapes, id, &[(0, data::ShapeField::Text)], false);
     let list = Recordset::from_table("Liste", &[s("Name"), s("Wert")], vec![vec![t("a"), DataValue::Num(1.0)], vec![t("b"), DataValue::Num(2.5)]], &[]);
@@ -190,6 +191,13 @@ fn own_round_trip(h: &mut H) {
     h.check("data/parts/key", xml.contains("<PrimaryKey ColumnNameID='Gerät'><RowKeyValue RowID='1' Value='Server1'/>") && xml.contains("RowOrder='0'"), s("the key column with its values, RowOrder 0"));
     let ado = pkg.part("visio/data/recordset1.xml").map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
     h.check("data/parts/ado", ado.contains("rs:name='IP-Adresse'") && ado.contains("dt:type='dateTime'") && ado.contains("c7='zwei&#10;Zeilen'"), s("ADO recordset: names, types, a line break in a value"));
+    // without row IDs in the cache Visio 16 hangs in GetDataRowIDs and "Daten aktualisieren"
+    // fails with "???" (hand check 2026-11-29): Visio's column first, every row its RowID
+    let row_ids = ado.contains("<s:AttributeType name='c0' rs:name='_Visio_RowID_' rs:number='1' ") && (1..=3).all(|i| ado.contains(&format!("<z:row c0='{i}' c1=")));
+    h.check("data/parts/row-id", row_ids, s("ADO recordset: _Visio_RowID_ first, each row with its RowID"));
+    let conns = pkg.part("visio/data/connections.xml").map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
+    let file_names = conns.contains("<DataConnection ID='1' FileName='C:\\Daten\\geräte.xlsx' ") && conns.contains("<DataConnection ID='2' FileName='' ");
+    h.check("data/parts/file-name", file_names, s("FileName: the workbook (as Visio writes it), empty for the text file"));
     // the shape data after reading
     let (pid, sid) = doc.data_ids(shapes[0]).unwrap_or((0, 0));
     let shape = back.data_shape(pid, sid);
