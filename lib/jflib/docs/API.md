@@ -46701,7 +46701,9 @@ question with recursion desired and EDNS(0) offering 1232 bytes over UDP (the DN
 timeout_ms per server and attempt (2 s; resolv.conf "options timeout:" in seconds), attempts
 rounds over the servers (2; "attempts:"); over TCP when the answer is truncated.  Over UDP an
 answer counts only from the server asked, with the query's id, as a response (QR) to a
-standard query; any answer must carry the query's question (an NXDOMAIN too), and only records
+standard query; any answer must carry the query's question (an NXDOMAIN too; only a FORMERR
+without EDNS to a query with EDNS may leave it out, and the query goes again without EDNS),
+and only records
 of the asked name count, or of the name its CNAME chain in the answer leads to (at most 8
 steps): records for other names, of other classes and the authority and additional sections
 are not taken (but an SOA there for the TTL of a negative answer), names compared label by

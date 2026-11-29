@@ -1179,7 +1179,14 @@ fn read_types(d: &[u8]) -> Result<Vec<u16>, DnsErr> {
 fn typed(rtype: u16, d: &[u8]) -> Result<RData, DnsErr> {
     let mut s = Sl { b: d, p: 0 };
     let r = match rtype {
-        TYPE_DNAME => RData::Dname(s.name()?),
+        TYPE_DNAME => {
+            // the target and nothing after it
+            let n = s.name()?;
+            if s.p != d.len() {
+                return Err(DnsErr::BadRecord);
+            }
+            RData::Dname(n)
+        }
         TYPE_CAA => {
             let flags = s.u8()?;
             let l = s.u8()? as usize;

@@ -31,6 +31,7 @@ pub fn run(t: &mut T) {
     newer_types(t);
     svcb(t);
     edns(t);
+    dname_end(t);
 }
 
 fn rfc_compression(t: &mut T) {
@@ -471,4 +472,16 @@ fn edns(t: &mut T) {
     let mut ede = dns::Edns::new(1232);
     ede.options.push((dns::OPT_EDE, b"\x00\x12prohibited".to_vec()));
     t.eq("Extended DNS Error (RFC 8914)", ede.ede(), Some((18, String::from("prohibited"))));
+}
+
+/// a DNAME's RDATA is its target and nothing after it (RFC 6672 2.1)
+fn dname_end(t: &mut T) {
+    let msg = |rdata: Vec<u8>| {
+        let mut m = Message::query(1, "d.test", dns::TYPE_DNAME, false);
+        m.header.qr = true;
+        m.answers.push(Rr { name: String::from("d.test"), rtype: dns::TYPE_DNAME, class: dns::CLASS_IN, ttl: 60, data: RData::Other(rdata) });
+        m.to_bytes()
+    };
+    t.check("DNAME to the root", matches!(Message::parse(&msg(vec![0])), Ok(ref m) if matches!(m.answers[0].data, RData::Dname(_))));
+    t.eq("DNAME with a byte after its target", Message::parse(&msg(vec![0, 255])).err(), Some(DnsErr::BadRecord));
 }

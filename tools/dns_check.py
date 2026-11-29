@@ -63,8 +63,13 @@ UNBOUND_CASES = [("jf.test", "MX"), ("jf.test", "TXT"), ("quoted.jf.test", "TXT"
                  ("jf.test", "SSHFP"), ("www.jf.test", "A"), ("www.jf.test", "AAAA"), ("nope.jf.test", "A"), ("www.jf.test", "MX")]
 
 
+# the types whose last field is base64 (a key, a signature): its case is the data
+BASE64_LAST = ("DNSKEY", "CDNSKEY", "RRSIG")
+
+
 def norm(rtype, data):
-    """one record's data, comparable between dig and netio"""
+    """one record's data, comparable between dig and netio: names and hex in lower case, base64 as it
+    is"""
     if rtype == "TXT":
         return data
     toks = []
@@ -72,6 +77,8 @@ def norm(rtype, data):
         if t != "." and t.endswith(".") and not re.fullmatch(r"[0-9.]+", t):
             t = t[:-1]
         toks.append(t.replace('"', "") if rtype in ("HTTPS", "SVCB") else t)
+    if rtype in BASE64_LAST and len(toks) > 1:
+        return " ".join(toks[:-1]).lower() + " " + toks[-1]
     return " ".join(toks).lower()
 
 
@@ -95,8 +102,11 @@ def dig(name, rtype, server, port=53, extra=()):
 
 def ours(exe, name, rtype, args):
     """(status, {(type, data)}) of coretest --dns-tool"""
-    out = subprocess.run([str(exe), "--dns-tool", name, rtype, *args], capture_output=True, text=True, timeout=60).stdout
-    lines = [ln for ln in out.splitlines() if ln.strip()]
+    r = subprocess.run([str(exe), "--dns-tool", name, rtype, *args], capture_output=True, text=True, timeout=60)
+    # a tool that failed is no answer (its empty output must not pass for NODATA)
+    if r.returncode != 0:
+        return f"ERROR exit {r.returncode}", set()
+    lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
     if lines and lines[0] in ("NXDOMAIN", "NODATA") or (lines and lines[0].startswith("ERROR")):
         return lines[0], set()
     recs = set()
