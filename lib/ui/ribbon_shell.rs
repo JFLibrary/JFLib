@@ -127,6 +127,9 @@ pub(crate) struct W {
     fire_age: u8,
     /// between ribbon_begin and ribbon_end: the ribbon's buttons register at level 2
     pub(crate) in_ribbon: bool,
+    /// passes in which typed text still goes nowhere after a key of the mode: its character
+    /// may come a pass after its key, when the mode has ended already
+    eat_text: u8,
 }
 
 impl W {
@@ -164,7 +167,8 @@ fn tip_char(c: char) -> Option<char> {
 }
 
 // the first free key for `label`: a letter of it (the initials of its words first), else
-// "0A".."0Z", "0AA".. (never a single "0")
+// "0A".."0Z", then "01A".."09Z" (never a single "0"; no key starts another: "0AA" was never
+// reachable, typing "0A" chose the key "0A"); past those none (an empty key nobody types)
 fn tip_for(label: &str, taken: &[String]) -> String {
     let free = |s: &str| !taken.iter().any(|t| t == s);
     let mut cands: Vec<char> = Vec::new();
@@ -190,14 +194,15 @@ fn tip_for(label: &str, taken: &[String]) -> String {
             return s;
         }
     }
-    let mut n = taken.len();
-    loop {
-        let s = alloc::format!("0{}{}", (b'A' + (n / 26 % 26) as u8) as char, (b'A' + (n % 26) as u8) as char);
-        if free(&s) {
-            return s;
+    for d in b'1'..=b'9' {
+        for c in b'A'..=b'Z' {
+            let s = alloc::format!("0{}{}", d as char, c as char);
+            if free(&s) {
+                return s;
+            }
         }
-        n += 1;
     }
+    String::new()
 }
 
 impl Ui {
@@ -313,6 +318,13 @@ impl Ui {
             if !k.typed.is_empty() && !k.last.iter().any(|t| t.starts_with(k.typed.as_str())) {
                 k.typed.clear();
             }
+            // while the mode is on, and just after one of its keys, typed text is the keys':
+            // the focused widget (the drawing, a text box) must not get it (a key tip "S"
+            // opened the text of the selected shape with an S)
+            if k.level != 0 || k.eat_text > 0 {
+                k.eat_text = k.eat_text.saturating_sub(1);
+                self.wp.ctx.textq.clear();
+            }
         }
         let first = self.key_first();
         let vk = first & 0xFFFF;
@@ -370,7 +382,10 @@ impl Ui {
             _ => return,
         };
         self.key(vk);
+        // the character the key typed goes too, in this pass and the next two
+        self.wp.ctx.textq.clear();
         let k = &mut self.wp.rshell;
+        k.eat_text = 2;
         if k.typed.len() < 3 {
             k.typed.push(ch);
         }
@@ -691,5 +706,13 @@ mod tests {
         let all: Vec<String> = (b'A'..=b'Z').map(|c| String::from(c as char)).collect();
         assert_eq!(tip_for("Über", &all), "0A");
         assert_eq!(tip_for("Ölfarbe", &[]), "O");
+        // past the pairs: keys no other key starts (third review: "0AA" began with "0A")
+        let mut more = all.clone();
+        more.extend((b'A'..=b'Z').map(|c| alloc::format!("0{}", c as char)));
+        let t = tip_for("Über", &more);
+        assert_eq!(t, "01A");
+        more.push(t);
+        assert_eq!(tip_for("Über", &more), "01B");
+        assert!(more.iter().all(|a| more.iter().all(|b| a == b || !b.starts_with(a.as_str()))));
     }
 }

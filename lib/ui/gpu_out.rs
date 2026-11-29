@@ -2202,6 +2202,10 @@ impl Ui {
                     u.tex = None;
                     u.store = Store::default();
                 }
+                // the veils' texture when no cell holds a veil
+                if w.sp.veil_of.iter().all(|&v| v == 0) && w.sp.veil_now.iter().all(|&v| v == 0) {
+                    w.sp.veil_tex = None;
+                }
                 self.m.gout.trim_at = now + TRIM_US; // (destroyed when the GPU has finished)
             }
         }
@@ -3744,6 +3748,10 @@ impl Ui {
                         lowest[k] = 0;
                     }
                 }
+            } else if veil_tex.is_some() {
+                // no veil any more: the texture lingers as an empty layer's does, then goes
+                // (it stayed until the GPU output ended: up to some 33 MB)
+                *linger_at = plat::time_us() + LINGER_US;
             }
         }
         for (u, l) in upper.iter_mut().zip(1..) {

@@ -7595,6 +7595,9 @@ DPT_USED: u32 = 2  // shown filled (connected)
   the next zoom step above (dir > 0) or below around the absolute px (sx, sy)
 - **`fn fit(&mut self, b: [f32; 4], margin: i32)`**
   show the world rectangle b (x0, y0, x1, y1) with `margin` DIP around it, at most 100 %
+- **`fn zoom_to(&mut self, b: [f32; 4])`**
+  show the world rectangle b as large as the canvas holds it, up to ZOOM_MAX (a zoom
+  rectangle drawn at 400 %: further in, not out to 100 % as fit would)
 
 - **`struct DNode`**
   a node: world rectangle x, y, w, h, its ports (a range of DModel::ports), DN_\* flags
