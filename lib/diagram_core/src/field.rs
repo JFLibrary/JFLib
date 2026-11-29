@@ -444,8 +444,10 @@ fn number_picture(x: f64, unit: Option<Unit>, picture: &str, env: &Env) -> Strin
         frac.pop();
     }
     let mut int = String::from(int.trim_start_matches('0'));
-    while int.len() < int0 {
-        int.insert(0, '0');
+    // the picture's zeros before the digits, at once (one insert at the front each was
+    // quadratic in their number)
+    if int.len() < int0 {
+        int = "0".repeat(int0 - int.len()) + &int;
     }
     let mut num = String::new();
     let nonzero = int.bytes().any(|b| b != b'0') || frac.bytes().any(|b| b != b'0');

@@ -216,7 +216,14 @@ it reads the hosts file and then asks the name servers of `/etc/resolv.conf` its
 over TCP when an answer was truncated, and accepts an answer only from the server it asked, with
 the query's id and question (a "no such name" too) and only for the asked name or its CNAME chain,
 compared label by label. A name server on an IPv6 link-local address keeps its zone
-(`nameserver fe80::1%eth0`). That resolver has no DNSSEC, mDNS or cache.
+(`nameserver fe80::1%eth0`).
+
+`dns::lookup(name, rtype)` and `dns::Resolver` ask for records of any type (MX, TXT, SRV, CAA,
+TLSA, HTTPS, DNSKEY ...) with the same checks, EDNS(0) and the search list; NXDOMAIN is `NotFound`,
+a name without records of the type comes back without records. A `Resolver` keeps answers as long
+as their TTL says and negative ones as their SOA says. `Config::secure` takes servers for DNS over
+TLS (`Server::tls(addr, name)`) and over HTTPS (`Server::https(url)`, HTTP/1.1); with them no
+plain server is asked, and queries are padded. Not yet: DNSSEC validation and mDNS.
 
 `ssh::Client` runs commands on another machine: it connects with curve25519-sha256 and the strict
 key exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint,

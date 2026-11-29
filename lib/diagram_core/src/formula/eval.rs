@@ -161,7 +161,11 @@ impl<'a, 'd> Ev<'a, 'd> {
         match op {
             BinOp::Concat => {
                 let mut s = x.text()?;
-                s.push_str(&y.text()?);
+                let t = y.text()?;
+                if s.len().saturating_add(t.len()) > super::MAX_TEXT {
+                    return Err(CellError::Value);
+                }
+                s.push_str(&t);
                 Ok(Val::Str(Rc::from(s)))
             }
             BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge => {

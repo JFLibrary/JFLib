@@ -89,7 +89,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dns.rs](#netiodnsrs) · [http.rs](#netiohttprs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
@@ -46653,12 +46653,12 @@ that ends past the deadline, done or failed, is TimedOut).
 - **`fn json_headers(token: &str) -> Headers`**
   "Bearer &lt;token>" headers plus JSON content type
 
-### `netio/dns.rs`
+### `netio/dns/mod.rs`
 
-Source: [`lib/netio/dns.rs`](../lib/netio/dns.rs)
+Source: [`lib/netio/dns/mod.rs`](../lib/netio/dns/mod.rs)
 
 ```text
-dns -- host names to addresses
+dns -- host names to addresses, and the records of any type
 
   resolve(host, port) -> NetResult<Vec<SocketAddr>>   numeric addresses, "localhost" and
                     names under .localhost, with a final dot as well (the loopback addresses,
@@ -46670,32 +46670,75 @@ dns -- host names to addresses
                     the name servers of /etc/resolv.conf
                     (search domains, ndots)
   resolve_with(host, port, &Config)   the same with a given configuration (tests, a server
-                                      of one's own)
+                                      of one's own, encrypted servers)
+  lookup(name, rtype) -> NetResult<Lookup>   the records of one type (netpkt::dns::TYPE_MX,
+                    TXT, SRV, CAA, TLSA, HTTPS, ...) from this computer's name servers
+                    (Config::system; search domains as for resolve)
+  Resolver::new(Config) / Resolver::system()   lookups with a cache: lookup(name, rtype),
+                    resolve(host, port), with_cache(entries), clear_cache()
+  Lookup { name, aliases, records, ttl }   the records (netpkt::dns::Rr) of the asked type,
+                    of the name the CNAME chain led to (aliases: the names before it)
   Config::system()                    /etc/hosts + /etc/resolv.conf; Windows: the hosts file
                                       of %SystemRoot% and the DNS servers of the adapters
                                       (plat::net::dns_servers); Android: no name servers
                                       (there is no /etc/resolv.conf, netd keeps them) and no
                                       hosts: resolve_with answers numbers and localhost only
+  Config { secure: [Server::tls(addr, "dns.example"), Server::https(url)?], .. }   DNS over
+                    TLS (RFC 7858) and over HTTPS (RFC 8484); Server::Tls / Server::Https
+                    with a tls::ClientConfig of one's own (a private CA, a pinned key)
+  read_reply(answer, query) -> Reply   what an answer to one of these queries says (the
+                    checks below), for a transport of the caller's
 
 Name servers on IPv6 link-local addresses carry their zone into the socket address
 (sin6_scope_id): "nameserver fe80::1%eth0" (the interface by name or by number, "%2";
 plat::net::ip_scope_parse), the adapter's index on Windows.  A server whose zone names no
 interface of this computer is left out.
 
-Queries of this resolver (resolve on Linux, resolve_with everywhere; the system resolver of
-Windows, macOS, iOS and Android checks its answers in its own way): A and AAAA over UDP (2 s per server
-and attempt, two rounds), over TCP when the answer is truncated; an answer must come from the
-server asked and carry the query's id and question (an NXDOMAIN too), and only addresses of the
-asked name count, or of the name its CNAME chain in the answer leads to (at most 8 steps):
-records for other names in an answer are ignored, names compared label by label.
-IPv4 addresses come first (the system resolver keeps its own order, RFC 6724's, and a
-link-local address's zone).  Not here: DNSSEC validation, mDNS, caching.
+Queries of this resolver (resolve on Linux, resolve_with, lookup and Resolver everywhere; the
+system resolver of Windows, macOS, iOS and Android checks its answers in its own way): one
+question with recursion desired and EDNS(0) offering 1232 bytes over UDP (the DNS flag day
+2020); a server that answers FORMERR without EDNS is asked again without it (RFC 6891 7);
+timeout_ms per server and attempt (2 s; resolv.conf "options timeout:" in seconds), attempts
+rounds over the servers (2; "attempts:"); over TCP when the answer is truncated.  Over UDP an
+answer counts only from the server asked, with the query's id, as a response (QR) to a
+standard query; any answer must carry the query's question (an NXDOMAIN too), and only records
+of the asked name count, or of the name its CNAME chain in the answer leads to (at most 8
+steps): records for other names, of other classes and the authority and additional sections
+are not taken (but an SOA there for the TTL of a negative answer), names compared label by
+label, ASCII case ignored.  Over UDP an answer that does not fit is ignored and the wait goes
+on.  A malformed message (netpkt::dns::Message::parse) does not count.
+
+Results: records of the type (Ok), none because the name has none of the type (NODATA: Ok,
+records empty), no such name (NXDOMAIN: NetErrorKind::NotFound), the servers failed or refused
+(SERVFAIL, REFUSED, ...: Other), none answered (TimedOut; the names of the search list are not
+asked then), no server configured (Other).  The search list: a name with fewer than ndots dots
+and no final dot is tried with each search domain first; the next name is asked after NXDOMAIN
+and NODATA, the first NODATA comes back when no name has records.  IPv4 addresses come first
+in resolve (the system resolver keeps its own order, RFC 6724's, and a link-local address's
+zone).
+
+The cache (Resolver; not resolve, resolve_with and lookup, which leave caching to the system's
+resolver): per name and type, the answers this resolver took (never another record of a
+message), as long as their lowest TTL says (at most a day; a TTL over 2^31 - 1 counts as 0,
+RFC 2181 8), negative answers by their SOA (the lower of its TTL and MINIMUM, RFC 2308 5; at
+most an hour; without an SOA none); at most `entries` (1000), the one that expires first
+goes when it is full.  A cached answer comes back with the TTLs counted down.
+
+Encrypted servers (Config::secure): when there are any, only they are asked -- no fallback to
+the plain name servers; queries are padded to a multiple of 128 bytes (RFC 8467 4.1).  TLS:
+port 853 by the caller's address, the certificate checked for the server's name (the strict
+profile of RFC 8310: the system's CAs unless the ClientConfig says else), the connection kept
+for the next query (a new one when the server closed it).  HTTPS: POST of the query with id 0
+(RFC 8484 4.1) as application/dns-message, an answer counts with status 200 and that type;
+the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
+URL's host); connections kept (Client's Pool).  Not here: DNSSEC validation, mDNS.
 
 The app's permissions: a name its net.connect rules do not cover fails with
 NetErrorKind::Denied before any query; the addresses of a covered name are registered
 (plat::policy::net_resolved), so connections to them follow that name's ports.  Names under
 .localhost need no rule, since nothing is asked for them, but their loopback addresses are
-registered too: a rule for app.localhost:8080 covers them.
+registered too: a rule for app.localhost:8080 covers them.  An encrypted server is a
+connection like any other: its address and port (853), or the DoH URL's host, need a rule.
 ```
 
 - **`struct Config`**
@@ -46703,6 +46746,9 @@ registered too: a rule for app.localhost:8080 covers them.
   - `nameservers: Vec<SocketAddr>`
   - `search: Vec<String>`
   - `ndots: usize` -- names with at least this many dots are tried as they are first
+  - `secure: Vec<Server>` -- encrypted name servers: when there are any, `nameservers` is not asked
+  - `timeout_ms: u32` -- how long one server is waited for in each attempt (0: 2000)
+  - `attempts: u32` -- rounds over the servers (0: 2)
 
 **`impl Config`**
 
@@ -46710,26 +46756,107 @@ registered too: a rule for app.localhost:8080 covers them.
   /etc/hosts and /etc/resolv.conf of this machine
 - **`fn from_resolv_conf(text: &str) -> Config`**
 
+- **`struct Lookup`**
+  the records a lookup found
+  - `name: String` -- the name the records belong to: the asked one, or where its CNAME chain led
+  - `aliases: Vec<String>` -- the names of the CNAME chain before `name`, the asked one first (empty without a chain)
+  - `records: Vec<netpkt::dns::Rr>` -- the records of the asked type (none: the name has none of it)
+  - `ttl: u32` -- how many seconds the answer may be kept (the lowest TTL, of the chain too)
+
 - **`fn hosts_lookup(hosts: &str, name: &str) -> Vec<IpAddr>`**
-  the addresses of `name` in a hosts file (names compare case-insensitively)
+  the addresses of a hosts file's lines for `name` (names compare case-insensitively)
 
 - **`fn query(id: u16, name: &str, qtype: u16) -> Option<Vec<u8>>`**
-  a query for one name and type
+  a query for one name and type (no EDNS: the plain form of RFC 1035)
 
 - **`enum Answer`**
-  what an answer says
+  what an answer says (parse_answer: addresses only)
   - `Found(Vec<IpAddr>)` -- the addresses of the asked type (maybe none: the name exists without them)
   - `NoName` -- the name does not exist
   - `Truncated` -- too large for UDP: ask over TCP
   - `Bad` -- a server failure or an answer that does not fit the question
 
 - **`fn parse_answer(m: &[u8], q: &[u8], qtype: u16) -> Answer`**
-  read an answer to `q` (the query it answers)
+  the A or AAAA records of an answer to `q` (a query of `query`), with the checks of
+  read_reply
 
 - **`fn resolve_with(host: &str, port: u16, cfg: &Config) -> NetResult<Vec<SocketAddr>>`**
 
+- **`fn lookup(name: &str, rtype: u16) -> NetResult<Lookup>`**
+  the records of `name` of one type (see the top of this file)
+
 - **`fn resolve(host: &str, port: u16) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a host (see the top of this file)
+
+### `netio/dns/resolver.rs`
+
+Source: [`lib/netio/dns/resolver.rs`](../lib/netio/dns/resolver.rs)
+
+```text
+the resolver: queries over UDP and TCP and the encrypted transports, answers bound to their
+question (read_reply), the search list, the cache
+```
+
+- **`enum Reply`**
+  what an answer says about its question
+  - `Found(Lookup)` -- the name exists: its records of the type (none: NODATA) and how long they may be kept
+  - `NoName(Option<u32>)` -- no such name (NXDOMAIN); how many seconds that may be kept (None: not at all, no SOA)
+  - `Truncated` -- too large for UDP: ask over TCP
+  - `NoEdns` -- FORMERR without EDNS in the answer to a query with it: ask again without (RFC 6891 7)
+  - `Failed(u16)` -- the server failed or refused (its whole RCODE: SERVFAIL 2, NOTIMP 4, REFUSED 5, ...)
+  - `Bad` -- malformed, or not an answer to the query
+
+- **`fn read_reply(m: &[u8], q: &[u8]) -> Reply`**
+  what the answer `m` says to the query `q` (both whole messages): the id, the response bit, a
+  standard query, the question, the RCODE; the records of the asked name or of the end of its
+  CNAME chain in the answer section, of the asked type and class IN
+
+- **`struct Resolver`**
+  a resolver with its configuration, its encrypted servers' connections and a cache
+
+**`impl Resolver`**
+
+- **`fn new(cfg: Config) -> Resolver`**
+  a resolver of this configuration with a cache of 1000 entries
+- **`fn system() -> Resolver`**
+  this computer's configuration (Config::system)
+- **`fn with_cache(self, entries: usize) -> Resolver`**
+  a cache of at most this many answers (0: none)
+- **`fn config(&self) -> &Config`**
+  the configuration it was made with
+- **`fn clear_cache(&self)`**
+  forgets the cached answers
+- **`fn lookup(&self, name: &str, rtype: u16) -> NetResult<Lookup>`**
+  the records of `name` of type `rtype` (see the top of dns.rs)
+- **`fn resolve(&self, host: &str, port: u16) -> NetResult<Vec<SocketAddr>>`**
+  the addresses of a host (as dns::resolve_with: numbers, localhost, the hosts file, the
+  app's permissions), A and AAAA through this resolver and its cache
+
+### `netio/dns/secure.rs`
+
+Source: [`lib/netio/dns/secure.rs`](../lib/netio/dns/secure.rs)
+
+```text
+encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
+```
+
+- **`enum Server`**
+  an encrypted name server
+  - `Tls { addr: SocketAddr, tls: ClientConfig }` -- DNS over TLS at `addr` (port 853 as a rule); `tls.server_name` is the name its
+    certificate must carry (a DNS name or the IP address)
+  - `Https { url: Url, addrs: Vec<SocketAddr>, tls: ClientConfig }` -- DNS over HTTPS: POST to `url`; its host by dns::resolve, or at `addrs` when there are
+    any (bootstrap addresses); `tls.server_name` the URL's host
+
+**`impl Server`**
+
+- **`fn tls(addr: SocketAddr, name: &str) -> Server`**
+  DNS over TLS to `addr` whose certificate names `name`, checked against the system's CAs;
+  sessions resumed
+- **`fn https(url: &str) -> Option<Server>`**
+  DNS over HTTPS to an https URL ("https://dns.example/dns-query"), the system's CAs; None
+  when it is not one
+- **`fn at(self, addrs: Vec<SocketAddr>) -> Server`**
+  the same server at these addresses (DNS over HTTPS without a lookup of its host)
 
 ### `netio/http.rs`
 
@@ -49166,13 +49293,28 @@ Source: [`lib/netpkt/dns.rs`](../lib/netpkt/dns.rs)
 
 ```text
 dns -- the Domain Name System message format (RFC 1035; AAAA RFC 3596; negative answers
-RFC 2308; the EDNS(0) OPT record of RFC 6891 is kept as raw data)
+RFC 2308; EDNS(0) RFC 6891; SRV RFC 2782; DNAME RFC 6672; the DNSSEC records RFC 4034 and
+5155; SSHFP RFC 4255; TLSA RFC 6698; CDS/CDNSKEY RFC 7344; SVCB/HTTPS RFC 9460; CAA RFC 8659)
 
   Header { id, qr, opcode, aa, tc, rd, ra, ad, cd, rcode }   flags() / from_flags(id, f)
   Question { name, qtype, qclass }
   Rr { name, rtype, class, ttl, data: RData }      Rr::new(name, ttl, data)
   RData            A, Aaaa, Ns, Cname, Ptr, Mx { pref, host }, Soa(Soa), Txt(strings),
-                   Other(bytes); rtype() / text()
+                   Srv { priority, weight, port, target }, Dname, Caa { flags, tag, value },
+                   Tlsa { usage, selector, matching, data }, Sshfp, Ds / Cds (Ds),
+                   Dnskey / Cdnskey (Dnskey: key_tag()), Rrsig, Nsec { next, types },
+                   Nsec3, Nsec3Param, Svcb / Https (Svcb: param, alpn, port, hints, ech),
+                   Other(bytes); rtype() / text() (zone-file form, as dig prints it)
+  Edns { udp_size, ext_rcode, version, dnssec_ok, options }   the OPT record: Message::edns()
+                   (several or a malformed one: an error) / set_edns / rcode() (all 12 bits);
+                   ede() an Extended DNS Error (RFC 8914)
+
+Names inside the data of the newer types are written without compression (RFC 3597 4) and
+read only without it, but for SRV, whose target may come compressed (RFC 3597 4).  A record
+whose data does not fit its type is refused (DnsErr::BadRecord): an SVCB/HTTPS record in
+service mode with keys out of order, a mandatory key it lacks, or a known key's value of the
+wrong form (RFC 9460 2.2, 8); a CAA tag that is empty or not letters and digits; a type bitmap
+whose windows are out of order or of length 0 or over 32 (RFC 4034 4.1.2).
   Message { header, questions, answers, authority, additional }
                    parse(b) (names with compression pointers; loops, forward pointers, more
                    than 126 pointers and names over 255 bytes are refused) / to_bytes() (names compressed against
@@ -49201,9 +49343,41 @@ TYPE_MX: u16 = 15
 TYPE_TXT: u16 = 16
 TYPE_AAAA: u16 = 28
 TYPE_SRV: u16 = 33
+TYPE_NAPTR: u16 = 35
+TYPE_DNAME: u16 = 39
 TYPE_OPT: u16 = 41
+TYPE_DS: u16 = 43
+TYPE_SSHFP: u16 = 44
+TYPE_RRSIG: u16 = 46
+TYPE_NSEC: u16 = 47
+TYPE_DNSKEY: u16 = 48
+TYPE_NSEC3: u16 = 50
+TYPE_NSEC3PARAM: u16 = 51
+TYPE_TLSA: u16 = 52
+TYPE_CDS: u16 = 59
+TYPE_CDNSKEY: u16 = 60
+TYPE_SVCB: u16 = 64
+TYPE_HTTPS: u16 = 65
 TYPE_ANY: u16 = 255
+TYPE_CAA: u16 = 257
 CLASS_IN: u16 = 1
+/// the keys of SVCB / HTTPS parameters (RFC 9460 14.3.2; dohpath RFC 9461, ohttp RFC 9540)
+SVC_MANDATORY: u16 = 0
+SVC_ALPN: u16 = 1
+SVC_NO_DEFAULT_ALPN: u16 = 2
+SVC_PORT: u16 = 3
+SVC_IPV4HINT: u16 = 4
+SVC_ECH: u16 = 5
+SVC_IPV6HINT: u16 = 6
+SVC_DOHPATH: u16 = 7
+SVC_OHTTP: u16 = 8
+/// EDNS(0) options (RFC 6891 and the IANA registry)
+OPT_NSID: u16 = 3
+OPT_CLIENT_SUBNET: u16 = 8
+OPT_COOKIE: u16 = 10
+OPT_TCP_KEEPALIVE: u16 = 11
+OPT_PADDING: u16 = 12
+OPT_EDE: u16 = 15
 OPCODE_QUERY: u8 = 0
 RCODE_NOERROR: u8 = 0
 RCODE_FORMERR: u8 = 1
@@ -49211,6 +49385,8 @@ RCODE_SERVFAIL: u8 = 2
 RCODE_NXDOMAIN: u8 = 3
 RCODE_NOTIMP: u8 = 4
 RCODE_REFUSED: u8 = 5
+/// the extended RCODE of an EDNS version the server does not know (Message::rcode, RFC 6891)
+RCODE_BADVERS: u16 = 16
 ```
 
 - **`fn type_name(t: u16) -> String`**
@@ -49272,14 +49448,112 @@ RCODE_REFUSED: u8 = 5
   - `Mx { pref: u16, host: String }`
   - `Soa(Soa)`
   - `Txt(Vec<Vec<u8>>)` -- character strings of up to 255 bytes each
+  - `Srv { priority: u16, weight: u16, port: u16, target: String }` -- a service's host and port (RFC 2782)
+  - `Dname(String)` -- the names below this one are those below the target (RFC 6672)
+  - `Caa { flags: u8, tag: String, value: Vec<u8> }` -- which CAs may issue certificates for the name (RFC 8659): tag "issue", "issuewild",
+    "iodef", ...; flag 128 is critical
+  - `Tlsa { usage: u8, selector: u8, matching: u8, data: Vec<u8> }` -- a certificate or key of a TLS service (DANE, RFC 6698): usage 0-3, selector 0 (the whole
+    certificate) or 1 (its public key), matching 0 (the data itself), 1 (SHA-256), 2 (SHA-512)
+  - `Sshfp { algorithm: u8, fp_type: u8, fingerprint: Vec<u8> }` -- an SSH host key's fingerprint (RFC 4255, 6594, 7479)
+  - `Ds(Ds)`
+  - `Cds(Ds)` -- a DS the child zone publishes for its parent (RFC 7344)
+  - `Dnskey(Dnskey)`
+  - `Cdnskey(Dnskey)` -- a DNSKEY the child zone publishes for its parent (RFC 7344)
+  - `Rrsig(Rrsig)`
+  - `Nsec { next: String, types: Vec<u16> }` -- the next name of the zone and the types this one has (RFC 4034 4)
+  - `Nsec3(Nsec3)`
+  - `Nsec3Param(Nsec3Param)`
+  - `Svcb(Svcb)`
+  - `Https(Svcb)` -- SVCB for https (RFC 9460 9)
   - `Other(Vec<u8>)` -- any other type, as it was on the wire
+
+- **`struct Ds`**
+  a delegation signer: the digest of a child zone's key (RFC 4034 5)
+  - `key_tag: u16`
+  - `algorithm: u8`
+  - `digest_type: u8` -- 1 SHA-1, 2 SHA-256, 4 SHA-384
+  - `digest: Vec<u8>`
+
+- **`struct Dnskey`**
+  a zone's public key (RFC 4034 2)
+  - `flags: u16` -- 256: a zone key; 257: a zone key and a secure entry point (a KSK); 128 revoked (RFC 5011)
+  - `protocol: u8` -- always 3; a key with another value does not verify anything (RFC 4034 2.1.2)
+  - `algorithm: u8`
+  - `key: Vec<u8>`
+
+**`impl Dnskey`**
+
+- **`fn rdata(&self) -> Vec<u8>`**
+  the record's data on the wire
+- **`fn key_tag(&self) -> u16`**
+  the key tag that DS and RRSIG records name (RFC 4034 appendix B; not for algorithm 1)
+
+- **`struct Rrsig`**
+  a signature over the records of one name and type (RFC 4034 3)
+  - `type_covered: u16`
+  - `algorithm: u8`
+  - `labels: u8` -- the labels of the signed name, a leading "\*" not counted
+  - `original_ttl: u32`
+  - `expiration: u32` -- seconds since 1970 (serial number arithmetic, RFC 1982)
+  - `inception: u32`
+  - `key_tag: u16`
+  - `signer: String` -- the zone that signed
+  - `signature: Vec<u8>`
+
+- **`struct Nsec3`**
+  hashed denial of existence (RFC 5155 3)
+  - `hash: u8` -- 1: SHA-1
+  - `flags: u8` -- 1: opt-out
+  - `iterations: u16`
+  - `salt: Vec<u8>`
+  - `next: Vec<u8>` -- the next hashed owner name (raw, not in base32)
+  - `types: Vec<u16>`
+
+- **`struct Nsec3Param`**
+  the NSEC3 parameters of a zone (RFC 5155 4)
+  - `hash: u8`
+  - `flags: u8`
+  - `iterations: u16`
+  - `salt: Vec<u8>`
+
+- **`struct Svcb`**
+  a service binding (RFC 9460): priority 0 is alias mode (another name for the service, its
+  parameters ignored), above that service mode with the parameters (key, value) in the order
+  of their keys
+  - `priority: u16`
+  - `target: String` -- "" (the root, "."): the owner name itself in service mode
+  - `params: Vec<(u16, Vec<u8>)>`
+
+**`impl Svcb`**
+
+- **`fn param(&self, key: u16) -> Option<&[u8]>`**
+  the value of a parameter
+- **`fn is_alias(&self) -> bool`**
+  alias mode: the target names the service
+- **`fn alpn(&self) -> Vec<Vec<u8>>`**
+  the protocols of "alpn" (empty without)
+- **`fn port(&self) -> Option<u16>`**
+  the port of "port" (None: the scheme's own)
+- **`fn ipv4_hints(&self) -> Vec<Ipv4>`**
+  the addresses of "ipv4hint" (empty without)
+- **`fn ipv6_hints(&self) -> Vec<Ipv6>`**
+  the addresses of "ipv6hint" (empty without)
+- **`fn ech(&self) -> Option<&[u8]>`**
+  the ECHConfigList of "ech" (RFC 9849)
+- **`fn text(&self) -> String`**
+  "1 . alpn=\\"h3,h2\\" ipv4hint=192.0.2.1" (RFC 9460 appendix A)
+
+- **`fn base32hex(b: &[u8]) -> String`**
+  base32 with the extended hex alphabet, no padding (RFC 4648 7; NSEC3's hashed names)
 
 **`impl RData`**
 
 - **`fn rtype(&self) -> Option<u16>`**
   the record type of the data (None for Other)
 - **`fn text(&self) -> String`**
-  the data in zone-file form ("10.0.0.1", "10 mail.example.com", "\\"text\\"")
+  the data in zone-file form ("10.0.0.1", "10 mail.example.com", "\\"text\\""; names in the
+  data without the final dot, the root as "."; keys and signatures in base64, digests in
+  hex, as dig +nosplit prints them)
 
 - **`struct Rr`**
   a resource record
@@ -49301,6 +49575,27 @@ RCODE_REFUSED: u8 = 5
   - `answers: Vec<Rr>`
   - `authority: Vec<Rr>`
   - `additional: Vec<Rr>`
+
+- **`struct Edns`**
+  the OPT pseudo-record of EDNS(0) (RFC 6891 6)
+  - `udp_size: u16` -- the largest UDP message the sender takes (the record's class; below 512 counts as 512)
+  - `ext_rcode: u8` -- the upper eight bits of the RCODE
+  - `version: u8`
+  - `dnssec_ok: bool` -- DNSSEC OK: the sender wants DNSSEC records (RFC 3225)
+  - `options: Vec<(u16, Vec<u8>)>` -- (code, data) of each option, in order
+
+**`impl Edns`**
+
+- **`fn new(udp_size: u16) -> Edns`**
+  version 0, this UDP size, DO clear, no options
+- **`fn option(&self, code: u16) -> Option<&[u8]>`**
+  the data of the first option with this code
+- **`fn ede(&self) -> Option<(u16, String)>`**
+  an Extended DNS Error (RFC 8914): its INFO-CODE and EXTRA-TEXT
+- **`fn from_rr(r: &Rr) -> Option<Edns>`**
+  the OPT record read (None: not OPT, not at the root, or options that do not fit)
+- **`fn to_rr(&self) -> Rr`**
+  the OPT record of this (at the root; its class is the UDP size, its TTL the flags)
 
 - **`fn labels(name: &str) -> Option<Vec<Vec<u8>>>`**
   the labels of a name in text form (None: empty label, label over 63 bytes, name over 255
@@ -49345,6 +49640,13 @@ RCODE_REFUSED: u8 = 5
   a query for one name
 - **`fn reply_to(q: &Message) -> Message`**
   an empty response to a query: same id, opcode, question and recursion wish
+- **`fn edns(&self) -> Result<Option<Edns>, DnsErr>`**
+  the EDNS(0) record of the additional section (None without one); several or a
+  malformed one is an error (FORMERR, RFC 6891 6.1.1)
+- **`fn set_edns(&mut self, e: Option<&Edns>)`**
+  replaces the OPT record (None: removes it)
+- **`fn rcode(&self) -> u16`**
+  the whole RCODE: the header's four bits and EDNS's upper eight (RFC 6891 6.1.3)
 - **`fn parse(b: &[u8]) -> Result<Message, DnsErr>`**
 - **`fn to_bytes(&self) -> Vec<u8>`**
   the message in wire form, names compressed
@@ -70727,6 +71029,8 @@ update well under a millisecond, the drawing of the page dominates.
 ```rust
 /// how far a synthetic italic leans (radians)
 SYNTHETIC_ITALIC: f64 = 0.2
+/// the pixels a view's pictures hold together (256 MB): past it a picture is a placeholder
+PIC_BUDGET: u64 = 1 << 26
 ```
 
 - **`struct PageView`**
@@ -70742,6 +71046,9 @@ SYNTHETIC_ITALIC: f64 = 0.2
   the font families drawn with a substitute (TX-09: shown to the user)
 - **`fn refused(&self) -> u32`**
   items render2d did not take (geometry it calls invalid)
+- **`fn picture_pixels(&self) -> u64`**
+  the pixels the view's decoded pictures hold together (at most PIC_BUDGET; each source
+  once, whatever number of items show it)
 - **`fn update(&mut self, doc: &Document, fonts: &mut FontSet, shapes: &[ShapeRef]) -> Option<[f64; 4]>`**
   the named shapes made anew (their top-level shapes; subshapes name their group, shapes
   of other pages are passed over): the box of what changed (old and new, paper inches,
