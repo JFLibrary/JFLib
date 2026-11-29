@@ -236,6 +236,21 @@ pub(crate) fn escape(s: &str, out: &mut String) {
     }
 }
 
+/// the bytes `escape` writes for `s`, at most (U+FFFE and U+FFFF counted though left out): a
+/// limit checked before escaping, not after a text has grown up to six times
+pub(crate) fn escaped_len(s: &str) -> usize {
+    s.bytes()
+        .map(|b| match b {
+            b'&' | b'\r' => 5,
+            b'<' | b'>' => 4,
+            b'"' | b'\'' => 6,
+            b'\t' | b'\n' => 1,
+            0..0x20 => 0,
+            _ => 1,
+        })
+        .sum()
+}
+
 fn core_xml(p: &Props) -> Vec<u8> {
     let mut s = String::from(DECL);
     s.push_str("<cp:coreProperties xmlns:cp=\"");

@@ -1,6 +1,8 @@
-// Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels.  The content
-// stream runs through a graphics state (q / Q, cm, the line style, colours in every colour
-// space, ExtGState with alpha, blend mode and soft mask), paths are filled with the non-zero or
+// Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels (sRGB).  The
+// content stream runs through a graphics state (q / Q, cm, the line style, colours in every
+// colour space with ICC profiles, the Default* spaces and the output intent (color.rs), the
+// rendering intent of ri and RI, ExtGState with alpha, blend mode and soft mask), paths are
+// filled with the non-zero or
 // even-odd rule and stroked with caps, joins, miter limit and dashes in user space (also under
 // a non-uniform matrix), clipping paths and text clipping are masks.  Text through the glyph
 // outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or substitutes
@@ -8,7 +10,8 @@
 // stencil masks, colour-key masks, soft masks, the JPEG filter (through img_jpeg) and
 // CCITTFax; shadings of every type (sh and as patterns), tiling patterns coloured and
 // uncoloured; form XObjects, transparency groups and soft masks (luminosity and alpha, with
-// backdrop and transfer function); the annotations' appearances; optional content (the
+// backdrop and transfer function); the annotations' appearances, and for a form field without
+// one (or under NeedAppearances) the appearance edit::form makes from its value; optional content (the
 // default configuration, membership dictionaries); JPXDecode images through img_jp2, JBIG2Decode
 // images through img_jbig2.  Not here: knockout and non-isolated groups (drawn as isolated ones),
 // overprint, halftones, transfer functions outside soft masks.
@@ -222,9 +225,27 @@ pub(crate) struct Cache {
     progs: RefCell<BTreeMap<(usize, usize, u64), Option<Rc<fonts::Prog>>>>,
     prog_bytes: core::cell::Cell<usize>,
     system: OnceCell<Rc<dyn FontSource>>,
+    /// ICC profiles by their stream (color::Icc::of), and the ColorGrids the document may
+    /// still build
+    icc: RefCell<BTreeMap<Ref, Option<Rc<color::Icc>>>>,
+    icc_grids: OnceCell<Rc<core::cell::Cell<usize>>>,
+    /// the last key given to resources with Default* spaces (Res::key)
+    res_keys: core::cell::Cell<u64>,
+    /// the codes of the fonts of fields whose appearances drawing makes (edit::widget_ap)
+    pub(crate) field_codes: crate::edit::CodeCache,
 }
 
 impl Cache {
+    fn res_key(&self) -> u64 {
+        let k = self.res_keys.get().wrapping_add(1).max(1);
+        self.res_keys.set(k);
+        k
+    }
+
+    fn icc_grids(&self) -> Rc<core::cell::Cell<usize>> {
+        self.icc_grids.get_or_init(|| Rc::new(core::cell::Cell::new(color::ICC_GRIDS))).clone()
+    }
+
     /// keep a program of `len` bytes; past PROG_CACHE everything that holds programs is let go
     /// first (4096 font dictionaries on one FontFile2 of 50 MB held 4096 copies of it)
     fn keep_prog(&self, key: (usize, usize, u64), p: Option<Rc<fonts::Prog>>, len: usize) {
@@ -322,27 +343,42 @@ const PROG_CACHE: usize = 256 << 20;
 /// the patterns kept for a page (by reference and the matrix of their space)
 const PATTERN_CACHE: usize = 256;
 
-/// a colour of the graphics state: its space, components, RGB, or a pattern
+/// a colour of the graphics state: its space, components, RGB (under intent), or a pattern
 #[derive(Clone)]
 struct Paint {
     cs: Rc<Cs>,
     comps: Vec<f64>,
     rgb: [u8; 3],
     pat: Option<Rc<shade::Pattern>>,
+    intent: u8,
 }
 
 impl Paint {
-    fn new(cs: Rc<Cs>) -> Paint {
+    fn new(cs: Rc<Cs>, intent: u8) -> Paint {
         let comps = cs.initial();
-        let c = cs.rgb(&comps);
-        Paint { cs, comps, rgb: [to8(c[0]), to8(c[1]), to8(c[2])], pat: None }
+        let c = cs.rgb_i(&comps, intent, false);
+        Paint { cs, comps, rgb: [to8(c[0]), to8(c[1]), to8(c[2])], pat: None, intent }
     }
 
     fn set(&mut self, comps: &[f64]) {
         let n = self.cs.n();
         self.comps = comps.iter().take(n).copied().collect();
         self.comps.resize(n, 0.0);
-        let c = self.cs.rgb(&self.comps);
+        let c = self.cs.rgb_i(&self.comps, self.intent, false);
+        self.rgb = [to8(c[0]), to8(c[1]), to8(c[2])];
+    }
+
+    /// the colour under another rendering intent
+    fn reintent(&mut self, intent: u8) {
+        if self.intent == intent {
+            return;
+        }
+        self.intent = intent;
+        let c = match &*self.cs {
+            Cs::Pattern { under: Some(u) } => u.rgb_i(&self.comps, intent, false),
+            Cs::Pattern { under: None } => return,
+            cs => cs.rgb_i(&self.comps, intent, false),
+        };
         self.rgb = [to8(c[0]), to8(c[1]), to8(c[2])];
     }
 }
@@ -371,6 +407,40 @@ struct Gs {
     tl: f64,
     rise: f64,
     mode: i64,
+    /// the rendering intent (ri, RI; 8.6.5.8)
+    intent: u8,
+}
+
+impl Gs {
+    /// the state a page begins with (and an annotation's appearance, as for a page of its own)
+    fn fresh(ctm: M, rect: Rect) -> Gs {
+        let gray = Rc::new(Cs::Gray);
+        Gs {
+            ctm,
+            clip: Clip { rect, mask: None },
+            fill: Paint::new(gray.clone(), color::RI_RELATIVE),
+            stroke: Paint::new(gray, color::RI_RELATIVE),
+            lw: 1.0,
+            cap: 0,
+            join: 0,
+            miter: 10.0,
+            dash: Rc::new(Vec::new()),
+            phase: 0.0,
+            fill_alpha: 1.0,
+            stroke_alpha: 1.0,
+            blend: Blend::Normal,
+            smask: None,
+            font: None,
+            size: 0.0,
+            tc: 0.0,
+            tw: 0.0,
+            th: 1.0,
+            tl: 0.0,
+            rise: 0.0,
+            mode: 0,
+            intent: color::RI_RELATIVE,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -390,12 +460,20 @@ struct Res {
     patterns: Dict,
     shadings: Dict,
     props: Dict,
+    /// what DeviceGray, DeviceRGB and DeviceCMYK are under these resources (Cs::device)
+    dev: OnceCell<[Rc<Cs>; 3]>,
+    /// 0, or for resources with Default* spaces a key of their own: what is resolved under them
+    /// (colour spaces, shadings, images) is cached under it
+    key: u64,
 }
 
 impl Res {
     fn of(doc: &Document, res: &Dict) -> Res {
         let get = |k: &str| res.get(k).map(|o| doc.dict(o)).unwrap_or_default();
+        let cs = get("ColorSpace");
+        let key = if ["DefaultGray", "DefaultRGB", "DefaultCMYK"].iter().any(|k| cs.get(k).is_some()) { doc.render_cache().res_key() } else { 0 };
         Res {
+            key,
             all: res.clone(),
             fonts: get("Font"),
             xobjects: get("XObject"),
@@ -403,6 +481,7 @@ impl Res {
             patterns: get("Pattern"),
             shadings: get("Shading"),
             props: get("Properties"),
+            dev: OnceCell::new(),
         }
     }
 }
@@ -434,12 +513,15 @@ struct Run<'d> {
     depth: usize,
     forms: Vec<Ref>,
     form_cache: BTreeMap<Ref, Option<Rc<Form>>>,
-    images: BTreeMap<Ref, Option<Rc<image::Img>>>,
+    /// images by reference, the rendering intent and the resources' key
+    images: BTreeMap<(Ref, u8, u64), Option<Rc<image::Img>>>,
     image_bytes: usize,
-    cs_cache: BTreeMap<Ref, Option<Rc<Cs>>>,
-    shadings: BTreeMap<Ref, Option<Rc<shade::Shading>>>,
+    /// colour spaces by reference and the resources' key (Default* resolves inside them)
+    cs_cache: BTreeMap<(Ref, u64), Option<Rc<Cs>>>,
+    /// shadings by reference and rendering intent
+    shadings: BTreeMap<(Ref, u8, u64), Option<Rc<shade::Shading>>>,
     /// patterns by reference and the matrix of their space (each scn parsed and drew it anew)
-    patterns: BTreeMap<(Ref, [u64; 6]), Option<Rc<shade::Pattern>>>,
+    patterns: BTreeMap<(Ref, [u64; 6], u8), Option<Rc<shade::Pattern>>>,
     /// Type 3 CharProcs decoded, by where their data is
     t3_procs: BTreeMap<(usize, usize), Option<Rc<Vec<u8>>>>,
     t3_bytes: usize,
@@ -460,6 +542,8 @@ struct Run<'d> {
     t3_clip: bool,
     codes: Vec<(u32, u8)>,
     error: Option<Error>,
+    /// the page's output intents (color::output_intents)
+    oi: color::Oi,
 }
 
 impl Document {
@@ -492,6 +576,7 @@ impl Document {
         let pixels = (rw as u64) * (rh as u64);
         let mut run = Run::new(self, opt, layer, dev, pixels);
         run.oc_off = self.oc_off();
+        run.oi = color::output_intents(self, &p.dict);
         let res = Rc::new(Res::of(self, &p.resources));
         let content = self.contents(page)?;
         // the page is clipped to its crop box
@@ -581,31 +666,7 @@ fn device_matrix(p: &Page, dpi: f64, rx: f64, ry: f64) -> M {
 impl<'d> Run<'d> {
     fn new(doc: &'d Document, opt: &'d RenderOptions, layer: Layer, dev: M, pixels: u64) -> Run<'d> {
         let rect = layer.rect;
-        let gray = Rc::new(Cs::Gray);
-        let gs = Gs {
-            ctm: dev,
-            clip: Clip { rect, mask: None },
-            fill: Paint::new(gray.clone()),
-            stroke: Paint::new(gray),
-            lw: 1.0,
-            cap: 0,
-            join: 0,
-            miter: 10.0,
-            dash: Rc::new(Vec::new()),
-            phase: 0.0,
-            fill_alpha: 1.0,
-            stroke_alpha: 1.0,
-            blend: Blend::Normal,
-            smask: None,
-            font: None,
-            size: 0.0,
-            tc: 0.0,
-            tw: 0.0,
-            th: 1.0,
-            tl: 0.0,
-            rise: 0.0,
-            mode: 0,
-        };
+        let gs = Gs::fresh(dev, rect);
         Run {
             doc,
             opt,
@@ -638,6 +699,7 @@ impl<'d> Run<'d> {
             text_clip: None,
             t3_clip: false,
             codes: Vec::new(),
+            oi: color::Oi::default(),
             error: None,
         }
     }
@@ -988,15 +1050,28 @@ impl<'d> Run<'d> {
         // a named space of the resources by its reference, parsed once
         if let Object::Name(n) = o {
             if let Some(r) = res.all.get("ColorSpace").map(|c| self.doc.dict(c)).and_then(|d| d.get_bytes(&n.0).and_then(Object::as_ref)) {
-                if let Some(c) = self.cs_cache.get(&r) {
+                if let Some(c) = self.cs_cache.get(&(r, res.key)) {
                     return c.clone();
                 }
-                let c = Cs::parse(self.doc, &Object::Ref(r), &res.all);
-                self.cs_cache.insert(r, c.clone());
+                let c = Cs::parse(self.doc, &Object::Ref(r), &res.all, &self.oi);
+                self.cs_cache.insert((r, res.key), c.clone());
                 return c;
             }
         }
-        Cs::parse(self.doc, o, &res.all)
+        Cs::parse(self.doc, o, &res.all, &self.oi)
+    }
+
+    /// DeviceGray (0), DeviceRGB (1), DeviceCMYK (2) under the resources res
+    fn device_cs(&self, k: usize, res: &Res) -> Rc<Cs> {
+        let d = res.dev.get_or_init(|| [0, 1, 2].map(|k| Cs::device(self.doc, &res.all, &self.oi, k)));
+        d[k.min(2)].clone()
+    }
+
+    /// the rendering intent of the graphics state, and the colours set under it
+    fn set_intent(&mut self, intent: u8) {
+        self.gs.intent = intent;
+        self.gs.fill.reintent(intent);
+        self.gs.stroke.reintent(intent);
     }
 
     fn set_color(&mut self, stroke: bool, a: &[Object], res: &Res) {
@@ -1017,7 +1092,7 @@ impl<'d> Run<'d> {
                 let doc = self.doc;
                 // a pattern by its reference and the matrix of its space, parsed and its tile
                 // drawn once (each scn did it again: many /P0 scn ... f put a page over its work)
-                let key = pat.as_ref().and_then(Object::as_ref).map(|r| (r, base.map(f64::to_bits)));
+                let key = pat.as_ref().and_then(Object::as_ref).map(|r| (r, base.map(f64::to_bits), self.gs.intent));
                 let pat = match key.and_then(|k| self.patterns.get(&k).cloned()) {
                     Some(p) => p,
                     None => {
@@ -1033,7 +1108,7 @@ impl<'d> Run<'d> {
                 let p = if stroke { &mut self.gs.stroke } else { &mut self.gs.fill };
                 p.pat = pat;
                 if let Some(u) = under {
-                    let c = u.rgb(&comps);
+                    let c = u.rgb_i(&comps, p.intent, false);
                     p.rgb = [to8(c[0]), to8(c[1]), to8(c[2])];
                     p.comps = comps;
                 }
@@ -1048,7 +1123,7 @@ impl<'d> Run<'d> {
         if self.uncolored {
             return;
         }
-        let p = Paint::new(cs);
+        let p = Paint::new(cs, self.gs.intent);
         if stroke {
             self.gs.stroke = p;
         } else {
@@ -1077,6 +1152,9 @@ impl<'d> Run<'d> {
                 self.gs.dash = Rc::new(p.iter().filter_map(|v| doc.resolve(v).as_f64()).take(64).collect());
                 self.gs.phase = a.get(1).and_then(|v| doc.resolve(v).as_f64()).unwrap_or(0.0);
             }
+        }
+        if let Object::Name(n) = doc.key(d, "RI") {
+            self.set_intent(color::intent_of(&n.0));
         }
         if let Some(v) = doc.key(d, "CA").as_f64() {
             self.gs.stroke_alpha = v.clamp(0.0, 1.0);
@@ -1118,7 +1196,9 @@ impl<'d> Run<'d> {
             Object::Stream(s) => s.dict.clone(),
             _ => return None,
         };
-        let group_cs = doc.dict(&gd.get("Group").cloned().unwrap_or_default()).get("CS").cloned().and_then(|c| Cs::parse(doc, &c, &Dict::new()));
+        // the group's colour space under its own resources (their Default*)
+        let gres = form.res.as_ref().map_or_else(|| _res.all.clone(), |r| r.all.clone());
+        let group_cs = doc.dict(&gd.get("Group").cloned().unwrap_or_default()).get("CS").cloned().and_then(|c| Cs::parse(doc, &c, &gres, &self.oi));
         let ctm = finite(mul(&form.matrix, &self.gs.ctm));
         // where the group can paint: its bbox on the device, within the page
         let page = self.layers[0].rect;
@@ -1132,7 +1212,7 @@ impl<'d> Run<'d> {
         };
         let back = if luminosity {
             let cs = group_cs.clone().unwrap_or_else(|| Rc::new(Cs::Rgb));
-            let c = if bc.is_empty() { [0.0; 3] } else { cs.rgb(&bc) };
+            let c = if bc.is_empty() { [0.0; 3] } else { cs.rgb_i(&bc, self.gs.intent, false) };
             [to8(c[0]), to8(c[1]), to8(c[2]), 255]
         } else {
             [0, 0, 0, 0]
@@ -1491,6 +1571,14 @@ impl<'d> Run<'d> {
             return;
         }
         let Some(form) = self.form(o) else { return };
+        self.draw_built(&form, r, res, extra);
+    }
+
+    /// a form XObject loaded (or made: a field's appearance) drawn under the current state
+    fn draw_built(&mut self, form: &Rc<Form>, r: Option<Ref>, res: &Rc<Res>, extra: Option<M>) {
+        if self.depth >= MAX_DEPTH {
+            return;
+        }
         if let Some(oc) = &form.oc {
             if !self.oc_visible(oc) {
                 return;
@@ -1554,7 +1642,7 @@ impl<'d> Run<'d> {
                 if self.hidden > 0 {
                     return;
                 }
-                let img = match o.as_ref() {
+                let img = match o.as_ref().map(|r| (r, self.gs.intent, res.key)) {
                     Some(r) => match self.images.get(&r) {
                         Some(i) => i.clone(),
                         None => {
@@ -1720,15 +1808,23 @@ impl<'d> Run<'d> {
                         }
                     }
                 }
+                b"ri" => {
+                    if let Some(n) = a.first().and_then(Object::as_name) {
+                        self.set_intent(color::intent_of(n));
+                    }
+                }
                 b"SC" | b"SCN" => self.set_color(true, a, res),
                 b"sc" | b"scn" => self.set_color(false, a, res),
                 b"G" | b"g" | b"RG" | b"rg" | b"K" | b"k" => {
                     let stroke = op.operator[0].is_ascii_uppercase();
-                    let cs = Rc::new(match op.operator {
-                        b"G" | b"g" => Cs::Gray,
-                        b"RG" | b"rg" => Cs::Rgb,
-                        _ => Cs::Cmyk,
-                    });
+                    let cs = self.device_cs(
+                        match op.operator {
+                            b"G" | b"g" => 0,
+                            b"RG" | b"rg" => 1,
+                            _ => 2,
+                        },
+                        res,
+                    );
                     if !self.uncolored {
                         self.set_space(stroke, cs);
                         let p = if stroke { &mut self.gs.stroke } else { &mut self.gs.fill };
@@ -1889,6 +1985,8 @@ impl<'d> Run<'d> {
         let doc = self.doc;
         let Object::Array(annots) = doc.key(&page.dict, "Annots") else { return };
         let dev = self.base;
+        // fields whose appearance the viewer is to make (12.7.2)
+        let need = doc.dict(&doc.catalog().get("AcroForm").cloned().unwrap_or_default()).get("NeedAppearances").map(|o| doc.resolve(o)).and_then(|o| o.as_bool()) == Some(true);
         for a in annots.iter().take(1 << 14) {
             if self.stopped() {
                 break;
@@ -1904,6 +2002,21 @@ impl<'d> Run<'d> {
                 }
             }
             let Some(rect) = doc.key(&d, "Rect").as_rect() else { continue };
+            if d.is("Subtype", "Widget") {
+                if let Some((ap, resd, work)) = crate::edit::widget_ap(doc, &d, a.as_ref(), need, &doc.render.field_codes) {
+                    if !self.charge((ap.content.len() / BYTES_PER_OP) as u64 + 1 + work / 64) {
+                        break;
+                    }
+                    let form = Rc::new(Form { data: ap.content, res: Some(Rc::new(Res::of(doc, &resd))), matrix: ap.matrix.unwrap_or(ID), bbox: Some(ap.bbox), group: false, oc: None });
+                    let fit = fit_rect(&ap.bbox, &form.matrix, &rect);
+                    let res = Rc::new(Res::of(doc, &page.resources));
+                    // the state of a page's beginning, not where its content left it (Tr 3 ...)
+                    let saved = core::mem::replace(&mut self.gs, Gs::fresh(dev, self.layers[0].rect));
+                    self.draw_built(&form, None, &res, Some(fit));
+                    self.gs = saved;
+                    continue;
+                }
+            }
             let ap = doc.dict(&d.get("AP").cloned().unwrap_or_default());
             let Some(n) = ap.get("N").cloned() else { continue };
             let stream = match doc.resolve(&n) {
@@ -1919,21 +2032,23 @@ impl<'d> Run<'d> {
             };
             let Some(form) = self.form(&stream) else { continue };
             let Some(bbox) = form.bbox else { continue };
-            // Algorithm 8.1: the form's bbox through its matrix, fitted onto Rect
-            let r = [rect[0].min(rect[2]), rect[1].min(rect[3]), rect[0].max(rect[2]), rect[1].max(rect[3])];
-            let tb = transform_box(&bbox, &form.matrix);
-            let (bw, bh) = (tb[2] - tb[0], tb[3] - tb[1]);
-            let sx = if bw.abs() > 1e-9 { (r[2] - r[0]) / bw } else { 1.0 };
-            let sy = if bh.abs() > 1e-9 { (r[3] - r[1]) / bh } else { 1.0 };
-            let fit = [sx, 0.0, 0.0, sy, r[0] - tb[0] * sx, r[1] - tb[1] * sy];
+            let fit = fit_rect(&bbox, &form.matrix, &rect);
             let res = Rc::new(Res::of(doc, &page.resources));
-            let saved = self.gs.clone();
-            self.gs.ctm = dev;
-            self.gs.clip = Clip { rect: self.layers[0].rect, mask: None };
+            let saved = core::mem::replace(&mut self.gs, Gs::fresh(dev, self.layers[0].rect));
             self.draw_form(&stream, &res, Some(fit));
             self.gs = saved;
         }
     }
+}
+
+/// Algorithm 8.1: a form's bbox through its matrix, fitted onto a rectangle
+fn fit_rect(bbox: &[f64; 4], m: &M, rect: &[f64; 4]) -> M {
+    let r = [rect[0].min(rect[2]), rect[1].min(rect[3]), rect[0].max(rect[2]), rect[1].max(rect[3])];
+    let tb = transform_box(bbox, m);
+    let (bw, bh) = (tb[2] - tb[0], tb[3] - tb[1]);
+    let sx = if bw.abs() > 1e-9 { (r[2] - r[0]) / bw } else { 1.0 };
+    let sy = if bh.abs() > 1e-9 { (r[3] - r[1]) / bh } else { 1.0 };
+    [sx, 0.0, 0.0, sy, r[0] - tb[0] * sx, r[1] - tb[1] * sy]
 }
 
 /// the corners of a box through m, as a box

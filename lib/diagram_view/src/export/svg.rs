@@ -16,13 +16,14 @@
 // another font keeps the layout), pictures as <image> with the file's own PNG / JPEG / GIF /
 // BMP bytes (data: URI) cut at the shape's box, metafiles as the screen's placeholder.
 
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
 use diagram_core::geometry::{Path, Seg, Xform};
-use diagram_core::render::{Cap, Drawing, Gradient, ImageItem, Item, ItemKind, Join, Paint, Stroke, TextItem};
-use diagram_core::{Document, ShapeRef, SheetRef};
+use diagram_core::render::{Cap, Drawing, Gradient, ImageItem, ImageSource, Item, ItemKind, Join, Paint, Stroke, TextItem};
+use diagram_core::{Document, Owner, PageRef, ShapeRef, SheetRef};
 
 use super::{links, Link, LinkTarget, HATCH_WIDTH};
 use crate::fonts::{class_of, Class};
@@ -51,7 +52,7 @@ impl Default for SvgOptions {
 
 /// the page of `drawing` as an SVG document
 pub fn write(doc: &Document, drawing: &Drawing, opts: &SvgOptions) -> String {
-    let mut w = Svg { o: String::new(), h: drawing.height, ids: 0 };
+    let mut w = Svg { o: String::new(), h: drawing.height, ids: 0, page: drawing.page, pictures: BTreeMap::new() };
     let (pw, ph) = (drawing.width, drawing.height);
     w.o.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n");
     w.o.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"1.1\"");
@@ -71,6 +72,11 @@ pub fn write(doc: &Document, drawing: &Drawing, opts: &SvgOptions) -> String {
         let _ = writeln!(w.o, "<rect x=\"0\" y=\"0\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", n(pw * 72.0), n(ph * 72.0), hex(drawing.color));
     }
     let links = if opts.links { links(doc, drawing) } else { Vec::new() };
+    // the link of each shape (the first one named): a map, not a search per item and parent
+    let mut link_at: BTreeMap<ShapeRef, usize> = BTreeMap::new();
+    for (k, l) in links.iter().enumerate() {
+        link_at.entry(l.shape).or_insert(k);
+    }
     let pages = super::foreground_pages(doc);
     let items = &drawing.items;
     let mut i = 0;
@@ -84,9 +90,9 @@ pub fn write(doc: &Document, drawing: &Drawing, opts: &SvgOptions) -> String {
         // runs of items under the same linked shape
         let mut k = i;
         while k < j {
-            let link = link_of(doc, &links, items[k].shape, top);
+            let link = link_of(doc, &link_at, items[k].shape, top);
             let mut m = k;
-            while m < j && link_of(doc, &links, items[m].shape, top) == link {
+            while m < j && link_of(doc, &link_at, items[m].shape, top) == link {
                 m += 1;
             }
             if let Some(l) = link {
@@ -108,14 +114,14 @@ pub fn write(doc: &Document, drawing: &Drawing, opts: &SvgOptions) -> String {
 }
 
 /// the link of the nearest shape from `shape` up to `top` that has one
-fn link_of(doc: &Document, links: &[Link], shape: ShapeRef, top: ShapeRef) -> Option<usize> {
+fn link_of(doc: &Document, links: &BTreeMap<ShapeRef, usize>, shape: ShapeRef, top: ShapeRef) -> Option<usize> {
     if links.is_empty() {
         return None;
     }
     let mut cur = Some(shape);
     let mut depth = 0;
     while let Some(s) = cur {
-        if let Some(k) = links.iter().position(|l| l.shape == s) {
+        if let Some(&k) = links.get(&s) {
             return Some(k);
         }
         if s == top || depth > 64 {
@@ -133,6 +139,10 @@ struct Svg {
     h: f64,
     /// the next id of a definition
     ids: u32,
+    /// the page drawn (shapes of its background pages get their page in their id)
+    page: Option<PageRef>,
+    /// the id of each picture written (in <defs>; each item a <use> of it)
+    pictures: BTreeMap<ImageSource, String>,
 }
 
 impl Svg {
@@ -156,7 +166,16 @@ impl Svg {
             self.o.push_str("<g>\n");
             return;
         };
-        let _ = write!(self.o, "<g id=\"shape{}\"", s.id());
+        // shape IDs are unique on a page: a background page's shapes say which page they are of
+        match top.owner {
+            Owner::Page(p) if Some(p) != self.page => {
+                let pid = doc.page(p).map_or(0, |pg| pg.header.id);
+                let _ = write!(self.o, "<g id=\"page{pid}-shape{}\"", s.id());
+            }
+            _ => {
+                let _ = write!(self.o, "<g id=\"shape{}\"", s.id());
+            }
+        }
         let name = s.name();
         if !name.is_empty() {
             self.o.push_str(" data-name=\"");
@@ -412,18 +431,31 @@ impl Svg {
         let clip = self.id("clip");
         let c: Vec<[f64; 2]> = img.clip.iter().map(|p| self.p(*p)).collect();
         let _ = write!(self.o, "<clipPath id=\"{clip}\"><path d=\"M{} {}L{} {}L{} {}L{} {}Z\"/></clipPath>\n", n(c[0][0]), n(c[0][1]), n(c[1][0]), n(c[1][1]), n(c[2][0]), n(c[2][1]), n(c[3][0]), n(c[3][1]));
-        let bytes = crate::image::bytes(doc, &img.source);
-        let mime = bytes.as_deref().and_then(mime_of);
         // the picture's unit square, row 0 at the top (SVG) -> the item's square (y up) -> page -> SVG
         let flip = Xform { a: 1.0, b: 0.0, c: 0.0, d: -1.0, e: 0.0, f: 1.0 };
         let m = flip.then(&img.xform).then(&self.page_map());
-        match (bytes, mime) {
-            (Some(b), Some(mime)) => {
-                let _ = write!(self.o, "<g clip-path=\"url(#{clip})\"><image x=\"0\" y=\"0\" width=\"1\" height=\"1\" preserveAspectRatio=\"none\" transform=\"matrix({} {} {} {} {} {})\" xlink:href=\"data:{mime};base64,", n6(m.a), n6(m.b), n6(m.c), n6(m.d), n(m.e), n(m.f));
-                base64(&mut self.o, &b);
-                self.o.push_str("\"/></g>\n");
+        // each picture once, in <defs> (each item wrote its bytes again: 200 instances of a 2 MB
+        // icon made 530 MB); "" for one that cannot be embedded
+        let id = match self.pictures.get(&img.source) {
+            Some(id) => id.clone(),
+            None => {
+                let bytes = crate::image::bytes(doc, &img.source);
+                let id = match (bytes.as_deref().and_then(mime_of), bytes.as_deref()) {
+                    (Some(mime), Some(b)) => {
+                        let id = self.id("img");
+                        let _ = write!(self.o, "<defs><image id=\"{id}\" x=\"0\" y=\"0\" width=\"1\" height=\"1\" preserveAspectRatio=\"none\" xlink:href=\"data:{mime};base64,");
+                        base64(&mut self.o, b);
+                        self.o.push_str("\"/></defs>\n");
+                        id
+                    }
+                    _ => String::new(),
+                };
+                self.pictures.insert(img.source.clone(), id.clone());
+                id
             }
-            _ => {
+        };
+        match id.as_str() {
+            "" => {
                 // the screen's placeholder (direct.rs): a light grey box with a frame and a cross
                 let q: Vec<[f64; 2]> = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]].iter().map(|p| self.p(img.xform.apply(*p))).collect();
                 let _ = writeln!(
@@ -432,6 +464,9 @@ impl Svg {
                     n(q[0][0]), n(q[0][1]), n(q[1][0]), n(q[1][1]), n(q[2][0]), n(q[2][1]), n(q[3][0]), n(q[3][1]),
                     n(q[0][0]), n(q[0][1]), n(q[2][0]), n(q[2][1]), n(q[1][0]), n(q[1][1]), n(q[3][0]), n(q[3][1])
                 );
+            }
+            id => {
+                let _ = writeln!(self.o, "<g clip-path=\"url(#{clip})\"><use xlink:href=\"#{id}\" transform=\"matrix({} {} {} {} {} {})\"/></g>", n6(m.a), n6(m.b), n6(m.c), n6(m.d), n(m.e), n(m.f));
             }
         }
     }

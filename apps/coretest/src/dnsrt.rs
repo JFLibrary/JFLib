@@ -95,6 +95,11 @@ fn reply(q: &[u8], via: Via, refuse: bool) -> Option<Vec<u8>> {
         }
         "nxbare.test" => r.header.rcode = wire::RCODE_NXDOMAIN,
         "nodata.test" => r.authority.push(soa()),
+        // NODATA whose SOA would keep it two hours
+        "nodatalong.test" => {
+            let s = Soa { mname: String::from("ns.test"), rname: String::from("admin.test"), serial: 1, refresh: 3600, retry: 600, expire: 86_400, minimum: 7200 };
+            r.authority.push(Rr::new("test", 7200, RData::Soa(s)));
+        }
         "fail.test" => r.header.rcode = wire::RCODE_SERVFAIL,
         "noanswer.test" => return None,
         // a server of before EDNS: FORMERR without OPT (and without the question)
@@ -109,6 +114,18 @@ fn reply(q: &[u8], via: Via, refuse: bool) -> Option<Vec<u8>> {
             r.answers.push(txt(n, 0, &format!("udp={} padded={} len%128={}", size, padded, q.len() % 128)));
         }
         "big.test" if via == Via::Udp => r.header.tc = true,
+        // over UDP cut in the middle of a record, TC set (as systemd-resolved does)
+        "cut.test" => {
+            for i in 0..60 {
+                r.answers.push(txt(n, 300, &format!("record {} of a large answer", i)));
+            }
+            if via == Via::Udp {
+                let mut b = r.to_bytes();
+                b.truncate(600);
+                b[2] |= 0x02;
+                return Some(b);
+            }
+        }
         "big.test" => {
             for i in 0..60 {
                 r.answers.push(txt(n, 300, &format!("record {} of a large answer", i)));
@@ -298,6 +315,30 @@ fn replies(t: &mut T) {
     t.eq("SERVFAIL", read_reply(&edit(&|m| m.header.rcode = wire::RCODE_SERVFAIL), &q), Reply::Failed(2));
     t.eq("truncated", read_reply(&edit(&|m| m.header.tc = true), &q), Reply::Truncated);
     t.eq("a malformed message", read_reply(&good[..good.len() - 1], &q), Reply::Bad);
+    // cut in a record: truncated when TC is set and the header and question fit the query
+    let cut = |f: &dyn Fn(&mut Message)| {
+        let mut b = edit(f);
+        b.truncate(b.len() - 3);
+        b
+    };
+    t.eq("cut in a record, TC set: truncated", read_reply(&cut(&|m| m.header.tc = true), &q), Reply::Truncated);
+    t.eq("cut in a record without TC", read_reply(&cut(&|_| {}), &q), Reply::Bad);
+    t.eq("cut, TC set, another id", read_reply(&cut(&|m| {
+        m.header.tc = true;
+        m.header.id ^= 1;
+    }), &q), Reply::Bad);
+    t.eq("cut, TC set, another question", read_reply(&cut(&|m| {
+        m.header.tc = true;
+        m.questions[0].name = String::from("b.test");
+    }), &q), Reply::Bad);
+    // NXDOMAIN at the end of a CNAME chain: kept no longer than the CNAME
+    if let Some(cq) = netio::dns::query(0x4343, "alias.test", wire::TYPE_TXT) {
+        let mut m = Message::reply_to(&Message::parse(&cq).unwrap_or_default());
+        m.header.rcode = wire::RCODE_NXDOMAIN;
+        m.answers.push(Rr::new("alias.test", 30, RData::Cname(String::from("gone.test"))));
+        m.authority.push(soa());
+        t.eq("NXDOMAIN after a CNAME: the chain's TTL", read_reply(&m.to_bytes(), &cq), Reply::NoName(Some(30)));
+    }
     t.check("a TTL over 2^31 - 1 counts as 0", matches!(read_reply(&edit(&|m| m.answers[0].ttl = 0x8000_0000), &q), Reply::Found(ref l) if l.ttl == 0));
     t.check("records of class CH do not count", matches!(read_reply(&edit(&|m| m.answers[0].class = 3), &q), Reply::Found(ref l) if l.records.is_empty()));
     // FORMERR to a query with EDNS, without OPT: ask again without EDNS
@@ -401,6 +442,16 @@ fn cache(t: &mut T, cfg: &Config) {
     plat::sleep_ms(1100);
     let _ = r.lookup("short.test", wire::TYPE_TXT);
     t.eq("a TTL that ran out: asked again", seen("short.test") - s0, 2);
+    let l0 = seen("nodatalong.test");
+    let long = (r.lookup("nodatalong.test", wire::TYPE_A), r.lookup("nodatalong.test", wire::TYPE_A));
+    t.check("NODATA kept an hour at most (its SOA says two)", seen("nodatalong.test") - l0 == 1 && matches!(long.1, Ok(ref l) if l.records.is_empty() && l.ttl <= 3600));
+    t.eq("an answer cut in a record over UDP: again over TCP", texts(&r.lookup("cut.test", wire::TYPE_TXT)).map(|v| v.len()), Ok(60));
+    // localhost by its labels; a final escaped dot is part of the name
+    t.eq("x\\.localhost is no name under localhost", r.lookup("x\\.localhost", wire::TYPE_A).map(|_| ()).map_err(|e| e.kind), Err(NetErrorKind::NotFound));
+    t.check("app.localhost. still loopback", r.lookup("app.localhost.", wire::TYPE_A).is_ok_and(|l| l.records.len() == 1));
+    let e0 = seen("dot\\.");
+    let _ = r.lookup("dot\\..", wire::TYPE_TXT);
+    t.eq("a\\.. is asked for (its last dot the root's)", seen("dot\\.") - e0, 1);
     let small = Resolver::new(cfg.clone()).with_cache(2);
     let c0 = (seen("count2.test"), seen("count3.test"), seen("count4.test"));
     for n in ["count2.test", "count3.test", "count4.test", "count3.test", "count4.test"] {
@@ -462,6 +513,25 @@ fn encrypted(t: &mut T, p: &crate::tlst::Pki, plain: SocketAddr) {
     t.check("DoH: an answer other than 200 does not count", lost.lookup("count7.test", wire::TYPE_TXT).is_err());
     t.eq("DoH: no fallback to the plain server", seen("count7.test") - l0, 0);
     t.check("Server::https: only https URLs", Server::https("http://dns.example/dns-query").is_none() && Server::https("https://dns.example/dns-query").is_some());
+    // Server::Https built by hand with an http URL: refused before anything is sent
+    if let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) {
+        let plain_port = l.local_addr().map(|a| a.port).unwrap_or(0);
+        let got = Arc::new(AtomicU32::new(0));
+        let g = got.clone();
+        let _ = plat::thread_spawn(64 * 1024, Box::new(move || {
+            while let Ok(Some(_)) = l.accept_timeout(3000) {
+                g.fetch_add(1, Ordering::SeqCst);
+            }
+        }));
+        let mut s = https(plain_port, "/dns-query", Vec::new());
+        if let Server::Https { url, .. } = &mut s {
+            url.scheme = String::from("http");
+        }
+        let r = Resolver::new(Config { secure: vec![s], timeout_ms: 1000, attempts: 1, ..Config::default() }).with_cache(0);
+        let res = r.lookup("mx.test", wire::TYPE_MX);
+        plat::sleep_ms(200);
+        t.check("DoH: an http URL is refused, nothing sent", res.is_err() && got.load(Ordering::SeqCst) == 0);
+    }
     doh.stop();
 }
 

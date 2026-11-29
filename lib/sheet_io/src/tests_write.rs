@@ -344,7 +344,7 @@ fn csv_write_values() {
     assert_eq!((c.delimiter, c.encoding), (b',', Encoding::Utf8Bom));
     // (a line break inside quotes reads as LF, as Excel keeps it in a cell)
     assert_eq!(rec(&c)[4], ["Zeile\nzwei", "#NUM!", "", ""]);
-    let t = csv::to_table(&c, true, true);
+    let t = csv::to_table(&c, true, true, usize::MAX).unwrap();
     assert_eq!(
         t.rows[..3],
         [
@@ -357,7 +357,7 @@ fn csv_write_values() {
     // dates with milliseconds, numbers of every size read back exactly
     let nums = [0.1 + 0.2, -1e-300, 1.7976931348623157e308, 5e-324, 123_456.789, 1e-5, 1e17, -0.000_012_5];
     let b = csv::write(&[nums.iter().map(|&n| Value::Number(n)).collect(), vec![Value::Date(day(2026, 1, 2) + 0.25 + 0.25 / 86_400.0)]], &WriteOptions::DEFAULT).unwrap();
-    let t = csv::to_table(&records(&b), false, true);
+    let t = csv::to_table(&records(&b), false, true, usize::MAX).unwrap();
     assert_eq!(t.rows[0], nums.map(Value::Number));
     assert_eq!(t.rows[1][0].text(), "2026-01-02 06:00:00.250");
     // a table: its header, then its rows; an empty table is an empty file (the BOM)
@@ -366,7 +366,7 @@ fn csv_write_values() {
         rows: vec![vec![text("x;y"), Value::Number(2.5), Value::Date(day(2026, 3, 1)), Value::Bool(false)], vec![text("z"), Value::Empty, Value::Empty, Value::Bool(true)]],
     };
     let b = csv::write_table(&table, &WriteOptions::DEFAULT).unwrap();
-    assert_eq!(csv::to_table(&records(&b), true, true), table);
+    assert_eq!(csv::to_table(&records(&b), true, true, usize::MAX).unwrap(), table);
     assert_eq!(csv::write_table(&Table::default(), &WriteOptions::DEFAULT).unwrap(), [0xef, 0xbb, 0xbf]);
 }
 
@@ -378,7 +378,7 @@ fn csv_write_options() {
     assert_eq!(String::from_utf8(b.clone()).unwrap(), "\u{feff}1234,5;-0,25;1e-07;1,5e17;3;-2,5e-300\r\n\"1;2\";a\r\n");
     let c = records(&b);
     assert_eq!(c.delimiter, b';');
-    assert_eq!(csv::to_table(&c, false, true).rows[0], nums.map(Value::Number));
+    assert_eq!(csv::to_table(&c, false, true, usize::MAX).unwrap().rows[0], nums.map(Value::Number));
     // TAB and |, LF: the reader finds them again
     let rows = vec![vec![text("a b"), text("c|d"), text("e\tf")], vec![text("1"), Value::Empty, text("x")]];
     for d in [b'\t', b'|', b',', b';'] {

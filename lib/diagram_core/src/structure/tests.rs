@@ -165,6 +165,24 @@ impl Fx {
     }
 }
 
+// many shapes dropped at once (third review, group 6): the page's containers gathered once and
+// what moves as a set (drop_targets went through every top shape and every moving shape for
+// each moving shape: 10^10 steps for 3000 shapes), the container's side of their joining
+// written once (its list read and written again for each member: 8.5 s)
+#[test]
+fn many_shapes_dropped_into_a_container() {
+    let mut f = fx();
+    let c = f.container([0.0, 0.0, 60.0, 60.0], "Container", 0.0, 0.0);
+    let shapes: Vec<ShapeRef> = (0..3000)
+        .map(|i| {
+            let (x, y) = (1.0 + (i % 50) as f64, 1.0 + (i / 50) as f64 * 0.9);
+            f.rect([x, y, x + 0.5, y + 0.5])
+        })
+        .collect();
+    f.move_by(&shapes, [0.1, 0.0]);
+    assert_eq!(members(&f.doc, c).len(), 3000);
+}
+
 #[test]
 fn relationships_parse_and_write() {
     let groups = rel::parse("SUM(DEPENDSON(1,Sheet.566!SheetRef(),Sheet.565!SheetRef()),DEPENDSON(4,Sheet.7!SheetRef()))");

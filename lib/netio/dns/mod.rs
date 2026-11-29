@@ -45,7 +45,9 @@
 // timeout_ms per server and attempt (2 s; resolv.conf "options timeout:" in seconds), attempts
 // rounds over the servers (2; "attempts:"); over TCP when the answer is truncated.  Over UDP an
 // answer counts only from the server asked, with the query's id, as a response (QR) to a
-// standard query; any answer must carry the query's question (an NXDOMAIN too), and only records
+// standard query; any answer must carry the query's question (an NXDOMAIN too; only a FORMERR
+// without EDNS to a query with EDNS may leave it out, and the query goes again without EDNS),
+// and only records
 // of the asked name count, or of the name its CNAME chain in the answer leads to (at most 8
 // steps): records for other names, of other classes and the authority and additional sections
 // are not taken (but an SOA there for the TTL of a negative answer), names compared label by
@@ -359,18 +361,29 @@ fn not_found() -> NetError {
 /// "localhost" and the names under .localhost (RFC 6761 6.3), the absolute form (app.localhost.)
 /// too, as the rules compare names
 fn loopback_name(h: &str) -> bool {
-    let bare = h.trim_end_matches('.');
-    bare.eq_ignore_ascii_case("localhost") || bare.to_ascii_lowercase().ends_with(".localhost")
+    // by its labels: "x\.localhost" is one label, no name under localhost
+    netpkt::dns::labels(h).is_some_and(|l| l.last().is_some_and(|x| x.eq_ignore_ascii_case(b"localhost")))
+}
+
+/// a name without its final dot when that dot is the root's, and whether there was one ("a\."
+/// ends in an escaped dot, part of its label)
+fn strip_root(h: &str) -> (&str, bool) {
+    let b = h.as_bytes();
+    if b.last() != Some(&b'.') {
+        return (h, false);
+    }
+    let escapes = b[..b.len() - 1].iter().rev().take_while(|&&c| c == b'\\').count();
+    if escapes % 2 == 1 { (h, false) } else { (&h[..h.len() - 1], true) }
 }
 
 /// the names to try for `h`: as given first when it has enough dots (or ends with a dot), then
 /// with the search domains
 fn candidates(h: &str, cfg: &Config) -> Vec<String> {
-    let absolute = h.ends_with('.');
+    let (bare, absolute) = strip_root(h);
     let mut names: Vec<String> = Vec::new();
     let dots = h.matches('.').count();
     if absolute || dots >= cfg.ndots {
-        names.push(String::from(h.trim_end_matches('.')));
+        names.push(String::from(bare));
     }
     if !absolute {
         names.extend(cfg.search.iter().map(|d| format!("{}.{}", h, d)));

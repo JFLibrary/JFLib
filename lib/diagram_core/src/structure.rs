@@ -62,7 +62,7 @@ pub mod rel;
 #[cfg(test)]
 mod tests;
 
-use alloc::collections::BTreeSet;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -634,11 +634,23 @@ pub fn within(doc: &Document, inner: ShapeRef, outer: ShapeRef) -> bool {
 /// each enclosing container, nested ones too: a process shape is in its lane, its phase and
 /// the lanes' list), and a list whose box holds its middle and that takes it as an item
 pub fn drop_targets(doc: &Document, owner: Owner, s: ShapeRef, moving: &[ShapeRef]) -> Vec<ShapeRef> {
+    let moving: BTreeSet<ShapeRef> = moving.iter().copied().collect();
+    drop_targets_in(doc, s, &containers_on(doc, owner), &moving)
+}
+
+/// the containers and lists among the top shapes of `owner`, in their order (what drop_targets
+/// and edge::targets look through: gathered once when many shapes move)
+pub(crate) fn containers_on(doc: &Document, owner: Owner) -> Vec<ShapeRef> {
+    doc.top_shapes(owner).filter(|&c| is_container(doc, c)).collect()
+}
+
+/// drop_targets among `conts` (containers_on), `moving` as a set
+pub(crate) fn drop_targets_in(doc: &Document, s: ShapeRef, conts: &[ShapeRef], moving: &BTreeSet<ShapeRef>) -> Vec<ShapeRef> {
     let b = shape_box(doc, s);
     let mid = [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
     let mut out: Vec<ShapeRef> = Vec::new();
-    for c in doc.top_shapes(owner) {
-        if c == s || moving.contains(&c) || !is_container(doc, c) {
+    for &c in conts {
+        if c == s || moving.contains(&c) {
             continue;
         }
         let cb = shape_box(doc, c);
@@ -928,6 +940,13 @@ pub fn move_in_list(tx: &mut Transaction, eng: &mut Engine, l: ShapeRef, s: Shap
 /// to follow)
 pub fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef], membership: bool) -> Result<Vec<ShapeRef>, EditError> {
     let moving = carried(tx.doc(), shapes);
+    // what moves as a set and the page's containers once: the loop below looked through every
+    // top shape and every moving shape for each moving shape (joining and leaving change no
+    // shape's kind)
+    let moving_set: BTreeSet<ShapeRef> = moving.iter().copied().collect();
+    let conts = if membership { containers_on(tx.doc(), owner) } else { Vec::new() };
+    // plain containers -> the members they take (their side written after the loop)
+    let mut pending: BTreeMap<ShapeRef, Vec<ShapeRef>> = BTreeMap::new();
     let mut relchg: Vec<ShapeRef> = Vec::new();
     let mut touched: BTreeSet<ShapeRef> = BTreeSet::new();
     for &s in shapes {
@@ -945,14 +964,14 @@ pub fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[Sh
                 if !joins_by_position(doc, s) {
                     continue;
                 }
-                (containers_of(doc, s), drop_targets(doc, owner, s, &moving))
+                (containers_of(doc, s), drop_targets_in(doc, s, &conts, &moving_set))
             };
             // (JD21, ST-03) the containers whose edge it lies across (not those it is wholly in)
             // a plain member moved partly out stays one (the container grows, JD10): only a shape
             // that comes from outside or sits on an edge already takes an edge
             let edges: Vec<(ShapeRef, Edge)> = {
                 let doc = tx.doc();
-                edge::targets(doc, owner, s, &moving).into_iter().filter(|e| !targets.contains(&e.0) && !(now.contains(&e.0) && edge::edge_of(doc, s, e.0).is_none())).collect()
+                edge::targets_in(doc, s, &conts, &moving_set).into_iter().filter(|e| !targets.contains(&e.0) && !(now.contains(&e.0) && edge::edge_of(doc, s, e.0).is_none())).collect()
             };
             // it found containers it is not in yet: it leaves the ones it is not wholly in
             let found = targets.iter().chain(edges.iter().map(|e| &e.0)).any(|t| !now.contains(t));
@@ -960,7 +979,7 @@ pub fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[Sh
             for &c in &now {
                 let keep = {
                     let doc = tx.doc();
-                    moving.contains(&c)
+                    moving_set.contains(&c)
                         || targets.contains(&c)
                         || edges.iter().any(|e| e.0 == c)
                         || container(doc, c).is_some_and(|i| i.locked)
@@ -986,8 +1005,21 @@ pub fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[Sh
                 if locked {
                     continue;
                 }
-                let at = if is_list { Some(index_by_place(tx.doc(), t, s)) } else { None };
-                join(tx, t, &[s], at)?;
+                if is_list {
+                    let at = Some(index_by_place(tx.doc(), t, s));
+                    join(tx, t, &[s], at)?;
+                } else if s != t {
+                    // a plain container: the member's side now (the loop reads it), the
+                    // container's once for all its new members after the loop (its list read
+                    // and written again for each member was quadratic)
+                    let mut r = rel::relations(tx.doc(), s);
+                    let l = r.get_mut(REL_MEMBER);
+                    if !l.contains(&t) {
+                        l.push(t);
+                        rel::write(tx, s, &r)?;
+                    }
+                    pending.entry(t).or_default().push(s);
+                }
                 relchg.push(t);
                 relchg.push(s);
                 touched.insert(t);
@@ -1013,7 +1045,7 @@ pub fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[Sh
             }
             // a list member dropped elsewhere in its list: its new place in the order
             for &l in &stays {
-                if moving.contains(&l) || list_of(tx.doc(), s) != Some(l) {
+                if moving_set.contains(&l) || list_of(tx.doc(), s) != Some(l) {
                     continue;
                 }
                 let (k, pos) = {
@@ -1029,6 +1061,27 @@ pub fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[Sh
                     relchg.push(l);
                 }
             }
+        }
+    }
+    for (c, members) in pending {
+        if tx.doc().shape(c).is_none() {
+            continue;
+        }
+        let mut r = rel::relations(tx.doc(), c);
+        let mut add: Vec<ShapeRef> = Vec::new();
+        let mut have: BTreeSet<ShapeRef> = r.get(REL_CONTAINER).iter().copied().collect();
+        for s in members {
+            // (a member that left again in the loop names the container no more)
+            if !have.contains(&s) && rel::relations(tx.doc(), s).get(REL_MEMBER).contains(&c) {
+                have.insert(s);
+                add.push(s);
+            }
+        }
+        let l = r.get_mut(REL_CONTAINER);
+        let before = l.len();
+        l.extend(add);
+        if l.len() != before {
+            rel::write(tx, c, &r)?;
         }
     }
     recalc(tx, eng, &relchg)?;

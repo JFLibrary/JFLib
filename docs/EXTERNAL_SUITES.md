@@ -540,7 +540,7 @@ Every case gave the same records and the same RCODE. What the runs found:
   `/tmp/jf-unbound-*`, which one line in the profile's local part allows:
 
   ```
-  echo 'owner /tmp/jf-unbound-*/** r,' | sudo tee /etc/apparmor.d/local/usr.sbin.unbound
+  echo 'owner /tmp/jf-unbound-*/** r,' | sudo tee -a /etc/apparmor.d/local/usr.sbin.unbound
   sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.unbound
   ```
 

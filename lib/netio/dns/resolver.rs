@@ -109,7 +109,8 @@ pub fn read_reply(m: &[u8], q: &[u8]) -> Reply {
     }
     match rcode {
         0 => {}
-        3 => return Reply::NoName(negative_ttl(&a, &name)),
+        // at the end of a CNAME chain: no longer than the chain holds
+        3 => return Reply::NoName(negative_ttl(&a, &name).map(|t| t.min(ttl))),
         r => return Reply::Failed(r),
     }
     let any = question.qtype == wire::TYPE_ANY;

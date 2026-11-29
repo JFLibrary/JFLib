@@ -49,6 +49,8 @@ pub(super) struct Shading {
     pub bbox: Option<[f64; 4]>,
     background: Option<[u8; 3]>,
     lut: OnceCell<Vec<[u8; 4]>>,
+    /// the rendering intent the shading was first drawn under
+    intent: u8,
 }
 
 /// reads n-bit values MSB first
@@ -80,21 +82,21 @@ impl Bits<'_> {
 }
 
 impl Shading {
-    pub fn parse(doc: &Document, o: &Object, res: &Dict) -> Option<Shading> {
+    pub fn parse(doc: &Document, o: &Object, res: &Dict, oi: &super::color::Oi, intent: u8) -> Option<Shading> {
         let o = doc.resolve(o);
         let (d, stream): (Dict, Option<Stream>) = match &o {
             Object::Dict(d) => (d.clone(), None),
             Object::Stream(s) => (s.dict.clone(), Some((**s).clone())),
             _ => return None,
         };
-        let cs = Cs::parse(doc, d.get("ColorSpace")?, res)?;
+        let cs = Cs::parse(doc, d.get("ColorSpace")?, res, oi)?;
         let f = d.get("Function").and_then(|f| Func::parse(doc, f));
         let ncomp = if f.is_some() { 1 } else { cs.n() };
         let bbox = doc.key(&d, "BBox").as_rect();
         let background = {
             let b = super::color::nums(doc, &doc.key(&d, "Background"));
             (b.len() == cs.n()).then(|| {
-                let c = cs.rgb(&b);
+                let c = cs.rgb_i(&b, intent, false);
                 [to8(c[0]), to8(c[1]), to8(c[2])]
             })
         };
@@ -289,7 +291,7 @@ impl Shading {
             }
             _ => return None,
         };
-        Some(Shading { kind, cs, f, ncomp, bbox, background, lut: OnceCell::new() })
+        Some(Shading { kind, cs, f, ncomp, bbox, background, lut: OnceCell::new(), intent })
     }
 
     /// the colour of components c (the function's input when there is one)
@@ -298,9 +300,9 @@ impl Shading {
             Some(f) => {
                 f.eval(&c[..self.ncomp.min(c.len())], out);
                 out.resize(self.cs.n(), 0.0);
-                self.cs.rgb(out)
+                self.cs.rgb_px(out, self.intent)
             }
-            None => self.cs.rgb(&c[..self.ncomp.min(c.len())]),
+            None => self.cs.rgb_px(&c[..self.ncomp.min(c.len())], self.intent),
         };
         [to8(v[0]), to8(v[1]), to8(v[2])]
     }
@@ -427,7 +429,7 @@ impl Analytic {
                 let Some(f) = &sh.f else { return [0; 4] };
                 f.eval(&[u, v], tmp);
                 tmp.resize(sh.cs.n(), 0.0);
-                let c = sh.cs.rgb(tmp);
+                let c = sh.cs.rgb_px(tmp, sh.intent);
                 [to8(c[0]), to8(c[1]), to8(c[2]), 255]
             }
             _ => [0; 4],
@@ -584,7 +586,7 @@ fn mesh_layer(run: &mut Run, sh: &Shading, m: &M, area: Rect, background: Option
         if x0 >= x1 || y0 >= y1 {
             continue;
         }
-        if !run.spend(((x1 - x0) as u64) * ((y1 - y0) as u64)) {
+        if !run.spend(((x1 - x0) as u64) * ((y1 - y0) as u64) * sh.cs.px_cost()) {
             return None;
         }
         let det = (v[1].0 - v[0].0) * (v[2].1 - v[0].1) - (v[2].0 - v[0].0) * (v[1].1 - v[0].1);
@@ -617,6 +619,22 @@ fn mesh_layer(run: &mut Run, sh: &Shading, m: &M, area: Rect, background: Option
 
 /// a shader for a shading drawn through matrix m (shading space -> device) over area
 fn shading_shader(run: &mut Run, sh: &Rc<Shading>, m: &M, area: Rect, background: Option<[u8; 3]>) -> Option<Box<dyn Shader>> {
+    // a colour that costs more than a pixel (an ICC profile of many components): its work
+    // before the colours are made, per pixel of the area for function-based shadings, the
+    // table once for axial and radial ones (meshes count theirs in mesh_layer)
+    let cost = sh.cs.px_cost();
+    if cost > 1 {
+        let px = ((area[2] - area[0]).max(0) as u64) * ((area[3] - area[1]).max(0) as u64);
+        let n = match sh.kind {
+            Kind::Func { .. } => px,
+            Kind::Mesh { .. } | Kind::Patches { .. } => 0,
+            _ if sh.lut.get().is_none() => LUT as u64,
+            _ => 0,
+        };
+        if !run.spend(n.saturating_mul(cost)) {
+            return None;
+        }
+    }
     match sh.kind {
         Kind::Mesh { .. } | Kind::Patches { .. } => {
             let layer = mesh_layer(run, sh, m, area, background)?;
@@ -629,12 +647,13 @@ fn shading_shader(run: &mut Run, sh: &Rc<Shading>, m: &M, area: Rect, background
 /// sh: the shading over the clip (and its BBox)
 pub(super) fn sh(run: &mut Run, o: &Object, res: &Rc<Res>) {
     let r = o.as_ref();
-    let sh = match r.and_then(|r| run.shadings.get(&r).cloned()) {
+    let intent = run.gs.intent;
+    let sh = match r.and_then(|r| run.shadings.get(&(r, intent, res.key)).cloned()) {
         Some(s) => s,
         None => {
-            let s = Shading::parse(run.doc, o, &res.all).map(Rc::new);
+            let s = Shading::parse(run.doc, o, &res.all, &run.oi, intent).map(Rc::new);
             if let Some(r) = r {
-                run.shadings.insert(r, s.clone());
+                run.shadings.insert((r, intent, res.key), s.clone());
             }
             s
         }
@@ -711,12 +730,17 @@ impl Pattern {
             2 => {
                 let so = d.get("Shading")?.clone();
                 let r = so.as_ref();
-                let sh = match r.and_then(|r| run.shadings.get(&r).cloned()) {
+                // the pattern's own /ExtGState may name the rendering intent
+                let intent = match doc.key(&doc.dict(&doc.key(&d, "ExtGState")), "RI") {
+                    Object::Name(n) => super::color::intent_of(&n.0),
+                    _ => run.gs.intent,
+                };
+                let sh = match r.and_then(|r| run.shadings.get(&(r, intent, 0)).cloned()) {
                     Some(s) => s?,
                     None => {
-                        let s = Shading::parse(doc, &so, &Dict::new()).map(Rc::new);
+                        let s = Shading::parse(doc, &so, &Dict::new(), &run.oi, intent).map(Rc::new);
                         if let Some(r) = r {
-                            run.shadings.insert(r, s.clone());
+                            run.shadings.insert((r, intent, 0), s.clone());
                         }
                         s?
                     }
@@ -785,7 +809,7 @@ fn tile(run: &mut Run, t: &Tiling, colour: [u8; 3]) -> Option<(Rc<Layer>, M)> {
             run.hidden = 0;
             if !t.coloured {
                 let gray = Rc::new(Cs::Rgb);
-                let mut p = Paint::new(gray);
+                let mut p = Paint::new(gray, run.gs.intent);
                 p.rgb = colour;
                 run.gs.fill = p.clone();
                 run.gs.stroke = p;

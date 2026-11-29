@@ -116,7 +116,8 @@ pub struct Field {
     /// the full name: the partial names of its parents and its own, with dots
     pub name: String,
     pub kind: FieldKind,
-    /// the value: text, the chosen option(s), a button's state ("Off" when not checked)
+    /// the value: text, the chosen option(s), a button's state ("Off" when not checked; the
+    /// export value of /Opt when the state is a place in it)
     pub value: Vec<String>,
     /// /Ff
     pub flags: u32,
@@ -500,6 +501,14 @@ impl Document {
                     .collect(),
                 _ => Vec::new(),
             };
+            // a button's state that is a place in /Opt stands for that export value (12.7.4.2.4)
+            if matches!(kind, FieldKind::CheckBox | FieldKind::Radio) && !options.is_empty() {
+                for v in value.iter_mut() {
+                    if let Some(o) = v.parse::<usize>().ok().and_then(|i| options.get(i)) {
+                        *v = o.clone();
+                    }
+                }
+            }
             let mut widgets = Vec::new();
             let wlist: Vec<Object> = if kids.is_empty() { alloc::vec![o.clone()] } else { kids };
             for w in &wlist {

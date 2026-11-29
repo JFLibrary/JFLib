@@ -94,12 +94,18 @@ pub fn straddles(doc: &Document, c: ShapeRef, s: ShapeRef) -> Option<Edge> {
 /// the containers on `owner` (not among `moving`) whose edge shape `s` lies across, that take
 /// it and are not locked, with the edge
 pub fn targets(doc: &Document, owner: Owner, s: ShapeRef, moving: &[ShapeRef]) -> Vec<(ShapeRef, Edge)> {
+    let moving: alloc::collections::BTreeSet<ShapeRef> = moving.iter().copied().collect();
+    targets_in(doc, s, &super::containers_on(doc, owner), &moving)
+}
+
+/// targets among `conts` (structure::containers_on), `moving` as a set
+pub(crate) fn targets_in(doc: &Document, s: ShapeRef, conts: &[ShapeRef], moving: &alloc::collections::BTreeSet<ShapeRef>) -> Vec<(ShapeRef, Edge)> {
     if !joins_by_position(doc, s) {
         return Vec::new();
     }
     let mut out = Vec::new();
-    for c in doc.top_shapes(owner) {
-        if c == s || moving.contains(&c) || !is_container(doc, c) || !accepts(doc, c, s) || container(doc, c).is_some_and(|i| i.locked) {
+    for &c in conts {
+        if c == s || moving.contains(&c) || !accepts(doc, c, s) || container(doc, c).is_some_and(|i| i.locked) {
             continue;
         }
         if let Some(e) = straddles(doc, c, s) {

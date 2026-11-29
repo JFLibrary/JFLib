@@ -7,6 +7,11 @@
 //   render_basic     page sizes (boxes, rotation, dpi), the paper, regions, fills and fill
 //                    rules, strokes (pixel aligned, dashes, hairlines), clipping, cm, q / Q
 //   render_color     every colour space, CMYK as inks, functions of type 0, 2, 3 and 4
+//   render_icc       ICCBased spaces of profiles made here (grey, Display P3, a CMYK LUT whose
+//                    intents differ): fills, strokes, images of 4 to 16 bits with Decode,
+//                    Indexed, Separation, shadings, ri / RI / /Intent, Default* of the resources
+//                    and of forms, output intents of the catalog and the page, a JP2 header's
+//                    profile, broken profiles (their /Alternate), 20 profiles, 15 components
 //   render_image     bit depths, Decode, Indexed, stencil and colour-key masks, soft masks,
 //                    inline images, JPEG, CCITT Group 3 and 4, enlarged and shrunk images
 //   render_shade     axial, radial, function-based and mesh shadings, shading patterns, tiling
@@ -39,6 +44,7 @@ pub const GROUPS: &[(&str, fn(&mut T))] = &[
     ("render_transp", render_transp),
     ("render_text", render_text),
     ("render_cjk", render_cjk),
+    ("render_icc", render_icc),
     ("render_annot", render_annot),
     ("render_hostile", render_hostile),
     ("render_budget", render_budget),
@@ -691,6 +697,495 @@ struct Serif;
 impl pdf::read::FontSource for Serif {
     fn find(&self, _q: &pdf::read::FontQuery) -> Option<(Vec<u8>, u32)> {
         Some((crate::sample::SERIF.to_vec(), 0))
+    }
+}
+
+// ------------------------------------------------------------------ render_icc
+
+fn pw(x: f64, y: f64) -> f64 {
+    rt::x87::pow(x, y)
+}
+
+/// a linear value in sRGB's encoding
+fn srgb8(v: f64) -> u8 {
+    let v = v.clamp(0.0, 1.0);
+    let e = if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * pw(v, 1.0 / 2.4) - 0.055 };
+    (e * 255.0 + 0.5) as u8
+}
+
+/// XYZ (D50) as sRGB: Bradford to D65, the sRGB matrix (an independent model of the CMM's
+/// result, within a step or two)
+fn xyz50_srgb8(x: [f64; 3]) -> [u8; 3] {
+    const BR: [[f64; 3]; 3] = [[0.9555766, -0.0230393, 0.0631636], [-0.0282895, 1.0099416, 0.0210077], [0.0122982, -0.0204830, 1.3299098]];
+    const M: [[f64; 3]; 3] = [[3.2404542, -1.5371385, -0.4985314], [-0.9692660, 1.8760108, 0.0415560], [0.0556434, -0.2040259, 1.0572252]];
+    let mv = |m: &[[f64; 3]; 3], v: [f64; 3]| [0, 1, 2].map(|r| m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2]);
+    mv(&M, mv(&BR, x)).map(srgb8)
+}
+
+/// CIE Lab (D50) as sRGB
+fn lab8(l: [f64; 3]) -> [u8; 3] {
+    let fy = (l[0] + 16.0) / 116.0;
+    let fi = |t: f64| if t > 6.0 / 29.0 { t * t * t } else { 108.0 / 841.0 * (t - 4.0 / 29.0) };
+    xyz50_srgb8([0.9642 * fi(fy + l[1] / 500.0), fi(fy), 0.8249 * fi(fy - l[2] / 200.0)])
+}
+
+/// Display P3 as sRGB (colours outside clipped)
+fn p3_8(r: f64, g: f64, b: f64) -> [u8; 3] {
+    let lin = |v: f64| if v <= 0.04045 { v / 12.92 } else { pw((v + 0.055) / 1.055, 2.4) };
+    let (r, g, b) = (lin(r), lin(g), lin(b));
+    let x = [0.4865709 * r + 0.2656677 * g + 0.1982173 * b, 0.2289746 * r + 0.6917385 * g + 0.0792869 * b, 0.0451134 * g + 1.0439444 * b];
+    const M: [[f64; 3]; 3] = [[3.2404542, -1.5371385, -0.4985314], [-0.9692660, 1.8760108, 0.0415560], [0.0556434, -0.2040259, 1.0572252]];
+    [0, 1, 2].map(|i| srgb8(M[i][0] * x[0] + M[i][1] * x[1] + M[i][2] * x[2]))
+}
+
+/// grey of the built-in profile (gamma 2.2) as sRGB
+fn g22(v: f64) -> [u8; 3] {
+    let s = srgb8(pw(v, 2.2));
+    [s, s, s]
+}
+
+/// the Lab of corner (c, m, y, k) of the test CMYK profile: A2B0 (perceptual), else A2B1
+/// (relative colorimetric, another colour)
+fn node_lab(cmyk: [f64; 4], perceptual: bool) -> [f64; 3] {
+    let [c, m, y, k] = cmyk;
+    if k >= 1.0 {
+        return [0.0, 0.0, 0.0];
+    }
+    let l = 100.0 - 30.0 * c - 25.0 * m - 5.0 * y;
+    let a = -40.0 * c + 70.0 * m - 5.0 * y;
+    let b = -30.0 * c - 20.0 * m + 80.0 * y;
+    if perceptual { [l, a, b] } else { [l, -0.5 * a, -0.5 * b] }
+}
+
+fn node8(cmyk: [f64; 4], perceptual: bool) -> [u8; 3] {
+    lab8(node_lab(cmyk, perceptual))
+}
+
+/// an ICC profile: header (class, space, PCS, version, a byte of its creator to tell copies
+/// apart) and tags
+fn icc_profile(class: &[u8; 4], space: &[u8; 4], pcs: &[u8; 4], version: u32, id: u8, tags: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
+    let n = tags.len();
+    let mut table = Vec::new();
+    let mut body = Vec::new();
+    let base = 128 + 4 + 12 * n;
+    for (sig, d) in tags {
+        while (base + body.len()) % 4 != 0 {
+            body.push(0);
+        }
+        table.extend_from_slice(*sig);
+        table.extend_from_slice(&((base + body.len()) as u32).to_be_bytes());
+        table.extend_from_slice(&(d.len() as u32).to_be_bytes());
+        body.extend_from_slice(d);
+    }
+    let size = base + body.len();
+    let mut h = vec![0u8; 128];
+    h[0..4].copy_from_slice(&(size as u32).to_be_bytes());
+    h[4..8].copy_from_slice(b"jfcm");
+    h[8..12].copy_from_slice(&version.to_be_bytes());
+    h[12..16].copy_from_slice(class);
+    h[16..20].copy_from_slice(space);
+    h[20..24].copy_from_slice(pcs);
+    h[36..40].copy_from_slice(b"acsp");
+    for (i, v) in [63190i32, 65536, 54061].iter().enumerate() {
+        h[68 + 4 * i..72 + 4 * i].copy_from_slice(&v.to_be_bytes());
+    }
+    h[80] = id;
+    h.extend_from_slice(&(n as u32).to_be_bytes());
+    h.extend_from_slice(&table);
+    h.extend_from_slice(&body);
+    h
+}
+
+fn xyz_tag(v: [f64; 3]) -> Vec<u8> {
+    let mut d = b"XYZ \0\0\0\0".to_vec();
+    for x in v {
+        d.extend_from_slice(&((x * 65536.0 + 0.5) as i32).to_be_bytes());
+    }
+    d
+}
+
+/// a lut16 of n inputs (grid 2, identity tables) whose CLUT gives Lab (v2 encoding) at the corners
+fn lut16_lab(n: usize, lab: impl Fn(usize) -> [f64; 3]) -> Vec<u8> {
+    let mut d = b"mft2\0\0\0\0".to_vec();
+    d.extend_from_slice(&[n as u8, 3, 2, 0]);
+    for i in 0..9 {
+        d.extend_from_slice(&(if i % 4 == 0 { 65536i32 } else { 0 }).to_be_bytes());
+    }
+    d.extend_from_slice(&2u16.to_be_bytes());
+    d.extend_from_slice(&2u16.to_be_bytes());
+    for _ in 0..n {
+        d.extend_from_slice(&[0, 0, 0xFF, 0xFF]);
+    }
+    for i in 0..1usize << n {
+        let l = lab(i);
+        let enc = [l[0] / 100.0 * 65280.0, (l[1] + 128.0) * 256.0, (l[2] + 128.0) * 256.0];
+        for v in enc {
+            d.extend_from_slice(&(v.clamp(0.0, 65535.0) as u16).to_be_bytes());
+        }
+    }
+    for _ in 0..3 {
+        d.extend_from_slice(&[0, 0, 0xFF, 0xFF]);
+    }
+    d
+}
+
+/// the test CMYK profile: v2, an output class, Lab PCS; A2B0 and A2B1 of node_lab
+fn cmyk_icc(id: u8) -> Vec<u8> {
+    // corner i: c is the slowest input
+    let corner = |i: usize| [(i >> 3) & 1, (i >> 2) & 1, (i >> 1) & 1, i & 1].map(|b| b as f64);
+    icc_profile(
+        b"prtr",
+        b"CMYK",
+        b"Lab ",
+        0x0210_0000,
+        id,
+        &[(b"A2B0", lut16_lab(4, |i| node_lab(corner(i), true))), (b"A2B1", lut16_lab(4, |i| node_lab(corner(i), false))), (b"wtpt", xyz_tag([0.9642, 1.0, 0.8249]))],
+    )
+}
+
+/// JP2 with the colr box of its header replaced by an ICC profile (method 2)
+fn jp2_icc(jp2: &[u8], icc: &[u8]) -> Vec<u8> {
+    let be = |d: &[u8], o: usize| u32::from_be_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]]) as usize;
+    let mut out = Vec::new();
+    let mut p = 0;
+    while p + 8 <= jp2.len() {
+        let len = be(jp2, p);
+        let len = if len == 0 { jp2.len() - p } else { len };
+        let ty = &jp2[p + 4..p + 8];
+        let mut body = jp2[p + 8..p + len].to_vec();
+        if ty == b"jp2h" {
+            let mut nb = Vec::new();
+            let mut q = 0;
+            while q + 8 <= body.len() {
+                let l2 = be(&body, q);
+                if &body[q + 4..q + 8] == b"colr" {
+                    let mut c = vec![2u8, 0, 0];
+                    c.extend_from_slice(icc);
+                    nb.extend_from_slice(&((8 + c.len()) as u32).to_be_bytes());
+                    nb.extend_from_slice(b"colr");
+                    nb.extend_from_slice(&c);
+                } else {
+                    nb.extend_from_slice(&body[q..q + l2]);
+                }
+                q += l2;
+            }
+            body = nb;
+        }
+        out.extend_from_slice(&((8 + body.len()) as u32).to_be_bytes());
+        out.extend_from_slice(ty);
+        out.extend_from_slice(&body);
+        p += len;
+    }
+    out
+}
+
+/// one page of 100 x 100 points with more in the catalog
+fn page_cat(content: &[u8], res: &str, extra: &[(u32, Vec<u8>)], page_extra: &str, cat_extra: &str) -> Vec<u8> {
+    let mut m = Mk::new();
+    m.add(1, format!("<< /Type /Catalog /Pages 2 0 R {cat_extra} >>"))
+        .add(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+        .add(3, format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources << {res} >> {page_extra} >>"))
+        .add(4, flate("", content));
+    for (n, b) in extra {
+        m.add(*n, b);
+    }
+    m.table("/Root 1 0 R")
+}
+
+fn render_icc(t: &mut T) {
+    use img_core::icc_xform::{icc_builtin, ICC_BI_GRAY22, ICC_BI_P3};
+    let p3 = icc_builtin(ICC_BI_P3).unwrap_or(&[]).to_vec();
+    let gray = icc_builtin(ICC_BI_GRAY22).unwrap_or(&[]).to_vec();
+    let cmyk = cmyk_icc(0);
+    let objs: Vec<(u32, Vec<u8>)> = vec![
+        (10, stream("/N 3", &p3)),
+        (11, stream("/N 1", &gray)),
+        (12, stream("/N 4", &cmyk)),
+        (13, stream("/N 3 /Range [0 2 0 2 0 2]", &p3)),
+        (14, stream("/N 3 /Alternate /DeviceRGB", b"this is no ICC profile")),
+        // a profile of three components named /N 4: DeviceCMYK
+        (15, stream("/N 4", &p3)),
+    ];
+    let cs = "/ColorSpace << /P [/ICCBased 10 0 R] /G [/ICCBased 11 0 R] /K [/ICCBased 12 0 R] /R [/ICCBased 13 0 R] \
+              /Bad [/ICCBased 14 0 R] /BadN [/ICCBased 15 0 R] /I [/Indexed /P 1 <808080ff0000>] \
+              /S [/Separation /Spot /K << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [1 0 0 0] /N 1 >>] >>";
+    let patch = |op: &str| -> Vec<u8> { format!("{op} 0 0 100 100 re f").into_bytes() };
+    let rel = |c: [f64; 4]| node8(c, false);
+    let per = |c: [f64; 4]| node8(c, true);
+    let mid = {
+        let (w, c) = (node_lab([0.0; 4], false), node_lab([1.0, 0.0, 0.0, 0.0], false));
+        lab8([0, 1, 2].map(|i| (w[i] + c[i]) / 2.0))
+    };
+    let h = 128.0 / 255.0;
+    for (op, want, tol) in [
+        ("/G cs 0.2 sc", g22(0.2), 1),
+        ("/G cs 0.8 sc", g22(0.8), 1),
+        ("/P cs 0.5 0.5 0.5 sc", p3_8(0.5, 0.5, 0.5), 1),
+        ("/P cs 0 0.5 0 sc", p3_8(0.0, 0.5, 0.0), 2),
+        ("/P cs 0.8 0.4 0.2 sc", p3_8(0.8, 0.4, 0.2), 2),
+        ("/P cs 1 0 0 sc", RED, 1),
+        ("/R cs 0 1 0 sc", p3_8(0.0, 0.5, 0.0), 2),
+        ("/K cs 0 0 0 0 scn", WHITE, 1),
+        ("/K cs 0 0 0 1 scn", BLACK, 1),
+        ("/K cs 1 0 0 0 scn", rel([1.0, 0.0, 0.0, 0.0]), 2),
+        ("/K cs 0 1 0 0 scn", rel([0.0, 1.0, 0.0, 0.0]), 2),
+        ("/K cs 0 0 1 0 scn", rel([0.0, 0.0, 1.0, 0.0]), 2),
+        ("/K cs 0.5 0 0 0 scn", mid, 2),
+        ("/Perceptual ri /K cs 1 0 0 0 scn", per([1.0, 0.0, 0.0, 0.0]), 2),
+        ("/K cs 0 1 0 0 scn /Perceptual ri", per([0.0, 1.0, 0.0, 0.0]), 2),
+        ("/Saturation ri /K cs 0 1 0 0 scn", per([0.0, 1.0, 0.0, 0.0]), 2),
+        ("/AbsoluteColorimetric ri /K cs 0 1 0 0 scn", rel([0.0, 1.0, 0.0, 0.0]), 2),
+        ("/Nonsense ri /K cs 0 1 0 0 scn", rel([0.0, 1.0, 0.0, 0.0]), 2),
+        ("/Perceptual ri q /RelativeColorimetric ri Q /K cs 0 1 0 0 scn", per([0.0, 1.0, 0.0, 0.0]), 2),
+        ("/I cs 0 sc", p3_8(h, h, h), 2),
+        ("/S cs 1 scn", rel([1.0, 0.0, 0.0, 0.0]), 2),
+        ("/Bad cs 0 0.5 0 sc", [0, 128, 0], 1),
+        ("/BadN cs 1 0 0 0 scn", [0, 173, 239], 1),
+    ] {
+        expect(t, &format!("ICC colour: {op}"), page(patch(op).as_slice(), cs, &objs, ""), &[(50.0, 50.0, want)], tol);
+    }
+    let gs = format!("{cs} /ExtGState << /GS0 << /RI /Perceptual >> >>");
+    expect(t, "ICC: ExtGState RI", page(b"/GS0 gs /K cs 0 1 0 0 scn 0 0 100 100 re f", &gs, &objs, ""), &[(50.0, 50.0, per([0.0, 1.0, 0.0, 0.0]))], 2);
+    expect(t, "ICC: stroke", page(b"/K CS 0 1 0 0 SCN 20 w 0 50 m 100 50 l S", cs, &objs, ""), &[(50.0, 50.0, rel([0.0, 1.0, 0.0, 0.0])), (50.0, 10.0, WHITE)], 2);
+
+    // images: two pixels, left and right
+    let image = |dict: &str, data: &[u8], res_extra: &str| -> Vec<u8> {
+        let mut o = objs.clone();
+        o.push((20, img(dict, data)));
+        page(b"q 100 0 0 100 0 0 cm /I0 Do Q", &format!("{cs} /XObject << /I0 20 0 R >> {res_extra}"), &o, "")
+    };
+    let lr = |a: [u8; 3], b: [u8; 3]| [(25.0, 50.0, a), (75.0, 50.0, b)];
+    let (c1, m1) = ([1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]);
+    let im = "/Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace /K";
+    expect(t, "ICC image CMYK 8-bit", image(im, &[255, 0, 0, 0, 0, 255, 0, 0], ""), &lr(rel(c1), rel(m1)), 2);
+    expect(t, "ICC image /Intent", image(&format!("{im} /Intent /Perceptual"), &[255, 0, 0, 0, 0, 255, 0, 0], ""), &lr(per(c1), per(m1)), 2);
+    expect(t, "ICC image Decode", image(&format!("{im} /Decode [1 0 1 0 1 0 1 0]"), &[0, 255, 255, 255, 255, 0, 255, 255], ""), &lr(rel(c1), rel(m1)), 2);
+    expect(t, "ICC image CMYK 16-bit", image("/Width 2 /Height 1 /BitsPerComponent 16 /ColorSpace /K", &[255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0], ""), &lr(rel(c1), rel(m1)), 2);
+    expect(t, "ICC image CMYK 4-bit", image("/Width 2 /Height 1 /BitsPerComponent 4 /ColorSpace /K", &[0xF0, 0x00, 0x0F, 0x00], ""), &lr(rel(c1), rel(m1)), 2);
+    expect(t, "ICC image RGB 8-bit", image("/Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace /P", &[128, 128, 128, 0, 128, 0], ""), &lr(p3_8(h, h, h), p3_8(0.0, h, 0.0)), 2);
+    expect(t, "ICC image RGB with Decode", image("/Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace /P /Decode [1 0 1 0 1 0]", &[127, 127, 127, 255, 127, 255], ""), &lr(p3_8(h, h, h), p3_8(0.0, h, 0.0)), 2);
+    expect(t, "ICC image grey", image("/Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace /G", &[51, 204], ""), &lr(g22(0.2), g22(0.8)), 1);
+    // a CMYK JPEG in the profile (img_jpeg writes it; its samples as stored, not inverted)
+    // shading
+    let sh = format!("{cs} /Shading << /Sh << /ShadingType 2 /ColorSpace /K /Coords [0 0 100 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 1 0 0] /N 1 >> /Extend [true true] >> >>");
+    expect(t, "ICC shading", page(b"/Sh sh", &sh, &objs, ""), &[(0.5, 50.0, WHITE), (99.5, 50.0, rel(m1))], 3);
+
+    // Default* of the resources
+    let dflt = "/ColorSpace << /DefaultRGB [/ICCBased 10 0 R] /DefaultCMYK [/ICCBased 12 0 R] /DefaultGray [/ICCBased 11 0 R] >>";
+    for (op, want, tol) in [
+        ("0 0.5 0 rg", p3_8(0.0, 0.5, 0.0), 2),
+        ("1 0 0 0 k", rel(c1), 2),
+        ("0.2 g", g22(0.2), 1),
+        ("/DeviceRGB cs 0 0.5 0 sc", p3_8(0.0, 0.5, 0.0), 2),
+        ("/Perceptual ri 0 1 0 0 k", per(m1), 2),
+    ] {
+        expect(t, &format!("Default*: {op}"), page(patch(op).as_slice(), dflt, &objs, ""), &[(50.0, 50.0, want)], tol);
+    }
+    let dimg = |cs_name: &str, data: &[u8]| -> Vec<u8> {
+        let mut o = objs.clone();
+        o.push((20, img(&format!("/Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace {cs_name}"), data)));
+        page(b"q 100 0 0 100 0 0 cm /I0 Do Q", &format!("{dflt} /XObject << /I0 20 0 R >>"), &o, "")
+    };
+    expect(t, "DefaultCMYK: a DeviceCMYK image", dimg("/DeviceCMYK", &[255, 0, 0, 0, 0, 255, 0, 0]), &lr(rel(c1), rel(m1)), 2);
+    expect(t, "DefaultRGB: a DeviceRGB image", dimg("/DeviceRGB", &[128, 128, 128, 0, 128, 0]), &lr(p3_8(h, h, h), p3_8(0.0, h, 0.0)), 2);
+    expect(t, "DefaultCMYK: an Indexed base", page(patch("/X cs 0 sc").as_slice(), "/ColorSpace << /DefaultCMYK [/ICCBased 12 0 R] /X [/Indexed /DeviceCMYK 0 <FF000000>] >>", &objs, ""), &[(50.0, 50.0, rel(c1))], 2);
+    // a Default* whose profile fails is its /Alternate (no loop), one of another size is not used
+    expect(t, "DefaultRGB that fails", page(patch("0 0.5 0 rg").as_slice(), "/ColorSpace << /DefaultRGB [/ICCBased 14 0 R] >>", &objs, ""), &[(50.0, 50.0, [0, 128, 0])], 1);
+    expect(t, "DefaultRGB of one component", page(patch("0 0.5 0 rg").as_slice(), "/ColorSpace << /DefaultRGB [/ICCBased 11 0 R] >>", &objs, ""), &[(50.0, 50.0, [0, 128, 0])], 1);
+    // only inside the form whose resources have it
+    let mut fo = objs.clone();
+    fo.push((21, stream(&format!("/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources << {dflt} >>"), b"0 0.5 0 rg 0 0 100 50 re f")));
+    expect(
+        t,
+        "DefaultRGB in a form's resources",
+        page(b"0 0.5 0 rg 0 50 100 50 re f /Fm Do", "/XObject << /Fm 21 0 R >>", &fo, ""),
+        &[(50.0, 75.0, [0, 128, 0]), (50.0, 25.0, p3_8(0.0, 0.5, 0.0))],
+        2,
+    );
+
+    // output intents
+    let oi_cmyk = "/OutputIntents [<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Test) /DestOutputProfile 12 0 R >>]";
+    let oi = |content: &[u8], res: &str, page_extra: &str, cat: &str| page_cat(content, res, &objs, page_extra, cat);
+    expect(t, "output intent: k", oi(&patch("1 0 0 0 k"), "", "", oi_cmyk), &[(50.0, 50.0, rel(c1))], 2);
+    expect(t, "output intent: no RGB profile", oi(&patch("0 0.5 0 rg"), "", "", oi_cmyk), &[(50.0, 50.0, [0, 128, 0])], 1);
+    expect(t, "output intent: DeviceCMYK image", {
+        let mut o = objs.clone();
+        o.push((20, img("/Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceCMYK", &[255, 0, 0, 0, 0, 255, 0, 0])));
+        page_cat(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/XObject << /I0 20 0 R >>", &o, "", oi_cmyk)
+    }, &lr(rel(c1), rel(m1)), 2);
+    expect(t, "output intent of the page (PDF 2.0)", oi(&patch("0 0.5 0 rg"), "", "/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]", ""), &[(50.0, 50.0, p3_8(0.0, 0.5, 0.0))], 2);
+    // DefaultCMYK wins (one that fails is DeviceCMYK, its /Alternate)
+    expect(t, "Default* over the output intent", oi(&patch("1 0 0 0 k"), "/ColorSpace << /DefaultCMYK [/ICCBased 15 0 R] >>", "", oi_cmyk), &[(50.0, 50.0, [0, 173, 239])], 1);
+    expect(t, "output intent without a profile", oi(&patch("1 0 0 0 k"), "", "", "/OutputIntents [<< /S /GTS_PDFX >> 7]"), &[(50.0, 50.0, [0, 173, 239])], 1);
+
+    // a JPEG 2000 image whose JP2 header holds an ICC profile
+    let jp2 = jp2_icc(JP2_GRAY, &gray);
+    let mut jo = objs.clone();
+    jo.push((20, img("/Width 8 /Height 8 /Filter /JPXDecode", &jp2)));
+    expect(
+        t,
+        "JPX with an ICC profile",
+        page(b"q 80 0 0 80 10 10 cm /I0 Do Q", "/XObject << /I0 20 0 R >>", &jo, ""),
+        &[(50.0, 70.0, g22(60.0 / 255.0)), (50.0, 30.0, g22(220.0 / 255.0))],
+        1,
+    );
+
+    // more profiles than grids: each image its own profile (16 grids, then the exact transform)
+    let mut many = Vec::new();
+    let mut content = Vec::new();
+    let mut xo = String::from("/XObject <<");
+    for i in 0..20u32 {
+        many.push((100 + i, stream("/N 4", &cmyk_icc(1 + i as u8))));
+        many.push((200 + i, img(&format!("/Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace [/ICCBased {} 0 R]", 100 + i), &[255, 0, 0, 0, 0, 255, 0, 0])));
+        xo.push_str(&format!(" /I{i} {} 0 R", 200 + i));
+        content.extend_from_slice(format!("q 100 0 0 5 0 {} cm /I{i} Do Q\n", i * 5).as_bytes());
+    }
+    xo.push_str(" >>");
+    expect(t, "20 profiles for 20 images", page(&content, &xo, &many, ""), &[(25.0, 2.0, rel(c1)), (75.0, 97.0, rel(m1)), (75.0, 82.0, rel(m1))], 2);
+
+    // hostile: a profile of 15 components (32768 corners for each colour) for a large image
+    let corner15 = |_: usize| [50.0, 10.0, -10.0];
+    let fclr = icc_profile(b"prtr", b"FCLR", b"Lab ", 0x0210_0000, 0, &[(b"A2B0", lut16_lab(15, corner15)), (b"wtpt", xyz_tag([0.9642, 1.0, 0.8249]))]);
+    let mut big = objs.clone();
+    let (w, hh) = (400usize, 400usize);
+    let data: Vec<u8> = (0..w * hh * 15).map(|i| (i.wrapping_mul(2654435761) >> 7) as u8).collect();
+    big.push((30, stream("/N 15", &fclr)));
+    big.push((31, img(&format!("/Width {w} /Height {hh} /BitsPerComponent 8 /ColorSpace [/ICCBased 30 0 R]"), &data)));
+    if let Some(r) = render_timed(t, "15 components", page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/XObject << /I0 31 0 R >>", &big, ""), &RenderOptions::default()) {
+        t.check("15 components: the work of the page", matches!(r, Err(Error::Limit(_))));
+    }
+    // a CLUT larger than its tag, an mAB whose curves lie outside: the /Alternate
+    let short = icc_profile(b"prtr", b"CMYK", b"Lab ", 0x0210_0000, 0, &[(b"A2B0", lut16_lab(4, |_| [50.0, 0.0, 0.0])[..60].to_vec())]);
+    let mut bo = objs.clone();
+    bo.push((30, stream("/N 4 /Alternate /DeviceCMYK", &short)));
+    expect(t, "ICC: a CLUT cut short", page(patch("/X cs 1 0 0 0 scn").as_slice(), "/ColorSpace << /X [/ICCBased 30 0 R] >>", &bo, ""), &[(50.0, 50.0, [0, 173, 239])], 1);
+
+    // review of U22: what CodeRabbit found
+    let lin = icc_profile(b"mntr", b"GRAY", b"XYZ ", 0x0430_0000, 0, &[(b"kTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()), (b"wtpt", xyz_tag([0.9642, 1.0, 0.8249]))]);
+    let mut ro = objs.clone();
+    ro.push((40, stream("/N 1", &lin)));
+    ro.push((41, stream("/Alternate /DeviceRGB", &p3)));
+    // an Indexed base of Range 0..2 takes its table's bytes over that range
+    expect(t, "ICC: Indexed over a Range", page(patch("/X cs 0 sc").as_slice(), "/ColorSpace << /R [/ICCBased 13 0 R] /X [/Indexed /R 0 <ffffff>] >>", &ro, ""), &[(50.0, 50.0, WHITE)], 1);
+    // without /N the profile is not used
+    expect(t, "ICC: no /N", page(patch("/X cs 0 0.5 0 sc").as_slice(), "/ColorSpace << /X [/ICCBased 41 0 R] >>", &ro, ""), &[(50.0, 50.0, [0, 128, 0])], 1);
+    // Lab is no default space
+    expect(t, "Default*: Lab is not one", page(patch("1 0 0 rg").as_slice(), "/ColorSpace << /DefaultRGB [/Lab << /WhitePoint [0.9642 1 0.8249] >>] >>", &ro, ""), &[(50.0, 50.0, RED)], 0);
+    // a soft mask's samples are opacity, whatever DefaultGray says
+    let mut so = ro.clone();
+    so.push((42, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray", &[51])));
+    so.push((43, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /SMask 42 0 R", &[255, 0, 0])));
+    expect(
+        t,
+        "ICC: a soft mask under DefaultGray",
+        page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/ColorSpace << /DefaultGray [/ICCBased 40 0 R] >> /XObject << /I0 43 0 R >>", &so, ""),
+        &[(50.0, 50.0, [255, 204, 204])],
+        2,
+    );
+    // /Matte comes out of the components before the profile: 0.2 premultiplied with 0.5 (0 the
+    // matte) is 0.4, linear grey, sRGB 169, half over the paper 212
+    let mut mo = ro.clone();
+    mo.push((44, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /Matte [0]", &[128])));
+    mo.push((45, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace [/ICCBased 40 0 R] /SMask 44 0 R", &[51])));
+    let half = |c: f64| (srgb8(c) as f64 * (128.0 / 255.0) + 255.0 * (127.0 / 255.0) + 0.5) as u8;
+    let mw = half(0.2 / (128.0 / 255.0));
+    expect(t, "ICC: /Matte before the profile", page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/XObject << /I0 45 0 R >>", &mo, ""), &[(50.0, 50.0, [mw, mw, mw])], 3);
+    // and of a JPEG in an RGB profile of linear curves (sRGB's colorants)
+    let lrgb = icc_profile(
+        b"mntr",
+        b"RGB ",
+        b"XYZ ",
+        0x0430_0000,
+        0,
+        &[
+            (b"rXYZ", xyz_tag([0.4360747, 0.2225045, 0.0139322])),
+            (b"gXYZ", xyz_tag([0.3850649, 0.7168786, 0.0971045])),
+            (b"bXYZ", xyz_tag([0.1430804, 0.0606169, 0.7141733])),
+            (b"rTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()),
+            (b"gTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()),
+            (b"bTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()),
+            (b"wtpt", xyz_tag([0.9642, 1.0, 0.8249])),
+        ],
+    );
+    let mut jsf = gfx::Surface::new(16, 16, gfx::FMT_PARGB);
+    for p in jsf.px.chunks_exact_mut(4) {
+        p.copy_from_slice(&[51, 51, 51, 255]);
+    }
+    if let Some(jpeg) = img_jpeg::encode(&jsf, 95) {
+        let mut jm = ro.clone();
+        jm.push((60, stream("/N 3", &lrgb)));
+        jm.push((61, stream("/Type /XObject /Subtype /Image /Width 16 /Height 16 /BitsPerComponent 8 /ColorSpace /DeviceGray /Matte [0 0 0]", &[128; 256])));
+        jm.push((62, stream("/Type /XObject /Subtype /Image /Width 16 /Height 16 /BitsPerComponent 8 /ColorSpace [/ICCBased 60 0 R] /SMask 61 0 R /Filter /DCTDecode", &jpeg)));
+        expect(t, "ICC: /Matte of a JPEG before the profile", page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/XObject << /I0 62 0 R >>", &jm, ""), &[(50.0, 50.0, [mw, mw, mw])], 3);
+    }
+    // one colour space of two forms with other DefaultRGB spaces
+    let mut fo2 = ro.clone();
+    fo2.push((46, b"[/Indexed /DeviceRGB 0 <008000>]".to_vec()));
+    fo2.push((47, stream("/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources << /ColorSpace << /X 46 0 R /DefaultRGB [/ICCBased 10 0 R] >> >>", b"/X cs 0 sc 0 0 100 50 re f")));
+    fo2.push((48, stream("/Type /XObject /Subtype /Form /BBox [0 50 100 100] /Resources << /ColorSpace << /X 46 0 R >> >>", b"/X cs 0 sc 0 50 100 50 re f")));
+    expect(
+        t,
+        "Default*: a colour space of two forms",
+        page(b"/A Do /B Do", "/XObject << /A 47 0 R /B 48 0 R >>", &fo2, ""),
+        &[(50.0, 25.0, p3_8(0.0, h, 0.0)), (50.0, 75.0, [0, 128, 0])],
+        1,
+    );
+    // one shading of two forms with other DefaultRGB spaces
+    let mut fo3 = ro.clone();
+    fo3.push((49, b"<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 100 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0 0.5 0] /C1 [0 0.5 0] /N 1 >> >>".to_vec()));
+    fo3.push((50, stream("/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources << /Shading << /S 49 0 R >> /ColorSpace << /DefaultRGB [/ICCBased 10 0 R] >> >>", b"/S sh")));
+    fo3.push((51, stream("/Type /XObject /Subtype /Form /BBox [0 50 100 100] /Resources << /Shading << /S 49 0 R >> >>", b"/S sh")));
+    expect(
+        t,
+        "Default*: a shading of two forms",
+        page(b"/A Do /B Do", "/XObject << /A 50 0 R /B 51 0 R >>", &fo3, ""),
+        &[(50.0, 25.0, p3_8(0.0, 0.5, 0.0)), (50.0, 75.0, [0, 128, 0])],
+        2,
+    );
+    // one image drawn under two intents
+    let mut io = objs.clone();
+    io.push((20, img("/Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /K", &[0, 255, 0, 0])));
+    expect(
+        t,
+        "ICC: an image under two intents",
+        page(b"q 50 0 0 100 0 0 cm /I0 Do Q /Perceptual ri q 50 0 0 100 50 0 cm /I0 Do Q", &format!("{cs} /XObject << /I0 20 0 R >>"), &io, ""),
+        &[(25.0, 50.0, rel(m1)), (75.0, 50.0, per(m1))],
+        2,
+    );
+    // one shading pattern under two intents, and a pattern's own RI
+    let shk = "<< /ShadingType 2 /ColorSpace [/ICCBased 12 0 R] /Coords [0 0 100 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0 1 0 0] /C1 [0 1 0 0] /N 1 >> >>";
+    let pres = format!("{cs} /Pattern << /P0 55 0 R /P1 << /PatternType 2 /Shading {shk} /ExtGState << /RI /Perceptual >> >> >>");
+    let mut po = objs.clone();
+    po.push((55, format!("<< /PatternType 2 /Shading {shk} >>").into_bytes()));
+    expect(
+        t,
+        "ICC: a shading pattern under two intents",
+        page(b"/Pattern cs /P0 scn 0 0 50 100 re f /Perceptual ri /P0 scn 50 0 50 100 re f", &pres, &po, ""),
+        &[(25.0, 50.0, rel(m1)), (75.0, 50.0, per(m1))],
+        2,
+    );
+    expect(t, "ICC: a shading pattern's own RI", page(b"/Pattern cs /P1 scn 0 0 100 100 re f", &pres, &po, ""), &[(50.0, 50.0, per(m1))], 2);
+    // the backdrop of a luminosity soft mask in its group's space under the group's DefaultGray:
+    // 0.2 linear is sRGB 124, so the red is painted with alpha 0.484
+    let mut go = ro.clone();
+    go.push((52, stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /ColorSpace << /DefaultGray [/ICCBased 40 0 R] >> >>", b"")));
+    let a = srgb8(0.2) as f64 / 255.0;
+    let gb = (255.0 * (1.0 - a) + 0.5) as u8;
+    expect(
+        t,
+        "ICC: a soft mask's backdrop under its group's DefaultGray",
+        page(b"/M gs 1 0 0 rg 0 0 100 100 re f", "/ExtGState << /M << /SMask << /S /Luminosity /G 52 0 R /BC [0.2] >> >> >>", &go, ""),
+        &[(50.0, 50.0, [255, gb, gb])],
+        3,
+    );
+    // a function-based shading of 15 components: its work counted before its pixels
+    let range15 = (0..15).map(|_| "0 1").collect::<Vec<_>>().join(" ");
+    let ps15 = format!("{{ pop pop {} }}", (0..15).map(|_| "0.5").collect::<Vec<_>>().join(" "));
+    let mut fo4 = big.clone();
+    fo4.push((53, format!("<< /ShadingType 1 /ColorSpace [/ICCBased 30 0 R] /Function 54 0 R >>").into_bytes()));
+    fo4.push((54, stream(&format!("/FunctionType 4 /Domain [0 1 0 1] /Range [{range15}]"), ps15.as_bytes())));
+    if let Some(r) = render_timed(t, "15 components in a shading", page(b"/S sh", "/Shading << /S 53 0 R >>", &fo4, ""), &RenderOptions::default()) {
+        t.check("15 components in a shading: the work of the page", matches!(r, Err(Error::Limit(_))));
     }
 }
 

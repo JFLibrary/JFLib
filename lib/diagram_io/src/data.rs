@@ -37,9 +37,11 @@
 // it keeps a data part it has not loaded as it was.
 //
 // Everything is untrusted: the parts are bounded by the ZIP limits (part size), the XML by the
-// reader's depth and attribute limits; nothing recurses.
+// reader's depth and attribute limits; nothing recurses, and IDs, columns, keys and part names
+// are looked up in maps (no search through all of them for each one).
 
 use alloc::borrow::Cow;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -110,11 +112,17 @@ impl El {
         self.get(name).map(String::from)
     }
 
-    // the attributes not in `known` (namespace declarations left out), as written
+    // the attributes not in `known`, as written; the declarations of other prefixes than the two
+    // the writer declares itself (xmlns, xmlns:r) are kept, so a prefixed attribute that stays
+    // (mc:Ignorable) keeps its prefix bound
     fn others(&self, known: &[&str]) -> Vec<(String, String)> {
         self.attrs
             .iter()
-            .filter(|a| a.ns != Ns::Decl && !(a.ns == Ns::None && known.contains(&a.local.as_str())))
+            .filter(|a| match a.ns {
+                Ns::Decl => !matches!(a.qname.as_str(), "xmlns" | "xmlns:r"),
+                Ns::None => !known.contains(&a.local.as_str()),
+                _ => true,
+            })
             .map(|a| (a.qname.clone(), a.value.clone()))
             .collect()
     }
@@ -170,16 +178,25 @@ pub(crate) fn load(doc: &mut Document, lim: &crate::vsdx::Limits) {
             return;
         }
     }
-    // the recordset parts by r:id (from recordsets.xml)
-    let mut taken: Vec<Sym> = Vec::new();
+    // the recordset parts by r:id (from recordsets.xml); the part names taken, folded
+    let mut taken: BTreeSet<String> = BTreeSet::new();
     if let Some(i) = rs_at {
         let Some(t) = tree(&doc.parts[i].data, lim.depth, attrs, nodes) else { return };
         let source = doc.parts[i].name;
         let Ok(rel_ids) = recordsets(&t, &mut data) else { return };
+        // recordsets.xml's relationships by r:id and the parts by name (the first of each)
+        let mut rels: BTreeMap<&str, Option<Sym>> = BTreeMap::new();
+        for r in doc.rels.iter().filter(|r| !r.external && same(doc, r.source, source)) {
+            rels.entry(doc.str(r.id)).or_insert(r.part);
+        }
+        let mut parts: BTreeMap<String, usize> = BTreeMap::new();
+        for (k, p) in doc.parts.iter().enumerate() {
+            parts.entry(fold(doc.str(p.name))).or_insert(k);
+        }
         for (n, rid) in rel_ids.iter().enumerate() {
             let Some(rid) = rid else { continue };
-            let target = doc.rels.iter().find(|r| same(doc, r.source, source) && doc.str(r.id) == rid && !r.external).and_then(|r| r.part);
-            let Some(part) = target.and_then(|t| doc.parts.iter().find(|p| same(doc, p.name, t))) else { continue };
+            let target = rels.get(rid.as_str()).copied().flatten();
+            let Some(part) = target.and_then(|t| parts.get(&fold(doc.str(t)))).map(|&k| &doc.parts[k]) else { continue };
             let rs = &mut data.recordsets[n];
             match read_ado(&part.data, rs, lim.depth, attrs) {
                 Some(rows) => {
@@ -189,17 +206,16 @@ pub(crate) fn load(doc: &mut Document, lim: &crate::vsdx::Limits) {
                 }
                 None => rs.raw = Some(Arc::new(part.data.clone())),
             }
-            taken.push(part.name);
+            taken.insert(fold(doc.str(part.name)));
         }
-        taken.push(source);
+        taken.insert(fold(doc.str(source)));
     }
     if let Some(i) = conn_at {
-        taken.push(doc.parts[i].name);
+        taken.insert(fold(doc.str(doc.parts[i].name)));
     }
     // the model holds them now: the parts go (the relationships from recordsets.xml stay where
     // they are, with_parts writes them anew in their place: the same order on every write)
-    let gone = |doc: &Document, s: Sym| taken.iter().any(|&t| same(doc, t, s));
-    let keep: Vec<bool> = doc.parts.iter().map(|p| !gone(doc, p.name)).collect();
+    let keep: Vec<bool> = doc.parts.iter().map(|p| !taken.contains(&fold(doc.str(p.name)))).collect();
     let mut it = keep.iter();
     doc.parts.retain(|_| *it.next().unwrap_or(&true));
     doc.data = data;
@@ -211,12 +227,18 @@ fn same(doc: &Document, a: Sym, b: Sym) -> bool {
     a.eq_ignore_ascii_case(b)
 }
 
+// a part name as `same` compares it: without the leading '/', ASCII lower case
+fn fold(name: &str) -> String {
+    name.trim_start_matches('/').to_ascii_lowercase()
+}
+
 fn connections(t: &El, data: &mut DataSets) -> Result<(), ()> {
     if t.local != "DataConnections" {
         return Err(());
     }
     data.next_connection = t.uint("NextID")?.unwrap_or(1);
     data.connections_attrs = t.others(&["NextID"]);
+    let mut ids: BTreeSet<u32> = BTreeSet::new();
     for c in t.kids.iter().filter(|k| k.local == "DataConnection") {
         let conn = Connection {
             id: c.uint("ID")?.ok_or(())?,
@@ -228,7 +250,7 @@ fn connections(t: &El, data: &mut DataSets) -> Result<(), ()> {
             always_use_file: c.flag("AlwaysUseConnectionFile")?,
             attrs: c.others(&["ID", "FileName", "ConnectionString", "Command", "FriendlyName", "Timeout", "AlwaysUseConnectionFile"]),
         };
-        if data.connections.iter().any(|x| x.id == conn.id) {
+        if !ids.insert(conn.id) {
             return Err(());
         }
         data.connections.push(conn);
@@ -255,6 +277,7 @@ fn recordsets(t: &El, data: &mut DataSets) -> Result<Vec<Option<String>>, ()> {
     data.window_order = t.string("DataWindowOrder");
     data.recordsets_attrs = t.others(&["NextID", "ActiveRecordsetID", "DataWindowOrder"]);
     let mut rel_ids = Vec::new();
+    let mut ids: BTreeSet<u32> = BTreeSet::new();
     for e in t.kids.iter().filter(|k| k.local == "DataRecordSet") {
         let mut rs = Recordset {
             id: e.uint("ID")?.ok_or(())?,
@@ -273,10 +296,11 @@ fn recordsets(t: &El, data: &mut DataSets) -> Result<Vec<Option<String>>, ()> {
             attrs: e.others(&RS_ATTRS),
             ..Recordset::default()
         };
-        if data.recordsets.iter().any(|x| x.id == rs.id) {
+        if !ids.insert(rs.id) {
             return Err(());
         }
         let mut rid = None;
+        let mut col_ids: BTreeSet<String> = BTreeSet::new();
         let mut cols_seen = false;
         for k in &e.kids {
             match k.local.as_str() {
@@ -303,7 +327,7 @@ fn recordsets(t: &El, data: &mut DataSets) -> Result<Vec<Option<String>>, ()> {
                             hyperlink: c.flag("Hyperlink")?,
                             attrs: c.others(&COL_ATTRS),
                         };
-                        if rs.columns.iter().any(|x| x.id == col.id) {
+                        if !col_ids.insert(col.id.clone()) {
                             return Err(());
                         }
                         rs.columns.push(col);
@@ -347,6 +371,8 @@ pub(crate) fn read_ado(bytes: &[u8], rs: &Recordset, depth: usize, attrs: usize)
     let mut r = Reader::new(&text, depth, attrs);
     // (attribute name in z:row, column name, dt:type, rs:dbtype)
     let mut schema: Vec<(String, String, String, String)> = Vec::new();
+    // attribute name -> its schema column (the first of a name)
+    let mut by_attr: BTreeMap<String, usize> = BTreeMap::new();
     let mut cur: Option<usize> = None;
     let mut rows: Vec<Vec<(usize, String)>> = Vec::new();
     let mut root = false;
@@ -366,6 +392,7 @@ pub(crate) fn read_ado(bytes: &[u8], rs: &Recordset, depth: usize, attrs: usize)
                     "AttributeType" => {
                         let name = attr("name", false)?;
                         let col = attr("name", true).unwrap_or_else(|| name.clone());
+                        by_attr.entry(name.clone()).or_insert(schema.len());
                         schema.push((name, col, String::new(), String::new()));
                         cur = Some(schema.len() - 1);
                     }
@@ -382,7 +409,7 @@ pub(crate) fn read_ado(bytes: &[u8], rs: &Recordset, depth: usize, attrs: usize)
                             if a.ns == Ns::Decl {
                                 continue;
                             }
-                            if let Some(i) = schema.iter().position(|c| c.0 == a.local) {
+                            if let Some(&i) = by_attr.get(a.local) {
                                 v.push((i, String::from(&*a.value)));
                             }
                         }
@@ -399,8 +426,26 @@ pub(crate) fn read_ado(bytes: &[u8], rs: &Recordset, depth: usize, attrs: usize)
     if !root {
         return None;
     }
-    // schema column -> recordset column
-    let map: Vec<Option<usize>> = schema.iter().map(|c| rs.column_by_id(&c.1)).collect();
+    // schema column -> recordset column (column_by_id: the first of an ID)
+    let mut col_of: BTreeMap<&str, usize> = BTreeMap::new();
+    for (k, c) in rs.columns.iter().enumerate() {
+        col_of.entry(c.id.as_str()).or_insert(k);
+    }
+    let map: Vec<Option<usize>> = schema.iter().map(|c| col_of.get(c.1.as_str()).copied()).collect();
+    // the key of a row's values as Recordset::key_of gives it, the key's columns looked up once
+    let key_cols: Vec<Option<usize>> = rs.key.iter().map(|k| col_of.get(k.column.as_str()).copied()).collect();
+    let key_of = |values: &[DataValue]| -> String {
+        let mut s = String::new();
+        for (i, c) in key_cols.iter().enumerate() {
+            if i > 0 {
+                s.push('\t');
+            }
+            if let Some(c) = c {
+                s.push_str(&values.get(*c).map(DataValue::text).unwrap_or_default());
+            }
+        }
+        s
+    };
     let id_col = schema.iter().position(|c| c.1.eq_ignore_ascii_case(ROW_ID) || c.1.eq_ignore_ascii_case(ROW_ID_API));
     let n = rs.columns.len();
     let mut out = Vec::with_capacity(rows.len());
@@ -422,30 +467,41 @@ pub(crate) fn read_ado(bytes: &[u8], rs: &Recordset, depth: usize, attrs: usize)
     // RowIDs of the key values in their order (Visio saves a drawing whose rows it has not
     // loaded with every RowKeyValue Value the first row's: the RowIDs stay right, in row order),
     // else the position
-    let mut by_key: Option<alloc::collections::BTreeMap<String, u32>> = None;
+    let mut by_key: Option<BTreeMap<String, u32>> = None;
     let mut by_pos: Option<Vec<u32>> = None;
     if let (Some(first), None) = (rs.key.first(), id_col) {
-        let mut m = alloc::collections::BTreeMap::new();
+        // each key's values by row ID (the first value of a row)
+        let values: Vec<BTreeMap<u32, &str>> = rs
+            .key
+            .iter()
+            .map(|k| {
+                let mut m = BTreeMap::new();
+                for (r, v) in k.values.iter() {
+                    m.entry(*r).or_insert(v.as_str());
+                }
+                m
+            })
+            .collect();
+        let mut m = BTreeMap::new();
         let mut unique = true;
         for (row, _) in first.values.iter() {
-            let parts: Vec<&str> = rs.key.iter().map(|k| k.values.iter().find(|(r, _)| r == row).map_or("", |(_, v)| v.as_str())).collect();
+            let parts: Vec<&str> = values.iter().map(|k| k.get(row).copied().unwrap_or("")).collect();
             unique &= m.insert(parts.join("\t"), *row).is_none();
         }
-        let all_found = out.iter().all(|(_, pos, values)| m.contains_key(&rs.key_of(&DataRow { id: *pos, values: values.clone() })));
+        let all_found = out.iter().all(|(_, _, values)| m.contains_key(&key_of(values)));
         if unique && all_found {
             by_key = Some(m);
         } else if first.values.len() == out.len() {
             by_pos = Some(first.values.iter().map(|(r, _)| *r).collect());
         }
     }
-    let mut used = alloc::collections::BTreeSet::new();
+    let mut used = BTreeSet::new();
     let mut next = rs.next_row.max(1);
     let rows: Vec<DataRow> = out
         .into_iter()
         .map(|(id, pos, values)| {
-            let probe = DataRow { id: pos, values };
             let want = id.or_else(|| match (&by_key, &by_pos) {
-                (Some(m), _) => m.get(&rs.key_of(&probe)).copied(),
+                (Some(m), _) => m.get(&key_of(&values)).copied(),
                 (None, Some(p)) => p.get(pos as usize - 1).copied(),
                 (None, None) => Some(pos),
             });
@@ -459,7 +515,7 @@ pub(crate) fn read_ado(bytes: &[u8], rs: &Recordset, depth: usize, attrs: usize)
                     }
                 },
             };
-            DataRow { id, values: probe.values }
+            DataRow { id, values }
         })
         .collect();
     Some(rows)
@@ -525,44 +581,42 @@ pub(crate) fn with_parts(doc: &Document) -> Option<Document> {
         return None;
     }
     let mut d = doc.clone();
-    let taken = |d: &Document, name: &str| d.parts.iter().any(|p| d.str(p.name).trim_start_matches('/').eq_ignore_ascii_case(name.trim_start_matches('/')));
-    let free = |d: &Document, first: &str, stem: &str| -> String {
-        if !taken(d, first) {
-            return String::from(first);
-        }
-        (2..).map(|n| format!("/visio/data/{stem}{n}.xml")).find(|c| !taken(d, c)).unwrap_or_default()
+    // the part names taken (folded), the new ones included: a set, not a search per name
+    let mut names: BTreeSet<String> = d.parts.iter().map(|p| fold(d.str(p.name))).collect();
+    let mut free = |first: &str, stem: &str| -> String {
+        let name = if names.contains(&fold(first)) {
+            (2..).map(|n| format!("/visio/data/{stem}{n}.xml")).find(|c| !names.contains(&fold(c))).unwrap_or_default()
+        } else {
+            String::from(first)
+        };
+        names.insert(fold(&name));
+        name
     };
     // the parts go before the windows part when there is one (pack writes its own windows part
-    // last; read back it is a kept part, and the data parts stay before it on every write)
-    let mut at = d.parts.iter().position(|p| d.str(p.content_type) == crate::vsdx::CT_WINDOWS).unwrap_or(d.parts.len());
+    // last; read back it is a kept part, and the data parts stay before it on every write); all
+    // at once at the end
+    let at = d.parts.iter().position(|p| d.str(p.content_type) == crate::vsdx::CT_WINDOWS).unwrap_or(d.parts.len());
+    let mut new_parts: Vec<Part> = Vec::new();
     let mut add = |d: &mut Document, name: &str, ct: &str, rel: &str, bytes: Vec<u8>| {
-        let part = Part { name: d.intern(name), content_type: d.intern(ct), rel_type: d.intern(rel), data: bytes };
-        d.parts.insert(at, part);
-        at += 1;
+        new_parts.push(Part { name: d.intern(name), content_type: d.intern(ct), rel_type: d.intern(rel), data: bytes });
     };
     if !data.connections.is_empty() {
-        let name = free(&d, "/visio/data/connections.xml", "connections");
+        let name = free("/visio/data/connections.xml", "connections");
         add(&mut d, &name, CT_CONNECTIONS, REL_CONNECTIONS, connections_xml(data).into_bytes());
     }
     if !data.recordsets.is_empty() {
-        let rs_name = free(&d, "/visio/data/recordsets.xml", "recordsets");
+        let rs_name = free("/visio/data/recordsets.xml", "recordsets");
         // the relationships from recordsets.xml: written anew where the old ones stood
         let src = d.intern(&rs_name);
-        let mut rel_at = None;
-        let mut i = 0;
-        while i < d.rels.len() {
-            if same(&d, d.rels[i].source, src) {
-                d.rels.remove(i);
-                rel_at.get_or_insert(i);
-            } else {
-                i += 1;
-            }
-        }
-        let mut rel_at = rel_at.unwrap_or(d.rels.len());
+        let gone: Vec<bool> = d.rels.iter().map(|r| same(&d, r.source, src)).collect();
+        let rel_at = gone.iter().position(|&g| g).unwrap_or(d.rels.len());
+        let mut it = gone.iter();
+        d.rels.retain(|_| !*it.next().unwrap_or(&false));
+        let mut new_rels: Vec<Relationship> = Vec::new();
         // the data parts first (their names decide the r:ids)
         let mut ids = Vec::new();
         for (i, rs) in data.recordsets.iter().enumerate() {
-            let name = free(&d, &format!("/visio/data/recordset{}.xml", i + 1), "recordset");
+            let name = free(&format!("/visio/data/recordset{}.xml", i + 1), "recordset");
             let bytes = match &rs.raw {
                 Some(raw) => raw.as_ref().clone(),
                 None => ado(rs).into_bytes(),
@@ -578,12 +632,13 @@ pub(crate) fn with_parts(doc: &Document) -> Option<Document> {
                 external: false,
                 part: Some(d.intern(&name)),
             };
-            d.rels.insert(rel_at, rel);
-            rel_at += 1;
+            new_rels.push(rel);
             ids.push(id);
         }
+        d.rels.splice(rel_at..rel_at, new_rels);
         add(&mut d, &rs_name, CT_RECORDSETS, REL_RECORDSETS, recordsets_xml(data, &ids).into_bytes());
     }
+    d.parts.splice(at..at, new_parts);
     Some(d)
 }
 

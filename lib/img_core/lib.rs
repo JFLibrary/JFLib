@@ -22,6 +22,7 @@
 //   quantize                                                -- R6-bgt (bmp / gif / tga)
 //   resample, xform, mip, ops (imgops.s)                    -- R6-xf
 //   icc_xform (+ icc_eval, icc_bi: icc_xform.s, icc.inc)    -- R6-icc
+//   icc_cms (every device space, f64 and grids; on icc_eval) -- U22
 //
 // Decoded images are gfx::Surface values (FMT_PARGB, or FMT_ARGB with IMGD_STRAIGHT).
 #![no_std]
@@ -45,6 +46,7 @@ pub mod exif;
 pub mod gzip;
 pub mod icc;
 mod icc_bi; // R6-icc
+pub mod icc_cms; // U22: every device space, f64
 mod icc_eval; // R6-icc
 pub mod icc_xform; // R6-icc
 pub mod inflate;

@@ -2077,13 +2077,22 @@ impl Ui {
                 if held { G::Marquee { start, cur, mods, base } } else { G::Idle }
             }
             G::Lasso { mut pts, mods, base } => {
-                if pts.last().is_none_or(|q| dist(*q, i.p) * s >= 2.0) && pts.len() < 4096 {
+                // a point after two pixels of way; without a new one the outline, and so the
+                // selection, is as it was (each frame tested every shape against every point)
+                let grew = pts.last().is_none_or(|q| dist(*q, i.p) * s >= 2.0) && pts.len() < 4096;
+                if grew {
                     pts.push(i.p);
                 }
+                // the outline's box: a shape not wholly in it is not wholly inside the outline, one
+                // that does not meet it does not touch it (tested before the outline's points)
+                let lb = pts.iter().fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |b, q| [b[0].min(q[0]), b[1].min(q[1]), b[2].max(q[0]), b[3].max(q[1])]);
                 let toggle = mods & MOD_CTRL != 0;
                 let mut sel = base.clone();
-                for sh in m.shapes {
+                for sh in m.shapes.iter().filter(|_| grew) {
                     if sh.parent != 0 || sh.flags & SEF_NOSELECT != 0 {
+                        continue;
+                    }
+                    if !(if st.partial { overlaps(sh.bbox, lb) } else { inside(sh.bbox, lb) }) {
                         continue;
                     }
                     // fully inside: the corners of its box inside the outline; (SeState::partial)
@@ -2104,7 +2113,7 @@ impl Ui {
                         sel.insert(sh.key);
                     }
                 }
-                if sel != st.sel {
+                if grew && sel != st.sel {
                     st.sel = sel;
                     if !st.sel.contains(&st.primary) {
                         st.primary = st.sel.iter().next().copied().unwrap_or(0);
@@ -2227,6 +2236,8 @@ impl Ui {
         }
         let mv = [bb[0] + raw[0], bb[1] + raw[1], bb[2] + raw[0], bb[3] + raw[1]];
         let page = dg.vp.world_rect();
+        let mut moving = keys.to_vec();
+        moving.sort_unstable();
         // per axis: (priority: 0 guide, 1 shape; distance; correction; target value; target box)
         let mut best: [Option<(u8, f32, f32, f32, [f32; 4])>; 2] = [None, None];
         let mut offer = |axis: usize, prio: u8, d: f32, v: f32, b: [f32; 4]| {
@@ -2245,7 +2256,9 @@ impl Ui {
             }
             if st.snap && st.dyn_grid {
                 for sh in m.shapes {
-                    if sh.parent != 0 || keys.contains(&sh.key) || sh.flags & (SEF_1D | SEF_NOSNAP) != 0 || !overlaps(sh.bbox, page) {
+                    // the cheap tests first, the moving shapes by binary search (a search through
+                    // them for each shape and frame was 25 million steps for 5000 moving shapes)
+                    if sh.parent != 0 || sh.flags & (SEF_1D | SEF_NOSNAP) != 0 || !overlaps(sh.bbox, page) || moving.binary_search(&sh.key).is_ok() {
                         continue;
                     }
                     let b = align_box(sh);

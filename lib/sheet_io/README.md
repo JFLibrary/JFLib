@@ -35,7 +35,7 @@ if let Value::Date(serial) = grid.get(1, 2) {
 
 // a CSV file: encoding and delimiter detected, Excel's "sep=;" honoured
 let file = csv::read(&bytes, &csv::Options::default())?;
-let table = csv::to_table(&file, true, true);          // header row, numbers/booleans/dates typed
+let table = csv::to_table(&file, true, true, 4_000_000)?;   // header row, typed, at most 4M values
 
 // writing: a table as a workbook (bold header in a frozen pane, a filter) and as German CSV
 let mut sheet = xlsx::SheetOut::from_table("Bericht", &table);
@@ -82,13 +82,16 @@ here.
 
 `xlsx::Limits` bounds the ZIP container before anything is inflated (parts, sizes, the
 compression ratio), the nesting of the XML, the rows, columns and cells of a sheet, the shared
-strings and their bytes, and the text one sheet may hold (one long shared string in a million
-cells is refused, not copied). The XML reader (jflib-formats' strict `formats::xml::Reader`) takes no DTD and no entity but the five predefined
-ones, so no entity expansion of any kind. No size a file advertises (`<dimension>`, `count`,
-`uniqueCount`) sizes an allocation; cells are stored sparsely, so a cell at `A1` and one at
-`XFD1048576` are two cells, and a table of an area is refused when it would hold more than
+strings and their bytes, the text one sheet may hold (one long shared string in a million
+cells is refused, not copied), and the sheets and defined names of the workbook; names find
+their sheet in a map, and a worksheet or table part that several sheets share is read once. The
+XML reader (jflib-formats' strict `formats::xml::Reader`) takes no DTD and no entity but the five
+predefined ones, so no entity expansion of any kind. No size a file advertises (`<dimension>`,
+`count`, `uniqueCount`) sizes an allocation; cells are stored sparsely, so a cell at `A1` and one
+at `XFD1048576` are two cells, and a table of an area is refused when it would hold more than
 `Limits::cells` values. `csv::CsvLimits` bounds the bytes, records, fields and the bytes of a
-field. Nothing recurses; a broken file is an error, never a panic.
+field; `csv::to_table` takes a count of values too, since one long record pads all others.
+Nothing recurses; a broken file is an error, never a panic.
 
 ## How to get it
 

@@ -5,8 +5,9 @@ on a canvas, with real paths, embedded font subsets, images, links and bookmarks
 raster image per page; JFDiagrammer exports its drawings with it, jfWord can use it for its
 documents as well. The reader (`pdf::read`) opens PDF files of every version, encrypted and
 damaged ones too, and gives their pages, the text with the position of every glyph, outlines,
-links, form fields and attachments, and draws the pages as pixels. It is plain Rust, without the
-standard library and without a line of `unsafe` code.
+links, form fields and attachments, and draws the pages as pixels. `pdf::edit` changes a document
+the reader opened and saves it as an incremental update: it fills in forms and flattens them. It
+is plain Rust, without the standard library and without a line of `unsafe` code.
 
 ## What it writes
 
@@ -28,12 +29,19 @@ standard library and without a line of `unsafe` code.
   Arabic joining, bidi, fallback fonts), every glyph lands where the shaper put it, and a
   ToUnicode map keeps search and copy working. Text can be filled, stroked or invisible.
 - **Links** to URIs and to places in the document, and nested **bookmarks** (outlines).
+- **Form fields**: text fields (alignment, multiline, password, maximum length, comb), check
+  boxes, groups of radio buttons, combo boxes (editable too), list boxes (several choices too),
+  push buttons that open a URI, and empty signature fields to sign later; names with dots make
+  parent fields. Each widget gets its appearance streams, so every viewer shows it as written.
+  The text is in Helvetica (one of the 14 standard fonts, the characters of WinAnsiEncoding) or
+  in a font of the document,
+  which is then embedded in full so a viewer can type any character it has.
 - The **document information** (title, author, subject, keywords, dates) and the same as XMP
   metadata, and the document's language.
 
 The output is PDF 1.7 with a classic cross-reference table. It is deterministic: the same
 document always gives the same bytes, with no time stamp unless you set one. Not supported:
-PDF/A, encryption and forms. Fonts whose licence (OS/2 `fsType`) forbids embedding are refused.
+PDF/A and encryption. Fonts whose licence (OS/2 `fsType`) forbids embedding are refused.
 
 ## What it reads
 
@@ -67,7 +75,7 @@ PDF/A, encryption and forms. Fonts whose licence (OS/2 `fsType`) forbids embeddi
 A damaged or hostile file gives an error or less than it claims, never a panic, a hang or memory
 without end: nesting, the depth of references, page trees, outlines and form XObjects are
 bounded, every decoded stream is at most `Options::max_stream` bytes (256 MiB). Not supported:
-verifying signatures, and changing and saving a document.
+verifying signatures.
 
 ## What it draws
 
@@ -77,10 +85,15 @@ region of it (tiles for a viewer), over paper of any colour or none:
 - **Paths**: fills with the non-zero and even-odd rule, strokes with caps, joins, miter limit and
   dashes in user space (also under a matrix that scales unevenly), thin rules and frames on whole
   pixels as Poppler draws them, clipping paths and text clipping.
-- **Colours** in every colour space: Device, CalGray, CalRGB, Lab, ICCBased (by its component
-  count or its alternate), Indexed, Separation and DeviceN through their tint transforms, and
-  functions of all four types (sampled, exponential, stitching, PostScript calculator). CMYK as
-  printing inks look (the Neugebauer model over the colours of the SWOP inks).
+- **Colours** in every colour space: Device, CalGray, CalRGB, Lab, ICCBased through its profile
+  (grey, RGB, CMYK, Lab and up to 15 colours, by
+  [`jflib-img-core`](https://crates.io/crates/jflib-img-core)'s `icc_cms`; the rendering intent of
+  `ri`, `RI` and an image's `/Intent`, black point compensation), Indexed, Separation and DeviceN
+  through their tint transforms, and functions of all four types (sampled, exponential,
+  stitching, PostScript calculator). Device colours take the resources' `DefaultGray`,
+  `DefaultRGB` and `DefaultCMYK`, else the profile of the document's output intent (PDF/X,
+  PDF/A); without one, CMYK as printing inks look (the Neugebauer model over the colours of the
+  SWOP inks). Pages are sRGB.
 - **Text** through the glyph outlines of the embedded fonts -- Type 1, CFF (with seac accents),
   TrueType, OpenType, CID-keyed fonts, Type 3 -- and for fonts that are not embedded substitutes
   from a `FontSource` (by default the system's fonts: URW's Nimbus, Liberation or the Windows
@@ -95,17 +108,49 @@ region of it (tiles for a viewer), over paper of any colour or none:
 - **Transparency**: alpha, the sixteen blend modes, soft masks (luminosity and alpha, with
   backdrop and transfer function), transparency groups.
 - **Annotations** through their appearance streams (with their states and flags), and optional
-  content (the default configuration, membership dictionaries).
+  content (the default configuration, membership dictionaries). A form field without an
+  appearance, or one whose form asks for new ones (`NeedAppearances`), is drawn from its value
+  as Poppler does.
 
-Pages agree with Poppler's `pdftoppm` (tools/pdf_render_check.py), and drawing takes about as
-long. JPEG 2000 images (`JPXDecode`) are decoded by
+Pages agree with Poppler's `pdftoppm` (tools/pdf_render_check.py; colours of ICC profiles within
+one step, tools/icc_pdf_check.py), and drawing takes about as long. JPEG 2000 images (`JPXDecode`) are decoded by
 [`jflib-img-jp2`](https://crates.io/crates/jflib-img-jp2): their own size and bit depth, the colour
-space of the JP2 header when the dictionary names none (an ICC profile there counts by its
-channels only), `SMaskInData`. JBIG2 images (`JBIG2Decode`, with their `JBIG2Globals`) are decoded
+space of the JP2 header when the dictionary names none (an ICC profile there is applied),
+`SMaskInData`. JBIG2 images (`JBIG2Decode`, with their `JBIG2Globals`) are decoded
 by [`jflib-img-jbig2`](https://crates.io/crates/jflib-img-jbig2). Not drawn: knockout groups and
 groups that are not isolated (drawn as isolated ones), overprint, the vertical forms that only a
 substitute's `vert` feature knows (the long vowel mark ー stands upright). The work of a page is
 bounded: a hostile page gives `Error::Limit`, never a hang.
+
+## What it changes
+
+`pdf::edit::Update` takes a document the reader opened, changes it and saves it as an
+**incremental update**: the bytes of the file stay as they are, the changed and new objects follow
+with a cross-reference section of their own (a table or a stream, as the file has). The bytes a
+signature covers stay as they are, so the signature still verifies over them; whether a
+certification allows the change (DocMDP: `/P 1` allows none, `/P 2` filling in forms) is for the
+verifier to judge. An encrypted file keeps its encryption (RC4, AES-128, AES-256), and a file the
+reader had to repair gets a cross-reference of all its objects. Any object can be added, replaced
+or deleted; filling in and flattening change all they would or, when they fail, nothing. For
+forms:
+
+- **Filling in** text fields, check boxes, radio buttons, combo and list boxes by their full
+  name, checked against the field (its options, MaxLen, MultiSelect, NoToggleToOff). Each widget
+  gets a new appearance stream as Acrobat and Poppler draw one: quadding, multiline with word
+  wrap, comb, password, automatic size, borders (solid, dashed, beveled, inset, underlined),
+  background, turned widgets, list boxes with the chosen options highlighted. The text is set in
+  the field's own font when it has every character; otherwise in fonts from a `FontSource` (the
+  system's by default: a sans-serif font for Latin, Greek and Cyrillic, one of the language for
+  Chinese, Japanese, Korean, Arabic, Hebrew, Thai, the Indic scripts and others), embedded as
+  subsets. A form with `NeedAppearances` gets the appearances of all its fields and loses the
+  flag (as Acrobat saves), an XFA form its XFA. JavaScript is not run.
+- **Flattening** draws the fields (all, or some by name) into their pages and takes them out of
+  the form; signature fields stay.
+
+tools/pdf_form_check.py checks the filled and flattened files of its forms with qpdf (no errors,
+the values set), Poppler (the values it reads, pages drawn alike, forms Poppler filled read back),
+pdfsig (a signature still verifies over the bytes it signed after a field is filled) and
+Ghostscript (reads them).
 
 ## How it is used
 
@@ -155,6 +200,27 @@ for f in doc.fields() { /* f.name, f.kind, f.value */ }
 for a in doc.attachments() {
     let xml = doc.decode(a.stream.as_ref().unwrap())?;  // "factur-x.xml", "text/xml"
 }
+```
+
+Filling in a form, and making one:
+
+```rust
+use jflib::pdf::edit::{FieldValue, Update};
+use jflib::pdf::{read, FieldStyle, Origin, TextField, A4};
+
+let doc = read::Document::open(bytes)?;                // bytes: the form's file
+let mut up = Update::new(&doc);
+up.set_field("person.name", FieldValue::Text("Jakob"))?;
+up.set_field("agree", FieldValue::Check(true))?;
+up.set_field("size", FieldValue::Choice(&["M"]))?;      // a radio button, combo or list box
+up.flatten(None)?;                                       // optional: the fields into the pages
+let filled: Vec<u8> = up.save()?;                       // the file and the update after it
+
+let mut doc_w = jflib::pdf::Document::new();            // a new form
+let page = doc_w.add_page(A4.0, A4.1);
+let mut c = doc_w.canvas(page, Origin::TopLeft);
+c.text_field(50.0, 50.0, 200.0, 20.0, "person.name", &TextField { value: "Jakob", ..TextField::default() });
+c.check_box(260.0, 50.0, 14.0, 14.0, "agree", false, &FieldStyle::default());
 ```
 
 And drawing one:

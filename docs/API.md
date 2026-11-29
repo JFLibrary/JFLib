@@ -21,7 +21,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [spell](#spell) -- spell checking: Hunspell dictionaries, the system's checker, a personal word list
   <br>[lib.rs](#spell-crate-root) · [hyphen.rs](#spellhyphenrs) · [speller.rs](#spellspellerrs) · [token.rs](#spelltokenrs)
 - [img_core](#img_core) -- image I/O dispatch, records, metadata, colour, resampling, image operations
-  <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
+  <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_cms.rs](#img_coreicc_cmsrs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
 - [img_all](#img_all) -- registration of every codec
   <br>[lib.rs](#img_all-crate-root) · [psd/mod.rs](#img_allpsdmodrs) · [psd/document.rs](#img_allpsddocumentrs)
 - [img_png](#img_png) -- PNG
@@ -115,7 +115,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
-  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/font.rs](#pdfsrcfontrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/shading.rs](#pdfsrcshadingrs)
+  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
   <br>[src/export/mod.rs](#diagram_viewsrcexportmodrs) · [src/export/pdf.rs](#diagram_viewsrcexportpdfrs) · [src/export/raster.rs](#diagram_viewsrcexportrasterrs) · [src/export/svg.rs](#diagram_viewsrcexportsvgrs) · [src/fonts.rs](#diagram_viewsrcfontsrs) · [src/image.rs](#diagram_viewsrcimagers) · [src/measure.rs](#diagram_viewsrcmeasurers) · [src/view.rs](#diagram_viewsrcviewrs)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
@@ -15545,6 +15545,7 @@ Modules (owners during the R6 wave, see rewrite/AGENTS.md):
   quantize                                                -- R6-bgt (bmp / gif / tga)
   resample, xform, mip, ops (imgops.s)                    -- R6-xf
   icc_xform (+ icc_eval, icc_bi: icc_xform.s, icc.inc)    -- R6-icc
+  icc_cms (every device space, f64 and grids; on icc_eval) -- U22
 
 Decoded images are gfx::Surface values (FMT_PARGB, or FMT_ARGB with IMGD_STRAIGHT).
 ```
@@ -16224,6 +16225,118 @@ start and every thread may ask for them.
 - **`fn icc_describe(icc: &[u8], buf: &mut [u8]) -> usize`**
   the 'desc' tag of a profile as UTF-8 into buf (cap = buf.len(), NUL-terminated) -> text
   bytes (0 = none)  [icc_describe]
+
+### `img_core/icc_cms.rs`
+
+Source: [`lib/img_core/icc_cms.rs`](../lib/img_core/icc_cms.rs)
+
+```text
+icc_cms -- ICC colour transforms for every device space: one colour in f64, many pixels
+through a grid (icc_xform is the fast path of 8-bit RGB and grey rows)
+
+  ColorTransform::new(src, dst, intent, flags) -> ColorTransform | ERR_*
+       src / dst = profile bytes of class scnr / mntr / prtr / spac with a device space of 1
+       to 15 channels (GRAY, RGB, CMY, CMYK, 2CLR..FCLR, MCH1..MCHF, Lab, XYZ, YCbr, Luv,
+       Yxy, HSV, HLS) and PCS XYZ or Lab; dst None = the built-in sRGB (icc_builtin).
+       intent ICC_* (icc_xform), flags ICF_BPC.  ERR_TRUNC / ERR_HDR (a broken profile or
+       tag, channel counts that do not fit the spaces), ERR_UNSUPPORTED (abstract, link and
+       named colour profiles, other tag types such as mpet, a side without its LUT or
+       matrix/TRC), ERR_LIMIT (a curve of more than 2^20 entries, a CLUT of more than 2^25
+       values)
+  xf.inputs() / xf.outputs()   the channels of src / dst
+  xf.eval(input, out)          one colour: device values 0..1 -> destination values 0..1
+                               (Lab: L / 100, (a + 128) / 255, (b + 128) / 255; XYZ: the
+                               PCS encoding, X * 32768 / 65535); missing inputs count 0
+  ColorGrid::new(&xf) -> Some for 1 to 4 inputs: the transform sampled at 256, 65^2, 33^3
+                         or 17^4 nodes (f32); grid.eval(input, out), grid.rows8(src, dst)
+                         for interleaved 8-bit pixels
+  profile_info(data) -> ProfileInfo | ERR_*   class, space, PCS, channels, version
+
+The maths are LittleCMS 2's (the reference of tools/cms_check.py, and the CMM of Poppler and
+Ghostscript), in f64:
+  * tags: the intent's A2B / B2A (absolute: *1), else *0, else matrix/TRC (RGB) or kTRC
+    (grey); lut8 / lut16 (their matrix on 3 inputs when it is not the identity, input
+    tables, CLUT, output tables), mAB (A, CLUT, M, matrix, B) and mBA (B, matrix, M, CLUT, A)
+    with 1 to 15 channels.  CLUTs: 1 input linear, 2 bilinear, 3 tetrahedral (the B2A of a
+    Lab PCS trilinear, as lcms reads it), 4 and more linear in the first input between
+    the CLUTs of the others.  lut16 with a Lab PCS has the v2 encoding (65280 = 100), every
+    other Lab the v4 one; a lut16 of a Lab device space too.
+  * matrix/TRC destinations: the inverse matrix, linear values clamped to 0..1, the inverse
+    curves (para analytically, curv through a 4096-sample inverse as cmsReverseToneCurve).
+  * the absolute intent scales XYZ by the media whites (wtpt; D50 for v2 display profiles).
+  * black point compensation (ICF_BPC, and always for perceptual and saturation into a v4
+    destination) maps the source's black point to the destination's in XYZ; the black
+    points as cmsDetectBlackPoint / cmsDetectDestinationBlackPoint find them: v4 perceptual
+    and saturation the fixed perceptual black (matrix/TRC: the darkest colorant); a v2 CMYK
+    output profile under relative colorimetric the perceptual round trip of L* = 0; else the
+    darkest colorant made neutral with L* <= 50; LUT destinations of grey, RGB and CMYK by
+    Adobe's round trip of an L* ramp and its quadratic fit.
+A grid prelinearises as lcms does: the source's separable stages (TRCs, input tables or A
+curves before; after the CLUT a lut8 / lut16's output tables or an mAB's B curves) go per
+pixel through tables of 4097 values, an mAB's M curves and matrix with its B curves exactly;
+the nodes hold what lies between (the CLUT's outputs, a matrix/TRC's XYZ), so a CLUT on a grid
+of a multiple of its density is interpolated exactly (one of other densities, 65 points to a
+grid of 33, only approximately).  Each pixel goes on to XYZ, the intent's adjustment and the
+destination, whose grey and RGB curves end through a table at linear (j / 4096)^2.
+tools/cms_check.py measures: eval within 0.0012 of LittleCMS on 71 profiles, the grids of
+those within one 8-bit step of eval.  Curves are clipped to 0..1 (ICC.1).
+Every length and offset of a profile is checked before it is read (icc_check validated the
+tag table); a transform owns its tables, the profile bytes may go.
+```
+
+```rust
+/// the most channels of a space (15CLR)
+MAX_CHANNELS: usize = 15
+```
+
+- **`struct ProfileInfo`**
+  what the header of a profile says
+  - `class: [u8; 4]` -- the profile class (scnr, mntr, prtr, spac, link, abst, nmcl)
+  - `space: [u8; 4]` -- the data colour space (GRAY, RGB, CMYK, Lab, 4CLR ...)
+  - `pcs: [u8; 4]` -- the profile connection space (XYZ or Lab)
+  - `channels: usize` -- the channels of the data colour space (0 for a space this module does not know)
+  - `version: u32` -- the version field of the header (0x04300000 = 4.3)
+
+- **`fn profile_info(data: &[u8]) -> Result<ProfileInfo, i32>`**
+  the header of a profile (icc_check: size, 'acsp', version 2..5, the tag table)
+
+- **`struct ColorTransform`**
+  a colour transform from one profile to another, every device space
+
+**`impl ColorTransform`**
+
+- **`fn new(src: &[u8], dst: Option<&[u8]>, intent: u32, flags: u32) -> Result<ColorTransform, i32>`**
+  a transform from profile src to profile dst (None = the built-in sRGB)
+- **`fn inputs(&self) -> usize`**
+  the channels of the source profile's space
+- **`fn outputs(&self) -> usize`**
+  the channels of the destination profile's space
+- **`fn eval(&self, input: &[f64], out: &mut [f64])`**
+  one colour: inputs 0..1 in the source's encoding -> outputs 0..1 (as many as out holds,
+  at most outputs())
+
+- **`struct ColorGrid`**
+  a transform of 1 to 4 inputs sampled on a grid, for many pixels, as LittleCMS
+  prelinearises: the separable first stage of the source (its TRCs, input tables or A
+  curves) goes per pixel through tables, the grid holds the rest in the source's own PCS
+  (Lab or XYZ, the intent's adjustment applied).  A LUT's CLUT is piecewise linear there,
+  and on a grid of a multiple of its density the interpolation gives it exactly.  Each pixel
+  then goes to XYZ and through the destination; grey and RGB end through a table of the
+  inverse curve.
+
+**`impl ColorGrid`**
+
+- **`fn new(xf: &ColorTransform) -> Option<ColorGrid>`**
+  the grid of xf: 256 nodes (1 input), 65^2, 33^3, 17^4; None for more inputs
+- **`fn inputs(&self) -> usize`**
+  the channels of the source's space
+- **`fn outputs(&self) -> usize`**
+  the channels of the destination's space
+- **`fn eval(&self, input: &[f32], out: &mut [f32])`**
+  one colour: inputs 0..1 -> outputs 0..1 (as many as out holds, at most outputs())
+- **`fn rows8(&self, src: &[u8], dst: &mut [u8])`**
+  interleaved 8-bit pixels: src inputs() bytes each -> dst outputs() bytes each (as many
+  pixels as both hold)
 
 ### `img_core/icc_xform.rs`
 
@@ -45749,7 +45862,7 @@ its Window_Size (the content size when it is smaller), refused above the decoder
 error, as in the zstd tool's streaming decoder (dec.rs's one-shot decompress allows any
 distance inside the frame).  The next block is decoded once the caller has taken the
 output of the last one; the window moves when it holds more than twice its size.  With a
-dictionary (with_dictionary), its content goes into the window before the frame's output
+dictionary (with_dictionary), its content stands before the frame's output (not copied)
 (not given to the caller) and widens the reach by its length.
 ```
 
@@ -46726,7 +46839,9 @@ question with recursion desired and EDNS(0) offering 1232 bytes over UDP (the DN
 timeout_ms per server and attempt (2 s; resolv.conf "options timeout:" in seconds), attempts
 rounds over the servers (2; "attempts:"); over TCP when the answer is truncated.  Over UDP an
 answer counts only from the server asked, with the query's id, as a response (QR) to a
-standard query; any answer must carry the query's question (an NXDOMAIN too), and only records
+standard query; any answer must carry the query's question (an NXDOMAIN too; only a FORMERR
+without EDNS to a query with EDNS may leave it out, and the query goes again without EDNS),
+and only records
 of the asked name count, or of the name its CNAME chain in the answer leads to (at most 8
 steps): records for other names, of other classes and the authority and additional sections
 are not taken (but an SOA there for the TTL of a negative answer), names compared label by
@@ -57140,7 +57255,8 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   How `write_with` stores the parts.
   - `Stored` -- Uncompressed, as `write` stores them.
   - `Deflate(u8)` -- DEFLATE at a level from 1 (fastest) to 9 (smallest); 6 is the usual choice, 0 counts as
-    1 and higher values as 9. A part that does not get smaller is stored instead.
+    1 and higher values as 9. A part that does not get smaller, or that would get denser than
+    the writer's `Limits::ratio`, is stored instead.
 
 - **`fn read(b: &[u8], limits: Limits) -> Result<Vec<Entry>, Error>`**
   Read stored/DEFLATE ZIP files, ZIP64 included. Reject encryption, multi-disk archives,
@@ -57154,7 +57270,9 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   more, a size or offset of 4 GiB or more).
 
 - **`fn write_with(entries: &[Entry], limits: Limits, method: Method) -> Result<Vec<u8>, Error>`**
-  `write` with DEFLATE when `method` asks for it; just as deterministic.
+  `write` with DEFLATE when `method` asks for it; just as deterministic.  A part DEFLATE would
+  not make smaller, or would pack past `limits.ratio` (a reader with the same limits would
+  refuse it), is stored.
 
 - **`fn write_zip64_from(entries: &[Entry], limits: Limits, method: Method, at: u64) -> Result<Vec<u8>, Error>`**
   For tests: `write_with` that writes ZIP64 records for every size and offset from `at` bytes
@@ -67843,7 +67961,8 @@ the attribute when it is a plain name (else cN with rs:name), hex character refe
 it keeps a data part it has not loaded as it was.
 
 Everything is untrusted: the parts are bounded by the ZIP limits (part size), the XML by the
-reader's depth and attribute limits; nothing recurses.
+reader's depth and attribute limits; nothing recurses, and IDs, columns, keys and part names
+are looked up in maps (no search through all of them for each one).
 ```
 
 - **`fn ado(rs: &Recordset) -> String`**
@@ -69515,10 +69634,11 @@ and alpha, hatches of parallel lines), images (JPEG passed through, other pixels
 FlateDecode and their alpha as a soft mask), text in embedded TrueType / OpenType subsets
 (CID fonts with Identity-H, ToUnicode for search and copy, glyphs and widths from the
 library's shaping), links to URIs and to places in the document, nested outlines
-(bookmarks), the document information and XMP metadata.  PDF 1.7 with a classic xref table;
-the same document always gives the same bytes.  Not here: PDF/A, encryption, forms.  And a
-reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
-(below).
+(bookmarks), the document information and XMP metadata, form fields (form.rs).  PDF 1.7 with
+a classic xref table; the same document always gives the same bytes.  Not here: PDF/A,
+encryption.  And a reader, pdf::read: structure, encryption, text, outlines, forms,
+attachments, and drawing pages (below); pdf::edit changes what it read and saves it as an
+incremental update (forms filled in and flattened).
 
   let mut doc = Document::new();
   let page = doc.add_page(A4.0, A4.1);              // points (1/72 inch); mm(210.0) converts
@@ -69544,7 +69664,9 @@ reader, pdf::read: structure, encryption, text, outlines, forms, attachments, an
                append_path), fill / stroke / fill_stroke / clip / end_path, shade /
                fill_shading (gradients), fill_hatch, image / image_transform, text /
                text_fallback / glyphs, set_text_mode, link_uri / link_dest, dest (a
-               destination at a point of this canvas)
+               destination at a point of this canvas), text_field / check_box / radio /
+               combo_box / list_box / push_button / signature_field (TextField, FieldStyle,
+               FieldFont, Align)
   Path         the same path building, kept and drawn later (Canvas::fill_path, stroke_path)
   Shading      a gradient: ShadingKind Axial / Radial (PDF shading types 2 and 3), stops
                (t, colour, alpha), extend; Shading::axial / radial
@@ -69822,6 +69944,149 @@ buffered until it is painted, so no state operator ever lands inside a path obje
   a destination showing the point (x, y) of this canvas at the top left of the window,
   the zoom unchanged
 
+### `pdf/src/edit/mod.rs`
+
+Source: [`lib/pdf/src/edit/mod.rs`](../lib/pdf/src/edit/mod.rs)
+
+```text
+pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
+32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
+ones follow with a cross-reference section and a trailer of their own.  The bytes a signature
+covers stay as they are, so it still verifies over them (whether a certification's DocMDP
+permissions allow the change is the verifier's judgement: /P 1 allows none); an encrypted file
+stays encrypted with its key.
+
+  let doc = read::Document::open(bytes)?;
+  let mut up = edit::Update::new(&doc);
+  up.set_field("person.name", FieldValue::Text("Jakob"))?;   // form.rs: fill in a form
+  up.flatten(None)?;                                        // the fields into the pages
+  let r = up.add(Object::Dict(d))?;                         // any object -> its Ref
+  up.set(page_ref, Object::Dict(changed))?;                 // replace one
+  let s = up.add_stream(dict, &data)?;                      // FlateDecode
+  let out: Vec<u8> = up.save()?;                            // the file and the update
+
+set_field and flatten change all they would or, when they fail, nothing.
+
+  Update       new, document, get / resolve (as the update will have it), add / add_stream /
+               add_stream_raw / set / set_stream / delete, save; set_field / flatten /
+               set_fonts / set_lang (form.rs)
+  FieldValue   Text, Check, Choice
+
+The section: a cross-reference stream when the newest section of the file is one, else a
+table; /Prev is that section.  A file that was repaired (its cross-reference rebuilt from its
+objects) gets a section that lists every object, and no /Prev: it is whole again (a stream
+when objects lie in object streams).  The trailer keeps /Root, /Info and /Encrypt; /ID keeps
+its first string, the second is a hash of what was added (the same update gives the same
+bytes).  In an encrypted file the strings and streams of what is written are encrypted with
+the document's key (crypt.rs: RC4, AES-128, AES-256); cross-reference streams, a signature's
+/Contents and metadata a file keeps clear (EncryptMetadata false) are not.
+
+An existing stream is written again only as set_stream / set gives it: its data as it is in
+the file when it stays the same object (its key is its number), else decrypted first.
+```
+
+- **`struct Update<'a>`**
+  the changes to one document, written by save() as an incremental update
+
+**`impl<'a> Update<'a>`**
+
+- **`fn new(doc: &'a Document) -> Update<'a>`**
+  no changes yet
+- **`fn document(&self) -> &'a Document`**
+  the document the update changes
+- **`fn get(&self, r: Ref) -> Object`**
+  an object as the update will have it: changed, added, or as in the file (Null when
+  deleted or missing; a stream added here gives its dictionary)
+- **`fn resolve(&self, o: &Object) -> Object`**
+  follow references until an object that is none (Null after too many)
+- **`fn add(&mut self, o: Object) -> Result<Ref, Error>`**
+  a new object (not a stream: add_stream), and its reference
+- **`fn add_stream(&mut self, dict: Dict, data: &[u8]) -> Result<Ref, Error>`**
+  a new stream of `data`, compressed with FlateDecode (dict: its other keys)
+- **`fn add_stream_raw(&mut self, dict: Dict, encoded: Vec<u8>) -> Result<Ref, Error>`**
+  a new stream whose data is encoded already as the filters of `dict` say
+- **`fn set(&mut self, r: Ref, o: Object) -> Result<(), Error>`**
+  object r becomes `o`.  A stream from the document keeps its data (decrypted first when
+  it was another object's)
+- **`fn set_stream(&mut self, r: Ref, dict: Dict, data: &[u8]) -> Result<(), Error>`**
+  stream r becomes `data`, compressed with FlateDecode (dict: its other keys)
+- **`fn delete(&mut self, r: Ref)`**
+  object r is gone (a free entry with the next generation)
+- **`fn is_empty(&self) -> bool`**
+  nothing changed
+- **`fn save(&self) -> Result<Vec<u8>, Error>`**
+  the file with the update after it (the file as it was when nothing changed)
+
+### `pdf/src/edit/form.rs`
+
+Source: [`lib/pdf/src/edit/form.rs`](../lib/pdf/src/edit/form.rs)
+
+```text
+edit::form -- filling in the fields of an interactive form (ISO 32000-1, 12.7) and flattening
+them into their pages.
+
+set_field finds a terminal field by its full name (the partial names of the parents joined by
+dots), checks the value against the field's kind and gives the field its /V and each widget
+a new normal appearance (appear.rs) or, for buttons, its /AS:
+
+  Text(s)          a text field (MaxLen counts characters), an editable combo box
+  Choice(values)   a list box or combo box: export values or the texts shown (/Opt), several
+                   only with MultiSelect; a radio button group or check box: the export
+                   value or state name of the button to turn on (none: all off)
+  Check(on)        a check box
+
+A text field's /RV is dropped (it would show the old value), the AcroForm's /XFA too (Acrobat
+would show the XFA data instead).  A form with NeedAppearances gets the appearances of all its
+fields with the first value set, and the flag goes (as Acrobat saves): a viewer would else
+make them again in the /DA font and lose what a fallback font shows.  Read-only fields are filled as any other (Field::read_only
+says which they are); signature fields and push buttons take no value.  JavaScript (format,
+calculate, /AA) is not run.
+
+The text is set in the font of /DA from the form's /DR when it has every character (a simple
+font: its encoding; an embedded subset only for the codes it has widths for).  Otherwise the
+whole text takes fonts of the FontSource (set_fonts; SystemFonts by default): a sans-serif
+substitute of the /DA font for Latin, Greek and Cyrillic, and one of the language for other
+scripts (kana ja, hangul ko, Han after set_lang or the document's /Lang, else zh-Hans; Arabic,
+Hebrew, Thai, Indic and others by their language, then the usual families of Windows, macOS
+and Linux for the script), each the first that has the characters it is for; embedded as
+subsets in the update, once for all its appearances.  /DA itself stays as it is.  Drawing
+(widget_ap) makes appearances from the same parts, in the /DA font alone.
+
+flatten draws each visible widget's appearance into its page (a form XObject after the page's
+content, which is wrapped in q .. Q; under the widget's /OC as marked content) and takes the
+widget off the page and the field out of the form, parents left without kids too; flattening
+every field removes the AcroForm.  Signature fields stay.  Fields whose appearance is missing
+or that NeedAppearances asks for get one first, from the value they have (/V inherited too,
+/I choosing among options of one export value); their values do not change, and an
+appearance that cannot be made again stays as it is.  A form with NeedAppearances keeps the
+flag when one of its fields' appearances cannot be made.
+
+set_field and flatten are transactions: when they fail, the update is as it was (the objects
+they added gone, those they changed as before).
+
+Fields are indirect objects (12.7.3.1); one that is not is changed inside the object that
+holds it.
+```
+
+- **`enum FieldValue<'a>`**
+  a value for Update::set_field
+  - `Text(&'a str)`
+  - `Check(bool)`
+  - `Choice(&'a [&'a str])`
+
+**`impl Update<'_>`**
+
+- **`fn set_fonts(&mut self, fonts: Rc<dyn crate::read::FontSource>)`**
+  where fallback fonts come from (SystemFonts by default)
+- **`fn set_lang(&mut self, lang: &str)`**
+  the language of Han characters in values (zh-Hans, zh-Hant, ja, ko; else the
+  document's /Lang)
+- **`fn set_field(&mut self, name: &str, value: FieldValue) -> Result<(), Error>`**
+  fill in a field (see the head of edit/form.rs); when it fails, the update is as it was
+- **`fn flatten(&mut self, names: Option<&[&str]>) -> Result<(), Error>`**
+  draw the fields (all, or those named and their kids) into their pages and take them out
+  of the form; when it fails, the update is as it was
+
 ### `pdf/src/font.rs`
 
 Source: [`lib/pdf/src/font.rs`](../lib/pdf/src/font.rs)
@@ -69847,6 +70112,91 @@ almost nothing.
   - `cap_height: i16`
   - `x_height: i16`
   - `glyphs: u16` -- how many glyphs the font has
+
+### `pdf/src/form.rs`
+
+Source: [`lib/pdf/src/form.rs`](../lib/pdf/src/form.rs)
+
+```text
+form -- the fields of an interactive form the writer makes (ISO 32000-1, 12.7): text fields,
+check boxes, radio buttons, combo and list boxes, push buttons and empty signature fields,
+each a widget on its page with its appearance streams (appear.rs), in the document's
+AcroForm.
+
+  c.text_field(x, y, w, h, "person.name", &TextField { value: "Jakob", ..TextField::default() });
+  c.check_box(x, y, w, h, "agree", true, &FieldStyle::default());
+  c.radio(x, y, w, h, "size", "M", true, &style);      // one name: one group of buttons
+  c.combo_box(x, y, w, h, "land", &["DE", "AT"], "DE", false, &style);
+  c.list_box(x, y, w, h, "colours", &["red", "blue"], &["blue"], false, &style);
+  c.push_button(x, y, w, h, "ok", "OK", Some("https://example.org/"), &style);
+  c.signature_field(x, y, w, h, "signature");
+
+Names with dots make parent fields ("person.name" is the field "name" under "person").  A
+name given to fields of two kinds, or both to a field and as a parent, a font that is not the
+document's, a combo box's value that is none of its options (unless it is editable) make
+write() fail (Error::Invalid).  A radio button's on state is its place in its group ("0",
+"1", ...) and its export value that place of the group's /Opt, so any text is an export
+value; a check box's on state is /Yes.  A widget keeps its border's width in /BS, so an
+appearance made again has it; a comb is one line (with multiline or password, no comb).
+
+Fonts: FieldStyle::font is Helvetica (one of the 14 standard fonts, WinAnsiEncoding, not
+embedded; a character outside WinAnsi makes write() fail) or a font of the document, which is
+then embedded in full (no subset tag, every glyph, the widths of every glyph) so a viewer can
+set any text the font has.  Size 0 is automatic.  Check boxes and radio buttons draw
+ZapfDingbats' check mark and dot.  The form's /DA is "/Helv 0 Tf 0 g"; NeedAppearances is not
+set, every widget has its appearance.
+```
+
+- **`enum Align`**
+  how a text field's lines sit (/Q)
+  - `Left`
+  - `Center`
+  - `Right`
+
+- **`enum FieldFont`**
+  the font of a field's text
+  - `Helvetica` -- the standard font Helvetica (WinAnsiEncoding, not embedded)
+  - `Embedded(FontId)` -- a font of the document, embedded in full
+
+- **`struct FieldStyle`**
+  what a field looks like
+  - `border: Option<Rgb>` -- the border's colour (None: no border) and width
+  - `border_width: f64`
+  - `background: Option<Rgb>`
+  - `text: Rgb`
+  - `font: FieldFont`
+  - `size: f64` -- points; 0 is automatic
+
+- **`struct TextField<'a>`**
+  a text field
+  - `value: &'a str`
+  - `align: Align`
+  - `multiline: bool`
+  - `password: bool`
+  - `max_len: Option<u32>`
+  - `comb: bool` -- max_len cells of one character each
+  - `read_only: bool`
+  - `required: bool`
+  - `style: FieldStyle`
+
+**`impl Canvas<'_>`**
+
+- **`fn text_field(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, f: &TextField)`**
+  a text field on the rectangle x, y, w, h
+- **`fn check_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, checked: bool, style: &FieldStyle)`**
+  a check box, checked or not
+- **`fn radio(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, value: &str, selected: bool, style: &FieldStyle)`**
+  a radio button of the group `name` with the export value `value`; the last one selected
+  of a group is on.  Its on state is its place in the group ("0", "1", ...), its export
+  value that place of the group's /Opt (12.7.4.2.4), so any text is an export value
+- **`fn combo_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], value: &str, editable: bool, style: &FieldStyle)`**
+  a combo box: one of the options shown, typed text too when editable
+- **`fn list_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], selected: &[&str], multi: bool, style: &FieldStyle)`**
+  a list box with the options `selected` chosen (several only with `multi`)
+- **`fn push_button(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, caption: &str, uri: Option<&str>, style: &FieldStyle)`**
+  a push button with a caption, opening `uri` when pressed
+- **`fn signature_field(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str)`**
+  an empty signature field, to be signed later
 
 ### `pdf/src/geom.rs`
 
@@ -70037,8 +70387,8 @@ code -> CID), and without a ToUnicode the text of Adobe's four CJK collections t
 CID -> Unicode tables (9.10.2); both unpacked once per document.
 
 Not here: the image filters for decode_until_image (it stops before DCT, JPX, JBIG2 and
-CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures, changing and
-saving documents.
+CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures.  pdf::edit
+changes a document and saves it as an incremental update (forms filled in and flattened).
 ```
 
 - **`struct Options`**
@@ -70053,6 +70403,7 @@ saving documents.
   - `Password` -- encrypted, and the password is missing or wrong
   - `Unsupported(&'static str)` -- something this reader does not do (a security handler other than the standard one, an
     image filter)
+  - `Invalid(&'static str)` -- a change pdf::edit cannot make: a field that is not there, a value it does not take
   - `Limit(&'static str)` -- more than the Options allow
   - `NoPage` -- a page number past the last page
 
@@ -70228,7 +70579,8 @@ walked with a set of the objects seen and a budget, so a loop or a huge tree end
   a field of the interactive form
   - `name: String` -- the full name: the partial names of its parents and its own, with dots
   - `kind: FieldKind`
-  - `value: Vec<String>` -- the value: text, the chosen option(s), a button's state ("Off" when not checked)
+  - `value: Vec<String>` -- the value: text, the chosen option(s), a button's state ("Off" when not checked; the
+    export value of /Opt when the state is a place in it)
   - `flags: u32` -- /Ff
   - `read_only: bool`
   - `required: bool`
@@ -70301,6 +70653,8 @@ where its data lies in the file; Document::decode gives the data with the filter
 - **`fn get_bytes(&self, key: &[u8]) -> Option<&Object>`**
 - **`fn contains(&self, key: &str) -> bool`**
 - **`fn insert(&mut self, key: &str, value: Object)`**
+- **`fn remove(&mut self, key: &str) -> Option<Object>`**
+  the value of a key, taken out
 - **`fn len(&self) -> usize`**
 - **`fn is_empty(&self) -> bool`**
 - **`fn iter(&self) -> impl Iterator<Item = (&Name, &Object)>`**
@@ -70362,9 +70716,11 @@ where its data lies in the file; Document::decode gives the data with the filter
 Source: [`lib/pdf/src/read/render/mod.rs`](../lib/pdf/src/read/render/mod.rs)
 
 ```text
-Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels.  The content
-stream runs through a graphics state (q / Q, cm, the line style, colours in every colour
-space, ExtGState with alpha, blend mode and soft mask), paths are filled with the non-zero or
+Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels (sRGB).  The
+content stream runs through a graphics state (q / Q, cm, the line style, colours in every
+colour space with ICC profiles, the Default* spaces and the output intent (color.rs), the
+rendering intent of ri and RI, ExtGState with alpha, blend mode and soft mask), paths are
+filled with the non-zero or
 even-odd rule and stroked with caps, joins, miter limit and dashes in user space (also under
 a non-uniform matrix), clipping paths and text clipping are masks.  Text through the glyph
 outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or substitutes
@@ -70372,7 +70728,8 @@ outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or subs
 stencil masks, colour-key masks, soft masks, the JPEG filter (through img_jpeg) and
 CCITTFax; shadings of every type (sh and as patterns), tiling patterns coloured and
 uncoloured; form XObjects, transparency groups and soft masks (luminosity and alpha, with
-backdrop and transfer function); the annotations' appearances; optional content (the
+backdrop and transfer function); the annotations' appearances, and for a form field without
+one (or under NeedAppearances) the appearance edit::form makes from its value; optional content (the
 default configuration, membership dictionaries); JPXDecode images through img_jp2, JBIG2Decode
 images through img_jbig2.  Not here: knockout and non-isolated groups (drawn as isolated ones),
 overprint, halftones, transfer functions outside soft masks.
@@ -70448,7 +70805,7 @@ the colour of the scn) that repeats with the pattern's steps.
 
 **`impl Shading`**
 
-- **`fn parse(doc: &Document, o: &Object, res: &Dict) -> Option<Shading>`**
+- **`fn parse(doc: &Document, o: &Object, res: &Dict, oi: &super::color::Oi, intent: u8) -> Option<Shading>`**
 
 ### `pdf/src/read/text.rs`
 
@@ -71007,6 +71364,8 @@ update well under a millisecond, the drawing of the page dominates.
 ```rust
 /// how far a synthetic italic leans (radians)
 SYNTHETIC_ITALIC: f64 = 0.2
+/// the pixels a view's pictures hold together (256 MB): past it a picture is a placeholder
+PIC_BUDGET: u64 = 1 << 26
 ```
 
 - **`struct PageView`**
@@ -71022,6 +71381,9 @@ SYNTHETIC_ITALIC: f64 = 0.2
   the font families drawn with a substitute (TX-09: shown to the user)
 - **`fn refused(&self) -> u32`**
   items render2d did not take (geometry it calls invalid)
+- **`fn picture_pixels(&self) -> u64`**
+  the pixels the view's decoded pictures hold together (at most PIC_BUDGET; each source
+  once, whatever number of items show it)
 - **`fn update(&mut self, doc: &Document, fonts: &mut FontSet, shapes: &[ShapeRef]) -> Option<[f64; 4]>`**
   the named shapes made anew (their top-level shapes; subshapes name their group, shapes
   of other pages are passed over): the box of what changed (old and new, paper inches,
@@ -77991,7 +78353,7 @@ in JFLib"; the writers JD19, EX-12 shape reports and EX-16 data export as CSV / 
   wb.table(&area, header) / wb.sheet_table(i, header) -> Table   a rectangle as a table
   csv::read(bytes, &Options) -> Csv                    RFC 4180 and what Excel writes: the
        encoding (BOM, UTF-8, else Windows-1252) and the delimiter (; , TAB |) detected
-  csv::to_table(&csv, header, infer) -> Table          with numbers, booleans and dates typed
+  csv::to_table(&csv, header, infer, cells) -> Table   with numbers, booleans and dates typed
   xlsx::write(&BookOut, &WriteOptions) -> Vec<u8>      typed rows as a workbook Excel opens
        without repair (xlsx_write.rs): shared strings, dates with Excel's number formats, a
        bold and frozen header, column widths, a filter; Excel's limits as errors
@@ -78015,9 +78377,10 @@ deliver the same typed Table.
 Every file is untrusted input: the ZIP container is bounded before anything is inflated
 (archive::Limits, the compression ratio included), the XML reader (formats::xml::Reader) takes
 no DTD and no entity but the five predefined ones and bounds the nesting, rows, columns, cells,
-shared strings and their bytes are bounded, no size a file advertises (<dimension>, count,
-uniqueCount) sizes an allocation, cells are stored sparsely, nothing recurses.  A broken file
-is an error, never a panic.
+shared strings and their bytes, sheets and names are bounded, no size a file advertises
+(<dimension>, count, uniqueCount) sizes an allocation, cells are stored sparsely, nothing
+recurses, a CSV table pads its rows only within a count of cells.  A broken file is an error,
+never a panic.
 ```
 
 ### `sheet_io` crate root
@@ -78162,7 +78525,7 @@ csv -- delimited text: RFC 4180 and what Excel writes
   read(bytes, &Options) -> Csv         decode, find the delimiter, split into records
   decode(bytes) -> (String, Encoding)  a BOM decides; else valid UTF-8; else Windows-1252
   detect_delimiter(text) -> u8         ; , TAB or |
-  to_table(&csv, header, infer) -> Table   numbers, booleans and dates typed on request
+  to_table(&csv, header, infer, cells) -> Table   numbers, booleans and dates typed on request
   write(rows, &WriteOptions) / write_table(&table, &WriteOptions) -> Vec<u8>   the other way
        (JD19, FEATURES.md EX-12 / EX-16): delimiter, line end, encoding, decimal separator,
        an optional guard against formula injection; what is written reads back with read
@@ -78255,7 +78618,7 @@ bytes of one field; nothing recurses.
 - **`fn read(bytes: &[u8], opts: &Options) -> Result<Csv, Error>`**
   Read a CSV file (see the module's head for the grammar).
 
-- **`fn to_table(csv: &Csv, header: bool, infer: bool) -> Table`**
+- **`fn to_table(csv: &Csv, header: bool, infer: bool, cells: usize) -> Result<Table, Error>`**
   The records as a Table.  `header`: the first record names the columns (see
   `Table::columns`).  The table is as wide as the longest record: shorter records are padded
   with Empty, nothing is cut off; with a header, columns past it that are empty in every
@@ -78274,6 +78637,10 @@ bytes of one field; nothing recurses.
   ```text
   `d.m.yyyy` (`23.11.2026`, `1.2.2026 14:05`) as `Value::Date`
   ```
+
+  At most `cells` values (rows times the width, the padding included), else `Limit("cells")`:
+  one long record over many short ones pads them all (`CsvLimits::cells` bounds only the fields
+  read).
 
 - **`enum LineEnd`**
   How the lines of a CSV file written end.
@@ -78379,8 +78746,9 @@ are two cells.
 
 Untrusted input: the ZIP within Limits::archive (the compression ratio checked before
 inflating), the XML without DTD and with the nesting bounded (Limits::depth), the rows,
-columns, cells, shared strings and their bytes bounded; <dimension>, count and uniqueCount are
-never read; a shared-string index out of range is Invalid.
+columns, cells, shared strings and their bytes, sheets and names bounded; <dimension>, count
+and uniqueCount are never read; a shared-string index out of range is Invalid.  Names find
+their sheet in a map, each worksheet part and each table part is read once.
 ```
 
 - **`struct Limits`**
@@ -78394,6 +78762,8 @@ never read; a shared-string index out of range is Invalid.
   - `strings: usize` -- entries of the shared-string table
   - `string_bytes: usize` -- bytes of the shared strings together, and of the texts of one sheet together
   - `depth: usize` -- nesting of the XML elements of a part
+  - `sheets: usize` -- sheets the workbook lists
+  - `names: usize` -- defined names and tables together
 
 **`impl Limits`**
 

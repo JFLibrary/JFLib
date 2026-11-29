@@ -17,12 +17,15 @@
 // schema, with gaps where Visio has cells the XML does not).  A string cell's field is an index
 // into the object's strings (negative: empty).
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use super::stream::{f64at, u16at, u32at};
 use super::{formula, utf16z, Bin, Obj, R};
+use crate::vsdx::Error;
 
 /// a shape's or style's references to its styles
 #[derive(Clone, Copy, Default)]
@@ -377,9 +380,10 @@ fn unit_code(code: u8) -> Option<&'static str> {
     }
 }
 
-/// what a cell's value field needs from its object: the strings
+/// what a cell's value field needs from its object: the strings by index (the first of an index
+/// given twice)
 pub(super) struct Ctx<'a> {
-    pub strings: &'a [(u32, String)],
+    pub strings: BTreeMap<u32, &'a str>,
 }
 
 impl Ctx<'_> {
@@ -387,7 +391,7 @@ impl Ctx<'_> {
         if ix < 0 {
             return String::new();
         }
-        self.strings.iter().find(|(i, _)| *i == ix as u32).map(|(_, s)| s.clone()).unwrap_or_default()
+        self.strings.get(&(ix as u32)).map(|s| String::from(*s)).unwrap_or_default()
     }
 }
 
@@ -468,7 +472,7 @@ fn row_cells(bin: &mut Bin, l: &Layout, d: &[u8], ctx: &Ctx, fcx: &formula::Ctx,
             continue;
         }
         let Some((mut v, u)) = value(d, fl, ctx) else { continue };
-        let mut f = block.and_then(|b| formula::decode(b.1, fcx));
+        let mut f = block.and_then(|b| formula::decode(b.1, fcx, bin.lim.formula_bytes));
         if block.is_some() && f.is_none() {
             bin.warn(String::from("formula"));
         }
@@ -517,16 +521,23 @@ fn rows_elem(ty: u32) -> Option<(&'static str, u8, bool)> {
 fn ordered<'o>(sec: &'o Obj, s: &[u8]) -> Vec<&'o Obj> {
     let ids = sec.c.list_parts(s).map(|(_, ids)| ids).unwrap_or_default();
     let rows: Vec<&Obj> = sec.kids.iter().filter(|k| k.c.ty != C_NAMES).collect();
-    let mut out: Vec<&Obj> = Vec::new();
+    // the first row of each ID and the rows taken: no search through the rows for each ID
+    let mut by_id: BTreeMap<u32, usize> = BTreeMap::new();
+    for (k, r) in rows.iter().enumerate() {
+        by_id.entry(r.c.id).or_insert(k);
+    }
+    let mut taken = vec![false; rows.len()];
+    let mut out: Vec<&Obj> = Vec::with_capacity(rows.len());
     for id in ids {
-        if let Some(r) = rows.iter().find(|r| r.c.id == id) {
-            if !out.iter().any(|o| core::ptr::eq(*o, *r)) {
-                out.push(r);
+        if let Some(&k) = by_id.get(&id) {
+            if !taken[k] {
+                taken[k] = true;
+                out.push(rows[k]);
             }
         }
     }
-    for r in rows {
-        if !out.iter().any(|o| core::ptr::eq(*o, r)) {
+    for (k, r) in rows.into_iter().enumerate() {
+        if !taken[k] {
             out.push(r);
         }
     }
@@ -562,7 +573,11 @@ fn strings(o: &Obj, s: &[u8]) -> Vec<(u32, String)> {
 /// the sections of an object, then its text
 pub(super) fn sheet(bin: &mut Bin, o: &Obj, s: &[u8], own: u32) -> R<()> {
     let strs = strings(o, s);
-    let ctx = Ctx { strings: &strs };
+    let mut by_ix: BTreeMap<u32, &str> = BTreeMap::new();
+    for (i, t) in &strs {
+        by_ix.entry(*i).or_insert(t.as_str());
+    }
+    let ctx = Ctx { strings: by_ix };
     let names = core::mem::take(&mut bin.names);
     let r = sheet_with(bin, o, s, &ctx, &formula::Ctx { names: &names, own });
     bin.names = names;
@@ -573,7 +588,11 @@ fn sheet_with(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx, fcx: &formula::Ctx) -
     // the order of the Geometry sections: the object's own child IDs
     let geo_order: Vec<u32> = o.c.list_parts(s).map(|(_, ids)| ids).unwrap_or_default();
     let mut geoms: Vec<&Obj> = o.kids.iter().filter(|k| k.c.ty == L_GEOM).collect();
-    geoms.sort_by_key(|g| geo_order.iter().position(|&id| id == g.c.id).unwrap_or(usize::MAX));
+    let mut place: BTreeMap<u32, usize> = BTreeMap::new();
+    for (k, &id) in geo_order.iter().enumerate() {
+        place.entry(id).or_insert(k);
+    }
+    geoms.sort_by_key(|g| place.get(&g.c.id).copied().unwrap_or(usize::MAX));
     for sec in &o.kids {
         if sec.c.ty == L_PROPS {
             for r in ordered(sec, s) {
@@ -617,7 +636,13 @@ fn sheet_with(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx, fcx: &formula::Ctx) -
             }
             continue;
         };
-        let rnames = if is_named { list_names(fcx.names, sec, s) } else { Vec::new() };
+        // the row names by row ID (the first of an ID named twice)
+        let mut rnames: BTreeMap<u32, (Option<String>, Option<String>)> = BTreeMap::new();
+        if is_named {
+            for (id, name, name_u) in list_names(fcx.names, sec, s) {
+                rnames.entry(id).or_insert((name, name_u));
+            }
+        }
         for (k, r) in ordered(sec, s).into_iter().enumerate() {
             let Some(l) = layout(r.c.ty) else {
                 bin.warn(format!("row 0x{:02X}", r.c.ty));
@@ -625,7 +650,7 @@ fn sheet_with(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx, fcx: &formula::Ctx) -
             };
             bin.out.open(elem);
             if is_named {
-                let (name, name_u) = rnames.iter().find(|n| n.0 == r.c.id).map_or((None, None), |n| (n.1.clone(), n.2.clone()));
+                let (name, name_u) = rnames.get(&r.c.id).cloned().unwrap_or((None, None));
                 let nu = name_u.clone().or(name.clone()).unwrap_or_else(|| format!("Row_{}", r.c.id));
                 bin.out.attr("NameU", &nu);
                 if let Some(n) = name.filter(|n| *n != nu) {
@@ -651,6 +676,10 @@ fn text(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx) -> R<()> {
     let Some(t) = o.kids.iter().find(|k| k.c.ty == C_TEXT) else { return Ok(()) };
     let d = t.c.data(s);
     let units: Vec<u16> = d.get(8..).unwrap_or(&[]).chunks_exact(2).map(|x| u16::from_le_bytes([x[0], x[1]])).take_while(|&u| u != 0).collect();
+    // as a VDX file's text is bounded (a unit is at least a byte of UTF-8)
+    if units.len() > bin.lim.text_bytes {
+        return Err(Error::Limit("text"));
+    }
     // the fields' values (a Field row's Value: a typed number holding a string index), in order:
     // each U+FFFC of the text stands for the next one
     let mut fields: Vec<String> = Vec::new();
@@ -695,6 +724,10 @@ fn text(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx) -> R<()> {
     }
     bin.out.raw("<Text>")?;
     let mut buf: Vec<u16> = Vec::new();
+    // the runs start in ascending order: a cursor in each list instead of a search per
+    // character; the fields before the current place counted as the text goes
+    let mut at = [0usize; 3];
+    let mut nfields = 0usize;
     let flush = |bin: &mut Bin, buf: &mut Vec<u16>| -> R<()> {
         if !buf.is_empty() {
             let t = String::from_utf16_lossy(buf);
@@ -704,9 +737,14 @@ fn text(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx) -> R<()> {
         Ok(())
     };
     for (i, &u) in units.iter().enumerate() {
-        let cp = cps.iter().position(|&p| p == i);
-        let pp = pps.iter().position(|&p| p == i);
-        let tp = tps.iter().position(|&p| p == i);
+        let mark = |list: &[usize], k: &mut usize| {
+            while list.get(*k).is_some_and(|&p| p < i) {
+                *k += 1;
+            }
+            (list.get(*k) == Some(&i)).then_some(*k)
+        };
+        let [a, b, c] = &mut at;
+        let (cp, pp, tp) = (mark(&cps, a), mark(&pps, b), mark(&tps, c));
         if cp.is_some() || pp.is_some() || tp.is_some() {
             flush(bin, &mut buf)?;
             for (m, tag) in [(cp, "cp"), (pp, "pp"), (tp, "tp")] {
@@ -717,7 +755,8 @@ fn text(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx) -> R<()> {
         }
         if u == 0xFFFC {
             flush(bin, &mut buf)?;
-            let k = cps_fields(&units[..i]);
+            let k = nfields;
+            nfields += 1;
             match fields.get(k).filter(|v| !v.is_empty()) {
                 Some(v) => {
                     bin.out.raw(&format!("<fld IX='{k}'>"))?;
@@ -733,9 +772,4 @@ fn text(bin: &mut Bin, o: &Obj, s: &[u8], ctx: &Ctx) -> R<()> {
     }
     flush(bin, &mut buf)?;
     bin.out.raw("</Text>")
-}
-
-// the number of fields before a place in the text
-fn cps_fields(before: &[u16]) -> usize {
-    before.iter().filter(|&&u| u == 0xFFFC).count()
 }

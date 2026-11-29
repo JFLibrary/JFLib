@@ -295,6 +295,24 @@ fn fills() -> Pkg {
     d.pkg()
 }
 
+/// `n` plain boxes in the upper half of a page of 40 x 30 inches, each followed in the order by
+/// a box with an old gradient (25) in the lower half (render's check of the CPU passes: each
+/// gradient splits the page's layers)
+pub fn gradients(n: u32, with_gradients: bool) -> Pkg {
+    let mut s = String::new();
+    for k in 0..n {
+        let (x, y) = (0.5 + (k % 30) as f64 * 1.2, (k / 30) as f64 * 1.2);
+        s += &shape(2 * k + 1, (x, 16.0 + y), (1.0, 1.0), &c("FillForegnd", "#a9d18e"), &rect(1.0, 1.0), "");
+        if !with_gradients {
+            continue;
+        }
+        s += &shape(2 * k + 2, (x, 1.0 + y), (1.0, 1.0), &format!("{}{}{}", c("FillPattern", 25), c("FillForegnd", "#ffc000"), c("FillBkgnd", "#ffffff")), &rect(1.0, 1.0), "");
+    }
+    let mut d = Doc::new();
+    d.page("Verlaeufe", 40.0, 30.0, "", s);
+    d.pkg()
+}
+
 fn text() -> Pkg {
     let mut s = String::new();
     let frame = |id: u32, x: f64, y: f64, w: f64, h: f64, cells: &str, t: &str| shape(id, (x, y), (w, h), cells, &rect(w, h), t);

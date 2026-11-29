@@ -3,7 +3,7 @@
 //   read(bytes, &Options) -> Csv         decode, find the delimiter, split into records
 //   decode(bytes) -> (String, Encoding)  a BOM decides; else valid UTF-8; else Windows-1252
 //   detect_delimiter(text) -> u8         ; , TAB or |
-//   to_table(&csv, header, infer) -> Table   numbers, booleans and dates typed on request
+//   to_table(&csv, header, infer, cells) -> Table   numbers, booleans and dates typed on request
 //   write(rows, &WriteOptions) / write_table(&table, &WriteOptions) -> Vec<u8>   the other way
 //        (JD19, FEATURES.md EX-12 / EX-16): delimiter, line end, encoding, decimal separator,
 //        an optional guard against formula injection; what is written reads back with read
@@ -430,7 +430,11 @@ fn split(s: &str, delim: u8, quote: u8, lim: &CsvLimits) -> Result<Vec<Vec<Strin
 /// - booleans: TRUE, FALSE, WAHR, FALSCH in any case
 /// - dates: ISO 8601 (`2026-11-23`, `2026-11-23T14:05`, `2026-11-23 14:05:00`) and German
 ///   `d.m.yyyy` (`23.11.2026`, `1.2.2026 14:05`) as `Value::Date`
-pub fn to_table(csv: &Csv, header: bool, infer: bool) -> Table {
+///
+/// At most `cells` values (rows times the width, the padding included), else `Limit("cells")`:
+/// one long record over many short ones pads them all (`CsvLimits::cells` bounds only the fields
+/// read).
+pub fn to_table(csv: &Csv, header: bool, infer: bool, cells: usize) -> Result<Table, Error> {
     let mut records: &[Vec<String>] = &csv.records;
     while records.last().is_some_and(|r| r.iter().all(String::is_empty)) {
         records = &records[..records.len() - 1];
@@ -439,12 +443,14 @@ pub fn to_table(csv: &Csv, header: bool, infer: bool) -> Table {
         (true, Some((h, rest))) => (Some(h), rest),
         _ => (None, records),
     };
-    let mut width = data.iter().map(Vec::len).max().unwrap_or(0).max(head.map_or(0, Vec::len));
-    if let Some(h) = head {
-        // the columns past the header that hold nothing
-        while width > h.len() && data.iter().all(|r| r.get(width - 1).is_none_or(String::is_empty)) {
-            width -= 1;
-        }
+    let width = match head {
+        // the columns past the header that hold nothing are dropped: as wide as the header or the
+        // last field with text of any record
+        Some(h) => data.iter().map(|r| r.iter().rposition(|f| !f.is_empty()).map_or(0, |i| i + 1)).max().unwrap_or(0).max(h.len()),
+        None => data.iter().map(Vec::len).max().unwrap_or(0),
+    };
+    if data.len() as u64 * width as u64 > cells as u64 {
+        return Err(Error::Limit("cells"));
     }
     let german = csv.delimiter == b';';
     let rows = data
@@ -463,7 +469,7 @@ pub fn to_table(csv: &Csv, header: bool, infer: bool) -> Table {
         }
         None => plain_names(width),
     };
-    Table { columns, rows }
+    Ok(Table { columns, rows })
 }
 
 fn field_value(f: &str, infer: bool, german: bool) -> Value {

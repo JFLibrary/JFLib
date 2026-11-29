@@ -163,6 +163,16 @@ pub(crate) fn nums(o: &mut Vec<u8>, v: &[f64]) {
     o.push(b']');
 }
 
+/// numbers separated by spaces, without brackets (the operands of a content stream operator)
+pub(crate) fn operands(o: &mut Vec<u8>, v: &[f64]) {
+    for (i, x) in v.iter().enumerate() {
+        if i > 0 {
+            o.push(b' ');
+        }
+        num(o, *x);
+    }
+}
+
 /// one byte string of an FNV-1a style 64-bit hash (for the file ID and subset tags)
 pub(crate) fn hash64(seed: u64, data: &[u8]) -> u64 {
     let mut h = 0xcbf2_9ce4_8422_2325u64 ^ seed;

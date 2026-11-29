@@ -3,7 +3,8 @@
 // offsets, objects complete, references resolved, stream lengths, FlateDecode, shadings,
 // functions, soft masks, patterns), and its pages, fonts, images, gradients, hatches, links and
 // outlines are checked against what was drawn; and the reader pdf::read (rcheck.rs: the read_*
-// groups) with its renderer (rdraw.rs: the render_* groups).
+// groups) with its renderer (rdraw.rs: the render_* groups), and forms made, filled in and
+// flattened (rform.rs: form).
 // Console program; exit code 1 when a check fails.
 //
 //   python build_rs.py app pdftest
@@ -16,6 +17,11 @@
 //   build/win/pdftest.exe --render FILE --out PREFIX [--page N] [--dpi D] [--password PW]
 //                                            pages drawn as PREFIX-<page>.ppm
 //                                            (tools/pdf_render_check.py)
+//   build/win/pdftest.exe --form FILE       the writer's form with every kind of field
+//   build/win/pdftest.exe --fill FILE --out OUT --values VALUES [--password PW]
+//                                            fields of FILE filled in or flattened as VALUES
+//                                            says (rform.rs), saved as an incremental update
+//                                            (tools/pdf_form_check.py)
 //   build/win/pdftest.exe --cidmap NAME      a predefined CMap of lib/cidmap, a line
 //                                            "length code cid" per code (the code in hex), or
 //                                            the table Adobe-<Ordering>-UCS2, a line "cid text"
@@ -34,6 +40,7 @@ mod checks;
 mod rcheck;
 mod rdraw;
 mod rdump;
+mod rform;
 mod rrender;
 mod reader;
 mod sample;
@@ -114,6 +121,12 @@ fn run() -> i32 {
     if let Some(name) = plat::arg_value("--cidmap") {
         return cidmap_dump(&name);
     }
+    if let Some(path) = plat::arg_value("--fill") {
+        return rform::fill_cli(&path);
+    }
+    if let Some(path) = plat::arg_value("--form") {
+        return rform::form_cli(&path);
+    }
     if let Some(path) = plat::arg_value("--sample") {
         let bytes = match sample::build() {
             Ok(b) => b,
@@ -132,7 +145,7 @@ fn run() -> i32 {
     let only = plat::arg_value("--only").map(String::from);
     let mut failed = 0;
     let mut total = 0;
-    for (group, f) in checks::GROUPS.iter().chain(rcheck::GROUPS).chain(rdraw::GROUPS) {
+    for (group, f) in checks::GROUPS.iter().chain(rcheck::GROUPS).chain(rdraw::GROUPS).chain(rform::GROUPS) {
         if only.as_ref().is_some_and(|o| !group.starts_with(o.as_str())) {
             continue;
         }
