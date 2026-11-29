@@ -33,6 +33,7 @@ use alloc::format;
 use alloc::string::String;
 
 mod cast;
+mod cmst;
 mod crypto;
 mod dhcpt;
 mod dnsmsgt;
@@ -188,6 +189,7 @@ fn run() -> i32 {
         ("tlsres", Some(tlsres::run)),
         ("ocsp", Some(ocspt::run)),
         ("acme", Some(acmet::run)),
+        ("cms", Some(cmst::run)),
         native!("ssh", sshd::run),
         ("dns", Some(dnst::run)),
         ("netpkt", Some(netpktt::run)),

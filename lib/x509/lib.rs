@@ -32,11 +32,13 @@
 
 extern crate alloc;
 
+pub mod cms;
 pub mod csr;
 pub mod der;
 mod ip;
 mod key;
 pub mod ocsp;
+pub mod pkcs12;
 
 pub use csr::{Csr, CsrBuilder};
 pub use ip::IpAddr;
@@ -84,6 +86,10 @@ const OID_SERVER_AUTH: &[u64] = &[1, 3, 6, 1, 5, 5, 7, 3, 1];
 const OID_CLIENT_AUTH: &[u64] = &[1, 3, 6, 1, 5, 5, 7, 3, 2];
 const OID_ANY_EKU: &[u64] = &[2, 5, 29, 37, 0];
 const OID_OCSP_SIGNING: &[u64] = &[1, 3, 6, 1, 5, 5, 7, 3, 9];
+const OID_TIME_STAMPING: &[u64] = &[1, 3, 6, 1, 5, 5, 7, 3, 8];
+/// the purposes Usage::Document takes: documentSigning (RFC 9336), emailProtection, Adobe's
+/// authenticDocumentsTrust, Microsoft's document signing, anyExtendedKeyUsage
+const DOCUMENT_EKUS: &[&[u64]] = &[&[1, 3, 6, 1, 5, 5, 7, 3, 36], &[1, 3, 6, 1, 5, 5, 7, 3, 4], &[1, 2, 840, 113583, 1, 1, 5], &[1, 3, 6, 1, 4, 1, 311, 10, 3, 12], &[2, 5, 29, 37, 0]];
 const OID_AIA: &[u64] = &[1, 3, 6, 1, 5, 5, 7, 1, 1];
 const OID_AD_OCSP: &[u64] = &[1, 3, 6, 1, 5, 5, 7, 48, 1];
 const OID_AD_CA_ISSUERS: &[u64] = &[1, 3, 6, 1, 5, 5, 7, 48, 2];
@@ -98,12 +104,26 @@ pub const TLS_FEATURE_STATUS_REQUEST: u16 = 5;
 pub const KU_DIGITAL_SIGNATURE: u8 = 0x80;
 pub const KU_KEY_CERT_SIGN: u8 = 0x04;
 pub const KU_CRL_SIGN: u8 = 0x02;
+pub const KU_NON_REPUDIATION: u8 = 0x40;
 
+/// what a certificate is checked for (verify_chain, check_leaf)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Usage {
+    /// a TLS server (serverAuth)
     Server,
+    /// a TLS client (clientAuth)
     Client,
+    /// signing documents (PDF signatures, CMS): no extended key usage, or one of
+    /// documentSigning (RFC 9336), emailProtection, Adobe's authenticDocumentsTrust, Microsoft's
+    /// document signing, anyExtendedKeyUsage; key usage digitalSignature or nonRepudiation (the
+    /// qualified certificates of the EU often have only the latter)
+    Document,
+    /// a time-stamping authority (RFC 3161 2.3): exactly one extended key usage,
+    /// id-kp-timeStamping, and the extension critical; key usage digitalSignature or
+    /// nonRepudiation.  A CA above it has no extended key usage, anyExtendedKeyUsage or
+    /// timeStamping
+    TimeStamp,
 }
 
 /// a public key
@@ -215,6 +235,8 @@ pub struct Cert {
     pub ocsp_nocheck: bool,
     /// a critical extension this code does not understand (such a certificate is rejected)
     pub unknown_critical: bool,
+    /// the extended key usage extension is marked critical (Usage::TimeStamp wants it)
+    pub eku_critical: bool,
 }
 
 fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
@@ -591,6 +613,7 @@ impl Cert {
                     let bs = k.read(der::BIT_STRING)?;
                     c.key_usage = Some(*bs.get(1).unwrap_or(&0));
                 } else if is(OID_EKU) {
+                    c.eku_critical = critical;
                     // KeyPurposeId SEQUENCE SIZE (1..MAX): an empty one would allow every purpose
                     let mut k = Der::new(val).seq()?;
                     while let Some(o) = k.read(der::OID) {
@@ -833,20 +856,34 @@ impl Cert {
         self.issuer == issuer.subject && issuer.verify(self.sig_alg, &self.tbs, &self.signature)
     }
 
-    /// whether the extended key usage allows this purpose (no extended key usage: every purpose)
+    /// whether the extended key usage allows this purpose (no extended key usage: every purpose
+    /// but TimeStamp, which wants exactly timeStamping, critical)
     pub fn eku_allows(&self, u: Usage) -> bool {
-        if self.eku.is_empty() {
-            return true;
+        let has = |arcs: &[u64]| {
+            let want = der::oid_bytes(arcs);
+            self.eku.iter().any(|e| *e == want)
+        };
+        match u {
+            Usage::TimeStamp => self.eku_critical && self.eku.len() == 1 && has(OID_TIME_STAMPING),
+            _ if self.eku.is_empty() => true,
+            Usage::Server => has(OID_SERVER_AUTH),
+            Usage::Client => has(OID_CLIENT_AUTH),
+            Usage::Document => DOCUMENT_EKUS.iter().any(|o| has(o)),
         }
-        let want = der::oid_bytes(if u == Usage::Server { OID_SERVER_AUTH } else { OID_CLIENT_AUTH });
-        self.eku.iter().any(|e| *e == want)
     }
 
     // a CA on the path whose extended key usage names purposes passes on only those (or any
     // purpose: anyExtendedKeyUsage); without the extension it does not restrict
     fn ca_eku_allows(&self, u: Usage) -> bool {
         let any = der::oid_bytes(OID_ANY_EKU);
-        self.eku_allows(u) || self.eku.iter().any(|e| *e == any)
+        let named = match u {
+            Usage::TimeStamp => {
+                let want = der::oid_bytes(OID_TIME_STAMPING);
+                self.eku.iter().any(|e| *e == want)
+            }
+            _ => self.eku_allows(u),
+        };
+        self.eku.is_empty() || named || self.eku.iter().any(|e| *e == any)
     }
 
     /// whether the certificate names this host (DNS name, case-insensitive; IP address)
@@ -1031,7 +1068,12 @@ pub fn check_leaf(leaf: &Cert, now: i64, name: Option<&str>, usage: Usage) -> Re
     if !leaf.eku_allows(usage) {
         return Err(String::from("Zertifikat nicht für diesen Zweck"));
     }
-    if leaf.key_usage.is_some_and(|k| k & KU_DIGITAL_SIGNATURE == 0) {
+    // documents and time stamps: digitalSignature or nonRepudiation (contentCommitment)
+    let signs = match usage {
+        Usage::Document | Usage::TimeStamp => KU_DIGITAL_SIGNATURE | KU_NON_REPUDIATION,
+        _ => KU_DIGITAL_SIGNATURE,
+    };
+    if leaf.key_usage.is_some_and(|k| k & signs == 0) {
         return Err(String::from("Zertifikat darf nicht signieren"));
     }
     // keyCertSign only with cA, name constraints only in CAs (RFC 5280 4.2.1.9, 4.2.1.10)
