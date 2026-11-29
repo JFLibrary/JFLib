@@ -1379,10 +1379,11 @@ impl Ui {
         }
     }
 
-    // the connection arrows of shape `key` (None: it gets none)
+    // the connection arrows of shape `key` (None: it gets none; a shape nothing glues to gets
+    // none either: an arrow glues the connector it draws to its shape)
     fn se_arrow_set(&self, st: &SeState, dg: &DiagramState, m: &SeModel, key: u64) -> Option<ArrowSet> {
         let sh = st.shape(m, key)?;
-        if sh.parent != 0 || sh.flags & (SEF_1D | SEF_NOSELECT | SEF_NOARROWS) != 0 {
+        if sh.parent != 0 || sh.flags & (SEF_1D | SEF_NOSELECT | SEF_NOARROWS | SEF_NOGLUE) != 0 {
             return None;
         }
         let vp = dg.vp;
@@ -2127,7 +2128,7 @@ impl Ui {
                 if done {
                     let px = (dist(start, cur) * s) as i32;
                     if px > i.lim {
-                        dg.vp.fit([start[0].min(cur[0]), start[1].min(cur[1]), start[0].max(cur[0]), start[1].max(cur[1])], 0);
+                        dg.vp.zoom_to([start[0].min(cur[0]), start[1].min(cur[1]), start[0].max(cur[0]), start[1].max(cur[1])]);
                     } else {
                         dg.vp.step(1, i.px[0] as f32 + 0.5, i.px[1] as f32 + 0.5);
                     }
@@ -2358,6 +2359,9 @@ impl Ui {
             if keys.is_empty() {
                 dg.vp.cx += dx as f64 * r[2] as f64 / 8.0 / sc;
                 dg.vp.cy += dy as f64 * r[3] as f64 / 8.0 / sc;
+                // the drawing went on with the old view this pass: draw it again with the new
+                // one (canvas and overlays showed two views until the next event)
+                self.repass();
                 continue;
             }
             let k = if km & MOD_SHIFT != 0 { 1.0 / sc as f32 } else if dg.grid > 0.0 { dg.grid } else { 8.0 };

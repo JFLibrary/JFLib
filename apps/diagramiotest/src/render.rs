@@ -352,7 +352,8 @@ fn cpu_passes(h: &mut H, fonts: &mut FontSet) {
     let inked = frames[0].2.px.chunks_exact(4).filter(|p| p[..3] != [0xFF, 0xFF, 0xFF]).count();
     h.check(
         "render/cpu-passes/outside",
-        same && inked > 100_000 && frames[0].1 < 50_000,
+        // (the time only as a bound: 5 ms alone, 64 ms beside the parallel suite)
+        same && inked > 100_000 && frames[0].1 < crate::QUICK_US,
         format!("{} items in {} ms, the same {inked} inked pixels as {} items without the gradients: {same}", frames[0].0, frames[0].1 / 1000, frames[1].0),
     );
 }
