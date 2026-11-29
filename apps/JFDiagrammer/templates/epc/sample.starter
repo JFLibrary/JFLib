@@ -1,0 +1,96 @@
+# Startdiagramm „Beispiel: Auftragsbearbeitung“ (VL-33): eine Kette von oben nach unten mit
+# Ereignissen, Funktionen und einem XOR-Konnektor; die Organisationseinheit, das
+# Informationsobjekt und das Anwendungssystem hängen an den Funktionen.  Die Flüsse kleben an den
+# Verbindungspunkten.
+starter: sample
+name.de: Beispiel: Auftragsbearbeitung
+name.en: Sample: Order processing
+name.es: Ejemplo: tramitación de pedidos
+name.it: Esempio: gestione degli ordini
+name.fr: Exemple : traitement des commandes
+description.de: Eine kleine Prozesskette mit Ereignissen, Funktionen, einem XOR-Konnektor und Organisation, Daten und System, zum Abwandeln.
+description.en: A small process chain with events, functions, an XOR connector and organization, data and system, to adapt.
+description.es: Una pequeña cadena de procesos con eventos, funciones, un conector XOR y organización, datos y sistema, para adaptar.
+description.it: Una piccola catena di processo con eventi, funzioni, un connettore XOR e organizzazione, dati e sistema, da adattare.
+description.fr: Une petite chaîne de processus avec événements, fonctions, un connecteur XOR et organisation, données et système, à adapter.
+
+[Shapes]
+e1:     Stencil = "epc"; Master = "Event"
+        PinX = 40 mm; PinY = 265 mm; PinX.us = 1.6 in; PinY.us = 10.6 in
+        Text.de = "Auftrag eingegangen"; Text.en = "Order received"; Text.es = "Pedido recibido"
+        Text.it = "Ordine ricevuto"; Text.fr = "Commande reçue"
+f1:     Stencil = "epc"; Master = "Function"
+        PinX = 40 mm; PinY = 230 mm; PinX.us = 1.6 in; PinY.us = 9.2 in
+        Text.de = "Auftrag prüfen"; Text.en = "Check order"; Text.es = "Revisar pedido"
+        Text.it = "Verificare l'ordine"; Text.fr = "Vérifier la commande"
+org:    Stencil = "epc"; Master = "Organizational unit"
+        PinX = 95 mm; PinY = 230 mm; PinX.us = 3.8 in; PinY.us = 9.2 in
+        Text.de = "Vertrieb"; Text.en = "Sales"; Text.es = "Ventas"
+        Text.it = "Vendite"; Text.fr = "Ventes"
+data:   Stencil = "epc"; Master = "Information object"
+        PinX = 95 mm; PinY = 260 mm; PinX.us = 3.8 in; PinY.us = 10.4 in
+        Text.de = "Auftragsdaten"; Text.en = "Order data"; Text.es = "Datos del pedido"
+        Text.it = "Dati dell'ordine"; Text.fr = "Données de commande"
+x1:     Stencil = "epc"; Master = "XOR connector"
+        PinX = 40 mm; PinY = 200 mm; PinX.us = 1.6 in; PinY.us = 8 in
+e2:     Stencil = "epc"; Master = "Event"
+        PinX = 40 mm; PinY = 170 mm; PinX.us = 1.6 in; PinY.us = 6.8 in
+        Text.de = "Auftrag angenommen"; Text.en = "Order accepted"; Text.es = "Pedido aceptado"
+        Text.it = "Ordine accettato"; Text.fr = "Commande acceptée"
+e3:     Stencil = "epc"; Master = "Event"
+        PinX = 95 mm; PinY = 200 mm; PinX.us = 3.8 in; PinY.us = 8 in
+        Text.de = "Auftrag abgelehnt"; Text.en = "Order rejected"; Text.es = "Pedido rechazado"
+        Text.it = "Ordine rifiutato"; Text.fr = "Commande refusée"
+f2:     Stencil = "epc"; Master = "Function"
+        PinX = 40 mm; PinY = 140 mm; PinX.us = 1.6 in; PinY.us = 5.6 in
+        Text.de = "Ware versenden"; Text.en = "Ship goods"; Text.es = "Enviar mercancía"
+        Text.it = "Spedire la merce"; Text.fr = "Expédier la marchandise"
+sys:    Stencil = "epc"; Master = "Application system"
+        PinX = 95 mm; PinY = 140 mm; PinX.us = 3.8 in; PinY.us = 5.6 in
+        Text.de = "Warenwirtschaft"; Text.en = "Inventory system"; Text.es = "Sistema de inventario"
+        Text.it = "Sistema di magazzino"; Text.fr = "Gestion des stocks"
+e4:     Stencil = "epc"; Master = "Event"
+        PinX = 40 mm; PinY = 110 mm; PinX.us = 1.6 in; PinY.us = 4.4 in
+        Text.de = "Ware versendet"; Text.en = "Goods shipped"; Text.es = "Mercancía enviada"
+        Text.it = "Merce spedita"; Text.fr = "Marchandise expédiée"
+c1:     Stencil = "epc"; Master = "Control flow"
+        BeginX = 40 mm; BeginY = 255 mm; EndX = 40 mm; EndY = 240 mm
+        BeginX.us = 1.6 in; BeginY.us = 10.2 in; EndX.us = 1.6 in; EndY.us = 9.6 in
+        BeginOn = "e1"; BeginPoint = 1; EndOn = "f1"; EndPoint = 3
+c2:     Stencil = "epc"; Master = "Control flow"
+        BeginX = 40 mm; BeginY = 220 mm; EndX = 40 mm; EndY = 205 mm
+        BeginX.us = 1.6 in; BeginY.us = 8.8 in; EndX.us = 1.6 in; EndY.us = 8.2 in
+        BeginOn = "f1"; BeginPoint = 1; EndOn = "x1"; EndPoint = 3
+c3:     Stencil = "epc"; Master = "Control flow"
+        BeginX = 40 mm; BeginY = 195 mm; EndX = 40 mm; EndY = 180 mm
+        BeginX.us = 1.6 in; BeginY.us = 7.8 in; EndX.us = 1.6 in; EndY.us = 7.2 in
+        BeginOn = "x1"; BeginPoint = 1; EndOn = "e2"; EndPoint = 3
+c4:     Stencil = "epc"; Master = "Control flow"
+        BeginX = 45 mm; BeginY = 200 mm; EndX = 77 mm; EndY = 200 mm
+        BeginX.us = 1.8 in; BeginY.us = 8 in; EndX.us = 3.08 in; EndY.us = 8 in
+        BeginOn = "x1"; BeginPoint = 2; EndOn = "e3"; EndPoint = 4
+c5:     Stencil = "epc"; Master = "Control flow"
+        BeginX = 40 mm; BeginY = 160 mm; EndX = 40 mm; EndY = 150 mm
+        BeginX.us = 1.6 in; BeginY.us = 6.4 in; EndX.us = 1.6 in; EndY.us = 6 in
+        BeginOn = "e2"; BeginPoint = 1; EndOn = "f2"; EndPoint = 3
+c6:     Stencil = "epc"; Master = "Control flow"
+        BeginX = 40 mm; BeginY = 130 mm; EndX = 40 mm; EndY = 120 mm
+        BeginX.us = 1.6 in; BeginY.us = 5.2 in; EndX.us = 1.6 in; EndY.us = 4.8 in
+        BeginOn = "f2"; BeginPoint = 1; EndOn = "e4"; EndPoint = 3
+z1:     Stencil = "epc"; Master = "Assignment"
+        BeginX = 77 mm; BeginY = 230 mm; EndX = 58 mm; EndY = 230 mm
+        BeginX.us = 3.08 in; BeginY.us = 9.2 in; EndX.us = 2.32 in; EndY.us = 9.2 in
+        BeginOn = "org"; BeginPoint = 4; EndOn = "f1"; EndPoint = 2
+i1:     Stencil = "epc"; Master = "Information flow"
+        BeginX = 95 mm; BeginY = 250 mm; EndX = 58 mm; EndY = 234 mm
+        BeginX.us = 3.8 in; BeginY.us = 10 in; EndX.us = 2.32 in; EndY.us = 9.36 in
+        BeginOn = "data"; BeginPoint = 1; EndOn = "f1"; EndPoint = 2
+z2:     Stencil = "epc"; Master = "Assignment"
+        BeginX = 77 mm; BeginY = 140 mm; EndX = 58 mm; EndY = 140 mm
+        BeginX.us = 3.08 in; BeginY.us = 5.6 in; EndX.us = 2.32 in; EndY.us = 5.6 in
+        BeginOn = "sys"; BeginPoint = 4; EndOn = "f2"; EndPoint = 2
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 150 mm; PinY = 70 mm; PinX.us = 6 in; PinY.us = 2.8 in
+        Width = 90 mm; Height = 30 mm; Width.us = 3.6 in; Height.us = 1.2 in
+        Text.de = "Tipp: Ziehen Sie Shapes aus der Seitenleiste auf die Seite. Den Typ eines Shapes wählen Sie mit einem Rechtsklick. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag shapes from the Shapes panel onto the page. Right-click a shape to choose its type. You can delete this note."; Text.es = "Consejo: arrastre formas desde el panel Formas a la página. Haga clic con el botón derecho en una forma para elegir su tipo. Puede eliminar esta nota."
+        Text.it = "Suggerimento: trascinare le forme dal riquadro Forme sulla pagina. Fare clic con il pulsante destro su una forma per sceglierne il tipo. È possibile eliminare questa nota."; Text.fr = "Astuce : faites glisser des formes du volet Formes sur la page. Cliquez avec le bouton droit sur une forme pour choisir son type. Vous pouvez supprimer cette note."

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Offener Ordner (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (folder_open.svg)
+master: Open folder
+name.de: Offener Ordner
+name.en: Open folder
+name.es: Carpeta abierta
+name.it: Cartella aperta
+name.fr: Dossier ouvert
+prompt.de: Eine Akte, die gerade bearbeitet wird.
+prompt.en: A file that is being worked on.
+prompt.es: Un expediente que se está tramitando.
+prompt.it: Una pratica in lavorazione.
+prompt.fr: Un dossier en cours de traitement.
+keywords.de: Ordner, Akte, Mappe, Unterlagen, geöffnet, in Bearbeitung
+keywords.en: folder, file, papers, open, in progress
+keywords.es: carpeta, expediente, documentos, abierta, en curso
+keywords.it: cartella, pratica, documenti, aperta, in corso
+keywords.fr: dossier, chemise, documents, ouvert, en cours
+text.de: Offener Ordner
+text.en: Open folder
+text.es: Carpeta abierta
+text.it: Cartella aperta
+text.fr: Dossier ouvert
+line_style: Connector
+svg: folder_open.svg
+include: ../workflow_common/icon.inc

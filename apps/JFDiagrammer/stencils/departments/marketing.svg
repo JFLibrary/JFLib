@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Marketing: a megaphone with sound waves</title>
+  <path class="body" d="M22 29L20 38.2C19.8 39.2 20.4 39.8 21.4 39.8H24.6C25.4 39.8 26 39.2 26.2 38.4L28 31Z" fill="#F7F8FA"/>
+  <rect class="body" x="6" y="18.5" width="8" height="11" rx="2" fill="#F7F8FA"/>
+  <path class="tint" d="M14 18L40 7V41L14 30Z" fill="#4F7396"/>
+  <ellipse class="body" cx="40" cy="24" rx="3.5" ry="17" fill="#F7F8FA"/>
+  <path class="ink" d="M48.5 17.5C51.5 21 51.5 27 48.5 30.5M53.5 12.5C58.5 18.5 58.5 29.5 53.5 35.5" stroke-width="2"/>
+</svg>

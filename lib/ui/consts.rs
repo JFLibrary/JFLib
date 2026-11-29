@@ -738,6 +738,9 @@ pub const MIF_OPEN: u32 = 8;
 pub const MIF_SELECTED: u32 = 16;
 pub const MIF_LIST: u32 = 32;
 pub const MIF_TWOCOL: u32 = 64;
+// (JD27) the rows of a Mi::List (Ui::menu_list_flags: one byte per row)
+pub const ML_CHILD: u8 = 1; // in the submenu of the nearest row before it without ML_CHILD (Visio's FlyoutChild)
+pub const ML_SEP: u8 = 2; // a separator line above the row (Visio's BeginGroup)
 
 // ------------------------------------------------------------------ data views (data.rs, chart.rs)
 // badge / status dot / meter kinds (StyleData::badge flags)

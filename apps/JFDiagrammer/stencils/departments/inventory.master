@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Lagerbestand (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (inventory.svg)
+master: Inventory
+name.de: Lagerbestand
+name.en: Inventory
+name.es: Inventario
+name.it: Inventario
+name.fr: Gestion des stocks
+prompt.de: Der Lagerbestand: welche Waren vorrätig sind und wie viele.
+prompt.en: Inventory: which goods are in stock and how many.
+prompt.es: Inventario: qué mercancías hay en existencia y cuántas.
+prompt.it: Inventario: quali merci sono a magazzino e in che quantità.
+prompt.fr: Gestion des stocks : quelles marchandises sont en stock et en quelle quantité.
+keywords.de: Lagerbestand, Inventar, Vorrat, Bestand, Regal, Inventur
+keywords.en: inventory, stock, stock levels, stocktaking, shelf
+keywords.es: inventario, existencias, stock, almacén, estantería
+keywords.it: inventario, scorte, giacenze, magazzino, scaffale
+keywords.fr: stocks, inventaire, réserves, magasin, étagère
+text.de: Lagerbestand
+text.en: Inventory
+text.es: Inventario
+text.it: Inventario
+text.fr: Gestion des stocks
+line_style: Connector
+svg: inventory.svg
+include: ../workflow_common/icon.inc

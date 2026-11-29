@@ -127,6 +127,7 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `Cff` | statt `Master`: ein funktionsübergreifendes Flussdiagramm, `"horizontal"` oder `"vertical"`, mit `Lanes` Bahnen (Standard 2, mindestens 1) und `Phases` Phasen (Standard 1); `PinX`/`PinY` ist hier die linke obere Ecke, `Text.<sprache>` der Titel. Die Master kommen aus der Schablone `cff`, aufgebaut wie die App es tut (`diagram_core::structure::cff::create`) |
 | `BeginX`, `BeginY`, `EndX`, `EndY` | (JD26) statt `PinX`/`PinY` (und ohne `Width`, `Angle`): ein 1D-Master an diesen Enden (Längen) |
 | `BeginOn`, `BeginPoint`, `EndOn`, `EndPoint` | (JD26) das Ende klebt an Verbindungspunkt `…Point` (ab 1, wie Visios `Connections.X1`) des Shapes der Zeile `…On` davor (kein Verbinder aus `From`/`To`), wie das Kleben in der App (`glue::glue`); braucht `BeginX` … `EndY`. Beispiele: `block/sample.starter` (Pfeile zwischen Blöcken), `cause_effect/fishbone.starter` (Kategorien an der Hauptgräte, Ursachen an den Kategorien) |
+| `Actions` | (JD27) Zeilen der `[Actions]` des Masters, `;`-getrennt (`"Type1;Trig2"`), nach dem Ablegen der Reihe nach ausgeführt wie ein Klick im Kontextmenü (`Engine::run_action`): so setzt ein Startdiagramm den Typ eines Shapes (Nachrichten-Startereignis, Sendeaufgabe, bedingter Fluss). Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiele: `bpmn/sample.starter` |
 
 ```
 [Shapes]

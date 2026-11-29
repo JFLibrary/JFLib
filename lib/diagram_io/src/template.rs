@@ -756,6 +756,8 @@ struct ShapeSrc {
     // (JD29) a connector master (Stencil, Master with From, To): its ends glued to the shapes of
     // those rows (dynamic glue), routed
     link: Option<(usize, usize)>,
+    // (JD27) Actions rows run after the drop, in order (as clicks in the context menu): their names
+    actions: Vec<String>,
 }
 
 struct Starter {
@@ -769,7 +771,7 @@ struct Starter {
 
 const SHAPE_CELLS: &[&str] = &[
     "Stencil", "Master", "PinX", "PinY", "Width", "Height", "Angle", "Tip", "From", "To", "Cff", "Lanes", "Phases", "BeginX", "BeginY", "EndX", "EndY",
-    "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List", "In",
+    "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List", "In", "Actions",
 ];
 
 fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError> {
@@ -820,12 +822,12 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                 let ms = get("Master").ok_or_else(|| err(file, row.line, format!("{}: Master fehlt", row.head)))?;
                 let kind = ShapeKind0::Master { stencil: string(file, get("Stencil").expect("Stencil"))?, master: string(file, ms)? };
                 let link = Some((row_of("From")?, row_of("To")?));
-                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None };
+                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None, actions: Vec::new() };
                 (true, s)
             } else if get("From").is_some() || get("To").is_some() {
                 only(&["From", "To", "Text"], "einem Verbinder (From, To)")?;
                 let (from, to) = (row_of("From")?, row_of("To")?);
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new() };
                 (true, s)
             } else if let Some(c) = get("Cff") {
                 only(&["Cff", "PinX", "PinY", "Lanes", "Phases", "Text"], "einem funktionsübergreifenden Flussdiagramm (Cff)")?;
@@ -836,11 +838,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                 };
                 let lanes = get("Lanes").map_or(Ok(2), |c| count(file, c, MAX_LANES))?.max(1);
                 let phases = get("Phases").map_or(Ok(1), |c| count(file, c, MAX_LANES))?;
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new() };
                 (false, s)
             } else {
                 only(
-                    &["Stencil", "Master", "PinX", "PinY", "Width", "Height", "Angle", "Text", "Tip", "BeginX", "BeginY", "EndX", "EndY", "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List", "In"],
+                    &["Stencil", "Master", "PinX", "PinY", "Width", "Height", "Angle", "Text", "Tip", "BeginX", "BeginY", "EndX", "EndY", "BeginOn", "BeginPoint", "EndOn", "EndPoint", "List", "In", "Actions"],
                     "einem Shape",
                 )?;
                 let st = get("Stencil").ok_or_else(|| err(file, row.line, format!("{}: Stencil und Master fehlen (oder From/To, Cff)", row.head)))?;
@@ -922,7 +924,12 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                     None => None,
                     Some(c) => Some((row_of("In")?, c.line)),
                 };
-                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None, member_of };
+                // (JD27) Actions = "Trig1;Type3": rows of the master's Actions section run after the drop
+                let actions = match get("Actions") {
+                    Some(c) => string(file, c)?.split(';').map(str::trim).filter(|a| !a.is_empty()).map(String::from).collect(),
+                    None => Vec::new(),
+                };
+                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None, member_of, actions };
                 (false, s)
             };
             heads.push((row.head.clone(), kind));
@@ -1163,6 +1170,16 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
                 }
                 let sheets = sheets_of(tx.doc(), shape);
                 eng.recalc(&mut tx, &sheets).map_err(|e| fail(file, line, "die Formeln", e))?;
+                // (JD27) the Actions rows named, as clicks in the context menu (a type chosen)
+                for a in &s.actions {
+                    let sk = SecKey::one(tx.intern("Actions"));
+                    let rk = RowKey::Named(tx.intern(a));
+                    if !tx.doc().rows(SheetRef::Shape(shape), sk).iter().any(|r| r.key == rk) {
+                        return Err(err(file, line, format!("Actions: {master} hat keine Zeile Actions.{a}")));
+                    }
+                    let addr = CellAddr::row(sk, rk, tx.intern("Action"));
+                    eng.run_action(&mut tx, SheetRef::Shape(shape), &addr).map_err(|e| fail(file, line, "Actions", e))?;
+                }
                 // (JD26) and glued to the connection points named
                 for (k, g) in s.glued.iter().enumerate() {
                     let Some((row, point, gline)) = *g else { continue };

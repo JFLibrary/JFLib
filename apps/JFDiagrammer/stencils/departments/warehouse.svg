@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Warehouse: a hall with a gable roof and a half-open roller door</title>
+  <path class="tint" d="M3 21L32 6L61 21Z" fill="#4F7396"/>
+  <rect class="body" x="7" y="21" width="50" height="23" fill="#F7F8FA"/>
+  <rect class="port" x="19" y="26" width="26" height="18" fill="#4F555D"/>
+  <g class="body" fill="#F7F8FA" stroke-width="1"><rect x="22" y="36" width="9" height="8"/><rect x="33" y="38.5" width="8" height="5.5"/></g>
+  <rect class="shade" x="19" y="26" width="26" height="8" fill="#DCDFE3"/>
+  <path class="ink" d="M19 28.7H45M19 31.3H45" stroke-width="1"/>
+</svg>

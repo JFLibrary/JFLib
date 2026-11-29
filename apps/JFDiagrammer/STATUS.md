@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-11-28, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD26 und JD29. Diese Datei hält für
+Stand 2026-11-28, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD26, JD27 und JD29. Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -26,7 +26,8 @@ Leseschlüssel:
   ohne eigenen Check (nur bei teilweise); „(Probe)“ ist eine Beobachtung aus JD15 zusätzlich zum Check.
 - Die P2-Zeilen gehören laut PLAN in Phase 2b (JD16–JD25) und Phase 3 (JD26–JD34). JD16 (ältere XML-Formate,
   Makro-Teile, Dokumenteigenschaften, Fensterzustand), JD17 (binäre Schablonen), JD18 (Datenquellen und
-  Verknüpfung), JD19 (Datengrafiken und Berichte), JD26 (Geschäftsgrafiken) und JD29 (Software und Datenbank) sind eingetragen.
+  Verknüpfung), JD19 (Datengrafiken und Berichte), JD26 (Geschäftsgrafiken), JD27 (Prozessnotationen) und JD29 (Software und
+  Datenbank) sind eingetragen.
 
 ## Zusammenfassung
 
@@ -69,14 +70,14 @@ Leseschlüssel:
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 0 | 1 | 2 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 1 | 0 | 2 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 0 | 0 | 2 |
-| 4.2 Übersicht aller Schablonen | 15 | 1 | 0 | 21 | 1 | 43 |
+| 4.2 Übersicht aller Schablonen | 15 | 1 | 0 | 26 | 1 | 38 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 0 | 0 | 6 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 4 | 1 | 8 |
+| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 5 | 3 | 5 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 0 | 2 |
-| **zusammen** | **195** | **85** | **1** | **80** | **43** | **134** |
+| **zusammen** | **195** | **85** | **1** | **86** | **45** | **126** |
 
-P2-Zeilen, die schon fertig sind (80): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-09, AB-12, LG-05, SH-003, SH-004, SH-007, SH-031, SH-032, SH-033, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (86): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-09, AB-12, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -156,8 +157,8 @@ L = mehr. P2-Teile von P1-Zeilen stehen bei ihrer P2-Etappe.
 | neu | SL-01, AB-01 | Andocken oben (`lib/ui/dock.rs`) | S |
 | neu | SS-06 | Schrift je Schriftsystem (asiatisch, komplex) | S |
 
-Kleinere Reste, die in JD15 offen blieben: PG-07 Tage und Wochen (mit JD33), FX-06 RAND flüchtig, SP-12
-Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility.
+Kleinere Reste, die in JD15 offen blieben: PG-07 Tage und Wochen (mit JD33), FX-06 RAND flüchtig, KB-06
+Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGroup kam mit JD27).
 
 ## 1. Dateiformate, Import und Export
 
@@ -296,7 +297,7 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | SP-09 | Bilder als Shapes | P1 | teilweise | pictures.uis (Bild-Shape, drehbar, gespeichert); dit render/pictures (ImgOffset/ImgWidth) | Zuschneiden, Helligkeit, Kontrast, Gamma, Transparenz; SVG als Vektor |
 | SP-10 | Führungslinien und -punkte | P1 | teilweise | edit_view.uis (aus dem Lineal, Shapes rasten ein), canvas_guides.uis (Ansicht › Führungslinien aus, Nach Typ auswählen, Entf, Rückgängig) | per Klick wählen, verschieben, drehen; Kleben und Mitnehmen; Führungspunkte; per Größe und Position; Ausrichten legt Führungslinien an |
 | SP-11 | Shape ändern | P2 | teilweise | groups_change_shape.uis (Galerie, einzeln und mehrere, Text, Größe, Verbinder, Rückgängig); dit groups (Rundlauf: Text, Daten, ReplaceCopyCells, Klebung); core replace::tests (Sperrzellen, ReplaceCopyCells, nicht ersetzbare Shapes, Container) | Kommentare und Datenverknüpfungen (JD18) bleiben beim alten Shape-ID; Galerie ohne Vorschaubilder; Visio-Gegenprobe jd21-gruppen.vsdx |
-| SP-12 | Intelligente Shapes | P1 | fertig | actions_menu.uis (Actions-Zeilen im Kontextmenü, Formel wirkt, Rückgängig), network_rack.uis (Höheneinheiten); dit render/geometry/sections | – (Trennlinie BeginGroup fehlt im Menü) |
+| SP-12 | Intelligente Shapes | P1 | fertig | actions_menu.uis (Actions-Zeilen im Kontextmenü, Formel wirkt, Rückgängig), actions_flyout.uis (JD27: FlyoutChild als Untermenü, BeginGroup als Trennlinie), network_rack.uis (Höheneinheiten); dit render/geometry/sections | – |
 | SP-13 | Shape-Daten beim Ablegen abfragen | P2 | fertig | data_ask_drop.uis (Ablegen aus Favoriten, Duplizieren, Einfügen, Strg+Umschalt+Ziehen; OK schreibt, Abbrechen behält, Rückgängig) | – |
 | SP-14 | Verschieben ohne Raster und Feinschritte | P1 | fertig | status_model.uis (Pfeil = Rasterschritt, Umschalt = 1 px, Alt-Ziehen frei) | – |
 | SP-15 | Gruppe öffnen | P2 | fertig | groups_open.uis (isolierte Ansicht auf der Zeichenfläche: Mitglieder wählen, verschieben, Zeichnen, Ziehen von der Seite und aus der Schablone, Schließen passt den Rahmen an, Doppelklick OPENGROUPWIN) | – (eigenes Fenster bewusst nicht: siehe groups_view.rs) |
@@ -431,7 +432,7 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | SS-28 | Geometrie (mehrere Abschnitte) | P1 | fertig | dit render/geometry (alle Zeilenarten inkl. Spline, Rel*), core geometry-Tests | – |
 | SS-29 | Verbindungspunkte | P1 | fertig | canvas_glue.uis (Type 1 ist kein Ziel, Prompt als QuickInfo); core glue_tests::connection_points_turn_with_the_shape, static_glue_* | – |
 | SS-30 | Steuerelemente (Controls) | P1 | fertig | status_model.uis; glue_control.uis (CanGlue, Tip als QuickInfo); core ops::tests::control_points_write_cells_as_visio_does, pointglue::tests | – |
-| SS-31 | Aktionen | P2 | fertig | actions_menu.uis (Menu, Checked, Disabled, Invisible; Klick führt Action aus); core formula::tests::run_action_effects | – (BeginGroup, Effekte wie GOTOPAGE ohne eigene Wirkung, FX-14) |
+| SS-31 | Aktionen | P2 | fertig | actions_menu.uis (Menu, Checked, Disabled, Invisible; Klick führt Action aus), actions_flyout.uis (FlyoutChild, BeginGroup); core formula::tests::run_action_effects | – (Effekte wie GOTOPAGE ohne eigene Wirkung, FX-14) |
 | SS-33 | Hyperlinks | P2 | fertig | hyperlink.uis (Beschreibung, Adresse, Unteradresse, Standard), übrige Zellen erhalten | – |
 | SS-34 | Shape-Daten (Property) | P1 | fertig | panes_edit.uis (Typ, Format, Wert, Invisible), Shape-Daten definieren | – (Verify = SP-13, P2) |
 | SS-35 | Benutzerdefinierte Zellen (User) | P1 | fertig | core formula::tests::parses_reference_forms, dit structures (msv*-Zellen), dit formulas | – |
@@ -776,18 +777,18 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | SH-004 | Diagramm- und Mathematik-Shapes (`charting`, 10) | P2 | fertig | dio stencils/business/values, business_charts.uis | – („Mehrzeilig“ heißt „Linienzug“, Visios Name als Stichwort) |
 | SH-006 | Standard-Shapes (`standard`, 50) | P1 | fertig | stencils.uis, dio stencils | – (+ Pfeil, Textfeld) |
 | SH-007 | Venn-Diagramm-Shapes (`venn`, 12) | P2 | fertig | dio stencils/business/parts | – |
-| SH-009 | Abteilung | P2 | fehlt | – | – |
-| SH-015 | BPMN-Standard-Shapes | P2 | fehlt | – | – |
+| SH-009 | Abteilung (`departments`, 43) | P2 | fertig | dio stencils/process, process_templates.uis | – |
+| SH-015 | BPMN-Grundelemente (`bpmn`, 16; Typwahl im Kontextmenü) | P2 | fertig | dio stencils/process/types, actions_flyout.uis, process_templates.uis | – |
 | SH-016 | Funktionsübergreifendes Flussdiagramm (`cff`, 4 + 3 verborgen) | P1 | fertig | structures_cff.uis, dio stencil_structs | – |
 | SH-019 | Pfeil-Shapes (`arrows`, 20) | P1 | fertig | dio stencils/shapes | – |
 | SH-021 | Standardflussdiagramm ISO 5807 (`flowchart`, 14) | P1 | fertig | dio stencils/shapes/flowchart, templates.uis | – |
-| SH-023 | Workflowobjekte | P2 | fehlt | – | – |
-| SH-025 | Workflowschritte | P2 | fehlt | – | – |
+| SH-023 | Arbeitsfluss-Objekte (`workflow_objects`, 25) | P2 | fertig | dio stencils/process | – |
+| SH-025 | Arbeitsfluss-Schritte (`workflow_steps`, 22) | P2 | fertig | dio stencils/process, process_templates.uis | – |
 | SH-030 | Marketingdiagramme (`marketing`, 30) | P2 | teilweise | dio stencils/business/counts, business_charts.uis | Werte als Text: Marktanteil, Marktanalyse und Unterteilter 3D-Balken zeigen ihre Shape-Daten nicht als Textfeld (Teile schreiben noch keine `{fld N}`) |
 | SH-031 | Matrixdiagramm-Shapes (`matrix`, 15) | P2 | fertig | dio stencils/business | – |
 | SH-032 | Pyramiden-Shapes (`pyramid`, 11) | P2 | fertig | dio stencils/business/counts, business_charts.uis | – |
 | SH-033 | Zyklusdiagramm-Shapes (`cycle`, 20) | P2 | fertig | dio stencils/business/counts | – |
-| SH-036 | EPC-Diagramm-Shapes | P2 | fehlt | – | – |
+| SH-036 | EPK-Elemente (`epc`, 14; Verknüpfung im Kontextmenü) | P2 | fertig | dio stencils/process/types, process_templates.uis | – |
 | SH-041 | Ursache/Wirkung-Diagramme (`cause_effect`, 12) | P2 | fertig | dio stencils/business/fishbone, business_templates.uis | – |
 | SH-049 | Karten – Organigramm-Shapes | P2 | fehlt | – | – |
 | SH-061 | Grundlegende Elemente (Elektro) | P2 | fehlt | – | – |
@@ -884,11 +885,11 @@ Trennlinie (BeginGroup) im Menü, KB-06 Enter/Umschalt+Enter-Auswahl, SS-39 UIVi
 | VL-12 | Blockdiagramm, Blockdiagramm mit Perspektive, 3D-Blockdiagramm | P2 | teilweise | business_templates.uis, dio templates/starter/glue | mit Perspektive und 3D brauchen Perspektivische Blöcke (SH-005) und 3D-Block-Shapes (SH-001), beide P3 |
 | VL-20 | Standardflussdiagramm | P1 | fertig | templates.uis, dio templates | – |
 | VL-21 | Funktionsübergreifendes Flussdiagramm | P1 | fertig | templates.uis, structures_cff.uis | – |
-| VL-22 | BPMN-Diagramm | P2 | fehlt | – | → JD27 |
-| VL-23 | Arbeitsflussdiagramm (2D/3D) | P2 | fehlt | – | → JD27 |
+| VL-22 | BPMN-Diagramm | P2 | fertig | process_templates.uis, dio templates (Regelsatz BPMN, Startdiagramm mit Actions) | – |
+| VL-23 | Arbeitsflussdiagramm (2D/3D) | P2 | teilweise | process_templates.uis, dio templates | die 3D-Fassung braucht die 3D-Schablonen SH-010, SH-024, SH-026 (P3) |
 | VL-30 | Organigramm, Organigramm-Assistent | P2 | fehlt | – | → JD28 |
 | VL-32 | Ursache-Wirkung-Diagramm (Ishikawa) | P2 | fertig | business_templates.uis, dio templates/starter/glue | – |
-| VL-33 | Auditdiagramm, EPK-Diagramm | P2 | fehlt | – | → JD27 |
+| VL-33 | Auditdiagramm, EPK-Diagramm | P2 | teilweise | process_templates.uis, dio templates (Regelsatz EPK) | das Auditdiagramm braucht die Auditdiagramm-Shapes SH-035 (P3) |
 | VL-38 | Diagramme und Grafiken, Marketingdiagramme | P2 | fertig | business_charts.uis, dio templates | – |
 | VL-40 | Grundlagen Elektrotechnik, Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme | P2 | fehlt | – | → JD30 |
 | VL-50 | Standardnetzwerk (2D/3D) | P1 | fertig | network_templates.uis, network_devices.uis, dio templates | – (3D-Form braucht P3-Schablonen) |

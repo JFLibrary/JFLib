@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Dokument (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (document.svg)
+master: Document
+name.de: Dokument
+name.en: Document
+name.es: Documento
+name.it: Documento
+name.fr: Document
+prompt.de: Ein Schriftstück, das im Ablauf entsteht oder weitergeht.
+prompt.en: A paper that is created or passed on in the workflow.
+prompt.es: Un documento que se crea o se transmite en el flujo de trabajo.
+prompt.it: Un documento che nasce o passa nel flusso di lavoro.
+prompt.fr: Un document créé ou transmis dans le flux de travail.
+keywords.de: Dokument, Schriftstück, Formular, Papier, Brief
+keywords.en: document, paper, form, sheet, letter
+keywords.es: documento, papel, formulario, hoja, carta
+keywords.it: documento, carta, modulo, foglio, lettera
+keywords.fr: document, papier, formulaire, feuille, lettre
+text.de: Dokument
+text.en: Document
+text.es: Documento
+text.it: Documento
+text.fr: Document
+line_style: Connector
+svg: document.svg
+include: ../workflow_common/icon.inc

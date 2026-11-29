@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Interview: two people facing each other, each with a speech bubble</title>
+  <path class="body" d="M7 3H25C27.2 3 29 4.8 29 7V12C29 14.2 27.2 16 25 16H15L10 20V16H7C4.8 16 3 14.2 3 12V7C3 4.8 4.8 3 7 3Z" fill="#F7F8FA"/>
+  <path class="shade" d="M39 9H57C59.2 9 61 10.8 61 13V18C61 20.2 59.2 22 57 22H54V26L49 22H39C36.8 22 35 20.2 35 18V13C35 10.8 36.8 9 39 9Z" fill="#DCDFE3"/>
+  <path class="port" d="M8 9.5H24M40 15.5H56" stroke="#4F555D" stroke-width="1.25"/>
+  <path class="tint" d="M3 45V40C3 34.5 7.5 31 13 31C18.5 31 23 34.5 23 40V45Z" fill="#A0703C"/>
+  <path class="shade" d="M41 45V40C41 34.5 45.5 31 51 31C56.5 31 61 34.5 61 40V45Z" fill="#DCDFE3"/>
+  <g class="body" fill="#F7F8FA"><circle cx="13" cy="25" r="5.5"/><circle cx="51" cy="25" r="5.5"/></g>
+</svg>

@@ -1,0 +1,15 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# EPK-Elemente (SH-036, JD27): ereignisgesteuerte Prozessketten in der erweiterten Form (eEPK):
+# Ereignis, Funktion, Konnektoren, Prozesswegweiser, Organisation, Daten, Systeme und die drei
+# Flüsse.  Die Arten tragen ihre üblichen Farben als Variantenfarben des Designs, siehe
+# make_process.py.
+stencil: EPC Diagram Shapes
+file: epc
+name.de: EPK-Elemente
+name.en: EPC elements
+name.es: Elementos de EPC
+name.it: Elementi EPC
+name.fr: Éléments CPE
+category: business
+masters: event, function, xor, and, or, process_path, org_unit, position, information, application, document, control_flow, information_flow, assignment
+quick: 5

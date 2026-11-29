@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Item: one entry pulled out of a list</title>
+  <g class="body" fill="#F7F8FA">
+    <rect x="5" y="4" width="40" height="11" rx="2"/>
+    <rect x="5" y="33" width="40" height="11" rx="2"/>
+  </g>
+  <g class="port" fill="#4F555D" stroke="none"><circle cx="11" cy="9.5" r="2"/><circle cx="11" cy="38.5" r="2"/></g>
+  <path class="port" d="M17 9.5H38M17 38.5H38" stroke="#4F555D" stroke-width="1.25"/>
+  <rect class="tint" x="17" y="18.5" width="42" height="11" rx="2" fill="#3E8A86"/>
+  <circle class="body" cx="23" cy="24" r="2" fill="#F7F8FA" stroke="none"/>
+  <path class="body" d="M29 24H52" stroke="#F7F8FA"/>
+</svg>

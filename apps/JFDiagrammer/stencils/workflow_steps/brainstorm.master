@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Brainstorming (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (brainstorm.svg)
+master: Brainstorm
+name.de: Brainstorming
+name.en: Brainstorm
+name.es: Lluvia de ideas
+name.it: Brainstorming
+name.fr: Remue-méninges
+prompt.de: Gemeinsam werden Ideen gesammelt.
+prompt.en: People come up with ideas together.
+prompt.es: Se aportan ideas en grupo.
+prompt.it: Si raccolgono idee in gruppo.
+prompt.fr: On cherche des idées ensemble.
+keywords.de: Brainstorming, Ideen, Kreativität, Einfall, Glühbirne, Kopf
+keywords.en: brainstorm, ideas, creativity, idea, light bulb, head
+keywords.es: lluvia de ideas, ideas, creatividad, bombilla, cabeza
+keywords.it: brainstorming, idee, creatività, lampadina, testa
+keywords.fr: remue-méninges, idées, créativité, ampoule, tête
+text.de: Brainstorming
+text.en: Brainstorm
+text.es: Lluvia de ideas
+text.it: Brainstorming
+text.fr: Remue-méninges
+line_style: Connector
+svg: brainstorm.svg
+include: ../workflow_common/icon.inc

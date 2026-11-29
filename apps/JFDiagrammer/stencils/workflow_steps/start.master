@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Anfang (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (start.svg)
+master: Start
+name.de: Anfang
+name.en: Start
+name.es: Inicio
+name.it: Inizio
+name.fr: Début
+prompt.de: Hier beginnt der Ablauf.
+prompt.en: The workflow starts here.
+prompt.es: Aquí comienza el flujo de trabajo.
+prompt.it: Qui inizia il flusso di lavoro.
+prompt.fr: Le flux de travail commence ici.
+keywords.de: Anfang, Start, Beginn, los
+keywords.en: start, begin, go
+keywords.es: inicio, comienzo, empezar
+keywords.it: inizio, avvio, partenza
+keywords.fr: début, départ, commencer
+text.de: Anfang
+text.en: Start
+text.es: Inicio
+text.it: Inizio
+text.fr: Début
+line_style: Connector
+svg: start.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Employees: two people wearing ID badges</title>
+  <path class="tint" d="M3 44V37C3 30 8.5 26 17 26C25.5 26 31 30 31 37V44Z" fill="#3E8A86"/>
+  <circle class="body" cx="17" cy="14.5" r="7.5" fill="#F7F8FA"/>
+  <path class="tint" d="M33 44V37C33 30 38.5 26 47 26C55.5 26 61 30 61 37V44Z" fill="#3E8A86"/>
+  <circle class="body" cx="47" cy="14.5" r="7.5" fill="#F7F8FA"/>
+  <path class="body" d="M13.5 26.8L15.5 32M20.5 26.8L18.5 32M43.5 26.8L45.5 32M50.5 26.8L48.5 32" stroke="#F7F8FA" stroke-width="1.25"/>
+  <g class="body" fill="#F7F8FA"><rect x="13.5" y="32" width="7" height="8.5" rx="1"/><rect x="43.5" y="32" width="7" height="8.5" rx="1"/></g>
+  <path class="port" d="M15.5 37.5H18.5M45.5 37.5H48.5" stroke="#4F555D" stroke-width="1.25"/>
+</svg>

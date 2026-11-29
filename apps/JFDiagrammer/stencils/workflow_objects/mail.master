@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Post (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (mail.svg)
+master: Mail
+name.de: Post
+name.en: Mail
+name.es: Correo
+name.it: Posta
+name.fr: Courrier
+prompt.de: Ein Brief oder eine Nachricht, die verschickt oder empfangen wird.
+prompt.en: A letter or message that is sent or received.
+prompt.es: Una carta o un mensaje que se envía o se recibe.
+prompt.it: Una lettera o un messaggio che viene spedito o ricevuto.
+prompt.fr: Une lettre ou un message envoyé ou reçu.
+keywords.de: Post, Brief, Umschlag, Nachricht, Versand
+keywords.en: mail, letter, envelope, message, post
+keywords.es: correo, carta, sobre, mensaje, envío
+keywords.it: posta, lettera, busta, messaggio, spedizione
+keywords.fr: courrier, lettre, enveloppe, message, envoi
+text.de: Post
+text.en: Mail
+text.es: Correo
+text.it: Posta
+text.fr: Courrier
+line_style: Connector
+svg: mail.svg
+include: ../workflow_common/icon.inc

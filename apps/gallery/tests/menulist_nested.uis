@@ -1,0 +1,92 @@
+# (JD27) MI_LIST rows in submenus (menu_list_flags; test hook 9063: a menu of one list at the
+# pointer, rows 9070 .. 9081): ML_CHILD rows open from the row before them without ML_CHILD
+# (hover, click, Enter, Right; Left and Esc close them), run base + k with their cmd_state;
+# the submenu row runs nothing; a disabled one opens nothing; ML_CHILD rows before every other
+# row are plain rows; ML_SEP separators; menu_list alone makes the rows flat again
+size 1000 1600
+theme light
+move 300,300
+cmd 9063
+expect menuitem:"Vorweg" exists
+expect menuitem:"Ereignisart" exists
+expect menuitem:"Auslöser" exists
+expect menuitem:"Gesperrt" disabled
+expect menuitem:"Eigenschaften" exists
+expect menuitem:"Start" missing
+expect menuitem:"Nachricht" missing
+expect menuitem:"Verborgen" missing
+# ---- hover opens a submenu, its rows show their state; entering another row switches
+move menuitem:"Auslöser"
+expect menuitem:"Auslöser" open
+expect menuitem:"Ohne" checked
+expect menuitem:"Nachricht" unchecked
+expect menuitem:"Start" missing
+shot build/gal_menulist_nested.png 0 0 1000 800
+move menuitem:"Ereignisart"
+expect menuitem:"Ereignisart" open
+expect menuitem:"Start" checked
+expect menuitem:"Ende" exists
+expect menuitem:"Ohne" missing
+move menuitem:"Vorweg"
+expect menuitem:"Start" missing
+move menuitem:"Gesperrt"
+expect menuitem:"Verborgen" missing
+# ---- a click on a row of a submenu runs it (9077) and closes every popup
+move menuitem:"Auslöser"
+click menuitem:"Nachricht"
+expect menuitem:"Auslöser" missing
+expect text:"Auswahl: 0   Verschoben: 0   Zuletzt: Nachricht" exists
+move 300,300
+cmd 9063
+move menuitem:"Auslöser"
+expect menuitem:"Nachricht" checked
+expect menuitem:"Ohne" unchecked
+# ---- a click on the submenu row opens it and runs nothing; Esc closes the submenu only
+key esc
+expect menuitem:"Ohne" missing
+expect menuitem:"Auslöser" exists
+click menuitem:"Ereignisart"
+expect menuitem:"Ereignisart" open
+expect text:"Auswahl: 0   Verschoben: 0   Zuletzt: Nachricht" exists
+key esc
+expect menuitem:"Start" missing
+key esc
+expect menuitem:"Ereignisart" missing
+# ---- keyboard: Right opens with the focus on the first row, Left goes back, Enter opens and runs
+move 300,300
+cmd 9063
+key down
+expect #9070 focused
+key down
+expect #9071 focused
+key right
+expect menuitem:"Ereignisart" open
+expect #9072 focused
+key down
+expect #9073 focused
+key left
+expect menuitem:"Start" missing
+expect #9071 focused
+key enter
+expect #9072 focused
+key down down
+expect #9074 focused
+key enter
+expect menuitem:"Ereignisart" missing
+expect text:"Auswahl: 0   Verschoben: 0   Zuletzt: Ende" exists
+# ---- a row in a submenu before every other row is a plain row
+move 300,300
+cmd 9063
+click menuitem:"Vorweg"
+expect menuitem:"Vorweg" missing
+expect text:"Auswahl: 0   Verschoben: 0   Zuletzt: Vorweg" exists
+# ---- menu_list alone: the rows are flat, the former submenu row runs
+move 300,300
+cmd 9063 1
+expect menuitem:"Start" exists
+expect menuitem:"Nachricht" checked
+expect menuitem:"Verborgen" exists
+click menuitem:"Ereignisart"
+expect menuitem:"Start" missing
+expect text:"Auswahl: 0   Verschoben: 0   Zuletzt: Ereignisart" exists
+expect_nowarn

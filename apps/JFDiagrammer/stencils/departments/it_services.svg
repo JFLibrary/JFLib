@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>IT services: a monitor showing code brackets</title>
+  <rect class="shade" x="28" y="34" width="8" height="6" fill="#DCDFE3"/>
+  <rect class="body" x="19" y="40" width="26" height="4" rx="1.5" fill="#F7F8FA"/>
+  <rect class="body" x="7" y="4" width="50" height="31" rx="2.5" fill="#F7F8FA"/>
+  <rect class="screen" x="10.5" y="7.5" width="43" height="24" rx="1" fill="#CAD4DF" stroke-width="1"/>
+  <path class="tint" d="M24 13.5L17.5 19.5L24 25.5M40 13.5L46.5 19.5L40 25.5M34.5 12.5L29.5 26.5" stroke="#4F7396" stroke-width="2.5"/>
+</svg>

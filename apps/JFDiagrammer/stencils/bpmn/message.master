@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Nachricht (BPMN 2.0, SH-015): ein Umschlag, 14 x 10 mm, der Text darunter.  Teile wie bei den
+# Ereignissen: Body (Umschlag aus dem Design), Ink (die Klappe in der Linienfarbe von Body).
+master: Message
+name.de: Nachricht
+name.en: Message
+name.es: Mensaje
+name.it: Messaggio
+name.fr: Message
+prompt.de: Der Inhalt einer Nachricht zwischen zwei Beteiligten.
+prompt.en: The content of a message between two participants.
+prompt.es: El contenido de un mensaje entre dos participantes.
+prompt.it: Il contenuto di un messaggio tra due partecipanti.
+prompt.fr: Le contenu d'un message entre deux participants.
+keywords.de: Nachricht, Brief, Umschlag, Mitteilung, BPMN
+keywords.en: message, letter, envelope, notice, BPMN
+keywords.es: mensaje, carta, sobre, aviso, BPMN
+keywords.it: messaggio, lettera, busta, avviso, BPMN
+keywords.fr: message, lettre, enveloppe, avis, BPMN
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.55 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "BPMN;Message"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+# der Umschlag
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# die Klappe
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width; Y = Height

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Posten (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (item.svg)
+master: Item
+name.de: Posten
+name.en: Item
+name.es: Elemento
+name.it: Voce
+name.fr: Élément
+prompt.de: Ein einzelner Eintrag aus einer Liste, etwa eine Position einer Bestellung.
+prompt.en: A single entry from a list, such as a line of an order.
+prompt.es: Una entrada de una lista, por ejemplo una línea de un pedido.
+prompt.it: Una singola voce di un elenco, per esempio una riga di un ordine.
+prompt.fr: Une entrée d'une liste, par exemple une ligne de commande.
+keywords.de: Posten, Eintrag, Position, Listeneintrag, Zeile
+keywords.en: item, entry, line item, list entry, row
+keywords.es: elemento, entrada, línea, partida, fila
+keywords.it: voce, elemento, riga, posizione, articolo
+keywords.fr: élément, entrée, ligne, poste, rubrique
+text.de: Posten
+text.en: Item
+text.es: Elemento
+text.it: Voce
+text.fr: Élément
+line_style: Connector
+svg: item.svg
+include: ../workflow_common/icon.inc

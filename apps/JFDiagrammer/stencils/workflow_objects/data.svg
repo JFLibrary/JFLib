@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Data: a storage cylinder with two ring lines</title>
+  <path class="tint" d="M15 9V39A17 5 0 0 0 49 39V9A17 5 0 0 0 15 9Z" fill="#3E8A86"/>
+  <ellipse class="body" cx="32" cy="9" rx="17" ry="5" fill="#F7F8FA"/>
+  <path class="body" d="M15.75 19.5A17 5 0 0 0 48.25 19.5M15.75 29.5A17 5 0 0 0 48.25 29.5" stroke="#F7F8FA"/>
+</svg>

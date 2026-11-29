@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Datenspeicher (BPMN 2.0, SH-015): ein stehender Zylinder, 16 x 14 mm, der Text darunter; Body ist
+# der Umriss, Ink zeichnet die vordere Kante des Deckels und zwei Ringe darunter.
+master: Data store
+name.de: Datenspeicher
+name.en: Data store
+name.es: Almacén de datos
+name.it: Archivio dati
+name.fr: Stockage de données
+prompt.de: Daten, die über den Prozess hinaus gespeichert bleiben, zum Beispiel eine Datenbank.
+prompt.en: Data that stays stored beyond the process, for example a database.
+prompt.es: Datos que permanecen almacenados más allá del proceso, por ejemplo una base de datos.
+prompt.it: Dati che restano memorizzati oltre il processo, ad esempio un database.
+prompt.fr: Données qui restent stockées au-delà du processus, par exemple une base de données.
+keywords.de: Datenspeicher, Datenbank, Speicher, Daten, Zylinder, BPMN
+keywords.en: data store, database, storage, data, cylinder, BPMN
+keywords.es: almacén de datos, base de datos, almacenamiento, datos, cilindro, BPMN
+keywords.it: archivio dati, database, memoria, dati, cilindro, BPMN
+keywords.fr: stockage de données, base de données, stockage, données, cylindre, BPMN
+line_style: Connector
+
+[Shape]
+Width = 16 mm
+Width.us = 0.625 in
+Height = 14 mm
+Height.us = 0.55 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "BPMN;Data;DataStore"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+# der Zylinder
+[Geometry]
+MoveTo  X = 0; Y = Height*0.14
+LineTo  X = 0; Y = Height*0.86
+EllipticalArcTo  X = Width; Y = Height*0.86; A = Width*0.5; B = Height; C = 0 deg; D = Width/(Height*0.28)
+LineTo  X = Width; Y = Height*0.14
+EllipticalArcTo  X = 0; Y = Height*0.14; A = Width*0.5; B = 0; C = 0 deg; D = Width/(Height*0.28)
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# die vordere Kante des Deckels und zwei Ringe
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.86
+EllipticalArcTo  X = Width; Y = Height*0.86; A = Width*0.5; B = Height*0.72; C = 0 deg; D = Width/(Height*0.28)
+MoveTo  X = 0; Y = Height*0.734
+EllipticalArcTo  X = Width; Y = Height*0.734; A = Width*0.5; B = Height*0.594; C = 0 deg; D = Width/(Height*0.28)
+MoveTo  X = 0; Y = Height*0.608
+EllipticalArcTo  X = Width; Y = Height*0.608; A = Width*0.5; B = Height*0.468; C = 0 deg; D = Width/(Height*0.28)

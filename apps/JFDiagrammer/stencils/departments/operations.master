@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Operatives Geschäft (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (operations.svg)
+master: Operations
+name.de: Operatives Geschäft
+name.en: Operations
+name.es: Operaciones
+name.it: Gestione operativa
+name.fr: Opérations
+prompt.de: Das operative Geschäft hält die täglichen Abläufe in Gang.
+prompt.en: Operations keep the daily processes running.
+prompt.es: El área de operaciones mantiene en marcha los procesos diarios.
+prompt.it: La gestione operativa fa funzionare i processi quotidiani.
+prompt.fr: Les opérations assurent le bon déroulement des activités quotidiennes.
+keywords.de: Betrieb, operatives Geschäft, Abläufe, Prozesse, Tagesgeschäft, Zahnräder
+keywords.en: operations, processes, daily business, running, gears
+keywords.es: operaciones, procesos, gestión diaria, funcionamiento, engranajes
+keywords.it: gestione operativa, operations, processi, attività quotidiane, ingranaggi
+keywords.fr: opérations, exploitation, processus, activités, engrenages
+text.de: Operatives Geschäft
+text.en: Operations
+text.es: Operaciones
+text.it: Gestione operativa
+text.fr: Opérations
+line_style: Connector
+svg: operations.svg
+include: ../workflow_common/icon.inc

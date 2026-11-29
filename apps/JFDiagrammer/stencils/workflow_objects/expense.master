@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Ausgabe (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (expense.svg)
+master: Expense
+name.de: Ausgabe
+name.en: Expense
+name.es: Gasto
+name.it: Spesa
+name.fr: Dépense
+prompt.de: Geld, das das Unternehmen ausgibt.
+prompt.en: Money that the company spends.
+prompt.es: Dinero que gasta la empresa.
+prompt.it: Denaro che l'azienda spende.
+prompt.fr: De l'argent que l'entreprise dépense.
+keywords.de: Ausgabe, Kosten, Zahlung, Aufwand, Geld
+keywords.en: expense, cost, payment, spending, money
+keywords.es: gasto, coste, pago, egreso, dinero
+keywords.it: spesa, costo, pagamento, uscita, denaro
+keywords.fr: dépense, coût, paiement, sortie, argent
+text.de: Ausgabe
+text.en: Expense
+text.es: Gasto
+text.it: Spesa
+text.fr: Dépense
+line_style: Connector
+svg: expense.svg
+include: ../workflow_common/icon.inc

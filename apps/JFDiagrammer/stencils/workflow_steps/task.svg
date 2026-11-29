@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Task: a checklist with two ticked boxes and an open one</title>
+  <rect class="body" x="12" y="3" width="40" height="42" rx="2" fill="#F7F8FA"/>
+  <g class="body" fill="#F7F8FA" stroke-width="1.25">
+    <rect x="17" y="9" width="7.5" height="7.5" rx="1"/>
+    <rect x="17" y="20.5" width="7.5" height="7.5" rx="1"/>
+    <rect x="17" y="32" width="7.5" height="7.5" rx="1"/>
+  </g>
+  <path class="port" d="M30 12.75H46M30 24.25H43M30 35.75H46" stroke="#4F555D" stroke-width="1.25"/>
+  <path class="tint" d="M18.5 12.5L21 15.25L26.5 7.5M18.5 24L21 26.75L26.5 19" stroke="#A0703C" stroke-width="2.5"/>
+</svg>

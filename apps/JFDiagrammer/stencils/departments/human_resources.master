@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Personalwesen (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (human_resources.svg)
+master: Human resources
+name.de: Personalwesen
+name.en: Human resources
+name.es: Recursos humanos
+name.it: Risorse umane
+name.fr: Ressources humaines
+prompt.de: Das Personalwesen kümmert sich um Mitarbeiter, Einstellungen und Personalakten.
+prompt.en: Human resources looks after staff, hiring and personnel files.
+prompt.es: El departamento de recursos humanos se ocupa del personal, la contratación y los expedientes.
+prompt.it: Le risorse umane si occupano del personale, delle assunzioni e dei fascicoli.
+prompt.fr: Les ressources humaines s'occupent du personnel, du recrutement et des dossiers.
+keywords.de: Personal, Personalabteilung, HR, Mitarbeiter, Einstellung, Personalakte
+keywords.en: human resources, HR, personnel, staff, hiring, personnel file
+keywords.es: recursos humanos, RRHH, personal, empleados, contratación, expediente
+keywords.it: risorse umane, HR, personale, dipendenti, assunzioni, fascicolo
+keywords.fr: ressources humaines, RH, personnel, salariés, recrutement, dossier
+text.de: Personalwesen
+text.en: Human resources
+text.es: Recursos humanos
+text.it: Risorse umane
+text.fr: Ressources humaines
+line_style: Connector
+svg: human_resources.svg
+include: ../workflow_common/icon.inc

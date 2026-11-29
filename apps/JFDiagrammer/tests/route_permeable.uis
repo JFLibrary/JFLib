@@ -20,7 +20,7 @@ cmd 4401
 drag 560,370 880,370
 cmd 4400
 key esc
-expect listitem:"Sheet.7" rect 651 374 242 85
+expect listitem:"Sheet.7" rect 651 374 241 85
 click 730,320
 expect listitem:"Sheet.5" selected
 cmd 5422
@@ -31,7 +31,7 @@ expect checkbox:"Andere Shapes dürfen beim Layout darauf platziert werden" unch
 click checkbox:"Verbinder dürfen das Shape waagerecht durchqueren"
 click button:"OK"
 drag 560,400 560,410
-expect listitem:"Sheet.7" rect 651 371 176 6
+expect listitem:"Sheet.7" rect 651 372 176 4
 shot build/JFDiagrammer-route-permeable.png
 click 730,320
 cmd 5422
@@ -40,9 +40,9 @@ click checkbox:"Verbinder dürfen das Shape waagerecht durchqueren"
 click checkbox:"Verbinder dürfen das Shape senkrecht durchqueren"
 click button:"OK"
 drag 560,400 560,390
-expect listitem:"Sheet.7" rect 651 374 242 85
+expect listitem:"Sheet.7" rect 651 374 241 85
 # undone: horizontally permeable again (the drag and the dialog), straight once more
 key ctrl+z
 key ctrl+z
 drag 560,400 560,410
-expect listitem:"Sheet.7" rect 651 371 176 6
+expect listitem:"Sheet.7" rect 651 372 176 4

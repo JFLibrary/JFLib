@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Document stack: three pages, the front one with lines of text</title>
+  <path class="body" d="M24 3H44L52 11V39H24Z" fill="#F7F8FA"/>
+  <path class="shade" d="M44 3V11H52Z" fill="#DCDFE3"/>
+  <path class="body" d="M18 6H38L46 14V42H18Z" fill="#F7F8FA"/>
+  <path class="shade" d="M38 6V14H46Z" fill="#DCDFE3"/>
+  <path class="body" d="M12 9H32L40 17V45H12Z" fill="#F7F8FA"/>
+  <path class="shade" d="M32 9V17H40Z" fill="#DCDFE3"/>
+  <rect class="tint" x="16" y="13" width="10" height="4.5" fill="#3E8A86" stroke="none"/>
+  <path class="port" d="M16 23H35M16 28H35M16 33H35M16 38H29" stroke="#4F555D" stroke-width="1.25"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Problem: a clipboard with an exclamation mark</title>
+  <rect class="tint" x="13" y="5.5" width="38" height="40" rx="3" fill="#A0703C"/>
+  <rect class="body" x="17" y="10.5" width="30" height="31" rx="1" fill="#F7F8FA"/>
+  <rect class="shade" x="24" y="3" width="16" height="6.5" rx="2" fill="#DCDFE3"/>
+  <path class="alert" d="M32 16.5V28.5" stroke="#A65A4A" stroke-width="4.5"/>
+  <circle class="alert" cx="32" cy="35.5" r="2.6" fill="#A65A4A" stroke="none"/>
+</svg>

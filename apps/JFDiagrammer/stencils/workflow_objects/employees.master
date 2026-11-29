@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Mitarbeiter (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (employees.svg)
+master: Employees
+name.de: Mitarbeiter
+name.en: Employees
+name.es: Empleados
+name.it: Dipendenti
+name.fr: Employés
+prompt.de: Die Beschäftigten eines Unternehmens oder einer Abteilung.
+prompt.en: The staff of a company or department.
+prompt.es: El personal de una empresa o de un departamento.
+prompt.it: Il personale di un'azienda o di un reparto.
+prompt.fr: Le personnel d'une entreprise ou d'un service.
+keywords.de: Mitarbeiter, Belegschaft, Personal, Beschäftigte, Ausweis
+keywords.en: employees, staff, workforce, personnel, badge
+keywords.es: empleados, plantilla, personal, trabajadores, credencial
+keywords.it: dipendenti, personale, organico, lavoratori, badge
+keywords.fr: employés, personnel, effectif, salariés, badge
+text.de: Mitarbeiter
+text.en: Employees
+text.es: Empleados
+text.it: Dipendenti
+text.fr: Employés
+line_style: Connector
+svg: employees.svg
+include: ../workflow_common/icon.inc

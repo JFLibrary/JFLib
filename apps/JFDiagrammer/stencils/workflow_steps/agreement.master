@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Vereinbarung (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (agreement.svg)
+master: Agreement
+name.de: Vereinbarung
+name.en: Agreement
+name.es: Acuerdo
+name.it: Accordo
+name.fr: Accord
+prompt.de: Zwei Seiten einigen sich.
+prompt.en: Two parties come to an agreement.
+prompt.es: Dos partes llegan a un acuerdo.
+prompt.it: Due parti raggiungono un accordo.
+prompt.fr: Deux parties concluent un accord.
+keywords.de: Vereinbarung, Einigung, Vertrag, Abmachung, Handschlag
+keywords.en: agreement, deal, contract, settlement, handshake
+keywords.es: acuerdo, trato, contrato, pacto, apretón de manos
+keywords.it: accordo, intesa, contratto, patto, stretta di mano
+keywords.fr: accord, entente, contrat, conclure, poignée de main
+text.de: Vereinbarung
+text.en: Agreement
+text.es: Acuerdo
+text.it: Accordo
+text.fr: Accord
+line_style: Connector
+svg: agreement.svg
+include: ../workflow_common/icon.inc

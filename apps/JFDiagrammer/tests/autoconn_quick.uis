@@ -19,7 +19,7 @@ expect button:"Schnell-Shape: Raute" missing
 # the live preview
 move button:"Schnell-Shape: Ellipse"
 expect listitem:"Ellipse" rect 629 275 76 50
-expect listitem:"Sheet.6" rect 610 297 19 6
+expect listitem:"Sheet.6" rect 610 298 19 4
 shot build/JFDiagrammer-autoconn-quick.png
 move 1000,700
 expect listitem:"Ellipse" missing

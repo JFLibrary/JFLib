@@ -366,6 +366,61 @@ mod tests {
         assert_eq!(arrow(99, 2, pt), arrow(4, 2, pt));
     }
 
+    // (JD27 + JD29) the cases of JD27's sheet of all 45 ends as Visio 16 drew them (size 4, 1 pt),
+    // in its terms: l the length of the long ends (12 .. 14, three units here), t a third, q a
+    // quarter of it.  Where the two measurements part (6, 8 drawn as 5, 23, 28, the dot of 35 ..
+    // 37, 42, numbers above 45) this table keeps the paths of Visio's SVG export
+    #[test]
+    fn jd27_sheet_cases() {
+        use crate::geometry::sqrt;
+        let w = 1.0 / 72.0;
+        let l = 3.0 * arrow_unit(4, w);
+        let (t, q) = (l / 3.0, l / 4.0);
+        let close = |a: f64, b: f64, e: f64| (a - b).abs() < e;
+        let near = |a: f64, b: f64| close(a, b, 1e-9);
+        let box_in = |p: &Path, b: [f64; 4], e: f64| p.hull().is_some_and(|h| (0..4).all(|i| close(h[i], b[i], e)));
+        let box_is = |p: &Path, b: [f64; 4]| box_in(p, b, 1e-9);
+        let get = |k| arrow(k, 4, w).unwrap();
+        // 22: a hollow diamond a length and a half long with its tip on the end, no line in it
+        let a = get(22);
+        assert!(a.fill.is_empty() && a.stroke.subs.len() == 1 && a.stroke.subs[0].closed);
+        assert!(box_is(&a.stroke, [-1.5 * l, -0.375 * l, 0.0, 0.375 * l]) && near(a.setback, 1.5 * l));
+        // 9: a slash "/" through the end, the line runs on to it
+        let a = get(9);
+        let s = &a.stroke.subs[0];
+        assert!(a.fill.is_empty() && near(a.setback, 0.0) && !s.closed);
+        assert!(near(s.start[0], -t) && near(s.start[1], -t) && near(s.end()[0], t) && near(s.end()[1], t));
+        // 25: two bars a quarter apart, the last half a length before the end
+        let a = get(25);
+        let mut xs: Vec<f64> = a.stroke.subs.iter().map(|s| s.start[0]).collect();
+        xs.sort_by(f64::total_cmp);
+        assert!(a.fill.is_empty() && near(a.setback, 0.0) && xs.len() == 2 && near(xs[0], -3.0 * q) && near(xs[1], -2.0 * q));
+        assert!(box_is(&a.stroke, [-3.0 * q, -q, -2.0 * q, q]));
+        // 20: a hollow circle round the end, the line stops at it; 10 the same filled
+        let a = get(20);
+        assert!(a.fill.is_empty() && box_is(&a.stroke, [-q, -q, q, q]) && near(a.setback, q));
+        let a = get(10);
+        assert!(a.stroke.is_empty() && box_is(&a.fill, [-q, -q, q, q]));
+        // 41: the circle touches the end (42 in Visio's SVG export is 10's filled circle round the
+        // end, the same path and setback; the sheet seemed to show it touching)
+        assert!(box_is(&get(41).stroke, [-2.0 * q, -q, 0.0, q]) && get(42) == get(10));
+        // triangles and barbs a third out from the line, a third, two or three thirds long
+        assert!(box_is(&get(2).fill, [-t, -t, 0.0, t]) && box_is(&get(4).fill, [-2.0 * t, -t, 0.0, t]) && box_is(&get(13).fill, [-l, -t, 0.0, t]));
+        assert!(box_is(&get(15).stroke, [-t, -t, 0.0, t]) && near(get(15).setback, t) && near(get(1).setback, 0.0));
+        assert!(box_is(&get(12).stroke, [-l, -t, 0.0, t]) && get(12).fill.is_empty());
+        // 5 and 17: the back bent in, the line stops where it crosses (JD27 (4 - sqrt 5) / 3 of a
+        // length, here 1.75 units); 18 bent out (sqrt 5 / 3, here 2.25 units)
+        let notch = (4.0 - sqrt(5.0)) * t;
+        assert!(close(get(5).setback, notch, 0.02 * t) && close(get(17).setback, notch, 0.02 * t) && close(get(18).setback, sqrt(5.0) * t, 0.02 * t));
+        assert!(box_in(&get(5).fill, [-2.0 * t, -t, 0.0, t], 0.01 * t));
+        // 29: a hollow circle three quarters before the end, the crow's foot and the line in it
+        let a = get(29);
+        assert!(near(a.setback, l) && a.stroke.subs.len() == 3 && box_is(&a.stroke, [-l, -q, 0.0, q]));
+        // 39: two filled triangles, 43 two open heads one behind the other
+        assert!(get(39).fill.subs.len() == 2 && box_is(&get(39).fill, [-4.0 * t, -t, 0.0, t]) && near(get(39).setback, 4.0 * t));
+        assert!(get(43).stroke.subs.len() == 2 && near(get(43).setback, 0.0));
+    }
+
     #[test]
     fn patterns() {
         assert!(dash(1).is_none() && dash(2).is_some() && dash(24).is_none());
