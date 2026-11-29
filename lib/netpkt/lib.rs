@@ -17,6 +17,8 @@
 //   tcp       TcpView, TcpHdr, TcpOpts (MSS, WS, SACK, TS), seq_lt ...   (RFC 9293, 7323, 2018)
 //   dhcp      DhcpView, Dhcp with typed options (Opt), MsgType           (RFC 2131, 2132, 3046)
 //   dns       Message, Header, Question, Rr, RData, names with compression   (RFC 1035, 3596)
+//   dnssec    canonical records, RRSIG / DS checks, NSEC and NSEC3 denial (RFC 4033-4035,
+//             5155, 6840, 9276, 9824, 9905); the chain of trust is netio::dns's
 //   ntp       NtpView, Ntp, Ts (32.32 timestamps), offset_delay           (RFC 5905)
 //   syslog    pri / bsd / ios formatting, parse                           (RFC 3164, IOS)
 //   decode    stack / proto_mask / layers / info: layers with fields and byte ranges for
@@ -116,6 +118,7 @@ pub mod checksum;
 pub mod decode;
 pub mod dhcp;
 pub mod dns;
+pub mod dnssec;
 pub mod eth;
 pub mod icmp;
 pub mod ipv4;

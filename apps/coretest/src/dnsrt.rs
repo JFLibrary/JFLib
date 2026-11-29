@@ -13,7 +13,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicU32, Ordering};
 
-use netio::dns::{self, read_reply, Config, Lookup, Reply, Resolver, Server};
+use netio::dns::{self, read_reply, Config, Dnssec, Lookup, Reply, Resolver, Security, Server};
 use netio::http::{Request, Response};
 use netio::server::{Server as HttpServer, ServerConfig};
 use netio::tls::{ClientConfig, Trust};
@@ -540,7 +540,7 @@ fn encrypted(t: &mut T, p: &crate::tlst::Pki, plain: SocketAddr) {
 pub fn tool(args: &[String]) -> i32 {
     let rest: Vec<&String> = args.iter().skip_while(|a| a.as_str() != "--dns-tool").skip(1).collect();
     let (Some(name), Some(ty)) = (rest.first(), rest.get(1).and_then(|s| wire::type_by_name(s))) else {
-        plat::write_stdout(b"usage: coretest --dns-tool NAME TYPE [--server ADDR]... [--tls ADDR NAME] [--https URL] [--ca PEM]\n");
+        plat::write_stdout(b"usage: coretest --dns-tool NAME TYPE [--server ADDR]... [--tls ADDR NAME] [--https URL] [--ca PEM] [--dnssec] [--anchor ZONE TAG ALG DIGEST-TYPE HEX]... [--sha1]\n");
         return 2;
     };
     let addr = |s: &str, port: u16| SocketAddr::parse(s).or_else(|| IpAddr::parse(s).map(|ip| SocketAddr::new(ip, port)));
@@ -571,18 +571,82 @@ pub fn tool(args: &[String]) -> i32 {
                 }
                 i += 1;
             }
+            // DNSSEC: the root's anchors, or anchors of one's own (a test zone)
+            "--dnssec" => {
+                cfg.dnssec.get_or_insert_with(Dnssec::root);
+            }
+            "--anchor" => {
+                let f: Vec<&str> = rest.iter().skip(i + 1).take(5).map(|s| s.as_str()).collect();
+                if let [zone, tag, alg, dt, hex] = f[..] {
+                    let ds = wire::Ds { key_tag: tag.parse().unwrap_or(0), algorithm: alg.parse().unwrap_or(0), digest_type: dt.parse().unwrap_or(0), digest: crypto::unhex(hex).unwrap_or_default() };
+                    cfg.dnssec = Some(cfg.dnssec.take().unwrap_or_else(Dnssec::none).anchor(zone, ds));
+                }
+                i += 5;
+            }
+            "--sha1" => {
+                cfg.dnssec = cfg.dnssec.take().map(|d| d.sha1(true));
+            }
             _ => {}
         }
         i += 1;
     }
     if cfg.nameservers.is_empty() && cfg.secure.is_empty() {
-        cfg = Config::system();
+        cfg = Config { dnssec: cfg.dnssec.take(), ..Config::system() };
     }
+    let security = |l: &netio::dns::Lookup| match l.security {
+        Security::Secure => "; secure\n",
+        Security::Insecure => "; insecure\n",
+        _ => "",
+    };
     let out = match Resolver::new(cfg).lookup(name, ty) {
-        Ok(l) if l.records.is_empty() => String::from("NODATA\n"),
-        Ok(l) => l.records.iter().map(|r| format!("{} {} IN {} {}\n", if r.name.is_empty() { "." } else { &r.name }, r.ttl, wire::type_name(r.rtype), r.data.text())).collect(),
+        Ok(l) if l.records.is_empty() => format!("NODATA\n{}", security(&l)),
+        Ok(l) => {
+            let mut s: String = l.records.iter().map(|r| format!("{} {} IN {} {}\n", if r.name.is_empty() { "." } else { &r.name }, r.ttl, wire::type_name(r.rtype), r.data.text())).collect();
+            s.push_str(security(&l));
+            s
+        }
         Err(e) if e.kind == NetErrorKind::NotFound => String::from("NXDOMAIN\n"),
+        Err(e) if e.code == netio::dns::BOGUS => String::from("ERROR bogus\n"),
         Err(e) => format!("ERROR {:?}\n", e.kind),
+    };
+    plat::write_stdout(out.as_bytes());
+    0
+}
+
+/// `coretest --dane-tool HOST [PORT] [--server ADDR]`: the TLSA records of _PORT._tcp.HOST with
+/// DNSSEC (the root's anchors), then a TLS handshake with dane::trust -> "OK dane" (usable
+/// records decided), "OK pkix" (none usable or none secure: the system's CAs), "NOTLS" (no
+/// connection), "REFUSED reason" or "ERROR bogus" (the TLSA lookup was bogus)
+pub fn dane_tool(args: &[String]) -> i32 {
+    let rest: Vec<&String> = args.iter().skip_while(|a| a.as_str() != "--dane-tool").skip(1).collect();
+    let Some(host) = rest.first() else {
+        plat::write_stdout(b"usage: coretest --dane-tool HOST [PORT] [--server ADDR]\n");
+        return 2;
+    };
+    let port: u16 = rest.get(1).and_then(|p| p.parse().ok()).unwrap_or(443);
+    let mut cfg = Config::system();
+    if let Some(a) = plat::arg_value("--server").and_then(|s| SocketAddr::parse(&s).or_else(|| IpAddr::parse(&s).map(|ip| SocketAddr::new(ip, 53)))) {
+        cfg.nameservers = vec![a];
+    }
+    cfg.dnssec = Some(Dnssec::root());
+    cfg.timeout_ms = 3000;
+    let r = Resolver::new(cfg);
+    let out = match netio::dane::trust(&r, host, port) {
+        Err(e) if e.code == dns::BOGUS => String::from("ERROR bogus\n"),
+        Err(e) => format!("ERROR {:?}\n", e.kind),
+        Ok(trust) => {
+            let kind = if matches!(trust, Trust::Dane(_)) { "dane" } else { "pkix" };
+            match r.resolve(host, port).ok().and_then(|a| a.into_iter().find_map(|a| plat::net::TcpStream::connect(&a, 5000).ok())) {
+                None => String::from("NOTLS\n"),
+                Some(tcp) => {
+                    netio::Stream::set_timeouts(&tcp, Some(5000), Some(5000));
+                    match netio::tls::connect(Box::new(tcp), ClientConfig::new(trust, host)) {
+                        Ok(_) => format!("OK {}\n", kind),
+                        Err(e) => format!("REFUSED {} {:?}\n", kind, e),
+                    }
+                }
+            }
+        }
     };
     plat::write_stdout(out.as_bytes());
     0

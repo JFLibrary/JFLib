@@ -14,6 +14,7 @@ runs coretest once and holds each answer against the case's `result`:
 Covered, through the API the library's programs call:
   X25519             x25519::shared (low-order points: None)
   Ed25519            x509::Cert::verify -> ed25519::verify (strict)
+  Ed448              ed448::verify (strict; X.509 has no Ed448 keys)
   ECDSA P-256/P-384  DER: x509::Cert::verify (netio's Ecdsa-Sig-Value decoding) -> ecdsa::verify,
                      and ecdsa::p1363_from_der -> verify_p1363 for the valid ones;
                      P1363: ecdsa::verify_p1363 (any length: a wrong one is refused there)
@@ -49,7 +50,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "C2SP/wycheproof"
 COMMIT = "65ca494727a52944c204441c860b039e6786b99b"
 
-FILES = (["x25519", "ed25519", "aes_gcm", "chacha20_poly1305", "xchacha20_poly1305"]
+FILES = (["x25519", "ed25519", "ed448", "aes_gcm", "chacha20_poly1305", "xchacha20_poly1305"]
          + [f"ecdsa_secp256r1_{h}" for h in ("sha256", "sha512", "sha3_256", "sha3_512", "sha256_p1363", "sha512_p1363")]
          + [f"ecdsa_secp384r1_{h}" for h in ("sha256", "sha384", "sha512", "sha3_384", "sha3_512", "sha384_p1363", "sha512_p1363")]
          + ["ecdh_secp256r1_ecpoint", "ecdh_secp384r1_ecpoint"]
@@ -123,6 +124,16 @@ def ed25519(file, j):
                 yield Case(file, t, skip="public key not 32 bytes: PubKey::Ed25519 holds [u8; 32]")
                 continue
             yield Case(file, t, [line("certverify", b"\x01", b"\x01", b"", b"", pk, b"", bytes.fromhex(t["msg"]), bytes.fromhex(t["sig"]))], accept_byte)
+
+
+def ed448(file, j):
+    for g in j["testGroups"]:
+        pk = bytes.fromhex(g["publicKey"]["pk"])
+        for t in g["tests"]:
+            if len(pk) != 57:
+                yield Case(file, t, skip="public key not 57 bytes: ed448::verify takes [u8; 57]")
+                continue
+            yield Case(file, t, [line("ed448verify", pk, bytes.fromhex(t["msg"]), bytes.fromhex(t["sig"]))], accept_byte)
 
 
 def ecdsa(file, j):
@@ -307,7 +318,7 @@ def hmac(file, j):
 
 
 def handler(name):
-    for prefix, fn in (("x25519", x25519), ("ed25519", ed25519), ("ecdsa", ecdsa), ("ecdh", ecdh), ("mlkem", mlkem),
+    for prefix, fn in (("x25519", x25519), ("ed25519", ed25519), ("ed448", ed448), ("ecdsa", ecdsa), ("ecdh", ecdh), ("mlkem", mlkem),
                        ("aes_gcm", aead), ("chacha", aead), ("xchacha", aead),
                        ("rsa_signature", rsa_pkcs1), ("rsa_pkcs1", rsa_pkcs1), ("rsa_pss", rsa_pss), ("hkdf", hkdf), ("hmac", hmac)):
         if name.startswith(prefix):

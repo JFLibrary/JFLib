@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -21,6 +21,7 @@ python tools/pebble_check.py          # Pebble v2.10.1 (Let's Encrypt's ACME tes
 python tools/brotli_check.py --vectors   # google/brotli @ 717514a67b3f: tests/testdata without bb.binast, 3.4 MB
 python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 cookie tests (28 KB) through netio's client
 python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
+python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
 ```
@@ -34,7 +35,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 
 | Suite | Cases | Pass | Fail | Skipped | Time |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Wycheproof | 18 813 | 18 532 | 0 | 281 | 15 s |
+| Wycheproof (2026-11-29: Ed448) | 18 900 | 18 619 | 0 | 281 | 15 s |
 | ACVP | 13 199 | 3 608 | 0 | 9 591 | 2 s |
 | x509-limbo | 9 807 | 9 721 | 27 (+14 optional) | 45 | 10 s |
 | tlsfuzzer | 57 scripts | 43 scripts (2 903 probes, 530 failing as expected) | 0 | 14 scripts | 63 s |
@@ -44,6 +45,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | Brotli's test data (2026-11-27) | 45 streams, 23 originals | 68 | 0 | 0 | 26 s |
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
+| DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -61,6 +63,7 @@ Each case goes through the API JFLib's programs call:
 | --- | --- |
 | X25519 (incl. low-order points) | `x25519::shared` |
 | Ed25519 (strict) | `x509::Cert::verify` -> `ed25519::verify` |
+| Ed448 (strict; 87 cases) | `ed448::verify` (X.509 has no Ed448 keys) |
 | ECDSA P-256 / P-384, DER (SHA-2 and SHA-3) | `x509::Cert::verify` (netio decodes Ecdsa-Sig-Value) -> `ecdsa::verify`; and `ecdsa::p1363_from_der` -> `verify_p1363`, which must give the same answer |
 | ECDSA P-256 / P-384, P1363 | `ecdsa::verify_p1363` (a signature of another length is refused there) |
 | ECDH P-256 / P-384 (raw points) | `p256::shared` / `p384::shared` |
@@ -551,6 +554,85 @@ Every case gave the same records and the same RCODE. What the runs found:
   without certificates and ends it with `unbound-control stop`; a signal is the fallback. Before
   it starts, it checks that none of the three ports is taken, so that it does not test an
   Unbound left from an earlier run.
+
+## DNSSEC and DANE against delv and OpenSSL
+
+`python tools/dnssec_check.py` asks names of the internet through netio's validating resolver
+(`coretest --dns-tool NAME TYPE --server 127.0.0.53 --dnssec`: the root zone's KSK-2017 and
+KSK-2024 as anchors) and through delv (BIND 9.20) over the same systemd-resolved, which passes the
+signatures through to queries with DO and CD, and compares the verdicts: secure, insecure,
+NXDOMAIN, NODATA secure or insecure, bogus. For DANE it connects with `coretest --dane-tool HOST`
+(`netio::dane::trust`, then a TLS handshake) and with `openssl s_client -dane_tlsa_domain`, given
+the TLSA records dig finds when delv calls them secure.
+
+| Part | Cases |
+| --- | --- |
+| secure | ietf.org A (ECDSA), isc.org AAAA, the root's DNSKEY (RSA), example.com A, cloudflare.com HTTPS, mail.ietf.org's TLSA, nlnetlabs.nl A, org DS, extended-dns-errors.com's valid, ed25519, ed448, rsasha512 and nsec3-iter-1 (13) |
+| insecure | github.com A, www.github.com A (a CNAME), amazon.com A; www.freebsd.org AAAA: its CNAME secure, the target below an unsigned delegation (4) |
+| negative | NXDOMAIN in NSEC3 and NSEC zones, NODATA secure and insecure (5); ietf.org's compact answer: 1 known |
+| bogus | dnssec-failed.org; extended-dns-errors.com's signatures expired or not yet valid, no ZSK or KSK, a DS of another tag, a wrong ZSK or KSK (9) |
+| RSA/SHA-1 | rsasha1 and ds-bad-key-algo with `--sha1`: as delv (2); by default insecure (RFC 9905), delv secure and bogus: 2 known |
+| DANE (port 443) | nlnetlabs.nl, torproject.org, www.torproject.org, www.freebsd.org, www.huque.com: DANE-EE matched by both; github.com without TLSA: PKIX by both (6); huque.com's DANE test hosts give no TLS: not counted |
+
+39 the same, 3 known differences, all on purpose:
+
+- **RFC 9905:** netio treats RSA/SHA-1 (algorithms 5 and 7) as unsupported unless
+  `Dnssec::sha1` turns them on, so a zone signed only with them is insecure (rsasha1), and a DS
+  of algorithm 7 that names no key leaves the zone insecure instead of bogus (ds-bad-key-algo).
+  delv still validates them. With `--sha1` both agree.
+- **RFC 9824:** ietf.org answers a name that does not exist with NOERROR and an NSEC whose types
+  are RRSIG, NSEC and NXNAME (a compact answer); netio reports it as NXDOMAIN, delv shows the
+  NOERROR the server sent.
+
+Found while building it: systemd-resolved cuts an answer that does not fit the 1232 bytes the query
+offers in the middle of a record and sets TC. netio's resolver took the message, which does not
+parse, for one that does not fit the query and waited until its timeout; it now reads the header
+and the question of such a message and asks again over TCP (a DNSKEY RRset with its signatures is
+often that large).
+
+The validator's own tests (coretest groups `dnssec` and `dnsval`) check what the internet cannot
+show on demand: RFC 8080's Ed25519 and Ed448 examples -- whose RRSIGs are wrong in the RFC; JFLib
+makes the signatures of its verified Errata ID 4935 byte for byte --, RFC 6605's ECDSA, RFC 5702's
+RSA/SHA-512, RFC 5155's NSEC3 hashes and proofs, and zones signed in the test with each case of
+secure, insecure and bogus.
+
+### Zones signed by BIND and by ldns
+
+The same script signs one zone 108 ways and serves the copies from Unbound 1.24's auth-zone on
+loopback (port 55354). netio validates each answer with the zone's DS as its anchor and is
+compared with delv (same anchor) and with a second, validating Unbound (port 55355, the zones' DS
+as trust anchors). It needs `bind9-dnsutils` (delv), `bind9-utils` (dnssec-signzone),
+`ldnsutils` (ldns-signzone) and `unbound`; `--no-internet` runs this part alone.
+
+| Part | Cases |
+| --- | --- |
+| signers | `dnssec-signzone` (BIND 9.20), `ldns-signzone` (ldns 1.8.4) |
+| algorithms | RSA/SHA-256, RSA/SHA-512 (2048 bits with ldns), ECDSA P-256 and P-384, Ed25519, Ed448 |
+| denial | NSEC; NSEC3 (no salt, 0 iterations); NSEC3 with opt-out |
+| names (10 per zone) | A and TXT, a CNAME, a wildcard's A and its NODATA, an empty non-terminal, NODATA, NXDOMAIN, the apex's DNSKEY and SOA |
+| broken copies | signatures that expired 10 days ago; one base64 letter of host's A signature changed |
+
+828 the same, 36 known differences, all on purpose:
+
+- **A wildcard's NSEC (24):** in an NSEC zone, Unbound's auth-zone answers a name below the
+  wildcard with the wildcard's NSEC expanded to that name (`x.wild NSEC`, signed as `*.wild`).
+  RFC 4592 4.7 says such a synthesized NSEC is never used for a negative response. netio and
+  delv refuse it (bogus). Unbound's validator turns it back into `*.wild`'s own NSEC and uses it
+  (secure).
+- **A wildcard's NODATA with opt-out (12):** the NSEC3 that covers the next closer name has
+  opt-out set, so an unsigned delegation could be there; RFC 5155 8.7 does not say what then.
+  netio and Unbound call the answer insecure, delv secure.
+
+Found with it:
+
+- **A security bug in netio:** netio took such an expanded NSEC as the name's own. Signed as it
+  is, it would have proven NODATA for any name below the wildcard, so an attacker on the path
+  could deny the types of a name that has them (`dnsval` checks it now: a name with an MX denied
+  with the wildcard's NSEC). Now it proves nothing.
+- **Unbound answers `test.` itself:** the auth-zones need `local-zone: "test." nodefault`, since
+  `test.` is one of RFC 6761's names.
+- **A pipe nobody reads:** Unbound stops in a write to a full one, then gives no answers and
+  takes no `unbound-control stop`. The script reads its log as it comes.
 
 ## SerenityOS's JPEG 2000 images
 

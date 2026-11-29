@@ -15,7 +15,7 @@ repositories and its updater build on them, and any program can use them directl
 - **Encryption:** ChaCha20-Poly1305 and XChaCha20-Poly1305, AES-128, AES-192 and AES-256 with
   AES-GCM, and sealed boxes (`sealbox`): anyone with a recipient's X25519 public key can seal,
   only the secret key opens.
-- **Key exchange and signatures:** X25519, Ed25519, Diffie-Hellman on P-256 and P-384, RSA
+- **Key exchange and signatures:** X25519, Ed25519, Ed448, Diffie-Hellman on P-256 and P-384, RSA
   signatures (PKCS #1 v1.5 and PSS, verification and signing, key generation) and ECDSA on P-256
   and P-384: verification, and signing with deterministic nonces (RFC 6979) that random bytes can
   hedge; signatures as r || s (IEEE P1363: JOSE, COSE, WebCrypto) or in DER.

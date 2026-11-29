@@ -13,6 +13,7 @@
 //   aead      ChaCha20-Poly1305 and XChaCha20-Poly1305 seal / open            (RFC 8439)
 //   x25519    Diffie-Hellman over Curve25519                                  (RFC 7748)
 //   ed25519   signatures, strict verification                                 (RFC 8032)
+//   ed448     Ed448 signatures (SHAKE256, contexts), strict verification     (RFC 8032 5.2)
 //   sealbox   anonymous public-key encryption: X25519 + HKDF-SHA256 + XChaCha20-Poly1305
 //   aes, gcm  AES-128/192/256 (bitsliced, constant time; both directions), AES-GCM seal / open
 //             (FIPS 197, SP 800-38D)
@@ -58,6 +59,7 @@ pub mod bn;
 pub mod chacha;
 pub mod ecdsa;
 pub mod ed25519;
+pub mod ed448;
 mod field;
 mod nist;
 pub mod gcm;

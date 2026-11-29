@@ -29,6 +29,8 @@ pub fn run(t: &mut T) {
     malformed(t, &p);
     csr(t, &p);
     stapling(t, &p);
+    #[cfg(target_os = "linux")]
+    dane_staples(t, &p);
     records(t, &p);
     fetch(t, &p);
 }
@@ -443,6 +445,43 @@ fn stapling(t: &mut T, p: &Pki) {
 }
 
 /// status_request in a ClientHello as it comes (RFC 6066 8), and where a client takes none
+/// Trust::Dane and revocation: where a PKIX usage decides, the staple counts as for
+/// Trust::System (Required wants a good one, a revoked one is refused); DANE-EE needs none.
+/// The system's check trusts the test CA through SSL_CERT_FILE (Linux)
+#[cfg(target_os = "linux")]
+fn dane_staples(t: &mut T, p: &Pki) {
+    use netio::dane::Tlsa;
+    use netio::roots;
+    use netio::tls::conn::AL_BAD_CERTIFICATE_STATUS_RESPONSE as BAD_STATUS;
+    let (c, der, k) = leaf(p, 63, |_| {});
+    let id = Identity::new(alloc::vec![der], k);
+    let st = Arc::new(Staples::new());
+    let _ = st.set(&id.chain, Some(&p.ca), good(p, &c));
+    let rv = Arc::new(Staples::new());
+    let revoked = ResponseBuilder { status: Status::Revoked { time: now() - 60, reason: None }, ..ResponseBuilder::good(now()) }.sign(&c, &p.ca, None, &p.ca_key).unwrap_or_default();
+    let _ = rv.set(&id.chain, Some(&p.ca), revoked);
+    let dir = format!("{}/coretest-dane-{:x}", plat::temp_dir().unwrap_or_else(|| String::from("/tmp")), plat::random_u64() & 0xFFFF_FFFF);
+    let file = format!("{}/ca.pem", dir);
+    let made = plat::mkdir(&dir) && plat::write_file(&file, netio::pem::encode("CERTIFICATE", &p.ca.der).as_bytes());
+    t.check("dane stapling: the test folder", made);
+    let (file0, dir0) = (plat::env("SSL_CERT_FILE"), plat::env("SSL_CERT_DIR"));
+    plat::setenv("SSL_CERT_FILE", Some(&file));
+    plat::setenv("SSL_CERT_DIR", None);
+    roots::reload();
+    let rec = |usage: u8| Tlsa { usage, selector: 1, matching: 1, data: crypto::sha256(&c.spki()).to_vec() };
+    let cfg = |usage: u8, rev: Revocation| ClientConfig { revocation: rev, ..ClientConfig::new(Trust::Dane(alloc::vec![rec(usage)]), "localhost") };
+    t.check("dane stapling: PKIX-EE with Required and a good staple", go(cfg(1, Revocation::Required), scfg(&id, Some(&st))).is_ok());
+    t.check("dane stapling: PKIX-EE with Required and none is refused (bad_certificate_status_response)", alert(&go(cfg(1, Revocation::Required), scfg(&id, None))) == Some(BAD_STATUS));
+    t.check("dane stapling: PKIX-EE with a revoked staple is refused", go(cfg(1, Revocation::Stapled), scfg(&id, Some(&rv))).is_err());
+    t.check("dane stapling: DANE-EE with Required needs none (RFC 7671 5.1)", go(cfg(3, Revocation::Required), scfg(&id, None)).is_ok());
+    t.check("dane stapling: DANE-EE asks for none", go(cfg(3, Revocation::Stapled), scfg(&id, Some(&st))).is_ok_and(|c| c.ocsp_response().is_none()));
+    plat::setenv("SSL_CERT_FILE", file0.as_deref());
+    plat::setenv("SSL_CERT_DIR", dir0.as_deref());
+    roots::reload();
+    plat::delete(&file);
+    plat::delete(&dir);
+}
+
 fn records(t: &mut T, p: &Pki) {
     use netio::tls::conn::{AL_DECODE_ERROR, AL_ILLEGAL_PARAMETER};
     let ch_rec = Conn::client(ccfg(p, Revocation::Off)).take_out();

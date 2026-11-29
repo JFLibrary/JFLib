@@ -218,6 +218,13 @@ pub(crate) fn trust_print(t: &Trust, m: &mut Vec<u8>) {
             m.push(b'C');
             m.extend_from_slice(&(Arc::as_ptr(f) as *const () as usize as u64).to_be_bytes());
         }
+        Trust::Dane(tlsa) => {
+            m.push(b'D');
+            for t in tlsa {
+                m.extend_from_slice(&[t.usage, t.selector, t.matching]);
+                m.extend_from_slice(&crypto::sha256(&t.data));
+            }
+        }
     }
 }
 

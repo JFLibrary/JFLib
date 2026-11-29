@@ -223,7 +223,15 @@ TLSA, HTTPS, DNSKEY ...) with the same checks, EDNS(0) and the search list; NXDO
 a name without records of the type comes back without records. A `Resolver` keeps answers as long
 as their TTL says and negative ones as their SOA says. `Config::secure` takes servers for DNS over
 TLS (`Server::tls(addr, name)`) and over HTTPS (`Server::https(url)`, HTTP/1.1); with them no
-plain server is asked, and queries are padded. Not yet: DNSSEC validation and mDNS.
+plain server is asked, and queries are padded.
+
+DNSSEC validation is there to switch on: `Config::dnssec` (`Dnssec::root()` for the root zone's
+keys) checks each answer up to a trust anchor -- the CNAME chain, wildcards, the NSEC and NSEC3
+proofs of NXDOMAIN and NODATA -- and says in `Lookup::security` whether it is `Secure` or
+`Insecure` (below an unsigned delegation); a bogus answer is refused (`dns::BOGUS`). RSA/SHA-1
+zones count as insecure unless `Dnssec::sha1` turns them on (RFC 9905); Ed448 is supported. The
+work one answer can cause is bounded (KeyTrap). `dane::trust` gives `tls::Trust::Dane` for a host
+whose TLSA records are secure (DANE-EE, DANE-TA, PKIX-TA, PKIX-EE; RFC 6698, 7671). Not yet: mDNS.
 
 `ssh::Client` runs commands on another machine: it connects with curve25519-sha256 and the strict
 key exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint,
