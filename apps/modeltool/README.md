@@ -21,7 +21,15 @@ build/win/modeltool.exe --api                                          # the scr
 python build_rs.py test modeltool                                      # tests/*.uis
 build/win/modeltool.exe --checksum                                     # the determinism checksum
 build/win/modeltool.exe --examples apps/modeltool/examples/out         # the examples' pictures and reports
+build/release/win/modeltool.exe --bench apps/modeltool/examples/siedlung.jfs --runs 7   # JFScript's speed target
 ```
+
+`--bench` is the measurement of JFScript's speed target for modeltool (G6 of JFScript's direction paper, stage
+S5: the script part of a model with 1000 parts under 1 s): the script runs N times without files or pictures,
+each run split into compiling, the VM, the host functions (by name in one more run), finishing the parts and the
+checks, then small loops show what the VM and a host call cost per round. `examples/siedlung.jfs` (a village of
+28 houses from `haus_teile.jfs`, 1023 parts) is its model; it is no reference example (not in `examples.rs`, not
+in the checksum). The results: [docs/S5_MEASUREMENTS.md](../../docs/S5_MEASUREMENTS.md).
 
 A build writes into its folder (`--out`, else the script's name with `.out`): `report.json`, `model.glb`,
 `front.png` (from +Z), `side.png` (from +X, the right side), `top.png` (from above, the front at the
@@ -122,7 +130,8 @@ builds by hand, Ctrl+Q ends.
 | `src/json.rs` | the report's JSON |
 | `src/selftest.rs`, `src/selftest_csg.rs`, `src/refs.rs` | the checks of `--check` (the Boolean operations and bevels in their own file) and their independent references |
 | `src/checksum.rs` | the determinism harness |
-| `src/examples.rs`, `examples/` | the reference scripts (crate, stairs, door, house from modules, column, tower) and in `examples/out/` their sheets and reports |
+| `src/examples.rs`, `examples/` | the reference scripts (crate, stairs, door, house from modules, column, tower) and in `examples/out/` their sheets and reports; `examples/siedlung.jfs` is the model of `--bench`, not a reference script |
+| `src/bench.rs` | `--bench`: JFScript's speed target (G6, S5), the run split up, the host functions by name, the small loops |
 | `tests/geom.uis`, `tests/csg.uis`, `tests/examples.uis` | the checks `build_rs.py test` runs |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |

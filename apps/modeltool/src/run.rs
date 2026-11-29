@@ -52,8 +52,15 @@ pub struct Run {
     /// the cache key: SHA-256 (hex, 32 digits) of the tool's version, the script, the parameters and the modules
     pub key: String,
     pub fuel: u64,
+    /// microseconds of everything but the host functions (compiling, the VM, finishing the parts), and of them
     pub script_us: u64,
     pub host_us: u64,
+    /// (--bench) compiling (compile_api) and finishing the parts (UV, the cache key), both in script_us
+    pub compile_us: u64,
+    pub finish_us: u64,
+    /// (--bench) the collector's runs, and the host's calls by name when run_script_with was asked for them
+    pub collections: u32,
+    pub prof: Option<host::Prof>,
     /// how many meshes the run made, and the most the script held at once (the others were freed)
     pub meshes: u64,
     pub meshes_peak: usize,
@@ -200,6 +207,11 @@ pub fn file_loader(dir: &str, path: &str) -> Result<String, String> {
 /// for import(path) (the path relative to the script).  A module outside the script's folder is refused
 /// before the loader sees it (import_allowed).
 pub fn run_script(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>) -> Run {
+    run_script_with(file, src, params, loader, false)
+}
+
+/// run_script; `prof`: the host counts its calls by name (Run::prof, for --bench)
+pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>, prof: bool) -> Run {
     let t0 = plat::time_us();
     let mut run = Run {
         file: String::from(file),
@@ -214,13 +226,19 @@ pub fn run_script(file: &str, src: &str, params: &[(String, String)], loader: &m
         fuel: 0,
         script_us: 0,
         host_us: 0,
+        compile_us: 0,
+        finish_us: 0,
+        collections: 0,
+        prof: None,
         meshes: 0,
         meshes_peak: 0,
     };
     let api = host::api();
     // the program and the language services' warnings of one parse; its errors stop the run before it starts (an
     // unknown name, a named argument a function of the host does not take)
-    let (prog, mut warnings) = match script::compile_api(file, src, &api) {
+    let compiled = script::compile_api(file, src, &api);
+    run.compile_us = plat::time_us().saturating_sub(t0);
+    let (prog, mut warnings) = match compiled {
         Ok(c) => (c.program, c.warnings.into_iter().map(|d| Warning { file: d.file, line: d.line, col: d.col, msg: d.msg }).collect::<Vec<Warning>>()),
         Err(diags) => {
             for d in diags {
@@ -247,6 +265,9 @@ pub fn run_script(file: &str, src: &str, params: &[(String, String)], loader: &m
         loader(path)
     };
     let mut host = ModelHost::new(&api, &mut guarded);
+    if prof {
+        host.prof = Some(host::Prof::default());
+    }
     loop {
         match vm.run(&mut host, 10_000_000) {
             Status::Done(_) => break,
@@ -268,8 +289,10 @@ pub fn run_script(file: &str, src: &str, params: &[(String, String)], loader: &m
         }
     }
     run.fuel = vm.call_fuel();
+    run.collections = vm.collections();
     run.output = vm.take_output();
     run.host_us = host.host_us;
+    run.prof = host.prof.take();
     run.imports = core::mem::take(&mut host.imports);
     run.model = core::mem::take(&mut host.model);
     (run.meshes, run.meshes_peak) = (host.made, host.peak);
@@ -300,12 +323,15 @@ pub fn run_script(file: &str, src: &str, params: &[(String, String)], loader: &m
         });
     }
     // the parts' UV in metres where they ended up
+    let tf = plat::time_us();
     let s = run.model.uv_scale;
     for p in run.model.parts.iter_mut() {
         p.mesh = p.mesh.uv_box(s);
     }
     run.key = cache_key(src, params, &run.imports);
-    run.script_us = plat::time_us().saturating_sub(t0).saturating_sub(run.host_us);
+    let end = plat::time_us();
+    run.finish_us = end.saturating_sub(tf);
+    run.script_us = end.saturating_sub(t0).saturating_sub(run.host_us);
     run
 }
 

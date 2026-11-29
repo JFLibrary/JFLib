@@ -15,6 +15,8 @@
 //   modeltool --examples DIR [--size PX]         the built-in examples with pictures into DIR/NAME/
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
+//   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
+//                                                compiling, VM, host functions, checks; small loops (bench.rs)
 //   modeltool --version | --help
 #![no_std]
 #![no_main]
@@ -22,6 +24,7 @@
 
 extern crate alloc;
 
+mod bench;
 mod checksum;
 mod examples;
 mod export;
@@ -67,6 +70,7 @@ fn usage() -> i32 {
     out("Aufruf: modeltool DATEI.jfs [--out ORDNER] [--param NAME=WERT ...] [--size PX] [--no-grid] [--no-images] [--force]\n");
     out("        modeltool --report DATEI.jfs [--param ...] | --api | --check [--quick] | --test NAME | --checksum\n");
     out("        modeltool --examples ORDNER [--size PX] | --watch DATEI.jfs [--param ...] | --version | --help\n");
+    out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
@@ -339,11 +343,11 @@ fn run_main() -> i32 {
             i += 2;
             continue;
         }
-        if a == "--out" || a == "--size" || a == "--script" {
+        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" {
             i += 2;
             continue;
         }
-        if a == "--watch" {
+        if a == "--watch" || a == "--bench" {
             match args.get(i + 1) {
                 Some(f) if file.is_none() => file = Some(f.clone()),
                 Some(f) => {
@@ -351,7 +355,7 @@ fn run_main() -> i32 {
                     return 2;
                 }
                 None => {
-                    err("modeltool: --watch braucht eine Datei\n");
+                    err(&format!("modeltool: {} braucht eine Datei\n", a));
                     return 2;
                 }
             }
@@ -394,6 +398,10 @@ fn run_main() -> i32 {
     };
     let dir = run::script_dir(&file);
     let mut loader = |p: &str| run::file_loader(&dir, p);
+    if has("--bench") {
+        let runs = value("--runs").and_then(|v| v.parse::<usize>().ok()).unwrap_or(5).clamp(1, 1000);
+        return bench::run(&file, &src, &params, runs, &mut loader);
+    }
     if has("--report") {
         let r = run::run_script(&file, &src, &params, &mut loader);
         let sources = sources_of(&r, &src);
