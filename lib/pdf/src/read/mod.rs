@@ -36,21 +36,21 @@
 // CID -> Unicode tables (9.10.2); both unpacked once per document.
 //
 // Not here: the image filters for decode_until_image (it stops before DCT, JPX, JBIG2 and
-// CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures, changing and
-// saving documents.
+// CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures.  pdf::edit
+// changes a document and saves it as an incremental update (forms filled in and flattened).
 
 mod cmap;
 mod content;
-mod crypt;
+pub(crate) mod crypt;
 mod filter;
-mod font;
-mod lex;
+pub(crate) mod font;
+pub(crate) mod lex;
 mod nav;
 mod object;
 mod render;
 pub(crate) mod tables;
 mod text;
-mod xref;
+pub(crate) mod xref;
 
 pub use content::{Op, Ops};
 pub use nav::{Action, Annotation, Attachment, Dest, Field, FieldKind, Outline, Signature, View};
@@ -94,6 +94,8 @@ pub enum Error {
     /// something this reader does not do (a security handler other than the standard one, an
     /// image filter)
     Unsupported(&'static str),
+    /// a change pdf::edit cannot make: a field that is not there, a value it does not take
+    Invalid(&'static str),
     /// more than the Options allow
     Limit(&'static str),
     /// a page number past the last page
@@ -107,6 +109,7 @@ impl core::fmt::Display for Error {
             Error::Damaged(s) => write!(f, "damaged: {s}"),
             Error::Password => f.write_str("the password is missing or wrong"),
             Error::Unsupported(s) => write!(f, "not supported: {s}"),
+            Error::Invalid(s) => write!(f, "invalid: {s}"),
             Error::Limit(s) => write!(f, "limit: {s}"),
             Error::NoPage => f.write_str("no such page"),
         }
@@ -336,6 +339,26 @@ impl Document {
     /// the raw bytes of the file
     pub fn data(&self) -> &[u8] {
         &self.data
+    }
+
+    /// the cross-reference: object number -> (where, generation)
+    pub(crate) fn xref_entries(&self) -> &BTreeMap<u32, (Entry, u16)> {
+        &self.xref.entries
+    }
+
+    /// where the newest cross-reference section begins and whether it is a stream (None: the
+    /// file was repaired)
+    pub(crate) fn xref_start(&self) -> Option<(usize, bool)> {
+        if self.xref.repaired { None } else { self.xref.start }
+    }
+
+    pub(crate) fn crypt(&self) -> Option<&crypt::Crypt> {
+        self.crypt.as_ref()
+    }
+
+    /// the encryption dictionary, when it is an indirect object
+    pub(crate) fn encrypt_ref(&self) -> Option<Ref> {
+        self.encrypt_ref
     }
 
     fn scan(&self) -> &BTreeMap<u32, (usize, u16)> {

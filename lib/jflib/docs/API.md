@@ -115,7 +115,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
-  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/font.rs](#pdfsrcfontrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/shading.rs](#pdfsrcshadingrs)
+  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
   <br>[src/export/mod.rs](#diagram_viewsrcexportmodrs) · [src/export/pdf.rs](#diagram_viewsrcexportpdfrs) · [src/export/raster.rs](#diagram_viewsrcexportrasterrs) · [src/export/svg.rs](#diagram_viewsrcexportsvgrs) · [src/fonts.rs](#diagram_viewsrcfontsrs) · [src/image.rs](#diagram_viewsrcimagers) · [src/measure.rs](#diagram_viewsrcmeasurers) · [src/view.rs](#diagram_viewsrcviewrs)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
@@ -69014,10 +69014,11 @@ and alpha, hatches of parallel lines), images (JPEG passed through, other pixels
 FlateDecode and their alpha as a soft mask), text in embedded TrueType / OpenType subsets
 (CID fonts with Identity-H, ToUnicode for search and copy, glyphs and widths from the
 library's shaping), links to URIs and to places in the document, nested outlines
-(bookmarks), the document information and XMP metadata.  PDF 1.7 with a classic xref table;
-the same document always gives the same bytes.  Not here: PDF/A, encryption, forms.  And a
-reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
-(below).
+(bookmarks), the document information and XMP metadata, form fields (form.rs).  PDF 1.7 with
+a classic xref table; the same document always gives the same bytes.  Not here: PDF/A,
+encryption.  And a reader, pdf::read: structure, encryption, text, outlines, forms,
+attachments, and drawing pages (below); pdf::edit changes what it read and saves it as an
+incremental update (forms filled in and flattened).
 
   let mut doc = Document::new();
   let page = doc.add_page(A4.0, A4.1);              // points (1/72 inch); mm(210.0) converts
@@ -69043,7 +69044,9 @@ reader, pdf::read: structure, encryption, text, outlines, forms, attachments, an
                append_path), fill / stroke / fill_stroke / clip / end_path, shade /
                fill_shading (gradients), fill_hatch, image / image_transform, text /
                text_fallback / glyphs, set_text_mode, link_uri / link_dest, dest (a
-               destination at a point of this canvas)
+               destination at a point of this canvas), text_field / check_box / radio /
+               combo_box / list_box / push_button / signature_field (TextField, FieldStyle,
+               FieldFont, Align)
   Path         the same path building, kept and drawn later (Canvas::fill_path, stroke_path)
   Shading      a gradient: ShadingKind Axial / Radial (PDF shading types 2 and 3), stops
                (t, colour, alpha), extend; Shading::axial / radial
@@ -69321,6 +69324,138 @@ buffered until it is painted, so no state operator ever lands inside a path obje
   a destination showing the point (x, y) of this canvas at the top left of the window,
   the zoom unchanged
 
+### `pdf/src/edit/mod.rs`
+
+Source: [`lib/pdf/src/edit/mod.rs`](../lib/pdf/src/edit/mod.rs)
+
+```text
+pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
+32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
+ones follow with a cross-reference section and a trailer of their own.  Signatures over the
+file before stay valid; an encrypted file stays encrypted with its key.
+
+  let doc = read::Document::open(bytes)?;
+  let mut up = edit::Update::new(&doc);
+  up.set_field("person.name", FieldValue::Text("Jakob"))?;   // form.rs: fill in a form
+  up.flatten(None)?;                                        // the fields into the pages
+  let r = up.add(Object::Dict(d));                          // any object -> its Ref
+  up.set(page_ref, Object::Dict(changed));                  // replace one
+  let s = up.add_stream(dict, &data);                       // FlateDecode
+  let out: Vec<u8> = up.save()?;                            // the file and the update
+
+  Update       new, document, get / resolve (as the update will have it), add / add_stream /
+               add_stream_raw / set / set_stream / delete, save; set_field / flatten /
+               set_fonts / set_lang (form.rs)
+  FieldValue   Text, Check, Choice
+
+The section: a cross-reference stream when the newest section of the file is one, else a
+table; /Prev is that section.  A file that was repaired (its cross-reference rebuilt from its
+objects) gets a section that lists every object, and no /Prev: it is whole again (a stream
+when objects lie in object streams).  The trailer keeps /Root, /Info and /Encrypt; /ID keeps
+its first string, the second is a hash of what was added (the same update gives the same
+bytes).  In an encrypted file the strings and streams of what is written are encrypted with
+the document's key (crypt.rs: RC4, AES-128, AES-256); cross-reference streams, a signature's
+/Contents and metadata a file keeps clear (EncryptMetadata false) are not.
+
+An existing stream is written again only as set_stream / set gives it: its data as it is in
+the file when it stays the same object (its key is its number), else decrypted first.
+```
+
+- **`struct Update<'a>`**
+  the changes to one document, written by save() as an incremental update
+
+**`impl<'a> Update<'a>`**
+
+- **`fn new(doc: &'a Document) -> Update<'a>`**
+  no changes yet
+- **`fn document(&self) -> &'a Document`**
+  the document the update changes
+- **`fn get(&self, r: Ref) -> Object`**
+  an object as the update will have it: changed, added, or as in the file (Null when
+  deleted or missing; a stream added here gives its dictionary)
+- **`fn resolve(&self, o: &Object) -> Object`**
+  follow references until an object that is none (Null after too many)
+- **`fn add(&mut self, o: Object) -> Result<Ref, Error>`**
+  a new object (not a stream: add_stream), and its reference
+- **`fn add_stream(&mut self, dict: Dict, data: &[u8]) -> Result<Ref, Error>`**
+  a new stream of `data`, compressed with FlateDecode (dict: its other keys)
+- **`fn add_stream_raw(&mut self, dict: Dict, encoded: Vec<u8>) -> Result<Ref, Error>`**
+  a new stream whose data is encoded already as the filters of `dict` say
+- **`fn set(&mut self, r: Ref, o: Object) -> Result<(), Error>`**
+  object r becomes `o`.  A stream from the document keeps its data (decrypted first when
+  it was another object's)
+- **`fn set_stream(&mut self, r: Ref, dict: Dict, data: &[u8]) -> Result<(), Error>`**
+  stream r becomes `data`, compressed with FlateDecode (dict: its other keys)
+- **`fn delete(&mut self, r: Ref)`**
+  object r is gone (a free entry with the next generation)
+- **`fn is_empty(&self) -> bool`**
+  nothing changed
+- **`fn save(&self) -> Result<Vec<u8>, Error>`**
+  the file with the update after it (the file as it was when nothing changed)
+
+### `pdf/src/edit/form.rs`
+
+Source: [`lib/pdf/src/edit/form.rs`](../lib/pdf/src/edit/form.rs)
+
+```text
+edit::form -- filling in the fields of an interactive form (ISO 32000-1, 12.7) and flattening
+them into their pages.
+
+set_field finds a terminal field by its full name (the partial names of the parents joined by
+dots), checks the value against the field's kind and gives the field its /V and each widget
+a new normal appearance (appear.rs) or, for buttons, its /AS:
+
+  Text(s)          a text field (MaxLen counts characters), an editable combo box
+  Choice(values)   a list box or combo box: export values or the texts shown (/Opt), several
+                   only with MultiSelect; a radio button group or check box: the export
+                   value or state name of the button to turn on (none: all off)
+  Check(on)        a check box
+
+A text field's /RV is dropped (it would show the old value), the AcroForm's /XFA too (Acrobat
+would show the XFA data instead).  A form with NeedAppearances gets the appearances of all its
+fields with the first value set, and the flag goes (as Acrobat saves): a viewer would else
+make them again in the /DA font and lose what a fallback font shows.  Read-only fields are filled as any other (Field::read_only
+says which they are); signature fields and push buttons take no value.  JavaScript (format,
+calculate, /AA) is not run.
+
+The text is set in the font of /DA from the form's /DR when it has every character (a simple
+font: its encoding; an embedded subset only for the codes it has widths for).  Otherwise the
+whole text takes fonts of the FontSource (set_fonts; SystemFonts by default): a sans-serif
+substitute of the /DA font for Latin, Greek and Cyrillic, and one of the language for other
+scripts (kana ja, hangul ko, Han after set_lang or the document's /Lang, else zh-Hans; Arabic,
+Hebrew, Thai, Indic and others by their language, then the usual families of Windows, macOS
+and Linux for the script), each the first that has the characters it is for; embedded as
+subsets in the update, once for all its appearances.  /DA itself stays as it is.  Drawing
+(widget_ap) makes appearances from the same parts, in the /DA font alone.
+
+flatten draws each visible widget's appearance into its page (a form XObject after the page's
+content, which is wrapped in q .. Q) and takes the widget off the page and the field out of
+the form; flattening every field removes the AcroForm.  Signature fields stay.  Fields whose
+appearance is missing or that NeedAppearances asks for get one first.
+
+Fields are indirect objects (12.7.3.1); one that is not is changed inside the object that
+holds it.
+```
+
+- **`enum FieldValue<'a>`**
+  a value for Update::set_field
+  - `Text(&'a str)`
+  - `Check(bool)`
+  - `Choice(&'a [&'a str])`
+
+**`impl Update<'_>`**
+
+- **`fn set_fonts(&mut self, fonts: Rc<dyn crate::read::FontSource>)`**
+  where fallback fonts come from (SystemFonts by default)
+- **`fn set_lang(&mut self, lang: &str)`**
+  the language of Han characters in values (zh-Hans, zh-Hant, ja, ko; else the
+  document's /Lang)
+- **`fn set_field(&mut self, name: &str, value: FieldValue) -> Result<(), Error>`**
+  fill in a field (see the head of edit/form.rs)
+- **`fn flatten(&mut self, names: Option<&[&str]>) -> Result<(), Error>`**
+  draw the fields (all, or those named and their kids) into their pages and take them out
+  of the form
+
 ### `pdf/src/font.rs`
 
 Source: [`lib/pdf/src/font.rs`](../lib/pdf/src/font.rs)
@@ -69346,6 +69481,86 @@ almost nothing.
   - `cap_height: i16`
   - `x_height: i16`
   - `glyphs: u16` -- how many glyphs the font has
+
+### `pdf/src/form.rs`
+
+Source: [`lib/pdf/src/form.rs`](../lib/pdf/src/form.rs)
+
+```text
+form -- the fields of an interactive form the writer makes (ISO 32000-1, 12.7): text fields,
+check boxes, radio buttons, combo and list boxes, push buttons and empty signature fields,
+each a widget on its page with its appearance streams (appear.rs), in the document's
+AcroForm.
+
+  c.text_field(x, y, w, h, "person.name", &TextField { value: "Jakob", ..TextField::default() });
+  c.check_box(x, y, w, h, "agree", true, &FieldStyle::default());
+  c.radio(x, y, w, h, "size", "M", true, &style);      // one name: one group of buttons
+  c.combo_box(x, y, w, h, "land", &["DE", "AT"], "DE", false, &style);
+  c.list_box(x, y, w, h, "colours", &["red", "blue"], &["blue"], false, &style);
+  c.push_button(x, y, w, h, "ok", "OK", Some("https://example.org/"), &style);
+  c.signature_field(x, y, w, h, "signature");
+
+Names with dots make parent fields ("person.name" is the field "name" under "person").  A
+name given to fields of two kinds, or both to a field and as a parent, makes write() fail
+(Error::Invalid).
+
+Fonts: FieldStyle::font is Helvetica (one of the 14 standard fonts, WinAnsiEncoding, not
+embedded; a character outside WinAnsi makes write() fail) or a font of the document, which is
+then embedded in full (no subset tag, every glyph, the widths of every glyph) so a viewer can
+set any text the font has.  Size 0 is automatic.  Check boxes and radio buttons draw
+ZapfDingbats' check mark and dot.  The form's /DA is "/Helv 0 Tf 0 g"; NeedAppearances is not
+set, every widget has its appearance.
+```
+
+- **`enum Align`**
+  how a text field's lines sit (/Q)
+  - `Left`
+  - `Center`
+  - `Right`
+
+- **`enum FieldFont`**
+  the font of a field's text
+  - `Helvetica` -- the standard font Helvetica (WinAnsiEncoding, not embedded)
+  - `Embedded(FontId)` -- a font of the document, embedded in full
+
+- **`struct FieldStyle`**
+  what a field looks like
+  - `border: Option<Rgb>` -- the border's colour (None: no border) and width
+  - `border_width: f64`
+  - `background: Option<Rgb>`
+  - `text: Rgb`
+  - `font: FieldFont`
+  - `size: f64` -- points; 0 is automatic
+
+- **`struct TextField<'a>`**
+  a text field
+  - `value: &'a str`
+  - `align: Align`
+  - `multiline: bool`
+  - `password: bool`
+  - `max_len: Option<u32>`
+  - `comb: bool` -- max_len cells of one character each
+  - `read_only: bool`
+  - `required: bool`
+  - `style: FieldStyle`
+
+**`impl Canvas<'_>`**
+
+- **`fn text_field(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, f: &TextField)`**
+  a text field on the rectangle x, y, w, h
+- **`fn check_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, checked: bool, style: &FieldStyle)`**
+  a check box, checked or not
+- **`fn radio(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, value: &str, selected: bool, style: &FieldStyle)`**
+  a radio button of the group `name` with the export value `value`; the last one selected
+  of a group is on
+- **`fn combo_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], value: &str, editable: bool, style: &FieldStyle)`**
+  a combo box: one of the options shown, typed text too when editable
+- **`fn list_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], selected: &[&str], multi: bool, style: &FieldStyle)`**
+  a list box with the options `selected` chosen (several only with `multi`)
+- **`fn push_button(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, caption: &str, uri: Option<&str>, style: &FieldStyle)`**
+  a push button with a caption, opening `uri` when pressed
+- **`fn signature_field(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str)`**
+  an empty signature field, to be signed later
 
 ### `pdf/src/geom.rs`
 
@@ -69536,8 +69751,8 @@ code -> CID), and without a ToUnicode the text of Adobe's four CJK collections t
 CID -> Unicode tables (9.10.2); both unpacked once per document.
 
 Not here: the image filters for decode_until_image (it stops before DCT, JPX, JBIG2 and
-CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures, changing and
-saving documents.
+CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures.  pdf::edit
+changes a document and saves it as an incremental update (forms filled in and flattened).
 ```
 
 - **`struct Options`**
@@ -69552,6 +69767,7 @@ saving documents.
   - `Password` -- encrypted, and the password is missing or wrong
   - `Unsupported(&'static str)` -- something this reader does not do (a security handler other than the standard one, an
     image filter)
+  - `Invalid(&'static str)` -- a change pdf::edit cannot make: a field that is not there, a value it does not take
   - `Limit(&'static str)` -- more than the Options allow
   - `NoPage` -- a page number past the last page
 
@@ -69800,6 +70016,8 @@ where its data lies in the file; Document::decode gives the data with the filter
 - **`fn get_bytes(&self, key: &[u8]) -> Option<&Object>`**
 - **`fn contains(&self, key: &str) -> bool`**
 - **`fn insert(&mut self, key: &str, value: Object)`**
+- **`fn remove(&mut self, key: &str) -> Option<Object>`**
+  the value of a key, taken out
 - **`fn len(&self) -> usize`**
 - **`fn is_empty(&self) -> bool`**
 - **`fn iter(&self) -> impl Iterator<Item = (&Name, &Object)>`**
@@ -69873,7 +70091,8 @@ outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or subs
 stencil masks, colour-key masks, soft masks, the JPEG filter (through img_jpeg) and
 CCITTFax; shadings of every type (sh and as patterns), tiling patterns coloured and
 uncoloured; form XObjects, transparency groups and soft masks (luminosity and alpha, with
-backdrop and transfer function); the annotations' appearances; optional content (the
+backdrop and transfer function); the annotations' appearances, and for a form field without
+one (or under NeedAppearances) the appearance edit::form makes from its value; optional content (the
 default configuration, membership dictionaries); JPXDecode images through img_jp2, JBIG2Decode
 images through img_jbig2.  Not here: knockout and non-isolated groups (drawn as isolated ones),
 overprint, halftones, transfer functions outside soft masks.

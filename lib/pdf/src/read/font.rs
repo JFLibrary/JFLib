@@ -364,6 +364,47 @@ impl Font {
         Font { name, cmap: None, to_unicode, simple, widths, cid_widths: Vec::new(), dw: 1.0, vertical: false, vy: -1.0, collection: None, cid_text: None }
     }
 
+    /// a simple font: each character it has a code for, with the code and its width (the
+    /// lowest code wins); None for a composite font
+    pub fn simple_codes(&self) -> Option<alloc::collections::BTreeMap<char, (u8, f64)>> {
+        if self.cmap.is_some() {
+            return None;
+        }
+        let mut m = alloc::collections::BTreeMap::new();
+        for code in (0..256u32).rev() {
+            if let Some(t) = self.text(code) {
+                let mut cs = t.chars();
+                if let (Some(c), None) = (cs.next(), cs.next()) {
+                    m.insert(c, (code as u8, self.width(code)));
+                }
+            }
+        }
+        Some(m)
+    }
+
+    /// a composite font of two-byte codes (Identity-H and the like): each character its
+    /// ToUnicode (or its collection) gives a code for, with the code and its width; None for a
+    /// simple or vertical font
+    pub fn composite_codes(&self) -> Option<alloc::collections::BTreeMap<char, (u32, f64)>> {
+        let cm = self.cmap.as_ref()?;
+        if self.vertical {
+            return None;
+        }
+        let mut m = alloc::collections::BTreeMap::new();
+        for code in (0..=0xFFFFu32).rev() {
+            if cm.code_len(&[(code >> 8) as u8, code as u8]) != 2 {
+                continue;
+            }
+            if let Some(t) = self.text(code) {
+                let mut cs = t.chars();
+                if let (Some(c), None) = (cs.next(), cs.next()) {
+                    m.insert(c, (code, self.width(code)));
+                }
+            }
+        }
+        Some(m)
+    }
+
     /// the codes of a string: (code, its length in bytes)
     pub fn codes(&self, s: &[u8], out: &mut Vec<(u32, u8)>) {
         out.clear();

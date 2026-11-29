@@ -29,6 +29,9 @@ pub(crate) struct Xref {
     pub repaired: bool,
     /// object streams the scan found (their objects are added once streams can be decoded)
     pub objstms: Vec<u32>,
+    /// where the newest section begins (startxref), and whether it is a cross-reference stream;
+    /// None for a scanned file (an incremental update lists all its objects then)
+    pub start: Option<(usize, bool)>,
     /// entries at an offset so far, and the most the file has room for ("1 0 obj" is 7 bytes)
     at_count: usize,
     at_max: usize,
@@ -44,7 +47,7 @@ pub(crate) const MAX_NUM: u32 = 8_388_607;
 impl Xref {
     /// for a file of `len` bytes
     fn new(len: usize) -> Xref {
-        Xref { entries: BTreeMap::new(), trailer: Dict::new(), repaired: false, objstms: Vec::new(), at_count: 0, at_max: len / 7 + 1 }
+        Xref { entries: BTreeMap::new(), trailer: Dict::new(), repaired: false, objstms: Vec::new(), start: None, at_count: 0, at_max: len / 7 + 1 }
     }
 
     /// a newer section's entry stays.  Free entries are not kept: a free one gives way to an
@@ -107,12 +110,15 @@ fn from_startxref(b: &[u8]) -> Option<Xref> {
         }
         let off = usize::try_from(off).ok().filter(|&o| o < b.len());
         let t = off.and_then(|o| section(b, o, &mut x, &ends, &mut budget));
-        let Some(t) = t else {
+        let Some((t, is_stream)) = t else {
             if sections == 0 {
                 return None;
             }
             break;
         };
+        if sections == 0 {
+            x.start = off.map(|o| (o, is_stream));
+        }
         sections += 1;
         x.merge_trailer(&t);
         next = t.get("Prev").and_then(Object::as_int);
@@ -120,8 +126,9 @@ fn from_startxref(b: &[u8]) -> Option<Xref> {
     Some(x)
 }
 
-/// one section at `off`: a table with its trailer, or a cross-reference stream -> its trailer
-fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<Dict> {
+/// one section at `off`: a table with its trailer, or a cross-reference stream -> its trailer,
+/// and whether it was a stream
+fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<(Dict, bool)> {
     let mut lx = Lexer::new(b, off);
     if lx.next() == Tok::Kw(b"xref") {
         table(&mut lx, x)?;
@@ -136,9 +143,9 @@ fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<us
                 stream(b, s, x, ends, budget);
             }
         }
-        return Some(t);
+        return Some((t, false));
     }
-    stream(b, off, x, ends, budget)
+    stream(b, off, x, ends, budget).map(|t| (t, true))
 }
 
 /// the subsections of a table after "xref", up to and with "trailer"
