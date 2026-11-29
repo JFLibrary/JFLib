@@ -512,12 +512,13 @@ impl Crypt {
         }
     }
 
-    /// as stream(), but None for bytes AES cannot have made: not empty and shorter than the IV,
-    /// or not whole blocks after it (stream() gives what it can of those, an empty stream for a
-    /// cut IV; what is written again in full must not lose them unnoticed)
+    /// as stream(), but None for bytes AES cannot have made: not empty and shorter than the IV and
+    /// a padded block (an empty stream encrypted is 32 bytes), or not whole blocks (stream() gives
+    /// what it can of those, an empty stream for the IV alone; what is written again in full must
+    /// not lose them unnoticed)
     pub fn stream_checked(&self, r: Ref, data: &[u8], filter: Option<&[u8]>, file: bool) -> Option<Vec<u8>> {
         let aes = matches!(self.stream_method(filter, file), Method::Aes128 | Method::Aes256);
-        if aes && !data.is_empty() && (data.len() < 16 || (data.len() - 16) % 16 != 0) {
+        if aes && !data.is_empty() && (data.len() < 32 || data.len() % 16 != 0) {
             return None;
         }
         Some(self.stream(r, data, filter, file))

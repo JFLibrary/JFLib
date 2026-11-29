@@ -2834,20 +2834,20 @@ Crates, die einer JF-App folgen:
   hatte. Die Verschlüsselung bleibt, fällt weg oder wird neu gesetzt; sie zu ändern verlangt das
   Besitzerpasswort, eine Datei mit Signaturen verlangt `break_signatures`.
   - **Geprüft:**
-    - pdftest-Gruppe `crypt` (518 Prüfungen, auch unter Wine): Passwörter in UTF-8 und Latin-1,
+    - pdftest-Gruppe `crypt` (526 Prüfungen, auch unter Wine): Passwörter in UTF-8 und Latin-1,
       127 Bytes (auch mitten in einem Zeichen), ein Passwort für beide, Rechte, keine Markierung im Klartext, gleiche Pixel wie unverschlüsselt, Seeds;
       die acht Dateien aus `tests/read` behalten, entschlüsselt und neu verschlüsselt; Tabellen,
       Querverweis- und Objektströme, aktualisierte, reparierte und signierte Dateien; 600
       veränderte und abgeschnittene Dateien durch `save_full`; indirekte und vom Update
       hinzugefügte `/Crypt`-Filter, Objektnummern bis 8 Millionen, ein direktes `/Root`
-    - `tools/pdf_sign_check.py` (294 Prüfungen in 21 Fällen): qpdf öffnet unsere Dateien mit dem
+    - `tools/pdf_sign_check.py` (302 Prüfungen in 22 Fällen): qpdf öffnet unsere Dateien mit dem
       Passwort und ohne Fehler, lehnt sie ohne ab und liest die Rechte; Poppler ebenso, mit Titel
       und Text; pdftoppm zeichnet sie wie wir. Von qpdf verschlüsselte Dateien (AES-256, AES-128,
       mit und ohne Objektströme) entschlüsselt, neu verschlüsselt und behalten; die acht Dateien
       aus `tests/read` entschlüsselt, mit demselben Text bei Poppler und denselben Pixeln bei
       pdftoppm; ein Passwort von 128 Bytes wie bei qpdf auf 127 gekürzt; eine Datei, die Strings
-      verschlüsselt und Ströme nicht, behält ihren Schutz; ein abgeschnittener AES-Strom ist beim
-      Entschlüsseln ein Fehler
+      verschlüsselt und Ströme nicht, behält ihren Schutz; ein abgeschnittener AES-Strom (auch nur der IV) ist
+      beim Entschlüsseln ein Fehler
 
   Offen: Knockout- und nicht
   isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,

@@ -305,6 +305,18 @@ fn rewrite(t: &mut T) {
             }
         }
     }
+    // an empty stream encrypted (the IV and a padded block) is no damage
+    for (name, enc) in [("aes256", Encryption::aes256("", "o")), ("aes128", Encryption::aes128("", "o"))] {
+        let mut d = pdf::Document::new();
+        d.add_page(100.0, 100.0);
+        d.set_compression(0);
+        d.set_encryption(Some(enc.with_seed(SEED)));
+        let Some(b) = t.ok(&format!("empty stream, {name}: written"), d.write().map_err(|e| format!("{e:?}"))) else { continue };
+        let Some(doc) = t.ok(&format!("empty stream, {name}: opens as owner"), with(&b, "o").map_err(|e| format!("{e}"))) else { continue };
+        t.check(&format!("empty stream, {name}: the content is empty"), doc.contents(0).is_ok_and(|c| c.trim_ascii().is_empty()));
+        let r = full(&doc, Security::None);
+        t.check(&format!("empty stream, {name}: decrypted in full"), r.is_ok_and(|o| with(&o, "").is_ok_and(|d| !d.is_encrypted() && d.contents(0).is_ok_and(|c| c.trim_ascii().is_empty()))));
+    }
     // a repaired file is whole again
     let mut broken = m.table("/Root 1 0 R");
     let p = broken.windows(9).rposition(|w| w == b"startxref").unwrap_or(0);
@@ -542,17 +554,15 @@ fn hostile(t: &mut T) {
 
 // ---------------------------------------------------------------------- --encrypt, --rewrite
 
-/// the encryption --cipher (or --security) names: None for none, keep and when not given; an
-/// unknown name is an error
-fn encryption_args() -> Result<Option<Encryption>, String> {
-    let cipher = plat::arg_value("--cipher").or_else(|| plat::arg_value("--security"));
+/// the encryption of a cipher's name (aes256, aes128) with --user, --owner, --permissions and
+/// --meta; another name is an error
+fn encryption(cipher: &str) -> Result<Encryption, String> {
     let user = plat::arg_value("--user").unwrap_or_default();
     let owner = plat::arg_value("--owner").unwrap_or_default();
-    let mut e = match cipher.as_deref() {
-        Some("aes256") => Encryption::aes256(&user, &owner),
-        Some("aes128") => Encryption::aes128(&user, &owner),
-        None | Some("none" | "keep") => return Ok(None),
-        Some(x) => return Err(format!("not a cipher: {x} (aes256, aes128)")),
+    let mut e = match cipher {
+        "aes256" => Encryption::aes256(&user, &owner),
+        "aes128" => Encryption::aes128(&user, &owner),
+        x => return Err(format!("not a cipher: {x} (aes256, aes128)")),
     };
     if let Some(p) = plat::arg_value("--permissions") {
         let p = p.trim_start_matches("0x");
@@ -562,7 +572,32 @@ fn encryption_args() -> Result<Option<Encryption>, String> {
     if plat::arg_value("--meta").as_deref() == Some("clear") {
         e = e.encrypt_metadata(false);
     }
-    Ok(Some(e))
+    Ok(e)
+}
+
+/// what --rewrite does from --security and --cipher, each checked: keep (also when neither is
+/// given), none, or a cipher; --cipher with another --security than its own is an error
+fn security_args() -> Result<Option<Option<Encryption>>, String> {
+    let sec = plat::arg_value("--security");
+    let cipher = plat::arg_value("--cipher");
+    if let Some(s) = sec.as_deref() {
+        if !matches!(s, "keep" | "none" | "aes256" | "aes128") {
+            return Err(format!("not a security mode: {s} (keep, none, aes256, aes128)"));
+        }
+    }
+    if let Some(c) = cipher.as_deref() {
+        if !matches!(c, "aes256" | "aes128") {
+            return Err(format!("not a cipher: {c} (aes256, aes128)"));
+        }
+    }
+    // Some(None): keep, None: decrypt, Some(Some(e)): encrypt with e
+    match (sec.as_deref(), cipher.as_deref()) {
+        (None | Some("keep"), None) => Ok(Some(None)),
+        (Some("none"), None) => Ok(None),
+        (Some(c), None) | (None, Some(c)) => Ok(Some(Some(encryption(c)?))),
+        (Some(s), Some(c)) if s == c => Ok(Some(Some(encryption(c)?))),
+        (Some(s), Some(c)) => Err(format!("--security {s} and --cipher {c} disagree")),
+    }
 }
 
 fn out_file(out: &str, r: Result<Vec<u8>, String>) -> i32 {
@@ -585,7 +620,7 @@ fn out_file(out: &str, r: Result<Vec<u8>, String>) -> i32 {
 /// --encrypt OUT: the sample document or the writer's form, encrypted
 pub fn encrypt_cli(out: &str) -> i32 {
     let r = (|| -> Result<Vec<u8>, String> {
-        let e = encryption_args()?.ok_or("--cipher aes256|aes128 is missing")?;
+        let e = encryption(&plat::arg_value("--cipher").ok_or("--cipher aes256|aes128 is missing")?)?;
         let mut d = match plat::arg_value("--what").as_deref() {
             Some("form") => crate::rform::writer_form_doc(Some(SERIF))?,
             _ => crate::sample::document().map_err(|e| format!("{e:?}"))?,
@@ -605,12 +640,11 @@ pub fn rewrite_cli(path: &str) -> i32 {
     let r = (|| -> Result<Vec<u8>, String> {
         let data = plat::read_file(path).ok_or(format!("cannot read {path}"))?;
         let doc = with(&data, &plat::arg_value("--password").unwrap_or_default()).map_err(|e| format!("{e}"))?;
-        let enc = encryption_args()?;
-        let security = match (plat::arg_value("--security").as_deref(), &enc) {
-            (Some("none"), _) => Security::None,
-            (_, Some(e)) => Security::Encrypt(e),
-            (None | Some("keep"), None) => Security::Keep,
-            (Some(x), None) => return Err(format!("not a security mode: {x} (keep, none, aes256, aes128)")),
+        let mode = security_args()?;
+        let security = match &mode {
+            None => Security::None,
+            Some(None) => Security::Keep,
+            Some(Some(e)) => Security::Encrypt(e),
         };
         let break_signatures = plat::args().iter().any(|a| a == "--break-signatures");
         Update::new(&doc).save_full(&Full { security, break_signatures }).map_err(|e| format!("{e}"))

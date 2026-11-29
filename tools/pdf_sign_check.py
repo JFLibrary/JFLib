@@ -22,7 +22,7 @@ And: a password of 126 ASCII characters and an "é" (128 bytes) opens our file i
 takes the first 127 bytes, as does the same with "è"; a file that encrypts strings but not streams
 (/StmF /Identity, with a cross-reference stream) kept in full has no object stream, so its title
 stays encrypted; a cut AES stream makes decrypting fail instead of writing it empty; unknown
-modes of --rewrite and --encrypt are errors.
+modes of --rewrite and --encrypt are errors, and so are --security and --cipher that disagree.
 
   python tools/pdf_sign_check.py [--exe build/linux/pdftest] [--keep DIR] [--only NAME]
 
@@ -331,19 +331,21 @@ def checks(a, d):
             good, msgs = q.check(out, "user")
             check("identity: qpdf finds no errors", good, "; ".join(msgs[:3]))
 
-    # a cut AES stream: an error when decrypting, kept as it is
-    if chosen("damaged"):
+    # a cut AES stream (15 bytes; 16, the IV alone): an error when decrypting, kept as it is
+    for cut in (15, 16):
+        if not chosen(f"damaged_{cut}"):
+            continue
         p, info = base_doc(PAGES_DE)
         enc, id0 = encrypt_doc(p, 1, info, 6, b"user", b"owner", True)
         n = next(k for k, v in sorted(p.objs.items()) if b"stream\n" in v and b"/Type" not in v.split(b"stream\n")[0])
         head, rest = p.objs[n].split(b"stream\n", 1)
-        p.objs[n] = re.sub(rb"/Length \d+", b"/Length 15", head) + b"stream\n" + rest[:15] + b"\nendstream"
-        f = d / "damaged.pdf"
+        p.objs[n] = re.sub(rb"/Length \d+", b"/Length %d" % cut, head) + b"stream\n" + rest[:cut] + b"\nendstream"
+        f = d / f"damaged_{cut}.pdf"
         f.write_bytes(p.write(1, info, trailer_extra=b" /Encrypt %d 0 R /ID [<%s> <%s>]" % (enc, id0.hex().encode(), id0.hex().encode())))
-        r = run(a.exe, "--rewrite", f, "--out", d / "damaged_none.pdf", "--password", "owner", "--security", "none")
-        check("damaged: decrypting a cut AES stream fails", r.returncode != 0 and "AES" in r.stdout, r.stdout)
-        r = run(a.exe, "--rewrite", f, "--out", d / "damaged_keep.pdf", "--password", "user", "--security", "keep")
-        check("damaged: kept as it is", r.returncode == 0, r.stdout)
+        r = run(a.exe, "--rewrite", f, "--out", d / f"damaged_{cut}_none.pdf", "--password", "owner", "--security", "none")
+        check(f"damaged_{cut}: decrypting a cut AES stream fails", r.returncode != 0 and "AES" in r.stdout, r.stdout)
+        r = run(a.exe, "--rewrite", f, "--out", d / f"damaged_{cut}_keep.pdf", "--password", "user", "--security", "keep")
+        check(f"damaged_{cut}: kept as it is", r.returncode == 0, r.stdout)
 
     # unknown modes
     if chosen("modes"):
@@ -351,6 +353,13 @@ def checks(a, d):
         check("modes: --security aes265 refused", r.returncode != 0 and "aes265" in r.stdout, r.stdout)
         r = run(a.exe, "--encrypt", d / "modes2.pdf", "--cipher", "rc4", "--user", "u")
         check("modes: --cipher rc4 refused", r.returncode != 0 and "rc4" in r.stdout, r.stdout)
+        for sec, cipher in (("aes265", "aes256"), ("keep", "aes256"), ("none", "aes128"), ("aes128", "aes256")):
+            r = run(a.exe, "--rewrite", sample, "--out", d / "modes3.pdf", "--security", sec, "--cipher", cipher, "--user", "u")
+            check(f"modes: --security {sec} with --cipher {cipher} refused", r.returncode != 0 and sec in r.stdout, r.stdout)
+        r = run(a.exe, "--rewrite", sample, "--out", d / "modes4.pdf", "--security", "aes128", "--cipher", "aes128", "--user", "u")
+        check("modes: --security and --cipher that agree", r.returncode == 0 and q.perms(d / "modes4.pdf", "u") is not None and q.perms(d / "modes4.pdf", "u")["encrypted"], r.stdout)
+        r = run(a.exe, "--rewrite", sample, "--out", d / "modes5.pdf", "--cipher", "aes256", "--user", "u")
+        check("modes: --cipher alone encrypts", r.returncode == 0 and not q.opens(d / "modes5.pdf", ""), r.stdout)
 
     if results["cases"] == 0:
         print(f"pdf_sign_check: no case matches --only {a.only}")
