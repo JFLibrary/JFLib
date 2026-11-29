@@ -425,45 +425,56 @@ impl Img {
                     let sf = img_jpeg::decode_fl(&samples, img_core::JDF_RAW_CMYK | img_core::JDF_NO_ORIENT).ok()?;
                     let (sw, sh) = (sf.w.max(0) as usize, sf.h.max(0) as usize);
                     let st = sf.stride as usize;
-                    let dec: Vec<f64> = if decode_arr.len() == 8 { decode_arr.clone() } else { cs.decode_default(8) };
-                    // an ICC profile takes the samples as stored, C M Y K, through its grid
-                    let icc = matches!(&*cs, Cs::Icc { .. })
-                        .then(|| {
-                            let mut cmyk = Vec::with_capacity(sw * sh * 4);
-                            for y in 0..sh {
-                                for x in 0..sw {
-                                    let p = &sf.px[y * st + x * 4..][..4];
-                                    cmyk.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
-                                }
+                    if sw == w && sh == h {
+                        // the samples as stored, C M Y K, go on as the image's samples: Decode,
+                        // /Matte and the colour space below
+                        let mut cmyk = Vec::with_capacity(sw * sh * 4);
+                        for y in 0..sh {
+                            for x in 0..sw {
+                                let p = &sf.px[y * st + x * 4..][..4];
+                                cmyk.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
                             }
-                            icc_rgb8(&cs, &cmyk, sw * sh, &dec, intent)
-                        })
-                        .flatten();
-                    let out = match icc {
-                        Some(o) => o,
-                        None => {
-                            let mut out = Vec::with_capacity(sw * sh * 3);
-                            let mut comps = [0f64; 4];
-                            for y in 0..sh {
-                                for x in 0..sw {
-                                    let p = &sf.px[y * st + x * 4..][..4];
-                                    for (c, v) in [p[2], p[1], p[0], p[3]].iter().enumerate() {
-                                        comps[c] = dec[2 * c] + *v as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
-                                    }
-                                    let c = cs.rgb_px(&comps, intent);
-                                    out.extend_from_slice(&[super::to8(c[0]), super::to8(c[1]), super::to8(c[2])]);
-                                }
-                            }
-                            out
                         }
-                    };
-                    if sw != w || sh != h {
+                        samples = cmyk;
+                        bpc = 8;
+                    } else {
+                        // the JPEG's own size: drawn as it is, without masks
+                        let dec: Vec<f64> = if decode_arr.len() == 8 { decode_arr.clone() } else { cs.decode_default(8) };
+                        let icc = matches!(&*cs, Cs::Icc { .. })
+                            .then(|| {
+                                let mut cmyk = Vec::with_capacity(sw * sh * 4);
+                                for y in 0..sh {
+                                    for x in 0..sw {
+                                        let p = &sf.px[y * st + x * 4..][..4];
+                                        cmyk.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
+                                    }
+                                }
+                                icc_rgb8(&cs, &cmyk, sw * sh, &dec, intent)
+                            })
+                            .flatten();
+                        let out = match icc {
+                            Some(o) => o,
+                            None => {
+                                let mut out = Vec::with_capacity(sw * sh * 3);
+                                let mut comps = [0f64; 4];
+                                for y in 0..sh {
+                                    for x in 0..sw {
+                                        let p = &sf.px[y * st + x * 4..][..4];
+                                        for (c, v) in [p[2], p[1], p[0], p[3]].iter().enumerate() {
+                                            comps[c] = dec[2 * c] + *v as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
+                                        }
+                                        let c = cs.rgb_px(&comps, intent);
+                                        out.extend_from_slice(&[super::to8(c[0]), super::to8(c[1]), super::to8(c[2])]);
+                                    }
+                                }
+                                out
+                            }
+                        };
                         let mut img = Img::from_rgb(out, sw, sh);
                         img.interpolate = interpolate;
                         img.oc = d.get("OC").cloned();
                         return Some(img);
                     }
-                    rgb_direct = Some(out);
                 }
                 b"DCTDecode" => {
                     let flags = match doc.key(parms, "ColorTransform").as_int() {
@@ -491,9 +502,15 @@ impl Img {
                         }
                     }
                     if n == 3 && matches!(&*cs, Cs::Icc { .. }) {
-                        // the decoded RGB are the samples of the profile
-                        let dec: Vec<f64> = if decode_arr.len() == 6 { decode_arr.clone() } else { cs.decode_default(8) };
-                        rgb_direct = Some(icc_rgb8(&cs, &out, sw * sh, &dec, intent).unwrap_or(out));
+                        // the decoded RGB are the samples of the profile: at the image's size they
+                        // go on as its samples (Decode, /Matte, the profile below)
+                        if sw == w && sh == h {
+                            samples = out;
+                            bpc = 8;
+                        } else {
+                            let dec: Vec<f64> = if decode_arr.len() == 6 { decode_arr.clone() } else { cs.decode_default(8) };
+                            rgb_direct = Some(icc_rgb8(&cs, &out, sw * sh, &dec, intent).unwrap_or(out));
+                        }
                     } else if n == 1 || !matches!(&*cs, Cs::Gray | Cs::Rgb | Cs::Cmyk) {
                         // the decoded grey is the sample (Indexed, Separation, ...)
                         samples = out.chunks_exact(3).map(|p| p[0]).collect();

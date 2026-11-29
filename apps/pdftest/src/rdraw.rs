@@ -1090,6 +1090,34 @@ fn render_icc(t: &mut T) {
     let half = |c: f64| (srgb8(c) as f64 * (128.0 / 255.0) + 255.0 * (127.0 / 255.0) + 0.5) as u8;
     let mw = half(0.2 / (128.0 / 255.0));
     expect(t, "ICC: /Matte before the profile", page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/XObject << /I0 45 0 R >>", &mo, ""), &[(50.0, 50.0, [mw, mw, mw])], 3);
+    // and of a JPEG in an RGB profile of linear curves (sRGB's colorants)
+    let lrgb = icc_profile(
+        b"mntr",
+        b"RGB ",
+        b"XYZ ",
+        0x0430_0000,
+        0,
+        &[
+            (b"rXYZ", xyz_tag([0.4360747, 0.2225045, 0.0139322])),
+            (b"gXYZ", xyz_tag([0.3850649, 0.7168786, 0.0971045])),
+            (b"bXYZ", xyz_tag([0.1430804, 0.0606169, 0.7141733])),
+            (b"rTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()),
+            (b"gTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()),
+            (b"bTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()),
+            (b"wtpt", xyz_tag([0.9642, 1.0, 0.8249])),
+        ],
+    );
+    let mut jsf = gfx::Surface::new(16, 16, gfx::FMT_PARGB);
+    for p in jsf.px.chunks_exact_mut(4) {
+        p.copy_from_slice(&[51, 51, 51, 255]);
+    }
+    if let Some(jpeg) = img_jpeg::encode(&jsf, 95) {
+        let mut jm = ro.clone();
+        jm.push((60, stream("/N 3", &lrgb)));
+        jm.push((61, stream("/Type /XObject /Subtype /Image /Width 16 /Height 16 /BitsPerComponent 8 /ColorSpace /DeviceGray /Matte [0 0 0]", &[128; 256])));
+        jm.push((62, stream("/Type /XObject /Subtype /Image /Width 16 /Height 16 /BitsPerComponent 8 /ColorSpace [/ICCBased 60 0 R] /SMask 61 0 R /Filter /DCTDecode", &jpeg)));
+        expect(t, "ICC: /Matte of a JPEG before the profile", page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/XObject << /I0 62 0 R >>", &jm, ""), &[(50.0, 50.0, [mw, mw, mw])], 3);
+    }
     // one colour space of two forms with other DefaultRGB spaces
     let mut fo2 = ro.clone();
     fo2.push((46, b"[/Indexed /DeviceRGB 0 <008000>]".to_vec()));
