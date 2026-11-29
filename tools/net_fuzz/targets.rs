@@ -92,6 +92,46 @@ fn dns_seed() -> (Vec<u8>, Vec<u8>) {
     (q, m)
 }
 
+/// a query with EDNS(0) for any type of www.example.org, and answers to it with every record
+/// type netpkt reads, a CNAME chain, an SOA, an OPT with options, NXDOMAIN, FORMERR, truncated
+fn dns_typed_seeds() -> (Vec<u8>, Vec<Vec<u8>>) {
+    use netpkt::dns::{self as w, Edns, Message, RData, Rr, Soa, Svcb};
+    let mut qm = Message::query(0x1234, "www.example.org", w::TYPE_ANY, true);
+    qm.set_edns(Some(&Edns::new(1232)));
+    let q = qm.to_bytes();
+    let soa = Rr::new("example.org", 300, RData::Soa(Soa { mname: String::from("ns.example.org"), rname: String::from("h.example.org"), serial: 1, refresh: 2, retry: 3, expire: 4, minimum: 60 }));
+    let mut full = Message::reply_to(&qm);
+    full.answers = vec![
+        Rr::new("www.example.org", 60, RData::Cname(String::from("web.example.org"))),
+        Rr::new("web.example.org", 60, RData::A(netpkt::Ipv4([192, 0, 2, 1]))),
+        Rr::new("web.example.org", 60, RData::Srv { priority: 1, weight: 2, port: 443, target: String::from("h.example.org") }),
+        Rr::new("web.example.org", 60, RData::Caa { flags: 0, tag: String::from("issue"), value: b"ca.example".to_vec() }),
+        Rr::new("web.example.org", 60, RData::Tlsa { usage: 3, selector: 1, matching: 1, data: vec![1; 32] }),
+        Rr::new("web.example.org", 60, RData::Sshfp { algorithm: 4, fp_type: 2, fingerprint: vec![2; 32] }),
+        Rr::new("web.example.org", 60, RData::Ds(w::Ds { key_tag: 1, algorithm: 13, digest_type: 2, digest: vec![3; 32] })),
+        Rr::new("web.example.org", 60, RData::Dnskey(w::Dnskey { flags: 257, protocol: 3, algorithm: 13, key: vec![4; 64] })),
+        Rr::new("web.example.org", 60, RData::Rrsig(w::Rrsig { type_covered: 1, algorithm: 13, labels: 3, original_ttl: 60, expiration: 2, inception: 1, key_tag: 1, signer: String::from("example.org"), signature: vec![5; 64] })),
+        Rr::new("web.example.org", 60, RData::Nsec { next: String::from("x.example.org"), types: vec![1, 2, 6, 46, 47, 48, 65, 1234] }),
+        Rr::new("web.example.org", 60, RData::Nsec3(w::Nsec3 { hash: 1, flags: 1, iterations: 0, salt: vec![0xaa], next: vec![6; 20], types: vec![1, 46] })),
+        Rr::new("web.example.org", 60, RData::Nsec3Param(w::Nsec3Param { hash: 1, flags: 0, iterations: 0, salt: Vec::new() })),
+        Rr::new("web.example.org", 60, RData::Https(Svcb { priority: 1, target: String::new(), params: vec![(0, vec![0, 1]), (1, b"\x02h2\x02h3".to_vec()), (3, vec![1, 187]), (4, vec![192, 0, 2, 1]), (5, vec![0, 0]), (6, vec![0; 16])] })),
+        Rr::new("web.example.org", 60, RData::Svcb(Svcb { priority: 0, target: String::from("alias.example.org"), params: Vec::new() })),
+        Rr::new("web.example.org", 60, RData::Dname(String::from("other.example"))),
+        Rr::new("web.example.org", 60, RData::Txt(vec![b"v=spf1 -all".to_vec()])),
+    ];
+    full.authority = vec![soa.clone()];
+    let mut e = Edns::new(1232);
+    e.options = vec![(w::OPT_COOKIE, vec![7; 16]), (w::OPT_EDE, b"\x00\x12x".to_vec()), (w::OPT_PADDING, vec![0; 8])];
+    full.set_edns(Some(&e));
+    let mut nx = Message::reply_to(&qm);
+    nx.header.rcode = w::RCODE_NXDOMAIN;
+    nx.authority = vec![soa];
+    let formerr = Message { header: w::Header { id: 0x1234, qr: true, rcode: w::RCODE_FORMERR, ..w::Header::default() }, ..Message::default() };
+    let mut tc = Message::reply_to(&qm);
+    tc.header.tc = true;
+    (q, vec![full.to_bytes(), nx.to_bytes(), formerr.to_bytes(), tc.to_bytes()])
+}
+
 fn http_seeds() -> Vec<Vec<u8>> {
     [
         &b"GET /a/b?x=1&y=%20 HTTP/1.1\r\nHost: example.org\r\nUser-Agent: x\r\nAccept: */*\r\n\r\n"[..],
@@ -1609,6 +1649,7 @@ fn jbig2_seeds() -> Vec<Vec<u8>> {
 
 pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
     let (dq, dm) = dns_seed();
+    let (tq, typed) = dns_typed_seeds();
     let certs = pem_certs(seed_dir);
     let anchors: Vec<netio::x509::Cert> = certs.iter().filter_map(|c| netio::x509::Cert::parse(c)).take(20).collect();
     let id = tls_ids();
@@ -1659,8 +1700,26 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         ("dns", vec![dm.clone()], Box::new(move |d: &[u8]| {
             let _ = netio::dns::parse_answer(d, &dq, 1);
         })),
-        ("dns_netpkt", vec![dm], Box::new(|d: &[u8]| {
-            let _ = netpkt::dns::Message::parse(d);
+        // a message that reads is written and read back to the same message (names compared
+        // without case: a compression pointer leads to an earlier name in its case, RFC 4343)
+        ("dns_netpkt", [vec![dm.clone()], typed.clone()].concat(), Box::new(|d: &[u8]| {
+            if let Ok(m) = netpkt::dns::Message::parse(d) {
+                let _ = (m.edns(), m.rcode());
+                for r in m.answers.iter().chain(&m.authority).chain(&m.additional) {
+                    let _ = r.data.text();
+                }
+                let again = netpkt::dns::Message::parse(&m.to_bytes());
+                let (a, b) = (format!("{:?}", again.as_ref()).to_ascii_lowercase(), format!("{:?}", Ok::<_, &netpkt::dns::DnsErr>(&m)).to_ascii_lowercase());
+                assert_eq!(a, b, "a message read, written and read again changed");
+            }
+        })),
+        // netio's resolver on an answer to a query with EDNS: the question, the RCODE, the CNAME
+        // chain, the records of the name it leads to
+        ("dns_reply", [vec![dm], typed].concat(), Box::new(move |d: &[u8]| {
+            if let netio::dns::Reply::Found(l) = netio::dns::read_reply(d, &tq) {
+                assert!(l.aliases.len() <= 8, "a CNAME chain longer than 8 steps");
+                assert!(l.records.iter().all(|r| netpkt::dns::name_eq(&r.name, &l.name)), "a record of another name");
+            }
         })),
         ("http_netio", http_seeds(), Box::new(|d: &[u8]| {
             let m = Mock(Mutex::new((d.to_vec(), 0)));

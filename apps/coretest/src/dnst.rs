@@ -29,6 +29,7 @@ fn answer(q: &[u8], tcp: bool) -> Vec<u8> {
     let mut m = q[..qend].to_vec();
     m[2] = 0x81; // answer, recursion desired
     m[3] = 0x80;
+    m[8..12].fill(0); // no authority, no additional records (the query's OPT is not echoed)
     let rr = |m: &mut Vec<u8>, t: u16, data: &[u8]| {
         m.extend_from_slice(&[0xC0, 12]); // the question's name
         m.extend_from_slice(&t.to_be_bytes());
@@ -64,7 +65,7 @@ fn answer(q: &[u8], tcp: bool) -> Vec<u8> {
 /// port is mostly free for UDP too, but another program may hold it, and Windows hands out
 /// ports in sequence and excludes whole ranges per protocol (Hyper-V, WSL), so the next ones
 /// fail alike: then random ports of the dynamic range, a bounded number of times
-fn bind_same_port(at: SocketAddr) -> Option<(TcpListener, UdpSocket)> {
+pub fn bind_same_port(at: SocketAddr) -> Option<(TcpListener, UdpSocket)> {
     for i in 0..64 {
         let port = if i == 0 { 0 } else { 49152 + (plat::random_u64() % 16384) as u16 };
         let Ok(tcp) = TcpListener::bind(&SocketAddr { port, ..at }) else { continue };
@@ -192,7 +193,7 @@ pub fn run(t: &mut T) {
         t.check("test name server", false);
         return;
     };
-    let cfg = Config { hosts: String::from("192.168.7.7 printer.lan\n"), nameservers: alloc::vec![ns], search: alloc::vec![String::from("test")], ndots: 1 };
+    let cfg = Config { hosts: String::from("192.168.7.7 printer.lan\n"), nameservers: alloc::vec![ns], search: alloc::vec![String::from("test")], ndots: 1, ..Config::default() };
     let ips = |r: plat::net::NetResult<Vec<SocketAddr>>| r.map(|v| v.into_iter().map(|a| a.ip).collect::<Vec<_>>());
     t.eq("UDP: A first, then AAAA", ips(dns::resolve_with("fake.test", 443, &cfg)), Ok(alloc::vec![IpAddr::V4([10, 1, 2, 3]), IpAddr::parse("fd00::7").unwrap_or(IpAddr::LOCALHOST_V6)]));
     t.eq("port kept", dns::resolve_with("fake.test", 443, &cfg).map(|v| v[0].port), Ok(443));

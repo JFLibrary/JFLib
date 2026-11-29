@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -20,6 +20,7 @@ python tools/tlsanvil_check.py --server   # ... netio's TLS 1.3 server (RSA cert
 python tools/pebble_check.py          # Pebble v2.10.1 (Let's Encrypt's ACME test server; 7 MB): netio::acme
 python tools/brotli_check.py --vectors   # google/brotli @ 717514a67b3f: tests/testdata without bb.binast, 3.4 MB
 python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 cookie tests (28 KB) through netio's client
+python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
 ```
@@ -42,6 +43,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | Pebble (ACME) | 29 checks | 29 | 0 | 0 | 40 s |
 | Brotli's test data (2026-11-27) | 45 streams, 23 originals | 68 | 0 | 0 | 26 s |
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
+| DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -508,6 +510,47 @@ API. A second Pebble that requires an external account binding checks EAB.
 The client's checks of what a CA sends back (a chain for another key or without a name, a token
 outside base64url, an http URL, rate limits, a CA that never decides) cannot be made with Pebble,
 which behaves; coretest's ACME server (`apps/coretest/src/acmesrv.rs`, suite `acme`) makes them.
+
+## DNS against dig, systemd-resolved, public resolvers and Unbound
+
+`python tools/dns_check.py` asks the same names and types through netio's resolver
+(`coretest --dns-tool NAME TYPE [--server ADDR] [--tls ADDR NAME] [--https URL] [--ca PEM]`) and
+through dig (BIND 9.20), and compares the records as sets: TTLs and order aside, names in lower case
+without the final dot, the quotes of SVCB values left out. A difference is asked again once (a
+CDN's answers change between two queries).
+
+| Part | Against | Cases |
+| --- | --- | --- |
+| this computer's resolver | systemd-resolved at 127.0.0.53, dig over UDP to it | A, AAAA, MX, SRV, CAA, HTTPS, TLSA, NS, SOA, DS, DNSKEY (the root's too), TXT, a CNAME chain, NXDOMAIN, NODATA (17) |
+| DNS over TLS | Cloudflare (1.1.1.1), Google (8.8.8.8), Quad9 (9.9.9.9), dig over UDP to the same provider | A, MX, HTTPS, DNSKEY, NXDOMAIN, each (15) |
+| DNS over HTTPS | Cloudflare and Google over HTTP/1.1 | the same (10) |
+| a local Unbound 1.24 | plain and DNS over TLS (a test CA of openssl, the certificate checked for its name), dig over UDP to it | its local zone jf.test: MX, TXT with quotes, SRV, CAA, HTTPS in service and alias mode, TLSA, SSHFP, A, AAAA, NXDOMAIN, NODATA, each over both; refused: the certificate for another name, the system's CAs (28) |
+
+Every case gave the same records and the same RCODE. What the runs found:
+
+- **Quad9's DNS over HTTPS speaks HTTP/2 only:** it answers HTTP/1.1 with 505. Unbound's DoH is
+  HTTP/2 only too (nghttp2). netio's client speaks HTTP/1.1; HTTP/2 is phase 3 of the security
+  plan. Such a server's answer that does not count is a failure of the server (`Other`), not a
+  timeout.
+- **Unbound under AppArmor:** Ubuntu's profile of `/usr/sbin/unbound` reads only `/etc/unbound`
+  and `/var/lib/unbound`. The tool writes its configuration, key and certificates to
+  `/tmp/jf-unbound-*`, which one line in the profile's local part allows:
+
+  ```
+  echo 'owner /tmp/jf-unbound-*/** r,' | sudo tee /etc/apparmor.d/local/usr.sbin.unbound
+  sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.unbound
+  ```
+
+  The Unbound service itself need not run (`systemctl disable --now unbound` after installing it,
+  so it does not take port 53 beside systemd-resolved); the tool starts its own on ports 55353
+  and 55853 and ends it.
+- **Ending that Unbound without a signal:** the profile takes signals from the label
+  `unconfined` alone (`abstractions/base`). A process under an application's profile with
+  `flags=(unconfined)`, such as an IDE's terminal, carries that profile's label, and its SIGTERM
+  is refused (EPERM). The tool therefore gives Unbound a remote control on 127.0.0.1:55953
+  without certificates and ends it with `unbound-control stop`; a signal is the fallback. Before
+  it starts, it checks that none of the three ports is taken, so that it does not test an
+  Unbound left from an earlier run.
 
 ## SerenityOS's JPEG 2000 images
 

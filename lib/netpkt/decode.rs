@@ -1327,6 +1327,8 @@ fn rr_text(r: &dns::Rr) -> String {
         RData::Soa(s) => format!("mname {}", s.mname),
         RData::Txt(_) => format!("txt {}", r.data.text()),
         RData::Other(b) => format!("{} bytes", b.len()),
+        // the newer types as zone files write them
+        d => d.text(),
     };
     format!("{}: type {}, class {}, {}, ttl {}", dn(&r.name), dns::type_name(r.rtype), class_str(r.class), d, r.ttl)
 }

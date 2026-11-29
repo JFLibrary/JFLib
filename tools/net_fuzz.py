@@ -32,7 +32,10 @@ build/net_fuzz and runs every target on its own thread for N seconds (default 60
   ocsp                          OCSP responses checked against a certificate and its CA (the
                                 issuer's, a delegated responder's), requests read as a responder
   csr                           certificate requests (PKCS #10) of each key kind
-  dns, dns_netpkt               netio's answer parser and netpkt's message parser
+  dns, dns_netpkt               netio's A/AAAA answer parser; netpkt's message parser with every
+                                record type, a message read written and read back the same
+  dns_reply                     netio's resolver on an answer (read_reply): question, RCODE,
+                                EDNS, the CNAME chain, only the records of the name it leads to
   http_netio, http_netpkt       netio's request reader over a stream in pieces, netpkt's heads
   http_client                   netio's client on a response stream: status lines, interim
                                 answers, framing, Content-Encoding decoded, Set-Cookie into a jar
