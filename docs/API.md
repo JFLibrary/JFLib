@@ -69694,7 +69694,8 @@ edit::full -- a document written again in full (Update::save_full): every object
 reaches (/Root, /Info), as the update has it, in a new file with one cross-reference section.
 What no object reaches any longer, and the older revisions of the incremental updates, are
 left out; the objects keep their numbers (the section lists the runs of numbers there are, so
-a number far up costs nothing between).  A file whose newest section is a cross-reference
+a number far up costs nothing between), and the new ones (object streams, /Encrypt, a direct
+/Root) come after every number an object refers to, also of objects deleted or missing.  A file whose newest section is a cross-reference
 stream, or that has object streams, gets object streams (of up to 100 objects) and a
 cross-reference stream again; any other a table.
 
@@ -69705,7 +69706,7 @@ cross-reference stream again; any other a table.
 Security::Keep keeps /Encrypt, the key and the first /ID string, and copies the streams that
 stay the same objects as they are; Security::None and Security::Encrypt decrypt every string
 and stream (a /Crypt filter of a stream is taken off; bytes AES cannot have made are an error,
-not an empty stream) and write them in the clear or with the new key.  Changing or removing the
+not an empty stream; no bytes at all are an empty stream, as viewers read them) and write them in the clear or with the new key.  Changing or removing the
 encryption of an encrypted file needs the owner password (read::Document::opened_as_owner), as
 viewers ask for it.  A file with signatures (a signed field of the document as it was opened, a
 signature dictionary with /ByteRange anywhere the trailer reaches now, usage rights or a
@@ -69756,7 +69757,10 @@ written (pdf::read still opens it).
                 ALL, NONE; from_p / p: the /P value of a file (read::Document::permissions)
 
 Passwords of AES-256 are UTF-8, truncated to 127 bytes as ISO 32000-2 says (SASLprep is not
-applied, as pdf::read does not); those of AES-128 are Latin-1, other characters are refused.
+applied, as pdf::read does not); those of AES-128 are PDFDocEncoding (as qpdf and Acrobat take
+them: "€" yes, a no-break space no; other characters are refused) and only their first 32 bytes
+count.  User and owner passwords that are the same after the cut are refused unless they are
+the same (an empty owner password): the user's would open the file as the owner's.
 The key, the salts and the file ID come from the system's random numbers (plat::fill_random),
 or from the seed given: the same document, the same options and the same seed give the same
 bytes, and the file key of AES-256 is the seed's, so a seed must be as secret and as random as
@@ -69812,7 +69816,8 @@ nothing in the format enforces them.
 - **`fn aes256(user: &str, owner: &str) -> Encryption`**
   AES-256 with these passwords, every permission, metadata encrypted
 - **`fn aes128(user: &str, owner: &str) -> Encryption`**
-  AES-128 with these passwords (Latin-1), every permission, metadata encrypted
+  AES-128 with these passwords (PDFDocEncoding, the first 32 bytes count), every permission,
+  metadata encrypted
 - **`fn permissions(mut self, p: Permissions) -> Encryption`**
   what the user password allows
 - **`fn encrypt_metadata(mut self, on: bool) -> Encryption`**

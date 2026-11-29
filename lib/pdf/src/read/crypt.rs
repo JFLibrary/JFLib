@@ -4,8 +4,9 @@
 // as the owner password, then as the user password (so one that is both opens as the owner);
 // the empty password opens what most files with only permissions set.  Passwords of revisions 5
 // and 6 are UTF-8, its first 127 bytes (SASLprep is not applied: passwords with characters it
-// changes need the form it gives), older ones PDFDocEncoding (characters outside Latin-1 become
-// "?").
+// changes need the form it gives), older ones PDFDocEncoding, as qpdf and Acrobat convert them
+// (characters it does not have become "?"; "€" is 0xA0, a no-break space has no code), their first
+// 32 bytes.
 //
 // An incremental update (pdf::edit) encrypts what it adds with the document's key: RC4 as it
 // is, AES-CBC with PKCS#7 padding behind an IV that a hash of the key, the object and the data
@@ -233,9 +234,16 @@ fn padded(pw: &[u8]) -> [u8; 32] {
     p
 }
 
-/// a password for AES-128 as Latin-1 (what open() takes), None when a character is not
-fn latin1(s: &str) -> Option<Vec<u8>> {
-    s.chars().map(|c| u8::try_from(c as u32).ok()).collect()
+/// the PDFDocEncoding code of a character (ISO 32000-1, Annex D.2), None when it has none
+fn pdfdoc_code(c: char) -> Option<u8> {
+    let u = c as u32;
+    (0..256usize).find(|&i| super::tables::PDFDOC[i] as u32 == u && (u != 0 || i == 0)).map(|i| i as u8)
+}
+
+/// a password of revisions 2 to 4 in PDFDocEncoding (what open() takes), None when a character
+/// has no code there
+fn pdfdoc(s: &str) -> Option<Vec<u8>> {
+    s.chars().map(pdfdoc_code).collect()
 }
 
 /// 32 bytes encrypted with AES-256-CBC under `key`, a zero IV and no padding (/UE, /OE)
@@ -261,6 +269,10 @@ impl Crypt {
         let (key, method) = match e.cipher {
             crate::Cipher::Aes256 => {
                 let (u_pw, o_pw) = (utf8_password(&e.user), utf8_password(&e.owner));
+                // two passwords the cut makes one: the user's would open as the owner's
+                if u_pw == o_pw && e.user != e.owner {
+                    return Err(Error::Invalid("user and owner passwords that differ only after their first 127 bytes"));
+                }
                 let salts = derive(seed, b"salts");
                 let key = derive(seed, b"file key");
                 let mut u = hash6(u_pw, &salts[0..8], &[], 6).to_vec();
@@ -290,8 +302,12 @@ impl Crypt {
                 (key.to_vec(), Method::Aes256)
             }
             crate::Cipher::Aes128 => {
-                let user = latin1(&e.user).ok_or(Error::Invalid("an AES-128 password with characters outside Latin-1"))?;
-                let owner = latin1(&e.owner).ok_or(Error::Invalid("an AES-128 password with characters outside Latin-1"))?;
+                let user = pdfdoc(&e.user).ok_or(Error::Invalid("an AES-128 password with characters PDFDocEncoding does not have"))?;
+                let owner = pdfdoc(&e.owner).ok_or(Error::Invalid("an AES-128 password with characters PDFDocEncoding does not have"))?;
+                // only the first 32 bytes count: two passwords that share them are one
+                if padded(&user) == padded(&owner) && e.user != e.owner {
+                    return Err(Error::Invalid("user and owner passwords that differ only after their first 32 bytes (AES-128)"));
+                }
                 // Algorithm 3: /O from the owner password
                 let mut h = crypto::md5(&padded(&owner));
                 for _ in 0..50 {
@@ -392,7 +408,7 @@ impl Crypt {
             return Ok(c);
         }
         // revisions 2 to 4: PDFDocEncoding, Latin-1 as far as it goes
-        let pw: Vec<u8> = password.chars().map(|ch| if (ch as u32) < 256 { ch as u8 } else { b'?' }).collect();
+        let pw: Vec<u8> = password.chars().map(|ch| pdfdoc_code(ch).unwrap_or(b'?')).collect();
         let n = if r == 2 { 5 } else {
             let mut bits = enc.int("Length").unwrap_or(40);
             if v == 4 {
@@ -512,10 +528,11 @@ impl Crypt {
         }
     }
 
-    /// as stream(), but None for bytes AES cannot have made: not empty and shorter than the IV and
-    /// a padded block (an empty stream encrypted is 32 bytes), or not whole blocks (stream() gives
-    /// what it can of those, an empty stream for the IV alone; what is written again in full must
-    /// not lose them unnoticed)
+    /// as stream(), but None for bytes AES cannot have made: shorter than the IV and a padded
+    /// block (an empty stream encrypted is 32 bytes), or not whole blocks (stream() gives what it
+    /// can of those, an empty stream for the IV alone; what is written again in full must not lose
+    /// them unnoticed).  No bytes at all are an empty stream, as viewers read them (files write
+    /// empty streams so, encrypted or not)
     pub fn stream_checked(&self, r: Ref, data: &[u8], filter: Option<&[u8]>, file: bool) -> Option<Vec<u8>> {
         let aes = matches!(self.stream_method(filter, file), Method::Aes128 | Method::Aes256);
         if aes && !data.is_empty() && (data.len() < 32 || data.len() % 16 != 0) {

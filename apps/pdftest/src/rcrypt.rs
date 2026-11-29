@@ -196,10 +196,24 @@ fn passwords(t: &mut T) {
             t.check(&format!("passwords: one password, {name}: decrypted"), clear.is_some_and(|c| c.is_ok_and(|c| with(&c, "").is_ok_and(|d| !d.is_encrypted()))));
         }
     }
-    let mut d = pdf::Document::new();
-    d.add_page(100.0, 100.0);
-    d.set_encryption(Some(Encryption::aes128("€uro", "o").with_seed(SEED)));
-    t.check("passwords: AES-128 refuses characters outside Latin-1", matches!(d.write(), Err(pdf::Error::Invalid(_))));
+    // PDFDocEncoding for AES-128: "€" has a code (0xA0), a no-break space and "Ω" none
+    if let Some(b) = doc_with(t, "AES-128 with €", Encryption::aes128("€uro", "o")) {
+        t.check("passwords: AES-128 with € opens", with(&b, "€uro").is_ok());
+        t.check("passwords: AES-128: € is not Latin-1's 0x80", matches!(with(&b, "\u{80}uro"), Err(Error::Password)));
+    }
+    let refused = |e: Encryption| -> bool {
+        let mut d = pdf::Document::new();
+        d.add_page(100.0, 100.0);
+        d.set_encryption(Some(e.with_seed(SEED)));
+        matches!(d.write(), Err(pdf::Error::Invalid(_)))
+    };
+    t.check("passwords: AES-128 refuses a no-break space", refused(Encryption::aes128("a\u{A0}b", "o")));
+    t.check("passwords: AES-128 refuses Ω", refused(Encryption::aes128("Ωmega", "o")));
+    // user and owner passwords the cut makes one
+    let (x32, x127) = ("x".repeat(32), "x".repeat(127));
+    t.check("passwords: AES-128 refuses passwords that differ after 32 bytes", refused(Encryption::aes128(&format!("{x32}a"), &format!("{x32}b"))));
+    t.check("passwords: AES-256 refuses passwords that differ after 127 bytes", refused(Encryption::aes256(&format!("{x127}a"), &format!("{x127}b"))));
+    t.check("passwords: AES-128 takes passwords that differ within 32 bytes", !refused(Encryption::aes128(&format!("a{x32}"), &format!("b{x32}"))));
     // no permissions; the empty user password
     if let Some(b) = doc_with(t, "no permissions", Encryption::aes256("", "o").permissions(Permissions::NONE)) {
         let doc = with(&b, "").ok();
@@ -409,16 +423,31 @@ fn rewrite(t: &mut T) {
         t.check(&format!("far numbers, {name}: the old /Extensions gone"), d.as_ref().is_some_and(|d| d.get(pdf::read::Ref { num: 20, generation: 0 }).is_null()));
         t.check(&format!("far numbers, {name}: the catalog outside object streams"), has(&out, b"\n1 0 obj\n"));
     }
-    // the writer's sample: every kind of object, in full and encrypted
-    if let Ok(sample) = crate::sample::build() {
-        if let Ok(doc) = with(&sample, "") {
-            let px = pixels(&doc, 0);
-            let enc = Encryption::aes256("u", "o").encrypt_metadata(false).with_seed(SEED);
-            let out = full(&doc, Security::Encrypt(&enc));
-            t.check("sample: encrypted in full, drawn as before", out.as_ref().is_ok_and(|o| with(o, "u").is_ok_and(|d| pixels(&d, 0) == px && d.page_count() == doc.page_count())));
-            t.check("sample: the metadata in the clear", out.as_ref().is_ok_and(|o| has(o, b"<x:xmpmeta")));
+    // a number an object still refers to, deleted by the update: no new object takes it
+    let deleted = hand().xref_stream("/Root 1 0 R", true);
+    if let Some(doc) = t.ok("deleted: opens", with(&deleted, "").map_err(|e| format!("{e}"))) {
+        let mut up = Update::new(&doc);
+        up.delete(pdf::read::Ref { num: 7, generation: 0 });
+        let enc = Encryption::aes128("u", "o").with_seed(SEED);
+        for (name, sec) in [("kept", Security::Keep), ("encrypted", Security::Encrypt(&enc))] {
+            let pw = if name == "kept" { "" } else { "u" };
+            let r = up.save_full(&Full { security: sec, ..Full::default() }).map_err(|e| format!("{e}"));
+            if let Some(out) = t.ok(&format!("deleted, {name}: written"), r) {
+                let d = with(&out, pw).ok();
+                t.check(&format!("deleted, {name}: the reference to 7 still leads nowhere"), d.as_ref().is_some_and(|d| d.get(pdf::read::Ref { num: 7, generation: 0 }).is_null() && d.page_count() == 1));
+            }
         }
     }
+    // the writer's sample: every kind of object, in full and encrypted
+    let Some(sample) = t.ok("sample: written", crate::sample::build().map_err(|e| format!("{e:?}"))) else { return };
+    let Some(doc) = t.ok("sample: opens", with(&sample, "").map_err(|e| format!("{e}"))) else { return };
+    let Some(px) = t.ok("sample: drawn", pixels(&doc, 0).ok_or_else(|| String::from("not drawn"))) else { return };
+    let enc = Encryption::aes256("u", "o").encrypt_metadata(false).with_seed(SEED);
+    let Some(out) = t.ok("sample: encrypted in full", full(&doc, Security::Encrypt(&enc))) else { return };
+    let Some(d) = t.ok("sample: opens encrypted", with(&out, "u").map_err(|e| format!("{e}"))) else { return };
+    t.check("sample: drawn as before", pixels(&d, 0).as_ref() == Some(&px));
+    t.eq("sample: the pages", d.page_count(), doc.page_count());
+    t.check("sample: the metadata in the clear", has(&out, b"<x:xmpmeta"));
 }
 
 /// the eight encrypted files of tests/read: kept, decrypted, encrypted anew

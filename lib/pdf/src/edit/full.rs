@@ -2,7 +2,8 @@
 // reaches (/Root, /Info), as the update has it, in a new file with one cross-reference section.
 // What no object reaches any longer, and the older revisions of the incremental updates, are
 // left out; the objects keep their numbers (the section lists the runs of numbers there are, so
-// a number far up costs nothing between).  A file whose newest section is a cross-reference
+// a number far up costs nothing between), and the new ones (object streams, /Encrypt, a direct
+// /Root) come after every number an object refers to, also of objects deleted or missing.  A file whose newest section is a cross-reference
 // stream, or that has object streams, gets object streams (of up to 100 objects) and a
 // cross-reference stream again; any other a table.
 //
@@ -13,7 +14,7 @@
 // Security::Keep keeps /Encrypt, the key and the first /ID string, and copies the streams that
 // stay the same objects as they are; Security::None and Security::Encrypt decrypt every string
 // and stream (a /Crypt filter of a stream is taken off; bytes AES cannot have made are an error,
-// not an empty stream) and write them in the clear or with the new key.  Changing or removing the
+// not an empty stream; no bytes at all are an empty stream, as viewers read them) and write them in the clear or with the new key.  Changing or removing the
 // encryption of an encrypted file needs the owner password (read::Document::opened_as_owner), as
 // viewers ask for it.  A file with signatures (a signed field of the document as it was opened, a
 // signature dictionary with /ByteRange anywhere the trailer reaches now, usage rights or a
@@ -247,8 +248,15 @@ impl Update<'_> {
                 _ => {}
             }
         }
+        // the highest number referred to, also where the object is deleted or missing: new numbers
+        // come after it, so no reference that pointed to nothing points to a new object
+        let mut referred = 0u32;
         while let Some(r) = stack.pop() {
-            if r.num == 0 || r.num > MAX_NUM || bodies.contains_key(&r.num) || encrypt_ref == Some(r) {
+            if r.num == 0 || r.num > MAX_NUM {
+                continue;
+            }
+            referred = referred.max(r.num);
+            if bodies.contains_key(&r.num) || encrypt_ref == Some(r) {
                 continue;
             }
             let Some(body) = fetch(r) else { continue };
@@ -256,7 +264,7 @@ impl Update<'_> {
             bodies.insert(r.num, (r.generation, body));
         }
         roots.retain(|_, r| bodies.contains_key(&r.num));
-        let mut next = bodies.keys().next_back().map_or(1, |&n| n + 1).max(encrypt_ref.map_or(0, |r| r.num + 1));
+        let mut next = bodies.keys().next_back().map_or(1, |&n| n + 1).max(encrypt_ref.map_or(0, |r| r.num + 1)).max(referred + 1);
         let mut take = || -> Result<u32, Error> {
             if next > MAX_NUM {
                 return Err(Error::Limit("more objects than a PDF file can number"));

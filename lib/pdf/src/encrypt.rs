@@ -14,7 +14,10 @@
 //                 ALL, NONE; from_p / p: the /P value of a file (read::Document::permissions)
 //
 // Passwords of AES-256 are UTF-8, truncated to 127 bytes as ISO 32000-2 says (SASLprep is not
-// applied, as pdf::read does not); those of AES-128 are Latin-1, other characters are refused.
+// applied, as pdf::read does not); those of AES-128 are PDFDocEncoding (as qpdf and Acrobat take
+// them: "€" yes, a no-break space no; other characters are refused) and only their first 32 bytes
+// count.  User and owner passwords that are the same after the cut are refused unless they are
+// the same (an empty owner password): the user's would open the file as the owner's.
 // The key, the salts and the file ID come from the system's random numbers (plat::fill_random),
 // or from the seed given: the same document, the same options and the same seed give the same
 // bytes, and the file key of AES-256 is the seed's, so a seed must be as secret and as random as
@@ -116,7 +119,8 @@ impl Encryption {
         Encryption::new(Cipher::Aes256, user, owner)
     }
 
-    /// AES-128 with these passwords (Latin-1), every permission, metadata encrypted
+    /// AES-128 with these passwords (PDFDocEncoding, the first 32 bytes count), every permission,
+    /// metadata encrypted
     pub fn aes128(user: &str, owner: &str) -> Encryption {
         Encryption::new(Cipher::Aes128, user, owner)
     }

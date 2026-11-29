@@ -2834,7 +2834,7 @@ Crates, die einer JF-App folgen:
   hatte. Die Verschlüsselung bleibt, fällt weg oder wird neu gesetzt; sie zu ändern verlangt das
   Besitzerpasswort, eine Datei mit Signaturen verlangt `break_signatures`.
   - **Geprüft:**
-    - pdftest-Gruppe `crypt` (526 Prüfungen, auch unter Wine): Passwörter in UTF-8 und Latin-1,
+    - pdftest-Gruppe `crypt` (544 Prüfungen, auch unter Wine): Passwörter in UTF-8 und PDFDocEncoding,
       127 Bytes (auch mitten in einem Zeichen), ein Passwort für beide, Rechte, keine Markierung im Klartext, gleiche Pixel wie unverschlüsselt, Seeds;
       die acht Dateien aus `tests/read` behalten, entschlüsselt und neu verschlüsselt; Tabellen,
       Querverweis- und Objektströme, aktualisierte, reparierte und signierte Dateien; 600
