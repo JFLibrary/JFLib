@@ -1751,7 +1751,7 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                 let mut zone = q.0.clone();
                 loop {
                     let _ = (sec::deny_nsec(&q.0, q.1, &all, &zone), sec::deny_nsec3(&q.0, q.1, &all, &zone), sec::deny_ds(&q.0, &all, &zone));
-                    let _ = (sec::wildcard_nsec(&q.0, &all), sec::wildcard_nsec3(&q.0, &zone, &all, &zone));
+                    let _ = (sec::wildcard_nsec(&q.0, &zone, &all), sec::wildcard_nsec3(&q.0, &zone, &all, &zone));
                     if zone == [0] {
                         break;
                     }

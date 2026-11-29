@@ -46723,7 +46723,9 @@ dane -- TLS servers authenticated by TLSA records that DNSSEC vouches for (RFC 6
                     the client must not connect)
   trust(&Resolver, host, port) -> NetResult<Trust>   Trust::Dane with the usable records, or
                     Trust::System without them (RFC 7671 4.1: then PKIX as usual)
-  check(&[Tlsa], chain, name, now) -> Result<(), String>   what Trust::Dane does in the handshake
+  check(&[Tlsa], chain, name, ocsp, now) -> Result<Match, String>   what Trust::Dane does in
+                    the handshake; Match says what decided (Match::pkix: the system's check,
+                    so the client's Revocation holds as for Trust::System)
 
 Usages (RFC 7671): DANE-EE (3) the server's certificate or key itself: neither its name nor
 its validity is checked (5.1); DANE-TA (2) a certificate of the chain the server sent (or the
@@ -46734,7 +46736,10 @@ certificate.  Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; ma
 exact, 1 SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of
 a digest of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable
 record that matches is enough.  The resolver must validate (Config::dnssec): without it
-lookup finds no secure records.
+lookup finds no secure records.  A host name with a final dot is looked up as it is, without
+the search domains.  Revocation (tls::Revocation, a stapled OCSP response) counts where the
+system's check decides (PKIX-TA, PKIX-EE, no usable record), not for DANE-EE and DANE-TA,
+whose record is the trust (RFC 7671 5.1, 5.2).
 ```
 
 ```rust
@@ -46782,10 +46787,25 @@ MATCH_SHA512: u8 = 2
   the trust for a TLS connection to host:port: DANE with the usable secure TLSA records, the
   system's CAs without them
 
-- **`fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, now: i64) -> Result<(), String>`**
+- **`enum Match`**
+  what decided a chain in check
+  - `Record(u8)` -- a record of this usage (USAGE_\*) matched
+  - `System` -- no usable record: the system's check (RFC 7671 4.1)
+
+**`impl Match`**
+
+- **`fn pkix(self) -> bool`**
+  the system's check decided (PKIX-TA, PKIX-EE, no usable record): revocation counts as
+  for Trust::System
+
+- **`fn may_use_pkix(tlsa: &[Tlsa]) -> bool`**
+  whether records may let the system's check decide (a PKIX usage, or none usable): a client
+  then asks for a stapled OCSP response as with Trust::System
+
+- **`fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, ocsp: Option<&[u8]>, now: i64) -> Result<Match, String>`**
   a server's chain (leaf first) against TLSA records; name is the server's name (DANE-TA and
-  the PKIX usages check it), now Unix seconds.  Without a usable record the system's check
-  decides (RFC 7671 4.1)
+  the PKIX usages check it), ocsp the response the server stapled (for the system's check),
+  now Unix seconds.  Without a usable record the system's check decides (RFC 7671 4.1)
 
 ### `netio/dns/mod.rs`
 
@@ -47724,7 +47744,9 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   - `Dane(Vec<crate::dane::Tlsa>)` -- DANE: the server's TLSA records, from a lookup DNSSEC found secure (crate::dane::lookup,
     dane::trust): DANE-EE the server's key itself, DANE-TA a CA of its chain, PKIX-TA /
     PKIX-EE with the system's check (crate::dane::check, RFC 7671); without a usable record
-    the system's check alone.  Allows TLS 1.2 and the public suites, as System
+    the system's check alone.  Revocation and the stapled response count where the system's
+    check decides, as with System, not for DANE-EE and DANE-TA.  Allows TLS 1.2 and the
+    public suites, as System
 
 - **`type Verifier = Arc<dyn Fn(&[Cert], &str, i64) -> Result<(), String> + Send + Sync>`**
   the check of Trust::Custom: the certificates the peer sent that could be read (leaf first),
@@ -50058,9 +50080,12 @@ NSEC3_MAX_RECORDS: usize = 32
 - **`fn deny_ds(n: &[u8], rs: &[&Record], zone: &[u8]) -> Result<DsDenial, Fail>`**
   the proof of validated NSEC or NSEC3 records of the zone (its apex: zone) that n has no DS
 
-- **`fn wildcard_nsec(qname: &[u8], rs: &[&Record]) -> Result<(), Fail>`**
-  that the name a wildcard answered for does not exist (the closest encloser from the RRSIG's
-  labels): an NSEC covers it
+- **`fn wildcard_nsec(qname: &[u8], ce: &[u8], rs: &[&Record]) -> Result<(), Fail>`**
+  that the name a wildcard answered for does not exist, nor any name between it and the
+  closest encloser ce (from the RRSIG's labels, Checked::wildcard; RFC 4035 5.3.4): an NSEC
+  covers the next closer name (one label below ce on the way to qname), and its next name is
+  not below it (that would make the next closer name an empty non-terminal, which the
+  wildcard does not answer for)
 
 - **`fn unbase32hex(s: &[u8]) -> Option<Vec<u8>>`**
   base32hex without padding (RFC 4648 7), as an NSEC3 owner's first label holds the hash

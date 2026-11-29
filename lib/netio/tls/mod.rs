@@ -106,7 +106,9 @@ pub enum Trust {
     /// DANE: the server's TLSA records, from a lookup DNSSEC found secure (crate::dane::lookup,
     /// dane::trust): DANE-EE the server's key itself, DANE-TA a CA of its chain, PKIX-TA /
     /// PKIX-EE with the system's check (crate::dane::check, RFC 7671); without a usable record
-    /// the system's check alone.  Allows TLS 1.2 and the public suites, as System
+    /// the system's check alone.  Revocation and the stapled response count where the system's
+    /// check decides, as with System, not for DANE-EE and DANE-TA.  Allows TLS 1.2 and the
+    /// public suites, as System
     Dane(Vec<crate::dane::Tlsa>),
 }
 

@@ -69,9 +69,10 @@ impl Zones {
         self.map.clear();
     }
 
-    fn get(&mut self, n: &[u8], now: u64) -> Option<Known> {
+    /// what is known of n and for how many more seconds
+    fn get(&mut self, n: &[u8], now: u64) -> Option<(Known, u32)> {
         match self.map.get(n) {
-            Some((k, until)) if *until > now => Some(k.clone()),
+            Some((k, until)) if *until > now => Some((k.clone(), ((*until - now) / 1_000_000).min(u32::MAX as u64) as u32)),
             Some(_) => {
                 self.map.remove(n);
                 None
@@ -107,11 +108,14 @@ pub(super) struct Work<'a> {
     now: u32,
     /// the shortest time a signature of the answer has left (RFC 4035 5.3.3: no longer kept)
     ttl: u32,
+    /// the shortest time left of the zones' states looked at (what a state derived from them
+    /// may be kept for)
+    basis: u32,
 }
 
 impl<'a> Work<'a> {
     pub(super) fn new(d: &'a Dnssec) -> Work<'a> {
-        Work { d, queries: MAX_QUERIES, sigs: MAX_SIGNATURES, depth: 0, now: (plat::unix_time_ns() / 1_000_000_000) as u32, ttl: u32::MAX }
+        Work { d, queries: MAX_QUERIES, sigs: MAX_SIGNATURES, depth: 0, now: (plat::unix_time_ns() / 1_000_000_000) as u32, ttl: u32::MAX, basis: u32::MAX }
     }
 }
 
@@ -142,19 +146,34 @@ impl Resolver {
         let mut security = Security::Secure;
         let mut no_name = nxdomain;
         for step in 0..=MAX_CHAIN {
+            // the chain as read_reply follows it: a CNAME first, then the records at its end;
+            // a CNAME beside other data at its owner, or one of two targets, is no answer
+            // (RFC 1034 3.6.2, RFC 2181 10.1): which of them a reader takes would decide what
+            // was checked
+            let cname = sec::rrset(&s.answers, &cur, TYPE_CNAME);
+            if qtype != TYPE_CNAME && !cname.is_empty() {
+                let other = s.answers.iter().any(|r| r.owner == cur && !matches!(r.rtype, TYPE_CNAME | TYPE_RRSIG | TYPE_NSEC | TYPE_NSEC3 | TYPE_OPT));
+                if other || cname.len() > 1 {
+                    return Err(bogus());
+                }
+                if step < MAX_CHAIN {
+                    security = and(security, self.check_cname(&cname, &s, w)?);
+                    let RData::Cname(t) = &cname[0].data else { return Err(bogus()) };
+                    cur = sec::wire(t).ok_or_else(bogus)?;
+                    continue;
+                }
+            }
             let sets = rrsets_at(&s.answers, &cur, qtype);
             if !sets.is_empty() {
+                // records at the end of the chain and NXDOMAIN: a signed RRset with another
+                // RCODE does not prove the name away
+                if nxdomain {
+                    return Err(bogus());
+                }
                 for set in sets {
                     security = and(security, self.check_set(&set, &s, w)?);
                 }
                 break;
-            }
-            let cname = sec::rrset(&s.answers, &cur, TYPE_CNAME);
-            if qtype != TYPE_CNAME && !cname.is_empty() && step < MAX_CHAIN {
-                security = and(security, self.check_cname(&cname, &s, w)?);
-                let RData::Cname(t) = &cname[0].data else { return Err(bogus()) };
-                cur = sec::wire(t).ok_or_else(bogus)?;
-                continue;
             }
             // nothing at the end of the chain: the proof that there is nothing
             let (sv, nx) = self.check_denial(&cur, qtype, nxdomain, &s, w)?;
@@ -194,7 +213,9 @@ impl Resolver {
                     None => Ok(Security::Secure),
                 }
             }
-            Known::Insecure => Ok(Security::Insecure),
+            // a signer that is insecure says nothing of the owner: one above the anchor the
+            // owner lies under is anyone's to name; the owner's own path decides
+            Known::Insecure => self.unsigned(owner, w),
             _ => Err(bogus()),
         }
     }
@@ -219,9 +240,10 @@ impl Resolver {
     }
 
     /// the NSEC and NSEC3 records of a section that verify with a zone's keys, none expanded
-    /// from a wildcard
-    fn valid_denials(&self, rs: &[Record], zone: &[u8], keys: &[&Record], w: &mut Work) -> NetResult<Vec<Record>> {
+    /// from a wildcard, and how long they hold (the shortest Checked::ttl of them)
+    fn valid_denials(&self, rs: &[Record], zone: &[u8], keys: &[&Record], w: &mut Work) -> NetResult<(Vec<Record>, u32)> {
         let mut out: Vec<Record> = Vec::new();
+        let mut held = u32::MAX;
         for r in rs.iter().filter(|r| matches!(r.rtype, TYPE_NSEC | TYPE_NSEC3)) {
             if out.iter().any(|o| o.owner == r.owner && o.rtype == r.rtype) {
                 continue;
@@ -235,21 +257,23 @@ impl Resolver {
                 Ok(c) if c.wildcard.is_some() => {}
                 Ok(c) => {
                     w.ttl = w.ttl.min(c.ttl);
+                    held = held.min(c.ttl);
                     out.extend(set.into_iter().cloned());
                 }
                 Err(sec::Fail::Budget) => return Err(bogus()),
                 Err(_) => {}
             }
         }
-        Ok(out)
+        let held = if out.is_empty() { 0 } else { held };
+        Ok((out, held))
     }
 
     /// an answer from a wildcard: the proof that the name itself is not there
     fn wildcard_proof(&self, owner: &[u8], ce: &[u8], zone: &[u8], keys: &[&Record], s: &Signed, w: &mut Work) -> NetResult<Security> {
-        let v = self.valid_denials(&s.authority, zone, keys, w)?;
+        let (v, _) = self.valid_denials(&s.authority, zone, keys, w)?;
         let refs: Vec<&Record> = v.iter().collect();
         if refs.iter().any(|r| r.rtype == TYPE_NSEC) {
-            return sec::wildcard_nsec(owner, &refs).map(|_| Security::Secure).map_err(|_| bogus());
+            return sec::wildcard_nsec(owner, ce, &refs).map(|_| Security::Secure).map_err(|_| bogus());
         }
         match sec::wildcard_nsec3(owner, ce, &refs, zone) {
             Ok(None) => Ok(Security::Secure),
@@ -267,7 +291,7 @@ impl Resolver {
         match self.zone_keys(&zone, w)? {
             Known::Keys(keys) => {
                 let refs: Vec<&Record> = keys.iter().collect();
-                let v = self.valid_denials(&s.authority, &zone, &refs, w)?;
+                let (v, _) = self.valid_denials(&s.authority, &zone, &refs, w)?;
                 let rs: Vec<&Record> = v.iter().collect();
                 let d = if rs.iter().any(|r| r.rtype == TYPE_NSEC) { sec::deny_nsec(cur, qtype, &rs, &zone) } else { sec::deny_nsec3(cur, qtype, &rs, &zone) };
                 match d.map_err(|_| bogus())? {
@@ -277,7 +301,8 @@ impl Resolver {
                     _ => Ok((Security::Insecure, nxdomain)),
                 }
             }
-            Known::Insecure => Ok((Security::Insecure, nxdomain)),
+            // as in check_set: the name's own path decides, not a signer named above it
+            Known::Insecure => Ok((self.unsigned(cur, w)?, nxdomain)),
             _ => Err(bogus()),
         }
     }
@@ -315,7 +340,9 @@ impl Resolver {
     /// what is known of a zone: its validated keys, or insecure, or bogus
     fn zone_keys(&self, zone: &[u8], w: &mut Work) -> NetResult<Known> {
         let now = plat::time_us();
-        if let Some(k) = self.zones.lock().get(zone, now) {
+        let hit = self.zones.lock().get(zone, now);
+        if let Some((k, left)) = hit {
+            w.basis = w.basis.min(left);
             return Ok(match k {
                 Known::NoCut => Known::Bogus,
                 k => k,
@@ -328,6 +355,7 @@ impl Resolver {
         let r = self.find_keys(zone, w);
         w.depth -= 1;
         let (k, ttl) = r?;
+        w.basis = w.basis.min(ttl);
         self.zones.lock().put(zone, k.clone(), ttl, plat::time_us());
         Ok(match k {
             Known::NoCut => Known::Bogus,
@@ -351,7 +379,9 @@ impl Resolver {
     /// a name inside the zone (kept as the zones are)
     fn cut(&self, n: &[u8], zone: &[u8], w: &mut Work) -> NetResult<Known> {
         let now = plat::time_us();
-        if let Some(k) = self.zones.lock().get(n, now) {
+        let hit = self.zones.lock().get(n, now);
+        if let Some((k, left)) = hit {
+            w.basis = w.basis.min(left);
             return Ok(k);
         }
         if w.depth >= MAX_DEPTH {
@@ -361,6 +391,7 @@ impl Resolver {
         let r = self.ds_state(n, Some(zone), w);
         w.depth -= 1;
         let (k, ttl) = r?;
+        w.basis = w.basis.min(ttl);
         self.zones.lock().put(n, k.clone(), ttl, plat::time_us());
         Ok(k)
     }
@@ -377,7 +408,13 @@ impl Resolver {
             if p == n || !sec::is_below_or_eq(n, &p) || parent.is_some_and(|q| q != p) {
                 return Ok((Known::Bogus, BOGUS_TTL));
             }
-            let Known::Keys(pk) = self.zone_keys(&p, w)? else { return Ok((Known::Bogus, BOGUS_TTL)) };
+            let pk = match self.zone_keys(&p, w)? {
+                Known::Keys(pk) => pk,
+                // a DS from a zone that is itself insecure: n is too, if n's own path says so
+                // (the signer is the answer's to name, and one above an anchor proves nothing)
+                Known::Insecure => return self.from_unsigned(n, parent, w),
+                _ => return Ok((Known::Bogus, BOGUS_TTL)),
+            };
             let refs: Vec<&Record> = pk.iter().collect();
             let Ok(c) = sec::verify_rrset(&set, &sg, &refs, w.now, &w.d.policy, &mut w.sigs) else { return Ok((Known::Bogus, BOGUS_TTL)) };
             let ds: Vec<Ds> = set.iter().filter_map(|r| match &r.data {
@@ -393,12 +430,12 @@ impl Resolver {
         }
         let pk = match self.zone_keys(&p, w)? {
             Known::Keys(pk) => pk,
-            Known::Insecure => return Ok((Known::Insecure, MAX_ZONE_TTL)),
+            Known::Insecure => return self.from_unsigned(n, parent, w),
             _ => return Ok((Known::Bogus, BOGUS_TTL)),
         };
         let refs: Vec<&Record> = pk.iter().collect();
-        let v = self.valid_denials(&s.authority, &p, &refs, w)?;
-        let ttl = v.iter().map(|r| r.ttl).min().unwrap_or(0);
+        // kept no longer than the proof holds (its signatures' time and TTLs, not the records')
+        let (v, ttl) = self.valid_denials(&s.authority, &p, &refs, w)?;
         let rs: Vec<&Record> = v.iter().collect();
         Ok(match sec::deny_ds(n, &rs, &p) {
             Ok(sec::DsDenial::NoCut) if parent.is_some() => (Known::NoCut, ttl),
@@ -414,8 +451,13 @@ impl Resolver {
             // the parent is signed: its answer must be too
             return Ok((Known::Bogus, BOGUS_TTL));
         }
-        Ok(match self.unsigned(sec::parent_of(n), w) {
-            Ok(_) => (Known::Insecure, MAX_ZONE_TTL),
+        // kept no longer than what it rests on: the states of the zones above it
+        let outer = core::mem::replace(&mut w.basis, u32::MAX);
+        let r = self.unsigned(sec::parent_of(n), w);
+        let basis = core::mem::replace(&mut w.basis, outer);
+        w.basis = w.basis.min(basis);
+        Ok(match r {
+            Ok(_) => (Known::Insecure, basis.min(MAX_ZONE_TTL)),
             Err(_) => (Known::Bogus, BOGUS_TTL),
         })
     }

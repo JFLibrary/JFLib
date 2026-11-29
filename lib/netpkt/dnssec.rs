@@ -544,7 +544,8 @@ pub fn verify_rrset(set: &[&Record], sigs: &[(&Record, &Rrsig)], keys: &[&Record
             if verify_sig(s.algorithm, &dk.key, d, &s.signature, p) {
                 let left = s.expiration.wrapping_sub(now);
                 let left = if (left as i32) > 0 { left } else { 0 };
-                let ttl = set.iter().map(|r| r.ttl).min().unwrap_or(0).min(s.original_ttl).min(left);
+                // RFC 4035 5.3.3: the RRset's TTL, the RRSIG's own, its original TTL, its time left
+                let ttl = set.iter().map(|r| r.ttl).min().unwrap_or(0).min(sr.ttl).min(s.original_ttl).min(left);
                 let wildcard = expanded.then(|| suffix(&first.owner, s.labels as usize).to_vec());
                 return Ok(Checked { ttl, signer, wildcard });
             }
@@ -783,10 +784,20 @@ pub fn deny_ds(n: &[u8], rs: &[&Record], zone: &[u8]) -> Result<DsDenial, Fail> 
     if cover.rec.flags & 1 == 1 { Ok(DsDenial::OptOut) } else { Err(Fail::Proof) }
 }
 
-/// that the name a wildcard answered for does not exist (the closest encloser from the RRSIG's
-/// labels): an NSEC covers it
-pub fn wildcard_nsec(qname: &[u8], rs: &[&Record]) -> Result<(), Fail> {
-    if covering(&nsecs(rs), qname).is_some() { Ok(()) } else { Err(Fail::Proof) }
+/// that the name a wildcard answered for does not exist, nor any name between it and the
+/// closest encloser ce (from the RRSIG's labels, Checked::wildcard; RFC 4035 5.3.4): an NSEC
+/// covers the next closer name (one label below ce on the way to qname), and its next name is
+/// not below it (that would make the next closer name an empty non-terminal, which the
+/// wildcard does not answer for)
+pub fn wildcard_nsec(qname: &[u8], ce: &[u8], rs: &[&Record]) -> Result<(), Fail> {
+    if qname == ce || !is_below_or_eq(qname, ce) {
+        return Err(Fail::Proof);
+    }
+    let nc = suffix(qname, label_count(ce) + 1);
+    match covering(&nsecs(rs), nc) {
+        Some((_, nx, _)) if !is_below_or_eq(nx, nc) => Ok(()),
+        _ => Err(Fail::Proof),
+    }
 }
 
 // ---------------------------------------------------------------- denial: NSEC3

@@ -367,7 +367,7 @@ fn loopback_name(h: &str) -> bool {
 
 /// a name without its final dot when that dot is the root's, and whether there was one ("a\."
 /// ends in an escaped dot, part of its label)
-fn strip_root(h: &str) -> (&str, bool) {
+pub(crate) fn strip_root(h: &str) -> (&str, bool) {
     let b = h.as_bytes();
     if b.last() != Some(&b'.') {
         return (h, false);

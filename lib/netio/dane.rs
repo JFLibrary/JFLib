@@ -7,7 +7,9 @@
 //                     the client must not connect)
 //   trust(&Resolver, host, port) -> NetResult<Trust>   Trust::Dane with the usable records, or
 //                     Trust::System without them (RFC 7671 4.1: then PKIX as usual)
-//   check(&[Tlsa], chain, name, now) -> Result<(), String>   what Trust::Dane does in the handshake
+//   check(&[Tlsa], chain, name, ocsp, now) -> Result<Match, String>   what Trust::Dane does in
+//                     the handshake; Match says what decided (Match::pkix: the system's check,
+//                     so the client's Revocation holds as for Trust::System)
 //
 // Usages (RFC 7671): DANE-EE (3) the server's certificate or key itself: neither its name nor
 // its validity is checked (5.1); DANE-TA (2) a certificate of the chain the server sent (or the
@@ -18,7 +20,10 @@
 // exact, 1 SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of
 // a digest of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable
 // record that matches is enough.  The resolver must validate (Config::dnssec): without it
-// lookup finds no secure records.
+// lookup finds no secure records.  A host name with a final dot is looked up as it is, without
+// the search domains.  Revocation (tls::Revocation, a stapled OCSP response) counts where the
+// system's check decides (PKIX-TA, PKIX-EE, no usable record), not for DANE-EE and DANE-TA,
+// whose record is the trust (RFC 7671 5.1, 5.2).
 
 use alloc::format;
 use alloc::string::String;
@@ -102,7 +107,9 @@ impl Tlsa {
 
 /// the TLSA records of _port._tcp.host when DNSSEC says they are secure
 pub fn lookup(r: &Resolver, host: &str, port: u16) -> NetResult<Option<Vec<Tlsa>>> {
-    let name = format!("_{}._tcp.{}", port, host.trim_end_matches('.'));
+    // an absolute host name stays absolute: no search domain in front of the TLSA lookup
+    let (bare, absolute) = crate::dns::strip_root(host);
+    let name = format!("_{}._tcp.{}{}", port, bare, if absolute { "." } else { "" });
     match r.lookup(&name, TYPE_TLSA) {
         Ok(l) if l.security == Security::Secure => Ok(Some(l.records.iter().filter_map(Tlsa::from_rr).collect::<Vec<_>>()).filter(|v| !v.is_empty())),
         Ok(_) => Ok(None),
@@ -120,22 +127,47 @@ pub fn trust(r: &Resolver, host: &str, port: u16) -> NetResult<Trust> {
     })
 }
 
+/// what decided a chain in check
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Match {
+    /// a record of this usage (USAGE_*) matched
+    Record(u8),
+    /// no usable record: the system's check (RFC 7671 4.1)
+    System,
+}
+
+impl Match {
+    /// the system's check decided (PKIX-TA, PKIX-EE, no usable record): revocation counts as
+    /// for Trust::System
+    pub fn pkix(self) -> bool {
+        matches!(self, Match::System | Match::Record(USAGE_PKIX_TA | USAGE_PKIX_EE))
+    }
+}
+
+/// whether records may let the system's check decide (a PKIX usage, or none usable): a client
+/// then asks for a stapled OCSP response as with Trust::System
+pub fn may_use_pkix(tlsa: &[Tlsa]) -> bool {
+    let mut usable = tlsa.iter().filter(|t| t.usable()).peekable();
+    usable.peek().is_none() || usable.any(|t| matches!(t.usage, USAGE_PKIX_TA | USAGE_PKIX_EE))
+}
+
 /// a server's chain (leaf first) against TLSA records; name is the server's name (DANE-TA and
-/// the PKIX usages check it), now Unix seconds.  Without a usable record the system's check
-/// decides (RFC 7671 4.1)
-pub fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, now: i64) -> Result<(), String> {
+/// the PKIX usages check it), ocsp the response the server stapled (for the system's check),
+/// now Unix seconds.  Without a usable record the system's check decides (RFC 7671 4.1)
+pub fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, ocsp: Option<&[u8]>, now: i64) -> Result<Match, String> {
     let usable: Vec<&Tlsa> = tlsa.iter().filter(|t| t.usable()).collect();
     let Some(leaf) = chain.first() else { return Err(String::from("no certificate")) };
     if usable.is_empty() {
-        return crate::roots::verify_system(chain, name, &[], None, now).map_err(|e| format!("{:?}", e.reason));
+        return crate::roots::verify_system(chain, name, &[], ocsp, now).map(|_| Match::System).map_err(|e| format!("{:?}", e.reason));
     }
     let mut why = String::from("no TLSA record matches the server's certificates");
     // the system's verdict, asked once and only for a PKIX usage
     let mut pkix: Option<bool> = None;
-    let mut pkix_ok = || *pkix.get_or_insert_with(|| crate::roots::verify_system(chain, name, &[], None, now).is_ok());
+    let mut pkix_ok = || *pkix.get_or_insert_with(|| crate::roots::verify_system(chain, name, &[], ocsp, now).is_ok());
     for t in usable {
         match t.usage {
-            USAGE_DANE_EE if t.matches(leaf) => return Ok(()),
+            USAGE_DANE_EE if t.matches(leaf) => return Ok(Match::Record(USAGE_DANE_EE)),
             USAGE_DANE_TA => {
                 // the anchor: a certificate the server sent, or the record's own (2 0 0)
                 let own = (t.selector == SELECTOR_CERT && t.matching == MATCH_EXACT).then(|| Cert::parse(&t.data)).flatten();
@@ -144,13 +176,13 @@ pub fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, now: i64) -> Result<(), 
                     continue;
                 }
                 match x509::verify_chain(chain, &anchors, now, Some(name), Usage::Server) {
-                    Ok(()) => return Ok(()),
+                    Ok(()) => return Ok(Match::Record(USAGE_DANE_TA)),
                     Err(e) => why = format!("DANE-TA: {}", e),
                 }
             }
             USAGE_PKIX_EE if t.matches(leaf) => {
                 if pkix_ok() {
-                    return Ok(());
+                    return Ok(Match::Record(USAGE_PKIX_EE));
                 }
                 why = String::from("PKIX-EE: the system does not trust the chain");
             }
@@ -166,7 +198,7 @@ pub fn check(tlsa: &[Tlsa], chain: &[Cert], name: &str, now: i64) -> Result<(), 
                 if !pkix_ok() {
                     why = String::from("PKIX-TA: the system does not trust the chain");
                 } else if x509::verify_chain(chain, &cas, now, Some(name), Usage::Server).is_ok() {
-                    return Ok(());
+                    return Ok(Match::Record(USAGE_PKIX_TA));
                 } else {
                     why = String::from("PKIX-TA: the chain does not lead to the CA of the record");
                 }

@@ -75,6 +75,20 @@ enum Tweak {
     /// NODATA with the NSEC of the wildcard above, its owner expanded to the name (as Unbound
     /// 1.24's auth-zone sends it): signed, but no proof for that name (RFC 4035 5.4)
     WildNsec,
+    /// the name's signed records, and beside them a forged CNAME to evil.secure.test with a
+    /// forged A there (which a reader following the CNAME takes)
+    CnameMix,
+    /// the name's signed records with RCODE NXDOMAIN
+    NxPositive,
+    /// RRSIGs that name the root as their signer
+    SignerRoot,
+    /// NXDOMAIN whose NSEC and SOA signatures name the root as their signer
+    NxRootSigner,
+    /// the A of the wildcard two labels up, expanded to the name, with the NSEC that covers
+    /// the name (but not the next closer name, an empty non-terminal)
+    WildEnt,
+    /// signatures whose own TTL is 30 s (the RRset's 300)
+    ShortSig,
 }
 
 struct Zone {
@@ -203,12 +217,14 @@ impl Universe {
             let tag = Dnskey { flags: *f, protocol: 3, algorithm: k.alg(), key: k.public() }.key_tag();
             // (a wildcard's records are signed as "*.ce": label_count leaves the "*" out)
             let labels = sec::label_count(&owner) as u8;
-            let mut s = Rrsig { type_covered: set[0].rtype, algorithm: k.alg(), labels, original_ttl: set[0].ttl, expiration: exp, inception: inc, key_tag: tag, signer: z.apex.clone(), signature: Vec::new() };
+            let signer = if tweak == Some(Tweak::SignerRoot) { String::from(".") } else { z.apex.clone() };
+            let mut s = Rrsig { type_covered: set[0].rtype, algorithm: k.alg(), labels, original_ttl: set[0].ttl, expiration: exp, inception: inc, key_tag: tag, signer, signature: Vec::new() };
             s.signature = k.sign(&sec::signing_input(&refs, &s).unwrap_or_default());
             if tweak == Some(Tweak::BadSig) {
                 s.signature[3] ^= 0x40;
             }
-            out.push(Rr::new(&set[0].name, set[0].ttl, RData::Rrsig(s)));
+            let ttl = if tweak == Some(Tweak::ShortSig) { 30 } else { set[0].ttl };
+            out.push(Rr::new(&set[0].name, ttl, RData::Rrsig(s)));
         }
     }
 
@@ -315,6 +331,45 @@ impl Universe {
             m.header.rcode = 3;
             self.soa(z, &mut m.authority);
             return;
+        }
+        match z.tweak(&qn) {
+            Some(Tweak::CnameMix) => {
+                self.push(z, z.rrs_at(&qn, qtype), &mut m.answers);
+                m.answers.push(Rr::new(qname, TTL, RData::Cname(String::from("evil.secure.test"))));
+                m.answers.push(Rr::new("evil.secure.test", TTL, RData::A(netpkt::Ipv4([127, 0, 0, 99]))));
+                return;
+            }
+            Some(Tweak::NxPositive) => {
+                self.push(z, z.rrs_at(&qn, qtype), &mut m.answers);
+                m.header.rcode = 3;
+                self.soa(z, &mut m.authority);
+                return;
+            }
+            Some(Tweak::NxRootSigner) => {
+                m.header.rcode = 3;
+                let mut auth = Vec::new();
+                self.soa(z, &mut auth);
+                self.deny(z, &[], &[qn.clone()], &mut auth);
+                for r in auth.iter_mut() {
+                    if let RData::Rrsig(x) = &mut r.data {
+                        x.signer = String::from(".");
+                    }
+                }
+                m.authority.extend(auth);
+                return;
+            }
+            Some(Tweak::WildEnt) => {
+                let mut wc = Vec::from(&b"\x01*"[..]);
+                wc.extend_from_slice(sec::parent_of(sec::parent_of(&qn)));
+                let set: Vec<Rr> = z.rrs_at(&wc, qtype);
+                let mut sigs = Vec::new();
+                self.sign(z, &set, &mut sigs);
+                m.answers.extend(set.into_iter().map(|r| Rr { name: String::from(qname), ..r }));
+                m.answers.extend(sigs.into_iter().map(|r| Rr { name: String::from(qname), ..r }));
+                self.deny(z, &[], &[qn.clone()], &mut m.authority);
+                return;
+            }
+            _ => {}
         }
         if z.tweak(&qn) == Some(Tweak::WildNsec) {
             let mut wc = Vec::from(&b"\x01*"[..]);
@@ -487,6 +542,18 @@ fn universe(port: u16, leaf: &Cert, ca: &Cert) -> (Universe, Vec<Ds>) {
     secure.add("real.wc.secure.test", RData::Mx { pref: 10, host: String::from("host.secure.test") });
     secure.tweaks.push((String::from("real.wc.secure.test"), Tweak::WildNsec));
     secure.tweaks.push((String::from("y.wild.secure.test"), Tweak::WildNsec));
+    // what the review of #59 found: records an answer's reader and its validator saw apart
+    for (n, tw) in [("mix", Tweak::CnameMix), ("nxpos", Tweak::NxPositive), ("rootsig", Tweak::SignerRoot), ("shortsig", Tweak::ShortSig)] {
+        let name = format!("{}.secure.test", n);
+        secure.add(&name, a(4));
+        secure.tweaks.push((name, tw));
+    }
+    secure.tweaks.push((String::from("nxroot.secure.test"), Tweak::NxRootSigner));
+    // a wildcard whose next closer name below is an empty non-terminal (b.w2, above c.b.w2):
+    // it answers for x.w2, not for a.b.w2 (NXDOMAIN)
+    secure.add("*.w2.secure.test", a(5));
+    secure.add("c.b.w2.secure.test", a(6));
+    secure.tweaks.push((String::from("a.b.w2.secure.test"), Tweak::WildEnt));
     secure.add("a.ent.secure.test", a(3));
     secure.add("dn.secure.test", RData::Dname(String::from("nsec3.test")));
     // more than 1232 bytes: truncated over UDP, asked again over TCP
@@ -507,6 +574,8 @@ fn universe(port: u16, leaf: &Cert, ca: &Cert) -> (Universe, Vec<Ds>) {
     secure.add(&t("full.secure.test"), tlsa(3, 0, 0, leaf.der.clone()));
     secure.add(&t("sha512.secure.test"), tlsa(3, 1, 2, crypto::sha512(&leaf.spki()).to_vec()));
     secure.add(&t("unusable.secure.test"), tlsa(7, 1, 1, spki256.clone()));
+    // where a relative "dane.secure.test" with the search domain secure.test leads first
+    secure.add(&t("dane.secure.test.secure.test"), tlsa(3, 1, 1, vec![0x66; 32]));
 
     let mut nsec3 = Zone::new("nsec3.test", vec![(ed(21), 257)], Some((0, false)));
     nsec3.add("host.nsec3.test", a(5));
@@ -525,6 +594,13 @@ fn universe(port: u16, leaf: &Cert, ca: &Cert) -> (Universe, Vec<Ds>) {
     let mut island = Zone::new("island.test", vec![(ed(32), 257)], None);
     island.add("host.island.test", a(11));
     island.no_ds = true;
+    // a signed zone below it with a signed DS there: insecure too (the island is)
+    let mut kid = Zone::new("kid.island.test", vec![(ed(36), 257)], None);
+    kid.add("host.kid.island.test", a(18));
+    island.add("kid.island.test", RData::Ns(String::from("ns.kid.island.test")));
+    for d in ds_of(&kid) {
+        island.add("kid.island.test", RData::Ds(d));
+    }
     let mut unknown = Zone::new("unknown-alg.test", vec![(ed(33), 257)], None);
     unknown.add("host.unknown-alg.test", a(12));
     unknown.ds_alg = Some(253);
@@ -558,6 +634,7 @@ fn universe(port: u16, leaf: &Cert, ca: &Cert) -> (Universe, Vec<Ds>) {
     let anchors = ds_of(&root);
     let mut zones = vec![root, tld];
     zones.extend(children);
+    zones.push(kid);
     (Universe { zones, now }, anchors)
 }
 
@@ -639,6 +716,7 @@ pub fn run(t: &mut T) {
         return;
     };
     let (u, anchors) = universe(port, &leaf, &ca);
+    let secure_ds = u.zones.iter().find(|z| z.apex == "secure.test").map(ds_of).unwrap_or_default();
     let Some(addr) = serve(u) else {
         t.check("dnssec test server", false);
         return;
@@ -694,6 +772,11 @@ pub fn run(t: &mut T) {
         ("fakenx.secure.test", a, "bogus"),
         ("real.wc.secure.test", mx, "bogus"),
         ("y.wild.secure.test", mx, "bogus"),
+        ("mix.secure.test", a, "bogus"),
+        ("nxpos.secure.test", a, "bogus"),
+        ("x.w2.secure.test", a, "1 Secure"),
+        ("a.b.w2.secure.test", a, "bogus"),
+        ("host.kid.island.test", a, "1 Insecure"),
         ("host.badds.test", a, "bogus"),
         ("host.stripds.test", a, "bogus"),
         (".", wire::TYPE_DNSKEY, "1 Secure"),
@@ -703,6 +786,17 @@ pub fn run(t: &mut T) {
     }
     // kept no longer than its signature holds (RFC 4035 5.3.3): the record's TTL is 300
     t.check("dnssec TTL capped by the signature's end", r.lookup("soon.secure.test", a).is_ok_and(|l| l.ttl <= 100 && l.ttl > 0));
+    t.check("dnssec TTL capped by the RRSIG's own TTL", r.lookup("shortsig.secure.test", a).is_ok_and(|l| l.ttl <= 30 && l.ttl > 0));
+    // only secure.test as the anchor: a signer named above it (the root, which no anchor
+    // covers) makes nothing below the anchor insecure
+    let mut d2 = Dnssec::none();
+    for x in &secure_ds {
+        d2 = d2.anchor("secure.test", x.clone());
+    }
+    let r2 = Resolver::new(Config { dnssec: Some(d2), ..cfg.clone() });
+    t.eq("dnssec anchored at secure.test: host", look(&r2, "host.secure.test", a), String::from("1 Secure"));
+    t.eq("dnssec anchored at secure.test: a signer above the anchor", look(&r2, "rootsig.secure.test", a), String::from("bogus"));
+    t.eq("dnssec anchored at secure.test: an NXDOMAIN signed above the anchor", look(&r2, "nxroot.secure.test", a), String::from("bogus"));
     // again from the cache: the same; a bogus answer again bogus
     t.eq("dnssec cached secure", look(&r, "host.secure.test", a), String::from("1 Secure"));
     t.eq("dnssec cached bogus", look(&r, "badsig.secure.test", a), String::from("bogus"));
@@ -756,13 +850,23 @@ pub fn run(t: &mut T) {
     // dane::check without DNS: the leaf's SPKI matches; with the leaf alone DANE-TA has no CA
     let tl = netio::dane::Tlsa { usage: 3, selector: 1, matching: 1, data: crypto::sha256(&leaf.spki()).to_vec() };
     let now = (plat::unix_time_ns() / 1_000_000_000) as i64;
-    t.check("dane check: DANE-EE", netio::dane::check(core::slice::from_ref(&tl), core::slice::from_ref(&leaf), "any.name", now).is_ok());
-    t.check("dane check: DANE-EE expired too (RFC 7671 5.1)", netio::dane::check(core::slice::from_ref(&tl), core::slice::from_ref(&leaf), "x", now + 400 * 86_400).is_ok());
+    use netio::dane::Match;
+    t.check("dane check: DANE-EE", netio::dane::check(core::slice::from_ref(&tl), core::slice::from_ref(&leaf), "any.name", None, now) == Ok(Match::Record(3)));
+    t.check("dane check: DANE-EE is not PKIX (no revocation)", !Match::Record(3).pkix() && !Match::Record(2).pkix() && Match::Record(1).pkix() && Match::System.pkix());
+    t.check("dane check: DANE-EE expired too (RFC 7671 5.1)", netio::dane::check(core::slice::from_ref(&tl), core::slice::from_ref(&leaf), "x", None, now + 400 * 86_400).is_ok());
     let ta = netio::dane::Tlsa { usage: 2, selector: 0, matching: 1, data: crypto::sha256(&ca.der).to_vec() };
-    t.check("dane check: DANE-TA without the CA in the chain", netio::dane::check(core::slice::from_ref(&ta), core::slice::from_ref(&leaf), "ta.secure.test", now).is_err());
-    t.check("dane check: DANE-TA with it", netio::dane::check(core::slice::from_ref(&ta), &[leaf.clone(), ca.clone()], "ta.secure.test", now).is_ok());
+    t.check("dane check: DANE-TA without the CA in the chain", netio::dane::check(core::slice::from_ref(&ta), core::slice::from_ref(&leaf), "ta.secure.test", None, now).is_err());
+    t.check("dane check: DANE-TA with it", netio::dane::check(core::slice::from_ref(&ta), &[leaf.clone(), ca.clone()], "ta.secure.test", None, now) == Ok(Match::Record(2)));
     let full_ca = netio::dane::Tlsa { usage: 2, selector: 0, matching: 0, data: ca.der.clone() };
-    t.check("dane check: DANE-TA 2 0 0 brings its CA", netio::dane::check(core::slice::from_ref(&full_ca), core::slice::from_ref(&leaf), "ta.secure.test", now).is_ok());
+    t.check("dane check: DANE-TA 2 0 0 brings its CA", netio::dane::check(core::slice::from_ref(&full_ca), core::slice::from_ref(&leaf), "ta.secure.test", None, now).is_ok());
+    t.check("dane: PKIX may decide with a PKIX record or none usable, not with DANE-EE alone", netio::dane::may_use_pkix(&[]) && !netio::dane::may_use_pkix(core::slice::from_ref(&tl)) && netio::dane::may_use_pkix(&[tl.clone(), netio::dane::Tlsa { usage: 1, ..tl.clone() }]));
+    // an absolute host name: its TLSA record without the search domains (with ndots 5 and the
+    // search domain secure.test, a relative one is asked as NAME.secure.test first)
+    let rs = Resolver::new(Config { search: vec![String::from("secure.test")], ndots: 5, ..cfg.clone() });
+    let want = crypto::sha256(&leaf.spki()).to_vec();
+    let got = |h: &str| netio::dane::lookup(&rs, h, port).ok().flatten().is_some_and(|v| v.iter().all(|t| t.data == want));
+    t.check("dane lookup: an absolute host name, no search domain", got("dane.secure.test."));
+    t.check("dane lookup: ... the relative one takes the search domain's record", !got("dane.secure.test"));
     let short = netio::dane::Tlsa { usage: 3, selector: 1, matching: 1, data: vec![1; 31] };
     t.check("dane check: a digest of the wrong length is not usable", !short.usable());
 }

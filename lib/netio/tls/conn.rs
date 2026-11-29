@@ -464,6 +464,9 @@ pub struct Conn {
     /// a client: until when the good stapled response checked counts (this handshake's, or the
     /// session's on a resumption); tickets carry it on
     staple_until: Option<i64>,
+    /// a client: the server's chain was taken by a check the revocation settings hold for (a
+    /// CA's, the system's; Trust::Dane by a PKIX usage), so its staple is checked
+    pkix: bool,
     /// a server: the client asked for a stapled OCSP response
     status_wanted: bool,
 }
@@ -550,6 +553,7 @@ impl Conn {
             test_groups: Vec::new(),
             staple: None,
             staple_until: None,
+            pkix: false,
             status_acked: false,
             status_wanted: false,
         }
@@ -592,7 +596,7 @@ impl Conn {
         if let Some(cache) = cfg.sessions.as_ref() {
             c.session_key = session::session_key(&cfg);
             // Required takes no session whose handshake checked no good staple
-            let checks = cfg.revocation == Revocation::Required && matches!(cfg.trust, Trust::Anchors(_) | Trust::System(_) | Trust::Custom(_));
+            let checks = cfg.revocation == Revocation::Required && revocation_counts(&cfg.trust);
             c.offer = cache.take(&c.session_key).filter(|s| !checks || s.status_until.is_some());
         }
         c.early_out = Vec::from(early);
@@ -1632,18 +1636,20 @@ impl Conn {
 
     fn check_server_chain(&mut self) -> Result<(), TlsError> {
         let cfg = self.ccfg.as_ref().ok_or(fail(AL_INTERNAL_ERROR, "config"))?;
-        check_trust(&cfg.trust, &self.peer, Some(&cfg.server_name), Usage::Server, self.staple.as_deref())
+        self.pkix = check_trust(&cfg.trust, &self.peer, Some(&cfg.server_name), Usage::Server, self.staple.as_deref())?;
+        Ok(())
     }
 
     fn check_client_chain(&mut self) -> Result<(), TlsError> {
         let trust = self.scfg.as_ref().and_then(|c| c.client_auth.as_ref()).ok_or(fail(AL_UNEXPECTED_MESSAGE, "certificate not requested"))?;
-        check_trust(trust, &self.peer, None, Usage::Client, None)
+        check_trust(trust, &self.peer, None, Usage::Client, None).map(|_| ())
     }
 
     /// a client asks for a stapled OCSP response when it checks the certificate against a CA
-    /// (not a pinned one, not Trust::Any) and revocation is on
+    /// (not a pinned one, not Trust::Any; with Trust::Dane when a PKIX usage may decide) and
+    /// revocation is on
     fn asks_status(&self) -> bool {
-        self.ccfg.as_ref().is_some_and(|c| c.revocation != Revocation::Off && matches!(c.trust, Trust::Anchors(_) | Trust::System(_) | Trust::Custom(_)))
+        self.ccfg.as_ref().is_some_and(|c| c.revocation != Revocation::Off && revocation_counts(&c.trust))
     }
 
     /// the stapled OCSP response against ClientConfig::revocation, once the chain is trusted: a
@@ -1651,7 +1657,8 @@ impl Conn {
     /// says revoked ends the handshake; a missing, unusable or unknown one only when a response
     /// is required (Revocation::Required, a must-staple certificate)
     fn check_staple(&mut self) -> Result<(), TlsError> {
-        if !self.asks_status() {
+        // DANE-EE and DANE-TA: the record is the trust, no PKIX revocation (RFC 7671 5.1, 5.2)
+        if !self.asks_status() || !self.pkix {
             return Ok(());
         }
         let cfg = self.ccfg.as_ref().ok_or(fail(AL_INTERNAL_ERROR, "config"))?;
@@ -1661,10 +1668,11 @@ impl Conn {
             return if required { Err(fail(AL_BAD_CERTIFICATE_STATUS_RESPONSE, "no stapled OCSP response")) } else { Ok(()) };
         };
         // the issuer: in the chain, else among the anchors (a leaf right below a root)
-        let system = matches!(cfg.trust, Trust::System(_)).then(crate::roots::system_anchors);
+        let system = matches!(cfg.trust, Trust::System(_) | Trust::Dane(_)).then(crate::roots::system_anchors);
         let (a, b): (&[Cert], &[Cert]) = match &cfg.trust {
             Trust::Anchors(a) => (a, &[]),
             Trust::System(extra) => (extra, system.as_deref().map_or(&[][..], |v| v.as_slice())),
+            Trust::Dane(_) => (&[], system.as_deref().map_or(&[][..], |v| v.as_slice())),
             _ => (&[], &[]),
         };
         let issuer = self.peer[1..].iter().chain(a).chain(b).find(|c| leaf.signed_by(c));
@@ -2610,7 +2618,19 @@ fn verify_cv(body: &[u8], leaf: &Cert, server: bool, hash: &[u8]) -> Result<(), 
 
 /// the chain against the trust; ocsp: the server's stapled response, handed to the system with
 /// Trust::System (netio checks it itself in check_staple)
-fn check_trust(trust: &Trust, chain: &[Cert], name: Option<&String>, usage: Usage, ocsp: Option<&[u8]>) -> Result<(), TlsError> {
+/// whether a trust's verdict is one revocation counts for (Revocation, a stapled response): a
+/// CA's, the system's, the program's; Trust::Dane when a PKIX usage may decide
+fn revocation_counts(trust: &Trust) -> bool {
+    match trust {
+        Trust::Anchors(_) | Trust::System(_) | Trust::Custom(_) => true,
+        Trust::Dane(tlsa) => crate::dane::may_use_pkix(tlsa),
+        _ => false,
+    }
+}
+
+/// a chain against a trust -> whether revocation counts for what took it (revocation_counts,
+/// and for Trust::Dane the usage that matched)
+fn check_trust(trust: &Trust, chain: &[Cert], name: Option<&String>, usage: Usage, ocsp: Option<&[u8]>) -> Result<bool, TlsError> {
     if matches!(trust, Trust::Anchors(_) | Trust::System(_)) && name.is_some_and(|n| n.is_empty()) {
         return Err(fail(AL_BAD_CERTIFICATE, "no server name to check"));
     }
@@ -2618,14 +2638,15 @@ fn check_trust(trust: &Trust, chain: &[Cert], name: Option<&String>, usage: Usag
     let now = plat::unix_time_ns() / 1_000_000_000;
     let expired = now > leaf.not_after || now < leaf.not_before;
     match trust {
-        Trust::Any => Ok(()),
+        Trust::Any => Ok(false),
         Trust::Pinned(pins) => {
             let fp = crypto::sha256(&leaf.der);
-            if pins.iter().any(|p| crypto::ct_eq(p, &fp)) { Ok(()) } else { Err(fail(AL_BAD_CERTIFICATE, "certificate not pinned")) }
+            if pins.iter().any(|p| crypto::ct_eq(p, &fp)) { Ok(false) } else { Err(fail(AL_BAD_CERTIFICATE, "certificate not pinned")) }
         }
         Trust::Anchors(anchors) => {
             let name = name.filter(|n| !n.is_empty()).map(|s| s.as_str());
             verify_chain(chain, anchors, now, name, usage)
+                .map(|_| true)
                 .map_err(|_| if expired { fail(AL_CERTIFICATE_EXPIRED, "certificate expired") } else { fail(AL_UNKNOWN_CA, "certificate not trusted") })
         }
         Trust::System(extra) => {
@@ -2643,7 +2664,7 @@ fn check_trust(trust: &Trust, chain: &[Cert], name: Option<&String>, usage: Usag
                 _ if extra.is_empty() => Err(Refused::new(Reason::UnknownCa, "the system's CAs are for servers")),
                 _ => verify_chain(chain, extra, now, Some(name).filter(|n| !n.is_empty()), usage).map_err(|t| Refused::new(Reason::UnknownCa, t)),
             };
-            r.map_err(|e| match e.reason {
+            r.map(|_| true).map_err(|e| match e.reason {
                 Reason::UnknownCa if !name.is_empty() && !leaf.names(name) => fail(AL_BAD_CERTIFICATE, "certificate for another name"),
                 Reason::UnknownCa => fail(AL_UNKNOWN_CA, "certificate not trusted"),
                 Reason::Expired => fail(AL_CERTIFICATE_EXPIRED, "certificate expired"),
@@ -2653,7 +2674,9 @@ fn check_trust(trust: &Trust, chain: &[Cert], name: Option<&String>, usage: Usag
                 _ => fail(AL_BAD_CERTIFICATE, "certificate refused by the system's check"),
             })
         }
-        Trust::Custom(check) => check(chain, name.map(|s| s.as_str()).unwrap_or(""), now).map_err(|_| fail(AL_BAD_CERTIFICATE, "certificate refused by the program's check")),
-        Trust::Dane(tlsa) => crate::dane::check(tlsa, chain, name.map(|s| s.as_str()).unwrap_or(""), now).map_err(|_| fail(AL_BAD_CERTIFICATE, "certificate does not match the TLSA records")),
+        Trust::Custom(check) => check(chain, name.map(|s| s.as_str()).unwrap_or(""), now).map(|_| true).map_err(|_| fail(AL_BAD_CERTIFICATE, "certificate refused by the program's check")),
+        Trust::Dane(tlsa) => crate::dane::check(tlsa, chain, name.map(|s| s.as_str()).unwrap_or(""), ocsp, now)
+            .map(|m| m.pkix())
+            .map_err(|_| fail(AL_BAD_CERTIFICATE, "certificate does not match the TLSA records")),
     }
 }
