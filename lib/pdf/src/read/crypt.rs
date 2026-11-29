@@ -9,6 +9,9 @@
 // An incremental update (pdf::edit) encrypts what it adds with the document's key: RC4 as it
 // is, AES-CBC with PKCS#7 padding behind an IV that a hash of the key, the object and the data
 // gives (the same update always gives the same bytes; equal data in one object is all it shows).
+// create() makes the handler of a file being written (pdf::Encryption, encrypt.rs): revision 6
+// (Algorithms 8 to 10 of ISO 32000-2: /U, /UE, /O, /OE, /Perms over a random file key) or
+// revision 4 with AESV2 (Algorithms 3 and 5: /O and /U, the key from the user password).
 
 use super::object::{Dict, Name, Object, Ref};
 use super::Error;
@@ -214,7 +217,126 @@ fn user_ok(key: &[u8], u: &[u8], id0: &[u8], r: u8) -> bool {
     u.len() >= 16 && x[..] == u[..16]
 }
 
+/// a password of revisions 5 and 6: UTF-8, at most 127 bytes (cut at a character)
+fn utf8_password(password: &str) -> &[u8] {
+    let mut n = password.len().min(127);
+    while !password.is_char_boundary(n) {
+        n -= 1;
+    }
+    &password.as_bytes()[..n]
+}
+
+/// a password of revisions 2 to 4 padded to 32 bytes (Algorithm 2, step a)
+fn padded(pw: &[u8]) -> [u8; 32] {
+    let mut p = [0u8; 32];
+    let l = pw.len().min(32);
+    p[..l].copy_from_slice(&pw[..l]);
+    p[l..].copy_from_slice(&PAD[..32 - l]);
+    p
+}
+
+/// a password for AES-128 as Latin-1 (what open() takes), None when a character is not
+fn latin1(s: &str) -> Option<Vec<u8>> {
+    s.chars().map(|c| u8::try_from(c as u32).ok()).collect()
+}
+
+/// 32 bytes encrypted with AES-256-CBC under `key`, a zero IV and no padding (/UE, /OE)
+fn wrap32(key: &[u8; 32], data: &[u8; 32]) -> Vec<u8> {
+    let mut out = data.to_vec();
+    if let Some(aes) = Aes::new(key) {
+        aes_cbc_encrypt(&aes, &[0; 16], &mut out);
+    }
+    out
+}
+
 impl Crypt {
+    /// a new standard security handler for `e` (writing): its key and its /Encrypt dictionary.
+    /// `seed` gives the key and the salts (encrypt.rs), `id0` is the file's first /ID string
+    pub(crate) fn create(e: &crate::Encryption, seed: &[u8; 32], id0: &[u8]) -> Result<(Crypt, Dict), Error> {
+        use crate::encrypt::derive;
+        let p = e.permissions.p();
+        let meta = e.encrypt_metadata;
+        let mut d = Dict::new();
+        d.insert("Filter", Object::name("Standard"));
+        let mut cf = Dict::new();
+        cf.insert("AuthEvent", Object::name("DocOpen"));
+        let (key, method) = match e.cipher {
+            crate::Cipher::Aes256 => {
+                let (u_pw, o_pw) = (utf8_password(&e.user), utf8_password(&e.owner));
+                let salts = derive(seed, b"salts");
+                let key = derive(seed, b"file key");
+                let mut u = hash6(u_pw, &salts[0..8], &[], 6).to_vec();
+                u.extend_from_slice(&salts[0..16]);
+                let ue = wrap32(&hash6(u_pw, &salts[8..16], &[], 6), &key);
+                let mut o = hash6(o_pw, &salts[16..24], &u, 6).to_vec();
+                o.extend_from_slice(&salts[16..32]);
+                let oe = wrap32(&hash6(o_pw, &salts[24..32], &u, 6), &key);
+                // Algorithm 10: /P, four 0xFF, T or F for EncryptMetadata, "adb", four random bytes
+                let mut perms = [0u8; 16];
+                perms[..4].copy_from_slice(&p.to_le_bytes());
+                perms[4..8].copy_from_slice(&[0xFF; 4]);
+                perms[8] = if meta { b'T' } else { b'F' };
+                perms[9..12].copy_from_slice(b"adb");
+                perms[12..].copy_from_slice(&derive(seed, b"perms")[..4]);
+                Aes::new(&key).ok_or(Error::Invalid("the encryption key"))?.encrypt(&mut perms);
+                d.insert("V", Object::Int(5));
+                d.insert("R", Object::Int(6));
+                d.insert("Length", Object::Int(256));
+                d.insert("O", Object::String(o));
+                d.insert("U", Object::String(u));
+                d.insert("OE", Object::String(oe));
+                d.insert("UE", Object::String(ue));
+                d.insert("Perms", Object::String(perms.to_vec()));
+                cf.insert("CFM", Object::name("AESV3"));
+                cf.insert("Length", Object::Int(32));
+                (key.to_vec(), Method::Aes256)
+            }
+            crate::Cipher::Aes128 => {
+                let user = latin1(&e.user).ok_or(Error::Invalid("an AES-128 password with characters outside Latin-1"))?;
+                let owner = latin1(&e.owner).ok_or(Error::Invalid("an AES-128 password with characters outside Latin-1"))?;
+                // Algorithm 3: /O from the owner password
+                let mut h = crypto::md5(&padded(&owner));
+                for _ in 0..50 {
+                    h = crypto::md5(&h);
+                }
+                let mut o = padded(&user).to_vec();
+                for i in 0..=19u8 {
+                    let k: Vec<u8> = h.iter().map(|&c| c ^ i).collect();
+                    rc4(&k, &mut o);
+                }
+                let key = key_r4(&user, &o, p, id0, 4, 16, meta);
+                // Algorithm 5: /U, then 16 bytes of padding
+                let mut u = crypto::md5_parts(&[&PAD[..], id0]).to_vec();
+                for i in 0..=19u8 {
+                    let k: Vec<u8> = key.iter().map(|&c| c ^ i).collect();
+                    rc4(&k, &mut u);
+                }
+                u.extend_from_slice(&derive(seed, b"u padding")[..16]);
+                d.insert("V", Object::Int(4));
+                d.insert("R", Object::Int(4));
+                d.insert("Length", Object::Int(128));
+                d.insert("O", Object::String(o));
+                d.insert("U", Object::String(u));
+                cf.insert("CFM", Object::name("AESV2"));
+                cf.insert("Length", Object::Int(16));
+                (key, Method::Aes128)
+            }
+        };
+        let mut cfs = Dict::new();
+        cfs.insert("StdCF", Object::Dict(cf));
+        d.insert("CF", Object::Dict(cfs));
+        d.insert("StmF", Object::name("StdCF"));
+        d.insert("StrF", Object::name("StdCF"));
+        d.insert("P", Object::Int(p as i32 as i64));
+        if !meta {
+            d.insert("EncryptMetadata", Object::Bool(false));
+        }
+        let mut filters = BTreeMap::new();
+        filters.insert(Name(b"StdCF".to_vec()), method);
+        let revision = if method == Method::Aes256 { 6 } else { 4 };
+        Ok((Crypt { key, strings: method, streams: method, files: method, filters, encrypt_metadata: meta, permissions: p, owner: true, revision }, d))
+    }
+
     /// the handler of an /Encrypt dictionary (references resolved), with the first /ID string
     pub fn open(enc: &Dict, id0: &[u8], password: &str) -> Result<Crypt, Error> {
         if !enc.is("Filter", "Standard") {
@@ -250,15 +372,7 @@ impl Crypt {
         }
         let mut c = Crypt { key: Vec::new(), strings, streams, files, filters, encrypt_metadata: meta, permissions: p, owner: false, revision: r };
         if r >= 5 {
-            // UTF-8, at most 127 bytes
-            let mut pw = password.as_bytes();
-            if pw.len() > 127 {
-                let mut n = 127;
-                while !password.is_char_boundary(n) {
-                    n -= 1;
-                }
-                pw = &pw[..n];
-            }
+            let pw = utf8_password(password);
             let (oe, ue) = (bytes(enc, "OE"), bytes(enc, "UE"));
             if o.len() < 48 || u.len() < 48 || oe.len() < 32 || ue.len() < 32 {
                 return Err(Error::Damaged("the encryption dictionary"));

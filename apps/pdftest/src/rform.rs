@@ -86,6 +86,11 @@ fn value(doc: &Document, name: &str) -> Option<Vec<String>> {
 
 /// the writer's form: every kind of field on a page of 200 x 200 points
 fn writer_form(font: Option<&[u8]>) -> Result<Vec<u8>, String> {
+    writer_form_doc(font)?.write().map_err(|e| format!("{e:?}"))
+}
+
+/// the writer's form as a document (rcrypt.rs encrypts it)
+pub(crate) fn writer_form_doc(font: Option<&[u8]>) -> Result<pdf::Document, String> {
     let mut d = pdf::Document::new();
     let p = d.add_page(200.0, 200.0);
     let fid = match font {
@@ -112,7 +117,7 @@ fn writer_form(font: Option<&[u8]>) -> Result<Vec<u8>, String> {
             c.text_field(10.0, 8.0, 180.0, 22.0, "uni", &TextField { value: "Привет, мир", style: FieldStyle { font: FieldFont::Embedded(f), ..style }, ..TextField::default() });
         }
     }
-    d.write().map_err(|e| format!("{e:?}"))
+    Ok(d)
 }
 
 /// a form made by hand: one page, the AcroForm 5 with Helvetica 7 as /Helv, a field 6 that is

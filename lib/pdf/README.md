@@ -6,8 +6,9 @@ raster image per page; JFDiagrammer exports its drawings with it, jfWord can use
 documents as well. The reader (`pdf::read`) opens PDF files of every version, encrypted and
 damaged ones too, and gives their pages, the text with the position of every glyph, outlines,
 links, form fields and attachments, and draws the pages as pixels. `pdf::edit` changes a document
-the reader opened and saves it as an incremental update: it fills in forms and flattens them. It
-is plain Rust, without the standard library and without a line of `unsafe` code.
+the reader opened and saves it as an incremental update (it fills in forms and flattens them), or
+writes it again in full: encrypted, decrypted, with another password. It is plain Rust, without
+the standard library and without a line of `unsafe` code.
 
 ## What it writes
 
@@ -38,10 +39,16 @@ is plain Rust, without the standard library and without a line of `unsafe` code.
   which is then embedded in full so a viewer can type any character it has.
 - The **document information** (title, author, subject, keywords, dates) and the same as XMP
   metadata, and the document's language.
+- **Encryption** with a user and an owner password and the permissions of the user (print, copy,
+  change, annotate, fill in forms, ...): AES-256 (revision 6 of the standard security handler,
+  what readers since Acrobat X open), or AES-128 (revision 4) for older ones. Every string and
+  stream is encrypted, the XMP metadata too unless you keep it readable. RC4 is not written.
 
 The output is PDF 1.7 with a classic cross-reference table. It is deterministic: the same
-document always gives the same bytes, with no time stamp unless you set one. Not supported:
-PDF/A and encryption. Fonts whose licence (OS/2 `fsType`) forbids embedding are refused.
+document always gives the same bytes, with no time stamp unless you set one; an encrypted one
+draws its key from the system's random numbers, or from a seed you give (the same seed, the same
+bytes; in the browser the seed is needed; keep it as secret as a key). Not supported: PDF/A. Fonts whose licence (OS/2
+`fsType`) forbids embedding are refused.
 
 ## What it reads
 
@@ -147,10 +154,20 @@ forms:
 - **Flattening** draws the fields (all, or some by name) into their pages and takes them out of
   the form; signature fields stay.
 
+`Update::save_full` writes the document **in full** instead: every object its trailer reaches, with
+the update's changes, in a new file with one cross-reference section (object streams and a
+cross-reference stream when the file had them). Unreachable objects and the older revisions are
+gone. It keeps the encryption, removes it, or encrypts anew with AES-256 or AES-128 and new
+passwords and permissions; changing the encryption of an encrypted file needs its owner password.
+A file with signatures is written in full only when you allow them to break.
+
 tools/pdf_form_check.py checks the filled and flattened files of its forms with qpdf (no errors,
 the values set), Poppler (the values it reads, pages drawn alike, forms Poppler filled read back),
 pdfsig (a signature still verifies over the bytes it signed after a field is filled) and
-Ghostscript (reads them).
+Ghostscript (reads them). tools/pdf_sign_check.py checks the encrypted files of the writer and
+the files written in full with qpdf (no errors, the passwords, the permissions; qpdf encrypts the
+files we decrypt), Poppler (the passwords, the permissions, the same text), pdftoppm (drawn
+alike) and Ghostscript.
 
 ## How it is used
 
@@ -221,6 +238,21 @@ let page = doc_w.add_page(A4.0, A4.1);
 let mut c = doc_w.canvas(page, Origin::TopLeft);
 c.text_field(50.0, 50.0, 200.0, 20.0, "person.name", &TextField { value: "Jakob", ..TextField::default() });
 c.check_box(260.0, 50.0, 14.0, 14.0, "agree", false, &FieldStyle::default());
+```
+
+Encrypting a new document, and one that exists:
+
+```rust
+use jflib::pdf::edit::{Full, Security, Update};
+use jflib::pdf::{read, Encryption, Permissions};
+
+doc_w.set_encryption(Some(Encryption::aes256("user", "owner").permissions(Permissions::PRINT | Permissions::FILL_FORMS)));
+let bytes = doc_w.write()?;
+
+let doc = read::Document::open_with(old, &read::Options { password: "owner".into(), ..Default::default() })?;
+let enc = Encryption::aes256("new", "new owner");
+let again = Update::new(&doc).save_full(&Full { security: Security::Encrypt(&enc), ..Full::default() })?;
+let clear = Update::new(&doc).save_full(&Full { security: Security::None, ..Full::default() })?;
 ```
 
 And drawing one:

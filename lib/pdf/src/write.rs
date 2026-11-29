@@ -9,6 +9,13 @@
 // widgets, which the pages list in /Annots, the appearance streams, Helvetica and ZapfDingbats).
 // Fonts, images and shadings no page draws are left out; a field's font is embedded in full.
 // The file ID is a hash of the bytes before the xref table.
+//
+// An encrypted document (Document::set_encryption, encrypt.rs) has its /Encrypt dictionary as
+// the last object; the strings of every object and the data of every stream (after FlateDecode)
+// are encrypted with the key of read/crypt.rs (each object is read back and written by
+// edit::ser for that), metadata too unless Encryption::encrypt_metadata(false).  Its file ID
+// comes from the encryption's seed (AES-128's key depends on it); AES-256 adds Adobe's extension
+// level 8 to the catalog, which PDF 1.7 readers need for it.
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -19,8 +26,11 @@ use core::fmt::Write as _;
 use compress::deflate::DeflateState;
 use compress::zlib;
 
+use crate::edit;
 use crate::image::{png_filter, Pixels};
 use crate::obj::{self, num, Fmt};
+use crate::read::crypt::Crypt;
+use crate::read::{Object, Ref};
 use crate::{Date, Dest, Document, Error, LinkTarget};
 
 struct W {
@@ -28,6 +38,22 @@ struct W {
     offs: Vec<usize>,
     st: Box<DeflateState>,
     level: u8,
+    /// the handler the objects are encrypted with
+    crypt: Option<Crypt>,
+    /// an object that could not be encrypted (read back, written again): write() fails
+    err: Option<&'static str>,
+}
+
+/// `<< body >>` as an object (the writer's own bytes)
+fn parse_dict(body: &[u8]) -> Option<crate::read::Dict> {
+    let mut b = Vec::with_capacity(body.len() + 6);
+    b.extend_from_slice(b"<< ");
+    b.extend_from_slice(body);
+    b.extend_from_slice(b" >>");
+    match crate::read::lex::Lexer::new(&b, 0).object(true) {
+        Ok(Object::Dict(d)) => Some(d),
+        _ => None,
+    }
 }
 
 impl W {
@@ -42,6 +68,23 @@ impl W {
 
     /// a dictionary object
     fn dict(&mut self, n: u32, body: &[u8]) {
+        if let Some(c) = &self.crypt {
+            let mut sealed = Vec::new();
+            match parse_dict(body) {
+                Some(d) => {
+                    let mut o = Object::Dict(d);
+                    c.seal_strings(Ref { num: n, generation: 0 }, &mut o);
+                    if edit::ser::object(&mut sealed, &o).is_err() {
+                        self.err = Some("an object too deep to encrypt");
+                    }
+                }
+                None => self.err = Some("an object the writer could not read back to encrypt"),
+            }
+            self.begin(n);
+            self.o.extend_from_slice(&sealed);
+            self.end();
+            return;
+        }
         self.begin(n);
         self.o.extend_from_slice(b"<< ");
         self.o.extend_from_slice(body);
@@ -51,6 +94,31 @@ impl W {
 
     /// a stream object of data as it is (dict holds its filter, if any)
     fn stream_raw(&mut self, n: u32, dict: &[u8], data: &[u8]) {
+        if let Some(c) = &self.crypt {
+            let r = Ref { num: n, generation: 0 };
+            let Some(d) = parse_dict(dict) else {
+                self.err = Some("an object the writer could not read back to encrypt");
+                return;
+            };
+            let clear = !c.encrypt_metadata && d.is("Type", "Metadata");
+            let body = if clear { data.to_vec() } else { c.seal_stream(r, data, false) };
+            let mut o = Object::Dict(d);
+            c.seal_strings(r, &mut o);
+            if let Object::Dict(d) = &mut o {
+                d.insert("Length", Object::Int(body.len() as i64));
+            }
+            let mut head = Vec::new();
+            if edit::ser::object(&mut head, &o).is_err() {
+                self.err = Some("an object too deep to encrypt");
+            }
+            self.begin(n);
+            self.o.extend_from_slice(&head);
+            self.o.extend_from_slice(b"\nstream\n");
+            self.o.extend_from_slice(&body);
+            self.o.extend_from_slice(b"\nendstream");
+            self.end();
+            return;
+        }
         self.begin(n);
         self.o.extend_from_slice(b"<< ");
         self.o.extend_from_slice(dict);
@@ -166,8 +234,28 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
     let form = crate::form::plan(doc, &mut take)?;
     plan.size = next;
 
-    let mut w = W { o: Vec::new(), offs: vec![0; plan.size as usize], st: DeflateState::new(), level: doc.level };
+    // encryption: the handler, its dictionary as the last object, the file ID
+    let mut sec = None;
+    if let Some(e) = &doc.encryption {
+        let seed = e.seed().ok_or(Error::Invalid("encryption without the system's random numbers needs Encryption::with_seed"))?;
+        let mut id = [0u8; 16];
+        id.copy_from_slice(&crate::encrypt::derive(&seed, b"file id")[..16]);
+        let (c, dict) = Crypt::create(e, &seed, &id).map_err(|err| match err {
+            crate::read::Error::Invalid(s) => Error::Invalid(s),
+            _ => Error::Invalid("the encryption"),
+        })?;
+        sec = Some((c, dict, id, plan.size));
+        plan.size += 1;
+    }
+    let aes256 = doc.encryption.as_ref().is_some_and(|e| e.cipher == crate::Cipher::Aes256);
+
+    let mut w = W { o: Vec::new(), offs: vec![0; plan.size as usize], st: DeflateState::new(), level: doc.level, crypt: None, err: None };
     w.o.extend_from_slice(b"%PDF-1.7\n%\xE2\xE3\xCF\xD3\n");
+    let mut sec_dict = None;
+    if let Some((c, dict, id, n)) = sec {
+        w.crypt = Some(c);
+        sec_dict = Some((dict, id, n));
+    }
 
     // catalog
     let mut b = Vec::new();
@@ -187,6 +275,9 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
     if let Some(f) = &form {
         b.extend_from_slice(b" /AcroForm ");
         obj::r(&mut b, f.acroform);
+    }
+    if aes256 {
+        b.extend_from_slice(b" /Extensions << /ADBE << /BaseVersion /1.7 /ExtensionLevel 8 >> >>");
     }
     w.dict(CATALOG, &b);
 
@@ -470,6 +561,22 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
         }
     }
 
+    // the encryption dictionary, as it is (its strings are not encrypted)
+    let mut fixed_id = None;
+    let mut encrypt_ref = Vec::new();
+    if let Some((dict, id, n)) = sec_dict {
+        let mut b = Vec::new();
+        edit::ser::object(&mut b, &Object::Dict(dict)).map_err(|_| Error::Invalid("the encryption dictionary"))?;
+        w.begin(n);
+        w.o.extend_from_slice(&b);
+        w.end();
+        fixed_id = Some(id);
+        let _ = write!(Fmt(&mut encrypt_ref), " /Encrypt {n} 0 R");
+    }
+    if let Some(e) = w.err {
+        return Err(Error::Invalid(e));
+    }
+
     // xref and trailer
     let id_a = obj::hash64(1, &w.o);
     let id_b = obj::hash64(2, &w.o);
@@ -481,7 +588,12 @@ pub(crate) fn write(doc: &Document) -> Result<Vec<u8>, Error> {
     let mut id = [0u8; 16];
     id[..8].copy_from_slice(&id_a.to_be_bytes());
     id[8..].copy_from_slice(&id_b.to_be_bytes());
-    let _ = write!(Fmt(&mut w.o), "trailer\n<< /Size {} /Root 1 0 R /Info 3 0 R /ID [", plan.size);
+    if let Some(f) = fixed_id {
+        id = f;
+    }
+    let _ = write!(Fmt(&mut w.o), "trailer\n<< /Size {} /Root 1 0 R /Info 3 0 R", plan.size);
+    w.o.extend_from_slice(&encrypt_ref);
+    w.o.extend_from_slice(b" /ID [");
     obj::hex(&mut w.o, &id);
     w.o.push(b' ');
     obj::hex(&mut w.o, &id);

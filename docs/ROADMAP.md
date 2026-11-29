@@ -2656,7 +2656,7 @@ Grundbausteine am falschen Ort oder mehrfach:
 
 Crates, die einer JF-App folgen:
 
-- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22 und U23) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
+- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22, U23 und U24a) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
   `pdf::read::Document`). PDF 1.0 bis 2.0 mit klassischen Tabellen, Querverweis- und Objektströmen,
   inkrementellen Updates und hybriden Dateien; beschädigte, abgeschnittene und Dateien ohne Tabelle
   werden aus ihren Objekten neu aufgebaut. Verschlüsselung mit dem Standard-Handler (RC4 40 bis
@@ -2821,12 +2821,34 @@ Crates, die einer JF-App folgen:
       laut pdfsig weiter prüfen (über die signierten Bytes, pdfsig sieht die spätere Fassung);
       die beiden Formulare von CUPS mit lateinischem und kyrillischem Text
 
+  Verschlüsseln (U24a): `Document::set_encryption` verschlüsselt neue Dateien
+  ([`encrypt.rs`](../lib/pdf/src/encrypt.rs)) mit AES-256 (Revision 6; in PDF 1.7 mit Adobes
+  Erweiterungsstufe 8) oder AES-128 (Revision 4), mit Benutzer- und Besitzerpasswort und den
+  Rechten des Benutzers; RC4 wird nicht geschrieben. Schlüssel, Salze und Datei-ID kommen aus dem
+  Zufall des Systems oder aus einem Seed (gleicher Seed, gleiche Bytes; im Browser nötig).
+  `Update::save_full` ([`edit/full.rs`](../lib/pdf/src/edit/full.rs)) schreibt eine Datei
+  vollständig neu: alles, was der Trailer erreicht, mit den Änderungen des Updates, ohne ältere
+  Fassungen und Unerreichbares, mit Objektströmen und Querverweis-Strom, wenn die Datei welche
+  hatte. Die Verschlüsselung bleibt, fällt weg oder wird neu gesetzt; sie zu ändern verlangt das
+  Besitzerpasswort, eine Datei mit Signaturen verlangt `break_signatures`.
+  - **Geprüft:**
+    - pdftest-Gruppe `crypt` (475 Prüfungen, auch unter Wine): Passwörter in UTF-8 und Latin-1,
+      127 Bytes, Rechte, keine Markierung im Klartext, gleiche Pixel wie unverschlüsselt, Seeds;
+      die acht Dateien aus `tests/read` behalten, entschlüsselt und neu verschlüsselt; Tabellen,
+      Querverweis- und Objektströme, aktualisierte, reparierte und signierte Dateien; 600
+      veränderte und abgeschnittene Dateien durch `save_full`
+    - `tools/pdf_sign_check.py` (278 Prüfungen in 17 Fällen): qpdf öffnet unsere Dateien mit dem
+      Passwort und ohne Fehler, lehnt sie ohne ab und liest die Rechte; Poppler ebenso, mit Titel
+      und Text; pdftoppm zeichnet sie wie wir. Von qpdf verschlüsselte Dateien (AES-256, AES-128,
+      mit und ohne Objektströme) entschlüsselt, neu verschlüsselt und behalten; die acht Dateien
+      aus `tests/read` entschlüsselt, mit demselben Text bei Poppler und denselben Pixeln bei
+      pdftoppm
+
   Offen: Knockout- und nicht
   isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,
-  Verschlüsselung, PDF/A und Signaturen beim Schreiben, Signaturen prüfen und erzeugen, das
-  vollständige Neuschreiben einer Datei (nur inkrementell), JavaScript der Formulare (Format,
-  Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte Formen, die nur das `vert`-Feature
-  einer Ersatzschrift kennt (ー).
+  PDF/A und Signaturen beim Schreiben, Signaturen prüfen und erzeugen (U24b), JavaScript der
+  Formulare (Format, Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte Formen, die nur
+  das `vert`-Feature einer Ersatzschrift kennt (ー).
 - **P2** · *erledigt* (2026-11-24, U18) · `physics`: Starrkörper mit Kontakten, Gelenken und einem Löser
   ([`physics/src/sim.rs`](../lib/physics/src/sim.rs), [PHYSICS.md](PHYSICS.md) „Starrkörper“). `Simulation` bewegt statische,
   kinematische und dynamische Körper in ihrer `World`, Strahlen, Casts und der Character-Controller sehen sie; Masse aus Form
