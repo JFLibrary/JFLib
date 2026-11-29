@@ -1059,6 +1059,106 @@ fn render_icc(t: &mut T) {
     let mut bo = objs.clone();
     bo.push((30, stream("/N 4 /Alternate /DeviceCMYK", &short)));
     expect(t, "ICC: a CLUT cut short", page(patch("/X cs 1 0 0 0 scn").as_slice(), "/ColorSpace << /X [/ICCBased 30 0 R] >>", &bo, ""), &[(50.0, 50.0, [0, 173, 239])], 1);
+
+    // review of U22: what CodeRabbit found
+    let lin = icc_profile(b"mntr", b"GRAY", b"XYZ ", 0x0430_0000, 0, &[(b"kTRC", b"curv\0\0\0\0\0\0\0\0".to_vec()), (b"wtpt", xyz_tag([0.9642, 1.0, 0.8249]))]);
+    let mut ro = objs.clone();
+    ro.push((40, stream("/N 1", &lin)));
+    ro.push((41, stream("/Alternate /DeviceRGB", &p3)));
+    // an Indexed base of Range 0..2 takes its table's bytes over that range
+    expect(t, "ICC: Indexed over a Range", page(patch("/X cs 0 sc").as_slice(), "/ColorSpace << /R [/ICCBased 13 0 R] /X [/Indexed /R 0 <ffffff>] >>", &ro, ""), &[(50.0, 50.0, WHITE)], 1);
+    // without /N the profile is not used
+    expect(t, "ICC: no /N", page(patch("/X cs 0 0.5 0 sc").as_slice(), "/ColorSpace << /X [/ICCBased 41 0 R] >>", &ro, ""), &[(50.0, 50.0, [0, 128, 0])], 1);
+    // Lab is no default space
+    expect(t, "Default*: Lab is not one", page(patch("1 0 0 rg").as_slice(), "/ColorSpace << /DefaultRGB [/Lab << /WhitePoint [0.9642 1 0.8249] >>] >>", &ro, ""), &[(50.0, 50.0, RED)], 0);
+    // a soft mask's samples are opacity, whatever DefaultGray says
+    let mut so = ro.clone();
+    so.push((42, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray", &[51])));
+    so.push((43, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /SMask 42 0 R", &[255, 0, 0])));
+    expect(
+        t,
+        "ICC: a soft mask under DefaultGray",
+        page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/ColorSpace << /DefaultGray [/ICCBased 40 0 R] >> /XObject << /I0 43 0 R >>", &so, ""),
+        &[(50.0, 50.0, [255, 204, 204])],
+        2,
+    );
+    // /Matte comes out of the components before the profile: 0.2 premultiplied with 0.5 (0 the
+    // matte) is 0.4, linear grey, sRGB 169, half over the paper 212
+    let mut mo = ro.clone();
+    mo.push((44, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /Matte [0]", &[128])));
+    mo.push((45, stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace [/ICCBased 40 0 R] /SMask 44 0 R", &[51])));
+    let half = |c: f64| (srgb8(c) as f64 * (128.0 / 255.0) + 255.0 * (127.0 / 255.0) + 0.5) as u8;
+    let mw = half(0.2 / (128.0 / 255.0));
+    expect(t, "ICC: /Matte before the profile", page(b"q 100 0 0 100 0 0 cm /I0 Do Q", "/XObject << /I0 45 0 R >>", &mo, ""), &[(50.0, 50.0, [mw, mw, mw])], 3);
+    // one colour space of two forms with other DefaultRGB spaces
+    let mut fo2 = ro.clone();
+    fo2.push((46, b"[/Indexed /DeviceRGB 0 <008000>]".to_vec()));
+    fo2.push((47, stream("/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources << /ColorSpace << /X 46 0 R /DefaultRGB [/ICCBased 10 0 R] >> >>", b"/X cs 0 sc 0 0 100 50 re f")));
+    fo2.push((48, stream("/Type /XObject /Subtype /Form /BBox [0 50 100 100] /Resources << /ColorSpace << /X 46 0 R >> >>", b"/X cs 0 sc 0 50 100 50 re f")));
+    expect(
+        t,
+        "Default*: a colour space of two forms",
+        page(b"/A Do /B Do", "/XObject << /A 47 0 R /B 48 0 R >>", &fo2, ""),
+        &[(50.0, 25.0, p3_8(0.0, h, 0.0)), (50.0, 75.0, [0, 128, 0])],
+        1,
+    );
+    // one shading of two forms with other DefaultRGB spaces
+    let mut fo3 = ro.clone();
+    fo3.push((49, b"<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 100 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0 0.5 0] /C1 [0 0.5 0] /N 1 >> >>".to_vec()));
+    fo3.push((50, stream("/Type /XObject /Subtype /Form /BBox [0 0 100 50] /Resources << /Shading << /S 49 0 R >> /ColorSpace << /DefaultRGB [/ICCBased 10 0 R] >> >>", b"/S sh")));
+    fo3.push((51, stream("/Type /XObject /Subtype /Form /BBox [0 50 100 100] /Resources << /Shading << /S 49 0 R >> >>", b"/S sh")));
+    expect(
+        t,
+        "Default*: a shading of two forms",
+        page(b"/A Do /B Do", "/XObject << /A 50 0 R /B 51 0 R >>", &fo3, ""),
+        &[(50.0, 25.0, p3_8(0.0, 0.5, 0.0)), (50.0, 75.0, [0, 128, 0])],
+        2,
+    );
+    // one image drawn under two intents
+    let mut io = objs.clone();
+    io.push((20, img("/Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /K", &[0, 255, 0, 0])));
+    expect(
+        t,
+        "ICC: an image under two intents",
+        page(b"q 50 0 0 100 0 0 cm /I0 Do Q /Perceptual ri q 50 0 0 100 50 0 cm /I0 Do Q", &format!("{cs} /XObject << /I0 20 0 R >>"), &io, ""),
+        &[(25.0, 50.0, rel(m1)), (75.0, 50.0, per(m1))],
+        2,
+    );
+    // one shading pattern under two intents, and a pattern's own RI
+    let shk = "<< /ShadingType 2 /ColorSpace [/ICCBased 12 0 R] /Coords [0 0 100 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0 1 0 0] /C1 [0 1 0 0] /N 1 >> >>";
+    let pres = format!("{cs} /Pattern << /P0 55 0 R /P1 << /PatternType 2 /Shading {shk} /ExtGState << /RI /Perceptual >> >> >>");
+    let mut po = objs.clone();
+    po.push((55, format!("<< /PatternType 2 /Shading {shk} >>").into_bytes()));
+    expect(
+        t,
+        "ICC: a shading pattern under two intents",
+        page(b"/Pattern cs /P0 scn 0 0 50 100 re f /Perceptual ri /P0 scn 50 0 50 100 re f", &pres, &po, ""),
+        &[(25.0, 50.0, rel(m1)), (75.0, 50.0, per(m1))],
+        2,
+    );
+    expect(t, "ICC: a shading pattern's own RI", page(b"/Pattern cs /P1 scn 0 0 100 100 re f", &pres, &po, ""), &[(50.0, 50.0, per(m1))], 2);
+    // the backdrop of a luminosity soft mask in its group's space under the group's DefaultGray:
+    // 0.2 linear is sRGB 124, so the red is painted with alpha 0.484
+    let mut go = ro.clone();
+    go.push((52, stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /ColorSpace << /DefaultGray [/ICCBased 40 0 R] >> >>", b"")));
+    let a = srgb8(0.2) as f64 / 255.0;
+    let gb = (255.0 * (1.0 - a) + 0.5) as u8;
+    expect(
+        t,
+        "ICC: a soft mask's backdrop under its group's DefaultGray",
+        page(b"/M gs 1 0 0 rg 0 0 100 100 re f", "/ExtGState << /M << /SMask << /S /Luminosity /G 52 0 R /BC [0.2] >> >> >>", &go, ""),
+        &[(50.0, 50.0, [255, gb, gb])],
+        3,
+    );
+    // a function-based shading of 15 components: its work counted before its pixels
+    let range15 = (0..15).map(|_| "0 1").collect::<Vec<_>>().join(" ");
+    let ps15 = format!("{{ pop pop {} }}", (0..15).map(|_| "0.5").collect::<Vec<_>>().join(" "));
+    let mut fo4 = big.clone();
+    fo4.push((53, format!("<< /ShadingType 1 /ColorSpace [/ICCBased 30 0 R] /Function 54 0 R >>").into_bytes()));
+    fo4.push((54, stream(&format!("/FunctionType 4 /Domain [0 1 0 1] /Range [{range15}]"), ps15.as_bytes())));
+    if let Some(r) = render_timed(t, "15 components in a shading", page(b"/S sh", "/Shading << /S 53 0 R >>", &fo4, ""), &RenderOptions::default()) {
+        t.check("15 components in a shading: the work of the page", matches!(r, Err(Error::Limit(_))));
+    }
 }
 
 fn render_text(t: &mut T) {

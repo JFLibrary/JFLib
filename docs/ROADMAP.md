@@ -2780,9 +2780,10 @@ Crates, die einer JF-App folgen:
   - **Behoben:** Ein Farbraum namens G, RGB oder CMYK in den Ressourcen galt als die Abkürzung
     aus Inline-Bildern.
   - **Geprüft:**
-    - `tools/cms_check.py`: 1288 Transformationen auf 71 installierten Profilen höchstens
-      0,0012 von LittleCMS 2.17 entfernt; Gitter höchstens eine Stufe von der exakten Rechnung
-    - `tools/icc_pdf_check.py`: 274 Seiten wie pdftoppm (Poppler nutzt BPC, wie hier) oder wie
+    - `tools/cms_check.py`: 1372 Transformationen auf 74 Profilen (71 installierte, 3 gebaute)
+      höchstens 0,0012 von LittleCMS 2.17 entfernt; deren Gitter höchstens eine Stufe von der
+      exakten Rechnung
+    - `tools/icc_pdf_check.py`: 283 Seiten wie pdftoppm (Poppler nutzt BPC, wie hier) oder wie
       LittleCMS gezeichnet, höchstens eine Stufe Abweichung
 
   Offen: Knockout- und nicht

@@ -374,6 +374,8 @@ def main():
         r, ours, refs = render(a.exe, pdf, work / name, popt)
         if r.returncode != 0:
             print(f"  {name}: pdftest failed: {r.stdout.decode(errors='replace')[:300]}")
+            bad += 1
+            total += 1
         ok = 0
         for i, pg in enumerate(pages, 1):
             total += 1

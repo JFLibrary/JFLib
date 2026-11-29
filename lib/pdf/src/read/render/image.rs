@@ -105,6 +105,14 @@ impl Samples<'_> {
     }
 }
 
+/// an image's soft mask (its samples as opacity)
+fn load_smask(run: &mut Run, ss: &super::super::object::Stream, res: &Rc<Res>) -> Option<Img> {
+    let (sdata, sf) = run.doc.decode_until_image(ss).ok()?;
+    let mut sd = ss.dict.clone();
+    sd.insert("ColorSpace", Object::Name(Name(b"DeviceGray".to_vec())));
+    Img::load(run, &sd, sdata, sf, res, 1)
+}
+
 /// 8-bit samples of an ICCBased image (npx pixels of its components, Decode dec) as RGB: RGB
 /// without a Decode through icc_xform's rows (its vector path; sRGB-like profiles are copied),
 /// else through the profile's grid, else (the document's grids are used up) exactly; None when
@@ -381,7 +389,9 @@ impl Img {
         let interpolate = doc.key(d, "Interpolate").as_bool() == Some(true);
         let mut bpc = if stencil { 1 } else { doc.key(d, "BitsPerComponent").as_int().unwrap_or(8) as usize };
         let mut decode_arr: Vec<f64> = super::color::nums(doc, &doc.key(d, "Decode"));
-        let mut cs: Rc<Cs> = if stencil {
+        let mut cs: Rc<Cs> = if stencil || depth > 0 {
+            // a mask's samples are opacity: plain DeviceGray (no DefaultGray, output intent or
+            // profile)
             Rc::new(Cs::Gray)
         } else {
             match d.get("ColorSpace") {
@@ -416,25 +426,33 @@ impl Img {
                     let (sw, sh) = (sf.w.max(0) as usize, sf.h.max(0) as usize);
                     let st = sf.stride as usize;
                     let dec: Vec<f64> = if decode_arr.len() == 8 { decode_arr.clone() } else { cs.decode_default(8) };
-                    // the samples as stored, C M Y K (an ICC profile takes them through its grid)
-                    let mut cmyk = Vec::with_capacity(sw * sh * 4);
-                    for y in 0..sh {
-                        for x in 0..sw {
-                            let p = &sf.px[y * st + x * 4..][..4];
-                            cmyk.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
-                        }
-                    }
-                    let out = match icc_rgb8(&cs, &cmyk, sw * sh, &dec, intent) {
+                    // an ICC profile takes the samples as stored, C M Y K, through its grid
+                    let icc = matches!(&*cs, Cs::Icc { .. })
+                        .then(|| {
+                            let mut cmyk = Vec::with_capacity(sw * sh * 4);
+                            for y in 0..sh {
+                                for x in 0..sw {
+                                    let p = &sf.px[y * st + x * 4..][..4];
+                                    cmyk.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
+                                }
+                            }
+                            icc_rgb8(&cs, &cmyk, sw * sh, &dec, intent)
+                        })
+                        .flatten();
+                    let out = match icc {
                         Some(o) => o,
                         None => {
                             let mut out = Vec::with_capacity(sw * sh * 3);
                             let mut comps = [0f64; 4];
-                            for p in cmyk.chunks_exact(4) {
-                                for (c, v) in p.iter().enumerate() {
-                                    comps[c] = dec[2 * c] + *v as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
+                            for y in 0..sh {
+                                for x in 0..sw {
+                                    let p = &sf.px[y * st + x * 4..][..4];
+                                    for (c, v) in [p[2], p[1], p[0], p[3]].iter().enumerate() {
+                                        comps[c] = dec[2 * c] + *v as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
+                                    }
+                                    let c = cs.rgb_px(&comps, intent);
+                                    out.extend_from_slice(&[super::to8(c[0]), super::to8(c[1]), super::to8(c[2])]);
                                 }
-                                let c = cs.rgb_px(&comps, intent);
-                                out.extend_from_slice(&[super::to8(c[0]), super::to8(c[1]), super::to8(c[2])]);
                             }
                             out
                         }
@@ -562,11 +580,44 @@ impl Img {
         let dflt = cs.decode_default(bpc as u32);
         let dec: Vec<f64> = if decode_arr.len() == 2 * n { decode_arr.clone() } else { dflt.clone() };
         let plain = dec == dflt;
+        // a soft mask with /Matte of the image's size: the components are premultiplied with the
+        // matte colour, made straight here before their conversion (11.6.5.3); images decoded to
+        // RGB by their filter are made straight on the RGB afterwards
+        let mut matte_pre: Option<Img> = None;
+        let mut matte = Vec::new();
+        if depth == 0 && rgb_direct.is_none() && jpx_alpha.is_none() {
+            if let Object::Stream(ss) = doc.key(d, "SMask") {
+                matte = super::color::nums(doc, &doc.key(&ss.dict, "Matte"));
+                if matte.len() == n {
+                    matte_pre = load_smask(run, &ss, res).filter(|m| m.w == w && m.h == h);
+                }
+            }
+        }
         if let Some(rgb) = &rgb_direct {
             for i in 0..w * h {
                 let p = &mut px[i * 4..i * 4 + 4];
                 p[..3].copy_from_slice(&rgb[i * 3..i * 3 + 3]);
                 p[3] = 255;
+            }
+        } else if let Some(m) = &matte_pre {
+            let mut comps = vec![0f64; n];
+            let cost = cs.px_cost();
+            for y in 0..h {
+                for x in 0..w {
+                    let a = m.px[(y * w + x) * 4] as f64 / 255.0;
+                    for c in 0..n {
+                        let (d0, d1) = (dec[2 * c], dec[2 * c + 1]);
+                        let v = d0 + smp.get(x, y, c) as f64 * (d1 - d0) / maxv;
+                        comps[c] = if a > 0.0 { (matte[c] + (v - matte[c]) / a).clamp(d0.min(d1), d0.max(d1)) } else { v };
+                    }
+                    if cost > 1 && !run.spend(cost) {
+                        return None;
+                    }
+                    let v = cs.rgb_px(&comps, intent);
+                    let p = &mut px[(y * w + x) * 4..][..4];
+                    p[..3].copy_from_slice(&[super::to8(v[0]), super::to8(v[1]), super::to8(v[2])]);
+                    p[3] = 255;
+                }
             }
         } else if n == 1 && bpc <= 8 {
             // one component: a table of every sample value
@@ -687,17 +738,15 @@ impl Img {
         }
         if let Object::Stream(ss) = doc.key(d, "SMask") {
             if depth == 0 {
-                if let Ok((sdata, sf)) = doc.decode_until_image(&ss) {
-                    let mut sd = ss.dict.clone();
-                    sd.insert("ColorSpace", Object::Name(Name(b"DeviceGray".to_vec())));
+                if let Some(m) = matte_pre {
+                    img.apply_alpha(&m, true);
+                } else if let Some(m) = load_smask(run, &ss, res) {
                     let matte: Vec<f64> = super::color::nums(doc, &doc.key(&ss.dict, "Matte"));
-                    if let Some(m) = Img::load(run, &sd, sdata, sf, res, 1) {
-                        if matte.len() == n && m.w == img.w && m.h == img.h {
-                            let mc = cs.rgb_i(&matte, intent, false);
-                            img.unmatte([mc[0] * 255.0, mc[1] * 255.0, mc[2] * 255.0], &m);
-                        }
-                        img.apply_alpha(&m, true);
+                    if matte.len() == n && m.w == img.w && m.h == img.h {
+                        let mc = cs.rgb_i(&matte, intent, false);
+                        img.unmatte([mc[0] * 255.0, mc[1] * 255.0, mc[2] * 255.0], &m);
                     }
+                    img.apply_alpha(&m, true);
                 }
             }
         }

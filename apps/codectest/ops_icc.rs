@@ -163,10 +163,15 @@ fn cms(ct: &mut Ct, op: u32, data: &[u8]) {
     };
     let (ni, no) = (xf.inputs(), xf.outputs());
     let body = &data[pend..];
+    // the result's length within a record of the batch (u32), and within 1 GB
+    let fits = |b: Option<usize>| b.is_some_and(|b| b <= 1 << 30);
     match op {
         329 => ct.record((ni << 8 | no) as i32, &[]),
         327 => {
             if n.checked_mul(ni * 8).is_none_or(|b| b > body.len()) {
+                return ct.record(R_BAD, &[]);
+            }
+            if !fits(n.checked_mul(no * 8)) {
                 return ct.record(R_BAD, &[]);
             }
             let mut out = Vec::with_capacity(n * no * 8);
@@ -189,6 +194,9 @@ fn cms(ct: &mut Ct, op: u32, data: &[u8]) {
                 return ct.record(R_BAD, &[]);
             }
             let Some(g) = ColorGrid::new(&xf) else { return ct.record(-1, &[]) };
+            if !fits(n.checked_mul(no)) {
+                return ct.record(R_BAD, &[]);
+            }
             let mut out = vec![0u8; n * no];
             g.rows8(&body[..n * ni], &mut out);
             ct.record(no as i32, &out);

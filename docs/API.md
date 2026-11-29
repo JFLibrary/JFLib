@@ -16272,12 +16272,14 @@ Ghostscript), in f64:
     darkest colorant made neutral with L* <= 50; LUT destinations of grey, RGB and CMYK by
     Adobe's round trip of an L* ramp and its quadratic fit.
 A grid prelinearises as lcms does: the source's separable stages (TRCs, input tables or A
-curves before, a lut8 / lut16's output tables after) go per pixel through tables of 4097
-values, the nodes hold what lies between (the CLUT's outputs, a matrix/TRC's XYZ); a CLUT on a
-grid of a multiple of its density is then interpolated exactly.  Each pixel goes on to XYZ,
-the intent's adjustment and the destination, whose grey and RGB curves end through a table
-at linear (j / 4096)^2.  tools/cms_check.py: eval within 0.0012 of LittleCMS on 71 profiles,
-a grid within one 8-bit step of eval.
+curves before; after the CLUT a lut8 / lut16's output tables or an mAB's B curves) go per
+pixel through tables of 4097 values, an mAB's M curves and matrix with its B curves exactly;
+the nodes hold what lies between (the CLUT's outputs, a matrix/TRC's XYZ), so a CLUT on a grid
+of a multiple of its density is interpolated exactly (one of other densities, 65 points to a
+grid of 33, only approximately).  Each pixel goes on to XYZ, the intent's adjustment and the
+destination, whose grey and RGB curves end through a table at linear (j / 4096)^2.
+tools/cms_check.py measures: eval within 0.0012 of LittleCMS on 71 profiles, the grids of
+those within one 8-bit step of eval.  Curves are clipped to 0..1 (ICC.1).
 Every length and offset of a profile is checked before it is read (icc_check validated the
 tag table); a transform owns its tables, the profile bytes may go.
 ```

@@ -228,9 +228,17 @@ pub(crate) struct Cache {
     /// still build
     icc: RefCell<BTreeMap<Ref, Option<Rc<color::Icc>>>>,
     icc_grids: OnceCell<Rc<core::cell::Cell<usize>>>,
+    /// the last key given to resources with Default* spaces (Res::key)
+    res_keys: core::cell::Cell<u64>,
 }
 
 impl Cache {
+    fn res_key(&self) -> u64 {
+        let k = self.res_keys.get().wrapping_add(1).max(1);
+        self.res_keys.set(k);
+        k
+    }
+
     fn icc_grids(&self) -> Rc<core::cell::Cell<usize>> {
         self.icc_grids.get_or_init(|| Rc::new(core::cell::Cell::new(color::ICC_GRIDS))).clone()
     }
@@ -419,12 +427,18 @@ struct Res {
     props: Dict,
     /// what DeviceGray, DeviceRGB and DeviceCMYK are under these resources (Cs::device)
     dev: OnceCell<[Rc<Cs>; 3]>,
+    /// 0, or for resources with Default* spaces a key of their own: what is resolved under them
+    /// (colour spaces, shadings, images) is cached under it
+    key: u64,
 }
 
 impl Res {
     fn of(doc: &Document, res: &Dict) -> Res {
         let get = |k: &str| res.get(k).map(|o| doc.dict(o)).unwrap_or_default();
+        let cs = get("ColorSpace");
+        let key = if ["DefaultGray", "DefaultRGB", "DefaultCMYK"].iter().any(|k| cs.get(k).is_some()) { doc.render_cache().res_key() } else { 0 };
         Res {
+            key,
             all: res.clone(),
             fonts: get("Font"),
             xobjects: get("XObject"),
@@ -464,13 +478,15 @@ struct Run<'d> {
     depth: usize,
     forms: Vec<Ref>,
     form_cache: BTreeMap<Ref, Option<Rc<Form>>>,
-    images: BTreeMap<Ref, Option<Rc<image::Img>>>,
+    /// images by reference, the rendering intent and the resources' key
+    images: BTreeMap<(Ref, u8, u64), Option<Rc<image::Img>>>,
     image_bytes: usize,
-    cs_cache: BTreeMap<Ref, Option<Rc<Cs>>>,
+    /// colour spaces by reference and the resources' key (Default* resolves inside them)
+    cs_cache: BTreeMap<(Ref, u64), Option<Rc<Cs>>>,
     /// shadings by reference and rendering intent
-    shadings: BTreeMap<(Ref, u8), Option<Rc<shade::Shading>>>,
+    shadings: BTreeMap<(Ref, u8, u64), Option<Rc<shade::Shading>>>,
     /// patterns by reference and the matrix of their space (each scn parsed and drew it anew)
-    patterns: BTreeMap<(Ref, [u64; 6]), Option<Rc<shade::Pattern>>>,
+    patterns: BTreeMap<(Ref, [u64; 6], u8), Option<Rc<shade::Pattern>>>,
     /// Type 3 CharProcs decoded, by where their data is
     t3_procs: BTreeMap<(usize, usize), Option<Rc<Vec<u8>>>>,
     t3_bytes: usize,
@@ -1024,11 +1040,11 @@ impl<'d> Run<'d> {
         // a named space of the resources by its reference, parsed once
         if let Object::Name(n) = o {
             if let Some(r) = res.all.get("ColorSpace").map(|c| self.doc.dict(c)).and_then(|d| d.get_bytes(&n.0).and_then(Object::as_ref)) {
-                if let Some(c) = self.cs_cache.get(&r) {
+                if let Some(c) = self.cs_cache.get(&(r, res.key)) {
                     return c.clone();
                 }
                 let c = Cs::parse(self.doc, &Object::Ref(r), &res.all, &self.oi);
-                self.cs_cache.insert(r, c.clone());
+                self.cs_cache.insert((r, res.key), c.clone());
                 return c;
             }
         }
@@ -1066,7 +1082,7 @@ impl<'d> Run<'d> {
                 let doc = self.doc;
                 // a pattern by its reference and the matrix of its space, parsed and its tile
                 // drawn once (each scn did it again: many /P0 scn ... f put a page over its work)
-                let key = pat.as_ref().and_then(Object::as_ref).map(|r| (r, base.map(f64::to_bits)));
+                let key = pat.as_ref().and_then(Object::as_ref).map(|r| (r, base.map(f64::to_bits), self.gs.intent));
                 let pat = match key.and_then(|k| self.patterns.get(&k).cloned()) {
                     Some(p) => p,
                     None => {
@@ -1170,7 +1186,9 @@ impl<'d> Run<'d> {
             Object::Stream(s) => s.dict.clone(),
             _ => return None,
         };
-        let group_cs = doc.dict(&gd.get("Group").cloned().unwrap_or_default()).get("CS").cloned().and_then(|c| Cs::parse(doc, &c, &Dict::new(), &self.oi));
+        // the group's colour space under its own resources (their Default*)
+        let gres = form.res.as_ref().map_or_else(|| _res.all.clone(), |r| r.all.clone());
+        let group_cs = doc.dict(&gd.get("Group").cloned().unwrap_or_default()).get("CS").cloned().and_then(|c| Cs::parse(doc, &c, &gres, &self.oi));
         let ctm = finite(mul(&form.matrix, &self.gs.ctm));
         // where the group can paint: its bbox on the device, within the page
         let page = self.layers[0].rect;
@@ -1606,7 +1624,7 @@ impl<'d> Run<'d> {
                 if self.hidden > 0 {
                     return;
                 }
-                let img = match o.as_ref() {
+                let img = match o.as_ref().map(|r| (r, self.gs.intent, res.key)) {
                     Some(r) => match self.images.get(&r) {
                         Some(i) => i.clone(),
                         None => {

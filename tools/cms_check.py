@@ -12,6 +12,8 @@ profiles are the installed ones and what LittleCMS writes from them, nothing is 
   - LittleCMS's own sRGB, and v4 copies of the CMYK and Lab profiles (their LUT tags read and
     saved again: mAB / mBA)
   - img_core's built-in profiles (op 322)
+  - profiles made here: grey with a para type 2 curve (its inverse below c), RGB mAB with
+    nonlinear B curves, and with M curves and a matrix as well
 Suites:
   lcms    ColorTransform::eval vs LittleCMS: sources into the built-in sRGB, into LittleCMS's
           sRGB, into CMYK, grey and Lab destinations; corners of the space and random colours.
@@ -28,6 +30,7 @@ Exit code 1 when a check fails.
 """
 import argparse
 import ctypes
+import math
 import os
 import random
 import struct
@@ -199,6 +202,7 @@ def profiles(lc, exe, work):
         if r > 0:
             out.append((f"builtin{i}", b))
     out.append(("lcms-sRGB", lc.srgb()))
+    out += crafted()
     for name, b in list(out):
         cls, space, _, ver = info(b)
         if ver < 4 and space in (b"CMYK", b"Lab ") and (cls in (b"prtr", b"spac")):
@@ -241,7 +245,7 @@ def suite_lcms(a, lc, profs, work, rng):
     srgb = dict(profs)["builtin0"]
     dsts = [("builtin sRGB", srgb), ("lcms sRGB", dict(profs)["lcms-sRGB"])]
     for nm in ("colord/FOGRA39L_coated.icc", "ghostscript/default_cmyk.icc", "ghostscript/ps_cmyk.icc", "ghostscript/sgray.icc",
-               "ghostscript/lab.icc", "colord/FOGRA39L_coated.icc@v4", "colord/AdobeRGB1998.icc"):
+               "ghostscript/lab.icc", "colord/FOGRA39L_coated.icc@v4", "colord/AdobeRGB1998.icc", "made/gray-para2"):
         if nm in dict(profs):
             dsts.append((nm, dict(profs)[nm]))
     jobs = []
@@ -282,6 +286,9 @@ def suite_lcms(a, lc, profs, work, rng):
             s.check(False, f"{label}: error {r[0]}")
             continue
         got = floats(r[1])
+        if len(got) != len(cols) * nout or not all(math.isfinite(v) for v in got) or not all(math.isfinite(v) for c in ref for v in c):
+            s.check(False, f"{label}: {len(got)} outputs for {len(cols)} x {nout}, or one not finite")
+            continue
         d = 0.0
         at = None
         for i, c in enumerate(ref):
@@ -329,7 +336,12 @@ def suite_grid(a, profs, work, rng):
         if g is None or e is None or g[0] < 0 or e[0] < 0:
             s.check(False, f"{label}: {g and g[0]} {e and e[0]}")
             continue
-        exact = [min(255, max(0, int(v * 255 + 0.5))) for v in floats(e[1])]
+        want = len(px) // nin * 3
+        ev = floats(e[1])
+        if len(g[1]) != want or len(ev) != want or not all(math.isfinite(v) for v in ev):
+            s.check(False, f"{label}: {len(g[1])} grid bytes and {len(ev)} values for {want}")
+            continue
+        exact = [min(255, max(0, int(v * 255 + 0.5))) for v in ev]
         diffs = sorted(abs(x - y) for x, y in zip(g[1], exact))
         mx, p99 = diffs[-1], diffs[int(len(diffs) * 0.99)]
         lim = 0 if nin == 1 else 2
@@ -382,6 +394,62 @@ def lut16(nin, nout, grid, clut=None, inn=2, outn=2):
     return h + tab(inn) * nin + clut + tab(outn) * nout
 
 
+def para_curve(ft, ps):
+    """a para element of function type ft (padded to 4 bytes)"""
+    d = b"para" + bytes(4) + struct.pack(">HH", ft, 0) + b"".join(struct.pack(">i", int(round(v * 65536))) for v in ps)
+    return d + bytes(-len(d) % 4)
+
+
+def mab(n, b, m=None, mat=None, clut=None, a=None):
+    """an mAB element of n inputs and 3 outputs: B curves, optional matrix (12 numbers), M curves,
+    CLUT (grid, u16 values) and A curves"""
+    body = bytearray(32)
+    offs = {}
+
+    def put(key, data):
+        while len(body) % 4:
+            body.append(0)
+        offs[key] = len(body)
+        body.extend(data)
+
+    put("B", b"".join(b))
+    if mat:
+        put("X", b"".join(struct.pack(">i", int(round(v * 65536))) for v in mat))
+    if m:
+        put("M", b"".join(m))
+    if clut:
+        grid, vals = clut
+        put("C", bytes([grid] * n + [0] * (16 - n)) + bytes([2, 0, 0, 0]) + b"".join(struct.pack(">H", v) for v in vals))
+    if a:
+        put("A", b"".join(a))
+    body[0:12] = b"mAB " + bytes(4) + bytes([n, 3, 0, 0])
+    body[12:32] = struct.pack(">IIIII", offs["B"], offs.get("X", 0), offs.get("M", 0), offs.get("C", 0), offs.get("A", 0))
+    return bytes(body)
+
+
+def crafted():
+    """profiles made here for the lcms and grid suites"""
+    D50 = xyz(0.9642, 1.0, 0.8249)
+    out = []
+    # grey whose kTRC is para type 2 with c = 0.125 from x = 0.2 down (LittleCMS gives 0 at x =
+    # 0.2 itself, ICC.1 c): as a destination its inverse below c is -b / a
+    p2 = para_curve(2, [1.0, 1.0, -0.2, 0.125])
+    out.append(("made/gray-para2", make_profile(b"mntr", b"GRAY", b"XYZ ", [(b"kTRC", p2), (b"wtpt", D50)])))
+    # RGB mAB: a CLUT of 3 points, nonlinear A and B curves
+    vals = []
+    for r in range(3):
+        for g in range(3):
+            for b in range(3):
+                L, aa, bb = 0.15 * r + 0.3 * g + 0.05 * b, 0.5 + 0.12 * (r - g), 0.5 + 0.12 * (g - b)
+                vals += [int(min(1, max(0, v)) * 65535) for v in (L, aa, bb)]
+    gam = [para_curve(0, [2.2])] * 3
+    out.append(("made/rgb-mAB-B", make_profile(b"scnr", b"RGB ", b"Lab ", [(b"A2B0", mab(3, [para_curve(0, [3.0]), para_curve(0, [0.5]), para_curve(0, [1.8])], clut=(3, vals), a=gam)), (b"wtpt", D50)])))
+    # with M curves and a matrix between the CLUT and the B curves
+    mat = [0.9, 0.05, 0.05, 0.0, 1.0, 0.0, 0.02, 0.0, 0.95, 0.0, 0.01, -0.01]
+    out.append(("made/rgb-mAB-MB", make_profile(b"scnr", b"RGB ", b"Lab ", [(b"A2B0", mab(3, [para_curve(0, [2.0])] * 3, m=[para_curve(0, [0.6])] * 3, mat=mat, clut=(3, vals), a=gam)), (b"wtpt", D50)])))
+    return out
+
+
 def hostile():
     """(name, profile, expected codes) of broken and hostile profiles"""
     D50 = xyz(0.9642, 1.0, 0.8249)
@@ -397,6 +465,8 @@ def hostile():
         ("mAB CLUT offset past the end", make_profile(b"prtr", b"CMYK", b"Lab ", [(b"A2B0", b"mAB " + bytes(4) + bytes([4, 3, 0, 0]) + struct.pack(">IIIII", 0, 0, 0, 0xFFFFFF00, 0))]), {ERR_HDR}),
         ("mAB curve offset past the end", make_profile(b"prtr", b"CMYK", b"Lab ", [(b"A2B0", b"mAB " + bytes(4) + bytes([4, 3, 0, 0]) + struct.pack(">IIIII", 0xFFFFFFF0, 0, 0, 0, 0))]), {ERR_HDR}),
         ("mAB without CLUT 4 -> 3", make_profile(b"prtr", b"CMYK", b"Lab ", [(b"A2B0", b"mAB " + bytes(4) + bytes([4, 3, 0, 0]) + struct.pack(">IIIII", 0, 0, 0, 0, 0))]), {ERR_HDR}),
+        ("mAB 3 -> 3 without B curves", make_profile(b"scnr", b"RGB ", b"Lab ", [(b"A2B0", b"mAB " + bytes(4) + bytes([3, 3, 0, 0]) + struct.pack(">IIIII", 0, 0, 0, 0, 0))]), {ERR_HDR}),
+        ("mAB with B curves only", make_profile(b"scnr", b"RGB ", b"Lab ", [(b"A2B0", mab(3, [para_curve(0, [1.0])] * 3)), (b"wtpt", D50)]), None),
         ("curv of 2^20 + 1 entries", make_profile(b"mntr", b"GRAY", b"XYZ ", [(b"kTRC", b"curv" + bytes(4) + struct.pack(">I", (1 << 20) + 1))]), {ERR_LIMIT}),
         ("curv cut short", make_profile(b"mntr", b"GRAY", b"XYZ ", [(b"kTRC", b"curv" + bytes(4) + struct.pack(">I", 1000))]), {ERR_HDR}),
         ("para type 5", make_profile(b"mntr", b"GRAY", b"XYZ ", [(b"kTRC", b"para" + bytes(4) + struct.pack(">HH", 5, 0) + bytes(28))]), {ERR_UNSUPPORTED}),
@@ -411,12 +481,19 @@ def hostile():
     return cases
 
 
-def suite_errors(a, work):
+def suite_errors(a, work, profs):
     s = Suite("errors")
     cases = hostile()
     recs = [(OP_BUILD, 0, hdr(p, b"", 1, 0, 0)) for _, p, _ in cases]
     crashes = []
     res = batch_safe(a.exe, recs, work, crashes)
+    # a destination whose curv of 2^20 entries is not monotonic: built in bounded time
+    zig = b"curv" + bytes(4) + struct.pack(">I", 1 << 20) + b"".join(struct.pack(">H", (i * 40503) & 0xFFFF) for i in range(1 << 20))
+    dst = make_profile(b"mntr", b"GRAY", b"XYZ ", [(b"kTRC", zig), (b"wtpt", xyz(0.9642, 1.0, 0.8249))])
+    t0 = time.time()
+    r = batch_safe(a.exe, [(OP_BUILD, 0, hdr(dict(profs)["builtin4"], dst, 1, ICF_BPC, 0))], work, crashes)[0]
+    dt = time.time() - t0
+    s.check(r is not None and r[0] >= 0 and dt < 5, f"a curv of 2^20 entries, not monotonic, as the destination: {r and r[0]} in {dt:.1f} s")
     for (name, p, want), r in zip(cases, res):
         if r is None:
             s.check(False, f"{name}: crash")
@@ -502,7 +579,7 @@ def main():
         print("cms_check: %d profiles, LittleCMS %d" % (len(profs), lc.version))
         suites = []
         for name, f in (("lcms", lambda: suite_lcms(a, lc, profs, work, rng)), ("grid", lambda: suite_grid(a, profs, work, rng)),
-                        ("errors", lambda: suite_errors(a, work)), ("fuzz", lambda: suite_fuzz(a, profs, work, rng))):
+                        ("errors", lambda: suite_errors(a, work, profs)), ("fuzz", lambda: suite_fuzz(a, profs, work, rng))):
             if only and name not in only:
                 continue
             t0 = time.time()

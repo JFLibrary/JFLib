@@ -39,12 +39,14 @@
 //     darkest colorant made neutral with L* <= 50; LUT destinations of grey, RGB and CMYK by
 //     Adobe's round trip of an L* ramp and its quadratic fit.
 // A grid prelinearises as lcms does: the source's separable stages (TRCs, input tables or A
-// curves before, a lut8 / lut16's output tables after) go per pixel through tables of 4097
-// values, the nodes hold what lies between (the CLUT's outputs, a matrix/TRC's XYZ); a CLUT on a
-// grid of a multiple of its density is then interpolated exactly.  Each pixel goes on to XYZ,
-// the intent's adjustment and the destination, whose grey and RGB curves end through a table
-// at linear (j / 4096)^2.  tools/cms_check.py: eval within 0.0012 of LittleCMS on 71 profiles,
-// a grid within one 8-bit step of eval.
+// curves before; after the CLUT a lut8 / lut16's output tables or an mAB's B curves) go per
+// pixel through tables of 4097 values, an mAB's M curves and matrix with its B curves exactly;
+// the nodes hold what lies between (the CLUT's outputs, a matrix/TRC's XYZ), so a CLUT on a grid
+// of a multiple of its density is interpolated exactly (one of other densities, 65 points to a
+// grid of 33, only approximately).  Each pixel goes on to XYZ, the intent's adjustment and the
+// destination, whose grey and RGB curves end through a table at linear (j / 4096)^2.
+// tools/cms_check.py measures: eval within 0.0012 of LittleCMS on 71 profiles, the grids of
+// those within one 8-bit step of eval.  Curves are clipped to 0..1 (ICC.1).
 // Every length and offset of a profile is checked before it is read (icc_check validated the
 // tag table); a transform owns its tables, the profile bytes may go.
 
@@ -70,6 +72,8 @@ const MAXCH: usize = 16;
 const CLUT_MAX: usize = 1 << 25;
 /// samples of an inverse curv (cmsReverseToneCurve)
 const INV_SAMPLES: usize = 4096;
+/// the most entries of a curv that is not monotonic searched as lcms searches it
+const NONMONO_SEARCH: usize = 256;
 
 const fn sig(s: &[u8; 4]) -> u32 {
     u32::from_le_bytes(*s)
@@ -236,8 +240,9 @@ impl Cv {
         Curve { kind: self.kind, pt: self.pt, n: self.n, tab: &self.tab, p: self.p }
     }
 
+    /// the curve at x, clipped to 0..1 as ICC.1 asks (icc_xform's curves are not clipped)
     fn eval(&self, x: f64) -> f64 {
-        cv_eval(&self.curve(), x)
+        clamp01(cv_eval(&self.curve(), x))
     }
 }
 
@@ -305,12 +310,21 @@ fn para_inv(pt: u32, p: &[f64; 7], y: f64) -> f64 {
                 0.0
             }
         }
-        1 | 2 => {
-            let t = if pt == 2 { y - c } else { y };
-            if g.abs() < DET_TOL || a.abs() < DET_TOL || t < 0.0 {
+        1 => {
+            if g.abs() < DET_TOL || a.abs() < DET_TOL || y < 0.0 {
                 0.0
             } else {
-                ((root(t) - b) / a).max(0.0)
+                ((root(y) - b) / a).max(0.0)
+            }
+        }
+        2 => {
+            // the curve is c from x = -b / a down: at and below c that x (lcms gives it below c,
+            // and 0 at c itself, which is no inverse)
+            if a.abs() < DET_TOL || g.abs() < DET_TOL {
+                0.0
+            } else {
+                let t = y - c;
+                if t > 0.0 { (root(t) - b) / a } else { -b / a }
             }
         }
         3 => {
@@ -351,17 +365,33 @@ fn para_inv(pt: u32, p: &[f64; 7], y: f64) -> f64 {
 /// GetInterval: an ascending table searched from its top, a descending one from its start),
 /// interpolated; values 0..65535 (f64, not rounded)
 fn reverse_table(tab: &[u8], n: usize) -> Vec<f64> {
-    let t = |i: usize| be16(tab, i * 2) as f64;
+    let first = be16(tab, 0) as f64;
+    let last = be16(tab, (n - 1) * 2) as f64;
     // GetInterval searches by t(0) < t(n - 1), the collapsed case goes by cmsIsToneCurveDescending
-    let up = t(0) < t(n - 1);
-    let asc = t(0) <= t(n - 1);
+    let up = first < last;
+    let asc = first <= last;
+    // a monotonic table by bisection (it may have 2^20 entries), a small other one as lcms
+    // searches it (256 x 4096 intervals at most); a larger one that is not monotonic is made so
+    // (its running maximum, or minimum when it falls), so building it stays bounded
+    let raw = |i: usize| be16(tab, i * 2) as f64;
+    let mut vals: Vec<f64> = (0..n).map(raw).collect();
+    let mut mono = (0..n - 1).all(|i| if up { vals[i] <= vals[i + 1] } else { vals[i] >= vals[i + 1] });
+    if !mono && n > NONMONO_SEARCH {
+        for i in 1..n {
+            vals[i] = if up { vals[i].max(vals[i - 1]) } else { vals[i].min(vals[i - 1]) };
+        }
+        mono = true;
+    }
+    let t = |i: usize| vals[i];
+    let (lo_all, hi_all) = vals.iter().fold((f64::MAX, f64::MIN), |(a, b), &v| (a.min(v), b.max(v)));
     let within = |i: usize, y: f64| {
         let (y0, y1) = (t(i), t(i + 1));
         if y0 <= y1 { y >= y0 && y <= y1 } else { y >= y1 && y <= y0 }
     };
-    // a monotonic table by bisection (it may have 2^20 entries), any other as lcms searches
-    let mono = (0..n - 1).all(|i| if up { t(i) <= t(i + 1) } else { t(i) >= t(i + 1) });
     let find = |y: f64| -> Option<usize> {
+        if y < lo_all || y > hi_all {
+            return None;
+        }
         if mono && up {
             // the last i <= n - 2 with t(i) <= y
             if y < t(0) || y > t(n - 1) {
@@ -673,7 +703,8 @@ impl Elem {
             // mAB: A (nin), CLUT, M (nout), matrix, B (nout); mBA: B (nin), matrix, M (nin),
             // CLUT, A (nout); the matrix and the M and B curves are on the PCS side (3)
             let (na, nmb) = if mab { (nin, nout) } else { (nout, nin) };
-            if (omat != 0 || om != 0 || ob != 0) && nmb != 3 {
+            // the B curves are in every combination of ICC.1 (10.12, 10.13)
+            if ob == 0 || nmb != 3 {
                 return Err(ERR_HDR);
             }
             if oa != 0 {
@@ -776,27 +807,39 @@ impl Elem {
     /// what follows the first stage of mAB, lut8 and lut16
     fn rest(&self, v: &mut [f64; MAXCH]) {
         self.mid(v);
-        if let Some(t) = &self.outtab {
-            t.eval(v, self.nout);
-        }
+        self.after(v);
     }
 
-    /// between the separable stages: the CLUT (mAB: and its M curves, matrix, B curves)
+    /// between the first stage and what follows the CLUT: the CLUT
     fn mid(&self, v: &mut [f64; MAXCH]) {
         if let Some(c) = &self.clut {
             c.eval(v);
         }
+    }
+
+    /// what follows the CLUT of mAB (M curves, matrix, B curves), lut8 and lut16 (output tables)
+    fn after(&self, v: &mut [f64; MAXCH]) {
         if self.kind == K_MAB {
             curves(&self.m, v);
             if let Some(m) = &self.mat {
                 matrix(m, v);
             }
             curves(&self.b, v);
+        } else if let Some(t) = &self.outtab {
+            t.eval(v, self.nout);
         }
     }
 
-    /// the separable last stage of output c: the output tables of lut8 / lut16
+    /// what follows the CLUT is one curve per output (output tables; an mAB of B curves only)
+    fn after_separable(&self) -> bool {
+        self.kind != K_MAB || self.m.is_empty() && self.mat.is_none()
+    }
+
+    /// the separable last stage of output c
     fn last(&self, c: usize, x: f64) -> f64 {
+        if self.kind == K_MAB {
+            return self.b.get(c).map_or(x, |cv| cv.eval(x));
+        }
         self.outtab.as_ref().map_or(x, |t| t.eval1(c, x))
     }
 }
@@ -898,12 +941,33 @@ impl In {
 
     /// the shaped inputs -> PCS XYZ
     fn rest(&self, v: &mut [f64; MAXCH]) -> [f64; 3] {
-        let m = self.mid(v);
-        self.decode([self.tail(0, m[0]), self.tail(1, m[1]), self.tail(2, m[2])])
+        let mut m = self.mid(v);
+        self.after(&mut m);
+        self.decode(m)
     }
 
-    /// what a grid holds: the CLUT's outputs of a separable lut8 / lut16 (their output tables
-    /// follow per pixel), the encoded PCS of other LUTs, XYZ of grey and matrix/TRC
+    /// what follows mid(): the separable tail per channel, or the M curves, matrix and B
+    /// curves of an mAB
+    fn after(&self, m: &mut [f64; 3]) {
+        if let In::Lut { e, .. } = self {
+            if !e.separable() {
+                return;
+            }
+            if e.after_separable() {
+                for (c, x) in m.iter_mut().enumerate() {
+                    *x = e.last(c, *x);
+                }
+            } else {
+                let mut v = [0f64; MAXCH];
+                v[..3].copy_from_slice(m);
+                e.after(&mut v);
+                m.copy_from_slice(&v[..3]);
+            }
+        }
+    }
+
+    /// what a grid holds: the CLUT's outputs of a separable LUT (what follows comes per pixel),
+    /// the encoded PCS of other LUTs, XYZ of grey and matrix/TRC
     fn mid(&self, v: &mut [f64; MAXCH]) -> [f64; 3] {
         match self {
             In::Lut { e, .. } => {
@@ -930,10 +994,10 @@ impl In {
     }
 
     /// the separable last stage of PCS channel c (the output tables of a separable lut8 /
-    /// lut16), else x
+    /// lut16, the B curves of an mAB without M curves and matrix), else x
     fn tail(&self, c: usize, x: f64) -> f64 {
         match self {
-            In::Lut { e, .. } if e.separable() => e.last(c, x),
+            In::Lut { e, .. } if e.separable() && e.after_separable() => e.last(c, x),
             _ => x,
         }
     }
@@ -950,9 +1014,15 @@ impl In {
         }
     }
 
-    /// the tail is not the identity
+    /// the tail is one curve per channel and not the identity (a grid tabulates it)
     fn has_tail(&self) -> bool {
-        matches!(self, In::Lut { e, .. } if e.separable() && e.outtab.is_some())
+        matches!(self, In::Lut { e, .. } if e.separable() && e.after_separable() && (e.outtab.is_some() || !e.b.is_empty()))
+    }
+
+    /// what follows mid() is no curve per channel (an mAB's M curves and matrix): a grid takes
+    /// it exactly per pixel
+    fn after_whole(&self) -> bool {
+        matches!(self, In::Lut { e, .. } if e.separable() && !e.after_separable())
     }
 }
 
@@ -1344,6 +1414,8 @@ pub struct ColorGrid {
     shape8: Vec<f32>,
     /// per PCS channel POST_N + 1 values of the last stage at j / POST_N (None: the identity)
     tail: Option<Vec<f32>>,
+    /// what follows the CLUT is computed per pixel (an mAB's M curves, matrix, B curves)
+    after_whole: bool,
     src: Arc<In>,
     a: [f64; 3],
     b: [f64; 3],
@@ -1413,7 +1485,8 @@ impl ColorGrid {
             }
             p
         });
-        Some(ColorGrid { nin, nout, k, st, v, shape, shape8, tail, src: xf.src.clone(), a: xf.a, b: xf.b, dst: xf.dst.clone(), post })
+        let after_whole = xf.src.after_whole();
+        Some(ColorGrid { nin, nout, k, st, v, shape, shape8, tail, after_whole, src: xf.src.clone(), a: xf.a, b: xf.b, dst: xf.dst.clone(), post })
     }
 
     /// the channels of the source's space
@@ -1459,6 +1532,9 @@ impl ColorGrid {
                 let tt = &t[c * (POST_N + 1)..];
                 *x = (tt[i] + (tt[i + 1] - tt[i]) * (s - i as f32)) as f64;
             }
+        }
+        if self.after_whole {
+            self.src.after(&mut q);
         }
         let mut xyz = self.src.decode(q);
         for c in 0..3 {

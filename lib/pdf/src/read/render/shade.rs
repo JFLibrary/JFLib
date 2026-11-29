@@ -586,7 +586,7 @@ fn mesh_layer(run: &mut Run, sh: &Shading, m: &M, area: Rect, background: Option
         if x0 >= x1 || y0 >= y1 {
             continue;
         }
-        if !run.spend(((x1 - x0) as u64) * ((y1 - y0) as u64)) {
+        if !run.spend(((x1 - x0) as u64) * ((y1 - y0) as u64) * sh.cs.px_cost()) {
             return None;
         }
         let det = (v[1].0 - v[0].0) * (v[2].1 - v[0].1) - (v[2].0 - v[0].0) * (v[1].1 - v[0].1);
@@ -619,6 +619,22 @@ fn mesh_layer(run: &mut Run, sh: &Shading, m: &M, area: Rect, background: Option
 
 /// a shader for a shading drawn through matrix m (shading space -> device) over area
 fn shading_shader(run: &mut Run, sh: &Rc<Shading>, m: &M, area: Rect, background: Option<[u8; 3]>) -> Option<Box<dyn Shader>> {
+    // a colour that costs more than a pixel (an ICC profile of many components): its work
+    // before the colours are made, per pixel of the area for function-based shadings, the
+    // table once for axial and radial ones (meshes count theirs in mesh_layer)
+    let cost = sh.cs.px_cost();
+    if cost > 1 {
+        let px = ((area[2] - area[0]).max(0) as u64) * ((area[3] - area[1]).max(0) as u64);
+        let n = match sh.kind {
+            Kind::Func { .. } => px,
+            Kind::Mesh { .. } | Kind::Patches { .. } => 0,
+            _ if sh.lut.get().is_none() => LUT as u64,
+            _ => 0,
+        };
+        if !run.spend(n.saturating_mul(cost)) {
+            return None;
+        }
+    }
     match sh.kind {
         Kind::Mesh { .. } | Kind::Patches { .. } => {
             let layer = mesh_layer(run, sh, m, area, background)?;
@@ -632,12 +648,12 @@ fn shading_shader(run: &mut Run, sh: &Rc<Shading>, m: &M, area: Rect, background
 pub(super) fn sh(run: &mut Run, o: &Object, res: &Rc<Res>) {
     let r = o.as_ref();
     let intent = run.gs.intent;
-    let sh = match r.and_then(|r| run.shadings.get(&(r, intent)).cloned()) {
+    let sh = match r.and_then(|r| run.shadings.get(&(r, intent, res.key)).cloned()) {
         Some(s) => s,
         None => {
             let s = Shading::parse(run.doc, o, &res.all, &run.oi, intent).map(Rc::new);
             if let Some(r) = r {
-                run.shadings.insert((r, intent), s.clone());
+                run.shadings.insert((r, intent, res.key), s.clone());
             }
             s
         }
@@ -714,13 +730,17 @@ impl Pattern {
             2 => {
                 let so = d.get("Shading")?.clone();
                 let r = so.as_ref();
-                let intent = run.gs.intent;
-                let sh = match r.and_then(|r| run.shadings.get(&(r, intent)).cloned()) {
+                // the pattern's own /ExtGState may name the rendering intent
+                let intent = match doc.key(&doc.dict(&doc.key(&d, "ExtGState")), "RI") {
+                    Object::Name(n) => super::color::intent_of(&n.0),
+                    _ => run.gs.intent,
+                };
+                let sh = match r.and_then(|r| run.shadings.get(&(r, intent, 0)).cloned()) {
                     Some(s) => s?,
                     None => {
                         let s = Shading::parse(doc, &so, &Dict::new(), &run.oi, intent).map(Rc::new);
                         if let Some(r) = r {
-                            run.shadings.insert((r, intent), s.clone());
+                            run.shadings.insert((r, intent, 0), s.clone());
                         }
                         s?
                     }

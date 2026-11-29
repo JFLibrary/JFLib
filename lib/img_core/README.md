@@ -65,8 +65,9 @@ colour space and can set the orientation to 1 once the pixels have been turned. 
 validates ICC profiles and splits and joins them across a JPEG's APP2 segments.
 
 `img_core::icc_xform::IccXform` converts 8-bit BGRA rows between two ICC profiles of RGB and
-grey: version 2 and 4, matrix-and-curve profiles as well as LUT-based ones, in all four rendering
-intents, with black point compensation if you want it. Two matrix-and-curve profiles take a
+grey: version 2 and 4, matrix-and-curve profiles as well as LUT-based ones of RGB (grey only
+through its kTRC: a grey profile of LUTs alone is refused), in all four rendering intents, with
+black point compensation if you want it. Two matrix-and-curve profiles take a
 vectorised path; everything else goes through a 33 x 33 x 33 grid with tetrahedral interpolation.
 Five profiles are built in (sRGB, an A98-compatible RGB, Display P3, ROMM RGB and grey with gamma
 2.2), and `plat::monitor_icc` of [`jflib-plat`](https://crates.io/crates/jflib-plat) supplies the
@@ -77,8 +78,9 @@ CMY, CMYK, 2 to 15 colours, Lab, XYZ and the other three-channel spaces, through
 tags or lut8, lut16, mAB and mBA ones, with any of these as the destination too. `eval` takes one
 colour in f64; `ColorGrid` samples a transform of up to four inputs for many pixels (`rows8` for
 8-bit ones). The maths are those of LittleCMS 2, black point detection included, and the results
-stay within 0.0012 of it on 71 installed profiles; a grid stays within one 8-bit step of the
-exact transform.
+stayed within 0.0012 of it on the 74 profiles of tools/cms_check.py, and their grids within one
+8-bit step of the exact transform (a CLUT denser than its grid, 65 points to 33, may stray
+further).
 
 ## Image operations
 

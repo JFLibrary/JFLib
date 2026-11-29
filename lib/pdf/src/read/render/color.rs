@@ -733,10 +733,39 @@ impl Icc {
             .as_ref()
     }
 
-    /// 8-bit RGB and grey rows through icc_xform (its vector path; sRGB-like profiles copy)
+    /// 8-bit RGB rows through icc_xform (its vector path; sRGB-like profiles copy): only for a
+    /// copy or its matrix path, and only when it gives what the exact transform gives on probe
+    /// colours (icc_xform's BPC takes a source's black as it is, LittleCMS makes it neutral
+    /// first: a LUT profile with a coloured black differs)
     pub fn rows(&self, intent: u8) -> Option<&IccXform> {
         let i = (intent & 3) as usize;
-        self.rows[i].get_or_init(|| if matches!(self.n, 1 | 3) { IccXform::build(Some(&self.data), None, i as u32, ICF_BPC).ok() } else { None }).as_ref()
+        self.rows[i]
+            .get_or_init(|| {
+                if self.n != 3 {
+                    return None;
+                }
+                let x = IccXform::build(Some(&self.data), None, i as u32, ICF_BPC).ok()?;
+                if !matches!(x.kind(), img_core::icc_xform::ICX_IDENTITY | img_core::icc_xform::ICX_MATRIX) {
+                    return None;
+                }
+                let exact = self.xf(intent)?;
+                const PROBE: [[u8; 3]; 14] = [
+                    [0, 0, 0], [255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [255, 0, 255], [0, 255, 255],
+                    [255, 255, 255], [128, 128, 128], [16, 16, 16], [200, 50, 100], [30, 220, 90], [90, 10, 240], [250, 240, 230],
+                ];
+                let mut row: Vec<u8> = PROBE.iter().flat_map(|p| [p[2], p[1], p[0], 255]).collect();
+                x.row_in_place(&mut row);
+                for (p, q) in PROBE.iter().zip(row.chunks_exact(4)) {
+                    let mut o = [0f64; 3];
+                    exact.eval(&[p[0] as f64 / 255.0, p[1] as f64 / 255.0, p[2] as f64 / 255.0], &mut o);
+                    let e = o.map(|v| super::to8(v) as i32);
+                    if (e[0] - q[2] as i32).abs() > 1 || (e[1] - q[1] as i32).abs() > 1 || (e[2] - q[0] as i32).abs() > 1 {
+                        return None;
+                    }
+                }
+                Some(x)
+            })
+            .as_ref()
     }
 }
 
@@ -954,11 +983,16 @@ impl Cs {
                 for k in 0..n.min(32) {
                     comp[k] = lut.get(i * n + k).copied().unwrap_or(0) as f64 / 255.0;
                 }
-                // a Lab base takes its components from its range
+                // a Lab or ICC base takes its components from its range
                 if let Cs::Lab { range, .. } = &**base {
                     comp[0] *= 100.0;
                     comp[1] = range[0] + comp[1] * (range[1] - range[0]);
                     comp[2] = range[2] + comp[2] * (range[3] - range[2]);
+                }
+                if let Cs::Icc { range, .. } = &**base {
+                    for (k, r) in range.chunks(2).enumerate().take(n.min(32)) {
+                        comp[k] = r[0] + comp[k] * (r[1] - r[0]);
+                    }
                 }
                 base.rgb_i(&comp[..n.min(32)], intent, px)
             }
@@ -1000,7 +1034,8 @@ impl Cs {
                 // a Default* space is read without this remapping (its own device spaces stay)
                 let inner = Ctx { doc: cx.doc, res: cx.res, oi: cx.oi, remap: false };
                 if let Some(c) = Cs::parse_at(&inner, &v, depth + 1) {
-                    if c.n() == [1, 3, 4][k] && !matches!(&*c, Cs::Pattern { .. } | Cs::Indexed { .. }) {
+                    // a CIE-based, ICCBased or device space (8.6.5.6: not Lab, no special space)
+                    if c.n() == [1, 3, 4][k] && !matches!(&*c, Cs::Pattern { .. } | Cs::Indexed { .. } | Cs::Lab { .. } | Cs::Tint { .. }) {
                         return c;
                     }
                 }
@@ -1087,7 +1122,7 @@ impl Cs {
                             _ => None,
                         };
                         // the profile must have /N components (8.6.5.5)
-                        let Some(icc) = icc.filter(|i| n.is_none_or(|n| n == i.n as i64)) else { return Some(alt) };
+                        let Some(icc) = icc.filter(|i| n == Some(i.n as i64)) else { return Some(alt) };
                         Some(Rc::new(Cs::icc(icc, &nums(doc, &doc.key(&d, "Range")), alt)))
                     }
                     b"Indexed" | b"I" => {
