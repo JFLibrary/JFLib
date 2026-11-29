@@ -3,7 +3,9 @@
 // masks (/Mask as a stencil or as colour-key ranges; a soft mask takes their place), soft masks
 // (/SMask, with /Matte), inline images with their abbreviations; DCTDecode through img_jpeg,
 // CCITTFaxDecode through fax.rs, JPXDecode through img_jp2 (its own size and bit depth, Decode
-// ignored, the colour space from the JP2 header when the dictionary names none, SMaskInData),
+// ignored, the colour space from the JP2 header when the dictionary names none, its ICC profile
+// too, SMaskInData); ICC profiles take their intent (/Intent, else ri) and convert 8-bit samples
+// through icc_xform (RGB) or the profile's grid,
 // JBIG2Decode through img_jbig2 (with its JBIG2Globals; the page's own size; JBIG2's 1 for black
 // is the filter's 0).  Drawing maps the unit square through the CTM:
 // shrunk images are averaged over the pixels they cover first (a box filter), enlarged ones
@@ -103,14 +105,100 @@ impl Samples<'_> {
     }
 }
 
+/// 8-bit samples of an ICCBased image (npx pixels of its components, Decode dec) as RGB: RGB
+/// without a Decode through icc_xform's rows (its vector path; sRGB-like profiles are copied),
+/// else through the profile's grid, else (the document's grids are used up) exactly; None when
+/// the space is no ICC profile or has more than 4 components (the caller counts their work)
+fn icc_rgb8(cs: &Cs, s: &[u8], npx: usize, dec: &[f64], intent: u8) -> Option<Vec<u8>> {
+    let Cs::Icc { icc, range, .. } = cs else { return None };
+    let n = icc.n;
+    if s.len() < npx.checked_mul(n)? || dec.len() < 2 * n {
+        return None;
+    }
+    let mut out = canvas::zeroed(npx.checked_mul(3)?)?;
+    let unit = range.chunks(2).all(|r| r == [0.0, 1.0]) && dec[..2 * n] == range[..];
+    if n == 3 && unit {
+        if let Some(xf) = icc.rows(intent) {
+            let mut row = vec![0u8; 4096 * 4];
+            for (src, dst) in s[..npx * 3].chunks(4096 * 3).zip(out.chunks_mut(4096 * 3)) {
+                let k = src.len() / 3;
+                for (q, p) in row.chunks_exact_mut(4).zip(src.chunks_exact(3)) {
+                    q.copy_from_slice(&[p[2], p[1], p[0], 255]);
+                }
+                xf.row_in_place(&mut row[..k * 4]);
+                for (d, q) in dst.chunks_exact_mut(3).zip(row.chunks_exact(4)) {
+                    d.copy_from_slice(&[q[2], q[1], q[0]]);
+                }
+            }
+            return Some(out);
+        }
+    }
+    if n > 4 {
+        return None;
+    }
+    let Some(g) = icc.grid(intent) else {
+        let mut comps = [0f64; 4];
+        let mut last: Option<&[u8]> = None;
+        for (i, p) in s[..npx * n].chunks_exact(n).enumerate() {
+            if last == Some(p) {
+                out.copy_within((i - 1) * 3..i * 3, i * 3);
+                continue;
+            }
+            for c in 0..n {
+                comps[c] = dec[2 * c] + p[c] as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
+            }
+            let v = cs.rgb_i(&comps[..n], intent, false);
+            for c in 0..3 {
+                out[i * 3 + c] = super::to8(v[c]);
+            }
+            last = Some(p);
+        }
+        return Some(out);
+    };
+    // the profile's input for each byte of each component
+    let mut tab = vec![0f32; n * 256];
+    let mut u = [0f64; 4];
+    for c in 0..n {
+        for v in 0..256 {
+            let x = dec[2 * c] + v as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
+            let mut comp = [0f64; 4];
+            comp[c] = x;
+            let mut r = [0f64; 8];
+            r[2 * c] = range[2 * c];
+            r[2 * c + 1] = range[2 * c + 1];
+            Cs::icc_inputs(&r[..2 * n], &comp[..n], &mut u[..n]);
+            tab[c * 256 + v] = u[c] as f32;
+        }
+    }
+    let mut inp = [0f32; 4];
+    let mut o = [0f32; 3];
+    let mut last: Option<&[u8]> = None;
+    for (i, p) in s[..npx * n].chunks_exact(n).enumerate() {
+        if last == Some(p) {
+            out.copy_within((i - 1) * 3..i * 3, i * 3);
+            continue;
+        }
+        for c in 0..n {
+            inp[c] = tab[c * 256 + p[c] as usize];
+        }
+        g.eval(&inp[..n], &mut o);
+        for c in 0..3 {
+            out[i * 3 + c] = super::to8(o[c] as f64);
+        }
+        last = Some(p);
+    }
+    Some(out)
+}
+
 /// a JPXDecode image, as samples the rest of the image code takes
 struct Jpx {
     samples: Vec<u8>,
     w: usize,
     h: usize,
     bpc: usize,
-    /// the colour space of the JP2 header (when the dictionary names none)
+    /// the colour space of the JP2 header (when the dictionary names none), and its ICC profile
     cs: Option<Rc<Cs>>,
+    icc: Option<Vec<u8>>,
     /// the opacity channel (8 bits; the colours are straight)
     alpha: Option<Vec<u8>>,
     /// per colour component (empty: none was scaled): its samples went from 0..=.0 to 0..=.1, the
@@ -191,7 +279,7 @@ fn jpx(data: &[u8], named: Option<usize>, indexed: bool, alpha: Option<bool>, ma
                 }
             }
         }
-        return Some(Jpx { samples: s, w, h, bpc: 1, cs: None, alpha: None, scaled: Vec::new() });
+        return Some(Jpx { samples: s, w, h, bpc: 1, cs: None, icc: None, alpha: None, scaled: Vec::new() });
     }
     let cols = &colour[..n];
     let opacity = alpha.and_then(|pdf_pre| img.alpha.and_then(|i| img.components.get(i)).map(|c| (c, pdf_pre || img.premultiplied)));
@@ -240,7 +328,11 @@ fn jpx(data: &[u8], named: Option<usize>, indexed: bool, alpha: Option<bool>, ma
         }
         a
     });
-    Some(Jpx { samples: s, w, h, bpc, cs, alpha, scaled })
+    let icc = match (&img.color, named) {
+        (img_jp2::Color::Icc(p), None) => Some(p.clone()),
+        _ => None,
+    };
+    Some(Jpx { samples: s, w, h, bpc, cs, icc, alpha, scaled })
 }
 
 /// a JPEG's own size (it counts, not /Width and /Height) within max_pixels, its pixels counted
@@ -301,6 +393,11 @@ impl Img {
             }
         };
         let mut n = cs.n();
+        // the rendering intent: the image's own, else the graphics state's (8.6.5.8)
+        let intent = match doc.key(d, "Intent") {
+            Object::Name(nm) => super::color::intent_of(&nm.0),
+            _ => run.gs.intent,
+        };
         // the samples: decoded by an image filter, else as they are
         let mut rgb_direct: Option<Vec<u8>> = None;
         // a JPEG 2000 image's own opacity channel (SMaskInData), 8 bits, and how its samples were
@@ -318,19 +415,30 @@ impl Img {
                     let sf = img_jpeg::decode_fl(&samples, img_core::JDF_RAW_CMYK | img_core::JDF_NO_ORIENT).ok()?;
                     let (sw, sh) = (sf.w.max(0) as usize, sf.h.max(0) as usize);
                     let st = sf.stride as usize;
-                    let dec: Vec<f64> = if decode_arr.len() == 8 { decode_arr.clone() } else { vec![0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0] };
-                    let mut out = Vec::with_capacity(sw * sh * 3);
-                    let mut comps = [0f64; 4];
+                    let dec: Vec<f64> = if decode_arr.len() == 8 { decode_arr.clone() } else { cs.decode_default(8) };
+                    // the samples as stored, C M Y K (an ICC profile takes them through its grid)
+                    let mut cmyk = Vec::with_capacity(sw * sh * 4);
                     for y in 0..sh {
                         for x in 0..sw {
                             let p = &sf.px[y * st + x * 4..][..4];
-                            for (c, v) in [p[2], p[1], p[0], p[3]].iter().enumerate() {
-                                comps[c] = dec[2 * c] + *v as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
-                            }
-                            let c = cs.rgb(&comps);
-                            out.extend_from_slice(&[super::to8(c[0]), super::to8(c[1]), super::to8(c[2])]);
+                            cmyk.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
                         }
                     }
+                    let out = match icc_rgb8(&cs, &cmyk, sw * sh, &dec, intent) {
+                        Some(o) => o,
+                        None => {
+                            let mut out = Vec::with_capacity(sw * sh * 3);
+                            let mut comps = [0f64; 4];
+                            for p in cmyk.chunks_exact(4) {
+                                for (c, v) in p.iter().enumerate() {
+                                    comps[c] = dec[2 * c] + *v as f64 / 255.0 * (dec[2 * c + 1] - dec[2 * c]);
+                                }
+                                let c = cs.rgb_px(&comps, intent);
+                                out.extend_from_slice(&[super::to8(c[0]), super::to8(c[1]), super::to8(c[2])]);
+                            }
+                            out
+                        }
+                    };
                     if sw != w || sh != h {
                         let mut img = Img::from_rgb(out, sw, sh);
                         img.interpolate = interpolate;
@@ -364,7 +472,11 @@ impl Img {
                             out.extend_from_slice(&[p[2], p[1], p[0]]);
                         }
                     }
-                    if n == 1 || !matches!(&*cs, Cs::Gray | Cs::Rgb | Cs::Cmyk) {
+                    if n == 3 && matches!(&*cs, Cs::Icc { .. }) {
+                        // the decoded RGB are the samples of the profile
+                        let dec: Vec<f64> = if decode_arr.len() == 6 { decode_arr.clone() } else { cs.decode_default(8) };
+                        rgb_direct = Some(icc_rgb8(&cs, &out, sw * sh, &dec, intent).unwrap_or(out));
+                    } else if n == 1 || !matches!(&*cs, Cs::Gray | Cs::Rgb | Cs::Cmyk) {
                         // the decoded grey is the sample (Indexed, Separation, ...)
                         samples = out.chunks_exact(3).map(|p| p[0]).collect();
                         bpc = 8;
@@ -399,6 +511,10 @@ impl Img {
                     if let Some(c) = j.cs {
                         cs = c;
                         n = cs.n();
+                        // an ICC profile of the JP2 header with as many components
+                        if let Some(icc) = j.icc.and_then(|p| super::color::Icc::new(p, doc.render_cache().icc_grids())).filter(|i| i.n == n) {
+                            cs = Rc::new(Cs::icc(Rc::new(icc), &[], cs));
+                        }
                     }
                     // Decode counts only for a stencil mask (ISO 32000-1, 8.9.5.3)
                     if !stencil {
@@ -457,7 +573,7 @@ impl Img {
             let lut: Vec<[u8; 3]> = (0..=maxv as u32)
                 .map(|s| {
                     let v = dec[0] + s as f64 * (dec[1] - dec[0]) / maxv;
-                    let c = cs.rgb(&[v]);
+                    let c = cs.rgb_i(&[v], intent, false);
                     [super::to8(c[0]), super::to8(c[1]), super::to8(c[2])]
                 })
                 .collect();
@@ -468,6 +584,12 @@ impl Img {
                     p[..3].copy_from_slice(&c);
                     p[3] = 255;
                 }
+            }
+        } else if let Some(rgb) = (bpc == 8 && smp.stride == w * n).then(|| icc_rgb8(&cs, &samples, w * h, &dec, intent)).flatten() {
+            for i in 0..w * h {
+                let p = &mut px[i * 4..i * 4 + 4];
+                p[..3].copy_from_slice(&rgb[i * 3..i * 3 + 3]);
+                p[3] = 255;
             }
         } else if bpc == 8 && plain && matches!(&*cs, Cs::Rgb | Cs::Cmyk) {
             for i in 0..w * h {
@@ -491,6 +613,8 @@ impl Img {
             let mut comps = vec![0f64; n];
             let mut last: Option<(Vec<u32>, [u8; 3])> = None;
             let mut raw = vec![0u32; n];
+            // a colour that is computed costs this much work (ICC profiles of many components)
+            let cost = cs.px_cost();
             for y in 0..h {
                 for x in 0..w {
                     for c in 0..n {
@@ -502,7 +626,10 @@ impl Img {
                             for c in 0..n {
                                 comps[c] = dec[2 * c] + raw[c] as f64 * (dec[2 * c + 1] - dec[2 * c]) / maxv;
                             }
-                            let v = cs.rgb(&comps);
+                            if cost > 1 && !run.spend(cost) {
+                                return None;
+                            }
+                            let v = cs.rgb_px(&comps, intent);
                             let col = [super::to8(v[0]), super::to8(v[1]), super::to8(v[2])];
                             last = Some((raw.clone(), col));
                             col
@@ -566,7 +693,7 @@ impl Img {
                     let matte: Vec<f64> = super::color::nums(doc, &doc.key(&ss.dict, "Matte"));
                     if let Some(m) = Img::load(run, &sd, sdata, sf, res, 1) {
                         if matte.len() == n && m.w == img.w && m.h == img.h {
-                            let mc = cs.rgb(&matte);
+                            let mc = cs.rgb_i(&matte, intent, false);
                             img.unmatte([mc[0] * 255.0, mc[1] * 255.0, mc[2] * 255.0], &m);
                         }
                         img.apply_alpha(&m, true);

@@ -21,7 +21,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [spell](#spell) -- spell checking: Hunspell dictionaries, the system's checker, a personal word list
   <br>[lib.rs](#spell-crate-root) · [hyphen.rs](#spellhyphenrs) · [speller.rs](#spellspellerrs) · [token.rs](#spelltokenrs)
 - [img_core](#img_core) -- image I/O dispatch, records, metadata, colour, resampling, image operations
-  <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
+  <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_cms.rs](#img_coreicc_cmsrs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
 - [img_all](#img_all) -- registration of every codec
   <br>[lib.rs](#img_all-crate-root) · [psd/mod.rs](#img_allpsdmodrs) · [psd/document.rs](#img_allpsddocumentrs)
 - [img_png](#img_png) -- PNG
@@ -15545,6 +15545,7 @@ Modules (owners during the R6 wave, see rewrite/AGENTS.md):
   quantize                                                -- R6-bgt (bmp / gif / tga)
   resample, xform, mip, ops (imgops.s)                    -- R6-xf
   icc_xform (+ icc_eval, icc_bi: icc_xform.s, icc.inc)    -- R6-icc
+  icc_cms (every device space, f64 and grids; on icc_eval) -- U22
 
 Decoded images are gfx::Surface values (FMT_PARGB, or FMT_ARGB with IMGD_STRAIGHT).
 ```
@@ -16224,6 +16225,116 @@ start and every thread may ask for them.
 - **`fn icc_describe(icc: &[u8], buf: &mut [u8]) -> usize`**
   the 'desc' tag of a profile as UTF-8 into buf (cap = buf.len(), NUL-terminated) -> text
   bytes (0 = none)  [icc_describe]
+
+### `img_core/icc_cms.rs`
+
+Source: [`lib/img_core/icc_cms.rs`](../lib/img_core/icc_cms.rs)
+
+```text
+icc_cms -- ICC colour transforms for every device space: one colour in f64, many pixels
+through a grid (icc_xform is the fast path of 8-bit RGB and grey rows)
+
+  ColorTransform::new(src, dst, intent, flags) -> ColorTransform | ERR_*
+       src / dst = profile bytes of class scnr / mntr / prtr / spac with a device space of 1
+       to 15 channels (GRAY, RGB, CMY, CMYK, 2CLR..FCLR, MCH1..MCHF, Lab, XYZ, YCbr, Luv,
+       Yxy, HSV, HLS) and PCS XYZ or Lab; dst None = the built-in sRGB (icc_builtin).
+       intent ICC_* (icc_xform), flags ICF_BPC.  ERR_TRUNC / ERR_HDR (a broken profile or
+       tag, channel counts that do not fit the spaces), ERR_UNSUPPORTED (abstract, link and
+       named colour profiles, other tag types such as mpet, a side without its LUT or
+       matrix/TRC), ERR_LIMIT (a curve of more than 2^20 entries, a CLUT of more than 2^25
+       values)
+  xf.inputs() / xf.outputs()   the channels of src / dst
+  xf.eval(input, out)          one colour: device values 0..1 -> destination values 0..1
+                               (Lab: L / 100, (a + 128) / 255, (b + 128) / 255; XYZ: the
+                               PCS encoding, X * 32768 / 65535); missing inputs count 0
+  ColorGrid::new(&xf) -> Some for 1 to 4 inputs: the transform sampled at 256, 65^2, 33^3
+                         or 17^4 nodes (f32); grid.eval(input, out), grid.rows8(src, dst)
+                         for interleaved 8-bit pixels
+  profile_info(data) -> ProfileInfo | ERR_*   class, space, PCS, channels, version
+
+The maths are LittleCMS 2's (the reference of tools/cms_check.py, and the CMM of Poppler and
+Ghostscript), in f64:
+  * tags: the intent's A2B / B2A (absolute: *1), else *0, else matrix/TRC (RGB) or kTRC
+    (grey); lut8 / lut16 (their matrix on 3 inputs when it is not the identity, input
+    tables, CLUT, output tables), mAB (A, CLUT, M, matrix, B) and mBA (B, matrix, M, CLUT, A)
+    with 1 to 15 channels.  CLUTs: 1 input linear, 2 bilinear, 3 tetrahedral (the B2A of a
+    Lab PCS trilinear, as lcms reads it), 4 and more linear in the first input between
+    the CLUTs of the others.  lut16 with a Lab PCS has the v2 encoding (65280 = 100), every
+    other Lab the v4 one; a lut16 of a Lab device space too.
+  * matrix/TRC destinations: the inverse matrix, linear values clamped to 0..1, the inverse
+    curves (para analytically, curv through a 4096-sample inverse as cmsReverseToneCurve).
+  * the absolute intent scales XYZ by the media whites (wtpt; D50 for v2 display profiles).
+  * black point compensation (ICF_BPC, and always for perceptual and saturation into a v4
+    destination) maps the source's black point to the destination's in XYZ; the black
+    points as cmsDetectBlackPoint / cmsDetectDestinationBlackPoint find them: v4 perceptual
+    and saturation the fixed perceptual black (matrix/TRC: the darkest colorant); a v2 CMYK
+    output profile under relative colorimetric the perceptual round trip of L* = 0; else the
+    darkest colorant made neutral with L* <= 50; LUT destinations of grey, RGB and CMYK by
+    Adobe's round trip of an L* ramp and its quadratic fit.
+A grid prelinearises as lcms does: the source's separable stages (TRCs, input tables or A
+curves before, a lut8 / lut16's output tables after) go per pixel through tables of 4097
+values, the nodes hold what lies between (the CLUT's outputs, a matrix/TRC's XYZ); a CLUT on a
+grid of a multiple of its density is then interpolated exactly.  Each pixel goes on to XYZ,
+the intent's adjustment and the destination, whose grey and RGB curves end through a table
+at linear (j / 4096)^2.  tools/cms_check.py: eval within 0.0012 of LittleCMS on 71 profiles,
+a grid within one 8-bit step of eval.
+Every length and offset of a profile is checked before it is read (icc_check validated the
+tag table); a transform owns its tables, the profile bytes may go.
+```
+
+```rust
+/// the most channels of a space (15CLR)
+MAX_CHANNELS: usize = 15
+```
+
+- **`struct ProfileInfo`**
+  what the header of a profile says
+  - `class: [u8; 4]` -- the profile class (scnr, mntr, prtr, spac, link, abst, nmcl)
+  - `space: [u8; 4]` -- the data colour space (GRAY, RGB, CMYK, Lab, 4CLR ...)
+  - `pcs: [u8; 4]` -- the profile connection space (XYZ or Lab)
+  - `channels: usize` -- the channels of the data colour space (0 for a space this module does not know)
+  - `version: u32` -- the version field of the header (0x04300000 = 4.3)
+
+- **`fn profile_info(data: &[u8]) -> Result<ProfileInfo, i32>`**
+  the header of a profile (icc_check: size, 'acsp', version 2..5, the tag table)
+
+- **`struct ColorTransform`**
+  a colour transform from one profile to another, every device space
+
+**`impl ColorTransform`**
+
+- **`fn new(src: &[u8], dst: Option<&[u8]>, intent: u32, flags: u32) -> Result<ColorTransform, i32>`**
+  a transform from profile src to profile dst (None = the built-in sRGB)
+- **`fn inputs(&self) -> usize`**
+  the channels of the source profile's space
+- **`fn outputs(&self) -> usize`**
+  the channels of the destination profile's space
+- **`fn eval(&self, input: &[f64], out: &mut [f64])`**
+  one colour: inputs 0..1 in the source's encoding -> outputs 0..1 (as many as out holds,
+  at most outputs())
+
+- **`struct ColorGrid`**
+  a transform of 1 to 4 inputs sampled on a grid, for many pixels, as LittleCMS
+  prelinearises: the separable first stage of the source (its TRCs, input tables or A
+  curves) goes per pixel through tables, the grid holds the rest in the source's own PCS
+  (Lab or XYZ, the intent's adjustment applied).  A LUT's CLUT is piecewise linear there,
+  and on a grid of a multiple of its density the interpolation gives it exactly.  Each pixel
+  then goes to XYZ and through the destination; grey and RGB end through a table of the
+  inverse curve.
+
+**`impl ColorGrid`**
+
+- **`fn new(xf: &ColorTransform) -> Option<ColorGrid>`**
+  the grid of xf: 256 nodes (1 input), 65^2, 33^3, 17^4; None for more inputs
+- **`fn inputs(&self) -> usize`**
+  the channels of the source's space
+- **`fn outputs(&self) -> usize`**
+  the channels of the destination's space
+- **`fn eval(&self, input: &[f32], out: &mut [f32])`**
+  one colour: inputs 0..1 -> outputs 0..1 (as many as out holds, at most outputs())
+- **`fn rows8(&self, src: &[u8], dst: &mut [u8])`**
+  interleaved 8-bit pixels: src inputs() bytes each -> dst outputs() bytes each (as many
+  pixels as both hold)
 
 ### `img_core/icc_xform.rs`
 
@@ -69642,9 +69753,11 @@ where its data lies in the file; Document::decode gives the data with the filter
 Source: [`lib/pdf/src/read/render/mod.rs`](../lib/pdf/src/read/render/mod.rs)
 
 ```text
-Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels.  The content
-stream runs through a graphics state (q / Q, cm, the line style, colours in every colour
-space, ExtGState with alpha, blend mode and soft mask), paths are filled with the non-zero or
+Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels (sRGB).  The
+content stream runs through a graphics state (q / Q, cm, the line style, colours in every
+colour space with ICC profiles, the Default* spaces and the output intent (color.rs), the
+rendering intent of ri and RI, ExtGState with alpha, blend mode and soft mask), paths are
+filled with the non-zero or
 even-odd rule and stroked with caps, joins, miter limit and dashes in user space (also under
 a non-uniform matrix), clipping paths and text clipping are masks.  Text through the glyph
 outlines of the embedded fonts (Type 1, CFF, TrueType, OpenType, Type 3) or substitutes
@@ -69728,7 +69841,7 @@ the colour of the scn) that repeats with the pattern's steps.
 
 **`impl Shading`**
 
-- **`fn parse(doc: &Document, o: &Object, res: &Dict) -> Option<Shading>`**
+- **`fn parse(doc: &Document, o: &Object, res: &Dict, oi: &super::color::Oi, intent: u8) -> Option<Shading>`**
 
 ### `pdf/src/read/text.rs`
 

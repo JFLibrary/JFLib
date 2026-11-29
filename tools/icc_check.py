@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """icc_check.py -- colour management checker (agent I1) for img/icc_xform.s.
 
+(img_core::icc_xform.  It runs through WSL and needs numpy; img_core::icc_cms, every device space,
+has tools/cms_check.py, which runs on Linux with LittleCMS through ctypes.)
+
 Runs codectest batch ops 320..326 (apps/codectest/src/icc_ops.s) on Windows and/or Linux
 (WSL) and compares with
   * a numpy float64 reference of the ICC maths (independent parser; matrix/TRC with curv

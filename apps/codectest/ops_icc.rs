@@ -10,6 +10,15 @@
 //   op 325 monitor   arg = window (-1 primary monitor) -> result 1 found / 0, data =
 //                    {u32 len, u64 key} + the first 128 bytes (header only)
 //   op 326 build     like 320 without pixels -> result kind / ERR_* (fuzzing)
+//   op 327 cms eval  data = {u32 slen, dlen, intent, flags, n} + src + dst + n colours of
+//                    inputs() f64 (icc_cms::ColorTransform) -> result outputs() (or ERR_*),
+//                    data = n colours of outputs() f64
+//   op 328 cms grid  data = {u32 slen, dlen, intent, flags, npx} + src + dst + npx pixels of
+//                    inputs() bytes (ColorGrid::rows8) -> result outputs() (-1: more than 4
+//                    inputs), data = npx pixels of outputs() bytes
+//   op 329 cms build like 327 without colours -> result inputs() << 8 | outputs() / ERR_*
+//   op 330 cms info  data = profile -> result channels / ERR_*, data = class, space, PCS (4
+//                    bytes each), u32 version
 //   (empty slen / dlen = the built-in sRGB; a malformed record -> -100)
 //
 // The LUT grids are built on the worker pool (img_core::icc_xform::set_parallel).
@@ -17,6 +26,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use img_core::icc_cms::{profile_info, ColorGrid, ColorTransform};
 use img_core::icc_xform::{icc_builtin, icc_describe, set_parallel, IccXform};
 
 use crate::{Ct, u32_at};
@@ -34,6 +44,18 @@ pub fn op(ct: &mut Ct, op: u32, arg: u32, data: &[u8]) -> bool {
     set_parallel(par);
     match op {
         320 | 321 | 324 | 326 => xform(ct, op, arg, data),
+        327..=329 => cms(ct, op, data),
+        330 => match profile_info(data) {
+            Ok(i) => {
+                let mut d = Vec::with_capacity(16);
+                d.extend_from_slice(&i.class);
+                d.extend_from_slice(&i.space);
+                d.extend_from_slice(&i.pcs);
+                d.extend_from_slice(&i.version.to_le_bytes());
+                ct.record(i.channels as i32, &d);
+            }
+            Err(e) => ct.record(e, &[]),
+        },
         322 => match icc_builtin(arg) {
             Some(b) => ct.record(b.len() as i32, b),
             None => ct.record(-1, &[]),
@@ -117,6 +139,59 @@ fn xform(ct: &mut Ct, op: u32, arg: u32, data: &[u8]) {
                 i += n;
             }
             ct.record(xf.kind() as i32, &out);
+        }
+    }
+}
+
+// ops 327 / 328 / 329: icc_cms
+fn cms(ct: &mut Ct, op: u32, data: &[u8]) {
+    if data.len() < IH_SIZE {
+        return ct.record(R_BAD, &[]);
+    }
+    let slen = u32_at(data, 0) as usize;
+    let dlen = u32_at(data, 4) as usize;
+    let n = u32_at(data, 16) as usize;
+    let pend = IH_SIZE + slen + dlen;
+    if slen == 0 || pend > data.len() {
+        return ct.record(R_BAD, &[]);
+    }
+    let src = &data[IH_SIZE..IH_SIZE + slen];
+    let dst = (dlen != 0).then(|| &data[IH_SIZE + slen..pend]);
+    let xf = match ColorTransform::new(src, dst, u32_at(data, 8), u32_at(data, 12)) {
+        Ok(xf) => xf,
+        Err(e) => return ct.record(e, &[]),
+    };
+    let (ni, no) = (xf.inputs(), xf.outputs());
+    let body = &data[pend..];
+    match op {
+        329 => ct.record((ni << 8 | no) as i32, &[]),
+        327 => {
+            if n.checked_mul(ni * 8).is_none_or(|b| b > body.len()) {
+                return ct.record(R_BAD, &[]);
+            }
+            let mut out = Vec::with_capacity(n * no * 8);
+            let mut inp = vec![0f64; ni];
+            let mut o = vec![0f64; no];
+            for k in 0..n {
+                for (c, v) in inp.iter_mut().enumerate() {
+                    let at = (k * ni + c) * 8;
+                    *v = f64::from_le_bytes(body[at..at + 8].try_into().unwrap_or([0; 8]));
+                }
+                xf.eval(&inp, &mut o);
+                for v in &o {
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            ct.record(no as i32, &out);
+        }
+        _ => {
+            if n.checked_mul(ni).is_none_or(|b| b > body.len()) {
+                return ct.record(R_BAD, &[]);
+            }
+            let Some(g) = ColorGrid::new(&xf) else { return ct.record(-1, &[]) };
+            let mut out = vec![0u8; n * no];
+            g.rows8(&body[..n * ni], &mut out);
+            ct.record(no as i32, &out);
         }
     }
 }

@@ -77,10 +77,15 @@ region of it (tiles for a viewer), over paper of any colour or none:
 - **Paths**: fills with the non-zero and even-odd rule, strokes with caps, joins, miter limit and
   dashes in user space (also under a matrix that scales unevenly), thin rules and frames on whole
   pixels as Poppler draws them, clipping paths and text clipping.
-- **Colours** in every colour space: Device, CalGray, CalRGB, Lab, ICCBased (by its component
-  count or its alternate), Indexed, Separation and DeviceN through their tint transforms, and
-  functions of all four types (sampled, exponential, stitching, PostScript calculator). CMYK as
-  printing inks look (the Neugebauer model over the colours of the SWOP inks).
+- **Colours** in every colour space: Device, CalGray, CalRGB, Lab, ICCBased through its profile
+  (grey, RGB, CMYK, Lab and up to 15 colours, by
+  [`jflib-img-core`](https://crates.io/crates/jflib-img-core)'s `icc_cms`; the rendering intent of
+  `ri`, `RI` and an image's `/Intent`, black point compensation), Indexed, Separation and DeviceN
+  through their tint transforms, and functions of all four types (sampled, exponential,
+  stitching, PostScript calculator). Device colours take the resources' `DefaultGray`,
+  `DefaultRGB` and `DefaultCMYK`, else the profile of the document's output intent (PDF/X,
+  PDF/A); without one, CMYK as printing inks look (the Neugebauer model over the colours of the
+  SWOP inks). Pages are sRGB.
 - **Text** through the glyph outlines of the embedded fonts -- Type 1, CFF (with seac accents),
   TrueType, OpenType, CID-keyed fonts, Type 3 -- and for fonts that are not embedded substitutes
   from a `FontSource` (by default the system's fonts: URW's Nimbus, Liberation or the Windows
@@ -97,11 +102,11 @@ region of it (tiles for a viewer), over paper of any colour or none:
 - **Annotations** through their appearance streams (with their states and flags), and optional
   content (the default configuration, membership dictionaries).
 
-Pages agree with Poppler's `pdftoppm` (tools/pdf_render_check.py), and drawing takes about as
-long. JPEG 2000 images (`JPXDecode`) are decoded by
+Pages agree with Poppler's `pdftoppm` (tools/pdf_render_check.py; colours of ICC profiles within
+one step, tools/icc_pdf_check.py), and drawing takes about as long. JPEG 2000 images (`JPXDecode`) are decoded by
 [`jflib-img-jp2`](https://crates.io/crates/jflib-img-jp2): their own size and bit depth, the colour
-space of the JP2 header when the dictionary names none (an ICC profile there counts by its
-channels only), `SMaskInData`. JBIG2 images (`JBIG2Decode`, with their `JBIG2Globals`) are decoded
+space of the JP2 header when the dictionary names none (an ICC profile there is applied),
+`SMaskInData`. JBIG2 images (`JBIG2Decode`, with their `JBIG2Globals`) are decoded
 by [`jflib-img-jbig2`](https://crates.io/crates/jflib-img-jbig2). Not drawn: knockout groups and
 groups that are not isolated (drawn as isolated ones), overprint, the vertical forms that only a
 substitute's `vert` feature knows (the long vowel mark ー stands upright). The work of a page is

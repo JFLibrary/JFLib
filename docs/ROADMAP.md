@@ -2656,7 +2656,7 @@ Grundbausteine am falschen Ort oder mehrfach:
 
 Crates, die einer JF-App folgen:
 
-- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
+- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
   `pdf::read::Document`). PDF 1.0 bis 2.0 mit klassischen Tabellen, Querverweis- und Objektströmen,
   inkrementellen Updates und hybriden Dateien; beschädigte, abgeschnittene und Dateien ohne Tabelle
   werden aus ihren Objekten neu aufgebaut. Verschlüsselung mit dem Standard-Handler (RC4 40 bis
@@ -2769,8 +2769,24 @@ Crates, die einer JF-App folgen:
     - `tools/cjk_check.py`: 57 CMaps mit Text aus Pythons Codecs, als Originaltext gelesen und
       wie pdftoppm gezeichnet
 
+  ICC-Profile (U22): Das neue Modul [`img_core::icc_cms`](../lib/img_core/icc_cms.rs) rechnet
+  zwischen Profilen jedes Geräteraums (Grau, RGB, CMYK, Lab, 2 bis 15 Farben; Matrix/TRC, lut8,
+  lut16, mAB, mBA), mit den vier Intents und BPC samt der Schwarzpunkt-Erkennung von LittleCMS;
+  eine Farbe in f64, viele Pixel über ein vorlinearisiertes Gitter.
+  - **In pdf:** ICCBased über sein Profil nach sRGB, die Intents aus `ri`, `RI` und `/Intent`,
+    Gerätefarben über `DefaultGray`/`DefaultRGB`/`DefaultCMYK` der Ressourcen, sonst über das
+    Profil der OutputIntents (PDF/X, PDF/A) wie bei MuPDF und Acrobat, das ICC-Profil eines
+    JP2-Kopfs.
+  - **Behoben:** Ein Farbraum namens G, RGB oder CMYK in den Ressourcen galt als die Abkürzung
+    aus Inline-Bildern.
+  - **Geprüft:**
+    - `tools/cms_check.py`: 1288 Transformationen auf 71 installierten Profilen höchstens
+      0,0012 von LittleCMS 2.17 entfernt; Gitter höchstens eine Stufe von der exakten Rechnung
+    - `tools/icc_pdf_check.py`: 274 Seiten wie pdftoppm (Poppler nutzt BPC, wie hier) oder wie
+      LittleCMS gezeichnet, höchstens eine Stufe Abweichung
+
   Offen: Knockout- und nicht
-  isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, ICC-Profile (wie ihre Gerätefarben),
+  isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,
   Formulare ausfüllen und schreiben, Verschlüsselung, PDF/A und Signaturen beim Schreiben,
   Signaturen prüfen, senkrechte Formen, die nur das `vert`-Feature einer Ersatzschrift kennt (ー).
 - **P2** · *erledigt* (2026-11-24, U18) · `physics`: Starrkörper mit Kontakten, Gelenken und einem Löser
