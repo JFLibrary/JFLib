@@ -2870,6 +2870,19 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   the adapters' DNS servers with their scope (`plat::net::dns_servers`). `plat::net::ip_scope_parse`,
   `if_index` and `local_addrs` (the computer's own addresses) are the pieces; `SocketAddr::parse`
   and `Display` know `[fe80::1%2]:53`.
+* `netio::dns::lookup(name, rtype)` / `dns::Resolver` -- records of any type (MX, TXT, SRV, CAA,
+  TLSA, HTTPS ...; `netpkt::dns::TYPE_*`) as `Lookup { name, aliases, records, ttl }`; a
+  `Resolver` keeps answers as long as their TTL says (negative ones by their SOA). DNS over TLS
+  and over HTTPS by `Config::secure` (then the plain servers are not asked):
+
+  ```rust
+  let cfg = dns::Config { secure: vec![dns::Server::tls(SocketAddr::new(IpAddr::V4([1, 1, 1, 1]), 853), "cloudflare-dns.com")],
+                          ..dns::Config::default() };
+  let r = dns::Resolver::new(cfg);
+  for rr in r.lookup("gmail.com", netpkt::dns::TYPE_MX)?.records {
+      plat::write_stdout(format!("{}\n", rr.data.text()).as_bytes());   // "5 gmail-smtp-in.l.google.com"
+  }
+  ```
 * `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
   `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
   or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,

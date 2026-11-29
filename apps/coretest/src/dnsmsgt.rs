@@ -1,7 +1,10 @@
 // dnsmsgt -- checks of netpkt::dns: the compression example of RFC 1035 4.1.4 (F.ISI.ARPA at
 // offset 20, FOO.F.ISI.ARPA at 40, ARPA at 64, the root at 92), the standard query and answer
 // of RFC 1035 6.2.1 (SRI-NIC.ARPA, written by hand following section 4), every record type,
-// truncation at 512 bytes, refused names and pointers, the helpers for names and the dissector
+// truncation at 512 bytes, refused names and pointers, the helpers for names and the dissector;
+// the newer types (SRV ... CAA: wire and zone-file forms, the root zone's keys and DS records as
+// dig printed them, RFC 4034's NSEC example, RFC 9460's SVCB examples and its malformed ones,
+// RFC 4648's base32hex vectors) and EDNS(0)
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -25,6 +28,9 @@ pub fn run(t: &mut T) {
     refused(t);
     names(t);
     dissect(t);
+    newer_types(t);
+    svcb(t);
+    edns(t);
 }
 
 fn rfc_compression(t: &mut T) {
@@ -244,4 +250,225 @@ fn dissect(t: &mut T) {
     let mut cut = rf.clone();
     cut[44] |= 0x02;
     t.check("tc noted", decode::layers(&cut).iter().any(|l| l.proto == Proto::Dns && l.problems.iter().any(|p| p.contains("truncated"))));
+}
+
+/// one record's data on the wire and back: (the data as read, its text)
+fn rdata_back(rtype: u16, data: &[u8]) -> Result<(RData, String), DnsErr> {
+    let mut m = Message::reply_to(&Message::query(1, "x.test", rtype, true));
+    m.answers.push(Rr { name: String::from("x.test"), rtype, class: dns::CLASS_IN, ttl: 60, data: RData::Other(data.to_vec()) });
+    let r = Message::parse(&m.to_bytes())?;
+    let d = r.answers[0].data.clone();
+    let text = d.text();
+    Ok((d, text))
+}
+
+fn wire_name(n: &str) -> Vec<u8> {
+    let mut v = Vec::new();
+    let mut c = Compressor::new();
+    c.off = true;
+    dns::write_name(&mut v, n, &mut c);
+    v
+}
+
+fn newer_types(t: &mut T) {
+    let b64 = |s: &str| crypto::b64::decode(s).unwrap_or_default();
+    // the root zone's keys and its DS records, as dig printed them (2026-11-29)
+    let ksk2017 = dns::Dnskey { flags: 257, protocol: 3, algorithm: 8, key: b64("AwEAAaz/tAm8yTn4Mfeh5eyI96WSVexTBAvkMgJzkKTOiW1vkIbzxeF3+/4RgWOq7HrxRixHlFlExOLAJr5emLvN7SWXgnLh4+B5xQlNVz8Og8kvArMtNROxVQuCaSnIDdD5LKyWbRd2n9WGe2R8PzgCmr3EgVLrjyBxWezF0jLHwVN8efS3rCj/EWgvIWgb9tarpVUDK/b58Da+sqqls3eNbuv7pr+eoZG+SrDK6nWeL3c6H5Apxz7LjVc1uTIdsIXxuOLYA4/ilBmSVIzuDWfdRUfhHdY6+cn8HFRm+2hM8AnXGXws9555KrUB5qihylGa8subX2Nn6UwNR1AkUTV74bU=") };
+    let ksk2024 = dns::Dnskey { flags: 257, protocol: 3, algorithm: 8, key: b64("AwEAAa96jeuknZlaeSrvyAJj6ZHv28hhOKkx3rLGXVaC6rXTsDc449/cidltpkyGwCJNnOAlFNKF2jBosZBU5eeHspaQWOmOElZsjICMQMC3aeHbGiShvZsx4wMYSjH8e7Vrhbu6irwCzVBApESjbUdpWWmEnhathWu1jo+siFUiRAAxm9qyJNg/wOZqqzL/dL/q8PkcRU5oUKEpUge71M3ej2/7CPqpdVwuMoTvoB+ZOT4YeGyxMvHmbrxlFzGOHOijtzN+u1TQNatX2XBuzZNQ1K+s2CXkPIZo7s6JgZyvaBevYtxPvYLw4z9mR7K2vaF18UYH9Z9GNUUeayffKC73PYc=") };
+    t.eq("key tags of the root's KSKs (RFC 4034 B)", (ksk2017.key_tag(), ksk2024.key_tag()), (20326, 38696));
+    // DS = SHA-256 of the owner (the root: one zero byte) and the key's data (RFC 4034 5.1.4)
+    let ds = |k: &dns::Dnskey| {
+        let mut d = vec![0u8];
+        d.extend_from_slice(&k.rdata());
+        crypto::hex(&crypto::sha2::sha256(&d)).to_ascii_uppercase()
+    };
+    t.eq("the root's DS digests from its keys", (ds(&ksk2017), ds(&ksk2024)),
+        (String::from("E06D44B80B8F1D39A95C0B0D7C65D08458E880409BBC683457104237C7F8EC8D"), String::from("683D2D0ACB8C9B712A1948B27F741219298D0A450D612C483AF444A4C0FB2B16")));
+    let dsr = RData::Ds(dns::Ds { key_tag: 20326, algorithm: 8, digest_type: 2, digest: crypto::unhex("e06d44b80b8f1d39a95c0b0d7c65d08458e880409bbc683457104237c7f8ec8d").unwrap_or_default() });
+    t.eq("DS text as dig prints it", dsr.text(), String::from("20326 8 2 E06D44B80B8F1D39A95C0B0D7C65D08458E880409BBC683457104237C7F8EC8D"));
+    t.check("DNSKEY text as dig prints it", RData::Dnskey(ksk2017.clone()).text().starts_with("257 3 8 AwEAAaz/tAm8yTn4") && RData::Dnskey(ksk2017.clone()).text().ends_with("UTV74bU="));
+    // RFC 4034 4.3: NSEC of alfa.example.com, A MX RRSIG NSEC TYPE1234
+    let mut nsec = wire_name("host.example.com");
+    nsec.extend_from_slice(&[0x00, 0x06, 0x40, 0x01, 0x00, 0x00, 0x00, 0x03, 0x04, 0x1b]);
+    nsec.extend_from_slice(&[0; 26]);
+    nsec.push(0x20);
+    t.eq("NSEC of RFC 4034 4.3", rdata_back(dns::TYPE_NSEC, &nsec).map(|x| x.1), Ok(String::from("host.example.com A MX RRSIG NSEC TYPE1234")));
+    let back = rdata_back(dns::TYPE_NSEC, &nsec).map(|x| x.0);
+    let mut m = Message::default();
+    if let Ok(d) = back {
+        m.answers.push(Rr::new("alfa.example.com", 86_400, d));
+    }
+    t.check("NSEC written as RFC 4034 4.3 shows it", m.to_bytes().ends_with(&nsec));
+    let mut trailing = nsec.clone();
+    trailing.extend_from_slice(&[0x04, 0x01, 0x80]);
+    t.eq("NSEC: a window out of order refused", rdata_back(dns::TYPE_NSEC, &trailing).map(|_| ()), Err(DnsErr::BadRecord));
+    let mut empty_win = wire_name("a.test");
+    empty_win.extend_from_slice(&[0x00, 0x00]);
+    t.eq("NSEC: a window of no bytes refused", rdata_back(dns::TYPE_NSEC, &empty_win).map(|_| ()), Err(DnsErr::BadRecord));
+    let mut long_win = wire_name("a.test");
+    long_win.extend_from_slice(&[0x00, 33]);
+    long_win.extend_from_slice(&[0xff; 33]);
+    t.eq("NSEC: a window of 33 bytes refused", rdata_back(dns::TYPE_NSEC, &long_win).map(|_| ()), Err(DnsErr::BadRecord));
+    // base32hex, RFC 4648 10 (without padding, as NSEC3 writes it)
+    t.eq("base32hex vectors",
+        ["", "f", "fo", "foo", "foob", "fooba", "foobar"].map(|s| dns::base32hex(s.as_bytes())),
+        ["", "CO", "CPNG", "CPNMU", "CPNMUOG", "CPNMUOJ1", "CPNMUOJ1E8"].map(String::from));
+    let n3 = RData::Nsec3(dns::Nsec3 { hash: 1, flags: 1, iterations: 12, salt: vec![0xaa, 0xbb, 0xcc, 0xdd], next: b"foobar".to_vec(), types: vec![dns::TYPE_MX, dns::TYPE_RRSIG] });
+    t.eq("NSEC3 text", n3.text(), String::from("1 1 12 AABBCCDD CPNMUOJ1E8 MX RRSIG"));
+    let n3p = RData::Nsec3Param(dns::Nsec3Param { hash: 1, flags: 0, iterations: 0, salt: Vec::new() });
+    t.eq("NSEC3PARAM without salt", n3p.text(), String::from("1 0 0 -"));
+    t.eq("NSEC3: a hash of no bytes refused", rdata_back(dns::TYPE_NSEC3, &[1, 0, 0, 0, 0, 0]).map(|_| ()), Err(DnsErr::BadRecord));
+    t.eq("NSEC3PARAM: a byte too many refused", rdata_back(dns::TYPE_NSEC3PARAM, &[1, 0, 0, 0, 0, 9]).map(|_| ()), Err(DnsErr::BadRecord));
+    let sig = dns::Rrsig { type_covered: dns::TYPE_A, algorithm: 13, labels: 2, original_ttl: 300, expiration: 4_294_967_295, inception: 1_000_000_000, key_tag: 12345,
+        signer: String::from("example.com"), signature: vec![1, 2, 3] };
+    t.eq("RRSIG text (the times as YYYYMMDDHHmmSS)", RData::Rrsig(sig.clone()).text(), String::from("A 13 2 300 21060207062815 20010909014640 12345 example.com AQID"));
+    // the signer's name may not be compressed (RFC 4034 3.1.7)
+    let mut cm = Message::reply_to(&Message::query(1, "example.com", dns::TYPE_RRSIG, true));
+    cm.answers.push(Rr::new("example.com", 60, RData::Rrsig(sig.clone())));
+    let mut cb = cm.to_bytes();
+    let at = cb.len() - 3 - 13;
+    t.eq("RRSIG signer at its place", &cb[at..at + 13], &wire_name("example.com")[..]);
+    cb.splice(at..at + 13, [0xC0, 12]);
+    let rd = cb.len() - 3 - 2 - 18 - 2;
+    let l = u16::from_be_bytes([cb[rd], cb[rd + 1]]) - 11;
+    cb[rd..rd + 2].copy_from_slice(&l.to_be_bytes());
+    t.eq("RRSIG: a compressed signer refused", Message::parse(&cb).map(|_| ()), Err(DnsErr::BadRecord));
+    // SRV: a compressed target is read (RFC 3597 4) and written without compression
+    let mut sm = Message::reply_to(&Message::query(1, "_sip._tcp.example.com", dns::TYPE_SRV, true));
+    sm.answers.push(Rr::new("_sip._tcp.example.com", 60, RData::Srv { priority: 10, weight: 60, port: 5060, target: String::from("example.com") }));
+    let flat = sm.to_bytes();
+    t.check("SRV target written without compression", flat.ends_with(&wire_name("example.com")));
+    let mut comp = flat.clone();
+    let n = comp.len();
+    comp.truncate(n - 13);
+    comp.extend_from_slice(&[0xC0, 22]); // "example.com" inside the question's name
+    let rd = n - 13 - 6 - 2;
+    comp[rd..rd + 2].copy_from_slice(&8u16.to_be_bytes());
+    t.eq("SRV with a compressed target", Message::parse(&comp).map(|m| m.answers[0].data.text()), Ok(String::from("10 60 5060 example.com")));
+    // CAA: a tag of letters and digits only, at least one (RFC 8659 4.1)
+    t.eq("CAA", rdata_back(dns::TYPE_CAA, b"\x00\x05issueletsencrypt.org").map(|x| x.1), Ok(String::from("0 issue \"letsencrypt.org\"")));
+    t.eq("CAA: an empty tag refused", rdata_back(dns::TYPE_CAA, b"\x00\x00x").map(|_| ()), Err(DnsErr::BadRecord));
+    t.eq("CAA: a hyphen in the tag refused", rdata_back(dns::TYPE_CAA, b"\x00\x06is-sue;").map(|_| ()), Err(DnsErr::BadRecord));
+    t.eq("TLSA", rdata_back(dns::TYPE_TLSA, &[3, 1, 1, 0xab, 0xcd]).map(|x| x.1), Ok(String::from("3 1 1 ABCD")));
+    t.eq("SSHFP", rdata_back(dns::TYPE_SSHFP, &[4, 2, 0x01, 0xfe]).map(|x| x.1), Ok(String::from("4 2 01FE")));
+    t.eq("DNAME", rdata_back(dns::TYPE_DNAME, &wire_name("other.test")).map(|x| x.0), Ok(RData::Dname(String::from("other.test"))));
+    t.eq("CDS keeps its type", rdata_back(dns::TYPE_CDS, &[0, 0, 0, 0]).map(|x| x.0.rtype()), Ok(Some(dns::TYPE_CDS)));
+    t.eq("a null MX (RFC 7505) shows the root", RData::Mx { pref: 0, host: String::new() }.text(), String::from("0 ."));
+    // every newer type in one message and back
+    let mut all = Message::reply_to(&Message::query(9, "lab", dns::TYPE_ANY, true));
+    all.answers = vec![
+        Rr::new("_x._tcp.lab", 60, RData::Srv { priority: 1, weight: 2, port: 3, target: String::from("h.lab") }),
+        Rr::new("lab", 60, RData::Caa { flags: 128, tag: String::from("iodef"), value: b"mailto:a@lab".to_vec() }),
+        Rr::new("_443._tcp.lab", 60, RData::Tlsa { usage: 3, selector: 1, matching: 1, data: vec![7; 32] }),
+        Rr::new("lab", 60, RData::Sshfp { algorithm: 4, fp_type: 2, fingerprint: vec![9; 32] }),
+        Rr::new("lab", 60, dsr.clone()),
+        Rr::new("lab", 60, RData::Dnskey(ksk2024.clone())),
+        Rr::new("lab", 60, RData::Rrsig(sig)),
+        Rr::new("lab", 60, RData::Nsec { next: String::from("a.lab"), types: vec![1, 2, 6, 46, 47, 48, 1234] }),
+        Rr::new("lab", 60, n3),
+        Rr::new("lab", 60, n3p),
+        Rr::new("lab", 60, RData::Dname(String::from("other.lab"))),
+        Rr::new("lab", 60, RData::Https(dns::Svcb { priority: 1, target: String::new(), params: vec![(dns::SVC_ALPN, b"\x02h2".to_vec()), (dns::SVC_PORT, vec![0, 80])] })),
+    ];
+    t.eq("every newer type round trip", Message::parse(&all.to_bytes()), Ok(all.clone()));
+    t.eq("newer type names", [dns::type_name(65), dns::type_name(52), dns::type_name(257)], [String::from("HTTPS"), String::from("TLSA"), String::from("CAA")]);
+    t.eq("type by name", [dns::type_by_name("tlsa"), dns::type_by_name("Https"), dns::type_by_name("TYPE+1"), dns::type_by_name("TYPE")], [Some(52), Some(65), None, None]);
+}
+
+fn svcb(t: &mut T) {
+    let foo = wire_name("foo.example.com");
+    let org = wire_name("foo.example.org");
+    let rd = |prio: u16, target: &[u8], params: &[u8]| {
+        let mut v = prio.to_be_bytes().to_vec();
+        v.extend_from_slice(target);
+        v.extend_from_slice(params);
+        v
+    };
+    // RFC 9460 D.1, D.2
+    t.eq("alias mode", rdata_back(dns::TYPE_HTTPS, &rd(0, &foo, &[])).map(|x| x.1), Ok(String::from("0 foo.example.com")));
+    t.eq("service mode, the owner itself", rdata_back(dns::TYPE_SVCB, &rd(1, &[0], &[])).map(|x| x.1), Ok(String::from("1 .")));
+    t.eq("port", rdata_back(dns::TYPE_SVCB, &rd(16, &foo, &[0, 3, 0, 2, 0, 0x35])).map(|x| (x.1, svc(&x.0).port())), Ok((String::from("16 foo.example.com port=53"), Some(53))));
+    t.eq("a generic key", rdata_back(dns::TYPE_SVCB, &rd(1, &foo, b"\x02\x9b\x00\x05hello")).map(|x| x.1), Ok(String::from("1 foo.example.com key667=\"hello\"")));
+    t.eq("a generic key with a byte to escape", rdata_back(dns::TYPE_SVCB, &rd(1, &foo, b"\x02\x9b\x00\x09hello\xd2qoo")).map(|x| x.1),
+        Ok(String::from("1 foo.example.com key667=\"hello\\210qoo\"")));
+    let mut v6 = vec![0, 6, 0, 32];
+    v6.extend_from_slice(&Ipv6::parse("2001:db8::1").unwrap_or(Ipv6::UNSPECIFIED).0);
+    v6.extend_from_slice(&Ipv6::parse("2001:db8::53:1").unwrap_or(Ipv6::UNSPECIFIED).0);
+    t.eq("ipv6hint", rdata_back(dns::TYPE_SVCB, &rd(1, &foo, &v6)).map(|x| x.1), Ok(String::from("1 foo.example.com ipv6hint=2001:db8::1,2001:db8::53:1")));
+    let mand = b"\x00\x00\x00\x04\x00\x01\x00\x04\x00\x01\x00\x09\x02h2\x05h3-19\x00\x04\x00\x04\xc0\x00\x02\x01";
+    let got = rdata_back(dns::TYPE_SVCB, &rd(16, &org, mand));
+    t.eq("mandatory, alpn, ipv4hint", got.as_ref().map(|x| x.1.clone()), Ok(String::from("16 foo.example.org mandatory=alpn,ipv4hint alpn=\"h2,h3-19\" ipv4hint=192.0.2.1")));
+    t.eq("the parameters read", got.map(|x| (svc(&x.0).alpn(), svc(&x.0).ipv4_hints())), Ok((vec![b"h2".to_vec(), b"h3-19".to_vec()], vec![Ipv4([192, 0, 2, 1])])));
+    t.eq("alpn with a backslash and a comma", rdata_back(dns::TYPE_SVCB, &rd(16, &org, b"\x00\x01\x00\x0c\x08f\\oo,bar\x02h2")).map(|x| x.1),
+        Ok(String::from("16 foo.example.org alpn=\"f\\\\\\\\oo\\\\,bar,h2\"")));
+    // malformed in service mode (RFC 9460 D.3 and 8)
+    let bad = |name: &str, params: &[u8], t: &mut T| t.eq(name, rdata_back(dns::TYPE_SVCB, &rd(1, &foo, params)).map(|_| ()), Err(DnsErr::BadRecord));
+    bad("keys out of order refused", b"\x00\x03\x00\x02\x00\x35\x00\x01\x00\x03\x02h2", t);
+    bad("a key twice refused", b"\x00\x03\x00\x02\x00\x35\x00\x03\x00\x02\x00\x36", t);
+    bad("a mandatory key that is missing refused", b"\x00\x00\x00\x02\x00\x01", t);
+    bad("mandatory naming itself refused", b"\x00\x00\x00\x02\x00\x00", t);
+    bad("mandatory out of order refused", b"\x00\x00\x00\x04\x00\x03\x00\x01\x00\x01\x00\x03\x02h2\x00\x03\x00\x02\x00\x35", t);
+    bad("a port of three bytes refused", b"\x00\x03\x00\x03\x00\x00\x35", t);
+    bad("an empty alpn id refused", b"\x00\x01\x00\x01\x00", t);
+    bad("an ipv4hint of five bytes refused", b"\x00\x04\x00\x05\x01\x02\x03\x04\x05", t);
+    bad("no-default-alpn with a value refused", b"\x00\x02\x00\x01\x00", t);
+    bad("a value past the end refused", b"\x00\x03\x00\x04\x00\x35", t);
+    // alias mode: the parameters are ignored (RFC 9460 2.4.2)
+    // about the most keys one record holds (10 000, all mandatory, each present): read in time
+    let keys = 10_000u16;
+    let mut many = vec![0u8, 0];
+    many.extend_from_slice(&(2 * keys).to_be_bytes());
+    for k in 0..keys {
+        many.extend_from_slice(&(k + 100).to_be_bytes());
+    }
+    for k in 0..keys {
+        many.extend_from_slice(&(k + 100).to_be_bytes());
+        many.extend_from_slice(&[0, 0]);
+    }
+    let t0 = plat::time_us();
+    let read = rdata_back(dns::TYPE_SVCB, &rd(1, &[0], &many)).map(|x| svc(&x.0).params.len());
+    t.check("10 000 mandatory keys: read, in under a second", read == Ok(keys as usize + 1) && plat::time_us() - t0 < 1_000_000);
+    t.check("alias mode with malformed parameters read", rdata_back(dns::TYPE_HTTPS, &rd(0, &foo, b"\x00\x03\x00\x01\x00")).is_ok());
+    let mut compressed = rd(1, &[], &[]);
+    compressed.extend_from_slice(&[0xC0, 12]);
+    t.eq("a compressed target refused", rdata_back(dns::TYPE_SVCB, &compressed).map(|_| ()), Err(DnsErr::BadRecord));
+}
+
+fn svc(d: &RData) -> dns::Svcb {
+    match d {
+        RData::Svcb(s) | RData::Https(s) => s.clone(),
+        _ => dns::Svcb { priority: 0, target: String::new(), params: Vec::new() },
+    }
+}
+
+fn edns(t: &mut T) {
+    let mut q = Message::query(5, "example.com", dns::TYPE_A, true);
+    t.eq("no OPT, no EDNS", q.edns(), Ok(None));
+    let mut e = dns::Edns::new(1232);
+    e.dnssec_ok = true;
+    e.options.push((dns::OPT_COOKIE, vec![1; 8]));
+    q.set_edns(Some(&e));
+    let b = q.to_bytes();
+    t.eq("OPT on the wire: root, class 1232, DO", &b[b.len() - 23..b.len() - 12], &[0, 0, 41, 0x04, 0xd0, 0, 0, 0x80, 0, 0, 12][..]);
+    t.eq("EDNS read back", Message::parse(&b).map(|m| m.edns()), Ok(Ok(Some(e.clone()))));
+    q.set_edns(None);
+    t.eq("EDNS removed", (q.edns(), q.additional.len()), (Ok(None), 0));
+    let mut two = Message::query(5, "example.com", dns::TYPE_A, true);
+    two.additional = vec![e.to_rr(), e.to_rr()];
+    t.eq("two OPT records are an error", two.edns(), Err(DnsErr::BadRecord));
+    let mut named = e.to_rr();
+    named.name = String::from("example.com");
+    let one = Message { additional: vec![named], ..Message::default() };
+    t.eq("OPT not at the root is an error", one.edns(), Err(DnsErr::BadRecord));
+    let broken = Rr { data: RData::Other(vec![0, 15, 0, 9, 1]), ..e.to_rr() };
+    t.eq("options that do not fit are an error", Message { additional: vec![broken], ..Message::default() }.edns(), Err(DnsErr::BadRecord));
+    // the extended RCODE: its upper eight bits in the OPT record
+    let mut r = Message::reply_to(&Message::query(5, "example.com", dns::TYPE_A, true));
+    let mut ext = dns::Edns::new(1232);
+    ext.ext_rcode = 1;
+    r.set_edns(Some(&ext));
+    t.eq("BADVERS: RCODE 16", Message::parse(&r.to_bytes()).map(|m| m.rcode()), Ok(dns::RCODE_BADVERS));
+    let mut ede = dns::Edns::new(1232);
+    ede.options.push((dns::OPT_EDE, b"\x00\x12prohibited".to_vec()));
+    t.eq("Extended DNS Error (RFC 8914)", ede.ede(), Some((18, String::from("prohibited"))));
 }

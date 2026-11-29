@@ -36,6 +36,7 @@ mod cast;
 mod crypto;
 mod dhcpt;
 mod dnsmsgt;
+mod dnsrt;
 mod dnst;
 mod dt;
 mod httpt;
@@ -194,6 +195,7 @@ fn run() -> i32 {
         ("xml", Some(xmlt::run)),
         ("dhcp", Some(dhcpt::run)),
         ("dnsmsg", Some(dnsmsgt::run)),
+        ("dnsres", Some(dnsrt::run)),
         ("ntp", Some(ntpt::run)),
         ("metrics", Some(metricst::run)),
         ("cmdtree", Some(cmdtreet::run)),
@@ -257,6 +259,9 @@ fn server_modes(args: &[String]) -> Option<i32> {
     }
     if plat::arg_value("--acme-pebble").is_some() {
         return Some(acmet::pebble());
+    }
+    if args.iter().any(|a| a == "--dns-tool") {
+        return Some(dnsrt::tool(args));
     }
     if args.iter().any(|a| a == "--ocsp-tool") {
         return Some(ocspt::tool(args));
