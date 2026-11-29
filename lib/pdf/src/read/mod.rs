@@ -389,7 +389,7 @@ impl Document {
                 Object::Null
             }
             Some((Entry::InStream(s, i), _)) => self.in_stream(s, i, r.num, depth).unwrap_or_default(),
-            _ if self.xref.repaired => Object::Null,
+            _ if self.xref.repaired || self.xref.deleted(r.num) => Object::Null,
             // an object a damaged table left out
             _ => match self.scan().get(&r.num) {
                 Some(&(off, _)) => self.at(off, r, depth).unwrap_or_default(),

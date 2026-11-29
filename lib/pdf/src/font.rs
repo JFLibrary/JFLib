@@ -436,9 +436,20 @@ impl FontData {
     pub(crate) fn widths(&self) -> Vec<u8> {
         let mut o = Vec::new();
         o.push(b'[');
+        if self.full {
+            // every glyph, one run from 0
+            o.extend_from_slice(b"0 [");
+            for g in 0..self.glyphs {
+                if g > 0 {
+                    o.push(b' ');
+                }
+                num(&mut o, self.width(g));
+            }
+            o.extend_from_slice(b"]]");
+            return o;
+        }
         let mut prev: Option<u16> = None;
-        let all: Vec<u16> = if self.full { (0..self.glyphs).collect() } else { Vec::new() };
-        for &g in self.used.keys().chain(core::iter::once(&0)).chain(all.iter()).collect::<alloc::collections::BTreeSet<_>>() {
+        for &g in self.used.keys().chain(core::iter::once(&0)).collect::<alloc::collections::BTreeSet<_>>() {
             if prev.is_some_and(|p| p + 1 == g) {
                 o.push(b' ');
             } else {

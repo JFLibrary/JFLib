@@ -33,7 +33,8 @@ is plain Rust, without the standard library and without a line of `unsafe` code.
   boxes, groups of radio buttons, combo boxes (editable too), list boxes (several choices too),
   push buttons that open a URI, and empty signature fields to sign later; names with dots make
   parent fields. Each widget gets its appearance streams, so every viewer shows it as written.
-  The text is in Helvetica (one of the 14 standard fonts, Latin-1) or in a font of the document,
+  The text is in Helvetica (one of the 14 standard fonts, the characters of WinAnsiEncoding) or
+  in a font of the document,
   which is then embedded in full so a viewer can type any character it has.
 - The **document information** (title, author, subject, keywords, dates) and the same as XMP
   metadata, and the document's language.
@@ -125,10 +126,13 @@ bounded: a hostile page gives `Error::Limit`, never a hang.
 
 `pdf::edit::Update` takes a document the reader opened, changes it and saves it as an
 **incremental update**: the bytes of the file stay as they are, the changed and new objects follow
-with a cross-reference section of their own (a table or a stream, as the file has). Signatures over
-the file stay valid, an encrypted file keeps its encryption (RC4, AES-128, AES-256), and a file the
+with a cross-reference section of their own (a table or a stream, as the file has). The bytes a
+signature covers stay as they are, so the signature still verifies over them; whether a
+certification allows the change (DocMDP: `/P 1` allows none, `/P 2` filling in forms) is for the
+verifier to judge. An encrypted file keeps its encryption (RC4, AES-128, AES-256), and a file the
 reader had to repair gets a cross-reference of all its objects. Any object can be added, replaced
-or deleted; for forms:
+or deleted; filling in and flattening change all they would or, when they fail, nothing. For
+forms:
 
 - **Filling in** text fields, check boxes, radio buttons, combo and list boxes by their full
   name, checked against the field (its options, MaxLen, MultiSelect, NoToggleToOff). Each widget
@@ -143,8 +147,10 @@ or deleted; for forms:
 - **Flattening** draws the fields (all, or some by name) into their pages and takes them out of
   the form; signature fields stay.
 
-Every file was checked with qpdf, Poppler (the values it reads, pages drawn alike, forms Poppler
-filled read back), pdfsig (a signature stays valid) and Ghostscript (tools/pdf_form_check.py).
+tools/pdf_form_check.py checks the filled and flattened files of its forms with qpdf (no errors,
+the values set), Poppler (the values it reads, pages drawn alike, forms Poppler filled read back),
+pdfsig (a signature still verifies over the bytes it signed after a field is filled) and
+Ghostscript (reads them).
 
 ## How it is used
 
@@ -200,9 +206,9 @@ Filling in a form, and making one:
 
 ```rust
 use jflib::pdf::edit::{FieldValue, Update};
-use jflib::pdf::{FieldStyle, Origin, TextField};
+use jflib::pdf::{read, FieldStyle, Origin, TextField, A4};
 
-let doc = read::Document::open(bytes)?;
+let doc = read::Document::open(bytes)?;                // bytes: the form's file
 let mut up = Update::new(&doc);
 up.set_field("person.name", FieldValue::Text("Jakob"))?;
 up.set_field("agree", FieldValue::Check(true))?;
@@ -210,6 +216,8 @@ up.set_field("size", FieldValue::Choice(&["M"]))?;      // a radio button, combo
 up.flatten(None)?;                                       // optional: the fields into the pages
 let filled: Vec<u8> = up.save()?;                       // the file and the update after it
 
+let mut doc_w = jflib::pdf::Document::new();            // a new form
+let page = doc_w.add_page(A4.0, A4.1);
 let mut c = doc_w.canvas(page, Origin::TopLeft);
 c.text_field(50.0, 50.0, 200.0, 20.0, "person.name", &TextField { value: "Jakob", ..TextField::default() });
 c.check_box(260.0, 50.0, 14.0, 14.0, "agree", false, &FieldStyle::default());

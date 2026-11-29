@@ -382,24 +382,32 @@ impl Font {
         Some(m)
     }
 
-    /// a composite font of two-byte codes (Identity-H and the like): each character its
-    /// ToUnicode (or its collection) gives a code for, with the code and its width; None for a
-    /// simple or vertical font
-    pub fn composite_codes(&self) -> Option<alloc::collections::BTreeMap<char, (u32, f64)>> {
+    /// a horizontal composite font: each character its ToUnicode (or its collection) gives a
+    /// one- or two-byte code for, with the code, its length and its width (a shorter code, then
+    /// the lowest, wins); None for a simple or vertical font.  Codes of three and four bytes are
+    /// left out
+    pub fn composite_codes(&self) -> Option<alloc::collections::BTreeMap<char, (u32, u8, f64)>> {
         let cm = self.cmap.as_ref()?;
         if self.vertical {
             return None;
         }
         let mut m = alloc::collections::BTreeMap::new();
-        for code in (0..=0xFFFFu32).rev() {
-            if cm.code_len(&[(code >> 8) as u8, code as u8]) != 2 {
-                continue;
-            }
+        let mut take = |code: u32, len: u8| {
             if let Some(t) = self.text(code) {
                 let mut cs = t.chars();
                 if let (Some(c), None) = (cs.next(), cs.next()) {
-                    m.insert(c, (code, self.width(code)));
+                    m.insert(c, (code, len, self.width(code)));
                 }
+            }
+        };
+        for code in (0..=0xFFFFu32).rev() {
+            if cm.is_code(&[(code >> 8) as u8, code as u8]) {
+                take(code, 2);
+            }
+        }
+        for code in (0..=0xFFu32).rev() {
+            if cm.is_code(&[code as u8]) {
+                take(code, 1);
             }
         }
         Some(m)

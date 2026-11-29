@@ -5,9 +5,10 @@
 //   Frame        the widget: its size, /MK /R (turned 90, 180, 270), /MK /BG and /BC, /BS (or
 //                /Border): width and style S solid, D dashed, B beveled, I inset, U underline
 //   Da           what /DA says: the font's resource name, its size (0: automatic), the colour
-//   Face         the font of the text: a simple font (one byte per character, a code and width
-//                each) or embedded TrueType / OpenType fonts (FontData, the first and fallbacks,
-//                shaped with bidi; two-byte glyph ids for Identity-H)
+//   Face         the font of the text: a font of the document (each character's code, the code's
+//                length in bytes, as a composite font's CMap has it, and its width) or embedded
+//                TrueType / OpenType fonts (FontData, the first and fallbacks, shaped with bidi;
+//                two-byte glyph ids for Identity-H)
 //   text_field   a text field or a combo box's choice: quadding (Q), multiline with word wrap,
 //                comb (MaxLen cells), password (shown as *), automatic size
 //   list_box     the options from /TI down, the chosen ones on Acrobat's highlight
@@ -19,8 +20,10 @@
 // Each gives an Ap: the form's /BBox, its /Matrix for a turned widget and the content stream.
 // The text sits in /Tx BMC .. EMC, clipped to the inside of the border (2 pt from its edge, as
 // Poppler).  Automatic sizes: a single line fills the height (less the border) and shrinks to
-// fit the width; multiline text takes the largest of 20 .. 1 pt whose lines fit; a list 12 pt or
-// less.  What is shown is bounded: 32 Ki characters, the lines that fit in the box.
+// fit the width; multiline text takes the largest of 20 .. 1 pt whose lines fit (an indent of the
+// value stays, the spaces where a line is broken go); a list 12 pt or less.  What is shown is
+// bounded: 32 Ki characters, the lines that fit in the box, 256 options of a list.  A name in
+// /DA has its #xx escapes resolved.
 
 use crate::font::FontData;
 use crate::obj::{self, num};
@@ -29,6 +32,8 @@ use alloc::vec::Vec;
 
 /// the most characters an appearance shows
 const MAX_SHOWN: usize = 32 * 1024;
+/// the most options a list box shows (from /TI down)
+pub(crate) const MAX_LIST_ROWS: usize = 256;
 
 /// a colour of /MK or /DA: none, grey, RGB or CMYK
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -98,13 +103,29 @@ pub(crate) fn parse_da(b: &[u8]) -> Da {
         let c = b[i];
         if c.is_ascii_whitespace() {
             i += 1;
-        } else if c == b'/' {
-            let s = i + 1;
-            i += 1;
-            while i < b.len() && !b[i].is_ascii_whitespace() && !b"/[]()<>{}%".contains(&b[i]) {
+        } else if c == b'%' {
+            // a comment, to the end of the line
+            while i < b.len() && b[i] != b'\n' && b[i] != b'\r' {
                 i += 1;
             }
-            name = Some(b[s..i].to_vec());
+        } else if c == b'/' {
+            // a name, its #xx escapes resolved (7.3.5): /F#31 is /F1
+            i += 1;
+            let mut n = Vec::new();
+            while i < b.len() && !b[i].is_ascii_whitespace() && !b"/[]()<>{}%".contains(&b[i]) {
+                let hex = |c: u8| (c as char).to_digit(16);
+                match (b[i], b.get(i + 1).and_then(|&c| hex(c)), b.get(i + 2).and_then(|&c| hex(c))) {
+                    (b'#', Some(h), Some(l)) => {
+                        n.push((h * 16 + l) as u8);
+                        i += 3;
+                    }
+                    (c, _, _) => {
+                        n.push(c);
+                        i += 1;
+                    }
+                }
+            }
+            name = Some(n);
         } else if c == b'-' || c == b'+' || c == b'.' || c.is_ascii_digit() {
             let s = i;
             i += 1;
@@ -309,20 +330,22 @@ fn circle(o: &mut Vec<u8>, cx: f64, cy: f64, r: f64) {
 
 /// the font of a field's text
 pub(crate) enum Face<'a> {
-    /// a font of the document under its resource name: each character's code (one byte, or two
-    /// for a composite font) and width (in em)
-    Simple { name: &'a [u8], map: &'a dyn Fn(char) -> Option<(u32, f64)>, two_byte: bool },
+    /// a font of the document under its resource name: each character's code, the code's length
+    /// in bytes (1 for a simple font; 1 to 4 for a composite one, as its CMap has it) and width
+    /// (in em)
+    Simple { name: &'a [u8], map: &'a dyn Fn(char) -> Option<(u32, u8, f64)> },
     /// embedded fonts under their resource names (one each), shaped with fonts[pick[0]] first and
     /// the others of `pick` for what it lacks; the glyphs drawn are marked for the subset and
     /// ToUnicode
     Shaped { names: &'a [Vec<u8>], fonts: &'a mut [FontData], pick: &'a [usize] },
 }
 
-/// one glyph placed: font index, code (a byte for a simple font, a glyph id else), x, y and the
-/// advance the font's widths give it (in units of the size)
+/// one glyph placed: font index, code (a glyph id of an embedded font) and its length in bytes,
+/// x, y and the advance the font's widths give it (in units of the size)
 struct Placed {
     font: usize,
     code: u32,
+    len: u8,
     x: f64,
     y: f64,
     adv: f64,
@@ -336,8 +359,8 @@ impl Face<'_> {
                 let mut out = Vec::new();
                 let mut x = 0.0;
                 for ch in s.chars() {
-                    if let Some((code, w)) = map(ch) {
-                        out.push(Placed { font: 0, code, x, y: 0.0, adv: w });
+                    if let Some((code, len, w)) = map(ch) {
+                        out.push(Placed { font: 0, code, len: len.clamp(1, 4), x, y: 0.0, adv: w });
                         x += w;
                     }
                 }
@@ -352,7 +375,7 @@ impl Face<'_> {
                     let Some(f) = fonts.get_mut(fi) else { continue };
                     let upem = f.upem.max(1) as f64;
                     if g.id < f.glyphs as u32 {
-                        out.push(Placed { font: fi, code: g.id, x: pen + g.x as f64 / upem, y: g.y as f64 / upem, adv: f.advance(g.id as u16) as f64 / upem });
+                        out.push(Placed { font: fi, code: g.id, len: 2, x: pen + g.x as f64 / upem, y: g.y as f64 / upem, adv: f.advance(g.id as u16) as f64 / upem });
                         let cl = (g.cluster.min(s.len()), g.end.min(s.len()));
                         let unicode = (g.id != 0 && cl.0 < cl.1 && s.is_char_boundary(cl.0) && s.is_char_boundary(cl.1)).then(|| String::from(&s[cl.0..cl.1]));
                         f.mark(g.id as u16, unicode);
@@ -367,7 +390,7 @@ impl Face<'_> {
     /// the advance of `s` at size 1 (without marking glyphs)
     fn width(&self, s: &str) -> f64 {
         match self {
-            Face::Simple { map, .. } => s.chars().filter_map(|c| map(c)).map(|m| m.1).sum(),
+            Face::Simple { map, .. } => s.chars().filter_map(|c| map(c)).map(|m| m.2).sum(),
             Face::Shaped { fonts, pick, .. } => {
                 let glyphs = shape(fonts, pick, s);
                 glyphs.iter().map(|g| g.advance as f64 / pick.get(g.font).and_then(|&i| fonts.get(i)).map_or(1000.0, |f| f.upem.max(1) as f64)).sum()
@@ -379,13 +402,6 @@ impl Face<'_> {
         match self {
             Face::Simple { name, .. } => name,
             Face::Shaped { names, .. } => names.get(font).map_or(b"F0", |n| n.as_slice()),
-        }
-    }
-
-    fn two_byte(&self) -> bool {
-        match self {
-            Face::Simple { two_byte, .. } => *two_byte,
-            Face::Shaped { .. } => true,
         }
     }
 
@@ -407,7 +423,6 @@ impl Face<'_> {
                 run.clear();
             }
         };
-        let two = self.two_byte();
         let mut next_x = f64::NAN;
         for g in &glyphs {
             if g.font != font {
@@ -429,11 +444,7 @@ impl Face<'_> {
                 cx = gx;
                 cy = gy;
             }
-            if two {
-                run.extend_from_slice(&(g.code as u16).to_be_bytes());
-            } else {
-                run.push(g.code as u8);
-            }
+            run.extend_from_slice(&g.code.to_be_bytes()[4 - g.len as usize..]);
             next_x = gx + g.adv * size;
         }
         flush(o, &mut run);
@@ -565,43 +576,56 @@ fn place(q: u8, b: f64, w: f64, lw: f64) -> f64 {
 }
 
 /// the lines of a multiline text at `size`, wrapped at spaces to `wmax` (a word wider than that
-/// at its characters), as many as a box of height `h` shows and one more
+/// at its characters), as many as a box of height `h` shows and one more.  The value's own
+/// spaces stay (an indented line keeps its indent); those where a line was broken go
 fn wrap(face: &Face, s: &str, size: f64, wmax: f64, h: f64) -> Vec<String> {
     let mut lines = Vec::new();
     let most = if h.is_finite() { ((h / size.max(0.1)) as usize).saturating_add(2) } else { usize::MAX };
-    let space = face.width(" ") * size;
     for para in s.split("\r\n").flat_map(|p| p.split(['\r', '\n'])) {
         let mut line = String::new();
         let mut lw = 0.0;
-        for word in para.split(' ') {
+        // the line began where a line was broken: its first spaces are the break
+        let mut broken = false;
+        let mut rest = para;
+        while !rest.is_empty() {
             if lines.len() >= most {
                 return lines;
             }
-            let ww = face.width(word) * size;
-            let gap = if line.is_empty() { 0.0 } else { space };
-            if lw + gap + ww <= wmax || line.is_empty() && ww <= wmax {
-                if !line.is_empty() {
-                    line.push(' ');
+            let spaces = rest.starts_with(' ');
+            let n = rest.find(|c: char| (c == ' ') != spaces).unwrap_or(rest.len());
+            let (tok, after) = rest.split_at(n);
+            rest = after;
+            let tw = face.width(tok) * size;
+            if spaces {
+                if !(broken && line.is_empty()) {
+                    line.push_str(tok);
+                    lw += tw;
                 }
-                line.push_str(word);
-                lw += gap + ww;
                 continue;
             }
-            if !line.is_empty() {
-                lines.push(core::mem::take(&mut line));
+            if lw + tw <= wmax {
+                line.push_str(tok);
+                lw += tw;
+                continue;
+            }
+            if !line.trim_start_matches(' ').is_empty() {
+                lines.push(String::from(line.trim_end_matches(' ')));
+                line.clear();
                 lw = 0.0;
-            }
-            if ww <= wmax {
-                line.push_str(word);
-                lw = ww;
-                continue;
+                broken = true;
+                if tw <= wmax {
+                    line.push_str(tok);
+                    lw = tw;
+                    continue;
+                }
             }
             // a word wider than the line: at its characters
-            for ch in word.chars() {
+            for ch in tok.chars() {
                 let cw = face.width(ch.encode_utf8(&mut [0; 4])) * size;
-                if lw + cw > wmax && !line.is_empty() {
+                if lw + cw > wmax && !line.trim_start_matches(' ').is_empty() {
                     lines.push(core::mem::take(&mut line));
                     lw = 0.0;
+                    broken = true;
                     if lines.len() >= most {
                         return lines;
                     }
@@ -628,12 +652,12 @@ pub(crate) fn list_box(f: &Frame, da: &Da, face: &mut Face, options: &[String], 
     let size = if da.size > 0.0 {
         da.size
     } else {
-        let widest = options.iter().skip(top).take(256).map(|s| face.width(s)).fold(0.0, f64::max);
+        let widest = options.iter().skip(top).take(MAX_LIST_ROWS).map(|s| face.width(s)).fold(0.0, f64::max);
         if widest > 0.0 { (wmax / widest).min(12.0).max(1.0) } else { 12.0 }
     };
     let step = 1.1 * size;
     let mut y = h - b - 1.0;
-    for (i, opt) in options.iter().enumerate().skip(top) {
+    for (i, opt) in options.iter().enumerate().skip(top).take(MAX_LIST_ROWS) {
         if y < b - step {
             break;
         }
@@ -732,7 +756,7 @@ fn libm_sin(a: f64) -> f64 {
 }
 
 /// a simple font's code and width for a character: WinAnsiEncoding and Helvetica's widths
-pub(crate) fn helvetica(ch: char) -> Option<(u32, f64)> {
+pub(crate) fn helvetica(ch: char) -> Option<(u32, u8, f64)> {
     let u = ch as u32;
     if u > 0xFFFF {
         return None;
@@ -743,5 +767,5 @@ pub(crate) fn helvetica(ch: char) -> Option<(u32, f64)> {
         Ok(i) => t[i].1 as f64 / 1000.0,
         Err(_) => 0.556,
     };
-    (code >= 32).then_some((code as u32, w))
+    (code >= 32).then_some((code as u32, 1, w))
 }

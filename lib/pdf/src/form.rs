@@ -12,8 +12,12 @@
 //   c.signature_field(x, y, w, h, "signature");
 //
 // Names with dots make parent fields ("person.name" is the field "name" under "person").  A
-// name given to fields of two kinds, or both to a field and as a parent, makes write() fail
-// (Error::Invalid).
+// name given to fields of two kinds, or both to a field and as a parent, a font that is not the
+// document's, a combo box's value that is none of its options (unless it is editable) make
+// write() fail (Error::Invalid).  A radio button's on state is its place in its group ("0",
+// "1", ...) and its export value that place of the group's /Opt, so any text is an export
+// value; a check box's on state is /Yes.  A widget keeps its border's width in /BS, so an
+// appearance made again has it; a comb is one line (with multiline or password, no comb).
 //
 // Fonts: FieldStyle::font is Helvetica (one of the 14 standard fonts, WinAnsiEncoding, not
 // embedded; a character outside WinAnsi makes write() fail) or a font of the document, which is
@@ -101,7 +105,10 @@ pub(crate) enum Kind {
 pub(crate) struct Widget {
     pub page: usize,
     pub rect: [f64; 4],
-    /// a button's on state (its export value)
+    /// the border's width (/BS /W)
+    pub border: f64,
+    /// a button's on state: Yes for a check box, its place in the group for a radio button
+    /// (its export value is that place of /Opt)
     pub on: Option<String>,
     pub normal: Vec<(Option<String>, appear::Ap)>,
     pub mk: Vec<u8>,
@@ -219,6 +226,9 @@ impl Canvas<'_> {
                 }
             }
             _ => {
+                if matches!(style.font, FieldFont::Embedded(_)) {
+                    doc.form_error.get_or_insert("a field's font that is not one of the document's");
+                }
                 let check: String = match list {
                     Some((o, _)) => o.concat(),
                     None => String::from(t.value),
@@ -227,7 +237,7 @@ impl Canvas<'_> {
                     doc.form_error.get_or_insert("a character outside WinAnsi in a Helvetica field");
                 }
                 let map = appear::helvetica;
-                let mut face = Face::Simple { name: b"Helv", map: &map, two_byte: false };
+                let mut face = Face::Simple { name: b"Helv", map: &map };
                 match list {
                     Some((o, c)) => appear::list_box(fr, da, &mut face, o, c, 0),
                     None => appear::text_field(fr, da, &mut face, t),
@@ -241,8 +251,10 @@ impl Canvas<'_> {
         let rect = self.page_box(x, y, w, h);
         let page = self.page().0 as usize;
         let (da, da_bytes) = da_of(&f.style);
+        // a comb is one line of MaxLen cells, neither multiline nor a password (12.7.4.3)
+        let comb = f.comb && f.max_len.is_some() && !f.multiline && !f.password;
         let mut flags = 0;
-        for (on, bit) in [(f.read_only, FF_READ_ONLY), (f.required, FF_REQUIRED), (f.multiline, FF_MULTILINE), (f.password, FF_PASSWORD), (f.comb && f.max_len.is_some(), FF_COMB)] {
+        for (on, bit) in [(f.read_only, FF_READ_ONLY), (f.required, FF_REQUIRED), (f.multiline, FF_MULTILINE), (f.password, FF_PASSWORD), (comb, FF_COMB)] {
             if on {
                 flags |= bit;
             }
@@ -257,13 +269,13 @@ impl Canvas<'_> {
             None => String::from(f.value),
         };
         let fr = frame(&f.style, &rect);
-        let t = Text { value: &value, q, multiline: f.multiline, password: f.password, comb: (f.comb && !f.multiline && !f.password).then_some(f.max_len).flatten() };
+        let t = Text { value: &value, q, multiline: f.multiline, password: f.password, comb: comb.then_some(f.max_len).flatten() };
         let ap = self.field_ap(&f.style, &fr, &da, &t, None);
         let mkb = mk(&f.style, None);
         let style = f.style;
         let max_len = f.max_len;
         let i = self.field(name, Kind::Text, || FieldData { name: String::from(name), kind: Kind::Text, flags, value: vec![value.clone()], options: Vec::new(), max_len, q, da: da_bytes, font: style.font, widgets: Vec::new() });
-        self.add_widget(i, Widget { page, rect, on: None, normal: vec![(None, ap)], mk: mkb, uri: None });
+        self.add_widget(i, Widget { page, rect, border: fr.width, on: None, normal: vec![(None, ap)], mk: mkb, uri: None });
     }
 
     fn add_widget(&mut self, i: usize, w: Widget) {
@@ -281,7 +293,7 @@ impl Canvas<'_> {
         let ca = if radio { b'l' } else { b'4' };
         let on_ap = appear::check(&fr, &da, ca, true, radio);
         let off_ap = appear::check(&fr, &da, ca, false, radio);
-        Widget { page, rect, on: Some(String::from(on)), normal: vec![(Some(String::from(on)), on_ap), (Some(String::from("Off")), off_ap)], mk: mk(style, Some(&[ca])), uri: None }
+        Widget { page, rect, border: fr.width, on: Some(String::from(on)), normal: vec![(Some(String::from(on)), on_ap), (Some(String::from("Off")), off_ap)], mk: mk(style, Some(&[ca])), uri: None }
     }
 
     /// a check box, checked or not
@@ -297,16 +309,24 @@ impl Canvas<'_> {
     }
 
     /// a radio button of the group `name` with the export value `value`; the last one selected
-    /// of a group is on
+    /// of a group is on.  Its on state is its place in the group ("0", "1", ...), its export
+    /// value that place of the group's /Opt (12.7.4.2.4), so any text is an export value
     pub fn radio(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, value: &str, selected: bool, style: &FieldStyle) {
         let rect = self.page_box(x, y, w, h);
-        let state: String = value.chars().filter(|c| c.is_ascii_graphic() && !"/#()<>[]{}%".contains(*c)).collect();
-        let state = if state.is_empty() { format!("B{}", value.len()) } else { state };
-        let wd = self.button_widget(rect, &state, style, true);
         let (_, da) = da_of(style);
         let i = self.field(name, Kind::Radio, || FieldData { name: String::from(name), kind: Kind::Radio, flags: FF_RADIO | FF_NO_TOGGLE_OFF, value: Vec::new(), options: Vec::new(), max_len: None, q: 0, da, font: FieldFont::Helvetica, widgets: Vec::new() });
+        if self.doc_mut().fields[i].kind != Kind::Radio {
+            return;
+        }
+        let state = format!("{}", self.doc_mut().fields[i].widgets.len());
+        let wd = self.button_widget(rect, &state, style, true);
+        let f = &mut self.doc_mut().fields[i];
+        if f.widgets.len() >= 1 << 16 {
+            return;
+        }
+        f.options.push(String::from(value));
         if selected {
-            self.doc_mut().fields[i].value = vec![state];
+            f.value = vec![state];
         }
         self.add_widget(i, wd);
     }
@@ -315,6 +335,9 @@ impl Canvas<'_> {
     pub fn combo_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], value: &str, editable: bool, style: &FieldStyle) {
         let rect = self.page_box(x, y, w, h);
         let page = self.page().0 as usize;
+        if !editable && !value.is_empty() && !options.contains(&value) {
+            self.doc_mut().form_error.get_or_insert("a combo box's value that is none of its options");
+        }
         let (da, da_bytes) = da_of(style);
         let fr = frame(style, &rect);
         let ap = self.field_ap(style, &fr, &da, &Text { value, q: 0, multiline: false, password: false, comb: None }, None);
@@ -324,7 +347,7 @@ impl Canvas<'_> {
         let v = if value.is_empty() { Vec::new() } else { vec![String::from(value)] };
         let mkb = mk(style, None);
         let i = self.field(name, Kind::Combo, || FieldData { name: String::from(name), kind: Kind::Combo, flags, value: v, options: opts, max_len: None, q: 0, da: da_bytes, font, widgets: Vec::new() });
-        self.add_widget(i, Widget { page, rect, on: None, normal: vec![(None, ap)], mk: mkb, uri: None });
+        self.add_widget(i, Widget { page, rect, border: fr.width, on: None, normal: vec![(None, ap)], mk: mkb, uri: None });
     }
 
     /// a list box with the options `selected` chosen (several only with `multi`)
@@ -346,7 +369,7 @@ impl Canvas<'_> {
         let font = style.font;
         let mkb = mk(style, None);
         let i = self.field(name, Kind::List, || FieldData { name: String::from(name), kind: Kind::List, flags, value, options: opts, max_len: None, q: 0, da: da_bytes, font, widgets: Vec::new() });
-        self.add_widget(i, Widget { page, rect, on: None, normal: vec![(None, ap)], mk: mkb, uri: None });
+        self.add_widget(i, Widget { page, rect, border: fr.width, on: None, normal: vec![(None, ap)], mk: mkb, uri: None });
     }
 
     /// a push button with a caption, opening `uri` when pressed
@@ -363,7 +386,7 @@ impl Canvas<'_> {
         mkb.extend_from_slice(b"/CA ");
         mkb.extend_from_slice(&cap);
         let i = self.field(name, Kind::Push, || FieldData { name: String::from(name), kind: Kind::Push, flags: FF_PUSH, value: Vec::new(), options: Vec::new(), max_len: None, q: 1, da: da_bytes, font, widgets: Vec::new() });
-        self.add_widget(i, Widget { page, rect, on: None, normal: vec![(None, ap)], mk: mkb, uri: uri.map(String::from) });
+        self.add_widget(i, Widget { page, rect, border: fr.width, on: None, normal: vec![(None, ap)], mk: mkb, uri: uri.map(String::from) });
     }
 
     /// an empty signature field, to be signed later
@@ -373,7 +396,7 @@ impl Canvas<'_> {
         let fr = Frame::new(rect[2] - rect[0], rect[3] - rect[1]);
         let ap = appear::check(&fr, &Da::default(), b' ', false, false);
         let i = self.field(name, Kind::Sig, || FieldData { name: String::from(name), kind: Kind::Sig, flags: 0, value: Vec::new(), options: Vec::new(), max_len: None, q: 0, da: Vec::new(), font: FieldFont::Helvetica, widgets: Vec::new() });
-        self.add_widget(i, Widget { page, rect, on: None, normal: vec![(None, ap)], mk: Vec::new(), uri: None });
+        self.add_widget(i, Widget { page, rect, border: 0.0, on: None, normal: vec![(None, ap)], mk: Vec::new(), uri: None });
     }
 }
 
@@ -616,6 +639,10 @@ pub(crate) fn objects(doc: &Document, fp: &FormPlan, page_obj: &[u32], font_obj:
                 wb.extend_from_slice(b" /MK << ");
                 wb.extend_from_slice(&w.mk);
                 wb.extend_from_slice(b" >>");
+                // the width the appearance has, also for one a viewer or pdf::edit makes again
+                wb.extend_from_slice(b" /BS << /W ");
+                num(&mut wb, w.border);
+                wb.extend_from_slice(b" /S /S >>");
             }
             if let Some(u) = &w.uri {
                 wb.extend_from_slice(b" /A << /Type /Action /S /URI /URI ");

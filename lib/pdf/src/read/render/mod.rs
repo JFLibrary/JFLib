@@ -231,6 +231,8 @@ pub(crate) struct Cache {
     icc_grids: OnceCell<Rc<core::cell::Cell<usize>>>,
     /// the last key given to resources with Default* spaces (Res::key)
     res_keys: core::cell::Cell<u64>,
+    /// the codes of the fonts of fields whose appearances drawing makes (edit::widget_ap)
+    pub(crate) field_codes: crate::edit::CodeCache,
 }
 
 impl Cache {
@@ -407,6 +409,38 @@ struct Gs {
     mode: i64,
     /// the rendering intent (ri, RI; 8.6.5.8)
     intent: u8,
+}
+
+impl Gs {
+    /// the state a page begins with (and an annotation's appearance, as for a page of its own)
+    fn fresh(ctm: M, rect: Rect) -> Gs {
+        let gray = Rc::new(Cs::Gray);
+        Gs {
+            ctm,
+            clip: Clip { rect, mask: None },
+            fill: Paint::new(gray.clone(), color::RI_RELATIVE),
+            stroke: Paint::new(gray, color::RI_RELATIVE),
+            lw: 1.0,
+            cap: 0,
+            join: 0,
+            miter: 10.0,
+            dash: Rc::new(Vec::new()),
+            phase: 0.0,
+            fill_alpha: 1.0,
+            stroke_alpha: 1.0,
+            blend: Blend::Normal,
+            smask: None,
+            font: None,
+            size: 0.0,
+            tc: 0.0,
+            tw: 0.0,
+            th: 1.0,
+            tl: 0.0,
+            rise: 0.0,
+            mode: 0,
+            intent: color::RI_RELATIVE,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -632,32 +666,7 @@ fn device_matrix(p: &Page, dpi: f64, rx: f64, ry: f64) -> M {
 impl<'d> Run<'d> {
     fn new(doc: &'d Document, opt: &'d RenderOptions, layer: Layer, dev: M, pixels: u64) -> Run<'d> {
         let rect = layer.rect;
-        let gray = Rc::new(Cs::Gray);
-        let gs = Gs {
-            ctm: dev,
-            clip: Clip { rect, mask: None },
-            fill: Paint::new(gray.clone(), color::RI_RELATIVE),
-            stroke: Paint::new(gray, color::RI_RELATIVE),
-            lw: 1.0,
-            cap: 0,
-            join: 0,
-            miter: 10.0,
-            dash: Rc::new(Vec::new()),
-            phase: 0.0,
-            fill_alpha: 1.0,
-            stroke_alpha: 1.0,
-            blend: Blend::Normal,
-            smask: None,
-            font: None,
-            size: 0.0,
-            tc: 0.0,
-            tw: 0.0,
-            th: 1.0,
-            tl: 0.0,
-            rise: 0.0,
-            mode: 0,
-            intent: color::RI_RELATIVE,
-        };
+        let gs = Gs::fresh(dev, rect);
         Run {
             doc,
             opt,
@@ -1994,16 +2003,15 @@ impl<'d> Run<'d> {
             }
             let Some(rect) = doc.key(&d, "Rect").as_rect() else { continue };
             if d.is("Subtype", "Widget") {
-                if let Some((ap, resd)) = crate::edit::widget_ap(doc, &d, need) {
-                    if !self.charge((ap.content.len() / BYTES_PER_OP) as u64 + 1) {
+                if let Some((ap, resd, work)) = crate::edit::widget_ap(doc, &d, a.as_ref(), need, &doc.render.field_codes) {
+                    if !self.charge((ap.content.len() / BYTES_PER_OP) as u64 + 1 + work / 64) {
                         break;
                     }
                     let form = Rc::new(Form { data: ap.content, res: Some(Rc::new(Res::of(doc, &resd))), matrix: ap.matrix.unwrap_or(ID), bbox: Some(ap.bbox), group: false, oc: None });
                     let fit = fit_rect(&ap.bbox, &form.matrix, &rect);
                     let res = Rc::new(Res::of(doc, &page.resources));
-                    let saved = self.gs.clone();
-                    self.gs.ctm = dev;
-                    self.gs.clip = Clip { rect: self.layers[0].rect, mask: None };
+                    // the state of a page's beginning, not where its content left it (Tr 3 ...)
+                    let saved = core::mem::replace(&mut self.gs, Gs::fresh(dev, self.layers[0].rect));
                     self.draw_built(&form, None, &res, Some(fit));
                     self.gs = saved;
                     continue;
@@ -2024,17 +2032,9 @@ impl<'d> Run<'d> {
             };
             let Some(form) = self.form(&stream) else { continue };
             let Some(bbox) = form.bbox else { continue };
-            // Algorithm 8.1: the form's bbox through its matrix, fitted onto Rect
-            let r = [rect[0].min(rect[2]), rect[1].min(rect[3]), rect[0].max(rect[2]), rect[1].max(rect[3])];
-            let tb = transform_box(&bbox, &form.matrix);
-            let (bw, bh) = (tb[2] - tb[0], tb[3] - tb[1]);
-            let sx = if bw.abs() > 1e-9 { (r[2] - r[0]) / bw } else { 1.0 };
-            let sy = if bh.abs() > 1e-9 { (r[3] - r[1]) / bh } else { 1.0 };
-            let fit = [sx, 0.0, 0.0, sy, r[0] - tb[0] * sx, r[1] - tb[1] * sy];
+            let fit = fit_rect(&bbox, &form.matrix, &rect);
             let res = Rc::new(Res::of(doc, &page.resources));
-            let saved = self.gs.clone();
-            self.gs.ctm = dev;
-            self.gs.clip = Clip { rect: self.layers[0].rect, mask: None };
+            let saved = core::mem::replace(&mut self.gs, Gs::fresh(dev, self.layers[0].rect));
             self.draw_form(&stream, &res, Some(fit));
             self.gs = saved;
         }

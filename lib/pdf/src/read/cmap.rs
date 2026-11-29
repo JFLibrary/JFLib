@@ -205,6 +205,15 @@ impl CMap {
     }
 
     /// the length of the code at the start of `b` (1 to 4 bytes)
+    /// `b` is a whole code of the code space (one of its ranges of that length holds it)
+    pub fn is_code(&self, b: &[u8]) -> bool {
+        if self.codespace.is_empty() {
+            return b.len() == 1;
+        }
+        let n = b.len();
+        self.codespace.iter().any(|&(len, lo, hi)| len as usize == n && (0..n).all(|i| lo[i] <= b[i] && b[i] <= hi[i]))
+    }
+
     pub fn code_len(&self, b: &[u8]) -> usize {
         if self.codespace.is_empty() {
             return 1;

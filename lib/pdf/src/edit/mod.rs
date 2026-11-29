@@ -1,16 +1,20 @@
 // pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
 // 32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
-// ones follow with a cross-reference section and a trailer of their own.  Signatures over the
-// file before stay valid; an encrypted file stays encrypted with its key.
+// ones follow with a cross-reference section and a trailer of their own.  The bytes a signature
+// covers stay as they are, so it still verifies over them (whether a certification's DocMDP
+// permissions allow the change is the verifier's judgement: /P 1 allows none); an encrypted file
+// stays encrypted with its key.
 //
 //   let doc = read::Document::open(bytes)?;
 //   let mut up = edit::Update::new(&doc);
 //   up.set_field("person.name", FieldValue::Text("Jakob"))?;   // form.rs: fill in a form
 //   up.flatten(None)?;                                        // the fields into the pages
-//   let r = up.add(Object::Dict(d));                          // any object -> its Ref
-//   up.set(page_ref, Object::Dict(changed));                  // replace one
-//   let s = up.add_stream(dict, &data);                       // FlateDecode
+//   let r = up.add(Object::Dict(d))?;                         // any object -> its Ref
+//   up.set(page_ref, Object::Dict(changed))?;                 // replace one
+//   let s = up.add_stream(dict, &data)?;                      // FlateDecode
 //   let out: Vec<u8> = up.save()?;                            // the file and the update
+//
+// set_field and flatten change all they would or, when they fail, nothing.
 //
 //   Update       new, document, get / resolve (as the update will have it), add / add_stream /
 //                add_stream_raw / set / set_stream / delete, save; set_field / flatten /
@@ -33,7 +37,7 @@ mod form;
 mod ser;
 
 pub use form::FieldValue;
-pub(crate) use form::widget_ap;
+pub(crate) use form::{widget_ap, CodeCache};
 
 use crate::font::FontData;
 use crate::read::xref::Entry;
@@ -48,6 +52,7 @@ use core::fmt::Write as _;
 /// the largest object number (ISO 32000-1, Annex C)
 const MAX_NUM: u32 = 8_388_607;
 
+#[derive(Clone)]
 enum Item {
     Obj(Object),
     /// a stream: its dictionary (without /Length) and its data, encoded by the dictionary's
@@ -57,6 +62,15 @@ enum Item {
     /// them (encrypted with this object's key, if at all)
     Raw(Dict, usize, usize),
     Free,
+}
+
+/// what a transaction found before it changed anything: the next number then, each existing
+/// object it changed as it was, and the state of the form's work
+struct Journal {
+    next: u32,
+    saved: BTreeMap<u32, Option<(u16, Item)>>,
+    fonts: usize,
+    filled: bool,
 }
 
 /// the changes to one document, written by save() as an incremental update
@@ -72,14 +86,18 @@ pub struct Update<'a> {
     /// becomes (Type0, CIDFont, FontDescriptor, program, ToUnicode); written by save()
     pub(crate) fallback_fonts: Vec<FontData>,
     pub(crate) fallback_meta: Vec<(String, [Ref; 5])>,
+    /// the transactions under way (set_field, flatten): all or nothing
+    journals: Vec<Journal>,
 }
 
 impl<'a> Update<'a> {
     /// no changes yet
     pub fn new(doc: &'a Document) -> Update<'a> {
-        let last = doc.xref_entries().keys().next_back().map_or(0, |&n| n + 1);
+        // object numbers past MAX_NUM (a scan takes any header) give no room: take() says so
+        let last = doc.xref_entries().keys().next_back().map_or(0, |&n| n.saturating_add(1));
         let size = doc.trailer().int("Size").and_then(|s| u32::try_from(s).ok()).unwrap_or(0).min(MAX_NUM + 1);
-        Update { doc, objs: BTreeMap::new(), next: last.max(size).max(1), fonts: None, lang: None, filled: false, fallback_fonts: Vec::new(), fallback_meta: Vec::new() }
+        let last = last.min(MAX_NUM + 1);
+        Update { doc, objs: BTreeMap::new(), next: last.max(size).max(1), fonts: None, lang: None, filled: false, fallback_fonts: Vec::new(), fallback_meta: Vec::new(), journals: Vec::new() }
     }
 
     /// the document the update changes
@@ -131,6 +149,44 @@ impl<'a> Update<'a> {
         Ok(r)
     }
 
+    /// an object about to change: each transaction under way keeps it as it was first
+    fn note(&mut self, num: u32) {
+        for j in &mut self.journals {
+            if num < j.next && !j.saved.contains_key(&num) {
+                j.saved.insert(num, self.objs.get(&num).cloned());
+            }
+        }
+    }
+
+    /// `f`'s changes, all of them or (when it fails) none: the objects it added are gone, those
+    /// it changed are as they were
+    pub(crate) fn transaction<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, Error>) -> Result<T, Error> {
+        self.journals.push(Journal { next: self.next, saved: BTreeMap::new(), fonts: self.fallback_fonts.len(), filled: self.filled });
+        let r = f(self);
+        let Some(j) = self.journals.pop() else { return r };
+        if r.is_err() {
+            let added: Vec<u32> = self.objs.range(j.next..).map(|(&n, _)| n).collect();
+            for n in added {
+                self.objs.remove(&n);
+            }
+            for (n, before) in j.saved {
+                match before {
+                    Some(b) => {
+                        self.objs.insert(n, b);
+                    }
+                    None => {
+                        self.objs.remove(&n);
+                    }
+                }
+            }
+            self.next = j.next;
+            self.fallback_fonts.truncate(j.fonts);
+            self.fallback_meta.truncate(j.fonts);
+            self.filled = j.filled;
+        }
+        r
+    }
+
     /// a new object (not a stream: add_stream), and its reference
     pub fn add(&mut self, o: Object) -> Result<Ref, Error> {
         let r = self.take()?;
@@ -150,6 +206,7 @@ impl<'a> Update<'a> {
         let r = self.take()?;
         let mut dict = dict;
         dict.remove("Length");
+        self.note(r.num);
         self.objs.insert(r.num, (r.generation, Item::Stream(dict, encoded)));
         Ok(r)
     }
@@ -175,6 +232,7 @@ impl<'a> Update<'a> {
         if r.num >= self.next {
             self.next = r.num + 1;
         }
+        self.note(r.num);
         self.objs.insert(r.num, (r.generation, item));
         Ok(())
     }
@@ -201,17 +259,21 @@ impl<'a> Update<'a> {
 
     /// stream r becomes `data`, compressed with FlateDecode (dict: its other keys)
     pub fn set_stream(&mut self, r: Ref, dict: Dict, data: &[u8]) -> Result<(), Error> {
+        if r.num == 0 || r.num > MAX_NUM {
+            return Err(Error::Invalid("an object number outside 1 to 8388607"));
+        }
+        if self.doc.encrypt_ref() == Some(r) {
+            return Err(Error::Invalid("the encryption dictionary"));
+        }
         let mut dict = dict;
         dict.remove("Length");
         dict.remove("DecodeParms");
         dict.insert("Filter", Object::name("FlateDecode"));
         let z = zlib::compress(data, 6);
-        if r.num == 0 || r.num > MAX_NUM {
-            return Err(Error::Invalid("an object number outside 1 to 8388607"));
-        }
         if r.num >= self.next {
             self.next = r.num + 1;
         }
+        self.note(r.num);
         self.objs.insert(r.num, (r.generation, Item::Stream(dict, z)));
         Ok(())
     }
@@ -219,6 +281,7 @@ impl<'a> Update<'a> {
     /// object r is gone (a free entry with the next generation)
     pub fn delete(&mut self, r: Ref) {
         if r.num != 0 && r.num <= MAX_NUM && self.doc.encrypt_ref() != Some(r) {
+            self.note(r.num);
             self.objs.insert(r.num, (r.generation, Item::Free));
         }
     }
@@ -349,7 +412,6 @@ impl<'a> Update<'a> {
                     }
                     let raw = doc.data()[*start..*end].to_vec();
                     stream_obj(&mut out, r, &dict, &raw)?;
-                    continue;
                 }
             }
             out.extend_from_slice(b"\nendobj\n");

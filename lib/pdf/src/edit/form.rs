@@ -29,9 +29,16 @@
 // (widget_ap) makes appearances from the same parts, in the /DA font alone.
 //
 // flatten draws each visible widget's appearance into its page (a form XObject after the page's
-// content, which is wrapped in q .. Q) and takes the widget off the page and the field out of
-// the form; flattening every field removes the AcroForm.  Signature fields stay.  Fields whose
-// appearance is missing or that NeedAppearances asks for get one first.
+// content, which is wrapped in q .. Q; under the widget's /OC as marked content) and takes the
+// widget off the page and the field out of the form, parents left without kids too; flattening
+// every field removes the AcroForm.  Signature fields stay.  Fields whose appearance is missing
+// or that NeedAppearances asks for get one first, from the value they have (/V inherited too,
+// /I choosing among options of one export value); their values do not change, and an
+// appearance that cannot be made again stays as it is.  A form with NeedAppearances keeps the
+// flag when one of its fields' appearances cannot be made.
+//
+// set_field and flatten are transactions: when they fail, the update is as it was (the objects
+// they added gone, those they changed as before).
 //
 // Fields are indirect objects (12.7.3.1); one that is not is changed inside the object that
 // holds it.
@@ -128,9 +135,11 @@ struct Found {
     dict: Dict,
     kind: Kind,
     ff: u32,
-    /// inherited /DA and /Q
+    /// inherited /DA, /Q, /V and /MaxLen
     da: Option<Vec<u8>>,
     q: Option<i64>,
+    v: Object,
+    max_len: Option<i64>,
     /// the widgets: the field itself when it is its only one
     widgets: Vec<(Loc, Dict)>,
     /// the array that holds the field and its place there
@@ -245,15 +254,15 @@ impl Update<'_> {
             _ => return Vec::new(),
         };
         let fields_loc = aloc.key("Fields");
-        // (object, location, slot, parent's name, FT, Ff, DA, Q, depth)
-        type Up = (Object, Loc, (Loc, usize), String, Option<Vec<u8>>, Option<u32>, Option<Vec<u8>>, Option<i64>, u32);
+        // (object, location, slot, parent's name, FT, Ff, DA, Q, V, MaxLen, depth)
+        type Node = (Object, Loc, (Loc, usize), String, Option<Vec<u8>>, Option<u32>, Option<Vec<u8>>, Option<i64>, Object, Option<i64>, u32);
         let fields_ref = form.get("Fields").and_then(Object::as_ref);
         let array_loc = |l: &Loc, key: &str, r: Option<Ref>| match r {
             Some(r) => Loc::of(r),
             None => l.key(key),
         };
         let froot = array_loc(&aloc, "Fields", fields_ref);
-        let mut stack: Vec<Up> = roots
+        let mut stack: Vec<Node> = roots
             .iter()
             .enumerate()
             .rev()
@@ -265,13 +274,13 @@ impl Update<'_> {
                         None => fields_loc.child_index(i),
                     },
                 };
-                (o.clone(), loc, (froot.clone(), i), String::new(), None, None, None, None, 0)
+                (o.clone(), loc, (froot.clone(), i), String::new(), None, None, None, None, Object::Null, None, 0)
             })
             .collect();
         let mut out = Vec::new();
         let mut seen = BTreeSet::new();
         let mut n = 0;
-        while let Some((o, loc, slot, parent, ft, ff, da, q, depth)) = stack.pop() {
+        while let Some((o, loc, slot, parent, ft, ff, da, q, v, max_len, depth)) = stack.pop() {
             n += 1;
             if n > MAX_NODES || depth > MAX_DEPTH {
                 break;
@@ -294,6 +303,11 @@ impl Update<'_> {
             let ff = self.resolve(d.get("Ff").unwrap_or(&Object::Null)).as_int().map(|f| f as u32).or(ff);
             let da = self.resolve(d.get("DA").unwrap_or(&Object::Null)).as_bytes().map(<[u8]>::to_vec).or(da);
             let q = self.resolve(d.get("Q").unwrap_or(&Object::Null)).as_int().or(q);
+            let v = match d.get("V") {
+                Some(x) => self.resolve(x),
+                None => v,
+            };
+            let max_len = self.resolve(d.get("MaxLen").unwrap_or(&Object::Null)).as_int().or(max_len);
             let kids_ref = d.get("Kids").and_then(Object::as_ref);
             let kids = match self.resolve(d.get("Kids").unwrap_or(&Object::Null)) {
                 Object::Array(a) => a,
@@ -313,7 +327,7 @@ impl Update<'_> {
                     if kids[i].as_ref().is_some_and(|r| seen.contains(&r)) {
                         continue;
                     }
-                    stack.push((kids[i].clone(), kid_loc(i, &kids[i]), (kids_array.clone(), i), name.clone(), ft.clone(), ff, da.clone(), q, depth + 1));
+                    stack.push((kids[i].clone(), kid_loc(i, &kids[i]), (kids_array.clone(), i), name.clone(), ft.clone(), ff, da.clone(), q, v.clone(), max_len, depth + 1));
                 }
                 continue;
             }
@@ -333,7 +347,7 @@ impl Update<'_> {
             } else {
                 kids.iter().enumerate().take(1 << 16).map(|(i, k)| (kid_loc(i, k), self.dict(k))).filter(|(_, wd)| !wd.is_empty()).collect()
             };
-            out.push(Found { name, loc, dict: d, kind, ff: flags, da, q, widgets, slot });
+            out.push(Found { name, loc, dict: d, kind, ff: flags, da, q, v, max_len, widgets, slot });
         }
         out
     }
@@ -344,13 +358,17 @@ impl Update<'_> {
 
     // ------------------------------------------------------------------ filling in
 
-    /// fill in a field (see the head of edit/form.rs)
+    /// fill in a field (see the head of edit/form.rs); when it fails, the update is as it was
     pub fn set_field(&mut self, name: &str, value: FieldValue) -> Result<(), Error> {
+        self.transaction(|u| u.set_field_now(name, value))
+    }
+
+    fn set_field_now(&mut self, name: &str, value: FieldValue) -> Result<(), Error> {
         let f = self.find(name)?;
         match f.kind {
             Kind::Text => {
                 let FieldValue::Text(s) = value else { return Err(Error::Invalid("a text field takes text")) };
-                self.fill_text(&f, s)?;
+                self.fill_text(&f, s, false)?;
             }
             Kind::Combo | Kind::List => {
                 let one;
@@ -362,7 +380,8 @@ impl Update<'_> {
                     }
                     FieldValue::Check(_) => return Err(Error::Invalid("a choice field takes a choice")),
                 };
-                self.fill_choice(&f, values)?;
+                let (chosen, custom) = self.choose(&f, values)?;
+                self.apply_choice(&f, &chosen, custom, false)?;
             }
             Kind::Check | Kind::Radio => self.fill_button(&f, value)?,
             Kind::Push => return Err(Error::Invalid("a push button takes no value")),
@@ -376,16 +395,18 @@ impl Update<'_> {
                 // (as Acrobat saves), or a viewer would make them again in the /DA font and lose
                 // what a fallback font shows
                 let need = self.resolve(form.get("NeedAppearances").unwrap_or(&Object::Null)).as_bool() == Some(true);
+                // the flag stays when a field's appearance cannot be made
+                let mut all_made = true;
                 if need {
                     for f in self.walk() {
-                        if f.name != name {
-                            let _ = self.refresh(&f, true);
+                        if f.name != name && self.refresh(&f, true).is_err() {
+                            all_made = false;
                         }
                     }
                 }
                 if let Some((aloc, mut form)) = self.acroform() {
                     let xfa = form.remove("XFA").is_some();
-                    let na = form.remove("NeedAppearances").is_some();
+                    let na = all_made && form.remove("NeedAppearances").is_some();
                     if xfa || na {
                         self.store(&aloc, Object::Dict(form))?;
                     }
@@ -395,17 +416,20 @@ impl Update<'_> {
         Ok(())
     }
 
-    fn fill_text(&mut self, f: &Found, s: &str) -> Result<(), Error> {
-        if let Some(max) = self.resolve(f.dict.get("MaxLen").unwrap_or(&Object::Null)).as_int() {
-            if max >= 0 && s.chars().count() as i64 > max {
-                return Err(Error::Invalid("longer than the field's MaxLen"));
-            }
-        }
+    /// a text field's value `s` (with `keep`: the appearances alone, of the value it has)
+    fn fill_text(&mut self, f: &Found, s: &str, keep: bool) -> Result<(), Error> {
         let mut d = self.dict_at(&f.loc);
-        d.insert("V", text_obj(s));
-        d.remove("RV");
-        self.store(&f.loc, Object::Dict(d.clone()))?;
-        let max_len = self.resolve(f.dict.get("MaxLen").unwrap_or(&Object::Null)).as_int().and_then(|m| u32::try_from(m).ok());
+        if !keep {
+            if let Some(max) = f.max_len {
+                if max >= 0 && s.chars().count() as i64 > max {
+                    return Err(Error::Invalid("longer than the field's MaxLen"));
+                }
+            }
+            d.insert("V", text_obj(s));
+            d.remove("RV");
+            self.store(&f.loc, Object::Dict(d.clone()))?;
+        }
+        let max_len = f.max_len.and_then(|m| u32::try_from(m).ok());
         let mut batch = Vec::new();
         for i in 0..f.widgets.len() {
             let wd = Self::widget_now(f, i, &d);
@@ -436,7 +460,8 @@ impl Update<'_> {
         options_of(self, d)
     }
 
-    fn fill_choice(&mut self, f: &Found, values: &[&str]) -> Result<(), Error> {
+    /// the options `values` name: their places in /Opt, or a combo box's own text
+    fn choose(&self, f: &Found, values: &[&str]) -> Result<(Vec<usize>, Option<String>), Error> {
         let opts = self.options(&f.dict);
         if values.len() > 1 && f.ff & FF_MULTISELECT == 0 {
             return Err(Error::Invalid("several values for a field without MultiSelect"));
@@ -452,28 +477,38 @@ impl Update<'_> {
         }
         chosen.sort_unstable();
         chosen.dedup();
+        Ok((chosen, custom))
+    }
+
+    /// a choice field's options at `chosen` (or a combo box's own text) as its value and
+    /// appearances (with `keep`: the appearances alone)
+    fn apply_choice(&mut self, f: &Found, chosen: &[usize], custom: Option<String>, keep: bool) -> Result<(), Error> {
+        let opts = self.options(&f.dict);
+        let chosen: Vec<usize> = chosen.iter().copied().filter(|&i| i < opts.len()).collect();
         let mut d = self.dict_at(&f.loc);
-        let exports: Vec<Object> = chosen.iter().map(|&i| text_obj(&opts[i].0)).collect();
-        match (&custom, exports.len()) {
-            (Some(c), _) => {
-                d.insert("V", text_obj(c));
+        if !keep {
+            let exports: Vec<Object> = chosen.iter().map(|&i| text_obj(&opts[i].0)).collect();
+            match (&custom, exports.len()) {
+                (Some(c), _) => {
+                    d.insert("V", text_obj(c));
+                }
+                (None, 0) => {
+                    d.remove("V");
+                }
+                (None, 1) => {
+                    d.insert("V", exports[0].clone());
+                }
+                _ => {
+                    d.insert("V", Object::Array(exports));
+                }
             }
-            (None, 0) => {
-                d.remove("V");
+            if f.kind == Kind::List && custom.is_none() && !chosen.is_empty() {
+                d.insert("I", Object::Array(chosen.iter().map(|&i| Object::Int(i as i64)).collect()));
+            } else {
+                d.remove("I");
             }
-            (None, 1) => {
-                d.insert("V", exports[0].clone());
-            }
-            _ => {
-                d.insert("V", Object::Array(exports));
-            }
+            self.store(&f.loc, Object::Dict(d.clone()))?;
         }
-        if f.kind == Kind::List && custom.is_none() && !chosen.is_empty() {
-            d.insert("I", Object::Array(chosen.iter().map(|&i| Object::Int(i as i64)).collect()));
-        } else {
-            d.remove("I");
-        }
-        self.store(&f.loc, Object::Dict(d.clone()))?;
         let shown: String = match &custom {
             Some(c) => c.clone(),
             None => chosen.first().map(|&i| opts[i].1.clone()).unwrap_or_default(),
@@ -559,6 +594,31 @@ impl Update<'_> {
         self.store_all(batch)
     }
 
+    /// the appearances a check box's or radio button's widgets lack, their /AS from the value
+    /// where they have none; the value stays
+    fn button_refresh(&mut self, f: &Found) -> Result<(), Error> {
+        let opts = self.options(&f.dict);
+        let v = f.v.as_name().map(<[u8]>::to_vec);
+        let mut batch = Vec::new();
+        for (i, (wloc, wd)) in f.widgets.iter().enumerate() {
+            if self.dict(wd.get("AP").unwrap_or(&Object::Null)).contains("N") {
+                continue;
+            }
+            let Some(on) = self.on_state(wd, i, &opts).or_else(|| (f.kind == Kind::Check).then(|| b"Yes".to_vec())) else { continue };
+            let mut wd = wd.clone();
+            let n = self.button_aps(f, &wd, &on)?;
+            let mut apd = Dict::new();
+            apd.insert("N", Object::Dict(n));
+            wd.insert("AP", Object::Dict(apd));
+            if !wd.contains("AS") {
+                let state = if v.as_deref() == Some(on.as_slice()) { on } else { b"Off".to_vec() };
+                wd.insert("AS", Object::Name(Name(state)));
+            }
+            batch.push((wloc.clone(), Object::Dict(wd)));
+        }
+        self.store_all(batch)
+    }
+
     // ------------------------------------------------------------------ appearances
 
     fn frame(&self, wd: &Dict) -> Frame {
@@ -577,12 +637,12 @@ impl Update<'_> {
         let q = self.resolve(wd.get("Q").unwrap_or(&Object::Null)).as_int().or(f.q).or_else(|| self.resolve(form.get("Q").unwrap_or(&Object::Null)).as_int()).unwrap_or(0).clamp(0, 2) as u8;
         let t = Text { q, ..*t };
         let all: String = match list {
-            Some((opts, _, top)) => opts.iter().skip(top).take(256).map(String::as_str).collect::<Vec<_>>().join(" "),
+            Some((opts, _, top)) => opts.iter().skip(top).take(appear::MAX_LIST_ROWS).map(String::as_str).collect::<Vec<_>>().join(" "),
             None if t.password => "*".into(),
             None => String::from(t.value),
         };
         // the /DA font, when it has every character
-        let (da_font, codes, two_byte) = da_codes(self, &form, &da);
+        let (da_font, codes, _) = da_codes(self, &form, &da, None);
         let mut resources = Dict::new();
         let mut fonts_res = Dict::new();
         let covers = all.chars().filter(|c| !matches!(c, '\n' | '\r')).all(|c| codes.contains_key(&c));
@@ -590,7 +650,7 @@ impl Update<'_> {
             true => {
                 fonts_res.insert_bytes(&da.font, da_font.clone().unwrap_or_else(|| Object::Dict(standard_font(b"Helvetica"))));
                 let map = |c: char| codes.get(&c).copied();
-                let mut face = Face::Simple { name: &da.font, map: &map, two_byte };
+                let mut face = Face::Simple { name: &da.font, map: &map };
                 build(&frame, &da, &mut face, &t, list)
             }
             false => {
@@ -665,36 +725,38 @@ impl Update<'_> {
         };
         let mut pick = Vec::new();
         for l in &langs {
-            let key = format!("{}|{}|{}|{}|{}", base, bold, italic, serif, l.as_deref().unwrap_or(""));
-            if let Some(i) = self.fallback_meta.iter().position(|k| k.0 == key) {
-                pick.push(i);
-                continue;
-            }
-            if self.fallback_fonts.len() >= MAX_FALLBACKS {
-                break;
-            }
             // the characters this font is for
             let chars: String = text.chars().take(MAX_SHOWN).filter(|&c| script_lang(c, &han) == *l && !c.is_whitespace()).collect();
-            // the font's own name (and its language), then families of every system
+            // the font's own name (and its language), then families of every system; a font the
+            // update has already serves when it has these characters
             let mut tries: Vec<(&str, Option<&str>)> = vec![(base, l.as_deref())];
             for f in script_families(l.as_deref()) {
                 tries.push((f, None));
             }
-            let mut got = None;
             for (n, lang) in tries {
+                let key = format!("{n}|{bold}|{italic}|{serif}|{}", lang.unwrap_or(""));
+                if let Some(i) = self.fallback_meta.iter().position(|k| k.0 == key) {
+                    if !appear::missing(&self.fallback_fonts, &[i], &chars) {
+                        pick.push(i);
+                        break;
+                    }
+                    continue;
+                }
+                if self.fallback_fonts.len() >= MAX_FALLBACKS {
+                    break;
+                }
                 let q = FontQuery { name: n, family: None, bold, italic, serif, fixed: false, symbolic: false, text: lang.is_none(), lang };
                 let Some((data, face)) = source.find(&q) else { continue };
                 let Ok(fd) = FontData::parse(data, face) else { continue };
-                if !appear::missing(core::slice::from_ref(&fd), &[0], &chars) {
-                    got = Some(fd);
-                    break;
+                if appear::missing(core::slice::from_ref(&fd), &[0], &chars) {
+                    continue;
                 }
+                let refs = [self.take()?, self.take()?, self.take()?, self.take()?, self.take()?];
+                self.fallback_meta.push((key, refs));
+                self.fallback_fonts.push(fd);
+                pick.push(self.fallback_fonts.len() - 1);
+                break;
             }
-            let Some(font) = got else { continue };
-            let refs = [self.take()?, self.take()?, self.take()?, self.take()?, self.take()?];
-            self.fallback_meta.push((key, refs));
-            self.fallback_fonts.push(font);
-            pick.push(self.fallback_fonts.len() - 1);
         }
         if pick.is_empty() || appear::missing(&self.fallback_fonts, &pick, text) {
             return Err(Error::Invalid("no font for the characters of the value"));
@@ -726,8 +788,12 @@ impl Update<'_> {
     // ------------------------------------------------------------------ flattening
 
     /// draw the fields (all, or those named and their kids) into their pages and take them out
-    /// of the form
+    /// of the form; when it fails, the update is as it was
     pub fn flatten(&mut self, names: Option<&[&str]>) -> Result<(), Error> {
+        self.transaction(|u| u.flatten_now(names))
+    }
+
+    fn flatten_now(&mut self, names: Option<&[&str]>) -> Result<(), Error> {
         let Some((_, form)) = self.acroform() else { return Ok(()) };
         let need = self.resolve(form.get("NeedAppearances").unwrap_or(&Object::Null)).as_bool() == Some(true);
         let all = self.walk();
@@ -755,7 +821,7 @@ impl Update<'_> {
         }
         // per page: the widgets taken off it and the appearances drawn
         let mut drop: BTreeMap<usize, BTreeSet<Ref>> = BTreeMap::new();
-        let mut draw: BTreeMap<usize, Vec<(Ref, [f64; 6])>> = BTreeMap::new();
+        let mut draw: BTreeMap<usize, Vec<(Ref, [f64; 6], Option<Object>)>> = BTreeMap::new();
         for f in &chosen {
             for (wloc, _) in &f.widgets {
                 let wd = self.dict_at(wloc);
@@ -770,7 +836,8 @@ impl Update<'_> {
                     continue;
                 }
                 let Some((ap, m)) = self.placed(&wd)? else { continue };
-                draw.entry(page).or_default().push((ap, m));
+                // drawn under the widget's optional content, as it was shown
+                draw.entry(page).or_default().push((ap, m, wd.get("OC").cloned()));
             }
         }
         for &(i, pr) in &pages {
@@ -806,13 +873,16 @@ impl Update<'_> {
         Ok(())
     }
 
-    /// fields out of the arrays that hold them (Fields, Kids)
+    /// fields out of the arrays that hold them (Fields, Kids); arrays inside others first, so
+    /// the places of their paths still hold
     fn unlink(&mut self, slots: Vec<(Loc, usize)>) -> Result<(), Error> {
         let mut by_array: BTreeMap<Loc, Vec<usize>> = BTreeMap::new();
         for (loc, i) in slots {
             by_array.entry(loc).or_default().push(i);
         }
-        for (loc, mut idx) in by_array {
+        let mut arrays: Vec<(Loc, Vec<usize>)> = by_array.into_iter().collect();
+        arrays.sort_by_key(|(l, _)| core::cmp::Reverse(l.path.len()));
+        for (loc, mut idx) in arrays {
             idx.sort_unstable();
             idx.dedup();
             if let Object::Array(mut a) = self.load(&loc) {
@@ -834,30 +904,23 @@ impl Update<'_> {
         if !missing && !need {
             return Ok(());
         }
-        let v = self.resolve(f.dict.get("V").unwrap_or(&Object::Null));
-        match f.kind {
+        let r = self.transaction(|u| match f.kind {
             Kind::Text => {
-                let s = v.as_bytes().map(crate::read::text_string).unwrap_or_default();
-                self.fill_text(f, &s).or_else(|_| self.fill_text(f, ""))
+                let s = f.v.as_bytes().map(crate::read::text_string).unwrap_or_default();
+                u.fill_text(f, &s, true)
             }
             Kind::Combo | Kind::List => {
-                let vals: Vec<String> = match v {
-                    Object::String(b) => vec![crate::read::text_string(&b)],
-                    Object::Array(a) => a.iter().filter_map(|x| self.resolve(x).as_bytes().map(crate::read::text_string)).collect(),
-                    _ => Vec::new(),
-                };
-                let refs: Vec<&str> = vals.iter().map(String::as_str).collect();
-                self.fill_choice(f, &refs).or_else(|_| self.fill_choice(f, &[]))
+                let (chosen, custom) = current_choice(u, &f.dict, &f.v, f.kind == Kind::Combo);
+                u.apply_choice(f, &chosen, custom, true)
             }
-            Kind::Check | Kind::Radio if missing => {
-                let on = v.as_name().filter(|n| *n != b"Off").map(|n| String::from_utf8_lossy(n).into_owned());
-                match on {
-                    Some(s) => self.fill_button(f, FieldValue::Choice(&[&s])).or_else(|_| self.fill_button(f, FieldValue::Check(false))),
-                    None => self.fill_button(f, FieldValue::Check(false)).or(Ok(())),
-                }
-            }
+            Kind::Check | Kind::Radio if missing => u.button_refresh(f),
             _ => Ok(()),
+        });
+        // an appearance that is there stays when a new one cannot be made
+        if r.is_err() && !missing {
+            return Ok(());
         }
+        r
     }
 
     /// a widget's normal appearance (its /AS state's) and the matrix that puts it on /Rect
@@ -916,7 +979,7 @@ impl Update<'_> {
 
     /// page i: its content wrapped in q .. Q with the appearances drawn after it, the widgets
     /// `gone` off its /Annots
-    fn draw_into(&mut self, i: usize, pr: Ref, list: &[(Ref, [f64; 6])], gone: &BTreeSet<Ref>) -> Result<(), Error> {
+    fn draw_into(&mut self, i: usize, pr: Ref, list: &[(Ref, [f64; 6], Option<Object>)], gone: &BTreeSet<Ref>) -> Result<(), Error> {
         let mut pd = self.dict(&Object::Ref(pr));
         if !gone.is_empty() {
             if let Object::Array(a) = self.resolve(pd.get("Annots").unwrap_or(&Object::Null)) {
@@ -935,9 +998,11 @@ impl Update<'_> {
                 None => self.doc.pages().get(i).map(|p| p.resources.clone()).unwrap_or_default(),
             };
             let mut xo = self.dict(res.get("XObject").unwrap_or(&Object::Null));
+            let mut props = self.dict(res.get("Properties").unwrap_or(&Object::Null));
+            let props_had = props.len();
             let mut body = Vec::new();
-            let mut k = 0usize;
-            for (r, m) in list {
+            let (mut k, mut p) = (0usize, 0usize);
+            for (r, m, oc) in list {
                 let mut name = format!("JFx{k}");
                 while xo.contains(&name) {
                     k += 1;
@@ -945,13 +1010,31 @@ impl Update<'_> {
                 }
                 k += 1;
                 xo.insert(&name, Object::Ref(*r));
+                if let Some(oc) = oc {
+                    let mut pn = format!("JFoc{p}");
+                    while props.contains(&pn) {
+                        p += 1;
+                        pn = format!("JFoc{p}");
+                    }
+                    p += 1;
+                    props.insert(&pn, oc.clone());
+                    body.extend_from_slice(b"/OC ");
+                    crate::obj::name(&mut body, pn.as_bytes());
+                    body.extend_from_slice(b" BDC\n");
+                }
                 body.extend_from_slice(b"q\n");
                 crate::obj::operands(&mut body, m);
                 body.extend_from_slice(b" cm\n");
                 crate::obj::name(&mut body, name.as_bytes());
                 body.extend_from_slice(b" Do\nQ\n");
+                if oc.is_some() {
+                    body.extend_from_slice(b"EMC\n");
+                }
             }
             res.insert("XObject", Object::Dict(xo));
+            if props.len() > props_had {
+                res.insert("Properties", Object::Dict(props));
+            }
             pd.insert("Resources", Object::Dict(res));
             let open = self.add_stream(Dict::new(), b"q\n")?;
             let mut close = b"Q\n".to_vec();
@@ -1053,27 +1136,73 @@ fn da_of(s: &dyn Src, wd: &Dict, field: Option<Vec<u8>>, form: &Dict) -> Da {
     d
 }
 
-/// the /DA font of the form's /DR, the characters it has codes for (with code and width) and
-/// whether the codes are two bytes; without the font in /DR, Helvetica in WinAnsiEncoding
-fn da_codes(s: &dyn Src, form: &Dict, da: &Da) -> (Option<Object>, BTreeMap<char, (u32, f64)>, bool) {
+/// what a font has codes for: each character's code, the code's length and its width
+pub(crate) type Codes = BTreeMap<char, (u32, u8, f64)>;
+
+/// the codes of the fonts drawing has made appearances with, by their object (made once each)
+#[derive(Default)]
+pub(crate) struct CodeCache(core::cell::RefCell<BTreeMap<Ref, Rc<Codes>>>);
+
+/// the /DA font of the form's /DR and the characters it has codes for; without the font in
+/// /DR, Helvetica in WinAnsiEncoding.  Also the work it took (the codes looked at), none when
+/// `cache` had them
+fn da_codes(s: &dyn Src, form: &Dict, da: &Da, cache: Option<&CodeCache>) -> (Option<Object>, Rc<Codes>, u64) {
     let dr = sub(s, form, "DR");
     let fonts = sub(s, &dr, "Font");
     let Some(o) = fonts.get_bytes(&da.font).cloned() else {
         let m = (32u8..=255).filter_map(|c| char::from_u32(crate::read::tables::WINANSI[c as usize] as u32).and_then(|ch| appear::helvetica(ch).map(|v| (ch, v)))).collect();
-        return (None, m, false);
+        return (None, Rc::new(m), 256);
     };
+    if let (Some(c), Some(r)) = (cache, o.as_ref()) {
+        if let Some(m) = c.0.borrow().get(&r) {
+            return (Some(o), m.clone(), 0);
+        }
+    }
     let fd = match s.res(&o) {
         Object::Dict(d) => d,
-        _ => return (Some(o), BTreeMap::new(), false),
+        _ => return (Some(o), Rc::new(BTreeMap::new()), 0),
     };
     let font = Font::load(s.document(), &fd);
     // an embedded subset has the glyphs it has widths for
     let subset = fd.name("BaseFont").is_some_and(|b| b.len() > 7 && b[6] == b'+' && b[..6].iter().all(u8::is_ascii_uppercase));
-    if let Some(m) = font.simple_codes() {
-        let m = m.into_iter().map(|(c, (k, w))| (c, (k as u32, w))).filter(|(_, (_, w))| !subset || *w > 0.0).collect();
-        return (Some(o), m, false);
+    let (m, work): (Codes, u64) = match font.simple_codes() {
+        Some(m) => (m.into_iter().map(|(c, (k, w))| (c, (k as u32, 1, w))).filter(|(_, (_, _, w))| !subset || *w > 0.0).collect(), 256),
+        None => (font.composite_codes().unwrap_or_default(), 65_536 + 256),
+    };
+    let m = Rc::new(m);
+    if let (Some(c), Some(r)) = (cache, o.as_ref()) {
+        let mut c = c.0.borrow_mut();
+        if c.len() < 256 {
+            c.insert(r, m.clone());
+        }
     }
-    (Some(o), font.composite_codes().unwrap_or_default(), true)
+    (Some(o), m, work)
+}
+
+/// a choice field's chosen options: /I when its places are options that /V names (two options
+/// may share an export value), else those /V names, and a combo box's own text
+fn current_choice(s: &dyn Src, field: &Dict, v: &Object, combo: bool) -> (Vec<usize>, Option<String>) {
+    let opts = options_of(s, field);
+    let text_of = |o: &Object| o.as_bytes().map(crate::read::text_string);
+    let values: Vec<String> = match v {
+        Object::Array(a) => a.iter().filter_map(|x| text_of(&s.res(x))).collect(),
+        o => text_of(o).into_iter().collect(),
+    };
+    let mut idx: Vec<usize> = match val(s, field, "I") {
+        Object::Array(a) => a.iter().take(1 << 16).filter_map(|x| s.res(x).as_int()).filter_map(|i| usize::try_from(i).ok()).collect(),
+        _ => Vec::new(),
+    };
+    idx.sort_unstable();
+    idx.dedup();
+    let named = |i: usize| opts.get(i).is_some_and(|o| values.iter().any(|v| *v == o.0 || *v == o.1));
+    if !idx.is_empty() && idx.len() == values.len() && idx.iter().all(|&i| named(i)) {
+        return (idx, None);
+    }
+    let mut chosen: Vec<usize> = values.iter().filter_map(|v| opts.iter().position(|o| &o.0 == v).or_else(|| opts.iter().position(|o| &o.1 == v))).collect();
+    chosen.sort_unstable();
+    chosen.dedup();
+    let custom = (combo && chosen.is_empty()).then(|| values.first().cloned()).flatten();
+    (chosen, custom)
 }
 
 /// a field as its widget leads to it: the terminal field's dictionary and what it and its
@@ -1085,10 +1214,11 @@ struct Up {
     v: Object,
     da: Option<Vec<u8>>,
     q: Option<i64>,
+    max_len: Option<i64>,
 }
 
 fn field_of(s: &dyn Src, wd: &Dict) -> Up {
-    let mut up = Up { field: Dict::new(), ft: None, ff: 0, v: Object::Null, da: None, q: None };
+    let mut up = Up { field: Dict::new(), ft: None, ff: 0, v: Object::Null, da: None, q: None, max_len: None };
     let (mut ff, mut v) = (None, None);
     let mut cur = wd.clone();
     let mut found = false;
@@ -1111,6 +1241,9 @@ fn field_of(s: &dyn Src, wd: &Dict) -> Up {
         }
         if up.q.is_none() {
             up.q = val(s, &cur, "Q").as_int();
+        }
+        if up.max_len.is_none() {
+            up.max_len = val(s, &cur, "MaxLen").as_int();
         }
         let p = sub(s, &cur, "Parent");
         if p.is_empty() {
@@ -1149,11 +1282,11 @@ fn options_of(s: &dyn Src, d: &Dict) -> Vec<(String, String)> {
     }
 }
 
-/// what drawing shows for a widget of a field without a normal appearance, or with
-/// NeedAppearances (`need`): the appearance made from the field's value in the /DA font (the
-/// characters it lacks left out) and its resources.  Check boxes and radio buttons only when
-/// they have no appearance at all.
-pub(crate) fn widget_ap(doc: &crate::read::Document, wd: &Dict, need: bool) -> Option<(appear::Ap, Dict)> {
+/// what drawing shows for a widget (`wref` its object) of a field without a normal appearance,
+/// or with NeedAppearances (`need`): the appearance made from the field's value in the /DA font
+/// (the characters it lacks left out), its resources and the work its font's codes took.  Check
+/// boxes and radio buttons only when they have no appearance at all.
+pub(crate) fn widget_ap(doc: &crate::read::Document, wd: &Dict, wref: Option<Ref>, need: bool, cache: &CodeCache) -> Option<(appear::Ap, Dict, u64)> {
     let s: &dyn Src = doc;
     let has = sub(s, wd, "AP").contains("N");
     if has && !need {
@@ -1168,27 +1301,46 @@ pub(crate) fn widget_ap(doc: &crate::read::Document, wd: &Dict, need: bool) -> O
     let da = da_of(s, wd, up.da.clone(), &form);
     let q = up.q.or_else(|| val(s, &form, "Q").as_int()).unwrap_or(0).clamp(0, 2) as u8;
     let mut fonts_res = Dict::new();
+    let mut work = 0;
     let ap = match up.ft.as_deref() {
         Some(b"Btn") if has || up.ff & FF_PUSH != 0 => return None,
         Some(b"Btn") => {
             let radio = up.ff & FF_RADIO != 0;
             let mk = sub(s, wd, "MK");
             let ca = val(s, &mk, "CA").as_bytes().and_then(|b| b.first().copied()).unwrap_or(if radio { b'l' } else { b'4' });
+            let v = up.v.as_name().filter(|n| *n != b"Off");
             let on = match wd.name("AS") {
                 Some(a) => a != b"Off",
-                None => up.v.as_name().is_some_and(|n| n != b"Off"),
+                // the widget is the field: on with its value
+                None if wd.contains("T") || wd.contains("FT") => v.is_some(),
+                // a kid: on when the value is its state (its place in /Opt, or that place's export
+                // value); a radio button that says neither is off
+                None => {
+                    let kids = match val(s, &up.field, "Kids") {
+                        Object::Array(a) => a,
+                        _ => Vec::new(),
+                    };
+                    let at = wref.and_then(|r| kids.iter().take(1 << 16).position(|k| k.as_ref() == Some(r)));
+                    let opts = options_of(s, &up.field);
+                    match (v, at) {
+                        (Some(v), Some(i)) if !opts.is_empty() => v == format!("{i}").as_bytes() || opts.get(i).is_some_and(|o| o.0.as_bytes() == v),
+                        (Some(_), _) => !radio,
+                        (None, _) => false,
+                    }
+                }
             };
             appear::check(&frame, &da, ca, on, radio)
         }
         Some(b"Tx") | Some(b"Ch") => {
-            let (da_font, codes, two_byte) = da_codes(s, &form, &da);
+            let (da_font, codes, w) = da_codes(s, &form, &da, Some(cache));
+            work = w;
             fonts_res.insert_bytes(&da.font, da_font.unwrap_or_else(|| Object::Dict(standard_font(b"Helvetica"))));
             let map = |c: char| codes.get(&c).copied();
-            let mut face = Face::Simple { name: &da.font, map: &map, two_byte };
+            let mut face = Face::Simple { name: &da.font, map: &map };
             let text_of = |o: &Object| o.as_bytes().map(crate::read::text_string);
             if up.ft.as_deref() == Some(b"Tx") {
                 let value = text_of(&up.v).unwrap_or_default();
-                let max_len = val(s, &up.field, "MaxLen").as_int().and_then(|m| u32::try_from(m).ok());
+                let max_len = up.max_len.and_then(|m| u32::try_from(m).ok());
                 let t = Text {
                     value: &value,
                     q,
@@ -1199,13 +1351,9 @@ pub(crate) fn widget_ap(doc: &crate::read::Document, wd: &Dict, need: bool) -> O
                 appear::text_field(&frame, &da, &mut face, &t)
             } else {
                 let opts = options_of(s, &up.field);
-                let values: Vec<String> = match &up.v {
-                    Object::Array(a) => a.iter().filter_map(|x| text_of(&s.res(x))).collect(),
-                    o => text_of(o).into_iter().collect(),
-                };
-                let chosen: Vec<usize> = values.iter().filter_map(|v| opts.iter().position(|o| &o.0 == v).or_else(|| opts.iter().position(|o| &o.1 == v))).collect();
+                let (chosen, custom) = current_choice(s, &up.field, &up.v, up.ff & FF_COMBO != 0);
                 if up.ff & FF_COMBO != 0 {
-                    let shown = chosen.first().map(|&i| opts[i].1.clone()).or_else(|| values.first().cloned()).unwrap_or_default();
+                    let shown = chosen.first().map(|&i| opts[i].1.clone()).or(custom).unwrap_or_default();
                     appear::text_field(&frame, &da, &mut face, &Text { value: &shown, q, multiline: false, password: false, comb: None })
                 } else {
                     let texts: Vec<String> = opts.iter().map(|o| o.1.clone()).collect();
@@ -1218,7 +1366,7 @@ pub(crate) fn widget_ap(doc: &crate::read::Document, wd: &Dict, need: bool) -> O
     };
     let mut res = Dict::new();
     res.insert("Font", Object::Dict(fonts_res));
-    Some((ap, res))
+    Some((ap, res, work))
 }
 
 /// `v` into `top` along `path`

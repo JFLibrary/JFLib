@@ -8,8 +8,9 @@ use crate::read::{Error, Object};
 use alloc::vec::Vec;
 use core::fmt::Write as _;
 
-/// deeper nesting than a file of this reader can hold is a program's own object gone round
-const MAX_DEPTH: u32 = 256;
+/// the nesting a file of this reader can hold, and as deep as encryption reaches into an object
+/// (crypt.rs): a string deeper down would be written in the clear
+const MAX_DEPTH: u32 = crate::read::lex::MAX_DEPTH;
 
 /// `v` as PDF writes it
 pub(crate) fn object(o: &mut Vec<u8>, v: &Object) -> Result<(), Error> {

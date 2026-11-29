@@ -69633,17 +69633,21 @@ Source: [`lib/pdf/src/edit/mod.rs`](../lib/pdf/src/edit/mod.rs)
 ```text
 pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
 32000-1, 7.5.6): the bytes of the file stay as they are, the objects that change and the new
-ones follow with a cross-reference section and a trailer of their own.  Signatures over the
-file before stay valid; an encrypted file stays encrypted with its key.
+ones follow with a cross-reference section and a trailer of their own.  The bytes a signature
+covers stay as they are, so it still verifies over them (whether a certification's DocMDP
+permissions allow the change is the verifier's judgement: /P 1 allows none); an encrypted file
+stays encrypted with its key.
 
   let doc = read::Document::open(bytes)?;
   let mut up = edit::Update::new(&doc);
   up.set_field("person.name", FieldValue::Text("Jakob"))?;   // form.rs: fill in a form
   up.flatten(None)?;                                        // the fields into the pages
-  let r = up.add(Object::Dict(d));                          // any object -> its Ref
-  up.set(page_ref, Object::Dict(changed));                  // replace one
-  let s = up.add_stream(dict, &data);                       // FlateDecode
+  let r = up.add(Object::Dict(d))?;                         // any object -> its Ref
+  up.set(page_ref, Object::Dict(changed))?;                 // replace one
+  let s = up.add_stream(dict, &data)?;                      // FlateDecode
   let out: Vec<u8> = up.save()?;                            // the file and the update
+
+set_field and flatten change all they would or, when they fail, nothing.
 
   Update       new, document, get / resolve (as the update will have it), add / add_stream /
                add_stream_raw / set / set_stream / delete, save; set_field / flatten /
@@ -69731,9 +69735,16 @@ subsets in the update, once for all its appearances.  /DA itself stays as it is.
 (widget_ap) makes appearances from the same parts, in the /DA font alone.
 
 flatten draws each visible widget's appearance into its page (a form XObject after the page's
-content, which is wrapped in q .. Q) and takes the widget off the page and the field out of
-the form; flattening every field removes the AcroForm.  Signature fields stay.  Fields whose
-appearance is missing or that NeedAppearances asks for get one first.
+content, which is wrapped in q .. Q; under the widget's /OC as marked content) and takes the
+widget off the page and the field out of the form, parents left without kids too; flattening
+every field removes the AcroForm.  Signature fields stay.  Fields whose appearance is missing
+or that NeedAppearances asks for get one first, from the value they have (/V inherited too,
+/I choosing among options of one export value); their values do not change, and an
+appearance that cannot be made again stays as it is.  A form with NeedAppearances keeps the
+flag when one of its fields' appearances cannot be made.
+
+set_field and flatten are transactions: when they fail, the update is as it was (the objects
+they added gone, those they changed as before).
 
 Fields are indirect objects (12.7.3.1); one that is not is changed inside the object that
 holds it.
@@ -69753,10 +69764,10 @@ holds it.
   the language of Han characters in values (zh-Hans, zh-Hant, ja, ko; else the
   document's /Lang)
 - **`fn set_field(&mut self, name: &str, value: FieldValue) -> Result<(), Error>`**
-  fill in a field (see the head of edit/form.rs)
+  fill in a field (see the head of edit/form.rs); when it fails, the update is as it was
 - **`fn flatten(&mut self, names: Option<&[&str]>) -> Result<(), Error>`**
   draw the fields (all, or those named and their kids) into their pages and take them out
-  of the form
+  of the form; when it fails, the update is as it was
 
 ### `pdf/src/font.rs`
 
@@ -69803,8 +69814,12 @@ AcroForm.
   c.signature_field(x, y, w, h, "signature");
 
 Names with dots make parent fields ("person.name" is the field "name" under "person").  A
-name given to fields of two kinds, or both to a field and as a parent, makes write() fail
-(Error::Invalid).
+name given to fields of two kinds, or both to a field and as a parent, a font that is not the
+document's, a combo box's value that is none of its options (unless it is editable) make
+write() fail (Error::Invalid).  A radio button's on state is its place in its group ("0",
+"1", ...) and its export value that place of the group's /Opt, so any text is an export
+value; a check box's on state is /Yes.  A widget keeps its border's width in /BS, so an
+appearance made again has it; a comb is one line (with multiline or password, no comb).
 
 Fonts: FieldStyle::font is Helvetica (one of the 14 standard fonts, WinAnsiEncoding, not
 embedded; a character outside WinAnsi makes write() fail) or a font of the document, which is
@@ -69854,7 +69869,8 @@ set, every widget has its appearance.
   a check box, checked or not
 - **`fn radio(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, value: &str, selected: bool, style: &FieldStyle)`**
   a radio button of the group `name` with the export value `value`; the last one selected
-  of a group is on
+  of a group is on.  Its on state is its place in the group ("0", "1", ...), its export
+  value that place of the group's /Opt (12.7.4.2.4), so any text is an export value
 - **`fn combo_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], value: &str, editable: bool, style: &FieldStyle)`**
   a combo box: one of the options shown, typed text too when editable
 - **`fn list_box(&mut self, x: f64, y: f64, w: f64, h: f64, name: &str, options: &[&str], selected: &[&str], multi: bool, style: &FieldStyle)`**
@@ -70245,7 +70261,8 @@ walked with a set of the objects seen and a budget, so a loop or a huge tree end
   a field of the interactive form
   - `name: String` -- the full name: the partial names of its parents and its own, with dots
   - `kind: FieldKind`
-  - `value: Vec<String>` -- the value: text, the chosen option(s), a button's state ("Off" when not checked)
+  - `value: Vec<String>` -- the value: text, the chosen option(s), a button's state ("Off" when not checked; the
+    export value of /Opt when the state is a place in it)
   - `flags: u32` -- /Ff
   - `read_only: bool`
   - `required: bool`

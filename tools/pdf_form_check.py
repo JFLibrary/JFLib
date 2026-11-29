@@ -12,19 +12,22 @@ them also encrypted (RC4 40 and 128 bit, AES-128, AES-256), and CUPS's two forms
 
   - `pdftest --fill` sets its fields (Latin text, Cyrillic, Chinese and Arabic in some, so the
     fallback fonts of the system come in), saved as an incremental update
-  - qpdf (libqpdf.so.30 through ctypes) checks the file (qpdf_check_pdf: no errors) and reads
-    the values from /V
+  - qpdf (libqpdf.so.30 through ctypes) checks the filled and the flattened file
+    (qpdf_check_pdf: no errors) and reads every value set from /V
   - Poppler (libpoppler-glib.so.8 through ctypes) reads the values as a viewer shows them
   - the page drawn by `pdftest --render` and by pdftoppm: at most --max (0.5) percent of the
     pixels differ (tools/pdf_render_check.py's measure)
   - flattened: qpdf checks it, Poppler finds no fields, and pdftoppm draws it as it drew the
     filled form
-  - Ghostscript reads every file without an error (reported, not counted)
+  - Ghostscript reads the filled, flattened, Poppler-filled and signed files (an error is
+    reported, not counted)
 
 And: Poppler fills the forms made here and saves them, `pdftest --read` reads its values; forms
 with NeedAppearances (values, no appearances) drawn by Poppler, which makes its own appearances,
 and by pdftest (where the ink of each field lies is compared); a file signed with a certificate
-openssl makes here (adbe.pkcs7.detached) stays valid for pdfsig after another field is filled.
+openssl makes here (adbe.pkcs7.detached) still verifies for pdfsig after another field is filled
+(over the bytes it signed: pdfsig sees the later revision; whether a certification allows the
+change is not checked).
 
   python tools/pdf_form_check.py [--exe build/linux/pdftest] [--keep DIR] [--only NAME]
 
@@ -317,6 +320,17 @@ class Poppler:
         self.o.g_object_unref(doc)
         return bool(ok)
 
+    def kinds(self, path, pw=None):
+        """name -> Poppler's field type (1 button, 2 text, 3 choice, 4 signature), or None when
+        the file does not open"""
+        doc = self.open(path, pw)
+        if not doc:
+            return None
+        out = {}
+        self.each(doc, lambda f, k, n, r: out.setdefault(n, k))
+        self.o.g_object_unref(doc)
+        return out
+
     def rects(self, path):
         """name -> the widget rectangles"""
         doc = self.open(path)
@@ -481,26 +495,46 @@ def ours_values(exe, f, pw=None):
     return {fl["name"]: fl["value"] for fl in j.get("fields", [])}
 
 
-def compare_render(exe, f, d, pw=None, tol=48):
-    """the most pixels of a page that differ from pdftoppm's, in percent"""
-    work = d / "render"
+def compare_render(exe, f, d, tag, pw=None, tol=48):
+    """the most pixels of a page that differ from pdftoppm's, in percent, or None when a page is
+    missing or a program failed (with why)"""
+    work = d / f"render_{tag}"
     shutil.rmtree(work, ignore_errors=True)
     (work / "o").mkdir(parents=True)
     (work / "r").mkdir(parents=True)
-    run(exe, "--render", f, "--out", work / "o" / "p", *(["--password", pw] if pw else []))
-    subprocess.run(["pdftoppm", "-r", "72"] + (["-upw", pw] if pw else []) + [str(f), str(work / "r" / "p")], capture_output=True, timeout=300)
+    r1 = run(exe, "--render", f, "--out", work / "o" / "p", *(["--password", pw] if pw else []))
+    r2 = subprocess.run(["pdftoppm", "-r", "72"] + (["-upw", pw] if pw else []) + [str(f), str(work / "r" / "p")], capture_output=True, timeout=300)
+    if r1.returncode or r2.returncode:
+        return None, f"pdftest {r1.returncode}, pdftoppm {r2.returncode}"
+    ours = {int(p.stem.rsplit("-", 1)[1]): p for p in (work / "o").iterdir()}
+    refs = {int(p.stem.rsplit("-", 1)[1]): p for p in (work / "r").iterdir()}
+    if not refs or set(ours) != set(refs):
+        return None, f"pages: ours {sorted(ours)}, pdftoppm's {sorted(refs)}"
     worst = 0.0
-    for rp in sorted((work / "r").iterdir()):
-        n = int(rp.stem.rsplit("-", 1)[1])
-        op = work / "o" / f"p-{n}.ppm"
-        if not op.exists():
-            return 100.0
-        a, b = Image.open(op).convert("RGB"), Image.open(rp).convert("RGB")
+    for n, rp in sorted(refs.items()):
+        a, b = Image.open(ours[n]).convert("RGB"), Image.open(rp).convert("RGB")
         if a.size != b.size:
-            return 100.0
+            return None, f"page {n}: {a.size} and {b.size}"
         bad, _, _ = diff_metric(a, b, tol)
         worst = max(worst, bad * 100)
-    return worst
+    return worst, ""
+
+
+def poppler_page(f, out, pw=None):
+    """page 1 by pdftoppm as an image, or None"""
+    out.unlink(missing_ok=True)
+    r = subprocess.run(["pdftoppm", "-r", "72", "-f", "1", "-l", "1", "-singlefile"] + (["-upw", pw] if pw else []) + [str(f), str(out.with_suffix(""))], capture_output=True)
+    return Image.open(out).convert("RGB") if r.returncode == 0 and out.exists() else None
+
+
+def gs_reads(name, files, pw=None):
+    """Ghostscript reads the files (reported, not counted)"""
+    if not shutil.which("gs"):
+        return
+    for g in files:
+        r = subprocess.run(["gs", "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=nullpage"] + ([f"-sPDFPassword={pw}"] if pw else []) + [str(g)], capture_output=True, text=True, timeout=300)
+        if r.returncode or "rror" in r.stdout + r.stderr:
+            print(f"note {name}: Ghostscript on {Path(g).name}: {(r.stdout + r.stderr).strip()[:200]}")
 
 
 def ink(path, rect, page_h, dpi=72):
@@ -569,16 +603,23 @@ def main():
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("--exe", default=str(ROOT / "build/linux/pdftest"))
     ap_.add_argument("--keep")
-    ap_.add_argument("--only")
+    ap_.add_argument("--only", help="the cases whose name holds this (writer, kinds, kids, cups, poppler, need, signed)")
     ap_.add_argument("--max", type=float, default=0.5)
     a = ap_.parse_args()
     if Image is None:
         print("pdf_form_check: Pillow is not installed")
         return 1
-    d = Path(a.keep) if a.keep else Path(tempfile.mkdtemp(prefix="pdf_form_check_"))
-    d.mkdir(parents=True, exist_ok=True)
+    if a.keep:
+        d = Path(a.keep)
+        d.mkdir(parents=True, exist_ok=True)
+        return checks(a, d)
+    with tempfile.TemporaryDirectory(prefix="pdf_form_check_") as tmp:
+        return checks(a, Path(tmp))
+
+
+def checks(a, d):
     q, pop = Qpdf(), Poppler()
-    results = {"ok": 0, "fail": 0}
+    results = {"ok": 0, "fail": 0, "cases": 0}
 
     def check(name, cond, detail=""):
         if cond:
@@ -588,20 +629,30 @@ def main():
             print(f"FAIL {name}" + (f": {detail}" if detail else ""))
         return cond
 
+    def chosen(case):
+        if a.only and a.only not in case:
+            return False
+        results["cases"] += 1
+        return True
+
     # the corpus: (name, file, password, values to set)
     corpus = []
-    ours = d / "writer.pdf"
-    r = run(a.exe, "--form", ours)
-    if check("writer: --form", r.returncode == 0, r.stdout):
-        corpus.append(("writer", ours, None, {"person.city": "Köln", "news": True, "land": ["CH"], "colours": ["red"], "note": "Zeile eins\nZeile zwei", "uni": "Добрый день"}))
+    if chosen("writer"):
+        ours = d / "writer.pdf"
+        r = run(a.exe, "--form", ours)
+        if check("writer: --form", r.returncode == 0, r.stdout):
+            corpus.append(("writer", ours, None, {"person.city": "Köln", "news": True, "land": ["CH"], "colours": ["red"], "note": "Zeile eins\nZeile zwei", "uni": "Добрый день"}))
     for name, item in made_forms().items():
         p, root, values = item[0], item[1], item[2]
         objstm = len(item) > 3
-        f = d / f"{name}.pdf"
-        f.write_bytes(p.write(root, xref_stream=objstm, objstm=objstm))
-        corpus.append((name, f, None, values))
+        if chosen(name):
+            f = d / f"{name}.pdf"
+            f.write_bytes(p.write(root, xref_stream=objstm, objstm=objstm))
+            corpus.append((name, f, None, values))
         if name == "kinds":
             for r_, aes, tag in ((2, False, "rc4_40"), (3, False, "rc4_128"), (4, True, "aes_128"), (6, True, "aes_256")):
+                if not chosen(f"kinds_{tag}"):
+                    continue
                 pe = made_forms()["kinds"][0]
                 enc, id0 = prc.encrypt_doc(pe, root, None, r_, b"user", b"owner", aes)
                 fe = d / f"kinds_{tag}.pdf"
@@ -609,20 +660,19 @@ def main():
                 corpus.append((f"kinds_{tag}", fe, "user", values))
     for lang in ("english", "russian"):
         f = Path(f"/usr/share/cups/data/form_{lang}.pdf")
-        if not f.exists():
+        if not f.exists() or not chosen(f"cups_{lang}"):
             continue
         r = run(a.exe, "--read", f)
-        kinds = {x["name"]: x["kind"] for x in json.loads(r.stdout).get("fields", [])} if r.returncode == 0 else {}
+        try:
+            kinds = {x["name"]: x["kind"] for x in json.loads(r.stdout)["fields"]}
+        except (ValueError, KeyError, TypeError):
+            kinds = {}
+        if not check(f"cups_{lang}: its fields read", r.returncode == 0 and kinds, (r.stdout + r.stderr)[:200]):
+            continue
         text = "Проверка 12" if lang == "russian" else "Test 12"
-        vals = {}
-        for k, kind in kinds.items():
-            if kind == "text":
-                vals[k] = text
-            elif kind == "checkbox":
-                vals[k] = True
+        vals = {k: text for k, kind in kinds.items() if kind == "text"}
+        vals.update({k: True for k, kind in kinds.items() if kind == "checkbox"})
         corpus.append((f"cups_{lang}", f, None, vals))
-    if a.only:
-        corpus = [c for c in corpus if a.only in c[0]]
 
     for name, f, pw, values in corpus:
         out = d / f"{name}_filled.pdf"
@@ -633,13 +683,13 @@ def main():
         good, msgs = q.check(out, pw)
         check(f"{name}: qpdf finds no errors", good, "; ".join(msgs[:3]))
         want = expected(values)
-        qv = q.fields(out, pw) or {}
-        bad = {k: (qv.get(k), v) for k, v in want.items() if not isinstance(values[k], bool) and k != "radio" and qv.get(k) != v}
-        check(f"{name}: qpdf reads the values", not bad, str(list(bad.items())[:3]))
-        pv = pop.values(out, pw) or {}
+        qv = q.fields(out, pw)
+        bad = {k: ((qv or {}).get(k), v) for k, v in want.items() if (qv or {}).get(k) != v}
+        check(f"{name}: qpdf reads the {len(want)} values set", qv is not None and not bad, str(list(bad.items())[:3]))
+        pv = pop.values(out, pw)
         pbad = {}
         for k, v in values.items():
-            got = pv.get(k)
+            got = (pv or {}).get(k)
             if isinstance(v, bool):
                 exp = ["Yes" if v else "Off"]
             elif k == "radio":
@@ -650,92 +700,99 @@ def main():
                 exp = [v]
             if got != exp:
                 pbad[k] = (got, exp)
-        check(f"{name}: Poppler reads the values", not pbad, str(list(pbad.items())[:3]))
+        check(f"{name}: Poppler reads the values", pv is not None and not pbad, str(list(pbad.items())[:3]))
         # a file of elsewhere: measured against how far its page is from pdftoppm's unfilled
-        base = compare_render(a.exe, f, d, pw) if name.startswith("cups") else 0.0
+        base, why = (compare_render(a.exe, f, d, f"{name}_base", pw) if name.startswith("cups") else (0.0, ""))
+        if not check(f"{name}: the unfilled file drawn by both", base is not None, why):
+            continue
         limit = max(a.max, base + 0.3)
-        worst = compare_render(a.exe, out, d, pw)
-        check(f"{name}: drawn as pdftoppm draws it ({worst:.2f}% differ, unfilled {base:.2f}%)", worst <= limit)
+        worst, why = compare_render(a.exe, out, d, f"{name}_filled", pw)
+        check(f"{name}: drawn as pdftoppm draws it ({worst if worst is None else round(worst, 2)}% differ, unfilled {base:.2f}%)", worst is not None and worst <= limit, why)
         # flattened
         flat = d / f"{name}_flat.pdf"
         ok, msg = fill(a.exe, f, flat, values, d, pw, flatten=True)
         if check(f"{name}: flattened", ok, msg):
             good, msgs = q.check(flat, pw)
             check(f"{name}: qpdf finds no errors in the flat file", good, "; ".join(msgs[:3]))
-            left = [k for k in (pop.values(flat, pw) or {}) if k != "sig"]
-            check(f"{name}: Poppler finds no fields after flattening", not left, str(left[:5]))
-            worst = compare_render(a.exe, flat, d, pw)
-            check(f"{name}: the flat file drawn as pdftoppm draws it ({worst:.2f}%)", worst <= limit)
+            kinds = pop.kinds(flat, pw)
+            left = sorted(n for n, k in (kinds or {}).items() if k != 4)
+            check(f"{name}: Poppler finds no fields but signature fields after flattening", kinds is not None and not left, str(left[:5]))
+            worst, why = compare_render(a.exe, flat, d, f"{name}_flat", pw)
+            check(f"{name}: the flat file drawn as pdftoppm draws it ({worst if worst is None else round(worst, 2)}%)", worst is not None and worst <= limit, why)
             # pdftoppm draws the flat file as it drew the filled one
-            for g, tag in ((out, "filled"), (flat, "flat")):
-                subprocess.run(["pdftoppm", "-r", "72", "-f", "1", "-l", "1", "-singlefile"] + (["-upw", pw] if pw else []) + [str(g), str(d / f"pp_{tag}")], capture_output=True)
-            ia, ib = Image.open(d / "pp_filled.ppm").convert("RGB"), Image.open(d / "pp_flat.ppm").convert("RGB")
-            bad_, _, _ = diff_metric(ia, ib, 48) if ia.size == ib.size else (1.0, 0, 0)
-            check(f"{name}: Poppler draws the flat file as the filled one ({bad_ * 100:.2f}%)", bad_ * 100 <= a.max)
-        if shutil.which("gs"):
-            r = subprocess.run(["gs", "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=nullpage"] + ([f"-sPDFPassword={pw}"] if pw else []) + [str(out)], capture_output=True, text=True, timeout=300)
-            if r.returncode or "rror" in r.stdout + r.stderr:
-                print(f"note {name}: Ghostscript: {(r.stdout + r.stderr).strip()[:200]}")
+            ia, ib = poppler_page(out, d / f"pp_{name}_filled.ppm", pw), poppler_page(flat, d / f"pp_{name}_flat.ppm", pw)
+            bad_ = diff_metric(ia, ib, 48)[0] if ia and ib and ia.size == ib.size else None
+            check(f"{name}: Poppler draws the flat file as the filled one ({bad_ if bad_ is None else round(bad_ * 100, 2)}%)", bad_ is not None and bad_ * 100 <= a.max)
+            gs_reads(name, [out, flat], pw)
+        else:
+            gs_reads(name, [out], pw)
 
     # Poppler fills, pdf::read reads
-    if not a.only or "poppler" in a.only:
+    if chosen("poppler"):
         p, root, values = made_forms()["kinds"][:3]
         src = d / "pop_src.pdf"
         src.write_bytes(p.write(root))
         pvals = {k: v for k, v in values.items() if k in ("left", "centre", "multi", "cyr", "combo", "list", "box")}
         dst = d / "pop_filled.pdf"
         if check("Poppler: fills and saves", pop.fill(src, dst, pvals)):
-            # what Poppler reads back from its own file (it saves no check box state here)
-            ov, pv = ours_values(a.exe, dst) or {}, pop.values(dst) or {}
+            ov, pv = ours_values(a.exe, dst), pop.values(dst)
+            # what Poppler sets reliably is there (it saves no check box state here)
+            sure = {"left": ["Links"], "centre": ["Mitte"], "combo": ["Drei"]}
+            check("Poppler set its values", pv is not None and all(pv.get(k) == v for k, v in sure.items()), str({k: (pv or {}).get(k) for k in sure}))
             bad = {}
-            for k, v in pv.items():
-                got = ov.get(k)
+            for k, v in (pv or {}).items():
+                got = (ov or {}).get(k)
                 if k in ("box", "plain"):
                     got = ["Yes" if got and got[0] != "Off" else "Off"]
                 # no /V: Poppler shows an empty text
                 if k in ("radio",) or got == v or not got and v in ([""], []):
                     continue
                 bad[k] = (got, v)
-            check(f"Poppler's values read by pdf::read ({len(pv)} fields)", not bad and len(pv) > 5, str(list(bad.items())[:4]))
+            check(f"Poppler's values read by pdf::read ({len(pv or {})} fields)", ov is not None and not bad and len(pv or {}) > 5, str(list(bad.items())[:4]))
+            gs_reads("poppler", [dst])
 
     # NeedAppearances: Poppler's appearances and ours, where the ink lies
-    if not a.only or "need" in a.only:
+    if chosen("need"):
         p, root = need_forms()
         f = d / "need.pdf"
         f.write_bytes(p.write(root))
         work = d / "need"
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir()
-        run(a.exe, "--render", f, "--out", work / "o")
-        subprocess.run(["pdftoppm", "-r", "72", "-singlefile", str(f), str(work / "r")], capture_output=True)
-        # inside the border (Poppler draws none without /BS)
-        for nm, rect in (("a", (12, 62, 138, 78)), ("b", (152, 62, 288, 78)), ("c", (12, 12, 138, 48)), ("d", (152, 32, 288, 48))):
-            no, bo = ink(work / "o-1.ppm", rect, 100)
-            nr, br = ink(work / "r.ppm", rect, 100)
-            close = nr > 0 and no > 0 and 0.4 < no / nr < 2.5 and all(abs(bo[i] - br[i]) <= 6 for i in range(4))
-            check(f"NeedAppearances {nm}: the ink where Poppler puts it (ours {no} px {bo}, Poppler {nr} px {br})", close)
+        r1 = run(a.exe, "--render", f, "--out", work / "o")
+        r2 = subprocess.run(["pdftoppm", "-r", "72", "-singlefile", str(f), str(work / "r")], capture_output=True)
+        if check("NeedAppearances: drawn by both", r1.returncode == 0 and r2.returncode == 0 and (work / "o-1.ppm").exists() and (work / "r.ppm").exists()):
+            # inside the border (Poppler draws none without /BS)
+            for nm, rect in (("a", (12, 62, 138, 78)), ("b", (152, 62, 288, 78)), ("c", (12, 12, 138, 48)), ("d", (152, 32, 288, 48))):
+                no, bo = ink(work / "o-1.ppm", rect, 100)
+                nr, br = ink(work / "r.ppm", rect, 100)
+                close = nr > 0 and no > 0 and 0.4 < no / nr < 2.5 and all(abs(bo[i] - br[i]) <= 6 for i in range(4))
+                check(f"NeedAppearances {nm}: the ink where Poppler puts it (ours {no} px {bo}, Poppler {nr} px {br})", close)
 
-    # a signed file stays valid
-    if (not a.only or "sign" in a.only) and shutil.which("pdfsig"):
+    # a signed file: the bytes it signs stay, so the signature still verifies over them
+    if chosen("signed") and shutil.which("pdfsig"):
         f = signed_form(d, a.exe)
         if f is None:
             print("note: openssl could not sign; the signature check is left out")
         else:
             v, out = sig_valid(f)
+            check("signed: the whole file signed before", "Total document signed" in out and "Not total document signed" not in out, out.strip()[-300:])
             if check("signed: valid before", v, out.strip()[-300:]):
                 g = d / "signed_filled.pdf"
                 ok, msg = fill(a.exe, f, g, {"name": "Jakob", "city": "Wien"}, d)
                 if check("signed: filled", ok, msg):
                     v, out = sig_valid(g)
-                    check("signed: still valid after the update", v, out.strip()[-300:])
-                    check("signed: pdfsig sees the later revision", "not" in out.lower() and "total document" in out.lower() or "Signed Ranges" in out, out.strip()[-200:])
+                    check("signed: still valid over the bytes it signed", v, out.strip()[-300:])
+                    check("signed: pdfsig sees a later revision", "Not total document signed" in out, out.strip()[-200:])
                     qv = q.fields(g) or {}
                     check("signed: the values", qv.get("name") == ["Jakob"] and qv.get("city") == ["Wien"], str(qv))
+                    gs_reads("signed", [g])
 
+    if results["cases"] == 0:
+        print(f"pdf_form_check: no case matches --only {a.only}")
+        return 1
     total = results["ok"] + results["fail"]
-    print(f"pdf_form_check: {results['ok']} of {total} checks passed" + ("" if a.keep else f" (files in {d}, removed)"))
-    if not a.keep:
-        shutil.rmtree(d, ignore_errors=True)
+    print(f"pdf_form_check: {results['ok']} of {total} checks passed in {results['cases']} cases" + (f" (files in {d})" if a.keep else ""))
     return 1 if results["fail"] else 0
 
 

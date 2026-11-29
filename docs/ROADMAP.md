@@ -2787,9 +2787,11 @@ Crates, die einer JF-App folgen:
       LittleCMS gezeichnet, höchstens eine Stufe Abweichung
 
   Formulare (U23): [`pdf::edit::Update`](../lib/pdf/src/edit/mod.rs) ändert ein gelesenes Dokument
-  und speichert es als inkrementelles Update. Die Bytes davor bleiben, Signaturen darüber gültig;
-  eine verschlüsselte Datei bleibt verschlüsselt (RC4, AES-128, AES-256), eine reparierte bekommt
-  einen vollständigen Querverweis.
+  und speichert es als inkrementelles Update. Die Bytes davor bleiben, eine Signatur lässt sich
+  über die signierten Bytes also weiter prüfen; ob eine Zertifizierung (DocMDP) die Änderung
+  erlaubt, entscheidet der Prüfer (`/P 1` erlaubt keine). Eine verschlüsselte Datei bleibt
+  verschlüsselt (RC4, AES-128, AES-256), eine reparierte bekommt einen vollständigen Querverweis.
+  `set_field` und `flatten` ändern alles oder, wenn sie scheitern, nichts.
   - **Ausfüllen** ([`edit/form.rs`](../lib/pdf/src/edit/form.rs)): Text-, Kontroll- und
     Optionsfelder, Kombi- und Listenfelder nach ihrem vollen Namen, geprüft gegen Optionen,
     MaxLen, MultiSelect und NoToggleToOff. Jedes Widget bekommt ein neues Erscheinungsbild
@@ -2809,14 +2811,15 @@ Crates, die einer JF-App folgen:
     Poppler. Ohne `/BS` zeichnen wir den Rahmen aus `/MK /BC` 1 pt breit (ISO 32000-1, Acrobat);
     Poppler zeichnet dann keinen.
   - **Geprüft:**
-    - pdftest-Gruppe `form` (255 Prüfungen, auch unter Wine): die acht verschlüsselten Dateien
+    - pdftest-Gruppe `form` (308 Prüfungen, auch unter Wine): die acht verschlüsselten Dateien
       aus `tests/read`, Querverweis-Ströme mit Objektströmen, reparierte Dateien, direkte Felder,
       Signaturen, feindliche Formulare (Zyklen, 200 Ebenen, 100 000 Widgets, Werte von 1 MB)
-    - `tools/pdf_form_check.py` (111 Prüfungen): qpdf findet in keiner geschriebenen Datei einen
-      Fehler und liest dieselben Werte; Poppler liest sie wie wir, unser Leser liest Popplers
-      ausgefüllte Formulare, ausgefüllte und flache Seiten zeichnen wie pdftoppm; eine mit
-      openssl signierte Datei bleibt nach dem Ausfüllen laut pdfsig gültig; die beiden Formulare
-      von CUPS mit lateinischem und kyrillischem Text
+    - `tools/pdf_form_check.py` (125 Prüfungen in 12 Fällen): qpdf findet in den ausgefüllten
+      und flachen Dateien keinen Fehler und liest jeden gesetzten Wert; Poppler liest sie wie wir,
+      unser Leser liest Popplers ausgefüllte Formulare, ausgefüllte und flache Seiten zeichnen wie
+      pdftoppm; die Signatur einer mit openssl signierten Datei lässt sich nach dem Ausfüllen
+      laut pdfsig weiter prüfen (über die signierten Bytes, pdfsig sieht die spätere Fassung);
+      die beiden Formulare von CUPS mit lateinischem und kyrillischem Text
 
   Offen: Knockout- und nicht
   isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,

@@ -17,7 +17,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use pdf::edit::{FieldValue, Update};
-use pdf::read::{Dict, Document, FieldKind, FontQuery, FontSource, Object, Options, RenderOptions};
+use pdf::read::{Dict, Document, FieldKind, FontQuery, FontSource, Object, Options, Ref, RenderOptions};
 use pdf::{Align, FieldFont, FieldStyle, Origin, TextField};
 
 use crate::rcheck::{flate, stream, timed, Mk, FIX};
@@ -43,8 +43,8 @@ fn opts(annotations: bool) -> RenderOptions {
 }
 
 /// the pixels of page 0 inside the page rectangle r (72 dpi) that `pred` takes (RGB)
-fn count(doc: &Document, r: [f64; 4], annotations: bool, pred: impl Fn([u8; 3]) -> bool) -> usize {
-    let Ok(sf) = doc.render(0, &opts(annotations)) else { return usize::MAX };
+fn count(doc: &Document, r: [f64; 4], annotations: bool, pred: impl Fn([u8; 3]) -> bool) -> Option<usize> {
+    let Ok(sf) = doc.render(0, &opts(annotations)) else { return None };
     let h = sf.h as f64;
     let mut n = 0;
     for y in (h - r[3]).max(0.0) as usize..((h - r[1]).max(0.0) as usize).min(sf.h as usize) {
@@ -55,17 +55,22 @@ fn count(doc: &Document, r: [f64; 4], annotations: bool, pred: impl Fn([u8; 3]) 
             }
         }
     }
-    n
+    Some(n)
 }
 
-/// the dark pixels (every channel below 128)
-fn dark(doc: &Document, r: [f64; 4], annotations: bool) -> usize {
+/// the dark pixels (every channel below 128); None when the page could not be drawn
+fn dark(doc: &Document, r: [f64; 4], annotations: bool) -> Option<usize> {
     count(doc, r, annotations, |p| p.iter().all(|&c| c < 128))
 }
 
-/// the pixel at page point (x, y) as RGB
+/// more than n pixels (a page drawn)
+fn more(v: Option<usize>, n: usize) -> bool {
+    v.is_some_and(|v| v > n)
+}
+
+/// the pixel at page point (x, y) as RGB (none of these colours when the page cannot be drawn)
 fn pixel(doc: &Document, x: f64, y: f64) -> [u8; 3] {
-    let Ok(sf) = doc.render(0, &opts(true)) else { return [0; 3] };
+    let Ok(sf) = doc.render(0, &opts(true)) else { return [1, 2, 3] };
     let (dx, dy) = (x as usize, (sf.h as f64 - y) as usize);
     let p = &sf.px[dy.min(sf.h as usize - 1) * sf.stride as usize + dx.min(sf.w as usize - 1) * 4..][..4];
     [p[2], p[1], p[0]]
@@ -151,7 +156,205 @@ fn form(t: &mut T) {
     encrypted(t);
     flattening(t);
     appearances(t);
+    review(t);
     hostile(t);
+}
+
+// ---------------------------------------------------------------------- the review of PR 57
+
+/// what CodeRabbit's review of the first version found, each kept fixed
+fn review(t: &mut T) {
+    let base = hand("/FT /Tx /T (name) /V (alt)", "", &[], "6 0 R").table("/Root 1 0 R");
+    // a deleted object stays deleted (a free entry is not undone by an older section)
+    let added = fill(&base, |u| {
+        let mut d = Dict::new();
+        d.insert("Probe", Object::Int(7));
+        u.add(Object::Dict(d)).map(|_| ())
+    });
+    if let Some(added) = t.ok("review: an object added", added) {
+        let num = open(&added).ok().map(|d| d.trailer().int("Size").unwrap_or(0) as u32 - 1).unwrap_or(0);
+        let r = Ref { num, generation: 0 };
+        t.check("review: the added object is there", open(&added).ok().is_some_and(|d| d.get(r).as_dict().is_some_and(|x| x.int("Probe") == Some(7))));
+        if let Some(gone) = t.ok("review: deleted", fill(&added, |u| {
+            u.delete(r);
+            Ok(())
+        })) {
+            t.check("review: a deleted object stays deleted", open(&gone).ok().is_some_and(|d| d.get(r).is_null()));
+        }
+    }
+    // a stream set as it is: its own bytes, closed with endobj
+    if let Ok(doc) = open(&base) {
+        let r4 = Ref { num: 4, generation: 0 };
+        let mut up = Update::new(&doc);
+        let set = up.set(r4, doc.get(r4)).and_then(|_| up.save());
+        if let Some(out) = t.ok("review: a stream set as it is", set.map_err(|e| format!("{e}"))) {
+            t.check("review: endobj after its endstream", out[base.len()..].windows(17).any(|w| w == b"endstream\nendobj\n"));
+            let same = open(&out).ok().and_then(|d| d.contents(0).ok()) == doc.contents(0).ok();
+            t.check("review: the stream reads as before", same);
+        }
+    }
+    // a failed set_field leaves nothing behind
+    if let Ok(doc) = open(&hand("/FT /Tx /T (name) /MaxLen 3", "", &[], "6 0 R").table("/Root 1 0 R")) {
+        let mut up = Update::new(&doc);
+        up.set_fonts(Rc::new(One(MINI_TTF)));
+        t.check("review: longer than MaxLen fails", up.set_field("name", FieldValue::Text("abcd")).is_err());
+        t.check("review: no font for the value fails", up.set_field("name", FieldValue::Text("漢字")).is_err());
+        t.check("review: and the update is as it was", up.is_empty());
+    }
+    // /MaxLen and /V a parent gives
+    let parent = hand(
+        "",
+        "",
+        &[
+            (6, String::from("<< /FT /Tx /T (p) /MaxLen 3 /V (Ada) /Kids [8 0 R] >>")),
+            (8, String::from("<< /T (k) /Parent 6 0 R /Type /Annot /Subtype /Widget /Rect [10 40 90 60] /P 3 0 R >>")),
+        ],
+        "8 0 R",
+    )
+    .table("/Root 1 0 R");
+    if let Ok(doc) = open(&parent) {
+        let mut up = Update::new(&doc);
+        t.check("review: the parent's MaxLen counts", up.set_field("p.k", FieldValue::Text("abcd")).is_err());
+    }
+    if let Some(out) = t.ok("review: flattened with the parent's value", fill(&parent, |u| u.flatten(None))) {
+        t.check("review: the parent's value drawn", open(&out).ok().is_some_and(|d| more(dark(&d, [12.0, 42.0, 88.0, 58.0], false), 10)));
+    }
+    // /I chooses between two options of one export value
+    let shared = hand("/FT /Ch /T (l) /Opt [[(X) (Nord)] [(X) (Sued)]] /V (X) /I [1] /DA (/Helv 10 Tf 0 g) /Rect [10 40 90 70]", "", &[], "6 0 R").table("/Root 1 0 R");
+    if let Some(out) = t.ok("review: a list of shared exports flattened", fill(&shared, |u| u.flatten(None))) {
+        if let Some(d) = t.ok("review: it opens", open(&out)) {
+            // the rows from the top: Nord at 70 - 1 - 11 .. 70 - 1, Sued below it
+            let hl = |y: f64| count(&d, [80.0, y, 88.0, y + 1.0], false, |p| (p[0] as i32 - 153).abs() < 8 && (p[2] as i32 - 219).abs() < 8);
+            t.check("review: the second option highlighted, as /I says", more(hl(50.0), 3) && hl(62.0) == Some(0));
+        }
+    }
+    // a widget's optional content stays when it is flattened
+    let oc = hand(
+        "/FT /Tx /T (n) /V (Hallo) /OC 8 0 R",
+        "",
+        &[(1, String::from("<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R /OCProperties << /OCGs [8 0 R] /D << /OFF [8 0 R] >> >> >>")), (8, String::from("<< /Type /OCG /Name (aus) >>"))],
+        "6 0 R",
+    )
+    .table("/Root 1 0 R");
+    if let Some(out) = t.ok("review: a hidden widget flattened", fill(&oc, |u| u.flatten(None))) {
+        if let Some(d) = t.ok("review: it opens", open(&out)) {
+            t.eq("review: still hidden in the page", dark(&d, [12.0, 42.0, 88.0, 58.0], false), Some(0));
+            t.check("review: its content marked /OC", d.contents(0).is_ok_and(|c| c.windows(4).any(|w| w == b"/OC ")));
+        }
+    }
+    // fields in direct arrays: removed from the inside out
+    let direct = hand(
+        "",
+        "",
+        &[
+            (5, String::from("<< /Fields [6 0 R << /T (b) /Kids [<< /FT /Tx /T (x) /V (1) /Type /Annot /Subtype /Widget /Rect [10 10 40 20] >>] >> << /T (c) /Kids [<< /FT /Tx /T (y) /V (2) /Type /Annot /Subtype /Widget /Rect [50 10 90 20] >>] >>] /DR << /Font << /Helv 7 0 R >> >> /DA (/Helv 0 Tf 0 g) >>")),
+            (6, String::from("<< /FT /Tx /T (a) /V (0) /Type /Annot /Subtype /Widget /Rect [10 40 90 60] /P 3 0 R >>")),
+        ],
+        "6 0 R",
+    )
+    .table("/Root 1 0 R");
+    if let Some(out) = t.ok("review: direct fields flattened", fill(&direct, |u| u.flatten(Some(&["a", "b.x"])))) {
+        let names: Vec<String> = open(&out).ok().map(|d| d.fields().into_iter().map(|f| f.name).collect()).unwrap_or_default();
+        t.eq("review: the field not named stays", names, vec![String::from("c.y")]);
+    }
+    // a multiline value keeps its indent
+    let ml = |v: &'static str| {
+        fill(&hand("/FT /Tx /T (m) /Ff 4096 /DA (/Helv 10 Tf 0 g)", "", &[], "6 0 R").table("/Root 1 0 R"), move |u| u.set_field("m", FieldValue::Text(v)))
+            .ok()
+            .and_then(|o| open(&o).ok())
+            .and_then(|d| d.render(0, &opts(true)).ok())
+            .map(|sf| (0..sf.w as usize).find(|&x| (0..sf.h as usize).any(|y| sf.px[y * sf.stride as usize + x * 4 + 1] < 100 && y > 40 && y < 60)))
+    };
+    let (plain, indent) = (ml("\nZeile"), ml("\n    Zeile"));
+    t.check(&format!("review: an indented line starts further right ({plain:?}, {indent:?})"), matches!((plain, indent), (Some(Some(a)), Some(Some(b))) if b > a + 5));
+    // /DA names with #xx
+    let named = hand("/FT /Tx /T (n) /DA (/F#31 10 Tf 0 g)", "", &[(5, String::from("<< /Fields [6 0 R] /DR << /Font << /F1 7 0 R >> >> >>"))], "6 0 R").table("/Root 1 0 R");
+    if let Some(out) = t.ok("review: a /DA name with #31", fill(&named, |u| u.set_field("n", FieldValue::Text("Eins")))) {
+        let font = open(&out).ok().and_then(|d| {
+            let w = d.dict_of(Some(&Object::Ref(Ref { num: 6, generation: 0 })));
+            let n = d.dict_of(w.get("AP")).get("N").cloned()?;
+            let s = d.dict_of(Some(&n));
+            d.dict_of(d.dict_of(s.get("Resources")).get("Font")).get("F1").cloned()
+        });
+        t.eq("review: it names the /DR font F1", font, Some(Object::Ref(Ref { num: 7, generation: 0 })));
+    }
+    // an appearance made while drawing starts with the page's state (not 3 Tr)
+    let tr = {
+        let mut m = hand("/FT /Tx /T (n) /V (Hallo)", "", &[], "6 0 R");
+        m.add(4, flate("", b"3 Tr 1 0 0 rg"));
+        m.table("/Root 1 0 R")
+    };
+    if let Some(d) = t.ok("review: a page that ends in 3 Tr", open(&tr)) {
+        t.check("review: the field's text is drawn", more(dark(&d, [12.0, 42.0, 88.0, 58.0], true), 10));
+    }
+    // the writer: radio export values of any text, the border width, what it refuses
+    let mut w = pdf::Document::new();
+    let p = w.add_page(200.0, 100.0);
+    let thick = FieldStyle { border_width: 4.0, ..FieldStyle::default() };
+    {
+        let mut c = w.canvas(p, Origin::BottomLeft);
+        c.radio(10.0, 10.0, 20.0, 20.0, "r", "A B", false, &thick);
+        c.radio(40.0, 10.0, 20.0, 20.0, "r", "AB", true, &thick);
+        c.radio(70.0, 10.0, 20.0, 20.0, "r", "Off", false, &thick);
+        c.text_field(10.0, 50.0, 100.0, 30.0, "t", &TextField { value: "x", style: thick, ..TextField::default() });
+    }
+    if let Some(data) = t.ok("review: radio buttons of any export value", w.write().map_err(|e| format!("{e:?}"))) {
+        if let Some(d) = t.ok("review: they open", open(&data)) {
+            t.eq("review: AB is on", value(&d, "r"), Some(vec![String::from("AB")]));
+            t.check("review: A B is off", more(dark(&d, [43.0, 13.0, 57.0, 27.0], true), 10) && dark(&d, [13.0, 13.0, 27.0, 27.0], true) == dark(&d, [73.0, 13.0, 87.0, 27.0], true));
+        }
+        let off = fill(&data, |u| u.set_field("r", FieldValue::Choice(&["Off"])));
+        if let Some(d) = t.ok("review: the export value Off chosen", off.and_then(|o| open(&o))) {
+            t.eq("review: Off is on", value(&d, "r"), Some(vec![String::from("Off")]));
+        }
+        let refilled = fill(&data, |u| u.set_field("t", FieldValue::Text("neu")));
+        if let Some(d) = t.ok("review: a thick field filled", refilled.and_then(|o| open(&o))) {
+            // the border (grey) stays 4 points wide: 3 points inside the edge still
+            t.check("review: its border width kept", more(count(&d, [11.0, 60.0, 13.0, 70.0], true, |p| p.iter().all(|&c| c < 200)), 10));
+        }
+    }
+    let refuse = |make: &dyn Fn(&mut pdf::Canvas)| {
+        let mut d = pdf::Document::new();
+        let p = d.add_page(100.0, 100.0);
+        make(&mut d.canvas(p, Origin::BottomLeft));
+        d.write().is_err()
+    };
+    t.check("review: a combo box's value that is no option refused", refuse(&|c| c.combo_box(0.0, 0.0, 50.0, 10.0, "c", &["DE", "AT"], "CH", false, &FieldStyle::default())));
+    t.check("review: an editable one takes it", !refuse(&|c| c.combo_box(0.0, 0.0, 50.0, 10.0, "c", &["DE", "AT"], "CH", true, &FieldStyle::default())));
+    let other = {
+        let mut d2 = pdf::Document::new();
+        d2.add_font(SERIF.to_vec(), 0).ok()
+    };
+    if let Some(f) = other {
+        t.check("review: a font of another document refused", refuse(&|c| c.text_field(0.0, 0.0, 50.0, 10.0, "t", &TextField { style: FieldStyle { font: FieldFont::Embedded(f), ..FieldStyle::default() }, ..TextField::default() })));
+    }
+    let mut wc = pdf::Document::new();
+    let pc = wc.add_page(100.0, 100.0);
+    wc.canvas(pc, Origin::BottomLeft).text_field(0.0, 0.0, 80.0, 20.0, "c", &TextField { max_len: Some(4), comb: true, multiline: true, ..TextField::default() });
+    if let Some(d) = wc.write().ok().and_then(|b| open(&b).ok()) {
+        t.check("review: no comb flag for a multiline field", d.fields().first().is_some_and(|f| f.flags & (1 << 24) == 0));
+    }
+    // encrypted files: the encryption dictionary is not a stream to set; strings deeper than
+    // encryption reaches are refused
+    let (name, data, _, user) = FIX[0];
+    if let Ok(doc) = Document::open_with(data.to_vec(), &Options { password: if user { "user".into() } else { String::new() }, ..Options::default() }) {
+        let enc = doc.trailer().get("Encrypt").and_then(Object::as_ref);
+        let mut up = Update::new(&doc);
+        if let Some(e) = enc {
+            t.check(&format!("review: {name}: set_stream of /Encrypt refused"), up.set_stream(e, Dict::new(), b"x").is_err());
+        }
+        let mut o = Object::String(b"geheim".to_vec());
+        for _ in 0..101 {
+            o = Object::Array(vec![o]);
+        }
+        t.check(&format!("review: {name}: a string 101 arrays deep refused"), up.add(o).is_err());
+        let mut o = Object::String(b"geheim".to_vec());
+        for _ in 0..100 {
+            o = Object::Array(vec![o]);
+        }
+        let saved = up.add(o).and_then(|_| up.save());
+        t.check(&format!("review: {name}: 100 deep encrypted"), saved.is_ok_and(|b| !b[data.len()..].windows(6).any(|w| w == b"geheim")));
+    }
 }
 
 // ---------------------------------------------------------------------- the writer
@@ -177,18 +380,18 @@ fn writer(t: &mut T) {
     t.check("writer: a radio group of two widgets", fields.iter().find(|f| f.name == "size").is_some_and(|f| f.widgets.len() == 2 && f.widgets.iter().all(|w| w.0 == Some(0))));
     t.check("writer: the comb field's flags (MaxLen in Ff 25)", fields.iter().find(|f| f.name == "code").is_some_and(|f| f.flags & (1 << 24) != 0));
     // drawn: text, marks, the highlight of a list
-    t.check("writer: the name is drawn", dark(&doc, [12.0, 172.0, 128.0, 188.0], true) > 20);
-    t.eq("writer: the empty field is empty", dark(&doc, [13.0, 148.0, 127.0, 162.0], true), 0);
-    t.check("writer: the check mark", dark(&doc, [143.0, 173.0, 157.0, 187.0], true) > 10);
-    t.eq("writer: no mark when off", dark(&doc, [173.0, 173.0, 187.0, 187.0], true), 0);
-    t.check("writer: the radio button M is on", dark(&doc, [173.0, 148.0, 187.0, 162.0], true) > 10);
-    t.eq("writer: the radio button S is off", dark(&doc, [143.0, 148.0, 157.0, 162.0], true), 0);
+    t.check("writer: the name is drawn", more(dark(&doc, [12.0, 172.0, 128.0, 188.0], true), 20));
+    t.eq("writer: the empty field is empty", dark(&doc, [13.0, 148.0, 127.0, 162.0], true), Some(0));
+    t.check("writer: the check mark", more(dark(&doc, [143.0, 173.0, 157.0, 187.0], true), 10));
+    t.eq("writer: no mark when off", dark(&doc, [173.0, 173.0, 187.0, 187.0], true), Some(0));
+    t.check("writer: the radio button M is on", more(dark(&doc, [173.0, 148.0, 187.0, 162.0], true), 10));
+    t.eq("writer: the radio button S is off", dark(&doc, [143.0, 148.0, 157.0, 162.0], true), Some(0));
     let hl = pixel(&doc, 125.0, 93.0);
     t.check(&format!("writer: a chosen option highlighted ({hl:?})"), (hl[0] as i32 - 153).abs() < 8 && (hl[2] as i32 - 219).abs() < 8);
     let plain = pixel(&doc, 125.0, 106.0);
     t.eq("writer: the other option not", plain, [255, 255, 255]);
-    t.check("writer: the embedded font's text", dark(&doc, [12.0, 10.0, 188.0, 28.0], true) > 20);
-    t.eq("writer: without annotations nothing", dark(&doc, [12.0, 172.0, 128.0, 188.0], false), 0);
+    t.check("writer: the embedded font's text", more(dark(&doc, [12.0, 10.0, 188.0, 28.0], true), 20));
+    t.eq("writer: without annotations nothing", dark(&doc, [12.0, 172.0, 128.0, 188.0], false), Some(0));
     // the embedded font is whole: no subset tag
     t.check("writer: the field's font is embedded in full", data.windows(22).any(|w| w == b"/BaseFont /DejaVuSerif") && !data.windows(12).any(|w| w == b"+DejaVuSerif"));
     t.check("writer: the same form gives the same bytes", writer_form(Some(SERIF)).is_ok_and(|b| b == data));
@@ -213,7 +416,7 @@ fn writer(t: &mut T) {
 // ---------------------------------------------------------------------- filling in
 
 fn filling(t: &mut T) {
-    let Ok(data) = writer_form(None) else { return };
+    let Some(data) = t.ok("fill: the writer's form", writer_form(None)) else { return };
     let out = fill(&data, |u| {
         u.set_field("person.city", FieldValue::Text("Berlin"))?;
         u.set_field("news", FieldValue::Check(true))?;
@@ -232,12 +435,12 @@ fn filling(t: &mut T) {
     for (n, v) in [("person.city", vec!["Berlin"]), ("news", vec!["Yes"]), ("agree", vec!["Off"]), ("size", vec!["S"]), ("land", vec!["CH"]), ("town", vec!["Salzburg"]), ("colours", vec!["red", "blue"]), ("person.name", vec!["Jakob"])] {
         t.eq(&format!("fill: {n}"), value(&doc, n), Some(v.into_iter().map(String::from).collect()));
     }
-    t.check("fill: the city drawn", dark(&doc, [12.0, 147.0, 128.0, 163.0], true) > 20);
-    t.check("fill: news checked", dark(&doc, [173.0, 173.0, 187.0, 187.0], true) > 10);
-    t.eq("fill: agree unchecked", dark(&doc, [143.0, 173.0, 157.0, 187.0], true), 0);
-    t.check("fill: S on", dark(&doc, [143.0, 148.0, 157.0, 162.0], true) > 10);
-    t.eq("fill: M off", dark(&doc, [173.0, 148.0, 187.0, 162.0], true), 0);
-    t.check("fill: two lines of the multiline field", dark(&doc, [12.0, 46.0, 188.0, 54.0], true) > 10 && dark(&doc, [12.0, 37.0, 188.0, 45.0], true) > 10);
+    t.check("fill: the city drawn", more(dark(&doc, [12.0, 147.0, 128.0, 163.0], true), 20));
+    t.check("fill: news checked", more(dark(&doc, [173.0, 173.0, 187.0, 187.0], true), 10));
+    t.eq("fill: agree unchecked", dark(&doc, [143.0, 173.0, 157.0, 187.0], true), Some(0));
+    t.check("fill: S on", more(dark(&doc, [143.0, 148.0, 157.0, 162.0], true), 10));
+    t.eq("fill: M off", dark(&doc, [173.0, 148.0, 187.0, 162.0], true), Some(0));
+    t.check("fill: two lines of the multiline field", more(dark(&doc, [12.0, 46.0, 188.0, 54.0], true), 10) && more(dark(&doc, [12.0, 37.0, 188.0, 45.0], true), 10));
     let hl = pixel(&doc, 125.0, 106.0);
     t.check(&format!("fill: red highlighted ({hl:?})"), (hl[0] as i32 - 153).abs() < 8);
     t.eq("fill: green no longer", pixel(&doc, 125.0, 93.0), [255, 255, 255]);
@@ -269,7 +472,7 @@ fn filling(t: &mut T) {
     t.eq("fill: a radio button no button has", err(&|u| u.set_field("size", FieldValue::Choice(&["XL"]))), Some(true));
     t.eq("fill: a radio group with NoToggleToOff off", err(&|u| u.set_field("size", FieldValue::Check(false))), Some(true));
     // nothing changed: the same bytes
-    if let Ok(doc) = open(&data) {
+    if let Some(doc) = t.ok("fill: the form opens", open(&data)) {
         t.check("fill: no change, the same file", Update::new(&doc).save().is_ok_and(|b| b == data));
     }
     // a value outside Helvetica: the fallback font, embedded as a subset in the appearance
@@ -277,7 +480,7 @@ fn filling(t: &mut T) {
     if let Some(cyr) = t.ok("fill: Cyrillic", cyr) {
         if let Some(d) = t.ok("fill: Cyrillic opens", open(&cyr)) {
             t.eq("fill: the Cyrillic value", value(&d, "person.city"), Some(vec![String::from("Москва")]));
-            t.check("fill: the Cyrillic drawn", dark(&d, [12.0, 147.0, 128.0, 163.0], true) > 20);
+            t.check("fill: the Cyrillic drawn", more(dark(&d, [12.0, 147.0, 128.0, 163.0], true), 20));
             t.check("fill: a subset of the fallback font", cyr[data.len()..].windows(12).any(|w| w == b"+DejaVuSerif"));
         }
     }
@@ -301,7 +504,7 @@ fn files(t: &mut T) {
         let tail = &out[data.len()..];
         let stream_section = tail.windows(10).any(|w| w == b"/Type/XRef") || tail.windows(11).any(|w| w == b"/Type /XRef");
         t.eq(&format!("{name}: the section is of the file's kind"), stream_section, name != "table");
-        t.check(&format!("{name}: drawn"), dark(&doc, [12.0, 42.0, 88.0, 58.0], true) > 10);
+        t.check(&format!("{name}: drawn"), more(dark(&doc, [12.0, 42.0, 88.0, 58.0], true), 10));
         let form = doc.dict_of(doc.catalog().get("AcroForm"));
         t.check(&format!("{name}: /XFA dropped"), !form.contains("XFA") && form.contains("Fields"));
     }
@@ -326,7 +529,7 @@ fn files(t: &mut T) {
         if let Some(doc) = t.ok("kids: opens", open(&out)) {
             t.eq("kids: the value", value(&doc, "a.b"), Some(vec![String::from("Kind")]));
             let px = count(&doc, [12.0, 42.0, 88.0, 58.0], true, |p| p[0] > 200 && p[1] < 80 && p[2] < 80);
-            t.check(&format!("kids: red from the parent's /DA ({px})"), px > 10);
+            t.check(&format!("kids: red from the parent's /DA ({px:?})"), more(px, 10));
         }
     }
     // a field that is not an indirect object: changed inside the AcroForm
@@ -334,7 +537,7 @@ fn files(t: &mut T) {
     if let Some(out) = t.ok("direct: filled", fill(&direct.table("/Root 1 0 R"), |u| u.set_field("d", FieldValue::Text("direkt")))) {
         if let Some(doc) = t.ok("direct: opens", open(&out)) {
             t.eq("direct: the value", value(&doc, "d"), Some(vec![String::from("direkt")]));
-            t.check("direct: drawn", dark(&doc, [12.0, 42.0, 88.0, 58.0], true) > 10);
+            t.check("direct: drawn", more(dark(&doc, [12.0, 42.0, 88.0, 58.0], true), 10));
         }
     }
     // a "signed" file: its bytes and its signature stay
@@ -368,6 +571,7 @@ impl DictOf for Document {
     fn dict_of(&self, o: Option<&Object>) -> Dict {
         match o.map(|o| self.resolve(o)) {
             Some(Object::Dict(d)) => d,
+            Some(Object::Stream(s)) => s.dict,
             _ => Dict::new(),
         }
     }
@@ -442,7 +646,7 @@ fn encrypted(t: &mut T) {
         if let Some(d2) = t.ok(&format!("{name}: opens filled"), with(&filled)) {
             t.eq(&format!("{name}: the value"), value(&d2, "enc"), Some(vec![String::from("geheim ÄÖÜ")]));
             let (w, h) = d2.pages()[0].size();
-            t.check(&format!("{name}: the appearance decrypts and draws"), w > 60.0 && h > 60.0 && dark(&d2, [22.0, 22.0, 198.0, 58.0], true) > 20);
+            t.check(&format!("{name}: the appearance decrypts and draws"), w > 60.0 && h > 60.0 && more(dark(&d2, [22.0, 22.0, 198.0, 58.0], true), 20));
             t.check(&format!("{name}: the strings are not in the clear"), !filled[made.len()..].windows(6).any(|w| w == b"geheim"));
         }
     }
@@ -451,7 +655,7 @@ fn encrypted(t: &mut T) {
 // ---------------------------------------------------------------------- flattening
 
 fn flattening(t: &mut T) {
-    let Ok(data) = writer_form(None) else { return };
+    let Some(data) = t.ok("flatten: the writer's form", writer_form(None)) else { return };
     let Some(doc) = t.ok("flatten: opens", open(&data)) else { return };
     let before = dark(&doc, [0.0, 0.0, 200.0, 200.0], true);
     let Some(out) = t.ok("flatten: all", fill(&data, |u| u.flatten(None))) else { return };
@@ -461,14 +665,18 @@ fn flattening(t: &mut T) {
     let widgets = flat.annotations(0).map(|a| a.iter().filter(|x| x.subtype == "Widget").count()).unwrap_or(99);
     t.eq("flatten: one widget left on the page", widgets, 1);
     let after = dark(&flat, [0.0, 0.0, 200.0, 200.0], false);
-    t.check(&format!("flatten: the page shows the fields without annotations ({before} -> {after})"), after + after / 20 >= before && after <= before + before / 20);
-    t.check("flatten: the name in the content", dark(&flat, [12.0, 172.0, 128.0, 188.0], false) > 20);
+    let alike = match (before, after) {
+        (Some(b), Some(a)) => a + a / 20 >= b && a <= b + b / 20,
+        _ => false,
+    };
+    t.check(&format!("flatten: the page shows the fields without annotations ({before:?} -> {after:?})"), alike);
+    t.check("flatten: the name in the content", more(dark(&flat, [12.0, 172.0, 128.0, 188.0], false), 20));
     // some of them, by a parent's name
     if let Some(out) = t.ok("flatten: some", fill(&data, |u| u.flatten(Some(&["person", "agree"])))) {
         if let Some(d) = t.ok("flatten: some opens", open(&out)) {
             let names: Vec<String> = d.fields().into_iter().map(|f| f.name).collect();
             t.check("flatten: the others stay", !names.iter().any(|n| n.starts_with("person") || n == "agree") && names.iter().any(|n| n == "news") && names.len() == 9);
-            t.check("flatten: person.name in the content", dark(&d, [12.0, 172.0, 128.0, 188.0], false) > 20);
+            t.check("flatten: person.name in the content", more(dark(&d, [12.0, 172.0, 128.0, 188.0], false), 20));
         }
     }
     // a form of only text fields loses its AcroForm; inherited resources stay
@@ -486,8 +694,8 @@ fn flattening(t: &mut T) {
     if let Some(out) = t.ok("flatten: text only", fill(&m, |u| u.flatten(None))) {
         if let Some(d) = t.ok("flatten: text only opens", open(&out)) {
             t.check("flatten: no AcroForm left", !d.catalog().contains("AcroForm") && d.fields().is_empty());
-            t.check("flatten: the inherited XObject still drawn", dark(&d, [51.0, 1.0, 59.0, 9.0], false) > 40);
-            t.check("flatten: the field's text drawn", dark(&d, [11.0, 41.0, 39.0, 59.0], false) > 10);
+            t.check("flatten: the inherited XObject still drawn", more(dark(&d, [51.0, 1.0, 59.0, 9.0], false), 40));
+            t.check("flatten: the field's text drawn", more(dark(&d, [11.0, 41.0, 39.0, 59.0], false), 10));
         }
     }
 }
@@ -497,17 +705,17 @@ fn flattening(t: &mut T) {
 fn appearances(t: &mut T) {
     // no /AP: drawn from /V, as Poppler does
     let m = hand("/FT /Tx /T (n) /V (Hallo)", "", &[], "6 0 R");
-    if let Ok(doc) = open(&m.table("/Root 1 0 R")) {
-        t.check("no AP: the value drawn", dark(&doc, [12.0, 42.0, 88.0, 58.0], true) > 10);
+    if let Some(doc) = t.ok("the form opens", open(&m.table("/Root 1 0 R"))) {
+        t.check("no AP: the value drawn", more(dark(&doc, [12.0, 42.0, 88.0, 58.0], true), 10));
     }
     // NeedAppearances: an empty appearance gives way to the value
     let m = hand("/FT /Tx /T (n) /V (Hallo) /AP << /N 8 0 R >>", "/NeedAppearances true", &[(8, ascii(stream("/Type /XObject /Subtype /Form /BBox [0 0 80 20]", b"")))], "6 0 R");
-    if let Ok(doc) = open(&m.table("/Root 1 0 R")) {
-        t.check("NeedAppearances: the value drawn", dark(&doc, [12.0, 42.0, 88.0, 58.0], true) > 10);
+    if let Some(doc) = t.ok("the form opens", open(&m.table("/Root 1 0 R"))) {
+        t.check("NeedAppearances: the value drawn", more(dark(&doc, [12.0, 42.0, 88.0, 58.0], true), 10));
     }
     let m = hand("/FT /Tx /T (n) /V (Hallo) /AP << /N 8 0 R >>", "", &[(8, ascii(stream("/Type /XObject /Subtype /Form /BBox [0 0 80 20]", b"")))], "6 0 R");
-    if let Ok(doc) = open(&m.table("/Root 1 0 R")) {
-        t.eq("without NeedAppearances: the appearance as it is", dark(&doc, [12.0, 42.0, 88.0, 58.0], true), 0);
+    if let Some(doc) = t.ok("the form opens", open(&m.table("/Root 1 0 R"))) {
+        t.eq("without NeedAppearances: the appearance as it is", dark(&doc, [12.0, 42.0, 88.0, 58.0], true), Some(0));
     }
     // filled under NeedAppearances: the other fields get their appearances, the flag goes
     let m = hand(
@@ -522,8 +730,11 @@ fn appearances(t: &mut T) {
     if let Some(out) = t.ok("NeedAppearances: filled", fill(&m.table("/Root 1 0 R"), |u| u.set_field("n", FieldValue::Text("Привет")))) {
         if let Some(doc) = t.ok("NeedAppearances: opens", open(&out)) {
             t.check("NeedAppearances: the flag is gone", !doc.dict_of(doc.catalog().get("AcroForm")).contains("NeedAppearances"));
-            t.check("NeedAppearances: the fallback font's text drawn", dark(&doc, [12.0, 42.0, 88.0, 58.0], true) > 20);
-            t.check("NeedAppearances: the other field has its appearance", doc.annotations(0).is_ok_and(|a| a.len() == 2) && dark(&doc, [12.0, 12.0, 88.0, 28.0], true) > 10);
+            t.check("NeedAppearances: the fallback font's text drawn", more(dark(&doc, [12.0, 42.0, 88.0, 58.0], true), 20));
+            let other = doc.dict_of(Some(&Object::Ref(Ref { num: 8, generation: 0 })));
+            let n = doc.dict_of(other.get("AP")).get("N").cloned();
+            t.check("NeedAppearances: the other field's appearance is in the file", n.is_some_and(|n| matches!(doc.resolve(&n), Object::Stream(_))));
+            t.check("NeedAppearances: and drawn", more(dark(&doc, [12.0, 12.0, 88.0, 28.0], true), 10));
             let other = doc.fields().into_iter().find(|f| f.name == "m").map(|f| f.value);
             t.eq("NeedAppearances: the other value as it was", other, Some(vec![String::from("Welt")]));
         }
@@ -534,24 +745,26 @@ fn appearances(t: &mut T) {
     if let Some(out) = t.ok("no AP: a check box checked", fill(&m.table("/Root 1 0 R"), |u| u.set_field("c", FieldValue::Check(true)))) {
         if let Some(doc) = t.ok("no AP: the check box opens", open(&out)) {
             t.eq("no AP: its value", value(&doc, "c"), Some(vec![String::from("Yes")]));
-            t.check("no AP: the cross drawn", dark(&doc, [41.0, 42.0, 59.0, 58.0], true) > 10);
+            t.check("no AP: the cross drawn", more(dark(&doc, [41.0, 42.0, 59.0, 58.0], true), 10));
         }
     }
     // a check box without appearances, on by /AS; a list box with /V
     let m = hand("/FT /Btn /T (c) /V /Yes /AS /Yes /MK << /BC [0 0 0] >>", "", &[], "6 0 R");
-    if let Ok(doc) = open(&m.table("/Root 1 0 R")) {
-        t.check("no AP: a check box's mark", dark(&doc, [35.0, 42.0, 65.0, 58.0], true) > 10);
+    if let Some(doc) = t.ok("the form opens", open(&m.table("/Root 1 0 R"))) {
+        t.check("no AP: a check box's mark", more(dark(&doc, [35.0, 42.0, 65.0, 58.0], true), 10));
     }
     // a rotated field: the text turned with the widget
     let m = hand("/FT /Tx /T (n) /V (IIIIIIII) /MK << /R 90 >>", "", &[], "6 0 R");
-    if let Ok(doc) = open(&m.table("/Root 1 0 R")) {
-        t.check("rotated: drawn", dark(&doc, [10.0, 40.0, 90.0, 60.0], true) > 10);
+    if let Some(doc) = t.ok("the form opens", open(&m.table("/Root 1 0 R"))) {
+        t.check("rotated: drawn", more(dark(&doc, [10.0, 40.0, 90.0, 60.0], true), 10));
     }
     // a password field shows stars, a comb its cells
     let pw = fill(&hand("/FT /Tx /T (p) /Ff 8192", "", &[], "6 0 R").table("/Root 1 0 R"), |u| u.set_field("p", FieldValue::Text("geheim")));
-    if let Some(out) = t.ok("password: filled", pw) {
-        let doc = open(&out).ok();
-        t.check("password: stars drawn", doc.as_ref().is_some_and(|d| dark(d, [12.0, 42.0, 88.0, 58.0], true) > 5));
+    let stars = fill(&hand("/FT /Tx /T (p)", "", &[], "6 0 R").table("/Root 1 0 R"), |u| u.set_field("p", FieldValue::Text("******")));
+    if let (Some(out), Some(stars)) = (t.ok("password: filled", pw), t.ok("password: six stars", stars)) {
+        let (doc, reference) = (open(&out).ok(), open(&stars).ok());
+        let ink = |d: &Option<Document>| d.as_ref().and_then(|d| dark(d, [12.0, 42.0, 88.0, 58.0], true));
+        t.check("password: drawn as six stars are", more(ink(&doc), 5) && ink(&doc) == ink(&reference));
         t.eq("password: the value", doc.as_ref().and_then(|d| value(d, "p")), Some(vec![String::from("geheim")]));
     }
 }
@@ -594,7 +807,7 @@ fn hostile(t: &mut T) {
     let r = timed(t, "hostile: 100 000 widgets", || fill(&many.table("/Root 1 0 R"), |u| u.set_field("m", FieldValue::Text("x"))));
     t.check("hostile: 100 000 widgets filled", r.is_ok());
     // the writer's form cut at every 997th byte, filled and flattened: no panic
-    if let Ok(data) = writer_form(None) {
+    if let Some(data) = t.ok("hostile: the writer's form", writer_form(None)) {
         let mut n = 0;
         for cut in (100..data.len()).step_by(997) {
             let d = &data[..cut];
@@ -636,19 +849,24 @@ pub fn fill_cli(path: &str) -> i32 {
     };
     let Some(data) = plat::read_file(path) else { return fail(format!("cannot read {path}")) };
     let Some(out) = plat::arg_value("--out") else { return fail(String::from("--out is missing")) };
-    let values = plat::arg_value("--values").and_then(|v| plat::read_file(&v)).unwrap_or_default();
+    let Some(vpath) = plat::arg_value("--values") else { return fail(String::from("--values is missing")) };
+    let Some(values) = plat::read_file(&vpath) else { return fail(format!("cannot read {vpath}")) };
+    let Ok(text) = String::from_utf8(values) else { return fail(format!("{vpath} is not UTF-8")) };
     let pw = plat::arg_value("--password").unwrap_or_default();
     let doc = match Document::open_with(data, &Options { password: pw, ..Options::default() }) {
         Ok(d) => d,
         Err(e) => return fail(format!("{e}")),
     };
     let mut up = Update::new(&doc);
-    let text = String::from_utf8_lossy(&values).into_owned();
-    for line in text.lines() {
+    for (no, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
         let parts: Vec<&str> = line.splitn(3, '\t').collect();
         let r = match parts.as_slice() {
             ["T", name, v] => up.set_field(name, FieldValue::Text(&v.replace("\\n", "\n"))),
-            ["C", name, v] => up.set_field(name, FieldValue::Check(*v == "1")),
+            ["C", name, "1"] => up.set_field(name, FieldValue::Check(true)),
+            ["C", name, "0"] => up.set_field(name, FieldValue::Check(false)),
             ["L", name, v] => {
                 let list: Vec<&str> = if v.is_empty() { Vec::new() } else { v.split('\u{1F}').collect() };
                 up.set_field(name, FieldValue::Choice(&list))
@@ -663,10 +881,10 @@ pub fn fill_cli(path: &str) -> i32 {
                 up.set_lang(lang);
                 Ok(())
             }
-            _ => continue,
+            _ => return fail(format!("{vpath} line {}: not a change ({line})", no + 1)),
         };
         if let Err(e) = r {
-            return fail(format!("{line}: {e}"));
+            return fail(format!("{vpath} line {}: {line}: {e}", no + 1));
         }
     }
     match up.save() {
