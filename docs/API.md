@@ -29626,6 +29626,11 @@ certs -- the operating system's trusted certificate authorities
        applies to the extra CAs as well, and its answer is the whole answer.  Some(Err) says
        why the system refuses.  Linux: None (netio checks against the bundle, then the extra
        CAs).  Android: None as well (the same way with the system's CA folders).
+  verify_tls_server_chain(chain, host, ocsp, extra, time) -> Option<Result<Vec<Vec<u8>>, Refused>>
+       the same, and on a yes the chain the system built (DER, leaf first, up to the root or
+       extra CA it trusts, a root the server left out included): Windows the first simple
+       chain of CryptoAPI's chain context, Apple SecTrustCopyCertificateChain.  Linux,
+       Android: None
   verify_tls_server_roots(chain, host, roots, time) -> Option<Result<(), Refused>>
        the same with only these CAs as trust anchors (DER), not the system's: nothing
        fetched, no revocation; the system's checks against a PKI of one's own
@@ -29680,9 +29685,13 @@ ANDROID_CA_DIRS: [&str; 2] = ["/apex/com.android.conscrypt/cacerts", "/system/et
 
 - **`fn verify_tls_server(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`**
 
+- **`fn verify_tls_server_chain(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>>`**
+
 - **`fn verify_tls_server_roots(_chain: &[&[u8]], _host: &str, _roots: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`**
 
 - **`fn verify_tls_server(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Windows)*
+
+- **`fn verify_tls_server_chain(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>>`** *(Windows)*
 
 - **`fn verify_tls_server_roots(chain: &[&[u8]], host: &str, roots: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Windows)*
 
@@ -29691,6 +29700,8 @@ ANDROID_CA_DIRS: [&str; 2] = ["/apex/com.android.conscrypt/cacerts", "/system/et
   own trust decision is verify_tls_server.
 
 - **`fn verify_tls_server(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Apple)*
+
+- **`fn verify_tls_server_chain(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>>`** *(Apple)*
 
 - **`fn verify_tls_server_roots(chain: &[&[u8]], host: &str, roots: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Apple)*
 
@@ -44357,7 +44368,8 @@ SHA-256 / 384 / 512), parsed strictly; no I/O, no clock (the caller passes the t
   cert.signed_by(&issuer) -> bool         self_signed(), names(host), name_list(), bytes()
   cert.verify(alg, data, sig)             a signature made with the certificate's key
   verify_chain(&[leaf, ...], &anchors, now, name, usage) -> Result<(), String>   builds a
-                                          path through the given intermediates to an anchor
+                                          path through the given intermediates to an anchor;
+                                          verify_path: the same, and that path (to the anchor)
   CertBuilder { .. }.sign(&issuer_cert_or_self, &issuer_key) -> DER     (Ed25519)
   CertBuilder { spki, .. }.sign_key(issuer, &PrivateKey, extra) -> DER   any key, signed by any
   PrivateKey: Ed25519, ECDSA (P-256 / P-384), RSA; PKCS #8 / SEC 1 / PKCS #1 (key.rs)
@@ -44503,6 +44515,11 @@ KU_CRL_SIGN: u8 = 0x02
 - **`fn verify_chain(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usage: Usage) -> Result<(), String>`**
   check a chain (leaf first) against trusted anchors: a path from the leaf through the other
   certificates of the chain (in any order) to an anchor
+
+- **`fn verify_path(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usage: Usage) -> Result<Vec<Cert>, String>`**
+  verify_chain, and the path it found: the leaf, the intermediates of the chain it went
+  through (in their order up), the anchor (a root the chain left out: what a TLSA record of
+  usage PKIX-TA may name, RFC 7671 5.4)
 
 - **`fn check_leaf(leaf: &Cert, now: i64, name: Option<&str>, usage: Usage) -> Result<(), String>`**
   the checks of verify_chain that concern the leaf alone: no unknown critical extension,
@@ -46734,11 +46751,14 @@ Usages (RFC 7671): DANE-EE (3) the server's certificate or key itself: neither i
 its validity is checked (5.1); DANE-TA (2) a certificate of the chain the server sent (or the
 record's own, for 2 0 0) is the trust anchor: the chain up to it must hold, the server's name
 included (5.2); PKIX-TA (0) and PKIX-EE (1) as well as the system's check of the chain
-(crate::roots::verify_system), the record then matching a CA of the chain or the server's
-certificate.  Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; matching: 0
-exact, 1 SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of
-a digest of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable
-record that matches is enough.  The resolver must validate (Config::dnssec): without it
+(crate::roots::verify_system_chain), the record then matching a CA of the PKIX path or the
+server's certificate: PKIX-TA a CA of the path the system built and trusts (the root the
+server left out included, from Windows' and Apple's own store as from the bundle: RFC 6698
+2.1.1, RFC 7671 5.4), or one the server sent or of the bundle that the chain leads to.
+Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; matching: 0 exact, 1
+SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of a digest
+of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable record that
+matches is enough.  The resolver must validate (Config::dnssec): without it
 lookup finds no secure records.  A host name with a final dot is looked up as it is, without
 the search domains.  Revocation (tls::Revocation, a stapled OCSP response) counts where the
 system's check decides (PKIX-TA, PKIX-EE, no usable record), not for DANE-EE and DANE-TA,
@@ -47380,6 +47400,12 @@ roots -- the system's certificate authorities for TLS clients of public servers
        response goes to Windows' and Apple's checks; verify_system itself does not check it
        (Linux takes none): the TLS client does (tls/conn.rs check_staple, by
        ClientConfig::revocation), another caller with x509::ocsp::check
+  verify_system_chain(chain, host, extra, ocsp, now) -> Result<Vec<Cert>, Refused>
+       verify_system, and the path the system trusts: the leaf first, up to the root or extra
+       CA (Windows' and Apple's own path, a root the server left out included -- what a TLSA
+       record of usage PKIX-TA may name, RFC 7671 5.4; Linux, Android: the path x509 builds
+       to the bundle, else to an extra CA).  netio's check of the leaf after the system's yes
+       as for verify_system; a certificate of the system's path netio cannot read is left out
   verify_system_roots(chain, host, roots, now)
        the same with only these CAs trusted, nothing fetched: the system's checks against a
        PKI of one's own (tools/limbo_check.py --system); an empty host checks no name
@@ -47406,6 +47432,11 @@ Re-exports: `plat::certs::{Reason, Refused}`
   bundle gives no path), with the stapled OCSP response the server sent.  Windows and Apple
   read that response; this function does not check it -- the TLS client does
   (tls/conn.rs check_staple), another caller with x509::ocsp::check
+
+- **`fn verify_system_chain(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[u8]>, now: i64) -> Result<Vec<Cert>, Refused>`**
+  verify_system, and the path the system trusts (leaf first, up to the root or extra CA; a
+  root the server left out included): Windows' and Apple's own, on Linux the path to the
+  bundle (or to an extra CA)
 
 - **`fn verify_system_roots(chain: &[Cert], host: &str, roots: &[Cert], now: i64) -> Result<(), Refused>`**
   a server chain against only these CAs, with the system's checks (Linux: verify_chain's);

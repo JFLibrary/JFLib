@@ -12,7 +12,8 @@
 //   cert.signed_by(&issuer) -> bool         self_signed(), names(host), name_list(), bytes()
 //   cert.verify(alg, data, sig)             a signature made with the certificate's key
 //   verify_chain(&[leaf, ...], &anchors, now, name, usage) -> Result<(), String>   builds a
-//                                           path through the given intermediates to an anchor
+//                                           path through the given intermediates to an anchor;
+//                                           verify_path: the same, and that path (to the anchor)
 //   CertBuilder { .. }.sign(&issuer_cert_or_self, &issuer_key) -> DER     (Ed25519)
 //   CertBuilder { spki, .. }.sign_key(issuer, &PrivateKey, extra) -> DER   any key, signed by any
 //   PrivateKey: Ed25519, ECDSA (P-256 / P-384), RSA; PKCS #8 / SEC 1 / PKCS #1 (key.rs)
@@ -1007,13 +1008,29 @@ fn self_issued(c: &Cert) -> bool {
 /// check a chain (leaf first) against trusted anchors: a path from the leaf through the other
 /// certificates of the chain (in any order) to an anchor
 pub fn verify_chain(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usage: Usage) -> Result<(), String> {
+    find_path(chain, anchors, now, name, usage).map(|_| ())
+}
+
+/// verify_chain, and the path it found: the leaf, the intermediates of the chain it went
+/// through (in their order up), the anchor (a root the chain left out: what a TLSA record of
+/// usage PKIX-TA may name, RFC 7671 5.4)
+pub fn verify_path(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usage: Usage) -> Result<Vec<Cert>, String> {
+    let (below, anchor) = find_path(chain, anchors, now, name, usage)?;
+    Ok(below.iter().map(|&i| &chain[i]).chain(core::iter::once(&anchors[anchor])).cloned().collect())
+}
+
+/// the path of verify_chain: the indices into chain (leaf first) and the anchor's index
+fn find_path(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usage: Usage) -> Result<(Vec<usize>, usize), String> {
     let leaf = chain.first().ok_or("kein Zertifikat")?;
     check_leaf(leaf, now, name, usage)?;
     let mut why = String::from("keine vertrauenswürdige Zertifizierungsstelle");
     let mut used = alloc::vec![false; chain.len()];
     let mut below = alloc::vec![0usize];
     let mut budget = 64u32;
-    if path(chain, anchors, now, usage, &mut used, &mut below, &mut budget, &mut why) { Ok(()) } else { Err(why) }
+    match path(chain, anchors, now, usage, &mut used, &mut below, &mut budget, &mut why) {
+        Some(a) => Ok((below, a)),
+        None => Err(why),
+    }
 }
 
 /// the checks of verify_chain that concern the leaf alone: no unknown critical extension,
@@ -1065,13 +1082,13 @@ fn ca_admits(ca: &Cert, chain: &[Cert], below: &[usize]) -> Result<(), &'static 
 
 /// a path upwards from the last certificate of `below`
 #[allow(clippy::too_many_arguments)]
-fn path(chain: &[Cert], anchors: &[Cert], now: i64, usage: Usage, used: &mut [bool], below: &mut Vec<usize>, budget: &mut u32, why: &mut String) -> bool {
+fn path(chain: &[Cert], anchors: &[Cert], now: i64, usage: Usage, used: &mut [bool], below: &mut Vec<usize>, budget: &mut u32, why: &mut String) -> Option<usize> {
     if below.len() > 9 {
         *why = String::from("Zertifikatskette zu lang");
-        return false;
+        return None;
     }
     let cur = &chain[*below.last().unwrap_or(&0)];
-    for a in anchors.iter().filter(|a| a.subject == cur.issuer) {
+    for (ai, a) in anchors.iter().enumerate().filter(|(_, a)| a.subject == cur.issuer) {
         if !cur.signed_by(a) {
             continue;
         }
@@ -1091,7 +1108,7 @@ fn path(chain: &[Cert], anchors: &[Cert], now: i64, usage: Usage, used: &mut [bo
             *why = String::from("die Zertifizierungsstelle ist nicht für diesen Zweck");
             continue;
         }
-        return true;
+        return Some(ai);
     }
     for i in 1..chain.len() {
         let next = &chain[i];
@@ -1102,7 +1119,7 @@ fn path(chain: &[Cert], anchors: &[Cert], now: i64, usage: Usage, used: &mut [bo
         // of signature checks
         if *budget == 0 {
             *why = String::from("Zertifikatskette zu komplex");
-            return false;
+            return None;
         }
         *budget -= 1;
         if !cur.signed_by(next) {
@@ -1123,13 +1140,13 @@ fn path(chain: &[Cert], anchors: &[Cert], now: i64, usage: Usage, used: &mut [bo
         }
         used[i] = true;
         below.push(i);
-        if path(chain, anchors, now, usage, used, below, budget, why) {
-            return true;
+        if let Some(a) = path(chain, anchors, now, usage, used, below, budget, why) {
+            return Some(a);
         }
         below.pop();
         used[i] = false;
     }
-    false
+    None
 }
 
 pub(crate) fn name(cn: &str, org: &str) -> Vec<u8> {
