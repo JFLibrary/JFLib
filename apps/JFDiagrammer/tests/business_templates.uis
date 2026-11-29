@@ -40,7 +40,7 @@ key f2
 type "Lieferant"
 click 900,650
 click 560,320
-expect listitem:"Lieferant" rect 522 318 76 4
+expect listitem:"Lieferant" rect 522 317 76 6
 drag button:"Endpunkt" 760,448
 expect listitem:"Lieferant" rect 522 320 238 127
 drag 990,474 1010,494

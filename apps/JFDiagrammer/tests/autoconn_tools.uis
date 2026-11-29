@@ -16,11 +16,11 @@ click 400,260
 wait 600
 drag button:"Raute" 400,420
 expect listitem:"Raute" selected
-expect listitem:"Sheet.6" rect 398 285 4 97
+expect listitem:"Sheet.6" rect 397 285 6 97
 wait 600
 drag button:"Ellipse" 400,580
 expect listitem:"Ellipse" selected
-expect listitem:"Sheet.8" rect 398 458 4 97
+expect listitem:"Sheet.8" rect 397 458 6 97
 shot build/JFDiagrammer-autoconn-chain.png
 # the connector tool for one connector
 cmd 4400
@@ -31,7 +31,7 @@ rclick 400,580
 click menuitem:"Einen Verbinder zeichnen"
 expect button:"Verbinder" checked
 drag 400,580 700,580
-expect listitem:"Sheet.10" rect 438 578 224 4
+expect listitem:"Sheet.10" rect 438 577 224 6
 expect button:"Zeigertool" checked
 expect button:"Verbinder" unchecked
 # Einfügen › Verbinder with Verbinder › Kurvenverbinder marked

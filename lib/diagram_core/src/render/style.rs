@@ -151,8 +151,10 @@ pub struct Arrow {
 // in along +x; the marker scales it by u = A[size] + weight (points) and the line stops `setback`
 // units short of the tip.  Here in the renderer's space (the line from -x): x negated.  The
 // geometry is the meaning of the numbers (open, filled and hollow triangles, bars, crow's feet,
-// circles, diamonds); 8 is drawn as 5 and 35 .. 38 as 31 .. 34 with the circle filled, as
-// Visio's own picture shows them.
+// circles, diamonds); 35 .. 38 are 31 .. 34 with the circle filled.  Where the export and
+// Visio's own picture part (JD27's sheet of all 45, drawn again on merging) the picture wins:
+// the export leaves 8 out, the picture shows 19 filled; it writes 42 as 10's circle round the
+// end, the picture shows 41's touching it, filled.
 const UNIT_PT: [f64; 7] = [1.44, 1.8, 2.52, 3.24, 3.96, 9.0, 18.0];
 
 // a part of a line end in Visio's units (x along the line from the tip)
@@ -181,17 +183,17 @@ const BARB7: Part = Part::Curve(
     &[&[[1.43792, -0.380801], [0.784503, -0.0260255], [0.078527, -0.00137091]], &[[0.0785229, 0.00137043]], &[[0.784499, 0.0260231], [1.43791, 0.380798], [1.84309, 0.959452]]],
     false,
 );
-const BARB19: Part = Part::Curve(
-    [1.95144, 1.125],
-    &[
-        &[[1.55653, 0.440984], [1.54919, -0.400016], [1.93211, -1.09082]],
-        &[[1.92863, -1.09117]],
-        &[[1.52903, -0.426131], [0.815005, -0.0138845], [0.0392708, -0.000343084]],
-        &[[0.0392666, 0.000342369]],
-        &[[0.815001, 0.0138824], [1.52903, 0.426127], [1.92863, 1.09116]],
-    ],
-    false,
-);
+const BARB19_START: [f64; 2] = [1.95144, 1.125];
+const BARB19_PIECES: &[&[[f64; 2]]] = &[
+    &[[1.55653, 0.440984], [1.54919, -0.400016], [1.93211, -1.09082]],
+    &[[1.92863, -1.09117]],
+    &[[1.52903, -0.426131], [0.815005, -0.0138845], [0.0392708, -0.000343084]],
+    &[[0.0392666, 0.000342369]],
+    &[[0.815001, 0.0138824], [1.52903, 0.426127], [1.92863, 1.09116]],
+];
+const BARB19: Part = Part::Curve(BARB19_START, BARB19_PIECES, false);
+// 8: the bent barbs of 19 closed and filled
+const DART: Part = Part::Curve(BARB19_START, BARB19_PIECES, true);
 
 // (parts, filled, setback in units)
 fn shape(kind: u32) -> Option<(&'static [Part], bool, f64)> {
@@ -201,9 +203,10 @@ fn shape(kind: u32) -> Option<(&'static [Part], bool, f64)> {
         2 => (&[Poly(&[[1.0, 1.0], [0.0, 0.0], [1.0, -1.0]], true)], true, 1.0),
         3 => (&[Poly(&[[2.0, 1.0], [0.0, 0.0], [2.0, -1.0]], false)], false, 0.0),
         4 => (&[Poly(&[[2.0, 1.0], [0.0, 0.0], [2.0, -1.0]], true)], true, 2.0),
-        5 | 8 => (&[NOTCH], true, 1.75),
+        5 => (&[NOTCH], true, 1.75),
         6 => (&[ROUND], true, 2.25),
         7 => (&[BARB7], false, 0.0),
+        8 => (&[DART], true, 1.65),
         9 => (&[Poly(&[[1.0, -1.0], [-1.0, 1.0]], false)], false, 0.0),
         10 => (&[Circle(0.0, 0.75)], true, 0.75),
         11 => (&[SQUARE], true, 0.75),
@@ -237,7 +240,7 @@ fn shape(kind: u32) -> Option<(&'static [Part], bool, f64)> {
         39 => (&TWO_TRI, true, 4.0),
         40 => (&TWO_TRI, false, 4.0),
         41 => (&[Circle(0.75, 0.75)], false, 1.5),
-        42 => (&[Circle(0.0, 0.75)], true, 0.75),
+        42 => (&[Circle(0.75, 0.75)], true, 1.5),
         43 => (&[OPEN2, OPEN2_BACK], false, 0.0),
         44 => (&[OPEN2, Bar(3.0)], false, 0.0),
         45 => (&[OPEN2, OPEN2_BACK, Bar(5.0)], false, 0.0),
@@ -368,8 +371,8 @@ mod tests {
 
     // (JD27 + JD29) the cases of JD27's sheet of all 45 ends as Visio 16 drew them (size 4, 1 pt),
     // in its terms: l the length of the long ends (12 .. 14, three units here), t a third, q a
-    // quarter of it.  Where the two measurements part (6, 8 drawn as 5, 23, 28, the dot of 35 ..
-    // 37, 42, numbers above 45) this table keeps the paths of Visio's SVG export
+    // quarter of it.  Where the two measurements part (6, 23, 28, the dot of 35 .. 37, numbers
+    // above 45) this table keeps the paths of Visio's SVG export
     #[test]
     fn jd27_sheet_cases() {
         use crate::geometry::sqrt;
@@ -401,9 +404,10 @@ mod tests {
         assert!(a.fill.is_empty() && box_is(&a.stroke, [-q, -q, q, q]) && near(a.setback, q));
         let a = get(10);
         assert!(a.stroke.is_empty() && box_is(&a.fill, [-q, -q, q, q]));
-        // 41: the circle touches the end (42 in Visio's SVG export is 10's filled circle round the
-        // end, the same path and setback; the sheet seemed to show it touching)
-        assert!(box_is(&get(41).stroke, [-2.0 * q, -q, 0.0, q]) && get(42) == get(10));
+        // 41, 42: the circle touches the end
+        assert!(box_is(&get(41).stroke, [-2.0 * q, -q, 0.0, q]) && box_is(&get(42).fill, [-2.0 * q, -q, 0.0, q]));
+        // 8: 19's bent barbs closed and filled
+        assert!(get(8).stroke.is_empty() && get(8).fill.subs.len() == 1 && get(19).fill.is_empty());
         // triangles and barbs a third out from the line, a third, two or three thirds long
         assert!(box_is(&get(2).fill, [-t, -t, 0.0, t]) && box_is(&get(4).fill, [-2.0 * t, -t, 0.0, t]) && box_is(&get(13).fill, [-l, -t, 0.0, t]));
         assert!(box_is(&get(15).stroke, [-t, -t, 0.0, t]) && near(get(15).setback, t) && near(get(1).setback, 0.0));
