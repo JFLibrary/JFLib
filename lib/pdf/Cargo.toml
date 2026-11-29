@@ -1,6 +1,6 @@
 [package]
 name = "jflib-pdf"
-description = "PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)"
+description = "PDF writer (vector pages, font subsets, links, outlines, forms, encryption) and reader (encryption, text, outlines, forms, attachments, drawing pages)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

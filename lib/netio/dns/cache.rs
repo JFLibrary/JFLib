@@ -14,6 +14,8 @@ const MAX_NEGATIVE_TTL: u32 = 3_600;
 pub(super) enum Cached {
     Found(Lookup),
     NoName,
+    /// DNSSEC refused the answer: kept a little so it is not checked again at once
+    Bogus,
 }
 
 struct Entry {
@@ -54,6 +56,7 @@ impl Cache {
                 Cached::Found(l)
             }
             Cached::NoName => Cached::NoName,
+            Cached::Bogus => Cached::Bogus,
         })
     }
 
@@ -62,7 +65,7 @@ impl Cache {
     pub(super) fn put(&mut self, name: &str, rtype: u16, what: Cached, ttl: u32, now: u64) {
         // NODATA (no records) is a negative answer too (RFC 2308 5)
         let negative = match &what {
-            Cached::NoName => true,
+            Cached::NoName | Cached::Bogus => true,
             Cached::Found(l) => l.records.is_empty(),
         };
         let ttl = ttl.min(if negative { MAX_NEGATIVE_TTL } else { MAX_TTL });

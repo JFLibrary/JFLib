@@ -1,14 +1,19 @@
 // The standard security handler (ISO 32000-1, 7.6.3; ISO 32000-2, 7.6.4): RC4 with 40 to 128
 // bit keys (revisions 2 to 4), AES-128 through crypt filters (revision 4, AESV2), AES-256
 // (revision 6 of PDF 2.0, and revision 5 of Adobe's extension level 3).  The password is tried
-// as the user password, then as the owner password; the empty password opens what most files
-// with only permissions set.  Passwords of revisions 5 and 6 are UTF-8 (SASLprep is not
-// applied: passwords with characters it changes need the form it gives), older ones
-// PDFDocEncoding (characters outside Latin-1 become "?").
+// as the owner password, then as the user password (so one that is both opens as the owner);
+// the empty password opens what most files with only permissions set.  Passwords of revisions 5
+// and 6 are UTF-8, its first 127 bytes (SASLprep is not applied: passwords with characters it
+// changes need the form it gives), older ones PDFDocEncoding, as qpdf and Acrobat convert them
+// (characters it does not have become "?"; "€" is 0xA0, a no-break space has no code), their first
+// 32 bytes.
 //
 // An incremental update (pdf::edit) encrypts what it adds with the document's key: RC4 as it
 // is, AES-CBC with PKCS#7 padding behind an IV that a hash of the key, the object and the data
 // gives (the same update always gives the same bytes; equal data in one object is all it shows).
+// create() makes the handler of a file being written (pdf::Encryption, encrypt.rs): revision 6
+// (Algorithms 8 to 10 of ISO 32000-2: /U, /UE, /O, /OE, /Perms over a random file key) or
+// revision 4 with AESV2 (Algorithms 3 and 5: /O and /U, the key from the user password).
 
 use super::object::{Dict, Name, Object, Ref};
 use super::Error;
@@ -214,7 +219,138 @@ fn user_ok(key: &[u8], u: &[u8], id0: &[u8], r: u8) -> bool {
     u.len() >= 16 && x[..] == u[..16]
 }
 
+/// a password of revisions 5 and 6: its UTF-8 bytes, the first 127 (ISO 32000-2, 7.6.4.3.3:
+/// cut at the byte, also inside a character, as qpdf and Acrobat do)
+fn utf8_password(password: &str) -> &[u8] {
+    &password.as_bytes()[..password.len().min(127)]
+}
+
+/// a password of revisions 2 to 4 padded to 32 bytes (Algorithm 2, step a)
+fn padded(pw: &[u8]) -> [u8; 32] {
+    let mut p = [0u8; 32];
+    let l = pw.len().min(32);
+    p[..l].copy_from_slice(&pw[..l]);
+    p[l..].copy_from_slice(&PAD[..32 - l]);
+    p
+}
+
+/// the PDFDocEncoding code of a character (ISO 32000-1, Annex D.2), None when it has none
+fn pdfdoc_code(c: char) -> Option<u8> {
+    let u = c as u32;
+    (0..256usize).find(|&i| super::tables::PDFDOC[i] as u32 == u && (u != 0 || i == 0)).map(|i| i as u8)
+}
+
+/// a password of revisions 2 to 4 in PDFDocEncoding (what open() takes), None when a character
+/// has no code there
+fn pdfdoc(s: &str) -> Option<Vec<u8>> {
+    s.chars().map(pdfdoc_code).collect()
+}
+
+/// 32 bytes encrypted with AES-256-CBC under `key`, a zero IV and no padding (/UE, /OE)
+fn wrap32(key: &[u8; 32], data: &[u8; 32]) -> Vec<u8> {
+    let mut out = data.to_vec();
+    if let Some(aes) = Aes::new(key) {
+        aes_cbc_encrypt(&aes, &[0; 16], &mut out);
+    }
+    out
+}
+
 impl Crypt {
+    /// a new standard security handler for `e` (writing): its key and its /Encrypt dictionary.
+    /// `seed` gives the key and the salts (encrypt.rs), `id0` is the file's first /ID string
+    pub(crate) fn create(e: &crate::Encryption, seed: &[u8; 32], id0: &[u8]) -> Result<(Crypt, Dict), Error> {
+        use crate::encrypt::derive;
+        let p = e.permissions.p();
+        let meta = e.encrypt_metadata;
+        let mut d = Dict::new();
+        d.insert("Filter", Object::name("Standard"));
+        let mut cf = Dict::new();
+        cf.insert("AuthEvent", Object::name("DocOpen"));
+        let (key, method) = match e.cipher {
+            crate::Cipher::Aes256 => {
+                let (u_pw, o_pw) = (utf8_password(&e.user), utf8_password(&e.owner));
+                // two passwords the cut makes one: the user's would open as the owner's
+                if u_pw == o_pw && e.user != e.owner {
+                    return Err(Error::Invalid("user and owner passwords that differ only after their first 127 bytes"));
+                }
+                let salts = derive(seed, b"salts");
+                let key = derive(seed, b"file key");
+                let mut u = hash6(u_pw, &salts[0..8], &[], 6).to_vec();
+                u.extend_from_slice(&salts[0..16]);
+                let ue = wrap32(&hash6(u_pw, &salts[8..16], &[], 6), &key);
+                let mut o = hash6(o_pw, &salts[16..24], &u, 6).to_vec();
+                o.extend_from_slice(&salts[16..32]);
+                let oe = wrap32(&hash6(o_pw, &salts[24..32], &u, 6), &key);
+                // Algorithm 10: /P, four 0xFF, T or F for EncryptMetadata, "adb", four random bytes
+                let mut perms = [0u8; 16];
+                perms[..4].copy_from_slice(&p.to_le_bytes());
+                perms[4..8].copy_from_slice(&[0xFF; 4]);
+                perms[8] = if meta { b'T' } else { b'F' };
+                perms[9..12].copy_from_slice(b"adb");
+                perms[12..].copy_from_slice(&derive(seed, b"perms")[..4]);
+                Aes::new(&key).ok_or(Error::Invalid("the encryption key"))?.encrypt(&mut perms);
+                d.insert("V", Object::Int(5));
+                d.insert("R", Object::Int(6));
+                d.insert("Length", Object::Int(256));
+                d.insert("O", Object::String(o));
+                d.insert("U", Object::String(u));
+                d.insert("OE", Object::String(oe));
+                d.insert("UE", Object::String(ue));
+                d.insert("Perms", Object::String(perms.to_vec()));
+                cf.insert("CFM", Object::name("AESV3"));
+                cf.insert("Length", Object::Int(32));
+                (key.to_vec(), Method::Aes256)
+            }
+            crate::Cipher::Aes128 => {
+                let user = pdfdoc(&e.user).ok_or(Error::Invalid("an AES-128 password with characters PDFDocEncoding does not have"))?;
+                let owner = pdfdoc(&e.owner).ok_or(Error::Invalid("an AES-128 password with characters PDFDocEncoding does not have"))?;
+                // only the first 32 bytes count: two passwords that share them are one
+                if padded(&user) == padded(&owner) && e.user != e.owner {
+                    return Err(Error::Invalid("user and owner passwords that differ only after their first 32 bytes (AES-128)"));
+                }
+                // Algorithm 3: /O from the owner password
+                let mut h = crypto::md5(&padded(&owner));
+                for _ in 0..50 {
+                    h = crypto::md5(&h);
+                }
+                let mut o = padded(&user).to_vec();
+                for i in 0..=19u8 {
+                    let k: Vec<u8> = h.iter().map(|&c| c ^ i).collect();
+                    rc4(&k, &mut o);
+                }
+                let key = key_r4(&user, &o, p, id0, 4, 16, meta);
+                // Algorithm 5: /U, then 16 bytes of padding
+                let mut u = crypto::md5_parts(&[&PAD[..], id0]).to_vec();
+                for i in 0..=19u8 {
+                    let k: Vec<u8> = key.iter().map(|&c| c ^ i).collect();
+                    rc4(&k, &mut u);
+                }
+                u.extend_from_slice(&derive(seed, b"u padding")[..16]);
+                d.insert("V", Object::Int(4));
+                d.insert("R", Object::Int(4));
+                d.insert("Length", Object::Int(128));
+                d.insert("O", Object::String(o));
+                d.insert("U", Object::String(u));
+                cf.insert("CFM", Object::name("AESV2"));
+                cf.insert("Length", Object::Int(16));
+                (key, Method::Aes128)
+            }
+        };
+        let mut cfs = Dict::new();
+        cfs.insert("StdCF", Object::Dict(cf));
+        d.insert("CF", Object::Dict(cfs));
+        d.insert("StmF", Object::name("StdCF"));
+        d.insert("StrF", Object::name("StdCF"));
+        d.insert("P", Object::Int(p as i32 as i64));
+        if !meta {
+            d.insert("EncryptMetadata", Object::Bool(false));
+        }
+        let mut filters = BTreeMap::new();
+        filters.insert(Name(b"StdCF".to_vec()), method);
+        let revision = if method == Method::Aes256 { 6 } else { 4 };
+        Ok((Crypt { key, strings: method, streams: method, files: method, filters, encrypt_metadata: meta, permissions: p, owner: true, revision }, d))
+    }
+
     /// the handler of an /Encrypt dictionary (references resolved), with the first /ID string
     pub fn open(enc: &Dict, id0: &[u8], password: &str) -> Result<Crypt, Error> {
         if !enc.is("Filter", "Standard") {
@@ -250,15 +386,7 @@ impl Crypt {
         }
         let mut c = Crypt { key: Vec::new(), strings, streams, files, filters, encrypt_metadata: meta, permissions: p, owner: false, revision: r };
         if r >= 5 {
-            // UTF-8, at most 127 bytes
-            let mut pw = password.as_bytes();
-            if pw.len() > 127 {
-                let mut n = 127;
-                while !password.is_char_boundary(n) {
-                    n -= 1;
-                }
-                pw = &pw[..n];
-            }
+            let pw = utf8_password(password);
             let (oe, ue) = (bytes(enc, "OE"), bytes(enc, "UE"));
             if o.len() < 48 || u.len() < 48 || oe.len() < 32 || ue.len() < 32 {
                 return Err(Error::Damaged("the encryption dictionary"));
@@ -268,18 +396,19 @@ impl Crypt {
                 let _ = aes_cbc_decrypt(&h, &[0; 16], &mut k);
                 k
             };
-            if hash6(pw, &u[32..40], &[], r) == u[..32] {
-                c.key = file_key(hash6(pw, &u[40..48], &[], r), &ue);
-            } else if hash6(pw, &o[32..40], &u[..48], r) == o[..32] {
+            // the owner first: a password that is both is the owner's
+            if hash6(pw, &o[32..40], &u[..48], r) == o[..32] {
                 c.key = file_key(hash6(pw, &o[40..48], &u[..48], r), &oe);
                 c.owner = true;
+            } else if hash6(pw, &u[32..40], &[], r) == u[..32] {
+                c.key = file_key(hash6(pw, &u[40..48], &[], r), &ue);
             } else {
                 return Err(Error::Password);
             }
             return Ok(c);
         }
         // revisions 2 to 4: PDFDocEncoding, Latin-1 as far as it goes
-        let pw: Vec<u8> = password.chars().map(|ch| if (ch as u32) < 256 { ch as u8 } else { b'?' }).collect();
+        let pw: Vec<u8> = password.chars().map(|ch| pdfdoc_code(ch).unwrap_or(b'?')).collect();
         let n = if r == 2 { 5 } else {
             let mut bits = enc.int("Length").unwrap_or(40);
             if v == 4 {
@@ -294,17 +423,9 @@ impl Crypt {
         if o.len() < 32 {
             return Err(Error::Damaged("the encryption dictionary"));
         }
-        let key = key_r4(&pw, &o, p, id0, r, n, meta);
-        if user_ok(&key, &u, id0, r) {
-            c.key = key;
-            return Ok(c);
-        }
-        // Algorithm 7: the owner password gives the user password
-        let mut padded = [0u8; 32];
-        let l = pw.len().min(32);
-        padded[..l].copy_from_slice(&pw[..l]);
-        padded[l..].copy_from_slice(&PAD[..32 - l]);
-        let mut h = crypto::md5(&padded);
+        // Algorithm 7 first: the owner password gives the user password (a password that is both
+        // is the owner's), then the password as the user's
+        let mut h = crypto::md5(&padded(&pw));
         if r >= 3 {
             for _ in 0..50 {
                 h = crypto::md5(&h[..n]);
@@ -324,6 +445,11 @@ impl Crypt {
         if user_ok(&key, &u, id0, r) {
             c.key = key;
             c.owner = true;
+            return Ok(c);
+        }
+        let key = key_r4(&pw, &o, p, id0, r, n, meta);
+        if user_ok(&key, &u, id0, r) {
+            c.key = key;
             return Ok(c);
         }
         Err(Error::Password)
@@ -390,13 +516,35 @@ impl Crypt {
     /// a stream's data: `filter` is the name of a /Crypt filter of the stream, `file` an
     /// embedded file (EFF)
     pub fn stream(&self, r: Ref, data: &[u8], filter: Option<&[u8]>, file: bool) -> Vec<u8> {
-        let m = match filter {
+        self.run(self.stream_method(filter, file), r, data)
+    }
+
+    fn stream_method(&self, filter: Option<&[u8]>, file: bool) -> Method {
+        match filter {
             Some(b"Identity") => Method::None,
             Some(n) => self.filters.get(n).copied().unwrap_or(self.streams),
             None if file => self.files,
             None => self.streams,
-        };
-        self.run(m, r, data)
+        }
+    }
+
+    /// as stream(), but None for bytes AES cannot have made: shorter than the IV and a padded
+    /// block (an empty stream encrypted is 32 bytes), or not whole blocks (stream() gives what it
+    /// can of those, an empty stream for the IV alone; what is written again in full must not lose
+    /// them unnoticed).  No bytes at all are an empty stream, as viewers read them (files write
+    /// empty streams so, encrypted or not)
+    pub fn stream_checked(&self, r: Ref, data: &[u8], filter: Option<&[u8]>, file: bool) -> Option<Vec<u8>> {
+        let aes = matches!(self.stream_method(filter, file), Method::Aes128 | Method::Aes256);
+        if aes && !data.is_empty() && (data.len() < 32 || data.len() % 16 != 0) {
+            return None;
+        }
+        Some(self.stream(r, data, filter, file))
+    }
+
+    /// whether the streams are encrypted wherever the strings are: then the objects of an
+    /// object stream keep the protection of their strings
+    pub fn streams_cover_strings(&self) -> bool {
+        self.strings == Method::None || (self.streams != Method::None && self.files != Method::None)
     }
 
     /// decrypt the strings of an object loaded from the file (not those of a signature's

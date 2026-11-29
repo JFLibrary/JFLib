@@ -11,7 +11,8 @@ use plat::sync::Mutex;
 
 use super::cache::{Cache, Cached};
 use super::secure::Up;
-use super::{candidates, hosts_lookup, loopback_name, not_found, Config, Lookup, TYPE_A, TYPE_AAAA};
+use super::validate::{bogus, Work, Zones, BOGUS_TTL, ZONE_ENTRIES};
+use super::{candidates, hosts_lookup, loopback_name, not_found, Config, Lookup, Security, TYPE_A, TYPE_AAAA};
 
 /// the UDP size offered with EDNS(0) (the DNS flag day 2020: no fragments on common paths)
 pub(super) const EDNS_UDP: u16 = 1232;
@@ -38,6 +39,19 @@ pub enum Reply {
     Failed(u16),
     /// malformed, or not an answer to the query
     Bad,
+}
+
+/// an answer and the message it came in (the validator reads the message's records)
+#[derive(Clone, Debug)]
+pub(super) struct Answer {
+    pub(super) reply: Reply,
+    pub(super) raw: Vec<u8>,
+}
+
+impl Answer {
+    fn of(raw: &[u8], q: &[u8]) -> Answer {
+        Answer { reply: read_reply(raw, q), raw: raw.to_vec() }
+    }
 }
 
 /// a TTL as it may be used: one over 2^31 - 1 is 0 (RFC 2181 8)
@@ -116,7 +130,7 @@ pub fn read_reply(m: &[u8], q: &[u8]) -> Reply {
     if ttl == u32::MAX {
         ttl = 0;
     }
-    Reply::Found(Lookup { name, aliases, records, ttl })
+    Reply::Found(Lookup { name, aliases, records, ttl, security: Security::Unchecked })
 }
 
 /// a message that does not parse: Truncated when it is a truncated answer to q (TC set, the
@@ -137,12 +151,16 @@ fn truncated(m: &[u8], qm: &Message, question: &wire::Question) -> Reply {
 }
 
 /// a query: recursion desired, EDNS(0) with 1232 bytes unless `edns` is false, padded to a
-/// multiple of 128 bytes when `pad` (RFC 8467 4.1) -> None when the name is not one
-pub(super) fn make_query(id: u16, name: &str, rtype: u16, edns: bool, pad: bool) -> Option<Vec<u8>> {
+/// multiple of 128 bytes when `pad` (RFC 8467 4.1); with `dnssec` DO (the signatures and
+/// proofs wanted, RFC 3225) and CD (the server's own validation off: this side checks, RFC
+/// 4035 4.9.2) -> None when the name is not one
+pub(super) fn make_query(id: u16, name: &str, rtype: u16, edns: bool, pad: bool, dnssec: bool) -> Option<Vec<u8>> {
     wire::labels(name)?;
     let mut m = Message::query(id, name, rtype, true);
+    m.header.cd = dnssec;
     if edns {
         let mut e = Edns::new(EDNS_UDP);
+        e.dnssec_ok = dnssec;
         if pad {
             m.set_edns(Some(&e));
             let len = m.to_bytes().len();
@@ -160,7 +178,7 @@ fn random_id() -> u16 {
 }
 
 /// one query over UDP to `server`, waiting `ms` for an answer that fits (others are ignored)
-fn udp_exchange(server: &SocketAddr, q: &[u8], ms: u32) -> Option<Reply> {
+fn udp_exchange(server: &SocketAddr, q: &[u8], ms: u32) -> Option<Answer> {
     let local = if matches!(server.ip, IpAddr::V6(_)) { SocketAddr::new(IpAddr::V6([0; 16]), 0) } else { SocketAddr::new(IpAddr::UNSPECIFIED_V4, 0) };
     let s = UdpSocket::bind(&local).ok()?;
     s.send_to(q, server).ok()?;
@@ -177,9 +195,9 @@ fn udp_exchange(server: &SocketAddr, q: &[u8], ms: u32) -> Option<Reply> {
         if from != *server {
             continue;
         }
-        match read_reply(&buf[..n], q) {
-            Reply::Bad => continue,
-            r => return Some(r),
+        match Answer::of(&buf[..n], q) {
+            Answer { reply: Reply::Bad, .. } => continue,
+            a => return Some(a),
         }
     }
 }
@@ -213,7 +231,7 @@ pub(super) fn framed_read(s: &dyn crate::Stream) -> Option<Vec<u8>> {
 }
 
 /// one query over TCP (answers to other ids on the connection are skipped)
-fn tcp_exchange(server: &SocketAddr, q: &[u8], ms: u32) -> Option<Reply> {
+fn tcp_exchange(server: &SocketAddr, q: &[u8], ms: u32) -> Option<Answer> {
     let s = TcpStream::connect(server, ms).ok()?;
     crate::Stream::set_timeouts(&s, Some(ms), Some(ms));
     if !framed_write(&s, q) {
@@ -224,16 +242,17 @@ fn tcp_exchange(server: &SocketAddr, q: &[u8], ms: u32) -> Option<Reply> {
 
 /// the answer to `q` on a stream: messages with another id are skipped (at most 8); a
 /// truncated one does not count
-pub(super) fn stream_reply(s: &dyn crate::Stream, q: &[u8]) -> Option<Reply> {
+pub(super) fn stream_reply(s: &dyn crate::Stream, q: &[u8]) -> Option<Answer> {
     for _ in 0..8 {
         let m = framed_read(s)?;
         if m.get(..2) != q.get(..2) {
             continue;
         }
-        return Some(match read_reply(&m, q) {
-            Reply::Truncated => Reply::Bad,
-            r => r,
-        });
+        let mut a = Answer::of(&m, q);
+        if a.reply == Reply::Truncated {
+            a.reply = Reply::Bad;
+        }
+        return Some(a);
     }
     None
 }
@@ -246,16 +265,18 @@ enum Got {
 
 /// a resolver with its configuration, its encrypted servers' connections and a cache
 pub struct Resolver {
-    cfg: Config,
+    pub(super) cfg: Config,
     cache: Mutex<Cache>,
     secure: Vec<Up>,
+    /// DNSSEC: what is known of zones (their keys, insecure, bogus) and of names (zone cuts)
+    pub(super) zones: Mutex<Zones>,
 }
 
 impl Resolver {
     /// a resolver of this configuration with a cache of 1000 entries
     pub fn new(cfg: Config) -> Resolver {
         let secure = cfg.secure.iter().map(|s| Up::new(s.clone(), timeout(&cfg))).collect();
-        Resolver { cfg, cache: Mutex::new(Cache::new(CACHE_ENTRIES)), secure }
+        Resolver { cfg, cache: Mutex::new(Cache::new(CACHE_ENTRIES)), secure, zones: Mutex::new(Zones::new(ZONE_ENTRIES)) }
     }
     /// this computer's configuration (Config::system)
     pub fn system() -> Resolver {
@@ -270,9 +291,10 @@ impl Resolver {
     pub fn config(&self) -> &Config {
         &self.cfg
     }
-    /// forgets the cached answers
+    /// forgets the cached answers (and what DNSSEC knows of zones)
     pub fn clear_cache(&self) {
         self.cache.lock().clear();
+        self.zones.lock().clear();
     }
 
     /// the records of `name` of type `rtype` (see the top of dns.rs)
@@ -359,9 +381,23 @@ impl Resolver {
             return Ok(match c {
                 Cached::Found(l) => Got::Found(l),
                 Cached::NoName => Got::NoName,
+                Cached::Bogus => return Err(bogus()),
             });
         }
-        let reply = if self.secure.is_empty() { self.ask_plain(name, rtype)? } else { self.ask_secure(name, rtype)? };
+        let answer = self.ask_raw(name, rtype)?;
+        let reply = match &self.cfg.dnssec {
+            Some(d) => {
+                let mut work = Work::new(d);
+                match self.validate(name, rtype, answer, &mut work) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        self.cache.lock().put(name, rtype, Cached::Bogus, BOGUS_TTL, plat::time_us());
+                        return Err(e);
+                    }
+                }
+            }
+            None => answer.reply,
+        };
         let now = plat::time_us();
         Ok(match reply {
             Reply::Found(l) => {
@@ -376,29 +412,36 @@ impl Resolver {
         })
     }
 
+    /// one name and type from the servers, with DO and CD when DNSSEC is on: the answer and its
+    /// message, NOERROR or NXDOMAIN (anything else is an error)
+    pub(super) fn ask_raw(&self, name: &str, rtype: u16) -> NetResult<Answer> {
+        if self.secure.is_empty() { self.ask_plain(name, rtype) } else { self.ask_secure(name, rtype) }
+    }
+
     /// over the plain name servers: UDP, TCP when truncated, without EDNS after a FORMERR
-    fn ask_plain(&self, name: &str, rtype: u16) -> NetResult<Reply> {
+    fn ask_plain(&self, name: &str, rtype: u16) -> NetResult<Answer> {
         if self.cfg.nameservers.is_empty() {
             return Err(NetError::new(NetErrorKind::Other, 0));
         }
         let ms = timeout(&self.cfg);
         let mut edns = true;
-        let mut q = make_query(random_id(), name, rtype, true, false).ok_or_else(not_found)?;
+        let dnssec = self.cfg.dnssec.is_some();
+        let mut q = make_query(random_id(), name, rtype, true, false, dnssec).ok_or_else(not_found)?;
         let mut failed = false;
         for _round in 0..attempts(&self.cfg) {
             for server in &self.cfg.nameservers {
                 let mut r = udp_exchange(server, &q, ms);
-                if r == Some(Reply::NoEdns) && edns {
+                if r.as_ref().is_some_and(|a| a.reply == Reply::NoEdns) && edns {
                     edns = false;
-                    q = make_query(random_id(), name, rtype, false, false).ok_or_else(not_found)?;
+                    q = make_query(random_id(), name, rtype, false, false, dnssec).ok_or_else(not_found)?;
                     r = udp_exchange(server, &q, ms);
                 }
-                if r == Some(Reply::Truncated) {
+                if r.as_ref().is_some_and(|a| a.reply == Reply::Truncated) {
                     r = tcp_exchange(server, &q, ms);
                 }
                 match r {
-                    Some(r @ (Reply::Found(_) | Reply::NoName(_))) => return Ok(r),
-                    Some(Reply::Failed(_)) => failed = true,
+                    Some(a) if matches!(a.reply, Reply::Found(_) | Reply::NoName(_)) => return Ok(a),
+                    Some(Answer { reply: Reply::Failed(_), .. }) => failed = true,
                     _ => {}
                 }
             }
@@ -407,13 +450,13 @@ impl Resolver {
     }
 
     /// over the encrypted servers only
-    fn ask_secure(&self, name: &str, rtype: u16) -> NetResult<Reply> {
+    fn ask_secure(&self, name: &str, rtype: u16) -> NetResult<Answer> {
         let mut failed = false;
         let mut last = NetErrorKind::TimedOut;
         for _round in 0..attempts(&self.cfg) {
             for up in &self.secure {
-                match up.ask(name, rtype) {
-                    Ok(r @ (Reply::Found(_) | Reply::NoName(_))) => return Ok(r),
+                match up.ask(name, rtype, self.cfg.dnssec.is_some()) {
+                    Ok(a) if matches!(a.reply, Reply::Found(_) | Reply::NoName(_)) => return Ok(a),
                     // an authenticated server's answer that does not count (an HTTP status other
                     // than 200, a malformed message): it failed, it did not stay silent
                     Ok(_) => failed = true,
@@ -445,5 +488,5 @@ fn loopback(name: &str, rtype: u16) -> Lookup {
         }
         _ => Vec::new(),
     };
-    Lookup { name: n, aliases: Vec::new(), records, ttl: 0 }
+    Lookup { name: n, aliases: Vec::new(), records, ttl: 0, security: Security::Unchecked }
 }

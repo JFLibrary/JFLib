@@ -1,7 +1,7 @@
 """ct_check.py -- lib/crypto's secret-dependent operations take the same way for every secret.
     python tools/ct_check.py [--opt release,dev,o3,s,z] [--only T,..] [--seeds N] [--crypto DIR] [--step] [--wasm]
 Builds tools/ct_check/probe.rs against lib/crypto (or the crate in DIR) at each optimization level
-below and lets it run every operation of its list (X25519, Ed25519, P-256, P-384, ECDSA signing,
+below and lets it run every operation of its list (X25519, Ed25519, Ed448, P-256, P-384, ECDSA signing,
 ML-KEM, EAP-PWD, the RSA / DH exponentiation, the AEADs, AES, MACs, SHA-3 and SHAKE, KDFs,
 Argon2id, Base64 and hex, and with this
 repository's crypto the key files of netio: PEM / PKCS #8 and OpenSSH) with SEEDS different secrets under

@@ -13,6 +13,11 @@
 //        applies to the extra CAs as well, and its answer is the whole answer.  Some(Err) says
 //        why the system refuses.  Linux: None (netio checks against the bundle, then the extra
 //        CAs).  Android: None as well (the same way with the system's CA folders).
+//   verify_tls_server_chain(chain, host, ocsp, extra, time) -> Option<Result<Vec<Vec<u8>>, Refused>>
+//        the same, and on a yes the chain the system built (DER, leaf first, up to the root or
+//        extra CA it trusts, a root the server left out included): Windows the first simple
+//        chain of CryptoAPI's chain context, Apple SecTrustCopyCertificateChain.  Linux,
+//        Android: None
 //   verify_tls_server_roots(chain, host, roots, time) -> Option<Result<(), Refused>>
 //        the same with only these CAs as trust anchors (DER), not the system's: nothing
 //        fetched, no revocation; the system's checks against a PKI of one's own
@@ -137,6 +142,11 @@ pub fn android_ca_dir() -> Option<&'static str> {
 
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn verify_tls_server(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<(), Refused>> {
+    None
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+pub fn verify_tls_server_chain(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>> {
     None
 }
 
@@ -302,6 +312,44 @@ mod win {
         pub extra: *mut c_void,
     }
 
+    #[repr(C)]
+    pub struct TrustStatus {
+        pub error: u32,
+        pub info: u32,
+    }
+
+    // CERT_CHAIN_CONTEXT and CERT_SIMPLE_CHAIN up to their arrays (both start the same way),
+    // CERT_CHAIN_ELEMENT up to its certificate, CERT_CONTEXT up to its DER: only these fields
+    // are read, through pointers CryptoAPI hands out
+    #[repr(C)]
+    pub struct ChainContext {
+        pub size: u32,
+        pub trust: TrustStatus,
+        pub count: u32,
+        pub chains: *const *const SimpleChain,
+    }
+
+    #[repr(C)]
+    pub struct SimpleChain {
+        pub size: u32,
+        pub trust: TrustStatus,
+        pub count: u32,
+        pub elements: *const *const ChainElement,
+    }
+
+    #[repr(C)]
+    pub struct ChainElement {
+        pub size: u32,
+        pub cert: *const CertContext,
+    }
+
+    #[repr(C)]
+    pub struct CertContext {
+        pub encoding: u32,
+        pub der: *const u8,
+        pub len: u32,
+    }
+
     crate::win_dll::system_dll! { "crypt32.dll" {
         pub fn CertCreateCertificateContext(enc: u32, der: *const u8, len: u32) -> *const c_void = core::ptr::null();
         pub fn CertFreeCertificateContext(ctx: *const c_void) -> i32 = 0;
@@ -329,6 +377,33 @@ mod win {
             store
         }
     }
+
+    /// the certificates of a chain context's first simple chain, DER: the leaf first, up to
+    /// the root it ends in (the later simple chains are those of CTL signers, not this path)
+    pub unsafe fn chain_ders(ch: *const c_void) -> alloc::vec::Vec<alloc::vec::Vec<u8>> {
+        let mut out = alloc::vec::Vec::new();
+        // SAFETY: the caller's chain context, not freed yet; each pointer is checked before it
+        // is followed, each DER copied while the context lives.
+        unsafe {
+            let ctx = &*(ch as *const ChainContext);
+            if (ctx.size as usize) < core::mem::size_of::<ChainContext>() || ctx.count == 0 || ctx.chains.is_null() || (*ctx.chains).is_null() {
+                return out;
+            }
+            let simple = &**ctx.chains;
+            if (simple.size as usize) < core::mem::size_of::<SimpleChain>() || simple.elements.is_null() {
+                return out;
+            }
+            for i in 0..simple.count as usize {
+                let el = *simple.elements.add(i);
+                if el.is_null() || (*el).cert.is_null() || (*(*el).cert).der.is_null() {
+                    break;
+                }
+                let c = &*(*el).cert;
+                out.push(core::slice::from_raw_parts(c.der, c.len as usize).to_vec());
+            }
+        }
+        out
+    }
 }
 
 /// the refusal of the SSL policy's status code
@@ -352,22 +427,34 @@ fn refused_win(code: u32) -> Refused {
 
 #[cfg(windows)]
 pub fn verify_tls_server(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<(), Refused>> {
-    // the extra CAs only where the system's roots give no path (CERT_E_UNTRUSTEDROOT and the
-    // like), then as CryptoAPI's only roots: its policy holds for them too, and a chain it
-    // refused for another reason (revoked, expired, another name) is not tried again
-    Some(match verify_win(chain, host, ocsp, None, time) {
-        Err(e) if e.reason == Reason::UnknownCa && !extra.is_empty() => verify_win(chain, host, ocsp, Some(extra), time),
-        r => r,
-    })
+    Some(verify_win_extra(chain, host, ocsp, extra, time, false).map(|_| ()))
+}
+
+#[cfg(windows)]
+pub fn verify_tls_server_chain(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>> {
+    Some(verify_win_extra(chain, host, ocsp, extra, time, true))
 }
 
 #[cfg(windows)]
 pub fn verify_tls_server_roots(chain: &[&[u8]], host: &str, roots: &[&[u8]], time: i64) -> Option<Result<(), Refused>> {
-    Some(verify_win(chain, host, None, Some(roots), time))
+    Some(verify_win(chain, host, None, Some(roots), time, false).map(|_| ()))
 }
 
+/// the system's roots, then the extra CAs; with `want` the chain built (else an empty one)
 #[cfg(windows)]
-fn verify_win(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, roots: Option<&[&[u8]]>, time: i64) -> Result<(), Refused> {
+fn verify_win_extra(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64, want: bool) -> Result<Vec<Vec<u8>>, Refused> {
+    // the extra CAs only where the system's roots give no path (CERT_E_UNTRUSTEDROOT and the
+    // like), then as CryptoAPI's only roots: its policy holds for them too, and a chain it
+    // refused for another reason (revoked, expired, another name) is not tried again
+    match verify_win(chain, host, ocsp, None, time, want) {
+        Err(e) if e.reason == Reason::UnknownCa && !extra.is_empty() => verify_win(chain, host, ocsp, Some(extra), time, want),
+        r => r,
+    }
+}
+
+/// CryptoAPI's check; with `want` and a yes, the chain it built (DER, leaf first)
+#[cfg(windows)]
+fn verify_win(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, roots: Option<&[&[u8]]>, time: i64, want: bool) -> Result<Vec<Vec<u8>>, Refused> {
     use core::ffi::c_void;
     use core::ptr::{null, null_mut};
     use win::*;
@@ -437,14 +524,16 @@ fn verify_win(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, roots: Option<&[
             let pp = PolicyPara { size: core::mem::size_of::<PolicyPara>() as u32, flags: IGNORE_ALL_REV_UNKNOWN, extra: &extra as *const SslExtra as *const c_void };
             let mut st = PolicyStatus { size: core::mem::size_of::<PolicyStatus>() as u32, error: 0, chain_index: 0, element_index: 0, extra: null_mut() };
             let r = CertVerifyCertificateChainPolicy(CHAIN_POLICY_SSL, ch, &pp, &mut st);
-            CertFreeCertificateChain(ch);
-            if r == 0 {
+            let r = if r == 0 {
                 Err(Refused::new(Reason::Other, "the SSL policy could not be checked (CryptoAPI)"))
             } else if st.error == 0 {
-                Ok(())
+                // the path CryptoAPI built, read before the chain is freed
+                Ok(if want { chain_ders(ch) } else { Vec::new() })
             } else {
                 Err(refused_win(st.error))
-            }
+            };
+            CertFreeCertificateChain(ch);
+            r
         };
         if !engine.is_null() {
             CertFreeCertificateChainEngine(engine);
@@ -469,12 +558,17 @@ pub fn root_bundle() -> Option<Vec<u8>> {
 
 #[cfg(target_vendor = "apple")]
 pub fn verify_tls_server(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<(), Refused>> {
-    Some(apple::verify(chain, host, ocsp, apple::Anchors::System(extra), time))
+    Some(apple::verify(chain, host, ocsp, apple::Anchors::System(extra), time, false).map(|_| ()))
+}
+
+#[cfg(target_vendor = "apple")]
+pub fn verify_tls_server_chain(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>> {
+    Some(apple::verify(chain, host, ocsp, apple::Anchors::System(extra), time, true))
 }
 
 #[cfg(target_vendor = "apple")]
 pub fn verify_tls_server_roots(chain: &[&[u8]], host: &str, roots: &[&[u8]], time: i64) -> Option<Result<(), Refused>> {
-    Some(apple::verify(chain, host, None, apple::Anchors::Only(roots), time))
+    Some(apple::verify(chain, host, None, apple::Anchors::Only(roots), time, false).map(|_| ()))
 }
 
 /// macOS and iOS: the Security framework builds and checks the chain (leaf first, DER) for a TLS
@@ -498,6 +592,10 @@ mod apple {
         fn CFErrorCopyDescription(e: CfRef) -> CfRef;
         fn CFErrorGetCode(e: CfRef) -> isize;
         fn CFStringGetCString(s: CfRef, buf: *mut u8, n: isize, encoding: u32) -> u8;
+        fn CFArrayGetCount(a: CfRef) -> isize;
+        fn CFArrayGetValueAtIndex(a: CfRef, i: isize) -> CfRef;
+        fn CFDataGetLength(d: CfRef) -> isize;
+        fn CFDataGetBytePtr(d: CfRef) -> *const u8;
         fn CFRelease(r: CfRef);
     }
     #[link(name = "Security", kind = "framework")]
@@ -511,6 +609,9 @@ mod apple {
         fn SecTrustSetAnchorCertificates(trust: CfRef, anchors: CfRef) -> i32;
         fn SecTrustSetAnchorCertificatesOnly(trust: CfRef, only: u8) -> i32;
         fn SecTrustEvaluateWithError(trust: CfRef, error: *mut CfRef) -> u8;
+        // macOS 12, iOS 15 (JFLib's least: 13.0, 16.0; build_rs.py APPLE_MIN)
+        fn SecTrustCopyCertificateChain(trust: CfRef) -> CfRef;
+        fn SecCertificateCopyData(cert: CfRef) -> CfRef;
     }
     const UTF8: u32 = 0x0800_0100;
 
@@ -585,7 +686,37 @@ mod apple {
         }
     }
 
-    pub fn verify(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, anchors: Anchors, time: i64) -> Result<(), Refused> {
+    /// the certificates of an evaluated trust's chain, DER: the leaf first, up to its anchor
+    unsafe fn chain_ders(trust: CfRef) -> Vec<Vec<u8>> {
+        let mut out = Vec::new();
+        // SAFETY: the caller's evaluated trust; the array and each data are released once, the
+        // certificates in the array are not ours (Get rule); the bytes are copied while their
+        // data lives.
+        unsafe {
+            let array = SecTrustCopyCertificateChain(trust);
+            if array.is_null() {
+                return out;
+            }
+            for i in 0..CFArrayGetCount(array) {
+                let cert = CFArrayGetValueAtIndex(array, i);
+                let data = if cert.is_null() { core::ptr::null() } else { SecCertificateCopyData(cert) };
+                if data.is_null() {
+                    break;
+                }
+                let (p, n) = (CFDataGetBytePtr(data), CFDataGetLength(data));
+                if !p.is_null() && n > 0 {
+                    out.push(core::slice::from_raw_parts(p, n as usize).to_vec());
+                }
+                CFRelease(data);
+            }
+            CFRelease(array);
+        }
+        out
+    }
+
+    /// the Security framework's check; with `want` and a yes, the chain it built (DER, leaf
+    /// first, up to its anchor)
+    pub fn verify(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, anchors: Anchors, time: i64, want: bool) -> Result<Vec<Vec<u8>>, Refused> {
         if chain.is_empty() {
             return Err(Refused::new(Reason::Other, "no certificate"));
         }
@@ -638,12 +769,14 @@ mod apple {
             }
             let mut err: CfRef = core::ptr::null();
             let ok = SecTrustEvaluateWithError(trust, &mut err) != 0;
+            // the path the framework built, read before the trust is released
+            let built = if ok && want { chain_ders(trust) } else { Vec::new() };
             CFRelease(trust);
             if ok {
                 if !err.is_null() {
                     CFRelease(err);
                 }
-                return Ok(());
+                return Ok(built);
             }
             Err(refused(err))
         }

@@ -16,8 +16,9 @@
 //                     (Config::system; search domains as for resolve)
 //   Resolver::new(Config) / Resolver::system()   lookups with a cache: lookup(name, rtype),
 //                     resolve(host, port), with_cache(entries), clear_cache()
-//   Lookup { name, aliases, records, ttl }   the records (netpkt::dns::Rr) of the asked type,
-//                     of the name the CNAME chain led to (aliases: the names before it)
+//   Lookup { name, aliases, records, ttl, security }   the records (netpkt::dns::Rr) of the
+//                     asked type, of the name the CNAME chain led to (aliases: the names before
+//                     it); security: what DNSSEC says (Secure, Insecure; Unchecked when it is off)
 //   Config::system()                    /etc/hosts + /etc/resolv.conf; Windows: the hosts file
 //                                       of %SystemRoot% and the DNS servers of the adapters
 //                                       (plat::net::dns_servers); Android: no name servers
@@ -28,6 +29,9 @@
 //                     with a tls::ClientConfig of one's own (a private CA, a pinned key)
 //   read_reply(answer, query) -> Reply   what an answer to one of these queries says (the
 //                     checks below), for a transport of the caller's
+//   Config { dnssec: Some(Dnssec::root()), .. }   DNSSEC validation (off by default): the root's
+//                     keys as anchors, or others (Dnssec::none().anchor(zone, ds)); RSA/SHA-1
+//                     with .sha1(true); a bogus answer is NetErrorKind::Other with code BOGUS
 //
 // Name servers on IPv6 link-local addresses carry their zone into the socket address
 // (sin6_scope_id): "nameserver fe80::1%eth0" (the interface by name or by number, "%2";
@@ -73,7 +77,31 @@
 // for the next query (a new one when the server closed it).  HTTPS: POST of the query with id 0
 // (RFC 8484 4.1) as application/dns-message, an answer counts with status 200 and that type;
 // the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
-// URL's host); connections kept (Client's Pool).  Not here: DNSSEC validation, mDNS.
+// URL's host); connections kept (Client's Pool).  Not here: mDNS.
+//
+// DNSSEC (Config::dnssec; validate.rs, netpkt::dnssec): queries carry DO and CD (RFC 4035
+// 4.9.2: the server's validation off, this side checks), so the server must pass signatures
+// through (systemd-resolved, Unbound, the public resolvers do).  Every RRset an answer is made
+// of is checked against the keys of the zone that signed it, and those keys up to an anchor:
+// each zone's DNSKEY RRset must be signed by a key a DS of its parent names (or an anchor), each
+// DS RRset by the parent's keys.  The DNSKEY and DS records are asked for as needed and what they
+// showed is kept per zone (500 zones, their TTL, at most a day).  NXDOMAIN and NODATA need their
+// NSEC or NSEC3 proof (RFC 4035 5.4, RFC 5155 8; empty non-terminals, wildcards, RFC 9824's
+// compact answers, which come back as NXDOMAIN), a wildcard's answer the proof that the name
+// itself is not there, a DNAME's CNAME may be unsigned.  Unsigned data is checked from the
+// anchor down, one DS query per label, until a delegation turns out unsigned.  A secure answer is
+// kept no longer than its signatures hold (RFC 4035 5.3.3).  Secure: all of
+// it verified.  Insecure: part of it lies below a delegation without DS (by NSEC, NSEC3 or
+// opt-out), below DS records of no supported algorithm or digest, or is denied by NSEC3 with more
+// than 50 iterations (RFC 9276), or no anchor is above it.  Anything else is bogus: refused, and
+// kept 30 s so it is not checked again at once.  Algorithms: RSA/SHA-256, RSA/SHA-512, ECDSA
+// P-256 and P-384, Ed25519, Ed448; RSA/SHA-1 (5, 7) counts as unsupported (RFC 9905) unless
+// Dnssec::sha1 says else; DS digests SHA-1, SHA-256, SHA-384 (a SHA-1 one is ignored beside
+// the others, RFC 4509 3).  Signatures hold from their inception to their expiration with a
+// tenth of that span as skew (one hour to a day).  One lookup may cost 48 queries and 64
+// signatures at most (KeyTrap, CVE-2023-50387); beyond that it is bogus.  The anchors of
+// Dnssec::root are the root zone's KSK-2017 and KSK-2024 (no RFC 5011 tracking: a later
+// rollover needs new ones).
 //
 // The app's permissions: a name its net.connect rules do not cover fails with
 // NetErrorKind::Denied before any query; the addresses of a covered name are registered
@@ -85,6 +113,7 @@
 mod cache;
 mod resolver;
 mod secure;
+mod validate;
 
 use alloc::format;
 use alloc::string::String;
@@ -93,6 +122,7 @@ use alloc::vec::Vec;
 use plat::net::{IpAddr, NetError, NetErrorKind, NetResult, SocketAddr};
 
 pub use resolver::{read_reply, Reply, Resolver};
+pub use netpkt::dnssec::Policy;
 pub use secure::Server;
 
 const TYPE_A: u16 = 1;
@@ -112,6 +142,69 @@ pub struct Config {
     pub timeout_ms: u32,
     /// rounds over the servers (0: 2)
     pub attempts: u32,
+    /// DNSSEC validation (None: off): answers checked against these trust anchors, the bogus
+    /// ones refused (NetErrorKind::Other, code BOGUS), Lookup::security for the rest
+    pub dnssec: Option<Dnssec>,
+}
+
+/// NetError::code of an answer DNSSEC refuses (bogus): Extended DNS Error 6, "DNSSEC Bogus"
+/// (RFC 8914), negated so that it is no operating system's error code
+pub const BOGUS: i32 = -6;
+
+/// what DNSSEC says of a Lookup
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Security {
+    /// not checked: DNSSEC validation is off (Config::dnssec), or the name is localhost
+    Unchecked,
+    /// every record of the answer (the CNAME chain too, or the proof that there is none)
+    /// verified up to a trust anchor
+    Secure,
+    /// part of the answer is provably unsigned: below a delegation without DS, DS records of
+    /// unsupported algorithms or digests only, NSEC3 opt-out or too many iterations
+    Insecure,
+}
+
+/// DNSSEC validation's settings (Config::dnssec)
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Dnssec {
+    /// where the chain of trust starts: DS records of these zones' keys ("." the root)
+    pub anchors: Vec<(String, netpkt::dns::Ds)>,
+    /// the algorithms that count (RSA/SHA-1 not, RFC 9905; Policy::sha1 turns it on)
+    pub policy: netpkt::dnssec::Policy,
+}
+
+impl Dnssec {
+    /// the root zone's key signing keys as anchors: KSK-2017 (20326) and KSK-2024 (38696), as
+    /// IANA publishes them (root-anchors.xml); RFC 9905's policy
+    pub fn root() -> Dnssec {
+        let ds = |key_tag: u16, digest: &str| netpkt::dns::Ds { key_tag, algorithm: 8, digest_type: 2, digest: crypto::unhex(digest).unwrap_or_default() };
+        Dnssec {
+            anchors: alloc::vec![
+                (String::from("."), ds(20326, "e06d44b80b8f1d39a95c0b0d7c65d08458e880409bbc683457104237c7f8ec8d")),
+                (String::from("."), ds(38696, "683d2d0acb8c9b712a1948b27f741219298d0a450d612c483af444a4c0fb2b16")),
+            ],
+            policy: netpkt::dnssec::Policy::new(),
+        }
+    }
+
+    /// no anchors: only those added with `anchor` (a zone of one's own, a test)
+    pub fn none() -> Dnssec {
+        Dnssec { anchors: Vec::new(), policy: netpkt::dnssec::Policy::new() }
+    }
+
+    /// one more trust anchor: a DS record of the zone's key
+    pub fn anchor(mut self, zone: &str, ds: netpkt::dns::Ds) -> Dnssec {
+        self.anchors.push((String::from(zone), ds));
+        self
+    }
+
+    /// RSA/SHA-1 (algorithms 5 and 7) counts as supported (RFC 9905: operators treat it as not)
+    pub fn sha1(mut self, on: bool) -> Dnssec {
+        self.policy.sha1 = on;
+        self
+    }
 }
 
 impl Config {
@@ -186,6 +279,8 @@ pub struct Lookup {
     pub records: Vec<netpkt::dns::Rr>,
     /// how many seconds the answer may be kept (the lowest TTL, of the chain too)
     pub ttl: u32,
+    /// what DNSSEC says of the answer (Unchecked when validation is off)
+    pub security: Security,
 }
 
 /// the addresses of a hosts file's lines for `name` (names compare case-insensitively)
@@ -272,7 +367,7 @@ fn loopback_name(h: &str) -> bool {
 
 /// a name without its final dot when that dot is the root's, and whether there was one ("a\."
 /// ends in an escaped dot, part of its label)
-fn strip_root(h: &str) -> (&str, bool) {
+pub(crate) fn strip_root(h: &str) -> (&str, bool) {
     let b = h.as_bytes();
     if b.last() != Some(&b'.') {
         return (h, false);
