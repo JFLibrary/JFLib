@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- CMS and time stamps (U24b): `cms::SignedDataBuilder` (detached or attached content, signed attributes contentType / messageDigest / signingCertificateV2 / signingTime as DER, `signed_attrs` and `finish` for signers elsewhere, `sign` with a `PrivateKey`; RSA PKCS #1 v1.5, RSA-PSS, ECDSA, Ed25519), `cms::SignedData::parse` (BER normalized in place, bounded, zero bytes after it taken) with `SignerInfo::verify` (contentType, messageDigest, ESS v1 and v2, the signature) and the attributes, `cms::timestamp_request`, `TimeStampResp`, `TstInfo`, `verify_timestamp`, `TimeStampBuilder` for a private TSA, `revocation_info_archival` (Adobe's attribute).
+- PKCS #12 (U24b): `pkcs12::parse` (the MAC of RFC 7292 Appendix B over SHA-1 or SHA-2, PBMAC1 of RFC 9579; PBES2 with PBKDF2 and AES-128/192/256-CBC; shrouded and plain key bags, certificate bags, nested safe contents; key and certificate paired by localKeyId or key; the legacy 3DES / RC2 schemes refused with how to convert; at most 2 000 000 iterations) and `pkcs12::build` / `build_with` (AES-256-CBC, PBKDF2-HMAC-SHA-256, MAC SHA-256).
+- `Usage::Document` and `Usage::TimeStamp` for `verify_chain` and `check_leaf` (RFC 3161 2.3: exactly timeStamping, critical; key usage nonRepudiation counts for both), `Cert::eku_critical`, `KU_NON_REPUDIATION`.
+
 - The crate: netio's X.509 and DER code (`netio::x509`, `netio::der`, which stay as paths), with
   its own `IpAddr` (the octets of an address, `parse`, the text form of RFC 5952, `from_octets`,
   `octets`), and what netpkt's certificates had: the subject's organization and the issuer's

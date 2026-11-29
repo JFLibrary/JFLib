@@ -35,9 +35,11 @@
 // code -> CID), and without a ToUnicode the text of Adobe's four CJK collections through their
 // CID -> Unicode tables (9.10.2); both unpacked once per document.
 //
-// Not here: the image filters for decode_until_image (it stops before DCT, JPX, JBIG2 and
-// CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures.  pdf::edit
-// changes a document and saves it as an incremental update (forms filled in and flattened).
+// Revisions: revision_ends gives where each incremental update ends, revision(end) the document
+// as it was there (same password).  Not here: the image filters for decode_until_image (it
+// stops before DCT, JPX, JBIG2 and CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2).
+// pdf::edit changes a document and saves it as an incremental update (forms filled in and
+// flattened); pdf::sign signs it and checks its signatures.
 
 mod cmap;
 mod content;
@@ -190,6 +192,8 @@ pub struct Document {
     /// the predefined CMaps of lib/cidmap and the CID -> Unicode tables, unpacked once
     cidmaps: RefCell<BTreeMap<Vec<u8>, Option<Rc<cidmap::CMap>>>>,
     cid_texts: RefCell<BTreeMap<cidmap::Collection, Rc<cidmap::ToUnicode>>>,
+    /// the password it was opened with: an earlier revision opens with it (revision())
+    password: String,
 }
 
 impl Document {
@@ -229,6 +233,7 @@ impl Document {
             render: render::Cache::default(),
             cidmaps: RefCell::new(BTreeMap::new()),
             cid_texts: RefCell::new(BTreeMap::new()),
+            password: opt.password.clone(),
         };
         doc.setup_crypt(&opt.password)?;
         // a catalog that does not load: rebuild from the objects
@@ -317,6 +322,37 @@ impl Document {
     /// the password given was the owner password
     pub fn opened_as_owner(&self) -> bool {
         self.crypt.as_ref().is_some_and(|c| c.owner)
+    }
+
+    /// where each revision of the file ends: after each %%EOF that follows a startxref (and
+    /// the end of line after it); the last is the file's end or before it
+    pub fn revision_ends(&self) -> Vec<usize> {
+        let d = &self.data;
+        let mut out = Vec::new();
+        let mut i = 0;
+        while let Some(p) = lex::find(d, b"%%EOF", i) {
+            i = p + 5;
+            let before = &d[p.saturating_sub(64)..p];
+            if !before.windows(9).any(|w| w == b"startxref") {
+                continue;
+            }
+            let mut end = p + 5;
+            if d.get(end) == Some(&b'\r') {
+                end += 1;
+            }
+            if d.get(end) == Some(&b'\n') {
+                end += 1;
+            }
+            out.push(end);
+        }
+        out
+    }
+
+    /// the file as it was up to `end` (a revision's end, revision_ends), opened with the same
+    /// password and limits
+    pub fn revision(&self, end: usize) -> Result<Document, Error> {
+        let end = end.min(self.data.len());
+        Document::open_with(self.data[..end].to_vec(), &Options { password: self.password.clone(), max_stream: self.max_stream })
     }
 
     /// the cross-reference was rebuilt from the objects of the file

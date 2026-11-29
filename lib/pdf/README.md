@@ -166,13 +166,32 @@ gone. It keeps the encryption, removes it, or encrypts anew with AES-256 or AES-
 passwords and permissions; changing the encryption of an encrypted file needs its owner password.
 A file with signatures is written in full only when you allow them to break.
 
+**Signing** (`pdf::sign`) adds a signature in an incremental update, after the update's other
+changes: into an empty signature field or a new one (invisible, or visible with its text), as
+PAdES (ETSI.CAdES.detached, the European standard) or adbe.pkcs7.detached, with a key of the
+program or of a PKCS #12 file (`KeySigner`), or of any `Signer` (a smartcard, an HSM, a signing
+service); `prepare` and `finish` sign in two steps. A time stamp of a TSA (the caller sends the
+request, e.g. with netio's HTTP client) makes it PAdES B-T; `add_dss` (certificates, OCSP
+responses, CRLs; `dss_needs` says which) and a document time stamp (`timestamp`) make it B-LT
+and B-LTA. A certification (DocMDP) says what may change after it; a FieldMDP lock which fields
+may not. An encrypted file is signed with its encryption.
+
+**Checking** (`sign::verify`) checks each signature: its byte ranges and their place (against
+signature wrapping and forgery), the CMS (digest, ESS, signature), its time stamp, the chain to
+the roots you trust at the time stamp's time, OCSP responses of the DSS, and what changed after
+it, judged by its certification and locks (against the incremental saving and shadow attacks):
+Valid, Invalid with why, or Unknown (no trusted root, SHA-1, ...). CRLs are reported, not
+checked.
+
 tools/pdf_form_check.py checks the filled and flattened files of its forms with qpdf (no errors,
 the values set), Poppler (the values it reads, pages drawn alike, forms Poppler filled read back),
 pdfsig (a signature still verifies over the bytes it signed after a field is filled) and
 Ghostscript (reads them). tools/pdf_sign_check.py checks the encrypted files of the writer and
 the files written in full with qpdf (no errors, the passwords, the permissions; qpdf encrypts the
 files we decrypt), Poppler (the passwords, the permissions, the same text), pdftoppm (drawn
-alike) and Ghostscript.
+alike) and Ghostscript; and the signatures with pdfsig (valid, the whole file signed), `openssl
+cms -verify` (the CMS over the byte ranges) and `openssl ts -verify`, PKCS #12 files of OpenSSL
+and Python's cryptography, and files they signed, which `sign::verify` checks.
 
 ## How it is used
 
@@ -258,6 +277,22 @@ let doc = read::Document::open_with(old, &read::Options { password: "owner".into
 let enc = Encryption::aes256("new", "new owner");
 let again = Update::new(&doc).save_full(&Full { security: Security::Encrypt(&enc), ..Full::default() })?;
 let clear = Update::new(&doc).save_full(&Full { security: Security::None, ..Full::default() })?;
+```
+
+Signing a document, and checking its signatures:
+
+```rust
+use jflib::pdf::sign::{self, KeySigner, SignOptions, Trust};
+
+let signer = KeySigner::from_pkcs12(&p12_bytes, "password")?;
+let doc = read::Document::open(bytes)?;
+let tsa = |req: &[u8]| post_to_tsa(req);                // the TimeStampResp of your TSA
+let signed = Update::new(&doc).sign(&signer, &SignOptions { field: "Signature1", reason: Some("approved"), timestamp: Some(&tsa), ..SignOptions::default() })?;
+
+let report = sign::verify(&read::Document::open(signed)?, &Trust { anchors: &roots, ..Trust::default() });
+for s in &report.signatures {
+    println!("{}: {:?} ({:?})", s.field, s.status, s.signer.as_ref().map(|c| &c.subject_cn));
+}
 ```
 
 And drawing one:

@@ -22,6 +22,8 @@ rt.workspace = true
 gfx.workspace = true
 compress.workspace = true
 crypto.workspace = true
+# signing and checking signatures: CMS, time stamps, PKCS #12, certificate paths
+x509.workspace = true
 text_shape.workspace = true
 # drawing pages: glyph outlines (TrueType, CFF), the system's fonts, JPEG, JPEG 2000 and JBIG2 images
 text.workspace = true
