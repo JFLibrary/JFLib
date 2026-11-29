@@ -7,7 +7,8 @@ fixtures, Ghostscript, LibreOffice, cairo, the system's PDFs) and pages made her
   - paths: fill rules, curves, caps, joins, miter limits, dashes, hairlines, a stroke under a
     non-uniform matrix, clipping paths inside each other
   - colours: every colour space (Indexed, Separation with type 2 and type 4 functions, DeviceN,
-    Lab, ICCBased, CalRGB, Separation /All)
+    Lab, ICCBased RGB and CMYK, CalRGB, Separation /All; tools/icc_pdf_check.py checks ICC
+    profiles closely)
   - shadings: axial, radial (with and without Extend), function-based, free-form and lattice
     triangles, Coons and tensor-product patches (also with bit widths that are not bytes),
     shading patterns
@@ -135,6 +136,8 @@ def colours(d):
     samp = doc.stream(b"/FunctionType 0 /Domain [0 1] /Range [0 1 0 1 0 1] /Size [3] /BitsPerSample 8", bytes([255, 0, 0, 0, 255, 0, 0, 0, 255]))
     icc_path = Path("/usr/share/color/icc/ghostscript/srgb.icc")
     icc = doc.stream(b"/N 3 /Alternate /DeviceRGB", icc_path.read_bytes()) if icc_path.exists() else None
+    cmyk_path = Path("/usr/share/color/icc/ghostscript/default_cmyk.icc")
+    icc4 = doc.stream(b"/N 4 /Alternate /DeviceCMYK", cmyk_path.read_bytes()) if cmyk_path.exists() else None
     cs = (b"/ColorSpace << /CS0 [/Indexed /DeviceRGB 3 <ff0000 00ff00 0000ff ffff00>] "
           b"/CS1 [/Separation /Spot /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 0.5 1 0] /N 1 >>] "
           b"/CS2 [/Separation /Spot2 /DeviceRGB %d 0 R] /CS3 [/DeviceN [/Cyan /Magenta] /DeviceCMYK %d 0 R] "
@@ -143,12 +146,16 @@ def colours(d):
           b"/CS8 [/Separation /Ramp /DeviceRGB %d 0 R] " % (ps, psn, samp))
     if icc:
         cs += b"/CS5 [/ICCBased %d 0 R] " % icc
+    if icc4:
+        cs += b"/CS9 [/ICCBased %d 0 R] " % icc4
     cs += b">>"
     rows = [b"0.5 g", b"0.2 0.6 0.9 rg", b"0 0 0 0.5 k", b"0.2 0.3 0.4 0.1 k", b"/CS0 cs 2 sc", b"/CS0 cs 3 sc", b"/CS1 cs 0.7 scn", b"/CS1 cs 0.3 scn",
             b"/CS2 cs 0.4 scn", b"/CS3 cs 0.5 0.8 scn", b"/CS4 cs 50 40 -30 scn", b"/CS4 cs 80 -60 50 scn", b"/CS6 cs 0.8 0.3 0.6 scn",
             b"/CS7 cs 0.6 scn", b"/CS8 cs 0.25 scn", b"/CS8 cs 0.75 scn"]
     if icc:
         rows.append(b"/CS5 cs 0.2 0.7 0.3 scn")
+    if icc4:
+        rows.append(b"/CS9 cs 0.1 0.6 0.9 0.1 scn")
     c = bytearray()
     for i, r in enumerate(rows):
         x, y = 20 + (i % 4) * 95, 320 - (i // 4) * 70

@@ -114,19 +114,19 @@ pub(crate) fn be32(d: &[u8], o: usize) -> u32 {
 }
 
 #[inline]
-fn be16(d: &[u8], o: usize) -> u32 {
+pub(crate) fn be16(d: &[u8], o: usize) -> u32 {
     u16::from_be_bytes([d[o], d[o + 1]]) as u32
 }
 
 /// a big-endian s15Fixed16 as f64  [S15]
 #[inline]
-fn s15(d: &[u8], o: usize) -> f64 {
+pub(crate) fn s15(d: &[u8], o: usize) -> f64 {
     be32(d, o) as i32 as f64 * D_I65536
 }
 
 /// v clamped to 0..1 (maxsd 0, minsd 1: NaN -> 0)
 #[inline]
-fn clamp01(v: f64) -> f64 {
+pub(crate) fn clamp01(v: f64) -> f64 {
     minsd(maxsd(v, D_ZERO), D_ONE)
 }
 
@@ -150,7 +150,7 @@ pub(crate) const CV0: Curve<'static> = Curve { kind: CVT_ID, pt: 0, n: 0, tab: &
 
 /// a curv or para element -> (curve, bytes used) | ERR_HDR / ERR_UNSUPPORTED / ERR_LIMIT
 /// [cv_parse]
-fn cv_parse(p: &[u8]) -> Result<(Curve<'_>, usize), i32> {
+pub(crate) fn cv_parse(p: &[u8]) -> Result<(Curve<'_>, usize), i32> {
     let size = p.len();
     let mut cv = CV0;
     if size < 12 {
@@ -277,7 +277,7 @@ pub(crate) fn tag_find(data: &[u8], sig: u32) -> Option<&[u8]> {
 }
 
 /// the three values of an 'XYZ ' element (None for anything else)  [rd_xyz]
-fn rd_xyz(p: &[u8]) -> Option<[f64; 3]> {
+pub(crate) fn rd_xyz(p: &[u8]) -> Option<[f64; 3]> {
     if p.len() < 20 || le32(p, 0) != TYP_XYZ {
         return None;
     }
@@ -705,7 +705,7 @@ fn lab_finv(t: f64) -> f64 {
 }
 
 /// CIE Lab (D50) -> XYZ in place  [lab_to_xyz]
-fn lab_to_xyz(v: &mut [f64; 3]) {
+pub(crate) fn lab_to_xyz(v: &mut [f64; 3]) {
     let fy = (v[0] + D_16) * D_I116;
     let fx = v[1] * D_I500 + fy;
     let x = lab_finv(fx) * D_D50[0];
@@ -721,7 +721,7 @@ fn lab_f(t: f64) -> f64 {
 }
 
 /// XYZ (D50) -> CIE Lab in place  [xyz_to_lab]
-fn xyz_to_lab(v: &mut [f64; 3]) {
+pub(crate) fn xyz_to_lab(v: &mut [f64; 3]) {
     let fx = lab_f(v[0] / D_D50[0]);
     let fy = lab_f(v[1]);
     let fz = lab_f(v[2] / D_D50[2]);
