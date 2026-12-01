@@ -143,7 +143,7 @@ static ALIGN_MENU: [It; 9] = [C(AUTO_ALIGN), Sep, C(ALIGN_LEFT), C(ALIGN_CENTER)
 static ROTATE_MENU: [It; 4] = [C(ROTATE_LEFT), C(ROTATE_RIGHT), C(FLIP_H), C(FLIP_V)];
 // i18n
 // (JD21 layout) Visio's Positionieren: spacing, distribution, page breaks, turning
-static POSITION_MENU: [It; 13] = [
+static POSITION_MENU: [It; 14] = [
     C(AUTO_SPACE),
     C(AUTO_ALIGN_SPACE),
     C(SPACING_OPTIONS),
@@ -155,6 +155,8 @@ static POSITION_MENU: [It; 13] = [
     C(MOVE_OFF_BREAKS),
     C(AVOID_BREAKS),
     Sep,
+    // (JD22 view) not in Visio 16's Positionieren (A 184310), here beside the turns
+    C(CENTER_DRAWING),
     Sub("Shapes drehen", &ROTATE_MENU),
     Sub("Diagramm drehen", &DIAGRAM_MENU), // i18n
 ];
@@ -307,7 +309,8 @@ static REVIEW: [Group; 2] = [
 static VIEW: [Group; 5] = [
     // (JD22 view) Visio's group Ansichten (view_more.rs)
     Group("Ansichten", 0, &[Col::Big(PRESENTATION)]),
-    Group("Anzeigen", 0, &[
+    // (JD22 view) the launcher: Lineal und Gitternetz (RA-04)
+    Group("Anzeigen", RULER_GRID, &[
         Col::Small(&[Sm::Check(RULER), Sm::Check(PAGE_BREAKS)]),
         Col::Small(&[Sm::Check(GRID), Sm::Check(GUIDES)]),
         Col::BigMenu(TASK_PANES, &PANES_MENU),

@@ -1636,3 +1636,26 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
+Präsentationsmodus	Presentation Mode	Modo de presentación	Modalità presentazione	Mode Présentation
+Stempel	Stamp	Sello	Timbro	Tampon
+Zeichnung zentrieren	Center Drawing	Centrar dibujo	Centra disegno	Centrer le dessin
+Lineal und Gitternetz	Ruler & Grid	Regla y cuadrícula	Righello e griglia	Règle et grille
+Die Zeichnung lässt sich nicht zentrieren.	The drawing cannot be centered.	No se puede centrar el dibujo.	Impossibile centrare il disegno.	Impossible de centrer le dessin.
+Präsentationsmodus. Esc beendet ihn.	Presentation mode. Esc ends it.	Modo de presentación. Esc lo termina.	Modalità presentazione. Esc la termina.	Mode Présentation. Échap le termine.
+Strg+Ziehen verschiebt den Nullpunkt der Lineale, ein Doppelklick setzt ihn zurück.	Ctrl+drag moves the rulers' zero point, a double-click resets it.	Ctrl+arrastrar mueve el punto cero de las reglas; un doble clic lo restablece.	Ctrl+trascinamento sposta lo zero dei righelli; un doppio clic lo reimposta.	Ctrl+glisser déplace le zéro des règles ; un double-clic le rétablit.
+Nullpunkt der Lineale	Ruler zero point	Punto cero de las reglas	Zero dei righelli	Zéro des règles
+Lineal und Gitternetz lassen sich nicht ändern.	The ruler and grid cannot be changed.	No se pueden cambiar la regla y la cuadrícula.	Impossibile modificare righello e griglia.	Impossible de modifier la règle et la grille.
+Fein	Fine	Fina	Fine	Fine
+Grob	Coarse	Gruesa	Grossolana	Grossière
+Fest	Fixed	Fija	Fissa	Fixe
+Unterteilungen	Subdivisions	Subdivisiones	Suddivisioni	Subdivisions
+Nullpunkt	Ruler zero	Cero de la regla	Zero del righello	Zéro de la règle
+Rasterabstand	Grid spacing	Espaciado de cuadrícula	Spaziatura griglia	Espacement de la grille
+Mindestabstand	Minimum spacing	Espaciado mínimo	Spaziatura minima	Espacement minimal
+Ursprung	Grid origin	Origen de la cuadrícula	Origine della griglia	Origine de la grille
+Ein Wert ist keine Länge.	A value is not a length.	Un valor no es una longitud.	Un valore non è una lunghezza.	Une valeur n'est pas une longueur.
+Text ausrichten	Align Text	Alinear texto	Allinea testo	Aligner le texte
+Minisymbolleiste für die Auswahl anzeigen	Show Mini Toolbar on selection	Mostrar minibarra de herramientas al seleccionar	Mostra barra di formattazione rapida per la selezione	Afficher la mini barre d'outils lors de la sélection
+Text automatisch zoomen beim Bearbeiten unter (Punkt)	Automatically zoom text when editing below (points)	Zoom automático del texto al editar por debajo de (puntos)	Zoom automatico del testo durante la modifica sotto (punti)	Zoom automatique du texte en modification en dessous de (points)
+0: nie.	0: never.	0: nunca.	0: mai.	0 : jamais.
+Ansichten	Views	Vistas	Visualizzazioni	Affichages

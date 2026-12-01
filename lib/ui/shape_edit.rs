@@ -158,7 +158,7 @@ use core::ops::Range;
 
 use crate::cmd::{Draw, DrawRef, Gfx};
 use crate::consts::*;
-use crate::diagram::{dist, fl, fx, inside, ipx, node_sem_id, overlaps, snapv, DiagramState, ExtIn};
+use crate::diagram::{dist, fl, fx, inside, ipx, node_sem_id, overlaps, DiagramState, ExtIn};
 use crate::keys::*;
 use crate::Ui;
 use rt::fx::sqrt;
@@ -1634,7 +1634,7 @@ impl Ui {
     }
 
     fn se_snap_pt(&self, dg: &DiagramState, p: [f32; 2], mods: u32) -> [f32; 2] {
-        if dg.snap && dg.grid > 0.0 && mods & MOD_ALT == 0 { [snapv(p[0], dg.grid), snapv(p[1], dg.grid)] } else { p }
+        if dg.snap && dg.grid > 0.0 && mods & MOD_ALT == 0 { dg.grid_snap(p) } else { p }
     }
 
     fn se_cursor(&self, st: &SeState, m: &SeModel, tool: u32) -> u32 {
@@ -2233,7 +2233,8 @@ impl Ui {
         let reach = self.dp(ALIGN_DIP) as f32 / s;
         let mut t = raw;
         if dg.snap && dg.grid > 0.0 {
-            t = [snapv(bb[0] + raw[0], dg.grid) - bb[0], snapv(bb[1] + raw[1], dg.grid) - bb[1]];
+            let q = dg.grid_snap([bb[0] + raw[0], bb[1] + raw[1]]);
+            t = [q[0] - bb[0], q[1] - bb[1]];
         }
         let mv = [bb[0] + raw[0], bb[1] + raw[1], bb[2] + raw[0], bb[3] + raw[1]];
         let page = dg.vp.world_rect();

@@ -76,9 +76,10 @@ pub use diagram::{
 pub use diagram::{dg_toggle_rect, DN_FRAME, DN_OUTLINE, DN_RESIZE, DN_STEP, DN_TOGGLE}; // frames, groups, a backdrop (G1)
 pub use diagram::DN_HITMIN; // a small text stays selectable at low zoom
 pub use diagram::DG_EDIT; // the view only: ui.shape_edit takes the rest
+pub use diagram::dg_paint_grid_xy; // (JD22) grid steps across and down, an origin
 mod shape_edit; // (JD7) editing shapes on a DG_EDIT canvas: handles, glue, snapping, tools
 mod ruler; // (JD7) a ruler along a canvas: ticks, marks, guides dragged out of it
-pub use ruler::{RulerEv, RulerSpec};
+pub use ruler::{RulerEv, RulerOpts, RulerSpec};
 pub use shape_edit::{
     SeBox, SeEv, SeGlue, SeGuide, SeMark, SeModel, SePoint, SeQuick, SeShape, SeState, SEF_1D, SEF_BEGIN_DYN, SEF_BEGIN_GLUED, SEF_DYNAMIC, SEF_END_DYN,
     SEF_END_GLUED, SEF_GROUP, SEF_LOCK_ASPECT, SEF_LOCK_BEGIN, SEF_LOCK_END, SEF_LOCK_H, SEF_LOCK_MOVE, SEF_LOCK_PIN, SEF_LOCK_ROTATE,
@@ -192,6 +193,9 @@ pub use ids::{ID_HASH_BASE, wid, wid_path};
 mod layout;
 mod list;
 pub use list::ListEnd;
+// (JD22) a mini toolbar floating over the content (minibar.rs)
+mod minibar;
+pub use minibar::{MB_BELOW, MB_FADE, MB_FAR, MB_HOVER, MB_SHOWN};
 mod notify;
 mod office_gallery;
 mod perm;
@@ -532,6 +536,8 @@ pub struct WinParts {
     pub(crate) fd: filedlg::W,
     /// the ribbon's key tip mode (ribbon_shell.rs)
     pub(crate) rshell: ribbon_shell::W,
+    /// (JD22) the mini toolbar being built (minibar.rs)
+    pub(crate) mbar: minibar::W,
 }
 
 impl WinParts {
@@ -559,6 +565,7 @@ impl WinParts {
             desk: Default::default(),
             fd: Default::default(),
             rshell: Default::default(),
+            mbar: Default::default(),
         }
     }
 }

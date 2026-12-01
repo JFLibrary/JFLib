@@ -95,3 +95,7 @@ ZOOM_IN	Alt+F6	Alt+F6	Alt+F6	Alt+F6	Alt+F6
 ZOOM_OUT	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6
 FIT_WINDOW	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W
 SNAP_GLUE	Alt+F9	Alt+F9	Alt+F9	Alt+F9	Alt+F9
+# (JD22 view) Präsentationsmodus F5 in every language (Visio's; Umschalt+F5 is Seite einrichten); the
+# stamp tool Visio's Ctrl+Shift+S, in Italian none (Ctrl+Shift+S is Sostituisci there)
+PRESENTATION	F5	F5	F5	F5	F5
+STAMP_TOOL	Ctrl+Shift+S	Ctrl+Shift+S	Ctrl+Shift+S		Ctrl+Shift+S

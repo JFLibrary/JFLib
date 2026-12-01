@@ -1,0 +1,32 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 view: Zeichnung zentrieren (ZF-20) -- Start › Anordnen › Positionieren ›
+# Zeichnung zentrieren moves every shape so that the drawing's box lies in the middle of the page (the
+# glued connector follows), one undo step; grey without shapes
+click button:"Positionieren"
+expect menuitem:"Zeichnung zentrieren" disabled
+key esc
+cmd 4404
+drag 400,300 480,360
+drag 500,450 580,500
+# a connector glued to both
+cmd 4401
+drag 440,330 540,475
+cmd 4400
+cmd 5138
+expect listitem:"Sheet.6" rect 294 349 63 129
+click listitem:"Sheet.4"
+expect #20513 text "15 mm"
+expect #20514 text "160 mm"
+click button:"Positionieren"
+click menuitem:"Zeichnung zentrieren"
+# the box of the drawing (0 .. 70 mm across, 90 .. 170 mm up) in the middle of A4 landscape
+# (148,5 / 105 mm): moved by 113,5 mm and -25 mm; the connector moves along, its size the same
+click listitem:"Sheet.4"
+expect #20513 text "128,5 mm"
+expect #20514 text "135 mm"
+expect listitem:"Sheet.6" rect * * 63 129
+# one undo step
+key ctrl+z
+click listitem:"Sheet.4"
+expect #20513 text "15 mm"
+expect #20514 text "160 mm"

@@ -926,6 +926,9 @@ static LIB_TEXTS: &[[&str; 9]] = &[
     ["Verbindungspunkt", "Connection point", "Point de connexion", "Punto de conexión", "Punto di connessione", "Verbindingspunt", "Punkt połączenia", "نقطة اتصال", "נקודת חיבור"],
     // (JD7) the rulers (ui.ruler)
     ["Lineal", "Ruler", "Règle", "Regla", "Righello", "Liniaal", "Linijka", "مسطرة", "סרגל"],
+    // (JD22) the corner of the rulers (ui.ruler_corner), the mini toolbar (ui.minibar_begin)
+    ["Linealecke", "Ruler corner", "Coin des règles", "Esquina de las reglas", "Angolo dei righelli", "Liniaalhoek", "Narożnik linijek", "زاوية المساطر", "פינת הסרגלים"],
+    ["Minisymbolleiste", "Mini toolbar", "Mini barre d'outils", "Minibarra de herramientas", "Barra di formattazione rapida", "Mini-werkbalk", "Minipasek narzędzi", "شريط الأدوات المصغر", "סרגל כלים מוקטן"],
 ];
 
 /// a library text in the current language: the UI language when the library has it
