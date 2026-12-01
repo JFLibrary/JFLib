@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Hintergrund „Seitenleiste“ (JD22, PG-09):
+# eine Leiste in Variantenfarbe 1 links über die ganze Höhe (5 % der Breite, 10 bis 24 mm),
+# daneben eine schmale Kante in einem mittleren Ton.
+master: JFD Background - Side bar
+name.de: Seitenleiste
+name.en: Side bar
+name.es: Barra lateral
+name.it: Barra laterale
+name.fr: Barre latérale
+prompt.de: Hintergrund: eine Leiste in der Designfarbe links. Füllt die Hintergrundseite und folgt den Farben des Designs.
+prompt.en: Background: a bar in the design colour on the left. Fills the background page and follows the colours of the design.
+prompt.es: Fondo: una barra del color del diseño a la izquierda. Llena la página de fondo y sigue los colores del diseño.
+prompt.it: Sfondo: una barra nel colore del tema a sinistra. Riempie la pagina di sfondo e segue i colori del tema.
+prompt.fr: Arrière-plan : une barre de la couleur du thème à gauche. Remplit la page d'arrière-plan et suit les couleurs du thème.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/background.inc
+
+[User]
+S:   Value = MIN(MAX(Width*0.05,10*User.JFD_Unit),24*User.JFD_Unit)
+
+[Part Base]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),96))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Bar]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor1"))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Sheet.1!User.S; Y = 0
+LineTo  X = Sheet.1!User.S; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Edge]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),55))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.S+1.2*Sheet.1!User.JFD_Unit; Y = 0
+LineTo  X = Sheet.1!User.S+2.2*Sheet.1!User.JFD_Unit; Y = 0
+LineTo  X = Sheet.1!User.S+2.2*Sheet.1!User.JFD_Unit; Y = Height
+LineTo  X = Sheet.1!User.S+1.2*Sheet.1!User.JFD_Unit; Y = Height
+LineTo  X = Sheet.1!User.S+1.2*Sheet.1!User.JFD_Unit; Y = 0

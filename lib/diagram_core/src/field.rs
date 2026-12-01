@@ -9,6 +9,8 @@
 //                              FILENAME), the zone's offset (the properties' times are UTC)
 //   Shown / format(&v, picture, &env) -> String   a value in a picture of Visio's FORMAT
 //   shown(doc, sheet, ix) -> String           the text Field row ix of a sheet shows
+//   shown_under(doc, sheet, ix, page)         (JD22) a page field of a background page's shape as
+//                                              it shows under the foreground page `page`
 //   cached(xml) -> Option<String>             the text a field kept as XML (Visio's own
 //                                              <fld IX='n'>text</fld>) has cached
 //   Seg / segments(doc, shape)                the shape's text as runs of characters and fields,
@@ -57,7 +59,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::cell::Value;
-use crate::document::{Document, ShapeRef, SheetRef};
+use crate::document::{Document, PageRef, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
 use crate::formula::{math, Engine};
 use crate::names;
@@ -629,6 +631,23 @@ pub fn shown(doc: &Document, sheet: SheetRef, ix: u32) -> String {
         Value::Absent => Shown::Nothing,
     };
     format(&v, picture(doc, sheet, ix), &doc.fields)
+}
+
+/// (JD22 pages) the text Field row ix of a sheet on a background page shows where the background
+/// is drawn under the foreground page `page`: a page field (`PAGENUMBER()`, `PAGENAME()`,
+/// `PAGENAME(1)`) shows that page, so that one page number on a background page numbers every
+/// page that uses it (as Visio does, Annahme); None for any other field (it shows as `shown` says)
+pub fn shown_under(doc: &Document, sheet: SheetRef, ix: u32, page: PageRef) -> Option<String> {
+    let f = doc.resolve(sheet, &field_addr(ix, names::VALUE)).cell?.formula.expr()?;
+    let f: String = doc.str(f).chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_uppercase();
+    let pg = doc.page(page)?;
+    let v = match f.as_str() {
+        "PAGENUMBER()" => Shown::Num(doc.foreground_pages().position(|q| q == page).map_or(0.0, |i| (i + 1) as f64), None),
+        "PAGENAME()" | "PAGENAME(0)" => Shown::Text(pg.header.name.or(pg.header.name_u).map_or("", |n| doc.str(n))),
+        "PAGENAME(1)" => Shown::Text(pg.header.name_u.or(pg.header.name).map_or("", |n| doc.str(n))),
+        _ => return None,
+    };
+    Some(format(&v, picture(doc, sheet, ix), &doc.fields))
 }
 
 /// the format picture of Field row ix ("" for none)

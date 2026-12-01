@@ -1,0 +1,135 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Rahmen und Titel „Reiter“ (JD22, PG-10):
+# ein Rahmen in Variantenfarbe 1 mit einem Reiter oben links (80 mm, rechts abgeschrägt), der Titel
+# darin in Weiß, Datum und Seitenzahl unten im Rahmen.
+master: JFD Border - Tab
+name.de: Reiter
+name.en: Tab
+name.es: Pestaña
+name.it: Linguetta
+name.fr: Onglet
+prompt.de: Rahmen und Titel: Rahmen mit Titel in einem Reiter. Titel, Datum und Seitenzahl auf der Hintergrundseite.
+prompt.en: Border and title: a frame with the title in a tab. Title, date and page number on the background page.
+prompt.es: Borde y título: marco con el título en una pestaña. Título, fecha y número de página en la página de fondo.
+prompt.it: Bordo e titolo: cornice con il titolo in una linguetta. Titolo, data e numero di pagina nella pagina di sfondo.
+prompt.fr: Bordure et titre : cadre avec le titre dans un onglet. Titre, date et numéro de page sur la page d'arrière-plan.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/border.inc
+
+[User]
+M:   Value = 10*User.JFD_Unit
+T:   Value = 10*User.JFD_Unit
+TW:  Value = 80*User.JFD_Unit
+TS:  Value = 6*User.JFD_Unit
+
+[Part Tab]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor1"))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.M; Y = Height-Sheet.1!User.M-Sheet.1!User.T
+LineTo  X = Sheet.1!User.M; Y = Height-Sheet.1!User.M
+LineTo  X = Sheet.1!User.M+Sheet.1!User.TW; Y = Height-Sheet.1!User.M
+LineTo  X = Sheet.1!User.M+Sheet.1!User.TW+Sheet.1!User.TS; Y = Height-Sheet.1!User.M-Sheet.1!User.T
+LineTo  X = Sheet.1!User.M; Y = Height-Sheet.1!User.M-Sheet.1!User.T
+
+[Part Frame]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("VariantColor1"))
+LineWeight = 1 pt
+LinePattern = 1
+LineCap = 1
+ShdwPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.M; Y = Sheet.1!User.M
+LineTo  X = Width-Sheet.1!User.M; Y = Sheet.1!User.M
+LineTo  X = Width-Sheet.1!User.M; Y = Height-Sheet.1!User.M-Sheet.1!User.T
+LineTo  X = Sheet.1!User.M; Y = Height-Sheet.1!User.M-Sheet.1!User.T
+LineTo  X = Sheet.1!User.M; Y = Sheet.1!User.M
+
+[Part Title]
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+
+[Shape]
+Width = GUARD(Sheet.1!User.TW-6*Sheet.1!User.JFD_Unit)
+Height = GUARD(Sheet.1!User.T)
+PinX = GUARD(Sheet.1!User.M+4*Sheet.1!User.JFD_Unit+Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.M-Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 12 pt; Color = THEMEGUARD(THEMEVAL("Light")); Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Date]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(60*Sheet.1!User.JFD_Unit)
+Height = GUARD(6*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!User.M+4*Sheet.1!User.JFD_Unit+Width*0.5)
+PinY = GUARD(Sheet.1!User.M+2*Sheet.1!User.JFD_Unit+Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("VariantColor7"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = NOW(); Type = 5; Unit = date
+
+[Part Page]
+text.de: Seite {fld 0}
+text.en: Page {fld 0}
+text.es: Página {fld 0}
+text.it: Pagina {fld 0}
+text.fr: Page {fld 0}
+
+[Shape]
+Width = GUARD(40*Sheet.1!User.JFD_Unit)
+Height = GUARD(6*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.M-4*Sheet.1!User.JFD_Unit-Width*0.5)
+PinY = GUARD(Sheet.1!User.M+2*Sheet.1!User.JFD_Unit+Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("VariantColor7"))
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = PAGENUMBER(); Type = 2; Format = "0"

@@ -648,6 +648,11 @@ impl DiagramState {
         self.fit_req = true;
     }
 
+    /// a fit asked for with request_fit is still to come (the view is not settled yet)
+    pub fn fit_pending(&self) -> bool {
+        self.fit_req
+    }
+
     /// a gesture (drag, marquee, connection, pan) is in progress
     pub fn busy(&self) -> bool {
         !matches!(self.g, Gesture::Idle | Gesture::Hold)

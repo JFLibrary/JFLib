@@ -454,8 +454,9 @@ pub(crate) fn menu_usable(app: &Diagrammer, id: u32) -> Option<bool> {
         return None;
     }
     // (JD22 designs) Farben, Effekte, Verbinder, Schriftarten: theme_parts.rs draws their
-    // galleries and says when they can open
-    if matches!(id, VAR_COLORS | VAR_EFFECTS | VAR_CONNECTORS | VAR_FONTS) {
+    // galleries and says when they can open; (JD22 pages) Hintergründe, Rahmen und Titel:
+    // galleries first, their module decides
+    if matches!(id, VAR_COLORS | VAR_EFFECTS | VAR_CONNECTORS | VAR_FONTS | BACKGROUNDS | BORDERS) {
         return None;
     }
     Some(any_enabled(app, items))

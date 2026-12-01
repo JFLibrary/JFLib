@@ -533,6 +533,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     // (JD21 groups) the open group, the selection (members first)
     let scope = crate::groups_view::scope(app);
     let sel_now: Vec<u64> = app.se.sel.iter().copied().collect();
+    // (JD22 pages, PG-14) Ctrl + drag at a page edge resizes the page; the edit layer sits it out
+    let edge = crate::backgrounds::edge_drag(app, ui);
     let evs = {
         let m = &app.model;
         let page = m.page;
@@ -548,7 +550,7 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         // (JD15, RA-02) Ansicht › Führungslinien off: the guides neither show nor snap
         let guides: &[SeGuide] = if app.view_guides { &m.guides } else { &[] };
         let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &hitf };
-        if follow.is_some() { Vec::new() } else { ui.shape_edit(id, &mut app.se, &mut app.canvas, &sm, tool) }
+        if follow.is_some() || edge { Vec::new() } else { ui.shape_edit(id, &mut app.se, &mut app.canvas, &sm, tool) }
     };
     for ev in evs {
         apply(app, ui, ev);
@@ -895,7 +897,8 @@ fn page_breaks(app: &mut Diagrammer, ui: &mut Ui) {
     ui.clip_pop();
 }
 
-fn dashed(ui: &mut Ui, a: [f32; 2], b: [f32; 2]) {
+// (JD22 pages) also the outline of a page edge being dragged (backgrounds/edge.rs)
+pub(crate) fn dashed(ui: &mut Ui, a: [f32; 2], b: [f32; 2]) {
     let len = sqrt(((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) as f64) as f32;
     if !(len > 1.0) {
         return;

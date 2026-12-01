@@ -113,15 +113,17 @@ static SCHEMA: Schema = Schema::new(1, &[
     SEARCH_SHOW.d, SEARCH_ANY.d,
     // (JD22 view)
     MINI_TOOLBAR.d, TEXT_ZOOM.d,
+    // (JD22 pages) the section pages (backgrounds.rs)
+    crate::backgrounds::PAGE_SHADOW.d,
 ])
 .sections(SECTIONS);
 
 // the sections' titles: PAGES below
-static SECTIONS: &[(&str, &str)] = &[("general", "Allgemein"), ("save", "Speichern"), ("language", "Sprache"), ("advanced", "Erweitert")];
+static SECTIONS: &[(&str, &str)] = &[("general", "Allgemein"), ("save", "Speichern"), ("language", "Sprache"), ("advanced", "Erweitert"), ("pages", "Seiten") /* (JD22 pages) */];
 
 /// the options' pages, in the order of the list at their side (the last is the shortcuts)
-pub(crate) const PAGES: [&str; 5] = ["Allgemein", "Speichern", "Sprache", "Erweitert", "Tastenkürzel"]; // i18n
-const KEYS: [&str; 4] = ["general", "save", "language", "advanced"];
+pub(crate) const PAGES: [&str; 6] = ["Allgemein", "Speichern", "Sprache", "Erweitert", "Seiten", "Tastenkürzel"]; // i18n (JD22 pages: Seiten)
+const KEYS: [&str; 5] = ["general", "save", "language", "advanced", "pages"];
 
 /// the schema (Settings::new before the settings are opened in init)
 pub(crate) fn schema() -> &'static Schema {

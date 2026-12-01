@@ -692,7 +692,8 @@ pub fn place(tx: &mut Transaction, page: PageRef, master: MasterRef, x: f64, y: 
 /// (JD26) the subshapes of instance `shape` in language `lang` (an index into LANGS): a subshape
 /// whose master subshape has User.JFD_Text (its text in five languages: the parts of a group
 /// master, stencils/README.md) gets the text of `lang` where it shows one of the five or none
-/// -> the subshapes whose text changed
+/// ((JD22) a text with field marks, "Seite {fld 0}", with its fields) -> the subshapes whose
+/// text changed
 pub fn localize_parts(tx: &mut Transaction, shape: ShapeRef, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
     let mut changed = Vec::new();
     let mut stack: Vec<ShapeRef> = tx.doc().shape(shape).map(|s| s.children().collect()).unwrap_or_default();
@@ -702,13 +703,24 @@ pub fn localize_parts(tx: &mut Transaction, shape: ShapeRef, lang: usize) -> Res
         let Some(ms) = tx.doc().master_shape_of(sub) else { continue };
         let Some(all) = user_text(tx.doc(), SheetRef::Shape(ms), JFD_TEXT).map(|t| five(&t)) else { continue };
         let Some(want) = all.get(lang).filter(|w| !w.is_empty()) else { continue };
-        let shown = |doc: &Document, r: ShapeRef| doc.shape(r).and_then(|s| s.text()).map(|t| t.chars());
+        let shown = |doc: &Document, r: ShapeRef| doc.shape(r).and_then(|s| s.text()).cloned();
         let cur = shown(tx.doc(), sub).or_else(|| shown(tx.doc(), ms)).unwrap_or_default();
-        let cur = cur.trim_end_matches('\n');
-        if cur == want.as_str() || !(cur.is_empty() || all.iter().any(|x| x == cur)) {
+        // (JD22) a text with field marks ("Seite {fld 0}", the title blocks of stencils/backgrounds)
+        // is compared and written with its fields
+        let is = |x: &str| {
+            let t = crate::field::marked(x);
+            if crate::field::marks(&t).is_empty() {
+                cur.chars().trim_end_matches('\n') == x
+            } else {
+                cur.items == t.items
+            }
+        };
+        let empty = cur.items.is_empty() || (crate::field::marks(&cur).is_empty() && cur.chars().trim_end_matches('\n').is_empty());
+        if is(want) || !(empty || all.iter().any(|x| is(x))) {
             continue;
         }
-        tx.set_text(sub, Some(Text::plain(want)))?;
+        let t = crate::field::marked(want);
+        tx.set_text(sub, Some(if crate::field::marks(&t).is_empty() { Text::plain(want) } else { t }))?;
         changed.push(sub);
     }
     Ok(changed)

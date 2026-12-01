@@ -64,6 +64,8 @@
 // (JD15) Text fields: a [Field] section (Value, Format, Type ...; `Unit = mm` gives Value the unit
 // the field shows) and "{fld N}" marks in a master's text (diagram_core::field::marked); a mark
 // without its row is a build error.
+// (JD22) NOW() in a field computes with the fixed date BUILD_DATE (a master keeps a value; the
+// drawing's engine computes the field with its own clock).
 //
 // Sources are files of the repository, trusted but checked all the same: no panic on any input,
 // counts bounded, no recursion.
@@ -157,6 +159,8 @@ pub const CATEGORIES: [&str; 9] = ["general", "flowchart", "business", "engineer
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one
 const TOOL_VERSION: &str = "jd9-1";
+// (JD22) the clock of NOW() while building (year, month, day)
+const BUILD_DATE: (i64, u32, u32) = (2026, 1, 1);
 
 // the namespace of the name-based GUIDs (made up for this tool)
 const NAMESPACE: [u8; 16] = [0x6b, 0x1e, 0x4c, 0x2a, 0x9d, 0x3f, 0x4e, 0x57, 0xa1, 0xc8, 0x3f, 0x0b, 0x5d, 0x2e, 0x7a, 0x91];
@@ -1236,10 +1240,11 @@ fn emit_sections(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, section
                     // (the unit the field shows, U="MM"); not a cell of its own
                     if let Some(c) = row.cells.iter().find(|c| c.name == "Unit") {
                         let unit = match &c.val {
-                            CellVal::Plain(Value0::Formula(u)) => formula::unit_code(u.trim()),
+                            // (JD22) `Unit = date`: a date or time (U="DATE", the title blocks' NOW())
+                            CellVal::Plain(Value0::Formula(u)) => formula::unit_code(u.trim()).or_else(|| u.trim().eq_ignore_ascii_case("date").then_some(Unit::Date)),
                             _ => None,
                         };
-                        let unit = unit.ok_or_else(|| err(c.file.as_deref().unwrap_or(sink.file), c.line, "Unit: keine Einheit (mm, cm, m, in, ft, pt, deg …)"))?;
+                        let unit = unit.ok_or_else(|| err(c.file.as_deref().unwrap_or(sink.file), c.line, "Unit: keine Einheit (mm, cm, m, in, ft, pt, deg, date …)"))?;
                         let a = CellAddr::row(sk, rk, tx.intern("Value"));
                         sink.constant(tx, sheet, &a, Value::Num(0.0), Some(unit), c.line)?;
                     }
@@ -1533,6 +1538,9 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result
         return Err(err("stencil.txt", st.masters_line, "masters: keine Master"));
     }
     let mut doc = vsdx::new_document(DocKind::Stencil, measure);
+    // (JD22) a date field (NOW(), the title blocks of stencils/backgrounds) computes with a fixed
+    // clock, so that the build stays deterministic; a drawing computes it anew with its own
+    doc.fields.now = field::ole_days(BUILD_DATE.0, BUILD_DATE.1, BUILD_DATE.2, 0, 0, 0);
     let mut formulas: Vec<FormulaAt> = Vec::new();
     let mut mrefs: Vec<MasterRef> = Vec::with_capacity(infos.len());
     {

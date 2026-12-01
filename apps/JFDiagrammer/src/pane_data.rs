@@ -15,6 +15,8 @@
 //   define_dialog(app, ui)     every pass
 //   (JD15, AB-03) a right click in the pane opens its menu: Shape-Daten definieren, the pane
 //                              off (Shape-Datensätze come with JD18)
+//   (JD22 pages, PG-12) nothing selected: the pane and the dialog work on the page shown, as in
+//                              Visio (the page's sheet has a Shape Data section of its own)
 //
 // Visio's cells (the Property section; names and codes are Visio's for the file's sake): Label,
 // Prompt, Type (0 text, 1 fixed list, 2 number, 3 Boolean, 4 variable list, 5 date, 6 duration,
@@ -29,7 +31,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use diagram_core::formula::Input;
-use diagram_core::{CellAddr, Document, EditError, RowKey, SecKey, ShapeRef, SheetRef, Unit, Value};
+use diagram_core::{CellAddr, Document, EditError, RowKey, SecKey, SheetRef, Unit, Value};
 use ui::i18n::{self, t};
 use ui::*;
 
@@ -69,7 +71,8 @@ pub(crate) struct DataState {
     dlg: Shared<i32>,
     rows: Vec<DefRow>,
     cur: i32,
-    shapes: Vec<ShapeRef>,
+    // (JD22 pages) shapes, or the page shown
+    shapes: Vec<SheetRef>,
 }
 
 // ---------------------------------------------------------------- reading
@@ -125,8 +128,7 @@ pub(crate) fn serial(y: i32, m: u32, d: u32) -> f64 {
     (era * 146_097 + doe - 719_468 + 25569) as f64
 }
 
-fn fields_of(doc: &Document, s: ShapeRef) -> Vec<Field> {
-    let sheet = SheetRef::Shape(s);
+fn fields_of(doc: &Document, sheet: SheetRef) -> Vec<Field> {
     let mut out: Vec<(f64, String, Field)> = Vec::new();
     for r in doc.shape_data(sheet) {
         let Some(name) = r.name() else { continue };
@@ -169,7 +171,8 @@ fn fields_of(doc: &Document, s: ShapeRef) -> Vec<Field> {
 
 /// the pane
 pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
-    let shapes = crate::format_cells::selection(app);
+    let shapes = targets(app);
+    let page = matches!(shapes.first(), Some(SheetRef::Page(_)));
     let fields: Vec<Field> = match (app.opened.as_ref(), shapes.first()) {
         (Some(o), Some(&first)) => {
             let mut f = fields_of(&o.doc, first);
@@ -187,10 +190,17 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
     if fields.is_empty() {
         let (title, msg) = if shapes.is_empty() {
             (t("Keine Shape-Daten"), t("Wählen Sie ein Shape aus, um seine Daten zu sehen."))
+        } else if page {
+            (t("Keine Shape-Daten"), t("Die Seite hat keine Shape-Daten. Wählen Sie ein Shape aus, um seine Daten zu sehen."))
         } else {
             (t("Keine Shape-Daten"), t("Das Shape hat keine Shape-Daten."))
         };
         ui.empty_state(crate::icons::JD_SHAPE_DATA, title, msg);
+    }
+    // (JD22 pages) the page's own fields: a caption says whose they are
+    if page && !fields.is_empty() {
+        ui.text(TS_BODY_STRONG, t("Shape-Daten der Seite"));
+        ui.spacer(4);
     }
     let mut change: Option<(String, i32, Input<'static>, String)> = None;
     for (k, f) in fields.iter().enumerate() {
@@ -282,15 +292,14 @@ pub(crate) fn formula_for(kind: i32, text: &str) -> String {
 }
 
 // one field's value into every shape that has it (one undo step)
-fn set_value(app: &mut Diagrammer, ui: &mut Ui, shapes: &[ShapeRef], name: &str, kind: i32, input: Input<'static>, text: &str) {
+fn set_value(app: &mut Diagrammer, ui: &mut Ui, shapes: &[SheetRef], name: &str, kind: i32, input: Input<'static>, text: &str) {
     let Some(o) = app.opened.as_mut() else { return };
     let formula = formula_for(kind, text);
     let _ = edit_doc::edit(o, t("Shape-Daten"), true, |tx, eng| {
         let sk = SecKey::one(tx.intern("Property"));
         let rk = RowKey::Named(tx.intern(name));
         let c = tx.intern("Value");
-        for &s in shapes {
-            let sheet = SheetRef::Shape(s);
+        for &sheet in shapes {
             if !tx.doc().has_row(sheet, sk, rk) {
                 continue;
             }
@@ -315,12 +324,12 @@ fn set_value(app: &mut Diagrammer, ui: &mut Ui, shapes: &[ShapeRef], name: &str,
 
 /// Shape-Daten definieren: the dialog with the first selected shape's fields
 pub(crate) fn define_open(app: &mut Diagrammer, ui: &mut Ui) {
-    let shapes = crate::format_cells::selection(app);
+    let shapes = targets(app);
     let Some(o) = app.opened.as_ref() else { return };
     let Some(&first) = shapes.first() else { return };
     let doc = &o.doc;
     let mut rows = Vec::new();
-    for r in doc.shape_data(SheetRef::Shape(first)) {
+    for r in doc.shape_data(first) {
         let Some(name) = r.name() else { continue };
         let kind = r.num("Type").unwrap_or(0.0) as i32;
         let value = match kind {
@@ -475,8 +484,7 @@ fn define_apply(app: &mut Diagrammer, ui: &mut Ui) {
     let Some(o) = app.opened.as_mut() else { return };
     let _ = edit_doc::edit(o, crate::commands::label(crate::commands::SHAPE_DATA_DEFINE), true, |tx, eng| {
         let sk = SecKey::one(tx.intern("Property"));
-        for &s in &shapes {
-            let sheet = SheetRef::Shape(s);
+        for &sheet in &shapes {
             for d in &rows {
                 let name = match &d.orig {
                     Some(n) => n.clone(),
@@ -542,7 +550,17 @@ fn define_apply(app: &mut Diagrammer, ui: &mut Ui) {
     ui.repass();
 }
 
-/// Shape-Daten definieren wants shapes selected
+/// Shape-Daten definieren wants shapes selected, (JD22 pages) or works on the page shown
 pub(crate) fn available(app: &Diagrammer) -> bool {
-    app.opened.is_some() && !edit_canvas::selected(app).is_empty()
+    app.opened.is_some() && (!edit_canvas::selected(app).is_empty() || crate::design_gallery::page_shown(app).is_some())
+}
+
+/// (JD22 pages, PG-12) what the pane and the dialog work on: the selected shapes, else the page
+/// shown
+fn targets(app: &Diagrammer) -> Vec<SheetRef> {
+    let shapes = crate::format_cells::selection(app);
+    if !shapes.is_empty() {
+        return shapes.into_iter().map(SheetRef::Shape).collect();
+    }
+    crate::design_gallery::page_shown(app).map(SheetRef::Page).into_iter().collect()
 }
