@@ -96,6 +96,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD29) jflib-diagram-io: stencil masters with `line_end: true` (a custom line end, PatternFlags 1026) and `\n` line breaks in texts; template starters with `List` (a row of a list), `In` (a member of a container) and a connector master between two shapes (`Stencil`/`Master` with `From`/`To`)
 
 - (JD27) Template starters run Actions rows of a master after the drop (`Actions = "Type1;Trig2"`, in order, as clicks in the context menu through `Engine::run_action`): a starter chooses the type of a shape; a row the master does not have is refused with file and line
+- (JD22) `header_footer`: the HeaderFooter element (headers and footers of printed sheets) read and written typed, unknown parts kept; `expand` fills in Visio's escape codes. Stencil sources: `[Field] Unit = date`; `NOW()` is computed with a fixed date while a stencil is built, so that builds stay the same
 
 ### Changed
 
