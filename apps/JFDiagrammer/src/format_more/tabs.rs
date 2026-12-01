@@ -44,8 +44,8 @@ const ID_RULER: u32 = 0xC500;
 /// the ruler's and the register's state
 #[derive(Default)]
 pub(crate) struct State {
-    /// Textlineal off
-    pub ruler_off: bool,
+    /// Textlineal on (off at first, as in Visio; for the session, not saved)
+    pub ruler_on: bool,
     ruler: TabRulerState,
     /// the kind a click on the ruler sets
     kind: u8,
@@ -128,8 +128,8 @@ fn write(app: &mut Diagrammer, ui: &mut Ui, shapes: &[ShapeRef], stops: &[(f64, 
 /// the text ruler over the text being edited (every pass)
 pub(crate) fn ruler(app: &mut Diagrammer, ui: &mut Ui) {
     let st = &mut app.more.fmt.tabs;
-    let key = match (&app.text, st.ruler_off) {
-        (Some(te), false) => te.key,
+    let key = match (&app.text, st.ruler_on) {
+        (Some(te), true) => te.key,
         _ => {
             st.ruler = TabRulerState::default();
             return;
