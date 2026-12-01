@@ -5,7 +5,8 @@
 //
 //   P_*                       the panels: Shapes (left), Shape formatieren, Größe und Position,
 //                             Shape-Daten, Verschieben und Zoomen (right), (JD18) Externe
-//                             Daten (under the canvas; all but Shapes hidden at first;
+//                             Daten (under the canvas), (JD22 panes) Navigation,
+//                             Zeichnungsexplorer, Ebenen (panes_more.rs; all but Shapes hidden at first;
 //                             Ansicht › Aufgabenbereiche shows them, the layout is kept in the
 //                             settings)
 //   panels() / content(app, ui, id)   the panels' descriptions and contents
@@ -53,7 +54,7 @@ const ID_STATUS: u32 = 0x5800;
 const SIDEBAR_W: i32 = 240;
 
 /// the panels (titles in the current language)
-pub(crate) fn panels() -> [DockPanel<'static>; 8] {
+pub(crate) fn panels() -> [DockPanel<'static>; 11] {
     [
         DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0),
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_FORMAT, crate::tc("Shape formatieren|Bereich"), JD_FILL).at(DOCK_RIGHT, 0) },
@@ -63,6 +64,10 @@ pub(crate) fn panels() -> [DockPanel<'static>; 8] {
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_EXTERNAL, t("Externe Daten"), JD_EXTERNAL_DATA).at(DOCK_BOTTOM, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_CONFLICTS, t("Aktualisierungskonflikte"), JD_REFRESH_ALL).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_DG_FIELDS, t("Datengrafikfelder"), JD_DG_FIELDS).at(DOCK_RIGHT, 0) },
+        // (JD22 panes) Navigation, Zeichnungsexplorer, Ebenen (panes_more.rs)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_NAV, t("Navigation"), JD_TASK_PANES).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_EXPLORER, t("Zeichnungsexplorer"), JD_DRAWING_EXPLORER).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_LAYERS, crate::tc("Ebenen|Bereich"), JD_LAYER_PROPERTIES).at(DOCK_RIGHT, 0) },
     ]
 }
 
@@ -84,7 +89,8 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         P_EXTERNAL => crate::data_pane::pane(app, ui),
         P_CONFLICTS => crate::data_refresh::pane(app, ui),
         P_DG_FIELDS => crate::data_graphics_pane::pane(app, ui, crate::data_graphics_pane::ID_PANE_BOX),
-        _ => {}
+        // (JD22 panes)
+        _ => crate::panes_more::pane(app, ui, id),
     }
 }
 

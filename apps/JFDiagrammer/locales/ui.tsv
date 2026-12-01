@@ -1636,3 +1636,42 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
+Zeichnungsexplorer	Drawing Explorer	Explorador de dibujos	Esplora disegno	Explorateur de dessins
+Ebenen|Bereich	Layers	Capas	Livelli	Calques
+Kopf- und Fußzeile	Header & Footer	Encabezado y pie de página	Intestazione e piè di pagina	En-tête et pied de page
+Löschen|Zeichnungsexplorer	Delete	Eliminar	Elimina	Supprimer
+Vordergrundseiten	Foreground Pages	Páginas de primer plano	Pagine in primo piano	Pages de premier plan
+Hintergrundseiten	Background Pages	Páginas de fondo	Pagine di sfondo	Pages d'arrière-plan
+Master-Shapes	Master Shapes	Formas maestras	Forme master	Formes maîtres
+Füllmuster	Fill Patterns	Tramas de relleno	Motivi riempimento	Motifs de remplissage
+Linienmuster	Line Patterns	Tramas de línea	Motivi linea	Motifs de trait
+Linienenden	Line Ends	Extremos de línea	Estremità linea	Extrémités de trait
+Formatvorlagen	Styles	Estilos	Stili	Styles
+Öffnen Sie eine Zeichnung, um ihre Seiten, Shapes und Formatvorlagen hier zu sehen.	Open a drawing to see its pages, shapes and styles here.	Abra un dibujo para ver aquí sus páginas, formas y estilos.	Apri un disegno per vederne qui le pagine, le forme e gli stili.	Ouvrez un dessin pour voir ici ses pages, formes et styles.
+Gesamtzahl gedruckter Seiten	Total Printed Pages	Total de páginas impresas	Totale pagine stampate	Nombre total de pages imprimées
+Seitenname	Page Name	Nombre de página	Nome pagina	Nom de la page
+Dateierweiterung	File Extension	Extensión de archivo	Estensione file	Extension de fichier
+Datum (kurz)	Date (short)	Fecha (corta)	Data (breve)	Date (courte)
+Datum (lang)	Date (long)	Fecha (larga)	Data (estesa)	Date (longue)
+Uhrzeit	Time	Hora	Ora	Heure
+Links|Kopf- und Fußzeile	Left	Izquierda	Sinistra	Gauche
+Mitte|Kopf- und Fußzeile	Center	Centro	Centro	Centre
+Rechts|Kopf- und Fußzeile	Right	Derecha	Destra	Droite
+Kopfzeile {}	Header {}	Encabezado {}	Intestazione {}	En-tête {}
+Fußzeile {}	Footer {}	Pie de página {}	Piè di pagina {}	Pied de page {}
+Feld einfügen: {}	Insert field: {}	Insertar campo: {}	Inserisci campo: {}	Insérer un champ : {}
+Kopfzeile	Header	Encabezado	Intestazione	En-tête
+Fußzeile	Footer	Pie de página	Piè di pagina	Pied de page
+Rand	Margin	Margen	Margine	Marge
+Formatierung	Formatting	Formato	Formattazione	Mise en forme
+Öffnen Sie eine Zeichnung, um die Ebenen ihrer Seiten hier zu sehen.	Open a drawing to see the layers of its pages here.	Abra un dibujo para ver aquí las capas de sus páginas.	Apri un disegno per vederne qui i livelli delle pagine.	Ouvrez un dessin pour voir ici les calques de ses pages.
+Eigenschaften…	Properties…	Propiedades…	Proprietà…	Propriétés…
+Nach Ebene auswählen	Select by Layer	Seleccionar por capa	Seleziona per livello	Sélectionner par calque
+Alle Shapes der gewählten Ebene auswählen	Select all shapes on the chosen layer	Seleccionar todas las formas de la capa elegida	Seleziona tutte le forme del livello scelto	Sélectionner toutes les formes du calque choisi
+Öffnen Sie eine Zeichnung, um ihre Shapes hier zu sehen.	Open a drawing to see its shapes here.	Abra un dibujo para ver aquí sus formas.	Apri un disegno per vederne qui le forme.	Ouvrez un dessin pour voir ici ses formes.
+Keine Shapes	No shapes	Sin formas	Nessuna forma	Aucune forme
+Die Shapes dieser Seite erscheinen hier in ihrer Lesereihenfolge.	The shapes of this page appear here in their reading order.	Las formas de esta página aparecen aquí en su orden de lectura.	Le forme di questa pagina compaiono qui nel loro ordine di lettura.	Les formes de cette page apparaissent ici dans leur ordre de lecture.
+Bildschirmleser lesen die Shapes in dieser Reihenfolge. Ziehen oder die Pfeile ändern sie.	Screen readers read the shapes in this order. Drag them or use the arrows to change it.	Los lectores de pantalla leen las formas en este orden. Arrástrelas o use las flechas para cambiarlo.	Le utilità per la lettura dello schermo leggono le forme in quest'ordine. Trascinale o usa le frecce per cambiarlo.	Les lecteurs d'écran lisent les formes dans cet ordre. Faites-les glisser ou utilisez les flèches pour le modifier.
+Lesereihenfolge ändern	Change Reading Order	Cambiar orden de lectura	Modifica ordine di lettura	Modifier l'ordre de lecture
+Kopf- und Fußzeile bearbeiten	Edit Header & Footer	Editar encabezado y pie de página	Modifica intestazione e piè di pagina	Modifier l'en-tête et le pied de page
+Shapes auf dieser Ebene: {}	Shapes on this layer: {}	Formas en esta capa: {}	Forme su questo livello: {}	Formes sur ce calque : {}

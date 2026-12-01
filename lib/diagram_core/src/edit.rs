@@ -142,6 +142,8 @@ pub(crate) enum Op {
     PartInsert { pos: u32, part: Box<Part> },
     PartRemove { pos: u32 },
     Data { data: Box<crate::data::DataSets> },
+    /// (JD22) the unknown items of the VisioDocument element (HeaderFooter ...)
+    DocExtras { extras: Box<crate::sheet::Extras> },
 }
 
 fn cells_mut(doc: &mut Document, sheet: SheetRef, scope: Scope) -> Option<&mut Vec<Cell>> {
@@ -371,6 +373,7 @@ impl Op {
             Op::Settings { settings } => Op::Settings { settings: Box::new(mem::replace(&mut doc.settings, *settings)) },
             Op::Themes { themes } => Op::Themes { themes: Box::new(mem::replace(&mut doc.themes, *themes)) },
             Op::Data { data } => Op::Data { data: Box::new(mem::replace(&mut doc.data, *data)) },
+            Op::DocExtras { extras } => Op::DocExtras { extras: Box::new(mem::replace(&mut doc.extras, *extras)) },
             Op::PartInsert { pos, part } => {
                 if pos as usize > doc.parts.len() {
                     fail!(Op::PartInsert { pos, part })
@@ -430,7 +433,7 @@ impl Op {
             Op::StyleHeader { style, .. } => {
                 out.insert(SheetRef::Style(*style));
             }
-            Op::Settings { .. } | Op::Themes { .. } | Op::PartInsert { .. } | Op::PartRemove { .. } | Op::Data { .. } => {
+            Op::Settings { .. } | Op::Themes { .. } | Op::PartInsert { .. } | Op::PartRemove { .. } | Op::Data { .. } | Op::DocExtras { .. } => {
                 out.insert(SheetRef::Document);
             }
         }
@@ -786,6 +789,13 @@ impl<'d> Transaction<'d> {
     /// set_constant also over a GUARD formula
     pub fn force_constant(&mut self, sheet: SheetRef, addr: &CellAddr, value: Value, unit: Option<Unit>) -> Result<(), EditError> {
         self.write_cell(sheet, addr, |_| Cell::constant(addr.cell, value, unit))
+    }
+
+    /// (JD22) a value of the sheet's own without formula (F="No Formula": the Prompt cell Visio
+    /// writes into the User rows it adds itself, visNavOrder, visAltText)
+    pub fn set_no_formula(&mut self, sheet: SheetRef, addr: &CellAddr, value: Value, unit: Option<Unit>) -> Result<(), EditError> {
+        self.check_guard(sheet, addr)?;
+        self.write_cell(sheet, addr, |_| Cell { name: addr.cell, value, formula: Formula::NoFormula, unit, error: None, stale: false })
     }
 
     /// set a length or angle given in `unit` (converted to internal units, shown in `unit`)
@@ -1700,6 +1710,15 @@ impl<'d> Transaction<'d> {
             return Ok(());
         }
         self.run(Op::Settings { settings: Box::new(s) })
+    }
+
+    /// (JD22) replace the unknown items of the VisioDocument element (doc.extras: HeaderFooter,
+    /// EventList, PublishSettings ... as XML; diagram_io::header_footer types HeaderFooter)
+    pub fn set_doc_extras(&mut self, extras: crate::sheet::Extras) -> Result<(), EditError> {
+        if extras == self.doc.extras {
+            return Ok(());
+        }
+        self.run(Op::DocExtras { extras: Box::new(extras) })
     }
 
     /// replace the document's theme parts (JD11: a design applied brings its part); pages

@@ -357,6 +357,8 @@ commands! {
     PANE_EXPLORER = 0x2301, "Zeichnungsexplorer", JD_DRAWING_EXPLORER, 0;
     PANE_LAYERS = 0x2302, "Ebenen|Bereich", JD_LAYER_PROPERTIES, 0;
     HEADER_FOOTER = 0x2303, "Kopf- und Fußzeile", 0, 0;
+    // the menu of the Zeichnungsexplorer's shapes and pages: the node chosen there deleted
+    EXPLORER_DELETE = 0x2304, "Löschen|Zeichnungsexplorer", 0, 0;
     // (JD18) Daten: Externe Daten, Datengrafiken (JD19), Daten anzeigen, Einblenden/Ausblenden,
     // Erweiterte Datenverknüpfung (FEATURES 3.7); data_cmds.rs says when they can run
     DATA_QUICK_IMPORT = 0x1900, "Schnellimport", 0, JD_QUICK_IMPORT_L;

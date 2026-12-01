@@ -21,7 +21,7 @@ use crate::{backgrounds, format_more, panes_more, theme_parts, view_more, Diagra
 
 /// the modules' state (Diagrammer::more)
 #[derive(Default)]
-#[allow(dead_code)] // (JD22) until each module keeps state of its own
+#[allow(dead_code)] // (JD22) until each module keeps state of its own (panes_more does)
 pub(crate) struct State {
     pub bg: backgrounds::State,
     pub fmt: format_more::State,

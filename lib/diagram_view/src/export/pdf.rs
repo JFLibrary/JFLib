@@ -7,6 +7,8 @@
 //   Sheets::new(fonts)                drawings on sheets of any size (printing: paper, margins,
 //                                     scale, tiles)
 //     sheets.add(doc, drawing, (w, h), place, clip, links) -> pdf::PageId
+//     sheets.overlay(doc, id, drawing, place)   (JD22) another drawing over a sheet, unclipped
+//                                    (print headers and footers)
 //     sheets.pdf() -> &mut pdf::Document   outlines, information, language
 //     sheets.finish() -> Result<bytes, pdf::Error>
 //
@@ -151,14 +153,7 @@ impl<'f> Sheets<'f> {
             c.rect(0.0, 0.0, d.width, d.height);
             c.fill(FillRule::NonZero);
         }
-        for it in &d.items {
-            match &it.kind {
-                ItemKind::Fill { path, paint } => fill(&mut c, path, paint),
-                ItemKind::Stroke { path, stroke } => line(&mut c, path, stroke),
-                ItemKind::Text(t) => text(&mut c, runs, t),
-                ItemKind::Image(img) => image(&mut c, pictures, img),
-            }
-        }
+        items(&mut c, runs, pictures, d);
         for l in &links {
             let b = l.bbox;
             let (w, h) = (b[2] - b[0], b[3] - b[1]);
@@ -176,6 +171,19 @@ impl<'f> Sheets<'f> {
         }
         drop(c);
         id
+    }
+
+    /// (JD22) a second drawing on a sheet added before, over what is there and not clipped
+    /// (print headers and footers in the margins): `place` maps its paper inches to the
+    /// sheet's points as in add
+    pub fn overlay(&mut self, doc: &Document, page: PageId, d: &Drawing, place: Xform) {
+        self.prepare(doc, d);
+        let runs = &self.runs;
+        let pictures = &self.by_source;
+        let mut c = self.pdf.canvas(page, Origin::BottomLeft);
+        c.transform(Matrix::new(place.a, place.b, place.c, place.d, place.e, place.f));
+        c.set_miter_limit(4.0);
+        items(&mut c, runs, pictures, d);
     }
 
     /// the PDF's bytes
@@ -294,6 +302,18 @@ fn append(c: &mut Canvas, path: &Path, fill: bool) -> bool {
         }
     }
     any
+}
+
+// the items of a drawing on a canvas
+fn items(c: &mut Canvas, runs: &BTreeMap<(String, bool, bool), Option<RunFont>>, pictures: &BTreeMap<render::ImageSource, Option<ImageId>>, d: &Drawing) {
+    for it in &d.items {
+        match &it.kind {
+            ItemKind::Fill { path, paint } => fill(c, path, paint),
+            ItemKind::Stroke { path, stroke } => line(c, path, stroke),
+            ItemKind::Text(t) => text(c, runs, t),
+            ItemKind::Image(img) => image(c, pictures, img),
+        }
+    }
 }
 
 fn fill(c: &mut Canvas, path: &Path, paint: &Paint) {

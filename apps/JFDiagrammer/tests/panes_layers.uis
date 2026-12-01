@@ -1,0 +1,90 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD22 panes: the task pane Ebenen (AB-09, LY-05) -- the page's layers switched in
+# place as Ebeneneigenschaften has them (layers.rs' rows and undo step): Neu…, the switches (a
+# hidden layer's shapes leave the canvas), Nach Ebene auswählen, Umbenennen, the layer's colour,
+# Löschen (asked first, LY-04), Eigenschaften… opens the dialog; each change one undo step; the
+# Zeichnungsexplorer lists the layer under its page.  The name box is #52737.
+cmd 8962
+expect tab:"Ebenen" selected
+cmd 4404
+drag 450,250 550,300
+drag 600,250 700,300
+drag 450,450 550,500
+cmd 4400
+click 900,700
+expect text:"Diese Seite hat keine Ebenen." exists
+expect button:"Neu…" disabled
+# a new layer
+click #52737
+type "Netz"
+click button:"Neu…"
+expect radio:"Netz" checked
+expect button:"Netz: Sichtbar" checked
+expect button:"Netz: Aktiv" unchecked
+key ctrl+z
+expect radio:"Netz" missing
+key ctrl+y
+expect radio:"Netz" exists
+# the first two rectangles onto it (Ebene zuweisen)
+drag 420,230 720,320
+cmd 4468
+click checkbox:"Netz"
+click button:"OK"
+click 900,700
+expect text:"Shapes auf dieser Ebene: 2" exists
+# hidden: its shapes leave the canvas; one undo step brings them back
+click button:"Netz: Sichtbar"
+expect button:"Netz: Sichtbar" unchecked
+expect listitem:"Sheet.4" missing
+expect listitem:"Sheet.5" missing
+expect listitem:"Sheet.6" exists
+key ctrl+z
+expect button:"Netz: Sichtbar" checked
+expect listitem:"Sheet.4" exists
+# Nach Ebene auswählen: the layer's shapes (LY-05)
+click button:"Nach Ebene auswählen"
+expect listitem:"Sheet.4" selected
+expect listitem:"Sheet.5" selected
+expect listitem:"Sheet.6" unselected
+click 900,700
+# renamed
+click #52737
+type "Netzwerk"
+click button:"Umbenennen"
+expect radio:"Netzwerk" checked
+expect radio:"Netz" missing
+# its colour: blue over the shapes' own
+click button:"Netzwerk: Farbe"
+click combo:"Rot"
+click "Blau"
+expect combo:"Blau" exists
+click 900,700
+expect pixel 500 275 #0000FF
+shot build/JFDiagrammer-panes-layers.png
+key ctrl+z
+expect combo:"Rot" exists
+# the Zeichnungsexplorer shows it under the page's Ebenen
+cmd 8961
+click #1288699907
+click #1288699908
+expect listitem:"Netzwerk" exists
+click tab:"Ebenen"
+# deleted: asked first, its two rectangles go with it; undone
+click button:"Löschen"
+expect text:"„Netzwerk“ löschen? 2 Shapes, die auf keiner anderen Ebene liegen, werden mit gelöscht." exists
+click button:"Behalten"
+expect radio:"Netzwerk" exists
+click button:"Löschen"
+click button:"Ebene löschen"
+expect radio:"Netzwerk" missing
+expect listitem:"Sheet.4" missing
+expect listitem:"Sheet.6" exists
+key ctrl+z
+expect radio:"Netzwerk" exists
+expect listitem:"Sheet.4" exists
+# Eigenschaften… opens the dialog with the same rows
+click button:"Eigenschaften…"
+expect dialog:"Ebeneneigenschaften" exists
+expect radio:"Netzwerk" exists
+click button:"Abbrechen"
+expect dialog:"Ebeneneigenschaften" missing

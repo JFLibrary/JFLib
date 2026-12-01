@@ -63,7 +63,9 @@ let png = raster::render(&mut view, &opts).and_then(|sf| raster::png(&sf, 300.0)
   shadings, hatches, pictures (JPEG passed through), text as text in embedded font subsets
   (each run as wide as the layout measured it), the shapes' hyperlinks (addresses and pages of
   the export), a bookmark per page, pages in the drawing's size. `pdf::Sheets` places drawings
-  on sheets of paper (margins, scale, tiles) for printing.
+  on sheets of paper (margins, scale, tiles) for printing; `Sheets::overlay` puts a second
+  drawing over a sheet, unclipped (headers and footers), and `PageView::from_drawing` draws such
+  a display list of the app's own on the CPU.
 - SVG: points with y down, paths, `<text>` with the measured width, gradients, hatch patterns,
   pictures as data URIs (each once, the shapes using it), links, optionally shape data as
   `data-prop-*` attributes.
