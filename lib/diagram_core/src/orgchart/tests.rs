@@ -5,6 +5,9 @@
 //   3. on a page: relayout keeps the root, glues and routes the lines; a card dropped on a card;
 //      a new superior; the order; hidden subordinates; undo
 //   4. data: read and its problems, the guessed mapping, the kinds
+//   5. the assistant (AS-01): headers in five languages, pages split at a level, photos found by
+//      name, the cards built from masters, linked to a recordset and refreshed, a chart over two
+//      pages with its links
 //
 // Every document is built here; the real cards come from the stencil (diagramiotest
 // stencils/orgchart).
@@ -13,13 +16,14 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use super::data::{self, Mapping, Problem};
+use super::data::{self, Mapping, Part, Person, Problem};
 use super::*;
 use crate::cell::Cell;
+use crate::data::DataValue;
 use crate::document::DocKind;
 use crate::shape::ShapeKind;
 use crate::sheet::{Row, Section};
-use crate::{Change, Page, PageHeader, ShapeData};
+use crate::{Change, Master, MasterHeader, Page, PageHeader, ShapeData};
 
 struct Fx {
     doc: Document,
@@ -38,31 +42,37 @@ fn fx() -> Fx {
 const W: f64 = 2.0;
 const H: f64 = 0.8;
 
+// a card's sheet: 2 x 0.8 in around `at`, with its four connection points (bottom, right, top,
+// left)
+fn card_data(doc: &mut Document, at: [f64; 2]) -> ShapeData {
+    let mut d = ShapeData::new(ShapeKind::Shape);
+    let num = |doc: &mut Document, n: &str, v: f64| Cell::constant(doc.intern(n), Value::Num(v), None);
+    d.sheet.cells = vec![num(doc, "PinX", at[0]), num(doc, "PinY", at[1]), num(doc, "Width", W), num(doc, "Height", H), num(doc, "LocPinX", W * 0.5), num(doc, "LocPinY", H * 0.5)];
+    let mut geo = Section::new(SecKey::one(names::GEOMETRY));
+    geo.ix_written = true;
+    for (i, p) in [[0.0, 0.0], [W, 0.0], [W, H], [0.0, H], [0.0, 0.0]].iter().enumerate() {
+        let mut r = Row::new(RowKey::Index(i as u32 + 1));
+        r.kind = Some(if i == 0 { names::MOVE_TO } else { names::LINE_TO });
+        r.cells = vec![Cell::constant(names::X, Value::Num(p[0]), None), Cell::constant(names::Y, Value::Num(p[1]), None)];
+        geo.rows.push(r);
+    }
+    d.sheet.sections.push(geo);
+    let mut con = Section::new(SecKey::one(doc.intern("Connection")));
+    con.ix_written = true;
+    for (i, p) in [[W * 0.5, 0.0], [W, H * 0.5], [W * 0.5, H], [0.0, H * 0.5]].iter().enumerate() {
+        let mut r = Row::new(RowKey::Index(i as u32));
+        r.cells = vec![Cell::constant(names::X, Value::Num(p[0]), None), Cell::constant(names::Y, Value::Num(p[1]), None)];
+        con.rows.push(r);
+    }
+    d.sheet.sections.push(con);
+    d
+}
+
 impl Fx {
     // a card of `kind` around `at`, 2 x 0.8 in, with its four connection points (bottom, right,
     // top, left)
     fn card(&mut self, kind: Kind, at: [f64; 2]) -> ShapeRef {
-        let doc = &mut self.doc;
-        let mut d = ShapeData::new(ShapeKind::Shape);
-        let num = |doc: &mut Document, n: &str, v: f64| Cell::constant(doc.intern(n), Value::Num(v), None);
-        d.sheet.cells = vec![num(doc, "PinX", at[0]), num(doc, "PinY", at[1]), num(doc, "Width", W), num(doc, "Height", H), num(doc, "LocPinX", W * 0.5), num(doc, "LocPinY", H * 0.5)];
-        let mut geo = Section::new(SecKey::one(names::GEOMETRY));
-        geo.ix_written = true;
-        for (i, p) in [[0.0, 0.0], [W, 0.0], [W, H], [0.0, H], [0.0, 0.0]].iter().enumerate() {
-            let mut r = Row::new(RowKey::Index(i as u32 + 1));
-            r.kind = Some(if i == 0 { names::MOVE_TO } else { names::LINE_TO });
-            r.cells = vec![Cell::constant(names::X, Value::Num(p[0]), None), Cell::constant(names::Y, Value::Num(p[1]), None)];
-            geo.rows.push(r);
-        }
-        d.sheet.sections.push(geo);
-        let mut con = Section::new(SecKey::one(doc.intern("Connection")));
-        con.ix_written = true;
-        for (i, p) in [[W * 0.5, 0.0], [W, H * 0.5], [W * 0.5, H], [0.0, H * 0.5]].iter().enumerate() {
-            let mut r = Row::new(RowKey::Index(i as u32));
-            r.cells = vec![Cell::constant(names::X, Value::Num(p[0]), None), Cell::constant(names::Y, Value::Num(p[1]), None)];
-            con.rows.push(r);
-        }
-        d.sheet.sections.push(con);
+        let d = card_data(&mut self.doc, at);
         let id = self.doc.all_shapes(self.owner).filter_map(|s| self.doc.shape(s).map(|x| x.id())).max().unwrap_or(0).max(self.next) + 1;
         self.next = id;
         let slot = self.doc.page_mut(self.page).unwrap().shapes.insert(None, id, d).unwrap();
@@ -464,4 +474,233 @@ fn a_page_as_a_table() {
     assert!(got.ok(), "{:?}", got.problems);
     assert_eq!(got.persons[2].superior, Some(1));
     assert_eq!(got.persons[1].superior, Some(0));
+}
+
+// ---- 5. the assistant
+
+#[test]
+fn headers_of_five_languages() {
+    // the sample table's headers of the assistant in each language
+    for h in [
+        ["Name", "Titel", "Vorgesetzter", "Abteilung", "Telefon", "E-Mail"],
+        ["Name", "Title", "Reports To", "Department", "Telephone", "Email"],
+        ["Nombre", "Cargo", "Superior", "Departamento", "Teléfono", "Correo electrónico"],
+        ["Nome", "Qualifica", "Responsabile", "Reparto", "Telefono", "E-mail"],
+        ["Nom", "Fonction", "Supérieur", "Service", "Téléphone", "Courriel"],
+    ] {
+        let m = Mapping::guess(&cols(&h));
+        assert_eq!((m.name, m.first_name, m.superior), (0, None, Some(2)), "{h:?}");
+        assert_eq!(m.fields, [Some(1), Some(3), Some(4), Some(5)], "{h:?}");
+        assert!(m.extra.is_empty(), "{h:?}");
+    }
+    // the assistant's field names (its page Felder zuordnen) in each language as headers
+    for h in [
+        ["ID", "Name", "Vorname", "Vorgesetzter", "Titel", "Abteilung", "Telefon", "E-Mail", "Positionstyp", "Foto"],
+        ["ID", "Name", "First Name", "Reports To", "Title", "Department", "Telephone", "Email", "Position Type", "Photo"],
+        ["ID", "Nombre", "Nombre de pila", "Superior", "Cargo", "Departamento", "Teléfono", "Correo electrónico", "Tipo de puesto", "Foto"],
+        ["ID", "Nome", "Nome proprio", "Responsabile", "Qualifica", "Reparto", "Telefono", "E-mail", "Tipo di posizione", "Foto"],
+        ["ID", "Nom", "Prénom", "Supérieur", "Fonction", "Service", "Téléphone", "Courriel", "Type de poste", "Photo"],
+    ] {
+        let m = Mapping::guess(&cols(&h));
+        assert_eq!((m.id, m.name, m.first_name, m.superior, m.kind, m.photo), (Some(0), 1, Some(2), Some(3), Some(8), Some(9)), "{h:?}");
+        assert_eq!(m.fields, [Some(4), Some(5), Some(6), Some(7)], "{h:?}");
+    }
+    // a column of last names makes "Nome", "Nombre" the first name
+    let m = Mapping::guess(&cols(&["Nome", "Cognome", "Responsabile"]));
+    assert_eq!((m.name, m.first_name, m.superior), (1, Some(0), Some(2)));
+    let m = Mapping::guess(&cols(&["Apellido", "Nombre de pila", "Jefe"]));
+    assert_eq!((m.name, m.first_name, m.superior), (0, Some(1), Some(2)));
+    // kinds in other languages, accents or not
+    let c = cols(&["Name", "Art"]);
+    let got = data::read(&c, &rows(&[&["A", "Führung"], &["B", "fuhrung"], &["C", "Asistente"]]), &Mapping::guess(&c));
+    assert_eq!(got.persons.iter().map(|p| p.kind).collect::<Vec<_>>(), vec![Some(Kind::Executive), Some(Kind::Executive), Some(Kind::Assistant)]);
+}
+
+// A (B (D (F), E), C (G)), H -- by name
+fn tree8() -> Vec<Person> {
+    let c = cols(&["Name", "Manager"]);
+    let r = rows(&[&["A", ""], &["B", "A"], &["C", "A"], &["D", "B"], &["E", "B"], &["F", "D"], &["G", "C"], &["H", ""]]);
+    let got = data::read(&c, &r, &Mapping::guess(&c));
+    assert!(got.ok(), "{:?}", got.problems);
+    got.persons
+}
+
+#[test]
+fn pages_split_at_a_level() {
+    let p = tree8();
+    // one page
+    let one = data::split(&p, 0);
+    assert_eq!(one, vec![Part { head: None, persons: (0..8).collect(), continued: vec![] }]);
+    // below the first level: B and C continue, D on B's page again
+    let parts = data::split(&p, 1);
+    assert_eq!(
+        parts,
+        vec![
+            Part { head: None, persons: vec![0, 1, 2, 7], continued: vec![(1, 1), (2, 2)] },
+            Part { head: Some(1), persons: vec![1, 3, 4], continued: vec![(3, 3)] },
+            Part { head: Some(2), persons: vec![2, 6], continued: vec![] },
+            Part { head: Some(3), persons: vec![3, 5], continued: vec![] },
+        ]
+    );
+    // two levels: only D continues
+    let parts = data::split(&p, 2);
+    assert_eq!(parts.len(), 2);
+    assert_eq!(parts[0].persons, vec![0, 1, 2, 3, 4, 6, 7]);
+    assert_eq!(parts[0].continued, vec![(3, 1)]);
+    assert_eq!(parts[1], Part { head: Some(3), persons: vec![3, 5], continued: vec![] });
+    // the persons of a page: the head at the top, the kinds of the whole table
+    let parts = data::split(&p, 1);
+    let first = data::part_persons(&p, &parts[0]);
+    assert_eq!(first.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["A", "B", "C", "H"]);
+    assert_eq!(first.iter().map(|x| x.superior).collect::<Vec<_>>(), [None, Some(0), Some(0), None]);
+    assert_eq!(first[1].kind, Some(Kind::Manager), "B keeps its kind without its subordinates");
+    assert_eq!(first[3].kind, Some(Kind::Position));
+    let b = data::part_persons(&p, &parts[1]);
+    assert_eq!(b.iter().map(|x| (x.name.as_str(), x.superior)).collect::<Vec<_>>(), [("B", None), ("D", Some(0)), ("E", Some(0))]);
+    assert_eq!(b[0].kind, Some(Kind::Manager));
+}
+
+#[test]
+fn photos_by_file_or_by_name() {
+    let files: Vec<String> = ["Anna Berger.JPG", "lea.png", "notes.txt", "jonas weber.gif", "Notes.TXT"].iter().map(|s| s.to_string()).collect();
+    let person = |name: &str, photo: &str| Person { name: name.into(), photo: photo.into(), ..Person::default() };
+    assert_eq!(data::photo_for(&person("Anna Berger", ""), &files), Some(0));
+    assert_eq!(data::photo_for(&person("Lea Schmidt", "lea"), &files), Some(1));
+    assert_eq!(data::photo_for(&person("Lea Schmidt", "C:\\Fotos\\LEA.PNG"), &files), Some(1));
+    // a photo named that is not there: the person's name
+    assert_eq!(data::photo_for(&person("Jonas Weber", "weg.jpg"), &files), Some(3));
+    assert_eq!(data::photo_for(&person("Nobody", ""), &files), None);
+    // only pictures by name
+    assert_eq!(data::photo_for(&person("Notes", ""), &files), None);
+}
+
+#[test]
+fn the_rows_a_table_links_to() {
+    let c = cols(&["ID", "Vorname", "Nachname", "Vorgesetzter", "Titel", "Raum", "Title", "Foto"]);
+    let m = Mapping::guess(&c);
+    assert_eq!((m.id, m.first_name, m.name, m.superior, m.photo), (Some(0), Some(1), 2, Some(3), Some(7)));
+    assert_eq!(m.extra, vec![5, 6]);
+    let got: Vec<(usize, String)> = data::linked_rows(&c, &m);
+    let want: Vec<(usize, String)> = [(0, "ID"), (1, "Vorname"), (2, "Nachname"), (3, "Vorgesetzter"), (4, "Title"), (5, "Raum"), (6, "Title1")].iter().map(|(c, n)| (*c, n.to_string())).collect();
+    assert_eq!(got, want, "a further column named like a field gets a number; the photo stays out");
+    let c = cols(&["Name", "Manager", "Dept"]);
+    let got = data::linked_rows(&c, &Mapping::guess(&c));
+    assert_eq!(got, vec![(0, "Name".to_string()), (1, "Manager".to_string()), (2, "Dept".to_string())]);
+}
+
+// the card masters Executive, Manager, Position (Fx's cards), no line master
+fn masters(f: &mut Fx) -> data::Masters {
+    for (i, k) in [Kind::Executive, Kind::Manager, Kind::Position].into_iter().enumerate() {
+        let d = card_data(&mut f.doc, [W * 0.5, H * 0.5]);
+        let nu = f.doc.intern(k.name_u());
+        let mut m = Master::new(MasterHeader { id: i as u32 + 1, name: Some(nu), name_u: Some(nu), ..MasterHeader::default() });
+        m.shapes.insert(None, 5, d).unwrap();
+        f.doc.insert_master(m).unwrap();
+    }
+    data::Masters::of(&f.doc)
+}
+
+fn values(r: &[Vec<String>]) -> Vec<Vec<DataValue>> {
+    r.iter().map(|r| r.iter().map(|s| DataValue::Text(s.clone())).collect()).collect()
+}
+
+#[test]
+fn a_chart_built_linked_and_refreshed() {
+    let mut f = fx();
+    let ms = masters(&mut f);
+    assert_eq!(ms.cards.len(), 3);
+    let c = cols(&["ID", "Vorname", "Nachname", "Chef", "Titel", "Raum"]);
+    let text = rows(&[&["1", "Anna", "Berger", "", "CEO", "1.01"], &["2", "Jonas", "Weber", "1", "Vertrieb", "2.01"], &["", "", "", "", "", ""], &["3", "Lea", "Schmidt", "2", "Innendienst", "2.02"]]);
+    let m = Mapping::guess(&c);
+    let got = data::read(&c, &text, &m);
+    assert!(got.ok(), "{:?}", got.problems);
+    let page = f.page;
+    let (cards, _) = f.edit(|tx, eng| {
+        let cards = data::build(tx, eng, page, &got.persons, &ms, [1.0, 10.0])?;
+        let rs = data::recordset("Personen", &c, &values(&text), &m, &got.persons);
+        let id = crate::data::add_recordset(tx, None, rs)?;
+        let pairs: Vec<(ShapeRef, usize)> = cards.iter().copied().zip(0..).collect();
+        data::link_cards(tx, eng, id, &pairs, &c, &m)?;
+        Ok(cards)
+    });
+    assert_eq!(cards.len(), 3);
+    assert_eq!(kind(&f.doc, cards[0]), Some(Kind::Executive));
+    assert_eq!(kind(&f.doc, cards[1]), Some(Kind::Manager));
+    assert_eq!(field(&f.doc, cards[1], "Name"), "Jonas Weber");
+    assert_eq!(field(&f.doc, cards[1], "Title"), "Vertrieb");
+    assert_eq!(field(&f.doc, cards[2], "Raum"), "2.02");
+    assert_eq!(field(&f.doc, cards[2], "Vorname"), "Lea");
+    let rs = &f.doc.data.recordsets[0];
+    assert_eq!(rs.columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["ID", "Vorname", "Nachname", "Chef", "Title", "Raum"]);
+    assert_eq!(rs.key.len(), 1, "the identifier is the key");
+    assert_eq!(rs.rows.len(), 3, "a row per person, the empty row left out");
+    assert_eq!(f.doc.data_link(cards[2], rs.id), Some(3));
+    let ch = chart(&f.doc, f.owner);
+    assert_eq!(ch.roots, vec![cards[0]]);
+    assert_eq!(ch.superior.get(&cards[2]), Some(&cards[1]));
+    // a refresh: Jonas is Joachim and leads sales now, Lea moved to another room
+    let new = values(&rows(&[&["1", "Anna", "Berger", "", "CEO", "1.01"], &["2", "Joachim", "Weber", "1", "Vertriebsleitung", "2.01"], &["3", "Lea", "Schmidt", "2", "Innendienst", "3.10"]]));
+    let (res, _) = f.edit(|tx, eng| {
+        let r = crate::data::refresh(tx, 1, &c, new, "2026-12-01T10:00:00")?;
+        eng.recalc_cells(tx, &r.written)?;
+        Ok(r)
+    });
+    assert_eq!((res.changed, res.added, res.removed), (2, 0, 0));
+    assert!(res.conflicts.is_empty(), "{:?}", res.conflicts);
+    assert_eq!(field(&f.doc, cards[1], "Name"), "Joachim Weber", "the name follows its first name");
+    assert_eq!(field(&f.doc, cards[1], "Title"), "Vertriebsleitung");
+    assert_eq!(field(&f.doc, cards[2], "Raum"), "3.10");
+}
+
+#[test]
+fn many_subordinates_keep_the_table_order() {
+    let mut f = fx();
+    let ms = masters(&mut f);
+    let c = cols(&["Name", "Manager"]);
+    let names: Vec<String> = (0..25).map(|i| alloc::format!("P{i}")).collect();
+    let r: Vec<Vec<String>> = names.iter().enumerate().map(|(i, n)| vec![n.clone(), if i == 0 { String::new() } else { "P0".into() }]).collect();
+    let got = data::read(&c, &r, &Mapping::guess(&c));
+    let page = f.page;
+    let (cards, _) = f.edit(|tx, eng| data::build(tx, eng, page, &got.persons, &ms, [1.0, 10.0]));
+    let ch = chart(&f.doc, f.owner);
+    assert_eq!(ch.subs(cards[0]), &cards[1..]);
+    assert_apart(&f, &cards, 0.0);
+}
+
+#[test]
+fn a_chart_over_two_pages() {
+    let mut f = fx();
+    let ms = masters(&mut f);
+    let page2 = f.doc.insert_page(Page::new(PageHeader { id: 1, ..PageHeader::default() })).unwrap();
+    let p = tree8();
+    let parts = data::split(&p, 2);
+    let page1 = f.page;
+    let (cards, _) = f.edit(|tx, eng| {
+        let mut out = Vec::new();
+        for (part, page) in parts.iter().zip([page1, page2]) {
+            let sub = data::part_persons(&p, part);
+            out.push(data::build(tx, eng, page, &sub, &ms, [1.0, 10.0])?);
+        }
+        // D (person 3) continues on the second page
+        let d = out[0][parts[0].persons.iter().position(|&i| i == 3).unwrap()];
+        let copy = out[1][0];
+        data::continued(tx, d, copy, "Organigramm", "D", "Weiter auf „D“", "Zurück")?;
+        Ok((d, copy, out))
+    });
+    let (d, copy, out) = cards;
+    assert_eq!(out[0].len(), 7);
+    assert_eq!(out[1].len(), 2);
+    assert_eq!(kind(&f.doc, d), Some(Kind::Manager));
+    assert_eq!(field(&f.doc, copy, "Name"), "D");
+    let links = f.doc.hyperlinks(SheetRef::Shape(d));
+    assert_eq!(links.len(), 1);
+    assert_eq!((links[0].name(), links[0].text("SubAddress"), links[0].text("Description")), (Some("Row_1"), Some("D"), Some("Weiter auf „D“")));
+    let back = f.doc.hyperlinks(SheetRef::Shape(copy));
+    let name = f.doc.shape(d).unwrap().name();
+    assert_eq!(back[0].text("SubAddress"), Some(alloc::format!("Organigramm/{name}").as_str()));
+    assert_eq!(crate::structure::user_num(&f.doc, copy, data::COPY_OF), Some(f64::from(f.doc.shape(d).unwrap().id())));
+    // F under the copy on its page
+    let ch = chart(&f.doc, Owner::Page(page2));
+    assert_eq!(ch.roots, vec![copy]);
+    assert_eq!(ch.subs(copy), &[out[1][1]]);
 }

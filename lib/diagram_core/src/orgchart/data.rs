@@ -19,6 +19,18 @@
 //                                Reports to (the superior's ID), Kind: the IDs are the cards'
 //                                shape IDs, so a table written and read again makes the same tree
 //
+//   (the assistant's further steps)
+//   split(&persons, levels) -> parts   the chart over several pages: a person `levels` levels
+//                                below the top of its page continues with its subordinates on a
+//                                page of its own (Part); part_persons(&persons, &part) the
+//                                persons of a page as build takes them
+//   continued(tx, card, copy, ..)   the card links to the page it continues on, the copy heading
+//                                that page is marked (User.JFD_OrgCopyOf) and links back
+//   photo_for(&person, &files)   the photo among a folder's files: the one the photo column
+//                                names, else one named like the person (PHOTO_EXTS)
+//   linked_rows / recordset / link_cards   the table as a recordset (crate::data) whose rows the
+//                                cards are linked to, so Daten › Alle aktualisieren updates them
+//
 // The superior column names a person by the identifier column when there is one, else by the
 // name (case and the spaces around do not count); an empty cell, or one naming the person
 // itself, means none.  A name that several persons share cannot be a superior there
@@ -31,11 +43,14 @@ use alloc::vec::Vec;
 
 use super::{add_line, kind, relayout, set_field, Kind, LineFrom, LineKind, Opts, FIELDS, KIND};
 use crate::cell::Value;
+use crate::data::{DataValue, Recordset};
 use crate::document::{Document, MasterRef, Owner, PageRef, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
 use crate::formula::Engine;
 use crate::instance;
+use crate::names;
 use crate::ops;
+use crate::sheet::CellAddr;
 use crate::units::Unit;
 
 /// which column holds what (indices into the columns; None: there is none)
@@ -60,8 +75,10 @@ pub struct Mapping {
 }
 
 impl Mapping {
-    /// a mapping guessed from the headers (English and German words, Visio's sample headers
-    /// such as Unique_ID, Reports_To)
+    /// a mapping guessed from the headers (the words of the five languages without accents,
+    /// Visio's sample headers such as Unique_ID, Reports_To); with a column of last names
+    /// ("Nachname", "Cognome", "Apellido") that one is the name and "Name", "Nome", "Nombre",
+    /// "Nom" the first name
     pub fn guess(columns: &[String]) -> Mapping {
         let find = |words: &[&str]| {
             columns.iter().position(|c| {
@@ -69,20 +86,23 @@ impl Mapping {
                 words.iter().any(|w| c == *w)
             })
         };
-        let name = find(&["name", "nachname", "fullname", "nombre", "nome", "nom"]).unwrap_or(0);
+        let last = find(&["nachname", "familienname", "lastname", "surname", "familyname", "apellido", "apellidos", "cognome", "nomdefamille"]);
+        let plain = find(&["name", "fullname", "nombre", "nome", "nom", "nomecompleto", "nombrecompleto", "nomcomplet"]);
+        let name = last.or(plain).unwrap_or(0);
+        let first = find(&["firstname", "vorname", "givenname", "prenom", "nombrepila", "nombredepila", "nomeproprio", "nomedibattesimo"]).or(if last.is_some() { plain } else { None });
         let mut m = Mapping {
-            id: find(&["id", "uniqueid", "personid", "employeeid", "personalnummer", "kennung"]),
+            id: find(&["id", "uniqueid", "personid", "employeeid", "personalnummer", "kennung", "identifier", "identificador", "codigo", "codice", "matricola", "matricule"]),
             name,
-            first_name: find(&["firstname", "vorname", "givenname", "prenom", "nombrepila"]),
-            superior: find(&["reportsto", "manager", "superior", "vorgesetzter", "vorgesetzte", "chef", "boss", "berichtetan", "managerid"]),
+            first_name: first,
+            superior: find(&["reportsto", "manager", "superior", "vorgesetzter", "vorgesetzte", "chef", "boss", "berichtetan", "managerid", "supervisor", "jefe", "responsabile", "superiore", "superieur", "responsable"]),
             fields: [
-                find(&["title", "titel", "position", "funktion", "jobtitle", "cargo", "qualifica", "fonction"]),
-                find(&["department", "abteilung", "bereich", "departamento", "reparto", "service"]),
-                find(&["telephone", "telefon", "phone", "tel", "telefono", "telephone"]),
-                find(&["email", "mail", "emailadresse", "correo", "courriel"]),
+                find(&["title", "titel", "position", "funktion", "jobtitle", "cargo", "qualifica", "fonction", "rolle", "role", "ruolo", "titulo", "titolo", "titre", "poste", "puesto"]),
+                find(&["department", "abteilung", "bereich", "departamento", "reparto", "service", "departement", "dipartimento", "area"]),
+                find(&["telephone", "telefon", "phone", "tel", "telefono", "telefonnummer", "phonenumber", "rufnummer"]),
+                find(&["email", "mail", "emailadresse", "correo", "courriel", "correoelectronico", "postaelettronica", "emailaddress", "adresseemail"]),
             ],
-            kind: find(&["kind", "type", "art", "positiontype", "positionstyp", "shapetype"]),
-            photo: find(&["photo", "foto", "picture", "bild", "image"]),
+            kind: find(&["kind", "type", "art", "positiontype", "positionstyp", "shapetype", "tipo", "tipodepuesto", "tipodeposicion", "tipodiposizione", "tipoposizione", "typedeposte"]),
+            photo: find(&["photo", "foto", "picture", "bild", "image", "imagen", "immagine", "fotografia"]),
             extra: Vec::new(),
         };
         if m.first_name == Some(m.name) {
@@ -94,9 +114,24 @@ impl Mapping {
     }
 }
 
-// a header or value for comparing: lower case, letters and digits only
+// a header or value for comparing: lower case, letters and digits only, the accents of the five
+// languages left out ("Téléphone" -> "telephone", "Führung" -> "fuhrung")
 fn norm(s: &str) -> String {
-    s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase) {
+        match c {
+            'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' => out.push('a'),
+            'è' | 'é' | 'ê' | 'ë' => out.push('e'),
+            'ì' | 'í' | 'î' | 'ï' => out.push('i'),
+            'ò' | 'ó' | 'ô' | 'ö' | 'õ' => out.push('o'),
+            'ù' | 'ú' | 'û' | 'ü' => out.push('u'),
+            'ç' => out.push('c'),
+            'ñ' => out.push('n'),
+            'ß' => out.push_str("ss"),
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 fn key(s: &str) -> String {
@@ -364,12 +399,16 @@ pub fn row_name(header: &str) -> String {
 pub fn build(tx: &mut Transaction, eng: &mut Engine, page: PageRef, persons: &[Person], masters: &Masters, at: [f64; 2]) -> Result<Vec<ShapeRef>, EditError> {
     let owner = Owner::Page(page);
     let mut cards = Vec::with_capacity(persons.len());
+    // the rows of the further columns (the same for every person)
+    let extra_rows = unique_rows(persons.first().map_or(&[][..], |p| &p.extra[..]).iter().map(|(h, _)| h.as_str()), &mut reserved());
     for (i, p) in persons.iter().enumerate() {
         let k = kind_for(persons, i);
         let m = masters.card(k).ok_or(EditError::Invalid)?;
-        // a row of cards to start with; the layout puts them in place
-        let x = at[0] + (i % 20) as f64 * 2.5;
-        let y = at[1] - (i / 20) as f64 * 1.0;
+        // one row of cards to start with, in the order of the table (the layout takes the
+        // subordinates of a superior left to right, so they keep that order); the layout puts
+        // them in place
+        let x = at[0] + i as f64 * 2.5;
+        let y = at[1];
         let s = instance::place(tx, page, m, x, y, 0)?;
         let mut sheets = Vec::new();
         collect(tx.doc(), s, &mut sheets);
@@ -385,9 +424,9 @@ pub fn build(tx: &mut Transaction, eng: &mut Engine, page: PageRef, persons: &[P
                 set_field(tx, eng, s, FIELDS[j + 1], v)?;
             }
         }
-        for (h, v) in &p.extra {
-            set_field(tx, eng, s, &row_name(h), v)?;
-            set_label(tx, s, &row_name(h), h)?;
+        for ((h, v), row) in p.extra.iter().zip(&extra_rows) {
+            set_field(tx, eng, s, row, v)?;
+            set_label(tx, s, row, h)?;
         }
         cards.push(s);
     }
@@ -464,4 +503,245 @@ pub fn table(doc: &Document, owner: Owner) -> (Vec<String>, Vec<Vec<String>>) {
         }
     }
     (HEADERS.iter().map(|h| String::from(*h)).collect(), rows)
+}
+
+// ---------------------------------------------------------------- the assistant: pages
+
+/// the cell that marks the copy of a card heading the page its subordinates continue on
+/// (User.JFD_OrgCopyOf: the card's shape ID on its own page)
+pub const COPY_OF: &str = "JFD_OrgCopyOf";
+
+/// a page of a chart split into pages (split)
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Part {
+    /// the person whose subordinates continue on this page, at its top as a copy of the card
+    /// (None: the first page, with the roots)
+    pub head: Option<usize>,
+    /// the persons of the page, indices into the persons in ascending order (the head among
+    /// them)
+    pub persons: Vec<usize>,
+    /// the persons of this page whose subordinates continue on another page: (person, part)
+    pub continued: Vec<(usize, usize)>,
+}
+
+/// the chart split into pages.  `levels` 0: everything on one page.  Else a person `levels`
+/// levels below the top of its page (the roots on the first page, the head on a continued one)
+/// that has subordinates stays on that page without them; they continue on a page of its own,
+/// headed by a copy of that person's card -- and so on below.  The first part is the first page;
+/// every part comes after the part it continues
+pub fn split(persons: &[Person], levels: usize) -> Vec<Part> {
+    let n = persons.len();
+    let mut subs: Vec<Vec<usize>> = alloc::vec![Vec::new(); n];
+    for (i, p) in persons.iter().enumerate() {
+        if let Some(s) = p.superior.filter(|&s| s < n && s != i) {
+            subs[s].push(i);
+        }
+    }
+    let mut parts = alloc::vec![Part::default()];
+    // each person is placed once (a head once more, as the copy); read cuts rings, this guards
+    let mut placed = alloc::vec![false; n];
+    let mut k = 0;
+    while k < parts.len() {
+        let tops: Vec<usize> = match parts[k].head {
+            Some(h) => alloc::vec![h],
+            None => (0..n).filter(|&i| persons[i].superior.is_none_or(|s| s >= n || s == i)).collect(),
+        };
+        let mut stack: Vec<(usize, usize)> = tops.iter().rev().map(|&t| (t, 0)).collect();
+        let mut on = Vec::new();
+        let mut cont = Vec::new();
+        while let Some((p, depth)) = stack.pop() {
+            let copy = depth == 0 && parts[k].head == Some(p);
+            if !copy {
+                if placed[p] {
+                    continue;
+                }
+                placed[p] = true;
+            }
+            on.push(p);
+            if levels > 0 && depth == levels && !subs[p].is_empty() {
+                cont.push((p, parts.len()));
+                parts.push(Part { head: Some(p), ..Part::default() });
+                continue;
+            }
+            stack.extend(subs[p].iter().rev().map(|&c| (c, depth + 1)));
+        }
+        on.sort_unstable();
+        parts[k].persons = on;
+        parts[k].continued = cont;
+        k += 1;
+    }
+    parts
+}
+
+/// the persons of a part as a table of their own, as build takes them: the superiors among
+/// them, the head without one, every person's kind as in the whole table (kind_for), so that a
+/// person whose subordinates continue on another page stays a manager
+pub fn part_persons(persons: &[Person], part: &Part) -> Vec<Person> {
+    let at: BTreeMap<usize, usize> = part.persons.iter().enumerate().map(|(j, &i)| (i, j)).collect();
+    part.persons
+        .iter()
+        .map(|&i| {
+            let mut p = persons[i].clone();
+            p.kind = Some(kind_for(persons, i));
+            p.superior = if part.head == Some(i) { None } else { p.superior.and_then(|s| at.get(&s).copied()) };
+            p
+        })
+        .collect()
+}
+
+// a free name for a Hyperlink row of a shape ("Row_1", "Row_2" ... as Visio names them)
+fn free_link_row(doc: &Document, s: ShapeRef) -> String {
+    let have: Vec<String> = doc.hyperlinks(SheetRef::Shape(s)).iter().filter_map(|r| r.name().map(String::from)).collect();
+    (1..).map(|n| alloc::format!("Row_{n}")).find(|c| !have.iter().any(|h| h.eq_ignore_ascii_case(c))).unwrap_or_default()
+}
+
+/// a card whose subordinates continue on another page: the card links to that page (a
+/// Hyperlink row: SubAddress = `copy_page`, Description `to_copy`); the copy heading that page
+/// is marked (User.JFD_OrgCopyOf = the card's shape ID) and links back to the card
+/// ("`card_page`/<the card's name>", Description `to_card`)
+pub fn continued(tx: &mut Transaction, card: ShapeRef, copy: ShapeRef, card_page: &str, copy_page: &str, to_copy: &str, to_card: &str) -> Result<(), EditError> {
+    let (id, name) = {
+        let sh = tx.doc().shape(card).ok_or(EditError::NoShape)?;
+        (sh.id(), sh.name())
+    };
+    let row = free_link_row(tx.doc(), card);
+    tx.set_hyperlink(SheetRef::Shape(card), &row, "", copy_page, to_copy)?;
+    tx.set_user(SheetRef::Shape(copy), COPY_OF, Value::Num(f64::from(id)), None)?;
+    let back = if name.is_empty() { String::from(card_page) } else { alloc::format!("{card_page}/{name}") };
+    let row = free_link_row(tx.doc(), copy);
+    tx.set_hyperlink(SheetRef::Shape(copy), &row, "", &back, to_card)
+}
+
+// ---------------------------------------------------------------- the assistant: photos
+
+/// the picture files a person's photo may be (lower case; what ops::probe_picture reads)
+pub const PHOTO_EXTS: [&str; 4] = ["jpg", "jpeg", "png", "gif"];
+
+/// the photo of a person among the file names of a folder -> its index: the file the photo
+/// column names (its last part when it is a path; case does not count; without an extension
+/// one of PHOTO_EXTS), else a file named like the person with one of PHOTO_EXTS
+/// ("Anna Berger.jpg")
+pub fn photo_for(p: &Person, files: &[String]) -> Option<usize> {
+    let lower: Vec<String> = files.iter().map(|f| f.to_lowercase()).collect();
+    let with_ext = |stem: &str| PHOTO_EXTS.iter().find_map(|e| lower.iter().position(|f| *f == alloc::format!("{stem}.{e}")));
+    let named = p.photo.trim().rsplit(['/', '\\']).next().unwrap_or("").trim().to_lowercase();
+    if !named.is_empty() {
+        if let Some(i) = lower.iter().position(|f| *f == named).or_else(|| with_ext(&named)) {
+            return Some(i);
+        }
+    }
+    let name = p.name.trim().to_lowercase();
+    if name.is_empty() {
+        return None;
+    }
+    with_ext(&name)
+}
+
+// ---------------------------------------------------------------- the assistant: the data link
+
+fn reserved() -> Vec<String> {
+    FIELDS.iter().map(|f| String::from(*f)).collect()
+}
+
+// shape data rows for headers: row_name, a number appended where a name is taken (case does not
+// count); each one is taken then
+fn unique_rows<'a>(headers: impl Iterator<Item = &'a str>, taken: &mut Vec<String>) -> Vec<String> {
+    headers
+        .map(|h| {
+            let base = row_name(h);
+            let free = |c: &str, taken: &[String]| !taken.iter().any(|t| t.eq_ignore_ascii_case(c));
+            let name = if free(&base, taken) { base } else { (1..).map(|k| alloc::format!("{base}{k}")).find(|c| free(c, taken)).unwrap_or_default() };
+            taken.push(name.clone());
+            name
+        })
+        .collect()
+}
+
+/// the shape data row each column of the table goes to when the cards are linked to it: the
+/// name to Name (with a first name column the name and the first name to rows of their own:
+/// Name then shows both, link_cards), Title, Department, Telephone, Email from their columns,
+/// the further columns (Mapping::extra) by row_name as build names them, the identifier and the
+/// superior by row_name too; a number is appended where a name is taken (the rows of FIELDS
+/// always are; case does not count).  The kind and photo columns stay out, and so does a column
+/// a second time.  -> (column, row name) in the order of the columns
+pub fn linked_rows(columns: &[String], map: &Mapping) -> Vec<(usize, String)> {
+    let ok = |c: usize| c < columns.len();
+    let mut taken = reserved();
+    let mut out: Vec<(usize, String)> = Vec::new();
+    let add = |out: &mut Vec<(usize, String)>, c: usize, n: String| {
+        if !out.iter().any(|(x, _)| *x == c) {
+            out.push((c, n));
+        }
+    };
+    if ok(map.name) && map.first_name.is_none() {
+        add(&mut out, map.name, String::from(FIELDS[0]));
+    }
+    for (k, f) in map.fields.iter().enumerate() {
+        if let Some(c) = f.filter(|&c| ok(c)) {
+            add(&mut out, c, String::from(FIELDS[k + 1]));
+        }
+    }
+    let extra: Vec<usize> = map.extra.iter().copied().filter(|&c| ok(c)).collect();
+    for (c, n) in extra.iter().zip(unique_rows(extra.iter().map(|&c| columns[c].as_str()), &mut taken)) {
+        add(&mut out, *c, n);
+    }
+    let own: Vec<usize> = [map.first_name, map.first_name.map(|_| map.name), map.id, map.superior].into_iter().flatten().filter(|&c| ok(c)).collect();
+    for (c, n) in own.iter().zip(unique_rows(own.iter().map(|&c| columns[c].as_str()), &mut taken)) {
+        add(&mut out, *c, n);
+    }
+    out.sort_by_key(|(c, _)| *c);
+    out
+}
+
+/// the recordset of the table the cards were built from (crate::data; add it with
+/// crate::data::add_recordset, then link_cards): the columns of linked_rows, each named after
+/// its shape data row; a row per person (`rows`: the table's rows, of which each person names
+/// its own), the row IDs from 1 in the order of the persons; the key: the identifier column when
+/// every person has a value there, else the name (and first name) columns when no two persons
+/// share a name, else the order of the rows
+pub fn recordset(name: &str, columns: &[String], rows: &[Vec<DataValue>], map: &Mapping, persons: &[Person]) -> Recordset {
+    let lr = linked_rows(columns, map);
+    let headers: Vec<String> = lr.iter().map(|(c, _)| String::from(columns[*c].trim())).collect();
+    let cell = |p: &Person, c: usize| rows.get(p.row.wrapping_sub(1)).and_then(|r| r.get(c)).cloned().unwrap_or_default();
+    let data: Vec<Vec<DataValue>> = persons.iter().map(|p| lr.iter().map(|(c, _)| cell(p, *c)).collect()).collect();
+    let header = |c: usize| String::from(columns[c].trim());
+    let linked = |c: usize| lr.iter().any(|(x, _)| *x == c);
+    let ids = map.id.filter(|&c| linked(c) && persons.iter().all(|p| !cell(p, c).text().trim().is_empty()));
+    let mut names = BTreeSet::new();
+    let names_unique = persons.iter().all(|p| names.insert(key(&p.name)));
+    let key: Vec<String> = match ids {
+        Some(c) => alloc::vec![header(c)],
+        None if names_unique => [map.first_name, Some(map.name)].into_iter().flatten().filter(|&c| linked(c)).map(header).collect(),
+        None => Vec::new(),
+    };
+    let mut rs = Recordset::from_table(name, &headers, data, &key);
+    for (col, (_, n)) in rs.columns.iter_mut().zip(&lr) {
+        col.name = n.clone();
+    }
+    rs
+}
+
+/// the cards linked to the rows of recordset `rs` (made by recordset): `cards` holds (card,
+/// person) -- a person's card and its copy on another page share the row.  With a first name
+/// column Prop.Name becomes TRIM(Prop.<first name>&" "&Prop.<name>), so a refresh changes the
+/// name shown too
+pub fn link_cards(tx: &mut Transaction, eng: &mut Engine, rs: u32, cards: &[(ShapeRef, usize)], columns: &[String], map: &Mapping) -> Result<(), EditError> {
+    let lr = linked_rows(columns, map);
+    let row_of = |c: usize| lr.iter().find(|(x, _)| *x == c).map(|(_, n)| n.clone());
+    let formula = match (map.first_name.and_then(row_of), row_of(map.name)) {
+        (Some(f), Some(n)) => Some(alloc::format!("TRIM(Prop.{f}&\" \"&Prop.{n})")),
+        _ => None,
+    };
+    for &(s, i) in cards {
+        let written = crate::data::link(tx, s, rs, i as u32 + 1)?;
+        eng.recalc_cells(tx, &written)?;
+        if let Some(f) = &formula {
+            let sheet = SheetRef::Shape(s);
+            let (sk, rk) = tx.ensure_named_row(sheet, names::PROPERTY, FIELDS[0])?;
+            let a = CellAddr::row(sk, rk, names::VALUE);
+            tx.set_formula(sheet, &a, f)?;
+            eng.recalc_cells(tx, &[(sheet, a)])?;
+        }
+    }
+    Ok(())
 }

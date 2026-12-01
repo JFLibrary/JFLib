@@ -235,6 +235,8 @@ mod options;
 // organization chart assistant (diagram_core::orgchart)
 mod orgchart_ui;
 mod orgchart_wizard;
+// (JD28) the assistant's work: the sample table, the problems, the photos, the chart built
+mod orgchart_wizard_build;
 mod pane_data;
 mod pane_panzoom;
 mod pane_sizepos;

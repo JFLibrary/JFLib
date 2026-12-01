@@ -210,6 +210,12 @@ fn relinked(doc: &Document, rs: &Recordset, path: &str) -> Option<(Option<Connec
         }
         Source::Other => return None,
     };
+    // (JD28) the columns the Command names stay named (the data selector's and the organization
+    // chart assistant's columns left out stay out)
+    let cmd = match data_source::recordset_columns(&doc.data, rs) {
+        Some(cols) => data_source::command_with_columns(&cmd, &cols),
+        None => cmd,
+    };
     let conn = rs.connection.and_then(|id| doc.data.connections.iter().find(|c| c.id == id)).map(|c| {
         let mut c = c.clone();
         c.connection_string = Some(cs);
