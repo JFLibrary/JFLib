@@ -23,6 +23,7 @@ use crate::{backstage, panes, ribbon, Diagrammer};
 
 pub(crate) const ID_TABS: u32 = 100;
 const ID_NOTICE: u32 = 130;
+const ID_TAB_ROW: u32 = 131;
 const ID_OPEN_DLG: u32 = 0x7000;
 const ID_SAVE_DLG: u32 = 0x7100;
 const ID_EMPTY: u32 = 0x7920_0000;
@@ -52,7 +53,13 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     let regs = ribbon::tabs(app);
     let mut sel = regs.iter().position(|r| *r == app.reg).unwrap_or(1) as i32;
     let descs = ribbon::tab_descs(ui, &regs);
+    // (JD20, UI-33) Kommentare at the right end of the register row
+    ui.next_size(-1, 0);
+    ui.box_begin(ID_TAB_ROW, BOX_H | BOX_XCENTER, 0);
+    ui.next_size(-1, 0);
     let ev = ui.ribbon_tabs(ID_TABS, &mut sel, &descs);
+    crate::comments_ui::tab_row_button(app, ui);
+    ui.box_end();
     app.reg = regs.get(sel.max(1) as usize).copied().unwrap_or(ribbon::Reg::Start);
     if ev & EV_OPEN != 0 {
         app.open_backstage(ui, app.last_page);

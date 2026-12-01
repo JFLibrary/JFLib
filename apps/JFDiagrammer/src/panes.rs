@@ -42,6 +42,8 @@ pub(crate) const P_EXTERNAL: u32 = 15;
 pub(crate) const P_CONFLICTS: u32 = 16;
 /// (JD19, AB-12, DA-08) Datengrafikfelder: on the right (data_graphics_pane.rs)
 pub(crate) const P_DG_FIELDS: u32 = 19;
+/// (JD20, AB-10) Kommentare: on the right (comments_ui.rs)
+pub(crate) const P_COMMENTS: u32 = 30;
 
 pub(crate) const ID_DOCK: u32 = 500;
 /// the canvas (JD8 rest: the task panes hand the keyboard back to it after Enter)
@@ -53,7 +55,7 @@ const ID_STATUS: u32 = 0x5800;
 const SIDEBAR_W: i32 = 240;
 
 /// the panels (titles in the current language)
-pub(crate) fn panels() -> [DockPanel<'static>; 8] {
+pub(crate) fn panels() -> [DockPanel<'static>; 9] {
     [
         DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0),
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_FORMAT, crate::tc("Shape formatieren|Bereich"), JD_FILL).at(DOCK_RIGHT, 0) },
@@ -63,6 +65,8 @@ pub(crate) fn panels() -> [DockPanel<'static>; 8] {
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_EXTERNAL, t("Externe Daten"), JD_EXTERNAL_DATA).at(DOCK_BOTTOM, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_CONFLICTS, t("Aktualisierungskonflikte"), JD_REFRESH_ALL).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_DG_FIELDS, t("Datengrafikfelder"), JD_DG_FIELDS).at(DOCK_RIGHT, 0) },
+        // (JD20 Kommentare)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_COMMENTS, t("Kommentare"), JD_COMMENTS).at(DOCK_RIGHT, 0) },
     ]
 }
 
@@ -84,6 +88,7 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         P_EXTERNAL => crate::data_pane::pane(app, ui),
         P_CONFLICTS => crate::data_refresh::pane(app, ui),
         P_DG_FIELDS => crate::data_graphics_pane::pane(app, ui, crate::data_graphics_pane::ID_PANE_BOX),
+        P_COMMENTS => crate::comments_ui::pane(app, ui),
         _ => {}
     }
 }

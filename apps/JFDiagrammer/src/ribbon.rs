@@ -290,7 +290,8 @@ static DATA: [Group; 5] = [
 // (JD19) Überprüfen as Visio's (A 185624): Kommentare (JD20), Berichte (RU-06)
 // i18n
 static REVIEW: [Group; 2] = [
-    Group("Kommentare", 0, &[Col::Big(COMMENT_NEW)]),
+    // (JD20 Kommentare) the pane and the tags
+    Group("Kommentare", 0, &[Col::Big(COMMENT_NEW), Col::Small(&[Sm::Check(COMMENTS_PANE), Sm::Check(COMMENT_TAGS)])]),
     Group("Berichte", 0, &[Col::Big(REPORTS)]),
 ];
 

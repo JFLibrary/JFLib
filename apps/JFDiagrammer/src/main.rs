@@ -262,6 +262,8 @@ mod structures_cmds;
 mod templates;
 mod templates_ui;
 mod viewer;
+// (JD20) comments
+mod comments_ui;
 
 use base::settings::Settings;
 use ui::i18n::{self, Catalog};
@@ -419,6 +421,8 @@ pub(crate) struct Diagrammer {
     pub dg: data_graphics::DgState,
     /// (JD19) the dialog Berichte, the wizard, running reports, Daten exportieren (reports*.rs)
     pub reports: reports::ReportsState,
+    /// (JD20) the pane Kommentare, the comment tags (comments_ui.rs)
+    pub comments: comments_ui::CommentsState,
 }
 
 impl Diagrammer {
@@ -501,6 +505,7 @@ impl Diagrammer {
             glue: glue_tools::GlueState::default(),
             dg: data_graphics::DgState::default(),
             reports: reports::ReportsState::default(),
+            comments: comments_ui::CommentsState::default(),
             page_views: alloc::vec::Vec::new(),
             view_page: None,
         }

@@ -479,7 +479,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         ui.cursor_next(cur);
     }
     // (JD15, SS-29) the Prompt of the connection point under the pointer while the points show
-    let prompt = if link.is_none() { prompt_hover(app, ui).or_else(|| crate::glue_tools::control_tip(app, ui)) } else { None };
+    // (JD20) a comment tag's QuickInfo first: the tag sits over the shape's corner
+    let prompt = if link.is_none() { crate::comments_ui::tag_tip(app, ui).or_else(|| prompt_hover(app, ui)).or_else(|| crate::glue_tools::control_tip(app, ui)) } else { None };
     ui.next_size(-1, -1);
     ui.diagram(id, &mut app.canvas, &dm, DG_EDIT, paint, ver);
     // (JD15, ZF-08) a page shown again gets its view back instead of the fit the page change
@@ -559,6 +560,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     crate::autoconn::overlay(app, ui);
     // (JD21 groups) the page dimmed around an open group
     crate::groups_view::overlay(app, ui);
+    // (JD20) the comment tags
+    crate::comments_ui::overlay(app, ui);
     menu(app, ui);
     // one record per shape and per handle (scripts, screen readers)
     {

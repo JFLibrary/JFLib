@@ -473,6 +473,9 @@ commands! {
     REPORTS = 0x19C0, "Shape-Berichte", JD_SHAPE_REPORTS, JD_SHAPE_REPORTS_L;
     REPORT_REFRESH = 0x19C1, "Bericht aktualisieren", JD_REPORT_REFRESH, 0;
     DATA_EXPORT = 0x19C2, "Daten exportieren", JD_DATA_EXPORT, JD_DATA_EXPORT_L;
+    // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
+    COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, 0;
+    COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -802,6 +805,10 @@ static HANDLERS: &[(u32, Handler)] = &[
     (REPORTS, crate::reports::open),
     (REPORT_REFRESH, crate::reports::refresh),
     (DATA_EXPORT, crate::reports_export::open),
+    // (JD20 Kommentare)
+    (COMMENT_NEW, crate::comments_ui::new),
+    (COMMENTS_PANE, crate::comments_ui::toggle_pane),
+    (COMMENT_TAGS, crate::comments_ui::toggle_tags),
 ];
 
 // toggles: whether the command is on
@@ -904,6 +911,9 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     (DG_POS_V4, |a| crate::data_graphics::position_on(a, DG_POS_V4)),
     (DG_POS_V5, |a| crate::data_graphics::position_on(a, DG_POS_V5)),
     (DG_POS_V6, |a| crate::data_graphics::position_on(a, DG_POS_V6)),
+    // (JD20 Kommentare) the pane, the tags
+    (COMMENTS_PANE, |a| a.panes.visible(crate::panes::P_COMMENTS)),
+    (COMMENT_TAGS, |a| a.comments.tags),
 ];
 
 /// the handler of a command (None: not available yet)
@@ -947,6 +957,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::data_graphics::available(app, id)
         // (JD19) the report commands
         && crate::reports::available(app, id)
+        // (JD20 Kommentare)
+        && crate::comments_ui::available(app, id)
 }
 
 /// the toggle is on

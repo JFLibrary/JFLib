@@ -93,6 +93,10 @@
 //                                 diagram_io::report), run into a table with groups and
 //                                 summaries, the table shape on the page and its refresh
 //                                 (DA-09, DA-13, EX-12)
+//   comments::*                   (JD20) review comments on pages and shapes with authors,
+//                                 time stamps, replies and done marks as Visio keeps them
+//                                 (comments part: diagram_io::comments; HL-04, DF-11); deleting
+//                                 a shape or a page takes its comments along
 //
 // Rules that hold from the start: no std (only alloc), no unsafe code, nothing recalculated on
 // opening a file (connectors, layout and containers move only when something moves), and a
@@ -104,6 +108,7 @@ extern crate alloc;
 
 pub mod autoconn;
 mod cell;
+pub mod comments;
 pub mod data;
 pub mod datagraphic;
 pub mod design;

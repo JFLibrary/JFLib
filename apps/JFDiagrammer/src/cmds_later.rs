@@ -18,7 +18,6 @@ use crate::commands::*;
 
 /// the commands that wait for phase 2b or 3, with the reason
 pub(crate) static LATER: &[(u32, &str)] = &[
-    (COMMENT_NEW, "HL-04, RU-05: Kommentare sind P2"),
     (SYMBOL, "RE-14: Symbol (Sonderzeichen) ist P2"),
     (SCREEN_TIP, "RE-11, HL-03: QuickInfo am Shape ist P2"),
     (STENCIL_EDIT, "SL-08, RK-08: Schablone bearbeiten ist P2"),
