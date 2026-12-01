@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-11-28, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD26, JD27 und JD29. Diese Datei hält für
+Stand 2026-12-01, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD22, JD26, JD27 und JD29. Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -26,7 +26,7 @@ Leseschlüssel:
   ohne eigenen Check (nur bei teilweise); „(Probe)“ ist eine Beobachtung aus JD15 zusätzlich zum Check.
 - Die P2-Zeilen gehören laut PLAN in Phase 2b (JD16–JD25) und Phase 3 (JD26–JD34). JD16 (ältere XML-Formate,
   Makro-Teile, Dokumenteigenschaften, Fensterzustand), JD17 (binäre Schablonen), JD18 (Datenquellen und
-  Verknüpfung), JD19 (Datengrafiken und Berichte), JD26 (Geschäftsgrafiken), JD27 (Prozessnotationen) und JD29 (Software und
+  Verknüpfung), JD19 (Datengrafiken und Berichte), JD22 (Seiten, Format und Ansicht), JD26 (Geschäftsgrafiken), JD27 (Prozessnotationen) und JD29 (Software und
   Datenbank) sind eingetragen.
 
 ## Zusammenfassung
@@ -40,7 +40,7 @@ Leseschlüssel:
 | 1.4 Export („Speichern unter“ und „Exportieren“) | 3 | 3 | 0 | 1 | 2 | 2 |
 | 1.5 Import | 0 | 2 | 0 | 3 | 0 | 1 |
 | 2.1 Dokument | 5 | 1 | 0 | 0 | 0 | 4 |
-| 2.2 Seiten | 6 | 2 | 0 | 0 | 2 | 4 |
+| 2.2 Seiten | 6 | 2 | 0 | 6 | 0 | 0 |
 | 2.3 Ebenen | 4 | 0 | 0 | 1 | 0 | 0 |
 | 2.4 Master, Schablonen und Formatvorlagen | 3 | 2 | 1 | 1 | 1 | 2 |
 | 2.5 Shapes, Geometrie und Gruppen | 8 | 3 | 0 | 3 | 3 | 0 |
@@ -57,7 +57,7 @@ Leseschlüssel:
 | 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 0 | 1 | 2 |
 | 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 |
 | 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 |
-| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 1 | 0 | 2 |
+| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 |
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 |
 | 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 4 | 1 | 11 |
@@ -75,9 +75,9 @@ Leseschlüssel:
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 5 | 3 | 5 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 0 | 2 |
-| **zusammen** | **197** | **83** | **1** | **102** | **43** | **112** |
+| **zusammen** | **197** | **83** | **1** | **110** | **41** | **106** |
 
-P2-Zeilen, die schon fertig sind (102): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-12, PR-04, KB-18, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (110): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-12, PR-04, KB-18, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -243,19 +243,19 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | PG-01 | Vordergrundseiten | P1 | fertig | pages.uis, page_setup_ribbon.uis, viewer.uis (Seiten mit eigener Größe/Maßstab), designs.uis (Design je Seite), core pagesetup::tests::a_new_page_takes_the_settings_of_the_active_one | – |
-| PG-02 | Hintergrundseiten | P1 | fertig | pages.uis („Hintergrund-1“, Zuweisung), viewer.uis, dit render/pages/background, refs/background-cycle | – („VHintergrund-n“ entsteht erst mit PG-09) |
+| PG-02 | Hintergrundseiten | P1 | fertig | pages.uis („Hintergrund-1“, Zuweisung), viewer.uis, dit render/pages/background, refs/background-cycle, page_backgrounds.uis („VHintergrund-n“) | – |
 | PG-03 | Seiten verwalten | P1 | teilweise | pages.uis (einfügen, duplizieren, umbenennen, löschen, Dialog neu anordnen, Zählung) | Umordnen durch Ziehen der Register (`ui.tabs` kann es nicht); „Neue Seite“ hinter der aktuellen (Nutzerentscheidung offen) |
 | PG-04 | Seitengröße | P1 | fertig | page_setup_ribbon.uis, page_formats.uis (34 Formate im Dialog: ISO A/B, JIS B, Umschläge, Executive, Government, ANSI A–E, ARCH A–E) | – |
 | PG-05 | Automatische Größe | P1 | fertig | page_setup_ribbon.uis; core pagesetup::tests::the_page_grows_by_tiles_to_the_right_and_up, the_page_shrinks_back_when_a_tile_is_empty | – |
 | PG-06 | Zeichnungsmaßstab | P1 | fertig | print.uis, network_rack.uis (1:20), page_formats.uis (Architektur, Bauingenieurwesen); dit render/pages/scale | – |
 | PG-07 | Maßeinheiten | P1 | teilweise | panes_edit.uis, page_formats.uis (km, yd, mi, Pica, Cicero, Didot im Dialog und in Größe und Position); core tests::units_codes_and_conversion | Tage und Wochen (Zeitachsen) in Oberfläche und Eingabe |
-| PG-08 | Seitenfarbe und -schatten | P2 | teilweise | Zeichenfläche: Seitenschatten (jede Ansicht, z. B. smoke.uis) | Seitenfarbe (Design/Hintergrund), Schatten abschaltbar (JD22) |
-| PG-09 | Hintergründe (Galerie) | P2 | fehlt | – | alles (JD22) |
-| PG-10 | Rahmen und Titel | P2 | fehlt | – | alles (JD22) |
+| PG-08 | Seitenfarbe und -schatten | P2 | fertig | smoke.uis (Seitenschatten), page_shadow.uis (Option Seiten › Seitenschatten anzeigen), page_backgrounds.uis (Seitenfarbe über Hintergrund und Hintergrundfarbe) | – |
+| PG-09 | Hintergründe (Galerie) | P2 | fertig | page_backgrounds.uis; core background::tests | – (sieben eigene Motive, Abnahme des Nutzers offen; Kennung `User.msvShapeCategories` nach Annahme, Visio-Gegenprobe) |
+| PG-10 | Rahmen und Titel | P2 | fertig | page_borders.uis; core background::tests, core field::tests (Seitenzahl auf der Hintergrundseite) | – (sieben eigene Motive, Abnahme des Nutzers offen; Datum als `NOW()` beim Einfügen, Visio-Gegenprobe) |
 | PG-11 | Seiten-Layout und Routing | P1 | fertig | structures_layout.uis, page_formats.uis (Platzierungsstil, Richtung, Tiefe, Spiegeln) | – (PlaceFlip-Bits nach Annahme, Visio-Gegenprobe) |
-| PG-12 | Seiten-Shape-Daten und -Zellen | P2 | teilweise | dit samples, roundtrip (Seitenblatt mit Property/User/Hyperlink gelesen, erhalten, Formeln) | Oberfläche (Shape-Daten/Links der Seite ohne Auswahl) |
-| PG-13 | Seiten-Ansichtszustand | P2 | fehlt | ViewScale/ViewCenter bleiben nur erhalten | alles (mit DF-10, JD16) |
-| PG-14 | Seitengröße am Rand ziehen | P2 | fehlt | – | alles (JD22) |
+| PG-12 | Seiten-Shape-Daten und -Zellen | P2 | fertig | dit samples, roundtrip (Seitenblatt mit Property/User/Hyperlink gelesen, erhalten, Formeln), page_shape_data.uis (Shape-Daten und Link der Seite ohne Auswahl) | – (Aktionen der Seite im Kontextmenü nicht eigens) |
+| PG-13 | Seiten-Ansichtszustand | P2 | fertig | page_view_state.uis (gelesen, nur geänderte Seiten geschrieben; unveränderte Datei byteweise gleich) | – (ViewScale −2, Seitenbreite, wird wie −1 als Anpassen gelesen) |
+| PG-14 | Seitengröße am Rand ziehen | P2 | fertig | page_edge.uis; core pagesetup::tests::an_edge_drag_resizes_one_side_and_keeps_ruler_coordinates | – |
 
 ### 2.3 Ebenen
 
@@ -563,8 +563,8 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RW-04 | DS Seite einrichten | P1 | fertig | tests/page_setup_ribbon.uis, tests/print.uis, tests/panes.uis | – (Inhalt 3.15) |
 | RW-05 | Designkatalog | P1 | fertig | tests/designs.uis, tests/status_ribbon_2.uis (eigenes Design speichern) | – (eigene Designs statt Visios Gruppen, V3) |
 | RW-06 | Varianten | P1 | fertig | tests/designs.uis, theme_parts.uis, theme_embellishment.uis | – (ob Visio 16 „Schriftarten“ im Menü hat, ist unbestätigt) |
-| RW-07 | Hintergründe | P2 | fehlt | – | (JD22) |
-| RW-08 | Rahmen und Titel | P2 | fehlt | – | (JD22) |
+| RW-07 | Hintergründe | P2 | fertig | page_backgrounds.uis | – |
+| RW-08 | Rahmen und Titel | P2 | fertig | page_borders.uis | – |
 | RW-09 | Seite neu layouten | P2 | fertig | layout_relayout.uis (Menü mit Livevorschau), layout_options.uis (Weitere Layoutoptionen) | – |
 | RW-10 | Verbinder (Layout) | P1 | fertig | tests/status_ribbon_2.uis (Rechtwinklig, Gerade, Gebogen), tests/edit_connect.uis, tests/jumps.uis (Linienübergänge anzeigen; Stil über Seite einrichten wie Visio) | – |
 | RW-11 | DS Layout und Routing | P1 | fertig | tests/structures_layout.uis | – |
