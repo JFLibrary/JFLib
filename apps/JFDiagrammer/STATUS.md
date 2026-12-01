@@ -49,21 +49,21 @@ Leseschlüssel:
 | 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 |
 | 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 |
 | 2.10 Daten | 2 | 0 | 0 | 3 | 3 | 2 |
-| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 0 | 1 | 3 |
+| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 2 | 2 | 0 |
 | 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 1 | 0 | 1 |
 | 2.13 ShapeSheet: Abschnitte | 13 | 10 | 0 | 7 | 8 | 1 |
 | 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 2 | 2 | 1 |
-| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 0 | 1 | 3 |
+| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 1 | 1 | 2 |
 | 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 1 | 1 | 1 |
 | 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 |
 | 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 |
 | 3.6 Register „Entwurf“ | 7 | 1 | 0 | 1 | 0 | 2 |
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 |
-| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 3 | 1 | 12 |
+| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 4 | 1 | 11 |
 | 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 0 | 4 |
 | 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 |
-| 3.12 Zeichenfenster | 6 | 10 | 0 | 0 | 1 | 5 |
+| 3.12 Zeichenfenster | 7 | 9 | 0 | 0 | 1 | 5 |
 | 3.13 Aufgabenbereiche | 1 | 5 | 0 | 2 | 2 | 3 |
 | 3.14 Statusleiste | 2 | 1 | 0 | 0 | 0 | 1 |
 | 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 0 | 0 | 1 |
@@ -75,9 +75,9 @@ Leseschlüssel:
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 5 | 3 | 5 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 0 | 2 |
-| **zusammen** | **195** | **85** | **1** | **89** | **46** | **122** |
+| **zusammen** | **196** | **84** | **1** | **93** | **47** | **117** |
 
-P2-Zeilen, die schon fertig sind (89): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, UI-33, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-05, RU-06, RA-09, AB-10, AB-12, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (93): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, HL-02, HL-03, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, UI-17, UI-33, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-03, RU-05, RU-06, RA-09, AB-10, AB-12, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -386,10 +386,10 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | HL-01 | Hyperlinks | P1 | fertig | hyperlink.uis, text_pages.uis; dit export/pdf/links, svg/links | – |
-| HL-02 | Hyperlinkbasis | P2 | fehlt | nur als Feld `HYPERLINKBASE()` | alles (JD20) |
-| HL-03 | QuickInfo am Shape | P2 | fehlt | Befehl grau | alles (JD20) |
+| HL-02 | Hyperlinkbasis | P2 | fertig | link_base.uis (Datei › Info, Relativen Pfad für Hyperlink verwenden, ein relativer Link hinter der Basis), a11y_save.uis; dit a11y/roundtrip | – |
+| HL-03 | QuickInfo am Shape | P2 | fertig | screen_tip.uis (Einfügen › QuickInfo, Zeigen, Rückgängig, Speichern/Öffnen), a11y_save.uis; dit a11y/xml; core a11y::tests::comment_cell | – |
 | HL-04 | Kommentare | P2 | teilweise | comments.uis: an Shape (erstes ausgewähltes = Anker) und Seite, Autor aus Optionen › Allgemein, Zeit, Antworten, Bearbeiten, Erledigt, Löschen je ein Rückgängig-Schritt, Tag am Shape (ein-/ausblendbar) öffnet den Bereich, Klick auf das Ziel zeigt das Shape, Löschen des Shapes nimmt die Kommentare mit | Visio-Gegenprobe; Antworten nach Speichern (Visios Form unbekannt) |
-| HL-06 | Link-Verlauf | P2 | fehlt | – | alles (JD20) |
+| HL-06 | Link-Verlauf | P2 | teilweise | link_history.uis (Seiten mit Ansicht, Alt+Pfeil, Seitenmenü), link_base.uis (Dokumente) | eine verknüpfte Zeichnung, die die App nicht lesen darf (PERMISSIONS fs.user: nicht vom Nutzer geöffnet), zeigt weiter der Dateimanager statt sie zu öffnen (Entscheidung offen, JD20) |
 
 ### 2.12 Designs (Themes), Varianten und Schnellformatvorlagen
 
@@ -486,7 +486,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | UI-14 | Optionen – Dokumentprüfung | P2 | fehlt | – | keine Seite (JD20) |
 | UI-15 | Optionen – Speichern | P1 | teilweise | tests/options.uis, tests/templates_own.uis (Ort persönlicher Vorlagen), tests/file_options.uis (Standardspeicherort für Zeichnungen) | AutoWiederherstellen (DM-10, JD25) |
 | UI-16 | Optionen – Sprache | P1 | teilweise | tests/lang_switch.uis (5 Sprachen ohne Neustart), tests/options.uis (Region) | Bearbeitungs-/Korrektursprachen mit Reihenfolge |
-| UI-17 | Optionen – Barrierefreiheit | P2 | fehlt | – | (JD20) |
+| UI-17 | Optionen – Barrierefreiheit | P2 | fertig | a11y_options.uis (Tastenkombinationen in QuickInfos, QuickInfo-Format wie Allgemein, Prüfung in der Statusleiste) | – |
 | UI-18 | Optionen – Erweitert | P1 | teilweise | tests/options.uis (Verbindungspfeile), tests/file_options.uis (Rückgängig-Tiefe ab der nächsten Zeichnung, Eingabetaste beendet Text) | wirkungslos: Livedynamik, Verbinder teilen, Verbinder mit Shapes löschen, Rad zoomt, Auswahl beim Zoomen zentrieren, Maßeinheit, Entwicklermodus; ganz fehlend: Übergänge, mehr Griffe, Formel-Autovervollständigen, Text-Zoom, Freihand, Seitenansicht drehen, Warnungen, Visio-Daten in SVG, Speicherorte Schablonen |
 | UI-19 | Menüband/Schnellzugriff anpassen | P2 | teilweise | tests/qat.uis (beliebige Befehle, Reihenfolge, Zurücksetzen) | unter dem Menüband, Import/Export (Menüband anpassen P3) |
 
@@ -597,7 +597,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | RU-01 | Rechtschreibung (F7) | P2 | fehlt | – | Register Überprüfen fehlt (JD20) |
-| RU-03 | Barrierefreiheit überprüfen | P2 | fehlt | – | (JD20) |
+| RU-03 | Barrierefreiheit überprüfen | P2 | fertig | a11y_check.uis (Bereich, Befunde, Schnellkorrekturen, Rückgängig), a11y_save.uis; dit a11y; core a11y::tests | – |
 | RU-04 | Sprache | P2 | fehlt | – | (JD20) |
 | RU-05 | Kommentare | P2 | fertig | comments.uis (Überprüfen › Kommentare: Neuer Kommentar, Kommentarbereich, Tags anzeigen; Neuer Kommentar auch im Shape-Menü) | – |
 | RU-06 | Shape-Berichte | P2 | fertig | reports.uis (Register Überprüfen › Berichte, Dialog Berichte) | – |
@@ -667,7 +667,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ZF-15 | Hyperlink-Zeiger | P1 | fertig | hyperlink.uis | – (Link-Cursor nicht skriptbar) |
 | ZF-16 | Text-Zoom | P2 | fehlt | – | → JD22 |
 | ZF-17 | Präsentationsmodus | P2 | fehlt | – | → JD22 |
-| ZF-18 | Barrierefreiheit | P1 | teilweise | edit_shapes.uis (Tab), status_ui_keys.uis | Alternativtext (`visAltText`) und Lesereihenfolge (`visNavOrder`); Shapes heißen nur nach Name/Text |
+| ZF-18 | Barrierefreiheit | P1 | fertig | edit_shapes.uis (Tab), status_ui_keys.uis, a11y_check.uis (Alternativtext als Name und Beschreibung, Tab in Lesereihenfolge), a11y_save.uis | – |
 | ZF-19 | Stempel-Werkzeug | P2 | teilweise | status_ui_panel.uis | kein eigenes Werkzeug; wiederholtes Ablegen nur mit gehaltener Umschalttaste → JD22 |
 | ZF-20 | Zeichnung zentrieren | P2 | fehlt | – | → JD22 |
 | ZF-21 | Nullpunkt verschieben | P2 | fehlt | Probe | → JD22 |

@@ -27,6 +27,13 @@
 // a shape on it after a slash ("Seite-2/Rechteck.3"; Visio's dialog writes a zoom after a
 // comma, which is read and left out here -- Annahme).  Default = 1 marks the link a Ctrl+click
 // follows (else the first).
+// (JD20) A relative address goes behind the drawing's Hyperlinkbasis when it has one (HL-02,
+// link_nav.rs), else it is relative to the drawing's folder as before; a link to a Visio drawing
+// (.vsdx, .vsdm, .vdx) the app may read (fs.user: a file the user opened) opens it here, at its
+// sub-address' page, else it shows in the file manager as before; every jump first leaves the place
+// it starts from in the link history (Zurück / Vorwärts, HL-06).  The dialog's check box
+// "Relativen Pfad für Hyperlink verwenden" (Visio's) writes the address relative to the base (else
+// the drawing's folder) or back as the whole path.
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -41,6 +48,8 @@ use crate::Diagrammer;
 
 const ID: u32 = 0x7830_0000;
 const ID_LIST: u32 = ID + 0x100;
+// (JD20) the check box Relativen Pfad für Hyperlink verwenden (in the range of JD20 a11y)
+const ID_RELATIVE: u32 = 0xA680;
 
 /// a link being edited
 #[derive(Clone, Default, Debug)]
@@ -68,6 +77,8 @@ pub(crate) struct LinkDlg {
     pages: Vec<String>,
     /// the shape menu's rows: the shape and its links' rows
     menu: Vec<(ShapeRef, usize)>,
+    /// (JD20) what a relative address counts from: the Hyperlinkbasis, else the drawing's folder
+    root: Option<String>,
 }
 
 // the page names of the drawing (foreground and background pages, as the tabs show them)
@@ -143,6 +154,9 @@ pub(crate) fn open(app: &mut Diagrammer, ui: &mut Ui) {
     d.cur = cur;
     d.pages = pages;
     d.open.set(1);
+    // (JD20, HL-02)
+    let root = crate::link_nav::root(app);
+    app.txt.link.root = root;
     ui.repass();
 }
 
@@ -166,6 +180,25 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
         ui.next_size(340, 0);
         ui.textbox(ID + 10, Some(t("https://…, mailto:…, Datei")), &mut row.address, 2048);
         ui.box_end();
+        // (JD20, HL-02) relative to the Hyperlinkbasis, else to the drawing's folder (Visio's
+        // check box): it shows what the address is, a click writes it the other way
+        let mut rel = (!row.address.trim().is_empty() && !crate::link_nav::is_absolute(&row.address)) as i32;
+        let was = rel;
+        ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
+        ui.next_size(130, 0);
+        ui.text(TS_BODY, "");
+        ui.next_flags(if d.root.is_some() && !row.address.trim().is_empty() { 0 } else { ST_DISABLED });
+        ui.checkbox(ID_RELATIVE, t("Relativen Pfad für Hyperlink verwenden"), &mut rel);
+        ui.box_end();
+        if rel != was {
+            if let Some(r) = &d.root {
+                let new = if rel != 0 { crate::link_nav::make_relative(&row.address, r) } else { Some(crate::link_nav::with_base(&row.address, r)) };
+                if let Some(a) = new {
+                    row.address = a;
+                }
+            }
+            ui.repass();
+        }
         ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
         label(ui, t("Unteradresse"));
         let mut names: Vec<String> = alloc::vec![String::from(t("(keine)"))];
@@ -351,7 +384,7 @@ pub(crate) fn follow_key(app: &mut Diagrammer, ui: &mut Ui, key: u64) {
 }
 
 // a shape of a page by its name (Name or NameU, any case)
-fn shape_named(doc: &diagram_core::Document, page: diagram_core::PageRef, name: &str) -> Option<ShapeRef> {
+pub(crate) fn shape_named(doc: &diagram_core::Document, page: diagram_core::PageRef, name: &str) -> Option<ShapeRef> {
     let mut stack: Vec<ShapeRef> = doc.top_shapes(diagram_core::Owner::Page(page)).collect();
     while let Some(s) = stack.pop() {
         let sh = doc.shape(s)?;
@@ -380,14 +413,22 @@ pub(crate) fn follow(app: &mut Diagrammer, ui: &mut Ui, s: ShapeRef, row: usize)
         let Some(k) = o.tabs.iter().position(|t| t.page == page) else { return };
         let name = sub.split_once('/').map(|(_, n)| n.split(',').next().unwrap_or("").trim()).unwrap_or("");
         let target = if name.is_empty() { None } else { shape_named(&o.doc, page, name) };
+        // (JD20, HL-06) the place it leaves goes into the link history
+        crate::link_nav::remember(app);
         crate::cmds_text::show_shape(app, ui, k, target);
         return;
     }
-    open_address(app, ui, &address);
+    // (JD20, HL-02) a relative address behind the Hyperlinkbasis
+    // (a base that is a relative path itself counts from the working folder, not the drawing's)
+    let base = crate::link_nav::base(app);
+    let based = !base.is_empty() && !crate::link_nav::is_absolute(&address);
+    let address = crate::link_nav::with_base(&address, &base);
+    open_address(app, ui, &address, &sub, based);
 }
 
-// an address with the system
-fn open_address(app: &mut Diagrammer, ui: &mut Ui, address: &str) {
+// an address with the system; (JD20) a Visio drawing here, at sub-address `sub`; `based`: the
+// address went behind the Hyperlinkbasis (it is not relative to the drawing's folder)
+fn open_address(app: &mut Diagrammer, ui: &mut Ui, address: &str, sub: &str, based: bool) {
     let scheme = address.split_once(':').map_or("", |(s, _)| s).to_ascii_lowercase();
     let url = if address.to_ascii_lowercase().starts_with("www.") { format!("https://{address}") } else { String::from(address) };
     let fail = |app: &mut Diagrammer, ui: &mut Ui, why: String| {
@@ -408,7 +449,7 @@ fn open_address(app: &mut Diagrammer, ui: &mut Ui, address: &str) {
     }
     let mut path = String::from(address.strip_prefix("file:///").or_else(|| address.strip_prefix("file:")).unwrap_or(address));
     let absolute = path.starts_with('/') || path.starts_with('\\') || path.get(1..2) == Some(":");
-    if !absolute {
+    if !absolute && !based {
         let base = app.opened.as_ref().and_then(|o| o.ed.path.as_ref()).and_then(|p| p.rsplit_once(['/', '\\']).map(|x| String::from(x.0)));
         match base {
             Some(b) => path = format!("{b}/{path}"),
@@ -417,6 +458,14 @@ fn open_address(app: &mut Diagrammer, ui: &mut Ui, address: &str) {
                 return;
             }
         }
+    }
+    // (JD20, HL-06) a Visio drawing opens here, the place before goes into the link history
+    // (a drawing the app may not read -- PERMISSIONS: fs.user, files the user opened -- is shown
+    // in the file manager as before)
+    if crate::link_nav::is_drawing(&path) && plat::read_file(&path).is_some() {
+        crate::link_nav::remember(app);
+        crate::link_nav::open_drawing(app, ui, &path, sub);
+        return;
     }
     if ui.open_folder(&path) != 0 {
         fail(app, ui, path);

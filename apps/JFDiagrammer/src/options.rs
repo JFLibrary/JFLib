@@ -25,6 +25,10 @@
 // (JD21 autoconn) Verbinder teilen (a shape dropped, pasted or moved onto a connector splits it,
 // CN-08) and Verbinder mit Shapes löschen (a deleted shape's connectors go along, the flow heals,
 // CN-09) act (autoconn.rs).
+// (JD20 a11y) The page Barrierefreiheit (UI-17, section accessibility, a11y_check::options_page):
+// Tastenkombinationen in QuickInfos anzeigen (commands::tip), Barrierefreiheitsprüfung beim
+// Arbeiten weiter ausführen (the status bar, a11y_check::status), and the QuickInfo-Format of
+// Allgemein shown once more (general.screentips: one setting, two places).
 
 use alloc::string::String;
 use base::settings::{Key, Schema, Settings};
@@ -93,6 +97,12 @@ pub(crate) const SEARCH_SHOW: Key<bool> = Key::bool("advanced.shape_search", tru
 pub(crate) const SEARCH_ANY: Key<bool> = Key::bool("advanced.shape_search_any", false)
     .label("Shape-Suche: ein Wort genügt")
     .help("Aus: Ein Shape muss alle Suchwörter enthalten.");
+// (JD20 a11y) Optionen › Barrierefreiheit (UI-17)
+pub(crate) const SHORTCUT_TIPS: Key<bool> = Key::bool("accessibility.shortcut_tips", true)
+    .label("Tastenkombinationen in QuickInfos anzeigen");
+pub(crate) const A11Y_KEEP: Key<bool> = Key::bool("accessibility.keep_checking", false)
+    .label("Barrierefreiheitsprüfung beim Arbeiten weiter ausführen")
+    .help("Die Statusleiste zeigt, ob die Prüfung etwas findet.");
 
 static SCHEMA: Schema = Schema::new(1, &[
     THEME.d, USER.d, INITIALS.d, START.d, LIVE.d, TIPS.d,
@@ -101,15 +111,17 @@ static SCHEMA: Schema = Schema::new(1, &[
     LIVE_DYN.d, WHEEL_ZOOM.d, CENTER_ZOOM.d, CONNECT_ARROWS.d, SPLIT_CONN.d, DELETE_CONN.d, ENTER_ENDS.d, UNDO_LEVELS.d, UNITS.d, DEV.d,
     PARTIAL_SELECT.d,
     SEARCH_SHOW.d, SEARCH_ANY.d,
+    // (JD20 a11y)
+    SHORTCUT_TIPS.d, A11Y_KEEP.d,
 ])
 .sections(SECTIONS);
 
-// the sections' titles: PAGES below
-static SECTIONS: &[(&str, &str)] = &[("general", "Allgemein"), ("save", "Speichern"), ("language", "Sprache"), ("advanced", "Erweitert")];
+// the sections' titles: PAGES below; (JD20 a11y) Barrierefreiheit after Sprache, as in Office
+static SECTIONS: &[(&str, &str)] = &[("general", "Allgemein"), ("save", "Speichern"), ("language", "Sprache"), ("accessibility", "Barrierefreiheit"), ("advanced", "Erweitert")];
 
 /// the options' pages, in the order of the list at their side (the last is the shortcuts)
-pub(crate) const PAGES: [&str; 5] = ["Allgemein", "Speichern", "Sprache", "Erweitert", "Tastenkürzel"]; // i18n
-const KEYS: [&str; 4] = ["general", "save", "language", "advanced"];
+pub(crate) const PAGES: [&str; 6] = ["Allgemein", "Speichern", "Sprache", "Barrierefreiheit", "Erweitert", "Tastenkürzel"]; // i18n
+const KEYS: [&str; 5] = ["general", "save", "language", "accessibility", "advanced"];
 
 /// the schema (Settings::new before the settings are opened in init)
 pub(crate) fn schema() -> &'static Schema {
@@ -138,6 +150,11 @@ pub(crate) fn theme_mode(choice: usize) -> u32 {
 pub(crate) fn page(app: &mut Diagrammer, ui: &mut Ui, page: usize) {
     if page >= KEYS.len() {
         keys_page(app, ui);
+        return;
+    }
+    // (JD20 a11y) Barrierefreiheit: its own page (the QuickInfo-Format of Allgemein with it)
+    if KEYS[page] == "accessibility" {
+        crate::a11y_check::options_page(app, ui);
         return;
     }
     let before = (app.opts.get(&UI_LANG), app.opts.get(&REGION), app.opts.get(&THEME));

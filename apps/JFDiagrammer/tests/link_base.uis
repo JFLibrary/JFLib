@@ -1,0 +1,74 @@
+#!args apps/JFDiagrammer/tests/jd20-a11y.vsdx --no-system-fonts --save-dir build
+# JFDiagrammer, JD20 (HL-02, HL-06): the Hyperlinkbasis -- Datei › Info sets it; the dialog
+# Hyperlinks' check box Relativen Pfad für Hyperlink verwenden writes an address below the base
+# relative and back; saved and opened again the base is there; a relative link to a Visio drawing
+# goes behind the base and opens that drawing here; Zurück (Alt+Left) opens the drawing the link
+# came from again, Vorwärts (Alt+Right) the target.  The app may read the linked drawing because
+# the user opened it before (here: the command line, fs.user); a drawing it may not read is shown
+# in the file manager as before
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+# a base like a folder: the check box turns the address into a path below it and back
+click tab:"Datei"
+click button:"Info"
+click #32280
+type "C:/Pläne"
+click button:"Zurück"
+click listitem:"Sheet.4"
+key ctrl+k
+click #2016411658
+type "C:/Pläne/Netz/plan.vsdx"
+expect checkbox:"Relativen Pfad für Hyperlink verwenden" unchecked
+click checkbox:"Relativen Pfad für Hyperlink verwenden"
+expect textbox:"Netz/plan.vsdx" exists
+expect checkbox:"Relativen Pfad für Hyperlink verwenden" checked
+click checkbox:"Relativen Pfad für Hyperlink verwenden"
+expect textbox:"C:/Pläne/Netz/plan.vsdx" exists
+click button:"Abbrechen"
+# the base of the test files, a link to the accessibility fixture there
+click tab:"Datei"
+click button:"Info"
+click #32280
+key ctrl+a
+type "apps/JFDiagrammer/tests"
+click button:"Zurück"
+click listitem:"Sheet.4"
+key ctrl+k
+click #2016411658
+type "jd20-a11y.vsdx"
+click #2016411661
+type "Zur Prüfzeichnung"
+click button:"OK"
+# saved, a new drawing, opened again: the base is kept
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd20-link.vsdx"
+click button:"Speichern"
+expect text:"jd20-link – JFDiagrammer" exists
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd20-link.vsdx"
+expect text:"jd20-link – JFDiagrammer" exists
+click tab:"Datei"
+click button:"Info"
+expect textbox:"apps/JFDiagrammer/tests" exists
+click button:"Zurück"
+# Ctrl+click: the relative link behind the base opens the fixture here
+click 900,650
+keydown ctrl
+click listitem:"Sheet.4"
+keyup ctrl
+expect text:"jd20-a11y – JFDiagrammer" exists
+expect listitem:"WLAN" exists
+# back to the drawing the link came from, forward again
+key alt+left
+expect text:"jd20-link – JFDiagrammer" exists
+key alt+right
+expect text:"jd20-a11y – JFDiagrammer" exists

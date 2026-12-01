@@ -476,6 +476,12 @@ commands! {
     // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
     COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, 0;
     COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
+    // (JD20 a11y) Überprüfen › Barrierefreiheit, the shape's Alternativtext, the link history
+    // Zurück / Vorwärts (a11y_check.rs, dlg_alt_text.rs, link_nav.rs; QuickInfo is SCREEN_TIP)
+    A11Y_CHECK = 0x1E40, "Barrierefreiheit überprüfen", 0, JD_ACCESSIBILITY_L;
+    ALT_TEXT = 0x1E41, "Alternativtext bearbeiten...", 0, 0;
+    LINK_BACK = 0x1E42, "Zurück|Link", JD_LINK_BACK, 0;
+    LINK_FORWARD = 0x1E43, "Vorwärts|Link", JD_LINK_FORWARD, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -809,6 +815,12 @@ static HANDLERS: &[(u32, Handler)] = &[
     (COMMENT_NEW, crate::comments_ui::new),
     (COMMENTS_PANE, crate::comments_ui::toggle_pane),
     (COMMENT_TAGS, crate::comments_ui::toggle_tags),
+    // (JD20 a11y) Barrierefreiheit überprüfen, Alternativtext, QuickInfo, Zurück / Vorwärts
+    (A11Y_CHECK, crate::a11y_check::toggle),
+    (ALT_TEXT, crate::dlg_alt_text::open),
+    (SCREEN_TIP, crate::dlg_screen_tip::open),
+    (LINK_BACK, crate::link_nav::back),
+    (LINK_FORWARD, crate::link_nav::forward),
 ];
 
 // toggles: whether the command is on
@@ -914,6 +926,8 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     // (JD20 Kommentare) the pane, the tags
     (COMMENTS_PANE, |a| a.panes.visible(crate::panes::P_COMMENTS)),
     (COMMENT_TAGS, |a| a.comments.tags),
+    // (JD20 a11y) the pane Barrierefreiheit shows
+    (A11Y_CHECK, |a| a.panes.visible(crate::panes::P_A11Y)),
 ];
 
 /// the handler of a command (None: not available yet)
@@ -959,6 +973,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::reports::available(app, id)
         // (JD20 Kommentare)
         && crate::comments_ui::available(app, id)
+        // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
+        && crate::a11y_check::available(app, id)
 }
 
 /// the toggle is on
@@ -1007,10 +1023,12 @@ pub(crate) fn label(id: u32) -> &'static str {
     def(id).map_or("", |d| tc(d.label))
 }
 
-/// the QuickInfo of a command: its label, its shortcut, and that it is not there yet
+/// the QuickInfo of a command: its label, its shortcut (JD20: with Optionen › Barrierefreiheit ›
+/// Tastenkombinationen in QuickInfos anzeigen), and that it is not there yet
 pub(crate) fn tip(ui: &Ui, id: u32) -> String {
     let mut s = String::from(label(id));
-    if let Some(c) = ui.desc.cmds.iter().take_while(|c| c.id != 0).find(|c| c.id == id && c.key != 0) {
+    let keys = crate::a11y_check::shortcut_tips();
+    if let Some(c) = ui.desc.cmds.iter().take_while(|c| c.id != 0).find(|c| keys && c.id == id && c.key != 0) {
         s.push_str(" (");
         s.push_str(&ui.key_text(c.key as u32, c.mods as u32));
         s.push(')');

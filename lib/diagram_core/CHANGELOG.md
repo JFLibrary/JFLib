@@ -40,6 +40,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
     takes any number of shapes with it, `by_id` does not find them, they do not use up the IDs,
     and `next_id` never hands it out
 - (JD29) jflib-diagram-core: lists drop their starting rows as Visio's do (`structure::start_items`, `add_start_items`, `item_master`, `place_item`, `master_name`: `msvSDListItemMaster1..N = USE("NameU")`); line ends drawn by a master (`BeginArrow = USE("Composite")`, PatternFlags 1026), and `instance::import_master` brings the masters a master names with `USE` along; the formula function `USE()`
+- (JD20) `a11y`: a shape's alternative text and reading order as Visio keeps them (`alt_text` / `set_alt_text`: User.visAltText and visAltDescription, Value U='STR' with an empty Prompt; `nav_order` / `set_nav_order`, `reading_order`, `number_reading_order`: User.visNavOrder), its QuickInfo (`comment` / `set_comment`: the Comment cell), and the accessibility check `check(doc, measure) -> Vec<Finding>` with JFLib's own rules after WCAG 2.2: missing alternative text (pictures, groups and shapes without text; connectors, guides and background pages left out), low text contrast against what the display list draws under the text (`contrast`, `luminance`, `text_contrast`: 4.5 : 1, 3 : 1 for large text), default page names in five languages (`is_default_page_name`), a duplicate or incomplete reading order
 
 ### Fixed
 

@@ -1657,3 +1657,45 @@ Wieder öffnen	Reopen	Volver a abrir	Riapri	Rouvrir
 Kommentarbereich ein- oder ausblenden	Show or hide the Comments pane	Mostrar u ocultar el panel Comentarios	Mostra o nascondi il riquadro Commenti	Afficher ou masquer le volet Commentaires
 Anmerkungen aus älteren Visio-Versionen	Annotations from older Visio versions	Anotaciones de versiones anteriores de Visio	Annotazioni di versioni precedenti di Visio	Annotations des versions antérieures de Visio
 Sie bleiben in der Zeichnung, wie sie sind, und lassen sich hier nicht ändern.	They stay in the drawing as they are and cannot be changed here.	Se conservan en el dibujo tal como están y no se pueden cambiar aquí.	Restano nel disegno così come sono e non si possono modificare qui.	Elles restent dans le dessin telles quelles et ne peuvent pas être modifiées ici.
+Barrierefreiheit	Accessibility	Accesibilidad	Accessibilità	Accessibilité
+Barrierefreiheit überprüfen	Check Accessibility	Comprobar accesibilidad	Verifica accessibilità	Vérifier l'accessibilité
+Alternativtext	Alt Text	Texto alternativo	Testo alternativo	Texte de remplacement
+Alternativtext bearbeiten...	Edit Alt Text...	Editar texto alternativo...	Modifica testo alternativo...	Modifier le texte de remplacement...
+Alternativtext hinzufügen...	Add Alt Text...	Agregar texto alternativo...	Aggiungi testo alternativo...	Ajouter un texte de remplacement...
+Zurück|Link	Back	Atrás	Indietro	Précédent
+Vorwärts|Link	Forward	Adelante	Avanti	Suivant
+Prüfergebnisse	Inspection results	Resultados de la inspección	Risultati della verifica	Résultats de l'inspection
+Fehlender Alternativtext	Missing alt text	Falta el texto alternativo	Testo alternativo mancante	Texte de remplacement manquant
+Schwer lesbarer Textkontrast	Hard-to-read text contrast	Contraste de texto difícil de leer	Contrasto del testo difficile da leggere	Contraste du texte difficile à lire
+Standardname der Seite	Default page name	Nombre de página predeterminado	Nome predefinito della pagina	Nom de page par défaut
+Doppelte Lesereihenfolge	Duplicate reading order	Orden de lectura duplicado	Ordine di lettura duplicato	Ordre de lecture en double
+Unvollständige Lesereihenfolge	Incomplete reading order	Orden de lectura incompleto	Ordine di lettura incompleto	Ordre de lecture incomplet
+Bildschirmleser lesen den Alternativtext vor. Ohne ihn erfährt niemand, was das Shape zeigt.	Screen readers read the alt text aloud. Without it, nobody learns what the shape shows.	Los lectores de pantalla leen el texto alternativo en voz alta. Sin él, nadie sabe qué muestra la forma.	Le utilità per la lettura dello schermo leggono il testo alternativo. Senza, nessuno sa cosa mostra la forma.	Les lecteurs d'écran lisent le texte de remplacement. Sans lui, personne ne sait ce que montre la forme.
+Der Text hebt sich mit {} : 1 zu wenig von seinem Hintergrund ab; nötig sind {} : 1.	At {} : 1 the text stands out too little from its background; {} : 1 is needed.	Con {} : 1 el texto destaca demasiado poco de su fondo; se necesita {} : 1.	Con {} : 1 il testo si distingue troppo poco dallo sfondo; serve {} : 1.	Avec {} : 1, le texte se détache trop peu de son arrière-plan ; il faut {} : 1.
+Bildschirmleser nennen Seiten beim Namen. Ein sprechender Name hilft, sich in der Zeichnung zurechtzufinden.	Screen readers announce pages by name. A meaningful name helps to find one's way in the drawing.	Los lectores de pantalla anuncian las páginas por su nombre. Un nombre descriptivo ayuda a orientarse en el dibujo.	Le utilità per la lettura dello schermo annunciano le pagine per nome. Un nome significativo aiuta a orientarsi nel disegno.	Les lecteurs d'écran annoncent les pages par leur nom. Un nom parlant aide à s'orienter dans le dessin.
+{} Shapes haben dieselbe Lesereihenfolge. Bildschirmleser lesen sie dann in beliebiger Folge vor.	{} shapes have the same reading order. Screen readers then read them in any order.	{} formas tienen el mismo orden de lectura. Los lectores de pantalla las leen entonces en cualquier orden.	{} forme hanno lo stesso ordine di lettura. Le utilità per la lettura dello schermo le leggono quindi in un ordine qualsiasi.	{} formes ont le même ordre de lecture. Les lecteurs d'écran les lisent alors dans un ordre quelconque.
+{} Shapes haben keine Lesereihenfolge, die übrigen schon. Wo sie gelesen werden, bleibt offen.	{} shapes have no reading order while the others have one. Where they are read is left open.	{} formas no tienen orden de lectura y las demás sí. No está claro dónde se leen.	{} forme non hanno un ordine di lettura, le altre sì. Non è chiaro dove vengano lette.	{} formes n'ont pas d'ordre de lecture, les autres si. On ne sait pas où elles sont lues.
+Textfarbe anpassen	Adjust text color	Ajustar el color del texto	Regola il colore del testo	Ajuster la couleur du texte
+Seite umbenennen...	Rename Page...	Cambiar nombre de página...	Rinomina pagina...	Renommer la page...
+Lesereihenfolge festlegen	Set reading order	Establecer orden de lectura	Imposta ordine di lettura	Définir l'ordre de lecture
+Keine Probleme gefunden	No issues found	No se encontraron problemas	Nessun problema trovato	Aucun problème trouvé
+Die Prüfung findet nichts, was Bildschirmlesern oder dem Lesen im Weg steht.	The check finds nothing that stands in the way of screen readers or of reading.	La comprobación no encuentra nada que dificulte la lectura o el uso de lectores de pantalla.	La verifica non trova nulla che ostacoli la lettura o le utilità per la lettura dello schermo.	La vérification ne trouve rien qui gêne la lecture ou les lecteurs d'écran.
+Tipps	Tips	Sugerencias	Suggerimenti	Conseils
+Warnungen	Warnings	Advertencias	Avvisi	Avertissements
+Zusätzliche Informationen	Additional information	Información adicional	Informazioni aggiuntive	Informations supplémentaires
+Warum korrigieren?	Why fix?	¿Por qué corregirlo?	Perché correggere?	Pourquoi corriger ?
+Barrierefreiheitsprüfung beim Arbeiten weiter ausführen	Keep the accessibility check running while working	Mantener la comprobación de accesibilidad activa al trabajar	Mantieni attiva la verifica accessibilità durante il lavoro	Laisser la vérification de l'accessibilité active pendant le travail
+Barrierefreiheit: Keine Probleme	Accessibility: No issues	Accesibilidad: sin problemas	Accessibilità: nessun problema	Accessibilité : aucun problème
+Barrierefreiheit: Untersuchen	Accessibility: Investigate	Accesibilidad: investigar	Accessibilità: da verificare	Accessibilité : à examiner
+Anzeige	Display	Mostrar	Visualizzazione	Affichage
+QuickInfo-Format	ScreenTip style	Estilo de información en pantalla	Stile descrizione comando	Style d'info-bulle
+Tastenkombinationen in QuickInfos anzeigen	Show shortcut keys in ScreenTips	Mostrar teclas de método abreviado en la información en pantalla	Mostra tasti di scelta rapida nelle descrizioni comandi	Afficher les raccourcis clavier dans les info-bulles
+Die Statusleiste zeigt, ob die Prüfung etwas findet.	The status bar shows whether the check finds anything.	La barra de estado muestra si la comprobación encuentra algo.	La barra di stato mostra se la verifica trova qualcosa.	La barre d'état indique si la vérification trouve quelque chose.
+Bildschirmleser lesen den Titel und die Beschreibung vor, wenn sie das Shape erreichen.	Screen readers read the title and the description aloud when they reach the shape.	Los lectores de pantalla leen el título y la descripción en voz alta al llegar a la forma.	Le utilità per la lettura dello schermo leggono il titolo e la descrizione quando raggiungono la forma.	Les lecteurs d'écran lisent le titre et la description lorsqu'ils atteignent la forme.
+Shape-QuickInfo	Shape ScreenTip	Información en pantalla de la forma	Descrizione comando della forma	Info-bulle de la forme
+Der Text erscheint, wenn der Mauszeiger auf dem Shape ruht.	The text appears when the mouse pointer rests on the shape.	El texto aparece cuando el puntero del mouse se detiene sobre la forma.	Il testo appare quando il puntatore del mouse si ferma sulla forma.	Le texte apparaît lorsque le pointeur de la souris s'arrête sur la forme.
+QuickInfo-Text	ScreenTip text	Texto de la información en pantalla	Testo descrizione comando	Texte de l'info-bulle
+Relativen Pfad für Hyperlink verwenden	Use relative path for hyperlink	Usar ruta de acceso relativa para el vínculo	Usa percorso relativo per il collegamento	Utiliser un chemin relatif pour le lien
+Der Link-Verlauf führt zu einer Zeichnung, die nicht mehr geöffnet ist.	The link history leads to a drawing that is no longer open.	El historial de vínculos lleva a un dibujo que ya no está abierto.	La cronologia dei collegamenti porta a un disegno che non è più aperto.	L'historique des liens mène à un dessin qui n'est plus ouvert.
+Sie wurde nie gespeichert.	It was never saved.	Nunca se guardó.	Non è mai stato salvato.	Il n'a jamais été enregistré.
+Beim Arbeiten weiter prüfen	Keep checking while working	Seguir comprobando al trabajar	Continua la verifica durante il lavoro	Continuer à vérifier pendant le travail

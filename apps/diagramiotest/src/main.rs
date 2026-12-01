@@ -80,6 +80,8 @@
 //   diagramiotest --compare-visio-jumps FILE  (JD21v) a drawing Visio saved after laying every
 //                                         connector anew: the same laying here, the rows against
 //                                         Visio's (jumps.rs)
+//   diagramiotest --write-a11y-fixture DIR  (JD20) jd20-a11y.vsdx, the fixture of JFDiagrammer's
+//                                         accessibility scripts (a11y.rs)
 //   diagramiotest --write-jd21-groups DIR (JD21) jd21-gruppen.vsdx: Shape ändern, a group with its
 //                                         behaviour cells, boundary members (groups.rs)
 //   diagramiotest --write-jd21-route DIR  (JD21) JD21-Gegenprobe-Routing.vsdx (a page per routing
@@ -136,6 +138,9 @@
 //   reports   (JD19, reports.rs) shape report definitions in the document sheet (visPropRptN)
 //             written and read back, one as Visio writes it, a broken one kept; the report table
 //             shape's marks and layer; the report run on the read drawing
+//   a11y      (JD20, a11y.rs) alternative text, reading order, QuickInfo, Hyperlinkbasis and a
+//             relative link written and read back as Visio writes them; the accessibility check
+//             on the read drawing
 //   vdx       (JD16, vdx.rs) the XML formats of 2003-2010: the self-written drawing, stencil and
 //             bitmap read into the model and written as .vsdx / .vssx, hostile files and
 //             limits; macro projects passed through unchanged; document properties
@@ -173,6 +178,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+// (JD20) alternative text, reading order, QuickInfo, Hyperlinkbasis
+mod a11y;
 mod build;
 mod cfbkit;
 mod corpus;
@@ -385,6 +392,10 @@ fn run() -> i32 {
         // (JD19) the data graphics for the Visio counter-check and JFDiagrammer's scripts
         return datagraphics::write(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-a11y-fixture") {
+        // (JD20) the drawing of JFDiagrammer's accessibility scripts
+        return a11y::write_fixture(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-report-fixture") {
         // (JD19) the drawing of JFDiagrammer's report scripts
         return reports::write_fixture(&dir);
@@ -508,6 +519,8 @@ fn run() -> i32 {
         if h.on("reports") {
             reports::run(&mut h);
         }
+        // (JD20) the accessibility cells (a11y.rs checks `under` itself)
+        a11y::run(&mut h);
         // (JD17) the binary stencils of 2003-2010 (subgroups vss/cfb, vss/stream ...)
         vss::run(&mut h);
         vss_sample::run(&mut h);

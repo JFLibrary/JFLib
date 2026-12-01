@@ -232,7 +232,8 @@ static INSERT: [Group; 5] = [
     Group("Illustrationen", 0, &[Col::BigMenu(PICTURES, &PICTURE_MENU)]),
     Group("Diagrammteile", 0, &[Col::BigMenu(CONTAINER, &CONTAINER_MENU), Col::BigMenu(CALLOUT, &CALLOUT_MENU), Col::Big(INSERT_CONNECTOR)]),
     Group("Links", 0, &[Col::Big(LINK)]),
-    Group("Text", 0, &[Col::BigSplit(TEXT_BOX, &TEXTBOX_MENU), Col::Big(FIELD)]),
+    // (JD20 a11y) QuickInfo (Visio 16: Einfügen › Text › QuickInfo, HL-03)
+    Group("Text", 0, &[Col::BigSplit(TEXT_BOX, &TEXTBOX_MENU), Col::Big(SCREEN_TIP), Col::Big(FIELD)]),
 ];
 
 // i18n
@@ -289,7 +290,9 @@ static DATA: [Group; 5] = [
 
 // (JD19) Überprüfen as Visio's (A 185624): Kommentare (JD20), Berichte (RU-06)
 // i18n
-static REVIEW: [Group; 2] = [
+static REVIEW: [Group; 3] = [
+    // (JD20 a11y) Barrierefreiheit (RU-03), before Kommentare
+    Group("Barrierefreiheit", 0, &[Col::Big(A11Y_CHECK)]),
     // (JD20 Kommentare) the pane and the tags
     Group("Kommentare", 0, &[Col::Big(COMMENT_NEW), Col::Small(&[Sm::Check(COMMENTS_PANE), Sm::Check(COMMENT_TAGS)])]),
     Group("Berichte", 0, &[Col::Big(REPORTS)]),

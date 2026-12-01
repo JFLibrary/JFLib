@@ -119,6 +119,10 @@
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
 //                     template sources, built into .vstx after the stencils
+//   src/a11y_check.rs, dlg_alt_text.rs, dlg_screen_tip.rs, link_nav.rs   (JD20 a11y) Überprüfen ›
+//                     Barrierefreiheit with its pane and quick fixes (RU-03), Alternativtext
+//                     (ZF-18), Optionen › Barrierefreiheit (UI-17); QuickInfo am Shape (HL-03);
+//                     the Hyperlinkbasis (HL-02) and the link history Zurück / Vorwärts (HL-06)
 //   lang/shortcuts.tsv   the shortcuts of each language (Office conventions, LG-08)
 //   lang/glossary.tsv    the binding terms in five languages (LG-06)
 //   check_lang.py        the language check (LG-11): catalogue, glossary, shortcuts
@@ -264,6 +268,11 @@ mod templates_ui;
 mod viewer;
 // (JD20) comments
 mod comments_ui;
+// (JD20 a11y) Barrierefreiheit, Alternativtext, QuickInfo am Shape, Hyperlinkbasis, Link-Verlauf
+mod a11y_check;
+mod dlg_alt_text;
+mod dlg_screen_tip;
+mod link_nav;
 
 use base::settings::Settings;
 use ui::i18n::{self, Catalog};
@@ -423,6 +432,9 @@ pub(crate) struct Diagrammer {
     pub reports: reports::ReportsState,
     /// (JD20) the pane Kommentare, the comment tags (comments_ui.rs)
     pub comments: comments_ui::CommentsState,
+    /// (JD20 a11y) the accessibility check, Alternativtext, Shape-QuickInfo; the link history
+    pub a11y: a11y_check::A11yState,
+    pub links: link_nav::LinkNav,
 }
 
 impl Diagrammer {
@@ -508,6 +520,8 @@ impl Diagrammer {
             comments: comments_ui::CommentsState::default(),
             page_views: alloc::vec::Vec::new(),
             view_page: None,
+            a11y: a11y_check::A11yState::default(),
+            links: link_nav::LinkNav::default(),
         }
     }
 
@@ -709,6 +723,10 @@ impl App for Diagrammer {
         data_graphics_dlg::dialogs(self, ui);
         // (JD19) Berichte, the wizard, Bericht ausführen, Daten exportieren
         reports::dialog(self, ui);
+        // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
+        // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
+        a11y_check::frame(self, ui);
+        link_nav::frame(self, ui);
     }
 
     fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {
