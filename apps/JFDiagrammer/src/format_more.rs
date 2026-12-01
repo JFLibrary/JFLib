@@ -14,7 +14,7 @@
 //   SHAPE_EFFECTS         Start › Formenarten › Effekte: the shadow presets and Schattenoptionen
 //                         (the pane's register Effekte), the 3D effects (P3) greyed
 //   TEXT_RULER            Textwerkzeuge › Absatz › Textlineal: the ruler over a text being edited
-//                         (on at first)
+//                         (off at first, as in Visio; it stays on for the session, not saved)
 //   TAB_STOPS             the dialog Text on its register Tabstopps
 //
 //   note_format(app, act) / note_copy(app, from, to)   what F4 repeats (format_cells.rs,
@@ -82,7 +82,7 @@ pub(crate) fn owns(id: u32) -> bool {
 pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     match id {
         REPEAT_FORMAT => repeat(app, ui),
-        TEXT_RULER => app.more.fmt.tabs.ruler_off = !app.more.fmt.tabs.ruler_off,
+        TEXT_RULER => app.more.fmt.tabs.ruler_on = !app.more.fmt.tabs.ruler_on,
         TAB_STOPS => {
             crate::dlg_text::open(app, ui);
             app.txt.text.tab = tabs::REGISTER;
@@ -97,7 +97,7 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
 
 /// the toggle is on
 pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
-    id == TEXT_RULER && !app.more.fmt.tabs.ruler_off
+    id == TEXT_RULER && app.more.fmt.tabs.ruler_on
 }
 
 /// the command can run now (true for any other command)
