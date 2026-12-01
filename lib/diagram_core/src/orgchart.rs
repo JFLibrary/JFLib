@@ -21,7 +21,8 @@
 //   superior_at(doc, owner, p, skip) / dropped(tx, eng, owner, shape, line)   Ablegen auf
 //                                  Vorgesetzte: a card dropped on a card reports to it
 //   set_arrangement, move_in_order, set_spacing, collapse / expand, set_style, show_photo,
-//   text_edited, fit_to_page      the commands of the Organigramm tab (RK-04)
+//   text_edited, fit_to_page, set_photo / remove_photo   the commands of the Organigramm tab
+//                                  (RK-04); a photo is a picture subshape in the card's photo slot
 //
 // Coordinates are the page's (drawing units, inches, y up).  Nothing runs on its own: opening a
 // file lays out nothing (PLAN.md, "Fallen").
@@ -1107,6 +1108,48 @@ pub fn fit_to_page(tx: &mut Transaction, eng: &mut Engine, page: PageRef) -> Res
     let moved = layout::move_nodes(tx, eng, owner, &moves)?;
     layout::reroute(tx, eng, owner, &moved, layout::Routing::Follow, false)?;
     Ok(true)
+}
+
+/// the picture subshape of a card (User.JFD_OrgPhoto)
+pub const PHOTO_MARK: &str = "JFD_OrgPhoto";
+
+/// the photos inside a card (its subshapes marked User.JFD_OrgPhoto)
+pub fn photos(doc: &Document, card: ShapeRef) -> Vec<ShapeRef> {
+    doc.shape(card).map_or_else(Vec::new, |s| s.children().filter(|&c| user_num(doc, c, PHOTO_MARK).is_some_and(|v| v != 0.0)).collect())
+}
+
+/// Bild einfügen / ändern: the picture `bytes` (PNG, JPEG, GIF; ops::probe_picture) into the
+/// photo slot of `card` -- the square left in the card the stencil's cards draw from their
+/// User cells PL, Pad, PS (a card without them: a square of its height at its left) -- as a
+/// subshape (groups::add_to_group), its aspect kept, a photo there before replaced, the frame
+/// shown -> the picture
+pub fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: &[u8]) -> Result<ShapeRef, EditError> {
+    let info = ops::probe_picture(bytes).ok_or(EditError::Invalid)?;
+    remove_photo(tx, eng, card)?;
+    show_photo(tx, eng, &[card], true)?;
+    let f = ops::frame(tx.doc(), card);
+    let side = user_num(tx.doc(), card, "PS").unwrap_or(f.h.abs() * 0.8).max(EPS);
+    let pad = user_num(tx.doc(), card, "Pad").unwrap_or(f.h.abs() * 0.1);
+    let left = user_num(tx.doc(), card, "PL").unwrap_or(pad);
+    let (pw, ph) = (f64::from(info.w.max(1)), f64::from(info.h.max(1)));
+    let k = if pw >= ph { side / pw } else { side / ph };
+    let size = [pw * k, ph * k];
+    let centre = f.at([left + side * 0.5, pad + side * 0.5]);
+    let owner = card.owner;
+    let pic = ops::new_picture(tx, eng, owner, bytes, info.format, centre, size)?;
+    tx.set_user(SheetRef::Shape(pic), PHOTO_MARK, Value::Num(1.0), Some(Unit::Bool))?;
+    crate::groups::add_to_group(tx, eng, card, &[pic])?;
+    Ok(pic)
+}
+
+/// Bild löschen: the photos of `card` deleted, the frame hidden -> whether there were any
+pub fn remove_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef) -> Result<bool, EditError> {
+    let old = photos(tx.doc(), card);
+    if !old.is_empty() {
+        tx.delete_shapes(&old)?;
+        show_photo(tx, eng, &[card], false)?;
+    }
+    Ok(!old.is_empty())
 }
 
 /// a plain card text as it stands in a master ("{fld 0}\n{cp 1}{fld 1}")
