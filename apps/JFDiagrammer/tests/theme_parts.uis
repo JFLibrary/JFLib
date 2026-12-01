@@ -1,0 +1,73 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 designs: Entwurf › Varianten › Farben, Effekte, Verbinder, Schriftarten
+# (TH-05, RW-06).  A new drawing shows NetLab; the galleries mark NetLab's parts; a click puts
+# another design's part on every page (the design gallery keeps NetLab), each click one undo
+# step; a tile's menu puts it on the page shown; a design chosen afterwards brings all its own
+# parts again.  Golden image: the rectangle in NetLab with Kontur's colours, Kontrast's effects,
+# Kontur's connectors and fonts.  Tiles: colours #50688 NetLab, #50689 Kontur, #50690 Kontrast;
+# effects from #50816, connectors from #50944, fonts from #51072 (no own colour set here).
+# New references: "shot FILE X Y W H" in place of "expect same" (look first)
+theme light
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+click tab:"Entwurf"
+expect button:"NetLab" checked
+click button:"Farben"
+expect text:"JFDiagrammer" exists
+expect #50688 checked
+expect #50689 unchecked
+expect "Neue Designfarben erstellen..." exists
+click #50689
+expect #50689 missing
+expect button:"NetLab" checked
+click button:"Farben"
+expect #50689 checked
+expect #50688 unchecked
+key esc
+click button:"Effekte"
+expect #50816 checked
+click #50818
+click button:"Effekte"
+expect #50818 checked
+key esc
+click button:"Verbinder"
+expect #50944 checked
+click #50945
+click button:"Schriftarten"
+expect #51072 checked
+expect "Kontur: Inter" exists
+click #51073
+click button:"Schriftarten"
+expect #51073 checked
+key esc
+click 900,600
+expect same apps/JFDiagrammer/tests/golden/theme_parts_mix.png 470 300 200 150
+# undo, one part a step: fonts, connectors, effects, colours
+key ctrl+z
+key ctrl+z
+click button:"Effekte"
+expect #50818 checked
+key esc
+key ctrl+z
+key ctrl+z
+click button:"Farben"
+expect #50688 checked
+key esc
+# a tile's menu: the page shown only
+click button:"Farben"
+rclick #50690
+click "Auf aktuelle Seite anwenden"
+click button:"Farben"
+expect #50690 checked
+key esc
+# a design afterwards: all its parts again (as Visio's SetTheme with one argument)
+click button:"Kontur"
+move 700,600
+expect button:"Kontur" checked
+click button:"Farben"
+expect #50689 checked
+key esc
+click button:"Effekte"
+expect #50817 checked
+key esc

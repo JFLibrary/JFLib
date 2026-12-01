@@ -21,6 +21,9 @@
 //   diagramiotest --write-design-golden DIR   (JD11) the designs' golden images anew
 //   diagramiotest --design-probe DIR     (JD11) the own designs on the sample drawing as PNG, and
 //                                         one .vsdx a design for the Visio counter-check (designs.rs)
+//   diagramiotest --write-jd22-designs DIR   (JD22) JD22-Designs.vsdx: a mix of designs, an own
+//                                         colour set, the embellishment levels, for the Visio
+//                                         counter-check (designs_parts.rs)
 //   diagramiotest --write-stencil-previews DIR   (JD10) the structure stencils' masters as PNG
 //                                         (containers, cff, callouts; stencil_structs.rs), (JD13)
 //                                         probeblatt.png: the shape stencils (stencil_shapes.rs),
@@ -108,7 +111,8 @@
 //             sizes against the drawn text, the time an edit of one of 1000 shapes takes
 //   designs   (JD11, designs.rs) the own designs: their theme parts, the sample drawing written
 //             and read back, golden images (tests/golden/design-*.png), applying with undo,
-//             foreign parts kept, Visio's mixed scheme numbers, THEMEGUARD and locks
+//             foreign parts kept, Visio's mixed scheme numbers, THEMEGUARD and locks; (JD22,
+//             designs_parts.rs) designs/parts: a mix of designs, own colour sets, embellishment
 //   edit      (JD7, gegenprobe.rs) static and dynamic glue through ops and glue, moved, written
 //             and read back: the Connect entries and glue formulas stay, ends follow again
 //   stencils  (JD9, stencils.rs) the stencil build tool: the start set, the SVG import, faults
@@ -182,6 +186,8 @@ mod data_fixture;
 // (JD19) data graphics
 mod datagraphics;
 mod designs;
+// (JD22 designs) parts of designs, own colour sets, the embellishment level
+mod designs_parts;
 mod drawings;
 mod dump;
 mod edit_view;
@@ -359,6 +365,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--design-probe") {
         return designs::probe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd22-designs") {
+        // (JD22 designs) the parts of designs for the Visio counter-check
+        return designs_parts::gegenprobe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-templates") {
         return templates::write(&dir);
     }
@@ -455,6 +465,8 @@ fn run() -> i32 {
         }
         if h.on("designs") {
             designs::check(&mut h);
+            // (JD22 designs) designs/parts/...
+            designs_parts::check(&mut h);
         }
         roundtrip::run(&mut h, corpus_dir.as_deref());
         if h.on("stencils") {

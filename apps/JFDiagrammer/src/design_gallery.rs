@@ -138,7 +138,8 @@ pub(crate) fn entries(app: &mut Diagrammer) -> Vec<Entry> {
         for th in &o.doc.themes {
             let Some(info) = ThemeInfo::parse(&th.data) else { continue };
             let Some(id) = info.scheme_ids[3] else { continue };
-            if id >= FIRST_ID || out.iter().any(|e| e.id == id) {
+            // (JD22 designs) a page's mix of designs is no design of its own
+            if id >= FIRST_ID || out.iter().any(|e| e.id == id) || diagram_core::design::parts::is_mix(&th.data) {
                 continue;
             }
             let name = if info.name.is_empty() { format!("{} {id}", t("Design")) } else { info.name.clone() };
@@ -414,6 +415,15 @@ pub(crate) fn variants(app: &mut Diagrammer, ui: &mut Ui, height: i32) {
     let marked = applied(app);
     let list = entries(app);
     let e = cur.and_then(|(id, _)| list.into_iter().find(|e| e.id == id).or_else(|| file_entry(app, id)));
+    // (JD22 designs) a page that mixes designs (theme_parts.rs): the variants of its own part
+    let e = e.map(|mut e| {
+        if let Some(part) = app.opened.as_ref().and_then(|o| o.doc.themes.get(apply::page_part(&o.doc, page_shown(app)?)?)).map(|t| t.data.clone()) {
+            if apply::Ids::of_part(&part).is_some_and(|i| i.mixed()) {
+                e.part = Rc::new(part);
+            }
+        }
+        e
+    });
     let (w, h) = tile_size(ui);
     ui.box_begin(0, BOX_H | BOX_FIXED, 2);
     for k in 0..4u32 {

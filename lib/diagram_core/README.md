@@ -51,7 +51,11 @@ viewer draws are there; glue, connector routing and layout follow.
 - **Designs** (`design`): a theme as typed data -- the DrawingML theme with Visio's extensions
   (variants, connector scheme, line ends, font styles) -- written as a theme part, JFLib's own
   designs (NetLab, Contour, Contrast, four variants each), and applying a design or variant to a
-  page or the document in one undoable step; themed cells follow by recalculation.
+  page or the document in one undoable step; themed cells follow by recalculation. One part of
+  another design (colours, effects, connectors, fonts), an own colour set (Visio's custom colour
+  scheme: a hidden master and `USE("{GUID}")`) and the embellishment level go on a page the same
+  way (`design::parts`); a page that mixes designs gets a theme part of its own, as Visio writes
+  it.
 
 ```rust
 use jflib::diagram_core::{CellAddr, Document, SheetRef, Unit};

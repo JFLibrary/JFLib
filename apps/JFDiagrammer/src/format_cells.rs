@@ -248,8 +248,10 @@ pub(crate) struct Palette {
 /// the design of the page shown (its theme part read for the menu)
 fn page_theme(app: &Diagrammer) -> Option<(ThemeInfo, u32)> {
     let o = app.opened.as_ref()?;
-    let (id, var) = apply::page_design(&o.doc, crate::design_gallery::page_shown(app)?)?;
-    let k = apply::find_part(&o.doc, id)?;
+    let page = crate::design_gallery::page_shown(app)?;
+    let (_, var) = apply::page_design(&o.doc, page)?;
+    // (JD22 designs) the part the page shows: a mix of designs has one of its own
+    let k = apply::page_part(&o.doc, page)?;
     Some((ThemeInfo::parse(&o.doc.themes.get(k)?.data)?, var))
 }
 
