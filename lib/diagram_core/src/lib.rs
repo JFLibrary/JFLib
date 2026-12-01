@@ -29,7 +29,9 @@
 //                                 transforms (pin, local pin, angle, flips, groups)
 //   render::build(..) -> Drawing  (JD4) a page as a display list: fills, lines, line ends,
 //                                 texts laid out, pictures, in painter's order with a grid;
-//                                 render::rebuild (JD7) builds some top-level shapes again
+//                                 render::rebuild (JD7) builds some top-level shapes again;
+//                                 (JD22) shadows (render::Shadow, blurred ones as Soft items)
+//                                 and tab stops (render::tab_stops)
 //   ops::*                        (JD7) gestures as cell writes: move, resize, rotate, flip,
 //                                 pin, control points, vertices, groups, z-order, new shapes,
 //                                 text, the clipboard inside an app

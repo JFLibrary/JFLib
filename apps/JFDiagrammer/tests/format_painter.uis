@@ -1,8 +1,8 @@
 #!args --no-system-fonts
 # JFDiagrammer, JD11: Format übertragen (FM-07, RS-03).  The left box gets a 6 pt dashed line
-# and a shadow; Format übertragen once carries it to the middle box (the painter ends with that
-# click); a double click keeps it on for the right box until Esc.  Golden image: the three
-# boxes, all formatted alike.
+# and a shadow (JD22: a soft preset); Format übertragen once carries it to the middle box (the
+# painter ends with that click); a double click keeps it on for the right box until Esc.
+# Golden image: the three boxes, all formatted alike.
 # New references: "shot FILE X Y W H" in place of "expect same" (look first)
 theme light
 cmd 4404
@@ -15,7 +15,8 @@ expect button:"Format übertragen" disabled
 click 470,370
 click button:"Shape formatieren: Formenarten"
 click tab:"Effekte"
-click radio:"Schatten außen"
+click button:"Voreinstellungen"
+click button:"Versatz diagonal unten rechts"
 click tab:"Start"
 click button:"Linie"
 click "Stärke"
@@ -32,7 +33,7 @@ click listitem:"Sheet.5"
 wait 100
 expect button:"Format übertragen" unchecked
 click tab:"Effekte"
-expect radio:"Schatten außen" checked
+expect text:"Versatz diagonal unten rechts" exists
 # kept on: two boxes, Esc ends it
 click listitem:"Sheet.4"
 dblclick button:"Format übertragen"
@@ -46,6 +47,6 @@ expect button:"Format übertragen" unchecked
 click listitem:"Sheet.6"
 wait 100
 click tab:"Effekte"
-expect radio:"Schatten außen" checked
+expect text:"Versatz diagonal unten rechts" exists
 click 600,660
 expect same apps/JFDiagrammer/tests/golden/format_painter.png 268 280 500 160

@@ -341,6 +341,9 @@ commands! {
     BORDER_NONE = 0x2204, "Kein Rahmen und Titel", 0, 0;
     // (JD22 format) shadows, Format wiederholen, tab stops (format_more.rs), ids 0x2240 .. 0x227F
     REPEAT_FORMAT = 0x2240, "Format wiederholen", 0, 0;
+    SHAPE_EFFECTS = 0x2241, "Effekte|Formenarten", JD_EFFECTS, 0;
+    TEXT_RULER = 0x2242, "Textlineal", JD_RULER, 0;
+    TAB_STOPS = 0x2243, "Tabstopps", 0, 0;
     // (JD22 designs) the variants' menus (theme_parts.rs), ids 0x2280 .. 0x22BF
     THEME_COLORS_NEW = 0x2280, "Neue Designfarben erstellen...", 0, 0;
     EMB_AUTO = 0x2281, "Automatisch|Verzierung", 0, 0;

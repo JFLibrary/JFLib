@@ -1636,3 +1636,38 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
+Format wiederholen	Repeat Formatting	Repetir formato	Ripeti formattazione	Répéter la mise en forme
+Effekte|Formenarten	Effects	Efectos	Effetti	Effets
+Tabstopps	Tabs	Tabulaciones	Tabulazioni	Tabulations
+Versatz diagonal unten rechts	Offset: Bottom Right	Desplazamiento: abajo a la derecha	Offset: in basso a destra	Décalage : en bas à droite
+Versatz unten	Offset: Bottom	Desplazamiento: abajo	Offset: in basso	Décalage : en bas
+Versatz diagonal unten links	Offset: Bottom Left	Desplazamiento: abajo a la izquierda	Offset: in basso a sinistra	Décalage : en bas à gauche
+Versatz rechts	Offset: Right	Desplazamiento: derecha	Offset: a destra	Décalage : à droite
+Versatz Mitte	Offset: Center	Desplazamiento: centro	Offset: al centro	Décalage : centre
+Versatz links	Offset: Left	Desplazamiento: izquierda	Offset: a sinistra	Décalage : à gauche
+Versatz diagonal oben rechts	Offset: Top Right	Desplazamiento: arriba a la derecha	Offset: in alto a destra	Décalage : en haut à droite
+Versatz oben	Offset: Top	Desplazamiento: arriba	Offset: in alto	Décalage : en haut
+Versatz diagonal oben links	Offset: Top Left	Desplazamiento: arriba a la izquierda	Offset: in alto a sinistra	Décalage : en haut à gauche
+Perspektive diagonal oben links	Perspective: Upper Left	Perspectiva: superior izquierda	Prospettiva: in alto a sinistra	Perspective : en haut à gauche
+Perspektive diagonal oben rechts	Perspective: Upper Right	Perspectiva: superior derecha	Prospettiva: in alto a destra	Perspective : en haut à droite
+Perspektive unten	Perspective: Below	Perspectiva: debajo	Prospettiva: sotto	Perspective : en dessous
+Perspektive diagonal unten links	Perspective: Lower Left	Perspectiva: inferior izquierda	Prospettiva: in basso a sinistra	Perspective : en bas à gauche
+Perspektive diagonal unten rechts	Perspective: Lower Right	Perspectiva: inferior derecha	Prospettiva: in basso a destra	Perspective : en bas à droite
+Perspektive	Perspective	Perspectiva	Prospettiva	Perspective
+Voreinstellungen	Presets	Preestablecidos	Set di impostazioni	Présélections
+Weichzeichnen	Blur	Desenfoque	Sfocatura	Flou
+Einfach	Simple	Simple	Semplice	Simple
+Schräg	Oblique	Oblicua	Obliqua	Oblique
+Seitenstandard	Page default	Predeterminado de la página	Predefinito della pagina	Par défaut de la page
+Schrägwinkel	Oblique angle	Ángulo oblicuo	Angolo obliquo	Angle oblique
+Der Standardschatten der Seite: Shapes, deren Schattenart „Seitenstandard“ ist, werfen ihn.	The page's default shadow: shapes whose shadow type is “Page default” cast it.	La sombra predeterminada de la página: la proyectan las formas cuyo tipo de sombra es «Predeterminado de la página».	L'ombreggiatura predefinita della pagina: la proiettano le forme il cui tipo di ombreggiatura è «Predefinito della pagina».	L'ombre par défaut de la page : les formes dont le type d'ombre est « Par défaut de la page » la projettent.
+Innen	Inner	Interior	Interna	Intérieure
+Vergrößerung	Magnification	Ampliación	Ingrandimento	Agrandissement
+Dezimal	Decimal	Decimal	Decimale	Décimal
+Tabstopppositionen	Tab stop positions	Posiciones de tabulación	Posizioni delle tabulazioni	Positions des tabulations
+Tabstoppposition	Tab stop position	Posición de tabulación	Posizione della tabulazione	Position de la tabulation
+Alle entfernen	Remove All	Quitar todo	Rimuovi tutto	Supprimer tout
+Ändern	Modify	Modificar	Modifica	Modifier
+Standard-Tabstopp	Default tab stop	Tabulación predeterminada	Tabulazione predefinita	Tabulation par défaut
+Abschrägung	Bevel	Bisel	Smussatura	Biseau
+Art	Type	Tipo	Tipo	Type

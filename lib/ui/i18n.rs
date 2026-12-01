@@ -926,6 +926,13 @@ static LIB_TEXTS: &[[&str; 9]] = &[
     ["Verbindungspunkt", "Connection point", "Point de connexion", "Punto de conexión", "Punto di connessione", "Verbindingspunt", "Punkt połączenia", "نقطة اتصال", "נקודת חיבור"],
     // (JD7) the rulers (ui.ruler)
     ["Lineal", "Ruler", "Règle", "Regla", "Righello", "Liniaal", "Linijka", "مسطرة", "סרגל"],
+    // (JD22) the text ruler (ui.tab_ruler) and its kinds of tab stops
+    ["Textlineal", "Text ruler", "Règle du texte", "Regla de texto", "Righello del testo", "Tekstliniaal", "Linijka tekstu", "مسطرة النص", "סרגל טקסט"],
+    ["Tabstopp links", "Left tab", "Tabulation gauche", "Tabulación izquierda", "Tabulazione sinistra", "Linkertab", "Tabulator lewy", "علامة جدولة لليسار", "טאב שמאלי"],
+    ["Tabstopp zentriert", "Center tab", "Tabulation centrée", "Tabulación centrada", "Tabulazione centrata", "Gecentreerde tab", "Tabulator wyśrodkowany", "علامة جدولة في الوسط", "טאב מרכזי"],
+    ["Tabstopp rechts", "Right tab", "Tabulation droite", "Tabulación derecha", "Tabulazione destra", "Rechtertab", "Tabulator prawy", "علامة جدولة لليمين", "טאב ימני"],
+    ["Tabstopp dezimal", "Decimal tab", "Tabulation décimale", "Tabulación decimal", "Tabulazione decimale", "Decimale tab", "Tabulator dziesiętny", "علامة جدولة عشرية", "טאב עשרוני"],
+    ["Tabstopp Komma", "Comma tab", "Tabulation virgule", "Tabulación de coma", "Tabulazione virgola", "Kommatab", "Tabulator przecinkowy", "علامة جدولة بالفاصلة", "טאב פסיק"],
 ];
 
 /// a library text in the current language: the UI language when the library has it

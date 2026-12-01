@@ -35,7 +35,8 @@ viewer draws are there; glue, connector routing and layout follow.
   fitted around its members again. The plane Booleans come from
   [`jflib-geom`](https://crates.io/crates/jflib-geom).
 - **A display list per page** (`render::build`): what a viewer draws, in order, from the values
-  the file cached -- fills, lines with patterns and line ends, texts laid out in their blocks,
+  the file cached -- fills, lines with patterns and line ends, shadows (simple or oblique,
+  scaled, blurred, the page's default), texts laid out in their blocks with their tab stops,
   pictures, background pages, layers, the page's theme -- with a grid to find items by place.
   The drawing itself is someone else's ([`jflib-diagram-view`](https://crates.io/crates/jflib-diagram-view)
   draws it on render2d; exports read the same list).
