@@ -1,0 +1,139 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Drei Positionen (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Three"):
+# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines
+# Organigramm aus den Karten (Teile wie die Karten: neutrale Fläche, Leiste in der Farbe der Art).
+# Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
+master: Three positions
+name.de: Drei Positionen
+name.en: Three positions
+name.es: Tres puestos
+name.it: Tre posizioni
+name.fr: Trois postes
+prompt.de: Legt eine Leitung mit drei Positionen darunter an, verbunden durch Berichtslinien.
+prompt.en: Adds a manager with three positions below it, joined by reporting lines.
+prompt.es: Añade un responsable con tres puestos debajo, unidos por líneas jerárquicas.
+prompt.it: Aggiunge un responsabile con tre posizioni sotto, collegate da linee gerarchiche.
+prompt.fr: Ajoute un responsable avec trois postes en dessous, reliés par des liens hiérarchiques.
+keywords.de: drei Positionen, Leitung, Team, einfügen, Gruppe, Organigramm
+keywords.en: three positions, manager, team, insert, group, organization chart
+keywords.es: tres puestos, responsable, equipo, insertar, grupo, organigrama
+keywords.it: tre posizioni, responsabile, team, inserire, gruppo, organigramma
+keywords.fr: trois postes, responsable, équipe, insérer, groupe, organigramme
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 36 mm
+Height.us = 1.4 in
+SelectMode = 0
+
+[User]
+JFD_OrgExpand:  Value = "Three"
+
+[Part Lines]
+style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+
+# der Stamm von der Leitung zur mittleren Position
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.72
+LineTo  X = Width*0.5; Y = Height*0.28
+
+# der Querbalken zu den äußeren Positionen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.28
+LineTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height*0.28
+
+[Part Cards]
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.72
+LineTo  X = Width*0.7; Y = Height*0.72
+LineTo  X = Width*0.7; Y = Height*1
+LineTo  X = Width*0.3; Y = Height*1
+LineTo  X = Width*0.3; Y = Height*0.72
+
+[Geometry]
+MoveTo  X = Width*0; Y = Height*0
+LineTo  X = Width*0.3; Y = Height*0
+LineTo  X = Width*0.3; Y = Height*0.28
+LineTo  X = Width*0; Y = Height*0.28
+LineTo  X = Width*0; Y = Height*0
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0
+LineTo  X = Width*0.65; Y = Height*0
+LineTo  X = Width*0.65; Y = Height*0.28
+LineTo  X = Width*0.35; Y = Height*0.28
+LineTo  X = Width*0.35; Y = Height*0
+
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0
+LineTo  X = Width*1; Y = Height*0
+LineTo  X = Width*1; Y = Height*0.28
+LineTo  X = Width*0.7; Y = Height*0.28
+LineTo  X = Width*0.7; Y = Height*0
+
+[Part ManagerEdge]
+
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+FillForegnd = THEMEGUARD(THEMEVAL("FillColor2"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.72
+LineTo  X = Width*0.325; Y = Height*0.72
+LineTo  X = Width*0.325; Y = Height*1
+LineTo  X = Width*0.3; Y = Height*1
+LineTo  X = Width*0.3; Y = Height*0.72
+
+[Part PositionEdges]
+
+[Shape]
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL("FillColor2"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0; Y = Height*0
+LineTo  X = Width*0.025; Y = Height*0
+LineTo  X = Width*0.025; Y = Height*0.28
+LineTo  X = Width*0; Y = Height*0.28
+LineTo  X = Width*0; Y = Height*0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.35; Y = Height*0
+LineTo  X = Width*0.375; Y = Height*0
+LineTo  X = Width*0.375; Y = Height*0.28
+LineTo  X = Width*0.35; Y = Height*0.28
+LineTo  X = Width*0.35; Y = Height*0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7; Y = Height*0
+LineTo  X = Width*0.725; Y = Height*0
+LineTo  X = Width*0.725; Y = Height*0.28
+LineTo  X = Width*0.7; Y = Height*0.28
+LineTo  X = Width*0.7; Y = Height*0

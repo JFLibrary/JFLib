@@ -1,0 +1,91 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Teamrahmen (SH-045, JD28): ein Container um die Karten eines Teams (die App und Visio machen
+# hineingelegte Karten zu Mitgliedern, der Rahmen wächst mit).  Ein reines Linien-Shape wie die
+# Systemgrenze (style Connector, QuickStyleType 3, Linie 2 der Verbinder-Liste in Variantenfarbe 7
+# wie die Berichtslinien): ohne Fläche, damit die Karten darin die Flächen sind; in Designs ohne
+# Shape-Linien (Kontrast) bleibt er sichtbar.  Der Name steht fett oben links (Kopfzeile, JD10).
+# ObjType 4: Berichtslinien laufen über ihn hinweg.
+master: Team frame
+name.de: Teamrahmen
+name.en: Team frame
+name.es: Marco de equipo
+name.it: Cornice del team
+name.fr: Cadre d'équipe
+prompt.de: Rahmen um ein Team: Legen Sie Karten hinein, er wächst mit. Der Name des Teams steht oben links.
+prompt.en: A frame around a team: drop cards into it and it grows with them. The team's name is at the top left.
+prompt.es: Un marco alrededor de un equipo: coloque tarjetas dentro y crecerá con ellas. El nombre del equipo está arriba a la izquierda.
+prompt.it: Una cornice attorno a un team: rilascia le schede al suo interno e cresce con esse. Il nome del team è in alto a sinistra.
+prompt.fr: Un cadre autour d'une équipe : déposez-y des cartes, il s'agrandit avec elles. Le nom de l'équipe est en haut à gauche.
+keywords.de: Teamrahmen, Team, Rahmen, Gruppe, Abteilung, Container, Organigramm
+keywords.en: team frame, team, frame, group, department, container, organization chart
+keywords.es: marco de equipo, equipo, marco, grupo, departamento, contenedor, organigrama
+keywords.it: cornice del team, team, cornice, gruppo, reparto, contenitore, organigramma
+keywords.fr: cadre d'équipe, équipe, cadre, groupe, service, conteneur, organigramme
+text.de: Team
+text.en: Team
+text.es: Equipo
+text.it: Team
+text.fr: Équipe
+style: Connector
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 50 mm
+Height.us = 2 in
+ObjType = 4
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = MAX(Width-User.Pad*2,0.04 in)
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "OrgChart;Team"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = GUARD(MAX(8 mm,TEXTHEIGHT(TheText,Width)))
+                                  Value.us = GUARD(MAX(0.3 in,TEXTHEIGHT(TheText,Width)))
+# der Abstand des Namens zum Rahmen
+Pad:                              Value = 2 mm
+                                  Value.us = 0.08 in
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1; Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0
