@@ -115,6 +115,11 @@
 //                     Datengrafiken and Erweiterte Datengrafiken with rendered tiles),
 //                     data_graphics_pane (Datengrafikfelder), data_graphics_dlg (Datengrafik
 //                     bearbeiten, Element bearbeiten, Umbenennen)
+//   src/orgchart_*.rs (JD28) organization charts (diagram_core::orgchart): orgchart_ui (the
+//                     register Organigramm-Tools › Organigramm, cards dropped or moved onto a
+//                     superior, the markers, typed text into Name and Title, the dialogs),
+//                     orgchart_cmds (the register's commands, a card's menu rows),
+//                     orgchart_wizard (the organization chart assistant)
 //   build.rs, build_steps.rs, stencils/   (JD9) the stencil sources and their build into .vssx
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
@@ -233,6 +238,7 @@ mod legend;
 mod options;
 // (JD28) organization charts: the register Organigramm, a card dropped on its superior, the
 // organization chart assistant (diagram_core::orgchart)
+mod orgchart_cmds;
 mod orgchart_ui;
 mod orgchart_wizard;
 mod pane_data;

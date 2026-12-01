@@ -1010,6 +1010,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
                     crate::autoconn::moved(tx, eng, owner, &shapes, c)?;
                 }
                 crate::groups_view::moved(tx, eng, owner, scope, &shapes, done)?;
+                // (JD28) a card released over another card reports to it
+                crate::orgchart_ui::moved(tx, eng, owner, &shapes, done)?;
                 Ok(c)
             });
             r.map(|c| hint = Some(if done { None } else { c }))

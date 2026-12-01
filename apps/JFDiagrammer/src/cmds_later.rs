@@ -32,6 +32,9 @@ pub(crate) static LATER: &[(u32, &str)] = &[
     // (JD18) Register Daten: was P3 ist (die Datengrafiken kamen mit JD19)
     (DATA_QUICK_IMPORT, "RD-01, DA-06: Schnellimport ist P3 (Benutzerdefinierter Import geht)"),
     (DG_AUTO_SPACE, "RD-06: Automatischer Abstand ist P3"),
+    // (JD28) Organigramm › Organisationsdaten: der Abgleich mit einer Datenquelle ist P3
+    (ORG_COMPARE, "RK-04: Organisationsdaten vergleichen ist P3"),
+    (ORG_SYNC, "RK-04: Organisationsdaten synchronisieren ist P3"),
 ];
 
 /// what check() found

@@ -311,6 +311,15 @@
 219 | org_export | 16 32 | P2 | Exportieren | Organigramm | Organigramm mit Pfeil zur Tabelle
 21A | org_compare | 16 32 | P2 | Vergleichen | Organigramm | zwei Organigramme nebeneinander
 21B | org_sync | 16 32 | P2 | Synchronisieren | Organigramm | zwei Kästen mit Pfeilen hin und her
+233 | org_layout | 16 32 | P2 | Layout | Organigramm | Leitung über einer Reihe, die Reihe betont
+234 | org_arr_centred | 16 | P2 | Horizontal, zentriert | Organigramm › Layout | Reihe unter der Leitung, mittig
+235 | org_arr_left | 16 | P2 | Horizontal, linksbündig | Organigramm › Layout | Reihe ab der linken Kante der Leitung
+236 | org_arr_right | 16 | P2 | Horizontal, rechtsbündig | Organigramm › Layout | Reihe bis zur rechten Kante der Leitung
+237 | org_arr_vright | 16 | P2 | Vertikal, rechts | Organigramm › Layout | Stamm mit Kästen rechts davon
+238 | org_arr_vleft | 16 | P2 | Vertikal, links | Organigramm › Layout | Stamm mit Kästen links davon
+239 | org_arr_both | 16 | P2 | Vertikal, beidseitig | Organigramm › Layout | Stamm mit Kästen auf beiden Seiten
+23A | org_style_edge | 16 | P2 | Karte mit Leiste | Organigramm › Shapes | Karte mit farbiger Leiste links
+23B | org_style_band | 16 | P2 | Karte mit Band | Organigramm › Shapes | Karte mit farbigem Band oben
 21C | bs_main_topic | 16 32 | P3 | Hauptthema | Brainstorming | Kasten, betont
 21D | bs_subtopic | 16 32 | P3 | Unterthema | Brainstorming | Kasten mit Ast nach unten
 21E | bs_peer_topic | 16 32 | P3 | Gleichrangiges Thema | Brainstorming | zwei Kästen nebeneinander
