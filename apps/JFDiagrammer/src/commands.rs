@@ -473,6 +473,8 @@ commands! {
     REPORTS = 0x19C0, "Shape-Berichte", JD_SHAPE_REPORTS, JD_SHAPE_REPORTS_L;
     REPORT_REFRESH = 0x19C1, "Bericht aktualisieren", JD_REPORT_REFRESH, 0;
     DATA_EXPORT = 0x19C2, "Daten exportieren", JD_DATA_EXPORT, JD_DATA_EXPORT_L;
+    // (JD28) Organigramm (orgchart_ui.rs, orgchart_wizard.rs): 0x1D00..0x1D3F
+    ORG_IMPORT = 0x1D30, "Organigramm-Assistent", 0, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -802,6 +804,8 @@ static HANDLERS: &[(u32, Handler)] = &[
     (REPORTS, crate::reports::open),
     (REPORT_REFRESH, crate::reports::refresh),
     (DATA_EXPORT, crate::reports_export::open),
+    // (JD28) the organization chart assistant (orgchart_wizard.rs)
+    (ORG_IMPORT, |a, ui| crate::orgchart_wizard::open(a, ui)),
 ];
 
 // toggles: whether the command is on

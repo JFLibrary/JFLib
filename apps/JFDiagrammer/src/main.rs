@@ -231,6 +231,10 @@ mod glue_tools;
 // (JD13) the legend of a network plan counts its devices
 mod legend;
 mod options;
+// (JD28) organization charts: the register Organigramm, a card dropped on its superior, the
+// organization chart assistant (diagram_core::orgchart)
+mod orgchart_ui;
+mod orgchart_wizard;
 mod pane_data;
 mod pane_panzoom;
 mod pane_sizepos;
@@ -408,6 +412,10 @@ pub(crate) struct Diagrammer {
     pub autoconn: autoconn::AutoConn,
     /// (JD21 tools) Add-Ons' dialogs, the container styles' galleries (addons.rs)
     pub addons: addons::Addons,
+    /// (JD28) the register Organigramm and its dialogs (orgchart_ui.rs)
+    pub org: orgchart_ui::OrgState,
+    /// (JD28) the organization chart assistant (orgchart_wizard.rs)
+    pub owiz: orgchart_wizard::WizardState,
     /// (JD21 groups) the open group, the ungroup warning, Verhalten, Shape ändern's gallery
     pub groups: groups_cmds::GroupsState,
     /// (JD21 route) the routing rows of Verbinder-Verhalten, Layout-Verhalten and Seite
@@ -496,6 +504,8 @@ impl Diagrammer {
             jumps: jumps_ui::JumpsState::default(),
             autoconn: autoconn::AutoConn::default(),
             addons: addons::Addons::default(),
+            org: orgchart_ui::OrgState::default(),
+            owiz: orgchart_wizard::WizardState::default(),
             groups: groups_cmds::GroupsState::default(),
             route: route_ui::RouteState::default(),
             glue: glue_tools::GlueState::default(),
@@ -704,6 +714,9 @@ impl App for Diagrammer {
         data_graphics_dlg::dialogs(self, ui);
         // (JD19) Berichte, the wizard, Bericht ausführen, Daten exportieren
         reports::dialog(self, ui);
+        // (JD28) the Organigramm dialogs, the organization chart assistant
+        orgchart_ui::dialogs(self, ui);
+        orgchart_wizard::dialog(self, ui);
     }
 
     fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {

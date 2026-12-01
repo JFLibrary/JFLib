@@ -58,7 +58,7 @@ use alloc::vec::Vec;
 use crate::cell::Value;
 use crate::document::{Document, MasterRef, Owner, PageRef, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
-use crate::formula::Engine;
+use crate::formula::{math, Engine};
 use crate::glue::{self, End, Target};
 use crate::layout;
 use crate::ops;
@@ -636,7 +636,7 @@ fn point_near(doc: &Document, s: ShapeRef, f: [f64; 2]) -> Option<u32> {
     let tol = (fr.w.abs() + fr.h.abs()) * 0.1;
     glue::connection_points(doc, s)
         .into_iter()
-        .map(|p| (p.row, (p.at[0] - want[0]).hypot(p.at[1] - want[1])))
+        .map(|p| (p.row, math::sqrt((p.at[0] - want[0]) * (p.at[0] - want[0]) + (p.at[1] - want[1]) * (p.at[1] - want[1]))))
         .filter(|&(_, d)| d <= tol)
         .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(core::cmp::Ordering::Equal))
         .map(|(r, _)| r)
@@ -896,7 +896,7 @@ pub fn move_in_order(tx: &mut Transaction, eng: &mut Engine, owner: Owner, card:
 /// Abstand vergrößern / verkleinern: the page's spacing factor by `step` (0.5 .. 3), every tree
 /// laid out -> the new factor
 pub fn set_spacing(tx: &mut Transaction, eng: &mut Engine, page: PageRef, step: f64) -> Result<f64, EditError> {
-    let f = ((spacing(tx.doc(), page) + step) * 4.0).round() / 4.0;
+    let f = math::round((spacing(tx.doc(), page) + step) * 4.0) / 4.0;
     let f = f.clamp(0.5, 3.0);
     tx.set_user(SheetRef::Page(page), SPACING, Value::Num(f), None)?;
     eng.recalc(tx, &[SheetRef::Page(page)])?;
