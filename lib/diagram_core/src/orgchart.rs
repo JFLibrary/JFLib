@@ -79,6 +79,9 @@ pub const KIND: &str = "JFD_OrgKind";
 pub const STYLE: &str = "JFD_OrgStyle";
 /// the photo frame of a card (User.JFD_ShowPhoto)
 pub const PHOTO: &str = "JFD_ShowPhoto";
+/// whether a card holds a photo (set_photo, remove_photo): the stencil's placeholder silhouette
+/// hides behind it (a picture of another aspect would leave it showing above and below)
+pub const HAS_PHOTO: &str = "JFD_OrgHasPhoto";
 /// how a superior's subordinates stand (User.JFD_OrgLayout, Arrange::code)
 pub const LAYOUT: &str = "JFD_OrgLayout";
 /// the kind of a line (User.JFD_OrgLine)
@@ -1144,6 +1147,10 @@ pub fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: 
     let pic = ops::new_picture(tx, eng, owner, bytes, info.format, centre, size)?;
     tx.set_user(SheetRef::Shape(pic), PHOTO_MARK, Value::Num(1.0), Some(Unit::Bool))?;
     crate::groups::add_to_group(tx, eng, card, &[pic])?;
+    tx.set_user(SheetRef::Shape(card), HAS_PHOTO, Value::Num(1.0), Some(Unit::Bool))?;
+    let mut sheets = Vec::new();
+    push_tree(tx.doc(), card, &mut sheets);
+    eng.recalc(tx, &sheets)?;
     Ok(pic)
 }
 
@@ -1152,6 +1159,7 @@ pub fn remove_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef) -> R
     let old = photos(tx.doc(), card);
     if !old.is_empty() {
         tx.delete_shapes(&old)?;
+        tx.set_user(SheetRef::Shape(card), HAS_PHOTO, Value::Num(0.0), Some(Unit::Bool))?;
         show_photo(tx, eng, &[card], false)?;
     }
     Ok(!old.is_empty())
@@ -1261,11 +1269,11 @@ fn user_value(doc: &Document, s: ShapeRef, name: &str) -> Option<Value> {
 /// Positionstyp ändern: `cards` replaced by instances of master `m` of the drawing
 /// (replace::replace: place, size, text, shape data, format and glue stay -- so does the tree),
 /// keeping what the organization chart keeps on a card and replace leaves behind: the
-/// arrangement, the card style, the photo frame, hidden subordinates (User.JFD_OrgLayout,
+/// arrangement, the card style, the photo frame and photo, hidden subordinates (User.JFD_OrgLayout,
 /// JFD_OrgStyle, JFD_ShowPhoto, JFD_OrgCollapsed, JFD_OrgLayers) and the photos -> the new
 /// cards (a card the master cannot replace stays as it is and is left out)
 pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: MasterRef, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
-    const KEEP: [&str; 5] = [LAYOUT, STYLE, PHOTO, COLLAPSED, LAYERS];
+    const KEEP: [&str; 6] = [LAYOUT, STYLE, PHOTO, HAS_PHOTO, COLLAPSED, LAYERS];
     let mut out = Vec::new();
     for &c in cards {
         if !is_card(tx.doc(), c) {
@@ -1285,7 +1293,7 @@ pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: M
         for (name, v) in keep {
             if user_value(tx.doc(), n, name) != Some(v) {
                 let unit = match name {
-                    PHOTO | COLLAPSED => Some(Unit::Bool),
+                    PHOTO | HAS_PHOTO | COLLAPSED => Some(Unit::Bool),
                     LAYERS => Some(Unit::Str),
                     _ => None,
                 };

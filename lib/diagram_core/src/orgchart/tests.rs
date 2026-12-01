@@ -826,6 +826,7 @@ fn the_kind_changes_and_the_rest_stays() {
         set_photo(tx, eng, m, &png(40, 30)).map(|_| ())
     });
     assert_eq!(photos(&f.doc, m).len(), 1);
+    assert_eq!(user_num(&f.doc, m, HAS_PHOTO), Some(1.0), "the placeholder hides behind the photo");
     let line = f_line(&f.doc, owner);
     let (new, change) = f.edit(|tx, eng| set_kind(tx, eng, &[m, line], pos, 0));
     assert_eq!(new.len(), 1, "the line is no card");
@@ -837,6 +838,7 @@ fn the_kind_changes_and_the_rest_stays() {
     assert_eq!(arrangement(&f.doc, n), Arrange::VerticalRight);
     assert_eq!(user_num(&f.doc, n, PHOTO), Some(1.0));
     assert_eq!(photos(&f.doc, n).len(), 1);
+    assert_eq!(user_num(&f.doc, n, HAS_PHOTO), Some(1.0));
     // the tree stays
     let ch = chart(&f.doc, owner);
     assert_eq!(ch.superior.get(&n), Some(&e));
@@ -847,6 +849,12 @@ fn the_kind_changes_and_the_rest_stays() {
     assert_eq!(kind(&doc, m), Some(Kind::Manager));
     assert_eq!(photos(&doc, m).len(), 1);
     assert_eq!(chart(&doc, owner).superior.get(&p), Some(&m));
+    // Bild löschen: no photo, the placeholder back with the frame hidden
+    let (had, _) = f.edit(|tx, eng| remove_photo(tx, eng, n));
+    assert!(had);
+    assert!(photos(&f.doc, n).is_empty());
+    assert_eq!(user_num(&f.doc, n, HAS_PHOTO), Some(0.0));
+    assert_eq!(user_num(&f.doc, n, PHOTO), Some(0.0));
 }
 
 // the first line of the page

@@ -46,6 +46,8 @@ JFD_OrgKind:  Value = "Consultant"
 JFD_OrgStyle:  Value = 1
 # das Foto (Organigramm › Bild): Rahmen und Platzhalter links in der Karte
 JFD_ShowPhoto:  Value = FALSE
+# ob die Karte ein Foto hält (Bild einfügen / löschen): dann kein Platzhalter hinter dem Foto
+JFD_OrgHasPhoto:  Value = FALSE
 # Abstand, Breite der Leiste, Höhe des Bands
 Pad:  Value = 2 mm
       Value.us = 0.08 in
@@ -196,17 +198,17 @@ LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS; Y = Sheet.1!User.Pad+Sheet.1!User.P
 LineTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad+Sheet.1!User.PS
 LineTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad
 
-# der Platzhalter: Kopf
+# der Platzhalter: Kopf (nicht hinter einem Foto)
 [Geometry]
-NoShow = NOT(Sheet.1!User.JFD_ShowPhoto)
+NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
 NoLine = TRUE
 Ellipse  X = Sheet.1!User.PL+Sheet.1!User.PS*0.5; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.62
         A = Sheet.1!User.PL+Sheet.1!User.PS*0.68; B = Sheet.1!User.Pad+Sheet.1!User.PS*0.62
         C = Sheet.1!User.PL+Sheet.1!User.PS*0.5; D = Sheet.1!User.Pad+Sheet.1!User.PS*0.8
 
-# der Platzhalter: Schultern (ein Trapez)
+# der Platzhalter: Schultern (ein Trapez; nicht hinter einem Foto)
 [Geometry]
-NoShow = NOT(Sheet.1!User.JFD_ShowPhoto)
+NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
 NoLine = TRUE
 MoveTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.16; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08
 LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.84; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08

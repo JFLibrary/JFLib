@@ -482,6 +482,26 @@ fn styles(h: &mut H, oc: &Document) {
     // photo's side and a gap, its width shrinks the same
     let ok = p0 == 0 && p1 >= 1 && near((tx2 - tx1) * 2.0, ps + pad);
     h.check("stencils/orgchart/style/photo", ok, format!("photo fills {p0} -> {p1}, text block middle {:.1} -> {:.1} mm (photo {:.1} mm)", tx1 / MM, tx2 / MM, ps / MM));
+    // a wide photo in the slot: the placeholder hides behind it (JFD_OrgHasPhoto), back when the
+    // photo goes
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    png.extend(40u32.to_be_bytes());
+    png.extend(20u32.to_be_bytes());
+    png.extend([8, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    png.extend(b"IEND");
+    let photo_op = |doc: &mut Document, on: bool| {
+        let mut tx = doc.transaction("photo");
+        let mut eng = Engine::new();
+        let ok = if on { orgchart::set_photo(&mut tx, &mut eng, s, &png).is_ok() } else { orgchart::remove_photo(&mut tx, &mut eng, s).is_ok() };
+        let _ = tx.commit();
+        ok
+    };
+    let set_ok = photo_op(&mut doc, true);
+    let p2 = fills(&mut doc, page, photo).len();
+    let gone_ok = photo_op(&mut doc, false);
+    set(&mut doc, "JFD_ShowPhoto", 1.0);
+    let p3 = fills(&mut doc, page, photo).len();
+    h.check("stencils/orgchart/style/photo-placeholder", set_ok && gone_ok && p2 == 0 && p3 == p1, format!("placeholder fills with a 40x20 photo {p2}, without it again {p3} (set {set_ok}, removed {gone_ok})"));
 }
 
 // in every design: the edge part's fill is the variant colour its QuickStyleFillColor names, the
