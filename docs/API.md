@@ -109,9 +109,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
-  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
+  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
@@ -7890,7 +7890,8 @@ shapes to SeShape frames (diagram_core for JFDiagrammer).
                                   button, the keys while the canvas has the focus, the cursor,
                                   the overlays (selection, handles, glue, guides, rubber bands)
   ui.shape_edit_sems(id, &mut st, &dg, &model, &label)   one K_LISTITEM record per visible
-                                  top-level shape (label(key)) and one K_BUTTON record per
+                                  top-level shape (label(key): its name and description; JD20:
+                                  in reading order, SeModel::order) and one K_BUTTON record per
                                   handle of a single selection ("Größengriff unten rechts",
                                   "Drehgriff", "Anfangspunkt", "Steuerpunkt 1" ...), per
                                   connection arrow while they show ("Verbindungspfeil rechts",
@@ -8164,6 +8165,14 @@ SPF_FREE: u32 = 4
   - `marks: &'a [SeMark]` -- insertion marks (lists: between two items)
   - `ver: u32` -- changes whenever shapes are added, removed or reordered
   - `hit: &'a dyn Fn([f32; 2], f32, u64) -> u64` -- the topmost shape at a world point (see the file header)
+  - `order: &'a [u64]` -- (JD20) the keys of the top-level shapes in reading order: Tab and Shift+Tab go through
+    them in this order, screen readers get their records so (shape_edit_sems); shapes it
+    does not name follow in their order of `shapes`; empty: the order of `shapes`
+
+**`impl SeModel<'_>`**
+
+- **`fn reading(&self) -> Vec<usize>`**
+  (JD20) the indices of `shapes` in reading order (SeModel::order first, the rest after them)
 
 - **`struct SeQuick`**
   (JD21) a tile of the quick shapes bar at a hot connection arrow (SeState::quick)
@@ -8268,9 +8277,10 @@ SPF_FREE: u32 = 4
 - **`fn shape_edit(&mut self, id: u32, st: &mut SeState, dg: &mut DiagramState, m: &SeModel, tool: u32) -> Vec<SeEv>`**
   ui_shape_edit(id, st, dg, m, tool) -> what the user did: the edit layer of the canvas
   `id`, called right after ui.diagram(id, dg, .., DG_EDIT, ..) (see the file header)
-- **`fn shape_edit_sems(&mut self, id: u32, st: &mut SeState, dg: &DiagramState, m: &SeModel, label: &dyn Fn(u64) -> String)`**
+- **`fn shape_edit_sems(&mut self, id: u32, st: &mut SeState, dg: &DiagramState, m: &SeModel, label: &dyn Fn(u64) -> (String, String))`**
   ui_shape_edit_sems(id, st, dg, m, label): one K_LISTITEM record per visible top-level
-  shape (label(key); value = its index in the model; selected / focused states) and one
+  shape (label(key) = its name and a description, "" for none; value = its index in the
+  model; selected / focused states), in reading order (SeModel::order, JD20), and one
   K_BUTTON record per handle of a single selection; a screen reader's click on a shape
   selects it
 
@@ -60094,6 +60104,11 @@ a file loses nothing, and the behaviour Visio files carry works without translat
                                 colour by value from a shape's data as Visio keeps them (a
                                 hidden master per graphic, callout instances as subshapes),
                                 the legend of lists and containers (DA-07, DA-08, ST-08)
+  a11y::*                       (JD20) accessibility: a shape's alternative text and reading
+                                order (User.visAltText, visAltDescription, visNavOrder), its
+                                QuickInfo (Comment), the checks of Überprüfen › Barrierefreiheit
+                                (missing alternative text, low text contrast after WCAG,
+                                default page names, the reading order; RU-03, ZF-18, HL-03)
   lang::*                       (JD20) the language of a shape's text: LangID per run of
                                 characters (inherited, a Windows number read too), set for
                                 the whole text or a part (a row of its own as Visio writes
@@ -60103,11 +60118,186 @@ a file loses nothing, and the behaviour Visio files carry works without translat
                                 diagram_io::report), run into a table with groups and
                                 summaries, the table shape on the page and its refresh
                                 (DA-09, DA-13, EX-12)
+  comments::*                   (JD20) review comments on pages and shapes with authors,
+                                time stamps, replies and done marks as Visio keeps them
+                                (comments part: diagram_io::comments; HL-04, DF-11); deleting
+                                a shape or a page takes its comments along
 
 Rules that hold from the start: no std (only alloc), no unsafe code, nothing recalculated on
 opening a file (connectors, layout and containers move only when something moves), and a
 formula with an unknown function keeps its cached value instead of failing.
 ```
+
+### `diagram_core/src/a11y.rs`
+
+Source: [`lib/diagram_core/src/a11y.rs`](../lib/diagram_core/src/a11y.rs)
+
+```text
+a11y -- (JD20) accessibility of a drawing: a shape's alternative text, its reading order and its
+QuickInfo as Visio keeps them, and the checks that list what makes a drawing hard to follow with
+a screen reader or hard to read (FEATURES RU-03, ZF-18, HL-03)
+
+  alt_text(doc, sheet) -> AltText          title and description: User.visAltText and
+                                           User.visAltDescription (inherited from the master)
+  set_alt_text(tx, sheet, title, desc)     both rows as Visio writes them: Value a string
+                                           (U='STR'), an empty Prompt; an empty field drops an
+                                           own row (or overrides an inherited text with "")
+  nav_order(doc, shape) / set_nav_order    User.visNavOrder (a number, Visio's 1000, 2000 ...)
+  reading_order(doc, page) -> Vec<ShapeRef>   the page's top-level shapes as a screen reader
+                                           reads them: by visNavOrder, the shapes without one
+                                           after them in z-order
+  number_reading_order(tx, page)           visNavOrder 1000, 2000 ... in that order
+  comment(doc, shape) / set_comment        (HL-03) the Comment cell (Miscellaneous): the text
+                                           Visio shows when the pointer rests on the shape
+  needs_alt_text(doc, shape)               a top-level shape that a screen reader cannot name
+  is_default_page_name(name)               "Seite-1", "Page-3", "Zeichenblatt-2" ... (5 languages)
+  contrast(a, b) / luminance(rgb)          the WCAG 2 contrast ratio of two colours (1 .. 21)
+  text_contrast(drawing) -> Vec<Contrast>  per shape with text, its run that reads worst against
+                                           what is drawn under it
+  check(doc, measure) -> Vec<Finding>      every rule over the drawing, errors first
+
+The rules are JFLib's own, after WCAG 2.2 (1.1.1 non-text content, 1.4.3 contrast, 1.3.2
+meaningful sequence, 2.4.2 / 2.4.6 titles and labels); they are not Visio's checker:
+
+  MissingAltText (error)    a top-level shape of a foreground page with neither alternative
+                            text nor text of its own: pictures (Foreign) always, groups without
+                            own text, shapes that draw geometry but say nothing.  Left out as
+                            meaningless for a screen reader: 1-D shapes (connectors, lines,
+                            dimension lines -- they relate shapes that carry the names; their
+                            text is read as text), guides, shapes that draw nothing (no
+                            geometry, no text), and every shape of a background page (borders,
+                            titles and backgrounds: decoration repeated under each page).
+  LowContrast (warning)     a run of text against what lies under its middle (the page's colour,
+                            the fills drawn before it, blended by their alpha; gradients by
+                            their middle colour): below 4.5 : 1, or 3 : 1 for large text (18 pt,
+                            or 14 pt bold, at the printed size).  Text over a picture is not
+                            judged (its colours are unknown here).  The colours come from the
+                            display list (render::build), so themes, variants and formulas are
+                            resolved as the page draws them.
+  DefaultPageName (tip)     a foreground page that kept the name it was made with: a screen
+                            reader announces pages by name.
+  ReadingOrderDuplicate / ReadingOrderIncomplete (tip)   two top-level shapes of a page with the
+                            same visNavOrder, or a page where some shapes have one and others
+                            not (shapes added by programs that do not write it): the order is
+                            then a guess.  A page without any visNavOrder reads in z-order.
+
+A finding names its page and, where it is about one, its shape; the app words it.
+```
+
+```rust
+/// the User row of a shape's alternative text (the title a screen reader says)
+ALT_TEXT: &str = "visAltText"
+/// the User row of the longer description
+ALT_DESCRIPTION: &str = "visAltDescription"
+/// the User row of the reading order
+NAV_ORDER: &str = "visNavOrder"
+/// the cell of a shape's QuickInfo (section Miscellaneous)
+COMMENT: &str = "Comment"
+/// WCAG's minimum contrast of normal text
+MIN_CONTRAST: f64 = 4.5
+/// WCAG's minimum contrast of large text
+MIN_CONTRAST_LARGE: f64 = 3.0
+```
+
+- **`struct AltText`**
+  a shape's alternative text
+  - `title: String` -- visAltText: the short name
+  - `description: String` -- visAltDescription: what the shape shows
+
+**`impl AltText`**
+
+- **`fn is_empty(&self) -> bool`**
+  neither a title nor a description (blanks count as nothing)
+
+- **`fn alt_text(doc: &Document, sheet: SheetRef) -> AltText`**
+  the alternative text of a sheet (a shape, also a page sheet), inherited from the master
+
+- **`fn set_alt_text(tx: &mut Transaction, sheet: SheetRef, title: &str, description: &str) -> Result<(), EditError>`**
+  give a sheet its alternative text (one step of the transaction; blanks at the ends go)
+
+- **`fn nav_order(doc: &Document, shape: ShapeRef) -> Option<f64>`**
+  a shape's place in the reading order (User.visNavOrder)
+
+- **`fn set_nav_order(tx: &mut Transaction, shape: ShapeRef, order: f64) -> Result<(), EditError>`**
+  set a shape's place in the reading order (a number without unit, as Visio writes it)
+
+- **`fn reading_order(doc: &Document, page: PageRef) -> Vec<ShapeRef>`**
+  the page's top-level shapes in reading order: by visNavOrder, then the ones without it in
+  z-order (guides left out)
+
+- **`fn number_reading_order(tx: &mut Transaction, page: PageRef) -> Result<usize, EditError>`**
+  number the page's top-level shapes 1000, 2000 ... in their reading order (duplicates and
+  shapes without a number get theirs) -> how many shapes changed
+
+- **`fn comment(doc: &Document, shape: ShapeRef) -> String`**
+  a shape's QuickInfo: its Comment cell (inherited from the master), "" when there is none
+
+- **`fn set_comment(tx: &mut Transaction, shape: ShapeRef, text: &str) -> Result<(), EditError>`**
+  give a shape its QuickInfo: a string constant as Visio's masters keep it (V='…'; U='STR' only
+  when the text would read as a number); "" removes the shape's own cell, or overrides a
+  master's text with ""
+
+- **`fn needs_alt_text(doc: &Document, shape: ShapeRef) -> bool`**
+  whether a top-level shape of a page needs an alternative text it does not have (see the
+  file header: pictures, groups without own text, shapes that draw but say nothing)
+
+- **`fn is_default_page_name(name: &str) -> bool`**
+  whether a page name is one a page gets when it is made ("Seite-1", "Page-3", "Página-2" ...)
+
+- **`fn luminance(rgb: u32) -> f64`**
+  the relative luminance of 0xRRGGBB (WCAG 2: sRGB linearised, 0 black .. 1 white)
+
+- **`fn contrast(a: u32, b: u32) -> f64`**
+  the WCAG 2 contrast ratio of two colours (0xRRGGBB): 1 (the same) .. 21 (black on white)
+
+- **`struct Contrast`**
+  how the text of one shape reads: its worst run
+  - `shape: ShapeRef` -- the shape whose text it is (a subshape too)
+  - `ratio: f64` -- the ratio of that run against what lies under it
+  - `needed: f64` -- the ratio it needs (4.5, or 3 for large text)
+  - `text: u32` -- the run's colour (blended over what lies under it), 0xRRGGBB
+  - `back: u32` -- the colour under it, 0xRRGGBB
+  - `large: bool` -- the run is large text
+
+**`impl Contrast`**
+
+- **`fn too_low(&self) -> bool`**
+  below what WCAG asks
+
+- **`fn text_contrast(d: &Drawing) -> Vec<Contrast>`**
+  per shape with text on the drawing, its run that reads worst (smallest ratio against the
+  ratio it needs), in the drawing's order
+
+- **`enum Severity`**
+  how much a finding matters (the groups of Office's checker)
+  - `Error`
+  - `Warning`
+  - `Tip`
+
+- **`enum Rule`**
+  what a finding is about
+  - `MissingAltText` -- the shape has no alternative text and nothing else names it
+  - `LowContrast(Contrast)` -- the shape's text is hard to read against what lies under it
+  - `DefaultPageName` -- the page has the name it was made with
+  - `ReadingOrderDuplicate { shapes: u32 }` -- `shapes` top-level shapes of the page share their visNavOrder with another
+  - `ReadingOrderIncomplete { shapes: u32 }` -- `shapes` top-level shapes of the page have no visNavOrder while others have
+
+**`impl Rule`**
+
+- **`fn severity(&self) -> Severity`**
+  the group it is listed in
+
+- **`struct Finding`**
+  one thing the check found
+  - `rule: Rule`
+  - `severity: Severity`
+  - `page: PageRef` -- the page it is on (a shape of a background page: that page)
+  - `shape: Option<ShapeRef>` -- the shape it is about (a page's rule: the first shape concerned, or None)
+
+- **`fn check(doc: &Document, measure: &mut dyn Measure) -> Vec<Finding>`**
+  every rule over the drawing's foreground pages (see the file header): errors, then warnings,
+  then tips, each in page order and the shapes in z-order; `measure` lays the texts out as the
+  page draws them (render::ApproxMeasure is enough for the colours and sizes)
 
 ### `diagram_core/src/autoconn.rs`
 
@@ -60355,6 +60545,133 @@ strings, NURBS(...) and POLYLINE(...) results, "1.#INF".
   a constant: the value is the formula
 - **`fn has_own_formula(&self) -> bool`**
   whether the cell keeps its own formula (not F="Inh")
+
+### `diagram_core/src/comments.rs`
+
+Source: [`lib/diagram_core/src/comments.rs`](../lib/diagram_core/src/comments.rs)
+
+```text
+comments -- (JD20) the review comments of a document (HL-04, DF-11): on a page or on a shape,
+with their author, time, replies and whether they are done, as Visio keeps them in its
+comments part (diagram_io::comments reads and writes /visio/comments.xml)
+
+  doc.comments: Comments          the authors and the comments in the order of the file
+  Comments::of_page(page)         the comments of a page (its shapes' included), in order
+  Comments::of_shape(page, shape) the comments of one shape
+  Comments::thread(id)            a comment and its replies, in order
+  Comments::author(id)            an author entry
+  Comments::tagged(page)          the shapes of a page that carry a comment (their tags)
+  Who { name, initials }          who writes (the app's options Benutzername, Initialen)
+  annotations(doc) -> Vec<Note>   DF-11: the markup comments of Visio 2003-2010 (the page
+                                  sheets' Annotation rows, their reviewers in the document
+                                  sheet's Reviewer rows), read only; they stay in the sheets
+
+  Transactions (one undo step each, like every edit; `now` is the time as the file keeps it,
+  an xs:dateTime the app gives, e.g. "2026-12-01T10:20:30"):
+  add(tx, page, shape, who, text, now) -> id    a new comment on a page or a shape; the author
+                                  entry is found by name and initials or added
+  reply(tx, parent, who, text, now) -> id        a reply in the thread of `parent`
+  edit(tx, id, text, now)         new text, EditDate = now
+  remove(tx, id)                  the comment and its replies
+  set_done(tx, id, done)          marked done or open again
+  set_show_tags(tx, on)           whether the comment tags show on the shapes
+  Transaction::delete_shapes and delete_page take the comments of what they delete along
+
+The file's values stay as they are: IDs, the time stamps as text, attributes the model does not
+know (written back in place).  A comment names its page by the page's ID and its shape by the
+shape's ID on that page, as the file does.
+```
+
+- **`struct Comments`**
+  the comments of a document
+  - `authors: Vec<Author>` -- the authors (AuthorList), in file order
+  - `list: Vec<Comment>` -- the comments (CommentList), in file order; a reply follows its thread
+  - `show_tags: Option<bool>` -- whether the comment tags show on the shapes, when the file says so
+  - `attrs: Vec<(String, String)>` -- the other attributes of the part's root element, as read
+  - `extra: Vec<String>` -- elements of the root the model does not know, as their XML (written back after the lists)
+
+- **`struct Author`**
+  an author of comments
+  - `id: u32` -- ID (comments name their author by it)
+  - `name: String`
+  - `initials: String`
+  - `resolution_id: Option<String>` -- ResolutionID, when the file has one (an account the author was resolved to)
+  - `attrs: Vec<(String, String)>` -- the other attributes, as read
+
+- **`struct Comment`**
+  a comment or a reply
+  - `id: u32` -- CommentID
+  - `author: u32` -- the author's ID (Author::id)
+  - `page: u32` -- the page's ID
+  - `shape: Option<u32>` -- the shape's ID on that page; None: a comment on the page
+  - `date: String` -- when it was written (xs:dateTime as in the file)
+  - `edit_date: Option<String>` -- when it was last changed
+  - `done: Option<bool>` -- marked done
+  - `auto_type: Option<u32>` -- AutoCommentType, as read
+  - `parent: Option<u32>` -- the comment it answers (its thread); None: it starts one
+  - `text: String` -- the text (lines joined by LF)
+  - `attrs: Vec<(String, String)>` -- the other attributes, as read
+
+- **`struct Who`**
+  who writes a comment
+  - `name: String`
+  - `initials: String`
+
+**`impl Comments`**
+
+- **`fn is_empty(&self) -> bool`**
+  no comments and nothing else of the part
+- **`fn get(&self, id: u32) -> Option<&Comment>`**
+  a comment by ID
+- **`fn author(&self, id: u32) -> Option<&Author>`**
+  an author by ID
+- **`fn of_page(&self, page: u32) -> impl Iterator<Item = &Comment>`**
+  the comments of a page, its shapes' included, in order
+- **`fn of_shape(&self, page: u32, shape: u32) -> impl Iterator<Item = &Comment>`**
+  the comments of one shape, in order
+- **`fn root_of(&self, id: u32) -> u32`**
+  the comment at the start of the thread `id` is in
+- **`fn thread(&self, id: u32) -> Vec<&Comment>`**
+  a comment and its replies (and theirs), in the order of the list
+- **`fn roots(&self) -> impl Iterator<Item = &Comment>`**
+  the threads' first comments (no parent, or a parent that is not there), in order
+- **`fn tagged(&self, page: u32) -> Vec<u32>`**
+  the shapes of a page that carry a comment, each once, in order
+- **`fn next_id(&self) -> u32`**
+  the next free comment ID
+
+- **`struct Note`**
+  an annotation of Visio 2003-2010 (a row of a page sheet's Annotation section)
+  - `page: u32` -- the page's ID
+  - `reviewer: String` -- the reviewer's name and initials (the Reviewer row its ReviewerID names; empty when none)
+  - `initials: String`
+  - `date: Option<f64>` -- when it was written / changed (days since 30 Dec 1899, as Visio's dates)
+  - `edit_date: Option<f64>`
+  - `text: String` -- the text
+  - `x: f64` -- where it sits on the page (inches)
+  - `y: f64`
+
+- **`fn annotations(doc: &Document) -> Vec<Note>`**
+  the annotations of the older Visio versions on every page, in page order
+
+- **`fn add(tx: &mut Transaction, page: u32, shape: Option<u32>, who: &Who, text: &str, now: &str) -> Result<u32, EditError>`**
+  a new comment on page `page` (its ID), on the shape `shape` (its ID on the page) or on the
+  page itself -> its ID
+
+- **`fn reply(tx: &mut Transaction, parent: u32, who: &Who, text: &str, now: &str) -> Result<u32, EditError>`**
+  a reply to the comment `parent` -> its ID; it goes after the last comment of the thread
+
+- **`fn edit(tx: &mut Transaction, id: u32, text: &str, now: &str) -> Result<(), EditError>`**
+  new text for a comment; its EditDate becomes `now`
+
+- **`fn remove(tx: &mut Transaction, id: u32) -> Result<(), EditError>`**
+  a comment and its replies go
+
+- **`fn set_done(tx: &mut Transaction, id: u32, done: bool) -> Result<(), EditError>`**
+  a comment marked done, or open again
+
+- **`fn set_show_tags(tx: &mut Transaction, on: bool) -> Result<(), EditError>`**
+  whether the comment tags show on the shapes
 
 ### `diagram_core/src/data.rs`
 
@@ -61662,6 +61979,7 @@ instance "<master's NameU>.<ID>"; without Name it shows its NameU.
   - `parts: Vec<Part>` -- the other package parts, as bytes
   - `data: crate::data::DataSets` -- (JD18) external data: connections, recordsets, rows bound to shapes (data.rs; changed
     through data::\* in transactions)
+  - `comments: crate::comments::Comments` -- (JD20) the review comments (comments.rs; changed through comments::\* in transactions)
   - `rels: Vec<Relationship>` -- every relationship of the package as read (see Relationship)
   - `attrs: Vec<(Sym, Sym)>` -- the attributes of the VisioDocument element
   - `extras: Extras` -- unknown items of the VisioDocument element (EventList, HeaderFooter, PublishSettings ...
@@ -62032,6 +62350,8 @@ a Del="1" mark; restore_row and restore_section remove it again.
 - **`fn set_data(&mut self, data: crate::data::DataSets) -> Result<(), EditError>`**
   (JD18) replace the document's external data (data.rs builds the new value; one step
   keeps the old value for undo, the cached rows are shared, not copied)
+- **`fn set_comments(&mut self, comments: crate::comments::Comments) -> Result<(), EditError>`**
+  (JD20) replace the document's comments (comments.rs builds the new value)
 - **`fn set_foreign(&mut self, shape: ShapeRef, foreign: Option<ForeignData>) -> Result<(), EditError>`**
   set the picture data of a Foreign shape
 - **`fn add_connect(&mut self, owner: Owner, connect: Connect) -> Result<(), EditError>`**
@@ -68158,8 +68478,8 @@ format follows the public specification [MS-VSDX]; no code of other implementati
                       a .vsdx, .vsdm, .vstx, .vstm, .vssx or .vssm file into a Document:
                       styles, the document sheet, colours and fonts, pages with shapes and
                       connects, masters, themes (raw), windows.xml, properties, media,
-                      comments (kept as parts), data connections and recordsets (JD18:
-                      doc.data, data.rs); unknown items in the Extras where they stood
+                      comments (JD20: doc.comments, comments.rs), data connections and
+                      recordsets (JD18: doc.data, data.rs); unknown items in the Extras where they stood
                       (DF-03); nothing recomputed or rerouted
   vsdx::write(&doc, &vsdx::WriteOptions::DEFAULT) -> Result<Vec<u8>, vsdx::WriteError>
                       the model as a file of any of the six formats, with everything it does
@@ -68190,6 +68510,10 @@ format follows the public specification [MS-VSDX]; no code of other implementati
   windows::drawing_window(&doc) / set_drawing_window(&mut doc, &w)
                       (JD16) the drawing window of windows.xml: page, zoom, centre, what is
                       shown; vsdx::remove_macros takes a macro project out
+  comments::editable(&doc)
+                      (JD20) whether doc.comments may change (no comments part the reader
+                      did not understand is kept as bytes); vsdx::read and write carry the
+                      comments part ([MS-VSDX] comments.xml) as diagram_core::comments
   data::ado(&recordset) -> String
                       (JD18) a recordset's rows as an ADO persisted recordset (the recordset
                       parts of a .vsdx; Visio's DataAsXML format)
@@ -68273,6 +68597,41 @@ and shows the design NetLab, variant 1 (design::catalog).
 - **`fn new_document(kind: DocKind, measure: Measure) -> Document`**
   a new document of this kind with JFLib's own defaults (see the module comment); a stencil
   has no masters yet, a drawing and a template one empty page
+
+### `diagram_io/src/comments.rs`
+
+Source: [`lib/diagram_io/src/comments.rs`](../lib/diagram_io/src/comments.rs)
+
+```text
+comments -- (JD20) the comments part of a VSDX package and diagram_core's comments::Comments
+(DF-11, HL-04)
+
+  load(doc, limits)        after reading (vsdx::read): /visio/comments.xml becomes doc.comments
+                           and leaves doc.parts (its relationship from the main part stays in
+                           doc.rels, so it is written in its place again).  When the part is
+                           not understood it stays a part, kept as bytes and written back
+                           unchanged, and editable(doc) says no.
+  with_part(doc)           for writing (vsdx::write): a copy of the document with
+                           doc.comments as a part again (None when there are none: nothing to
+                           add); a new part hangs on the main part (pack.rs: Visio's own kinds)
+  editable(doc)            whether the document's comments can be changed: false while a
+                           comments part the reader did not understand is kept as bytes
+
+The part ([MS-VSDX] 2.3.4.2.x; content type application/vnd.ms-visio.comments+xml, named by the
+main part with …/visio/2010/relationships/comments):
+  Comments (ShowCommentTags) > AuthorList > AuthorEntry (Name, Initials, ResolutionID, ID),
+                               CommentList > CommentEntry (AuthorID, PageID, ShapeID, Date,
+                               EditDate, Done, CommentID, AutoCommentType) with the text
+Attributes the model does not name stay with their element; elements of the root the model
+does not know stay as their XML after the two lists.  Anything else unknown (an element in a
+list or in an entry) keeps the whole part as bytes.
+
+Everything is untrusted: the part is bounded by the ZIP limits, the XML by the reader's depth
+and attribute limits and `items` entries; nothing recurses.
+```
+
+- **`fn editable(doc: &Document) -> bool`**
+  whether the document's comments can be changed (no comments part is kept as bytes)
 
 ### `diagram_io/src/data.rs`
 
