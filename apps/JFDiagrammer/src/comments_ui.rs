@@ -126,6 +126,10 @@ fn shown_time(s: &str) -> String {
 
 /// COMMENT_NEW: a comment on the selected shape or on the page
 pub(crate) fn new(app: &mut Diagrammer, ui: &mut Ui) {
+    // (the pane's button runs it too: not on a drawing that takes no comments)
+    if !available(app, COMMENT_NEW) {
+        return;
+    }
     if app.text.is_some() {
         crate::edit_text::finish(app, ui);
     }
