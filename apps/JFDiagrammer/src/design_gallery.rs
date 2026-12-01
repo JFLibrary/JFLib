@@ -307,14 +307,14 @@ fn tile_size(ui: &Ui) -> (i32, i32) {
     (ui.dp(48), ui.dp(44))
 }
 
-/// the gallery of the group Designs
-pub(crate) fn designs(app: &mut Diagrammer, ui: &mut Ui, height: i32) {
+/// the gallery of the group Designs with `shown` tiles (at most SHOWN)
+pub(crate) fn designs(app: &mut Diagrammer, ui: &mut Ui, height: i32, shown: usize) {
     let list = entries(app);
     let cur = applied(app).map(|c| c.0);
     let (w, h) = tile_size(ui);
     let off = app.opened.is_none();
     ui.box_begin(0, BOX_H | BOX_FIXED, 2);
-    for (k, e) in list.iter().take(SHOWN).enumerate() {
+    for (k, e) in list.iter().take(shown.min(SHOWN)).enumerate() {
         let tile = ID_TILES + k as u32;
         let Some(sf) = thumb(app, e, 0, w, h) else { continue };
         ui.next_size(56, height);
@@ -410,7 +410,7 @@ fn tile_menu(app: &mut Diagrammer, ui: &mut Ui) {
 }
 
 /// the variants of the design the page shows
-pub(crate) fn variants(app: &mut Diagrammer, ui: &mut Ui, height: i32) {
+pub(crate) fn variants(app: &mut Diagrammer, ui: &mut Ui, height: i32, shown: u32) {
     let cur = current(app);
     let marked = applied(app);
     let list = entries(app);
@@ -426,7 +426,7 @@ pub(crate) fn variants(app: &mut Diagrammer, ui: &mut Ui, height: i32) {
     });
     let (w, h) = tile_size(ui);
     ui.box_begin(0, BOX_H | BOX_FIXED, 2);
-    for k in 0..4u32 {
+    for k in 0..shown.min(4) {
         let tile = ID_VARIANTS + k;
         let name = format!("{} {}", t("Variante"), k + 1);
         match (&e, cur) {

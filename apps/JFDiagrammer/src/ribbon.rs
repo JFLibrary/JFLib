@@ -368,6 +368,15 @@ const SIZE_W: i32 = 56; // the size box
 const ICON_W: i32 = 28; // a small button showing its icon only
 const TILE_W: i32 = 56;
 
+// (JD22) the tiles a gallery shows: in a narrow window the Designs gallery shows fewer (as
+// Office's galleries shrink before a group folds; the rest stay behind ▾)
+fn gallery_tiles(id: u32, n: u32, compact: bool) -> u32 {
+    match id {
+        THEMES if compact => n.saturating_sub(2).max(2),
+        _ => n,
+    }
+}
+
 // i18n
 static CFF: [Group; 3] = [
     Group("Einfügen", 0, &[Col::Big(CFF_LANE), Col::Big(CFF_SEPARATOR)]),
@@ -518,7 +527,7 @@ impl Col {
                     Sm::Row(ids) => ids.len() as i32 * ROW_W,
                 })
             }),
-            Col::Gallery(_, n, _) => *n as i32 * (TILE_W + 2) + 18,
+            Col::Gallery(id, n, _) => gallery_tiles(*id, *n, compact) as i32 * (TILE_W + 2) + 18,
             Col::Fonts if compact => FONT_W_COMPACT + 2 + SIZE_W,
             Col::Fonts => FONT_W + 2 + SIZE_W,
         }
@@ -608,13 +617,13 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
             ui.box_end();
         }
         // (JD11) the design galleries
-        Col::Gallery(THEMES, ..) => {
+        Col::Gallery(THEMES, n, _) => {
             ui.next_size(width, CONTENT_H);
-            crate::design_gallery::designs(app, ui, CONTENT_H);
+            crate::design_gallery::designs(app, ui, CONTENT_H, gallery_tiles(THEMES, *n, compact) as usize);
         }
-        Col::Gallery(VAR_COLORS, ..) => {
+        Col::Gallery(VAR_COLORS, n, _) => {
             ui.next_size(width, CONTENT_H);
-            crate::design_gallery::variants(app, ui, CONTENT_H);
+            crate::design_gallery::variants(app, ui, CONTENT_H, gallery_tiles(VAR_COLORS, *n, compact));
         }
         // (JD21 tools) the container styles
         Col::Gallery(CT_STYLES, ..) => {

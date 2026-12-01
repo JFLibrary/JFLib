@@ -31,7 +31,8 @@ click #50818
 click button:"Effekte"
 expect #50818 checked
 key esc
-click button:"Verbinder"
+# (Entwurf › Varianten › Verbinder by its id: Layout › Verbinder is on the register too)
+click #4876
 expect #50944 checked
 click #50945
 click button:"Schriftarten"
