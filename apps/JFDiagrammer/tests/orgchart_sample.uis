@@ -1,0 +1,39 @@
+#!args --no-system-fonts --data-dir apps/JFDiagrammer/tests
+# JFDiagrammer, JD28: the organization chart assistant's „Neue Tabelle anlegen“ (AS-01, NO-22) --
+# Weiter asks where to save the sample table (build/JFDiagrammer-orgchart-beispiel.csv); the page
+# says to fill it in and to run the assistant again; Im Ordner anzeigen shows the file (headless:
+# printed, nothing started); Mit der Beispieltabelle fortfahren reads it (';', UTF-8 with BOM): the
+# German headers propose every field, the six persons make a chart.
+cmd 7472
+click radio:"Neue Tabelle anlegen"
+expect text:"Der Assistent legt eine Beispieltabelle (CSV) an. Füllen Sie sie aus und lesen Sie sie dann hier ein." exists
+click button:"Weiter >"
+expect dialog:"Speichern unter" exists
+click #2134638604
+key ctrl+a
+type "../../../build/JFDiagrammer-orgchart-beispiel.csv"
+click button:"Speichern"
+expect dialog:"Organigramm-Assistent" exists
+expect text:"Die Beispieltabelle „JFDiagrammer-orgchart-beispiel.csv“ ist angelegt." exists
+click button:"Im Ordner anzeigen"
+expect dialog:"Organigramm-Assistent" exists
+click button:"Mit der Beispieltabelle fortfahren"
+expect text:"Schritt 2 von 6: Datei" exists
+expect text:"Trennzeichen: Semikolon" exists
+expect text:"Codierung: UTF-8 mit BOM" exists
+click button:"Weiter >"
+expect #2134376705 text "Name"
+expect #2134376707 text "Vorgesetzter"
+expect #2134376708 text "Titel"
+expect #2134376709 text "Abteilung"
+expect #2134376710 text "Telefon"
+expect #2134376711 text "E-Mail"
+click button:"Weiter >"
+click button:"Weiter >"
+click button:"Weiter >"
+expect text:"Personen: 6, Berichtslinien: 5, Seiten: 1" exists
+click button:"Fertig stellen"
+a11y expect announced "Organigramm erstellt (Karten: 6, Berichtslinien: 5, Seiten: 1)"
+expect listitem:"Anna Berger" exists
+expect listitem:"Sara Novak" exists
+shot build/JFDiagrammer-orgchart-sample.png

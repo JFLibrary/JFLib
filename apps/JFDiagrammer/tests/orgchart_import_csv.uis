@@ -1,0 +1,156 @@
+#!args --no-system-fonts --data-dir apps/JFDiagrammer/tests
+# JFDiagrammer, JD28: the organization chart assistant (AS-01, DA-11, IM-05) with a text file --
+# orgchart_personen.csv (own content: ';', UTF-8 with BOM, eight persons, the superiors by name,
+# a column Raum, a column Foto).  Its six pages: Quelle, Datei (delimiter and encoding found),
+# Felder zuordnen (proposed from the headers; Raum as shape data), Bilder (orgchart_fotos: anna.png
+# named in the column Foto, EMPFANG.PNG by the name), Seiten, Prüfen.  The chart on the empty page
+# in one undo step: eight cards, seven reporting lines; a card's shape data.  The table is linked:
+# Aktualisierung konfigurieren › Datei ändern (orgchart_personen_neu.csv: Lea leads the team now,
+# another room) and Alle aktualisieren change the card.  A second chart split from Stufe 1: the
+# page is not empty, so three new pages (Organigramm, Jonas Weber, Mehmet Yilmaz); the card on the
+# first one links to its page.
+cmd 7472
+expect dialog:"Organigramm-Assistent" exists
+expect text:"Schritt 1 von 6: Quelle" exists
+expect radio:"Aus einer vorhandenen Datei (Excel-Arbeitsmappe, CSV- oder Textdatei)" checked
+click button:"Weiter >"
+expect text:"Schritt 2 von 6: Datei" exists
+click button:"Durchsuchen..."
+expect dialog:"Öffnen" exists
+expect text:"orgchart_personen.csv" exists
+click #2134638604
+key ctrl+a
+type "orgchart_personen.csv"
+click button:"Öffnen"
+expect dialog:"Organigramm-Assistent" exists
+expect text:"Trennzeichen: Semikolon" exists
+expect text:"Codierung: UTF-8 mit BOM" exists
+click button:"Weiter >"
+# the fields as the headers propose them
+expect text:"Schritt 3 von 6: Felder zuordnen" exists
+expect #2134376704 text "(keine)"
+expect #2134376705 text "Name"
+expect #2134376706 text "(keine)"
+expect #2134376707 text "Vorgesetzter"
+expect #2134376708 text "Titel"
+expect #2134376711 text "E-Mail"
+expect #2134376713 text "Foto"
+expect checkbox:"Raum" checked
+click button:"Weiter >"
+# the photos
+expect text:"Schritt 4 von 6: Bilder" exists
+click checkbox:"Fotos aus einem Ordner einfügen"
+click button:"Durchsuchen..."
+expect dialog:"Ordner auswählen" exists
+click "orgchart_fotos"
+click button:"Ordner auswählen"
+expect dialog:"Organigramm-Assistent" exists
+expect text:"Fotos gefunden: 2 von 8 Personen" exists
+click button:"Weiter >"
+expect text:"Schritt 5 von 6: Seiten" exists
+expect radio:"Alles auf einer Seite" checked
+expect text:"Seiten: 1" exists
+click button:"Weiter >"
+expect text:"Schritt 6 von 6: Prüfen und fertigstellen" exists
+expect text:"Personen: 8, Berichtslinien: 7, Seiten: 1" exists
+expect text:"Die Daten sind in Ordnung." exists
+expect text:"Das Organigramm kommt auf die angezeigte Seite." exists
+click button:"Fertig stellen"
+expect dialog:"Organigramm-Assistent" missing
+a11y expect announced "Organigramm erstellt (Karten: 8, Berichtslinien: 7, Seiten: 1)"
+expect listitem:"Anna Berger" exists
+expect listitem:"Paul Krüger" exists
+expect listitem:"Jonas Weber" exists
+expect listitem:"Lea Schmidt" exists
+expect listitem:"Tom Fischer" exists
+expect listitem:"Mehmet Yilmaz" exists
+expect listitem:"Sara Novak" exists
+expect listitem:"Empfang" exists
+expect listitem:"Berichtslinie" exists
+expect listitem:"Berichtslinie.34" exists
+expect listitem:"Berichtslinie.35" missing
+shot build/JFDiagrammer-orgchart-csv-1.png
+# a card's shape data: the fields, the column Raum, the superior
+click listitem:"Lea Schmidt"
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect #20784 text "Lea Schmidt"
+expect #20788 text "Innendienst"
+expect #20792 text "Vertrieb"
+expect #20796 text "0711 210"
+expect #20800 text "lea.schmidt@example.com"
+expect #20804 text "B202"
+expect #20808 text "Jonas Weber"
+expect text:"Raum" exists
+expect text:"Vorgesetzter" exists
+# one undo step
+key ctrl+z
+expect listitem:"Anna Berger" missing
+expect listitem:"Berichtslinie" missing
+key ctrl+y
+expect listitem:"Anna Berger" exists
+expect listitem:"Berichtslinie.34" exists
+# the data link: another file for the source, then Alle aktualisieren
+cmd 6421
+expect dialog:"Aktualisierung konfigurieren" exists
+expect text:"orgchart_personen.csv" exists
+click button:"Datei ändern…"
+expect dialog:"Öffnen" exists
+click #2085093388
+key ctrl+a
+type "orgchart_personen_neu.csv"
+click button:"Öffnen"
+expect dialog:"Aktualisierung konfigurieren" exists
+click button:"OK"
+cmd 6402
+click listitem:"Lea Schmidt"
+expect #20788 text "Teamleitung Innendienst"
+expect #20804 text "B210"
+expect text:"Foto" missing
+# a second chart split from Stufe 1: the page shown is not empty, so it goes onto new pages --
+# Organigramm, then Jonas Weber and Mehmet Yilmaz, each headed by a copy of the card
+cmd 7472
+click button:"Weiter >"
+click button:"Durchsuchen..."
+click #2134638604
+key ctrl+a
+type "orgchart_personen.csv"
+click button:"Öffnen"
+click button:"Weiter >"
+click button:"Weiter >"
+expect text:"Schritt 4 von 6: Bilder" exists
+expect checkbox:"Fotos aus einem Ordner einfügen" unchecked
+click button:"Weiter >"
+click radio:"Je Leitung ab einer Hierarchiestufe eine eigene Seite"
+expect #2134376514 text "1"
+expect text:"Seiten: 3" exists
+click button:"Weiter >"
+expect text:"Personen: 8, Berichtslinien: 7, Seiten: 3" exists
+expect text:"Die angezeigte Seite ist nicht leer: das Organigramm kommt auf eine neue Seite." exists
+click button:"Fertig stellen"
+a11y expect announced "Organigramm erstellt (Karten: 10, Berichtslinien: 7, Seiten: 3)"
+expect tab:"Organigramm" selected
+expect tab:"Jonas Weber" exists
+expect tab:"Mehmet Yilmaz" exists
+expect listitem:"Jonas Weber" exists
+expect listitem:"Lea Schmidt" missing
+shot build/JFDiagrammer-orgchart-csv-2.png
+# the card links to its page; there the copy heads Lea and Tom and links back
+rclick listitem:"Jonas Weber"
+expect menuitem:"Weiter auf Seite „Jonas Weber“" exists
+key esc
+click 900,700
+keydown ctrl
+click listitem:"Jonas Weber"
+keyup ctrl
+expect tab:"Jonas Weber" selected
+expect listitem:"Lea Schmidt" exists
+expect listitem:"Tom Fischer" exists
+expect listitem:"Anna Berger" missing
+shot build/JFDiagrammer-orgchart-csv-3.png
+click 900,700
+keydown ctrl
+click listitem:"Jonas Weber"
+keyup ctrl
+expect tab:"Organigramm" selected
+expect listitem:"Jonas Weber" selected

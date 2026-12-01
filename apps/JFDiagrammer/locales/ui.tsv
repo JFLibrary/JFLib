@@ -1636,3 +1636,81 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
+# (JD28) the organization chart assistant (orgchart_wizard.rs, orgchart_wizard_build.rs)
+Organigramm-Assistent	Organization Chart Assistant	Asistente de organigramas	Assistente organigramma	Assistant d'organigramme
+Quelle|Organigramm-Assistent	Source	Origen	Origine	Source
+Datei|Organigramm-Assistent	File	Archivo	File	Fichier
+Felder zuordnen	Map Fields	Asignar campos	Assegna campi	Associer les champs
+Bilder|Organigramm-Assistent	Pictures	Imágenes	Immagini	Images
+Seiten|Organigramm-Assistent	Pages	Páginas	Pagine	Pages
+Prüfen und fertigstellen	Check and Finish	Comprobar y finalizar	Verifica e completa	Vérifier et terminer
+Organigramm.csv	OrgChart.csv	Organigrama.csv	Organigramma.csv	Organigramme.csv
+Woher kommen die Daten des Organigramms?	Where does the organization chart's data come from?	¿De dónde proceden los datos del organigrama?	Da dove provengono i dati dell'organigramma?	D'où viennent les données de l'organigramme ?
+Aus einer vorhandenen Datei (Excel-Arbeitsmappe, CSV- oder Textdatei)	From an existing file (Excel workbook, CSV or text file)	De un archivo existente (libro de Excel, archivo CSV o de texto)	Da un file esistente (cartella di lavoro di Excel, file CSV o di testo)	À partir d'un fichier existant (classeur Excel, fichier CSV ou texte)
+Neue Tabelle anlegen	Create a new table	Crear una tabla nueva	Crea una nuova tabella	Créer un nouveau tableau
+Eine Zeile je Person: ihr Name, der Name (oder die ID) ihres Vorgesetzten und weitere Angaben wie Titel und Abteilung.	One row per person: their name, the name (or ID) of their superior and further details such as title and department.	Una fila por persona: su nombre, el nombre (o el ID) de su superior y otros datos como el cargo y el departamento.	Una riga per persona: il nome, il nome (o l'ID) del responsabile e altri dati come qualifica e reparto.	Une ligne par personne : son nom, le nom (ou l'ID) de son supérieur et d'autres informations comme la fonction et le service.
+Der Assistent legt eine Beispieltabelle (CSV) an. Füllen Sie sie aus und lesen Sie sie dann hier ein.	The assistant creates a sample table (CSV). Fill it in, then read it in here.	El asistente crea una tabla de ejemplo (CSV). Rellénela y luego impórtela aquí.	L'assistente crea una tabella di esempio (CSV). Compilarla e poi importarla qui.	L'assistant crée un tableau d'exemple (CSV). Remplissez-le, puis importez-le ici.
+Welche Datei enthält die Personen?	Which file contains the people?	¿Qué archivo contiene las personas?	Quale file contiene le persone?	Quel fichier contient les personnes ?
+Welche Spalte enthält was?	Which column contains what?	¿Qué contiene cada columna?	Cosa contiene ogni colonna?	Que contient chaque colonne ?
+ID|Organigramm	ID	ID	ID	ID
+Name|Organigramm	Name	Nombre	Nome	Nom
+Vorname|Organigramm	First Name	Nombre de pila	Nome proprio	Prénom
+Vorgesetzter|Organigramm	Reports To	Superior	Responsabile	Supérieur
+Titel|Organigramm	Title	Cargo	Qualifica	Fonction
+Abteilung|Organigramm	Department	Departamento	Reparto	Service
+Telefon|Organigramm	Telephone	Teléfono	Telefono	Téléphone
+E-Mail|Organigramm	Email	Correo electrónico	E-mail	Courriel
+Positionstyp|Organigramm	Position Type	Tipo de puesto	Tipo di posizione	Type de poste
+Foto|Organigramm	Photo	Foto	Foto	Photo
+* Pflichtfeld. Der Vorgesetzte ist sein Name oder, mit einer Spalte ID, seine ID; ein Vorname kommt vor den Namen.	* Required. The superior is given by name or, with an ID column, by ID; a first name is put before the name.	* Obligatorio. El superior se indica por su nombre o, con una columna ID, por su ID; el nombre de pila se coloca delante del nombre.	* Obbligatorio. Il responsabile è indicato dal nome o, con una colonna ID, dal suo ID; il nome proprio viene anteposto al nome.	* Obligatoire. Le supérieur est indiqué par son nom ou, avec une colonne ID, par son ID ; le prénom est placé devant le nom.
+Weitere Spalten als Shape-Daten	Further columns as shape data	Otras columnas como datos de forma	Altre colonne come dati forma	Autres colonnes comme données de forme
+Keine weiteren Spalten.	No further columns.	No hay más columnas.	Nessun'altra colonna.	Aucune autre colonne.
+Sollen die Karten Fotos zeigen?	Should the cards show photos?	¿Deben las tarjetas mostrar fotos?	Le schede devono mostrare foto?	Les cartes doivent-elles afficher des photos ?
+Fotos aus einem Ordner einfügen	Insert photos from a folder	Insertar fotos de una carpeta	Inserisci foto da una cartella	Insérer des photos d'un dossier
+Ordner|Organigramm-Assistent	Folder	Carpeta	Cartella	Dossier
+Das Foto einer Person ist die Datei, die die Spalte Foto nennt, sonst eine Datei mit ihrem Namen, z. B. „Anna Berger.jpg“ (JPEG, PNG oder GIF).	A person's photo is the file the Photo column names, else a file with their name, e.g. “Anna Berger.jpg” (JPEG, PNG or GIF).	La foto de una persona es el archivo que indica la columna Foto o, si no, un archivo con su nombre, p. ej., «Anna Berger.jpg» (JPEG, PNG o GIF).	La foto di una persona è il file indicato nella colonna Foto, altrimenti un file con il suo nome, ad es. «Anna Berger.jpg» (JPEG, PNG o GIF).	La photo d'une personne est le fichier indiqué dans la colonne Photo, sinon un fichier portant son nom, par ex. « Anna Berger.jpg » (JPEG, PNG ou GIF).
+Fotos gefunden: {} von {} Personen	Photos found: {} of {} people	Fotos encontradas: {} de {} personas	Foto trovate: {} di {} persone	Photos trouvées : {} sur {} personnes
+Wie soll das Organigramm auf die Seiten verteilt werden?	How should the organization chart be spread over the pages?	¿Cómo debe repartirse el organigrama entre las páginas?	Come distribuire l'organigramma sulle pagine?	Comment répartir l'organigramme sur les pages ?
+Alles auf einer Seite	Everything on one page	Todo en una página	Tutto su una pagina	Tout sur une page
+Je Leitung ab einer Hierarchiestufe eine eigene Seite	A page of its own for each manager from a hierarchy level on	Una página propia para cada responsable a partir de un nivel jerárquico	Una pagina propria per ogni responsabile a partire da un livello gerarchico	Une page à part pour chaque responsable à partir d'un niveau hiérarchique
+Stufe|Organigramm-Assistent	Level	Nivel	Livello gerarchico	Niveau
+Stufe 1 sind die direkt Unterstellten der obersten Person. Wer auf dieser Stufe Mitarbeiter hat, bekommt mit ihnen eine eigene Seite; dort steht oben eine Kopie seiner Karte, und beide Karten sind miteinander verlinkt.	Level 1 are the direct reports of the top person. Whoever on this level has staff gets a page of their own with them; a copy of their card stands at its top, and the two cards are linked.	El nivel 1 son los subordinados directos de la persona superior. Quien tenga personal a su cargo en este nivel obtiene con él una página propia; arriba aparece una copia de su tarjeta, y ambas tarjetas están vinculadas.	Il livello 1 sono i diretti subordinati della persona al vertice. Chi su questo livello ha collaboratori ottiene con loro una pagina propria; in alto compare una copia della sua scheda e le due schede sono collegate.	Le niveau 1 correspond aux subordonnés directs de la personne au sommet. Toute personne de ce niveau qui a des collaborateurs obtient avec eux une page à part ; une copie de sa carte figure en haut, et les deux cartes sont liées.
+Seiten: {}	Pages: {}	Páginas: {}	Pagine: {}	Pages : {}
+Personen: {}, Berichtslinien: {}, Seiten: {}	People: {}, reporting lines: {}, pages: {}	Personas: {}, líneas jerárquicas: {}, páginas: {}	Persone: {}, linee di riporto: {}, pagine: {}	Personnes : {}, liens hiérarchiques : {}, pages : {}
+Die Daten sind in Ordnung.	The data is fine.	Los datos son correctos.	I dati sono corretti.	Les données sont correctes.
+Korrigieren Sie die Fehler in der Tabelle und starten Sie den Assistenten erneut.	Fix the errors in the table and run the assistant again.	Corrija los errores de la tabla y vuelva a iniciar el asistente.	Correggere gli errori nella tabella e riavviare l'assistente.	Corrigez les erreurs du tableau et relancez l'assistant.
+Das Organigramm kommt auf die angezeigte Seite.	The organization chart goes onto the page shown.	El organigrama se colocará en la página mostrada.	L'organigramma verrà inserito nella pagina visualizzata.	L'organigramme sera placé sur la page affichée.
+Die angezeigte Seite ist nicht leer: das Organigramm kommt auf eine neue Seite.	The page shown is not empty: the organization chart goes onto a new page.	La página mostrada no está vacía: el organigrama se colocará en una página nueva.	La pagina visualizzata non è vuota: l'organigramma verrà inserito in una nuova pagina.	La page affichée n'est pas vide : l'organigramme sera placé sur une nouvelle page.
+Die Beispieltabelle „{}“ ist angelegt.	The sample table “{}” has been created.	Se ha creado la tabla de ejemplo «{}».	La tabella di esempio «{}» è stata creata.	Le tableau d'exemple « {} » a été créé.
+Tragen Sie Ihre Personen ein, eine Zeile je Person und beim Vorgesetzten dessen Namen. Speichern Sie die Datei und starten Sie dann den Organigramm-Assistenten erneut.	Enter your people, one row per person with the name of their superior. Save the file, then run the organization chart assistant again.	Introduzca sus personas, una fila por persona con el nombre de su superior. Guarde el archivo y vuelva a iniciar el asistente de organigramas.	Inserire le persone, una riga per persona con il nome del responsabile. Salvare il file e riavviare l'assistente organigramma.	Saisissez vos personnes, une ligne par personne avec le nom de son supérieur. Enregistrez le fichier, puis relancez l'assistant d'organigramme.
+Im Ordner anzeigen	Show in Folder	Mostrar en la carpeta	Mostra nella cartella	Afficher dans le dossier
+Mit der Beispieltabelle fortfahren	Continue with the sample table	Continuar con la tabla de ejemplo	Continua con la tabella di esempio	Continuer avec le tableau d'exemple
+Wählen Sie die Spalte mit den Namen.	Choose the column with the names.	Elija la columna con los nombres.	Scegliere la colonna con i nomi.	Choisissez la colonne contenant les noms.
+Wählen Sie einen Ordner mit Fotos aus.	Choose a folder with photos.	Elija una carpeta con fotos.	Scegliere una cartella con foto.	Choisissez un dossier contenant des photos.
+Die Tabelle hat nur eine Spalte: fehlen die Trennzeichen (Semikolon oder Komma)?	The table has only one column: are the delimiters (semicolon or comma) missing?	La tabla solo tiene una columna: ¿faltan los delimitadores (punto y coma o coma)?	La tabella ha una sola colonna: mancano i delimitatori (punto e virgola o virgola)?	Le tableau n'a qu'une colonne : manque-t-il les séparateurs (point-virgule ou virgule) ?
+Geschäftsführerin|Beispiel	Managing Director	Directora general	Amministratrice delegata	Directrice générale
+Assistenz der Geschäftsführung|Beispiel	Executive Assistant	Asistente de dirección	Assistente di direzione	Assistant de direction
+Leiter Vertrieb|Beispiel	Head of Sales	Jefe de ventas	Responsabile vendite	Responsable des ventes
+Vertrieb Innendienst|Beispiel	Inside Sales	Ventas internas	Vendite interne	Ventes sédentaires
+Leiter Entwicklung|Beispiel	Head of Development	Jefe de desarrollo	Responsabile sviluppo	Responsable du développement
+Softwareentwicklerin|Beispiel	Software Developer	Desarrolladora de software	Sviluppatrice software	Développeuse logicielle
+Geschäftsleitung|Beispiel	Management	Dirección	Direzione	Direction
+Vertrieb|Beispiel	Sales	Ventas	Vendite	Ventes
+Entwicklung|Beispiel	Development	Desarrollo	Sviluppo	Développement
+Die Tabelle enthält keine Personen.	The table contains no people.	La tabla no contiene personas.	La tabella non contiene persone.	Le tableau ne contient aucune personne.
+Zeile {}: die Zeile hat keinen Namen.	Row {}: the row has no name.	Fila {}: la fila no tiene nombre.	Riga {}: la riga non ha un nome.	Ligne {} : la ligne n'a pas de nom.
+Zeilen {}: die ID „{}“ steht mehrfach in der Tabelle.	Rows {}: the ID “{}” appears more than once in the table.	Filas {}: el ID «{}» aparece varias veces en la tabla.	Righe {}: l'ID «{}» compare più volte nella tabella.	Lignes {} : l'ID « {} » figure plusieurs fois dans le tableau.
+Zeilen {}: der Name „{}“ steht mehrfach in der Tabelle; als Vorgesetzter ist er nicht eindeutig.	Rows {}: the name “{}” appears more than once in the table; as a superior it is ambiguous.	Filas {}: el nombre «{}» aparece varias veces en la tabla; como superior es ambiguo.	Righe {}: il nome «{}» compare più volte nella tabella; come responsabile è ambiguo.	Lignes {} : le nom « {} » figure plusieurs fois dans le tableau ; comme supérieur, il est ambigu.
+Zeile {}: der Vorgesetzte „{}“ steht nicht in der Tabelle.	Row {}: the superior “{}” is not in the table.	Fila {}: el superior «{}» no está en la tabla.	Riga {}: il responsabile «{}» non è nella tabella.	Ligne {} : le supérieur « {} » ne figure pas dans le tableau.
+Zirkelbezug: {} (jede Person berichtet an die nächste).	Circular reference: {} (each person reports to the next).	Referencia circular: {} (cada persona depende de la siguiente).	Riferimento circolare: {} (ogni persona riporta alla successiva).	Référence circulaire : {} (chaque personne rend compte à la suivante).
+Hinweis: {} Personen haben keinen Vorgesetzten ({}); das Organigramm bekommt mehrere Bäume.	Note: {} people have no superior ({}); the organization chart gets several trees.	Nota: {} personas no tienen superior ({}); el organigrama tendrá varios árboles.	Nota: {} persone non hanno un responsabile ({}); l'organigramma avrà più alberi.	Remarque : {} personnes n'ont pas de supérieur ({}) ; l'organigramme aura plusieurs arbres.
+Dieser Ordner darf nicht gelesen werden: wählen Sie ihn über „Durchsuchen...“ aus.	This folder may not be read: select it with “Browse...”.	Esta carpeta no se puede leer: selecciónela con «Examinar...».	Questa cartella non può essere letta: selezionarla con “Sfoglia...”.	Ce dossier ne peut pas être lu : sélectionnez-le avec « Parcourir... ».
+Der Ordner ist nicht vorhanden.	The folder does not exist.	La carpeta no existe.	La cartella non esiste.	Le dossier n'existe pas.
+Organigramm|Seitenname	Org Chart	Organigrama	Organigramma	Organigramme
+Die Tabelle hat Fehler: so lässt sich das Organigramm nicht erstellen.	The table has errors: the organization chart cannot be created like this.	La tabla tiene errores: así no se puede crear el organigrama.	La tabella contiene errori: così non è possibile creare l'organigramma.	Le tableau contient des erreurs : impossible de créer l'organigramme ainsi.
+Die Schablone „Organigramm“ fehlt.	The stencil “Organization Chart” is missing.	Falta la colección de formas «Organigrama».	Manca la raccolta di forme «Organigramma».	La bibliothèque de formes « Organigramme » est manquante.
+Organigramm erstellen	Create Organization Chart	Crear organigrama	Crea organigramma	Créer l'organigramme
+Weiter auf Seite „{}“	Continued on page “{}”	Continúa en la página «{}»	Continua alla pagina «{}»	Suite à la page « {} »
+Zurück zu Seite „{}“	Back to page “{}”	Volver a la página «{}»	Torna alla pagina «{}»	Retour à la page « {} »
+Organigramm erstellt (Karten: {}, Berichtslinien: {}, Seiten: {})	Organization chart created (cards: {}, reporting lines: {}, pages: {})	Organigrama creado (tarjetas: {}, líneas jerárquicas: {}, páginas: {})	Organigramma creato (schede: {}, linee di riporto: {}, pagine: {})	Organigramme créé (cartes : {}, liens hiérarchiques : {}, pages : {})
+Das Organigramm lässt sich nicht erstellen: {}	The organization chart cannot be created: {}	No se puede crear el organigrama: {}	Impossibile creare l'organigramma: {}	Impossible de créer l'organigramme : {}

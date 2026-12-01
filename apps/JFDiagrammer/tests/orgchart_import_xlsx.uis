@@ -1,0 +1,46 @@
+#!args --no-system-fonts --data-dir apps/JFDiagrammer/tests
+# JFDiagrammer, JD28: the organization chart assistant (AS-01) with a workbook --
+# orgchart_personen.xlsx (own content, written by a script: the sheet „Personen“ with numeric IDs,
+# first and last names, the superiors by ID as Visio's sample headers Unique_ID and Reports_To,
+# a column Positionstyp with Assistenz and Freie Stelle; a sheet „Notizen“).  The sheet chosen,
+# the fields proposed (the ID, Vorname before Nachname), the chart: the names put together, the
+# kinds from the table (an assistant, a vacancy), the superiors found by their numbers.
+cmd 7472
+click button:"Weiter >"
+click button:"Durchsuchen..."
+click #2134638604
+key ctrl+a
+type "orgchart_personen.xlsx"
+click button:"Öffnen"
+expect combo:"Personen$" exists
+expect checkbox:"Erste Datenzeile enthält Spaltenüberschriften" checked
+click button:"Weiter >"
+expect text:"Schritt 3 von 6: Felder zuordnen" exists
+expect #2134376704 text "Unique_ID"
+expect #2134376705 text "Nachname"
+expect #2134376706 text "Vorname"
+expect #2134376707 text "Reports_To"
+expect #2134376712 text "Positionstyp"
+expect text:"Keine weiteren Spalten." exists
+click button:"Weiter >"
+click button:"Weiter >"
+click button:"Weiter >"
+expect text:"Personen: 6, Berichtslinien: 5, Seiten: 1" exists
+expect text:"Die Daten sind in Ordnung." exists
+click button:"Fertig stellen"
+a11y expect announced "Organigramm erstellt (Karten: 6, Berichtslinien: 5, Seiten: 1)"
+expect listitem:"Anna Berger" exists
+expect listitem:"Paul Krüger" exists
+expect listitem:"Lea Schmidt" exists
+expect listitem:"Offen" exists
+# the name shown is first name and name, both linked rows of their own; the IDs as numbers
+click listitem:"Paul Krüger"
+cmd 5139
+expect #20784 text "Paul Krüger"
+expect #20788 text "Assistenz"
+expect #20804 text "2"
+expect #20808 text "Paul"
+expect #20812 text "Krüger"
+expect #20816 text "1"
+expect text:"Reports_To" exists
+shot build/JFDiagrammer-orgchart-xlsx.png
