@@ -6,8 +6,41 @@
 // blank-separated chunk that looks like a URL, an e-mail address or a path (contains "://",
 // '@' or '\\', starts with "www.", '/' or "~/", or a drive "C:").  A token records whether a
 // '.' follows it, so an abbreviation ("usw.") can be checked with its dot.
+//
+// (JD20) Opts are the exceptions of an office suite's proofing options: words with digits and
+// addresses skipped (the default, as tokens() always did) or checked, words in UPPER CASE (two
+// letters at least, no lower-case one) skipped; repeated() marks the second of a word written
+// twice ("der der", "the the": the same word without regard to case, only blanks between them).
 
 use alloc::vec::Vec;
+
+/// what a check skips and marks besides misspelled words (an office suite's proofing options);
+/// the default is what tokens() does: digits and addresses skipped, UPPER words checked, no
+/// repeated words
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Opts {
+    /// words in UPPER CASE (two letters at least) are not checked
+    pub ignore_upper: bool,
+    /// words with a digit ("MP3") are not checked
+    pub ignore_digits: bool,
+    /// URLs, e-mail addresses and paths are not checked
+    pub ignore_addresses: bool,
+    /// a word written twice in a row is marked (repeated())
+    pub repeated: bool,
+}
+
+impl Default for Opts {
+    fn default() -> Opts {
+        Opts { ignore_upper: false, ignore_digits: true, ignore_addresses: true, repeated: false }
+    }
+}
+
+impl Opts {
+    /// an office suite's defaults: every exception on, repeated words marked
+    pub fn office() -> Opts {
+        Opts { ignore_upper: true, ignore_digits: true, ignore_addresses: true, repeated: true }
+    }
+}
 
 /// a word of a text: its byte range, and whether a '.' follows it
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,6 +84,11 @@ fn no_prose(chunk: &str) -> bool {
 /// the words of `text` to check (see the module header); `wordchars`: the dictionary's
 /// WORDCHARS
 pub fn tokens(text: &str, wordchars: &[char]) -> Vec<Token> {
+    tokens_with(text, wordchars, &Opts::default())
+}
+
+/// tokens() with the exceptions of `opts`
+pub fn tokens_with(text: &str, wordchars: &[char], opts: &Opts) -> Vec<Token> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < text.len() {
@@ -59,8 +97,8 @@ pub fn tokens(text: &str, wordchars: &[char]) -> Vec<Token> {
         let Some(s) = rest.find(|c: char| !c.is_whitespace()) else { break };
         let cs = i + s;
         let ce = text[cs..].find(char::is_whitespace).map_or(text.len(), |e| cs + e);
-        if !no_prose(&text[cs..ce]) {
-            words_in(text, cs, ce, wordchars, &mut out);
+        if !opts.ignore_addresses || !no_prose(&text[cs..ce]) {
+            words_in(text, cs, ce, wordchars, opts, &mut out);
         }
         i = ce;
     }
@@ -68,7 +106,7 @@ pub fn tokens(text: &str, wordchars: &[char]) -> Vec<Token> {
 }
 
 // the words of the chunk text[cs..ce]
-fn words_in(text: &str, cs: usize, ce: usize, wordchars: &[char], out: &mut Vec<Token>) {
+fn words_in(text: &str, cs: usize, ce: usize, wordchars: &[char], opts: &Opts, out: &mut Vec<Token>) {
     let chunk = &text[cs..ce];
     let cv: Vec<(usize, char)> = chunk.char_indices().collect();
     let mut k = 0;
@@ -92,8 +130,41 @@ fn words_in(text: &str, cs: usize, ce: usize, wordchars: &[char], out: &mut Vec<
         }
         let s = cs + cv[start].0;
         let e = if k < cv.len() { cs + cv[k].0 } else { ce };
-        if !digit {
+        if (!digit || !opts.ignore_digits) && !(opts.ignore_upper && is_upper(&text[s..e])) {
             out.push(Token { start: s, end: e, dot: text[e..].starts_with('.') });
         }
     }
+}
+
+// a word in UPPER CASE: two letters at least, none in lower case
+fn is_upper(w: &str) -> bool {
+    let mut letters = 0;
+    for c in w.chars() {
+        if c.is_lowercase() {
+            return false;
+        }
+        if c.is_uppercase() {
+            letters += 1;
+        }
+    }
+    letters >= 2
+}
+
+/// the second word of each pair written twice in a row (`toks`: the tokens of `text`): the
+/// same word without regard to case, only blanks between them (no line break) -> byte ranges
+pub fn repeated(text: &str, toks: &[Token]) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    for w in toks.windows(2) {
+        let (a, b) = (&w[0], &w[1]);
+        let gap = &text[a.end..b.start];
+        if gap.is_empty() || !gap.chars().all(|c| matches!(c, ' ' | '\t' | '\u{00A0}')) {
+            continue;
+        }
+        let (x, y) = (&text[a.start..a.end], &text[b.start..b.end]);
+        let same = x.chars().count() == y.chars().count() && x.chars().zip(y.chars()).all(|(p, q)| p == q || p.to_lowercase().eq(q.to_lowercase()));
+        if same {
+            out.push((b.start, b.end));
+        }
+    }
+    out
 }

@@ -93,6 +93,10 @@
 //                                 QuickInfo (Comment), the checks of Überprüfen › Barrierefreiheit
 //                                 (missing alternative text, low text contrast after WCAG,
 //                                 default page names, the reading order; RU-03, ZF-18, HL-03)
+//   lang::*                       (JD20) the language of a shape's text: LangID per run of
+//                                 characters (inherited, a Windows number read too), set for
+//                                 the whole text or a part (a row of its own as Visio writes
+//                                 one, cp marks), NoProofing
 //   report::*                     (JD19) shape reports: Visio's report definitions as a model
 //                                 (their XML and the document sheet's visPropRptN rows are
 //                                 diagram_io::report), run into a table with groups and
@@ -130,6 +134,8 @@ pub mod hit;
 mod inherit;
 pub mod instance;
 pub mod jumps;
+// (JD20) the language of a text (LangID per run), NoProofing
+pub mod lang;
 pub mod layout;
 mod names;
 pub mod ops;

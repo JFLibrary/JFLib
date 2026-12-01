@@ -99,3 +99,5 @@ SNAP_GLUE	Alt+F9	Alt+F9	Alt+F9	Alt+F9	Alt+F9
 # language (the canvas' arrow keys leave Alt alone; es Girar uses Alt+Shift+Left / Right)
 LINK_BACK	Alt+Left	Alt+Left	Alt+Left	Alt+Left	Alt+Left
 LINK_FORWARD	Alt+Right	Alt+Right	Alt+Right	Alt+Right	Alt+Right
+# (JD20 spell) Rechtschreibung: F7 in every language (the Office key)
+SPELLING	F7	F7	F7	F7	F7

@@ -53,6 +53,9 @@ viewer draws are there; glue, connector routing and layout follow.
   screen readers, text that reads badly against what lies under it (the contrast ratio of the
   colours the display list draws), pages with the names they were made with and a reading order
   with gaps or duplicates.
+- **The language of text** (`lang`): the language of each run of a shape's text (Visio's LangID,
+  inherited from the master and the text style), set for a whole text or a part of it as Visio
+  does it (a Character row of its own), and whether a text is proofed at all (NoProofing).
 
 ```rust
 use jflib::diagram_core::{CellAddr, Document, SheetRef, Unit};

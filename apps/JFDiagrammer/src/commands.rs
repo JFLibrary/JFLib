@@ -482,6 +482,11 @@ commands! {
     ALT_TEXT = 0x1E41, "Alternativtext bearbeiten...", 0, 0;
     LINK_BACK = 0x1E42, "Zurück|Link", JD_LINK_BACK, 0;
     LINK_FORWARD = 0x1E43, "Vorwärts|Link", JD_LINK_FORWARD, 0;
+    // (JD20 spell) Überprüfen › Dokumentprüfung and Sprache (dlg_spell.rs, dlg_lang.rs)
+    SPELLING = 0x1E00, "Rechtschreibung", 0, JD_SPELLING_L;
+    LANGUAGE = 0x1E01, "Sprache", 0, JD_LANGUAGE_L;
+    PROOF_LANG = 0x1E02, "Sprache für die Korrekturhilfen festlegen…", JD_PROOF_LANGUAGE, 0;
+    LANG_PREFS = 0x1E03, "Spracheinstellungen", 0, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -821,6 +826,14 @@ static HANDLERS: &[(u32, Handler)] = &[
     (SCREEN_TIP, crate::dlg_screen_tip::open),
     (LINK_BACK, crate::link_nav::back),
     (LINK_FORWARD, crate::link_nav::forward),
+    // (JD20 spell) Rechtschreibung (F7), Sprache ▾ and its two commands
+    (SPELLING, crate::dlg_spell::open),
+    (LANGUAGE, |a, ui| crate::cmds_shell::open_menu(a, ui, LANGUAGE)),
+    (PROOF_LANG, crate::dlg_lang::open),
+    (LANG_PREFS, |a, ui| {
+        a.opt_page = crate::options::PAGE_LANGUAGE;
+        a.open_backstage(ui, crate::backstage::PAGE_OPTIONS);
+    }),
 ];
 
 // toggles: whether the command is on
@@ -975,6 +988,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::comments_ui::available(app, id)
         // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
         && crate::a11y_check::available(app, id)
+        // (JD20 spell) Rechtschreibung needs a drawing
+        && crate::dlg_spell::available(app, id)
 }
 
 /// the toggle is on

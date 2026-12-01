@@ -441,6 +441,18 @@ static LIB_TEXTS: &[[&str; 9]] = &[
         "הוספה למילון",
     ],
     ["Ignorieren", "Ignore", "Ignorer", "Ignorar", "Ignora", "Negeren", "Ignoruj", "تجاهل", "התעלמות"],
+    // (JD20) a word written twice (spell::Opts::repeated)
+    [
+        "Wiederholtes Wort löschen",
+        "Delete repeated word",
+        "Supprimer le mot répété",
+        "Eliminar palabra repetida",
+        "Elimina parola ripetuta",
+        "Herhaald woord verwijderen",
+        "Usuń powtórzony wyraz",
+        "حذف الكلمة المكررة",
+        "מחיקת מילה כפולה",
+    ],
     // permission questions and the permissions page (perm.rs)
     ["Zugriff erlauben?", "Allow access?", "Autoriser l’accès\u{A0}?", "¿Permitir el acceso?", "Consentire l’accesso?", "Toegang toestaan?", "Zezwolić na dostęp?", "السماح بالوصول؟", "לאפשר גישה?"],
     ["Dateien lesen", "Read files", "Lire des fichiers", "Leer archivos", "Leggere file", "Bestanden lezen", "Odczytywać pliki", "قراءة الملفات", "קריאת קבצים"],

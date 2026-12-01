@@ -19,7 +19,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [text](#text) -- fonts (SGF1, TrueType, CFF, COLR), glyph cache, text runs
   <br>[lib.rs](#text-crate-root) · [bidi.rs](#textbidirs) · [cff.rs](#textcffrs) · [colr.rs](#textcolrrs) · [fallback.rs](#textfallbackrs) · [font.rs](#textfontrs) · [fontconf.rs](#textfontconfrs) · [fontdb.rs](#textfontdbrs) · [glyphcache.rs](#textglyphcachers) · [lcd.rs](#textlcdrs) · [outline.rs](#textoutliners) · [record.rs](#textrecordrs) · [rendering.rs](#textrenderingrs) · [registry.rs](#textregistryrs) · [segment.rs](#textsegmentrs) · [ttf.rs](#textttfrs) · [shaping.rs](#textshapingrs) · [var.rs](#textvarrs)
 - [spell](#spell) -- spell checking: Hunspell dictionaries, the system's checker, a personal word list
-  <br>[lib.rs](#spell-crate-root) · [hyphen.rs](#spellhyphenrs) · [speller.rs](#spellspellerrs) · [token.rs](#spelltokenrs)
+  <br>[lib.rs](#spell-crate-root) · [autocorrect.rs](#spellautocorrectrs) · [hyphen.rs](#spellhyphenrs) · [speller.rs](#spellspellerrs) · [token.rs](#spelltokenrs)
 - [img_core](#img_core) -- image I/O dispatch, records, metadata, colour, resampling, image operations
   <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_cms.rs](#img_coreicc_cmsrs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
 - [img_all](#img_all) -- registration of every codec
@@ -109,7 +109,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
@@ -197,7 +197,7 @@ hclip_text_* / open_folder / open_url (ui-edit).
 - [Keyboard: Tab order, focus groups, panes and windows (F6), splitters (F8)](#keyboard-tab-order-focus-groups-panes-and-windows-f6-splitters-f8): `focus_group_begin`, `focus_group_end`, `focus_pane_begin`, `focus_pane_end`, `group_arrived`, `splitter_keys`
 - [Widgets](#widgets): `hair`, `focus_ring_draw`, `text`, `heading`, `button`, `label_button`, `link`, `accent_button`, `icon_button`, `toggle_button`, `tool_button`, `checkbox`, `checkbox_wrap`, `radio_wrap`, `radio`, `switch`, `slider`, `progress`, `separator`, `icon`, `image`, `canvas`, `canvas_label`
 - [Popups, menus, command table, tooltips](#popups-menus-command-table-tooltips): `accel_run`, `popup_is_open`, `popup_count`, `popup_open`, `popup_open_at`, `popup_close`, `popup_close_id`, `flyout_begin`, `popup_ext`, `popup_rect`, `flyout_end`, `cmd_find`, `cmd_state`, `cmd_flags`, `cmd_label`, `accel_text`, `accel_order_set`, `cmd_button`, `menu_item`, `menu_item_keys`, `key_text`, `menu_cmd`, `menu_sep`, `menu_list_empty`, `menu_list`, `menu_list_flags`, `menubar`, `menu_popup`, `menu_popup_at`, `context_menu`, `context_target`, `dropdown_button`, `split_button`, `combobox`, `tooltip`, `tooltip_part`, `tooltips_set`, `tooltips_on`
-- [Text boxes and the clipboard](#text-boxes-and-the-clipboard): `textbox_selection`, `textbox_select`, `textbox`, `textbox_icon`, `textbox_presented`, `ime_preedit`, `ime_enable`, `ime_pos`, `clip_set_many`, `clip_set`, `clip_get`, `open_folder`, `open_url`, `number_box`, `number_box_f`, `nb_live`, `nb_live_f`, `spell_enable`, `spell_language`, `spell_sources`, `spell_set`, `spell_suggest_async`, `spell_state`, `speller`, `spell_errors`
+- [Text boxes and the clipboard](#text-boxes-and-the-clipboard): `textbox_selection`, `textbox_select`, `textbox`, `textbox_icon`, `textbox_presented`, `ime_preedit`, `ime_enable`, `ime_pos`, `clip_set_many`, `clip_set`, `clip_get`, `open_folder`, `open_url`, `number_box`, `number_box_f`, `nb_live`, `nb_live_f`, `spell_enable`, `spell_language`, `spell_sources`, `spell_set`, `spell_set_for`, `spell_options`, `spell_suggest_async`, `spell_state`, `spell_state_for`, `speller`, `spell_for`, `spell_errors`
 - [Rich-text and code editors](#rich-text-and-code-editors): `richtext`, `richtext_link`, `richtext_link_dialog`, `richtext_toolbar`, `code_theme`, `code_theme_set`, `code_font_size`, `code_find`, `code_reveal`, `code_status`, `code_diag`, `code_events`, `code_popup_item`, `code_editor`, `code_editor_with`
 - [Lists, scrolling, tabs, expanders](#lists-scrolling-tabs-expanders): `scroll_begin`, `scroll_end`, `scroll_to`, `scroll_pos`, `scroll_extent`, `scrollbar`, `list_begin`, `list_item`, `list_item_begin`, `list_sel`, `list_item_end`, `list_end`, `list_end_full`, `tabs_scrolling`, `tabs`, `expander_begin`, `expander_end`
 - [Data views: grid, tree, badges, meters](#data-views-grid-tree-badges-meters): `grid_begin`, `grid_row`, `grid_cell`, `grid_text`, `grid_text_ts`, `grid_end`, `tree`, `badge`, `status_dot`, `meter`
@@ -1454,7 +1454,8 @@ same; an owner that is never drawn again keeps its old value.
 Source: [`lib/ui/edit_spell.rs`](../lib/ui/edit_spell.rs)
 
 ```text
-edit_spell -- spell checking in text boxes (edit.rs includes it as `spellbox`)
+edit_spell -- spell checking in text boxes and rich-text editors (edit.rs includes it as
+`spellbox`)
 
   TB_SPELL (cap_flags of textbox, TB_MULTI too)   the box checks its words: a red wavy line
        under misspelled ones; a right click on one (or the menu key / Shift+F10 with the
@@ -1467,6 +1468,10 @@ edit_spell -- spell checking in text boxes (edit.rs includes it as `spellbox`)
        at once with "Vorschläge werden gesucht …" and fills when they are there (E_WAKE; a
        menu opened with a key then focuses the first one).  The system's checker answers
        on the UI thread.
+  RT_SPELL (flags of richtext, JD20)   the same in a rich-text editor, each run of the text
+       checked in its language (Fmt::lang; "" the UI's language below): one checker per
+       language side by side, loaded as the UI's own is; the menu's choice is an undo step of
+       the document
   spell_enable(on)            the switch for the whole UI (default on; off: no marks)
   spell_language(tag)         the language, a BCP 47 tag; "" (default) = the user's
                               languages (i18n::user_languages), the first with a checker
@@ -1475,13 +1480,23 @@ edit_spell -- spell checking in text boxes (edit.rs includes it as `spellbox`)
   spell_suggest_async(on)     suggestions on a worker (default: window mode yes, headless
                               no, so scripts stay synchronous; a script that switches it on
                               sees the menu waiting, and its `sync` waits for them)
-  spell_set(speller)          the app's own checker (spell::Speller)
+  spell_set(speller)          the app's own checker (spell::Speller) for the UI's language
+  spell_set_for(tag, speller) (JD20) the app's own checker for a language; a bare language
+                              ("de") serves each of its regions (an app's own dictionaries,
+                              a test's)
+  spell_options(opts)         (JD20) the exceptions of every check (spell::Opts: UPPER
+                              words, words with digits, addresses; repeated words marked,
+                              their menu offers "Wiederholtes Wort löschen")
   speller() -> Option<&mut Speller>   the checker in use (None while loading, or none);
                               loads it when no box asked for it yet
-  spell_state() -> SPELL_*    OFF (switched off / not asked yet), LOADING, READY, NONE
-  spell_errors(id) -> ranges  the misspelled byte ranges of box id as last checked (of the
+  spell_for(tag) -> Option<&mut Speller>   (JD20) the checker of a language ("": the UI's),
+                              loaded the same way (None while it loads, or when there is none)
+  spell_state() -> SPELL_*    OFF (switched off / not asked yet), LOADING, READY, NONE;
+                              spell_state_for(tag) the same for a language
+  spell_errors(id) -> ranges  the marked byte ranges of box id as last checked (of the
                               window being built when it has the box; else the first window's,
-                              the main window first, that checked one)
+                              the main window first, that checked one); of a RT_SPELL
+                              editor: byte ranges into its RichDoc::text()
 
 Checking: a box checks when its text changed (a hash of it) or the checker or its word
 lists did; word results are cached in the Speller, so typing re-checks only new words.  In
@@ -1489,7 +1504,8 @@ window mode at most BUDGET new words and BUDGET_US of checking per frame (one wo
 least; the rest on the timer UIT_SPELL: a long German compound may take milliseconds),
 headless all at once.  The word being typed (the caret at its end while typing) is marked
 only once the caret leaves it.  The results are kept per window (WinParts::spell): a box of the
-same id in two windows is checked by itself, and its menu opens in its own window.
+same id in two windows is checked by itself, and its menu opens in its own window.  An
+editor checks a paragraph again when its version or a checker changed.
 Loading: window mode the system's checker on the UI thread,
 Hunspell files on a worker (plat::Job; no marks until it is read), the personal word list
 in config://spell (spell::personal_path); headless runs read app:// dictionaries at once
@@ -1499,21 +1515,33 @@ and keep the personal list in memory, so scripts never depend on the machine.
 **`impl Ui`**
 
 - **`fn spell_enable(&mut self, on: bool)`**
-  the spell checking switch for every TB_SPELL box (default on)
+  the spell checking switch for every TB_SPELL box and RT_SPELL editor (default on)
 - **`fn spell_language(&mut self, tag: &str)`**
   the language of the checker: a BCP 47 tag ("de-DE"), "" = the user's languages
 - **`fn spell_sources(&mut self, sources: u32)`**
   where checkers come from (spell::SRC_\*; 0 = the default, see the module header)
-- **`fn spell_set(&mut self, sp: Speller)`**
-  use the app's own checker
+- **`fn spell_set(&mut self, mut sp: Speller)`**
+  use the app's own checker for the UI's language
+- **`fn spell_set_for(&mut self, tag: &str, mut sp: Speller)`**
+  (JD20) use the app's own checker for a language tag; a bare language ("de") serves
+  each of its regions
+- **`fn spell_options(&mut self, opts: Opts)`**
+  (JD20) the exceptions of every check (spell::Opts; default Opts::default())
 - **`fn spell_suggest_async(&mut self, on: bool)`**
   suggestions on a worker: on / off (default: on in window mode, off in headless runs)
 - **`fn spell_state(&self) -> u32`**
   SPELL_OFF / SPELL_LOADING / SPELL_READY / SPELL_NONE
+- **`fn spell_state_for(&self, tag: &str) -> u32`**
+  (JD20) the state of the checker of a language ("": the UI's); SPELL_OFF while nothing
+  asked for it
 - **`fn speller(&mut self) -> Option<&mut Speller>`**
   the checker in use (None while it loads or when there is none)
+- **`fn spell_for(&mut self, tag: &str) -> Option<&mut Speller>`**
+  (JD20) the checker of a language ("": the UI's), loaded as the UI's own is (None while
+  it loads or when there is none)
 - **`fn spell_errors(&self, id: u32) -> Vec<(usize, usize)>`**
-  the misspelled byte ranges of text box id, as last checked (none while switched off)
+  the marked byte ranges of text box id, as last checked (none while switched off); of a
+  RT_SPELL editor: ranges into its RichDoc::text()
 
 ### Rich-text and code editors
 
@@ -1595,19 +1623,19 @@ undo history (ui::History); JSON, HTML (rich_html.rs) and plain text
   doc.paras() / para(i) / selection() / set_selection(sel) / revision()
   editing at the selection (each one undoable step): insert_text(s), insert_paras(frag)
   (paste), delete(a, b), split() (Enter), toggle(RF_*), set_color / set_bg / set_size /
-  set_font / set_link / clear_format, set_align(RA_*), toggle_list(LS_*), indent(delta),
+  set_font / set_link / set_lang / clear_format, set_align(RA_*), toggle_list(LS_*), indent(delta),
   set_style(PS_*); with an empty selection the character formats apply to the text typed
   next (current_fmt shows them)
   doc.undo() / redo() / can_undo() / can_redo() / undo_label() / is_dirty() / mark_saved()
 
   Fmt { flags RF_BOLD | RF_ITALIC | RF_UNDER | RF_STRIKE, color, bg, size (1/10 pt),
-        font (family), link }      0 / "" = the editor's default
+        font (family), link, lang (BCP 47, JD20) }      0 / "" = the editor's default
   Para { align RA_*, list LS_*, level 0..8, style PS_* } + its text and runs
 
 JSON ("jfrich" 1):
   {"jfrich":1,"font":"","size":11,"paras":[{"align":"center","list":"bullet","level":1,
    "style":"h1","runs":[{"t":"Hallo ","b":1},{"t":"Welt","i":1,"u":1,"s":1,"color":"#c00000",
-   "bg":"#ffff00","size":14.5,"font":"DejaVu Serif","link":"https://example.org"}],
+   "bg":"#ffff00","size":14.5,"font":"DejaVu Serif","link":"https://example.org","lang":"en-GB"}],
    "mark":{"b":1}}]}
 (attributes at their default are left out; "mark" is the format of an empty paragraph).
 
@@ -1664,6 +1692,8 @@ LEVEL_MAX: u8 = 8
   - `size: u16` -- size in tenths of a point (0: the document's size)
   - `font: String` -- font family ("": the document's font)
   - `link: String` -- link target ("": not a link)
+  - `lang: String` -- (JD20) the language of the text, a BCP 47 tag ("": the editor's; RT_SPELL checks each run
+    in its language)
 
 **`impl Fmt`**
 
@@ -1817,8 +1847,11 @@ LEVEL_MAX: u8 = 8
 - **`fn set_link(&mut self, url: &str) -> bool`**
   a link on the selection (without one: on the link at the caret); "" removes it.  A
   collapsed caret outside a link inserts the url as linked text.
+- **`fn set_lang(&mut self, tag: &str) -> bool`**
+  (JD20) the language of the selection (without one: of what is typed next), a BCP 47
+  tag ("": the editor's)
 - **`fn clear_format(&mut self) -> bool`**
-  back to the default format (links stay)
+  back to the default format (links and the language stay)
 - **`fn set_align(&mut self, align: u8) -> bool`**
   RA_\* for the selected paragraphs
 - **`fn toggle_list(&mut self, kind: u8) -> bool`**
@@ -1928,7 +1961,11 @@ rich_edit -- ui.richtext: a rich-text editor over a RichDoc (rich_doc.rs), and i
        RT_OPEN_LINKS: the editor opens an activated http, https or mailto link with open_url
        itself (other links only reach the app); RT_TAB: Tab
        outside a list inserts a tab (else Tab moves the focus on); RT_PLAIN_PASTE: paste
-       only text.
+       only text; (JD20) RT_SPELL: misspelled words get a red wavy line, each run checked in
+       its language (Fmt::lang, "" the UI's spell_language), the menu key or a right click on
+       one offers suggestions, "Zum Wörterbuch hinzufügen", "Ignorieren" (edit_spell.rs; the
+       word being typed is marked once the caret leaves it; spell_errors(id) gives the marks
+       as byte ranges into doc.text()).
   ui.richtext_toolbar(id, editor, &mut doc, RTB_*) -> EV_ACT when it changed doc
        undo / redo, paragraph style, font family (registered families: font_register),
        size, bold / italic / underline / strike, text and highlight colour, link, alignment,
@@ -1974,6 +2011,8 @@ RT_OPEN_LINKS: u32 = 4
 RT_TAB: u32 = 8
 /// a paste takes only the text
 RT_PLAIN_PASTE: u32 = 16
+/// (JD20) spell checking as TB_SPELL, each run in its language (Fmt::lang)
+RT_SPELL: u32 = 32
 /// richtext_toolbar groups: undo / redo
 RTB_HISTORY: u32 = 1
 /// paragraph style, font family, size
@@ -15250,6 +15289,13 @@ checker (Windows ISpellChecker), a personal word list
        language(), backend(), revision() (changes when the word lists change);
        suggester() -> Suggester: suggest(word, max) on another thread (Hunspell only)
   tokens(text, wordchars) -> Token   the words of a text worth checking (token.rs)
+  (JD20) Opts { ignore_upper, ignore_digits, ignore_addresses, repeated }   the exceptions of
+       an office suite's proofing options: tokens_with(text, wordchars, &opts),
+       repeated(text, &tokens) (a word written twice), Speller::set_options(opts) /
+       tokens(text) / errors(text) -> Mark { start, end, repeated }
+  (JD20) AutoCorrect::new(lang)   corrections while typing (autocorrect.rs): a replacement
+       list (small start lists of our own for de, en, es, it, fr), sentence starts, two
+       initial capitals, the names of the days; correct(text before the caret) -> Fix
   personal_path(lang)                "config://spell/<language>.dic"
   Hyphenator::from_dic(bytes) / from_tex(text) / load(path), hyphenate(word)   hyphenation
        (Liang's patterns: libhyphen's hyph_xx_YY.dic, TeX's \patterns; hyphen.rs);
@@ -15321,6 +15367,77 @@ checker never learns them (Windows' own word list stays untouched).
   the word is correct (case variants, a trailing abbreviation dot, numbers, break points)
 - **`fn suggest(&self, word: &str) -> Vec<String>`**
   corrections for a misspelled word, best first (at most 8)
+
+### `spell/autocorrect.rs`
+
+Source: [`lib/spell/autocorrect.rs`](../lib/spell/autocorrect.rs)
+
+```text
+autocorrect -- (JD20) corrections while typing, as an office suite's AutoCorrect makes them: a
+list of replacements, the first letter of a sentence in upper case, two initial capitals made
+one ("ZWei" -> "Zwei"), the names of the days capitalised where the language writes them so
+
+  AutoCorrect::new(lang)            the start list of the language and every switch on;
+                                    AutoCorrect::empty(lang) without a list
+  ac.correct(before) -> Option<Fix> after a word ended (a blank, punctuation, a line break
+                                    typed): `before` is the text up to and with that
+                                    character; the fix replaces before[start..end] by `with`
+  ac.entries() / add(from, to) / remove(from) / lookup(word) / set_entries(v)
+  ac.to_text() / AutoCorrect::from_text(lang, text)   the list as lines "from<TAB>to"
+  ac.language()
+  switches: replace (the list), sentence_caps, two_initials, weekdays
+
+The start lists are this crate's own and small: a few frequent typing errors per language
+(de, en, es, it, fr; other languages start empty) and the three marks (c), (r), (tm).  A list
+entry matches the word as typed, its lower-case form for a Capitalised or UPPER word (the
+replacement then takes that case), or the whole chunk since the last blank ("(c)").  The day
+names are capitalised in German and English only: Spanish, Italian and French write them in
+lower case.  A sentence starts at the beginning of the text, after a line break, and after
+'.', '!' or '?' with a blank -- except after an abbreviation of the language's short list, a
+word with a dot inside ("z.B."), a single letter ("J.") or a number ("1. Mai").  Two initial
+capitals are corrected in words of three letters or more whose other letters are all lower
+case, except the plural of an abbreviation ("PCs").
+```
+
+- **`struct Fix`**
+  a correction: before[start..end] becomes `with`
+  - `start: usize`
+  - `end: usize`
+  - `with: String`
+
+- **`struct AutoCorrect`**
+  corrections while typing for one language (see the module header)
+  - `replace: bool` -- replace text while typing (the list)
+  - `sentence_caps: bool` -- the first letter of a sentence in upper case
+  - `two_initials: bool` -- TWo INitial CApitals corrected
+  - `weekdays: bool` -- the names of the days capitalised (where the language does)
+
+**`impl AutoCorrect`**
+
+- **`fn new(lang: &str) -> AutoCorrect`**
+  the start list of the language (see the module header), every switch on
+- **`fn empty(lang: &str) -> AutoCorrect`**
+  no list, every switch on
+- **`fn language(&self) -> &str`**
+  the language it was made for
+- **`fn entries(&self) -> &[(String, String)]`**
+  the list: (from, to), sorted by from
+- **`fn add(&mut self, from: &str, to: &str) -> bool`**
+  add or change an entry (an empty or blank from is refused) -> it was taken
+- **`fn remove(&mut self, from: &str) -> bool`**
+  take an entry off the list -> it was there
+- **`fn set_entries(&mut self, v: &[(String, String)])`**
+  replace the list
+- **`fn lookup(&self, word: &str) -> Option<String>`**
+  the replacement of a word: the entry as typed, else of its lower-case form in the
+  word's case (Capitalised, UPPER)
+- **`fn to_text(&self) -> String`**
+  the list as text: a line "from&lt;TAB>to" per entry
+- **`fn from_text(lang: &str, text: &str) -> AutoCorrect`**
+  a list from to_text()'s form (every switch on); lines without a tab are skipped
+- **`fn correct(&self, before: &str) -> Option<Fix>`**
+  the correction after a word ended (see the module header): `before` ends with the
+  character that ended it
 
 ### `spell/hyphen.rs`
 
@@ -15423,6 +15540,12 @@ Source: [`lib/spell/speller.rs`](../lib/spell/speller.rs)
 speller -- finding a language's checker and the Speller the UI uses (see lib.rs)
 ```
 
+- **`struct Mark`**
+  (JD20) a place a check marks: a misspelled word, or the second of a word written twice
+  - `start: usize` -- byte range in the text
+  - `end: usize`
+  - `repeated: bool` -- a repeated word (Opts::repeated), not a misspelled one
+
 ```rust
 /// the system: Windows ISpellChecker, the Hunspell folders of Linux, DICPATH
 SRC_SYSTEM: u32 = 1
@@ -15453,6 +15576,15 @@ SRC_ALL: u32 = 7
 
 **`impl Speller`**
 
+- **`fn set_options(&mut self, opts: Opts)`**
+  (JD20) the exceptions of misspelled() / errors() / tokens() (the revision changes)
+- **`fn options(&self) -> Opts`**
+  the exceptions in use
+- **`fn tokens(&self, text: &str) -> Vec<Token>`**
+  the words of a text to check with this checker's WORDCHARS and exceptions
+- **`fn errors(&mut self, text: &str) -> Vec<Mark>`**
+  (JD20) the marks of a text: misspelled words, and (Opts::repeated) the second of a word
+  written twice, in text order
 - **`fn with_dictionary(mut dict: Dictionary, lang: &str) -> Speller`**
   a checker for a Hunspell dictionary
 - **`fn from_source(s: &Source) -> Option<Speller>`**
@@ -15525,7 +15657,26 @@ when WORDCHARS has them ("z.B").  Skipped: words with a digit ("3D", "MP3", "1st
 blank-separated chunk that looks like a URL, an e-mail address or a path (contains "://",
 '@' or '\\', starts with "www.", '/' or "~/", or a drive "C:").  A token records whether a
 '.' follows it, so an abbreviation ("usw.") can be checked with its dot.
+
+(JD20) Opts are the exceptions of an office suite's proofing options: words with digits and
+addresses skipped (the default, as tokens() always did) or checked, words in UPPER CASE (two
+letters at least, no lower-case one) skipped; repeated() marks the second of a word written
+twice ("der der", "the the": the same word without regard to case, only blanks between them).
 ```
+
+- **`struct Opts`**
+  what a check skips and marks besides misspelled words (an office suite's proofing options);
+  the default is what tokens() does: digits and addresses skipped, UPPER words checked, no
+  repeated words
+  - `ignore_upper: bool` -- words in UPPER CASE (two letters at least) are not checked
+  - `ignore_digits: bool` -- words with a digit ("MP3") are not checked
+  - `ignore_addresses: bool` -- URLs, e-mail addresses and paths are not checked
+  - `repeated: bool` -- a word written twice in a row is marked (repeated())
+
+**`impl Opts`**
+
+- **`fn office() -> Opts`**
+  an office suite's defaults: every exception on, repeated words marked
 
 - **`struct Token`**
   a word of a text: its byte range, and whether a '.' follows it
@@ -15536,6 +15687,13 @@ blank-separated chunk that looks like a URL, an e-mail address or a path (contai
 - **`fn tokens(text: &str, wordchars: &[char]) -> Vec<Token>`**
   the words of `text` to check (see the module header); `wordchars`: the dictionary's
   WORDCHARS
+
+- **`fn tokens_with(text: &str, wordchars: &[char], opts: &Opts) -> Vec<Token>`**
+  tokens() with the exceptions of `opts`
+
+- **`fn repeated(text: &str, toks: &[Token]) -> Vec<(usize, usize)>`**
+  the second word of each pair written twice in a row (`toks`: the tokens of `text`): the
+  same word without regard to case, only blanks between them (no line break) -> byte ranges
 
 ## img_core
 
@@ -59936,6 +60094,10 @@ a file loses nothing, and the behaviour Visio files carry works without translat
                                 colour by value from a shape's data as Visio keeps them (a
                                 hidden master per graphic, callout instances as subshapes),
                                 the legend of lists and containers (DA-07, DA-08, ST-08)
+  lang::*                       (JD20) the language of a shape's text: LangID per run of
+                                characters (inherited, a Windows number read too), set for
+                                the whole text or a part (a row of its own as Visio writes
+                                one, cp marks), NoProofing
   report::*                     (JD19) shape reports: Visio's report definitions as a model
                                 (their XML and the document sheet's visPropRptN rows are
                                 diagram_io::report), run into a table with groups and
@@ -63771,6 +63933,90 @@ side of its crossings than on the other (a merged jump that lost one), is laid a
 - **`fn forget(tx: &mut Transaction, eng: &mut Engine, deleted: &[ShapeRef]) -> Result<(), EditError>`**
   before shapes are deleted: the connectors that cross their connectors (theirs and those in
   them) get their jumps anew without them
+
+### `diagram_core/src/lang.rs`
+
+Source: [`lib/diagram_core/src/lang.rs`](../lib/diagram_core/src/lang.rs)
+
+```text
+lang -- (JD20) the language of a shape's text and whether it is proofed: LangID per run of
+characters (the Character section; Visio writes a culture name, V='de-DE', older binary files
+a Windows language number, 1031), NoProofing (a single cell: the text is not checked)
+
+  runs(doc, shape) -> Vec<Run>          the runs of the text as it shows (field::plain's
+                                        characters: a field counts as the text it shows),
+                                        each with its Character row and that row's language
+  row_lang(doc, sheet, cp) -> Option<String>   LangID of Character row cp as it resolves (the
+                                        shape's row, its master's, its text style's)
+  no_proofing(doc, shape) -> bool       NoProofing
+  set_lang(tx, shape, range, tag)       LangID for the whole text (range None: every
+                                        Character row the shape has, row 0 at least) or for the
+                                        shown characters a..b: they get rows of their own and
+                                        cp marks around them; a field inside stays whole
+  row_with_lang(tx, shape, cp, tag) -> u32   a Character row like cp with LangID tag: one the
+                                        shape has (the same cells), else a new copy of cp
+                                        with every cell, formula and value, as Visio writes a
+                                        row it adds (CHAR_CELLS, the 17 cells of its rows)
+  mark_runs(items, cps, len) -> Vec<TextItem>   text items with cp marks where the row
+                                        changes (cps: one per shown character; len: an item's
+                                        shown length; a field takes the row of its first
+                                        character)
+  set_no_proofing(tx, shape, on)
+  item_len(doc, sheet, item) -> usize   an item's shown length (a field: the text it shows)
+  lcid_tag(n) -> Option<&str>           a Windows language number as a culture name
+
+Visio keeps LangID in its documents' text styles (every Character row of document.xml's
+styles has one) and in the rows it adds to a shape when a part of a text gets another format
+(seen in Visio 16's own files: such a row has all 17 cells); a shape's row 0 mostly inherits
+it.  JFDiagrammer's own styles have none: a text without LangID is in the app's editing
+language, and nothing is written for it until the user sets a language.
+```
+
+```rust
+/// the cells of a Character row as Visio 16 writes a row it adds (LangID last)
+CHAR_CELLS: [&str; 17] = [ "Font", "Color", "Style", "Case", "Pos", "FontScale", " ...
+```
+
+- **`struct Run`**
+  a run of a shape's text: shown characters start..end, their Character row and its language
+  - `start: usize`
+  - `end: usize`
+  - `cp: u32`
+  - `lang: Option<String>` -- LangID as it resolves (None: the text has none)
+  - `field: bool` -- a field (its shown text)
+
+- **`fn lcid_tag(n: u32) -> Option<&'static str>`**
+  a Windows language number (LCID) as a culture name: the languages of JFLib's UI and their
+  neighbours
+
+- **`fn row_lang(doc: &Document, sheet: SheetRef, cp: u32) -> Option<String>`**
+  LangID of Character row cp of a sheet as it resolves (a number: its culture name)
+
+- **`fn no_proofing(doc: &Document, shape: ShapeRef) -> bool`**
+  NoProofing: the shape's text is not checked
+
+- **`fn item_len(doc: &Document, sheet: SheetRef, it: &TextItem) -> usize`**
+  the shown length of a text item: its characters, a field's text, 0 for a mark
+
+- **`fn runs(doc: &Document, shape: ShapeRef) -> Vec<Run>`**
+  the runs of a shape's text (see the module header)
+
+- **`fn cps(doc: &Document, shape: ShapeRef) -> Vec<u32>`**
+  the Character row of every shown character of a shape's text
+
+- **`fn row_with_lang(tx: &mut Transaction, shape: ShapeRef, cp: u32, tag: &str) -> Result<u32, EditError>`**
+  a Character row like cp with LangID `tag` (see the module header) -> its index
+
+- **`fn mark_runs(items: Vec<TextItem>, cps: &[u32], len: &dyn Fn(&TextItem) -> usize) -> Vec<TextItem>`**
+  text items with cp marks where the Character row changes (see the module header); marks
+  already in `items` are dropped (pp and tp marks stay)
+
+- **`fn set_lang(tx: &mut Transaction, shape: ShapeRef, range: Option<(usize, usize)>, tag: &str) -> Result<bool, EditError>`**
+  LangID `tag` for a shape's whole text (range None) or its shown characters a..b (see the
+  module header) -> whether anything changed
+
+- **`fn set_no_proofing(tx: &mut Transaction, shape: ShapeRef, on: bool) -> Result<(), EditError>`**
+  NoProofing of a shape (on: its text is not checked)
 
 ### `diagram_core/src/layout.rs`
 

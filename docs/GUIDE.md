@@ -593,6 +593,12 @@ let bad = ui.spell_errors(ID_BODY);           // misspelled byte ranges, as last
 if let Some(sp) = ui.speller() { sp.add("JFLib"); } // spell::Speller: check, suggest, add, ignore
 ```
 
+A rich-text editor with `RT_SPELL` checks the same way, each run in its own language
+(`Fmt::lang`, a BCP 47 tag; "" is the UI's): `ui.spell_for(tag)` hands out the checker of a
+language (one per language, loaded as the UI's own), `ui.spell_set_for("de", speller)` gives an
+app's own one, `ui.spell_options(spell::Opts::office())` skips words in UPPER CASE, with digits
+and addresses and marks repeated words; `spell::AutoCorrect` corrects while typing.
+
 * The checker (crate `spell`): the system's own when it knows the language (Windows'
   `ISpellChecker`, macOS' `NSSpellChecker` with `~/Library/Spelling`, iOS' `UITextChecker`), else
   Hunspell dictionaries the library reads itself -- Linux `/usr/share/hunspell`, `myspell`,
@@ -4618,7 +4624,8 @@ let text = self.doc.to_plain();          // with list markers ("• ", "1. ")
   attribute; HTML from browsers and office programs is read (`RichDoc::from_html`).
 * Flags: `RT_READONLY` (select, copy; a click opens a link), `RT_NO_FRAME`, `RT_OPEN_LINKS`
   (the editor calls `open_url` itself), `RT_TAB` (Tab inserts a tab outside lists),
-  `RT_PLAIN_PASTE`. High contrast replaces the document's colours by the scheme's.
+  `RT_PLAIN_PASTE`, `RT_SPELL` (spell checking per run language, above). High contrast replaces
+  the document's colours by the scheme's.
 
 **Code.**
 
