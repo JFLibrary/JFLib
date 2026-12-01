@@ -197,10 +197,17 @@ static SIZE_MENU: [It; 14] = [
 ];
 static ENVELOPE_MENU: [It; 6] = [C(SIZE_ENV_10), C(SIZE_ENV_DL), C(SIZE_ENV_C4), C(SIZE_ENV_C5), C(SIZE_ENV_C6), C(SIZE_ENV_MONARCH)];
 static GOV_MENU: [It; 2] = [C(SIZE_GOV_LETTER), C(SIZE_GOV_LEGAL)];
-// (JD11) the variants' own menus (TH-05: new colours, effects, connectors, fonts, embellishment) are P2
+// (JD11) the variants' own menus (TH-05: new colours, effects, connectors, fonts, embellishment) are P2;
+// (JD22 designs) theme_parts.rs draws the design parts above the rows (owned_cmds::flyout)
 static THEME_MENU: [It; 0] = [];
+static VAR_COLORS_MENU: [It; 1] = [C(THEME_COLORS_NEW)];
+static EMB_MENU: [It; 4] = [C(EMB_AUTO), C(EMB_LOW), C(EMB_MEDIUM), C(EMB_HIGH)];
+// (JD22 pages) Hintergründe, Rahmen und Titel: backgrounds.rs draws the motifs above the rows
+static BG_MENU: [It; 3] = [C(BG_NONE), Sep, C(BG_COLOR)];
+static BORDER_MENU: [It; 1] = [C(BORDER_NONE)];
 static CONN_MENU: [It; 8] = [C(CONN_RIGHT_ANGLE), C(CONN_STRAIGHT), C(CONN_CURVED), Sep, C(LINE_JUMPS), C(REROUTE), Sep, C(CONNECT_SHAPES)];
-static PANES_MENU: [It; 5] = [C(PANE_SHAPES), C(PANE_DATA), C(PANE_SIZEPOS), C(PANE_PANZOOM), C(PANE_FORMAT)];
+// (JD22 panes) Navigation, Zeichnungsexplorer, Ebenen (panes_more.rs)
+static PANES_MENU: [It; 8] = [C(PANE_SHAPES), C(PANE_DATA), C(PANE_SIZEPOS), C(PANE_PANZOOM), C(PANE_FORMAT), C(PANE_NAVIGATION), C(PANE_EXPLORER), C(PANE_LAYERS)];
 static MARGIN_MENU: [It; 4] = [C(CT_MARGIN_0), C(CT_MARGIN_1), C(CT_MARGIN_2), C(CT_MARGIN_3)];
 
 // i18n
@@ -236,14 +243,16 @@ static INSERT: [Group; 5] = [
 ];
 
 // i18n
-static DESIGN: [Group; 4] = [
+static DESIGN: [Group; 5] = [
     Group("Seite einrichten", PAGE_SETUP, &[Col::BigMenu(ORIENTATION, &ORIENT_MENU), Col::BigMenu(PAGE_SIZE, &SIZE_MENU), Col::Big(AUTO_SIZE)]),
     Group("Designs", 0, &[Col::Gallery(THEMES, 6, 0xFF1F5FA8)]),
     Group("Varianten", 0, &[
         Col::Gallery(VAR_COLORS, 4, 0xFF4A7A3A),
-        Col::Small(&[Sm::Menu(VAR_COLORS, &THEME_MENU), Sm::Menu(VAR_EFFECTS, &THEME_MENU), Sm::Menu(VAR_CONNECTORS, &THEME_MENU)]),
-        Col::Small(&[Sm::Menu(VAR_FONTS, &THEME_MENU), Sm::Menu(VAR_EMBELLISHMENT, &THEME_MENU)]),
+        Col::Small(&[Sm::Menu(VAR_COLORS, &VAR_COLORS_MENU), Sm::Menu(VAR_EFFECTS, &THEME_MENU), Sm::Menu(VAR_CONNECTORS, &THEME_MENU)]),
+        Col::Small(&[Sm::Menu(VAR_FONTS, &THEME_MENU), Sm::Menu(VAR_EMBELLISHMENT, &EMB_MENU)]),
     ]),
+    // (JD22 pages) Visio's group Hintergründe (backgrounds.rs)
+    Group("Hintergründe", 0, &[Col::BigMenu(BACKGROUNDS, &BG_MENU), Col::BigMenu(BORDERS, &BORDER_MENU)]),
     Group("Layout", LAYOUT_ROUTING, &[Col::BigMenu(RELAYOUT, &RELAYOUT_MENU), Col::BigMenu(CONNECTORS, &CONN_MENU)]),
 ];
 
@@ -295,7 +304,9 @@ static REVIEW: [Group; 2] = [
 ];
 
 // i18n
-static VIEW: [Group; 4] = [
+static VIEW: [Group; 5] = [
+    // (JD22 view) Visio's group Ansichten (view_more.rs)
+    Group("Ansichten", 0, &[Col::Big(PRESENTATION)]),
     Group("Anzeigen", 0, &[
         Col::Small(&[Sm::Check(RULER), Sm::Check(PAGE_BREAKS)]),
         Col::Small(&[Sm::Check(GRID), Sm::Check(GUIDES)]),
@@ -711,6 +722,10 @@ fn menu(app: &mut Diagrammer, ui: &mut Ui, pid: u32, items: &[It]) {
     }
     // (JD19) Erweiterte Datengrafiken: the document's graphics as tiles above the rows
     if crate::data_graphics_gallery::flyout(app, ui, pid) {
+        return;
+    }
+    // (JD22) Hintergründe, Rahmen und Titel, the variants' parts (owned_cmds.rs)
+    if crate::owned_cmds::flyout(app, ui, pid) {
         return;
     }
     if ui.flyout_begin(pid, 0) {

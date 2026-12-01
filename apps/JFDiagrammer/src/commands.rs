@@ -331,6 +331,32 @@ commands! {
     SIZE_ENV_MONARCH = 0x180E, "Umschlag Monarch", 0, 0;
     SIZE_GOV_LETTER = 0x180F, "Government Letter", 0, 0;
     SIZE_GOV_LEGAL = 0x1810, "Government Legal", 0, 0;
+    // (JD22) the commands of owned_cmds.rs' modules, ids 0x2200 .. 0x233F: each module has a
+    // block of its own and runs its commands itself (owns / run / checked / available)
+    // (JD22 pages) Entwurf › Hintergründe (backgrounds.rs), ids 0x2200 .. 0x223F
+    BACKGROUNDS = 0x2200, "Hintergründe", 0, JD_BACKGROUNDS_L;
+    BORDERS = 0x2201, "Rahmen und Titel", 0, JD_BORDERS_TITLES_L;
+    BG_COLOR = 0x2202, "Hintergrundfarbe", JD_BACKGROUND_COLOR, 0;
+    BG_NONE = 0x2203, "Kein Hintergrund", 0, 0;
+    BORDER_NONE = 0x2204, "Kein Rahmen und Titel", 0, 0;
+    // (JD22 format) shadows, Format wiederholen, tab stops (format_more.rs), ids 0x2240 .. 0x227F
+    REPEAT_FORMAT = 0x2240, "Format wiederholen", 0, 0;
+    // (JD22 designs) the variants' menus (theme_parts.rs), ids 0x2280 .. 0x22BF
+    THEME_COLORS_NEW = 0x2280, "Neue Designfarben erstellen...", 0, 0;
+    EMB_AUTO = 0x2281, "Automatisch|Verzierung", 0, 0;
+    EMB_LOW = 0x2282, "Niedrig|Verzierung", 0, 0;
+    EMB_MEDIUM = 0x2283, "Mittel|Verzierung", 0, 0;
+    EMB_HIGH = 0x2284, "Hoch|Verzierung", 0, 0;
+    // (JD22 view) Ansicht (view_more.rs), ids 0x22C0 .. 0x22FF
+    PRESENTATION = 0x22C0, "Präsentationsmodus", JD_PRESENTATION, JD_PRESENTATION_L;
+    STAMP_TOOL = 0x22C1, "Stempel", 0, 0;
+    CENTER_DRAWING = 0x22C2, "Zeichnung zentrieren", 0, 0;
+    RULER_GRID = 0x22C3, "Lineal und Gitternetz", 0, 0;
+    // (JD22 panes) task panes, print headers and footers (panes_more.rs), ids 0x2300 .. 0x233F
+    PANE_NAVIGATION = 0x2300, "Navigation", 0, 0;
+    PANE_EXPLORER = 0x2301, "Zeichnungsexplorer", JD_DRAWING_EXPLORER, 0;
+    PANE_LAYERS = 0x2302, "Ebenen|Bereich", JD_LAYER_PROPERTIES, 0;
+    HEADER_FOOTER = 0x2303, "Kopf- und Fußzeile", 0, 0;
     // (JD18) Daten: Externe Daten, Datengrafiken (JD19), Daten anzeigen, Einblenden/Ausblenden,
     // Erweiterte Datenverknüpfung (FEATURES 3.7); data_cmds.rs says when they can run
     DATA_QUICK_IMPORT = 0x1900, "Schnellimport", 0, JD_QUICK_IMPORT_L;
@@ -913,7 +939,7 @@ pub(crate) fn handler(id: u32) -> Option<Handler> {
 
 /// the command exists and works
 pub(crate) fn enabled(id: u32) -> bool {
-    handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id)
+    handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id) || crate::owned_cmds::owns(id)
 }
 
 /// (JD7) the command exists and can run now (a selection, something to undo ...)
@@ -928,6 +954,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::cmds_paste::available(app, id)
         && crate::layers::available(app, id)
         && crate::cmds_text::available(app, id)
+        // (JD22) pages, formats, design parts, view, panes (owned_cmds.rs)
+        && crate::owned_cmds::available(app, id)
         // (JD18) the data commands
         && crate::data_cmds::available(app, id)
         && crate::data_pane::available(app, id)
@@ -954,6 +982,10 @@ pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
     if crate::structures_cmds::owns(id) {
         return crate::structures_cmds::checked(app, id);
     }
+    // (JD22) owned_cmds.rs' modules
+    if crate::owned_cmds::owns(id) {
+        return crate::owned_cmds::checked(app, id);
+    }
     CHECKED.iter().find(|c| c.0 == id).is_some_and(|c| (c.1)(app))
 }
 
@@ -965,6 +997,12 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     }
     if crate::layout_ui::owns(id) {
         return crate::layout_ui::run(app, ui, id);
+    }
+    // (JD22) pages, formats, design parts, view, panes
+    if crate::owned_cmds::owns(id) {
+        let done = crate::owned_cmds::run(app, ui, id);
+        ui.repass();
+        return done;
     }
     match handler(id) {
         Some(h) => {
