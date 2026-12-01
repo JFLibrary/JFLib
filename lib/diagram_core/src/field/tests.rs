@@ -329,3 +329,41 @@ fn esc_pictures_are_general() {
     assert_eq!(format(&Shown::Text("Kosten: 1.999,50 €"), "esc(0)", &env), "Kosten: 1.999,50 €");
     assert_ne!(num(1234.5, None, "esc(", &env), "");
 }
+
+// (JD22 pages) a page number on a background page numbers each page drawn over it; the page name
+// likewise, another field stays as it is
+#[test]
+fn page_fields_on_a_background_show_the_foreground_page() {
+    let mut f = fx(None);
+    let mut tx = f.doc.transaction("Seiten");
+    let second = tx.add_page("Zweite", "Page-2", false, None).unwrap();
+    let bg = tx.add_page("Hintergrund-1", "Background-1", true, None).unwrap();
+    tx.set_background(f.page, Some(bg)).unwrap();
+    tx.set_background(second, Some(bg)).unwrap();
+    let s = crate::ops::new_shape(&mut tx, &mut f.eng, Owner::Page(bg), crate::ops::Basic::Rectangle, [1.0, 1.0], [3.0, 2.0]).unwrap();
+    crate::ops::set_text(&mut tx, &mut f.eng, s, Text::plain("S \n")).unwrap();
+    tx.commit();
+    f.shape = s;
+    let page = Spec { formula: "PAGENUMBER()", format: "0", unit: None, kind: Kind::Number };
+    let name = Spec { formula: "PAGENAME()", format: "", unit: None, kind: Kind::Text };
+    f.add(Some(2), &page);
+    f.add(None, &name);
+    let sheet = SheetRef::Shape(s);
+    // on its own page the background is no foreground page: 0, as the engine computes it
+    assert_eq!(shown(&f.doc, sheet, 0), "0");
+    assert_eq!(shown_under(&f.doc, sheet, 0, second).as_deref(), Some("2"));
+    assert_eq!(shown_under(&f.doc, sheet, 1, f.page).as_deref(), Some("Ablauf"));
+    let drawn = |doc: &Document, p: PageRef| {
+        let d = build(doc, p, &mut ApproxMeasure, &Options::default());
+        d.items.iter().filter_map(|it| if let ItemKind::Text(t) = &it.kind { Some(t.runs.iter().map(|r| r.text.as_str()).collect::<String>()) } else { None }).collect::<Vec<_>>().join("|")
+    };
+    assert!(drawn(&f.doc, f.page).contains("S 1"), "{}", drawn(&f.doc, f.page));
+    assert!(drawn(&f.doc, second).contains("S 2"), "{}", drawn(&f.doc, second));
+    assert!(drawn(&f.doc, second).contains("Zweite"), "{}", drawn(&f.doc, second));
+    // the background page itself shows what the engine computed
+    assert!(drawn(&f.doc, bg).contains("S 0"), "{}", drawn(&f.doc, bg));
+    // a field of another kind: None, it shows as it is
+    let width = Spec { formula: "Width", format: "0.0 u", unit: Some(Unit::Millimeters), kind: Kind::Number };
+    let (ix, _) = f.add(None, &width);
+    assert_eq!(shown_under(&f.doc, sheet, ix, second), None);
+}

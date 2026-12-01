@@ -16,7 +16,8 @@
 // The text comes as the file keeps it (Text: characters between cp, pp, tp and fld marks,
 // JD3): a cp mark selects the Character row for what follows, a pp mark the Paragraph row; a
 // field Visio wrote with its text inside shows that text, one without text inside (a field of
-// JFDiagrammer) its Field row's value in its format (field.rs); LF ends a paragraph,
+// JFDiagrammer) its Field row's value in its format (field.rs; (JD22) a page field of a
+// background page's shape shows the foreground page it is drawn under); LF ends a paragraph,
 // U+2028 breaks a line inside one, the last LF of a text is Visio's end mark and makes no empty
 // paragraph.  Character cells: Font, Size, Color, ColorTrans, Style (1 bold, 2 italic,
 // 4 underline, 8 small caps), Case (1 all caps, 2 initial caps), Pos (1 superscript,
@@ -34,7 +35,7 @@ use alloc::vec::Vec;
 
 use super::{Builder, Item, ItemKind, Paint, Stroke};
 use crate::cell::Value;
-use crate::document::{ShapeRef, SheetRef};
+use crate::document::{Owner, ShapeRef, SheetRef};
 use crate::geometry::{Path, Seg, Sub, Xform};
 use crate::names;
 use crate::sheet::{CellAddr, RowKey, SecKey};
@@ -490,6 +491,15 @@ impl Builder<'_, '_> {
     /// the text of the field in Field row ix (fld elements without cached text): its value in
     /// its format picture (field.rs)
     fn field_text(&self, sheet: SheetRef, ix: u32) -> String {
+        // (JD22 pages) a page field of a background page's shape shows the foreground page the
+        // background is drawn under (field::shown_under)
+        if let (Some(fg), Owner::Page(own)) = (self.drawing.page, self.top.owner) {
+            if own != fg {
+                if let Some(v) = crate::field::shown_under(self.doc, sheet, ix, fg) {
+                    return v;
+                }
+            }
+        }
         crate::field::shown(self.doc, sheet, ix)
     }
 

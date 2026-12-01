@@ -222,8 +222,9 @@ Row  Value = ABS(Width); Unit = mm; Format = "0 u"; Type = 2
 - `Value`: die Formel, deren Wert das Feld zeigt; `Format`: das Formatbild (Visios FORMAT, siehe
   `diagram_core::field`); `Type`: 0 Text, 2 Zahl, 5 Datum oder Uhrzeit, 6 Dauer, 7 Währung.
 - `Unit` ist ein Schlüssel des Werkzeugs, keine Visio-Zelle: die Einheit, in der das Feld den Wert
-  zeigt (`U` von `Value`; `mm`, `cm`, `m`, `in`, `ft`, `pt`, `deg` …). Ohne `Unit` zeigt eine Länge
-  in Zoll.
+  zeigt (`U` von `Value`; `mm`, `cm`, `m`, `in`, `ft`, `pt`, `deg` …; (JD22) `date` für ein Datum,
+  `U="DATE"`). Ohne `Unit` zeigt eine Länge in Zoll. `NOW()` rechnet beim Bauen mit einem festen
+  Datum (der Master behält einen Wert), die Zeichnung mit ihrer Uhr.
 - Beim Ablegen bekommt die Instanz den Text mit seinen Feldern; die Feldzeilen erbt sie vom Master,
   der Wert folgt jeder Änderung (`diagram_core::field::marked`, `instance::place`).
 - Im Einsatz: die Bemaßungen der Rack-Schablone (`rack_equipment/dim_*.master`) und die
@@ -592,6 +593,35 @@ damit er nicht mit Visios Mastern gleichen Namens in einer Datei zusammenfällt.
 - Text-Elemente zeigen ein Textfeld: Bezeichnung und Wert (`FORMAT` im Wertformat) nach
   `LabelPosition`; Rahmen und Füllung nach `Border` und `Fill`.
 - Prüfen: `diagramiotest --check --only datagraphics`, Gegenprobe `diagramiotest --write-dg DIR`.
+
+## Hintergründe und Rahmen (JD22)
+
+Die verborgene Schablone `backgrounds` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)
+liefert die Motive der Galerien Entwurf › Hintergründe (PG-09) und Entwurf › Rahmen und Titel
+(PG-10): sieben Hintergründe (`JFD Background - …`: Ton, Kopfband, Seitenleiste, Sockel, Keil,
+Raster, Passepartout) und sieben Rahmen mit Titel (`JFD Border - …`: Schlicht, Kopfleiste,
+Schriftfeld, Eckmarken, Doppellinie, Reiter, Fußzeile). Die Master schreibt `make_pages.py` (nach
+einer Änderung dort aufrufen und das Ergebnis committen); gemeinsame Abschnitte in `pages_common/`.
+Eigene Motive im NetLab-Stil, keine Kopien oder Nachahmungen von Visios Motiven.
+
+- **Seitengröße:** jeder Master ist eine Gruppe so groß wie die Seite, auf der er liegt
+  (`GUARD(ThePage!PageWidth)` …, gesperrt; `pages_common/page.inc`), seine Teile in den Koordinaten
+  der Gruppe. `size: 297 mm x 210 mm` gibt nur der Masterseite ihre Größe. Längen in Papiermaß
+  (`User.JFD_Unit` = 1 mm bzw. 0.04 in mal Zeichnungsmaßstab), Bänder wachsen mit der Seite in
+  Grenzen (`MIN`/`MAX`).
+- **Farben aus dem Design:** `THEMEGUARD` über `THEMEVAL("VariantColor1")` (Hauptfarbe der
+  Variante), `"VariantColor7"` (Schiefer), `"Light"`, `"Dark"`, Abstufungen mit `MSOTINT`. Design
+  und Variante färben die Motive um; keine festen Farben.
+- **Hintergründe:** der erste Teil (`Base`) füllt die Seite (Hintergrundfarbe färbt ihn), die
+  übrigen Teile liegen darüber.
+- **Rahmen und Titel:** Linien und Flächen in Teilen, ein Titel (Platzhalter in fünf Sprachen),
+  das Datum (`[Field]` `NOW()`, `Unit = date`) und die Seitenzahl (`PAGENUMBER()`). Auf einer
+  Hintergrundseite zeigt die Seitenzahl die Vordergrundseite, unter der sie gezeichnet wird
+  (`diagram_core::field::shown_under`, Annahme: wie Visio).
+- **Kennung:** `User.msvShapeCategories` `"Background"` bzw. `"Border"` (`pages_common/background.inc`,
+  `border.inc`; Annahme bis zur Visio-Gegenprobe).
+- Ansehen: `diagramiotest --write-jd22-pages-probe DIR` (`probeblatt-1.png` Hintergründe,
+  `probeblatt-2.png` Rahmen, je NetLab und Kontrast · Ziegel).
 
 ## Was in der `.vssx` steht
 

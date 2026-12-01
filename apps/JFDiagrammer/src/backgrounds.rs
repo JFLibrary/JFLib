@@ -9,6 +9,17 @@ use ui::Ui;
 
 use crate::Diagrammer;
 
+/// the hidden stencil of the motifs (stencils/backgrounds, written by stencils/make_pages.py)
+pub(crate) const STENCIL: &str = "backgrounds";
+
+/// User.msvShapeCategories of a background shape and of a border with title
+/// (stencils/pages_common/background.inc, border.inc); Annahme bis zur Visio-Gegenprobe: Visio
+/// erkennt seine Hintergründe und Rahmen an derselben Zelle
+#[allow(dead_code)] // (JD22 pages) the galleries use them (phase 2)
+pub(crate) const CAT_BACKGROUND: &str = "Background";
+#[allow(dead_code)] // (JD22 pages) the galleries use them (phase 2)
+pub(crate) const CAT_BORDER: &str = "Border";
+
 /// the module's state (Diagrammer::more)
 #[derive(Default)]
 pub(crate) struct State {}
