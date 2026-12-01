@@ -228,7 +228,12 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
         (Some(o), Some((_, pid))) => threads(&o.doc.comments, pid),
         _ => Vec::new(),
     };
-    if list.is_empty() && app.comments.new_for.is_none() {
+    // (DF-11) the annotations of Visio 2003-2010 on this page, read only
+    let notes: Vec<comments::Note> = match (app.opened.as_ref(), shown) {
+        (Some(o), Some((_, pid))) => comments::annotations(&o.doc).into_iter().filter(|n| n.page == pid).collect(),
+        _ => Vec::new(),
+    };
+    if list.is_empty() && notes.is_empty() && app.comments.new_for.is_none() {
         let hint = if editable { t("Wählen Sie ein Shape aus, und klicken Sie auf Neuer Kommentar.") } else { t("Diese Zeichnung kann keine Kommentare aufnehmen.") };
         ui.empty_state(JD_COMMENTS, t("Keine Kommentare auf dieser Seite"), hint);
     }
@@ -330,6 +335,26 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
                 ui.spacer(4);
                 ui.separator();
             }
+        }
+    }
+    if !notes.is_empty() {
+        ui.spacer(8);
+        ui.text(TS_BODY_STRONG, t("Anmerkungen aus älteren Visio-Versionen"));
+        ui.next_size(-1, 0);
+        ui.text(TS_CAPTION | TX_WRAP | TX_SECONDARY, t("Sie bleiben in der Zeichnung, wie sie sind, und lassen sich hier nicht ändern."));
+        for n in &notes {
+            ui.spacer(4);
+            ui.box_begin(0, BOX_H, 8);
+            let who = if n.reviewer.is_empty() { String::from(t("Unbekannter Autor")) } else { n.reviewer.clone() };
+            ui.text(TS_BODY_STRONG, &who);
+            if let Some(d) = n.date {
+                let (y, mo, da, h, mi, sec, _) = diagram_core::field::civil(d);
+                let c = datetime::Civil::new(y as i32, mo as u8, da as u8, h as u8, mi as u8, sec as u8);
+                ui.text(TS_CAPTION | TX_SECONDARY, &ui::i18n::fmt_date_time(&c));
+            }
+            ui.box_end();
+            ui.next_size(-1, 0);
+            ui.text(TS_BODY | TX_WRAP, &n.text);
         }
     }
     ui.scroll_end();

@@ -9,6 +9,9 @@
 //   Comments::author(id)            an author entry
 //   Comments::tagged(page)          the shapes of a page that carry a comment (their tags)
 //   Who { name, initials }          who writes (the app's options Benutzername, Initialen)
+//   annotations(doc) -> Vec<Note>   DF-11: the markup comments of Visio 2003-2010 (the page
+//                                   sheets' Annotation rows, their reviewers in the document
+//                                   sheet's Reviewer rows), read only; they stay in the sheets
 //
 //   Transactions (one undo step each, like every edit; `now` is the time as the file keeps it,
 //   an xs:dateTime the app gives, e.g. "2026-12-01T10:20:30"):
@@ -29,7 +32,10 @@ use alloc::collections::BTreeSet;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use crate::document::{Document, SheetRef};
 use crate::edit::{EditError, Transaction};
+use crate::names;
+use crate::sheet::SecKey;
 
 /// the comments of a document
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -216,6 +222,53 @@ impl Comments {
         self.list.retain(|c| !gone.contains(&c.id));
         true
     }
+}
+
+/// an annotation of Visio 2003-2010 (a row of a page sheet's Annotation section)
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Note {
+    /// the page's ID
+    pub page: u32,
+    /// the reviewer's name and initials (the Reviewer row its ReviewerID names; empty when none)
+    pub reviewer: String,
+    pub initials: String,
+    /// when it was written / changed (days since 30 Dec 1899, as Visio's dates)
+    pub date: Option<f64>,
+    pub edit_date: Option<f64>,
+    /// the text
+    pub text: String,
+    /// where it sits on the page (inches)
+    pub x: f64,
+    pub y: f64,
+}
+
+/// the annotations of the older Visio versions on every page, in page order
+pub fn annotations(doc: &Document) -> Vec<Note> {
+    // the reviewers: ReviewerID -> (name, initials); a row without the cell counts by its index
+    let reviewers: Vec<(f64, String, String)> = doc
+        .section_rows(SheetRef::Document, SecKey::one(names::REVIEWER))
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (r.num("ReviewerID").unwrap_or(i as f64), String::from(r.text("Name").unwrap_or("")), String::from(r.text("Initials").unwrap_or(""))))
+        .collect();
+    let mut out = Vec::new();
+    for p in doc.pages() {
+        let Some(id) = doc.page(p).map(|x| x.header.id) else { continue };
+        for r in doc.section_rows(SheetRef::Page(p), SecKey::one(names::ANNOTATION)) {
+            let who = r.num("ReviewerID").and_then(|rid| reviewers.iter().find(|x| x.0 == rid));
+            out.push(Note {
+                page: id,
+                reviewer: who.map(|w| w.1.clone()).unwrap_or_default(),
+                initials: who.map(|w| w.2.clone()).unwrap_or_default(),
+                date: r.num("Date"),
+                edit_date: r.num("EditDate"),
+                text: String::from(r.text("Comment").unwrap_or("")),
+                x: r.num("X").unwrap_or(0.0),
+                y: r.num("Y").unwrap_or(0.0),
+            });
+        }
+    }
+    out
 }
 
 fn with_comments<T>(tx: &mut Transaction, f: impl FnOnce(&mut Comments) -> Result<T, EditError>) -> Result<T, EditError> {

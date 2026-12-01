@@ -4,7 +4,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::*;
-use crate::document::{DocKind, Document, Owner, PageRef, ShapeRef};
+use crate::document::{DocKind, Document, Owner, PageRef, ShapeRef, SheetRef};
 use crate::shape::ShapeKind;
 
 fn who(n: &str, i: &str) -> Who {
@@ -154,4 +154,39 @@ fn strange_threads_end() {
     assert!(!c.drop_for(1, Some(&[2u32].into_iter().collect())));
     assert!(c.drop_for(1, None));
     assert!(c.list.is_empty());
+}
+
+#[test]
+fn annotations_of_older_versions() {
+    use crate::cell::Value;
+    use crate::sheet::{CellAddr, SecKey};
+    let (mut doc, pages, _) = fx();
+    let rev = SecKey::one(doc.intern("Reviewer"));
+    let ann = SecKey::one(doc.intern("Annotation"));
+    let sym: alloc::collections::BTreeMap<&str, crate::strings::Sym> =
+        ["Name", "Initials", "ReviewerID", "X", "Y", "Date", "Comment"].into_iter().map(|n| (n, doc.intern(n))).collect();
+    let mut tx = doc.transaction("setup");
+    let r0 = tx.add_row(SheetRef::Document, rev, None, None).unwrap();
+    let r1 = tx.add_row(SheetRef::Document, rev, None, None).unwrap();
+    for (row, name, ini, id) in [(r0, "Anna Berg", "AB", 1.0), (r1, "Carl Dorn", "CD", 2.0)] {
+        tx.set_string(SheetRef::Document, &CellAddr::row(rev, row, sym["Name"]), name).unwrap();
+        tx.set_string(SheetRef::Document, &CellAddr::row(rev, row, sym["Initials"]), ini).unwrap();
+        let a = CellAddr::row(rev, row, sym["ReviewerID"]);
+        tx.set_formula(SheetRef::Document, &a, &alloc::format!("{id}")).unwrap();
+        tx.set_result(SheetRef::Document, &a, Value::Num(id), None).unwrap();
+    }
+    let sheet = SheetRef::Page(pages[1]);
+    let row = tx.add_row(sheet, ann, None, None).unwrap();
+    for (n, v) in [("X", 2.5), ("Y", 1.0), ("ReviewerID", 2.0), ("Date", 45000.5)] {
+        let a = CellAddr::row(ann, row, sym[n]);
+        tx.set_formula(sheet, &a, &alloc::format!("{v}")).unwrap();
+        tx.set_result(sheet, &a, Value::Num(v), None).unwrap();
+    }
+    tx.set_string(sheet, &CellAddr::row(ann, row, sym["Comment"]), "Alte Anmerkung").unwrap();
+    tx.commit();
+    let notes = annotations(&doc);
+    assert_eq!(notes.len(), 1);
+    let n = &notes[0];
+    assert_eq!((n.page, n.reviewer.as_str(), n.initials.as_str(), n.text.as_str()), (page_id(&doc, pages[1]), "Carl Dorn", "CD", "Alte Anmerkung"));
+    assert_eq!((n.x, n.y, n.date, n.edit_date), (2.5, 1.0, Some(45000.5), None));
 }
