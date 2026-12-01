@@ -1359,6 +1359,14 @@ Assistenz	Assistant	Asistente	Assistente	Assistant
 Beratung	Consultant	Consultor	Consulente	Consultant
 Freie Stelle	Vacancy	Vacante	Posto vacante	Poste vacant
 Mitarbeitende	Staff	Personal	Personale	Personnel
+Höhe vergrößern	Increase Height	Aumentar alto	Aumenta altezza	Augmenter la hauteur
+Höhe verkleinern	Decrease Height	Reducir alto	Riduci altezza	Réduire la hauteur
+Breite vergrößern	Increase Width	Aumentar ancho	Aumenta larghezza	Augmenter la largeur
+Breite verkleinern	Decrease Width	Reducir ancho	Riduci larghezza	Réduire la largeur
+Mehrere Bilder	Multiple Pictures	Varias imágenes	Più immagini	Plusieurs images
+Bilder in {} von {} Karten eingefügt	Pictures inserted into {} of {} cards	Imágenes insertadas en {} de {} tarjetas	Immagini inserite in {} di {} schede	Images insérées dans {} cartes sur {}
+In „{}“ ist kein Bild, das wie eine Karte heißt.	There is no picture in “{}” named like a card.	En «{}» no hay ninguna imagen con el nombre de una tarjeta.	In «{}» non c'è nessuna immagine con il nome di una scheda.	Dans « {} », aucune image ne porte le nom d'une carte.
+Die Bilder lassen sich nicht einfügen.	The pictures cannot be inserted.	No se pueden insertar las imágenes.	Impossibile inserire le immagini.	Impossible d'insérer les images.
 Bild	Picture	Imagen	Immagine	Image
 Bild löschen	Delete Picture	Eliminar imagen	Elimina immagine	Supprimer l'image
 Bild ein-/ausblenden	Show/Hide Picture	Mostrar u ocultar imagen	Mostra/nascondi immagine	Afficher/masquer l'image

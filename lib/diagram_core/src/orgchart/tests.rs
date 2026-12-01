@@ -857,6 +857,42 @@ fn the_kind_changes_and_the_rest_stays() {
     assert_eq!(user_num(&f.doc, n, PHOTO), Some(0.0));
 }
 
+#[test]
+fn cards_grow_and_shrink_about_their_middles() {
+    let mut f = fx();
+    let e = f.card(Kind::Executive, [5.0, 8.0]);
+    let a = f.card(Kind::Position, [3.0, 6.0]);
+    let b = f.card(Kind::Position, [7.0, 6.0]);
+    f.line(e, a);
+    f.line(e, b);
+    let page = f.page;
+    let (mid, w0) = (f.mid(e), f.bounds(e)[2] - f.bounds(e)[0]);
+    // Breite vergrößern on every card: wider about the middle, the tree apart again
+    let (changed, change) = f.edit(|tx, eng| resize(tx, eng, page, &[e, a, b], 0.5, 0.0));
+    assert!(changed);
+    let be = f.bounds(e);
+    assert!(close(be[2] - be[0], w0 + 0.5) && close(be[3] - be[1], H));
+    assert!(close(f.mid(e)[0], mid[0]) && close(f.mid(e)[1], mid[1]), "the root keeps its middle");
+    let ch = chart(&f.doc, f.owner);
+    assert_apart(&f, &ch.cards, 0.1);
+    // one undo step takes it back
+    let mut doc = f.doc.clone();
+    assert!(change.unwrap().undo(&mut doc));
+    let bu = ops::bounds(&doc, &[e]).unwrap();
+    assert!(close(bu[2] - bu[0], w0));
+    // Höhe verkleinern far below the smallest side: MIN_SIDE
+    f.edit(|tx, eng| resize(tx, eng, page, &[a], 0.0, -5.0));
+    let ba = f.bounds(a);
+    assert!(close(ba[3] - ba[1], MIN_SIDE), "{ba:?}");
+    // nothing left to shrink: no change
+    let (again, _) = f.edit(|tx, eng| resize(tx, eng, page, &[a], 0.0, -1.0));
+    assert!(!again);
+    // a line is no card
+    let line = f_line(&f.doc, f.owner);
+    let (none, _) = f.edit(|tx, eng| resize(tx, eng, page, &[line], 1.0, 1.0));
+    assert!(!none);
+}
+
 // the first line of the page
 fn f_line(doc: &Document, owner: Owner) -> ShapeRef {
     doc.top_shapes(owner).find(|&s| glue::is_one_d(doc, s)).unwrap()

@@ -20,8 +20,8 @@
 //                                  (child's old one goes), the superior's tree laid out
 //   superior_at(doc, owner, p, skip) / dropped(tx, eng, owner, shape, line)   Ablegen auf
 //                                  Vorgesetzte: a card dropped on a card reports to it
-//   set_arrangement, move_in_order, set_spacing, collapse / expand, set_style, show_photo,
-//   text_edited, fit_to_page, set_photo / remove_photo   the commands of the Organigramm tab
+//   set_arrangement, move_in_order, set_spacing, collapse / expand, set_style, resize,
+//   show_photo, text_edited, fit_to_page, set_photo / remove_photo   the commands of the Organigramm tab
 //                                  (RK-04); a photo is a picture subshape in the card's photo slot
 //   set_kind(tx, eng, cards, m, lang)   Positionstyp ändern: the cards replaced by another master,
 //                                  the tree, the card's cells and its photo kept
@@ -1004,6 +1004,48 @@ pub fn set_style(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], sty
     }
     eng.recalc(tx, &sheets)?;
     Ok(())
+}
+
+/// the smallest side Höhe / Breite verkleinern leaves a card (inches of paper)
+pub const MIN_SIDE: f64 = 0.25;
+
+/// Höhe / Breite vergrößern, verkleinern: the cards among `cards` wider by `dw` and higher by
+/// `dh` (drawing units) about their middles, no side below MIN_SIDE of paper; their trees laid
+/// out again (the roots stay) -> whether a card changed
+pub fn resize(tx: &mut Transaction, eng: &mut Engine, page: PageRef, cards: &[ShapeRef], dw: f64, dh: f64) -> Result<bool, EditError> {
+    let k = crate::pagesetup::scale(tx.doc(), page);
+    let min = MIN_SIDE / if k > EPS { k } else { 1.0 };
+    let mut changed = Vec::new();
+    for &c in cards {
+        if !is_card(tx.doc(), c) {
+            continue;
+        }
+        let f = ops::frame(tx.doc(), c);
+        let (w, h) = ((f.w + dw).max(min.min(f.w)), (f.h + dh).max(min.min(f.h)));
+        if (w - f.w).abs() <= 1e-9 && (h - f.h).abs() <= 1e-9 {
+            continue;
+        }
+        let xf = crate::geometry::Xform::translate((f.w - w) * 0.5, (f.h - h) * 0.5).then(&f.xf);
+        ops::set_frame(tx, eng, c, &ops::Frame { xf, w, h })?;
+        let mut sheets = Vec::new();
+        push_tree(tx.doc(), c, &mut sheets);
+        eng.recalc(tx, &sheets)?;
+        changed.push(c);
+    }
+    if changed.is_empty() {
+        return Ok(false);
+    }
+    let owner = Owner::Page(page);
+    let ch = chart(tx.doc(), owner);
+    let mut roots: Vec<ShapeRef> = Vec::new();
+    for &c in &changed {
+        let r = ch.root_of(c);
+        if !roots.contains(&r) {
+            roots.push(r);
+        }
+    }
+    relayout(tx, eng, owner, &roots, &Opts::from_page(tx.doc(), page))?;
+    Ok(true)
 }
 
 /// Bild ein-/ausblenden: the photo frame of `cards` (User.JFD_ShowPhoto)

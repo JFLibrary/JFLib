@@ -2,7 +2,7 @@
 // on diagram_core::orgchart
 //
 //   owns(id)                   the register's commands and the menu rows (0x1D00..0x1D1B,
-//                              0x1D20..0x1D2F; Vergleichen and Synchronisieren are P3,
+//                              0x1D31..0x1D35, 0x1D20..0x1D2F; Vergleichen and Synchronisieren are P3,
 //                              cmds_later.rs; Importieren is the assistant, orgchart_wizard.rs)
 //   available(app, id)         when they can run: cards on the page, superiors, selected cards
 //   checked(app, id)           the arrangement, the card form, the kind, hidden subordinates, the
@@ -16,8 +16,9 @@
 //                              ones of the drawing)
 //
 // What a command acts on, as in Visio: Layout the selected cards that have subordinates, with none
-// of them selected every superior of the page; Kartenform and Bild ein-/ausblenden the selected
-// cards, else every card of the page; Nach links/oben, nach rechts/unten one selected card with
+// of them selected every superior of the page; Kartenform, Höhe, Breite and Bild ein-/ausblenden
+// the selected cards, else every card of the page, Mehrere Bilder the same from a folder (a
+// picture named like the card's Name, data::photo_for); Nach links/oben, nach rechts/unten one selected card with
 // its subordinates (its place among its superior's subordinates); Positionstyp ändern, Bild
 // löschen, Untergeordnete ein-/ausblenden the selected cards; Bild einfügen one selected card;
 // Neu layouten, Optimal an Seite anpassen, Abstand and Exportieren the page.  Untergeordnete ein-
@@ -57,6 +58,9 @@ pub(crate) const KINDS: [(Kind, u32); 7] = [
     (Kind::Staff, ORG_KIND_STAFF),
 ];
 
+// Höhe, Breite: the step on paper (inches; 2.54 mm)
+const SIZE_STEP: f64 = 0.1;
+
 // the arrangements in the order of the gallery, with their commands
 const ARRANGES: [(Arrange, u32); 6] = [
     (Arrange::Centred, ORG_ARR_CENTRED),
@@ -92,7 +96,7 @@ pub(crate) fn builtin(st: &Stencils) -> Option<&Loaded> {
 
 /// whether `id` is a command of the register or a menu row
 pub(crate) fn owns(id: u32) -> bool {
-    (ORG_LAYOUT..=ORG_EXPORT).contains(&id) || (MENU_ROWS..MENU_ROWS + MENU_ROWS_MAX as u32).contains(&id)
+    (ORG_LAYOUT..=ORG_EXPORT).contains(&id) || (ORG_HEIGHT_MORE..=ORG_PHOTOS).contains(&id) || (MENU_ROWS..MENU_ROWS + MENU_ROWS_MAX as u32).contains(&id)
 }
 
 fn kind_of(id: u32) -> Option<Kind> {
@@ -270,6 +274,21 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
             let cards = targets(app, &ch);
             let style = if id == ORG_STYLE_EDGE { 1 } else { 2 };
             edit(app, label, |tx, eng, _| orgchart::set_style(tx, eng, &cards, style));
+        }
+        ORG_HEIGHT_MORE | ORG_HEIGHT_LESS | ORG_WIDTH_MORE | ORG_WIDTH_LESS => {
+            let cards = targets(app, &ch);
+            let sign = if matches!(id, ORG_HEIGHT_MORE | ORG_WIDTH_MORE) { 1.0 } else { -1.0 };
+            let wide = matches!(id, ORG_WIDTH_MORE | ORG_WIDTH_LESS);
+            edit(app, label, |tx, eng, page| {
+                let k = diagram_core::pagesetup::scale(tx.doc(), page);
+                let step = sign * SIZE_STEP / if k > 1e-9 { k } else { 1.0 };
+                let (dw, dh) = if wide { (step, 0.0) } else { (0.0, step) };
+                orgchart::resize(tx, eng, page, &cards, dw, dh)
+            });
+        }
+        ORG_PHOTOS => {
+            let cards = targets(app, &ch);
+            crate::orgchart_ui::photos_open(app, ui, cards);
         }
         ORG_PHOTO_INSERT => {
             if let [card] = sel.as_slice() {

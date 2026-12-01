@@ -17,7 +17,9 @@
 //   moved(tx, eng, owner, shapes, done)   one card moved with the mouse onto another card
 //                            reports to it; back onto its own superior the tree is laid out again
 //   text_edited(tx, eng, s)  a card typed over: its lines into Name and Title, the fields back
-//   photo_open / export_open the file dialogs of Bild einfügen and Exportieren
+//   photo_open / photos_open / export_open   the file dialogs of Bild einfügen, Mehrere
+//                            Bilder (a folder: each card gets the picture named like its Name,
+//                            data::photo_for, in one undo step) and Exportieren
 //   dialogs(app, ui)         every pass: a card's menu rows, the selection after a marker, the
 //                            dialogs
 //
@@ -58,6 +60,8 @@ pub(crate) struct OrgState {
     photo_dlg: Shared<i32>,
     photo_path: String,
     photo_card: Option<ShapeRef>,
+    // Mehrere Bilder: the cards (not empty: the dialog picks a folder)
+    photo_many: Vec<ShapeRef>,
     // Exportieren: the save dialog, its path
     export_dlg: Shared<i32>,
     export_path: String,
@@ -77,6 +81,7 @@ impl Default for OrgState {
             photo_dlg: Shared::new(0),
             photo_path: String::new(),
             photo_card: None,
+            photo_many: Vec::new(),
             export_dlg: Shared::new(0),
             export_path: String::new(),
             multi: Shared::new(0),
@@ -329,6 +334,30 @@ pub(crate) fn photo_open(app: &mut Diagrammer, ui: &mut Ui, card: ShapeRef) {
         }
     }
     st.photo_card = Some(card);
+    st.photo_many.clear();
+    st.photo_dlg.set(1);
+    ui.repass();
+}
+
+/// Mehrere Bilder: the folder dialog for `cards` (it starts in the folder of the last picture,
+/// in scripts at --picture-dir)
+pub(crate) fn photos_open(app: &mut Diagrammer, ui: &mut Ui, cards: Vec<ShapeRef>) {
+    if cards.is_empty() {
+        return;
+    }
+    let st = &mut app.org;
+    if st.photo_path.is_empty() {
+        if let Some(d) = plat::arg_value("--picture-dir") {
+            let d = if d.starts_with('/') || d.get(1..2) == Some(":") { d } else { format!("{}/{}", plat::cwd(), d) };
+            st.photo_path = format!("{}/", d.trim_end_matches(['/', '\\']));
+        }
+    }
+    // a folder: the picture's folder
+    if !st.photo_path.ends_with(['/', '\\']) {
+        st.photo_path = st.photo_path.rsplit_once(['/', '\\']).map_or_else(String::new, |(d, _)| format!("{d}/"));
+    }
+    st.photo_card = None;
+    st.photo_many = cards;
     st.photo_dlg.set(1);
     ui.repass();
 }
@@ -341,10 +370,20 @@ fn photo_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     }
     // i18n
     let exts = [t("png;jpg;jpeg;gif=Bilder"), t("=Alle Dateien")];
-    if ui.filedlg(ID_PHOTO, FD_OPEN, &dlg, &mut app.org.photo_path, 4096, &exts) & EV_ACT == 0 {
+    let many = !app.org.photo_many.is_empty();
+    let (flags, exts): (u32, &[&str]) = if many { (FD_FOLDER, &[]) } else { (FD_OPEN, &exts) };
+    if ui.filedlg(ID_PHOTO, flags, &dlg, &mut app.org.photo_path, 4096, exts) & EV_ACT == 0 {
+        if dlg.get() == 0 {
+            app.org.photo_many.clear();
+        }
         return;
     }
     let path = ui.filedlg_paths().into_iter().next().unwrap_or_else(|| app.org.photo_path.clone());
+    if many {
+        let cards = core::mem::take(&mut app.org.photo_many);
+        photos_from(app, ui, &path, &cards);
+        return;
+    }
     let name = String::from(plat::display_name(&path));
     let Some(card) = app.org.photo_card.take() else { return };
     let fail = |app: &mut Diagrammer, why: &str| app.error = Some((tf("„{}“ kann nicht eingefügt werden.", &[&name]), String::from(why)));
@@ -362,6 +401,56 @@ fn photo_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     }
     match edit_doc::edit(o, commands::label(ORG_PHOTO_INSERT), true, |tx, eng| orgchart::set_photo(tx, eng, card, &bytes)) {
         Ok(_) => ui.announce(&tf("Bild in „{}“ eingefügt", &[&edit_canvas::shape_label(&o.doc, card)]), LIVE_POLITE),
+        Err(e) => fail(app, &format!("{e:?}")),
+    }
+    ui.repass();
+}
+
+// Mehrere Bilder: the pictures of folder `dir` named like the cards (data::photo_for) into them,
+// one undo step; how many found is announced, none is a notice
+fn photos_from(app: &mut Diagrammer, ui: &mut Ui, dir: &str, cards: &[ShapeRef]) {
+    let dir = String::from(dir.trim().trim_end_matches(['/', '\\']));
+    let shown = String::from(plat::display_name(&dir));
+    let fail = |app: &mut Diagrammer, why: &str| app.error = Some((String::from(t("Die Bilder lassen sich nicht einfügen.")), String::from(why)));
+    let mut files = Vec::new();
+    let listed = plat::policy::fs_allowed(&dir, plat::policy::FS_READ)
+        && plat::dir_list(&dir, &mut |n, is_dir, _| {
+            if !is_dir {
+                files.push(String::from(n));
+            }
+        });
+    if !listed {
+        fail(app, t("Der Ordner ist nicht vorhanden."));
+        return;
+    }
+    files.sort();
+    let Some(o) = app.opened.as_mut() else { return };
+    // each card's picture, read and known (PNG, JPEG, GIF)
+    let mut found: Vec<(ShapeRef, Vec<u8>)> = Vec::new();
+    for &c in cards {
+        if !orgchart::is_card(&o.doc, c) {
+            continue;
+        }
+        let p = data::Person { name: orgchart::field(&o.doc, c, "Name"), ..Default::default() };
+        let Some(i) = data::photo_for(&p, &files) else { continue };
+        let Some(bytes) = plat::read_file(&format!("{dir}/{}", files[i])) else { continue };
+        if ops::probe_picture(&bytes).is_some_and(|i| matches!(i.format, ops::PictureFormat::Png | ops::PictureFormat::Jpeg | ops::PictureFormat::Gif)) {
+            found.push((c, bytes));
+        }
+    }
+    if found.is_empty() {
+        fail(app, &tf("In „{}“ ist kein Bild, das wie eine Karte heißt.", &[&shown]));
+        ui.repass();
+        return;
+    }
+    let n = found.len();
+    match edit_doc::edit(o, commands::label(ORG_PHOTOS), true, |tx, eng| {
+        for (c, bytes) in &found {
+            orgchart::set_photo(tx, eng, *c, bytes)?;
+        }
+        Ok(())
+    }) {
+        Ok(()) => ui.announce(&tf("Bilder in {} von {} Karten eingefügt", &[&format!("{n}"), &format!("{}", cards.len())]), LIVE_POLITE),
         Err(e) => fail(app, &format!("{e:?}")),
     }
     ui.repass();

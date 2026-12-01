@@ -506,6 +506,12 @@ commands! {
     ORG_COMPARE = 0x1D1C, "Vergleichen", JD_ORG_COMPARE, JD_ORG_COMPARE_L;
     ORG_SYNC = 0x1D1D, "Synchronisieren", JD_ORG_SYNC, JD_ORG_SYNC_L;
     ORG_IMPORT = 0x1D30, "Organigramm-Assistent", JD_ORG_IMPORT, JD_ORG_IMPORT_L;
+    // Shapes › Höhe, Breite; Bild › Mehrere Bilder (orgchart_cmds.rs)
+    ORG_HEIGHT_MORE = 0x1D31, "Höhe vergrößern", JD_ORG_HEIGHT_MORE, 0;
+    ORG_HEIGHT_LESS = 0x1D32, "Höhe verkleinern", JD_ORG_HEIGHT_LESS, 0;
+    ORG_WIDTH_MORE = 0x1D33, "Breite vergrößern", JD_ORG_WIDTH_MORE, 0;
+    ORG_WIDTH_LESS = 0x1D34, "Breite verkleinern", JD_ORG_WIDTH_LESS, 0;
+    ORG_PHOTOS = 0x1D35, "Mehrere Bilder", JD_ORG_PICTURES_MULTIPLE, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)

@@ -372,8 +372,8 @@ static ORG_KIND_MENU: [It; 7] = [C(ORG_KIND_EXECUTIVE), C(ORG_KIND_MANAGER), C(O
 static ORG: [Group; 5] = [
     Group("Layout", 0, &[Col::BigMenu(ORG_LAYOUT, &ORG_LAYOUT_MENU), Col::Big(ORG_RELAYOUT), Col::Small(&[Sm::Btn(ORG_FIT)])]),
     Group("Anordnen", 0, &[Col::Small(&[Sm::Btn(ORG_SPACE_MORE), Sm::Btn(ORG_SPACE_LESS)]), Col::Small(&[Sm::Btn(ORG_MOVE_BACK), Sm::Btn(ORG_MOVE_ON), Sm::Btn(ORG_COLLAPSE)])]),
-    Group("Shapes", 0, &[Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)])]),
-    Group("Bild", 0, &[Col::Big(ORG_PHOTO_INSERT), Col::Small(&[Sm::Btn(ORG_PHOTO_DELETE), Sm::Btn(ORG_PHOTO_SHOW)])]),
+    Group("Shapes", 0, &[Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)]), Col::Small(&[Sm::Btn(ORG_HEIGHT_MORE), Sm::Btn(ORG_HEIGHT_LESS)]), Col::Small(&[Sm::Btn(ORG_WIDTH_MORE), Sm::Btn(ORG_WIDTH_LESS)])]),
+    Group("Bild", 0, &[Col::Big(ORG_PHOTO_INSERT), Col::Small(&[Sm::Btn(ORG_PHOTOS), Sm::Btn(ORG_PHOTO_DELETE), Sm::Btn(ORG_PHOTO_SHOW)])]),
     Group("Organisationsdaten", 0, &[Col::Big(ORG_IMPORT), Col::Big(ORG_EXPORT), Col::Small(&[Sm::Btn(ORG_COMPARE), Sm::Btn(ORG_SYNC)])]),
 ];
 
