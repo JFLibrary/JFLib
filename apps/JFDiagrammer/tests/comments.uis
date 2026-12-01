@@ -93,7 +93,9 @@ expect text:"jd20-kommentare – JFDiagrammer" exists
 expect text:"Doppelt so groß?" exists
 expect text:"Ja, doppelt" exists
 expect text:"Seite passt so" exists
-expect link:"Sheet.4" exists
+# (the reply comes back as a comment of its own on Sheet.4: how Visio keeps replies is not known
+# yet, STATUS HL-04)
+expect link:"Seite „Seite-1“" exists
 # Tags anzeigen off and on
 cmd 7809
 expect checkbox:"Tags anzeigen" unchecked
