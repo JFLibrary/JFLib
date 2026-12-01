@@ -311,6 +311,13 @@ fn field_marks_in_written_text() {
     }
     // a "{" before a mark stays a character
     assert_eq!(marked("{{fld 2}}").items, alloc::vec![TextItem::Chars("{".into()), TextItem::Field(2), TextItem::Chars("}".into())]);
+    // (JD28) "{cp N}" starts the run of Character row N; not a field
+    let t = marked("{fld 0}\n{cp 1}{fld 1}");
+    assert_eq!(t.items, alloc::vec![TextItem::Field(0), TextItem::Chars("\n".into()), TextItem::Cp(1), TextItem::Field(1)]);
+    assert_eq!(marks(&t), alloc::vec![0, 1]);
+    for plain in ["{cp}", "{cp x}", "{cp 1", "{CP 1}"] {
+        assert_eq!(marked(plain).items, alloc::vec![TextItem::Chars(plain.into())], "{plain}");
+    }
     // the mark shows its field's value in the shape
     let mut f = fx(None);
     let (ix, _) = f.add(None, &Spec { formula: "PAGENAME()", format: "", unit: None, kind: Kind::Text });
