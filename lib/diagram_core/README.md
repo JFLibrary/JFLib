@@ -48,6 +48,11 @@ viewer draws are there; glue, connector routing and layout follow.
   (variants, connector scheme, line ends, font styles) -- written as a theme part, JFLib's own
   designs (NetLab, Contour, Contrast, four variants each), and applying a design or variant to a
   page or the document in one undoable step; themed cells follow by recalculation.
+- **Accessibility** (`a11y`): a shape's alternative text and reading order in the cells Visio
+  uses for them, its QuickInfo, and a check after WCAG 2.2 that lists shapes without a name for
+  screen readers, text that reads badly against what lies under it (the contrast ratio of the
+  colours the display list draws), pages with the names they were made with and a reading order
+  with gaps or duplicates.
 
 ```rust
 use jflib::diagram_core::{CellAddr, Document, SheetRef, Unit};

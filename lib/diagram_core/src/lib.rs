@@ -88,6 +88,11 @@
 //                                 colour by value from a shape's data as Visio keeps them (a
 //                                 hidden master per graphic, callout instances as subshapes),
 //                                 the legend of lists and containers (DA-07, DA-08, ST-08)
+//   a11y::*                       (JD20) accessibility: a shape's alternative text and reading
+//                                 order (User.visAltText, visAltDescription, visNavOrder), its
+//                                 QuickInfo (Comment), the checks of Überprüfen › Barrierefreiheit
+//                                 (missing alternative text, low text contrast after WCAG,
+//                                 default page names, the reading order; RU-03, ZF-18, HL-03)
 //   report::*                     (JD19) shape reports: Visio's report definitions as a model
 //                                 (their XML and the document sheet's visPropRptN rows are
 //                                 diagram_io::report), run into a table with groups and
@@ -102,6 +107,7 @@
 
 extern crate alloc;
 
+pub mod a11y;
 pub mod autoconn;
 mod cell;
 pub mod data;

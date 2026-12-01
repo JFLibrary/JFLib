@@ -46,6 +46,9 @@
 02D | more_shapes | 16 | P1 | Weitere Shapes | Seitenleiste | Raster mit Pfeil nach rechts
 02E | dialog_launcher | 16 | P1 | Dialogstarter | Menüband, Gruppen | Ecke mit Pfeil nach rechts unten
 02F | ribbon_collapse | 16 | P2 | Menüband reduzieren | Menüband | Winkel nach oben
+# (JD20 a11y) the link history (HL-06): Zurück, Vorwärts; numbers from 2E0
+2E0 | link_back | 16 | P2 | Zurück (Link) | Schnellzugriff, Kontextmenü der Seite | Pfeil nach links
+2E1 | link_forward | 16 | P2 | Vorwärts (Link) | Schnellzugriff, Kontextmenü der Seite | Pfeil nach rechts
 
 [start_text] Start: Zwischenablage, Schriftart, Absatz
 005 | format_painter | 16 32 | P1 | Format übertragen | Start · Zwischenablage | flacher Pinsel (abgenommen)

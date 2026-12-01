@@ -45,6 +45,10 @@
 // QuickInfo, ends glue to vertices, handles, control points (Kleben an) and guides, the
 // connection point tool (SE_CPOINT), several vertices and arcs' handles in vertex editing
 // (glue_tools.rs).
+// (JD20 a11y) A shape's QuickInfo (its Comment cell) shows when the pointer rests on it, before its
+// link's (dlg_screen_tip::hover_tip); screen readers and scripts name a shape by its alternative
+// text first (shape_label), its description is the record's, and the records and Tab follow the
+// page's reading order (visNavOrder, diagram_core::a11y; ZF-18).
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -473,13 +477,15 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     let paint: Option<Rc<dyn DgPaint>> = paint.map(|p| p as Rc<dyn DgPaint>);
     // (JD8 rest) a shape with a hyperlink under the pointer: the link pointer and its QuickInfo;
     // Ctrl+click follows the link, and the edit layer does not see that press (dlg_link.rs)
+    // (JD20) also a shape with a QuickInfo of its own; the third field: it has a link
     let link = link_hover(app, ui, k);
-    if link.is_some() {
+    let has_link = link.as_ref().is_some_and(|l| l.2);
+    if has_link {
         let cur = crate::dlg_link::cursor(app, ui);
         ui.cursor_next(cur);
     }
     // (JD15, SS-29) the Prompt of the connection point under the pointer while the points show
-    let prompt = if link.is_none() { prompt_hover(app, ui).or_else(|| crate::glue_tools::control_tip(app, ui)) } else { None };
+    let prompt = if !has_link { prompt_hover(app, ui).or_else(|| crate::glue_tools::control_tip(app, ui)) } else { None };
     ui.next_size(-1, -1);
     ui.diagram(id, &mut app.canvas, &dm, DG_EDIT, paint, ver);
     // (JD15, ZF-08) a page shown again gets its view back instead of the fit the page change
@@ -507,8 +513,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     if let Some((part, tip)) = &prompt {
         ui.tooltip_part(tip, *part);
     }
-    let follow = link.as_ref().filter(|_| ui.pressed() & (1 << BTN_LEFT) != 0 && ui.mods() & (MOD_CTRL | MOD_SHIFT | MOD_ALT) == MOD_CTRL && ui.last_state() & SS_HOVER as u32 != 0).map(|l| l.0);
-    if let Some((key, tip)) = &link {
+    let follow = link.as_ref().filter(|l| l.2 && ui.pressed() & (1 << BTN_LEFT) != 0 && ui.mods() & (MOD_CTRL | MOD_SHIFT | MOD_ALT) == MOD_CTRL && ui.last_state() & SS_HOVER as u32 != 0).map(|l| l.0);
+    if let (Some((key, tip, _)), None) = (&link, &prompt) {
         ui.tooltip_part(tip, *key);
     }
     // (JD21 glue) nothing with a QuickInfo under the pointer: the next one starts afresh (also
@@ -529,6 +535,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     // (JD21 groups) the open group, the selection (members first)
     let scope = crate::groups_view::scope(app);
     let sel_now: Vec<u64> = app.se.sel.iter().copied().collect();
+    // (JD20, ZF-18) Tab and the screen readers' records in the page's reading order
+    let order = reading_order(app);
     let evs = {
         let m = &app.model;
         let page = m.page;
@@ -543,7 +551,7 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         };
         // (JD15, RA-02) Ansicht › Führungslinien off: the guides neither show nor snap
         let guides: &[SeGuide] = if app.view_guides { &m.guides } else { &[] };
-        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &hitf };
+        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &hitf, order: &order };
         if follow.is_some() { Vec::new() } else { ui.shape_edit(id, &mut app.se, &mut app.canvas, &sm, tool) }
     };
     for ev in evs {
@@ -565,15 +573,19 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         let m = &app.model;
         let page = m.page;
         let doc = app.opened.as_ref().map(|o| &o.doc);
-        let label = |key: u64| -> String {
+        // (JD20, ZF-18) the alternative text's title names it, its description describes it
+        let label = |key: u64| -> (String, String) {
             match (doc, page) {
-                (Some(doc), Some(page)) => shape_label(doc, shape_of(page, key)),
-                _ => String::new(),
+                (Some(doc), Some(page)) => {
+                    let s = shape_of(page, key);
+                    (shape_label(doc, s), diagram_core::a11y::alt_text(doc, SheetRef::Shape(s)).description)
+                }
+                _ => (String::new(), String::new()),
             }
         };
         let nohit = |_: [f32; 2], _: f32, _: u64| 0u64;
         let guides: &[SeGuide] = if app.view_guides { &m.guides } else { &[] };
-        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &nohit };
+        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &nohit, order: &order };
         ui.shape_edit_sems(id, &mut app.se, &app.canvas, &sm, &label);
     }
     // page breaks, a guide being dragged out of a ruler
@@ -654,8 +666,9 @@ fn prompt_hover(app: &Diagrammer, ui: &Ui) -> Option<(u64, String)> {
 }
 
 // (JD8 rest) the top-level shape with a hyperlink under the pointer and its QuickInfo: with the
-// pointer tool, nothing being dragged or edited, no menu open
-fn link_hover(app: &Diagrammer, ui: &Ui, k: usize) -> Option<(u64, String)> {
+// pointer tool, nothing being dragged or edited, no menu open; (JD20) also a shape with a
+// QuickInfo of its own (the third field: a link follows a Ctrl+click)
+fn link_hover(app: &Diagrammer, ui: &Ui, k: usize) -> Option<(u64, String, bool)> {
     let vp = app.canvas.vp;
     let (mx, my) = ui.mouse();
     if tool_of(app) != SE_POINTER || app.se.busy() || app.text.is_some() || ui.popup_count() != 0 {
@@ -673,7 +686,18 @@ fn link_hover(app: &Diagrammer, ui: &Ui, k: usize) -> Option<(u64, String)> {
     if key == 0 {
         return None;
     }
-    crate::dlg_link::tip(app, shape_of(page, key)).map(|t| (key, t))
+    crate::dlg_screen_tip::hover_tip(app, shape_of(page, key)).map(|(t, l)| (key, t, l))
+}
+
+// (JD20, ZF-18) the keys of the page's top-level shapes in reading order (visNavOrder); empty
+// while no shape of the page has one (then the z-order is the reading order)
+fn reading_order(app: &Diagrammer) -> Vec<u64> {
+    let (Some(o), Some(page)) = (app.opened.as_ref(), app.model.page) else { return Vec::new() };
+    // (an open group lists its members as the top-level shapes: their order stays)
+    if !o.doc.top_shapes(Owner::Page(page)).any(|s| diagram_core::a11y::nav_order(&o.doc, s).is_some()) {
+        return Vec::new();
+    }
+    diagram_core::a11y::reading_order(&o.doc, page).into_iter().map(key_of).collect()
 }
 
 /// (JD18, DA-04) the top-level shape at a world point of the page shown, as a click finds it
@@ -688,9 +712,14 @@ pub(crate) fn shape_at(app: &Diagrammer, ui: &Ui, at: [f32; 2]) -> Option<ShapeR
     (key != 0).then(|| shape_of(page, key))
 }
 
-/// a shape's name for scripts and screen readers: its text (the first line), else its name
+/// a shape's name for scripts and screen readers: (JD20) its alternative text's title, else its
+/// text (the first line), else its name
 pub(crate) fn shape_label(doc: &Document, s: ShapeRef) -> String {
     let Some(sh) = doc.shape(s) else { return String::new() };
+    let alt = diagram_core::a11y::alt_text(doc, SheetRef::Shape(s)).title;
+    if !alt.trim().is_empty() {
+        return String::from(alt.trim());
+    }
     // (JD8 rest) fields count with the text they show
     let text = diagram_core::field::plain(doc, s);
     let line = text.split(['\n', '\u{2028}', '\u{2029}']).find(|l| !l.trim().is_empty()).unwrap_or("").trim();

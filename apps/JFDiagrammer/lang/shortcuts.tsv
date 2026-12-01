@@ -95,3 +95,7 @@ ZOOM_IN	Alt+F6	Alt+F6	Alt+F6	Alt+F6	Alt+F6
 ZOOM_OUT	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6
 FIT_WINDOW	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W
 SNAP_GLUE	Alt+F9	Alt+F9	Alt+F9	Alt+F9	Alt+F9
+# (JD20 a11y) the link history (HL-06): Alt+Left / Alt+Right, Office's Back and Forward in every
+# language (the canvas' arrow keys leave Alt alone; es Girar uses Alt+Shift+Left / Right)
+LINK_BACK	Alt+Left	Alt+Left	Alt+Left	Alt+Left	Alt+Left
+LINK_FORWARD	Alt+Right	Alt+Right	Alt+Right	Alt+Right	Alt+Right
