@@ -17,9 +17,10 @@
 //
 // Hooks in shared files (each marked "(JD22 view)"): shell::frame (the presentation instead of the
 // window), panes::status (the presentation button), edit_canvas (the corner, the rulers' zero point
-// and subdivisions, the grid's steps and origin), edit_text::frame (text zoom), stencils_drop (the
-// stamp keeps the tile armed, Esc ends it), options.rs (the two options), ribbon.rs (the launcher of
-// Anzeigen, Zeichnung zentrieren in Positionieren).
+// and subdivisions, the grid's steps and origin), edit_text::frame (text zoom; the mini toolbar's
+// widgets keep the editing), stencils_drop (the stamp keeps the tile armed, Esc ends it), options.rs
+// (the two options), ribbon.rs (the launcher of Anzeigen, Zeichnung zentrieren in Positionieren),
+// format_menus.rs (the font boxes with widget ids of their own).
 //
 // Visio's rules taken (Visio 16, help and ShapeSheet reference; Annahme where not checked in Visio):
 // * Präsentationsmodus shows the foreground pages one after the other (background pages only under
