@@ -41,7 +41,13 @@
 //   diagramiotest --write-jd27-previews DIR    (JD27) probeblatt-jd27.png alone: the process
 //                                         notations (stencil_process.rs)
 //   diagramiotest --write-jd28-probe DIR   (JD28) probeblatt-jd28.png and .vsdx: the organization
-//                                         chart cards and a small chart (stencil_orgchart.rs)
+//                                         chart cards, the helper shapes and a small chart
+//                                         (stencil_orgchart.rs); orgchart-alle.png and
+//                                         -alle-kontrast.png every master of the stencil
+//   diagramiotest --write-jd28-gegenprobe DIR   (JD28) the organization chart stencil, the
+//                                         template orgchart, a drawing from its starter, the
+//                                         probe sheet, every master and a chart built from data
+//                                         for the Visio counter-check
 //   diagramiotest --write-jd27-gegenprobe DIR   (JD27) the process stencils and the probe sheet
 //                                         for the Visio counter-check
 //   diagramiotest --write-templates DIR  (JD13) every form of JFDiagrammer's templates as .vstx,
@@ -333,8 +339,12 @@ fn run() -> i32 {
         return stencil_process::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd28-probe") {
-        // (JD28) probeblatt-jd28.png and .vsdx: the organization chart
+        // (JD28) probeblatt-jd28.png and .vsdx: the organization chart; every master
         return stencil_orgchart::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd28-gegenprobe") {
+        // (JD28) the stencil, the template and drawings for the Visio counter-check
+        return stencil_orgchart::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd29-overview") {
         // (JD29) <folder>-alle.png and -alle-kontrast.png of the software and database stencils
@@ -487,6 +497,10 @@ fn run() -> i32 {
         // (JD29) the software and database stencils
         if h.on("stencils/software") {
             stencil_software::run(&mut h);
+        }
+        // (JD28) the organization chart stencil and template
+        if h.on("stencils/orgchart") {
+            stencil_orgchart::run(&mut h);
         }
         if h.on("templates") {
             templates::run(&mut h);

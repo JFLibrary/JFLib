@@ -257,7 +257,7 @@ fn formula_text(doc: &Document, s: ShapeRef, cell: &str) -> String {
 }
 
 // the theme value the engine gives a cell of a shape
-fn themed_color(doc: &Document, s: ShapeRef, sec: Option<&str>, cell: &str) -> Option<u32> {
+pub(crate) fn themed_color(doc: &Document, s: ShapeRef, sec: Option<&str>, cell: &str) -> Option<u32> {
     use diagram_core::formula::{Color, Outcome, Val};
     let mut eng = Engine::new();
     let c = doc.sym(cell)?;

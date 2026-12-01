@@ -223,7 +223,14 @@ Row  Value = ABS(Width); Unit = mm; Format = "0 u"; Type = 2
   `diagram_core::field`); `Type`: 0 Text, 2 Zahl, 5 Datum oder Uhrzeit, 6 Dauer, 7 Währung.
 - `Unit` ist ein Schlüssel des Werkzeugs, keine Visio-Zelle: die Einheit, in der das Feld den Wert
   zeigt (`U` von `Value`; `mm`, `cm`, `m`, `in`, `ft`, `pt`, `deg` …). Ohne `Unit` zeigt eine Länge
-  in Zoll.
+  in Zoll. (JD28) `Unit = date`: ein Datum (`U="DATE"`), mit `Format = ""` im allgemeinen
+  Datumsformat der Sprache.
+- (JD28) `NOW()` und die Daten des Dokuments (`DOCCREATION()`, `DOCLASTSAVE()` …) rechnet das
+  Werkzeug auf einer festen Uhr (`stencil::BUILD_CLOCK`, 1. Januar 2000), damit gleiche Quellen
+  gleiche Bytes ergeben; die Instanz zeigt nach dem Ablegen die Uhr der App.
+- (JD28) **Formatmarke `{cp N}`**: ab hier gilt Zeile N von `[Character]` (Visios `<cp IX='N'/>`),
+  etwa ein fetter Name über einem schlichten Titel (`{fld 0}\n{cp 1}{fld 1}`). Eine Marke ohne ihre
+  Zeile ist ein Baufehler.
 - Beim Ablegen bekommt die Instanz den Text mit seinen Feldern; die Feldzeilen erbt sie vom Master,
   der Wert folgt jeder Änderung (`diagram_core::field::marked`, `instance::place`).
 - Im Einsatz: die Bemaßungen der Rack-Schablone (`rack_equipment/dim_*.master`) und die
@@ -517,6 +524,60 @@ Fünf Schablonen: `bpmn` (SH-015, BPMN-Grundelemente) und die drei Arbeitsfluss-
 - Prüfen: `diagramiotest --check --only stencils/process`, Ansicht
   `diagramiotest --write-jd27-previews DIR` (`probeblatt-jd27*.png`), Visio-Gegenprobe
   `diagramiotest --write-jd27-gegenprobe DIR`.
+
+## Organigramm (JD28)
+
+Die Schablone `orgchart` (Kategorie `business`, SH-049 Karten mit den Hilfs-Shapes aus SH-045)
+schreibt `make_orgchart.py` aus Tabellen (nach einer Änderung dort aufrufen und das Ergebnis
+committen, die `.master`-Dateien nicht von Hand ändern). Die App liest die Zellen über
+`diagram_core::orgchart` (Baum, Anordnungen, Ablegen auf Vorgesetzte) und `orgchart::data`
+(Organigramm-Assistent, Export). Reihenfolge: sieben Karten (die ersten sechs Schnell-Shapes), drei
+Linien, Teamrahmen, zwei Marken, zwei Titel.
+
+- **Karten** (Führung `Executive`, Leitung `Manager`, Position `Position`, Assistenz `Assistant`,
+  Beratung `Consultant`, Freie Stelle `Vacancy`, Mitarbeitende `Staff`): eine Gruppe. Das
+  Master-Shape zeichnet die Karte neutral (`QuickStyleFillColor`/`LineColor` 106, Variantenfarbe 7),
+  trägt Text, Shape-Daten und die Zellen der App (`DisplayMode 1`, `ObjType 1`: Linien weichen aus);
+  das Teil `Accent` zeichnet den Rand in der Farbe der Art (100–106, `FillForegnd =
+  THEMEGUARD(THEMEVAL("FillColor2"))`: die Variantenfarbe selbst, auch in Kontrast), das Teil
+  `Photo` Rahmen und Platzhalter des Fotos. Die freie Stelle ist gestrichelt (begründete Ausnahme).
+- **Text = Felder:** `{fld 0}\n{cp 1}{fld 1}` zeigt `Prop.Name` (fett, 9 pt) über `Prop.Title`
+  (8 pt); Mitarbeitende: der Titel über einer Zeile je Person (Text). Shape-Daten `Name`, `Title`,
+  `Department`, `Telephone`, `Email` mit Bezeichnung, QuickInfo und Vorgabe in fünf Sprachen.
+  Tippt der Nutzer auf der Karte, schreibt die App die Zeilen zurück in die Shape-Daten
+  (`orgchart::text_edited`).
+
+| Zelle | Inhalt |
+|---|---|
+| `User.JFD_OrgKind` | Art der Karte (`Executive` … `Staff`); woran `orgchart::is_card` eine Karte erkennt |
+| `User.JFD_OrgStyle` | Kartenform: 1 Leiste links, 2 Band oben (Organigramm › Shapes); Text, Foto und Rand folgen |
+| `User.JFD_ShowPhoto` | Foto-Platz links in der Karte (`PL`, `Pad`, `PS`: dort setzt `orgchart::set_photo` das Bild hin) |
+| `User.JFD_OrgLine` | an Linien: `Solid` (Berichtslinie), `Dotted` (fachlich), `Additional` (zweite direkte) |
+| `User.JFD_OrgExpand` | an den Marken: `Three` (Drei Positionen), `Multiple` (Mehrere Shapes) |
+| `User.JFD_OrgLayout`, `JFD_OrgCollapsed`, `JFD_OrgLayers`, Seite `JFD_OrgSpacing` | setzt die App (Anordnung, ausgeblendete Untergebene, Abstand), nicht die Master |
+
+- **Linien** (`Reporting line`, `Dotted-line report`, `Additional direct report`): dynamische
+  Verbinder ohne Spitze (`style: Connector`, `QuickStyleType 3`, `ObjType 2`), der Anfang an der
+  vorgesetzten Karte, das Ende an der untergebenen; `ShapeRouteStyle 0`, also der Stil der Seite
+  (die Vorlage setzt den Organigramm-Stil), das Layout setzt ihn je Linie. Die fachliche ist
+  gepunktet (`LinePattern 3`).
+- **Teamrahmen** (`Team frame`): ein Container (`msvStructureType "Container"`, Kategorien
+  `OrgChart;Team`, Rand 5 mm, wächst mit), dessen Text der fette Name oben links ist
+  (`JFD_HeadingEdge "Top"`, `JFD_HeadingSize` aus `TEXTHEIGHT`). Ein reines Linien-Shape wie die
+  Systemgrenze (Linie 2 der Verbinder-Liste in Variantenfarbe 7), `ObjType 4`.
+- **Titel** (`Title`) und **Titel/Datum** (`Title/Date`): Text ohne Rahmen (`Text Only`, 16 pt fett)
+  mit der Leiste der Karten (Teil `Accent`, Variantenfarbe 1); Titel/Datum mit einem Datumsfeld
+  darunter (`NOW()`, `Unit = date`, allgemeines Datumsformat der Sprache, 9 pt).
+- **Marken** (`Three positions`, `Multiple shapes`): Gruppen ohne Karte (kein `JFD_OrgKind`,
+  `SelectMode 0`), gezeichnet als kleines Organigramm bzw. Stapel aus drei Karten (die hinteren
+  nur ihr sichtbarer Rand mit einer Fuge, Kontrast). Die App ersetzt sie beim Ablegen
+  (`JFD_OrgExpand`): eine Leitung mit drei Positionen und Berichtslinien bzw. mehrere Positionen
+  (Art und Anzahl im Dialog); auf einer Karte abgelegt, unterstellt sie die neuen Karten ihr.
+  Ohne diese App-Seite (oder in Visio) bleibt die Marke als Zeichnung liegen.
+- Vorlage: `templates/orgchart` (VL-30, `registers: orgchart`, Seite mit `RouteStyle 3`).
+- Prüfen: `diagramiotest --check --only stencils/orgchart`; Ansicht
+  `diagramiotest --write-jd28-probe DIR` (`probeblatt-jd28*.png`, `orgchart-alle.png`,
+  `orgchart-alle-kontrast.png`), Visio-Gegenprobe `diagramiotest --write-jd28-gegenprobe DIR`.
 
 ## Software und Datenbank (JD29)
 

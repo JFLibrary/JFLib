@@ -205,6 +205,57 @@ fn stencil_sheet_ids() {
     assert_eq!(crate::stencil::sheet_ids_for_test("MySheet.1!X+Sheet.10", &[5]).ok().as_deref(), Some("MySheet.1!X+Sheet.10"));
 }
 
+// (JD28) a date field (Titel/Datum of the organization chart): `Unit = date` gives Value
+// U="DATE", NOW() and DOCCREATION() compute on the build clock (the same bytes twice); an
+// instance in a drawing with a clock shows that clock's date in the general format
+#[test]
+fn stencil_date_field() {
+    use crate::stencil;
+    use diagram_core::formula::Engine;
+    use diagram_core::{field, instance, Owner, ShapeRef, SheetRef, Unit};
+
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: general\nmasters: title\n";
+    let master = |value: &str| {
+        alloc::format!(
+            "master: Title\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n\
+             text.de: Titel\\n{{fld 0}}\ntext.en: Title\\n{{fld 0}}\ntext.es: {{fld 0}}\ntext.it: {{fld 0}}\ntext.fr: {{fld 0}}\n\n\
+             [Shape]\nWidth = 40 mm\nHeight = 10 mm\n\n[Field]\nRow  Value = {value}; Unit = date; Type = 5; Format = \"\"\n"
+        )
+    };
+    let files = |m: alloc::string::String| {
+        move |f: &str| match f {
+            "stencil.txt" => Some(alloc::string::String::from(ST)),
+            "title.master" => Some(m.clone()),
+            _ => None,
+        }
+    };
+    let (built, bytes) = stencil::build_vssx(&files(master("NOW()")), Measure::Metric).expect("a date field builds");
+    let (_, again) = stencil::build_vssx(&files(master("NOW()")), Measure::Metric).expect("again");
+    assert_eq!(bytes, again, "the same bytes");
+    let doc = &built.doc;
+    let m = doc.masters().next().expect("the master");
+    let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+    let ms = ShapeRef { owner: Owner::Master(m), slot };
+    let r = doc.resolve(SheetRef::Shape(ms), &diagram_core::CellAddr::row(diagram_core::SecKey::one(doc.sym("Field").unwrap()), diagram_core::RowKey::Index(0), doc.sym("Value").unwrap()));
+    assert_eq!((r.num(), r.unit()), (Some(stencil::BUILD_CLOCK), Some(Unit::Date)));
+    assert_eq!(field::plain(doc, ms), "Titel\n1/1/2000");
+    assert!(stencil::build(&files(master("DOCCREATION()")), Measure::Metric).is_ok(), "the document's dates too");
+    assert!(stencil::build(&files(master("NOW()").replace("Unit = date", "Unit = data")), Measure::Metric).is_err(), "no unit");
+    // an instance in a drawing whose clock says 24 December 2026
+    let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    d.fields.now = field::ole_days(2026, 12, 24, 10, 0, 0);
+    let pg = d.pages().next().expect("a page");
+    let s = {
+        let mut tx = d.transaction("drop");
+        let local = instance::import_master(&mut tx, doc, m).expect("import");
+        let s = instance::place(&mut tx, pg, local, 2.0, 2.0, 1).expect("place");
+        Engine::new().recalc(&mut tx, &[SheetRef::Shape(s)]).expect("recalc");
+        tx.commit();
+        s
+    };
+    assert_eq!(field::plain(&d, s), "Title\n12/24/2026");
+}
+
 // (JD15) text fields in a master: a [Field] row with `Unit` and a "{fld 0}" mark in the text; the
 // master shows the computed value, an instance dropped from it keeps the field and follows its
 // width, and the file writes the field as <fld IX='0'/> with Value in the unit shown; a mark

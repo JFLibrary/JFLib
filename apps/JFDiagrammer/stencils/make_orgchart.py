@@ -8,7 +8,8 @@
 # Do not edit the .master files of orgchart/ by hand (their first line says so); stencil.txt is
 # written here as well.  Why a generator: the position cards (executive, manager, position,
 # assistant, consultant, vacancy, staff) share their whole ShapeSheet (shape data, text fields,
-# card styles, photo slot) and differ in their kind, colour and texts.
+# card styles, photo slot) and differ in their kind, colour and texts; the helper shapes (team
+# frame, titles, the markers Drei Positionen and Mehrere Shapes) draw the same cards and edges.
 #
 # What the masters are (stencils/README.md, "Organigramm"):
 #
@@ -24,6 +25,12 @@
 #   Consultant, Vacancy, Staff), User.JFD_OrgStyle the card style (1 edge on the left, 2 band
 #   at the top); Organigramm > Shapes switches it for all cards of the page.
 # - Placeable (ObjType 1): reporting lines route around the cards.
+# - Helper shapes (SH-045's, own drawings): Team frame, a container (msvStructureType
+#   "Container") whose heading is its text, cards dropped into it become members; Title and
+#   Title/Date, a heading with the coloured edge of the cards (Title/Date: a date field below,
+#   NOW() in the general date format of the language); Three positions and Multiple shapes,
+#   markers (User.JFD_OrgExpand "Three" / "Multiple") the app replaces on the drop by a manager
+#   with three positions or by several positions (diagram_core has no code for them yet).
 
 import os
 
@@ -440,6 +447,345 @@ TextPosition:  X = Width*0.5; Y = Height*0.5
     return "".join(out)
 
 
+# ------------------------------------------------------------------------------- helper shapes
+
+def head(nameu, name, prompt, keywords, text=None, style=None):
+    out = [f"master: {nameu}\n", tr(name, "name"), tr(prompt, "prompt"), tr(keywords, "keywords")]
+    if text:
+        out.append(tr(text, "text"))
+    if style:
+        out.append(f"style: {style}\n")
+    return "".join(out)
+
+
+def rect(x0, y0, x1, y1, extra=""):
+    """a closed rectangle as a geometry section (x0 ... formulas)"""
+    return (f"[Geometry]\n{extra}"
+            f"MoveTo  X = {x0}; Y = {y0}\n"
+            f"LineTo  X = {x1}; Y = {y0}\n"
+            f"LineTo  X = {x1}; Y = {y1}\n"
+            f"LineTo  X = {x0}; Y = {y1}\n"
+            f"LineTo  X = {x0}; Y = {y0}\n")
+
+
+def poly(points, extra=""):
+    """a closed polygon as a geometry section"""
+    out = [f"[Geometry]\n{extra}", f"MoveTo  X = {points[0][0]}; Y = {points[0][1]}\n"]
+    for x, y in points[1:] + points[:1]:
+        out.append(f"LineTo  X = {x}; Y = {y}\n")
+    return "".join(out)
+
+
+def w(f):
+    return f"Width*{f:g}"
+
+
+def h(f):
+    return f"Height*{f:g}"
+
+
+# the shape cells of a part filled in a kind's variant colour (as the cards' edge)
+def edge_part(name, color):
+    return (f"[Part {name}]\n\n[Shape]\n"
+            f"QuickStyleFillColor = {color}\n"
+            f"QuickStyleLineColor = {color}\n"
+            "FillForegnd = THEMEGUARD(THEMEVAL(\"FillColor2\"))\n"
+            "FillBkgnd = FillForegnd\n"
+            "FillPattern = 1\n\n")
+
+
+# the shape cells of a part of neutral cards (as the cards' body: variant colour 7)
+def body_part(name):
+    return (f"[Part {name}]\n\n[Shape]\n"
+            "QuickStyleFillColor = 106\n"
+            "QuickStyleLineColor = 106\n\n")
+
+
+# the shape cells of a part of lines (as the reporting lines: the connector list, variant colour 7)
+def lines_part(name):
+    return (f"[Part {name}]\nstyle: Connector\n\n[Shape]\n"
+            "QuickStyleType = 3\n"
+            "QuickStyleLineMatrix = 2\n"
+            "QuickStyleLineColor = 106\n"
+            "BeginArrow = 0\n"
+            "EndArrow = 0\n\n")
+
+
+TEAM = dict(
+    name=T("Teamrahmen", "Team frame", "Marco de equipo", "Cornice del team", "Cadre d'équipe"),
+    prompt=T("Rahmen um ein Team: Legen Sie Karten hinein, er wächst mit. Der Name des Teams steht oben links.",
+             "A frame around a team: drop cards into it and it grows with them. The team's name is at the top left.",
+             "Un marco alrededor de un equipo: coloque tarjetas dentro y crecerá con ellas. El nombre del equipo está arriba a la izquierda.",
+             "Una cornice attorno a un team: rilascia le schede al suo interno e cresce con esse. Il nome del team è in alto a sinistra.",
+             "Un cadre autour d'une équipe : déposez-y des cartes, il s'agrandit avec elles. Le nom de l'équipe est en haut à gauche."),
+    keywords=T("Teamrahmen, Team, Rahmen, Gruppe, Abteilung, Container, Organigramm",
+               "team frame, team, frame, group, department, container, organization chart",
+               "marco de equipo, equipo, marco, grupo, departamento, contenedor, organigrama",
+               "cornice del team, team, cornice, gruppo, reparto, contenitore, organigramma",
+               "cadre d'équipe, équipe, cadre, groupe, service, conteneur, organigramme"),
+    text=T("Team", "Team", "Equipo", "Team", "Équipe"),
+)
+
+
+def team_frame():
+    out = [GEN,
+           "# Teamrahmen (SH-045, JD28): ein Container um die Karten eines Teams (die App und Visio machen\n"
+           "# hineingelegte Karten zu Mitgliedern, der Rahmen wächst mit).  Ein reines Linien-Shape wie die\n"
+           "# Systemgrenze (style Connector, QuickStyleType 3, Linie 2 der Verbinder-Liste in Variantenfarbe 7\n"
+           "# wie die Berichtslinien): ohne Fläche, damit die Karten darin die Flächen sind; in Designs ohne\n"
+           "# Shape-Linien (Kontrast) bleibt er sichtbar.  Der Name steht fett oben links (Kopfzeile, JD10).\n"
+           "# ObjType 4: Berichtslinien laufen über ihn hinweg.\n"]
+    out.append(head("Team frame", TEAM["name"], TEAM["prompt"], TEAM["keywords"], TEAM["text"], "Connector"))
+    out.append("""
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 50 mm
+Height.us = 2 in
+ObjType = 4
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = MAX(Width-User.Pad*2,0.04 in)
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "OrgChart;Team"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = GUARD(MAX(8 mm,TEXTHEIGHT(TheText,Width)))
+                                  Value.us = GUARD(MAX(0.3 in,TEXTHEIGHT(TheText,Width)))
+# der Abstand des Namens zum Rahmen
+Pad:                              Value = 2 mm
+                                  Value.us = 0.08 in
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1; Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+""")
+    return "".join(out)
+
+
+TITLES = [
+    dict(file="title_date", nameu="Title/Date", date=True,
+         name=T("Titel/Datum", "Title/Date", "Título/fecha", "Titolo/data", "Titre/date"),
+         prompt=T("Überschrift des Organigramms mit der farbigen Leiste der Karten, darunter das heutige Datum.",
+                  "The heading of the organization chart with the cards' coloured edge, today's date below it.",
+                  "El título del organigrama con el borde de color de las tarjetas y la fecha de hoy debajo.",
+                  "Il titolo dell'organigramma con il bordo colorato delle schede e la data di oggi sotto.",
+                  "Le titre de l'organigramme avec le bord coloré des cartes, la date du jour en dessous."),
+         keywords=T("Titel, Datum, Überschrift, Stand, Kopf, Organigramm",
+                    "title, date, heading, as of, header, organization chart",
+                    "título, fecha, encabezado, a fecha de, cabecera, organigrama",
+                    "titolo, data, intestazione, aggiornato al, testata, organigramma",
+                    "titre, date, en-tête, à jour au, intitulé, organigramme")),
+    dict(file="title", nameu="Title", date=False,
+         name=T("Titel", "Title", "Título", "Titolo", "Titre"),
+         prompt=T("Überschrift des Organigramms mit der farbigen Leiste der Karten.",
+                  "The heading of the organization chart with the cards' coloured edge.",
+                  "El título del organigrama con el borde de color de las tarjetas.",
+                  "Il titolo dell'organigramma con il bordo colorato delle schede.",
+                  "Le titre de l'organigramme avec le bord coloré des cartes."),
+         keywords=T("Titel, Überschrift, Kopf, Name, Organigramm",
+                    "title, heading, header, name, organization chart",
+                    "título, encabezado, cabecera, nombre, organigrama",
+                    "titolo, intestazione, testata, nome, organigramma",
+                    "titre, en-tête, intitulé, nom, organigramme")),
+]
+
+TITLE_TEXT = T("Titel", "Title", "Título", "Titolo", "Titre")
+
+
+def title(k):
+    date = k["date"]
+    out = [GEN, f"# {k['name']['de']} (SH-045, JD28): die Überschrift eines Organigramms, Text ohne Rahmen (Text Only)\n"
+                "# mit der Leiste der Karten (Teil Accent, Variantenfarbe 1) links."]
+    if date:
+        out.append("  Darunter ein Datumsfeld: NOW() im\n# allgemeinen Datumsformat der Sprache (beim Bauen steht dort der Bau-Tag 1.1.2000,\n"
+                   "# beim Ablegen das heutige Datum).\n")
+    else:
+        out.append("\n")
+    text = {l: TITLE_TEXT[l] + ("\\n{cp 1}{fld 0}" if date else "") for l in LANGS}
+    out.append(head(k["nameu"], k["name"], k["prompt"], k["keywords"], text, "Text Only"))
+    h_mm, h_in = ("20 mm", "0.8 in") if date else ("12 mm", "0.5 in")
+    out.append(f"""
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = {h_mm}
+Height.us = {h_in}
+DisplayMode = 1
+TxtWidth = MAX(Width-User.TL,0.04 in)
+TxtHeight = Height
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+# Breite der Leiste, Abstand des Texts zu ihr, der linke Rand des Texts
+S:  Value = 3 mm
+    Value.us = 0.12 in
+Pad:  Value = 3 mm
+      Value.us = 0.12 in
+TL:  Value = User.S+User.Pad
+""")
+    if date:
+        out.append("""
+[Field]
+Row  Value = NOW(); Unit = date; Type = 5; Format = ""
+""")
+    out.append("""
+[Character]
+Row  Style = 1; Size = 16 pt
+""")
+    if date:
+        out.append("Row  Style = 0; Size = 9 pt; Color = Char.Color; Font = Char.Font\n")
+    out.append("""
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
+""")
+    out.append(rect("0", "0", "Width", "Height", "NoFill = TRUE\nNoLine = TRUE\n"))
+    out.append("\n# die Leiste links\n")
+    out.append(edge_part("Accent", 100))
+    out.append(rect("0", "0", "Sheet.1!User.S", "Height", "NoLine = TRUE\n"))
+    return "".join(out)
+
+
+MARKERS = [
+    dict(file="three_positions", nameu="Three positions", expand="Three",
+         name=T("Drei Positionen", "Three positions", "Tres puestos", "Tre posizioni", "Trois postes"),
+         prompt=T("Legt eine Leitung mit drei Positionen darunter an, verbunden durch Berichtslinien.",
+                  "Adds a manager with three positions below it, joined by reporting lines.",
+                  "Añade un responsable con tres puestos debajo, unidos por líneas jerárquicas.",
+                  "Aggiunge un responsabile con tre posizioni sotto, collegate da linee gerarchiche.",
+                  "Ajoute un responsable avec trois postes en dessous, reliés par des liens hiérarchiques."),
+         keywords=T("drei Positionen, Leitung, Team, einfügen, Gruppe, Organigramm",
+                    "three positions, manager, team, insert, group, organization chart",
+                    "tres puestos, responsable, equipo, insertar, grupo, organigrama",
+                    "tre posizioni, responsabile, team, inserire, gruppo, organigramma",
+                    "trois postes, responsable, équipe, insérer, groupe, organigramme")),
+    dict(file="multiple_shapes", nameu="Multiple shapes", expand="Multiple",
+         name=T("Mehrere Shapes", "Multiple shapes", "Varias formas", "Più forme", "Plusieurs formes"),
+         prompt=T("Legt mehrere Positionen auf einmal an; auf einer Karte abgelegt, werden sie ihr unterstellt.",
+                  "Adds several positions at once; dropped on a card, they report to it.",
+                  "Añade varios puestos a la vez; si se sueltan sobre una tarjeta, dependen de ella.",
+                  "Aggiunge più posizioni in una volta; rilasciate su una scheda, ne dipendono.",
+                  "Ajoute plusieurs postes à la fois ; déposés sur une carte, ils lui sont rattachés."),
+         keywords=T("mehrere Shapes, Positionen, Stapel, einfügen, Anzahl, Organigramm",
+                    "multiple shapes, positions, stack, insert, number, organization chart",
+                    "varias formas, puestos, pila, insertar, número, organigrama",
+                    "più forme, posizioni, pila, inserire, numero, organigramma",
+                    "plusieurs formes, postes, pile, insérer, nombre, organigramme")),
+]
+
+
+def marker(k):
+    three = k["expand"] == "Three"
+    out = [GEN, f"# {k['name']['de']} (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt "
+                f"(User.JFD_OrgExpand \"{k['expand']}\")"]
+    if three:
+        out.append(":\n# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines\n"
+                   "# Organigramm aus den Karten (Teile wie die Karten: neutrale Fläche, Leiste in der Farbe der Art).\n")
+    else:
+        out.append(":\n# mehrere Positionen (Art und Anzahl wählt die App).  Gezeichnet als Stapel aus drei Karten;\n"
+                   "# die hinteren sind nur ihr sichtbarer Rand, mit einer Fuge zur vorderen (Kontrast: keine Linien).\n")
+    out.append("# Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).\n")
+    out.append(head(k["nameu"], k["name"], k["prompt"], k["keywords"]))
+    w_mm, h_mm, w_in, h_in = ("60 mm", "36 mm", "2.4 in", "1.4 in") if three else ("50 mm", "30 mm", "2 in", "1.2 in")
+    out.append(f"""
+[Shape]
+Width = {w_mm}
+Width.us = {w_in}
+Height = {h_mm}
+Height.us = {h_in}
+SelectMode = 0
+
+[User]
+JFD_OrgExpand:  Value = "{k['expand']}"
+
+""")
+    if three:
+        # cards: the manager over the middle, three positions in a row; the lines between
+        cards = [(0.3, 0.72, 0.7, 1.0)] + [(x, 0.0, x + 0.3, 0.28) for x in (0.0, 0.35, 0.7)]
+        out.append(lines_part("Lines"))
+        out.append("# der Stamm von der Leitung zur mittleren Position\n[Geometry]\nNoFill = TRUE\n"
+                   f"MoveTo  X = {w(0.5)}; Y = {h(0.72)}\nLineTo  X = {w(0.5)}; Y = {h(0.28)}\n\n")
+        out.append("# der Querbalken zu den äußeren Positionen\n[Geometry]\nNoFill = TRUE\n"
+                   f"MoveTo  X = {w(0.15)}; Y = {h(0.28)}\nLineTo  X = {w(0.15)}; Y = {h(0.5)}\n"
+                   f"LineTo  X = {w(0.85)}; Y = {h(0.5)}\nLineTo  X = {w(0.85)}; Y = {h(0.28)}\n\n")
+        out.append(body_part("Cards"))
+        for x0, y0, x1, y1 in cards:
+            out.append(rect(w(x0), h(y0), w(x1), h(y1)) + "\n")
+        out.append(edge_part("ManagerEdge", 101))
+        x0, y0, x1, y1 = cards[0]
+        out.append(rect(w(x0), h(y0), w(x0 + 0.025), h(y1), "NoLine = TRUE\n") + "\n")
+        out.append(edge_part("PositionEdges", 105))
+        for x0, y0, x1, y1 in cards[1:]:
+            out.append(rect(w(x0), h(y0), w(x0 + 0.025), h(y1), "NoLine = TRUE\n") + "\n")
+    else:
+        # three cards 0.8 x 0.6 of the box, each 0.1 / 0.2 further up and right; the hidden part
+        # of a card behind the one in front is left out, with a gap (gx, gy)
+        gx, gy = 0.02, 0.035
+        front = (0.0, 0.0, 0.8, 0.6)
+        mid = (0.1, 0.2, 0.9, 0.8)
+        back = (0.2, 0.4, 1.0, 1.0)
+
+        def ell(c, f):
+            return [(w(c[0]), h(f[3] + gy)), (w(f[2] + gx), h(f[3] + gy)), (w(f[2] + gx), h(c[1])),
+                    (w(c[2]), h(c[1])), (w(c[2]), h(c[3])), (w(c[0]), h(c[3]))]
+        out.append(body_part("Cards"))
+        out.append("# die hinterste und die mittlere Karte: was die vordere übrig lässt\n")
+        out.append(poly(ell(back, mid)) + "\n")
+        out.append(poly(ell(mid, front)) + "\n")
+        out.append("# die vordere Karte\n")
+        out.append(rect(w(front[0]), h(front[1]), w(front[2]), h(front[3])) + "\n")
+        out.append(edge_part("Edges", 105))
+        out.append(rect(w(back[0]), h(mid[3] + gy), w(back[0] + 0.04), h(back[3]), "NoLine = TRUE\n") + "\n")
+        out.append(rect(w(mid[0]), h(front[3] + gy), w(mid[0] + 0.04), h(mid[3]), "NoLine = TRUE\n") + "\n")
+        out.append(rect(w(front[0]), h(front[1]), w(front[0] + 0.04), h(front[3]), "NoLine = TRUE\n") + "\n")
+    return "".join(out).rstrip("\n") + "\n"
+
+
 # ------------------------------------------------------------------------------- the stencil
 
 STENCIL = T("Organigramm", "Organization chart", "Organigrama", "Organigramma", "Organigramme")
@@ -457,10 +803,19 @@ def main():
         files.append(k["file"])
         with open(os.path.join(folder, k["file"] + ".master"), "w", encoding="utf-8", newline="\n") as f:
             f.write(line(k))
+    # the helper shapes: the team frame, the markers, the titles
+    helpers = [("team_frame", team_frame())]
+    helpers += [(k["file"], marker(k)) for k in MARKERS]
+    helpers += [(k["file"], title(k)) for k in TITLES]
+    for name, text in helpers:
+        files.append(name)
+        with open(os.path.join(folder, name + ".master"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
     with open(os.path.join(folder, "stencil.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write(GEN)
         f.write("# Organigramm (SH-049 Karten mit den Hilfs-Shapes aus SH-045, JD28): Karten für Positionen,\n"
-                "# Berichtslinien.  Ablegen auf einer Karte ordnet unter (App, diagram_core::orgchart).\n")
+                "# Berichtslinien, Teamrahmen, Marken (Drei Positionen, Mehrere Shapes), Titel.  Ablegen auf\n"
+                "# einer Karte ordnet unter (App, diagram_core::orgchart).  Schnell-Shapes: die ersten sechs Karten.\n")
         f.write("stencil: Organization Chart Shapes\n")
         f.write(f"file: {FOLDER}\n")
         f.write(tr(STENCIL, "name"))

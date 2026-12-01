@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Mehrere Shapes (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Multiple"):
+# mehrere Positionen (Art und Anzahl wählt die App).  Gezeichnet als Stapel aus drei Karten;
+# die hinteren sind nur ihr sichtbarer Rand, mit einer Fuge zur vorderen (Kontrast: keine Linien).
+# Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
+master: Multiple shapes
+name.de: Mehrere Shapes
+name.en: Multiple shapes
+name.es: Varias formas
+name.it: Più forme
+name.fr: Plusieurs formes
+prompt.de: Legt mehrere Positionen auf einmal an; auf einer Karte abgelegt, werden sie ihr unterstellt.
+prompt.en: Adds several positions at once; dropped on a card, they report to it.
+prompt.es: Añade varios puestos a la vez; si se sueltan sobre una tarjeta, dependen de ella.
+prompt.it: Aggiunge più posizioni in una volta; rilasciate su una scheda, ne dipendono.
+prompt.fr: Ajoute plusieurs postes à la fois ; déposés sur une carte, ils lui sont rattachés.
+keywords.de: mehrere Shapes, Positionen, Stapel, einfügen, Anzahl, Organigramm
+keywords.en: multiple shapes, positions, stack, insert, number, organization chart
+keywords.es: varias formas, puestos, pila, insertar, número, organigrama
+keywords.it: più forme, posizioni, pila, inserire, numero, organigramma
+keywords.fr: plusieurs formes, postes, pile, insérer, nombre, organigramme
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 30 mm
+Height.us = 1.2 in
+SelectMode = 0
+
+[User]
+JFD_OrgExpand:  Value = "Multiple"
+
+[Part Cards]
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die hinterste und die mittlere Karte: was die vordere übrig lässt
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.835
+LineTo  X = Width*0.92; Y = Height*0.835
+LineTo  X = Width*0.92; Y = Height*0.4
+LineTo  X = Width*1; Y = Height*0.4
+LineTo  X = Width*1; Y = Height*1
+LineTo  X = Width*0.2; Y = Height*1
+LineTo  X = Width*0.2; Y = Height*0.835
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.635
+LineTo  X = Width*0.82; Y = Height*0.635
+LineTo  X = Width*0.82; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.635
+
+# die vordere Karte
+[Geometry]
+MoveTo  X = Width*0; Y = Height*0
+LineTo  X = Width*0.8; Y = Height*0
+LineTo  X = Width*0.8; Y = Height*0.6
+LineTo  X = Width*0; Y = Height*0.6
+LineTo  X = Width*0; Y = Height*0
+
+[Part Edges]
+
+[Shape]
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL("FillColor2"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.835
+LineTo  X = Width*0.24; Y = Height*0.835
+LineTo  X = Width*0.24; Y = Height*1
+LineTo  X = Width*0.2; Y = Height*1
+LineTo  X = Width*0.2; Y = Height*0.835
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.635
+LineTo  X = Width*0.14; Y = Height*0.635
+LineTo  X = Width*0.14; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.635
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0; Y = Height*0
+LineTo  X = Width*0.04; Y = Height*0
+LineTo  X = Width*0.04; Y = Height*0.6
+LineTo  X = Width*0; Y = Height*0.6
+LineTo  X = Width*0; Y = Height*0

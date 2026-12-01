@@ -43,8 +43,10 @@
 //    or of its styles, a single cell of the ShapeSheet's own list, Sheet.N of the master).  The
 //    formula engine computes every formula and its values are stored: a cell the engine keeps
 //    (unknown function, unknown section, cycle) or that comes out as an error is a build error
-//    naming the source line.  No stale value goes into the file.  A master whose Width or
-//    Height is a formula gets its master page and pin from the computed size afterwards.
+//    naming the source line.  No stale value goes into the file.  (JD28) NOW() and the
+//    document's dates read a fixed clock meanwhile (BUILD_CLOCK, 1 January 2000).  A master
+//    whose Width or Height is a formula gets its master page and pin from the computed size
+//    afterwards.
 // 4. Each master's icon is rendered from an instance on the stencil's page (stencil_icon.rs);
 //    the instance goes again, the page stays empty.
 //
@@ -1246,11 +1248,13 @@ fn emit_sections(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, section
                     // (JD15) a text field's `Unit = mm`: Value gets that unit before its formula
                     // (the unit the field shows, U="MM"); not a cell of its own
                     if let Some(c) = row.cells.iter().find(|c| c.name == "Unit") {
+                        // (JD28) `Unit = date`: a date (U="DATE"; NOW(), DOCLASTSAVE() ...)
                         let unit = match &c.val {
+                            CellVal::Plain(Value0::Formula(u)) if u.trim().eq_ignore_ascii_case("date") => Some(Unit::Date),
                             CellVal::Plain(Value0::Formula(u)) => formula::unit_code(u.trim()),
                             _ => None,
                         };
-                        let unit = unit.ok_or_else(|| err(c.file.as_deref().unwrap_or(sink.file), c.line, "Unit: keine Einheit (mm, cm, m, in, ft, pt, deg …)"))?;
+                        let unit = unit.ok_or_else(|| err(c.file.as_deref().unwrap_or(sink.file), c.line, "Unit: keine Einheit (mm, cm, m, in, ft, pt, deg, date …)"))?;
                         let a = CellAddr::row(sk, rk, tx.intern("Value"));
                         sink.constant(tx, sheet, &a, Value::Num(0.0), Some(unit), c.line)?;
                     }
@@ -1460,9 +1464,21 @@ fn keep_message(k: &Keep) -> String {
     }
 }
 
-// the formula engine computes every formula; a kept cell or an error value is a build error
+/// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
+/// built: 1 January 2000, 00:00 (days since 30 December 1899), so that the same sources give the
+/// same bytes; an instance shows the app's clock once it is computed again (the drop)
+pub const BUILD_CLOCK: f64 = 36_526.0;
+
+// the formula engine computes every formula; a kept cell or an error value is a build error.
+// (JD28) The clock and the document's dates are BUILD_CLOCK meanwhile
 fn compute(doc: &mut Document, infos: &[MasterInfo], mrefs: &[MasterRef], formulas: &[FormulaAt]) -> Result<(), SourceError> {
+    let env = doc.fields.clone();
+    doc.fields.now = BUILD_CLOCK;
+    doc.fields.created = BUILD_CLOCK;
+    doc.fields.saved = BUILD_CLOCK;
+    doc.fields.edited = BUILD_CLOCK;
     let res = Engine::new().calculate(doc);
+    doc.fields = env;
     let mut worst: Option<(usize, u32, String, Option<String>)> = None;
     let mut note = |s: SheetRef, a: &CellAddr, msg: String| {
         let found = formulas.iter().find(|f| f.sheet == s && f.addr == *a).map(|f| (f.master, f.line, format!("{msg} in „{}“", f.text), f.file.clone()));

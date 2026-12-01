@@ -55,7 +55,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `active` | nein | die Schablone, die aufgeklappt ist (Standard: die erste) |
 | `design` | nein | Design aller Seiten: `NetLab` (Standard), `Contour`, `Contrast` (`diagram_core::design::catalog`) |
 | `variant` | nein | Variante des Designs, 1–4 (Standard 1) |
-| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“) |
+| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“) |
 | `rules` | nein | Datei mit einem Regelsatz (siehe unten) |
 | `starters` | nein | die Startdiagramme, durch Komma getrennt, ohne Endung `.starter`, in Katalog-Reihenfolge |
 | `default` | nein | was der Katalog vorwählt: `blank` (Standard) oder ein Startdiagramm (sein Eintrag in `starters` oder sein universeller Name) |
@@ -106,6 +106,7 @@ Nutzer abwandelt, und ein Tipp-Shape, das er löscht.
 | `starter` | ja, erste Kopfzeile | universeller Name; der Dateistamm der Ausgabe ist `<file>-<starter>` |
 | `name.<sprache>` | ja, alle fünf | Name im Katalog, z. B. „Waagerecht“, „Beispiel: Bestellung“ |
 | `description.<sprache>` | nein | eigene Beschreibung (sonst die der Vorlage) |
+| `layout` | nein | (JD28) `orgchart`: nach den Shapes wird jedes Organigramm der Seite unter seiner Wurzel angeordnet wie Organigramm › Neu layouten (`diagram_core::orgchart::relayout`): die Wurzeln (Karten ohne Vorgesetzte) bleiben, wo die Datei sie hinstellt, die übrigen Karten bekommen ihren Platz, die Berichtslinien werden geklebt und verlegt, wie die Anordnung es will. Die Reihenfolge der Untergebenen ist die ihrer Plätze in der Datei. Beispiel: `orgchart/sample.starter` |
 
 ### `[Shapes]`
 
@@ -128,6 +129,8 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `BeginX`, `BeginY`, `EndX`, `EndY` | (JD26) statt `PinX`/`PinY` (und ohne `Width`, `Angle`): ein 1D-Master an diesen Enden (Längen) |
 | `BeginOn`, `BeginPoint`, `EndOn`, `EndPoint` | (JD26) das Ende klebt an Verbindungspunkt `…Point` (ab 1, wie Visios `Connections.X1`) des Shapes der Zeile `…On` davor (kein Verbinder aus `From`/`To`), wie das Kleben in der App (`glue::glue`); braucht `BeginX` … `EndY`. Beispiele: `block/sample.starter` (Pfeile zwischen Blöcken), `cause_effect/fishbone.starter` (Kategorien an der Hauptgräte, Ursachen an den Kategorien) |
 | `Actions` | (JD27) Zeilen der `[Actions]` des Masters, `;`-getrennt (`"Type1;Trig2"`), nach dem Ablegen der Reihe nach ausgeführt wie ein Klick im Kontextmenü (`Engine::run_action`): so setzt ein Startdiagramm den Typ eines Shapes (Nachrichten-Startereignis, Sendeaufgabe, bedingter Fluss). Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiele: `bpmn/sample.starter` |
+| `Prop.<Zeile>` | (JD28) der Wert der Shape-Daten `<Zeile>` eines Master-Shapes (`Prop.Name = "Dr. Anna Berger"`): ein Text oder eine Zahl; mit Sprachendungen in allen fünf Sprachen (`Prop.Title.de = "Leitung"` …), dann steht der Text der Bausprache im Shape und alle fünf in seinem `User.JFD_TrN` (`Property.Title.Value\|de\|en\|es\|it\|fr`), aus dem `to_drawing` die Sprache nimmt. Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `orgchart/sample.starter` (die Karten zeigen Name und Titel über Textfelder) |
+| `User.<Zeile>` | (JD28) eine User-Zelle des Shapes als Konstante (Zahl, `TRUE`/`FALSE`, Text), angelegt, wenn der Master sie nicht hat (`User.JFD_OrgLayout = 4`: die Untergebenen dieser Karte untereinander) |
 
 ```
 [Shapes]
@@ -211,6 +214,7 @@ Die Formeln nutzen Visios Prüffunktionen (`ROLE()`, `HASCATEGORY()`, `AGGCOUNT(
 | Seitenblatt | `User.JFD_Name` | Seitenname in fünf Sprachen |
 | | `User.JFD_LayerN` | Name der Ebene mit IX N−1 in fünf Sprachen |
 | Shape | `User.JFD_Text` | Text in fünf Sprachen |
+| | `User.JFD_TrN` | (JD28) Shape-Daten in fünf Sprachen aus `Prop.<Zeile>.<sprache>` (`Property.Title.Value\|de\|en\|es\|it\|fr`, das Format der übersetzten Zellen eines Masters) |
 | | `User.JFD_Tip` | `TRUE` am Tipp-Shape (`V='1' U='BOOL'`) |
 
 ## Neue Zeichnung aus einer Vorlage
@@ -224,9 +228,10 @@ oder eine `.vstx` des Nutzers) eine neue, unbenannte Zeichnung (DF-05, VL-03):
    den `JFD_`-Zellen: der Text aus dem `JFD_Text` des Shapes, sonst aus dem des Masters, wenn das
    Shape einen der Master-Texte zeigt; Name (mit dem „.ID“ einer zweiten Instanz) und übersetzte
    Zellen (`JFD_TrN`) wie beim Ablegen (`instance::place`), soweit das Shape einen ihrer Werte
-   zeigt. Name, Beschreibung und Kategorien im Regelsatz-Teil kommen in der gewählten Sprache
-   aus `JFD_RuleSetN`/`JFD_RuleN`. Danach fallen `JFD_Name`, `JFD_Description`, `JFD_Category`,
-   `JFD_Order`, `JFD_Starter`, `JFD_Default`, `JFD_Text` und `JFD_LayerN` weg. `JFD_Template`,
+   zeigt; (JD28) die Shape-Daten aus dem eigenen `JFD_TrN` des Shapes. Name, Beschreibung und
+   Kategorien im Regelsatz-Teil kommen in der gewählten Sprache aus `JFD_RuleSetN`/`JFD_RuleN`.
+   Danach fallen `JFD_Name`, `JFD_Description`, `JFD_Category`, `JFD_Order`, `JFD_Starter`,
+   `JFD_Default`, `JFD_Text`, `JFD_LayerN` und die `JFD_TrN` der Shapes weg. `JFD_Template`,
    `JFD_Registers`, `JFD_Tip` und die Regel-Übersetzungen bleiben. Neu berechnet werden nur die
    geänderten Shapes (und was von ihnen abhängt).
 3. Die App öffnet die Schablonen aus dem Fensterteil in dieser Reihenfolge und klappt die aktive
