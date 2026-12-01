@@ -93,6 +93,10 @@
 //                                 diagram_io::report), run into a table with groups and
 //                                 summaries, the table shape on the page and its refresh
 //                                 (DA-09, DA-13, EX-12)
+//   orgchart::*                   (JD28) organization charts: cards and reporting lines as a
+//                                 tree, the arrangements of subordinates, a card dropped on its
+//                                 superior, the persons' data from a table and back (DA-11,
+//                                 RK-04, AS-01)
 //
 // Rules that hold from the start: no std (only alloc), no unsafe code, nothing recalculated on
 // opening a file (connectors, layout and containers move only when something moves), and a
@@ -122,6 +126,7 @@ pub mod jumps;
 pub mod layout;
 mod names;
 pub mod ops;
+pub mod orgchart;
 mod page;
 pub mod pagesetup;
 pub mod pointglue;
