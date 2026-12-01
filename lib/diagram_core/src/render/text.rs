@@ -14,7 +14,8 @@
 //                                   through diagram_view's Metrics)
 //
 // The text comes as the file keeps it (Text: characters between cp, pp, tp and fld marks,
-// JD3): a cp mark selects the Character row for what follows, a pp mark the Paragraph row; a
+// JD3): a cp mark selects the Character row for what follows, a pp mark the Paragraph row, a
+// tp mark (JD22) the Tabs row (a paragraph takes the row in force where it starts; none: row 0); a
 // field Visio wrote with its text inside shows that text, one without text inside (a field of
 // JFDiagrammer) its Field row's value in its format (field.rs); LF ends a paragraph,
 // U+2028 breaks a line inside one, the last LF of a text is Visio's end mark and makes no empty
@@ -28,6 +29,18 @@
 // colour index plus one), TextDirection (1: vertical), DefaultTabStop.  Lines wrap at spaces
 // (a word wider than the line at characters); text that does not fit overflows the block
 // the way VerticalAlign says.
+//
+// (JD22, SS-08, TX-10) Tab stops: a Tabs row holds pairs of cells Position<n> and
+// Alignment<n> ([MS-VSDX] 2.2.8.3: "Position#" and "Alignment#"; read whatever n, in the
+// order of n; written from 1 by the app -- assumed, the Visio check shows Visio's own
+// numbering).  Position is relative to the edge of the shape's text block ([MS-VSDX]
+// 2.4.4.262) in page units, Alignment 0 left, 1 centre, 2 right, 3 decimal (on '.'), 4 comma
+// (on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
+// tab there, a centre stop centres it there, a right stop ends it there, a decimal / comma stop
+// puts its first '.' / ',' there (none: as a right stop); the text after the tab is what
+// follows up to the next tab or the line's end.  Past the last stop the default stops
+// (DefaultTabStop, 0.5 in) go on, also counted from the text block's edge.  A run ends at a
+// tab (the drawing side draws a run's text in one piece).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -132,6 +145,8 @@ struct ParaFmt {
 
 struct Para {
     pp: u32,
+    /// (JD22) the Tabs row of the paragraph
+    tp: u32,
     /// (cp, text); '\u{2028}' inside breaks the line
     spans: Vec<(u32, String)>,
 }
@@ -166,13 +181,13 @@ impl Builder<'_, '_> {
         }
         // paragraphs of spans
         let mut paras = Vec::new();
-        let (mut cp, mut pp) = (0u32, 0u32);
-        let mut cur = Para { pp: 0, spans: Vec::new() };
-        let push_text = |cur: &mut Para, paras: &mut Vec<Para>, cp: u32, pp: &mut u32, s: &str| {
+        let (mut cp, mut pp, mut tp) = (0u32, 0u32, 0u32);
+        let mut cur = Para { pp: 0, tp: 0, spans: Vec::new() };
+        let push_text = |cur: &mut Para, paras: &mut Vec<Para>, cp: u32, pp: &mut u32, tp: u32, s: &str| {
             let mut first = true;
             for part in s.split('\n') {
                 if !first {
-                    let done = core::mem::replace(cur, Para { pp: *pp, spans: Vec::new() });
+                    let done = core::mem::replace(cur, Para { pp: *pp, tp, spans: Vec::new() });
                     paras.push(done);
                 }
                 first = false;
@@ -184,7 +199,7 @@ impl Builder<'_, '_> {
         };
         for item in &text.items {
             match item {
-                Mark::Chars(s) => push_text(&mut cur, &mut paras, cp, &mut pp, s),
+                Mark::Chars(s) => push_text(&mut cur, &mut paras, cp, &mut pp, tp, s),
                 Mark::Cp(ix) => cp = *ix,
                 Mark::Pp(ix) => {
                     pp = *ix;
@@ -192,14 +207,19 @@ impl Builder<'_, '_> {
                         cur.pp = pp;
                     }
                 }
-                Mark::Tp(_) => {}
+                Mark::Tp(ix) => {
+                    tp = *ix;
+                    if cur.spans.is_empty() {
+                        cur.tp = tp;
+                    }
+                }
                 Mark::Field(ix) => {
                     let v = self.field_text(sheet, *ix);
-                    push_text(&mut cur, &mut paras, cp, &mut pp, &v);
+                    push_text(&mut cur, &mut paras, cp, &mut pp, tp, &v);
                 }
                 Mark::Other(xml) => {
                     if let Some(v) = crate::field::cached(doc.str(*xml)) {
-                        push_text(&mut cur, &mut paras, cp, &mut pp, &v);
+                        push_text(&mut cur, &mut paras, cp, &mut pp, tp, &v);
                     }
                 }
             }
@@ -279,7 +299,10 @@ impl Builder<'_, '_> {
             } else {
                 None
             };
-            let ls = wrap(self.measure, toks, &pf, inner_w, tab, &chars, &span_fmt);
+            // (JD22) the paragraph's tab stops (only looked up when it has a tab)
+            let stops = if para.spans.iter().any(|(_, t)| t.contains('\t')) { tab_stops(self.doc, sheet, para.tp) } else { Vec::new() };
+            let tabs = TabSet { stops, default: tab, margin: ml };
+            let ls = wrap(self.measure, toks, &pf, inner_w, &tabs, &chars, &span_fmt);
             lines.push((pf, ls, bullet));
         }
         // heights
@@ -321,11 +344,17 @@ impl Builder<'_, '_> {
                 let mut x = x0;
                 let mut k = 0;
                 while k < l.toks.len() {
+                    // (JD22) a tab: room up to its stop, no run
+                    if l.toks[k].text.contains('\t') {
+                        x += l.toks[k].width;
+                        k += 1;
+                        continue;
+                    }
                     // a run: tokens of the same span next to each other
                     let span = l.toks[k].span;
                     let mut text = String::new();
                     let mut width = 0.0;
-                    while k < l.toks.len() && l.toks[k].span == span {
+                    while k < l.toks.len() && l.toks[k].span == span && !l.toks[k].text.contains('\t') {
                         if !l.toks[k].brk {
                             text.push_str(&l.toks[k].text);
                             width += l.toks[k].width;
@@ -536,6 +565,7 @@ pub fn measure_text(m: &mut dyn Measure, face: &Face, size: f64, text: &str, max
     };
     let pf = ParaFmt { ind_first: 0.0, ind_left: 0.0, ind_right: 0.0, sp_line: -1.2, sp_before: 0.0, sp_after: 0.0, align: 0, bullet: false };
     let inner_w = max_width.filter(|w| w.is_finite()).map_or(f64::INFINITY, |w| w.max(0.0));
+    let tabs = TabSet { stops: Vec::new(), default: 0.5, margin: 0.0 };
     let chars = [f];
     let span_fmt = [0usize];
     let mut paras: Vec<&str> = text.split('\n').collect();
@@ -547,7 +577,7 @@ pub fn measure_text(m: &mut dyn Measure, face: &Face, size: f64, text: &str, max
         let clean: String = para.chars().filter(|c| *c == '\t' || *c == '\u{2028}' || !c.is_control()).collect();
         let mut toks = Vec::new();
         tokens(m, &clean, 0, &chars[0], &mut toks);
-        for l in wrap(m, toks, &pf, inner_w, 0.5, &chars, &span_fmt) {
+        for l in wrap(m, toks, &pf, inner_w, &tabs, &chars, &span_fmt) {
             w = w.max(l.width);
             h += l.height;
         }
@@ -576,22 +606,108 @@ fn tokens(m: &mut dyn Measure, shown: &str, span: usize, f: &CharFmt, toks: &mut
     }
 }
 
+/// (JD22) a paragraph's tab stops: (position from the text block's edge, alignment), at most
+/// MAX_TABS, by position
+pub(crate) struct TabSet {
+    pub stops: Vec<(f64, u32)>,
+    /// DefaultTabStop
+    pub default: f64,
+    /// the text block's left margin: where a line's indent starts
+    pub margin: f64,
+}
+
+/// (JD22) the most tab stops a Tabs row is read with ([MS-VSDX]: index up to 59)
+pub const MAX_TABS: usize = 60;
+
+/// (JD22) the tab stops of Tabs row `tp` of a sheet: Position<n> / Alignment<n> pairs in the
+/// order of n, then by position (rows and cells inherited as any other)
+pub fn tab_stops(doc: &crate::document::Document, sheet: SheetRef, tp: u32) -> Vec<(f64, u32)> {
+    let Some(sec) = doc.sym("Tabs").map(SecKey::one) else { return Vec::new() };
+    let key = RowKey::Index(tp);
+    let mut out: Vec<(f64, u32)> = Vec::new();
+    for n in 0..=MAX_TABS {
+        let Some(pc) = doc.sym(&alloc::format!("Position{n}")) else { continue };
+        let Some(pos) = doc.resolve(sheet, &CellAddr::row(sec, key, pc)).num().filter(|v| v.is_finite()) else { continue };
+        let al = doc.sym(&alloc::format!("Alignment{n}")).and_then(|ac| doc.resolve(sheet, &CellAddr::row(sec, key, ac)).num()).filter(|v| v.is_finite()).unwrap_or(0.0);
+        out.push((pos, (al.max(0.0) as u32).min(4)));
+    }
+    out.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(core::cmp::Ordering::Equal));
+    out
+}
+
+/// (JD22) where a tab at pen x (from the text block's edge) goes: the first stop past x
+/// (`seg(sep)`: the width of the text after the tab, up to `sep` when given), else the next
+/// default stop
+pub(crate) fn tab_target(x: f64, tabs: &TabSet, seg: &mut dyn FnMut(Option<char>) -> f64) -> f64 {
+    for &(pos, al) in &tabs.stops {
+        if pos > x + 1e-9 {
+            let w = match al {
+                1 => seg(None) * 0.5,
+                2 => seg(None),
+                3 => seg(Some('.')),
+                4 => seg(Some(',')),
+                _ => 0.0,
+            };
+            return (pos - w).max(x);
+        }
+    }
+    let d = if tabs.default > 0.01 { tabs.default } else { 0.5 };
+    (crate::geometry::floor(x / d + 1e-9) + 1.0) * d
+}
+
+/// (JD22) the width of the tokens after `from` up to the next tab, line break or end; with
+/// `sep` up to its first occurrence (not found: the whole width)
+fn segment_width(m: &mut dyn Measure, toks: &[Tok], from: usize, sep: Option<char>, chars: &[CharFmt], span_fmt: &[usize]) -> f64 {
+    let mut w = 0.0;
+    for t in toks.iter().skip(from) {
+        if t.brk || t.text.contains('\t') {
+            break;
+        }
+        if let Some(c) = sep {
+            if let Some(i) = t.text.find(c) {
+                return w + run_width(m, &chars[span_fmt[t.span]], &t.text[..i]);
+            }
+        }
+        w += t.width;
+    }
+    w
+}
+
 /// a paragraph's tokens in lines of the block's inner width
-fn wrap(m: &mut dyn Measure, toks: Vec<Tok>, pf: &ParaFmt, inner_w: f64, tab: f64, chars: &[CharFmt], span_fmt: &[usize]) -> Vec<Line> {
+fn wrap(m: &mut dyn Measure, toks: Vec<Tok>, pf: &ParaFmt, inner_w: f64, tabs: &TabSet, chars: &[CharFmt], span_fmt: &[usize]) -> Vec<Line> {
     let mut lines = Vec::new();
     let mut cur = Line { toks: Vec::new(), width: 0.0, height: 0.0, ascent: 0.0, first: true };
     let avail = |first: bool| (inner_w - pf.ind_left - pf.ind_right - if first { pf.ind_first } else { 0.0 }).max(0.0);
-    for mut t in toks {
+    // where a line's text starts, from the text block's edge
+    let start = |first: bool| tabs.margin + pf.ind_left + if first { pf.ind_first } else { 0.0 };
+    let mut toks = toks;
+    for i in 0..toks.len() {
+        if toks[i].text.contains('\t') {
+            // (JD22) spaces before a tab move the pen, each tab goes to its stop (the text
+            // after the last one of the token decides a centre, right or decimal stop)
+            let space = run_width(m, &chars[span_fmt[toks[i].span]], " ");
+            let x0 = start(cur.first) + cur.width;
+            let mut x = x0;
+            let n = toks[i].text.matches('\t').count();
+            let mut seen = 0;
+            let text = toks[i].text.clone();
+            for c in text.chars() {
+                if c == '\t' {
+                    seen += 1;
+                    let last = seen == n;
+                    x = tab_target(x, tabs, &mut |sep| if last { segment_width(m, &toks, i + 1, sep, chars, span_fmt) } else { 0.0 });
+                } else {
+                    x += space;
+                }
+            }
+            toks[i].width = (x - x0).max(0.0);
+            toks[i].space = true;
+        }
+        let mut t = Tok { span: toks[i].span, text: core::mem::take(&mut toks[i].text), width: toks[i].width, space: toks[i].space, brk: toks[i].brk };
         if t.brk {
             let done = core::mem::replace(&mut cur, Line { toks: Vec::new(), width: 0.0, height: 0.0, ascent: 0.0, first: false });
             lines.push(finish_line(m, done, pf, chars, span_fmt, Some(t.span)));
             continue;
-        }
-        if t.text.contains('\t') {
-            // to the next tab stop of the default spacing
-            let next = (crate::geometry::floor(cur.width / tab) + 1.0) * tab;
-            t.width = (next - cur.width).max(0.0) + tab * (t.text.matches('\t').count() as f64 - 1.0);
-            t.space = true;
         }
         let limit = avail(cur.first);
         if !t.space && cur.width + t.width > limit + 1e-9 && cur.toks.iter().any(|x| !x.space) {

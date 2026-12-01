@@ -460,15 +460,17 @@ pub(crate) fn font_boxes_ids(app: &mut Diagrammer, ui: &mut Ui, ids: [u32; 2], f
 // ---------------------------------------------------------------- Format übertragen
 
 // the cells the painter carries: the quick styles and design indices first, then line, fill,
-// shadow, text block, character and paragraph formats
-const PAINT: [&str; 47] = [
+// shadow ((JD22 format) with its size and oblique angle), text block, character and paragraph
+// formats
+const PAINT: [&str; 49] = [
     "QuickStyleLineColor", "QuickStyleFillColor", "QuickStyleShadowColor", "QuickStyleFontColor", "QuickStyleLineMatrix",
     "QuickStyleFillMatrix", "QuickStyleEffectsMatrix", "QuickStyleFontMatrix", "QuickStyleType", "QuickStyleVariation",
     "ColorSchemeIndex", "EffectSchemeIndex", "ConnectorSchemeIndex", "FontSchemeIndex", "ThemeIndex", "VariationColorIndex",
     "VariationStyleIndex", "EmbellishmentIndex", "LineWeight", "LineColor", "LinePattern", "Rounding", "LineCap", "LineColorTrans",
     "CompoundType", "BeginArrow", "EndArrow", "BeginArrowSize", "EndArrowSize", "FillForegnd", "FillBkgnd", "FillPattern",
     "FillForegndTrans", "FillBkgndTrans", "ShdwForegnd", "ShdwPattern", "ShdwForegndTrans", "ShapeShdwType", "ShapeShdwOffsetX",
-    "ShapeShdwOffsetY", "ShapeShdwBlur", "FillGradientEnabled", "VerticalAlign", "TextBkgnd", "LeftMargin", "RightMargin", "TopMargin",
+    "ShapeShdwOffsetY", "ShapeShdwBlur", "ShapeShdwScaleFactor", "ShapeShdwObliqueAngle", "FillGradientEnabled", "VerticalAlign",
+    "TextBkgnd", "LeftMargin", "RightMargin", "TopMargin",
 ];
 const PAINT_CHAR: [&str; 6] = ["Font", "Color", "Style", "Size", "Strikethru", "ColorTrans"];
 const PAINT_PARA: [&str; 1] = ["HorzAlign"];

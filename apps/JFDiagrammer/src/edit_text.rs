@@ -1,8 +1,9 @@
 // edit_text -- (JD7) the text of a shape edited in place (TX-01): a ui.richtext box over the
 // shape, started by a double click, F2, Enter, a typed character (it replaces the text, as in
 // Visio) or the text tool; the text goes into the shape when the box loses the focus (a click
-// elsewhere, Esc, Tab), as one undo step, and the formula engine computes what depends on it
-// (TxtHeight of a text box that grows with its text)
+// elsewhere, Esc), as one undo step, and the formula engine computes what depends on it
+// (TxtHeight of a text box that grows with its text).  (JD22 format) Tab types a tab; the text
+// ruler over the box (format_more/tabs.rs) sets the paragraph's tab stops.
 //
 //   begin(app, key, ch)     start editing the shape `key` of the page shown
 //   frame(app, ui)          the box, every pass while editing; ends the editing
@@ -231,7 +232,8 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     }
     te.doc.size = size10;
     ui.next_rect_px(x, y, w, h);
-    let ev = ui.richtext(ID_TEXT, &mut te.doc, RT_PLAIN_PASTE);
+    // (JD22 format) Tab types a tab (the text's tab stops, TX-10), as in Visio
+    let ev = ui.richtext(ID_TEXT, &mut te.doc, RT_PLAIN_PASTE | RT_TAB);
     if !te.focused {
         ui.focus(ID_TEXT);
         te.focused = true;
@@ -243,7 +245,8 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     // stays, the command runs with the text being edited (Feld at the caret), then the editor has
     // the focus again (open menus keep it while they are used); every other widget ends it
     let f = ui.focused();
-    let ribbon = f == crate::shell::ID_TABS || matches!(f, FIELD | LINK | SYMBOL | SCREEN_TIP | TEXT_DIALOG)
+    // (JD22 format) Textlineal too
+    let ribbon = f == crate::shell::ID_TABS || matches!(f, FIELD | LINK | SYMBOL | SCREEN_TIP | TEXT_DIALOG | TEXT_RULER)
         // (JD22 view) the mini toolbar of a text selection
         || crate::view_more::mini_widget(f);
     // (the box commits when it loses the focus: to the ribbon that is no end)

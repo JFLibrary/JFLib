@@ -211,6 +211,9 @@ static CONN_MENU: [It; 8] = [C(CONN_RIGHT_ANGLE), C(CONN_STRAIGHT), C(CONN_CURVE
 // (JD22 panes) Navigation, Zeichnungsexplorer, Ebenen (panes_more.rs)
 static PANES_MENU: [It; 8] = [C(PANE_SHAPES), C(PANE_DATA), C(PANE_SIZEPOS), C(PANE_PANZOOM), C(PANE_FORMAT), C(PANE_NAVIGATION), C(PANE_EXPLORER), C(PANE_LAYERS)];
 static MARGIN_MENU: [It; 4] = [C(CT_MARGIN_0), C(CT_MARGIN_1), C(CT_MARGIN_2), C(CT_MARGIN_3)];
+// (JD22 format) Start › Formenarten › Effekte: format_more.rs draws the shadows' presets above
+// Schattenoptionen (the row that makes the button usable)
+static EFFECTS_MENU: [It; 1] = [C(FORMAT_SHADOW)];
 
 // i18n
 static START: [Group; 7] = [
@@ -225,7 +228,8 @@ static START: [Group; 7] = [
     ])]),
     // (JD21 glue) Verbindungspunkt (RS-17): a small icon under the drawing tools, as in Visio
     Group("Tools", 0, &[Col::Small(&[Sm::Btn(POINTER), Sm::Btn(CONNECTOR_TOOL), Sm::Btn(TEXT_TOOL)]), Col::Small(&[Sm::Split(DRAW_TOOLS, &DRAW_MENU), Sm::Row(&[CONN_POINT_TOOL])])]),
-    Group("Formenarten", FORMAT_PANE, &[Col::Small(&[Sm::Menu(FILL, &FILL_MENU), Sm::Menu(LINE_FORMAT, &LINE_MENU)])]),
+    // (JD22 format) Effekte: the shadow presets (format_more.rs draws the flyout)
+    Group("Formenarten", FORMAT_PANE, &[Col::Small(&[Sm::Menu(FILL, &FILL_MENU), Sm::Menu(LINE_FORMAT, &LINE_MENU), Sm::Menu(SHAPE_EFFECTS, &EFFECTS_MENU)])]),
     Group("Anordnen", 0, &[
         Col::BigMenu(ALIGN, &ALIGN_MENU),
         Col::BigMenu(POSITION, &POSITION_MENU),
@@ -342,6 +346,8 @@ static TEXT_TOOLS: [Group; 3] = [
     Group("Absatz", TEXT_DIALOG, &[Col::Small(&[
         Sm::Row(&[VALIGN_TOP, VALIGN_MIDDLE, VALIGN_BOTTOM]),
         Sm::Row(&[TEXT_LEFT, TEXT_CENTER, TEXT_RIGHT, TEXT_JUSTIFY]),
+        // (JD22 format) the text ruler over the text being edited
+        Sm::Check(TEXT_RULER),
     ])]),
     Group("Einfügen", 0, &[Col::Big(SYMBOL), Col::Big(FIELD), Col::Big(LINK), Col::Big(SCREEN_TIP)]),
 ];

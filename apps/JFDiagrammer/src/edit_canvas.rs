@@ -986,6 +986,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
     let mut select: Option<Vec<u64>> = None;
     // (JD18, SP-13) the copies of Ctrl + Shift + drag ask for their fields
     let mut copied: Vec<ShapeRef> = Vec::new();
+    // (JD22 format) and F4 copies them as far on
+    let mut copy_from: Vec<ShapeRef> = Vec::new();
     // (JD21 autoconn) splitting and healing (the options), the connector tool's master, the
     // connector a move would split, a connector drawn
     let (splits, heal, conn_master) = (crate::autoconn::split_on(app), crate::autoconn::heal_on(app), crate::autoconn::tool_master(app));
@@ -1036,6 +1038,7 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
                     if done {
                         select = Some(new.iter().map(|&s| key_of(s)).collect());
                         copied = new;
+                        copy_from = shapes.clone();
                     }
                 })
             }
@@ -1228,6 +1231,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
         app.se.select(&keys);
     }
     if !copied.is_empty() {
+        // (JD22 format) F4 copies them as far on
+        crate::format_more::note_copy(app, &copy_from, &copied);
         crate::data_ask::after_drop(app, ui, &copied);
     }
     ui.repass();

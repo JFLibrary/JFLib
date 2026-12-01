@@ -21,8 +21,9 @@
 //               size: written negative, -120% = 1.2 lines, Visio's rule for SpLine below 0)
 //   Textblock   VerticalAlign (0 top, 1 middle, 2 bottom), TopMargin, BottomMargin, LeftMargin,
 //               RightMargin (pt), TextBkgnd (0 none, else a colour), TextBkgndTrans
-// Only the values the user changed are written: cells that follow the design stay so.  Tab
-// stops and bullets (Visio's registers Tabstopps and Aufzählungszeichen) are P2 and not here.
+// Only the values the user changed are written: cells that follow the design stay so.
+// (JD22 format) Tabstopps: the Tabs row of the shapes' texts (format_more/tabs.rs), its own undo
+// step.  Bullets (Visio's register Aufzählungszeichen) are P2 and not here.
 
 use alloc::format;
 use alloc::string::String;
@@ -153,6 +154,9 @@ pub(crate) fn open(app: &mut Diagrammer, ui: &mut Ui) {
     d.bk_color = None;
     d.metric = metric;
     d.open.set(1);
+    // (JD22 format) the register Tabstopps
+    let shapes = d.shapes.clone();
+    crate::format_more::tabs_load(app, &shapes);
     ui.repass();
 }
 
@@ -221,7 +225,8 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
         return;
     }
     // (JD15, RS-09) Zeichen second, as in Visio
-    let regs = [t("Schriftart"), t("Zeichen"), t("Absatz"), t("Textblock")];
+    // (JD22 format) Tabstopps after Textblock, as in Visio
+    let regs = [t("Schriftart"), t("Zeichen"), t("Absatz"), t("Textblock"), t("Tabstopps")];
     ui.next_size(480, 0);
     let mut tab = app.txt.text.tab;
     ui.tabs(ID + 1, &mut tab, &regs);
@@ -286,6 +291,8 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
             number(ui, ID + 25, t("Nach"), &mut v.space[1], &rs, "pt");
             number(ui, ID + 26, t("Zeilenabstand"), &mut v.line, &RangeF::new(10.0, 1000.0, 10.0, 0, 0), "%");
         }
+        // (JD22 format) the tab stops
+        4 => crate::format_more::tabs_page(app, ui),
         _ => {
             ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
             label(ui, t("Vertikale Ausrichtung"));
@@ -317,6 +324,8 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let r = ui.dialog_buttons(Some(t("OK")), None, Some(t("Abbrechen")));
     ui.dialog_end();
     if r == DLG_PRIMARY {
+        // (JD22 format) the tab stops first (an undo step of their own when they changed)
+        crate::format_more::tabs_apply(app, ui);
         apply(app, ui);
     }
     if r != DLG_NONE {

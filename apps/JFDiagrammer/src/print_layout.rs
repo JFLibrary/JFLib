@@ -352,6 +352,8 @@ pub(crate) fn gray_drawing(d: &Drawing) -> Drawing {
                 }
             }
             ItemKind::Image(_) => {}
+            // (JD22 format) a blurred shadow
+            ItemKind::Soft(sf) => sf.color = g(sf.color),
         }
     }
     out

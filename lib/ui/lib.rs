@@ -80,6 +80,8 @@ pub use diagram::dg_paint_grid_xy; // (JD22) grid steps across and down, an orig
 mod shape_edit; // (JD7) editing shapes on a DG_EDIT canvas: handles, glue, snapping, tools
 mod ruler; // (JD7) a ruler along a canvas: ticks, marks, guides dragged out of it
 pub use ruler::{RulerEv, RulerOpts, RulerSpec};
+mod tab_ruler; // (JD22) a text ruler with tab stops over a text being edited (opt-in)
+pub use tab_ruler::{tab_kind_name, TabRulerEv, TabRulerSpec, TabRulerState};
 pub use shape_edit::{
     SeBox, SeEv, SeGlue, SeGuide, SeMark, SeModel, SePoint, SeQuick, SeShape, SeState, SEF_1D, SEF_BEGIN_DYN, SEF_BEGIN_GLUED, SEF_DYNAMIC, SEF_END_DYN,
     SEF_END_GLUED, SEF_GROUP, SEF_LOCK_ASPECT, SEF_LOCK_BEGIN, SEF_LOCK_END, SEF_LOCK_H, SEF_LOCK_MOVE, SEF_LOCK_PIN, SEF_LOCK_ROTATE,

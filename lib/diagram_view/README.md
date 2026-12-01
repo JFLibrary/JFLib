@@ -5,8 +5,8 @@ and its display list come from [`jflib-diagram-core`](https://crates.io/crates/j
 a page as fills, lines, line ends, texts laid out and pictures in painter's order, in paper
 inches. This crate puts that list on a scene of
 [`jflib-render2d`](https://crates.io/crates/jflib-render2d) and draws what the scene cannot hold
--- gradient fills and pictures -- with [`jflib-gfx`](https://crates.io/crates/jflib-gfx) between
-the scene's layers. It is plain Rust, without the standard library and without `unsafe` code.
+-- gradient fills, pictures and blurred shadows -- with [`jflib-gfx`](https://crates.io/crates/jflib-gfx)
+between the scene's layers. It is plain Rust, without the standard library and without `unsafe` code.
 
 ## Why a crate of its own
 
@@ -60,14 +60,15 @@ let png = raster::render(&mut view, &opts).and_then(|sf| raster::png(&sf, 300.0)
 ```
 
 - PDF through [`jflib-pdf`](https://crates.io/crates/jflib-pdf): vector paths, gradients as
-  shadings, hatches, pictures (JPEG passed through), text as text in embedded font subsets
+  shadings, hatches, pictures (JPEG passed through), blurred shadows as pictures (PDF has no
+  blur), text as text in embedded font subsets
   (each run as wide as the layout measured it), the shapes' hyperlinks (addresses and pages of
   the export), a bookmark per page, pages in the drawing's size. `pdf::Sheets` places drawings
   on sheets of paper (margins, scale, tiles) for printing; `Sheets::overlay` puts a second
   drawing over a sheet, unclipped (headers and footers), and `PageView::from_drawing` draws such
   a display list of the app's own on the CPU.
 - SVG: points with y down, paths, `<text>` with the measured width, gradients, hatch patterns,
-  pictures as data URIs (each once, the shapes using it), links, optionally shape data as
+  blurred shadows with `feGaussianBlur`, pictures as data URIs (each once, the shapes using it), links, optionally shape data as
   `data-prop-*` attributes.
 - PNG and JPEG: any resolution, a part of the page, the page's colour, another colour or a
   transparent background.

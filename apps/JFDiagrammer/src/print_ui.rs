@@ -21,7 +21,8 @@
 // drawing units, PR-07, PG-06), Seiteneigenschaften (type, name, background page, measuring
 // unit -- the page's own, since JD15 also km, yd, mi, Pica, Cicero, Didot, PR-08, PG-07 --, the
 // shadow direction shown, PR-08), Layout und Routing (the page's routing cells, PR-09 and
-// PG-11; layout_ui.rs since JD10, its own undo step).  OK writes what changed of the page registers into
+// PG-11; layout_ui.rs since JD10, its own undo step), (JD22 format) Schatten (the page's default
+// shadow: format_more/shadow.rs, its own undo step).  OK writes what changed of the page registers into
 // the page as one undo step of the editing layer (edit_doc::edit, JD7): Strg+Z takes it back,
 // Speichern writes it.
 
@@ -576,6 +577,8 @@ pub(crate) fn open_setup(app: &mut Diagrammer, ui: &mut Ui, tab: i32) {
         unit0: unit,
     });
     crate::layout_ui::load(app, page);
+    // (JD22 format) the register Schatten
+    crate::format_more::shadow_page_load(app, page);
     app.print.tab = tab;
     app.print.dlg.set(1);
     ui.repass();
@@ -607,7 +610,8 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
         ui.dialog_end();
         return;
     };
-    let regs = [t("Drucken einrichten"), t("Seitengröße"), t("Zeichnungsmaßstab"), t("Seiteneigenschaften"), t("Layout und Routing")];
+    // (JD22 format) Schatten last, as in Visio
+    let regs = [t("Drucken einrichten"), t("Seitengröße"), t("Zeichnungsmaßstab"), t("Seiteneigenschaften"), t("Layout und Routing"), t("Schatten")];
     ui.next_size(500, 0);
     ui.tabs(ID_DLG + 1, &mut app.print.tab, &regs);
     // (JD15) 340 high: Layout und Routing has the placement's rows too; (JD21 jumps) 410: and
@@ -620,6 +624,8 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
         1 => tab_size(app, ui, &mut e),
         2 => tab_scale(app, ui, &mut e),
         3 => tab_props(app, ui, &mut e),
+        // (JD22 format) the page's default shadow
+        5 => crate::format_more::shadow_page_tab(app, ui),
         _ => crate::layout_ui::tab(app, ui, ID_DLG + 60),
     }
     ui.box_end();
@@ -628,6 +634,8 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
     app.print.edit = Some(e.clone());
     if r == DLG_PRIMARY {
         crate::layout_ui::commit(app, ui);
+        // (JD22 format) the page's default shadow, its own undo step
+        crate::format_more::shadow_page_commit(app, ui);
         apply(app, ui, &e);
     }
     if r != DLG_NONE {

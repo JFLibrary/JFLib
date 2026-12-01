@@ -43,11 +43,12 @@ click "Weitere Farben"
 expect text:"Weitere Farben" exists
 click button:"OK"
 expect text:"Weitere Farben" missing
-# a shadow
+# a shadow ((JD22 format) a preset: a soft shadow down to the right)
 click tab:"Effekte"
-expect radio:"Kein Schatten" checked
-click radio:"Schatten außen"
-expect radio:"Schatten außen" checked
+expect text:"Kein Schatten" exists
+click button:"Voreinstellungen"
+click button:"Versatz diagonal unten rechts"
+expect text:"Versatz diagonal unten rechts" exists
 # text: type, bold, right
 click listitem:"Sheet.4"
 key F2
