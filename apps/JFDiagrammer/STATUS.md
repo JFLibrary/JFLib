@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-11-28, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD26, JD27 und JD29. Diese Datei hält für
+Stand 2026-11-28, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD26 bis JD29. Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -26,8 +26,8 @@ Leseschlüssel:
   ohne eigenen Check (nur bei teilweise); „(Probe)“ ist eine Beobachtung aus JD15 zusätzlich zum Check.
 - Die P2-Zeilen gehören laut PLAN in Phase 2b (JD16–JD25) und Phase 3 (JD26–JD34). JD16 (ältere XML-Formate,
   Makro-Teile, Dokumenteigenschaften, Fensterzustand), JD17 (binäre Schablonen), JD18 (Datenquellen und
-  Verknüpfung), JD19 (Datengrafiken und Berichte), JD26 (Geschäftsgrafiken), JD27 (Prozessnotationen) und JD29 (Software und
-  Datenbank) sind eingetragen.
+  Verknüpfung), JD19 (Datengrafiken und Berichte), JD26 (Geschäftsgrafiken), JD27 (Prozessnotationen), JD28 (Organigramm) und JD29
+  (Software und Datenbank) sind eingetragen.
 
 ## Zusammenfassung
 
@@ -48,7 +48,7 @@ Leseschlüssel:
 | 2.7 Text und Felder | 6 | 2 | 0 | 0 | 0 | 2 |
 | 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 |
 | 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 |
-| 2.10 Daten | 2 | 0 | 0 | 3 | 3 | 2 |
+| 2.10 Daten | 2 | 0 | 0 | 4 | 3 | 1 |
 | 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 0 | 0 | 4 |
 | 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 1 | 0 | 1 |
 | 2.13 ShapeSheet: Abschnitte | 13 | 10 | 0 | 7 | 8 | 1 |
@@ -61,7 +61,7 @@ Leseschlüssel:
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 |
 | 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 2 | 1 | 13 |
-| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 0 | 4 |
+| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 1 | 3 |
 | 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 |
 | 3.12 Zeichenfenster | 6 | 10 | 0 | 0 | 1 | 5 |
 | 3.13 Aufgabenbereiche | 1 | 5 | 0 | 1 | 2 | 4 |
@@ -70,14 +70,14 @@ Leseschlüssel:
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 0 | 1 | 2 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 1 | 0 | 2 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 0 | 0 | 2 |
-| 4.2 Übersicht aller Schablonen | 15 | 1 | 0 | 26 | 1 | 38 |
+| 4.2 Übersicht aller Schablonen | 15 | 1 | 0 | 27 | 1 | 37 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 0 | 0 | 6 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 5 | 3 | 5 |
-| 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 0 | 2 |
-| **zusammen** | **195** | **85** | **1** | **86** | **45** | **126** |
+| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 6 | 3 | 4 |
+| 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 |
+| **zusammen** | **195** | **85** | **1** | **89** | **47** | **121** |
 
-P2-Zeilen, die schon fertig sind (86): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-09, AB-12, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (89): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-09, AB-12, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-30, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -216,7 +216,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 |---|---|---|---|---|---|
 | IM-01 | Bilder einfügen | P1 | teilweise | pictures.uis (PNG, BMP, GIF), dit roundtrip „new pictures“ (JPEG) | TIFF, WebP; Zuschneiden, Helligkeit/Kontrast, Transparenz |
 | IM-02 | SVG einfügen | P2 | fehlt | Bild aus Datei nimmt nur png/jpg/gif/bmp | alles (JD25) |
-| IM-05 | Daten importieren | P2 | fertig | data_import_xlsx.uis (Blatt, Schlüssel), data_import_csv.uis (Semikolon, Windows-1252, Dezimalkomma, ohne Kopfzeile), data_refresh_conflict.uis (erneut lesen); CSV und .xlsx in P2, ODBC/SQL grau (P3, F6); als Quelle des Organigramm-Assistenten mit JD28 (AS-01) | – |
+| IM-05 | Daten importieren | P2 | fertig | data_import_xlsx.uis (Blatt, Schlüssel), data_import_csv.uis (Semikolon, Windows-1252, Dezimalkomma, ohne Kopfzeile), data_refresh_conflict.uis (erneut lesen), orgchart_import_csv.uis und orgchart_import_xlsx.uis (Quelle des Organigramm-Assistenten, AS-01); CSV und .xlsx in P2, ODBC/SQL grau (P3, F6) | – |
 | IM-06 | Einfügen aus der Zwischenablage | P1 | teilweise | paste_special.uis (Text → Textfeld, Bild, eigene Shapes, Inhalte einfügen mit Formatwahl, Als Link) | SVG einfügen; eigene Shapes aus einem anderen Fenster/Programmlauf (kein Systemformat) |
 | IM-08 | Verbundene Zeichnung aus CSV | P2 | fertig | data_text_drawing.uis (Komma, mehrzeiliger Text, Shape-Daten, X/Y, Probleme je Zeile, Ebenen-Layout, geklebte Verbinder, Rückgängig, neue Seite), io textdraw::tests (Tab, Semikolon, sep=, Kommentar-Überschriften, Einheiten, feindliche Texte, Layout, Aufbau); Feldfolge nach UG Kap. 21, ohne Visio-Gegenprobe | – |
 | IM-10 | XLSX-Leser | P2 | fertig | lib/sheet_io (`cargo test -p jflib-sheet-io --lib`: Blätter, Namen, Tabellen, Shared Strings, alle Zelltypen, Datumssysteme, strict OOXML, feindliche Mappen), codectest --sheet (Bomben, Tiefe, Grenzen mit Zeitschranke), data_import_xlsx.uis | – |
@@ -347,7 +347,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | CN-10 | Verbinderwerkzeug-Automatik | P2 | fertig | autoconn_tools.uis (Kette aus der Schablone mit aktivem Verbinder) | – |
 | CN-11 | Verbinder-Werkzeug „einmal“ | P2 | teilweise | autoconn_tools.uis (Kontextmenü „Einen Verbinder zeichnen“, danach Zeigertool) | die Minisymbolleiste (JD22) hängt CONNECTOR_ONCE ein |
 | CN-12 | Linien statt Verbinder | P1 | fertig | draw_tools.uis; core glue_tests::a_line_keeps_its_form, freeform_glues_and_keeps_its_form, arc_is_a_quarter_ellipse_that_glues | – |
-| CN-13 | Seite neu layouten | P2 | teilweise | layout_relayout.uis, layout_options.uis; core layout::tests (alle Stile und Richtungen, Zyklen, Teile, feste Shapes, Container, Determinismus) | Organigramm-Stil (eigenes Add-on), PlaceFlip/ShapePlaceFlip und ShapePlaceStyle je Shape, Abstand Linie zu Linie beim Layout; Regeln teils angenommen (Visio-Gegenprobe JD21) |
+| CN-13 | Seite neu layouten | P2 | teilweise | layout_relayout.uis, layout_options.uis; core layout::tests (alle Stile und Richtungen, Zyklen, Teile, feste Shapes, Container, Determinismus) | Organigramm-Stil nicht im Dialog (Organigramme ordnet Organigramm › Neu layouten an, JD28), PlaceFlip/ShapePlaceFlip und ShapePlaceStyle je Shape, Abstand Linie zu Linie beim Layout; Regeln teils angenommen (Visio-Gegenprobe JD21) |
 | CN-14 | Auto-Ausrichten und -Abstand | P2 | fertig | layout_position.uis (Automatische Ausrichtung und Abstände mit Livevorschau, Automatischer Abstand, Abstandsoptionen), shell_commands.uis (Automatisch ausrichten); core layout::tests::align_space_* | – |
 | CN-15 | Verbindungsmodell | P1 | fertig | dit edit (Connect-Einträge und Formeln bleiben, Enden folgen nach dem Lesen), edit_save.uis | – |
 | CN-16 | Shapes verbinden | P1 | fertig | structures_arrows.uis (Auswahlreihenfolge, Kurvenverbinder aus der markierten Kachel), autoconn_tools.uis (Einfügen › Verbinder zeichnet den markierten Verbinder-Master) | – |
@@ -376,9 +376,9 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | DA-05 | Daten aktualisieren | P2 | fertig | data_refresh_conflict.uis (alle und einzeln, Intervall, Quelle neu wählen, fehlende Zeile, eigener Wert, gelöst mit Rückgängig), core data::tests (Schlüssel, Reihenfolge, doppelte Schlüssel, überschreiben), dit data (Aktualisieren gespeichert); in Visio nur von Hand prüfbar: Visio fragt vor dem Aktualisieren mit einem Sicherheitshinweis. Handprüfung 2026-11-29 mit einer Datei des alten Schreibers (ohne _Visio_RowID_): „???“, behoben (Zeilen-IDs immer, FileName der Arbeitsmappe; dit data/parts/row-id, data/parts/file-name; visio_check: Visio liest die Zeilen sofort); erneute Handprüfung ausstehend | – |
 | DA-07 | Datengrafiken | P2 | teilweise | data_graphics.uis, data_graphics_edit.uis, dit datagraphics, core datagraphic::tests, Visio-Gegenprobe (visio_check) | Mehrfachbalken und Torte als Datenleiste; Überschrift-Elemente nur gelesen und behalten, nicht angeboten; der Rahmen (visDGShowBorder) wird gespeichert, nicht gezeichnet; Farben nur aus einer Palette; Visio 16 erkennt Text- und Datenleisten-Elemente (Gegenprobe 2026-11-27), Symbolsätze und Farbe nach Wert zeichnet und behält es, listet sie aber nicht als Elemente (ihre Speicherung lässt sich nur aus einer in Visios Oberfläche angelegten Datei ermitteln); Visios eigene Legende baut für unsere Grafiken nichts |
 | DA-08 | Datengrafik-Felder | P2 | fertig | data_graphics.uis (Bereich Datengrafikfelder, Galerie, Position, Konfigurieren) | – |
-| DA-09 | Shape-Berichte | P2 | teilweise | reports.uis, reports_output.uis, core report::tests, io report::tests, dit reports; Codes, Summen und Kriterien mit Visios Berichts-Add-on geprüft (Gegenprobe 2026-11-27) | XML-Ausgabe; Flussdiagramm-, Organigramm-, Raum- und Fenster/Türen-Berichte (die Vorlagen haben dafür keine Shape-Daten); Untershapes von Master-Instanzen und Hintergrundseiten zählen nicht; Tabellen-Shape bis 2000 Zeilen |
+| DA-09 | Shape-Berichte | P2 | teilweise | reports.uis, reports_output.uis, core report::tests, io report::tests, dit reports; Codes, Summen und Kriterien mit Visios Berichts-Add-on geprüft (Gegenprobe 2026-11-27) | XML-Ausgabe; Flussdiagramm-, Organigramm-, Raum- und Fenster/Türen-Berichte (Berichtsdefinitionen fehlen; die Organigramm-Karten haben seit JD28 Shape-Daten); Untershapes von Master-Instanzen und Hintergrundseiten zählen nicht; Tabellen-Shape bis 2000 Zeilen |
 | DA-10 | Diagramm überprüfen | P2 (Prüfen) | fehlt | Vorlagen bringen Regelsätze mit (dit templates), Prüfen gibt es nicht | alles (JD24) |
-| DA-11 | Organigramm-Daten | P2 | fehlt | – | alles (JD28) |
+| DA-11 | Organigramm-Daten | P2 | fertig | orgchart_import_csv.uis (Shape-Daten je Person, Fotos, verknüpft und Alle aktualisieren), orgchart_register.uis (Exportieren als CSV), orgchart_size_photos.uis (Mehrere Bilder); core orgchart::tests (Tabelle lesen, prüfen, bauen, zurück als Tabelle) | – |
 | DA-13 | Bericht aktualisieren | P2 | fertig | reports.uis (Kontextmenü „Bericht aktualisieren“, ein Rückgängig-Schritt), reports_output.uis (über die Verknüpfung zum mitgelieferten Bericht); Ebene „Bericht“ | – |
 
 ### 2.11 Hyperlinks, QuickInfos und Kommentare
@@ -500,7 +500,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | UI-33 | Kommentare-Knopf | P2 | fehlt | – | (JD20) |
 | UI-34 | Menüband-Verhalten | P1 | teilweise | tests/smoke.uis (DS, groß/klein), tests/status_ribbon_2.uis (schmales Fenster: nur Icons, Gruppen falten zu einem Knopf), tests/keytips.uis | Menüband reduzieren / automatisch ausblenden / nur Register, Touch-Modus, QuickInfos mit Beschreibung (nur Name + Kürzel), Kataloge mit Scrollpfeilen (Designs nur ▾-Menü) |
 | UI-35 | Livevorschau | P2 | teilweise | tests/designs.uis, tests/status_ribbon_2.uis (abschaltbar) | nur Designs und Varianten; Schnellformatvorlagen, Effekte, Ausrichten, Layout, Container, Legenden, Schrift ohne |
-| UI-36 | Kontextregister | P1 | teilweise | tests/structures_container.uis, tests/context.uis (Container, farbiger Kopf), tests/edit_text.uis (Text), tests/structures_cff.uis, tests/templates.uis (CFF) | Bild (P2), Organigramm (P2), Schablone bearbeiten (P2), Brainstorming/Zeitachse/Kalender/Symbol-Editor (P3); CFF-Register ohne farbigen Kopf (gewöhnliches Register) |
+| UI-36 | Kontextregister | P1 | teilweise | tests/structures_container.uis, tests/context.uis (Container, farbiger Kopf), tests/edit_text.uis (Text), tests/structures_cff.uis, tests/templates.uis (CFF), tests/orgchart_register.uis, tests/orgchart_drop.uis (Organigramm, farbiger Kopf, mit Karten oder aus der Vorlage) | Bild (P2), Schablone bearbeiten (P2), Brainstorming/Zeitachse/Kalender/Symbol-Editor (P3); CFF-Register ohne farbigen Kopf (gewöhnliches Register) |
 | UI-37 | Zugriffstasten | P1 | fertig | tests/keytips.uis | – (Backstage ohne Key-Tips, Menüs über Mnemonics) |
 
 ### 3.3 Register „Start“
@@ -626,7 +626,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RK-01 | Container-Tools › Format | P1 | fertig | tests/structures_container.uis, tests/status_ribbon_3.uis (Ränder, Automatische Größe, Stile, Kopfzeile, Sperren, Inhalt auswählen) | – |
 | RK-02 | Bildtools › Format | P2 | fehlt | – | (JD25) |
 | RK-03 | Funktionsübergreifendes Flussdiagramm | P1 | teilweise | tests/structures_cff.uis, tests/templates.uis, tests/status_ribbon_3.uis | Einfügen › Seite; Ausrichtung wirkt nur auf **neue** Flussdiagramme (auf ein vorhandenes ohne Wirkung); Richtung, Ränder, Formatvorlagen |
-| RK-04 | Organigramm | P2 | fehlt | – | (JD28) |
+| RK-04 | Organigramm | P2 | teilweise | orgchart_register.uis (Layout, Abstand, Verschieben, Untergeordnete, Kartenform, Positionstyp, Bild, Exportieren, An Seite anpassen), orgchart_size_photos.uis (Höhe, Breite, Mehrere Bilder), orgchart_drop.uis, orgchart_markers.uis; core orgchart::tests | sechs Anordnungen statt Visios Katalog mit 18 Layouts; zwei Kartenformen statt zehn Stilen (Stile neu gestaltet); Bild ändern ohne eigenen Befehl (Bild einfügen ersetzt); Vergleichen, Synchronisieren (P3, grau) |
 | RK-08 | Schablone bearbeiten | P2 | fehlt | STENCIL_EDIT/NEW_MASTER/ORDER grau | (JD23) |
 | RK-10 | Master bearbeiten | P2 | fehlt | – | (JD23) |
 | RK-11 | Textbearbeitung | P1 | teilweise | tests/edit_text.uis, tests/fields.uis, tests/context_text.uis, tests/status_ribbon_3.uis (Feld, Link an) | Symbol und QuickInfo grau (P2), Minisymbolleiste (P2, ZF-11) |
@@ -790,7 +790,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-033 | Zyklusdiagramm-Shapes (`cycle`, 20) | P2 | fertig | dio stencils/business/counts | – |
 | SH-036 | EPK-Elemente (`epc`, 14; Verknüpfung im Kontextmenü) | P2 | fertig | dio stencils/process/types, process_templates.uis | – |
 | SH-041 | Ursache/Wirkung-Diagramme (`cause_effect`, 12) | P2 | fertig | dio stencils/business/fishbone, business_templates.uis | – |
-| SH-049 | Karten – Organigramm-Shapes | P2 | fehlt | – | – |
+| SH-049 | Karten – Organigramm-Shapes (`orgchart`, 15) | P2 | fertig | dio stencils/orgchart, orgchart_drop.uis, orgchart_markers.uis, orgchart_templates.uis | – |
 | SH-061 | Grundlegende Elemente (Elektro) | P2 | fehlt | – | – |
 | SH-063 | Halbleiter und Elektronenröhren | P2 | fehlt | – | – |
 | SH-095 | AWS Allgemein | P2 | fehlt | – | – |
@@ -887,7 +887,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-21 | Funktionsübergreifendes Flussdiagramm | P1 | fertig | templates.uis, structures_cff.uis | – |
 | VL-22 | BPMN-Diagramm | P2 | fertig | process_templates.uis, dio templates (Regelsatz BPMN, Startdiagramm mit Actions) | – |
 | VL-23 | Arbeitsflussdiagramm (2D/3D) | P2 | teilweise | process_templates.uis, dio templates | die 3D-Fassung braucht die 3D-Schablonen SH-010, SH-024, SH-026 (P3) |
-| VL-30 | Organigramm, Organigramm-Assistent | P2 | fehlt | – | → JD28 |
+| VL-30 | Organigramm, Organigramm-Assistent | P2 | fertig | orgchart_templates.uis, dio stencils/orgchart/template, dio templates | – |
 | VL-32 | Ursache-Wirkung-Diagramm (Ishikawa) | P2 | fertig | business_templates.uis, dio templates/starter/glue | – |
 | VL-33 | Auditdiagramm, EPK-Diagramm | P2 | teilweise | process_templates.uis, dio templates (Regelsatz EPK) | das Auditdiagramm braucht die Auditdiagramm-Shapes SH-035 (P3) |
 | VL-38 | Diagramme und Grafiken, Marketingdiagramme | P2 | fertig | business_charts.uis, dio templates | – |
@@ -905,7 +905,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
-| AS-01 | Organigramm-Assistent | P2 | fehlt | – | → JD28 |
+| AS-01 | Organigramm-Assistent | P2 | teilweise | orgchart_import_csv.uis, orgchart_import_xlsx.uis, orgchart_import_errors.uis, orgchart_sample.uis, orgchart_templates.uis; core orgchart::tests | welche Felder auf der Karte stehen (immer Name und Titel, die übrigen werden Shape-Daten); Kopien auf anderen Seiten nur über die gemeinsame Datenzeile synchron (eine Änderung von Hand nicht) |
 | AS-03 | Datenauswahl-Assistent | P2 | fertig | data_import_xlsx.uis, data_import_csv.uis (Quelle, Bereich, Spalten und Zeilen, Schlüssel) | – |
 | AS-04 | Daten verknüpfen | P2 | fertig | data_link.uis (Seite oder Auswahl, mehrere Paare, ersetzen, Rückgängig) | – |
 | AS-05 | Berichtsdefinition | P2 | fertig | reports.uis (vier Schritte, Kriterium, Spalten, Teilergebnisse, Sortieren, In dieser Zeichnung), reports_output.uis (.vrd öffnen) | – |

@@ -109,7 +109,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
@@ -59941,6 +59941,10 @@ a file loses nothing, and the behaviour Visio files carry works without translat
                                 diagram_io::report), run into a table with groups and
                                 summaries, the table shape on the page and its refresh
                                 (DA-09, DA-13, EX-12)
+  orgchart::*                   (JD28) organization charts: cards and reporting lines as a
+                                tree, the arrangements of subordinates, a card dropped on its
+                                superior, the persons' data from a table and back (DA-11,
+                                RK-04, AS-01)
 
 Rules that hold from the start: no std (only alloc), no unsafe code, nothing recalculated on
 opening a file (connectors, layout and containers move only when something moves), and a
@@ -62101,12 +62105,15 @@ DAYS_EN: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", ..
 MARK_OPEN: &str = "{fld "
 /// the end of a field mark (MARK_OPEN)
 MARK_CLOSE: char = '}'
+/// (JD28) the mark of a character run in a text written as source ("{cp 1}"): from there on
+/// Character row N applies (Visio's `<cp IX='N'/>`), e.g. a bold name over a plain title
+CP_OPEN: &str = "{cp "
 ```
 
 - **`fn marked(s: &str) -> Text`**
   a text written with field marks ("Länge: {fld 0}") as characters and fields: "{fld N}" with N
-  a row index (decimal digits) is the mark of Field row N, everything else stays characters
-  (also a "{" that starts no such mark)
+  a row index (decimal digits) is the mark of Field row N, (JD28) "{cp N}" the start of
+  Character row N's run; everything else stays characters (also a "{" that starts no such mark)
 
 - **`fn marks(text: &Text) -> Vec<u32>`**
   the Field rows a text's marks name (the IX of each TextItem::Field, in text order)
@@ -64685,6 +64692,551 @@ Visio does after a vertex edit.
 - **`fn delete_vertices(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, list: &[(u32, u32)]) -> Result<(), EditError>`**
   (JD21, SP-05) take several vertices of a shape out, the last rows first so the others keep
   their numbers; a vertex its sub-path cannot spare (two left) stays
+
+### `diagram_core/src/orgchart.rs`
+
+Source: [`lib/diagram_core/src/orgchart.rs`](../lib/diagram_core/src/orgchart.rs)
+
+```text
+orgchart -- (JD28) organization charts (Organigramm: DA-11, RK-04, the core of the
+organization chart assistant AS-01): the cards of persons and positions, the reporting lines
+between them as a tree, the arrangement of each superior's subordinates, a card dropped on a
+card, the data of the persons (data.rs: a table in, cards out, cards back to a table)
+
+  Kind / kind(doc, s)            what a card is (User.JFD_OrgKind: Executive, Manager, Position,
+                                 Assistant, Consultant, Vacancy, Staff); is_card
+  LineKind / line_kind(doc, c)   a reporting line (User.JFD_OrgLine Solid, Dotted, Additional; a
+                                 connector between two cards without the cell is Solid)
+  chart(doc, owner) -> Chart     the tree: each card's superior (the card the Begin of its
+                                 reporting line is glued to), the subordinates in their order,
+                                 the roots left to right, the other lines
+  Arrange / arrangement(doc, s)  how a superior's subordinates stand (User.JFD_OrgLayout)
+  Opts::from_page(doc, page)     the spacing (User.JFD_OrgSpacing of the page, a factor)
+  plan(doc, owner, roots, &opts) -> moves   the cards of the roots' trees laid out (each root
+                                 stays; pure: nothing changes)
+  relayout(tx, eng, owner, roots, &opts)    Neu layouten: the moves, the lines glued and routed
+                                 as the arrangements want them
+  subordinate(tx, eng, owner, child, superior, line)   a reporting line from superior to child
+                                 (child's old one goes), the superior's tree laid out
+  superior_at(doc, owner, p, skip) / dropped(tx, eng, owner, shape, line)   Ablegen auf
+                                 Vorgesetzte: a card dropped on a card reports to it
+  set_arrangement, move_in_order, set_spacing, collapse / expand, set_style, resize,
+  show_photo, text_edited, fit_to_page, set_photo / remove_photo   the commands of the Organigramm tab
+                                 (RK-04); a photo is a picture subshape in the card's photo slot
+  set_kind(tx, eng, cards, m, lang)   Positionstyp ändern: the cards replaced by another master,
+                                 the tree, the card's cells and its photo kept
+  Expand / expand_of(doc, s), add_team(...)   the markers "Drei Positionen" and "Mehrere
+                                 Shapes" (User.JFD_OrgExpand): a dropped marker becomes a team
+                                 of new cards under a card or a new manager
+
+Coordinates are the page's (drawing units, inches, y up).  Nothing runs on its own: opening a
+file lays out nothing (PLAN.md, "Fallen").
+
+Visio's own organization charts (the Org Chart add-in) -- belegt (Microsoft Visio 2016 Step by
+Step, chapter 5): a position dropped on another becomes its subordinate and the chart is laid
+out; Org Chart > Layout: Horizontal, Vertical, Side by side for the page or, through Arrange
+Subordinates, for one superior; Re-Layout restores the spacing; Best Fit to Page; Spacing + / -
+(every shape of the page, vertically); Move Left/Up, Right/Down (a shape without subordinates
+alone, a superior with all of them); Show / Hide Subordinates; Change Position Type; ten
+styles; pictures; Import, Export, Compare, Synchronize.
+
+Angenommen (own cells and rules; the Visio counter-check of JD28 compares): the cells are
+JFDiagrammer's (JFD_...), the shape data rows Name, Title, Department, Telephone, Email; a
+reporting line runs from the superior (Begin) to the subordinate (End); the first line in z
+order counts, a further solid line into the same card is an additional one; a line that would
+close a cycle is none.  The arrangements here are six (Arrange): horizontal centred, left or
+right aligned, vertical to the right, to the left or on both sides; assistants stand beside
+the trunk between a superior and its other subordinates, alternately right and left.
+Horizontal lines are routed in the organization chart style (ShapeRouteStyle 3) glued to the
+whole shapes; vertical ones and assistants' leave the superior's bottom point and enter the
+subordinate's side point, right angles (1).  Hidden subordinates go onto a layer of their own
+(NameUniv "JFD Org hidden", not visible, not printed), their former layers in
+User.JFD_OrgLayers.
+```
+
+```rust
+/// the kind of a card (User.JFD_OrgKind)
+KIND: &str = "JFD_OrgKind"
+/// the card style (User.JFD_OrgStyle): 1 an edge on the left, 2 a band at the top
+STYLE: &str = "JFD_OrgStyle"
+/// the photo frame of a card (User.JFD_ShowPhoto)
+PHOTO: &str = "JFD_ShowPhoto"
+/// whether a card holds a photo (set_photo, remove_photo): the stencil's placeholder silhouette
+/// hides behind it (a picture of another aspect would leave it showing above and below)
+HAS_PHOTO: &str = "JFD_OrgHasPhoto"
+/// how a superior's subordinates stand (User.JFD_OrgLayout, Arrange::code)
+LAYOUT: &str = "JFD_OrgLayout"
+/// the kind of a line (User.JFD_OrgLine)
+LINE: &str = "JFD_OrgLine"
+/// the page's spacing factor (User.JFD_OrgSpacing)
+SPACING: &str = "JFD_OrgSpacing"
+/// a superior whose subordinates are hidden (User.JFD_OrgCollapsed)
+COLLAPSED: &str = "JFD_OrgCollapsed"
+/// the layers a hidden card or line was on (User.JFD_OrgLayers)
+LAYERS: &str = "JFD_OrgLayers"
+/// the universal name of the layer of hidden subordinates
+HIDDEN_LAYER: &str = "JFD Org hidden"
+/// the NameU of the reporting line master
+LINE_MASTER: &str = "Reporting line"
+/// the shape data rows of a card, in this order
+FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
+```
+
+- **`enum Kind`**
+  what a card stands for
+  - `Executive` -- the top of an organization
+  - `Manager` -- a position with subordinates
+  - `Position` -- a position
+  - `Assistant` -- an assistant: beside the trunk
+  - `Consultant` -- an advisory or staff position
+  - `Vacancy` -- a position nobody fills
+  - `Staff` -- several people in one card
+
+**`impl Kind`**
+
+- **`const ALL: [Kind; 7] = [Kind::Executive, Kind::Manager, Kind::Position, Kind::As ...`**
+  every kind
+- **`fn name_u(self) -> &'static str`**
+  the value of User.JFD_OrgKind and the NameU of the card's master
+- **`fn from_name(s: &str) -> Option<Kind>`**
+  the kind of a name (case does not matter)
+
+- **`enum LineKind`**
+  what a line between two cards says
+  - `Solid` -- the reporting line: the tree
+  - `Dotted` -- a dotted line: reporting on matters of the work, outside the tree
+  - `Additional` -- a second direct superior, outside the tree
+
+- **`fn kind(doc: &Document, s: ShapeRef) -> Option<Kind>`**
+  the kind of a card, None for other shapes
+
+- **`fn is_card(doc: &Document, s: ShapeRef) -> bool`**
+  whether a shape is a card of an organization chart
+
+- **`fn line_kind(doc: &Document, c: ShapeRef) -> Option<LineKind>`**
+  the kind of a line between two cards: User.JFD_OrgLine, a connector without it Solid; None
+  for a shape that is no 1-D shape
+
+- **`struct Other`**
+  a line outside the tree
+  - `line: ShapeRef` -- the line
+  - `from: ShapeRef` -- where it begins (the superior)
+  - `to: ShapeRef` -- where it ends
+  - `kind: LineKind` -- what it says
+
+- **`struct Chart`**
+  the organization chart of a page
+  - `cards: Vec<ShapeRef>` -- every card (top-level shapes with a kind), in z order
+  - `superior: BTreeMap<ShapeRef, ShapeRef>` -- card -> its superior
+  - `line: BTreeMap<ShapeRef, ShapeRef>` -- card -> its reporting line
+  - `subordinates: BTreeMap<ShapeRef, Vec<ShapeRef>>` -- superior -> its subordinates in their order (along the arrangement)
+  - `roots: Vec<ShapeRef>` -- the cards without a superior, left to right
+  - `others: Vec<Other>` -- dotted and additional lines, and solid ones the tree has no room for
+
+**`impl Chart`**
+
+- **`fn subs(&self, s: ShapeRef) -> &[ShapeRef]`**
+  the subordinates of a card (none: empty)
+- **`fn subtree(&self, s: ShapeRef) -> Vec<ShapeRef>`**
+  a card and every card below it, depth first in order
+- **`fn root_of(&self, mut s: ShapeRef) -> ShapeRef`**
+  the root above a card
+- **`fn depth(&self, mut s: ShapeRef) -> usize`**
+  how many superiors a card has above it (a root: 0)
+
+- **`fn chart(doc: &Document, owner: Owner) -> Chart`**
+  the organization chart of `owner`
+
+- **`enum Arrange`**
+  how the subordinates of a superior stand (Organigramm > Layout)
+  - `Centred` -- in a row below, the superior over its middle
+  - `Left` -- in a row below, starting under the superior's left edge
+  - `Right` -- in a row below, ending under the superior's right edge
+  - `VerticalRight` -- one below the other, right of a line down from the superior
+  - `VerticalLeft` -- one below the other, left of the line
+  - `BothSides` -- one below the other on both sides of the line, alternately right and left
+
+**`impl Arrange`**
+
+- **`const ALL: [Arrange; 6] = [Arrange::Centred, Arrange::Left, Arrange::Right, Arrange ...`**
+  every arrangement, in the order of the gallery
+- **`fn code(self) -> i64`**
+  the number in User.JFD_OrgLayout
+- **`fn from_code(c: i64) -> Option<Arrange>`**
+  the arrangement of a number (0 and unknown ones: None)
+- **`fn horizontal(self) -> bool`**
+  whether the subordinates stand side by side
+
+- **`fn arrangement(doc: &Document, s: ShapeRef) -> Arrange`**
+  the arrangement of a superior's subordinates (its User.JFD_OrgLayout, else the page's, else
+  Centred)
+
+- **`struct Opts`**
+  the distances of a layout (drawing units)
+  - `gap_y: f64` -- between a superior and the row below it
+  - `gap_x: f64` -- between cards side by side
+  - `gap_stack: f64` -- between cards one below the other
+  - `indent: f64` -- from the trunk to the cards beside it
+
+**`impl Opts`**
+
+- **`fn new(f: f64, k: f64) -> Opts`**
+  the distances on paper (mm) at spacing factor `f`, in the drawing units of scale `k`
+  (paper per drawing unit, pagesetup::scale)
+- **`fn from_page(doc: &Document, page: PageRef) -> Opts`**
+  the page's: its User.JFD_OrgSpacing and its scale
+
+- **`fn spacing(doc: &Document, page: PageRef) -> f64`**
+  the spacing factor of a page (User.JFD_OrgSpacing; 1 without it)
+
+- **`fn plan(doc: &Document, owner: Owner, roots: &[ShapeRef], opts: &Opts) -> Vec<(ShapeRef, [f64; 2])>`**
+  the moves of a layout of the trees under `roots` (empty: every tree of `owner`, side by
+  side from the first root): each card by how far its middle goes; every root stays (with
+  several trees of the page, the first stays and the others follow it to the right)
+
+- **`fn reconnect(tx: &mut Transaction, eng: &mut Engine, owner: Owner, cards: &[ShapeRef]) -> Result<Vec<ShapeRef>, EditError>`**
+  the reporting lines into `cards` glued and routed as their superiors' arrangements want
+  them (a line routed in a style of its own keeps it unless the arrangement changes the glue)
+
+- **`fn relayout(tx: &mut Transaction, eng: &mut Engine, owner: Owner, roots: &[ShapeRef], opts: &Opts) -> Result<Vec<ShapeRef>, EditError>`**
+  Neu layouten: the trees under `roots` (empty: the page) laid out by `opts`, their lines
+  glued and routed -> the cards moved
+
+- **`enum LineFrom<'a>`**
+  where a new reporting line comes from: a master of the document, or one of another document
+  (a stencil) taken into it; None: a plain dynamic connector
+  - `Plain` -- a plain dynamic connector (glue::new_connector) with User.JFD_OrgLine
+  - `Local(MasterRef)` -- a master of the drawing itself
+  - `Stencil(&'a Document, MasterRef)` -- a master of a stencil, taken into the drawing (instance::import_master)
+
+- **`fn line_master(doc: &Document) -> Option<MasterRef>`**
+  the reporting line master of a stencil or drawing (NameU "Reporting line")
+
+- **`fn add_line(tx: &mut Transaction, eng: &mut Engine, owner: Owner, from: ShapeRef, to: ShapeRef, kind: LineKind, src: LineFrom<'_>) -> Result<ShapeRef, EditError>`**
+  a new line of `kind` from `from` to `to` (glued to the whole shapes) -> the line
+
+- **`fn subordinate(tx: &mut Transaction, eng: &mut Engine, owner: Owner, child: ShapeRef, superior: ShapeRef, src: LineFrom<'_>, relayout_after: bool) -> Result<ShapeRef, EditError>`**
+  `child` reports to `superior`: its reporting line (if any) goes, a new one comes, the
+  superior's tree is laid out (`relayout`) -> the new line.  Refused (Invalid) when the
+  superior lies below the child or either is no card
+
+- **`fn superior_at(doc: &Document, owner: Owner, p: [f64; 2], skip: &[ShapeRef]) -> Option<ShapeRef>`**
+  the card under page point `p` (topmost; `skip` left out)
+
+- **`fn dropped(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shape: ShapeRef, src: LineFrom<'_>) -> Result<Option<ShapeRef>, EditError>`**
+  Ablegen auf Vorgesetzte: card `shape`, just dropped with its middle over another card, reports
+  to it (subordinate, laid out) -> the superior; None when it lies over no card or is no card
+
+- **`fn set_arrangement(tx: &mut Transaction, eng: &mut Engine, owner: Owner, superiors: &[ShapeRef], arr: Arrange) -> Result<Vec<ShapeRef>, EditError>`**
+  Layout for `superiors` (each its subordinates; on a page without cards selected the caller
+  passes the page's superiors): User.JFD_OrgLayout, then the trees laid out
+
+- **`fn move_in_order(tx: &mut Transaction, eng: &mut Engine, owner: Owner, card: ShapeRef, dir: i32) -> Result<bool, EditError>`**
+  Nach links/oben verschieben (`dir` -1) or nach rechts/unten (+1): the card changes places with
+  its neighbour among its superior's subordinates (with its own subordinates), the tree is laid
+  out -> whether it moved
+
+- **`fn set_spacing(tx: &mut Transaction, eng: &mut Engine, page: PageRef, step: f64) -> Result<f64, EditError>`**
+  Abstand vergrößern / verkleinern: the page's spacing factor by `step` (0.5 .. 3), every tree
+  laid out -> the new factor
+
+- **`fn collapsed(doc: &Document, s: ShapeRef) -> bool`**
+  whether a superior's subordinates are hidden
+
+- **`fn collapse(tx: &mut Transaction, eng: &mut Engine, owner: Owner, superior: ShapeRef, hide: bool) -> Result<(), EditError>`**
+  Untergeordnete ausblenden (`hide`) / einblenden: the subtrees below `superior` and their
+  lines onto the page's hidden layer (or back onto the layers they had), User.JFD_OrgCollapsed
+
+- **`fn set_style(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], style: i64) -> Result<(), EditError>`**
+  Shapes › Form: User.JFD_OrgStyle of `cards` (1 edge on the left, 2 band at the top)
+
+```rust
+/// the smallest side Höhe / Breite verkleinern leaves a card (inches of paper)
+MIN_SIDE: f64 = 0.25
+```
+
+- **`fn resize(tx: &mut Transaction, eng: &mut Engine, page: PageRef, cards: &[ShapeRef], dw: f64, dh: f64) -> Result<bool, EditError>`**
+  Höhe / Breite vergrößern, verkleinern: the cards among `cards` wider by `dw` and higher by
+  `dh` (drawing units) about their middles, no side below MIN_SIDE of paper; their trees laid
+  out again (the roots stay) -> whether a card changed
+
+- **`fn show_photo(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], on: bool) -> Result<(), EditError>`**
+  Bild ein-/ausblenden: the photo frame of `cards` (User.JFD_ShowPhoto)
+
+- **`fn field(doc: &Document, s: ShapeRef, name: &str) -> String`**
+  a card's shape data field (row `name` of FIELDS) as text ("" without it)
+
+- **`fn set_field(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, name: &str, v: &str) -> Result<(), EditError>`**
+  a card's shape data field set to text `v` (the row added when the card has none)
+
+- **`fn text_edited(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) -> Result<bool, EditError>`**
+  after the text of card `s` was edited: when its fields are gone (typed over), its lines go
+  into the shape data (the first line Name, the rest Title) and the text shows the fields
+  again ("{fld 0}\\n{cp 1}{fld 1}" as the stencil's cards) -> whether it did.  A card whose text
+  never had fields (Staff) keeps its text
+
+- **`fn shown(doc: &Document, s: ShapeRef) -> String`**
+  the text a card shows (fields included): "Name\\nTitle"
+
+- **`fn fit_to_page(tx: &mut Transaction, eng: &mut Engine, page: PageRef) -> Result<bool, EditError>`**
+  Optimal an Seite anpassen: the chart of the page moved to the middle of the page, the page
+  grown where it does not hold it (layout::enlarge_page, a margin of 10 mm) -> whether
+  anything moved
+
+```rust
+/// the picture subshape of a card (User.JFD_OrgPhoto)
+PHOTO_MARK: &str = "JFD_OrgPhoto"
+```
+
+- **`fn photos(doc: &Document, card: ShapeRef) -> Vec<ShapeRef>`**
+  the photos inside a card (its subshapes marked User.JFD_OrgPhoto)
+
+- **`fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: &[u8]) -> Result<ShapeRef, EditError>`**
+  Bild einfügen / ändern: the picture `bytes` (PNG, JPEG, GIF; ops::probe_picture) into the
+  photo slot of `card` -- the square left in the card the stencil's cards draw from their
+  User cells PL, Pad, PS (a card without them: a square of its height at its left) -- as a
+  subshape (groups::add_to_group), its aspect kept, a photo there before replaced, the frame
+  shown -> the picture
+
+- **`fn remove_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef) -> Result<bool, EditError>`**
+  Bild löschen: the photos of `card` deleted, the frame hidden -> whether there were any
+
+- **`fn card_text() -> Text`**
+  a plain card text as it stands in a master ("{fld 0}\\n{cp 1}{fld 1}")
+
+*markers, teams, kinds*
+
+```rust
+/// a master that becomes cards when it is dropped (User.JFD_OrgExpand: "Three", "Multiple")
+EXPAND: &str = "JFD_OrgExpand"
+```
+
+- **`enum Expand`**
+  what a dropped marker becomes
+  - `Three` -- Drei Positionen: a manager with three positions
+  - `Multiple` -- Mehrere Shapes: as many cards of a kind as the user asks for
+
+- **`fn expand_of(doc: &Document, s: ShapeRef) -> Option<Expand>`**
+  the marker a shape is (User.JFD_OrgExpand), None for other shapes
+
+- **`fn add_team(tx: &mut Transaction, eng: &mut Engine, page: PageRef, at: [f64; 2], over: Option<ShapeRef>, head: Option<MasterRef>, member: MasterRef, n: usize, src: LineFrom<'_>, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  Drei Positionen, Mehrere Shapes: `n` new cards of master `member` (a master of the drawing)
+  reporting to a new card of master `head` around page point `at` -- which reports to `over`
+  when given -- or, without `head`, to `over` itself; the new cards go after the leader's
+  subordinates, its tree is laid out -> the new cards, the head first.  Invalid without `head`
+  and `over`
+
+- **`fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: MasterRef, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  Positionstyp ändern: `cards` replaced by instances of master `m` of the drawing
+  (replace::replace: place, size, text, shape data, format and glue stay -- so does the tree),
+  keeping what the organization chart keeps on a card and replace leaves behind: the
+  arrangement, the card style, the photo frame and photo, hidden subordinates (User.JFD_OrgLayout,
+  JFD_OrgStyle, JFD_ShowPhoto, JFD_OrgCollapsed, JFD_OrgLayers) and the photos -> the new
+  cards (a card the master cannot replace stays as it is and is left out)
+
+### `diagram_core/src/orgchart/data.rs`
+
+Source: [`lib/diagram_core/src/orgchart/data.rs`](../lib/diagram_core/src/orgchart/data.rs)
+
+```text
+orgchart::data -- (JD28) the persons of an organization chart as a table: read and checked
+(the organization chart assistant, AS-01), put onto a page as cards with their reporting lines
+(DA-11), and the cards of a page back into a table (Organisationsdaten exportieren, EX-13)
+
+  Mapping                      which column holds what: the identifier (optional), the name
+                               (required), the superior, the first name (put before the name),
+                               the five fields, the kind, a photo's file name, further columns
+                               as shape data
+  read(&columns, &rows, &map) -> Read { persons, problems }   the rows as persons, every
+                               problem with the data row (1 = the first row below the headers)
+  Problem                      Empty, NoName, DuplicateId, UnknownSuperior, Cycle (errors) and
+                               ManyRoots (a warning: the chart gets several trees)
+  Masters / build(tx, eng, page, &persons, &masters, at) -> cards   a card per person from
+                               the master of its kind (Executive for a root, Manager for a
+                               person with subordinates, else Position, unless the kind column
+                               says otherwise), the fields, a reporting line per superior, the
+                               trees laid out, their box's top left corner at `at`
+  table(doc, owner) -> (headers, rows)   ID, Name, Title, Department, Telephone, Email,
+                               Reports to (the superior's ID), Kind: the IDs are the cards'
+                               shape IDs, so a table written and read again makes the same tree
+
+  (the assistant's further steps)
+  split(&persons, levels) -> parts   the chart over several pages: a person `levels` levels
+                               below the top of its page continues with its subordinates on a
+                               page of its own (Part); part_persons(&persons, &part) the
+                               persons of a page as build takes them
+  continued(tx, card, copy, ..)   the card links to the page it continues on, the copy heading
+                               that page is marked (User.JFD_OrgCopyOf) and links back
+  photo_for(&person, &files)   the photo among a folder's files: the one the photo column
+                               names, else one named like the person (PHOTO_EXTS)
+  linked_rows / recordset / link_cards   the table as a recordset (crate::data) whose rows the
+                               cards are linked to, so Daten › Alle aktualisieren updates them
+
+The superior column names a person by the identifier column when there is one, else by the
+name (case and the spaces around do not count); an empty cell, or one naming the person
+itself, means none.  A name that several persons share cannot be a superior there
+(DuplicateId).  Nothing here reads files: the app reads Excel and CSV (sheet_io), photos and
+hands the cells over as text.
+```
+
+- **`struct Mapping`**
+  which column holds what (indices into the columns; None: there is none)
+  - `id: Option<usize>` -- a unique identifier of each person (the superior column names these when given)
+  - `name: usize` -- the name (required)
+  - `first_name: Option<usize>` -- the first name, put in front of the name
+  - `superior: Option<usize>` -- the superior: an identifier or a name
+  - `fields: [Option<usize>; 4]` -- Title, Department, Telephone, Email (FIELDS 1..5)
+  - `kind: Option<usize>` -- the kind of card (Kind::from_name, or a name of `kinds`)
+  - `photo: Option<usize>` -- the file name of a photo
+  - `extra: Vec<usize>` -- further columns that become shape data of the cards
+
+**`impl Mapping`**
+
+- **`fn guess(columns: &[String]) -> Mapping`**
+  a mapping guessed from the headers (the words of the five languages without accents,
+  Visio's sample headers such as Unique_ID, Reports_To); with a column of last names
+  ("Nachname", "Cognome", "Apellido") that one is the name and "Name", "Nome", "Nombre",
+  "Nom" the first name
+
+- **`struct Person`**
+  a person read from a row
+  - `row: usize` -- the data row (1 = the first row below the headers)
+  - `id: String` -- the identifier (the name when the table has no identifier column)
+  - `name: String` -- the name shown (first name and name)
+  - `fields: [String; 4]` -- Title, Department, Telephone, Email
+  - `superior: Option<usize>` -- the index of the superior in the persons
+  - `kind: Option<Kind>` -- the kind the table gives
+  - `photo: String` -- the photo's file name ("" none)
+  - `extra: Vec<(String, String)>` -- further shape data: (header, value)
+
+- **`enum Problem`**
+  what is wrong with the data
+  - `Empty` -- the table has no rows
+  - `NoName { row: usize, }` -- a row without a name
+  - `DuplicateId { id: String, rows: Vec<usize>, }` -- an identifier (or, without the column, a name) several rows share
+  - `UnknownSuperior { row: usize, superior: String, }` -- the superior a row names is no person of the table
+  - `Cycle { names: Vec<String>, }` -- persons that are each other's superiors in a ring
+  - `ManyRoots { names: Vec<String>, }` -- several persons without a superior (a warning: several trees)
+
+**`impl Problem`**
+
+- **`fn is_error(&self) -> bool`**
+  whether the chart cannot be built (ManyRoots can)
+
+- **`struct Read`**
+  the persons and what is wrong
+  - `persons: Vec<Person>` -- a person per row with a name
+  - `problems: Vec<Problem>` -- the problems, errors first in row order
+
+**`impl Read`**
+
+- **`fn ok(&self) -> bool`**
+  whether the chart can be built
+
+- **`fn read(columns: &[String], rows: &[Vec<String>], map: &Mapping) -> Read`**
+  the rows of a table as persons (cells as text; missing cells are empty)
+
+- **`struct Masters`**
+  the masters of the drawing a build takes (already in the drawing: instance::import_master)
+  - `cards: BTreeMap<Kind, MasterRef>` -- a master per kind (a kind without one takes Position's, then the first there is)
+  - `line: Option<MasterRef>` -- the reporting line (None: plain dynamic connectors)
+
+**`impl Masters`**
+
+- **`fn of(doc: &Document) -> Masters`**
+  the masters of `doc` (its own) by their NameU (Kind::name_u, "Reporting line")
+
+- **`fn kind_for(persons: &[Person], i: usize) -> Kind`**
+  the kind a person's card takes: the table's, else Executive for a root with subordinates,
+  Manager for a person with subordinates, Position for the rest
+
+- **`fn row_name(header: &str) -> String`**
+  a row name for shape data from a header: letters and digits (Visio's own data rows take
+  the same form, diagram_core::data)
+
+- **`fn build(tx: &mut Transaction, eng: &mut Engine, page: PageRef, persons: &[Person], masters: &Masters, at: [f64; 2]) -> Result<Vec<ShapeRef>, EditError>`**
+  the persons as cards on `page`: a card each (its master by kind_for), the fields and further
+  columns as shape data, a reporting line from each superior, the trees laid out with the top
+  left corner of their box (cards and lines) at `at` -> the cards, in the order of the persons
+
+```rust
+/// the headers of table()
+HEADERS: [&str; 8] = ["ID", "Name", "Title", "Department", "Telephone", "Email ...
+```
+
+- **`fn table(doc: &Document, owner: Owner) -> (Vec<String>, Vec<Vec<String>>)`**
+  the cards of `owner` as a table: a row per card in the order of the tree (roots left to
+  right, each followed by its subordinates), the columns HEADERS; the IDs are the shape IDs
+
+*the assistant: pages*
+
+```rust
+/// the cell that marks the copy of a card heading the page its subordinates continue on
+/// (User.JFD_OrgCopyOf: the card's shape ID on its own page)
+COPY_OF: &str = "JFD_OrgCopyOf"
+```
+
+- **`struct Part`**
+  a page of a chart split into pages (split)
+  - `head: Option<usize>` -- the person whose subordinates continue on this page, at its top as a copy of the card
+    (None: the first page, with the roots)
+  - `persons: Vec<usize>` -- the persons of the page, indices into the persons in ascending order (the head among
+    them)
+  - `continued: Vec<(usize, usize)>` -- the persons of this page whose subordinates continue on another page: (person, part)
+
+- **`fn split(persons: &[Person], levels: usize) -> Vec<Part>`**
+  the chart split into pages.  `levels` 0: everything on one page.  Else a person `levels`
+  levels below the top of its page (the roots on the first page, the head on a continued one)
+  that has subordinates stays on that page without them; they continue on a page of its own,
+  headed by a copy of that person's card -- and so on below.  The first part is the first page;
+  every part comes after the part it continues
+
+- **`fn part_persons(persons: &[Person], part: &Part) -> Vec<Person>`**
+  the persons of a part as a table of their own, as build takes them: the superiors among
+  them, the head without one, every person's kind as in the whole table (kind_for), so that a
+  person whose subordinates continue on another page stays a manager
+
+- **`fn continued(tx: &mut Transaction, card: ShapeRef, copy: ShapeRef, card_page: &str, copy_page: &str, to_copy: &str, to_card: &str) -> Result<(), EditError>`**
+  a card whose subordinates continue on another page: the card links to that page (a
+  Hyperlink row: SubAddress = `copy_page`, Description `to_copy`); the copy heading that page
+  is marked (User.JFD_OrgCopyOf = the card's shape ID) and links back to the card
+  ("`card_page`/&lt;the card's name>", Description `to_card`)
+
+*the assistant: photos*
+
+```rust
+/// the picture files a person's photo may be (lower case; what ops::probe_picture reads)
+PHOTO_EXTS: [&str; 4] = ["jpg", "jpeg", "png", "gif"]
+```
+
+- **`fn photo_for(p: &Person, files: &[String]) -> Option<usize>`**
+  the photo of a person among the file names of a folder -> its index: the file the photo
+  column names (its last part when it is a path; case does not count; without an extension
+  one of PHOTO_EXTS), else a file named like the person with one of PHOTO_EXTS
+  ("Anna Berger.jpg")
+
+- **`fn linked_rows(columns: &[String], map: &Mapping) -> Vec<(usize, String)>`**
+  the shape data row each column of the table goes to when the cards are linked to it: the
+  name to Name (with a first name column the name and the first name to rows of their own:
+  Name then shows both, link_cards), Title, Department, Telephone, Email from their columns,
+  the further columns (Mapping::extra) by row_name as build names them, the identifier and the
+  superior by row_name too; a number is appended where a name is taken (the rows of FIELDS
+  always are; case does not count).  The kind and photo columns stay out, and so does a column
+  a second time.  -> (column, row name) in the order of the columns
+
+- **`fn recordset(name: &str, columns: &[String], rows: &[Vec<DataValue>], map: &Mapping, persons: &[Person]) -> Recordset`**
+  the recordset of the table the cards were built from (crate::data; add it with
+  crate::data::add_recordset, then link_cards): the columns of linked_rows, each named after
+  its shape data row; a row per person (`rows`: the table's rows, of which each person names
+  its own), the row IDs from 1 in the order of the persons; the key: the identifier column when
+  every person has a value there, else the name (and first name) columns when no two persons
+  share a name, else the order of the rows
+
+- **`fn link_cards(tx: &mut Transaction, eng: &mut Engine, rs: u32, cards: &[(ShapeRef, usize)], columns: &[String], map: &Mapping) -> Result<(), EditError>`**
+  the cards linked to the rows of recordset `rs` (made by recordset): `cards` holds (card,
+  person) -- a person's card and its copy on another page share the row.  With a first name
+  column Prop.Name becomes TRIM(Prop.&lt;first name>&" "&Prop.&lt;name>), so a refresh changes the
+  name shown too
 
 ### `diagram_core/src/page.rs`
 
@@ -68292,8 +68844,10 @@ How a stencil is built, in this order:
    or of its styles, a single cell of the ShapeSheet's own list, Sheet.N of the master).  The
    formula engine computes every formula and its values are stored: a cell the engine keeps
    (unknown function, unknown section, cycle) or that comes out as an error is a build error
-   naming the source line.  No stale value goes into the file.  A master whose Width or
-   Height is a formula gets its master page and pin from the computed size afterwards.
+   naming the source line.  No stale value goes into the file.  (JD28) NOW() and the
+   document's dates read a fixed clock meanwhile (BUILD_CLOCK, 1 January 2000).  A master
+   whose Width or Height is a formula gets its master page and pin from the computed size
+   afterwards.
 4. Each master's icon is rendered from an instance on the stencil's page (stencil_icon.rs);
    the instance goes again, the page stays empty.
 
@@ -68356,6 +68910,10 @@ FILE_PREFIX: &str = "jfd_"
 ```rust
 /// the categories of "Weitere Shapes" a stencil may name
 CATEGORIES: [&str; 9] = ["general", "flowchart", "business", "engineering", "netw ...
+/// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
+/// built: 1 January 2000, 00:00 (days since 30 December 1899), so that the same sources give the
+/// same bytes; an instance shows the app's clock once it is computed again (the drop)
+BUILD_CLOCK: f64 = 36_526.0
 ```
 
 - **`fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result<Built, SourceError>`**
@@ -68414,8 +68972,10 @@ How a template is built, in this order:
    own description) and the shapes of [Shapes] on the first page in file order -- master
    instances as JFDiagrammer drops them (instance::import_master, instance::place in the
    build language), dynamic connectors glued to the whole shapes at both ends
-   (glue::new_connector), cross-functional flowcharts (structure::cff::create).  JFD_Default
-   marks the form the catalogue chooses first.
+   (glue::new_connector), cross-functional flowcharts (structure::cff::create); (JD28) a
+   shape's shape data and User cells (`Prop.<Row>`, `User.<Row>`), and with `layout: orgchart`
+   each organization chart of the page laid out under its root (orgchart::relayout, as
+   Organigramm > Neu layouten does).  JFD_Default marks the form the catalogue chooses first.
 4. The formula engine computes every formula of each form and the values are stored: no
    stale value goes into the file.
 The same sources always give the same documents and the same bytes.
@@ -68438,12 +68998,13 @@ JFD_RuleN ("RuleSet.Rule|5 descriptions|5 categories").
 
 to_drawing: DocKind::Drawing; page names (the page sheet's JFD_Name), layer names
 (JFD_LayerN, row IX N-1), shape texts (the shape's JFD_Text, else its master's text where the
-shape shows one of the master's texts), instance names and translated cells (the master's
-JFD_Name and JFD_TrN where the instance shows one of them, as instance::place sets them) and
-the rule set's names, descriptions and categories in the chosen language; then the cells of
-the catalogue go (JFD_Name, JFD_Description, JFD_Category, JFD_Order, JFD_Starter,
-JFD_Default, JFD_Text, JFD_LayerN), JFD_Template, JFD_Registers, JFD_Tip and the rules'
-translations stay.  The sheets changed are recalculated, nothing else.
+shape shows one of the master's texts), (JD28) the shape's own translated cells (its JFD_TrN:
+a starter's shape data in five languages; they go), instance names and translated cells (the
+master's JFD_Name and JFD_TrN where the instance shows one of them, as instance::place sets
+them) and the rule set's names, descriptions and categories in the chosen language; then
+the cells of the catalogue go (JFD_Name, JFD_Description, JFD_Category, JFD_Order,
+JFD_Starter, JFD_Default, JFD_Text, JFD_LayerN), JFD_Template, JFD_Registers, JFD_Tip and the
+rules' translations stay.  The sheets changed are recalculated, nothing else.
 
 The sources are files of the repository, trusted but checked all the same; a template read
 from a file (stencil_windows, info, to_drawing) is untrusted: no panic on any input, counts
@@ -68505,8 +69066,9 @@ JFD_RULE_SET: &str = "JFD_RuleSet"
 JFD_RULE: &str = "JFD_Rule"
 /// JFD_Layer1 ...: a layer's name in five languages (page sheet; layer IX N-1)
 JFD_LAYER: &str = "JFD_Layer"
-/// the context registers a template may bring (VL-04)
-REGISTERS: [&str; 1] = ["cff"]
+/// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
+/// Organigramm
+REGISTERS: [&str; 2] = ["cff", "orgchart"]
 ```
 
 - **`fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils: &dyn Fn(&str) -> Option<Document>) -> Result<Vec<BuiltTemplate>, SourceError>`**
