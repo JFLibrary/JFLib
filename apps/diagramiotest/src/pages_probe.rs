@@ -6,6 +6,8 @@
 //   diagramiotest --write-jd22-pages-probe DIR   probeblatt-1.png (the backgrounds),
 //                                                probeblatt-2.png (borders and titles, the last
 //                                                one together with a background)
+//   diagramiotest --write-jd22-pages-gegenprobe DIR   JD22-Seiten.vsdx for the Visio counter-check
+//                                                (gegenprobe)
 //
 // Each drawing is made the way the app will make it: the foreground page with a small flowchart,
 // a background page "VHintergrund-1" (NameU "VBackground-1") assigned to it, the motif's master
@@ -19,7 +21,8 @@ use alloc::vec::Vec;
 use diagram_core::design::apply::{self as design_apply, Scope};
 use diagram_core::design::{catalog, Design};
 use diagram_core::formula::Engine;
-use diagram_core::instance::{self, MasterTexts};
+use diagram_core::background::{self as bgm, Kind};
+use diagram_core::instance::MasterTexts;
 use diagram_core::ops::Basic;
 use diagram_core::{DocKind, Document, MasterRef, Owner, PageRef, SheetRef, Transaction, Unit, Value};
 use diagram_io::stencil;
@@ -68,55 +71,71 @@ fn master_of(st: &Document, nu: &str) -> Option<MasterRef> {
     st.masters().find(|&m| MasterTexts::of(st, m).name_u == nu)
 }
 
+// a typical fragment in the middle of page `owner` (A4 landscape), clear of title bands and footers
+fn fragment(tx: &mut Transaction, eng: &mut Engine, owner: Owner) -> Result<(), String> {
+    let start = labelled(tx, eng, owner, Basic::Ellipse, [1.9, 3.9], [3.1, 4.7], "Start").map_err(e)?;
+    quick(tx, start, 100.0, 102.0).map_err(e)?;
+    let check = labelled(tx, eng, owner, Basic::Rectangle, [3.7, 3.7], [5.5, 4.9], "Auftrag prüfen").map_err(e)?;
+    let dec = diamond(tx, eng, owner, [6.1, 3.4], [7.9, 5.2], "Vollständig?").map_err(e)?;
+    quick(tx, dec, 101.0, 101.0).map_err(e)?;
+    let ship = labelled(tx, eng, owner, Basic::Rectangle, [8.5, 3.7], [10.2, 4.9], "Ausliefern").map_err(e)?;
+    let ask = labelled(tx, eng, owner, Basic::Rectangle, [6.15, 1.9], [7.85, 2.8], "Nachfragen").map_err(e)?;
+    let note = labelled(tx, eng, owner, Basic::TextBox, [8.4, 1.9], [10.4, 2.6], "Lieferung binnen zwei Werktagen").map_err(e)?;
+    text_size(tx, note, 10.0).map_err(e)?;
+    for (a, b, l) in [(start, check, ""), (check, dec, ""), (dec, ship, "ja"), (dec, ask, "nein"), (ask, check, "")] {
+        connect(tx, eng, owner, a, b, l).map_err(e)?;
+    }
+    Ok(())
+}
+
+// the motifs onto page `p`'s background page as the gallery puts them (a new "VHintergrund-n"
+// when the page has none)
+fn motifs_onto(tx: &mut Transaction, eng: &mut Engine, st: &Document, p: PageRef, motifs: &[&str], n: usize) -> Result<(), String> {
+    let (name, name_u) = (format!("VHintergrund-{n}"), format!("{}{n}", bgm::PAGE_PREFIX));
+    for nu in motifs {
+        let m = master_of(st, nu).ok_or_else(|| format!("no master {nu}"))?;
+        let kind = if nu.contains("Border") { Kind::Border } else { Kind::Background };
+        bgm::apply(tx, eng, p, st, m, kind, (&name, &name_u), 0).map_err(e)?;
+    }
+    Ok(())
+}
+
+// a new metric drawing with the date fields on a fixed day in the German picture (the app sets its
+// clock and locale)
+fn new_drawing() -> Document {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    doc.fields.now = diagram_core::field::ole_days(2026, 12, 1, 9, 0, 0);
+    doc.fields.date = "dd.MM.yyyy";
+    doc
+}
+
+// the design on every page, everything computed
+fn finish(doc: &mut Document, eng: &mut Engine, design: &Design, variant: u32) -> Result<(), String> {
+    let mut tx = doc.transaction("Design");
+    design_apply::apply(&mut tx, eng, design.id, &design.theme_xml(), Scope::All, variant).map_err(e)?;
+    let _ = tx.commit();
+    let res = eng.calculate(doc);
+    let mut tx = doc.transaction("Rechnen");
+    res.write(&mut tx).map_err(e)?;
+    let _ = tx.commit();
+    Ok(())
+}
+
 /// an A4 landscape drawing with a small flowchart, the motifs `motifs` (NameU) on its background
 /// page, in `design` and `variant`
 fn drawing(st: &Document, motifs: &[&str], design: &Design, variant: u32) -> Result<Document, String> {
-    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
-    // the date fields: a fixed day in the German picture (the app sets its clock and locale)
-    doc.fields.now = diagram_core::field::ole_days(2026, 12, 1, 9, 0, 0);
-    doc.fields.date = "dd.MM.yyyy";
+    let mut doc = new_drawing();
     let fg = doc.pages().next().ok_or("no page")?;
-    let owner = Owner::Page(fg);
     let mut eng = Engine::new();
     let mut tx = doc.transaction("Zeichnung");
     set_len(&mut tx, SheetRef::Page(fg), "PageWidth", 297.0)?;
     set_len(&mut tx, SheetRef::Page(fg), "PageHeight", 210.0)?;
-    // a typical fragment in the middle of the page, clear of title bands and footers
-    let start = labelled(&mut tx, &mut eng, owner, Basic::Ellipse, [1.9, 3.9], [3.1, 4.7], "Start").map_err(e)?;
-    quick(&mut tx, start, 100.0, 102.0).map_err(e)?;
-    let check = labelled(&mut tx, &mut eng, owner, Basic::Rectangle, [3.7, 3.7], [5.5, 4.9], "Auftrag prüfen").map_err(e)?;
-    let dec = diamond(&mut tx, &mut eng, owner, [6.1, 3.4], [7.9, 5.2], "Vollständig?").map_err(e)?;
-    quick(&mut tx, dec, 101.0, 101.0).map_err(e)?;
-    let ship = labelled(&mut tx, &mut eng, owner, Basic::Rectangle, [8.5, 3.7], [10.2, 4.9], "Ausliefern").map_err(e)?;
-    let ask = labelled(&mut tx, &mut eng, owner, Basic::Rectangle, [6.15, 1.9], [7.85, 2.8], "Nachfragen").map_err(e)?;
-    let note = labelled(&mut tx, &mut eng, owner, Basic::TextBox, [8.4, 1.9], [10.4, 2.6], "Lieferung binnen zwei Werktagen").map_err(e)?;
-    text_size(&mut tx, note, 10.0).map_err(e)?;
-    for (a, b, l) in [(start, check, ""), (check, dec, ""), (dec, ship, "ja"), (dec, ask, "nein"), (ask, check, "")] {
-        connect(&mut tx, &mut eng, owner, a, b, l).map_err(e)?;
-    }
-    // the background page as the gallery makes it
+    fragment(&mut tx, &mut eng, Owner::Page(fg))?;
     if !motifs.is_empty() {
-        let bg = tx.add_page_like(fg, "VHintergrund-1", "VBackground-1", true, None).map_err(e)?;
-        tx.set_background(fg, Some(bg)).map_err(e)?;
-        for nu in motifs {
-            let m = master_of(st, nu).ok_or_else(|| format!("no master {nu}"))?;
-            let local = instance::import_master(&mut tx, st, m).map_err(e)?;
-            let s = instance::place(&mut tx, bg, local, 148.5 * MM, 105.0 * MM, 0).map_err(e)?;
-            // the pin and size follow the page again (the master's GUARD formulas)
-            for c in ["PinX", "PinY", "Width", "Height"] {
-                let a = tx.single(c);
-                tx.inherit_cell(SheetRef::Shape(s), &a).map_err(e)?;
-            }
-        }
+        motifs_onto(&mut tx, &mut eng, st, fg, motifs, 1)?;
     }
     let _ = tx.commit();
-    let mut tx = doc.transaction("Design");
-    design_apply::apply(&mut tx, &mut eng, design.id, &design.theme_xml(), Scope::All, variant).map_err(e)?;
-    let _ = tx.commit();
-    let res = eng.calculate(&doc);
-    let mut tx = doc.transaction("Rechnen");
-    res.write(&mut tx).map_err(e)?;
-    let _ = tx.commit();
+    finish(&mut doc, &mut eng, design, variant)?;
     Ok(doc)
 }
 
@@ -241,4 +260,93 @@ pub fn probe(dir: &str) -> i32 {
         out(&format!("wrote {path} ({w} x {h})\n"));
     }
     0
+}
+
+/// --write-jd22-pages-gegenprobe DIR: JD22-Seiten.vsdx for the Visio counter-check (design NetLab):
+/// a page per motif ("BG <Name>", "BT <Name>") with a background page of its own as the gallery
+/// makes it; "Kombiniert": Raster and Schriftfeld on one background page, Hintergrundfarbe Akzent 3;
+/// "Geteilt 1" and "Geteilt 2" (A4 and A3 landscape) share one background page, which has the
+/// size of the larger one; "Daten": the page's own shape data (Prop.Projekt) and a hyperlink
+/// to "BG Ton", a view (ViewScale 2, ViewCenterX 5, ViewCenterY 4) and the left edge dragged 20 mm
+/// out (XRulerOrigin)
+pub fn gegenprobe(dir: &str) -> i32 {
+    let st = match stencil::build(&crate::templates::files_of("stencils", "backgrounds"), Measure::Metric) {
+        Ok(b) => b.doc,
+        Err(err) => {
+            out(&format!("error: stencils/backgrounds/{err}\n"));
+            return 1;
+        }
+    };
+    let Some(netlab) = catalog::all().into_iter().find(|d| d.id == catalog::NETLAB) else { return 1 };
+    let r = (|| -> Result<Document, String> {
+        let mut doc = new_drawing();
+        let first = doc.pages().next().ok_or("no page")?;
+        let mut eng = Engine::new();
+        let mut tx = doc.transaction("Gegenprobe");
+        let mut n = 0;
+        let mut page = |tx: &mut Transaction, name: &str, w: f64, h: f64| -> Result<PageRef, String> {
+            n += 1;
+            let p = if n == 1 {
+                tx.rename_page(first, name, name).map_err(e).map(|_| first)?
+            } else {
+                tx.add_page(name, name, false, None).map_err(e)?
+            };
+            set_len(tx, SheetRef::Page(p), "PageWidth", w)?;
+            set_len(tx, SheetRef::Page(p), "PageHeight", h)?;
+            Ok(p)
+        };
+        let mut k = 0;
+        for (list, prefix) in [(BACKGROUNDS, "BG"), (BORDERS, "BT")] {
+            for &(nu, de, _) in list {
+                let p = page(&mut tx, &format!("{prefix} {de}"), 297.0, 210.0)?;
+                fragment(&mut tx, &mut eng, Owner::Page(p))?;
+                k += 1;
+                motifs_onto(&mut tx, &mut eng, &st, p, &[nu], k)?;
+            }
+        }
+        let p = page(&mut tx, "Kombiniert", 297.0, 210.0)?;
+        fragment(&mut tx, &mut eng, Owner::Page(p))?;
+        k += 1;
+        motifs_onto(&mut tx, &mut eng, &st, p, &["JFD Background - Grid", "JFD Border - Title block"], k)?;
+        bgm::set_color(&mut tx, &mut eng, p, "THEMEGUARD(THEMEVAL(\"AccentColor3\"))").map_err(e)?;
+        let a = page(&mut tx, "Geteilt 1", 297.0, 210.0)?;
+        let b = page(&mut tx, "Geteilt 2", 420.0, 297.0)?;
+        k += 1;
+        motifs_onto(&mut tx, &mut eng, &st, a, &["JFD Background - Header band", "JFD Border - Plain"], k)?;
+        let back = tx.doc().background_of(a).ok_or("no background page")?;
+        tx.set_background(b, Some(back)).map_err(e)?;
+        bgm::fit(&mut tx, &mut eng, back).map_err(e)?;
+        let d = page(&mut tx, "Daten", 297.0, 210.0)?;
+        let v = tx.intern("Neubau");
+        tx.set_shape_data(SheetRef::Page(d), "Projekt", "Projekt", Value::Text(v)).map_err(e)?;
+        tx.set_hyperlink(SheetRef::Page(d), "Row_1", "", "BG Ton", "Zum Ton").map_err(e)?;
+        fragment(&mut tx, &mut eng, Owner::Page(d))?;
+        diagram_core::pagesetup::resize_edge(&mut tx, &mut eng, d, diagram_core::pagesetup::Edge::Left, 20.0 * MM).map_err(e)?;
+        let _ = tx.commit();
+        // the page's view as JFDiagrammer writes it for a page whose view changed (PG-13)
+        let syms: Vec<_> = [("ViewScale", "2"), ("ViewCenterX", "5"), ("ViewCenterY", "4")].iter().map(|(n, v)| (doc.intern(n), doc.intern(v))).collect();
+        if let Some(pg) = doc.page_mut(d) {
+            pg.header.attrs.extend(syms);
+        }
+        finish(&mut doc, &mut eng, &netlab, 0)?;
+        Ok(doc)
+    })();
+    let doc = match r {
+        Ok(d) => d,
+        Err(err) => {
+            out(&format!("error: {err}\n"));
+            return 1;
+        }
+    };
+    let path = format!("{dir}/JD22-Seiten.vsdx");
+    match vsdx::write(&doc, &vsdx::WriteOptions::DEFAULT) {
+        Ok(bytes) if plat::write_file(&path, &bytes) => {
+            out(&format!("wrote {path}\n"));
+            0
+        }
+        r => {
+            out(&format!("error: cannot write {path}: {:?}\n", r.err()));
+            1
+        }
+    }
 }

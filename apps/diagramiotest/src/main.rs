@@ -38,6 +38,9 @@
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
+//   diagramiotest --write-jd22-pages-gegenprobe DIR   (JD22 pages) JD22-Seiten.vsdx: a page per
+//                                         motif, combined, shared, page data, view and ruler
+//                                         origin for the Visio counter-check (pages_probe.rs)
 //   diagramiotest --write-jd26-gegenprobe DIR   (JD26) the general and business-graphics
 //                                         stencils, their templates, a drawing from each and
 //                                         every master for the Visio counter-check
@@ -349,6 +352,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd29-probe") {
         // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
         return stencil_software::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd22-pages-gegenprobe") {
+        // (JD22 pages) the backgrounds, borders and page settings for the Visio counter-check
+        return pages_probe::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd22-pages-probe") {
         // (JD22 pages) the backgrounds and borders on a background page
