@@ -805,7 +805,9 @@ fn all_masters_doc(oc: &Document, design: Option<u32>) -> Option<Document> {
 /// (both measures, blank and with its starter); JD28-orgchart-sample.vsdx (and .png): a drawing
 /// made in German from the starter (template::to_drawing); JD28-Probeblatt.vsdx; JD28-Alle-Shapes
 /// .vsdx and -Kontrast.vsdx (every master, the cards in both forms and with the photo slot), a PNG
-/// beside each; JD28-Daten.vsdx (and .png): a chart orgchart::data::build made from a table
+/// beside each; JD28-Daten.vsdx (and .png): a chart orgchart::data::build made from a table, the
+/// table as a recordset with every card linked to its row, photos in two cards (run from the
+/// repository's folder: the pictures of apps/JFDiagrammer/tests/orgchart_fotos)
 pub fn gegenprobe(dir: &str) -> i32 {
     let mut ok = true;
     let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
@@ -825,7 +827,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
             return 1;
         };
         for (folder, r) in crate::templates::build_all(m, &st) {
-            if folder != "orgchart" {
+            if folder != "orgchart" && folder != "orgchart_wizard" {
                 continue;
             }
             let Ok(forms) = r else {
@@ -863,7 +865,27 @@ pub fn gegenprobe(dir: &str) -> i32 {
         }
     }
     match data_doc(&oc) {
-        Some((mut doc, page, _, _, _)) => {
+        Some((mut doc, page, persons, cards, _)) => {
+            // as the assistant leaves it: the table as a recordset (no connection), every card
+            // linked to its row; photos in the first two cards (the test pictures of JFDiagrammer)
+            let columns: Vec<String> = ["ID", "Name", "Title", "Department", "Reports to", "Kind"].iter().map(|s| String::from(*s)).collect();
+            let rows: Vec<Vec<diagram_core::data::DataValue>> = PEOPLE.iter().map(|r| r.iter().map(|s| diagram_core::data::DataValue::Text(String::from(*s))).collect()).collect();
+            let map = data::Mapping::guess(&columns);
+            let mut tx = doc.transaction("data");
+            let mut eng = Engine::new();
+            let rs = data::recordset("Organigramm", &columns, &rows, &map, &persons);
+            let linked = diagram_core::data::add_recordset(&mut tx, None, rs).and_then(|id| {
+                let pairs: Vec<(ShapeRef, usize)> = cards.iter().copied().zip(0..persons.len()).collect();
+                data::link_cards(&mut tx, &mut eng, id, &pairs, &columns, &map)
+            });
+            ok &= linked.is_ok();
+            for (c, f) in cards.iter().zip(["anna.png", "EMPFANG.PNG"]) {
+                match plat::read_file(&format!("apps/JFDiagrammer/tests/orgchart_fotos/{f}")) {
+                    Some(b) => ok &= orgchart::set_photo(&mut tx, &mut eng, *c, &b).is_ok(),
+                    None => ok = false,
+                }
+            }
+            let _ = tx.commit();
             ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD28-Daten.vsdx"));
             ok &= render_page(&mut doc, page, &format!("{dir}/JD28-Daten.png"), 110.0);
         }
