@@ -5,7 +5,7 @@
 # colours its base with a design colour (undo takes it back), Weitere Farben opens its dialog;
 # the background page shows the motif's shape; Kein Hintergrund takes it off together with the
 # gallery's empty page, undo brings both back; a tile's menu applies a motif to every page
-# (the pages share one background page)
+# (the pages share one background page); a variant of the design recolours the motif
 cmd 4404
 drag 500,330 640,420
 cmd 4400
@@ -64,6 +64,11 @@ expect pixel 800 600 #FFFFFF
 key ctrl+z
 expect tab:"VHintergrund-1" exists
 click tab:"Seite-1"
+expect pixel 800 600 #E4EEFA
+# a variant of the design recolours the motif (its colours are the design's), and back
+click button:"Variante 2"
+expect pixel 800 600 #E9F5F4
+click button:"Variante 1"
 expect pixel 800 600 #E4EEFA
 # a second page (it takes the page's background page along) and a third without one: a tile's
 # menu applies Raster to every page, the pages share VHintergrund-1
