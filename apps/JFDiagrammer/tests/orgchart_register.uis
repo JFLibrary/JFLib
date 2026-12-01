@@ -4,8 +4,8 @@
 # (Vertikal, rechts), Abstand vergrößern / verkleinern for the page, Untergeordnete ein-/
 # ausblenden, Nach rechts/unten verschieben, the card forms (every card while none is
 # selected), Positionstyp ändern from the card's menu (name, title and card form stay; Neu
-# layouten puts the assistant beside the trunk), Bild einfügen / löschen, Exportieren as CSV;
-# each one undo step
+# layouten puts the assistant beside the trunk), Bild einfügen / löschen, Exportieren as CSV,
+# Optimal an Seite anpassen; each one undo step
 focus #24577
 type "organigramm"
 drag button:"Führung" 640,250
@@ -119,3 +119,10 @@ expect dialog:"Speichern unter" exists
 click button:"Speichern"
 a11y expect announced "Gespeichert: Zeichnung1 Organisationsdaten.csv (Zeilen: 4)"
 expect "Organisationsdaten exportiert" exists
+# ---- Optimal an Seite anpassen: the chart in the middle of the page (the notice above the
+# canvas moved it down by its height)
+click button:"Optimal an Seite anpassen"
+expect listitem:"Anna Berger" rect 671 342 126 50
+expect listitem:"Tom Roth" rect 671 568 126 50
+key ctrl+z
+expect listitem:"Anna Berger" rect 577 243 126 50
