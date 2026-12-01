@@ -16,6 +16,12 @@
 //                                          gesture: whole tiles added or taken away
 //   shift(tx, eng, page, d)                (JD21) the drawing moved with the page's origin,
 //                                          dynamically glued connector ends along
+//   Edge, resize_edge(tx, eng, page, edge, d)   (JD22) a page edge dragged with Ctrl (PG-14):
+//                                          that page alone grows or shrinks by d; at the left or
+//                                          bottom edge the drawing moves with the origin and the
+//                                          rulers' and grid's origins move along, so every shape
+//                                          keeps its ruler coordinates (Annahme: Visio's Ctrl+drag
+//                                          at a page edge, User's Guide chapter 3)
 //
 // The cells (Visio's ShapeSheet reference, Page Properties and Print Properties sections):
 // * DrawingSizeType: 0 same as printer (visPrintSetup), 1 fit page to drawing contents
@@ -330,3 +336,46 @@ pub fn shift(tx: &mut Transaction, eng: &mut Engine, page: PageRef, d: [f64; 2])
 
 #[cfg(test)]
 mod tests;
+
+/// (JD22) a page edge
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum Edge {
+    Left,
+    Right,
+    Bottom,
+    Top,
+}
+
+/// the smallest page an edge drag leaves (drawing inches)
+pub const MIN_SIZE: f64 = 0.1;
+
+/// (JD22, PG-14) `page`'s edge moved outwards by `d` drawing units (inwards when negative): the
+/// page grows or shrinks on that side alone; at the left or bottom edge every top-level shape
+/// moves by `d` with the origin (shift) and XRulerOrigin / YRulerOrigin and XGridOrigin /
+/// YGridOrigin by the same, so the shapes keep their ruler coordinates; a custom size
+/// (DrawingSizeType 3), the automatic size off -> changed
+pub fn resize_edge(tx: &mut Transaction, eng: &mut Engine, page: PageRef, edge: Edge, d: f64) -> Result<bool, EditError> {
+    tx.doc().page(page).ok_or(EditError::NoPage)?;
+    let [w, h] = size(tx.doc(), page);
+    let horizontal = matches!(edge, Edge::Left | Edge::Right);
+    let old = if horizontal { w } else { h };
+    let d = (old + d).max(MIN_SIZE) - old;
+    if !d.is_finite() || d.abs() <= EPS {
+        return Ok(false);
+    }
+    let (nw, nh) = if horizontal { (w + d, h) } else { (w, h + d) };
+    put_size(tx, page, nw, nh)?;
+    if matches!(edge, Edge::Left | Edge::Bottom) {
+        let v = if horizontal { [d, 0.0] } else { [0.0, d] };
+        shift(tx, eng, page, v)?;
+        for cell in if horizontal { ["XRulerOrigin", "XGridOrigin"] } else { ["YRulerOrigin", "YGridOrigin"] } {
+            let now = num(tx.doc(), page, cell).unwrap_or(0.0);
+            let u = unit_of(tx.doc(), page, if horizontal { "PageWidth" } else { "PageHeight" });
+            put(tx, page, cell, now + d, Some(u))?;
+        }
+    }
+    put(tx, page, "DrawingSizeType", 3.0, None)?;
+    put(tx, page, "DrawingResizeType", 2.0, None)?;
+    eng.recalc(tx, &[SheetRef::Page(page)])?;
+    Ok(true)
+}

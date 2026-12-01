@@ -420,3 +420,38 @@ fn a_page_off_the_grid_stays_while_its_drawing_fits() {
     let mut tx = g.doc.transaction("t");
     assert_eq!(grow(&mut tx, &mut g.eng, page, &t).unwrap(), None);
 }
+
+// (JD22, PG-14) a page edge dragged: that side alone; at the left and bottom the drawing and the
+// rulers' origin move along, the shapes keep their ruler coordinates; undo
+#[test]
+fn an_edge_drag_resizes_one_side_and_keeps_ruler_coordinates() {
+    let mut f = fx(&[]);
+    let a = f.rect([3.0, 3.0, 4.0, 4.0]);
+    let page = f.page;
+    let w0 = f.page_cell("PageWidth");
+    let h0 = f.page_cell("PageHeight");
+    // the right edge: wider, nothing moves
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Right, 1.0)));
+    assert!(close(f.page_cell("PageWidth"), w0 + 1.0));
+    let p = f.pin(a);
+    assert!(close(p[0], 3.5) && close(p[1], 3.5), "{p:?}");
+    assert!(close(f.page_cell("DrawingSizeType"), 3.0));
+    assert!(!auto_size(&f.doc, page));
+    // the left edge 2 in outwards: the shape moves with the origin, the ruler's origin too
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Left, 2.0)));
+    assert!(close(f.page_cell("PageWidth"), w0 + 3.0));
+    let p = f.pin(a);
+    assert!(close(p[0], 5.5), "{p:?}");
+    assert!(close(f.page_cell("XRulerOrigin"), 2.0));
+    assert!(close(f.page_cell("XGridOrigin"), 2.0));
+    assert!(close(p[0] - f.page_cell("XRulerOrigin"), 3.5), "the ruler coordinate stays");
+    // the bottom edge 0.5 in inwards
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Bottom, -0.5)));
+    assert!(close(f.page_cell("PageHeight"), h0 - 0.5));
+    let p = f.pin(a);
+    assert!(close(p[1], 3.0) && close(f.page_cell("YRulerOrigin"), -0.5), "{p:?}");
+    // never below the smallest page, nothing for no move
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Top, -1000.0)));
+    assert!(close(f.page_cell("PageHeight"), MIN_SIZE));
+    assert!(!f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Top, 0.0)));
+}

@@ -88,6 +88,10 @@
 //                                 colour by value from a shape's data as Visio keeps them (a
 //                                 hidden master per graphic, callout instances as subshapes),
 //                                 the legend of lists and containers (DA-07, DA-08, ST-08)
+//   background::*                 (JD22) backgrounds and borders with titles on a page's
+//                                 background page as Visio's galleries make them: applied,
+//                                 replaced, removed, coloured, the background page as large as
+//                                 the largest page using it (PG-09, PG-10)
 //   report::*                     (JD19) shape reports: Visio's report definitions as a model
 //                                 (their XML and the document sheet's visPropRptN rows are
 //                                 diagram_io::report), run into a table with groups and
@@ -103,6 +107,8 @@
 extern crate alloc;
 
 pub mod autoconn;
+// (JD22 pages) backgrounds and borders on a page's background page
+pub mod background;
 mod cell;
 pub mod data;
 pub mod datagraphic;

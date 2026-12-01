@@ -434,6 +434,10 @@ pub(crate) fn menu_usable(app: &Diagrammer, id: u32) -> Option<bool> {
     if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE) {
         return None;
     }
+    // (JD22 pages) Hintergründe, Rahmen und Titel: galleries first, their module decides
+    if matches!(id, BACKGROUNDS | BORDERS) {
+        return None;
+    }
     Some(any_enabled(app, items))
 }
 
