@@ -14,7 +14,7 @@
 //                                the master of its kind (Executive for a root, Manager for a
 //                                person with subordinates, else Position, unless the kind column
 //                                says otherwise), the fields, a reporting line per superior, the
-//                                trees laid out from `at` (the first root's top left corner)
+//                                trees laid out, their box's top left corner at `at`
 //   table(doc, owner) -> (headers, rows)   ID, Name, Title, Department, Telephone, Email,
 //                                Reports to (the superior's ID), Kind: the IDs are the cards'
 //                                shape IDs, so a table written and read again makes the same tree
@@ -359,8 +359,8 @@ pub fn row_name(header: &str) -> String {
 }
 
 /// the persons as cards on `page`: a card each (its master by kind_for), the fields and further
-/// columns as shape data, a reporting line from each superior, the trees laid out with their
-/// first root's top left corner at `at` -> the cards, in the order of the persons
+/// columns as shape data, a reporting line from each superior, the trees laid out with the top
+/// left corner of their box (cards and lines) at `at` -> the cards, in the order of the persons
 pub fn build(tx: &mut Transaction, eng: &mut Engine, page: PageRef, persons: &[Person], masters: &Masters, at: [f64; 2]) -> Result<Vec<ShapeRef>, EditError> {
     let owner = Owner::Page(page);
     let mut cards = Vec::with_capacity(persons.len());
@@ -406,6 +406,19 @@ pub fn build(tx: &mut Transaction, eng: &mut Engine, page: PageRef, persons: &[P
     }
     let opts = Opts::from_page(tx.doc(), page);
     relayout(tx, eng, owner, &[], &opts)?;
+    // the box of the new cards and their lines with its top left corner at `at` (a subtree
+    // spreads left of its root: the root alone at `at` could put cards off the page)
+    let ch = super::chart(tx.doc(), owner);
+    let mut all = cards.clone();
+    all.extend(cards.iter().filter_map(|c| ch.line.get(c).copied()));
+    if let Some(b) = ops::bounds(tx.doc(), &all) {
+        let d = [at[0] - b[0], at[1] - b[3]];
+        if d[0].abs() > 1e-6 || d[1].abs() > 1e-6 {
+            let moves: Vec<(ShapeRef, [f64; 2])> = cards.iter().map(|&c| (c, d)).collect();
+            let moved = crate::layout::move_nodes(tx, eng, owner, &moves)?;
+            crate::layout::reroute(tx, eng, owner, &moved, crate::layout::Routing::Follow, false)?;
+        }
+    }
     Ok(cards)
 }
 

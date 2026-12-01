@@ -559,8 +559,9 @@ const PEOPLE: [[&str; 6]; 9] = [
 ];
 
 /// a drawing with the stencil's masters and a chart built from PEOPLE (orgchart::data::build) ->
-/// the drawing, its page, the persons and their cards
-fn data_doc(oc: &Document) -> Option<(Document, PageRef, Vec<data::Person>, Vec<ShapeRef>)> {
+/// the drawing, its page, the persons, their cards and how far the top left corner of the box of
+/// cards and lines lay from `at` after the build (before the chart is fitted to the page)
+fn data_doc(oc: &Document) -> Option<(Document, PageRef, Vec<data::Person>, Vec<ShapeRef>, f64)> {
     let columns: Vec<String> = ["ID", "Name", "Title", "Department", "Reports to", "Kind"].iter().map(|s| String::from(*s)).collect();
     let rows: Vec<Vec<String>> = PEOPLE.iter().map(|r| r.iter().map(|s| String::from(*s)).collect()).collect();
     let r = data::read(&columns, &rows, &data::Mapping::guess(&columns));
@@ -576,11 +577,17 @@ fn data_doc(oc: &Document) -> Option<(Document, PageRef, Vec<data::Person>, Vec<
         instance::import_master(&mut tx, oc, m).ok()?;
     }
     let masters = data::Masters::of(tx.doc());
-    let cards = data::build(&mut tx, &mut eng, page, &r.persons, &masters, [20.0 * MM, 277.0 * MM]).ok()?;
-    // the root's corner is at `at`, the tree spreads to both sides of it: onto the page
+    let at = [20.0 * MM, 277.0 * MM];
+    let cards = data::build(&mut tx, &mut eng, page, &r.persons, &masters, at).ok()?;
+    // the box of cards and lines starts at `at`; then the chart in the middle of the page
+    let ch = orgchart::chart(tx.doc(), Owner::Page(page));
+    let mut all = cards.clone();
+    all.extend(ch.line.values().copied());
+    let b = ops::bounds(tx.doc(), &all)?;
+    let off = (b[0] - at[0]).abs().max((b[3] - at[1]).abs());
     orgchart::fit_to_page(&mut tx, &mut eng, page).ok()?;
     let _ = tx.commit();
-    Some((doc, page, r.persons, cards))
+    Some((doc, page, r.persons, cards, off))
 }
 
 // the shape a glued end is on
@@ -624,7 +631,7 @@ fn lines_glued(doc: &Document, ch: &orgchart::Chart) -> usize {
 
 // orgchart::data::build into a drawing with the stencil's masters; written and read back
 fn data_check(h: &mut H, oc: &Document) {
-    let Some((doc, page, persons, cards)) = data_doc(oc) else {
+    let Some((doc, page, persons, cards, off)) = data_doc(oc) else {
         h.check("stencils/orgchart/data", false, String::from("no chart"));
         return;
     };
@@ -635,6 +642,7 @@ fn data_check(h: &mut H, oc: &Document) {
     let kinds_ok = kinds.iter().zip(want_kinds).all(|(k, w)| *k == Some(w));
     let sup_ok = persons.iter().enumerate().all(|(i, p)| ch.superior.get(&cards[i]).copied() == p.superior.map(|j| cards[j]));
     let names_ok = persons.iter().zip(&cards).all(|(p, &c)| orgchart::field(&doc, c, "Name") == p.name && orgchart::shown(&doc, c).starts_with(&p.name));
+    h.check("stencils/orgchart/data/at", off < 1e-6, format!("the box of cards and lines {off:.6} in from `at`"));
     h.check("stencils/orgchart/data/tree", kinds_ok && sup_ok && names_ok && ch.roots == [cards[0]], format!("{} cards, kinds {kinds_ok}, superiors {sup_ok}, names shown {names_ok}, roots {}", ch.cards.len(), ch.roots.len()));
     let o = overlaps(&doc, &ch.cards);
     let glued = lines_glued(&doc, &ch);
@@ -835,7 +843,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
         }
     }
     match data_doc(&oc) {
-        Some((mut doc, page, _, _)) => {
+        Some((mut doc, page, _, _, _)) => {
             ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD28-Daten.vsdx"));
             ok &= render_page(&mut doc, page, &format!("{dir}/JD28-Daten.png"), 110.0);
         }
