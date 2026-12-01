@@ -194,9 +194,9 @@ Byte 0 ist `VERSION << 4 | Art` (Version 2 seit U3; Version 1 ohne Schlüssel li
 
 | Art | Richtung | Inhalt | Bytes |
 | --- | --- | --- | ---: |
-| CONNECT | Client → Server | Protokoll-Id u32, Nonce u64 | 13, über UDP auf 96 aufgefüllt |
+| CONNECT | Client → Server | Protokoll-Id u32, Nonce u64, größte Nutzlast des Clients u32 | 17, über UDP auf 96 aufgefüllt |
 | CHALLENGE | Server → Client | Nonce u64, Zeit u32, MAC [16] | 29 (nur UDP) |
-| RESPONSE | Client → Server | Protokoll-Id, Nonce, Zeit, MAC, Flags u8, Schlüssel [32] | 66, auf 96 aufgefüllt (nur UDP) |
+| RESPONSE | Client → Server | Protokoll-Id, Nonce, Zeit, MAC, Flags u8, Schlüssel [32], größte Nutzlast des Clients u32 | 70, auf 96 aufgefüllt (nur UDP) |
 | ACCEPT | Server → Client | Nonce, Token u32, größte Nutzlast u16, Schlüssel [32], Bestätigung [16] | 63 |
 | DENY | Server → Client | Nonce, Grund u8 (voll, Protokoll, Adresse, Schlüssel) | 10 |
 | DATA | beide | Token u32, Folgenummer u16, Ack u16, Ack-Bits u32, Nutzlast | 13 + n, über UDP + 16 |
@@ -211,6 +211,12 @@ Allokation und ohne Panik; über UDP ist die Nutzlast von DATA, wie `parse` sie 
 RELIABLE (seit U10) teilt Folgenummern, Acks und Siegel mit DATA; DATA selbst blieb gleich, ein Kanal ohne zuverlässige
 Nachrichten schreibt dieselben Bytes wie vorher (`gametest --netsum` blieb gleich).
 
+Die größte Nutzlast des Clients in CONNECT und RESPONSE kam mit dem dritten Review: Der Server schickte bis zu seiner
+eigenen Grenze, ein Client mit kleinerer verwarf das, und zuverlässige Stücke gingen ewig wieder (über WebSocket schloss
+der Socket mit 1009). Jetzt schickt der Server einer Verbindung höchstens das Kleinere von beidem
+(`ServerCore::max_payload(id)`). Das Feld steht hinter den Feldern von vorher, wo ein Client von vorher seine Auffüllung
+(Nullen) oder nichts hat: 0 heißt „nicht angegeben“, der Server schickt dann wie vorher bis zu seiner Grenze.
+
 ### Handschlag über UDP
 
 CONNECT (aufgefüllt) → CHALLENGE mit einem zustandslosen Cookie: die ersten 16 Bytes von HMAC-SHA256 über Adresse und
@@ -220,10 +226,16 @@ und der Bestätigung, dass er dieselben Schlüssel abgeleitet hat ([Verschlüsse
 merkt sich der Server nichts, bevor ihre RESPONSE beweist, dass sie dort empfängt; ein Cookie gilt 10 Sekunden und nur
 für seine Adresse. Jede Antwort vor dem ACCEPT und das ACCEPT selbst sind kleiner als die Anfrage, die sie auslöste (29,
 63 und 10 Bytes gegen 96): Ein gefälschter Absender bekommt weniger zurück, als geschickt wurde. `challenges_per_s`
-(2000) begrenzt die Arbeit für alle Adressen zusammen: eine HMAC je CHALLENGE, zwei X25519 je ACCEPT (drei mit
-statischem Schlüssel; gemessen 94 und 132 µs, [Messwerte](#messwerte)). Eine neue RESPONSE von einer Adresse mit
-Verbindung ersetzt die alte (der Client hat neu gestartet); eine verlorene ACCEPT wird auf die wiederholte RESPONSE
-(dieselbe Nonce, derselbe Schlüssel) noch einmal geschickt, als dieselben Bytes und ohne neue Rechnung. Der Client
+(2000) begrenzt die Schlüsselarbeit: zwei X25519 je ACCEPT (drei mit statischem Schlüssel; gemessen 94 und 132 µs,
+[Messwerte](#messwerte)), für alle Adressen zusammen und je Präfix (IPv4 /24, IPv6 /48) ein Sechzehntel davon. Gezählt
+wird erst, wenn das Cookie stimmt, und erst nach den Grenzen für Verbindungen und Adressen; ein CONNECT kostet nichts
+davon (eine HMAC, und zurück geht weniger, als kam). Bis zum dritten Review zählten CONNECT und RESPONSE zusammen
+gegen ein Budget für alle: Eine Flut gefälschter CONNECTs drosselte neue Spieler. Eine neue RESPONSE von einer Adresse
+mit Verbindung ersetzt die alte nur, wenn diese ruhig ist (eine Sekunde nichts Echtes von ihr, höchstens `timeout_ms`:
+der Client hat neu gestartet); sonst bleibt sie ohne Antwort (`ServerStats::kept`). Vorher ersetzte jede gültige
+RESPONSE die Verbindung, und wer auf dem Weg ein CHALLENGE für die Adresse sah, konnte sie beenden. Eine verlorene ACCEPT
+wird auf die wiederholte RESPONSE (dieselbe Nonce, derselbe Schlüssel) noch einmal geschickt, als dieselben Bytes und
+ohne neue Rechnung. Der Client
 wiederholt CONNECT oder RESPONSE alle 100 ms bis `connect_ms`.
 
 Über WebSocket schickt der Client CONNECT, der Server antwortet ACCEPT oder DENY; TCP hat die Adresse bewiesen. Eine
@@ -310,7 +322,9 @@ bis `max_message` (1 MiB); beim Empfänger kommt jede Nachricht genau einmal, ga
   MiB ging ohne jeden Verlust 528 Stücke doppelt und brauchte 10,9 statt 6 s.
 - **Tempo:** Die Stücke gehen aus einem Token-Eimer mit `reliable_bytes_per_s` (128 KiB/s, Stöße von zwei Sekunden),
   unter den 256 KiB/s, die der Server in der Vorgabe von einem Client nimmt. Höchstens 256 Stücke nach dem ältesten
-  offenen sind unterwegs. Ein MiB braucht so 6 s, ohne dass der Server ein Paket verwirft.
+  offenen sind unterwegs. Ein MiB braucht so 6 s, ohne dass der Server ein Paket verwirft. Ein Stück, das größer ist als
+  der Eimer (unter 32 KiB/s mit Stücken von 64 KiB über WebSocket), geht, wenn der Eimer voll ist, und hinterlässt eine
+  Schuld, die die Rate abträgt; bis zum dritten Review stand der Kanal dann für immer.
 - **Grenzen:** `send_reliable` sagt `Size` (leer oder über `max_message`) und `Backlog` (mehr als
   `max_reliable_queued`, 4 MiB, warteten). Ein Gegenüber, das das Protokoll bricht (ein Stück, das nicht stimmt, eine
   Nachricht über `max_message`, zu viele Stücke vor ihrer Zeit), wird getrennt (`Reason::Protocol`). `max_message` muss
@@ -332,11 +346,11 @@ bis `max_message` (1 MiB); beim Empfänger kommt jede Nachricht genau einmal, ga
 | Stücke unterwegs, früh gekommene beim Empfänger | 256, 512 KiB | `reliable::WINDOW`, `reliable::EARLY_MAX` |
 | Pakete und Bytes je Sekunde je Client | 300, 256 KiB (UDP: verworfen; WebSocket: getrennt) | `ServerConfig` |
 | Verbindungen je Server, je Adresse | 64, 16 | `ServerConfig` |
-| Antworten auf Handschläge je Sekunde | 2000 (ein ACCEPT: zwei oder drei X25519) | `ServerConfig` |
+| Schlüsselarbeit der Handschläge je Sekunde | 2000, je Präfix (/24, /48) ein Sechzehntel (ein ACCEPT: zwei oder drei X25519; CHALLENGE ohne Budget) | `ServerConfig` |
 | Zeitlimit, Keep-alive, CONNECT über WebSocket | 5 s, 100 ms, 5 s | `ServerConfig` |
 | Ungesendetes je WebSocket-Client des Servers | 1 MiB (`send`: `Backlog`; die eigenen Pakete darüber: getrennt) | `server::LINK_UNSENT` |
 | Ungesendetes des Desktop-WebSockets | 4 MiB (`send`: `Backlog`, nichts gesendet) | `WsOptions` |
-| Warteschlange der lesenden Threads des Servers | 8192 Einträge (UDP verwirft, WebSocket wartet) | `server.rs` |
+| Warteschlange der lesenden Threads des Servers | 8192 Einträge (UDP verwirft, WebSocket wartet); ein Datagramm über einem Paket verwirft der Thread vorher (bis zum dritten Review: bis 512 MiB) | `server.rs`, `packet::max_datagram` |
 | Browser: Nachricht, Warteschlange, Sockets | 1 MiB, 8 MiB, 64 | `WsLimits`, `WS_MAX_SOCKETS` |
 | Antworten eines UDP-Sockets ohne `net.connect` (nur mit PERMISSIONS) | 1024 Absender, 60 s nach dem letzten Datagramm | `plat::net::AnswerSet` |
 
@@ -538,8 +552,9 @@ CHALLENGE (PERMDENY). Seit dem 24.11.2026 darf ein Socket, den `net.listen` erla
   neueren ist an der Folgenummer (oder besser an der Tick-Nummer in der Nutzlast) zu erkennen und zu verwerfen.
 - **Bestätigungen brauchen Gegenverkehr:** Die Ack-Pflicht nach 16 Paketen deckt eine Seite ab, die nur empfängt; bei
   Umordnung um mehr als 32 Pakete meldet der Kanal `Lost` für Pakete, die noch kommen.
-- **Größe:** 1200 Bytes je UDP-Nachricht; `client.max_payload()` sagt die Grenze des Servers. Über WebSocket bis
-  64 KiB, aber dieselbe Grenze für beide hält den Netcode einfach.
+- **Größe:** 1200 Bytes je UDP-Nachricht; `client.max_payload()` sagt die Grenze des Servers, `ServerCore::max_payload(id)`
+  die eines Clients (seine `ClientConfig::max_payload`, wenn sie kleiner ist). Über WebSocket bis 64 KiB, aber dieselbe
+  Grenze für beide hält den Netcode einfach.
 - **Rate:** 300 Pakete je Sekunde je Client in der Vorgabe; Bots in einem Prozess brauchen `max_per_ip` und
   `packets_per_s` passend.
 - **Der Server ohne Takt:** `server.wait(ms)` schläft, bis etwas kommt; mit festem Takt genügt `poll()` je Tick. Ein
