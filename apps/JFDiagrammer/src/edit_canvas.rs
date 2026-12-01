@@ -560,7 +560,9 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     // (JD21 groups) the page dimmed around an open group
     crate::groups_view::overlay(app, ui);
     menu(app, ui);
-    // one record per shape and per handle (scripts, screen readers)
+    // one record per shape and per handle (scripts, screen readers); (JD22 panes) the shapes in
+    // their reading order (panes_more/nav.rs, AB-07)
+    crate::panes_more::refresh_reading_order(app);
     {
         let m = &app.model;
         let page = m.page;
@@ -573,7 +575,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         };
         let nohit = |_: [f32; 2], _: f32, _: u64| 0u64;
         let guides: &[SeGuide] = if app.view_guides { &m.guides } else { &[] };
-        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &nohit };
+        let shapes = crate::panes_more::reading_order(&app.more.panes).unwrap_or(&m.shapes);
+        let sm = SeModel { shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &nohit };
         ui.shape_edit_sems(id, &mut app.se, &app.canvas, &sm, &label);
     }
     // page breaks, a guide being dragged out of a ruler

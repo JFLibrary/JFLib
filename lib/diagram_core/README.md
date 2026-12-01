@@ -20,6 +20,9 @@ viewer draws are there; glue, connector routing and layout follow.
   pages), shapes, groups, foreign objects and guides, styles, theme parts, `Connect` entries,
   hyperlinks, shape data and user cells. What a file holds and the model does not know stays at
   the place it stood.
+- **Reading order** (`navorder`): the order in which screen readers and Visio's Navigation pane
+  go through a page's shapes, kept in each shape's `User.visNavOrder` and numbered as Visio
+  numbers it when a shape moves.
 - **Inheritance** from shape to master shape to the styles of its line, fill and text, with
   rows and sections that a shape deletes for itself.
 - **Units:** values in inches, radians and days inside, as in the file, and conversion for

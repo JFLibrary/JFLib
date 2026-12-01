@@ -12,6 +12,8 @@
 //   view.draw(dc, sf, r, &cam)       the page on the CPU into the rectangle r of a surface
 //                                    (render2d's CPU path; gradients and pictures in between)
 //   view.render(w, h) -> Surface     the page fitted into w x h pixels on its colour (XRGB)
+//   PageView::from_drawing(&doc, drawing, &mut fonts)   (JD22) a display list made elsewhere
+//                                    (an app's texts over a printed sheet), drawn the same way
 //   view.fit(size, margin_px) -> Camera   the camera showing the whole page
 //   view.drawing() / substitutions() / refused() / scene()
 //
@@ -168,6 +170,20 @@ impl PageView {
         let side = Side { scene: Scene::new_cpu(), cache: FontCache::default(), styles: BTreeMap::new(), text_styles: BTreeMap::new(), ras: Raster::default() };
         let mut v = PageView { drawing: Drawing::default(), opts: *opts, side, parts: Vec::new(), slots: Vec::new(), refused: 0, hidden: false, pics: Pics::default() };
         v.build(doc, page, fonts);
+        v
+    }
+
+    /// (JD22) a view of a display list made elsewhere (an app's texts and lines over a sheet:
+    /// print headers and footers); its items name shapes of `doc` only for pictures
+    pub fn from_drawing(doc: &Document, drawing: Drawing, fonts: &mut FontSet) -> PageView {
+        let side = Side { scene: Scene::new_cpu(), cache: FontCache::default(), styles: BTreeMap::new(), text_styles: BTreeMap::new(), ras: Raster::default() };
+        let mut v = PageView { drawing, opts: Options::default(), side, parts: Vec::new(), slots: Vec::new(), refused: 0, hidden: false, pics: Pics::default() };
+        v.hidden = v.drawing.items.iter().any(is_direct);
+        let n = v.drawing.items.len();
+        let (parts, slots) = v.make(doc, fonts, 0..n, None, None);
+        v.refused = slots.iter().filter(|s| s.refused).count() as u32;
+        v.parts = parts;
+        v.slots = slots;
         v
     }
 

@@ -9,11 +9,13 @@
 //                                      each (PR-03): a page that fits on the paper takes one
 //                                      sheet, a larger one is cut into tiles of the printable
 //                                      area, from the top left, row by row; never cut off
-//   render_sheet(view, tiling, k, dpi, crop, gray, grid) -> Surface   a sheet as pixels (preview,
-//                                      Windows' printers); (JD15, PR-05) with the grid's lines
-//                                      under the page when the setup prints the grid
+//   render_sheet(view, tiling, k, dpi, crop, gray, grid, over) -> Surface   a sheet as pixels
+//                                      (preview, Windows' printers); (JD15, PR-05) with the
+//                                      grid's lines under the page when the setup prints the grid
 //                                      (grid_step: the canvas's step at 100 %; the PDF way
-//                                      draws them as hairlines under the items)
+//                                      draws them as hairlines under the items); (JD22 panes,
+//                                      PR-04) `over`: the sheet's header and footer (paper
+//                                      inches, panes_more::overlay) over it, not clipped
 //   print(app, job) -> Result<sheets, message>   the job: the system's print dialog (printer,
 //                                      paper, copies, range), then vector PDF pages where the
 //                                      platform prints PDF (Linux: the portal), else every sheet
@@ -206,7 +208,7 @@ fn ceil(v: f64) -> f64 {
 /// a sheet as pixels: the paper part `crop` (inches, y up; None: the whole sheet) at `dpi`,
 /// white paper, the page on it through the view's CPU path, grey when asked; (JD15, PR-05)
 /// `grid` > 0: the grid's lines every `grid` page inches under the page
-pub(crate) fn render_sheet(view: &mut PageView, t: &Tiling, k: usize, dpi: f64, crop: Option<[f64; 4]>, gray: bool, grid: f64) -> Option<Surface> {
+pub(crate) fn render_sheet(view: &mut PageView, t: &Tiling, k: usize, dpi: f64, crop: Option<[f64; 4]>, gray: bool, grid: f64, over: Option<&mut PageView>) -> Option<Surface> {
     let sheet = t.sheets.get(k)?;
     let r = crop.unwrap_or([0.0, 0.0, t.paper.0, t.paper.1]);
     let px = |v: f64| (v * dpi + 0.5) as i64;
@@ -243,6 +245,11 @@ pub(crate) fn render_sheet(view: &mut PageView, t: &Tiling, k: usize, dpi: f64, 
             dc.clip_pop();
         }
         view.draw(&mut dc, &mut sf, [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32], &cam);
+    }
+    // (JD22 panes, PR-04) the header and the footer in the paper's margins
+    if let Some(ov) = over {
+        let mid = [r[0] + w as f64 / (2.0 * dpi), r[3] - h as f64 / (2.0 * dpi)];
+        ov.draw(&mut dc, &mut sf, [0, 0, w as i32, h as i32], &Camera::new(mid, 1.0 / dpi));
     }
     dc.end();
     if gray {
@@ -362,6 +369,8 @@ pub(crate) struct Job {
 /// print the job: the system's dialog (where there is one), then the sheets; Ok(sheets
 /// printed) or the message to show
 pub(crate) fn print(app: &mut Diagrammer, job: &Job) -> Result<u32, String> {
+    // (JD22 panes, PR-04) the headers and footers of the sheets
+    let hf = crate::panes_more::prepare(app);
     let Some(o) = app.opened.as_ref() else { return Err(String::from(t("Es ist keine Zeichnung geöffnet."))) };
     let doc = &o.doc;
     if job.pages.is_empty() {
@@ -394,6 +403,9 @@ pub(crate) fn print(app: &mut Diagrammer, job: &Job) -> Result<u32, String> {
     let tilings: Vec<Tiling> = views.iter().map(|v| tiling((v.drawing().width, v.drawing().height), &job.setup, paper, edges)).collect();
     // (JD15, PR-05) the grid's step of each page (0: no grid)
     let grids: Vec<f64> = job.pages.iter().map(|p| if job.setup.grid { grid_step(doc, *p) } else { 0.0 }).collect();
+    // (JD22 panes, PR-04) the sheets of one copy, the pages' names (&P, &n)
+    let per_copy: usize = tilings.iter().map(|t| t.sheets.len()).sum();
+    let names: Vec<String> = job.pages.iter().map(|p| diagram_view::export::page_name(doc, *p)).collect();
     let mut n = 0u32;
     let mut printed = 0u32;
     if d.pdf_native() {
@@ -401,17 +413,26 @@ pub(crate) fn print(app: &mut Diagrammer, job: &Job) -> Result<u32, String> {
         let pdf = {
             let mut sheets = Sheets::new(&mut app.fonts);
             for _ in 0..job.copies.max(1) {
-                for ((v, tl), &grid) in views.iter().zip(&tilings).zip(&grids) {
+                let mut no = 0;
+                for (k, ((v, tl), &grid)) in views.iter().zip(&tilings).zip(&grids).enumerate() {
                     let drawing = if job.setup.gray { gray_drawing(v.drawing()) } else { v.drawing().clone() };
                     let drawing = if grid > 0.0 { with_grid(&drawing, grid) } else { drawing };
                     for sh in &tl.sheets {
                         n += 1;
+                        no += 1;
                         if !d.wants(n) {
                             continue;
                         }
-                        let place = sh.place.then(&Xform { a: 72.0, b: 0.0, c: 0.0, d: 72.0, e: 0.0, f: 0.0 });
+                        let pts = Xform { a: 72.0, b: 0.0, c: 0.0, d: 72.0, e: 0.0, f: 0.0 };
+                        let place = sh.place.then(&pts);
                         let clip = [sh.clip[0] * 72.0, sh.clip[1] * 72.0, sh.clip[2] * 72.0, sh.clip[3] * 72.0];
-                        sheets.add(doc, &drawing, (pp.w, pp.h), place, Some(clip), &[], false);
+                        let id = sheets.add(doc, &drawing, (pp.w, pp.h), place, Some(clip), &[], false);
+                        // (JD22 panes, PR-04) the header and the footer over it
+                        let info = crate::panes_more::SheetInfo { sheet: no, sheets: per_copy, page: job.pages[k], page_name: &names[k] };
+                        if let Some(hd) = crate::panes_more::overlay(hf.as_ref(), &info, paper, job.setup.margins) {
+                            let hd = if job.setup.gray { gray_drawing(&hd) } else { hd };
+                            sheets.overlay(doc, id, &hd, pts);
+                        }
                         printed += 1;
                     }
                 }
@@ -439,13 +460,18 @@ pub(crate) fn print(app: &mut Diagrammer, job: &Job) -> Result<u32, String> {
         // pictures (Windows: GDI): the printable area of each sheet at PRINT_DPI
         let crop = [edges[0], edges[3], paper.0 - edges[2], paper.1 - edges[1]];
         for _ in 0..job.copies.max(1) {
-            for ((v, tl), &grid) in views.iter_mut().zip(&tilings).zip(&grids) {
+            let mut no = 0;
+            for (j, ((v, tl), &grid)) in views.iter_mut().zip(&tilings).zip(&grids).enumerate() {
                 for k in 0..tl.sheets.len() {
                     n += 1;
+                    no += 1;
                     if !d.wants(n) {
                         continue;
                     }
-                    let Some(sf) = render_sheet(v, tl, k, PRINT_DPI, Some(crop), job.setup.gray, grid) else {
+                    // (JD22 panes, PR-04) the header and the footer
+                    let info = crate::panes_more::SheetInfo { sheet: no, sheets: per_copy, page: job.pages[j], page_name: &names[j] };
+                    let mut over = crate::panes_more::overlay(hf.as_ref(), &info, paper, job.setup.margins).map(|hd| PageView::from_drawing(doc, hd, &mut app.fonts));
+                    let Some(sf) = render_sheet(v, tl, k, PRINT_DPI, Some(crop), job.setup.gray, grid, over.as_mut()) else {
                         d.abort();
                         return Err(String::from(t("Für das Blatt reicht der Speicher nicht.")));
                     };

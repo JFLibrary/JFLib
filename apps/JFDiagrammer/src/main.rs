@@ -434,7 +434,6 @@ pub(crate) struct Diagrammer {
     /// (JD19) the dialog Berichte, the wizard, running reports, Daten exportieren (reports*.rs)
     pub reports: reports::ReportsState,
     /// (JD22) pages, formats, design parts, view, panes (owned_cmds.rs)
-    #[allow(dead_code)] // until the modules keep state of their own
     pub more: owned_cmds::State,
 }
 

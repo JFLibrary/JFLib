@@ -93,6 +93,9 @@
 //                                 diagram_io::report), run into a table with groups and
 //                                 summaries, the table shape on the page and its refresh
 //                                 (DA-09, DA-13, EX-12)
+//   navorder::*                   (JD22) the reading order of a page's shapes as Visio keeps it
+//                                 (User.visNavOrder): the order, a shape moved in it (AB-07,
+//                                 ZF-18)
 //
 // Rules that hold from the start: no std (only alloc), no unsafe code, nothing recalculated on
 // opening a file (connectors, layout and containers move only when something moves), and a
@@ -121,6 +124,7 @@ pub mod instance;
 pub mod jumps;
 pub mod layout;
 mod names;
+pub mod navorder;
 pub mod ops;
 mod page;
 pub mod pagesetup;
