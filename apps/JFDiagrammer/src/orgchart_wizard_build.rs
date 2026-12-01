@@ -45,7 +45,7 @@ use crate::{edit_doc, tc, Diagrammer};
 
 /// the built-in stencil the cards come from (stencils/orgchart)
 const STENCIL: &str = "orgchart";
-/// where the first root's top left corner goes on its page (inches from the left and the top);
+/// where the chart's top left corner goes on its page (inches from the left and the top);
 /// fit_to_page moves the chart into the middle afterwards
 const MARGIN: f64 = 0.5;
 
