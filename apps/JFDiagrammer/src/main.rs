@@ -103,6 +103,13 @@
 //                     (Externe Daten), data_refresh (aktualisieren, Intervall, Konflikte),
 //                     data_link (Daten verknüpfen), data_ask (Abfrage beim Ablegen),
 //                     data_textdraw (Zeichnung aus Text)
+//   src/spell_*.rs, dlg_spell.rs, dlg_lang.rs  (JD20 spell) proofing: spell_setup (the options
+//                     to the library's checkers, the editing language, the AutoCorrect lists,
+//                     --spell-dir), spell_text (the shape text's languages in the editor,
+//                     RT_SPELL, AutoCorrect while typing), dlg_spell (Rechtschreibung, F7),
+//                     dlg_lang (Sprache für die Korrekturhilfen festlegen, the status bar's
+//                     language), spell_opts (Optionen › Dokumentprüfung, AutoKorrektur,
+//                     Benutzerwörterbücher)
 //   src/shapeops_cmds.rs  (JD21) the shape operations and Ausrichtungsfeld aktualisieren
 //                     (Start › Anordnen › Gruppieren › Vorgänge until JD23)
 //   src/groups_cmds.rs, groups_view.rs, change_shape.rs  (JD21) Zu Gruppe hinzufügen, Aus Gruppe
@@ -142,6 +149,8 @@
 // --check-commands shows which commands still lack a function as the notice (JD8 rest,
 // cmds_later.rs).
 // (JD18) --data-dir DIR is where Benutzerdefinierter Import's file dialog starts (scripts).
+// (JD20 spell) --spell-dir DIR: the dictionaries of DIR are the checkers of their languages
+// (tests/spell: small test dictionaries, never an asset of the app).
 //
 //   python build_rs.py run JFDiagrammer
 //   python build_rs.py test JFDiagrammer          tests/*.uis
@@ -253,6 +262,12 @@ mod select_type;
 // Subtrahieren, Ausrichtungsfeld aktualisieren
 mod shapeops_cmds;
 mod shell;
+// (JD20 spell) proofing: options, the editor's languages, Rechtschreibung, Sprache
+mod dlg_lang;
+mod dlg_spell;
+mod spell_opts;
+mod spell_setup;
+mod spell_text;
 mod stencils;
 mod stencils_drop;
 mod stencils_panel;
@@ -419,6 +434,8 @@ pub(crate) struct Diagrammer {
     pub dg: data_graphics::DgState,
     /// (JD19) the dialog Berichte, the wizard, running reports, Daten exportieren (reports*.rs)
     pub reports: reports::ReportsState,
+    /// (JD20 spell) proofing: AutoCorrect, the editor's languages, the dialogs
+    pub spell: spell_setup::SpellState,
 }
 
 impl Diagrammer {
@@ -501,6 +518,7 @@ impl Diagrammer {
             glue: glue_tools::GlueState::default(),
             dg: data_graphics::DgState::default(),
             reports: reports::ReportsState::default(),
+            spell: spell_setup::SpellState::default(),
             page_views: alloc::vec::Vec::new(),
             view_page: None,
         }
@@ -608,6 +626,8 @@ impl App for Diagrammer {
             _ => ribbon::SEL_NONE,
         };
         self.apply_language(ui);
+        // (JD20 spell) the options to the library's checkers, --spell-dir
+        spell_setup::init(self, ui);
         let theme = self.opts.get(&options::THEME);
         if theme != 0 && !ui.headless() {
             ui.theme_set(options::theme_mode(theme));
@@ -704,6 +724,12 @@ impl App for Diagrammer {
         data_graphics_dlg::dialogs(self, ui);
         // (JD19) Berichte, the wizard, Bericht ausführen, Daten exportieren
         reports::dialog(self, ui);
+        // (JD20 spell) the options applied when they changed; Rechtschreibung, Sprache,
+        // AutoKorrektur, Benutzerwörterbücher
+        spell_setup::init(self, ui);
+        dlg_spell::dialog(self, ui);
+        dlg_lang::dialog(self, ui);
+        spell_opts::dialogs(self, ui);
     }
 
     fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {

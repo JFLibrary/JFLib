@@ -48,6 +48,9 @@ viewer draws are there; glue, connector routing and layout follow.
   (variants, connector scheme, line ends, font styles) -- written as a theme part, JFLib's own
   designs (NetLab, Contour, Contrast, four variants each), and applying a design or variant to a
   page or the document in one undoable step; themed cells follow by recalculation.
+- **The language of text** (`lang`): the language of each run of a shape's text (Visio's LangID,
+  inherited from the master and the text style), set for a whole text or a part of it as Visio
+  does it (a Character row of its own), and whether a text is proofed at all (NoProofing).
 
 ```rust
 use jflib::diagram_core::{CellAddr, Document, SheetRef, Unit};

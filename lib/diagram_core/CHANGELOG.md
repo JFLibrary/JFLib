@@ -40,6 +40,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
     takes any number of shapes with it, `by_id` does not find them, they do not use up the IDs,
     and `next_id` never hands it out
 - (JD29) jflib-diagram-core: lists drop their starting rows as Visio's do (`structure::start_items`, `add_start_items`, `item_master`, `place_item`, `master_name`: `msvSDListItemMaster1..N = USE("NameU")`); line ends drawn by a master (`BeginArrow = USE("Composite")`, PatternFlags 1026), and `instance::import_master` brings the masters a master names with `USE` along; the formula function `USE()`
+- (JD20) jflib-diagram-core: `lang`, the language of a shape's text: `runs` (LangID per run as it resolves, a Windows language number read as a culture name, `lcid_tag`), `row_lang`, `set_lang` for the whole text or a part (a Character row of its own as Visio 16 writes one: all 17 cells with formula and value, reused for the next part; cp marks around it, fields whole), `row_with_lang`, `mark_runs`, `cps`, `item_len`, `no_proofing` / `set_no_proofing` (NoProofing)
 
 ### Fixed
 

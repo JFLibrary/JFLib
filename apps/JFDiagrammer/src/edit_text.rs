@@ -24,6 +24,10 @@
 //
 // (JD15, TX-01) With the option Eingabetaste beendet die Textbearbeitung Enter ends the editing
 // and Shift+Enter makes a new line; without it both make a new line (Visio's default).
+//
+// (JD20 spell) Each run's language goes into the editor, which checks the words (RT_SPELL) and
+// corrects them while typing (AutoCorrect); the text keeps its Character rows where it did not
+// change and a language set in the editor gets a row of its own (spell_text.rs).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -37,7 +41,7 @@ use crate::edit_canvas::{self, shape_of};
 use crate::edit_doc;
 use crate::Diagrammer;
 
-const ID_TEXT: u32 = 0x5C00;
+pub(crate) const ID_TEXT: u32 = 0x5C00;
 
 /// a piece of the text being edited: characters, or a field shown as its text (kept whole)
 #[derive(Clone, Debug)]
@@ -116,6 +120,8 @@ pub(crate) fn begin_with(app: &mut Diagrammer, ui: &mut Ui, key: u64, ch: Option
         None => shown,
     };
     let mut doc = RichDoc::from_plain(&text);
+    // (JD20 spell) the runs' languages
+    crate::spell_text::begin(app, s, &mut doc, ch.is_some());
     let end = doc.end();
     let sel = match (ch, caret) {
         (Some(_), _) => TextSel { anchor: end, caret: end },
@@ -187,6 +193,11 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
         ui.focus(crate::panes::ID_CANVAS);
         return;
     }
+    // (JD20 spell) RT_SPELL while the option is on and the shape is proofed
+    let spell_flags = match (app.text.as_ref(), app.model.page) {
+        (Some(te), Some(page)) => crate::spell_text::flags(app, shape_of(page, te.key)),
+        _ => 0,
+    };
     let Some(te) = app.text.as_mut() else { return };
     let Some(sh) = app.model.shapes.iter().find(|s| s.key == te.key) else {
         app.text = None;
@@ -221,13 +232,15 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
         h = minh;
     }
     ui.next_rect_px(x, y, w, h);
-    let ev = ui.richtext(ID_TEXT, &mut te.doc, RT_PLAIN_PASTE);
+    let ev = ui.richtext(ID_TEXT, &mut te.doc, RT_PLAIN_PASTE | spell_flags);
     if !te.focused {
         ui.focus(ID_TEXT);
         te.focused = true;
         ui.repass();
         return;
     }
+    // (JD20 spell) AutoCorrect at a word just ended
+    crate::spell_text::after(app);
     // (JD8 rest) the register row and the commands of the register Textwerkzeuge (Feld, Link,
     // Symbol, QuickInfo, the dialog Text) take the focus without ending the editing: the register
     // stays, the command runs with the text being edited (Feld at the caret), then the editor has
@@ -262,6 +275,9 @@ pub(crate) fn finish(app: &mut Diagrammer, ui: &mut Ui) {
 // write the text into the shape (when it changed) and stop editing
 fn end(app: &mut Diagrammer, ui: &mut Ui) {
     let Some(te) = app.text.take() else { return };
+    // (JD20 spell) the languages of the editor
+    let langs_edit = core::mem::take(&mut app.spell.edit);
+    let langs = crate::spell_text::char_langs(&te.doc);
     let (Some(o), Some(page)) = (app.opened.as_mut(), app.model.page) else { return };
     let caret = caret_of(&te.doc);
     let text: String = te.doc.paras().iter().map(|p| p.text()).collect::<Vec<_>>().join("\n");
@@ -273,12 +289,18 @@ fn end(app: &mut Diagrammer, ui: &mut Ui) {
         ui.repass();
         return;
     }
-    if text != joined(&te.before) {
+    let old = joined(&te.before);
+    if text != old || crate::spell_text::changed(&langs_edit, &langs) {
         let s = shape_of(page, te.key);
         let owner = diagram_core::Owner::Page(page);
         let items = rebuild(&te.before, &text);
         let _ = edit_doc::edit(o, t("Text bearbeiten"), true, |tx, eng| {
-            let new = keep_marks(tx.doc().shape(s).and_then(|x| x.text().cloned()), items);
+            let old_text = tx.doc().shape(s).and_then(|x| x.text().cloned());
+            // (JD20 spell) the rows of the languages; one row: the first marks as before
+            let new = match crate::spell_text::items(tx, s, &langs_edit, &old, &text, &langs, &items, crate::spell_text::lead_marks(old_text.as_ref()))? {
+                Some(v) => Text { items: v, ..Text::default() },
+                None => keep_marks(old_text, items),
+            };
             ops::set_text(tx, eng, s, new)?;
             // (JD29) an item whose height follows its text, a list whose heading does: the list
             // laid out again

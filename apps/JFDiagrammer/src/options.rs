@@ -25,6 +25,12 @@
 // (JD21 autoconn) Verbinder teilen (a shape dropped, pasted or moved onto a connector splits it,
 // CN-08) and Verbinder mit Shapes löschen (a deleted shape's connectors go along, the flow heals,
 // CN-09) act (autoconn.rs).
+// (JD20 spell) Dokumentprüfung (section proofing, UI-14): Rechtschreibung während der Eingabe
+// überprüfen, the exceptions, Wiederholte Wörter kennzeichnen act on the shape text and the
+// dialog Rechtschreibung; the page adds AutoKorrektur-Optionen (the switches are the section
+// autocorrect), Benutzerwörterbücher and where each language's checker comes from
+// (spell_opts.rs); Sprache › Bearbeitungssprache is the language of texts without one of their
+// own (UI-16, spell_setup.rs).
 
 use alloc::string::String;
 use base::settings::{Key, Schema, Settings};
@@ -63,6 +69,31 @@ pub(crate) const UI_LANG: Key<usize> = Key::choice("language.ui", 0, &[("system"
     .help("Gilt sofort, ohne Neustart.");
 pub(crate) const REGION: Key<usize> = Key::choice("language.region", 0, &[("", "Wie die Sprache"), ("de-DE", "Deutschland"), ("en-US", "Vereinigte Staaten"), ("en-GB", "Vereinigtes Königreich"), ("es-ES", "Spanien"), ("it-IT", "Italien"), ("fr-FR", "Frankreich")])
     .label("Region für Einheiten und Formate");
+// (JD20 spell) the editing language (UI-16): texts without a language of their own, new texts
+pub(crate) const EDIT_LANG: Key<usize> = Key::choice("language.editing", 0, &[("", "Wie die Region"), ("de-DE", "Deutsch (Deutschland)"), ("en-US", "Englisch (USA)"), ("en-GB", "Englisch (Großbritannien)"), ("es-ES", "Spanisch (Spanien)"), ("it-IT", "Italienisch (Italien)"), ("fr-FR", "Französisch (Frankreich)")])
+    .label("Bearbeitungssprache")
+    .help("Für Texte ohne eigene Sprache: Rechtschreibung und AutoKorrektur.");
+/// (JD20 spell) the tags of EDIT_LANG's choices
+pub(crate) const EDIT_LANGS: [&str; 7] = ["", "de-DE", "en-US", "en-GB", "es-ES", "it-IT", "fr-FR"];
+// (JD20 spell) Dokumentprüfung (UI-14) and the switches of AutoKorrektur-Optionen
+pub(crate) const PROOF_TYPING: Key<bool> = Key::bool("proofing.check_typing", true)
+    .label("Rechtschreibung während der Eingabe überprüfen");
+pub(crate) const PROOF_UPPER: Key<bool> = Key::bool("proofing.ignore_upper", true)
+    .label("Wörter in GROSSBUCHSTABEN ignorieren");
+pub(crate) const PROOF_DIGITS: Key<bool> = Key::bool("proofing.ignore_digits", true)
+    .label("Wörter mit Zahlen ignorieren");
+pub(crate) const PROOF_ADDR: Key<bool> = Key::bool("proofing.ignore_addresses", true)
+    .label("Internet- und Dateiadressen ignorieren");
+pub(crate) const PROOF_REPEAT: Key<bool> = Key::bool("proofing.repeated", true)
+    .label("Wiederholte Wörter kennzeichnen");
+pub(crate) const AC_REPLACE: Key<bool> = Key::bool("autocorrect.replace", true)
+    .label("Während der Eingabe ersetzen");
+pub(crate) const AC_SENTENCE: Key<bool> = Key::bool("autocorrect.sentence_caps", true)
+    .label("Jeden Satz mit einem Großbuchstaben beginnen");
+pub(crate) const AC_INITIALS: Key<bool> = Key::bool("autocorrect.two_initials", true)
+    .label("ZWei GRoßbuchstaben am WOrtanfang korrigieren");
+pub(crate) const AC_DAYS: Key<bool> = Key::bool("autocorrect.weekdays", true)
+    .label("Wochentage immer großschreiben");
 pub(crate) const LIVE_DYN: Key<bool> = Key::bool("advanced.live_dynamics", true)
     .label("Livedynamik aktivieren");
 pub(crate) const WHEEL_ZOOM: Key<bool> = Key::bool("advanced.wheel_zoom", false)
@@ -101,15 +132,30 @@ static SCHEMA: Schema = Schema::new(1, &[
     LIVE_DYN.d, WHEEL_ZOOM.d, CENTER_ZOOM.d, CONNECT_ARROWS.d, SPLIT_CONN.d, DELETE_CONN.d, ENTER_ENDS.d, UNDO_LEVELS.d, UNITS.d, DEV.d,
     PARTIAL_SELECT.d,
     SEARCH_SHOW.d, SEARCH_ANY.d,
+    // (JD20 spell)
+    EDIT_LANG.d, PROOF_TYPING.d, PROOF_UPPER.d, PROOF_DIGITS.d, PROOF_ADDR.d, PROOF_REPEAT.d,
+    AC_REPLACE.d, AC_SENTENCE.d, AC_INITIALS.d, AC_DAYS.d,
 ])
 .sections(SECTIONS);
 
 // the sections' titles: PAGES below
-static SECTIONS: &[(&str, &str)] = &[("general", "Allgemein"), ("save", "Speichern"), ("language", "Sprache"), ("advanced", "Erweitert")];
+static SECTIONS: &[(&str, &str)] = &[
+    ("general", "Allgemein"),
+    ("save", "Speichern"),
+    ("language", "Sprache"),
+    ("advanced", "Erweitert"),
+    // (JD20 spell)
+    ("proofing", "Dokumentprüfung"),
+    ("autocorrect", "AutoKorrektur"),
+];
 
 /// the options' pages, in the order of the list at their side (the last is the shortcuts)
-pub(crate) const PAGES: [&str; 5] = ["Allgemein", "Speichern", "Sprache", "Erweitert", "Tastenkürzel"]; // i18n
-const KEYS: [&str; 4] = ["general", "save", "language", "advanced"];
+/// (JD20 spell) Dokumentprüfung after Allgemein, as in Visio
+pub(crate) const PAGES: [&str; 6] = ["Allgemein", "Dokumentprüfung", "Speichern", "Sprache", "Erweitert", "Tastenkürzel"]; // i18n
+const KEYS: [&str; 5] = ["general", "proofing", "save", "language", "advanced"];
+/// (JD20 spell) the pages Dokumentprüfung and Sprache
+pub(crate) const PAGE_PROOFING: usize = 1;
+pub(crate) const PAGE_LANGUAGE: usize = 3;
 
 /// the schema (Settings::new before the settings are opened in init)
 pub(crate) fn schema() -> &'static Schema {
@@ -141,6 +187,11 @@ pub(crate) fn page(app: &mut Diagrammer, ui: &mut Ui, page: usize) {
         return;
     }
     let before = (app.opts.get(&UI_LANG), app.opts.get(&REGION), app.opts.get(&THEME));
+    // (JD20 spell) Dokumentprüfung with its dialogs (spell_opts.rs)
+    if KEYS[page] == "proofing" {
+        crate::spell_opts::page(app, ui);
+        return;
+    }
     ui.next_size(560, 0);
     if ui.settings_section(0x7100, &mut app.opts, KEYS[page]) {
         app.opts.save();

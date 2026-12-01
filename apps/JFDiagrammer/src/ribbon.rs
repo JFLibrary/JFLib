@@ -288,8 +288,14 @@ static DATA: [Group; 5] = [
 ];
 
 // (JD19) Überprüfen as Visio's (A 185624): Kommentare (JD20), Berichte (RU-06)
+// (JD20 spell) Dokumentprüfung (RU-01) first, Sprache (RU-04) before Kommentare; Visio 16's
+// Übersetzen is left out (an online service)
 // i18n
-static REVIEW: [Group; 2] = [
+static REVIEW: [Group; 4] = [
+    // (JD20 spell)
+    Group("Dokumentprüfung", 0, &[Col::Big(SPELLING)]),
+    // (JD20 spell)
+    Group("Sprache", 0, &[Col::BigMenu(LANGUAGE, &LANGUAGE_MENU)]),
     Group("Kommentare", 0, &[Col::Big(COMMENT_NEW)]),
     Group("Berichte", 0, &[Col::Big(REPORTS)]),
 ];
@@ -311,6 +317,8 @@ static VIEW: [Group; 4] = [
         Col::Small(&[Sm::Check(NUMBER_ON_DROP), Sm::Btn(CATEGORIES)]),
     ]),
 ];
+// (JD20 spell) Überprüfen › Sprache ▾
+static LANGUAGE_MENU: [It; 2] = [C(PROOF_LANG), C(LANG_PREFS)];
 // (JD21 tools) Maßlinien: the three kinds
 static DIM_MENU: [It; 3] = [C(DIM_HORIZONTAL), C(DIM_VERTICAL), C(DIM_ALIGNED)];
 

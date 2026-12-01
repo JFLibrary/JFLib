@@ -473,6 +473,11 @@ commands! {
     REPORTS = 0x19C0, "Shape-Berichte", JD_SHAPE_REPORTS, JD_SHAPE_REPORTS_L;
     REPORT_REFRESH = 0x19C1, "Bericht aktualisieren", JD_REPORT_REFRESH, 0;
     DATA_EXPORT = 0x19C2, "Daten exportieren", JD_DATA_EXPORT, JD_DATA_EXPORT_L;
+    // (JD20 spell) Überprüfen › Dokumentprüfung and Sprache (dlg_spell.rs, dlg_lang.rs)
+    SPELLING = 0x1E00, "Rechtschreibung", 0, JD_SPELLING_L;
+    LANGUAGE = 0x1E01, "Sprache", 0, JD_LANGUAGE_L;
+    PROOF_LANG = 0x1E02, "Sprache für die Korrekturhilfen festlegen…", JD_PROOF_LANGUAGE, 0;
+    LANG_PREFS = 0x1E03, "Spracheinstellungen", 0, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -802,6 +807,14 @@ static HANDLERS: &[(u32, Handler)] = &[
     (REPORTS, crate::reports::open),
     (REPORT_REFRESH, crate::reports::refresh),
     (DATA_EXPORT, crate::reports_export::open),
+    // (JD20 spell) Rechtschreibung (F7), Sprache ▾ and its two commands
+    (SPELLING, crate::dlg_spell::open),
+    (LANGUAGE, |a, ui| crate::cmds_shell::open_menu(a, ui, LANGUAGE)),
+    (PROOF_LANG, crate::dlg_lang::open),
+    (LANG_PREFS, |a, ui| {
+        a.opt_page = crate::options::PAGE_LANGUAGE;
+        a.open_backstage(ui, crate::backstage::PAGE_OPTIONS);
+    }),
 ];
 
 // toggles: whether the command is on
@@ -947,6 +960,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::data_graphics::available(app, id)
         // (JD19) the report commands
         && crate::reports::available(app, id)
+        // (JD20 spell) Rechtschreibung needs a drawing
+        && crate::dlg_spell::available(app, id)
 }
 
 /// the toggle is on

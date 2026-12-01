@@ -319,6 +319,8 @@ pub(crate) fn status(app: &mut Diagrammer, ui: &mut Ui) {
         ui.repass();
     }
     ui.tooltip(t("Größe und Position"));
+    // (JD20 spell, SB-03) the language at the caret / of the selection; a click sets it
+    crate::dlg_lang::status(app, ui);
     ui.spacer(-1);
     status_cmd(ui, ID_STATUS + 5, ZOOM_OUT);
     zoom_slider(app, ui, ID_STATUS + 4, 120);

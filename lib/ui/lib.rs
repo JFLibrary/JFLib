@@ -98,7 +98,7 @@ pub use rich_doc::{
 mod rich_edit;
 pub use rich_edit::{
     RTB_ALIGN, RTB_ALL, RTB_CHARS, RTB_CLEAR, RTB_COLOR, RTB_HISTORY, RTB_LINK, RTB_LISTS, RTB_STYLE, RT_NO_FRAME, RT_OPEN_LINKS, RT_PLAIN_PASTE,
-    RT_READONLY, RT_TAB,
+    RT_READONLY, RT_SPELL, RT_TAB,
 };
 mod rich_html;
 // (ROADMAP §6) the Markdown / HTML viewer: its document (md_doc.rs) and the view (md_view.rs)

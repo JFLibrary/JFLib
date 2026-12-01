@@ -1636,3 +1636,75 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
+Rechtschreibung	Spelling	Ortografía	Controllo ortografia	Orthographe
+Sprache für die Korrekturhilfen festlegen…	Set Proofing Language…	Establecer idioma de corrección…	Imposta lingua di correzione…	Définir la langue de vérification…
+Spracheinstellungen	Language Preferences	Preferencias de idioma	Preferenze lingua	Préférences linguistiques
+Dokumentprüfung	Proofing	Revisión	Strumenti di correzione	Vérification
+AutoKorrektur	AutoCorrect	Autocorrección	Correzione automatica	Correction automatique
+Bearbeitungssprache	Editing language	Idioma de edición	Lingua di modifica	Langue d'édition
+Für Texte ohne eigene Sprache: Rechtschreibung und AutoKorrektur.	For texts without a language of their own: spelling and AutoCorrect.	Para textos sin idioma propio: ortografía y autocorrección.	Per i testi senza una lingua propria: ortografia e correzione automatica.	Pour les textes sans langue propre : orthographe et correction automatique.
+Rechtschreibung während der Eingabe überprüfen	Check spelling as you type	Revisar ortografía mientras escribe	Controlla ortografia durante la digitazione	Vérifier l'orthographe en cours de frappe
+Wörter in GROSSBUCHSTABEN ignorieren	Ignore words in UPPERCASE	Omitir palabras en MAYÚSCULAS	Ignora parole in MAIUSCOLO	Ignorer les mots en MAJUSCULES
+Wörter mit Zahlen ignorieren	Ignore words that contain numbers	Omitir palabras que contienen números	Ignora parole contenenti numeri	Ignorer les mots qui contiennent des chiffres
+Internet- und Dateiadressen ignorieren	Ignore Internet and file addresses	Omitir archivos y direcciones de Internet	Ignora indirizzi Internet e di file	Ignorer les adresses Internet et de fichiers
+Wiederholte Wörter kennzeichnen	Flag repeated words	Marcar palabras repetidas	Segnala parole ripetute	Indicateur de mots répétés
+Während der Eingabe ersetzen	Replace text as you type	Reemplazar texto mientras escribe	Sostituisci il testo durante la digitazione	Correction en cours de frappe
+Jeden Satz mit einem Großbuchstaben beginnen	Capitalize first letter of sentences	Poner en mayúscula la primera letra de una oración	Prima lettera della frase maiuscola	Majuscule en début de phrase
+ZWei GRoßbuchstaben am WOrtanfang korrigieren	Correct TWo INitial CApitals	Corregir DOs MAyúsculas SEguidas	Correggi DUe INiziali MAiuscole	Corriger DEux MAjuscules EN début de mot
+Wochentage immer großschreiben	Capitalize names of days	Poner en mayúscula los nombres de días	Iniziale maiuscola nei nomi dei giorni	Majuscule aux jours de la semaine
+Deutsch (Deutschland)	German (Germany)	Alemán (Alemania)	Tedesco (Germania)	Allemand (Allemagne)
+Deutsch (Österreich)	German (Austria)	Alemán (Austria)	Tedesco (Austria)	Allemand (Autriche)
+Deutsch (Schweiz)	German (Switzerland)	Alemán (Suiza)	Tedesco (Svizzera)	Allemand (Suisse)
+Englisch (USA)	English (United States)	Inglés (Estados Unidos)	Inglese (Stati Uniti)	Anglais (États-Unis)
+Englisch (Großbritannien)	English (United Kingdom)	Inglés (Reino Unido)	Inglese (Regno Unito)	Anglais (Royaume-Uni)
+Englisch (Australien)	English (Australia)	Inglés (Australia)	Inglese (Australia)	Anglais (Australie)
+Englisch (Kanada)	English (Canada)	Inglés (Canadá)	Inglese (Canada)	Anglais (Canada)
+Spanisch (Spanien)	Spanish (Spain)	Español (España)	Spagnolo (Spagna)	Espagnol (Espagne)
+Spanisch (Mexiko)	Spanish (Mexico)	Español (México)	Spagnolo (Messico)	Espagnol (Mexique)
+Italienisch (Italien)	Italian (Italy)	Italiano (Italia)	Italiano (Italia)	Italien (Italie)
+Italienisch (Schweiz)	Italian (Switzerland)	Italiano (Suiza)	Italiano (Svizzera)	Italien (Suisse)
+Französisch (Frankreich)	French (France)	Francés (Francia)	Francese (Francia)	Français (France)
+Französisch (Belgien)	French (Belgium)	Francés (Bélgica)	Francese (Belgio)	Français (Belgique)
+Französisch (Kanada)	French (Canada)	Francés (Canadá)	Francese (Canada)	Français (Canada)
+Französisch (Schweiz)	French (Switzerland)	Francés (Suiza)	Francese (Svizzera)	Français (Suisse)
+Niederländisch (Niederlande)	Dutch (Netherlands)	Neerlandés (Países Bajos)	Olandese (Paesi Bassi)	Néerlandais (Pays-Bas)
+Polnisch (Polen)	Polish (Poland)	Polaco (Polonia)	Polacco (Polonia)	Polonais (Pologne)
+Testwörterbuch	Test dictionary	Diccionario de prueba	Dizionario di prova	Dictionnaire de test
+System	System	Sistema	Sistema	Système
+Benutzer	User	Usuario	Utente	Utilisateur
+App	App	Aplicación	App	Application
+keiner	none	ninguno	nessuno	aucun
+Bearbeitungssprache:	Editing language:	Idioma de edición:	Lingua di modifica:	Langue d'édition :
+Markierten Text markieren als:	Mark selected text as:	Marcar el texto seleccionado como:	Contrassegna il testo selezionato come:	Marquer le texte sélectionné comme :
+Die Rechtschreibung wird mit dem Wörterbuch dieser Sprache geprüft.	Spelling is checked with this language's dictionary.	La ortografía se revisa con el diccionario de este idioma.	L'ortografia viene controllata con il dizionario di questa lingua.	L'orthographe est vérifiée avec le dictionnaire de cette langue.
+Für diese Sprache ist keine Rechtschreibprüfung vorhanden.	There is no spelling checker for this language.	No hay corrector ortográfico para este idioma.	Non è disponibile alcun controllo ortografico per questa lingua.	Aucun vérificateur d'orthographe n'est disponible pour cette langue.
+Rechtschreibung nicht prüfen	Do not check spelling	No revisar la ortografía	Non controllare l'ortografia	Ne pas vérifier l'orthographe
+Sprache: {}	Language: {}	Idioma: {}	Lingua: {}	Langue : {}
+Rechtschreibung: {}	Spelling: {}	Ortografía: {}	Controllo ortografia: {}	Orthographe : {}
+Die Rechtschreibprüfung ist abgeschlossen.	The spelling check is complete.	La revisión ortográfica ha finalizado.	Il controllo ortografico è stato completato.	La vérification orthographique est terminée.
+Für diese Sprachen ist keine Rechtschreibprüfung vorhanden: {}	There is no spelling checker for these languages: {}	No hay corrector ortográfico para estos idiomas: {}	Non è disponibile alcun controllo ortografico per queste lingue: {}	Aucun vérificateur d'orthographe n'est disponible pour ces langues : {}
+Das Wörterbuch wird geladen …	Loading the dictionary…	Cargando el diccionario…	Caricamento del dizionario…	Chargement du dictionnaire…
+Nicht im Wörterbuch:	Not in Dictionary:	No se encontró:	Non nel dizionario:	Absent du dictionnaire :
+Wiederholtes Wort:	Repeated Word:	Palabra repetida:	Parola ripetuta:	Mot répété :
+Ändern in:	Change to:	Cambiar a:	Cambia in:	Remplacer par :
+Vorschläge:	Suggestions:	Sugerencias:	Suggerimenti:	Suggestions :
+(Keine Vorschläge)	(No suggestions)	(No hay sugerencias)	(Nessun suggerimento)	(Aucune suggestion)
+Wörterbuchsprache: {}	Dictionary language: {}	Idioma del diccionario: {}	Lingua del dizionario: {}	Langue du dictionnaire : {}
+Einmal ignorieren	Ignore Once	Omitir una vez	Ignora	Ignorer
+Alle ignorieren	Ignore All	Omitir todas	Ignora tutto	Ignorer tout
+Ändern	Change	Cambiar	Cambia	Modifier
+Alle ändern	Change All	Cambiar todas	Cambia tutto	Remplacer tout
+Optionen…	Options…	Opciones…	Opzioni…	Options…
+Das Benutzerwörterbuch ließ sich nicht schreiben.	The custom dictionary could not be written.	No se pudo escribir el diccionario personalizado.	Impossibile scrivere il dizionario personalizzato.	Le dictionnaire personnel n'a pas pu être écrit.
+Das Wort lässt sich hier nicht ändern.	The word cannot be changed here.	La palabra no se puede cambiar aquí.	La parola non può essere modificata qui.	Le mot ne peut pas être modifié ici.
+AutoKorrektur-Optionen	AutoCorrect options	Opciones de Autocorrección	Opzioni correzione automatica	Options de correction automatique
+Ändern Sie, wie JFDiagrammer Text während der Eingabe korrigiert.	Change how JFDiagrammer corrects text as you type.	Cambie cómo JFDiagrammer corrige el texto mientras escribe.	Modifica il modo in cui JFDiagrammer corregge il testo durante la digitazione.	Modifiez la façon dont JFDiagrammer corrige le texte en cours de frappe.
+AutoKorrektur-Optionen…	AutoCorrect Options…	Opciones de Autocorrección…	Opzioni correzione automatica…	Options de correction automatique…
+Benutzerwörterbücher	Custom dictionaries	Diccionarios personalizados	Dizionari personalizzati	Dictionnaires personnels
+Benutzerwörterbücher…	Custom Dictionaries…	Diccionarios personalizados…	Dizionari personalizzati…	Dictionnaires personnels…
+Rechtschreibprüfung je Sprache	Spelling checker by language	Corrector ortográfico por idioma	Controllo ortografico per lingua	Vérificateur d'orthographe par langue
+AutoKorrektur: {}	AutoCorrect: {}	Autocorrección: {}	Correzione automatica: {}	Correction automatique : {}
+Ersetzen:	Replace:	Reemplazar:	Sostituisci:	Remplacer :
+Durch:	With:	Con:	Con:	Par :
+Rechtschreibprüfung: {}	Spelling checker: {}	Corrector ortográfico: {}	Controllo ortografico: {}	Vérificateur d'orthographe : {}
+Wörter:	Words:	Palabras:	Parole:	Mots :

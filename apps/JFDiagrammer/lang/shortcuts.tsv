@@ -95,3 +95,5 @@ ZOOM_IN	Alt+F6	Alt+F6	Alt+F6	Alt+F6	Alt+F6
 ZOOM_OUT	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6	Shift+Alt+F6
 FIT_WINDOW	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W	Ctrl+Shift+W
 SNAP_GLUE	Alt+F9	Alt+F9	Alt+F9	Alt+F9	Alt+F9
+# (JD20 spell) Rechtschreibung: F7 in every language (the Office key)
+SPELLING	F7	F7	F7	F7	F7
