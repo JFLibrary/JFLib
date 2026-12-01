@@ -96,6 +96,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD29) jflib-diagram-io: stencil masters with `line_end: true` (a custom line end, PatternFlags 1026) and `\n` line breaks in texts; template starters with `List` (a row of a list), `In` (a member of a container) and a connector master between two shapes (`Stencil`/`Master` with `From`/`To`)
 
 - (JD27) Template starters run Actions rows of a master after the drop (`Actions = "Type1;Trig2"`, in order, as clicks in the context menu through `Engine::run_action`): a starter chooses the type of a shape; a row the master does not have is refused with file and line
+- (JD20) `comments`: the comments part `/visio/comments.xml` (`application/vnd.ms-visio.comments+xml`, named by the main part with …/visio/2010/relationships/comments) is read into `Document::comments` and written back from it ([MS-VSDX]: AuthorList, CommentList); a part that is not understood stays bytes as before, `comments::editable(&doc)` then says no. Bounded and without recursion as every reader
 
 ### Changed
 
