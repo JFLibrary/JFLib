@@ -129,7 +129,8 @@ expect text:"Personen: 8, Berichtslinien: 7, Seiten: 3" exists
 expect text:"Die angezeigte Seite ist nicht leer: das Organigramm kommt auf eine neue Seite." exists
 click button:"Fertig stellen"
 a11y expect announced "Organigramm erstellt (Karten: 10, Berichtslinien: 7, Seiten: 3)"
-expect tab:"Organigramm" selected
+# the page Organigramm (named like the register: the status bar tells them apart)
+expect button:"Seite 2 von 4" exists
 expect tab:"Jonas Weber" exists
 expect tab:"Mehmet Yilmaz" exists
 expect listitem:"Jonas Weber" exists
@@ -152,5 +153,6 @@ click 900,700
 keydown ctrl
 click listitem:"Jonas Weber"
 keyup ctrl
-expect tab:"Organigramm" selected
+# the page Organigramm (named like the register: the status bar tells them apart)
+expect button:"Seite 2 von 4" exists
 expect listitem:"Jonas Weber" selected
