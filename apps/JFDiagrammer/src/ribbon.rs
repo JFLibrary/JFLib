@@ -197,8 +197,9 @@ static SIZE_MENU: [It; 14] = [
 ];
 static ENVELOPE_MENU: [It; 6] = [C(SIZE_ENV_10), C(SIZE_ENV_DL), C(SIZE_ENV_C4), C(SIZE_ENV_C5), C(SIZE_ENV_C6), C(SIZE_ENV_MONARCH)];
 static GOV_MENU: [It; 2] = [C(SIZE_GOV_LETTER), C(SIZE_GOV_LEGAL)];
-// (JD11) the variants' own menus (TH-05: new colours, effects, connectors, fonts, embellishment) are P2;
-// (JD22 designs) theme_parts.rs draws the design parts above the rows (owned_cmds::flyout)
+// (JD11) the variants' own menus (TH-05: new colours, effects, connectors, fonts, embellishment);
+// (JD22 designs) theme_parts.rs draws the design parts above the rows (owned_cmds::flyout),
+// Verzierung's rows are its commands (a check at the level the page has)
 static THEME_MENU: [It; 0] = [];
 static VAR_COLORS_MENU: [It; 1] = [C(THEME_COLORS_NEW)];
 static EMB_MENU: [It; 4] = [C(EMB_AUTO), C(EMB_LOW), C(EMB_MEDIUM), C(EMB_HIGH)];
@@ -432,6 +433,11 @@ pub(crate) fn menu_usable(app: &Diagrammer, id: u32) -> Option<bool> {
     // (JD18) Alle aktualisieren is a row of its own menu: asking the rows would ask it again
     // (JD21 groups) Shape ändern's gallery is drawn by change_shape.rs, its rows are no commands
     if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE) {
+        return None;
+    }
+    // (JD22 designs) Farben, Effekte, Verbinder, Schriftarten: theme_parts.rs draws their
+    // galleries and says when they can open
+    if matches!(id, VAR_COLORS | VAR_EFFECTS | VAR_CONNECTORS | VAR_FONTS) {
         return None;
     }
     Some(any_enabled(app, items))

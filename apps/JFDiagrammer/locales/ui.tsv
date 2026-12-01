@@ -1636,3 +1636,17 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
+Neue Designfarben erstellen...	Create New Theme Colors...	Crear nuevos colores del tema...	Crea nuovi colori tema...	Créer de nouvelles couleurs de thème...
+Automatisch|Verzierung	Automatic	Automático	Automatico	Automatique
+Niedrig|Verzierung	Low	Bajo	Basso	Faible
+Mittel|Verzierung	Medium	Medio	Medio	Moyen
+Hoch|Verzierung	High	Alto	Alto	Élevé
+Bearbeiten ...|Designfarben	Edit ...	Editar ...	Modifica ...	Modifier ...
+Löschen|Designfarben	Delete	Eliminar	Elimina	Supprimer
+Designfarben anwenden	Apply Theme Colors	Aplicar colores del tema	Applica colori tema	Appliquer les couleurs du thème
+Designeffekte anwenden	Apply Theme Effects	Aplicar efectos del tema	Applica effetti tema	Appliquer les effets du thème
+Designverbinder anwenden	Apply Theme Connectors	Aplicar conectores del tema	Applica connettori tema	Appliquer les connecteurs du thème
+Designschriftarten anwenden	Apply Theme Fonts	Aplicar fuentes del tema	Applica tipi di carattere tema	Appliquer les polices du thème
+Benutzerdefiniert {}	Custom {}	Personalizado {}	Personalizzato {}	Personnalisé {}
+Designfarben bearbeiten	Edit Theme Colors	Editar colores del tema	Modifica colori tema	Modifier les couleurs du thème
+Neue Designfarben erstellen	Create New Theme Colors	Crear nuevos colores del tema	Crea nuovi colori tema	Créer de nouvelles couleurs de thème

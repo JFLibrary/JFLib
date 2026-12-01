@@ -371,8 +371,9 @@ pub(crate) fn font_list(app: &Diagrammer) -> Vec<String> {
         }
     };
     if let Some(o) = app.opened.as_ref() {
-        if let Some((id, _)) = crate::design_gallery::current(app) {
-            if let Some(k) = diagram_core::design::apply::find_part(&o.doc, id) {
+        // (JD22 designs) the part the page shows (a mix of designs has one of its own)
+        if let Some(page) = crate::design_gallery::page_shown(app) {
+            if let Some(k) = diagram_core::design::apply::page_part(&o.doc, page) {
                 if let Some(th) = o.doc.themes.get(k).and_then(|p| diagram_core::render::ThemeInfo::parse(&p.data)) {
                     add(&th.major_font);
                     add(&th.minor_font);
@@ -401,8 +402,7 @@ fn theme_body(app: &Diagrammer) -> i32 {
             // headings and body may be the same face: then it is the first entry
             let o = app.opened.as_ref();
             let minor = o.and_then(|o| {
-                let (id, _) = crate::design_gallery::current(app)?;
-                let k = diagram_core::design::apply::find_part(&o.doc, id)?;
+                let k = diagram_core::design::apply::page_part(&o.doc, crate::design_gallery::page_shown(app)?)?;
                 diagram_core::render::ThemeInfo::parse(&o.doc.themes.get(k)?.data).map(|t| t.minor_font)
             });
             minor.and_then(|m| l.iter().position(|f| f.eq_ignore_ascii_case(&m))).map_or(-1, |k| k as i32)

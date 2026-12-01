@@ -463,9 +463,14 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
         // Visio's value is the pattern's index in the document (254 for its first, so its own
         // UML masters test BeginArrow=254); the name stays in the formula, where the renderer
         // (custom line ends) and structure::item_master read it
+        // (JD22 designs) in ColorSchemeIndex it names a custom colour scheme's master: Visio
+        // stores 65535 there ([MS-VSDX] 2.4.4.58), formula/theme.rs reads the GUID
         Use => {
             need!(n, 1, 1);
             ev.text(a[0])?;
+            if ev.doc.str(ev.cell) == "ColorSchemeIndex" {
+                return Ok(Val::Num(super::theme::CUSTOM as f64));
+            }
             Ok(Val::Num(254.0))
         }
         Lower | Upper | Trim => {

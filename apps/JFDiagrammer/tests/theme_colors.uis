@@ -1,0 +1,85 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD22 designs: own colour sets (TH-05).  Farben › Neue Designfarben erstellen ...
+# opens the dialog with the page's colours and the name "Benutzerdefiniert 1"; accent 1 and the
+# background changed, the name "Probe", Übernehmen: the set is on every page and first in the
+# gallery (Benutzerdefiniert), one undo step; its tile's menu edits it (the dialog with its
+# colours) or deletes it.  Saved and opened again the drawing keeps the set (a hidden master and
+# a custom colour scheme, as Visio keeps it): still marked, also after the settings forgot it,
+# then without Bearbeiten.  Golden image: the rectangle in the set's colours.  Ids: the hex
+# field of the picker #1611432714, the name #51249; the first tile of Farben #50688.
+# New references: "shot FILE X Y W H" in place of "expect same" (look first)
+theme light
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+click tab:"Entwurf"
+click button:"Farben"
+click "Neue Designfarben erstellen..."
+expect dialog:"Neue Designfarben erstellen" exists
+expect radio:"Akzent 1" checked
+expect #51249 text "Benutzerdefiniert 1"
+expect #1611432714 text "1F5FA8"
+click #1611432714
+key ctrl+a
+type "8A2BE2"
+key enter
+click radio:"Hintergrund"
+expect #1611432714 text "FFFFFF"
+click #1611432714
+key ctrl+a
+type "F0F0F0"
+key enter
+click #51249
+key ctrl+a
+type "Probe"
+click button:"Übernehmen"
+expect dialog:"Neue Designfarben erstellen" missing
+click button:"Farben"
+expect text:"Benutzerdefiniert" exists
+expect button:"Probe" checked
+expect #50688 checked
+expect button:"NetLab" unchecked
+key esc
+click 900,600
+expect same apps/JFDiagrammer/tests/golden/theme_colors_set.png 470 300 200 150
+# undo: NetLab's colours again; the set stays on offer
+key ctrl+z
+click button:"Farben"
+expect button:"Probe" unchecked
+click button:"Probe"
+click button:"Farben"
+expect button:"Probe" checked
+# Bearbeiten: the dialog with the set's colours, Abbrechen changes nothing
+rclick button:"Probe"
+click "Bearbeiten ..."
+expect dialog:"Designfarben bearbeiten" exists
+expect #51249 text "Probe"
+expect #1611432714 text "8A2BE2"
+click button:"Abbrechen"
+expect dialog:"Designfarben bearbeiten" missing
+# the file: saved, a new drawing, opened again
+key ctrl+s
+expect dialog:"Speichern unter" exists
+click #28940
+key ctrl+a
+type "jd22-theme-colors.vsdx"
+click button:"Speichern"
+expect dialog:"Speichern unter" missing
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd22-theme-colors.vsdx"
+expect text:"jd22-theme-colors – JFDiagrammer" exists
+click tab:"Entwurf"
+click button:"Farben"
+expect button:"Probe" checked
+# Löschen: the settings forget the set, the drawing keeps its own copy (no Bearbeiten then)
+rclick button:"Probe"
+click "Löschen"
+click button:"Farben"
+expect button:"Probe" checked
+rclick button:"Probe"
+expect "Auf aktuelle Seite anwenden" exists
+expect "Bearbeiten ..." missing
+key esc
