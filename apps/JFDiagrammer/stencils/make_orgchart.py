@@ -790,7 +790,7 @@ JFD_OrgExpand:  Value = "{k['expand']}"
 
 # ------------------------------------------------------------------------------- the stencil
 
-STENCIL = T("Organigramm", "Organization chart", "Organigrama", "Organigramma", "Organigramme")
+STENCIL = T("Organigramm-Shapes", "Organization Chart Shapes", "Formas de organigrama", "Forme per organigrammi", "Formes d'organigramme")
 
 
 def main():

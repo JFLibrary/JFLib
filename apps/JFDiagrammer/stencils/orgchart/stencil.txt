@@ -4,11 +4,11 @@
 # einer Karte ordnet unter (App, diagram_core::orgchart).  Schnell-Shapes: die ersten sechs Karten.
 stencil: Organization Chart Shapes
 file: orgchart
-name.de: Organigramm
-name.en: Organization chart
-name.es: Organigrama
-name.it: Organigramma
-name.fr: Organigramme
+name.de: Organigramm-Shapes
+name.en: Organization Chart Shapes
+name.es: Formas de organigrama
+name.it: Forme per organigrammi
+name.fr: Formes d'organigramme
 category: business
 masters: executive, manager, position, assistant, consultant, vacancy, staff, reporting_line, dotted_line_report, additional_report, team_frame, three_positions, multiple_shapes, title_date, title
 quick: 6
