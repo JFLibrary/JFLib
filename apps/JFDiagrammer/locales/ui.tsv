@@ -1331,6 +1331,54 @@ Das Shape lässt sich nicht ändern.	The shape cannot be changed.	No se puede ca
 „{}“ kann die ausgewählten Shapes nicht ersetzen.	“{}” cannot replace the selected shapes.	«{}» no puede reemplazar las formas seleccionadas.	«{}» non può sostituire le forme selezionate.	« {} » ne peut pas remplacer les formes sélectionnées.
 Segment verschieben	Move Segment	Mover el segmento	Sposta il segmento	Déplacer le segment
 Organigramm|Routing	Organization Chart	Organigrama	Organigramma	Organigramme hiérarchique
+Organigramm|Register	Org Chart	Organigrama	Organigramma	Organigramme
+Organigramm-Tools	Org Chart Tools	Herramientas de organigrama	Strumenti organigramma	Outils d'organigramme
+Layout|Organigramm	Layout	Diseño	Layout	Disposition
+Horizontal, zentriert	Horizontal, centered	Horizontal, centrado	Orizzontale, centrato	Horizontal, centré
+Horizontal, linksbündig	Horizontal, left-aligned	Horizontal, alineado a la izquierda	Orizzontale, allineato a sinistra	Horizontal, aligné à gauche
+Horizontal, rechtsbündig	Horizontal, right-aligned	Horizontal, alineado a la derecha	Orizzontale, allineato a destra	Horizontal, aligné à droite
+Vertikal, rechts	Vertical, right	Vertical, a la derecha	Verticale, a destra	Vertical, à droite
+Vertikal, links	Vertical, left	Vertical, a la izquierda	Verticale, a sinistra	Vertical, à gauche
+Vertikal, beidseitig	Vertical, both sides	Vertical, a ambos lados	Verticale, su entrambi i lati	Vertical, des deux côtés
+Neu layouten	Re-Layout	Volver a diseñar	Ridisponi	Redisposer
+Optimal an Seite anpassen	Best Fit to Page	Ajuste óptimo a la página	Adatta in modo ottimale alla pagina	Ajustement optimal à la page
+Abstand vergrößern	Increase Spacing	Aumentar espaciado	Aumenta spaziatura	Augmenter l'espacement
+Abstand verkleinern	Decrease Spacing	Reducir espaciado	Riduci spaziatura	Réduire l'espacement
+Nach links/oben verschieben	Move Left/Up	Mover a la izquierda/arriba	Sposta a sinistra/in alto	Déplacer à gauche/vers le haut
+Nach rechts/unten verschieben	Move Right/Down	Mover a la derecha/abajo	Sposta a destra/in basso	Déplacer à droite/vers le bas
+Untergeordnete ein-/ausblenden	Show/Hide Subordinates	Mostrar u ocultar subordinados	Mostra/nascondi subordinati	Afficher/masquer les subordonnés
+Untergeordnete anordnen	Arrange Subordinates	Organizar subordinados	Disponi subordinati	Disposer les subordonnés
+Karte mit Leiste	Card with Bar	Tarjeta con barra	Scheda con barra	Carte avec barre
+Karte mit Band	Card with Band	Tarjeta con banda	Scheda con fascia	Carte avec bandeau
+Positionstyp ändern	Change Position Type	Cambiar tipo de puesto	Cambia tipo di posizione	Modifier le type de poste
+Positionstyp	Position type	Tipo de puesto	Tipo di posizione	Type de poste
+Führung	Executive	Dirección	Direzione	Direction
+Leitung	Manager	Responsable	Responsabile	Responsable
+Position|Organigramm	Position	Puesto	Posizione	Poste
+Assistenz	Assistant	Asistente	Assistente	Assistant
+Beratung	Consultant	Consultor	Consulente	Consultant
+Freie Stelle	Vacancy	Vacante	Posto vacante	Poste vacant
+Mitarbeitende	Staff	Personal	Personale	Personnel
+Bild	Picture	Imagen	Immagine	Image
+Bild löschen	Delete Picture	Eliminar imagen	Elimina immagine	Supprimer l'image
+Bild ein-/ausblenden	Show/Hide Picture	Mostrar u ocultar imagen	Mostra/nascondi immagine	Afficher/masquer l'image
+Organisationsdaten	Organization Data	Datos de la organización	Dati dell'organizzazione	Données de l'organisation
+Exportieren|Organigramm	Export	Exportar	Esporta	Exporter
+Vergleichen	Compare	Comparar	Confronta	Comparer
+Synchronisieren	Synchronize	Sincronizar	Sincronizza	Synchroniser
+Das Organigramm lässt sich nicht ändern.	The organization chart cannot be changed.	No se puede cambiar el organigrama.	Impossibile modificare l'organigramma.	Impossible de modifier l'organigramme.
+Der Positionstyp lässt sich nicht ändern.	The position type cannot be changed.	No se puede cambiar el tipo de puesto.	Impossibile cambiare il tipo di posizione.	Impossible de modifier le type de poste.
+Für „{}“ gibt es kein Master-Shape.	There is no master shape for “{}”.	No hay ninguna forma maestra para «{}».	Non esiste una forma master per «{}».	Il n'existe aucune forme maître pour « {} ».
+Positionstyp geändert in „{}“	Position type changed to “{}”	Tipo de puesto cambiado a «{}»	Tipo di posizione cambiato in «{}»	Type de poste changé en « {} »
+Mehrere Shapes	Multiple Shapes	Varias formas	Più forme	Plusieurs formes
+Die Shapes werden „{}“ unterstellt.	The shapes will report to “{}”.	Las formas dependerán de «{}».	Le forme dipenderanno da «{}».	Les formes seront rattachées à « {} ».
+Die Shapes werden einer neuen Leitung unterstellt.	The shapes will report to a new manager.	Las formas dependerán de un nuevo responsable.	Le forme dipenderanno da un nuovo responsabile.	Les formes seront rattachées à un nouveau responsable.
+Die Shapes lassen sich nicht ablegen.	The shapes cannot be dropped.	No se pueden colocar las formas.	Impossibile rilasciare le forme.	Impossible de déposer les formes.
+png;jpg;jpeg;gif=Bilder	png;jpg;jpeg;gif=Pictures	png;jpg;jpeg;gif=Imágenes	png;jpg;jpeg;gif=Immagini	png;jpg;jpeg;gif=Images
+Das Bild hat kein bekanntes Format (PNG, JPEG, GIF).	The picture is in no known format (PNG, JPEG, GIF).	La imagen no tiene un formato conocido (PNG, JPEG, GIF).	L'immagine non ha un formato noto (PNG, JPEG, GIF).	L'image n'a pas de format connu (PNG, JPEG, GIF).
+Bild in „{}“ eingefügt	Picture inserted into “{}”	Imagen insertada en «{}»	Immagine inserita in «{}»	Image insérée dans « {} »
+Organisationsdaten exportiert	Organization data exported	Datos de la organización exportados	Dati dell'organizzazione esportati	Données de l'organisation exportées
+Die Organisationsdaten lassen sich nicht exportieren.	The organization data cannot be exported.	No se pueden exportar los datos de la organización.	Impossibile esportare i dati dell'organizzazione.	Impossible d'exporter les données de l'organisation.
 Baum|Routing	Tree	Árbol	Albero	Arborescence
 Einfach|Routing	Simple	Simple	Semplice	Simple
 Einfach waagerecht-senkrecht	Simple Horizontal-Vertical	Simple horizontal-vertical	Semplice orizzontale-verticale	Simple horizontal-vertical

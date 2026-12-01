@@ -1,0 +1,128 @@
+#!args --no-system-fonts --export-dir build --picture-dir apps/JFDiagrammer/tests
+# JFDiagrammer, JD28: the context register Organigramm (RK-04, UI-36) on a small chart (Anna,
+# under her Jonas, under him Lea and Tom) -- Layout: an arrangement for the selected superior
+# (Vertikal, rechts), Abstand vergrößern / verkleinern for the page, Untergeordnete ein-/
+# ausblenden, Nach rechts/unten verschieben, the card forms (every card while none is
+# selected), Positionstyp ändern from the card's menu (name, title and card form stay; Neu
+# layouten puts the assistant beside the trunk), Bild einfügen / löschen, Exportieren as CSV,
+# Optimal an Seite anpassen; each one undo step
+focus #24577
+type "organigramm"
+drag button:"Führung" 640,250
+click 640,250
+type "Anna Berger\nGeschäftsführerin"
+click 1100,650
+drag button:"Leitung" 640,250
+click 640,325
+type "Jonas Weber\nVertrieb"
+click 1100,650
+drag button:"Position" 640,325
+click 640,400
+type "Lea Kraus\nAußendienst"
+click 1100,650
+drag button:"Position" 640,325
+click 710,401
+type "Tom Roth\nInnendienst"
+click 1100,650
+click tab:"Organigramm"
+expect text:"Organisationsdaten" exists
+expect button:"Neu layouten" enabled
+expect button:"Nach links/oben verschieben" disabled
+expect button:"Untergeordnete ein-/ausblenden" disabled
+expect button:"Bild einfügen" disabled
+expect button:"Vergleichen" disabled
+expect button:"Synchronisieren" disabled
+expect button:"Karte mit Leiste" checked
+# ---- Layout for Jonas: one below the other, right of a line down from him
+click 640,325
+click button:"Layout"
+expect menuitem:"Horizontal, zentriert" checked
+click menuitem:"Vertikal, rechts"
+expect listitem:"Lea Kraus" rect 655 376 126 50
+expect listitem:"Tom Roth" rect 655 436 126 50
+key ctrl+z
+expect listitem:"Lea Kraus" rect 507 376 125 50
+expect listitem:"Tom Roth" rect 648 376 125 50
+# ---- Abstand: the whole page
+click 1100,650
+click button:"Abstand vergrößern"
+expect listitem:"Jonas Weber" rect 577 307 126 50
+expect listitem:"Lea Kraus" rect 505 388 126 51
+click button:"Abstand verkleinern"
+expect listitem:"Jonas Weber" rect 577 300 126 51
+expect listitem:"Lea Kraus" rect 507 376 125 50
+# ---- Untergeordnete ein-/ausblenden
+click 640,325
+click button:"Untergeordnete ein-/ausblenden"
+expect button:"Untergeordnete ein-/ausblenden" checked
+expect listitem:"Lea Kraus" missing
+expect listitem:"Tom Roth" missing
+click button:"Untergeordnete ein-/ausblenden"
+expect button:"Untergeordnete ein-/ausblenden" unchecked
+expect listitem:"Lea Kraus" rect 507 376 125 50
+expect listitem:"Tom Roth" rect 648 376 125 50
+# ---- Lea to the right of Tom
+click 570,401
+click button:"Nach rechts/unten verschieben"
+expect listitem:"Lea Kraus" rect 648 376 125 50
+expect listitem:"Tom Roth" rect 507 376 125 50
+expect button:"Nach rechts/unten verschieben" disabled
+expect button:"Nach links/oben verschieben" enabled
+key ctrl+z
+expect listitem:"Lea Kraus" rect 507 376 125 50
+# ---- the card forms: every card while none is selected
+click 1100,650
+click button:"Karte mit Band"
+expect button:"Karte mit Band" checked
+expect button:"Karte mit Leiste" unchecked
+shot build/JFDiagrammer-orgchart-band.png
+# ---- Positionstyp ändern from Lea's menu
+rclick 570,401
+expect menuitem:"Untergeordnete anordnen" missing
+move menuitem:"Positionstyp ändern"
+expect menuitem:"Position" checked
+click menuitem:"Assistenz"
+a11y expect announced "Positionstyp geändert in „Assistenz“"
+expect listitem:"Lea Kraus" rect 507 376 125 50
+expect button:"Karte mit Band" checked
+rclick 570,401
+move menuitem:"Positionstyp ändern"
+expect menuitem:"Assistenz" checked
+key esc
+key esc
+click button:"Neu layouten"
+expect listitem:"Lea Kraus" rect 655 376 126 50
+expect listitem:"Tom Roth" rect 577 451 126 50
+rclick 640,325
+expect menuitem:"Untergeordnete anordnen" exists
+key esc
+# ---- a photo for Anna
+click 640,250
+click button:"Bild einfügen"
+expect dialog:"Öffnen" exists
+click #2127626252
+key ctrl+a
+type "pic_blue.png"
+click button:"Öffnen"
+expect dialog:"Öffnen" missing
+expect button:"Bild ein-/ausblenden" checked
+expect button:"Bild löschen" enabled
+shot build/JFDiagrammer-orgchart-photo.png
+click button:"Bild löschen"
+expect button:"Bild löschen" disabled
+expect button:"Bild ein-/ausblenden" unchecked
+key ctrl+z
+expect button:"Bild löschen" enabled
+# ---- Organisationsdaten › Exportieren
+click button:"Exportieren"
+expect dialog:"Speichern unter" exists
+click button:"Speichern"
+a11y expect announced "Gespeichert: Zeichnung1 Organisationsdaten.csv (Zeilen: 4)"
+expect "Organisationsdaten exportiert" exists
+# ---- Optimal an Seite anpassen: the chart in the middle of the page (the notice above the
+# canvas moved it down by its height)
+click button:"Optimal an Seite anpassen"
+expect listitem:"Anna Berger" rect 671 342 126 50
+expect listitem:"Tom Roth" rect 671 568 126 50
+key ctrl+z
+expect listitem:"Anna Berger" rect 577 243 126 50

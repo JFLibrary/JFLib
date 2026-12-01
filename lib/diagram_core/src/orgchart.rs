@@ -23,6 +23,11 @@
 //   set_arrangement, move_in_order, set_spacing, collapse / expand, set_style, show_photo,
 //   text_edited, fit_to_page, set_photo / remove_photo   the commands of the Organigramm tab
 //                                  (RK-04); a photo is a picture subshape in the card's photo slot
+//   set_kind(tx, eng, cards, m, lang)   Positionstyp ändern: the cards replaced by another master,
+//                                  the tree, the card's cells and its photo kept
+//   Expand / expand_of(doc, s), add_team(...)   the markers "Drei Positionen" and "Mehrere
+//                                  Shapes" (User.JFD_OrgExpand): a dropped marker becomes a team
+//                                  of new cards under a card or a new manager
 //
 // Coordinates are the page's (drawing units, inches, y up).  Nothing runs on its own: opening a
 // file lays out nothing (PLAN.md, "Fallen").
@@ -1155,4 +1160,145 @@ pub fn remove_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef) -> R
 /// a plain card text as it stands in a master ("{fld 0}\n{cp 1}{fld 1}")
 pub fn card_text() -> Text {
     crate::field::marked("{fld 0}\n{cp 1}{fld 1}")
+}
+
+// ---------------------------------------------------------------- markers, teams, kinds
+
+/// a master that becomes cards when it is dropped (User.JFD_OrgExpand: "Three", "Multiple")
+pub const EXPAND: &str = "JFD_OrgExpand";
+
+/// what a dropped marker becomes
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum Expand {
+    /// Drei Positionen: a manager with three positions
+    Three,
+    /// Mehrere Shapes: as many cards of a kind as the user asks for
+    Multiple,
+}
+
+/// the marker a shape is (User.JFD_OrgExpand), None for other shapes
+pub fn expand_of(doc: &Document, s: ShapeRef) -> Option<Expand> {
+    if doc.shape(s).is_none_or(|x| x.is_deleted()) {
+        return None;
+    }
+    let v = user_text(doc, s, EXPAND)?;
+    let v = v.trim();
+    if v.eq_ignore_ascii_case("Three") {
+        Some(Expand::Three)
+    } else if v.eq_ignore_ascii_case("Multiple") {
+        Some(Expand::Multiple)
+    } else {
+        None
+    }
+}
+
+// an instance of master `m` around page point `at`, its values computed
+fn place_card(tx: &mut Transaction, eng: &mut Engine, page: PageRef, m: MasterRef, at: [f64; 2], lang: usize) -> Result<ShapeRef, EditError> {
+    let s = instance::place(tx, page, m, at[0], at[1], lang)?;
+    let mut sheets = Vec::new();
+    push_tree(tx.doc(), s, &mut sheets);
+    eng.recalc(tx, &sheets)?;
+    Ok(s)
+}
+
+/// Drei Positionen, Mehrere Shapes: `n` new cards of master `member` (a master of the drawing)
+/// reporting to a new card of master `head` around page point `at` -- which reports to `over`
+/// when given -- or, without `head`, to `over` itself; the new cards go after the leader's
+/// subordinates, its tree is laid out -> the new cards, the head first.  Invalid without `head`
+/// and `over`
+#[allow(clippy::too_many_arguments)]
+pub fn add_team(tx: &mut Transaction, eng: &mut Engine, page: PageRef, at: [f64; 2], over: Option<ShapeRef>, head: Option<MasterRef>, member: MasterRef, n: usize, src: LineFrom<'_>, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
+    let owner = Owner::Page(page);
+    let mut made = Vec::new();
+    let leader = match head {
+        Some(m) => {
+            let h = place_card(tx, eng, page, m, at, lang)?;
+            made.push(h);
+            if let Some(o) = over {
+                subordinate(tx, eng, owner, h, o, src, false)?;
+            }
+            h
+        }
+        None => over.filter(|&o| is_card(tx.doc(), o)).ok_or(EditError::Invalid)?,
+    };
+    // after the last subordinate in the order (right of it, below it), else in a row below
+    let lf = ops::frame(tx.doc(), leader);
+    let (lw, lh) = (lf.w.abs().max(EPS), lf.h.abs().max(EPS));
+    let last = chart(tx.doc(), owner).subs(leader).last().copied();
+    let horizontal = arrangement(tx.doc(), leader).horizontal();
+    for k in 0..n {
+        let p = match last {
+            Some(l) => {
+                let c = ops::frame(tx.doc(), l).centre();
+                let d = (k + 1) as f64;
+                if horizontal {
+                    [c[0] + lw * 1.25 * d, c[1]]
+                } else {
+                    [c[0], c[1] - lh * 1.5 * d]
+                }
+            }
+            None => {
+                let c = lf.centre();
+                [c[0] + (k as f64 - (n as f64 - 1.0) * 0.5) * lw * 1.25, c[1] - lh * 2.0]
+            }
+        };
+        let s = place_card(tx, eng, page, member, p, lang)?;
+        subordinate(tx, eng, owner, s, leader, src, false)?;
+        made.push(s);
+    }
+    let root = chart(tx.doc(), owner).root_of(leader);
+    let opts = Opts::from_page(tx.doc(), page);
+    relayout(tx, eng, owner, &[root], &opts)?;
+    Ok(made)
+}
+
+// the value of a User cell (inherited or local)
+fn user_value(doc: &Document, s: ShapeRef, name: &str) -> Option<Value> {
+    let r = doc.user_cells(SheetRef::Shape(s)).into_iter().find(|r| r.name().is_some_and(|n| n.eq_ignore_ascii_case(name)))?;
+    Some(r.get("Value").value()).filter(|v| !matches!(v, Value::Absent))
+}
+
+/// Positionstyp ändern: `cards` replaced by instances of master `m` of the drawing
+/// (replace::replace: place, size, text, shape data, format and glue stay -- so does the tree),
+/// keeping what the organization chart keeps on a card and replace leaves behind: the
+/// arrangement, the card style, the photo frame, hidden subordinates (User.JFD_OrgLayout,
+/// JFD_OrgStyle, JFD_ShowPhoto, JFD_OrgCollapsed, JFD_OrgLayers) and the photos -> the new
+/// cards (a card the master cannot replace stays as it is and is left out)
+pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: MasterRef, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
+    const KEEP: [&str; 5] = [LAYOUT, STYLE, PHOTO, COLLAPSED, LAYERS];
+    let mut out = Vec::new();
+    for &c in cards {
+        if !is_card(tx.doc(), c) {
+            continue;
+        }
+        let keep: Vec<(&str, Value)> = KEEP.iter().filter_map(|&n| user_value(tx.doc(), c, n).map(|v| (n, v))).collect();
+        // the photos out of the card while it is replaced (replace leaves subshapes behind)
+        let pics = photos(tx.doc(), c);
+        let pics = if pics.is_empty() { pics } else { crate::groups::remove_from_group(tx, eng, &pics)? };
+        let new = crate::replace::replace(tx, eng, &[c], m, lang)?;
+        let Some(&n) = new.first() else {
+            if !pics.is_empty() {
+                crate::groups::add_to_group(tx, eng, c, &pics)?;
+            }
+            continue;
+        };
+        for (name, v) in keep {
+            if user_value(tx.doc(), n, name) != Some(v) {
+                let unit = match name {
+                    PHOTO | COLLAPSED => Some(Unit::Bool),
+                    LAYERS => Some(Unit::Str),
+                    _ => None,
+                };
+                tx.set_user(SheetRef::Shape(n), name, v, unit)?;
+            }
+        }
+        if !pics.is_empty() {
+            crate::groups::add_to_group(tx, eng, n, &pics)?;
+        }
+        let mut sheets = Vec::new();
+        push_tree(tx.doc(), n, &mut sheets);
+        eng.recalc(tx, &sheets)?;
+        out.push(n);
+    }
+    Ok(out)
 }

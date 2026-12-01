@@ -704,3 +704,152 @@ fn a_chart_over_two_pages() {
     assert_eq!(ch.roots, vec![copy]);
     assert_eq!(ch.subs(copy), &[out[1][1]]);
 }
+
+// ---- 6. markers, teams, kinds
+
+// a card master of `kind`: a group 2 x 0.8 in holding a rectangle, four connection points, the
+// kind, the card style, shape data Name and Title (the stencil's cards in small)
+fn card_master(f: &mut Fx, kind: Kind) -> MasterRef {
+    let mut tx = f.doc.transaction("master");
+    let m = tx.add_master(kind.name_u(), kind.name_u()).unwrap();
+    let mut eng = Engine::new();
+    let owner = Owner::Master(m);
+    let r = ops::new_shape(&mut tx, &mut eng, owner, ops::Basic::Rectangle, [0.0, 0.0], [W, H]).unwrap();
+    let g = ops::group(&mut tx, &mut eng, owner, &[r]).unwrap();
+    let sh = SheetRef::Shape(g);
+    let sk = tx.add_section(sh, "Connection").unwrap();
+    for (i, (x, y)) in [(W * 0.5, 0.0), (W, H * 0.5), (W * 0.5, H), (0.0, H * 0.5)].into_iter().enumerate() {
+        let rk = tx.add_row(sh, sk, Some(RowKey::Index(i as u32)), None).unwrap();
+        let (cx, cy) = (tx.intern("X"), tx.intern("Y"));
+        tx.set_constant(sh, &CellAddr::row(sk, rk, cx), Value::Num(x), Some(Unit::Inches)).unwrap();
+        tx.set_constant(sh, &CellAddr::row(sk, rk, cy), Value::Num(y), Some(Unit::Inches)).unwrap();
+    }
+    let v = tx.intern(kind.name_u());
+    tx.set_user(sh, KIND, Value::Text(v), Some(Unit::Str)).unwrap();
+    tx.set_user(sh, STYLE, Value::Num(1.0), None).unwrap();
+    for name in ["Name", "Title"] {
+        let e = tx.intern("");
+        tx.set_shape_data(sh, name, name, Value::Text(e)).unwrap();
+    }
+    eng.recalc(&mut tx, &[sh]).unwrap();
+    tx.commit();
+    m
+}
+
+// a PNG's header (all probe_picture reads)
+fn png(w: u32, h: u32) -> Vec<u8> {
+    let mut b = b"\x89PNG\r\n\x1a\n".to_vec();
+    b.extend(13u32.to_be_bytes());
+    b.extend(b"IHDR");
+    b.extend(w.to_be_bytes());
+    b.extend(h.to_be_bytes());
+    b.extend([8, 6, 0, 0, 0, 0, 0, 0, 0]);
+    b.extend(0u32.to_be_bytes());
+    b.extend(b"IEND");
+    b
+}
+
+#[test]
+fn markers_say_what_they_become() {
+    let mut f = fx();
+    let a = f.card(Kind::Position, [1.0, 1.0]);
+    assert_eq!(expand_of(&f.doc, a), None);
+    for (v, want) in [("Three", Some(Expand::Three)), (" multiple ", Some(Expand::Multiple)), ("Four", None)] {
+        f.edit(|tx, _| {
+            let s = tx.intern(v);
+            tx.set_user(SheetRef::Shape(a), EXPAND, Value::Text(s), Some(Unit::Str))
+        });
+        assert_eq!(expand_of(&f.doc, a), want, "{v}");
+    }
+}
+
+#[test]
+fn a_team_under_a_card_or_a_new_manager() {
+    let mut f = fx();
+    let e = f.card(Kind::Executive, [5.0, 8.0]);
+    let mgr = card_master(&mut f, Kind::Manager);
+    let pos = card_master(&mut f, Kind::Position);
+    let (owner, page) = (f.owner, f.page);
+    let at = f.mid(e);
+    // Drei Positionen dropped on the executive: a manager under it, three positions under that
+    let (made, change) = f.edit(|tx, eng| add_team(tx, eng, page, at, Some(e), Some(mgr), pos, 3, LineFrom::Plain, 0));
+    assert_eq!(made.len(), 4);
+    assert_eq!(kind(&f.doc, made[0]), Some(Kind::Manager));
+    let ch = chart(&f.doc, owner);
+    assert_eq!(ch.superior.get(&made[0]), Some(&e));
+    assert_eq!(ch.subs(made[0]), &made[1..]);
+    for &p in &made[1..] {
+        assert_eq!(kind(&f.doc, p), Some(Kind::Position));
+        assert!(f.bounds(p)[3] < f.bounds(made[0])[1], "below the manager");
+    }
+    assert!(f.bounds(made[0])[3] < f.bounds(e)[1], "the manager below the executive");
+    assert!(close(f.mid(e)[0], at[0]) && close(f.mid(e)[1], at[1]), "the root stays");
+    assert_apart(&f, &ch.cards, 0.1);
+    // one undo step takes it all back
+    let mut doc = f.doc.clone();
+    assert!(change.unwrap().undo(&mut doc));
+    assert_eq!(chart(&doc, owner).cards, vec![e]);
+    // Mehrere Shapes on the manager: two more after the three
+    let m0 = made[0];
+    let (more, _) = f.edit(|tx, eng| add_team(tx, eng, page, at, Some(m0), None, pos, 2, LineFrom::Plain, 0));
+    assert_eq!(more.len(), 2);
+    let ch = chart(&f.doc, owner);
+    assert_eq!(ch.subs(m0).len(), 5);
+    assert_eq!(&ch.subs(m0)[3..], &more[..]);
+    assert_apart(&f, &ch.cards, 0.1);
+    // no card under the point: a new manager of its own with the cards
+    let (alone, _) = f.edit(|tx, eng| add_team(tx, eng, page, [30.0, 30.0], None, Some(mgr), pos, 2, LineFrom::Plain, 0));
+    assert_eq!(alone.len(), 3);
+    let ch = chart(&f.doc, owner);
+    assert!(ch.roots.contains(&alone[0]));
+    assert_eq!(ch.subs(alone[0]), &alone[1..]);
+    // neither a manager nor a card: refused
+    let mut tx = f.doc.transaction("nothing");
+    assert_eq!(add_team(&mut tx, &mut f.eng, page, at, None, None, pos, 2, LineFrom::Plain, 0), Err(EditError::Invalid));
+}
+
+#[test]
+fn the_kind_changes_and_the_rest_stays() {
+    let mut f = fx();
+    let e = f.card(Kind::Executive, [5.0, 8.0]);
+    let mgr = card_master(&mut f, Kind::Manager);
+    let pos = card_master(&mut f, Kind::Position);
+    let (owner, page) = (f.owner, f.page);
+    let (m, _) = f.edit(|tx, eng| place_card(tx, eng, page, mgr, [5.0, 6.0], 0));
+    let (p, _) = f.edit(|tx, eng| place_card(tx, eng, page, pos, [5.0, 4.0], 0));
+    f.line(e, m);
+    f.line(m, p);
+    f.edit(|tx, eng| {
+        set_field(tx, eng, m, "Name", "Anna Berger")?;
+        set_style(tx, eng, &[m], 2)?;
+        set_arrangement(tx, eng, owner, &[m], Arrange::VerticalRight)?;
+        set_photo(tx, eng, m, &png(40, 30)).map(|_| ())
+    });
+    assert_eq!(photos(&f.doc, m).len(), 1);
+    let line = f_line(&f.doc, owner);
+    let (new, change) = f.edit(|tx, eng| set_kind(tx, eng, &[m, line], pos, 0));
+    assert_eq!(new.len(), 1, "the line is no card");
+    let n = new[0];
+    assert_ne!(n, m);
+    assert_eq!(kind(&f.doc, n), Some(Kind::Position));
+    assert_eq!(field(&f.doc, n, "Name"), "Anna Berger");
+    assert_eq!(user_num(&f.doc, n, STYLE), Some(2.0));
+    assert_eq!(arrangement(&f.doc, n), Arrange::VerticalRight);
+    assert_eq!(user_num(&f.doc, n, PHOTO), Some(1.0));
+    assert_eq!(photos(&f.doc, n).len(), 1);
+    // the tree stays
+    let ch = chart(&f.doc, owner);
+    assert_eq!(ch.superior.get(&n), Some(&e));
+    assert_eq!(ch.subs(n), &[p]);
+    // one undo step
+    let mut doc = f.doc.clone();
+    assert!(change.unwrap().undo(&mut doc));
+    assert_eq!(kind(&doc, m), Some(Kind::Manager));
+    assert_eq!(photos(&doc, m).len(), 1);
+    assert_eq!(chart(&doc, owner).superior.get(&p), Some(&m));
+}
+
+// the first line of the page
+fn f_line(doc: &Document, owner: Owner) -> ShapeRef {
+    doc.top_shapes(owner).find(|&s| glue::is_one_d(doc, s)).unwrap()
+}

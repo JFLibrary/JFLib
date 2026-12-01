@@ -474,7 +474,38 @@ commands! {
     REPORT_REFRESH = 0x19C1, "Bericht aktualisieren", JD_REPORT_REFRESH, 0;
     DATA_EXPORT = 0x19C2, "Daten exportieren", JD_DATA_EXPORT, JD_DATA_EXPORT_L;
     // (JD28) Organigramm (orgchart_ui.rs, orgchart_wizard.rs): 0x1D00..0x1D3F
-    ORG_IMPORT = 0x1D30, "Organigramm-Assistent", 0, 0;
+    // the register Organigramm (orgchart_cmds.rs); 0x1D20..0x1D2F: a card's menu rows
+    ORG_LAYOUT = 0x1D00, "Layout|Organigramm", JD_ORG_LAYOUT, JD_ORG_LAYOUT_L;
+    ORG_ARR_CENTRED = 0x1D01, "Horizontal, zentriert", JD_ORG_ARR_CENTRED, 0;
+    ORG_ARR_LEFT = 0x1D02, "Horizontal, linksbündig", JD_ORG_ARR_LEFT, 0;
+    ORG_ARR_RIGHT = 0x1D03, "Horizontal, rechtsbündig", JD_ORG_ARR_RIGHT, 0;
+    ORG_ARR_VRIGHT = 0x1D04, "Vertikal, rechts", JD_ORG_ARR_VRIGHT, 0;
+    ORG_ARR_VLEFT = 0x1D05, "Vertikal, links", JD_ORG_ARR_VLEFT, 0;
+    ORG_ARR_BOTH = 0x1D06, "Vertikal, beidseitig", JD_ORG_ARR_BOTH, 0;
+    ORG_RELAYOUT = 0x1D07, "Neu layouten", JD_ORG_RELAYOUT, JD_ORG_RELAYOUT_L;
+    ORG_FIT = 0x1D08, "Optimal an Seite anpassen", JD_ORG_FIT, 0;
+    ORG_SPACE_MORE = 0x1D09, "Abstand vergrößern", JD_ORG_SPACE_MORE, 0;
+    ORG_SPACE_LESS = 0x1D0A, "Abstand verkleinern", JD_ORG_SPACE_LESS, 0;
+    ORG_MOVE_BACK = 0x1D0B, "Nach links/oben verschieben", JD_ORG_MOVE_LEFT, 0;
+    ORG_MOVE_ON = 0x1D0C, "Nach rechts/unten verschieben", JD_ORG_MOVE_RIGHT, 0;
+    ORG_COLLAPSE = 0x1D0D, "Untergeordnete ein-/ausblenden", JD_ORG_SUBORDINATES, 0;
+    ORG_STYLE_EDGE = 0x1D0E, "Karte mit Leiste", JD_ORG_STYLE_EDGE, 0;
+    ORG_STYLE_BAND = 0x1D0F, "Karte mit Band", JD_ORG_STYLE_BAND, 0;
+    ORG_CHANGE_TYPE = 0x1D10, "Positionstyp ändern", JD_ORG_POSITION_TYPE, 0;
+    ORG_KIND_EXECUTIVE = 0x1D11, "Führung", 0, 0;
+    ORG_KIND_MANAGER = 0x1D12, "Leitung", 0, 0;
+    ORG_KIND_POSITION = 0x1D13, "Position|Organigramm", 0, 0;
+    ORG_KIND_ASSISTANT = 0x1D14, "Assistenz", 0, 0;
+    ORG_KIND_CONSULTANT = 0x1D15, "Beratung", 0, 0;
+    ORG_KIND_VACANCY = 0x1D16, "Freie Stelle", 0, 0;
+    ORG_KIND_STAFF = 0x1D17, "Mitarbeitende", 0, 0;
+    ORG_PHOTO_INSERT = 0x1D18, "Bild einfügen", JD_ORG_PICTURE_INSERT, JD_ORG_PICTURE_INSERT_L;
+    ORG_PHOTO_DELETE = 0x1D19, "Bild löschen", JD_ORG_PICTURE_DELETE, 0;
+    ORG_PHOTO_SHOW = 0x1D1A, "Bild ein-/ausblenden", JD_ORG_PICTURE_SHOW, 0;
+    ORG_EXPORT = 0x1D1B, "Exportieren|Organigramm", JD_ORG_EXPORT, JD_ORG_EXPORT_L;
+    ORG_COMPARE = 0x1D1C, "Vergleichen", JD_ORG_COMPARE, JD_ORG_COMPARE_L;
+    ORG_SYNC = 0x1D1D, "Synchronisieren", JD_ORG_SYNC, JD_ORG_SYNC_L;
+    ORG_IMPORT = 0x1D30, "Organigramm-Assistent", JD_ORG_IMPORT, JD_ORG_IMPORT_L;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -918,6 +949,8 @@ pub(crate) fn handler(id: u32) -> Option<Handler> {
 /// the command exists and works
 pub(crate) fn enabled(id: u32) -> bool {
     handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id)
+        // (JD28) the register Organigramm
+        || crate::orgchart_cmds::owns(id)
 }
 
 /// (JD7) the command exists and can run now (a selection, something to undo ...)
@@ -951,12 +984,18 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::data_graphics::available(app, id)
         // (JD19) the report commands
         && crate::reports::available(app, id)
+        // (JD28) the register Organigramm
+        && crate::orgchart_cmds::available(app, id)
 }
 
 /// the toggle is on
 pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
     if crate::structures_cmds::owns(id) {
         return crate::structures_cmds::checked(app, id);
+    }
+    // (JD28) the register Organigramm
+    if crate::orgchart_cmds::owns(id) {
+        return crate::orgchart_cmds::checked(app, id);
     }
     CHECKED.iter().find(|c| c.0 == id).is_some_and(|c| (c.1)(app))
 }
@@ -969,6 +1008,12 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     }
     if crate::layout_ui::owns(id) {
         return crate::layout_ui::run(app, ui, id);
+    }
+    // (JD28) the register Organigramm, a card's menu rows
+    if crate::orgchart_cmds::owns(id) {
+        crate::orgchart_cmds::run(app, ui, id);
+        ui.repass();
+        return true;
     }
     match handler(id) {
         Some(h) => {

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Horizontal, zentriert, 16 px</title>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="5.5" y="1.5" width="4" height="3"/>
+  <path class="ink" stroke="#1D2228" d="M7.5 5V9M2.5 9V7.5H12.5V9"/>
+  <path class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" d="M1.5 9.5H3.5V12.5H1.5Z M6.5 9.5H8.5V12.5H6.5Z M11.5 9.5H13.5V12.5H11.5Z"/>
+</svg>

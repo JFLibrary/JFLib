@@ -2,8 +2,9 @@
 // Überprüfen, Ansicht with
 // every P1 command of FEATURES.md 3.3-3.9, the context registers Container-Tools › Format (RK-01)
 // and Textwerkzeuge › Text (RK-11), and (JD10) Funktionsübergreifendes Flussdiagramm (RK-03)
-// while the page holds one; (JD21) Ansicht › Add-Ons, Container-Tools' styles and Einfügen ›
-// Container as galleries of pictures (container_styles.rs)
+// while the page holds one, (JD28) Organigramm-Tools › Organigramm (RK-04) while it shows cards;
+// (JD21) Ansicht › Add-Ons, Container-Tools' styles and Einfügen › Container as galleries of
+// pictures (container_styles.rs)
 //
 //   tabs(app) -> Vec<Reg>         the registers shown now: File, the four, the context ones
 //                                 the selection asks for (app.selection_kind)
@@ -51,6 +52,8 @@ pub(crate) enum Reg {
     Cff,
     /// (JD19) Überprüfen, between Daten and Ansicht (last here: the other registers keep their ids)
     Review,
+    /// (JD28) Organigramm-Tools › Organigramm while the page shows an organization chart
+    Org,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -67,6 +70,8 @@ const L_CONTAINER: &str = "Format|Register";
 const L_TEXT_SET: &str = "Textwerkzeuge";
 const L_TEXT: &str = "Text|Register";
 const L_CFF: &str = "Funktionsübergreifendes Flussdiagramm";
+const L_ORG_SET: &str = "Organigramm-Tools";
+const L_ORG: &str = "Organigramm|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -74,6 +79,10 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     // (JD13, VL-04) also when the drawing's template brought the register
     if crate::structures::has_cff(app) || crate::templates::has_register(app, "cff") {
         v.push(Reg::Cff);
+    }
+    // (JD28, RK-04) cards on the page, or the template brought the register
+    if crate::orgchart_ui::has_register(app) {
+        v.push(Reg::Org);
     }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
@@ -97,6 +106,7 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Container => RibbonTab::context(tc(L_CONTAINER), t(L_CONTAINER_SET), ui.color(T_OK)),
             Reg::Text => RibbonTab::context(tc(L_TEXT), t(L_TEXT_SET), ui.color(T_WARN)),
             Reg::Cff => RibbonTab::new(t(L_CFF)),
+            Reg::Org => RibbonTab::context(tc(L_ORG), t(L_ORG_SET), ui.color(T_INFO)),
         })
         .collect()
 }
@@ -354,9 +364,23 @@ static CFF: [Group; 3] = [
     Group("Entwurf", 0, &[Col::Small(&[Sm::Check(CFF_TITLE), Sm::Check(CFF_SEPARATORS), Sm::Check(CFF_ROTATE)])]),
 ];
 
+// (JD28, RK-04) Organigramm as Visio's register Organigramm, own icons and words
+// (orgchart_cmds.rs): the six arrangements, the kinds of Positionstyp ändern
+static ORG_LAYOUT_MENU: [It; 6] = [C(ORG_ARR_CENTRED), C(ORG_ARR_LEFT), C(ORG_ARR_RIGHT), C(ORG_ARR_VRIGHT), C(ORG_ARR_VLEFT), C(ORG_ARR_BOTH)];
+static ORG_KIND_MENU: [It; 7] = [C(ORG_KIND_EXECUTIVE), C(ORG_KIND_MANAGER), C(ORG_KIND_POSITION), C(ORG_KIND_ASSISTANT), C(ORG_KIND_CONSULTANT), C(ORG_KIND_VACANCY), C(ORG_KIND_STAFF)];
+// i18n
+static ORG: [Group; 5] = [
+    Group("Layout", 0, &[Col::BigMenu(ORG_LAYOUT, &ORG_LAYOUT_MENU), Col::Big(ORG_RELAYOUT), Col::Small(&[Sm::Btn(ORG_FIT)])]),
+    Group("Anordnen", 0, &[Col::Small(&[Sm::Btn(ORG_SPACE_MORE), Sm::Btn(ORG_SPACE_LESS)]), Col::Small(&[Sm::Btn(ORG_MOVE_BACK), Sm::Btn(ORG_MOVE_ON), Sm::Btn(ORG_COLLAPSE)])]),
+    Group("Shapes", 0, &[Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)])]),
+    Group("Bild", 0, &[Col::Big(ORG_PHOTO_INSERT), Col::Small(&[Sm::Btn(ORG_PHOTO_DELETE), Sm::Btn(ORG_PHOTO_SHOW)])]),
+    Group("Organisationsdaten", 0, &[Col::Big(ORG_IMPORT), Col::Big(ORG_EXPORT), Col::Small(&[Sm::Btn(ORG_COMPARE), Sm::Btn(ORG_SYNC)])]),
+];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
         Reg::Cff => &CFF,
+        Reg::Org => &ORG,
         Reg::Insert => &INSERT,
         Reg::Design => &DESIGN,
         Reg::Data => &DATA,
@@ -369,7 +393,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 9] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 10] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Container, Reg::Text];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {
