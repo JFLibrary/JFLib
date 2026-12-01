@@ -326,6 +326,8 @@ pub(crate) fn status(app: &mut Diagrammer, ui: &mut Ui) {
     }
     ui.tooltip(t("Größe und Position"));
     ui.spacer(-1);
+    // (JD22 view) Präsentationsmodus, left of the zoom as in Visio (SB-04)
+    crate::view_more::status_button(app, ui);
     status_cmd(ui, ID_STATUS + 5, ZOOM_OUT);
     zoom_slider(app, ui, ID_STATUS + 4, 120);
     status_cmd(ui, ID_STATUS + 6, ZOOM_IN);

@@ -6,7 +6,8 @@
 //   drop_target(app, ui, id)    (edit_canvas::canvas, right after ui.diagram) the canvas as the
 //                               tiles' drop target; Esc disarms an armed tile
 //   clicked(app, ui, at)        (edit_canvas::apply) the click of an armed tile: ui.shape_edit
-//                               runs SE_PLACE while one is armed (edit_canvas::tool_of)
+//                               runs SE_PLACE while one is armed (edit_canvas::tool_of); (JD22
+//                               view) the stamp tool keeps the tile armed, Esc ends it
 //   place_center(app, ui, key, k)   the shape in the middle of the view
 //
 // (JD21 autoconn) A shape dropped on a connector splits it and the shapes after it make room
@@ -43,6 +44,8 @@ pub(crate) const DT_SHAPE: u32 = DT_USER0 << 2;
 
 /// right after ui.diagram (its rectangle is the last one): drops of tiles; Esc disarms
 pub(crate) fn drop_target(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
+    // (JD22 view) Esc ends the stamp tool (view_more.rs)
+    crate::view_more::stamp_keys(app, ui);
     let ds = ui.drop_target(id, DT_SHAPE);
     // (JD21 autoconn, SL-03) a master dragged over the canvas: what it would join or split glows
     if ds == DS_HOVER {
@@ -78,7 +81,8 @@ pub(crate) fn clicked(app: &mut Diagrammer, ui: &mut Ui, at: [f32; 2]) {
         Some(tiles) => crate::autoconn::place_many(app, ui, &tiles, at),
         None => place_world(app, ui, key, k, at),
     }
-    if ui.mods() & MOD_SHIFT == 0 {
+    // (JD22 view) the stamp tool keeps it armed for the next click (ZF-19)
+    if ui.mods() & MOD_SHIFT == 0 && !crate::view_more::stamping(app) {
         app.stencils.armed = None;
     }
     ui.repass();

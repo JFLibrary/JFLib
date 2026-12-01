@@ -1,0 +1,61 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD22 view: the file of the Visio check (build/jd22-view-check.vsdx; visio_check with
+# the check script of the JD22 handover) -- two rectangles and a glued connector, Zeichnung
+# zentrieren, the rulers' zero point moved by Ctrl + drag from their corner to 80 mm / 130 mm, the
+# dialog Lineal und Gitternetz: horizontal subdivisions coarse, a fixed grid of 10 mm through
+# 5 mm / 5 mm; saved, opened again: the dialog shows the same values
+cmd 4404
+drag 400,300 480,360
+drag 500,450 580,500
+cmd 4401
+drag 440,330 540,475
+cmd 4400
+cmd 8898
+drag #51472 600,400 ctrl
+cmd 8899
+click #51504
+click "Grob"
+click #51508
+click "Fest"
+click #51509
+click "Fest"
+click #51510
+key ctrl+a
+type "10 mm"
+click #51511
+key ctrl+a
+type "10 mm"
+click #51512
+key ctrl+a
+type "5 mm"
+click #51513
+key ctrl+a
+type "5 mm"
+click button:"OK"
+expect dialog:"Lineal und Gitternetz" missing
+key ctrl+s
+expect dialog:"Speichern unter" exists
+click #28940
+key ctrl+a
+type "jd22-view-check.vsdx"
+click button:"Speichern"
+expect text:"jd22-view-check – JFDiagrammer" exists
+# a new drawing, then the saved one again: the page's cells came back
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd22-view-check.vsdx"
+expect text:"jd22-view-check – JFDiagrammer" exists
+cmd 8899
+expect #51504 text "Grob"
+expect #51505 text "Fein"
+expect #51506 text "80 mm"
+expect #51507 text "130 mm"
+expect #51508 text "Fest"
+expect #51509 text "Fest"
+expect #51510 text "10 mm"
+expect #51511 text "10 mm"
+expect #51512 text "5 mm"
+expect #51513 text "5 mm"
+click button:"Abbrechen"

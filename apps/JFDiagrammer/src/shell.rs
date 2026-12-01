@@ -38,6 +38,10 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     if ui.title() != title {
         ui.set_title(&title);
     }
+    // (JD22 view) Präsentationsmodus: the page alone over the whole screen (view_more.rs)
+    if crate::view_more::present(app, ui) {
+        return;
+    }
     ui.next_size(-1, -1);
     ui.box_begin(0, BOX_V, 0);
     titlebar(app, ui, &title);

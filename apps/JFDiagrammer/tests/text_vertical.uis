@@ -13,10 +13,11 @@ expect listitem:"Senkrecht" exists
 click listitem:"Senkrecht"
 expect "Breite: 7 mm  Höhe: 25 mm  Winkel: 0°" exists
 click 1000,680
-# edited again: the editor lies across the shape
+# edited again: the editor lies across the shape; (JD22 view) its 10 pt text shows at 6,7 pt at 67 %,
+# so text zoom edits it at 10 pt in a box 1,5 times as large (Optionen › Erweitert, 8 Punkt)
 click listitem:"Senkrecht"
 key f2
-expect #23552 rect 641 431 120 36
+expect #23552 rect 611 422 180 54
 key end
 type "er Text in zwei Zeilen"
 click 1000,680

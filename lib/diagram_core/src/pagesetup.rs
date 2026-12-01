@@ -16,6 +16,14 @@
 //                                          gesture: whole tiles added or taken away
 //   shift(tx, eng, page, d)                (JD21) the drawing moved with the page's origin,
 //                                          dynamically glued connector ends along
+//   center_drawing(tx, eng, page)          (JD22) Zeichnung zentrieren: the drawing moved so
+//                                          that its box lies in the middle of the page
+//   ruler_grid(doc, page) -> RulerGrid     (JD22) the page's Ruler & Grid section: subdivisions
+//                                          and zero point of the rulers, the grid's kind,
+//                                          spacing and origin (Visio's stored defaults where a
+//                                          cell is missing)
+//   set_ruler_grid(tx, page, &RulerGrid, unit)   (JD22) the cells that differ written
+//                                          (lengths shown in `unit`)
 //
 // The cells (Visio's ShapeSheet reference, Page Properties and Print Properties sections):
 // * DrawingSizeType: 0 same as printer (visPrintSetup), 1 fit page to drawing contents
@@ -39,6 +47,17 @@
 // an edge, never below the first one; a page that grows to the left or down moves its drawing
 // (the origin stays at the bottom left corner, as every coordinate of the file says).  Nothing
 // happens on opening a file (PLAN.md, "Fallen"): only the app's gesture asks.
+//
+// (JD22) The Ruler & Grid section (Visio's ShapeSheet reference, "Ruler & Grid Section"):
+// XRulerDensity / YRulerDensity 0 fixed, 8 coarse, 16 normal, 32 fine (visRuler*);
+// XGridDensity / YGridDensity 0 fixed, 2 coarse, 4 normal, 8 fine (visGrid*); XGridSpacing /
+// YGridSpacing the minimum spacing of a variable grid, the spacing of a fixed one; XRulerOrigin /
+// YRulerOrigin the rulers' zero point, XGridOrigin / YGridOrigin a point the grid runs through
+// (page coordinates, drawing units).  The reference calls 16 and 4 the defaults; the files Visio
+// 16 writes carry 32 and 8 in the "No Style" sheet the page sheet inherits from, so a missing
+// cell counts as fine here.  Zeichnung zentrieren moves every top-level shape as shift() does
+// (guides with them; locks are not asked, as when the page's origin moves); Visio's own
+// command was not checked for locked shapes (Annahme).
 
 use alloc::vec::Vec;
 
@@ -326,6 +345,114 @@ pub fn shift(tx: &mut Transaction, eng: &mut Engine, page: PageRef, d: [f64; 2])
     let cells: Vec<(SheetRef, CellAddr)> = ends.into_iter().map(|(s, a, _)| (s, a)).collect();
     eng.recalc_cells(tx, &cells)?;
     Ok(())
+}
+
+/// (JD22) Zeichnung zentrieren: the drawing (the box of the page's top-level shapes, guides left
+/// out) moved so that its middle is the page's, glued connector ends along (shift) -> changed
+/// (false for a page without shapes or a drawing in the middle already)
+pub fn center_drawing(tx: &mut Transaction, eng: &mut Engine, page: PageRef) -> Result<bool, EditError> {
+    tx.doc().page(page).ok_or(EditError::NoPage)?;
+    let Some(b) = content(tx.doc(), page) else { return Ok(false) };
+    let [w, h] = size(tx.doc(), page);
+    let d = [w * 0.5 - (b[0] + b[2]) * 0.5, h * 0.5 - (b[1] + b[3]) * 0.5];
+    if d[0].abs() <= EPS && d[1].abs() <= EPS {
+        return Ok(false);
+    }
+    shift(tx, eng, page, d)?;
+    Ok(true)
+}
+
+/// (JD22) XRulerDensity / YRulerDensity: fine, normal, coarse (visRulerFine ...), fixed
+pub const RULER_FINE: u32 = 32;
+pub const RULER_NORMAL: u32 = 16;
+pub const RULER_COARSE: u32 = 8;
+pub const RULER_FIXED: u32 = 0;
+/// (JD22) XGridDensity / YGridDensity: fine, normal, coarse (visGridFine ...), fixed
+pub const GRID_FINE: u32 = 8;
+pub const GRID_NORMAL: u32 = 4;
+pub const GRID_COARSE: u32 = 2;
+pub const GRID_FIXED: u32 = 0;
+
+/// (JD22) a page's Ruler & Grid section, x then y; lengths in drawing units (inches)
+#[derive(Copy, Clone, PartialEq, Debug)]
+pub struct RulerGrid {
+    /// XRulerDensity, YRulerDensity (RULER_*)
+    pub ruler_density: [u32; 2],
+    /// XRulerOrigin, YRulerOrigin: the rulers' zero point on the page
+    pub ruler_origin: [f64; 2],
+    /// XGridDensity, YGridDensity (GRID_*)
+    pub grid_density: [u32; 2],
+    /// XGridSpacing, YGridSpacing: the least spacing of a variable grid, the spacing of a fixed
+    /// one (0: as the grid's kind says)
+    pub grid_spacing: [f64; 2],
+    /// XGridOrigin, YGridOrigin: a point the grid lines run through
+    pub grid_origin: [f64; 2],
+}
+
+impl Default for RulerGrid {
+    /// what Visio 16 writes for a new drawing: fine subdivisions, a fine variable grid, the zero
+    /// points at the page's bottom left corner
+    fn default() -> RulerGrid {
+        RulerGrid { ruler_density: [RULER_FINE; 2], ruler_origin: [0.0; 2], grid_density: [GRID_FINE; 2], grid_spacing: [0.0; 2], grid_origin: [0.0; 2] }
+    }
+}
+
+// the Ruler & Grid cells in RulerGrid's order: (x, y) per field
+const RG_CELLS: [[&str; 2]; 5] = [
+    ["XRulerDensity", "YRulerDensity"],
+    ["XRulerOrigin", "YRulerOrigin"],
+    ["XGridDensity", "YGridDensity"],
+    ["XGridSpacing", "YGridSpacing"],
+    ["XGridOrigin", "YGridOrigin"],
+];
+
+/// (JD22) the page's Ruler & Grid section (a missing or unknown cell: RulerGrid::default's)
+pub fn ruler_grid(doc: &Document, page: PageRef) -> RulerGrid {
+    let d = RulerGrid::default();
+    let kind = |cell: &str, known: &[u32], def: u32| -> u32 {
+        num(doc, page, cell).map(|v| v as i64).filter(|v| *v >= 0 && known.contains(&(*v as u32))).map_or(def, |v| v as u32)
+    };
+    let len = |cell: &str, def: f64| -> f64 { num(doc, page, cell).unwrap_or(def) };
+    let rk = [RULER_FINE, RULER_NORMAL, RULER_COARSE, RULER_FIXED];
+    let gk = [GRID_FINE, GRID_NORMAL, GRID_COARSE, GRID_FIXED];
+    RulerGrid {
+        ruler_density: [kind(RG_CELLS[0][0], &rk, d.ruler_density[0]), kind(RG_CELLS[0][1], &rk, d.ruler_density[1])],
+        ruler_origin: [len(RG_CELLS[1][0], 0.0), len(RG_CELLS[1][1], 0.0)],
+        grid_density: [kind(RG_CELLS[2][0], &gk, d.grid_density[0]), kind(RG_CELLS[2][1], &gk, d.grid_density[1])],
+        grid_spacing: [len(RG_CELLS[3][0], 0.0).max(0.0), len(RG_CELLS[3][1], 0.0).max(0.0)],
+        grid_origin: [len(RG_CELLS[4][0], 0.0), len(RG_CELLS[4][1], 0.0)],
+    }
+}
+
+/// (JD22) write the Ruler & Grid cells of `to` that differ from the page's (the lengths shown
+/// in `unit`, the kinds plain numbers), then what depends on the page computed again ->
+/// changed.  A cell with a formula gets the constant (Visio's dialog does the same)
+pub fn set_ruler_grid(tx: &mut Transaction, eng: &mut Engine, page: PageRef, to: &RulerGrid, unit: Unit) -> Result<bool, EditError> {
+    tx.doc().page(page).ok_or(EditError::NoPage)?;
+    let now = ruler_grid(tx.doc(), page);
+    let mut changed = false;
+    for k in 0..2 {
+        let rows: [(f64, f64, Option<Unit>); 5] = [
+            (now.ruler_density[k] as f64, to.ruler_density[k] as f64, None),
+            (now.ruler_origin[k], to.ruler_origin[k], Some(unit)),
+            (now.grid_density[k] as f64, to.grid_density[k] as f64, None),
+            (now.grid_spacing[k], to.grid_spacing[k].max(0.0), Some(unit)),
+            (now.grid_origin[k], to.grid_origin[k], Some(unit)),
+        ];
+        for (i, (was, v, u)) in rows.into_iter().enumerate() {
+            // a value the page shows already (also through a default) stays as it is
+            if (was - v).abs() <= EPS {
+                continue;
+            }
+            let a = tx.single(RG_CELLS[i][k]);
+            tx.set_constant(SheetRef::Page(page), &a, Value::Num(v), u)?;
+            changed = true;
+        }
+    }
+    if changed {
+        eng.recalc(tx, &[SheetRef::Page(page)])?;
+    }
+    Ok(changed)
 }
 
 #[cfg(test)]

@@ -413,6 +413,11 @@ fn theme_body(app: &Diagrammer) -> i32 {
 
 /// Schriftart and Schriftgrad
 pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w: i32, h: i32) {
+    font_boxes_ids(app, ui, [FONT, FONT_SIZE], font_w, size_w, h);
+}
+
+/// (JD22 view) the same with widget ids of their own (the mini toolbar beside the ribbon's boxes)
+pub(crate) fn font_boxes_ids(app: &mut Diagrammer, ui: &mut Ui, ids: [u32; 2], font_w: i32, size_w: i32, h: i32) {
     let on = !fc::selection(app).is_empty();
     let fonts = font_list(app);
     let cur = if on { fc::text(app, F::Char("Font")) } else { None };
@@ -421,7 +426,7 @@ pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w:
     ui.next_size(font_w, h);
     ui.next_flags(ST_COMPACT | if on { 0 } else { ST_DISABLED });
     let before = sel;
-    ui.combobox(FONT, &mut sel, &names);
+    ui.combobox(ids[0], &mut sel, &names);
     if sel != before && sel >= 0 {
         let name = names[sel as usize].replace('"', "");
         if sel == theme_body(app) {
@@ -432,7 +437,9 @@ pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w:
         }
     }
     ui.tooltip(&crate::commands::tip(ui, FONT));
-    ui.keytip(2, crate::commands::label(FONT));
+    if ids[0] == FONT {
+        ui.keytip(2, crate::commands::label(FONT));
+    }
     let size = if on { fc::num(app, F::Char("Size")).map(|s| s * 72.0) } else { None };
     let labels: Vec<String> = SIZES.iter().map(|s| format!("{s}")).collect();
     let labels: Vec<&str> = labels.iter().map(|s| s.as_str()).collect();
@@ -440,12 +447,14 @@ pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w:
     let before = ss;
     ui.next_size(size_w, h);
     ui.next_flags(ST_COMPACT | if on { 0 } else { ST_DISABLED });
-    ui.combobox(FONT_SIZE, &mut ss, &labels);
+    ui.combobox(ids[1], &mut ss, &labels);
     if ss != before && ss >= 0 {
         fc::set(app, ui, t("Schriftgrad"), &[(F::Char("Size"), format!("{}PT", SIZES[ss as usize]))]);
     }
     ui.tooltip(&crate::commands::tip(ui, FONT_SIZE));
-    ui.keytip(2, crate::commands::label(FONT_SIZE));
+    if ids[1] == FONT_SIZE {
+        ui.keytip(2, crate::commands::label(FONT_SIZE));
+    }
 }
 
 // ---------------------------------------------------------------- Format übertragen

@@ -46,7 +46,8 @@
 //   pagesetup::*                  (JD8) a page's size against its drawing and its paper:
 //                                 orientation, sizes, fit to the drawing, automatic size in
 //                                 tiles of the printed sheet; Transaction::add_page_like and
-//                                 duplicate_page insert pages with settings or content
+//                                 duplicate_page insert pages with settings or content; (JD22)
+//                                 Zeichnung zentrieren, the Ruler & Grid section (RulerGrid)
 //   data::*                       (JD18) external data: connections, recordsets with their
 //                                 cached rows, rows bound to shapes (Prop rows, DataLinked),
 //                                 refresh with conflicts, automatic linking (DA-04, DA-05)

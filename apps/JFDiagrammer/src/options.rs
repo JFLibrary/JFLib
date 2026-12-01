@@ -25,6 +25,8 @@
 // (JD21 autoconn) Verbinder teilen (a shape dropped, pasted or moved onto a connector splits it,
 // CN-08) and Verbinder mit Shapes löschen (a deleted shape's connectors go along, the flow heals,
 // CN-09) act (autoconn.rs).
+// (JD22 view) Minisymbolleiste für die Auswahl anzeigen (Allgemein, ZF-11) and Text automatisch
+// zoomen beim Bearbeiten unter (Erweitert, ZF-16; 0 Punkt: off) act (view_more.rs).
 
 use alloc::string::String;
 use base::settings::{Key, Schema, Settings};
@@ -93,6 +95,14 @@ pub(crate) const SEARCH_SHOW: Key<bool> = Key::bool("advanced.shape_search", tru
 pub(crate) const SEARCH_ANY: Key<bool> = Key::bool("advanced.shape_search_any", false)
     .label("Shape-Suche: ein Wort genügt")
     .help("Aus: Ein Shape muss alle Suchwörter enthalten.");
+// (JD22 view) the mini toolbar at a shape's right click and a text selection (Visio's Allgemein ›
+// Minisymbolleiste für die Auswahl anzeigen); text that shows smaller than this many points is
+// edited larger (Visio's Erweitert › Text automatisch zoomen beim Bearbeiten unter, 8 Punkt)
+pub(crate) const MINI_TOOLBAR: Key<bool> = Key::bool("general.mini_toolbar", true)
+    .label("Minisymbolleiste für die Auswahl anzeigen");
+pub(crate) const TEXT_ZOOM: Key<i64> = Key::int("advanced.text_zoom", 8, 0, 72)
+    .label("Text automatisch zoomen beim Bearbeiten unter (Punkt)")
+    .help("0: nie.");
 
 static SCHEMA: Schema = Schema::new(1, &[
     THEME.d, USER.d, INITIALS.d, START.d, LIVE.d, TIPS.d,
@@ -101,6 +111,8 @@ static SCHEMA: Schema = Schema::new(1, &[
     LIVE_DYN.d, WHEEL_ZOOM.d, CENTER_ZOOM.d, CONNECT_ARROWS.d, SPLIT_CONN.d, DELETE_CONN.d, ENTER_ENDS.d, UNDO_LEVELS.d, UNITS.d, DEV.d,
     PARTIAL_SELECT.d,
     SEARCH_SHOW.d, SEARCH_ANY.d,
+    // (JD22 view)
+    MINI_TOOLBAR.d, TEXT_ZOOM.d,
 ])
 .sections(SECTIONS);
 
