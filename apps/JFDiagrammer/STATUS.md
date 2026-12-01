@@ -50,14 +50,14 @@ Leseschlüssel:
 | 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 |
 | 2.10 Daten | 2 | 0 | 0 | 3 | 3 | 2 |
 | 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 0 | 0 | 4 |
-| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 1 | 0 | 1 |
+| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 2 | 0 | 0 |
 | 2.13 ShapeSheet: Abschnitte | 13 | 10 | 0 | 8 | 7 | 1 |
 | 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 2 | 2 | 1 |
 | 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 0 | 1 | 3 |
 | 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 0 | 1 | 2 |
 | 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 |
 | 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 |
-| 3.6 Register „Entwurf“ | 7 | 1 | 0 | 1 | 0 | 2 |
+| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 1 | 0 | 2 |
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 |
 | 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 4 | 1 | 11 |
@@ -75,9 +75,9 @@ Leseschlüssel:
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 5 | 3 | 5 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 0 | 2 |
-| **zusammen** | **196** | **84** | **1** | **101** | **43** | **113** |
+| **zusammen** | **197** | **83** | **1** | **102** | **43** | **112** |
 
-P2-Zeilen, die schon fertig sind (101): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-12, PR-04, KB-18, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (102): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-12, PR-04, KB-18, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -399,7 +399,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | TH-02 | Designs anwenden | P1 | fertig | designs.uis (alle Seiten, Seite, Live-Vorschau, neue Shapes, Undo); dit designs/apply (THEMEGUARD, Sperren) | – |
 | TH-03 | Eigene Designs | P1 | fertig | designs.uis (NetLab, Kontur, Kontrast; vom Nutzer abgenommen) | – |
 | TH-04 | Varianten | P1 | fertig | designs.uis, dit designs/variant | – |
-| TH-05 | Farben, Effekte, Verbinder, Verzierung | P2 | fehlt | fünf Befehle grau | alles (JD22) |
+| TH-05 | Farben, Effekte, Verbinder, Verzierung | P2 | fertig | theme_parts.uis, theme_colors.uis, theme_embellishment.uis; dit designs/parts | – (keine Live-Vorschau in diesen Galerien; Visio-Gegenprobe) |
 | TH-06 | Schnellformatvorlagen | P2 | fertig | format.uis (Variantenstile, Matrix, Golden format_quick), shell_commands.uis | – |
 
 ### 2.13 ShapeSheet: Abschnitte
@@ -562,7 +562,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RW-03 | Automatisch anpassen | P1 | fertig | tests/page_setup_ribbon.uis | – |
 | RW-04 | DS Seite einrichten | P1 | fertig | tests/page_setup_ribbon.uis, tests/print.uis, tests/panes.uis | – (Inhalt 3.15) |
 | RW-05 | Designkatalog | P1 | fertig | tests/designs.uis, tests/status_ribbon_2.uis (eigenes Design speichern) | – (eigene Designs statt Visios Gruppen, V3) |
-| RW-06 | Varianten | P1 | teilweise | tests/designs.uis | Farben, Effekte, Verbinder, Schriftarten, Verzierung grau (P2-Teil, cmds_later) |
+| RW-06 | Varianten | P1 | fertig | tests/designs.uis, theme_parts.uis, theme_embellishment.uis | – (ob Visio 16 „Schriftarten“ im Menü hat, ist unbestätigt) |
 | RW-07 | Hintergründe | P2 | fehlt | – | (JD22) |
 | RW-08 | Rahmen und Titel | P2 | fehlt | – | (JD22) |
 | RW-09 | Seite neu layouten | P2 | fertig | layout_relayout.uis (Menü mit Livevorschau), layout_options.uis (Weitere Layoutoptionen) | – |
