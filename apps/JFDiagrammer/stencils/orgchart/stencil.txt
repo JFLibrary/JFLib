@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Organigramm (SH-049 Karten mit den Hilfs-Shapes aus SH-045, JD28): Karten für Positionen,
+# Berichtslinien.  Ablegen auf einer Karte ordnet unter (App, diagram_core::orgchart).
+stencil: Organization Chart Shapes
+file: orgchart
+name.de: Organigramm
+name.en: Organization chart
+name.es: Organigrama
+name.it: Organigramma
+name.fr: Organigramme
+category: business
+masters: executive, manager, position, assistant, consultant, vacancy, staff, reporting_line, dotted_line_report, additional_report
+quick: 6

@@ -812,18 +812,29 @@ fn place(doc: &Document, sheet: SheetRef, text: &Text, at: Option<usize>) -> (us
 pub const MARK_OPEN: &str = "{fld ";
 /// the end of a field mark (MARK_OPEN)
 pub const MARK_CLOSE: char = '}';
+/// (JD28) the mark of a character run in a text written as source ("{cp 1}"): from there on
+/// Character row N applies (Visio's `<cp IX='N'/>`), e.g. a bold name over a plain title
+pub const CP_OPEN: &str = "{cp ";
 
 /// a text written with field marks ("Länge: {fld 0}") as characters and fields: "{fld N}" with N
-/// a row index (decimal digits) is the mark of Field row N, everything else stays characters
-/// (also a "{" that starts no such mark)
+/// a row index (decimal digits) is the mark of Field row N, (JD28) "{cp N}" the start of
+/// Character row N's run; everything else stays characters (also a "{" that starts no such mark)
 pub fn marked(s: &str) -> Text {
     let mut items = Vec::new();
     let mut chars = String::new();
     let mut rest = s;
-    while let Some(i) = rest.find(MARK_OPEN) {
-        let after = &rest[i + MARK_OPEN.len()..];
+    while let Some(i) = rest.find('{') {
+        let tail = &rest[i..];
+        let (open, field) = if tail.starts_with(MARK_OPEN) {
+            (MARK_OPEN.len(), true)
+        } else if tail.starts_with(CP_OPEN) {
+            (CP_OPEN.len(), false)
+        } else {
+            (0, false)
+        };
+        let after = &tail[open..];
         let digits = after.bytes().take_while(u8::is_ascii_digit).count();
-        let ix = after[..digits].parse::<u32>().ok().filter(|_| after[digits..].starts_with(MARK_CLOSE));
+        let ix = after[..digits].parse::<u32>().ok().filter(|_| open > 0 && after[digits..].starts_with(MARK_CLOSE));
         match ix {
             Some(ix) => {
                 chars.push_str(&rest[..i]);
@@ -831,7 +842,7 @@ pub fn marked(s: &str) -> Text {
                     items.push(TextItem::Chars(Box::from(chars.as_str())));
                     chars.clear();
                 }
-                items.push(TextItem::Field(ix));
+                items.push(if field { TextItem::Field(ix) } else { TextItem::Cp(ix) });
                 rest = &after[digits + MARK_CLOSE.len_utf8()..];
             }
             None => {

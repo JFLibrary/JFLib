@@ -40,6 +40,8 @@
 //                                         every master for the Visio counter-check
 //   diagramiotest --write-jd27-previews DIR    (JD27) probeblatt-jd27.png alone: the process
 //                                         notations (stencil_process.rs)
+//   diagramiotest --write-jd28-probe DIR   (JD28) probeblatt-jd28.png and .vsdx: the organization
+//                                         chart cards and a small chart (stencil_orgchart.rs)
 //   diagramiotest --write-jd27-gegenprobe DIR   (JD27) the process stencils and the probe sheet
 //                                         for the Visio counter-check
 //   diagramiotest --write-templates DIR  (JD13) every form of JFDiagrammer's templates as .vstx,
@@ -212,6 +214,7 @@ mod groups;
 mod stencil_business;
 mod stencil_process;
 mod stencil_network;
+mod stencil_orgchart;
 mod stencil_overview;
 mod stencil_shapes;
 mod stencil_software;
@@ -328,6 +331,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd27-gegenprobe") {
         // (JD27) the stencils and the probe sheet for the Visio counter-check
         return stencil_process::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd28-probe") {
+        // (JD28) probeblatt-jd28.png and .vsdx: the organization chart
+        return stencil_orgchart::previews(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd29-overview") {
         // (JD29) <folder>-alle.png and -alle-kontrast.png of the software and database stencils

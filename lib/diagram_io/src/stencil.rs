@@ -78,7 +78,7 @@ use diagram_core::field;
 use diagram_core::formula::{self, CellPart, Engine, Keep, Outcome, SheetName, LOCKS};
 use diagram_core::instance::{self, join_fields, LANGS};
 use diagram_core::{
-    CellAddr, DocKind, Document, EditError, MasterRef, Owner, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, StyleRefs,
+    CellAddr, DocKind, Document, EditError, MasterRef, Owner, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, StyleRefs, TextItem,
     Transaction, Unit, Value,
 };
 
@@ -1120,6 +1120,17 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
         for ix in t.iter().flat_map(|s| field::marks(&field::marked(s))) {
             if !tx.doc().has_row(sheet, fk, RowKey::Index(ix)) {
                 return Err(err(file, line, format!("text: die Feldmarke {}{ix}{} hat keine Zeile {ix} in [Field]", field::MARK_OPEN, field::MARK_CLOSE)));
+            }
+        }
+        // (JD28) every run mark "{cp N}" names a [Character] row
+        let ck = SecKey::one(tx.intern("Character"));
+        for s in t.iter() {
+            for item in field::marked(s).items {
+                if let TextItem::Cp(ix) = item {
+                    if !tx.doc().has_row(sheet, ck, RowKey::Index(ix)) {
+                        return Err(err(file, line, format!("text: die Formatmarke {}{ix}{} hat keine Zeile {ix} in [Character]", field::CP_OPEN, field::MARK_CLOSE)));
+                    }
+                }
             }
         }
     }

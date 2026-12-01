@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Fachliche Berichtslinie (JD28): ein dynamischer Verbinder ohne Pfeilspitze; der Anfang klebt an der
+# vorgesetzten Position, das Ende an der untergebenen.  Verlauf: Routing-Stil der Seite (die
+# Vorlage Organigramm setzt den Organigramm-Stil), das Layout des Organigramms setzt ihn je Linie.
+master: Dotted-line report
+name.de: Fachliche Berichtslinie
+name.en: Dotted-line report
+name.es: Línea funcional
+name.it: Linea funzionale
+name.fr: Lien fonctionnel
+prompt.de: Gepunktete Linie zu einer fachlich vorgesetzten Position; sie ändert die Hierarchie nicht.
+prompt.en: A dotted line to a position someone reports to on matters of their work; it does not change the hierarchy.
+prompt.es: Una línea punteada a un superior funcional; no cambia la jerarquía.
+prompt.it: Una linea punteggiata verso un superiore funzionale; non cambia la gerarchia.
+prompt.fr: Une ligne pointillée vers un supérieur fonctionnel ; elle ne change pas la hiérarchie.
+keywords.de: fachlich, gepunktet, Matrix, Berichtslinie, Verbinder, Organigramm
+keywords.en: dotted line, functional, matrix, reporting line, connector, organization chart
+keywords.es: funcional, punteada, matriz, línea jerárquica, conector, organigrama
+keywords.it: funzionale, punteggiata, matrice, linea gerarchica, connettore, organigramma
+keywords.fr: fonctionnel, pointillé, matrice, lien hiérarchique, connecteur, organigramme
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+# gepunktet (begründete Ausnahme: das Muster ist ihre Bedeutung)
+LinePattern = 3
+
+[User]
+JFD_OrgLine:  Value = "Dotted"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"
