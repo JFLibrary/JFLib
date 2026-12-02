@@ -199,7 +199,12 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
                 continue;
             }
         }
-        let d = dict_of(doc, Some(&o));
+        // what is no dictionary is no field (a number in /Fields)
+        let d = match doc.resolve(&o) {
+            Object::Dict(d) => d,
+            Object::Stream(s) => s.dict,
+            _ => continue,
+        };
         let name: Rc<str> = match d.get("T").map(|t| doc.resolve(t)) {
             Some(Object::String(s)) => {
                 let t = text_string(&s);

@@ -961,6 +961,37 @@ fn review3(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
         });
         t.eq("review 3: a document time stamp in the locked field zwei: invalid", word(stamped.and_then(|x| first(&x))), Some("invalid"));
     }
+    // a /Lock only on the field, behind more than 100 000 entries of /Fields in the signed
+    // revision (the field moved to the front later): its lock is not known, a change of the
+    // field it locks leaves the signature Unknown, not Valid
+    let base = update(form, |u| {
+        let f = field_named(u, "sig").ok_or(damaged("no field sig"))?;
+        let mut fd = dict_of(u, f);
+        let mut lock = Dict::new();
+        lock.insert("Type", Object::name("SigFieldLock"));
+        lock.insert("Action", Object::name("Include"));
+        lock.insert("Fields", Object::Array(vec![Object::String(b"person.name".to_vec())]));
+        fd.insert("Lock", Object::Dict(lock));
+        u.set(f, Object::Dict(fd))?;
+        let (ar, mut acro, fields) = acroform(u)?;
+        let mut many = vec![Object::Int(0); 100_001];
+        many.extend(fields);
+        acro.insert("Fields", Object::Array(many));
+        u.set(ar, Object::Dict(acro))
+    });
+    let later = base.and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(()))).and_then(|x| {
+        update(&x, |u| {
+            let f = field_named(u, "sig").ok_or(damaged("no field sig"))?;
+            let (ar, mut acro, fields) = acroform(u)?;
+            let mut front = vec![Object::Ref(f)];
+            front.extend(fields.into_iter().filter(|o| o.as_ref() != Some(f)));
+            acro.insert("Fields", Object::Array(front));
+            u.set(ar, Object::Dict(acro))?;
+            u.set_field("person.name", FieldValue::Text("Anders"))
+        })
+    });
+    let r = later.and_then(|x| first(&x)).ok().flatten();
+    t.check(&format!("review 3: a /Lock behind 100 001 entries, its field changed: unknown ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Unknown(w) if w.contains("/Lock"))));
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make
