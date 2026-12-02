@@ -64304,7 +64304,10 @@ language, and nothing is written for it until the user sets a language.
 For Visio 16 a Character row is a run: it reads one length per row and lays the rows out in their
 order.  A text whose marks go 0, 1, 0 opens there with its first run as long as its last one (the
 check of 2026-12-02: "Haus house" + end mark became "H" and "aus house").  So a text whose runs
-change gets one row per run (own_rows), and the end mark belongs to the last run.
+change gets one row per run (own_rows), and the end mark belongs to the last run.  Such a text
+begins with <cp IX='0'/>, and a row after row 0 has all 17 cells: Visio reads a missing one as 0,
+not from the style (a FontScale of 0 puts the letters on top of each other; both measured in
+JD28).  A cell no style gives gets Visio's default (DEFAULTS).
 ```
 
 ```rust
