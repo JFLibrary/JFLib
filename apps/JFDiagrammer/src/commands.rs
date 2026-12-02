@@ -474,7 +474,7 @@ commands! {
     REPORT_REFRESH = 0x19C1, "Bericht aktualisieren", JD_REPORT_REFRESH, 0;
     DATA_EXPORT = 0x19C2, "Daten exportieren", JD_DATA_EXPORT, JD_DATA_EXPORT_L;
     // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
-    COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, 0;
+    COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, JD_COMMENTS_L;
     COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
     // (JD20 a11y) Überprüfen › Barrierefreiheit, the shape's Alternativtext, the link history
     // Zurück / Vorwärts (a11y_check.rs, dlg_alt_text.rs, link_nav.rs; QuickInfo is SCREEN_TIP)
@@ -938,7 +938,7 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     (DG_POS_V6, |a| crate::data_graphics::position_on(a, DG_POS_V6)),
     // (JD20 Kommentare) the pane, the tags
     (COMMENTS_PANE, |a| a.panes.visible(crate::panes::P_COMMENTS)),
-    (COMMENT_TAGS, |a| a.comments.tags),
+    (COMMENT_TAGS, crate::comments_ui::tags_on),
     // (JD20 a11y) the pane Barrierefreiheit shows
     (A11Y_CHECK, |a| a.panes.visible(crate::panes::P_A11Y)),
 ];

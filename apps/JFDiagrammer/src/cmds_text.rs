@@ -123,7 +123,7 @@ pub(crate) fn local_now() -> (f64, f64) {
 
 // the local zone's offset from UTC in seconds at an instant (the system's zone)
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
-fn zone_offset(secs: i64) -> f64 {
+pub(crate) fn zone_offset(secs: i64) -> f64 {
     let zone = plat::fs::local_zone_id()
         .and_then(|id| match id.strip_prefix("win:") {
             Some(k) => datetime::Zone::from_windows(k),
@@ -135,7 +135,7 @@ fn zone_offset(secs: i64) -> f64 {
 
 // elsewhere the local time plat::date gives (the browser's; Android's is UTC), to the quarter hour
 #[cfg(not(any(windows, target_os = "linux", target_vendor = "apple")))]
-fn zone_offset(secs: i64) -> f64 {
+pub(crate) fn zone_offset(secs: i64) -> f64 {
     let (d, utc) = plat::date();
     if utc {
         return 0.0;

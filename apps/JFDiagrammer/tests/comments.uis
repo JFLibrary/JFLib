@@ -1,8 +1,9 @@
 #!args --no-system-fonts --save-dir build
 # JFDiagrammer, JD20: comments (HL-04, AB-10, UI-33, RU-05) -- Neuer Kommentar on the selected
 # shape and on the page, the pane Kommentare (author, text, what it is on), Antworten,
-# Bearbeiten, Erledigt, Löschen, each one undo step; the tag on the shape opens the pane; the
-# shape deleted takes its comments along; saved and opened again the comments are there; Tags
+# Bearbeiten, Erledigt, Löschen (one entry), each one undo step; the tag on the shape opens the
+# pane; a copied shape takes its comments along, a deleted one too; a thread is what stands on the
+# same target (as Visio keeps it); saved and opened again the comments are there; Tags
 # anzeigen and the button Kommentare in the register row
 # who writes: Datei › Optionen › Allgemein
 click tab:"Datei"
@@ -39,26 +40,26 @@ cmd 5640
 type "verworfen"
 click button:"Abbrechen"
 expect text:"verworfen" missing
-# a reply to the first comment (its buttons: #43269 Antworten, #43270 Bearbeiten ...)
-click #43269
+# a reply to the first comment (its buttons: #2132803589 Antworten, #2132803590 Bearbeiten ...)
+click #2132803589
 type "Ja, doppelt"
-click #43275
+click #2132803595
 expect text:"Ja, doppelt" exists
-# edited (the first comment's box #43266, Speichern #43267)
-click #43270
+# edited (the first comment's box #2132803586, Speichern #2132803587)
+click #2132803590
 key ctrl+a
 type "Doppelt so groß?"
-click #43267
+click #2132803587
 expect text:"Doppelt so groß?" exists
 expect text:"Größer machen?" missing
 # the page comment (third in the list) marked done, then open again
-click #43304
+click #2132803624
 expect text:"Erledigt" exists
 expect link:"Wieder öffnen" exists
 click link:"Wieder öffnen"
 expect text:"Erledigt" missing
 # the reply deleted; undo brings it back
-click #43287
+click #2132803607
 expect text:"Ja, doppelt" missing
 key ctrl+z
 expect text:"Ja, doppelt" exists
@@ -67,6 +68,18 @@ cmd 7808
 expect tab:"Kommentare" missing
 click 661,313
 expect tab:"Kommentare" exists
+# the first entry deleted: its reply stays
+click #2132803591
+expect text:"Doppelt so groß?" missing
+expect text:"Ja, doppelt" exists
+key ctrl+z
+expect text:"Doppelt so groß?" exists
+# the shape duplicated: the copy has the thread too
+click 430,375
+cmd 4355
+expect link:"Sheet.5" exists
+key ctrl+z
+expect link:"Sheet.5" missing
 # the shape deleted (the pane is back, the page moved again): its comments go along, undo
 # brings them back
 click 430,375
@@ -93,13 +106,18 @@ expect text:"jd20-kommentare – JFDiagrammer" exists
 expect text:"Doppelt so groß?" exists
 expect text:"Ja, doppelt" exists
 expect text:"Seite passt so" exists
-# (the reply comes back as a comment of its own on Sheet.4: how Visio keeps replies is not known
-# yet, STATUS HL-04)
+# the reply is still one: one thread on the shape, one on the page
+expect link:"Sheet.4" exists
 expect link:"Seite „Seite-1“" exists
 # Tags anzeigen off and on
 cmd 7809
 expect checkbox:"Tags anzeigen" unchecked
 cmd 7809
+expect checkbox:"Tags anzeigen" checked
+# the file keeps it: one undo step
+click checkbox:"Tags anzeigen"
+expect checkbox:"Tags anzeigen" unchecked
+key ctrl+z
 expect checkbox:"Tags anzeigen" checked
 # the button Kommentare in the register row hides and shows the pane
 click button:"Kommentare"

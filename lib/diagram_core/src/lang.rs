@@ -20,6 +20,8 @@
 //                                         changes (cps: one per shown character; len: an item's
 //                                         shown length; a field takes the row of its first
 //                                         character)
+//   own_rows(tx, shape, items) -> Vec<TextItem>   the text's runs on the Character rows 0, 1, 2 ...
+//                                         in its order, each row used once (see below)
 //   set_no_proofing(tx, shape, on)
 //   item_len(doc, sheet, item) -> usize   an item's shown length (a field: the text it shows)
 //   lcid_tag(n) -> Option<&str>           a Windows language number as a culture name
@@ -29,6 +31,11 @@
 // (seen in Visio 16's own files: such a row has all 17 cells); a shape's row 0 mostly inherits
 // it.  JFDiagrammer's own styles have none: a text without LangID is in the app's editing
 // language, and nothing is written for it until the user sets a language.
+//
+// For Visio 16 a Character row is a run: it reads one length per row and lays the rows out in their
+// order.  A text whose marks go 0, 1, 0 opens there with its first run as long as its last one (the
+// check of 2026-12-02: "Haus house" + end mark became "H" and "aus house").  So a text whose runs
+// change gets one row per run (own_rows), and the end mark belongs to the last run.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -210,6 +217,89 @@ fn same_cells(doc: &Document, a: &[(&str, Formula, Value, Option<crate::Unit>)],
     key(a) == key(b)
 }
 
+// Character row `ix` of the shape (made when missing) with these cells (row_cells)
+fn write_row(tx: &mut Transaction, shape: ShapeRef, ix: u32, cells: &[(&'static str, Formula, Value, Option<crate::Unit>)]) -> Result<(), EditError> {
+    let sheet = SheetRef::Shape(shape);
+    let sk = SecKey::one(names::CHARACTER);
+    if !tx.doc().has_section(sheet, sk) {
+        tx.add_section(sheet, "Character")?;
+    }
+    if !tx.doc().has_row(sheet, sk, RowKey::Index(ix)) {
+        tx.add_row(sheet, sk, Some(RowKey::Index(ix)), None)?;
+    }
+    for (name, f, v, unit) in cells {
+        let c = tx.intern(name);
+        let a = CellAddr::row(sk, RowKey::Index(ix), c);
+        match f {
+            Formula::Expr(e) => {
+                let text = String::from(tx.doc().str(*e));
+                tx.force_formula(sheet, &a, &text)?;
+                tx.set_result_unit(sheet, &a, *v, None, *unit)?;
+            }
+            _ if *v != Value::Absent => tx.force_constant(sheet, &a, *v, *unit)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// text items whose runs use the Character rows 0, 1, 2 ... in the order of the text, each once
+/// (see the module header); rows that are missing or in another place are written, the shape's own
+/// rows after the last run go
+pub fn own_rows(tx: &mut Transaction, shape: ShapeRef, items: Vec<TextItem>) -> Result<Vec<TextItem>, EditError> {
+    let sheet = SheetRef::Shape(shape);
+    let sk = SecKey::one(names::CHARACTER);
+    let last = items.iter().rposition(|i| !matches!(i, TextItem::Cp(_) | TextItem::Pp(_) | TextItem::Tp(_)));
+    let mut runs: Vec<u32> = Vec::new();
+    let mut out: Vec<TextItem> = Vec::with_capacity(items.len());
+    let (mut cp, mut marked) = (0u32, false);
+    for (k, it) in items.into_iter().enumerate() {
+        match it {
+            TextItem::Cp(ix) => {
+                cp = ix;
+                marked = true;
+            }
+            TextItem::Pp(_) | TextItem::Tp(_) => out.push(it),
+            it => {
+                // the end mark alone stays in the run before it
+                let end = Some(k) == last && !runs.is_empty() && matches!(&it, TextItem::Chars(c) if &**c == "\n");
+                if !end && runs.last() != Some(&cp) {
+                    if marked {
+                        out.push(TextItem::Cp(runs.len() as u32));
+                    }
+                    runs.push(cp);
+                }
+                out.push(it);
+            }
+        }
+    }
+    if runs.iter().enumerate().all(|(k, &r)| r == k as u32) {
+        return Ok(out);
+    }
+    // all sources first: a row may be written before another run has read it
+    let cells: Vec<_> = runs.iter().enumerate().map(|(k, &r)| if r == k as u32 { None } else { Some(row_cells(tx.doc(), sheet, r)) }).collect();
+    for (k, c) in cells.iter().enumerate() {
+        if let Some(c) = c {
+            write_row(tx, shape, k as u32, c)?;
+        }
+    }
+    let n = runs.len() as u32;
+    let parent = tx.doc().parent_sheet(sheet, names::Category::of_section("Character"));
+    let spare: Vec<u32> = tx
+        .doc()
+        .rows(sheet, sk)
+        .iter()
+        .filter_map(|r| match r.key {
+            RowKey::Index(i) if i >= n && !parent.is_some_and(|p| tx.doc().has_row(p, sk, r.key)) => Some(i),
+            _ => None,
+        })
+        .collect();
+    for i in spare.into_iter().rev() {
+        tx.delete_row(sheet, sk, RowKey::Index(i))?;
+    }
+    Ok(out)
+}
+
 /// a Character row like cp with LangID `tag` (see the module header) -> its index
 pub fn row_with_lang(tx: &mut Transaction, shape: ShapeRef, cp: u32, tag: &str) -> Result<u32, EditError> {
     let sheet = SheetRef::Shape(shape);
@@ -225,27 +315,10 @@ pub fn row_with_lang(tx: &mut Transaction, shape: ShapeRef, cp: u32, tag: &str) 
         }
     }
     let ix = rows.iter().copied().max().map_or(0, |m| m + 1).max(cp + 1);
-    if !tx.doc().has_section(sheet, sk) {
-        tx.add_section(sheet, "Character")?;
-    }
-    tx.add_row(sheet, sk, Some(RowKey::Index(ix)), None)?;
+    let mut cells = src;
+    cells.retain(|c| c.0 != "LangID");
+    write_row(tx, shape, ix, &cells)?;
     let lang_sym = tx.intern("LangID");
-    for (name, f, v, unit) in src {
-        let c = tx.intern(name);
-        if c == lang_sym {
-            continue;
-        }
-        let a = CellAddr::row(sk, RowKey::Index(ix), c);
-        match f {
-            Formula::Expr(e) => {
-                let text = String::from(tx.doc().str(e));
-                tx.force_formula(sheet, &a, &text)?;
-                tx.set_result_unit(sheet, &a, v, None, unit)?;
-            }
-            _ if v != Value::Absent => tx.force_constant(sheet, &a, v, unit)?,
-            _ => {}
-        }
-    }
     let t = tx.intern(tag);
     tx.force_constant(sheet, &CellAddr::row(sk, RowKey::Index(ix), lang_sym), Value::Text(t), None)?;
     Ok(ix)
@@ -366,6 +439,7 @@ pub fn set_lang(tx: &mut Transaction, shape: ShapeRef, range: Option<(usize, usi
     let doc = tx.doc();
     let len = |it: &TextItem| shown_len(doc, sheet, it).0;
     let items = mark_runs(text.items.clone(), &new, &len);
+    let items = own_rows(tx, shape, items)?;
     tx.set_text(shape, Some(Text { items, extras: text.extras.clone() }))?;
     Ok(true)
 }

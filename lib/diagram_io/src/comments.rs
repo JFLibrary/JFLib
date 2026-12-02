@@ -17,6 +17,10 @@
 //   Comments (ShowCommentTags) > AuthorList > AuthorEntry (Name, Initials, ResolutionID, ID),
 //                                CommentList > CommentEntry (AuthorID, PageID, ShapeID, Date,
 //                                EditDate, Done, CommentID, AutoCommentType) with the text
+// As Visio 16 writes it (the check of 2026-12-02): ShowCommentTags, xmlns, xmlns:r, xml:space on the
+// root; SMTP on an author (kept as an unknown attribute); times in UTC without a zone; the entries
+// by CommentID, one such ID per page (two of them: the part is not understood, Visio drops the
+// second one).
 // Attributes the model does not name stay with their element; elements of the root the model
 // does not know stay as their XML after the two lists.  Anything else unknown (an element in a
 // list or in an entry) keeps the whole part as bytes.
@@ -24,6 +28,7 @@
 // Everything is untrusted: the part is bounded by the ZIP limits, the XML by the reader's depth
 // and attribute limits and `items` entries; nothing recurses.
 
+use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
 
@@ -102,6 +107,8 @@ pub(crate) fn parse(bytes: &[u8], lim: &crate::vsdx::Limits) -> Option<Comments>
     // an unknown element of the root being skipped: its start offset and depth below it
     let mut skip: Option<(usize, usize)> = None;
     let mut entry: Option<Comment> = None;
+    // the authors' IDs and the comments' (page, ID) seen so far
+    let (mut authors, mut keys) = (BTreeSet::new(), BTreeSet::new());
     loop {
         let ev = r.next().ok()?;
         if let Some((start, depth)) = skip.as_mut() {
@@ -164,7 +171,7 @@ pub(crate) fn parse(bytes: &[u8], lim: &crate::vsdx::Limits) -> Option<Comments>
                                 }
                             }
                         }
-                        if !has_id || c.authors.iter().any(|o| o.id == a.id) {
+                        if !has_id || !authors.insert(a.id) {
                             return None;
                         }
                         c.authors.push(a);
@@ -203,7 +210,7 @@ pub(crate) fn parse(bytes: &[u8], lim: &crate::vsdx::Limits) -> Option<Comments>
                                 _ => e.auto_type = Some(uint(v)?),
                             }
                         }
-                        if !(has_id && has_author && has_page) || c.list.iter().any(|o| o.id == e.id) {
+                        if !(has_id && has_author && has_page) || !keys.insert(e.key()) {
                             return None;
                         }
                         entry = Some(e);
@@ -290,11 +297,11 @@ fn others(out: &mut String, list: &[(String, String)]) {
 pub(crate) fn xml(c: &Comments) -> String {
     let mut o = String::from(DECL);
     o.push_str("<Comments");
-    attr(&mut o, "xmlns", NS_MAIN);
-    attr(&mut o, "xmlns:r", NS_R);
     if let Some(b) = c.show_tags {
         attr(&mut o, "ShowCommentTags", if b { "1" } else { "0" });
     }
+    attr(&mut o, "xmlns", NS_MAIN);
+    attr(&mut o, "xmlns:r", NS_R);
     others(&mut o, &c.attrs);
     o.push('>');
     o.push_str("<AuthorList>");
@@ -406,6 +413,21 @@ Zweite Zeile", "2026-12-01T10:00:00").unwrap();
         let back2 = vsdx::read(&none, &vsdx::Limits::VSDX).expect("read");
         assert!(back2.doc.comments.is_empty());
         assert!(!back2.doc.rels.iter().any(|r| back2.doc.str(r.kind) == REL_COMMENTS));
+    }
+
+    // what Visio 16 writes (the check of 2026-12-02, names made up): an ID per page, page comments
+    // without ShapeID, line breaks as they are, Done only as 1, the author's mail address
+    #[test]
+    fn as_visio_writes_it() {
+        let src = "<?xml version='1.0' encoding='utf-8' ?>\r\n<Comments ShowCommentTags='1' xmlns='http://schemas.microsoft.com/office/visio/2012/main' xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships' xml:space='preserve'><AuthorList><AuthorEntry Name='Anna Berg' Initials='AB' SMTP='anna@example.org' ID='1'/></AuthorList><CommentList><CommentEntry AuthorID='1' PageID='0' ShapeID='1' Date='2026-12-02T19:51:05' EditDate='2026-12-02T19:51:05' Done='1' CommentID='1' AutoCommentType='0'>A</CommentEntry><CommentEntry AuthorID='1' PageID='4' Date='2026-12-02T19:51:05' EditDate='2026-12-02T19:51:05' CommentID='1' AutoCommentType='0'>Zeile 1\r\nZeile 2</CommentEntry></CommentList></Comments>";
+        let c = parse(src.as_bytes(), &lim()).expect("understood");
+        assert_eq!(c.get((0, 1)).map(|x| (x.text.as_str(), x.done)), Some(("A", Some(true))));
+        assert_eq!(c.get((4, 1)).map(|x| (x.text.as_str(), x.shape)), Some(("Zeile 1\nZeile 2", None)));
+        assert_eq!(c.authors[0].attrs, alloc::vec![(String::from("SMTP"), String::from("anna@example.org"))]);
+        let out = xml(&c);
+        assert_eq!(parse(out.as_bytes(), &lim()).unwrap(), c);
+        assert!(out.contains("<Comments ShowCommentTags='1' xmlns='"));
+        assert!(out.contains("Done='1' CommentID='1' AutoCommentType='0'>A</CommentEntry>"));
     }
 
     #[test]

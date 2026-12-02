@@ -1618,8 +1618,17 @@ impl<'d> Transaction<'d> {
         copy.header.is_custom_name = None;
         copy.header.is_custom_name_u = None;
         let pos = pos.unwrap_or(at).min(len) as u32;
-        self.run(Op::PageInsert { slot, pos, page: Box::new(copy) })?;
-        Ok(PageRef(slot))
+        // (JD20) the comments of the page and its shapes are copied too, as Visio does
+        let from = self.doc.page(page).map_or(id, |p| p.header.id);
+        let mut comments = self.doc.comments.clone();
+        let commented = comments.insert_copies(id, &self.doc.comments.with_authors(|c| c.page == from), Some);
+        self.atomic(|tx| {
+            tx.run(Op::PageInsert { slot, pos, page: Box::new(copy) })?;
+            if commented {
+                tx.set_comments(comments)?;
+            }
+            Ok(PageRef(slot))
+        })
     }
 
     // ---- masters

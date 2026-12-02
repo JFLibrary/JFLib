@@ -1,34 +1,43 @@
 // comments -- (JD20) the review comments of a document (HL-04, DF-11): on a page or on a shape,
-// with their author, time, replies and whether they are done, as Visio keeps them in its
-// comments part (diagram_io::comments reads and writes /visio/comments.xml)
+// with their author, time and whether they are done, as Visio keeps them in its comments part
+// (diagram_io::comments reads and writes /visio/comments.xml)
 //
 //   doc.comments: Comments          the authors and the comments in the order of the file
 //   Comments::of_page(page)         the comments of a page (its shapes' included), in order
-//   Comments::of_shape(page, shape) the comments of one shape
-//   Comments::thread(id)            a comment and its replies, in order
-//   Comments::author(id)            an author entry
-//   Comments::tagged(page)          the shapes of a page that carry a comment (their tags)
+//   Comments::thread(page, shape)   the comments on one target (a shape, or the page itself) by
+//                                   their IDs: the first one and its replies
+//   Comments::targets(page)         the targets of a page that carry comments, in the order of
+//                                   their first comments
+//   Comments::get(key), author(id)  a comment (key: page ID, CommentID), an author entry
 //   Who { name, initials }          who writes (the app's options Benutzername, Initialen)
 //   annotations(doc) -> Vec<Note>   DF-11: the markup comments of Visio 2003-2010 (the page
 //                                   sheets' Annotation rows, their reviewers in the document
 //                                   sheet's Reviewer rows), read only; they stay in the sheets
 //
 //   Transactions (one undo step each, like every edit; `now` is the time as the file keeps it,
-//   an xs:dateTime the app gives, e.g. "2026-12-01T10:20:30"):
-//   add(tx, page, shape, who, text, now) -> id    a new comment on a page or a shape; the author
-//                                   entry is found by name and initials or added
-//   reply(tx, parent, who, text, now) -> id        a reply in the thread of `parent`
-//   edit(tx, id, text, now)         new text, EditDate = now
-//   remove(tx, id)                  the comment and its replies
-//   set_done(tx, id, done)          marked done or open again
+//   an xs:dateTime in UTC without a zone, e.g. "2026-12-01T10:20:30"):
+//   add(tx, page, shape, who, text, now) -> key   a new comment on a page or a shape (on a target
+//                                   that has some: a reply); the author entry is found by name
+//                                   and initials or added
+//   edit(tx, key, text, now)        new text, EditDate = now
+//   remove(tx, key)                 this one entry, the others of its thread stay
+//   set_done(tx, key, done)         marked done or open again
 //   set_show_tags(tx, on)           whether the comment tags show on the shapes
-//   Transaction::delete_shapes and delete_page take the comments of what they delete along
+//   Transaction::delete_shapes and delete_page take the comments of what they delete along,
+//   ops::copy / paste and duplicate_page copy them, as Visio does
+//
+// What Visio 16 does (the check of 2026-12-02): a CommentID names one comment of a page (a second
+// entry with the same ID is dropped when the file opens); new comments count on over all pages,
+// authors and comments from 1; times are UTC; EditDate and AutoCommentType (0) are always there,
+// Done only as 1.  The file has nothing that ties a reply to the comment it answers and Visio
+// writes the entries by ID, so a thread is what stands on the same target in the order of the IDs.
+// Visio makes no comments of the old annotations and drops their rows when it saves.
 //
 // The file's values stay as they are: IDs, the time stamps as text, attributes the model does not
 // know (written back in place).  A comment names its page by the page's ID and its shape by the
 // shape's ID on that page, as the file does.
 
-use alloc::collections::BTreeSet;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -37,12 +46,15 @@ use crate::edit::{EditError, Transaction};
 use crate::names;
 use crate::sheet::SecKey;
 
+/// a comment's name: the page's ID and the CommentID (unique on a page)
+pub type Key = (u32, u32);
+
 /// the comments of a document
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Comments {
     /// the authors (AuthorList), in file order
     pub authors: Vec<Author>,
-    /// the comments (CommentList), in file order; a reply follows its thread
+    /// the comments (CommentList), in file order
     pub list: Vec<Comment>,
     /// whether the comment tags show on the shapes, when the file says so
     pub show_tags: Option<bool>,
@@ -61,11 +73,11 @@ pub struct Author {
     pub initials: String,
     /// ResolutionID, when the file has one (an account the author was resolved to)
     pub resolution_id: Option<String>,
-    /// the other attributes, as read
+    /// the other attributes, as read (Visio 16: SMTP, the author's mail address)
     pub attrs: Vec<(String, String)>,
 }
 
-/// a comment or a reply
+/// a comment
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Comment {
     /// CommentID
@@ -76,20 +88,25 @@ pub struct Comment {
     pub page: u32,
     /// the shape's ID on that page; None: a comment on the page
     pub shape: Option<u32>,
-    /// when it was written (xs:dateTime as in the file)
+    /// when it was written (xs:dateTime as in the file: UTC)
     pub date: String,
     /// when it was last changed
     pub edit_date: Option<String>,
     /// marked done
     pub done: Option<bool>,
-    /// AutoCommentType, as read
+    /// AutoCommentType, as read (Visio 16 writes 0)
     pub auto_type: Option<u32>,
-    /// the comment it answers (its thread); None: it starts one
-    pub parent: Option<u32>,
     /// the text (lines joined by LF)
     pub text: String,
     /// the other attributes, as read
     pub attrs: Vec<(String, String)>,
+}
+
+impl Comment {
+    /// its name in the document
+    pub fn key(&self) -> Key {
+        (self.page, self.id)
+    }
 }
 
 /// who writes a comment
@@ -99,15 +116,25 @@ pub struct Who {
     pub initials: String,
 }
 
+// the next ID after `ids` (from 1; the first gap when the largest number is taken)
+fn next_after(ids: impl Iterator<Item = u32>) -> u32 {
+    let taken: BTreeSet<u32> = ids.collect();
+    match taken.last() {
+        None => 1,
+        Some(&m) if m < u32::MAX => m + 1,
+        _ => (1..u32::MAX).find(|i| !taken.contains(i)).unwrap_or(1),
+    }
+}
+
 impl Comments {
     /// no comments and nothing else of the part
     pub fn is_empty(&self) -> bool {
         self.authors.is_empty() && self.list.is_empty() && self.show_tags.is_none() && self.attrs.is_empty() && self.extra.is_empty()
     }
 
-    /// a comment by ID
-    pub fn get(&self, id: u32) -> Option<&Comment> {
-        self.list.iter().find(|c| c.id == id)
+    /// a comment by its key
+    pub fn get(&self, key: Key) -> Option<&Comment> {
+        self.list.iter().find(|c| c.key() == key)
     }
 
     /// an author by ID
@@ -120,107 +147,102 @@ impl Comments {
         self.list.iter().filter(move |c| c.page == page)
     }
 
-    /// the comments of one shape, in order
-    pub fn of_shape(&self, page: u32, shape: u32) -> impl Iterator<Item = &Comment> {
-        self.list.iter().filter(move |c| c.page == page && c.shape == Some(shape))
+    /// the comments on a shape of a page, or on the page itself (None), by their IDs
+    pub fn thread(&self, page: u32, shape: Option<u32>) -> Vec<&Comment> {
+        let mut v: Vec<&Comment> = self.of_page(page).filter(|c| c.shape == shape).collect();
+        v.sort_by_key(|c| c.id);
+        v
     }
 
-    /// the comment at the start of the thread `id` is in
-    pub fn root_of(&self, id: u32) -> u32 {
-        let mut cur = id;
-        let mut seen = BTreeSet::new();
-        while let Some(p) = self.get(cur).and_then(|c| c.parent) {
-            if !seen.insert(cur) {
-                break;
-            }
-            cur = p;
+    /// the targets of a page that carry comments (None: the page itself), each once, in the order
+    /// of their first comments
+    pub fn targets(&self, page: u32) -> Vec<Option<u32>> {
+        let mut first: BTreeMap<Option<u32>, u32> = BTreeMap::new();
+        for c in self.of_page(page) {
+            let id = first.entry(c.shape).or_insert(c.id);
+            *id = (*id).min(c.id);
         }
-        cur
+        let mut v: Vec<(u32, Option<u32>)> = first.into_iter().map(|(s, id)| (id, s)).collect();
+        v.sort_unstable();
+        v.into_iter().map(|(_, s)| s).collect()
     }
 
-    /// a comment and its replies (and theirs), in the order of the list
-    pub fn thread(&self, id: u32) -> Vec<&Comment> {
-        let root = self.root_of(id);
-        let mut ids: BTreeSet<u32> = BTreeSet::new();
-        ids.insert(root);
-        // replies may come before their parent in a strange file: repeat until nothing is added
-        loop {
-            let before = ids.len();
-            for c in &self.list {
-                if let Some(p) = c.parent {
-                    if ids.contains(&p) {
-                        ids.insert(c.id);
-                    }
-                }
-            }
-            if ids.len() == before {
-                break;
-            }
-        }
-        self.list.iter().filter(|c| ids.contains(&c.id)).collect()
-    }
-
-    /// the threads' first comments (no parent, or a parent that is not there), in order
-    pub fn roots(&self) -> impl Iterator<Item = &Comment> {
-        self.list.iter().filter(move |c| c.parent.is_none_or(|p| self.get(p).is_none()))
-    }
-
-    /// the shapes of a page that carry a comment, each once, in order
-    pub fn tagged(&self, page: u32) -> Vec<u32> {
-        let mut seen = BTreeSet::new();
-        self.of_page(page).filter_map(|c| c.shape).filter(|s| seen.insert(*s)).collect()
-    }
-
-    /// the next free comment ID
+    /// the next CommentID: after the largest of the document, as Visio counts
     pub fn next_id(&self) -> u32 {
-        self.list.iter().map(|c| c.id.saturating_add(1)).max().unwrap_or(0)
+        next_after(self.list.iter().map(|c| c.id))
     }
 
-    // the author entry of `who`, added when there is none
+    // the author entry of `who` -> its ID; added when there is none
     fn author_id(&mut self, who: &Who) -> u32 {
-        if let Some(a) = self.authors.iter().find(|a| a.name == who.name && a.initials == who.initials) {
-            return a.id;
+        match self.authors.iter().find(|a| a.name == who.name && a.initials == who.initials) {
+            Some(a) => a.id,
+            None => self.add_author(Author { name: who.name.clone(), initials: who.initials.clone(), ..Default::default() }),
         }
-        let id = self.authors.iter().map(|a| a.id.saturating_add(1)).max().unwrap_or(0);
-        self.authors.push(Author { id, name: who.name.clone(), initials: who.initials.clone(), ..Default::default() });
+    }
+
+    fn add_author(&mut self, mut a: Author) -> u32 {
+        a.id = next_after(self.authors.iter().map(|x| x.id));
+        let id = a.id;
+        self.authors.push(a);
         id
     }
 
-    // the IDs of `id`'s thread below it (its replies and theirs)
-    fn below(&self, id: u32) -> BTreeSet<u32> {
-        let mut ids: BTreeSet<u32> = BTreeSet::new();
-        ids.insert(id);
-        loop {
-            let before = ids.len();
-            for c in &self.list {
-                if c.parent.is_some_and(|p| ids.contains(&p)) {
-                    ids.insert(c.id);
-                }
-            }
-            if ids.len() == before {
-                return ids;
-            }
+    // the first comment of a document: the tags show and spaces count, as in a part Visio makes
+    fn begin(&mut self) {
+        if self.is_empty() {
+            self.show_tags = Some(true);
+            self.attrs.push((String::from("xml:space"), String::from("preserve")));
         }
     }
 
-    // the comments of the page (all, or those of the given shapes) and their replies go;
-    // true when one went
-    pub(crate) fn drop_for(&mut self, page: u32, shapes: Option<&BTreeSet<u32>>) -> bool {
-        let hit: Vec<u32> = self
-            .list
-            .iter()
-            .filter(|c| c.page == page && shapes.is_none_or(|s| c.shape.is_some_and(|x| s.contains(&x))))
-            .map(|c| c.id)
-            .collect();
-        if hit.is_empty() {
+    // the comments without `keep` go, and the authors only they had (a name, a mail address)
+    fn retain(&mut self, keep: impl Fn(&Comment) -> bool) -> bool {
+        let gone: BTreeSet<u32> = self.list.iter().filter(|c| !keep(c)).map(|c| c.author).collect();
+        if gone.is_empty() {
             return false;
         }
-        let mut gone: BTreeSet<u32> = BTreeSet::new();
-        for id in hit {
-            gone.extend(self.below(id));
-        }
-        self.list.retain(|c| !gone.contains(&c.id));
+        self.list.retain(|c| keep(c));
+        let left: BTreeSet<u32> = self.list.iter().map(|c| c.author).collect();
+        self.authors.retain(|a| left.contains(&a.id) || !gone.contains(&a.id));
         true
+    }
+
+    // the comments of the page go (all, or those of the given shapes); true when one went
+    pub(crate) fn drop_for(&mut self, page: u32, shapes: Option<&BTreeSet<u32>>) -> bool {
+        self.retain(|c| c.page != page || !shapes.is_none_or(|s| c.shape.is_some_and(|x| s.contains(&x))))
+    }
+
+    // the comments `take` picks, by their IDs, with their authors
+    pub(crate) fn with_authors(&self, take: impl Fn(&Comment) -> bool) -> Vec<(Author, Comment)> {
+        let mut v: Vec<(Author, Comment)> =
+            self.list.iter().filter(|c| take(c)).map(|c| (self.author(c.author).cloned().unwrap_or_default(), c.clone())).collect();
+        v.sort_by_key(|x| x.1.id);
+        v
+    }
+
+    // copies of comments (with_authors) on page `page`, on the target `shape` gives for theirs
+    // (None: left out); true when one was added
+    pub(crate) fn insert_copies(&mut self, page: u32, copies: &[(Author, Comment)], shape: impl Fn(Option<u32>) -> Option<Option<u32>>) -> bool {
+        let mut taken: BTreeSet<u32> = self.list.iter().map(|c| c.id).collect();
+        let mut any = false;
+        for (a, c) in copies {
+            let Some(target) = shape(c.shape) else { continue };
+            self.begin();
+            let same = |x: &&Author| x.name == a.name && x.initials == a.initials && x.resolution_id == a.resolution_id && x.attrs == a.attrs;
+            let author = match self.authors.iter().find(same) {
+                Some(x) => x.id,
+                None => self.add_author(a.clone()),
+            };
+            let id = match taken.last() {
+                None => 1,
+                Some(&m) if m < u32::MAX => m + 1,
+                _ => self.next_id(),
+            };
+            taken.insert(id);
+            self.list.push(Comment { id, author, page, shape: target, ..c.clone() });
+            any = true;
+        }
+        any
     }
 }
 
@@ -280,37 +302,36 @@ fn with_comments<T>(tx: &mut Transaction, f: impl FnOnce(&mut Comments) -> Resul
     Ok(r)
 }
 
-/// a new comment on page `page` (its ID), on the shape `shape` (its ID on the page) or on the
-/// page itself -> its ID
-pub fn add(tx: &mut Transaction, page: u32, shape: Option<u32>, who: &Who, text: &str, now: &str) -> Result<u32, EditError> {
-    with_comments(tx, |c| {
-        let author = c.author_id(who);
-        let id = c.next_id();
-        c.list.push(Comment { id, author, page, shape, date: String::from(now), text: String::from(text), ..Default::default() });
-        Ok(id)
-    })
+fn find(c: &mut Comments, key: Key) -> Result<&mut Comment, EditError> {
+    c.list.iter_mut().find(|x| x.key() == key).ok_or(EditError::Invalid)
 }
 
-/// a reply to the comment `parent` -> its ID; it goes after the last comment of the thread
-pub fn reply(tx: &mut Transaction, parent: u32, who: &Who, text: &str, now: &str) -> Result<u32, EditError> {
+/// a new comment on page `page` (its ID), on the shape `shape` (its ID on the page) or on the
+/// page itself -> its key
+pub fn add(tx: &mut Transaction, page: u32, shape: Option<u32>, who: &Who, text: &str, now: &str) -> Result<Key, EditError> {
     with_comments(tx, |c| {
-        let p = c.get(parent).ok_or(EditError::Invalid)?;
-        let (page, shape) = (p.page, p.shape);
-        let root = c.root_of(parent);
-        let members: BTreeSet<u32> = c.below(root);
-        let at = c.list.iter().rposition(|x| members.contains(&x.id)).map_or(c.list.len(), |i| i + 1);
+        c.begin();
         let author = c.author_id(who);
         let id = c.next_id();
-        let r = Comment { id, author, page, shape, date: String::from(now), parent: Some(parent), text: String::from(text), ..Default::default() };
-        c.list.insert(at, r);
-        Ok(id)
+        c.list.push(Comment {
+            id,
+            author,
+            page,
+            shape,
+            date: String::from(now),
+            edit_date: Some(String::from(now)),
+            auto_type: Some(0),
+            text: String::from(text),
+            ..Default::default()
+        });
+        Ok((page, id))
     })
 }
 
 /// new text for a comment; its EditDate becomes `now`
-pub fn edit(tx: &mut Transaction, id: u32, text: &str, now: &str) -> Result<(), EditError> {
+pub fn edit(tx: &mut Transaction, key: Key, text: &str, now: &str) -> Result<(), EditError> {
     with_comments(tx, |c| {
-        let x = c.list.iter_mut().find(|x| x.id == id).ok_or(EditError::Invalid)?;
+        let x = find(c, key)?;
         if x.text != text {
             x.text = String::from(text);
             x.edit_date = Some(String::from(now));
@@ -319,23 +340,15 @@ pub fn edit(tx: &mut Transaction, id: u32, text: &str, now: &str) -> Result<(), 
     })
 }
 
-/// a comment and its replies go
-pub fn remove(tx: &mut Transaction, id: u32) -> Result<(), EditError> {
-    with_comments(tx, |c| {
-        if c.get(id).is_none() {
-            return Err(EditError::Invalid);
-        }
-        let gone = c.below(id);
-        c.list.retain(|x| !gone.contains(&x.id));
-        Ok(())
-    })
+/// one comment goes, the others on its target stay
+pub fn remove(tx: &mut Transaction, key: Key) -> Result<(), EditError> {
+    with_comments(tx, |c| if c.retain(|x| x.key() != key) { Ok(()) } else { Err(EditError::Invalid) })
 }
 
-/// a comment marked done, or open again
-pub fn set_done(tx: &mut Transaction, id: u32, done: bool) -> Result<(), EditError> {
+/// a comment marked done, or open again (Visio writes Done only as 1)
+pub fn set_done(tx: &mut Transaction, key: Key, done: bool) -> Result<(), EditError> {
     with_comments(tx, |c| {
-        let x = c.list.iter_mut().find(|x| x.id == id).ok_or(EditError::Invalid)?;
-        x.done = if done { Some(true) } else if x.done.is_some() { Some(false) } else { None };
+        find(c, key)?.done = done.then_some(true);
         Ok(())
     })
 }

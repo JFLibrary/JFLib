@@ -20,7 +20,7 @@
 013 | qat_customize | 16 | P2 | Symbolleiste anpassen | Schnellzugriff | Strich mit Dreieck darunter
 014 | ribbon_display | 16 | P2 | Menüband-Anzeigeoptionen | Titelleiste | Fenster mit Pfeil nach oben
 015 | search | 16 | P1 | Suchen | Registerzeile, Seitenleiste, Start · Bearbeiten | Lupe
-016 | comments | 16 | P2 | Kommentare | Registerzeile, Überprüfen · Kommentare | Sprechblase
+016 | comments | 16 32 | P2 | Kommentare | Registerzeile, Überprüfen · Kommentare | Sprechblase
 017 | back | 32 | P1 | Zurück | Backstage | Pfeil nach links in einem Quadrat
 018 | home | 32 | P1 | Startseite | Backstage | Haus
 019 | new | 16 32 | P1 | Neu | Backstage, Schnellzugriff | leeres Blatt mit Eselsohr

@@ -177,7 +177,8 @@ pub(crate) fn items(tx: &mut Transaction, s: ShapeRef, edit: &EditLangs, old: &s
     let len = |it: &TextItem| lang::item_len(doc, sheet, it);
     let mut out = marks;
     out.extend(lang::mark_runs(items.to_vec(), &cps, &len));
-    Ok(Some(out))
+    // one Character row per run, as Visio reads them
+    Ok(Some(lang::own_rows(tx, s, out)?))
 }
 
 /// (edit_text::frame, after the editor's pass) AutoCorrect at each word ended by what was typed

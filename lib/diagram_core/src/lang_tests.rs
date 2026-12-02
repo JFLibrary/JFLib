@@ -1,7 +1,7 @@
 // lang_tests -- (JD20) the language of a shape's text: runs with their LangID (inherited from the
 // text style, a number as older files have it), LangID set for the whole text and for a part
-// (a new Character row as Visio writes one: every cell with formula and value; reused for the
-// next part), cp marks around fields, undo, NoProofing
+// (a new Character row as Visio writes one: every cell with formula and value), one row per run in
+// the order of the text (what Visio 16 reads), cp marks around fields, undo, NoProofing
 //
 //   cargo test -p jflib-diagram-core --lib lang
 
@@ -83,7 +83,7 @@ fn lang_of_a_part_gets_a_row_of_its_own() {
     assert_eq!(langs(&doc, s), [(0, 6, de()), (6, 11, en()), (11, 21, de())]);
     let t = doc.shape(s).unwrap().text().unwrap().items.clone();
     let chars = |x: &str| TextItem::Chars(Box::from(x));
-    assert_eq!(t, vec![TextItem::Cp(0), chars("Hallo "), TextItem::Cp(1), chars("World"), TextItem::Cp(0), chars(" und Test\n")]);
+    assert_eq!(t, vec![TextItem::Cp(0), chars("Hallo "), TextItem::Cp(1), chars("World"), TextItem::Cp(2), chars(" und Test\n")]);
     // the new row: a copy of row 0 with every cell, formula and value (Size keeps "8pt")
     let sheet = SheetRef::Shape(s);
     let addr = |doc: &Document, c: &str| CellAddr::row(SecKey::one(names::CHARACTER), RowKey::Index(1), doc.sym(c).unwrap());
@@ -93,12 +93,41 @@ fn lang_of_a_part_gets_a_row_of_its_own() {
     let font = doc.resolve(sheet, &addr(&doc, "Font"));
     assert_eq!(font.value().text().map(|f| doc.str(f)), Some("Calibri"));
     assert!(font.cell.is_some_and(|c| c.name == doc.sym("Font").unwrap()) && font.source == Some(sheet));
-    // the next part in the same language takes the same row
+    // every run has a row of its own, the end mark stays with the last run
+    let rows = |doc: &Document| doc.rows(sheet, SecKey::one(names::CHARACTER)).len();
+    assert_eq!(rows(&doc), 3);
     let mut tx = doc.transaction("Sprache");
     assert!(set_lang(&mut tx, s, Some((16, 20)), "en-US").unwrap());
     tx.commit();
-    assert_eq!(langs(&doc, s), [(0, 6, de()), (6, 11, en()), (11, 16, de()), (16, 20, en()), (20, 21, de())]);
-    assert_eq!(doc.rows(sheet, SecKey::one(names::CHARACTER)).len(), 2);
+    assert_eq!(langs(&doc, s), [(0, 6, de()), (6, 11, en()), (11, 16, de()), (16, 21, en())]);
+    assert_eq!(rows(&doc), 4);
+    assert_eq!(cps(&doc, s)[5..17], [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3]);
+    // runs that become one: the rows after the last run go
+    let mut tx = doc.transaction("Sprache");
+    assert!(set_lang(&mut tx, s, Some((0, 16)), "en-US").unwrap());
+    tx.commit();
+    assert_eq!(doc.shape(s).unwrap().text().unwrap().items.iter().filter(|i| matches!(i, TextItem::Cp(_))).count(), rows(&doc));
+    assert!(langs(&doc, s).iter().all(|l| l.2 == en()));
+}
+
+#[test]
+fn lang_of_the_first_word_swaps_the_rows() {
+    // the first run takes row 0, the rest the next one, each with its formats (Visio reads the rows
+    // in their order)
+    let (mut doc, s) = doc_with(Text::plain("House und Haus\n"), Some(Value::Num(1031.0)));
+    let mut tx = doc.transaction("Sprache");
+    assert!(set_lang(&mut tx, s, Some((0, 5)), "en-US").unwrap());
+    let mut ch = tx.commit().unwrap();
+    assert_eq!(langs(&doc, s), [(0, 5, en()), (5, 15, de())]);
+    assert_eq!((cps(&doc, s)[0], cps(&doc, s)[5]), (0, 1));
+    let sheet = SheetRef::Shape(s);
+    for ix in 0..2 {
+        let a = CellAddr::row(SecKey::one(names::CHARACTER), RowKey::Index(ix), doc.sym("Size").unwrap());
+        assert_eq!(doc.resolve(sheet, &a).value(), Value::Num(8.0 / 72.0));
+    }
+    assert!(ch.undo(&mut doc));
+    assert_eq!(langs(&doc, s), [(0, 15, de())]);
+    assert_eq!(doc.rows(sheet, SecKey::one(names::CHARACTER)).len(), 1);
 }
 
 #[test]
@@ -108,7 +137,7 @@ fn lang_undo_restores_text_and_rows() {
     let mut tx = doc.transaction("Sprache");
     set_lang(&mut tx, s, Some((5, 9)), "fr-FR").unwrap();
     let mut ch = tx.commit().unwrap();
-    assert_eq!(langs(&doc, s), [(0, 5, None), (5, 9, Some(String::from("fr-FR"))), (9, 10, None)]);
+    assert_eq!(langs(&doc, s), [(0, 5, None), (5, 10, Some(String::from("fr-FR")))]);
     assert!(ch.undo(&mut doc));
     assert_eq!(doc.shape(s).unwrap().text().cloned(), before);
     assert_eq!(doc.rows(SheetRef::Shape(s), SecKey::one(names::CHARACTER)).len(), 1);

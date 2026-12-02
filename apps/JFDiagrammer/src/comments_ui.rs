@@ -6,9 +6,13 @@
 //   new(app, ui)                COMMENT_NEW: a comment on the selected shape (the first of a
 //                               selection, Visio's anchor shape) or on the page shown; the pane
 //                               opens with a box for its text
-//   pane(app, ui)               P_COMMENTS: the comments of the page shown, threads with their
-//                               replies: author, time, what they are on (a click shows it),
-//                               text; Antworten, Bearbeiten, Löschen, Erledigt; one undo step each
+//   pane(app, ui)               P_COMMENTS: the comments of the page shown, a thread per target (a
+//                               shape or the page; the file knows no other tie between a comment
+//                               and its replies): author, time, what they are on (a click shows
+//                               it), text; Antworten, Bearbeiten, Löschen (this entry), Erledigt;
+//                               one undo step each
+//   tags_on(app)                Tags anzeigen: what the file says (ShowCommentTags), else the app's
+//                               own switch
 //   overlay(app, ui)            the tags: a speech bubble at the top right of each shape with a
 //                               comment (the page's own comments at the page's top left); a click
 //                               opens the pane at its thread
@@ -18,15 +22,17 @@
 //
 // Who writes: Datei › Optionen › Allgemein › Benutzername and Initialen; without a name the
 // system's user name (not in headless runs: scripts set the option), without initials the
-// name's first letters.  Times are local, as the file keeps them (xs:dateTime without a zone),
-// shown in the region's format.  A comments part the reader did not understand stays in the
+// name's first letters.  Times are UTC in the file (xs:dateTime without a zone, as Visio 16 writes
+// them), shown as local times in the region's format.  A comments part the reader did not understand stays in the
 // file as it was; its drawing shows no comments and takes no new ones (diagram_io::comments).
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use diagram_core::comments::{self, Comment, Who};
+use alloc::collections::BTreeMap;
+
+use diagram_core::comments::{self, Comment, Key, Who};
 use diagram_core::{Document, Owner, PageRef};
 use ui::i18n::{t, tf};
 use ui::*;
@@ -45,28 +51,28 @@ const ID_NEW: u32 = 0xA804;
 const ID_ROW_BUTTON: u32 = 0xA805;
 const ID_TAGS: u32 = 0xA806;
 // a comment's widgets: ID_LIST + k * 16 + n
-const ID_LIST: u32 = 0xA900;
+const ID_LIST: u32 = 0x7F20_0000;
 const TAG_DIP: f32 = 16.0;
 // the part of a tag in the canvas' QuickInfos (above the shape keys and link parts)
 const TAG_PART: u64 = 0x7C00_0000_0000_0000;
 
 /// the pane's state
 pub(crate) struct CommentsState {
-    /// Tags anzeigen (RU-05)
-    pub tags: bool,
+    /// Tags anzeigen (RU-05) for a drawing whose file does not say
+    tags: bool,
     // a new comment: (page ID, shape ID) and its text
     new_for: Option<(u32, Option<u32>)>,
     new_text: String,
     // the comment answered, the reply's text
-    reply_to: Option<u32>,
+    reply_to: Option<Key>,
     reply_text: String,
     // the comment being edited, its text
-    editing: Option<u32>,
+    editing: Option<Key>,
     edit_text: String,
     // a box that wants the keyboard (its widget id)
     focus: u32,
-    // the thread a tag asked for
-    highlight: Option<u32>,
+    // the thread a tag asked for: (page ID, shape ID)
+    highlight: Option<(u32, Option<u32>)>,
 }
 
 impl Default for CommentsState {
@@ -107,21 +113,31 @@ fn who(app: &Diagrammer, ui: &Ui) -> Who {
     Who { name, initials }
 }
 
-/// the time as the file keeps it (local, xs:dateTime)
+// the Unix epoch in Visio's days (30 Dec 1899)
+const EPOCH: f64 = 25_569.0;
+
+/// the time as the file keeps it (xs:dateTime in UTC, without a zone)
 fn now() -> String {
-    crate::data_cmds::now_text()
+    let secs = plat::unix_time_ns().div_euclid(1_000_000_000);
+    let (y, m, d, h, mi, s, _) = diagram_core::field::civil(secs as f64 / 86_400.0 + EPOCH);
+    format!("{y:04}-{m:02}-{d:02}T{h:02}:{mi:02}:{s:02}")
 }
 
-/// a time of the file in the region's format (as it is when it cannot be read)
+/// a time of the file (UTC) as the local one in the region's format; as it is when it cannot be
+/// read or names a zone of its own
 fn shown_time(s: &str) -> String {
     let b = s.as_bytes();
-    let num = |a: usize, n: usize| -> Option<i64> { s.get(a..a + n).and_then(|x| x.parse().ok()) };
-    if b.len() < 16 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' {
+    let num = |a: usize, n: usize| -> Option<u32> { s.get(a..a + n).and_then(|x| x.parse().ok()) };
+    let plain = b.len() >= 19 && b[4] == b'-' && b[7] == b'-' && b[10] == b'T' && b[19..].iter().all(|c| matches!(c, b'.' | b'0'..=b'9' | b'Z'));
+    let parts = (num(0, 4), num(5, 2), num(8, 2), num(11, 2), num(14, 2), num(17, 2));
+    let (true, (Some(y), Some(mo), Some(d), Some(h), Some(mi), Some(sec))) = (plain, parts) else { return String::from(s) };
+    if !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || sec > 59 {
         return String::from(s);
     }
-    let (Some(y), Some(mo), Some(d), Some(h), Some(mi)) = (num(0, 4), num(5, 2), num(8, 2), num(11, 2), num(14, 2)) else { return String::from(s) };
-    let c = datetime::Civil::new(y as i32, mo as u8, d as u8, h as u8, mi as u8, num(17, 2).unwrap_or(0) as u8);
-    ui::i18n::fmt_date_time(&c)
+    let days = diagram_core::field::ole_days(y as i64, mo, d, h, mi, sec);
+    let off = crate::cmds_text::zone_offset(((days - EPOCH) * 86_400.0) as i64);
+    let (y, mo, d, h, mi, sec, _) = diagram_core::field::civil(days + off / 86_400.0);
+    ui::i18n::fmt_date_time(&datetime::Civil::new(y as i32, mo as u8, d as u8, h as u8, mi as u8, sec as u8))
 }
 
 /// COMMENT_NEW: a comment on the selected shape or on the page
@@ -152,9 +168,25 @@ pub(crate) fn toggle_pane(app: &mut Diagrammer, ui: &mut Ui) {
     ui.repass();
 }
 
-/// COMMENT_TAGS: the tags on or off
+/// Tags anzeigen: what the drawing's file says, else the app's switch
+pub(crate) fn tags_on(app: &Diagrammer) -> bool {
+    app.opened.as_ref().and_then(|o| o.doc.comments.show_tags).unwrap_or(app.comments.tags)
+}
+
+/// COMMENT_TAGS: the tags on or off; a drawing with comments keeps it (one undo step)
 pub(crate) fn toggle_tags(app: &mut Diagrammer, ui: &mut Ui) {
-    app.comments.tags = !app.comments.tags;
+    let on = !tags_on(app);
+    let keep = available(app, COMMENT_NEW);
+    app.comments.tags = on;
+    if let Some(o) = app.opened.as_mut().filter(|o| o.doc.comments.show_tags.is_some()) {
+        if keep {
+            let _ = edit_doc::edit(o, t("Tags anzeigen"), true, |tx, _| comments::set_show_tags(tx, on));
+            crate::viewer::sync(app);
+        } else {
+            // a read-only drawing: only what is shown (it is never written)
+            o.doc.comments.show_tags = Some(on);
+        }
+    }
     ui.repass();
 }
 
@@ -175,13 +207,13 @@ fn target_label(doc: &Document, page: u32, shape: Option<u32>) -> String {
 enum Act {
     Add,
     Cancel,
-    Show(u32),
-    Reply(u32),
-    ReplySend(u32),
-    Edit(u32),
-    EditSave(u32),
-    Delete(u32),
-    Done(u32, bool),
+    Show(Key),
+    Reply(Key),
+    ReplySend(Key),
+    Edit(Key),
+    EditSave(Key),
+    Delete(Key),
+    Done(Key, bool),
     CloseBox,
 }
 
@@ -196,9 +228,9 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
     if ui.button(ID_NEW, t("Neuer Kommentar")) & EV_ACT != 0 {
         ui.cmd_run(COMMENT_NEW, 0);
     }
-    let mut tags = app.comments.tags as i32;
+    let mut tags = tags_on(app) as i32;
     if ui.checkbox(ID_TAGS, t("Tags anzeigen"), &mut tags) & EV_ACT != 0 {
-        app.comments.tags = tags != 0;
+        ui.cmd_run(COMMENT_TAGS, 0);
     }
     ui.box_end();
     ui.spacer(6);
@@ -246,7 +278,7 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
         let st = &mut app.comments;
         for (k, (c, depth)) in list.iter().enumerate() {
             let id = ID_LIST + k as u32 * 16;
-            let hl = st.highlight.is_some_and(|h| doc.comments.root_of(c.id) == h) && *depth == 0;
+            let hl = st.highlight == Some((c.page, c.shape)) && *depth == 0;
             let flags = BOX_V | if hl { pad(6) | BOX_CARD } else { 0 };
             ui.next_size(-1, 0);
             ui.box_begin(id, flags, 2);
@@ -265,10 +297,10 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
             ui.box_end();
             if *depth == 0 {
                 if ui.link(id + 1, &target_label(doc, c.page, c.shape), TS_CAPTION) & EV_ACT != 0 {
-                    act = Some(Act::Show(c.id));
+                    act = Some(Act::Show(c.key()));
                 }
             }
-            if st.editing == Some(c.id) {
+            if st.editing == Some(c.key()) {
                 ui.next_size(-1, 60);
                 ui.textbox(id + 2, None, &mut st.edit_text, TB_MULTI | TB_WRAP | TB_SPELL | 8192);
                 if st.focus == id + 2 {
@@ -278,7 +310,7 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
                 ui.box_begin(0, BOX_H, 8);
                 ui.next_flags(ST_ACCENT);
                 if ui.button(id + 3, t("Speichern")) & EV_ACT != 0 {
-                    act = Some(Act::EditSave(c.id));
+                    act = Some(Act::EditSave(c.key()));
                 }
                 if ui.button(id + 4, t("Abbrechen")) & EV_ACT != 0 {
                     act = Some(Act::CloseBox);
@@ -292,27 +324,24 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
                     ui.text(TS_CAPTION | TX_SECONDARY, t("Erledigt"));
                 }
             }
-            if editable && st.editing != Some(c.id) {
+            if editable && st.editing != Some(c.key()) {
                 ui.next_size(-1, 0);
                 ui.box_begin(0, BOX_H | BOX_WRAP, 12);
                 let buttons: [(&str, Act); 4] = [
-                    ("Antworten", Act::Reply(c.id)),
-                    ("Bearbeiten", Act::Edit(c.id)),
-                    ("Löschen", Act::Delete(c.id)),
-                    (if c.done == Some(true) { "Wieder öffnen" } else { "Erledigt" }, Act::Done(c.id, c.done != Some(true))),
+                    ("Antworten", Act::Reply(c.key())),
+                    ("Bearbeiten", Act::Edit(c.key())),
+                    ("Löschen", Act::Delete(c.key())),
+                    // (the file marks every entry on its own)
+                    (if c.done == Some(true) { "Wieder öffnen" } else { "Erledigt" }, Act::Done(c.key(), c.done != Some(true))),
                 ];
                 for (j, (label, a)) in buttons.into_iter().enumerate() {
-                    // replies are not marked done on their own
-                    if *depth > 0 && j == 3 {
-                        continue;
-                    }
                     if ui.link(id + 5 + j as u32, t(label), TS_CAPTION) & EV_ACT != 0 {
                         act = Some(a);
                     }
                 }
                 ui.box_end();
             }
-            if st.reply_to == Some(c.id) {
+            if st.reply_to == Some(c.key()) {
                 ui.next_size(-1, 52);
                 ui.textbox(id + 10, Some(t("Antworten")), &mut st.reply_text, TB_MULTI | TB_WRAP | TB_SPELL | 8192);
                 if st.focus == id + 10 {
@@ -322,7 +351,7 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
                 ui.box_begin(0, BOX_H, 8);
                 ui.next_flags(ST_ACCENT);
                 if ui.button(id + 11, t("Antworten|Senden")) & EV_ACT != 0 {
-                    act = Some(Act::ReplySend(c.id));
+                    act = Some(Act::ReplySend(c.key()));
                 }
                 if ui.button(id + 12, t("Abbrechen")) & EV_ACT != 0 {
                     act = Some(Act::CloseBox);
@@ -367,15 +396,18 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
     }
 }
 
-// the comments of a page as threads: each first comment, then its replies (depth 1)
+// the comments of a page as threads, one per target: the first comment, then its replies (depth 1)
 fn threads(c: &comments::Comments, page: u32) -> Vec<(Comment, usize)> {
-    let mut out = Vec::new();
-    for r in c.roots().filter(|r| r.page == page) {
-        for x in c.thread(r.id) {
-            out.push((x.clone(), if x.id == r.id { 0 } else { 1 }));
-        }
+    let mut of: BTreeMap<Option<u32>, Vec<&Comment>> = BTreeMap::new();
+    for x in c.of_page(page) {
+        of.entry(x.shape).or_default().push(x);
     }
-    out
+    let mut all: Vec<Vec<&Comment>> = of.into_values().collect();
+    for v in &mut all {
+        v.sort_by_key(|x| x.id);
+    }
+    all.sort_by_key(|v| v[0].id);
+    all.into_iter().flat_map(|v| v.into_iter().enumerate().map(|(k, x)| (x.clone(), k.min(1)))).collect()
 }
 
 fn run(app: &mut Diagrammer, ui: &mut Ui, a: Act) {
@@ -391,8 +423,8 @@ fn run(app: &mut Diagrammer, ui: &mut Ui, a: Act) {
             if text.trim().is_empty() {
                 return;
             }
-            if let Ok(id) = edit_doc::edit(o, t("Neuer Kommentar"), true, |tx, _| comments::add(tx, pid, sid, &w, &text, &now)) {
-                st.highlight = Some(id);
+            if edit_doc::edit(o, t("Neuer Kommentar"), true, |tx, _| comments::add(tx, pid, sid, &w, &text, &now)).is_ok() {
+                st.highlight = Some((pid, sid));
             }
             st.new_for = None;
             st.new_text.clear();
@@ -402,7 +434,7 @@ fn run(app: &mut Diagrammer, ui: &mut Ui, a: Act) {
             st.new_text.clear();
         }
         Act::Show(id) => {
-            st.highlight = Some(o.doc.comments.root_of(id));
+            st.highlight = o.doc.comments.get(id).map(|c| (c.page, c.shape));
             show(app, ui, id);
             return;
         }
@@ -414,8 +446,8 @@ fn run(app: &mut Diagrammer, ui: &mut Ui, a: Act) {
         }
         Act::ReplySend(id) => {
             let text = st.reply_text.trim_end().replace("\r\n", "\n");
-            if !text.trim().is_empty() {
-                let _ = edit_doc::edit(o, t("Antworten"), true, |tx, _| comments::reply(tx, id, &w, &text, &now));
+            if let Some(sid) = o.doc.comments.get(id).map(|c| c.shape).filter(|_| !text.trim().is_empty()) {
+                let _ = edit_doc::edit(o, t("Antworten"), true, |tx, _| comments::add(tx, id.0, sid, &w, &text, &now));
             }
             st.reply_to = None;
             st.reply_text.clear();
@@ -449,15 +481,15 @@ fn run(app: &mut Diagrammer, ui: &mut Ui, a: Act) {
     ui.repass();
 }
 
-// the widget id `n` of comment `id`'s widgets (its place in the list of the page shown): 2 its
+// the widget id `n` of comment `key`'s widgets (its place in the list of the page shown): 2 its
 // edit box, 10 its reply box
-fn list_box(doc: &Document, page: u32, id: u32, n: u32) -> u32 {
-    let k = threads(&doc.comments, page).iter().position(|(c, _)| c.id == id).unwrap_or(0);
+fn list_box(doc: &Document, page: u32, key: Key, n: u32) -> u32 {
+    let k = threads(&doc.comments, page).iter().position(|(c, _)| c.key() == key).unwrap_or(0);
     ID_LIST + k as u32 * 16 + n
 }
 
 // a comment's shape selected and in view (its page shown), or its page
-fn show(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
+fn show(app: &mut Diagrammer, ui: &mut Ui, id: Key) {
     let Some(o) = app.opened.as_ref() else { return };
     let Some(c) = o.doc.comments.get(id) else { return };
     let Some(p) = o.doc.page_by_id(c.page) else { return };
@@ -466,10 +498,11 @@ fn show(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
     crate::cmds_text::show_shape(app, ui, k, s);
 }
 
-// the tags of the page shown: (comment to show, the tag's screen rectangle, its QuickInfo)
-fn tags(app: &Diagrammer) -> Vec<(u32, [f32; 4], String)> {
+// the tags of the page shown: (the target: page ID, shape ID; the tag's screen rectangle; its
+// QuickInfo: the newest comment)
+fn tags(app: &Diagrammer) -> Vec<((u32, Option<u32>), [f32; 4], String)> {
     let mut out = Vec::new();
-    if !app.comments.tags {
+    if !tags_on(app) {
         return out;
     }
     let (Some(o), Some(page)) = (app.opened.as_ref(), app.model.page) else { return out };
@@ -480,24 +513,32 @@ fn tags(app: &Diagrammer) -> Vec<(u32, [f32; 4], String)> {
     }
     let vp = app.canvas.vp;
     let size = TAG_DIP * ui_scale(app);
-    let tip = |c: &Comment| -> String {
-        let who = doc.comments.author(c.author).map_or("", |a| a.name.as_str());
-        let n = doc.comments.list.iter().filter(|x| x.page == c.page && x.shape == c.shape).count();
-        let more = if n > 1 { format!("\n{}", tf("{} Kommentare", &[&format!("{n}")])) } else { String::new() };
-        format!("{who}: {}{more}", c.text)
-    };
-    // the page's own comments: at its top left corner
-    if let Some(c) = doc.comments.of_page(pid).filter(|c| c.shape.is_none()).last() {
-        let at = vp.to_screen([0.0, 0.0]);
-        out.push((doc.comments.root_of(c.id), [at[0] + 4.0, at[1] + 4.0, size, size], tip(c)));
+    // the newest comment of each target and how many it has
+    let mut of: BTreeMap<Option<u32>, (&Comment, usize)> = BTreeMap::new();
+    for c in doc.comments.of_page(pid) {
+        let e = of.entry(c.shape).or_insert((c, 0));
+        e.1 += 1;
+        if c.id > e.0.id {
+            e.0 = c;
+        }
     }
-    for sid in doc.comments.tagged(pid) {
-        let Some(s) = doc.shape_by_id(Owner::Page(page), sid) else { continue };
-        let key = key_of(s);
-        let Some(se) = app.model.shapes.iter().find(|x| x.key == key) else { continue };
-        let tr = vp.to_screen([se.bbox[2], se.bbox[1]]);
-        let Some(last) = doc.comments.of_shape(pid, sid).last() else { continue };
-        out.push((doc.comments.root_of(last.id), [tr[0] + 2.0, tr[1] - size - 2.0, size, size], tip(last)));
+    let boxes: BTreeMap<u64, [f32; 4]> = app.model.shapes.iter().map(|x| (x.key, x.bbox)).collect();
+    for (sid, (c, n)) in of {
+        let at = match sid {
+            // the page's own comments: at its top left corner
+            None => {
+                let p = vp.to_screen([0.0, 0.0]);
+                [p[0] + 4.0, p[1] + 4.0]
+            }
+            Some(id) => {
+                let Some(b) = doc.shape_by_id(Owner::Page(page), id).and_then(|s| boxes.get(&key_of(s))) else { continue };
+                let p = vp.to_screen([b[2], b[1]]);
+                [p[0] + 2.0, p[1] - size - 2.0]
+            }
+        };
+        let who = doc.comments.author(c.author).map_or("", |a| a.name.as_str());
+        let more = if n > 1 { format!("\n{}", tf("{} Kommentare", &[&format!("{n}")])) } else { String::new() };
+        out.push(((pid, sid), [at[0], at[1], size, size], format!("{who}: {}{more}", c.text)));
     }
     out
 }
@@ -515,7 +556,7 @@ fn inside(r: &[f32; 4], x: f32, y: f32) -> bool {
 pub(crate) fn tag_tip(app: &Diagrammer, ui: &Ui) -> Option<(u64, String)> {
     let (mx, my) = ui.mouse();
     let (x, y) = (mx as f32 + 0.5, my as f32 + 0.5);
-    tags(app).into_iter().find(|(_, r, _)| inside(r, x, y)).map(|(id, _, tip)| (TAG_PART | id as u64, tip))
+    tags(app).into_iter().find(|(_, r, _)| inside(r, x, y)).map(|(id, _, tip)| (TAG_PART | id.1.map_or(0, |s| s as u64 + 1), tip))
 }
 
 /// the tags on the canvas; a click on one opens the pane at its thread

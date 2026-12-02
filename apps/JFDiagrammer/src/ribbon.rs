@@ -289,20 +289,21 @@ static DATA: [Group; 5] = [
 ];
 
 // (JD19) Überprüfen as Visio's (A 185624): Kommentare (JD20), Berichte (RU-06)
-// (JD20 spell) Dokumentprüfung (RU-01) first, Sprache (RU-04) before Kommentare; Visio 16's
+// (JD20 spell) Rechtschreibung (RU-01; the group's name as in Visio 16) first, Sprache (RU-04) before Kommentare; Visio 16's
 // Übersetzen is left out (an online service)
 // i18n
 static REVIEW: [Group; 5] = [
     // (JD20 spell)
-    Group("Dokumentprüfung", 0, &[Col::Big(SPELLING)]),
+    Group("Rechtschreibung", 0, &[Col::Big(SPELLING)]),
     // (JD20 a11y) Barrierefreiheit (RU-03), before Kommentare
     Group("Barrierefreiheit", 0, &[Col::Big(A11Y_CHECK)]),
     // (JD20 spell)
     Group("Sprache", 0, &[Col::BigMenu(LANGUAGE, &LANGUAGE_MENU)]),
-    // (JD20 Kommentare) the pane and the tags
-    Group("Kommentare", 0, &[Col::Big(COMMENT_NEW), Col::Small(&[Sm::Check(COMMENTS_PANE), Sm::Check(COMMENT_TAGS)])]),
+    // (JD20 Kommentare) the pane, its menu with the tags
+    Group("Kommentare", 0, &[Col::Big(COMMENT_NEW), Col::BigSplit(COMMENTS_PANE, &COMMENTS_MENU)]),
     Group("Berichte", 0, &[Col::Big(REPORTS)]),
 ];
+static COMMENTS_MENU: [It; 2] = [C(COMMENTS_PANE), C(COMMENT_TAGS)];
 
 // i18n
 static VIEW: [Group; 4] = [
