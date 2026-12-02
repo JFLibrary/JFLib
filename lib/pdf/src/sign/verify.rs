@@ -27,7 +27,9 @@
 //                Trust::ocsp about the signer, its issuer that of the path, checked with
 //                x509::ocsp::check: revoked (the earliest time any says) before that time:
 //                Invalid; none: reported (Unknown with Trust::require_revocation); CRLs are
-//                reported, not checked.  A document time stamp's TSA alike
+//                reported, not checked.  The CAs between it and the anchor alike (revoked:
+//                Invalid, whatever the signer's answer; Trust::require_revocation wants a Good
+//                answer for each).  A document time stamp's TSA and its CAs alike
 //   changes      the revision it signs against the document now (diff.rs); a change above what
 //                the document's certification allows (approval signatures without one: 3,
 //                annotations) or touching a field its FieldMDP lock covers (the /Reference of
@@ -39,6 +41,7 @@
 
 use alloc::collections::BTreeSet;
 use alloc::format;
+use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -131,7 +134,8 @@ pub struct Timestamp {
     /// Unix seconds
     pub time: i64,
     pub tsa: Cert,
-    /// whether the TSA's chain reaches an anchor (and the time is not after the check's)
+    /// whether the TSA's chain reaches an anchor, and the time lies at most CLOCK_SKEW after
+    /// the time of the check
     pub trust: Result<(), String>,
 }
 
@@ -153,8 +157,9 @@ pub struct SignatureCheck {
     pub revisions: usize,
     /// the whole file is signed (no revision after it)
     pub covers_file: bool,
-    /// what changed after it (when the comparison ran out: those found from then on may be
-    /// ones it could not compare; the status says Unknown then)
+    /// what changed after it.  When the comparison ran out, those found from then on may be
+    /// ones it could not compare: the status is Invalid when a change it found before decides,
+    /// else Unknown
     pub changes: Vec<Change>,
 }
 
@@ -166,15 +171,19 @@ pub struct Report {
     pub complete: bool,
 }
 
-/// a signature field: its full name, its dictionary and reference, its signature dictionary
-/// and that one's reference (None: direct in the field)
+/// a signature field: its full name, its dictionary, its signature dictionary and that one's
+/// reference (None: direct), and the field object /V is written in (the field, or the parent
+/// it inherits /V from; None: a direct one)
 struct SigField {
     name: String,
     field: Dict,
-    field_ref: Option<Ref>,
     sig: Dict,
     sig_ref: Option<Ref>,
+    holder: Option<Ref>,
 }
+
+/// what the full names of the fields walked may hold together
+const NAME_BUDGET: usize = 16 << 20;
 
 fn hex_value(c: u8) -> Option<u8> {
     match c {
@@ -189,7 +198,15 @@ fn hex_value(c: u8) -> Option<u8> {
 fn byte_range(doc: &Document, sig: &Dict) -> Result<[usize; 4], String> {
     let bad = || String::from("a /ByteRange that is not four integers from 0");
     let Object::Array(a) = doc.resolve(sig.get("ByteRange").ok_or_else(bad)?) else { return Err(bad()) };
-    let v: Vec<usize> = a.iter().map(|o| doc.resolve(o).as_int().and_then(|n| usize::try_from(n).ok())).collect::<Option<_>>().ok_or_else(bad)?;
+    // integers: a real (0.0) is no offset, even when it has no fraction
+    let v: Vec<usize> = a
+        .iter()
+        .map(|o| match doc.resolve(o) {
+            Object::Int(n) => usize::try_from(n).ok(),
+            _ => None,
+        })
+        .collect::<Option<_>>()
+        .ok_or_else(bad)?;
     <[usize; 4]>::try_from(v).map_err(|_| bad())
 }
 
@@ -252,11 +269,13 @@ fn structure(data: &[u8], br: [usize; 4], contents: &[u8], token: Option<(usize,
     if gap.len() < 2 || gap[0] != b'<' || gap[gap.len() - 1] != b'>' {
         return Err(String::from("the gap of /ByteRange is not the signature's hex string"));
     }
-    let digits: Vec<u8> = gap[1..gap.len() - 1].iter().copied().filter(|c| !c.is_ascii_whitespace()).collect();
-    if digits.len() % 2 != 0 || digits.chunks(2).any(|p| hex_value(p[0]).is_none() || hex_value(p[1]).is_none()) {
+    // white space as PDF has it (NUL and form feed too); an odd last digit stands for x0
+    // (ISO 32000-2, 7.3.4.3), as the lexer reads it; anything else is no hex string
+    let digits: Vec<u8> = gap[1..gap.len() - 1].iter().copied().filter(|&c| !lex::is_ws(c)).collect();
+    if digits.iter().any(|&c| hex_value(c).is_none()) {
         return Err(String::from("the gap of /ByteRange is not a hex string"));
     }
-    let value: Vec<u8> = digits.chunks(2).map(|p| hex_value(p[0]).unwrap_or(0) << 4 | hex_value(p[1]).unwrap_or(0)).collect();
+    let value: Vec<u8> = digits.chunks(2).map(|p| hex_value(p[0]).unwrap_or(0) << 4 | p.get(1).and_then(|&c| hex_value(c)).unwrap_or(0)).collect();
     if value != contents {
         return Err(String::from("the gap of /ByteRange is not this signature's /Contents"));
     }
@@ -319,8 +338,10 @@ impl Lock {
     }
 }
 
-/// the signature fields (/FT /Sig, inherited too, with a dictionary as /V), and whether all
-/// the form was walked (a branch deeper than 32 is left out, at most 100 000 nodes)
+/// the terminal signature fields (/FT /Sig and a dictionary as /V, both inherited too: the
+/// nearest /V counts), and whether all the form was walked (a branch deeper than 32 is left
+/// out; at most 100 000 nodes, NAME_BUDGET bytes of full names).  A parent's name and what it
+/// passes on are shared by its kids, as Document::fields does
 fn sig_fields(doc: &Document) -> (Vec<SigField>, bool) {
     let mut out = Vec::new();
     let form = match doc.catalog().get("AcroForm").map(|f| doc.resolve(f)) {
@@ -328,11 +349,14 @@ fn sig_fields(doc: &Document) -> (Vec<SigField>, bool) {
         _ => return (out, true),
     };
     let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return (out, true) };
-    let mut stack: Vec<(Object, String, bool, u32)> = roots.into_iter().rev().map(|o| (o, String::new(), false, 0)).collect();
+    // (field, parent's full name, its /FT is /Sig, its /V as written and the object it is in)
+    type Up = (Object, Rc<str>, bool, Option<(Rc<Object>, Option<Ref>)>, u32);
+    let mut stack: Vec<Up> = roots.into_iter().rev().map(|o| (o, Rc::from(""), false, None, 0)).collect();
     let mut seen = BTreeSet::new();
     let mut work = 0;
+    let mut names_left = NAME_BUDGET;
     let mut complete = true;
-    while let Some((o, parent, parent_sig, depth)) = stack.pop() {
+    while let Some((o, parent, parent_sig, inherited, depth)) = stack.pop() {
         work += 1;
         if work > 100_000 {
             return (out, false);
@@ -348,28 +372,40 @@ fn sig_fields(doc: &Document) -> (Vec<SigField>, bool) {
             }
         }
         let Object::Dict(d) = doc.resolve(&o) else { continue };
-        let name = match d.get("T").map(|t| doc.resolve(t)) {
+        let name: Rc<str> = match d.get("T").map(|t| doc.resolve(t)) {
             Some(Object::String(s)) => {
                 let t = crate::read::text_string(&s);
-                if parent.is_empty() { t } else { format!("{parent}.{t}") }
+                if parent.is_empty() { Rc::from(t) } else { Rc::from(format!("{parent}.{t}")) }
             }
             _ => parent.clone(),
         };
+        if name.len() > names_left {
+            return (out, false);
+        }
+        names_left -= name.len();
         let is_sig = match d.name("FT") {
             Some(ft) => ft == b"Sig",
             None => parent_sig,
         };
-        if let Some(Object::Array(kids)) = d.get("Kids").map(|k| doc.resolve(k)) {
-            for k in kids.into_iter().rev() {
-                stack.push((k, name.clone(), is_sig, depth + 1));
+        let v = match d.get("V") {
+            Some(x) => Some((Rc::new(x.clone()), field_ref)),
+            None => inherited,
+        };
+        // kids that are fields (they have /T); kids without are this field's widgets
+        let kids = match d.get("Kids").map(|k| doc.resolve(k)) {
+            Some(Object::Array(a)) => a,
+            _ => Vec::new(),
+        };
+        let field_kids: Vec<Object> = kids.into_iter().filter(|k| doc.resolve(k).as_dict().is_some_and(|kd| kd.contains("T"))).collect();
+        if !field_kids.is_empty() {
+            for k in field_kids.into_iter().rev() {
+                stack.push((k, name.clone(), is_sig, v.clone(), depth + 1));
             }
-        }
-        if !is_sig {
             continue;
         }
-        let v = d.get("V").cloned().unwrap_or_default();
-        if let Object::Dict(sig) = doc.resolve(&v) {
-            out.push(SigField { name, field: d, field_ref, sig, sig_ref: v.as_ref() });
+        let (true, Some((raw, holder))) = (is_sig, v) else { continue };
+        if let Object::Dict(sig) = doc.resolve(&raw) {
+            out.push(SigField { name: String::from(&*name), field: d, sig, sig_ref: Object::as_ref(&raw), holder });
         }
     }
     (out, complete)
@@ -442,6 +478,21 @@ fn revocation_of(cert: &Cert, issuer: &Cert, ocsps: &[Vec<u8>], now: i64, at: i6
     }
 }
 
+/// the CAs of a path below its anchor (path[1..], not the last), each against its issuer on
+/// the path: why one was revoked at `at` or before (None: none was), and whether every one has
+/// a Good answer
+fn path_revocation(path: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64) -> (Option<String>, bool) {
+    let mut all_good = true;
+    for w in path.windows(2).skip(1) {
+        match revocation_of(&w[0], &w[1], ocsps, now, at) {
+            Revocation::Revoked(t) if t <= at => return (Some(format!("the certificate of the CA {} on its path was revoked by then", w[0].subject_cn)), false),
+            Revocation::Good(_) => {}
+            _ => all_good = false,
+        }
+    }
+    (None, all_good)
+}
+
 /// the issuer of `cert` on its path (verify_path), else one among `certs` that signed it
 fn issuer_of(path: &[Cert], cert: &Cert, certs: &[Cert]) -> Option<Cert> {
     match path.get(1) {
@@ -488,7 +539,7 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
             Some(&(crate::read::xref::Entry::At(o), g)) if g == r.generation => Some(o),
             _ => None,
         };
-        let token = match (f.sig_ref, f.field_ref) {
+        let token = match (f.sig_ref, f.holder) {
             (Some(r), _) => offset(r).and_then(|o| contents_token(data, o, &[b"Contents"])),
             (None, Some(r)) => offset(r).and_then(|o| contents_token(data, o, &[b"V", b"Contents"])),
             (None, None) => None,
@@ -512,11 +563,16 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
                 Ok(old) => {
                     // FieldMDP: the signature's /Reference, and the field's /Lock as it was signed
                     let mut locks: Vec<Lock> = transform(doc, &f.sig, "FieldMDP").map(|p| Lock::of(doc, &p)).into_iter().collect();
-                    let (old_fields, _) = sig_fields(&old);
-                    if let Some(of) = old_fields.iter().find(|o| o.name == f.name) {
-                        if let Some(Object::Dict(l)) = of.field.get("Lock").map(|l| old.resolve(l)) {
-                            locks.push(Lock::of(&old, &l));
+                    let (old_fields, old_whole) = sig_fields(&old);
+                    // the field not found in a form walked only in part: its /Lock is not known
+                    let mut lock_known = true;
+                    match old_fields.iter().find(|o| o.name == f.name) {
+                        Some(of) => {
+                            if let Some(Object::Dict(l)) = of.field.get("Lock").map(|l| old.resolve(l)) {
+                                locks.push(Lock::of(&old, &l));
+                            }
                         }
+                        None => lock_known = old_whole,
                     }
                     let is_locked = |n: &str| locks.iter().any(|l| l.covers(n));
                     let d = diff::changes(&old, doc, &is_locked);
@@ -542,6 +598,8 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
                             check.status = Status::Invalid(format!("changed after signing: {}", proven.join("; ")));
                         } else if !d.complete && check.status == Status::Valid {
                             check.status = Status::Unknown(if unproven.is_empty() { String::from("the changes after it are more than can be compared") } else { format!("the changes after it are more than can be compared (perhaps: {})", unproven.join("; ")) });
+                        } else if !lock_known && check.status == Status::Valid {
+                            check.status = Status::Unknown(String::from("its field is not found in the signed revision's form (larger than is walked): its /Lock is not known"));
                         }
                     }
                     check.changes = d.changes;
@@ -630,11 +688,16 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
             return Status::Invalid(String::from("the signer's certificate was revoked when it signed"));
         }
     }
+    // the CAs between it and the anchor, whatever the signer's answer says
+    let (ca_revoked, cas_good) = path_revocation(path.as_deref().unwrap_or(&[]), &ocsps, now, at);
+    if let Some(why) = ca_revoked {
+        return Status::Invalid(why);
+    }
     if let Err(e) = &check.chain {
         return Status::Unknown(format!("its certificate: {e}"));
     }
-    if trust.require_revocation && !matches!(check.revocation, Revocation::Good(_)) {
-        return Status::Unknown(String::from("no revocation information about its certificate"));
+    if trust.require_revocation && !(matches!(check.revocation, Revocation::Good(_)) && cas_good) {
+        return Status::Unknown(String::from("no revocation information about its certificate or a CA on its path"));
     }
     Status::Valid
 }
@@ -672,11 +735,15 @@ fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust
             return Status::Invalid(String::from("the TSA's certificate was revoked when it stamped"));
         }
     }
+    let (ca_revoked, cas_good) = path_revocation(&v.path, &ocsps, now, at);
+    if let Some(why) = ca_revoked {
+        return Status::Invalid(why);
+    }
     if let Err(e) = trusted {
         return Status::Unknown(format!("its TSA: {e}"));
     }
-    if trust.require_revocation && !matches!(check.revocation, Revocation::Good(_)) {
-        return Status::Unknown(String::from("no revocation information about its TSA's certificate"));
+    if trust.require_revocation && !(matches!(check.revocation, Revocation::Good(_)) && cas_good) {
+        return Status::Unknown(String::from("no revocation information about its TSA's certificate or a CA on its path"));
     }
     Status::Valid
 }

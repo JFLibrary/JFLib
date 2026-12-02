@@ -16,7 +16,8 @@
 //               field's definition, widgets added or taken out, new fields that are no signature
 //               fields, a locked field's value or signature (never allowed)
 //
-// What is compared is bounded (a work budget, nesting 40 deep, a form 32 deep): past it the
+// What is compared is bounded (a work budget, nesting 40 deep, a form 32 deep and its names in
+// 16 MiB; two fields of one full name are a form it cannot compare either): past it the
 // comparison is incomplete, and what it found from there on is not proven (a difference may be
 // one it could not compare; verify says Unknown then, unless a change before it decides).
 // Objects nothing reaches do not count.  A page that something refers to (a widget's /P, a
@@ -25,6 +26,7 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
+use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -162,19 +164,24 @@ fn dict_of(doc: &Document, o: Option<&Object>) -> Dict {
 /// is a terminal one, its widgets that are no fields (direct or by reference)
 struct FieldNode {
     dict: Dict,
-    ft: Option<Vec<u8>>,
+    ft: Option<Rc<[u8]>>,
     widgets: Vec<Dict>,
 }
 
+/// what the full names of the fields walked may hold together
+const NAME_BUDGET: usize = 16 << 20;
+
 /// the fields by full name, and whether all were walked (false: a branch deeper than 32, more
-/// than 200 000 nodes)
+/// than 200 000 nodes or NAME_BUDGET bytes of names, two fields of one full name: which of
+/// them is the field is not known).  A parent's name and /FT are shared by its kids
 fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
     let mut out = BTreeMap::new();
     let form = dict_of(doc, doc.catalog().get("AcroForm"));
     let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return (out, true) };
-    let mut stack: Vec<(Object, String, Option<Vec<u8>>, u32)> = roots.into_iter().rev().map(|o| (o, String::new(), None, 0)).collect();
+    let mut stack: Vec<(Object, Rc<str>, Option<Rc<[u8]>>, u32)> = roots.into_iter().rev().map(|o| (o, Rc::from(""), None, 0)).collect();
     let mut seen: BTreeSet<Ref> = BTreeSet::new();
     let mut work = 0u32;
+    let mut names_left = NAME_BUDGET;
     let mut complete = true;
     while let Some((o, parent, ft, depth)) = stack.pop() {
         work += 1;
@@ -191,14 +198,18 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
             }
         }
         let d = dict_of(doc, Some(&o));
-        let name = match d.get("T").map(|t| doc.resolve(t)) {
+        let name: Rc<str> = match d.get("T").map(|t| doc.resolve(t)) {
             Some(Object::String(s)) => {
                 let t = text_string(&s);
-                if parent.is_empty() { t } else { format!("{parent}.{t}") }
+                if parent.is_empty() { Rc::from(t) } else { Rc::from(format!("{parent}.{t}")) }
             }
             _ => parent.clone(),
         };
-        let ft = d.name("FT").map(<[u8]>::to_vec).or(ft);
+        if name.len() > names_left {
+            return (out, false);
+        }
+        names_left -= name.len();
+        let ft: Option<Rc<[u8]>> = d.name("FT").map(Rc::from).or(ft);
         let kids = match doc.resolve(d.get("Kids").unwrap_or(&Object::Null)) {
             Object::Array(a) => a,
             _ => Vec::new(),
@@ -208,7 +219,11 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
         for k in field_kids.into_iter().rev() {
             stack.push((k, name.clone(), ft.clone(), depth + 1));
         }
-        out.insert(name, FieldNode { dict: d, ft, widgets });
+        // a second field of a name already taken (a clone appended after the signature): the
+        // comparison cannot tell which one is the field
+        if out.insert(String::from(&*name), FieldNode { dict: d, ft, widgets }).is_some() {
+            complete = false;
+        }
     }
     (out, complete)
 }

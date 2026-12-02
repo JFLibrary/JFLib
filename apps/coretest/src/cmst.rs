@@ -151,6 +151,14 @@ fn review(t: &mut T) {
     let big = "x".repeat(8_400_000);
     t.check("review: a name past 16 MiB not built", pkcs12::build_with(&pk, &pc, &[], "pw", Some(&big), 1, &mut xorshift(7)).is_none());
     t.check("review: OpenSSL's cms_ber.p7s is BER of indefinite length", F_CMS_BER.get(1) == Some(&0x80));
+    // the second round: a negative nonce answered as it came; a file without a MAC says so
+    let negative = der::seq(&[&der::small_int(1), &der::seq(&[&cms::digest_alg_id(HashAlg::Sha256).unwrap_or_default(), &der::octets(&digest)]), &der::tlv(der::INTEGER, &[0x80, 1, 2, 3]), &der::boolean(true)]);
+    let nonce = TimeStampResp::parse(&raw(&negative)).and_then(|r| r.token).and_then(|tk| SignedData::parse(&tk)).and_then(|s| s.econtent).and_then(|e| cms::TstInfo::parse(&e)).and_then(|i| i.nonce);
+    t.eq("review: a negative nonce answered with its sign", nonce, Some(vec![0x80, 1, 2, 3]));
+    t.check("review: our PKCS #12 is authenticated", pkcs12::parse(&p12, "pw").is_ok_and(|p| p.authenticated));
+    if parts.len() == 3 {
+        t.check("review: without its MacData it is read, not authenticated", pkcs12::parse(&pfx(&parts[..2]), "pw").is_ok_and(|p| !p.authenticated));
+    }
 }
 
 /// an extended key usage extension of these purposes

@@ -44438,8 +44438,9 @@ KU_NON_REPUDIATION: u8 = 0x40
     the latter); a certificate without that extension passes
   - `TimeStamp` -- a time-stamping authority (RFC 3161 2.3): exactly one extended key usage,
     id-kp-timeStamping, and the extension critical; a key usage extension, when there is
-    one, with digitalSignature or nonRepudiation (without it: passes).  A CA above it has no
-    extended key usage, anyExtendedKeyUsage or timeStamping
+    one, with digitalSignature or nonRepudiation (without it: passes).  A CA above it has
+    either no extended key usage extension, or one that holds anyExtendedKeyUsage or
+    timeStamping
 
 - **`enum PubKey`**
   a public key
@@ -44845,9 +44846,11 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
 
 - **`fn new(now: i64, serial: u64) -> TimeStampBuilder`**
 - **`fn tst_info(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Option<Vec<u8>>`**
-  the TSTInfo of an imprint (None for a digest it cannot name)
+  the TSTInfo of an imprint; `nonce` big-endian, unsigned (None for a digest it cannot
+  name)
 - **`fn token(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>, tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Option<Vec<u8>>`**
-  a token over an imprint, signed by `tsa` (its certificate and `chain` in it) with `key`
+  a token over an imprint, signed by `tsa` (its certificate and `chain` in it) with `key`;
+  `nonce` big-endian, unsigned
 - **`fn respond(&self, req: &[u8], tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Vec<u8>`**
   the answer to a TimeStampReq (RFC 3161 2.4): granted with a token, its certificates in
   it when certReq asks for them; or a rejection with its failInfo: badRequest for one it
@@ -45237,7 +45240,7 @@ Source: [`lib/x509/pkcs12.rs`](../lib/x509/pkcs12.rs)
 pkcs12 -- PKCS #12 files (.p12, .pfx; RFC 7292): a private key with its certificate and chain,
 as CAs hand out certificates for signing documents and as systems export them
 
-  let p = pkcs12::parse(&bytes, "password")?;    // Pkcs12 { key, cert, chain, name }
+  let p = pkcs12::parse(&bytes, "password")?;    // Pkcs12 { key, cert, chain, name, authenticated }
   let bytes = pkcs12::build(&key, &cert, &chain, "password", Some("name"), &mut rand)?;
 
 Read: the integrity MAC (HMAC with the key of RFC 7292's Appendix B over SHA-1, SHA-256,
@@ -45248,7 +45251,9 @@ its certificate are paired by localKeyId, else by the public key.  The old schem
 itself (3DES, RC2: `openssl pkcs12 -legacy`, older Windows exports) are refused with an error
 that says so; `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`
 converts such a file.  At most 2 000 000 iterations are taken (a file asking for more would
-keep a program busy), 16 MiB, 256 bags.
+keep a program busy), 16 MiB, 256 bags, 4 private keys (the first with a certificate is
+taken; a kind not supported is passed over).  A file without a MAC is read, and says so
+(`authenticated` false): nothing protects its certificates then.
 
 Written: the key in a shrouded key bag (PBES2: PBKDF2-HMAC-SHA-256, AES-256-CBC), the
 certificates in plain bags, localKeyId the SHA-1 of the certificate, the MAC HMAC-SHA-256;
@@ -45271,6 +45276,8 @@ MAX_ITERATIONS: u64 = 2_000_000
   - `cert: Cert`
   - `chain: Vec<Cert>`
   - `name: Option<String>`
+  - `authenticated: bool` -- the file had a MAC and it matched: false for a file without one (openssl -nomac),
+    whose unencrypted parts (the certificates) anyone may have changed
 
 - **`fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String>`**
   the key, its certificate and the others of a PKCS #12 file, opened with `password`
@@ -71513,7 +71520,9 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
   the key, its certificate and the chain above it; Error::Invalid when the certificate is
   not of the key
 - **`fn from_pkcs12(bytes: &[u8], password: &str) -> Result<KeySigner, String>`**
-  the key and certificates of a PKCS #12 file (x509::pkcs12); the error says why not
+  the key and certificates of a PKCS #12 file (x509::pkcs12); the error says why not.  A
+  file without a MAC is refused: its certificates are not protected (x509::pkcs12::parse
+  and KeySigner::new take it, for whoever has checked them otherwise)
 - **`fn with_alg(mut self, alg: SigAlg) -> KeySigner`**
   another algorithm the key makes (RSA-PSS, ECDSA with another hash)
 - **`fn with_seed(mut self, seed: [u8; 32]) -> KeySigner`**
@@ -71650,7 +71659,9 @@ signature, in this order (the first failure decides):
                Trust::ocsp about the signer, its issuer that of the path, checked with
                x509::ocsp::check: revoked (the earliest time any says) before that time:
                Invalid; none: reported (Unknown with Trust::require_revocation); CRLs are
-               reported, not checked.  A document time stamp's TSA alike
+               reported, not checked.  The CAs between it and the anchor alike (revoked:
+               Invalid, whatever the signer's answer; Trust::require_revocation wants a Good
+               answer for each).  A document time stamp's TSA and its CAs alike
   changes      the revision it signs against the document now (diff.rs); a change above what
                the document's certification allows (approval signatures without one: 3,
                annotations) or touching a field its FieldMDP lock covers (the /Reference of
@@ -71710,7 +71721,8 @@ CLOCK_SKEW: i64 = 300
   a time stamp checked
   - `time: i64` -- Unix seconds
   - `tsa: Cert`
-  - `trust: Result<(), String>` -- whether the TSA's chain reaches an anchor (and the time is not after the check's)
+  - `trust: Result<(), String>` -- whether the TSA's chain reaches an anchor, and the time lies at most CLOCK_SKEW after
+    the time of the check
 
 - **`struct SignatureCheck`**
   - `field: String`
@@ -71725,8 +71737,9 @@ CLOCK_SKEW: i64 = 300
   - `revision: usize` -- the revision it signs (1: the first) and how many the file has
   - `revisions: usize`
   - `covers_file: bool` -- the whole file is signed (no revision after it)
-  - `changes: Vec<Change>` -- what changed after it (when the comparison ran out: those found from then on may be
-    ones it could not compare; the status says Unknown then)
+  - `changes: Vec<Change>` -- what changed after it.  When the comparison ran out, those found from then on may be
+    ones it could not compare: the status is Invalid when a change it found before decides,
+    else Unknown
 
 - **`struct Report`**
   the signatures of a document checked, in the order of their revisions

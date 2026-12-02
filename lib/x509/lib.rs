@@ -123,8 +123,9 @@ pub enum Usage {
     Document,
     /// a time-stamping authority (RFC 3161 2.3): exactly one extended key usage,
     /// id-kp-timeStamping, and the extension critical; a key usage extension, when there is
-    /// one, with digitalSignature or nonRepudiation (without it: passes).  A CA above it has no
-    /// extended key usage, anyExtendedKeyUsage or timeStamping
+    /// one, with digitalSignature or nonRepudiation (without it: passes).  A CA above it has
+    /// either no extended key usage extension, or one that holds anyExtendedKeyUsage or
+    /// timeStamping
     TimeStamp,
 }
 

@@ -59,7 +59,7 @@ def p12_files(d):
     for name, extra in (("default", []), ("sha1mac", ["-macalg", "sha1"]), ("aes128", ["-keypbe", "AES-128-CBC", "-certpbe", "AES-128-CBC"]), ("pbmac1", ["-pbmac1_pbkdf2"]), ("nomac", ["-nomac"]), ("legacy", ["-legacy"])):
         ok, _ = openssl(d, *base, *extra, "-out", f"p12_{name}.p12")
         if ok:
-            out[f"openssl {name}"] = (d / f"p12_{name}.p12", name != "legacy")
+            out[f"openssl {name}"] = (d / f"p12_{name}.p12", name not in ("legacy", "nomac"))
     ok, _ = openssl(d, "pkcs12", "-export", "-inkey", "rsa.key", "-in", "rsa.pem", "-certfile", "ca.pem", "-passout", "pass:geheim", "-out", "p12_rsa.p12")
     if ok:
         out["openssl rsa"] = (d / "p12_rsa.p12", True)
@@ -177,12 +177,14 @@ def cases(a, d, check, chosen, q):
     enc = d / "form_enc.pdf"
     run(a.exe, "--encrypt", enc, "--what", "form", "--cipher", "aes256", "--user", "u", "--owner", "o")
     p12s = p12_files(d)
-    # every PKCS #12 file signs, but the legacy one, which says what to do
+    # every PKCS #12 file signs, but the legacy one, which says what to do, and the one without a
+    # MAC (its certificates unprotected)
     for name, (f, good) in p12s.items():
         out = d / f"signed_{name.replace(' ', '_')}.pdf"
         r = run(a.exe, "--sign", form, "--out", out, "--p12", f, "--p12-password", "geheim", "--field", "sig")
         if not good:
-            check(f"sign {name}: refused with what to do", r.returncode != 0 and "legacy" in r.stdout, r.stdout)
+            why = "without a MAC" if name.endswith("nomac") else "legacy"
+            check(f"sign {name}: refused with what to do", r.returncode != 0 and why in r.stdout, r.stdout)
             continue
         if not check(f"sign {name}: signed", r.returncode == 0, r.stdout):
             continue

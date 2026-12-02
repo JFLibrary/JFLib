@@ -813,7 +813,9 @@ fn review(t: &mut T, p: &Pki, form: &[u8]) {
             pd.insert("Annots", Object::Ref(x));
             u.set(pg, Object::Dict(pd))
         });
-        t.check("review: /Annots that is no array: an error", odd.and_then(|x| sign_bytes(&x, &s, &o, |_| Ok(()))).is_err());
+        if let Some(odd) = t.ok("review: a page whose /Annots is a dictionary", odd) {
+            t.check("review: /Annots that is no array: an error", sign_bytes(&odd, &s, &o, |_| Ok(())).is_err_and(|e| e.contains("no array")));
+        }
     }
     let kid = update(form, |u| {
         let pg = u.document().pages()[0].obj.ok_or(damaged("page"))?;
@@ -840,6 +842,84 @@ fn review(t: &mut T, p: &Pki, form: &[u8]) {
     });
     t.eq("review: a signature field's direct widget gets its appearance", has_ap, Some(true));
     t.check("review: and the signature is valid", r.is_ok_and(|d| check_at(&d, p, NOW + 60).signatures.iter().any(|s| s.field == "kind" && valid(s))));
+    review2(t, p, form, &s, &b);
+}
+
+/// basic constraints of a CA without a path length (CertBuilder's CAs have 0)
+fn any_path() -> Vec<u8> {
+    x509::extension(&[2, 5, 29, 19], true, &der::seq(&[&der::boolean(true)]))
+}
+
+/// the review's second round
+fn review2(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner, b: &[u8]) {
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    let word = |r: Result<Option<sign::SignatureCheck>, String>| r.ok().flatten().map(|s| verdict(&s));
+    // /ByteRange of a real, the hex of /Contents with a NUL (PDF's white space) and an odd digit
+    let real = resign(b.to_vec(), p, |l0, s1, l1| format!("[0.0 {l0} {s1} {l1}]"));
+    t.eq("review 2: a /ByteRange that begins with 0.0 is invalid", word(real.and_then(|x| first(&x))), Some("invalid"));
+    if let Some(ci) = b.windows(11).rposition(|w| w == b"/Contents <") {
+        let gt = ci + 10 + b[ci + 10..].iter().position(|&c| c == b'>').unwrap_or(0);
+        let mut x = b.to_vec();
+        x[gt - 1] = 0;
+        t.eq("review 2: a NUL in the hex of /Contents is white space", word(first(&x)), Some("valid"));
+        x[gt - 1] = b'g';
+        t.eq("review 2: a g in the hex of /Contents is invalid", word(first(&x)), Some("invalid"));
+    }
+    // a parent field with /FT /Sig and /V, its kid without: the kid is the signature field
+    let parent = update(b, |u| {
+        let sig = field_named(u, "sig").ok_or(damaged("no field sig"))?;
+        let v = dict_of(u, sig).get("V").cloned().ok_or(damaged("no /V"))?;
+        let mut kid = Dict::new();
+        kid.insert("T", Object::String(b"freigabe".to_vec()));
+        let kr = u.add(Object::Dict(kid))?;
+        let mut d = Dict::new();
+        d.insert("FT", Object::name("Sig"));
+        d.insert("T", Object::String(b"gruppe".to_vec()));
+        d.insert("V", v);
+        d.insert("Kids", Object::Array(vec![Object::Ref(kr)]));
+        let pr = u.add(Object::Dict(d))?;
+        add_field_first(u, pr)
+    });
+    let names: Vec<String> = parent.and_then(|x| open(&x)).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().map(|s| s.field).collect()).unwrap_or_default();
+    t.check(&format!("review 2: an inherited /V is the terminal field's ({names:?})"), names.iter().any(|n| n == "gruppe.freigabe") && !names.iter().any(|n| n == "gruppe"));
+    // a field changed and a clone of it as it was appended to /Fields: two of one name
+    let o1 = SignOptions { certify: Some(Mdp::NoChanges), ..opts("sig") };
+    if let Some(c1) = t.ok("review 2: certified with 1", sign_bytes(form, s, &o1, |_| Ok(()))) {
+        let twin = update(&c1, |u| {
+            let f = field_named(u, "code").ok_or(damaged("no field code"))?;
+            let old = dict_of(u, f);
+            let clone = u.add(Object::Dict(old.clone()))?;
+            let mut changed = old;
+            changed.insert("V", Object::String(b"XY".to_vec()));
+            u.set(f, Object::Dict(changed))?;
+            let (ar, mut acro, mut fields) = acroform(u)?;
+            fields.push(Object::Ref(clone));
+            acro.insert("Fields", Object::Array(fields));
+            u.set(ar, Object::Dict(acro))
+        });
+        t.eq("review 2: a field changed behind a clone of one name: unknown", word(twin.and_then(|x| first(&x))), Some("unknown"));
+    }
+    // a CA between the signer and the anchor: revoked is invalid, whatever the signer's answer;
+    // required, its answer too
+    let root_key = ec(40);
+    let root = cert(&root_key, "JFLib Path Root", 40, None, true, &[any_path()], NOW - 86_400, NOW + 3650 * 86_400);
+    let inter_key = ec(41);
+    let inter = cert(&inter_key, "JFLib Path CA", 41, Some((&root, &root_key)), true, &[], NOW - 86_400, NOW + 3650 * 86_400);
+    let leaf_key = ec(42);
+    let leaf = cert(&leaf_key, "Path Signer", 42, Some((&inter, &inter_key)), false, &[eku(DOC_SIGNING, false)], NOW - 86_400, NOW + 365 * 86_400);
+    if let Some(ls) = t.ok("review 2: a signer below a CA", KeySigner::new(leaf_key, leaf.clone(), vec![inter.clone()]).map(|s| s.with_seed([9; 32])).map_err(|e| format!("{e}"))) {
+        let leaf_good = ResponseBuilder::good(NOW + 20).sign(&leaf, &inter, None, &inter_key).unwrap_or_default();
+        let inter_revoked = ResponseBuilder { status: OcspStatus::Revoked { time: NOW - 100, reason: None }, ..ResponseBuilder::good(NOW + 20) }.sign(&inter, &root, None, &root_key).unwrap_or_default();
+        let anchors = [root.clone()];
+        let at = |x: &[u8], require: bool| open(x).map(|d| sign::verify(&d, &Trust { anchors: &anchors, now: Some(NOW + 60), require_revocation: require, ..Trust::default() }).signatures.into_iter().next());
+        if let Some(signed) = t.ok("review 2: signed below a CA", sign_bytes(form, &ls, &opts("sig"), |_| Ok(()))) {
+            t.eq("review 2: below a CA, nothing known: valid", word(at(&signed, false)), Some("valid"));
+            let revoked = with_dss(&signed, &Dss { ocsps: vec![leaf_good.clone(), inter_revoked], ..Dss::default() });
+            t.eq("review 2: the signer good, its CA revoked: invalid", word(revoked.and_then(|x| at(&x, false))), Some("invalid"));
+            let only_leaf = with_dss(&signed, &Dss { ocsps: vec![leaf_good], ..Dss::default() });
+            t.eq("review 2: the signer good, its CA unknown, revocation required: unknown", word(only_leaf.and_then(|x| at(&x, true))), Some("unknown"));
+        }
+    }
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make
@@ -933,8 +1013,9 @@ fn esc(s: &str) -> String {
     out
 }
 
-/// --serial N, else a random one: each token of a TSA has a serial number of its own
-/// (RFC 3161 2.4.2)
+/// --serial N, else a random one of 63 bits: each token of a TSA has a serial number of its own
+/// (RFC 3161 2.4.2).  This is a test TSA that keeps no count across runs: a given --serial is
+/// the caller's to keep unique (pdf_sign_cases.py takes the random one)
 fn serial_arg() -> Result<u64, String> {
     match plat::arg_value("--serial") {
         Some(n) => n.parse().map_err(|_| format!("--serial {n}: a number")),
@@ -943,9 +1024,12 @@ fn serial_arg() -> Result<u64, String> {
 }
 
 /// --verify IN: a line per signature, tab-separated: field, kind, sub filter, status, signer,
-/// revision/revisions, time stamp, changes (text columns escaped: esc)
+/// revision/revisions, time stamp, changes (text columns escaped: esc).  A search for the
+/// signature fields that stopped early (Report::complete false) adds a last line that begins
+/// with "#" and has no tab, and the exit code is 2
 pub fn verify_cli(path: &str) -> i32 {
-    say((|| -> Result<String, String> {
+    let mut incomplete = false;
+    let code = say((|| -> Result<String, String> {
         let data = plat::read_file(path).ok_or(format!("cannot read {path}"))?;
         let doc = Document::open_with(data, &Options { password: plat::arg_value("--password").unwrap_or_default(), ..Options::default() }).map_err(|e| format!("{e}"))?;
         let mut anchors = Vec::new();
@@ -970,8 +1054,13 @@ pub fn verify_cli(path: &str) -> i32 {
             let changes: Vec<String> = s.changes.iter().map(|c| format!("{c:?}")).collect();
             out.push_str(&format!("{}\t{kind}\t{}\t{}\t{}\t{}/{}\t{ts}\t{}\n", esc(&s.field), esc(&s.sub_filter), esc(&status), esc(s.signer.as_ref().map_or("-", |c| c.subject_cn.as_str())), s.revision, s.revisions, esc(&changes.join("; "))));
         }
+        if !r.complete {
+            incomplete = true;
+            out.push_str("# incomplete: the form is deeper or larger than is walked, signatures may be left out\n");
+        }
         Ok(out)
-    })())
+    })());
+    if code == 0 && incomplete { 2 } else { code }
 }
 
 /// --ts-reply REQ --out RESP --tsa-p12 FILE --p12-password PW: the TSA of that PKCS #12 answers

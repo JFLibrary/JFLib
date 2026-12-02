@@ -1,7 +1,7 @@
 // pkcs12 -- PKCS #12 files (.p12, .pfx; RFC 7292): a private key with its certificate and chain,
 // as CAs hand out certificates for signing documents and as systems export them
 //
-//   let p = pkcs12::parse(&bytes, "password")?;    // Pkcs12 { key, cert, chain, name }
+//   let p = pkcs12::parse(&bytes, "password")?;    // Pkcs12 { key, cert, chain, name, authenticated }
 //   let bytes = pkcs12::build(&key, &cert, &chain, "password", Some("name"), &mut rand)?;
 //
 // Read: the integrity MAC (HMAC with the key of RFC 7292's Appendix B over SHA-1, SHA-256,
@@ -12,7 +12,9 @@
 // itself (3DES, RC2: `openssl pkcs12 -legacy`, older Windows exports) are refused with an error
 // that says so; `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`
 // converts such a file.  At most 2 000 000 iterations are taken (a file asking for more would
-// keep a program busy), 16 MiB, 256 bags.
+// keep a program busy), 16 MiB, 256 bags, 4 private keys (the first with a certificate is
+// taken; a kind not supported is passed over).  A file without a MAC is read, and says so
+// (`authenticated` false): nothing protects its certificates then.
 //
 // Written: the key in a shrouded key bag (PBES2: PBKDF2-HMAC-SHA-256, AES-256-CBC), the
 // certificates in plain bags, localKeyId the SHA-1 of the certificate, the MAC HMAC-SHA-256;
@@ -72,7 +74,13 @@ pub struct Pkcs12 {
     pub cert: Cert,
     pub chain: Vec<Cert>,
     pub name: Option<String>,
+    /// the file had a MAC and it matched: false for a file without one (openssl -nomac),
+    /// whose unencrypted parts (the certificates) anyone may have changed
+    pub authenticated: bool,
 }
+
+/// the private keys a file may hold (each a PBKDF2 to decrypt)
+const MAX_KEYS: usize = 4;
 
 /// the hashes of PBKDF2's PRF, of the MAC and of Appendix B's key
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -407,7 +415,8 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
     let auth_safe = Der::new(ci.read(0xa0).ok_or_else(damaged)?).read(der::OCTET_STRING).ok_or_else(damaged)?;
     // MacData's content: DigestInfo, salt, iterations; anything else there is damage, not a
     // file without a MAC
-    if !pfx.is_empty() {
+    let authenticated = !pfx.is_empty();
+    if authenticated {
         let mac = pfx.read(der::SEQUENCE).ok_or_else(damaged)?;
         if !pfx.is_empty() || !top.is_empty() {
             return Err(damaged());
@@ -463,19 +472,29 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
     for p in &plain {
         bags(p, &mut all, 0, &mut count)?;
     }
-    // the key, then the certificates
-    let mut key = None;
+    // the keys (a kind not supported passed over; at most MAX_KEYS, each costs its PBKDF2),
+    // then the certificates
+    let mut keys: Vec<(PrivateKey, Option<Vec<u8>>, Option<String>)> = Vec::new();
+    let mut key_bags = 0;
     let mut certs: Vec<(Cert, Option<Vec<u8>>, Option<String>)> = Vec::new();
     for bag in &all {
-        if crate::oid_is(bag.kind, OID_SHROUDED_KEY_BAG) && key.is_none() {
-            let mut epki = Der::new(bag.value).seq().ok_or_else(damaged)?;
-            let alg = epki.read(der::SEQUENCE).ok_or_else(damaged)?;
-            let data = epki.read(der::OCTET_STRING).ok_or_else(damaged)?;
-            let pk = decrypt(alg, data, password)?;
-            key = Some((PrivateKey::from_der(&pk).ok_or("a private key of a kind not supported")?, bag.key_id.clone(), bag.name.clone()));
-        } else if crate::oid_is(bag.kind, OID_KEY_BAG) && key.is_none() {
-            let pki = Der::new(bag.value).read_raw(der::SEQUENCE).ok_or_else(damaged)?;
-            key = Some((PrivateKey::from_der(pki).ok_or("a private key of a kind not supported")?, bag.key_id.clone(), bag.name.clone()));
+        let shrouded = crate::oid_is(bag.kind, OID_SHROUDED_KEY_BAG);
+        if shrouded || crate::oid_is(bag.kind, OID_KEY_BAG) {
+            key_bags += 1;
+            if key_bags > MAX_KEYS {
+                return Err(String::from("more than 4 private keys in the file"));
+            }
+            let pk = if shrouded {
+                let mut epki = Der::new(bag.value).seq().ok_or_else(damaged)?;
+                let alg = epki.read(der::SEQUENCE).ok_or_else(damaged)?;
+                let data = epki.read(der::OCTET_STRING).ok_or_else(damaged)?;
+                decrypt(alg, data, password)?
+            } else {
+                Der::new(bag.value).read_raw(der::SEQUENCE).ok_or_else(damaged)?.to_vec()
+            };
+            if let Some(k) = PrivateKey::from_der(&pk) {
+                keys.push((k, bag.key_id.clone(), bag.name.clone()));
+            }
         } else if crate::oid_is(bag.kind, OID_CERT_BAG) {
             let mut cb = Der::new(bag.value).seq().ok_or_else(damaged)?;
             if !crate::oid_is(cb.read(der::OID).ok_or_else(damaged)?, OID_X509_CERT) {
@@ -486,19 +505,23 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
             certs.push((cert, bag.key_id.clone(), bag.name.clone()));
         }
     }
-    let (key, key_id, key_name) = key.ok_or("no private key in the file")?;
-    let public = key.public_key();
-    // the certificate of the key: one of its localKeyId first, else any of its public key
-    let i = certs
-        .iter()
-        .position(|(c, id, _)| key_id.is_some() && *id == key_id && c.key == public)
-        .or_else(|| certs.iter().position(|(c, _, _)| c.key == public))
-        .ok_or("no certificate of the private key in the file")?;
-    let (cert, _, cert_name) = certs.remove(i);
-    if cert.key != public {
-        return Err(String::from("the certificate is not of the private key"));
+    if keys.is_empty() {
+        return Err(String::from(if key_bags > 0 { "a private key of a kind not supported" } else { "no private key in the file" }));
     }
-    Ok(Pkcs12 { key, cert, chain: certs.into_iter().map(|c| c.0).collect(), name: key_name.or(cert_name) })
+    // the first key that has a certificate: one of its localKeyId first, else any of its
+    // public key
+    let found = keys.iter().enumerate().find_map(|(k, (key, key_id, _))| {
+        let public = key.public_key();
+        certs
+            .iter()
+            .position(|(c, id, _)| key_id.is_some() && id == key_id && c.key == public)
+            .or_else(|| certs.iter().position(|(c, _, _)| c.key == public))
+            .map(|i| (k, i))
+    });
+    let (k, i) = found.ok_or("no certificate of a private key in the file")?;
+    let (key, _, key_name) = keys.swap_remove(k);
+    let (cert, _, cert_name) = certs.remove(i);
+    Ok(Pkcs12 { key, cert, chain: certs.into_iter().map(|c| c.0).collect(), name: key_name.or(cert_name), authenticated })
 }
 
 fn attr(oid: &[u64], value: &[u8]) -> Vec<u8> {

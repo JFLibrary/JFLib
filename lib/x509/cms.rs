@@ -921,8 +921,14 @@ impl TimeStampBuilder {
         TimeStampBuilder { policy: OID_EXAMPLE_POLICY.to_vec(), serial: serial.to_be_bytes().to_vec(), gen_time: now, accuracy_s: Some(1) }
     }
 
-    /// the TSTInfo of an imprint (None for a digest it cannot name)
+    /// the TSTInfo of an imprint; `nonce` big-endian, unsigned (None for a digest it cannot
+    /// name)
     pub fn tst_info(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Option<Vec<u8>> {
+        self.tst_info_der(hash, imprint, nonce.map(der::int_u).as_deref())
+    }
+
+    /// tst_info with the nonce as an INTEGER element (a request's, its sign kept)
+    fn tst_info_der(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Option<Vec<u8>> {
         let mut b = Vec::new();
         b.extend_from_slice(&der::small_int(1));
         b.extend_from_slice(&der::oid(&self.policy));
@@ -933,17 +939,19 @@ impl TimeStampBuilder {
             b.extend_from_slice(&der::seq(&[&der::small_int(a)]));
         }
         if let Some(n) = nonce {
-            b.extend_from_slice(&der::int_u(n));
+            b.extend_from_slice(n);
         }
         Some(der::tlv(der::SEQUENCE, &b))
     }
 
-    /// a token over an imprint, signed by `tsa` (its certificate and `chain` in it) with `key`
+    /// a token over an imprint, signed by `tsa` (its certificate and `chain` in it) with `key`;
+    /// `nonce` big-endian, unsigned
     pub fn token(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>, tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Option<Vec<u8>> {
-        self.token_with(hash, imprint, nonce, Some((tsa, chain)), tsa, key, random)
+        self.token_with(hash, imprint, nonce.map(der::int_u).as_deref(), Some((tsa, chain)), tsa, key, random)
     }
 
-    /// a token; `certs`: the TSA's certificate and chain to put in, None: none
+    /// a token; `nonce` an INTEGER element; `certs`: the TSA's certificate and chain to put
+    /// in, None: none
     #[allow(clippy::too_many_arguments)]
     fn token_with(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>, certs: Option<(&Cert, &[Cert])>, tsa: &Cert, key: &PrivateKey, random: &[u8]) -> Option<Vec<u8>> {
         let alg = key.cert_alg();
@@ -952,7 +960,7 @@ impl TimeStampBuilder {
             SigAlg::RsaPkcs1(h) | SigAlg::RsaPss(h, _) | SigAlg::Ecdsa(h) => h,
             _ => return None,
         };
-        let mut b = SignedDataBuilder::attached(h, OID_TST_INFO, &self.tst_info(hash, imprint, nonce)?, tsa);
+        let mut b = SignedDataBuilder::attached(h, OID_TST_INFO, &self.tst_info_der(hash, imprint, nonce)?, tsa);
         match certs {
             Some((_, chain)) => b.certs.extend(chain.iter().map(|c| c.der.clone())),
             None => b.certs.clear(),
@@ -1015,8 +1023,8 @@ impl TimeStampBuilder {
         if q.extensions {
             return reject("an extension not taken", UNACCEPTED_EXTENSION);
         }
-        // the nonce as it came (INTEGER content, a leading zero kept by int_u's rule)
-        let nonce = q.nonce.map(|n| n.iter().skip_while(|&&b| b == 0).copied().collect::<Vec<u8>>());
+        // the nonce as it came: the same INTEGER, its sign too (RFC 3161 2.4.2)
+        let nonce = q.nonce.map(|n| der::tlv(der::INTEGER, &n));
         let certs = q.cert_req.then_some((tsa, chain));
         match self.token_with(hash, &q.imprint, nonce.as_deref(), certs, tsa, key, random) {
             Some(t) => der::seq(&[&der::seq(&[&der::small_int(0)]), &t]),

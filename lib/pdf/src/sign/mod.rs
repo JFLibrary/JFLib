@@ -82,9 +82,14 @@ impl KeySigner {
         Ok(KeySigner { key, certs, alg, seed: None })
     }
 
-    /// the key and certificates of a PKCS #12 file (x509::pkcs12); the error says why not
+    /// the key and certificates of a PKCS #12 file (x509::pkcs12); the error says why not.  A
+    /// file without a MAC is refused: its certificates are not protected (x509::pkcs12::parse
+    /// and KeySigner::new take it, for whoever has checked them otherwise)
     pub fn from_pkcs12(bytes: &[u8], password: &str) -> Result<KeySigner, String> {
         let p = x509::pkcs12::parse(bytes, password)?;
+        if !p.authenticated {
+            return Err(String::from("a PKCS #12 file without a MAC: its certificates are not protected (pkcs12::parse and KeySigner::new take it)"));
+        }
         KeySigner::new(p.key, p.cert, p.chain).map_err(|e| format!("{e}"))
     }
 
