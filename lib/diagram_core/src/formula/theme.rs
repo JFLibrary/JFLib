@@ -36,10 +36,20 @@
 //     and the placeholder phClr.  Every other name -- dk2, lt2, tx1, tx2, bg1, bg2, hlink,
 //     folHlink -- is the placeholder there too, with the transforms it carries.  srgbClr and
 //     transforms on any of them work.
-//   - FillColor2 (FillBkgnd) is not in a theme part.  For a scheme number Visio does not know
-//     (all designs but its own, 1 .. 59) it is the fill colour slice with 30 % of luminance
+//   - FillColor2 (FillBkgnd) is a theme part's only for a pattFill: its bgClr (FillForegnd the
+//     fgClr).  Else, for a scheme number Visio does not know
+//     (all designs but its own, 1 .. 59), it is the fill colour slice with 30 % of luminance
 //     added, whatever the fill style, the variant, the background.  For its own numbers it has
 //     values of its own, see fill_color2.
+//   - tint and shade work in linear sRGB (each step; 240 measured colours, chains among them,
+//     agree within 1), the lum, sat and hue transforms in HLS of the sRGB values.
+//   - A gradFill in the fill or line list: FillForegnd, LineColor and their transparencies are
+//     the plain slice, opaque; the stops are the FillGradient rows' (Visio enables no line
+//     gradient from a theme).
+//   - A variant with monotone="1" makes the quick style colours 100 .. 106 all its colour 1
+//     (cells and THEMEVAL(102)); the names VariantColor1 .. 7 keep their colours.
+//   - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
+//     accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 //
 // (JD22 designs) A page that mixes components (design::parts) names a theme part that holds
 // exactly its five numbers, as Visio writes it: the part whose five scheme numbers are the
@@ -474,13 +484,23 @@ impl Ctx {
     }
 
     fn variant_color(&self, k: u32) -> Option<Rgb> {
-        let (t, v) = self.variation()?;
+        let Some((t, v)) = self.variation() else {
+            // a part without variants: the accents
+            let none = self.clr.as_ref().is_some_and(|(t, c)| t.tree.find(*c, "variationClrSchemeLst").is_none());
+            return if none { self.scheme_color(SCHEME[4 + k.min(5) as usize]) } else { None };
+        };
         let el = t.tree.child(v, &alloc::format!("varColor{}", k + 1))?;
         let first = *t.tree.get(el)?.children.first()?;
         color_of(&t.tree, first, None, self)
     }
 
-    // a quick style colour number: 0 dk1, 1 lt1, 2..7 accents, 8 background, 100.. variants
+    // the variant has one colour (monotone="1")
+    fn monotone(&self) -> bool {
+        self.variation().is_some_and(|(t, v)| matches!(t.tree.attr(v, "monotone"), Some("1" | "true")))
+    }
+
+    // a quick style colour number: 0 dk1, 1 lt1, 2..7 accents, 8 background, 100.. variants (all
+    // of them the variant's colour 1 when it is monotone)
     fn slice(&self, n: u32) -> Option<Rgb> {
         if !self.themed {
             return match n {
@@ -494,7 +514,7 @@ impl Ctx {
             1 => self.scheme_color("lt1"),
             2..=7 => self.scheme_color(SCHEME[(n + 2) as usize]),
             8 => self.background().or_else(|| self.scheme_color("lt1")),
-            100..=106 => self.variant_color(n - 100),
+            100..=106 => self.variant_color(if self.monotone() { 0 } else { n - 100 }),
             _ => None,
         }
     }
@@ -505,6 +525,9 @@ impl Ctx {
         if (100..=103).contains(&m) {
             if let Some((t, _)) = self.fmt.as_ref().or(self.clr.as_ref()) {
                 let lst = t.ext_list("variationStyleSchemeLst");
+                if lst.is_empty() {
+                    return 1;
+                }
                 if let Some(&scheme) = lst.get(self.var_style as usize) {
                     if let Some(vs) = t.tree.children(scheme, "varStyle").nth((m - 100) as usize) {
                         let attr = ["lineIdx", "fillIdx", "effectIdx", "fontIdx"][which];
@@ -537,6 +560,12 @@ impl Ctx {
 // the closest.
 fn fill_color2(cx: &Ctx) -> Option<Rgb> {
     let slice = cx.slice(cx.q[1]);
+    if let Some((t, fill)) = fill_style(cx).filter(|(t, f)| t.tree.get(*f).is_some_and(|e| e.name == "pattFill")) {
+        let bg = t.tree.child(fill, "bgClr").and_then(|b| t.tree.get(b)?.children.first().copied());
+        if let Some(c) = bg.and_then(|el| color_of(&t.tree, el, slice, cx)) {
+            return Some(c);
+        }
+    }
     let dark = || cx.slice(0);
     match cx.effect {
         42 | 43 | 47 | 48 | 50 => slice,
@@ -546,6 +575,14 @@ fn fill_color2(cx: &Ctx) -> Option<Rgb> {
         24..=28 | 30 | 31 | 35 | 38 | 44 | 45 | 51..=54 | 58 => slice,
         _ => slice.map(|c| lighter(c, 0.3)),
     }
+}
+
+// the fill style the shape's matrix chooses: an element of the scheme's fillStyleLst
+fn fill_style(cx: &Ctx) -> Option<(Rc<Theme>, u32)> {
+    let (t, f) = cx.scheme_for()?;
+    let l = t.tree.child(*f, "fillStyleLst")?;
+    let fill = *t.tree.get(l)?.children.get(cx.matrix(1).checked_sub(1)? as usize)?;
+    Some((t.clone(), fill))
 }
 
 // a colour with `by` added to its luminance (0 .. 1)
@@ -589,6 +626,15 @@ fn alpha_of(t: &Tree, el: u32) -> f64 {
     t.child(el, "alpha").and_then(|a| t.attr(a, "val")).and_then(|v| v.parse::<f64>().ok()).map_or(1.0, |v| v / 100_000.0)
 }
 
+// the sRGB transfer curve and back
+fn linear(c: f64) -> f64 {
+    if c <= 0.04045 { c / 12.92 } else { math::pow((c + 0.055) / 1.055, 2.4) }
+}
+
+fn srgb(c: f64) -> f64 {
+    if c <= 0.0031308 { c * 12.92 } else { 1.055 * math::pow(c, 1.0 / 2.4) - 0.055 }
+}
+
 // ECMA-376 colour transforms in the order written (tint, shade, lum/sat/hue mod and off)
 fn modify(t: &Tree, el: u32, c: Rgb) -> Rgb {
     let mut rgb = (c.0 as f64 / 255.0, c.1 as f64 / 255.0, c.2 as f64 / 255.0);
@@ -597,8 +643,12 @@ fn modify(t: &Tree, el: u32, c: Rgb) -> Rgb {
         let Some(me) = t.get(m) else { continue };
         let v = t.attr(m, "val").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 100_000.0;
         match me.name.as_str() {
-            "tint" => rgb = (rgb.0 * v + (1.0 - v), rgb.1 * v + (1.0 - v), rgb.2 * v + (1.0 - v)),
-            "shade" => rgb = (rgb.0 * v, rgb.1 * v, rgb.2 * v),
+            // in linear sRGB
+            "tint" | "shade" => {
+                let add = if me.name == "tint" { 1.0 - v } else { 0.0 };
+                let f = |c: f64| srgb((linear(c.clamp(0.0, 1.0)) * v + add).clamp(0.0, 1.0));
+                rgb = (f(rgb.0), f(rgb.1), f(rgb.2));
+            }
             n @ ("lumMod" | "lumOff" | "satMod" | "satOff" | "hueMod" | "hueOff") => {
                 // in floating point, rounded once at the end (a Visio 16 file's computed line
                 // colours: rounding each step is one off in a channel)
@@ -621,21 +671,14 @@ fn modify(t: &Tree, el: u32, c: Rgb) -> Rgb {
     (q(rgb.0), q(rgb.1), q(rgb.2))
 }
 
-// the colour element inside a fill or line element (solidFill / first gradient stop)
-fn fill_color_el(t: &Tree, fill: u32, last: bool) -> Option<u32> {
+// the colour element of a solid fill or line element, a pattern's foreground; None for a
+// gradient: its colour and transparency are the slice's (see the file header)
+fn fill_color_el(t: &Tree, fill: u32) -> Option<u32> {
     let f = t.get(fill)?;
     match f.name.as_str() {
         "solidFill" => f.children.first().copied(),
-        "gradFill" => {
-            let gs = t.child(fill, "gsLst")?;
-            let stops: Vec<u32> = t.children(gs, "gs").collect();
-            let s = if last { *stops.last()? } else { *stops.first()? };
-            t.get(s)?.children.first().copied()
-        }
-        "ln" => {
-            let sf = t.child(fill, "solidFill").or_else(|| t.child(fill, "gradFill"))?;
-            fill_color_el(t, sf, last)
-        }
+        "pattFill" => t.get(t.child(fill, "fgClr")?)?.children.first().copied(),
+        "ln" => fill_color_el(t, t.child(fill, "solidFill")?),
         _ => None,
     }
 }
@@ -645,6 +688,8 @@ fn fill_color_el(t: &Tree, fill: u32, last: bool) -> Option<u32> {
 #[derive(Copy, Clone, PartialEq, Debug)]
 enum Prop {
     Color(u32),
+    /// a variant's colour by its name (VariantColor1 is 0): not changed by a monotone variant
+    Variant(u32),
     TextColor,
     FillColor,
     FillColor2,
@@ -684,7 +729,7 @@ fn prop_of(name: &str) -> Option<Prop> {
         };
     }
     if let Some(d) = n.strip_prefix("variantcolor") {
-        return d.parse::<u32>().ok().filter(|k| (1..=7).contains(k)).map(|k| Prop::Color(99 + k));
+        return d.parse::<u32>().ok().filter(|k| (1..=7).contains(k)).map(|k| Prop::Variant(k - 1));
     }
     for (pre, line_kind) in [("linestop", true), ("fillstop", false)] {
         if let Some(rest) = n.strip_prefix(pre) {
@@ -883,6 +928,7 @@ fn rgb(c: Rgb) -> Val {
 fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
     match p {
         Prop::Color(n) => cx.slice(n).map(rgb),
+        Prop::Variant(k) => cx.variant_color(k).map(rgb),
         Prop::LineColor(_) => {
             let slice = cx.slice(cx.q[0])?;
             // "ConnectorColor" chooses the scheme as "LineColor" does (QuickStyleType, the
@@ -892,7 +938,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             let c = scheme.and_then(|(t, f)| {
                 let l = t.tree.child(*f, "lnStyleLst")?;
                 let ln = t.tree.children(l, "ln").nth(i.checked_sub(1)? as usize)?;
-                let el = fill_color_el(&t.tree, ln, false)?;
+                let el = fill_color_el(&t.tree, ln)?;
                 color_of(&t.tree, el, Some(slice), cx)
             });
             let c = c.unwrap_or(slice);
@@ -901,11 +947,8 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
         Prop::FillColor2 => fill_color2(cx).map(rgb),
         Prop::FillColor => {
             let slice = cx.slice(cx.q[1])?;
-            let i = cx.matrix(1);
-            let c = cx.scheme_for().and_then(|(t, f)| {
-                let l = t.tree.child(*f, "fillStyleLst")?;
-                let fill = *t.tree.get(l)?.children.get(i.checked_sub(1)? as usize)?;
-                let el = fill_color_el(&t.tree, fill, false)?;
+            let c = fill_style(cx).and_then(|(t, fill)| {
+                let el = fill_color_el(&t.tree, fill)?;
                 color_of(&t.tree, el, Some(slice), cx)
             });
             let c = c.unwrap_or(slice);
@@ -984,8 +1027,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
                     _ => 0.0,
                 })),
                 "LineColorTrans" => {
-                    let el = fill_color_el(tr, ln, false)?;
-                    Some(Val::Num(1.0 - alpha_of(tr, el)))
+                    Some(Val::Num(fill_color_el(tr, ln).map_or(0.0, |el| 1.0 - alpha_of(tr, el))))
                 }
                 "LinePattern" => exn("pattern").map(Val::Num),
                 "Rounding" => exn("rndg").map(|r| Val::Num(r / EMU)),
@@ -1012,8 +1054,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
                 }
                 "FillGradientEnabled" => Some(Val::bool(tr.get(fill)?.name == "gradFill")),
                 "FillForegndTrans" | "FillBkgndTrans" => {
-                    let el = fill_color_el(tr, fill, cell == "FillBkgndTrans")?;
-                    Some(Val::Num(1.0 - alpha_of(tr, el)))
+                    Some(Val::Num(fill_color_el(tr, fill).map_or(0.0, |el| 1.0 - alpha_of(tr, el))))
                 }
                 _ => None,
             }
@@ -1095,6 +1136,7 @@ fn unthemed(ev: &mut Ev, cx: &Ctx, p: Prop, addr: Option<CellAddr>) -> Val {
     }
     match p {
         Prop::Color(n) => cx.slice(n).map_or(Val::Num(0.0), rgb),
+        Prop::Variant(k) => cx.slice(100 + k).map_or(Val::Num(0.0), rgb),
         Prop::TextColor => rgb((0, 0, 0)),
         Prop::FillColor => rgb((0x96, 0xaf, 0xcf)),
         Prop::FillColor2 => rgb((0xbf, 0xce, 0xe1)),
@@ -1134,8 +1176,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, a: &[u32]) -> R {
             }
             // several colours unless the variant is monotone (the files: no monotone attribute
             // gives MultiFormat true)
-            let v = cx.variation().and_then(|(t, v)| attr_num(&t.tree, v, "monotone"));
-            Ok(Val::bool(v.unwrap_or(0.0) == 0.0))
+            Ok(Val::bool(!cx.monotone()))
         }
         Func::IsThemed => {
             let cx = ctx(ev);

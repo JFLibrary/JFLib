@@ -138,3 +138,96 @@ fn theme_tests_netlab_variant_style_4() {
     assert_eq!(color(&doc, sh, "THEMEVAL(\"FillColor\")"), "#EDEDED");
     assert_eq!(color(&doc, sh, "THEMEVAL(\"FillColor2\")"), "#EBC6A2");
 }
+
+// one colour in the fill list, the shape's quick style colour `q`
+fn fill_of(c: &str, q: u32) -> String {
+    let (mut doc, sh) = themed(with_list(&netlab(), "fillStyleLst", &format!("<a:solidFill>{c}</a:solidFill>")), catalog::NETLAB);
+    set(&mut doc, sh, &[("QuickStyleFillColor", q), ("QuickStyleFillMatrix", 1)]);
+    color(&doc, sh, "THEMEVAL(\"FillColor\")")
+}
+
+#[test]
+fn theme_tests_tint_and_shade_in_linear_srgb() {
+    let sch = |v: &str, m: &[(&str, u32)]| {
+        let mods: String = m.iter().map(|(n, x)| format!("<a:{n} val=\"{x}\"/>")).collect();
+        format!("<a:schemeClr val=\"{v}\">{mods}</a:schemeClr>")
+    };
+    // (the colour in the list, the quick style colour, what Visio gives)
+    for (c, q, want) in [
+        (sch("phClr", &[("tint", 50000)]), 100, "#BDC5D9"),
+        (sch("phClr", &[("shade", 50000)]), 100, "#14447A"),
+        (sch("phClr", &[("tint", 30000), ("satMod", 150_000)]), 100, "#D7DDED"),
+        (sch("phClr", &[("tint", 50000)]), 101, "#BFD0CE"),
+        (sch("phClr", &[("shade", 50000)]), 101, "#2A655F"),
+        (sch("dk1", &[("tint", 50000)]), 100, "#BDBDBD"),
+        (sch("accent2", &[("tint", 50000)]), 100, "#E6CBBE"),
+        (String::from("<a:schemeClr val=\"phClr\"><a:tint val=\"0\"/></a:schemeClr>"), 100, "#FFFFFF"),
+        (sch("phClr", &[("shade", 0)]), 100, "#000000"),
+    ] {
+        assert_eq!(fill_of(&c, q), want, "{c} {q}");
+    }
+}
+
+// a gradient in the list: the fill, the line and their transparencies are the plain slice
+#[test]
+fn theme_tests_gradients_give_the_slice() {
+    let grad = "<a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"><a:alpha val=\"50000\"/></a:srgbClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:lumMod val=\"50000\"/></a:schemeClr></a:gs></a:gsLst></a:gradFill>";
+    let xml = with_list(&netlab(), "fillStyleLst", grad);
+    let xml = with_list(&xml, "lnStyleLst", &format!("<a:ln w=\"12700\">{grad}</a:ln>"));
+    let (mut doc, sh) = themed(xml, catalog::NETLAB);
+    set(&mut doc, sh, &[("QuickStyleFillColor", 101), ("QuickStyleLineColor", 101), ("QuickStyleFillMatrix", 1), ("QuickStyleLineMatrix", 1)]);
+    for (n, want) in [("FillColor", "#3D8C84"), ("FillColor2", "#92D0C9"), ("LineColor", "#3D8C84"), ("FillStop1Color", "#FF0000"), ("FillStop2Color", "#1F4642")] {
+        assert_eq!(color(&doc, sh, &format!("THEMEVAL(\"{n}\")")), want, "{n}");
+    }
+    for n in ["FillTransparency", "LineTransparency"] {
+        assert_eq!(color(&doc, sh, &format!("IF(THEMEVAL(\"{n}\")=0,RGB(1,1,1),RGB(2,2,2))")), "#010101", "{n}");
+    }
+}
+
+#[test]
+fn theme_tests_monotone_variant() {
+    // the second variant (Petrol: teal, Signalblau, olive ...) monotone
+    let xml = netlab().replace("<vt:variationClrScheme>", "<vt:variationClrScheme monotone=\"1\">");
+    let (mut doc, sh) = themed(xml, catalog::NETLAB);
+    set(&mut doc, sh, &[("VariationColorIndex", 1), ("QuickStyleFillColor", 102), ("QuickStyleFillMatrix", 5)]);
+    for (f, want) in [("THEMEVAL(100)", "#3D8C84"), ("THEMEVAL(101)", "#3D8C84"), ("THEMEVAL(106)", "#3D8C84"), ("THEMEVAL(\"VariantColor1\")", "#3D8C84"), ("THEMEVAL(\"VariantColor2\")", "#1F5FA8"), ("THEMEVAL(\"VariantColor7\")", "#4D5560"), ("THEMEVAL(3)", "#C9792B"), ("THEMEVAL(\"FillColor\")", "#3D8C84")] {
+        assert_eq!(color(&doc, sh, f), want, "{f}");
+    }
+    assert_eq!(color(&doc, sh, "IF(THEMEPROP(\"MultiFormat\"),RGB(1,1,1),RGB(2,2,2))"), "#020202");
+}
+
+// a pattern in the list names both colours, whatever the design's number
+#[test]
+fn theme_tests_pattern_fill_names_both_colours() {
+    let patt = "<a:pattFill prst=\"pct5\"><a:fgClr><a:srgbClr val=\"F2F2F2\"/></a:fgClr><a:bgClr><a:schemeClr val=\"phClr\"><a:lumMod val=\"50000\"/></a:schemeClr></a:bgClr></a:pattFill>";
+    for number in [60001u32, 43] {
+        let xml = with_list(&netlab(), "fillStyleLst", patt).replace("schemeEnum=\"60001\"", &format!("schemeEnum=\"{number}\""));
+        let (mut doc, sh) = themed(xml, number);
+        set(&mut doc, sh, &[("QuickStyleFillColor", 101), ("QuickStyleFillMatrix", 1)]);
+        assert_eq!((color(&doc, sh, "THEMEVAL(\"FillColor\")"), color(&doc, sh, "THEMEVAL(\"FillColor2\")")), (String::from("#F2F2F2"), String::from("#1F4642")));
+    }
+}
+
+// a part without variants (Visio's older designs): the accents and the styles 1
+#[test]
+fn theme_tests_design_without_variants() {
+    let xml = netlab();
+    let cut = |x: &str, name: &str| -> String {
+        let i = x.find(&format!("<vt:{name}")).unwrap();
+        let end = format!("</vt:{name}>");
+        let j = x.find(&end).unwrap() + end.len();
+        format!("{}{}", &x[..i], &x[j..])
+    };
+    let xml = cut(&cut(&xml, "variationClrSchemeLst"), "variationStyleSchemeLst");
+    let (mut doc, sh) = themed(xml, catalog::NETLAB);
+    set(&mut doc, sh, &[("QuickStyleLineColor", 101)]);
+    assert_eq!((color(&doc, sh, "THEMEVAL(100)"), color(&doc, sh, "THEMEVAL(101)")), (String::from("#1F5FA8"), String::from("#C9792B")));
+    for (n, m) in [("QuickStyleLineMatrix", "LineColor"), ("QuickStyleFillMatrix", "FillColor"), ("QuickStyleFontMatrix", "TextColor")] {
+        set(&mut doc, sh, &[(n, 1)]);
+        let one = color(&doc, sh, &format!("THEMEVAL(\"{m}\")"));
+        for k in [100, 103] {
+            set(&mut doc, sh, &[(n, k)]);
+            assert_eq!(color(&doc, sh, &format!("THEMEVAL(\"{m}\")")), one, "{m} {k}");
+        }
+    }
+}
