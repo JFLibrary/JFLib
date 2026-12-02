@@ -186,6 +186,45 @@ fn review(t: &mut T) {
     t.check("probing: an NSEC from this host's own responder is no conflict", l3.nodes[h].e.name(hid) == Some(String::from("Thing._x._tcp.local")));
     l3.inject(h, &resp(vec![nsec]), SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
     t.check("probing: an NSEC of the name from another host is a conflict (8.1)", l3.nodes[h].e.name(hid) == Some(String::from("Thing (2)._x._tcp.local")));
+    // a 63-byte instance name renamed: the label cut to make room for " (2)", still a name
+    use netio::mdns::engine::numbered;
+    t.eq("numbered: cut to 63 bytes with the suffix", numbered(&"x".repeat(63), " (2)").len(), 63);
+    t.eq("numbered: cut at a character boundary", numbered(&format!("{}ü", "y".repeat(61)), " (2)"), format!("{} (2)", "y".repeat(59)));
+    t.eq("numbered: a short label as it is", numbered("Lab", " (2)"), String::from("Lab (2)"));
+    let long = "L".repeat(63);
+    let mut l4 = Link::new();
+    let q = l4.add(Some("longhost"), [10, 0, 0, 1], 87);
+    let now = l4.now;
+    let q1 = l4.nodes[q].e.register(&Service::new(&long, "_x._tcp", 1), now);
+    let q2 = l4.nodes[q].e.register(&Service::new(&long, "_x._tcp", 2), now);
+    let label = |n: Option<String>| n.map(|n| netio::mdns::first_label(&n)).unwrap_or_default();
+    t.check("63 bytes twice: the second label fits 63 bytes, ends in (2)", label(l4.nodes[q].e.name(q2)).len() <= 63 && label(l4.nodes[q].e.name(q2)).ends_with(" (2)"));
+    l4.run(3000);
+    t.check("63 bytes twice: both announced, the second with its SRV on the wire", l4.nodes[q].e.ready(q1) && l4.nodes[q].e.ready(q2) && l4.sent(q).iter().any(|(_, m)| m.answers.iter().any(|r| r.rtype == TYPE_SRV && r.data == RData::Srv { priority: 0, weight: 0, port: 2, target: String::from("longhost.local") })));
+    let mut l5 = Link::new();
+    let w = l5.add(Some("w"), [10, 0, 0, 1], 88);
+    let now = l5.now;
+    let w1 = l5.nodes[w].e.register(&Service::new(&long, "_y._tcp", 1), now);
+    let clash = Rr::new(&netio::mdns::engine::instance_name(&long, "_y._tcp"), 120, RData::Srv { priority: 0, weight: 0, port: 9, target: String::from("o.local") });
+    l5.inject(w, &resp(vec![clash]), SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
+    t.check("63 bytes in a conflict: renamed within 63 bytes", label(l5.nodes[w].e.name(w1)).len() <= 63 && label(l5.nodes[w].e.name(w1)).ends_with(" (2)"));
+    // a refresh due while there is no link: not lost, asked once a link comes; no busy wake
+    let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 89);
+    let mut now = 1_000_000u64;
+    e.ask("x.local", TYPE_A, now);
+    let _ = e.poll(now + 200);
+    let mut a = Rr::new("x.local", 10, RData::A(netpkt::Ipv4([10, 0, 0, 3])));
+    a.class |= 0x8000;
+    let m = Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: vec![a], authority: Vec::new(), additional: Vec::new() };
+    e.handle(&m.to_bytes(), SocketAddr::new(IpAddr::V4([10, 0, 0, 3]), PORT), IF, now + 300);
+    e.set_interfaces(Vec::new(), now + 400);
+    now += 8_700;
+    let quiet = e.poll(now).is_empty();
+    t.check("refresh without a link: nothing sent, no wake right away", quiet && e.next_wake(now) > now);
+    e.set_interfaces(vec![iface([10, 0, 0, 2])], now);
+    let asked = e.poll(now).iter().any(|o| Message::parse(&o.data).is_ok_and(|m| !m.header.qr && m.questions.iter().any(|q| q.name == "x.local")));
+    t.check("refresh without a link: asked once the link is back", asked);
+
     // browse's time: three fifths for the PTRs, a fifth each for the SRV/TXT round and the address
     // round, short budgets too (the address round is never squeezed out)
     use netio::mdns::browse_shares;

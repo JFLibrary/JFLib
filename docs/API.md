@@ -47597,6 +47597,10 @@ SERVICES: &str = "_services._dns-sd._udp.local"
 - **`fn instance_name(instance: &str, service: &str) -> String`**
   an instance's full name: its label (a dot or backslash in it escaped), the type, local
 
+- **`fn numbered(label: &str, suffix: &str) -> String`**
+  a label with a suffix, both in at most 63 bytes (a label's limit): the label cut at a
+  character boundary to make room ("Name" + " (2)"; RFC 6763 4.1.1)
+
 - **`fn local(name: &str) -> String`**
   a name under local ("\_ipp.\_tcp" -> "\_ipp.\_tcp.local"; one that ends in .local stays)
 

@@ -208,6 +208,17 @@ pub fn instance_name(instance: &str, service: &str) -> String {
     format!("{}.{}", l, local(service))
 }
 
+/// a label with a suffix, both in at most 63 bytes (a label's limit): the label cut at a
+/// character boundary to make room ("Name" + " (2)"; RFC 6763 4.1.1)
+pub fn numbered(label: &str, suffix: &str) -> String {
+    let room = 63usize.saturating_sub(suffix.len());
+    let mut cut = label.len().min(room);
+    while !label.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    format!("{}{}", &label[..cut], suffix)
+}
+
 /// a name under local ("_ipp._tcp" -> "_ipp._tcp.local"; one that ends in .local stays)
 pub fn local(name: &str) -> String {
     let n = name.trim_end_matches('.');
@@ -352,7 +363,7 @@ impl Engine {
         let mut name = instance_name(&s.instance, &service);
         while self.regs.iter().any(|r| same_name(&r.name, &name)) {
             attempt += 1;
-            name = instance_name(&format!("{} ({})", s.instance, attempt), &service);
+            name = instance_name(&numbered(&s.instance, &format!(" ({})", attempt)), &service);
         }
         self.regs.push(Reg {
             id,
@@ -503,7 +514,7 @@ impl Engine {
         if !self.host.is_empty() && same_name(name, &self.host) && self.host_state != State::Off {
             if matches!(self.host_state, State::Probing { .. }) {
                 self.host_attempt += 1;
-                self.host = format!("{}-{}.local", self.host_label, self.host_attempt);
+                self.host = format!("{}.local", numbered(&self.host_label, &format!("-{}", self.host_attempt)));
                 // the SRV records follow the host
                 for r in self.regs.iter_mut().filter(|r| r.state == State::Ready) {
                     r.state = State::Announcing { sent: 0, next: now };
@@ -520,7 +531,7 @@ impl Engine {
             let mut attempt = self.regs[i].attempt;
             let fresh = loop {
                 attempt += 1;
-                let n = instance_name(&format!("{} ({})", label, attempt), &service);
+                let n = instance_name(&numbered(&label, &format!(" ({})", attempt)), &service);
                 if !self.regs.iter().any(|r| r.id != id && same_name(&r.name, &n)) {
                     break n;
                 }
@@ -1013,9 +1024,11 @@ impl Engine {
     }
 
     fn poll_asks(&mut self, now: u64) {
-        // answers past 80 % of their TTL: asked again once (5.2)
+        // answers past 80 % of their TTL: asked again once (5.2); without a link nothing can go
+        // out, so they stay due until one comes
         let mut again: Vec<(String, u16)> = Vec::new();
-        for h in self.cache.iter_mut() {
+        let linked = !self.links().is_empty();
+        for h in self.cache.iter_mut().filter(|_| linked) {
             let life = h.rr.ttl as u64 * 1000;
             if !h.requeried && life > 0 && now >= h.got + life * 8 / 10 && self.asks.iter().any(|a| answers(&h.rr, &a.name, a.qtype)) {
                 h.requeried = true;
@@ -1110,9 +1123,11 @@ impl Engine {
         for a in &self.asks {
             at(a.next);
         }
+        // a refresh that is due waits for a link: no wake for it without one
+        let linked = !self.links().is_empty();
         for h in &self.cache {
             at(h.expires);
-            if !h.requeried {
+            if !h.requeried && linked {
                 at(h.got + h.rr.ttl as u64 * 800);
             }
         }
