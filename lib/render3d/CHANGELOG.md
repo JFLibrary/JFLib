@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - Removing meshes, materials and textures (G7f): `Renderer::remove_mesh`, `remove_material`, `remove_texture`; their places, vertex and index ranges and texture layers are used again, the ids of removed ones stay invalid (ids carry a generation in their high 8 bits; a renderer that removes nothing numbers 0, 1, 2 as before); refused while a scene's instances, a material or another mesh's detail levels use them, and a scene prepared before a removal does not record; `mesh_count`, `material_count`, `pool_use`. docs/RENDER3D.md section Entfernen
@@ -73,6 +75,7 @@ First release on crates.io.
 - The same WGSL on Vulkan, Metal and WebGPU (`CULL_WGSL`, `DRAW_WGSL` and the others, compiled
   ahead as `*_SPV`); `FrameStats`, `UploadInfo` and `ListInfo` for measuring.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

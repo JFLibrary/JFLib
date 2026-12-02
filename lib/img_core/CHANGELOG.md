@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - `icc_cms`: ICC colour transforms for every device space. `ColorTransform::new(src, dst, intent, flags)` takes profiles of class scnr, mntr, prtr or spac with grey, RGB, CMY, CMYK, 2 to 15 colours (nCLR, MCHn), Lab, XYZ or another three-channel space and a PCS of XYZ or Lab (dst `None`: the built-in sRGB): matrix/TRC, kTRC and lut8, lut16, mAB and mBA tags of 1 to 15 channels, all four intents, black point compensation (`ICF_BPC`) with LittleCMS's black point detection. `eval` converts one colour in f64; `ColorGrid` samples a transform of 1 to 4 inputs for many pixels (`eval`, `rows8`), prelinearised as LittleCMS does; `profile_info` reads a profile's header. Curves are clipped to 0..1 (ICC.1); an mAB or mBA without B curves is `ERR_HDR`. Within 0.0012 of LittleCMS 2.17 on the 74 profiles of tools/cms_check.py; abstract, link and named colour profiles and mpet tags give `ERR_UNSUPPORTED`, hostile ones an error, a non-monotonic curve of 2^20 entries as a destination builds in bounded time
@@ -34,7 +36,8 @@ No changes in this crate. It was released with the others because all of JFLib's
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

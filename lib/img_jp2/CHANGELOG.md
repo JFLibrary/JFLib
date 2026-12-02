@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 First release on crates.io.
 
 ### Added
@@ -21,4 +23,5 @@ First release on crates.io.
 - A tile's structures (resolutions, precincts with their code-blocks and tag trees, the coded data, the progression lists) are counted in bytes, at most the size of the samples (at least 64 MB); a band without code-blocks in a precinct makes no tag trees: 2 million empty packets of 1 x 1 precincts (2 MB of zeros) committed 2.4 GB, now Error::Limit at 106 MB.
 - Memory: Options::max_mem bounds what a decode holds at once (the samples, a tile's planes, its structures; 0, the default, adds no limit) and img_all's codec takes it from ImgDec::maxmem less the ARGB surface (it was ignored); the planes go into the image one component after another (the first three wait for each other under a multiple-component transform), a component's code-blocks are freed after its plane and bands without data are not allocated: a 4-component 8192 x 8192 file without data committed 2.3 GB, now 1.35 GB.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2

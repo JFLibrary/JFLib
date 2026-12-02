@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - WebSocket (RFC 6455, G7d): `ws::Acceptor` answers upgrade requests in a `Server`'s handler (`accept(&req, on_open)`: 101 and the connection on a thread of its own, or 400 / 403 for an origin not on `origins` / 426 / 503 past `max_connections`; subprotocols by `protocols`), `ws::connect(url, &ClientConfig)` for clients (ws://, wss:// through a connector; the server's Sec-WebSocket-Accept checked, extensions refused), `ws::WebSocket` with `recv` / `recv_timeout`, `send_text`, `send_binary`, `send_fragmented`, `ping`, `close`; pings answered, pongs taken, the close handshake both ways, a ping after `ping_ms` of quiet, the end after `idle_ms`. `ws::Decoder` reads frames of untrusted bytes without I/O within `ws::Limits` (frame, message, fragments) and names the close code of anything malformed (1002, 1007 for bad UTF-8, 1008, 1009); `ws::encode_frame`, `ws::apply_mask`, `ws::accept_key`, `ws::close_code_valid`, `ws::parse_url`. Messages and bytes a second per connection as token buckets (1008 beyond). docs/TRANSPORT.md
@@ -112,7 +114,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

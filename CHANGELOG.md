@@ -18,6 +18,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - (JD21) jflib-diagram-core: `groups` (Visio's group behaviour: SelectMode, drops into groups, Zu Gruppe
