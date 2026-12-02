@@ -668,6 +668,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (JD22) `instance::localize_parts`: part texts with fields keep their fields when a master is dropped (a text that was only a field came out as the literal "{fld 0}")
 - **diagram_core, diagram_io:** (JD22) Dates in cells with U="DATE" are read and written as Visio has them ("2026-12-02T20:19:56", `field::iso_date`, `field::date_iso`); a number there was 30 December 1899 to Visio, in text fields and in shape data
 - **ui:** `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
+- **JFDiagrammer:** Fields with a lower bound off their step take the typed number: Skalierung (Text), Druckzoom and the own scale (Seite einrichten); the shadow's Größe and Vergrößerung and the Standard-Tabstopp have their lower bound again (1 %, 1 mm or 0.1 in)
 
 ### Security
 

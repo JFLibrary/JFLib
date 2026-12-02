@@ -307,8 +307,8 @@ pub(crate) fn dialog_page(app: &mut Diagrammer, ui: &mut Ui) {
     ui.next_size(170, 0);
     ui.text(TS_BODY, t("Standard-Tabstopp"));
     ui.next_size(100, 0);
-    // (a lower bound above 0 made the box add it to a typed value: 0 here, positive below)
-    ui.number_box_f(ID + 0x20, &mut d.default, &RangeF::new(0.0, 1000.0, if d.metric { 1.0 } else { 0.1 }, 2, 0));
+    let least = if d.metric { 1.0 } else { 0.1 };
+    ui.number_box_f(ID + 0x20, &mut d.default, &RangeF::new(least, 1000.0, least, 2, 0));
     ui.text(TS_BODY, unit);
     ui.box_end();
 }
@@ -317,7 +317,7 @@ pub(crate) fn dialog_page(app: &mut Diagrammer, ui: &mut Ui) {
 pub(crate) fn dialog_apply(app: &mut Diagrammer, ui: &mut Ui) {
     let d = app.more.fmt.tabs.dlg.clone();
     let k = if d.metric { 25.4 } else { 1.0 };
-    let default = ((d.default - d.default0).abs() > 1e-9 && d.default > 0.0).then_some(d.default / k);
+    let default = ((d.default - d.default0).abs() > 1e-9).then_some(d.default / k);
     if d.stops == d.stops0 && default.is_none() {
         return;
     }

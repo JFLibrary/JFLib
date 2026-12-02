@@ -422,9 +422,8 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
     ui.next_size(44, 0);
     ui.text(TS_BODY, &format!("{tr} %"));
     ui.box_end();
-    // (a lower bound above 0 made the box add it to a typed value: 0 here, 1 % at least below)
-    if let Some(v) = number(ui, ID + 0x15, t("Größe"), n.size, &RangeF::new(0.0, 200.0, 1.0, 0, 0), "%") {
-        fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwScaleFactor"), guard(format!("{}%", num(v.max(1.0)))))]);
+    if let Some(v) = number(ui, ID + 0x15, t("Größe"), n.size, &RangeF::new(1.0, 200.0, 1.0, 0, 0), "%") {
+        fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwScaleFactor"), guard(format!("{}%", num(v))))]);
     }
     if let Some(v) = number(ui, ID + 0x16, t("Weichzeichnen"), n.blur, &RangeF::new(0.0, 100.0, 1.0, 1, 0), "pt") {
         fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwBlur"), guard(format!("{}PT", num(v))))]);
@@ -501,8 +500,7 @@ pub(crate) fn page_tab(app: &mut Diagrammer, ui: &mut Ui) {
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
     row(ui, t("Vergrößerung"));
     ui.next_size(100, 0);
-    ui.number_box_f(ID_PAGE + 3, &mut e.size, &RangeF::new(0.0, 1000.0, 5.0, 1, 0));
-    e.size = e.size.max(1.0);
+    ui.number_box_f(ID_PAGE + 3, &mut e.size, &RangeF::new(1.0, 1000.0, 5.0, 1, 0));
     ui.text(TS_BODY, "%");
     ui.box_end();
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
