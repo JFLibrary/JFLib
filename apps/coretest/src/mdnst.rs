@@ -186,6 +186,14 @@ fn review(t: &mut T) {
     t.check("probing: an NSEC from this host's own responder is no conflict", l3.nodes[h].e.name(hid) == Some(String::from("Thing._x._tcp.local")));
     l3.inject(h, &resp(vec![nsec]), SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
     t.check("probing: an NSEC of the name from another host is a conflict (8.1)", l3.nodes[h].e.name(hid) == Some(String::from("Thing (2)._x._tcp.local")));
+    // browse's time: three fifths for the PTRs, a fifth each for the SRV/TXT round and the address
+    // round, short budgets too (the address round is never squeezed out)
+    use netio::mdns::browse_shares;
+    t.check("browse shares 400 ms: 240, 80, 80", browse_shares(400) == (240, 80, 80));
+    t.check("browse shares: always the whole time, the address round never empty", [3u32, 10, 50, 400, 1500, 4000].iter().all(|&ms| {
+        let (p, d, a) = browse_shares(ms);
+        p + d + a == ms && d > 0 && a > 0
+    }));
     // one-shot answers: a goodbye removes what it names even when the collection is full
     use netio::mdns::{absorb, Heard, MAX_HEARD};
     let mut got: Vec<Heard> = Vec::new();

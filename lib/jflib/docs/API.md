@@ -47488,10 +47488,15 @@ MAX_HEARD: usize = 4096
 - **`fn services(timeout_ms: u32) -> NetResult<Vec<String>>`**
   the service types of the link (RFC 6763 9)
 
+- **`fn browse_shares(timeout_ms: u32) -> (u32, u32, u32)`**
+  how browse shares timeout_ms: (the PTR round, the round for SRV and TXT records the answers
+  left out, the round for addresses) -- three fifths, one, one; a round that ends early leaves
+  its time to the next
+
 - **`fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>>`**
   the instances of a service type, resolved (one-shot; SRV, TXT and addresses from the
   answers' additional records, else asked for in one round each): per link, all within
-  timeout_ms (three fifths for the PTRs, the rest for what their answers left out)
+  timeout_ms (browse_shares); an instance whose addresses did not come in time has none
 
 ### `netio/mdns/engine.rs`
 

@@ -319,15 +319,26 @@ pub fn services(timeout_ms: u32) -> NetResult<Vec<String>> {
     Ok(out)
 }
 
+/// how browse shares timeout_ms: (the PTR round, the round for SRV and TXT records the answers
+/// left out, the round for addresses) -- three fifths, one, one; a round that ends early leaves
+/// its time to the next
+pub fn browse_shares(timeout_ms: u32) -> (u32, u32, u32) {
+    let t = timeout_ms.max(3);
+    let ptr = t * 3 / 5;
+    let detail = (t - ptr) / 2;
+    (ptr, detail, t - ptr - detail)
+}
+
 /// the instances of a service type, resolved (one-shot; SRV, TXT and addresses from the
 /// answers' additional records, else asked for in one round each): per link, all within
-/// timeout_ms (three fifths for the PTRs, the rest for what their answers left out)
+/// timeout_ms (browse_shares); an instance whose addresses did not come in time has none
 pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
     let service = engine::local(service);
     let now = || plat::time_us() / 1000;
-    let end = now() + timeout_ms.max(1) as u64;
+    let (ptr_ms, detail_ms, _) = browse_shares(timeout_ms);
+    let end = now() + timeout_ms.max(3) as u64;
     let left = || end.saturating_sub(now()) as u32;
-    let mut heard = oneshot(&[(service.clone(), TYPE_PTR)], (timeout_ms / 5 * 3).max(300).min(timeout_ms.max(1)), timeout_ms, &|_| false)?;
+    let mut heard = oneshot(&[(service.clone(), TYPE_PTR)], ptr_ms, ptr_ms, &|_| false)?;
     // the instances, per link
     let mut insts: Vec<(String, u32)> = Vec::new();
     for h in heard.iter().filter(|h| h.rr.rtype == TYPE_PTR && engine::same_name(&h.rr.name, &service)) {
@@ -347,14 +358,14 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
             }
         }
     }
-    if !ask.is_empty() && left() > 50 {
-        // done when what was missing came (what the PTRs' answers held counts already); at most
-        // half the time left, so the round for the addresses keeps its share
+    if !ask.is_empty() && left() > 1 {
+        // done when what was missing came (what the PTRs' answers held counts already); its own
+        // share at most, so the round for the addresses keeps its share
         let missing: Vec<(String, u16, u32)> = insts
             .iter()
             .flat_map(|(n, i)| [TYPE_SRV, TYPE_TXT].into_iter().filter(|t| !has(&heard, n, *t, *i)).map(|t| (n.clone(), t, *i)).collect::<Vec<_>>())
             .collect();
-        if let Ok(more) = oneshot(&ask, (left() / 2).max(50), 100, &|h| missing.iter().all(|(n, t, i)| has(h, n, *t, *i))) {
+        if let Ok(more) = oneshot(&ask, detail_ms.min(left() / 2).max(1), 100, &|h| missing.iter().all(|(n, t, i)| has(h, n, *t, *i))) {
             heard.extend(more);
         }
     }
@@ -373,8 +384,8 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
             ask.push((host, TYPE_AAAA));
         }
     }
-    if !ask.is_empty() && left() > 50 {
-        if let Ok(more) = oneshot(&ask, left(), 150, &|_| false) {
+    if !ask.is_empty() && left() > 0 {
+        if let Ok(more) = oneshot(&ask, left().max(1), 150, &|_| false) {
             heard.extend(more);
         }
     }
