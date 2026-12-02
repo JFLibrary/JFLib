@@ -614,6 +614,18 @@ fn live(t: &mut T) {
     t.check("live: query finds the SRV", netio::mdns::query(&reg.name(), TYPE_SRV, 1500).is_ok_and(|v| v.iter().any(|x| matches!(x.data, RData::Srv { port: 4242, .. }))));
     t.check("live: services lists the type", netio::mdns::services(1500).is_ok_and(|v| v.iter().any(|s| netio::mdns::engine::same_name(s, "_jftest._tcp.local"))));
     t.check("live: a name nobody has is NotFound", netio::mdns::resolve(&format!("nobody-{}.local", tag), 600).is_err_and(|e| e.kind == plat::net::NetErrorKind::NotFound));
+    // a responder that answers the PTR with the SRV alone (no TXT, no address): browse asks for
+    // the address in its last round and finds the instance with it (TXT empty)
+    match partial_responder(tag) {
+        Some((stop, th)) => {
+            let found = netio::mdns::browse(&format!("_jfpart{}._tcp", tag), 1500).unwrap_or_default();
+            let part = found.iter().find(|f| f.instance == format!("Part{}", tag));
+            t.check(&format!("live: browse of an incomplete answer: the address asked for ({:?})", part.map(|f| f.addrs.len())), part.is_some_and(|f| f.port == 4343 && f.txt.is_empty() && !f.addrs.is_empty()));
+            stop.store(true, core::sync::atomic::Ordering::Release);
+            th.join();
+        }
+        None => plat::write_stdout(b"SKIP mdns: live: the partial responder could not share 5353\n"),
+    }
     let start = plat::time_us() / 1000;
     let none = netio::mdns::browse(&format!("_jfnone{}._tcp", tag), 800);
     let took = plat::time_us() / 1000 - start;
@@ -742,4 +754,60 @@ pub fn tool(args: &[String]) -> i32 {
         }
         _ => 2,
     }
+}
+
+/// a responder of the test's own on port 5353: a PTR of _jfpartTAG._tcp is answered with the SRV
+/// alone (no TXT, no address), the target's A only when asked for it; legacy queries by unicast,
+/// the others by multicast -> (stop flag, thread)
+fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::AtomicBool>, plat::Thread)> {
+    use plat::net::{UdpSocket, MDNS_PORT, MDNS_V4};
+    let ifaces: Vec<Interface> = netio::mdns::link_interfaces().into_iter().filter(|i| i.ipv4().is_some()).collect();
+    let first = ifaces.first()?.clone();
+    let sock = UdpSocket::bind_shared(&SocketAddr::new(IpAddr::UNSPECIFIED_V4, MDNS_PORT)).ok()?;
+    if ifaces.iter().filter(|i| sock.join_multicast(&MDNS_V4, i).is_ok()).count() == 0 {
+        return None;
+    }
+    let _ = sock.set_multicast_hops(255);
+    let _ = sock.set_multicast_interface(&first);
+    let ty = format!("_jfpart{}._tcp.local", tag);
+    let inst = format!("Part{}.{}", tag, ty);
+    let host = format!("jfparthost{}.local", tag);
+    let stop = alloc::sync::Arc::new(core::sync::atomic::AtomicBool::new(false));
+    let st = stop.clone();
+    let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+        let mut buf = vec![0u8; 9000];
+        while !st.load(core::sync::atomic::Ordering::Acquire) {
+            let Ok((n, from)) = sock.recv_from(&mut buf, 100) else { continue };
+            let Ok(q) = Message::parse(&buf[..n]) else { continue };
+            if q.header.qr {
+                continue;
+            }
+            let mut answers = Vec::new();
+            let mut additional = Vec::new();
+            for x in &q.questions {
+                if netio::mdns::engine::same_name(&x.name, &ty) && x.qtype == TYPE_PTR {
+                    answers.push(Rr::new(&ty, 120, RData::Ptr(inst.clone())));
+                    additional.push(Rr::new(&inst, 120, RData::Srv { priority: 0, weight: 0, port: 4343, target: host.clone() }));
+                } else if netio::mdns::engine::same_name(&x.name, &host) && x.qtype == TYPE_A {
+                    if let Some(a) = first.ipv4() {
+                        answers.push(Rr::new(&host, 120, RData::A(netpkt::Ipv4(a))));
+                    }
+                }
+            }
+            if answers.is_empty() {
+                continue;
+            }
+            let legacy = from.port != MDNS_PORT;
+            let m = Message {
+                header: Header { id: if legacy { q.header.id } else { 0 }, qr: true, aa: true, opcode: OPCODE_QUERY, ..Header::default() },
+                questions: if legacy { q.questions.clone() } else { Vec::new() },
+                answers,
+                authority: Vec::new(),
+                additional,
+            };
+            let to = if legacy { from } else { SocketAddr::new(MDNS_V4, MDNS_PORT) };
+            let _ = sock.send_to(&m.to_bytes(), &to);
+        }
+    }))?;
+    Some((stop, th))
 }

@@ -152,6 +152,9 @@ pub fn absorb(out: &mut Vec<Heard>, mut rr: Rr, iface: u32) {
 /// one-shot queries (RFC 6762 5.1) for these questions from ports of their own on every
 /// interface; waits up to timeout_ms, at most settle_ms after done() first said yes
 fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &dyn Fn(&[Heard]) -> bool) -> NetResult<Vec<Heard>> {
+    // the time counts from here: reading the interfaces, opening the sockets and sending are part
+    // of it (a caller that shares a budget, browse, keeps its next round)
+    let start = plat::time_us() / 1000;
     let ifaces = link_interfaces();
     if ifaces.is_empty() {
         return Err(NetError::new(NetErrorKind::NotFound, 0));
@@ -211,7 +214,6 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
     if !send()? {
         return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
-    let start = plat::time_us() / 1000;
     let deadline = start + timeout_ms.max(1) as u64;
     let mut again = start + (timeout_ms as u64 / 3).max(100);
     let mut settle: Option<u64> = None;
@@ -335,9 +337,13 @@ pub fn browse_shares(timeout_ms: u32) -> (u32, u32, u32) {
 pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
     let service = engine::local(service);
     let now = || plat::time_us() / 1000;
+    // the rounds end at fixed times from the start: what one takes over its share (setting up,
+    // sending) does not move the others
     let (ptr_ms, detail_ms, _) = browse_shares(timeout_ms);
-    let end = now() + timeout_ms.max(3) as u64;
-    let left = || end.saturating_sub(now()) as u32;
+    let t0 = now();
+    let detail_end = t0 + ptr_ms as u64 + detail_ms as u64;
+    let end = t0 + timeout_ms.max(3) as u64;
+    let until = |t: u64| t.saturating_sub(now()) as u32;
     let mut heard = oneshot(&[(service.clone(), TYPE_PTR)], ptr_ms, ptr_ms, &|_| false)?;
     // the instances, per link
     let mut insts: Vec<(String, u32)> = Vec::new();
@@ -358,14 +364,14 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
             }
         }
     }
-    if !ask.is_empty() && left() > 1 {
-        // done when what was missing came (what the PTRs' answers held counts already); its own
-        // share at most, so the round for the addresses keeps its share
+    if !ask.is_empty() && until(detail_end) > 0 {
+        // done when what was missing came (what the PTRs' answers held counts already); until the
+        // end of its share, so the round for the addresses keeps its own
         let missing: Vec<(String, u16, u32)> = insts
             .iter()
             .flat_map(|(n, i)| [TYPE_SRV, TYPE_TXT].into_iter().filter(|t| !has(&heard, n, *t, *i)).map(|t| (n.clone(), t, *i)).collect::<Vec<_>>())
             .collect();
-        if let Ok(more) = oneshot(&ask, detail_ms.min(left() / 2).max(1), 100, &|h| missing.iter().all(|(n, t, i)| has(h, n, *t, *i))) {
+        if let Ok(more) = oneshot(&ask, until(detail_end), 100, &|h| missing.iter().all(|(n, t, i)| has(h, n, *t, *i))) {
             heard.extend(more);
         }
     }
@@ -384,8 +390,9 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
             ask.push((host, TYPE_AAAA));
         }
     }
-    if !ask.is_empty() && left() > 0 {
-        if let Ok(more) = oneshot(&ask, left().max(1), 150, &|_| false) {
+    // the address round always runs when addresses are missing (its share, at least its queries)
+    if !ask.is_empty() {
+        if let Ok(more) = oneshot(&ask, until(end).max(1), 150, &|_| false) {
             heard.extend(more);
         }
     }
