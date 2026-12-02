@@ -71,9 +71,10 @@ struct Push {
 @group(0) @binding(5) var<storage, read_write> visible: array<u32>;
 // (G5d) bit i & 31 of word i >> 5: slot i was hidden in phase 2 of the frame before
 @group(0) @binding(6) var<storage, read_write> hidden: array<u32>;
-// (G7f) the blended instances in view: a non-indexed indirect draw (vertices per instance from the CPU, the instances
-// counted here), then per instance its key (the bits of !distance squared: farthest first), slot, the draw record of its
-// list and the list's flags (bit 0 32-bit indices, 1 double-sided, 2 mirrored), for sort.wgsl and draw.wgsl's vs_blend
+// (G7f) the blended instances in view: a head (the vertices of a block from the CPU, the instances counted here; the
+// layout of a VkDrawIndirectCommand, as the particles' list has it), then per instance its key (the bits of !distance
+// squared: farthest first), slot, the draw record of its list and the list's flags (bit 0 32-bit indices, 1 double-sided,
+// 2 mirrored), for sort.wgsl and blocks.wgsl
 struct BlendList {
     vertex_count: u32,
     count: atomic<u32>,

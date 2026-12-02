@@ -22615,6 +22615,8 @@ DRAW_WGSL: &str = include_str!("draw.wgsl")
 HIZ_WGSL: &str = include_str!("hiz.wgsl")
 /// (G7f) the blended instances sorted back to front
 SORT_WGSL: &str = include_str!("sort.wgsl")
+/// (third review) the sorted blended instances cut into blocks of one number of vertices
+BLOCKS_WGSL: &str = include_str!("blocks.wgsl")
 /// (G7f) outlines and FXAA; the particles
 POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
@@ -22627,6 +22629,13 @@ VS_PARTICLE_SPV: &[u32] = spv::VS_PARTICLE
 FS_PARTICLE_SPV: &[u32] = spv::FS_PARTICLE
 SORT_LOCAL_SPV: &[u32] = spv::SORT_LOCAL
 SORT_GLOBAL_SPV: &[u32] = spv::SORT_GLOBAL
+/// (third review) the entry points of blocks.wgsl
+BLOCKS_COUNT_SPV: &[u32] = spv::BLOCKS_COUNT
+BLOCKS_UP_SPV: &[u32] = spv::BLOCKS_UP
+BLOCKS_TOP_SPV: &[u32] = spv::BLOCKS_TOP
+BLOCKS_DOWN_SPV: &[u32] = spv::BLOCKS_DOWN
+BLOCKS_ONE_SPV: &[u32] = spv::BLOCKS_ONE
+BLOCKS_EXPAND_SPV: &[u32] = spv::BLOCKS_EXPAND
 /// (G7f) the blended instances' vertex and fragment shaders
 VS_BLEND_SPV: &[u32] = spv::VS_BLEND
 FS_BLEND_SPV: &[u32] = spv::FS_BLEND
@@ -23175,8 +23184,8 @@ commands without a barrier against the frames still on the GPU.
 when it has the first or no longer any of one (and when it goes); lists belong to a mesh's slot, so a removed mesh's
 lists serve the next mesh in that slot.  Lists per side, class and faces: double-sided materials have lists of their
 own (drawn without culling).  Blended instances (class Blend) have lists for their mesh like the others, without room in
-the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, one draw
-draws it (lib.rs draw_blend).
+the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, blocks.wgsl
+cuts it into blocks of one number of vertices (blend_k, block_vertices below), one draw draws them (lib.rs draw_blend).
 ```
 
 - **`struct Transform`**
@@ -23383,10 +23392,16 @@ draws it (lib.rs draw_blend).
 - **`fn list_kinds(&self) -> Vec<ListKind>`**
   (G7f) more about the lists, in the order of lists(): double-sided or not
 - **`fn blend_buffer(&self) -> &Buffer`**
-  (G7f; tests, tools) the blended instances' list after a frame: a VkDrawIndirectCommand (vertices per instance, the
-  instances), then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of
-  its list (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest
-  first.  Its draw: blend_drawn()
+  (G7f; tests, tools) the blended instances' list after a frame: 4 u32 (the vertices of a block, the instances, 0, 0),
+  then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of its list
+  (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest first.  Its
+  draw: blend_drawn() and blend_blocks()
+- **`fn blend_blocks(&self) -> Option<[&Buffer; 2]>`**
+  (third review; tests, tools) what the blended instances' draw reads after a frame (None before the first blended
+  instance).  Its arguments: at byte 16 a VkDrawIndirectCommand, the vertices of a block and the blocks of all blended
+  instances in view (before it the dispatch that made them).  The blocks, 4 u32 each: the instance's slot, the first
+  index in its pool, the mesh's base vertex, the number of indices and from bit 29 the list's flags; instance after
+  instance in the order of blend_buffer()
 - **`fn blend_drawn(&self) -> bool`**
   (G7f) the last prepare found blended instances that may be drawn (a list of them has room)
 - **`fn draws_buffer(&self) -> &Buffer`**
