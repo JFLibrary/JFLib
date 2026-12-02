@@ -425,13 +425,13 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
     if let Some(v) = number(ui, ID + 0x15, t("Größe"), n.size, &RangeF::new(1.0, 200.0, 1.0, 0, 0), "%") {
         fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwScaleFactor"), guard(format!("{}%", num(v))))]);
     }
-    if let Some(v) = number(ui, ID + 0x16, t("Weichzeichnen"), n.blur, &RangeF::new(0.0, 100.0, 1.0, 1, 0), "pt") {
+    if let Some(v) = number(ui, ID + 0x16, t("Weichzeichnen"), n.blur, &RangeF::new(0.0, 100.0, 1.0, 1, RG_FREE), "pt") {
         fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwBlur"), guard(format!("{}PT", num(v))))]);
     }
     if let Some(v) = number(ui, ID + 0x17, t("Winkel"), n.dir, &RangeF::new(0.0, 359.9, 1.0, 0, 0), "°") {
         fc::set(app, ui, t("Schatten"), &offsets(v, n.dist));
     }
-    if let Some(v) = number(ui, ID + 0x18, t("Abstand"), n.dist, &RangeF::new(0.0, 200.0, 1.0, 1, 0), "pt") {
+    if let Some(v) = number(ui, ID + 0x18, t("Abstand"), n.dist, &RangeF::new(0.0, 200.0, 1.0, 1, RG_FREE), "pt") {
         fc::set(app, ui, t("Schatten"), &offsets(n.dir, v));
     }
     // Art: Visio's ShapeShdwType (the pane of Visio 16 has no row for it)
@@ -446,7 +446,7 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui) {
         fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwType"), guard(format!("{kind}")))]);
     }
     if n.kind == 2 {
-        if let Some(v) = number(ui, ID + 0x1A, t("Schrägwinkel"), n.oblique, &RangeF::new(-180.0, 180.0, 5.0, 0, 0), "°") {
+        if let Some(v) = number(ui, ID + 0x1A, t("Schrägwinkel"), n.oblique, &RangeF::new(-180.0, 180.0, 5.0, 0, RG_FREE), "°") {
             fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwObliqueAngle"), guard(format!("{}DEG", num(v))))]);
         }
     }
@@ -488,7 +488,7 @@ pub(crate) fn page_tab(app: &mut Diagrammer, ui: &mut Ui) {
     ui.box_end();
     ui.text(TS_BODY_STRONG, t("Größe und Position"));
     let unit = if e.metric { "mm" } else { "in" };
-    let rl = RangeF::new(-1000.0, 1000.0, if e.metric { 0.5 } else { 0.02 }, 3, 0);
+    let rl = RangeF::new(-1000.0, 1000.0, if e.metric { 0.5 } else { 0.02 }, 3, RG_FREE);
     for (k, name) in [t("Abstand X"), t("Abstand Y")].iter().enumerate() {
         ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
         row(ui, name);
@@ -500,14 +500,14 @@ pub(crate) fn page_tab(app: &mut Diagrammer, ui: &mut Ui) {
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
     row(ui, t("Vergrößerung"));
     ui.next_size(100, 0);
-    ui.number_box_f(ID_PAGE + 3, &mut e.size, &RangeF::new(1.0, 1000.0, 5.0, 1, 0));
+    ui.number_box_f(ID_PAGE + 3, &mut e.size, &RangeF::new(1.0, 1000.0, 5.0, 1, RG_FREE));
     ui.text(TS_BODY, "%");
     ui.box_end();
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
     row(ui, t("Richtung"));
     ui.next_size(100, 0);
     ui.next_flags(if e.kind == 1 { 0 } else { ST_DISABLED });
-    ui.number_box_f(ID_PAGE + 4, &mut e.dir, &RangeF::new(-360.0, 360.0, 5.0, 1, 0));
+    ui.number_box_f(ID_PAGE + 4, &mut e.dir, &RangeF::new(-360.0, 360.0, 5.0, 1, RG_FREE));
     ui.text(TS_BODY, "°");
     ui.box_end();
 }

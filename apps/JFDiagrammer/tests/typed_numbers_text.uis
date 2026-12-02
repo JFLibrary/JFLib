@@ -1,0 +1,50 @@
+#!args --no-system-fonts
+# JFDiagrammer: the dialog Text takes the number that was typed (RG_FREE): 10,5 pt, 95 %, a
+# default tab stop of 12,7 mm; the step is for the arrow keys
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+key f2
+type "Hallo Welt"
+click 900,650
+click 570,375
+key f11
+expect dialog:"Text" exists
+click #2014314507
+key ctrl+a
+type "10,5"
+key tab
+expect #2014314507 text "10,5"
+click #2014314507
+key up
+expect #2014314507 text "11,5"
+click tab:"Zeichen"
+click #2014314538
+key ctrl+a
+type "95"
+key tab
+expect #2014314538 text "95"
+click tab:"Absatz"
+click #2014314522
+key ctrl+a
+type "115"
+key tab
+expect #2014314522 text "115"
+click tab:"Tabstopps"
+click #50336
+key ctrl+a
+type "12,7"
+key tab
+expect #50336 text "12,70"
+click button:"OK"
+expect dialog:"Text" missing
+key f11
+click tab:"Schriftart"
+expect #2014314507 text "11,5"
+click tab:"Zeichen"
+expect #2014314538 text "95"
+click tab:"Absatz"
+expect #2014314522 text "115"
+click tab:"Tabstopps"
+expect #50336 text "12,70"
+click button:"Abbrechen"

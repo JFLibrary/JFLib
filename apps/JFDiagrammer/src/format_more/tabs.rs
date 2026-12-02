@@ -257,7 +257,7 @@ pub(crate) fn dialog_page(app: &mut Diagrammer, ui: &mut Ui) {
     ui.next_size(170, 0);
     ui.text(TS_BODY, t("Tabstoppposition"));
     ui.next_size(100, 0);
-    ui.number_box_f(ID + 2, &mut d.pos, &RangeF::new(0.0, 10_000.0, if d.metric { 1.0 } else { 0.1 }, 2, 0));
+    ui.number_box_f(ID + 2, &mut d.pos, &RangeF::new(0.0, 10_000.0, if d.metric { 1.0 } else { 0.1 }, 2, RG_FREE));
     ui.text(TS_BODY, unit);
     ui.box_end();
     ui.box_begin(0, BOX_H | BOX_XCENTER, 10);
@@ -308,7 +308,7 @@ pub(crate) fn dialog_page(app: &mut Diagrammer, ui: &mut Ui) {
     ui.text(TS_BODY, t("Standard-Tabstopp"));
     ui.next_size(100, 0);
     let least = if d.metric { 1.0 } else { 0.1 };
-    ui.number_box_f(ID + 0x20, &mut d.default, &RangeF::new(least, 1000.0, least, 2, 0));
+    ui.number_box_f(ID + 0x20, &mut d.default, &RangeF::new(least, 1000.0, least, 2, RG_FREE));
     ui.text(TS_BODY, unit);
     ui.box_end();
 }
