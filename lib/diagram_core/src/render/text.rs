@@ -173,7 +173,7 @@ struct Line {
 impl Builder<'_, '_> {
     /// the text of shape `r` (local -> paper transform `m`) as items: background, runs,
     /// decorations
-    pub(super) fn text(&mut self, r: ShapeRef, m: &Xform, w: f64, h: f64, layer_color: Option<u32>) {
+    pub(super) fn text(&mut self, r: ShapeRef, m: &Xform, w: f64, h: f64, layer_color: Option<super::LayerColor>) {
         let doc = self.doc;
         let Some(shape) = doc.shape(r) else { return };
         let Some(text) = shape.text() else { return };
@@ -401,7 +401,7 @@ impl Builder<'_, '_> {
             return;
         }
         // the text background behind the text and its margins
-        if let (Some(bg), Some(e)) = (self.text_background(sheet), ext) {
+        if let (Some(bg), Some(e)) = (self.text_background(sheet).map(|bg| layer_color.map_or(bg, |c| c.paper)), ext) {
             let q = [e[0] - ml, e[1] - mb, e[2] + mr, e[3] + mt];
             let sub = Sub { start: [q[0], q[1]], segs: alloc::vec![Seg::Line([q[2], q[1]]), Seg::Line([q[2], q[3]]), Seg::Line([q[0], q[3]]), Seg::Line([q[0], q[1]])], closed: true };
             let path = Path { subs: alloc::vec![sub] }.map(&frame);
@@ -425,7 +425,7 @@ impl Builder<'_, '_> {
     }
 
     /// the index of Character row cp's format in `chars` (made on first use)
-    fn fmt_index(&mut self, chars: &mut Vec<CharFmt>, char_ix: &mut Vec<u32>, sheet: SheetRef, cp: u32, layer_color: Option<u32>) -> usize {
+    fn fmt_index(&mut self, chars: &mut Vec<CharFmt>, char_ix: &mut Vec<u32>, sheet: SheetRef, cp: u32, layer_color: Option<super::LayerColor>) -> usize {
         if let Some(i) = char_ix.iter().position(|&c| c == cp) {
             return i;
         }
@@ -439,17 +439,16 @@ impl Builder<'_, '_> {
         run_width(self.measure, f, text)
     }
 
-    fn char_fmt(&mut self, sheet: SheetRef, cp: u32, layer_color: Option<u32>) -> CharFmt {
+    fn char_fmt(&mut self, sheet: SheetRef, cp: u32, layer_color: Option<super::LayerColor>) -> CharFmt {
         let sec = SecKey::one(names::CHARACTER);
         let key = RowKey::Index(cp);
         let num = |b: &Self, c: &str| b.row_num(sheet, sec, key, c);
         let style = num(self, "Style").unwrap_or(0.0) as u32;
         let family = self.font_name(sheet, sec, key);
-        let mut color = self.color_cell(sheet, Some((sec, key)), "Color", 0, 0x000000);
-        if let Some(c) = layer_color {
-            color = c;
-        }
-        let trans = num(self, "ColorTrans").unwrap_or(0.0);
+        let color = match layer_color {
+            Some(c) => c.ink,
+            None => super::with_alpha(self.color_cell(sheet, Some((sec, key)), "Color", 0, 0x000000), num(self, "ColorTrans").unwrap_or(0.0)),
+        };
         let size = num(self, "Size").filter(|s| *s > 0.0 && s.is_finite()).unwrap_or(12.0 / 72.0);
         CharFmt {
             family,
@@ -463,7 +462,7 @@ impl Builder<'_, '_> {
             case: num(self, "Case").unwrap_or(0.0) as u32,
             pos: num(self, "Pos").unwrap_or(0.0) as u32,
             size,
-            color: super::with_alpha(color, trans),
+            color,
             scale_x: num(self, "FontScale").filter(|s| *s > 0.01 && s.is_finite()).unwrap_or(1.0),
             spacing: num(self, "Letterspace").filter(|s| s.is_finite()).unwrap_or(0.0),
         }

@@ -346,11 +346,14 @@ Ergänzt mit dem JD26-Probeblatt (vom Nutzer abgenommen, 2026-11-23):
   Flächen wie Normal `100`, und dazu `QuickStyleLineColor = 100` (Variantenfarbe 1): Die
   Formatvorlage `Connector` zeichnet in Variantenfarbe 7 (`QuickStyleLineColor 106`), damit
   Visio die NetLab-Verbinder schiefergrau zeigt. Linie 1 der Verbinder-Liste von NetLab ist
-  `dk2`; aus den Listen eines Themes nimmt Visio aber nur dk1, lt1, die Akzente und den
-  Platzhalter, alles andere (dk2, eine feste Farbe, Transformationen auf dk1) zeichnet es in der
-  Schnellformatfarbe des Shapes. Variantenfarbe 7 ist in NetLab-Variante 1–3 dieses Schiefergrau
-  (Variante 4: Grau). Linie 2 und Schrift 2 der Shape-Liste (`dk2`) zeigt Visio deshalb in der
-  Schnellformatfarbe; kein Master nimmt sie.
+  `dk2`; in den Listen eines Themes kennt Visio aber nur dk1, lt1, die Akzente, feste Farben und
+  den Platzhalter, jeden anderen Namen (dk2, lt2, tx1, bg1 …) zeichnet es in der
+  Schnellformatfarbe des Shapes, JFDiagrammer ebenso (`formula/theme.rs`). Variantenfarbe 7 ist in
+  NetLab-Variante 1–3 dieses Schiefergrau (Variante 4: Grau). Linie 2 und Schrift 2 der
+  Shape-Liste (`dk2`) zeigen deshalb die Schnellformatfarbe; kein Master nimmt sie.
+- **Beschriftungen in `Text Only`** sagen ihre Ausrichtung und ihre Ränder selbst
+  (`VerticalAlign`, vier Ränder, `[Paragraph] HorzAlign`): Die Formatvorlage setzt den Text wie in
+  Visio links oben ohne Ränder.
   Die Pfeilspitze des Designs (`EndArrow` aus Connector) steht am Ende des *letzten* Pfads:
   eine Linie mit Kasten zeichnet den Kasten zuerst (Kategorie-Gräten).
 - **Textblock ganz oder gar nicht:** Visio liest eine fehlende Zelle eines Textblocks, von dem

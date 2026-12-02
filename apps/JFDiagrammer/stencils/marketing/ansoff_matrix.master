@@ -157,6 +157,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -166,6 +167,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part XL2]
 text.de: neu
@@ -188,6 +192,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -197,6 +202,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part XT]
 text.de: Produkte
@@ -219,6 +227,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -228,6 +237,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 # die Zeilentexte links der Felder, links davon der Titel der senkrechten Achse (um 90° gedreht)
 [Part YL1]
@@ -258,6 +270,7 @@ TxtHeight = Width
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 TxtAngle = 90 deg
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -267,6 +280,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part YL2]
 text.de: neu
@@ -296,6 +312,7 @@ TxtHeight = Width
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 TxtAngle = 90 deg
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -305,6 +322,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part YT]
 text.de: Märkte
@@ -334,6 +354,7 @@ TxtHeight = Width
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 TxtAngle = 90 deg
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -343,3 +364,6 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1

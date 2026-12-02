@@ -22,13 +22,24 @@
 //   THEMEPROP("MultiFormat" | "Embellishment"), ISTHEMED(), CELLISTHEMED(b), THEMERESTORE(x)
 //
 // Settled in JD11 (jd11-research-estimates.md: [MS-VSDX], Office's notes, a Visio 16 file
-// with computed theme values): FillColor2 is the fill colour slice itself, without the fill
-// style's transforms (also for gradients); Visio's vt:lineStyles lists lead with an entry for
+// with computed theme values): Visio's vt:lineStyles lists lead with an entry for
 // matrix 0 (the root style's), so matrix i reads entry i; the "Connector..." names choose the
 // scheme as the "Line..." ones do; cap rnd 0, flat 1, sq 2, a missing cap is flat; compound
 // sng 0, dbl 1, thickThin 2, thinThick 3, tri 4; colour transforms chain in floating point and
 // round once.  Still estimated: text takes the minor font (the major one when the minor is
 // empty; Visio's own themes have both equal).  design::apply applies themes.
+//
+// Measured in Visio 16.0.14334 (2026-12-02, every file with a scheme number of its own: Visio
+// keeps a design by its number across the documents of a session and ignores a later part with
+// the same number):
+//   - The style lists (line, fill, effect, font) know the scheme colours dk1, lt1, accent1 .. 6
+//     and the placeholder phClr.  Every other name -- dk2, lt2, tx1, tx2, bg1, bg2, hlink,
+//     folHlink -- is the placeholder there too, with the transforms it carries.  srgbClr and
+//     transforms on any of them work.
+//   - FillColor2 (FillBkgnd) is not in a theme part.  For a scheme number Visio does not know
+//     (all designs but its own, 1 .. 59) it is the fill colour slice with 30 % of luminance
+//     added, whatever the fill style, the variant, the background.  For its own numbers it has
+//     values of its own, see fill_color2.
 //
 // (JD22 designs) A page that mixes components (design::parts) names a theme part that holds
 // exactly its five numbers, as Visio writes it: the part whose five scheme numbers are the
@@ -222,6 +233,8 @@ struct Ctx {
     font: Option<(Rc<Theme>, u32)>,
     fmt: Option<(Rc<Theme>, u32)>,
     conn: Option<(Rc<Theme>, u32)>,
+    // the number of the effect scheme (EffectSchemeIndex)
+    effect: u32,
     var_color: u32,
     var_style: u32,
     embellishment: u32,
@@ -344,6 +357,7 @@ fn make_ctx_with(ev: &mut Ev, quick: bool) -> Ctx {
         font: of(|t| t.font).or_else(|| pick(&parts, ids[4], |t| (t.font, t.font_id))),
         fmt: of(|t| t.fmt).or_else(|| pick(&parts, ids[2], |t| (t.fmt, t.fmt_id))),
         conn: of(|t| t.conn).or_else(|| pick(&parts, ids[3], |t| (t.conn, t.conn_id))),
+        effect: ids[2],
         var_color,
         var_style,
         embellishment,
@@ -515,7 +529,39 @@ impl Ctx {
     }
 }
 
-// a DrawingML colour element with its modifiers; phClr is `ph`
+// FillColor2: see the file header.  Visio's own designs by the number of their effect scheme,
+// measured over eight colours, all fill styles and the four variants (2026-12-02): the slice,
+// the slice or the dark colour lighter by 30 %, the dark or the light colour -- all of the
+// values, or four fifths of them at least (33, 36, 37, 41, 46, 56, 57, 59: some fill styles
+// differ).  The rest of its designs mixes transforms a file does not name; there the slice is
+// the closest.
+fn fill_color2(cx: &Ctx) -> Option<Rgb> {
+    let slice = cx.slice(cx.q[1]);
+    let dark = || cx.slice(0);
+    match cx.effect {
+        42 | 43 | 47 | 48 | 50 => slice,
+        18 | 32 | 33 | 34 | 40 | 59 => dark().map(|c| lighter(c, 0.3)),
+        19 | 23 | 29 | 36 | 37 | 41 | 46 => dark(),
+        56 | 57 => cx.slice(1),
+        24..=28 | 30 | 31 | 35 | 38 | 44 | 45 | 51..=54 | 58 => slice,
+        _ => slice.map(|c| lighter(c, 0.3)),
+    }
+}
+
+// a colour with `by` added to its luminance (0 .. 1)
+fn lighter(c: Rgb, by: f64) -> Rgb {
+    let (h, l, s) = rgbf_to_hls(c.0 as f64 / 255.0, c.1 as f64 / 255.0, c.2 as f64 / 255.0);
+    let (r, g, b) = hls_to_rgb_f(h, (l + by).clamp(0.0, 1.0), s);
+    let q = |x: f64| (math::round(x.clamp(0.0, 1.0) * 255.0)) as u8;
+    (q(r), q(g), q(b))
+}
+
+// the scheme colours Visio's style lists know (see the file header)
+fn in_lists(name: &str) -> bool {
+    matches!(name, "dk1" | "lt1" | "accent1" | "accent2" | "accent3" | "accent4" | "accent5" | "accent6")
+}
+
+// a DrawingML colour element with its modifiers; phClr is `ph` (Some in the style lists)
 fn color_of(t: &Tree, el: u32, ph: Option<Rgb>, cx: &Ctx) -> Option<Rgb> {
     let e = t.get(el)?;
     let base = match e.name.as_str() {
@@ -523,7 +569,10 @@ fn color_of(t: &Tree, el: u32, ph: Option<Rgb>, cx: &Ctx) -> Option<Rgb> {
         "sysClr" => hex(t.attr(el, "lastClr").unwrap_or("000000"))?,
         "schemeClr" => match t.attr(el, "val")? {
             "phClr" => ph?,
-            v => cx.scheme_color(v)?,
+            v => match ph {
+                Some(p) if !in_lists(v) => p,
+                _ => cx.scheme_color(v)?,
+            },
         },
         "prstClr" => match t.attr(el, "val")? {
             "black" => (0, 0, 0),
@@ -849,7 +898,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             let c = c.unwrap_or(slice);
             Some(rgb(contrast(ev, cx, 4, c)))
         }
-        Prop::FillColor2 => cx.slice(cx.q[1]).map(rgb),
+        Prop::FillColor2 => fill_color2(cx).map(rgb),
         Prop::FillColor => {
             let slice = cx.slice(cx.q[1])?;
             let i = cx.matrix(1);
