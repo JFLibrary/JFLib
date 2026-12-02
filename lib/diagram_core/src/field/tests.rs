@@ -311,10 +311,13 @@ fn field_marks_in_written_text() {
     }
     // a "{" before a mark stays a character
     assert_eq!(marked("{{fld 2}}").items, alloc::vec![TextItem::Chars("{".into()), TextItem::Field(2), TextItem::Chars("}".into())]);
-    // (JD28) "{cp N}" starts the run of Character row N; not a field
+    // (JD28) "{cp N}" starts the run of Character row N; not a field.  The first run is marked too
+    // (Visio 16 misplaces the runs otherwise); one that is there already stays alone
     let t = marked("{fld 0}\n{cp 1}{fld 1}");
-    assert_eq!(t.items, alloc::vec![TextItem::Field(0), TextItem::Chars("\n".into()), TextItem::Cp(1), TextItem::Field(1)]);
+    assert_eq!(t.items, alloc::vec![TextItem::Cp(0), TextItem::Field(0), TextItem::Chars("\n".into()), TextItem::Cp(1), TextItem::Field(1)]);
     assert_eq!(marks(&t), alloc::vec![0, 1]);
+    assert_eq!(marked("{cp 0}a{cp 1}b"), marked("a{cp 1}b"));
+    assert_eq!(marked("{cp 1}b").items, alloc::vec![TextItem::Cp(1), TextItem::Chars("b".into())]);
     for plain in ["{cp}", "{cp x}", "{cp 1", "{CP 1}"] {
         assert_eq!(marked(plain).items, alloc::vec![TextItem::Chars(plain.into())], "{plain}");
     }
@@ -325,6 +328,17 @@ fn field_marks_in_written_text() {
     crate::ops::set_text(&mut tx, &mut f.eng, f.shape, marked(&alloc::format!("Seite: {{fld {ix}}}"))).unwrap();
     tx.commit();
     assert_eq!(f.text(), "Seite: Ablauf");
+}
+
+// (JD28) {<200>} is Visio's code of the general date (FIELDPICTURE(200)): as with no picture
+#[test]
+fn date_codes_are_general() {
+    let env = Env { date: "dd.MM.yyyy", ..Env::default() };
+    let d = ole_days(2026, 12, 2, 0, 0, 0);
+    assert_eq!(num(d, Some(Unit::Date), "{<200>}", &env), "02.12.2026");
+    for other in ["{<>}", "{<x>}", "{200}"] {
+        assert_ne!(num(d, Some(Unit::Date), other, &env), "02.12.2026", "{other}");
+    }
 }
 
 // (JD19) esc(n) is Visio's code of a general picture (FIELDPICTURE(0), the Format of its callout

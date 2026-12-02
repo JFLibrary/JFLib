@@ -219,7 +219,7 @@ fn stencil_date_field() {
         alloc::format!(
             "master: Title\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n\
              text.de: Titel\\n{{fld 0}}\ntext.en: Title\\n{{fld 0}}\ntext.es: {{fld 0}}\ntext.it: {{fld 0}}\ntext.fr: {{fld 0}}\n\n\
-             [Shape]\nWidth = 40 mm\nHeight = 10 mm\n\n[Field]\nRow  Value = {value}; Unit = date; Type = 5; Format = \"\"\n"
+             [Shape]\nWidth = 40 mm\nHeight = 10 mm\n\n[Field]\nRow  Value = {value}; Unit = date; Type = 5; Format = \"{{<200>}}\"\n"
         )
     };
     let files = |m: alloc::string::String| {
@@ -254,6 +254,42 @@ fn stencil_date_field() {
         s
     };
     assert_eq!(field::plain(&d, s), "Title\n12/24/2026");
+}
+
+// (JD28) a master's text in two formats as Visio 16 wants it (checked there): the text starts with
+// <cp IX='0'/>, and the second Character row holds every cell -- one it lacks counts as 0 there, not
+// as the style's (FontScale 0: the letters on top of each other)
+#[test]
+fn stencil_second_character_row() {
+    use crate::stencil;
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: general\nmasters: card\n";
+    let card = "master: Card\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n\
+                text.de: A\\n{cp 1}B\ntext.en: A\\n{cp 1}B\ntext.es: A\\n{cp 1}B\ntext.it: A\\n{cp 1}B\ntext.fr: A\\n{cp 1}B\n\n\
+                [Shape]\nWidth = 40 mm\nHeight = 10 mm\n\n[Character]\nRow  Style = 1; Size = 12 pt\nRow  Style = 0; Case = 1\n";
+    let files = |f: &str| match f {
+        "stencil.txt" => Some(alloc::string::String::from(ST)),
+        "card.master" => Some(alloc::string::String::from(card)),
+        _ => None,
+    };
+    let (built, bytes) = stencil::build_vssx(&files, Measure::Metric).expect("builds");
+    let read = vsdx::read(&bytes, &vsdx::Limits::VSDX).expect("reads").doc;
+    for doc in [&built.doc, &read] {
+        let m = doc.masters().next().expect("the master");
+        let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+        let ms = diagram_core::ShapeRef { owner: diagram_core::Owner::Master(m), slot };
+        let items = &doc.shape(ms).unwrap().text().unwrap().items;
+        assert!(matches!(items.first(), Some(diagram_core::TextItem::Cp(0))), "{items:?}");
+        let cell = |row: u32, n: &str| {
+            let a = diagram_core::CellAddr::row(diagram_core::SecKey::one(doc.sym("Character").unwrap()), diagram_core::RowKey::Index(row), doc.sym(n).unwrap());
+            doc.resolve(diagram_core::SheetRef::Shape(ms), &a)
+        };
+        assert_eq!(cell(1, "FontScale").num(), Some(1.0));
+        assert_eq!(cell(1, "Case").num(), Some(1.0), "its own cell stays");
+        assert_eq!(cell(1, "Size").num(), cell(0, "Size").num(), "as row 0");
+        for n in ["Font", "Color", "Style", "Pos", "DblUnderline", "Overline", "Strikethru", "DoubleStrikethrough", "Letterspace", "ColorTrans"] {
+            assert!(cell(1, n).exists(), "{n}");
+        }
+    }
 }
 
 // (JD15) text fields in a master: a [Field] row with `Unit` and a "{fld 0}" mark in the text; the

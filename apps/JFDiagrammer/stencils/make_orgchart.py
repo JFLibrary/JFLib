@@ -672,7 +672,7 @@ TL:  Value = User.S+User.Pad
     if date:
         out.append("""
 [Field]
-Row  Value = NOW(); Unit = date; Type = 5; Format = ""
+Row  Value = NOW(); Unit = date; Type = 5; Format = "{<200>}"
 """)
     out.append("""
 [Character]

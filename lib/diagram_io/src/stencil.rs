@@ -1265,8 +1265,44 @@ fn emit_sections(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, section
                         let a = CellAddr::row(sk, rk, tx.intern(name));
                         sink.put(tx, sheet, &a, c, tr.then(|| format!("{}.{rname}.{name}", sec.model)))?;
                     }
+                    if sec.model == "Character" && n > 0 {
+                        whole_character_row(tx, sink, sheet, (sk, rk), row)?;
+                    }
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+// (JD28) a further Character row gets every cell it does not name: a style has row 0 only, and
+// Visio 16 reads a cell missing in a further row as 0, not as the style's -- FontScale 0 puts the
+// letters of the run on top of each other.  Font, Color and Size follow row 0
+const CHARACTER_REST: [(&str, f64, Option<Unit>); 10] = [
+    ("Style", 0.0, None),
+    ("Case", 0.0, None),
+    ("Pos", 0.0, None),
+    ("FontScale", 1.0, Some(Unit::Percent)),
+    ("DblUnderline", 0.0, None),
+    ("Overline", 0.0, None),
+    ("Strikethru", 0.0, None),
+    ("DoubleStrikethrough", 0.0, None),
+    ("Letterspace", 0.0, Some(Unit::Points)),
+    ("ColorTrans", 0.0, Some(Unit::Percent)),
+];
+
+fn whole_character_row(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, (sk, rk): (SecKey, RowKey), row: &Row0) -> Result<(), SourceError> {
+    let own = |n: &str| row.cells.iter().any(|c| c.name == n);
+    for (name, f) in [("Font", "Char.Font"), ("Color", "Char.Color"), ("Size", "Char.Size")] {
+        if !own(name) {
+            let a = CellAddr::row(sk, rk, tx.intern(name));
+            sink.formula(tx, sheet, &a, f, row.line)?;
+        }
+    }
+    for (name, v, u) in CHARACTER_REST {
+        if !own(name) {
+            let a = CellAddr::row(sk, rk, tx.intern(name));
+            sink.constant(tx, sheet, &a, Value::Num(v), u, row.line)?;
         }
     }
     Ok(())

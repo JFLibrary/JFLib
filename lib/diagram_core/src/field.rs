@@ -48,6 +48,9 @@
 //   dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, M MM month,
 //             MMM MMMM its name, yy yyyy year, H HH hours (24), h hh hours (12), m mm minutes,
 //             s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal
+//             (JD28) {<n>}, Visio's own codes of its date pictures (FIELDPICTURE(200) gives
+//             "{<200>}"): the general format.  Visio 16 shows nothing for a date whose Format is
+//             the empty text, so a date of ours in the general format is written "{<200>}"
 //   texts     @ the text, @+ in capitals, @- in small letters
 //   empty     the general format: a number with up to four decimals (a length with its unit),
 //             a date in Env::date, a text as it is
@@ -133,7 +136,7 @@ pub enum Shown<'a> {
 pub fn format(v: &Shown, picture: &str, env: &Env) -> String {
     // (JD19) esc(n) is Visio's own code for a general picture (FIELDPICTURE(0) gives "esc(0)",
     // the Format of Visio's callout fields)
-    let picture = if is_esc(picture) { "" } else { picture };
+    let picture = if is_esc(picture) || is_code(picture) { "" } else { picture };
     match *v {
         Shown::Nothing => String::new(),
         Shown::Text(s) => text_picture(s, picture),
@@ -151,6 +154,11 @@ pub fn format(v: &Shown, picture: &str, env: &Env) -> String {
             number_picture(x, unit, picture, env)
         }
     }
+}
+
+// (JD28) "{<200>}" ...: a date picture by Visio's number
+fn is_code(p: &str) -> bool {
+    p.trim().strip_prefix("{<").and_then(|r| r.strip_suffix(">}")).is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
 }
 
 // "esc(0)", "esc(12)" ...: a picture by Visio's number
@@ -818,7 +826,9 @@ pub const CP_OPEN: &str = "{cp ";
 
 /// a text written with field marks ("Länge: {fld 0}") as characters and fields: "{fld N}" with N
 /// a row index (decimal digits) is the mark of Field row N, (JD28) "{cp N}" the start of
-/// Character row N's run; everything else stays characters (also a "{" that starts no such mark)
+/// Character row N's run; everything else stays characters (also a "{" that starts no such mark).
+/// A text with run marks always starts with one (Cp(0) put before it when it has none there):
+/// Visio 16 gives the runs the wrong places in a text whose first run is not marked
 pub fn marked(s: &str) -> Text {
     let mut items = Vec::new();
     let mut chars = String::new();
@@ -854,6 +864,9 @@ pub fn marked(s: &str) -> Text {
     chars.push_str(rest);
     if !chars.is_empty() || items.is_empty() {
         items.push(TextItem::Chars(Box::from(chars.as_str())));
+    }
+    if items.iter().any(|i| matches!(i, TextItem::Cp(_))) && !matches!(items.first(), Some(TextItem::Cp(_))) {
+        items.insert(0, TextItem::Cp(0));
     }
     Text { items, extras: crate::Extras::new() }
 }

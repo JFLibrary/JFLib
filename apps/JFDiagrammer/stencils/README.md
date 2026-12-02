@@ -223,12 +223,16 @@ Row  Value = ABS(Width); Unit = mm; Format = "0 u"; Type = 2
   `diagram_core::field`); `Type`: 0 Text, 2 Zahl, 5 Datum oder Uhrzeit, 6 Dauer, 7 Währung.
 - `Unit` ist ein Schlüssel des Werkzeugs, keine Visio-Zelle: die Einheit, in der das Feld den Wert
   zeigt (`U` von `Value`; `mm`, `cm`, `m`, `in`, `ft`, `pt`, `deg` …). Ohne `Unit` zeigt eine Länge
-  in Zoll. (JD28) `Unit = date`: ein Datum (`U="DATE"`), mit `Format = ""` im allgemeinen
-  Datumsformat der Sprache.
+  in Zoll. (JD28) `Unit = date`: ein Datum (`U="DATE"`), mit `Format = "{<200>}"` im
+  allgemeinen Datumsformat der Sprache (Visios Code; bei einem leeren Format zeigt Visio 16 gar kein Datum).
 - (JD28) `NOW()` und die Daten des Dokuments (`DOCCREATION()`, `DOCLASTSAVE()` …) rechnet das
   Werkzeug auf einer festen Uhr (`stencil::BUILD_CLOCK`, 1. Januar 2000), damit gleiche Quellen
   gleiche Bytes ergeben; die Instanz zeigt nach dem Ablegen die Uhr der App.
-- (JD28) **Formatmarke `{cp N}`**: ab hier gilt Zeile N von `[Character]` (Visios `<cp IX='N'/>`),
+- (JD28) **Weitere Zeilen von `[Character]`** vervollständigt das Werkzeug: Visio 16 liest eine fehlende Zelle
+  ab der zweiten Zeile als 0 (`FontScale` 0 schiebt die Buchstaben übereinander), nicht aus der Formatvorlage.
+  `Font`, `Color` und `Size` folgen der ersten Zeile (`Char.…`), die übrigen bekommen ihren Standardwert.
+- (JD28) **Formatmarke `{cp N}`**: ab hier gilt Zeile N von `[Character]` (Visios `<cp IX='N'/>`; ein Text mit
+  Marken beginnt in der Datei immer mit `<cp IX='0'/>`, sonst verrutschen in Visio 16 die Läufe),
   etwa ein fetter Name über einem schlichten Titel (`{fld 0}\n{cp 1}{fld 1}`). Eine Marke ohne ihre
   Zeile ist ein Baufehler.
 - Beim Ablegen bekommt die Instanz den Text mit seinen Feldern; die Feldzeilen erbt sie vom Master,

@@ -49,7 +49,7 @@ Pad:  Value = 3 mm
 TL:  Value = User.S+User.Pad
 
 [Field]
-Row  Value = NOW(); Unit = date; Type = 5; Format = ""
+Row  Value = NOW(); Unit = date; Type = 5; Format = "{<200>}"
 
 [Character]
 Row  Style = 1; Size = 16 pt
