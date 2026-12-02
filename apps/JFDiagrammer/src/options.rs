@@ -35,6 +35,8 @@
 // autocorrect), Benutzerwörterbücher and where each language's checker comes from
 // (spell_opts.rs); Sprache › Bearbeitungssprache is the language of texts without one of their
 // own (UI-16, spell_setup.rs).
+// (JD22 view) Minisymbolleiste für die Auswahl anzeigen (Allgemein, ZF-11) and Text automatisch
+// zoomen beim Bearbeiten unter (Erweitert, ZF-16; 0 Punkt: off) act (view_more.rs).
 
 use alloc::string::String;
 use base::settings::{Key, Schema, Settings};
@@ -134,6 +136,14 @@ pub(crate) const SHORTCUT_TIPS: Key<bool> = Key::bool("accessibility.shortcut_ti
 pub(crate) const A11Y_KEEP: Key<bool> = Key::bool("accessibility.keep_checking", false)
     .label("Barrierefreiheitsprüfung beim Arbeiten weiter ausführen")
     .help("Die Statusleiste zeigt, ob die Prüfung etwas findet.");
+// (JD22 view) the mini toolbar at a shape's right click and a text selection (Visio's Allgemein ›
+// Minisymbolleiste für die Auswahl anzeigen); text that shows smaller than this many points is
+// edited larger (Visio's Erweitert › Text automatisch zoomen beim Bearbeiten unter, 8 Punkt)
+pub(crate) const MINI_TOOLBAR: Key<bool> = Key::bool("general.mini_toolbar", true)
+    .label("Minisymbolleiste für die Auswahl anzeigen");
+pub(crate) const TEXT_ZOOM: Key<i64> = Key::int("advanced.text_zoom", 8, 0, 72)
+    .label("Text automatisch zoomen beim Bearbeiten unter (Punkt)")
+    .help("0: nie.");
 
 static SCHEMA: Schema = Schema::new(1, &[
     THEME.d, USER.d, INITIALS.d, START.d, LIVE.d, TIPS.d,
@@ -147,6 +157,10 @@ static SCHEMA: Schema = Schema::new(1, &[
     // (JD20 spell)
     EDIT_LANG.d, PROOF_TYPING.d, PROOF_UPPER.d, PROOF_DIGITS.d, PROOF_ADDR.d, PROOF_REPEAT.d,
     AC_REPLACE.d, AC_SENTENCE.d, AC_INITIALS.d, AC_DAYS.d,
+    // (JD22 view)
+    MINI_TOOLBAR.d, TEXT_ZOOM.d,
+    // (JD22 pages) the section pages (backgrounds.rs)
+    crate::backgrounds::PAGE_SHADOW.d,
 ])
 .sections(SECTIONS);
 
@@ -161,13 +175,15 @@ static SECTIONS: &[(&str, &str)] = &[
     // (JD20 spell)
     ("proofing", "Dokumentprüfung"),
     ("autocorrect", "AutoKorrektur"),
+    // (JD22 pages)
+    ("pages", "Seiten"),
 ];
 
 /// the options' pages, in the order of the list at their side (the last is the shortcuts)
 /// (JD20 spell) Dokumentprüfung after Allgemein, as in Visio; (JD20 a11y) Barrierefreiheit after
-/// Sprache, as in Office
-pub(crate) const PAGES: [&str; 7] = ["Allgemein", "Dokumentprüfung", "Speichern", "Sprache", "Barrierefreiheit", "Erweitert", "Tastenkürzel"]; // i18n
-const KEYS: [&str; 6] = ["general", "proofing", "save", "language", "accessibility", "advanced"];
+/// Sprache, as in Office; (JD22 pages) Seiten after Erweitert
+pub(crate) const PAGES: [&str; 8] = ["Allgemein", "Dokumentprüfung", "Speichern", "Sprache", "Barrierefreiheit", "Erweitert", "Seiten", "Tastenkürzel"]; // i18n
+const KEYS: [&str; 7] = ["general", "proofing", "save", "language", "accessibility", "advanced", "pages"];
 /// (JD20 spell) the pages Dokumentprüfung and Sprache
 pub(crate) const PAGE_PROOFING: usize = 1;
 pub(crate) const PAGE_LANGUAGE: usize = 3;

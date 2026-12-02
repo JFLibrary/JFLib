@@ -29,6 +29,17 @@
 // sng 0, dbl 1, thickThin 2, thinThick 3, tri 4; colour transforms chain in floating point and
 // round once.  Still estimated: text takes the minor font (the major one when the minor is
 // empty; Visio's own themes have both equal).  design::apply applies themes.
+//
+// (JD22 designs) A page that mixes components (design::parts) names a theme part that holds
+// exactly its five numbers, as Visio writes it: the part whose five scheme numbers are the
+// sheet's is taken first, else each component from any part.  A custom colour scheme
+// ([MS-VSDX] 2.2.7.4.8, 2.4.4.58): ColorSchemeIndex 65535 with the formula USE("{GUID}") (the
+// page's, for a shape with 65534); the colours dk1, lt1, accent1 .. 6 and the background come
+// from the User rows msvThemeDarkColor, msvThemeLightColor, msvThemeAccentColor,
+// msvThemeAccentColor2 .. 6, msvThemeBackgroundColor of the master whose UniqueID is the GUID,
+// everything else of the colour scheme (dk2, lt2, the variant colours) from the clrScheme whose
+// vt:schemeID has schemeEnum 65535 and that schemeGUID; without the master that clrScheme
+// gives all colours.  USE() in ColorSchemeIndex is 65535, as Visio stores it (funcs.rs).
 
 use alloc::rc::Rc;
 use alloc::string::String;
@@ -41,8 +52,9 @@ use super::math;
 use super::parse::{Func, Node};
 use super::val::{Axis, Val};
 use super::xml::Tree;
-use crate::cell::CellError;
-use crate::document::{Document, SheetRef};
+use crate::cell::{CellError, Formula};
+use crate::document::{Document, Owner, ShapeRef, SheetRef};
+use crate::strings::Sym;
 use crate::names::Category;
 use crate::sheet::{CellAddr, RowKey, SecKey};
 
@@ -55,6 +67,8 @@ pub struct Theme {
     pub tree: Tree,
     clr: Option<u32>,
     clr_id: Option<u32>,
+    /// (JD22 designs) the schemeGUID of a custom colour scheme (schemeEnum 65535)
+    clr_guid: Option<String>,
     font: Option<u32>,
     font_id: Option<u32>,
     fmt: Option<u32>,
@@ -63,6 +77,30 @@ pub struct Theme {
     conn_id: Option<u32>,
     theme_id: Option<u32>,
     ext: Option<u32>,
+}
+
+/// (JD22 designs) the ColorSchemeIndex of a custom colour scheme ([MS-VSDX] 2.4.4.58)
+pub const CUSTOM: u32 = 65535;
+
+/// (JD22 designs) two GUIDs are the same (braces and case aside)
+pub fn same_guid(a: Option<&str>, b: Option<&str>) -> bool {
+    let norm = |s: &str| -> String { s.trim().trim_start_matches('{').trim_end_matches('}').to_ascii_uppercase() };
+    match (a, b) {
+        (Some(a), Some(b)) => norm(a) == norm(b),
+        _ => false,
+    }
+}
+
+/// (JD22 designs) the master name or GUID of a formula USE("...") (None: no USE at the top)
+pub fn use_argument(formula: &str) -> Option<String> {
+    let f = formula.trim().trim_start_matches('=').trim_start();
+    let head = f.get(..4)?;
+    if !head.eq_ignore_ascii_case("USE(") {
+        return None;
+    }
+    let rest = f[4..].trim_start().strip_prefix('"')?;
+    let end = rest.find('"')?;
+    Some(String::from(&rest[..end]))
 }
 
 fn scheme_id(t: &Tree, i: Option<u32>) -> Option<u32> {
@@ -78,6 +116,9 @@ impl Theme {
         if let Some(te) = tree.path(0, &["themeElements"]) {
             th.clr = tree.child(te, "clrScheme");
             th.clr_id = th.clr.and_then(|c| scheme_id(&tree, tree.child(c, "extLst")));
+            if th.clr_id == Some(CUSTOM) {
+                th.clr_guid = th.clr.and_then(|c| tree.find(c, "schemeID")).and_then(|s| tree.attr(s, "schemeGUID")).map(String::from);
+            }
             th.font = tree.child(te, "fontScheme");
             th.font_id = th.font.and_then(|c| scheme_id(&tree, tree.child(c, "extLst")));
             th.fmt = tree.child(te, "fmtScheme");
@@ -99,6 +140,16 @@ impl Theme {
     /// FontSchemeIndex
     pub fn scheme_ids(&self) -> [Option<u32>; 5] {
         [self.theme_id, self.clr_id, self.fmt_id, self.conn_id, self.font_id]
+    }
+
+    /// (JD22 designs) the schemeGUID of its custom colour scheme (schemeEnum 65535)
+    pub fn custom_guid(&self) -> Option<&str> {
+        self.clr_guid.as_deref()
+    }
+
+    // the part holds exactly these five numbers (and this custom colour scheme)
+    fn is_exactly(&self, ids: &[u32; 5], guid: Option<&str>) -> bool {
+        self.scheme_ids().iter().zip(ids).all(|(a, b)| *a == Some(*b)) && (ids[1] != CUSTOM || same_guid(self.clr_guid.as_deref(), guid))
     }
 
     fn ext_list(&self, name: &str) -> Vec<u32> {
@@ -166,6 +217,8 @@ const NO_THEME: [Rgb; 9] = [
 struct Ctx {
     themed: bool,
     clr: Option<(Rc<Theme>, u32)>,
+    // (JD22 designs) a custom colour scheme's master colours: dk1, lt1, accent1 .. 6, background
+    custom: Option<[Option<Rgb>; 9]>,
     font: Option<(Rc<Theme>, u32)>,
     fmt: Option<(Rc<Theme>, u32)>,
     conn: Option<(Rc<Theme>, u32)>,
@@ -273,18 +326,83 @@ fn make_ctx_with(ev: &mut Ev, quick: bool) -> Ctx {
     let parts = ev.run.themes.all(ev.doc);
     let themed = ids.iter().all(|&i| i != 0) && !parts.is_empty();
     let connector = quick && is_connector(ev.doc, ev.sheet);
+    // (JD22 designs) a custom colour scheme names its master by USE("{GUID}")
+    let guid = if ids[1] == CUSTOM { custom_guid(ev) } else { None };
+    let custom = guid.as_deref().and_then(|g| master_colors(ev, g));
+    // the part with exactly the sheet's numbers (a mixed page), else each component anywhere
+    let exact = parts.iter().find(|p| p.is_exactly(&ids, guid.as_deref())).cloned();
+    let of = |get: fn(&Theme) -> Option<u32>| exact.as_ref().and_then(|p| get(p).map(|el| (p.clone(), el)));
+    let clr = match of(|t| t.clr) {
+        Some(c) => Some(c),
+        None if ids[1] == CUSTOM => parts.iter().find(|p| p.clr_id == Some(CUSTOM) && same_guid(p.clr_guid.as_deref(), guid.as_deref())).and_then(|p| p.clr.map(|el| (p.clone(), el))),
+        None => pick(&parts, ids[1], |t| (t.clr, t.clr_id)),
+    };
     Ctx {
         themed,
-        clr: pick(&parts, ids[1], |t| (t.clr, t.clr_id)),
-        font: pick(&parts, ids[4], |t| (t.font, t.font_id)),
-        fmt: pick(&parts, ids[2], |t| (t.fmt, t.fmt_id)),
-        conn: pick(&parts, ids[3], |t| (t.conn, t.conn_id)),
+        clr,
+        custom,
+        font: of(|t| t.font).or_else(|| pick(&parts, ids[4], |t| (t.font, t.font_id))),
+        fmt: of(|t| t.fmt).or_else(|| pick(&parts, ids[2], |t| (t.fmt, t.fmt_id))),
+        conn: of(|t| t.conn).or_else(|| pick(&parts, ids[3], |t| (t.conn, t.conn_id))),
         var_color,
         var_style,
         embellishment,
         q,
         connector,
     }
+}
+
+// (JD22 designs) the GUID of the custom colour scheme: the USE() argument of the
+// ColorSchemeIndex cell that says 65535 (the sheet's own, the page's for 65534)
+fn custom_guid(ev: &mut Ev) -> Option<String> {
+    let c = ev.doc.sym("ColorSchemeIndex")?;
+    let a = CellAddr::single(c);
+    let own = read_num(ev, ev.sheet, "ColorSchemeIndex");
+    let sheet = if own == Some(65534.0) { page_of(ev.sheet).filter(|p| *p != ev.sheet)? } else { ev.sheet };
+    match ev.doc.resolve(sheet, &a).formula() {
+        Formula::Expr(s) => use_argument(ev.doc.str(s)),
+        _ => None,
+    }
+}
+
+/// (JD22 designs) the User rows of a custom colour scheme's master, in the order dk1, lt1,
+/// accent1 .. 6, background ([MS-VSDX] 2.2.7.4.8)
+pub const MASTER_ROWS: [&str; 9] = [
+    "msvThemeDarkColor", "msvThemeLightColor", "msvThemeAccentColor", "msvThemeAccentColor2", "msvThemeAccentColor3", "msvThemeAccentColor4",
+    "msvThemeAccentColor5", "msvThemeAccentColor6", "msvThemeBackgroundColor",
+];
+
+// the colours of the master whose UniqueID is `guid` (None: no such master or no row)
+fn master_colors(ev: &mut Ev, guid: &str) -> Option<[Option<Rgb>; 9]> {
+    let doc = ev.doc;
+    let m = doc.masters().find(|&m| doc.master(m).and_then(|x| x.header.unique_id).is_some_and(|u| same_guid(Some(doc.str(u)), Some(guid))))?;
+    let (user, value) = (doc.sym("User")?, doc.sym("Value")?);
+    let rows: Vec<Option<Sym>> = MASTER_ROWS.iter().map(|n| doc.sym(n)).collect();
+    let shapes: Vec<ShapeRef> = doc.all_shapes(Owner::Master(m)).collect();
+    let mut out = [None; 9];
+    let mut any = false;
+    for (k, row) in rows.iter().enumerate() {
+        let Some(row) = *row else { continue };
+        let addr = CellAddr::row(SecKey::one(user), RowKey::Named(row), value);
+        for &s in &shapes {
+            let sheet = SheetRef::Shape(s);
+            let has = doc.sheet(sheet).is_some_and(|sh| sh.sections.iter().any(|x| x.key().name == user && x.rows.iter().any(|r| r.key == RowKey::Named(row))));
+            if !has {
+                continue;
+            }
+            let c = match cell_value(ev.doc, ev.run, sheet, &addr).plain() {
+                Val::Color(Color::Rgb(r, g, b)) => Some((*r, *g, *b)),
+                Val::Str(t) => hex(t.trim().trim_start_matches('#')),
+                _ => None,
+            };
+            if c.is_some() {
+                out[k] = c;
+                any = true;
+                break;
+            }
+        }
+    }
+    any.then_some(out)
 }
 
 // ---- colours of the scheme
@@ -300,7 +418,6 @@ const SCHEME: [&str; 12] = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "a
 
 impl Ctx {
     fn scheme_color(&self, name: &str) -> Option<Rgb> {
-        let (t, c) = self.clr.as_ref()?;
         let name = match name {
             "tx1" => "dk1",
             "bg1" => "lt1",
@@ -308,12 +425,27 @@ impl Ctx {
             "bg2" => "lt2",
             n => n,
         };
+        // (JD22 designs) a custom colour scheme's master first
+        if let Some(cu) = &self.custom {
+            let k = match name {
+                "dk1" => Some(0),
+                "lt1" => Some(1),
+                n => n.strip_prefix("accent").and_then(|d| d.parse::<usize>().ok()).filter(|d| (1..=6).contains(d)).map(|d| d + 1),
+            };
+            if let Some(c) = k.and_then(|k| cu[k]) {
+                return Some(c);
+            }
+        }
+        let (t, c) = self.clr.as_ref()?;
         let el = t.tree.child(*c, name)?;
         let first = *t.tree.get(el)?.children.first()?;
         color_of(&t.tree, first, None, self)
     }
 
     fn background(&self) -> Option<Rgb> {
+        if let Some(c) = self.custom.as_ref().and_then(|cu| cu[8]) {
+            return Some(c);
+        }
         let (t, c) = self.clr.as_ref()?;
         let b = t.tree.find(*c, "bkgnd")?;
         let first = *t.tree.get(b)?.children.first()?;

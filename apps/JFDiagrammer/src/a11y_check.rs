@@ -209,7 +209,7 @@ fn fix(app: &mut Diagrammer, ui: &mut Ui, f: &Finding) {
         Rule::ReadingOrderDuplicate { .. } | Rule::ReadingOrderIncomplete { .. } => {
             let page = f.page;
             if let Some(o) = app.opened.as_mut() {
-                let _ = crate::edit_doc::edit(o, t("Lesereihenfolge festlegen"), true, |tx, _| a11y::number_reading_order(tx, page));
+                let _ = crate::edit_doc::edit(o, t("Lesereihenfolge festlegen"), true, |tx, _| diagram_core::navorder::number(tx, diagram_core::Owner::Page(page)));
             }
         }
     }

@@ -394,7 +394,7 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
             act = 13;
         }
     } else {
-        if btn(ui, ID + 13, t("Ändern"), has) {
+        if btn(ui, ID + 13, crate::tc("Ändern|Rechtschreibung"), has) {
             act = 13;
         }
         if btn(ui, ID + 14, t("Alle ändern"), has) {

@@ -919,6 +919,14 @@ impl Ui {
         self.scroll_end();
     }
 
+    /// (JD22) the rectangles (px, as laid out) of the open runtime-drawn menus (menu_popup,
+    /// context_menu) as they were last drawn: the mini toolbar keeps clear of a context menu
+    /// (minibar.rs); the app's own flyouts (a list the bar opens) do not count
+    pub(crate) fn popup_rects_open(&self) -> alloc::vec::Vec<[i32; 4]> {
+        let w = &self.wp.popup;
+        w.pp.iter().take(w.pp_n as usize).filter(|e| e.flags & PPF_AUTO != 0).map(|e| e.rect).filter(|r| r[2] > 0 && r[3] > 0).collect()
+    }
+
     /// ui_popup_ext(i) -> rect x, y, w, h (px, window coordinates) of item i of the live
     /// window when it was drawn in the last pass partly outside its framebuffer.  Items
     /// 0 .. 5 are the open popups, 6 the tooltip.  (U3, OS popup windows)

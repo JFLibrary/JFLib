@@ -3,7 +3,9 @@
 // rows of the shape's menu), the link pointer and its QuickInfo
 //
 //   LinkDlg                     the dialog's state: the shapes, their links being edited
-//   open(app, ui)               LINK, HYPERLINK: the first selected shape's links
+//   open(app, ui)               LINK, HYPERLINK: the first selected shape's links, (JD22 pages,
+//                               PG-12) with nothing selected the page's own (Visio: a page has a
+//                               Hyperlink section of its own)
 //   dialog(app, ui)             every pass: address, sub-address (a page of the drawing and a
 //                               shape on it), description; the list of links with Neu,
 //                               Löschen, Als Standard; OK writes them into every selected
@@ -70,7 +72,8 @@ struct Row {
 #[derive(Default)]
 pub(crate) struct LinkDlg {
     pub open: Shared<i32>,
-    shapes: Vec<ShapeRef>,
+    // (JD22 pages) the shapes, or the page shown
+    shapes: Vec<SheetRef>,
     rows: Vec<Row>,
     cur: i32,
     /// the page names offered
@@ -140,16 +143,20 @@ impl Row {
 /// Link, Hyperlink: the dialog with the first selected shape's links
 pub(crate) fn open(app: &mut Diagrammer, ui: &mut Ui) {
     let tg = crate::cmds_text::target(app, ui);
-    let Some(&first) = tg.shapes.first() else { return };
+    let mut sheets: Vec<SheetRef> = tg.shapes.iter().copied().map(SheetRef::Shape).collect();
+    if sheets.is_empty() {
+        sheets.extend(crate::design_gallery::page_shown(app).map(SheetRef::Page));
+    }
+    let Some(&first) = sheets.first() else { return };
     let pages = page_names(app);
     let Some(o) = app.opened.as_ref() else { return };
-    let mut rows: Vec<Row> = o.doc.hyperlinks(SheetRef::Shape(first)).iter().map(|r| row_of(r, &pages)).collect();
+    let mut rows: Vec<Row> = o.doc.hyperlinks(first).iter().map(|r| row_of(r, &pages)).collect();
     if rows.is_empty() {
         rows.push(Row::default());
     }
     let cur = rows.iter().position(|r| r.default != 0).unwrap_or(0) as i32;
     let d = &mut app.txt.link;
-    d.shapes = tg.shapes;
+    d.shapes = sheets;
     d.rows = rows;
     d.cur = cur;
     d.pages = pages;
@@ -281,8 +288,7 @@ fn apply(app: &mut Diagrammer, ui: &mut Ui) {
     let Some(o) = app.opened.as_mut() else { return };
     let sec = SecKey::one(o.doc.intern("Hyperlink"));
     let _ = crate::edit_doc::edit(o, t("Hyperlinks"), true, |tx, _eng| {
-        for (k, &s) in shapes.iter().enumerate() {
-            let sheet = SheetRef::Shape(s);
+        for (k, &sheet) in shapes.iter().enumerate() {
             // the rows the shape has: the ones not kept go
             let have: Vec<RowKey> = tx.doc().rows(sheet, sec).iter().map(|r| r.key).collect();
             let kept: Vec<String> = if k == 0 { rows.iter().filter_map(|r| r.name.clone()).collect() } else { Vec::new() };

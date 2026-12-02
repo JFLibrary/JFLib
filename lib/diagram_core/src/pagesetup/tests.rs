@@ -4,8 +4,9 @@
 //   background page), duplicate_page (shapes, IDs, glue, UniqueIDs, the place after the
 //   original, a copy of its own), orientation, a size of the menu, the automatic size's cells,
 //   fitting the page to its drawing, the automatic size growing on every side, moving the
-//   drawing, shrinking back, a page off the tiles' grid, the tiles of the corpus; every edit is
-//   undone and redone
+//   drawing, shrinking back, a page off the tiles' grid, the tiles of the corpus; (JD22)
+//   Zeichnung zentrieren, the Ruler & Grid section read and written; every edit is undone and
+//   redone
 //
 // Every document is built here; nothing comes from a Visio file.
 
@@ -419,4 +420,95 @@ fn a_page_off_the_grid_stays_while_its_drawing_fits() {
     let page = g.page;
     let mut tx = g.doc.transaction("t");
     assert_eq!(grow(&mut tx, &mut g.eng, page, &t).unwrap(), None);
+}
+
+#[test]
+fn center_drawing_moves_the_box_into_the_middle() {
+    let mut f = fx(&[]);
+    let a = f.rect([1.0, 1.0, 2.0, 2.0]);
+    let b = f.rect([4.0, 1.5, 5.0, 3.0]);
+    let c = f.connector(a, b);
+    let page = f.page;
+    assert!(f.edit(|tx, eng| center_drawing(tx, eng, page)));
+    // the box 1..5 x 1..3 goes to the middle of A4 landscape
+    let bx = content(&f.doc, page).unwrap();
+    assert!(close((bx[0] + bx[2]) * 0.5, A4[1] * 0.5) && close((bx[1] + bx[3]) * 0.5, A4[0] * 0.5), "{bx:?}");
+    let d = [A4[1] * 0.5 - 3.0, A4[0] * 0.5 - 2.0];
+    let p = f.pin(b);
+    assert!(close(p[0], 4.5 + d[0]) && close(p[1], 2.25 + d[1]), "{p:?}");
+    // the glued connector came along
+    assert!(close(f.value(SheetRef::Shape(c), "EndX"), 4.0 + d[0]));
+    // in the middle already: nothing; an empty page: nothing
+    let mut tx = f.doc.transaction("t");
+    assert!(!center_drawing(&mut tx, &mut f.eng, page).unwrap());
+    assert!(tx.commit().is_none());
+    let mut g = fx(&[]);
+    let page = g.page;
+    let mut tx = g.doc.transaction("t");
+    assert!(!center_drawing(&mut tx, &mut g.eng, page).unwrap());
+}
+
+#[test]
+fn the_ruler_and_grid_cells_read_with_visios_defaults_and_written_once() {
+    let mut f = fx(&[("XRulerDensity", 16.0), ("YGridDensity", 0.0), ("YGridSpacing", 0.5), ("XRulerOrigin", 2.0), ("XGridDensity", 5.0)]);
+    let page = f.page;
+    let rg = ruler_grid(&f.doc, page);
+    assert_eq!(rg.ruler_density, [RULER_NORMAL, RULER_FINE]);
+    // 5 is no kind of grid: the default
+    assert_eq!(rg.grid_density, [GRID_FINE, GRID_FIXED]);
+    assert!(close(rg.grid_spacing[1], 0.5) && close(rg.ruler_origin[0], 2.0) && close(rg.ruler_origin[1], 0.0));
+    let empty = fx(&[]);
+    assert_eq!(ruler_grid(&empty.doc, empty.page), RulerGrid::default());
+    // the zero point and a coarse grid: only those cells are written, the lengths in millimetres
+    let mut to = rg;
+    to.ruler_origin = [1.0, 3.0];
+    to.grid_density[0] = GRID_COARSE;
+    assert!(f.edit(|tx, eng| set_ruler_grid(tx, eng, page, &to, Unit::Millimeters)));
+    assert_eq!(ruler_grid(&f.doc, page), to);
+    assert!(close(f.page_cell("YRulerOrigin"), 3.0));
+    let pg = f.doc.page(page).unwrap();
+    let y = f.doc.sym("YRulerOrigin").unwrap();
+    assert_eq!(pg.sheet.cells.iter().find(|c| c.name == y).and_then(|c| c.unit), Some(Unit::Millimeters));
+    // YRulerDensity was not written (it shows the default already)
+    let yd = f.doc.sym("YRulerDensity");
+    assert!(yd.is_none_or(|yd| !pg.sheet.cells.iter().any(|c| c.name == yd)));
+    // the same again: nothing changes
+    let mut tx = f.doc.transaction("t");
+    assert!(!set_ruler_grid(&mut tx, &mut f.eng, page, &to, Unit::Millimeters).unwrap());
+    assert!(tx.commit().is_none());
+}
+
+// (JD22, PG-14) a page edge dragged: that side alone; at the left and bottom the drawing and the
+// rulers' origin move along, the shapes keep their ruler coordinates; undo
+#[test]
+fn an_edge_drag_resizes_one_side_and_keeps_ruler_coordinates() {
+    let mut f = fx(&[]);
+    let a = f.rect([3.0, 3.0, 4.0, 4.0]);
+    let page = f.page;
+    let w0 = f.page_cell("PageWidth");
+    let h0 = f.page_cell("PageHeight");
+    // the right edge: wider, nothing moves
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Right, 1.0)));
+    assert!(close(f.page_cell("PageWidth"), w0 + 1.0));
+    let p = f.pin(a);
+    assert!(close(p[0], 3.5) && close(p[1], 3.5), "{p:?}");
+    assert!(close(f.page_cell("DrawingSizeType"), 3.0));
+    assert!(!auto_size(&f.doc, page));
+    // the left edge 2 in outwards: the shape moves with the origin, the ruler's origin too
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Left, 2.0)));
+    assert!(close(f.page_cell("PageWidth"), w0 + 3.0));
+    let p = f.pin(a);
+    assert!(close(p[0], 5.5), "{p:?}");
+    assert!(close(f.page_cell("XRulerOrigin"), 2.0));
+    assert!(close(f.page_cell("XGridOrigin"), 2.0));
+    assert!(close(p[0] - f.page_cell("XRulerOrigin"), 3.5), "the ruler coordinate stays");
+    // the bottom edge 0.5 in inwards
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Bottom, -0.5)));
+    assert!(close(f.page_cell("PageHeight"), h0 - 0.5));
+    let p = f.pin(a);
+    assert!(close(p[1], 3.0) && close(f.page_cell("YRulerOrigin"), -0.5), "{p:?}");
+    // never below the smallest page, nothing for no move
+    assert!(f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Top, -1000.0)));
+    assert!(close(f.page_cell("PageHeight"), MIN_SIZE));
+    assert!(!f.edit(|tx, eng| resize_edge(tx, eng, page, Edge::Top, 0.0)));
 }

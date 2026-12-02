@@ -5,7 +5,8 @@
 //
 //   P_*                       the panels: Shapes (left), Shape formatieren, Größe und Position,
 //                             Shape-Daten, Verschieben und Zoomen (right), (JD18) Externe
-//                             Daten (under the canvas; all but Shapes hidden at first;
+//                             Daten (under the canvas), (JD22 panes) Navigation,
+//                             Zeichnungsexplorer, Ebenen (panes_more.rs; all but Shapes hidden at first;
 //                             Ansicht › Aufgabenbereiche shows them, the layout is kept in the
 //                             settings)
 //   panels() / content(app, ui, id)   the panels' descriptions and contents
@@ -57,7 +58,7 @@ const ID_STATUS: u32 = 0x5800;
 const SIDEBAR_W: i32 = 240;
 
 /// the panels (titles in the current language)
-pub(crate) fn panels() -> [DockPanel<'static>; 10] {
+pub(crate) fn panels() -> [DockPanel<'static>; 13] {
     [
         DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0),
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_FORMAT, crate::tc("Shape formatieren|Bereich"), JD_FILL).at(DOCK_RIGHT, 0) },
@@ -71,6 +72,10 @@ pub(crate) fn panels() -> [DockPanel<'static>; 10] {
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_COMMENTS, t("Kommentare"), JD_COMMENTS).at(DOCK_RIGHT, 0) },
         // (JD20 a11y)
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_A11Y, t("Barrierefreiheit"), JD_ACCESSIBILITY_L).at(DOCK_RIGHT, 0) },
+        // (JD22 panes) Navigation, Zeichnungsexplorer, Ebenen (panes_more.rs)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_NAV, t("Navigation"), JD_TASK_PANES).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_EXPLORER, t("Zeichnungsexplorer"), JD_DRAWING_EXPLORER).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_LAYERS, crate::tc("Ebenen|Bereich"), JD_LAYER_PROPERTIES).at(DOCK_RIGHT, 0) },
     ]
 }
 
@@ -95,7 +100,8 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         P_COMMENTS => crate::comments_ui::pane(app, ui),
         // (JD20 a11y)
         P_A11Y => crate::a11y_check::pane(app, ui),
-        _ => {}
+        // (JD22 panes)
+        _ => crate::panes_more::pane(app, ui, id),
     }
 }
 
@@ -341,6 +347,8 @@ pub(crate) fn status(app: &mut Diagrammer, ui: &mut Ui) {
     // (JD20 spell, SB-03) the language at the caret / of the selection; a click sets it
     crate::dlg_lang::status(app, ui);
     ui.spacer(-1);
+    // (JD22 view) Präsentationsmodus, left of the zoom as in Visio (SB-04)
+    crate::view_more::status_button(app, ui);
     status_cmd(ui, ID_STATUS + 5, ZOOM_OUT);
     zoom_slider(app, ui, ID_STATUS + 4, 120);
     status_cmd(ui, ID_STATUS + 6, ZOOM_IN);

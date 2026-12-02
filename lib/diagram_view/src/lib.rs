@@ -22,8 +22,8 @@
 // which neither the model nor the file formats should pull in.  ui knows nothing of diagrams:
 // the app connects a PageView to its canvas (ui.diagram's DgPaint, or a ui.gpu_view later).
 //
-// What render2d's scene cannot hold -- gradient fills and pictures -- is drawn by gfx between
-// two of the scene's layers on the CPU path; a scene attached to a GPU (Scene::attach) shows
+// What render2d's scene cannot hold -- gradient fills, pictures and (JD22, soft.rs) blurred
+// shadows -- is drawn by gfx between two of the scene's layers on the CPU path; a scene attached to a GPU (Scene::attach) shows
 // everything else.  Coordinates: paper inches, y up, the origin at the page's bottom left
 // corner (render2d's camera has y up too).
 #![no_std]
@@ -36,6 +36,7 @@ pub mod export;
 pub mod fonts;
 pub mod image;
 mod measure;
+mod soft;
 mod view;
 
 pub use fonts::{class_of, Class, FontSet, FontSource};

@@ -73,8 +73,8 @@ fn fixture() -> Option<(Document, [ShapeRef; 6])> {
     let a = rect(&mut tx, &mut eng, page2, 1.0, 6.0, Some("A"), None)?;
     let b = rect(&mut tx, &mut eng, page2, 3.0, 6.0, Some("B"), None)?;
     let c = rect(&mut tx, &mut eng, page2, 5.0, 6.0, Some("C"), None)?;
-    a11y::set_nav_order(&mut tx, a, 1000.0).ok()?;
-    a11y::set_nav_order(&mut tx, b, 1000.0).ok()?;
+    diagram_core::navorder::set_value(&mut tx, a, 1000.0).ok()?;
+    diagram_core::navorder::set_value(&mut tx, b, 1000.0).ok()?;
     tx.commit();
     Some((doc, [kasten, dunkel, wlan, a, b, c]))
 }
@@ -115,8 +115,8 @@ pub(crate) fn run(h: &mut H) {
             let link = w.and_then(|s| d.hyperlinks(SheetRef::Shape(s)).first().map(|r| String::from(r.text("Address").unwrap_or(""))));
             alt == Some(a11y::AltText { title: "WLAN".into(), description: "WLAN-Symbol.".into() })
                 && find("Kasten").map(|s| a11y::comment(d, s)).as_deref() == Some("Steht im Keller")
-                && find("A").and_then(|s| a11y::nav_order(d, s)) == Some(1000.0)
-                && find("C").and_then(|s| a11y::nav_order(d, s)).is_none()
+                && find("A").and_then(|s| diagram_core::navorder::value(d, s)) == Some(1000.0)
+                && find("C").and_then(|s| diagram_core::navorder::value(d, s)).is_none()
                 && props::read(d).hyperlink_base == "C:\\Pläne"
                 && link.as_deref() == Some("Netz\\Plan.vsdx")
         });
@@ -127,7 +127,7 @@ pub(crate) fn run(h: &mut H) {
         let x2 = page_xml(&bytes, 2);
         let alt = x.contains("<Row N='visAltText'><Cell N='Value' V='WLAN' U='STR'/><Cell N='Prompt' V=''/></Row><Row N='visAltDescription'><Cell N='Value' V='WLAN-Symbol.' U='STR'/><Cell N='Prompt' V=''/></Row>");
         let comment = x.contains("<Cell N='Comment' V='Steht im Keller'/>");
-        let nav = x2.contains("<Row N='visNavOrder'><Cell N='Value' V='1000'/><Cell N='Prompt' V=''/></Row>");
+        let nav = x2.contains("<Row N='visNavOrder'><Cell N='Value' V='1000'/><Cell N='Prompt' V='' F='No Formula'/></Row>");
         h.check("a11y/xml", alt && comment && nav, format!("the rows as Visio writes them (alt {alt}, comment {comment}, nav order {nav})"));
     }
     if h.on("a11y/check") {

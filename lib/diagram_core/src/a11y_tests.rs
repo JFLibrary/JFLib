@@ -187,23 +187,23 @@ fn reading_order_by_nav_order() {
     let b = f.rect([3.0, 1.0], Some("B"));
     let c = f.rect([5.0, 1.0], Some("C"));
     // without visNavOrder: z-order
-    assert_eq!(reading_order(&f.doc, f.page), [a, b, c]);
+    assert_eq!(navorder::order(&f.doc, Owner::Page(f.page)), [a, b, c]);
     f.edit(|tx| {
-        set_nav_order(tx, c, 500.0).unwrap();
-        set_nav_order(tx, a, 2000.0).unwrap();
+        navorder::set_value(tx, c, 500.0).unwrap();
+        navorder::set_value(tx, a, 2000.0).unwrap();
     });
-    assert_eq!(nav_order(&f.doc, c), Some(500.0));
-    assert_eq!(own_user(&f.doc, c, NAV_ORDER), Some(("500".into(), None, Formula::Absent, true)));
-    // the numbered first, b (none) after them
-    assert_eq!(reading_order(&f.doc, f.page), [c, a, b]);
+    assert_eq!(navorder::value(&f.doc, c), Some(500.0));
+    assert_eq!(own_user(&f.doc, c, navorder::ROW), Some(("500".into(), None, Formula::Absent, true)));
+    // b (none) counts with its place, 2000: after a, which stands before it
+    assert_eq!(navorder::order(&f.doc, Owner::Page(f.page)), [c, a, b]);
     let page = f.page;
-    let n = f.edit(|tx| number_reading_order(tx, page).unwrap());
+    let n = f.edit(|tx| navorder::number(tx, Owner::Page(page)).unwrap());
     // a keeps its 2000
     assert_eq!(n, 2);
-    assert_eq!([nav_order(&f.doc, c), nav_order(&f.doc, a), nav_order(&f.doc, b)], [Some(1000.0), Some(2000.0), Some(3000.0)]);
-    assert_eq!(reading_order(&f.doc, f.page), [c, a, b]);
+    assert_eq!([navorder::value(&f.doc, c), navorder::value(&f.doc, a), navorder::value(&f.doc, b)], [Some(1000.0), Some(2000.0), Some(3000.0)]);
+    assert_eq!(navorder::order(&f.doc, Owner::Page(f.page)), [c, a, b]);
     // numbered again: nothing changes
-    assert_eq!(f.edit(|tx| number_reading_order(tx, page).unwrap()), 0);
+    assert_eq!(f.edit(|tx| navorder::number(tx, Owner::Page(page)).unwrap()), 0);
 }
 
 // ---- 3. the rules
@@ -326,14 +326,14 @@ fn reading_order_rules() {
     let c = f.rect([5.0, 1.0], Some("C"));
     assert!(f.check().is_empty());
     f.edit(|tx| {
-        set_nav_order(tx, a, 1000.0).unwrap();
-        set_nav_order(tx, b, 1000.0).unwrap();
+        navorder::set_value(tx, a, 1000.0).unwrap();
+        navorder::set_value(tx, b, 1000.0).unwrap();
     });
     let rules: Vec<(Rule, Option<ShapeRef>)> = f.check().iter().map(|x| (x.rule, x.shape)).collect();
     assert_eq!(rules, [(Rule::ReadingOrderIncomplete { shapes: 1 }, Some(c)), (Rule::ReadingOrderDuplicate { shapes: 2 }, Some(a))]);
     assert!(f.check().iter().all(|x| x.severity == Severity::Tip));
     let page = f.page;
-    f.edit(|tx| number_reading_order(tx, page).unwrap());
+    f.edit(|tx| navorder::number(tx, Owner::Page(page)).unwrap());
     assert!(f.check().is_empty());
 }
 

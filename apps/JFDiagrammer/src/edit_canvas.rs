@@ -3,7 +3,9 @@
 // diagram_core (ops, glue), the rulers, guides and page breaks
 //
 //   canvas(app, ui)            the canvas area: rulers (Ansicht › Lineal), the canvas, the edit
-//                              layer, page breaks, the text being edited (edit_text.rs)
+//                              layer, page breaks, the text being edited (edit_text.rs); (JD22
+//                              view) the rulers' zero point and the grid from the page's Ruler &
+//                              Grid cells (view_more.rs)
 //   Geo                        the page's coordinates: world (DIP at 100 %, y down, the page's
 //                              top left corner at 0) <-> page (drawing units in inches, y up)
 //                              <-> paper (inches, y up: the display list)
@@ -48,7 +50,7 @@
 // (JD20 a11y) A shape's QuickInfo (its Comment cell) shows when the pointer rests on it, before its
 // link's (dlg_screen_tip::hover_tip); screen readers and scripts name a shape by its alternative
 // text first (shape_label), its description is the record's, and the records and Tab follow the
-// page's reading order (visNavOrder, diagram_core::a11y; ZF-18).
+// page's reading order (visNavOrder, diagram_core::navorder; ZF-18).
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -440,17 +442,17 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         // the corner and the top ruler
         ui.next_size(-1, RULER_DIP);
         ui.box_begin(0, BOX_H, 0);
-        ui.next_size(RULER_DIP, RULER_DIP);
-        ui.box_begin(0, BOX_V | BOX_LAYER, 0);
-        ui.box_end();
+        // (JD22 view) the corner: Ctrl + drag moves the rulers' zero point (view_more.rs)
+        crate::view_more::corner(app, ui, RULER_DIP);
         ruler(app, ui, false);
         ui.box_end();
         ui.next_size(-1, -1);
         ui.box_begin(0, BOX_H, 0);
         ruler(app, ui, true);
     }
-    // the grid snaps whether it is shown or not (Visio's)
-    let grid = grid_step(app);
+    // the grid snaps whether it is shown or not (Visio's); (JD22 view) its steps across and down
+    // and its origin follow the page's Ruler & Grid cells (view_more.rs)
+    let (grid, grid_y, grid_o) = crate::view_more::grid(app);
     app.canvas.grid_lines = app.view_grid;
     let st = &mut app.canvas;
     let name = t("Zeichenfläche");
@@ -458,6 +460,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         st.name = name.into();
     }
     st.grid = grid;
+    st.grid_y = grid_y;
+    st.grid_origin = grid_o;
     // (JD15) Ausrichten und Kleben (dlg_snap.rs): Ausrichten with its targets Raster and
     // Führungslinien; a page whose InhibitSnap is set snaps to nothing (SS-39)
     let inhibit = page_inhibits_snap(app);
@@ -536,8 +540,11 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     // (JD21 groups) the open group, the selection (members first)
     let scope = crate::groups_view::scope(app);
     let sel_now: Vec<u64> = app.se.sel.iter().copied().collect();
-    // (JD20, ZF-18) Tab and the screen readers' records in the page's reading order
-    let order = reading_order(app);
+    // (JD22 pages, PG-14) Ctrl + drag at a page edge resizes the page; the edit layer sits it out
+    let edge = crate::backgrounds::edge_drag(app, ui);
+    // (JD20, JD22 panes; ZF-18) Tab and the screen readers' records go in the page's reading order
+    // (panes_more/nav.rs, diagram_core::navorder)
+    crate::panes_more::refresh_reading_order(app);
     let evs = {
         let m = &app.model;
         let page = m.page;
@@ -552,8 +559,9 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         };
         // (JD15, RA-02) Ansicht › Führungslinien off: the guides neither show nor snap
         let guides: &[SeGuide] = if app.view_guides { &m.guides } else { &[] };
-        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &hitf, order: &order };
-        if follow.is_some() { Vec::new() } else { ui.shape_edit(id, &mut app.se, &mut app.canvas, &sm, tool) }
+        let order = crate::panes_more::reading_order(&app.more.panes);
+        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &hitf, order };
+        if follow.is_some() || edge { Vec::new() } else { ui.shape_edit(id, &mut app.se, &mut app.canvas, &sm, tool) }
     };
     for ev in evs {
         apply(app, ui, ev);
@@ -571,7 +579,9 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
     // (JD20) the comment tags
     crate::comments_ui::overlay(app, ui);
     menu(app, ui);
-    // one record per shape and per handle (scripts, screen readers)
+    // one record per shape and per handle (scripts, screen readers); (JD22 panes) the shapes in
+    // their reading order (panes_more/nav.rs, AB-07)
+    crate::panes_more::refresh_reading_order(app);
     {
         let m = &app.model;
         let page = m.page;
@@ -588,7 +598,8 @@ pub(crate) fn canvas(app: &mut Diagrammer, ui: &mut Ui, id: u32, menu: impl FnOn
         };
         let nohit = |_: [f32; 2], _: f32, _: u64| 0u64;
         let guides: &[SeGuide] = if app.view_guides { &m.guides } else { &[] };
-        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &nohit, order: &order };
+        let order = crate::panes_more::reading_order(&app.more.panes);
+        let sm = SeModel { shapes: &m.shapes, points: &m.points, guides, marks: &marks, ver: m.ver, hit: &nohit, order };
         ui.shape_edit_sems(id, &mut app.se, &app.canvas, &sm, &label);
     }
     // page breaks, a guide being dragged out of a ruler
@@ -692,17 +703,6 @@ fn link_hover(app: &Diagrammer, ui: &Ui, k: usize) -> Option<(u64, String, bool)
     crate::dlg_screen_tip::hover_tip(app, shape_of(page, key)).map(|(t, l)| (key, t, l))
 }
 
-// (JD20, ZF-18) the keys of the page's top-level shapes in reading order (visNavOrder); empty
-// while no shape of the page has one (then the z-order is the reading order)
-fn reading_order(app: &Diagrammer) -> Vec<u64> {
-    let (Some(o), Some(page)) = (app.opened.as_ref(), app.model.page) else { return Vec::new() };
-    // (an open group lists its members as the top-level shapes: their order stays)
-    if !o.doc.top_shapes(Owner::Page(page)).any(|s| diagram_core::a11y::nav_order(&o.doc, s).is_some()) {
-        return Vec::new();
-    }
-    diagram_core::a11y::reading_order(&o.doc, page).into_iter().map(key_of).collect()
-}
-
 /// (JD18, DA-04) the top-level shape at a world point of the page shown, as a click finds it
 /// (a container's inside is the page): rows of the pane Externe Daten dropped there (data_pane.rs)
 pub(crate) fn shape_at(app: &Diagrammer, ui: &Ui, at: [f32; 2]) -> Option<ShapeRef> {
@@ -764,19 +764,6 @@ fn nearest_stretch(doc: &Document, s: ShapeRef, p: [f64; 2]) -> Option<(u32, u32
     best.map(|b| (b.1, b.2))
 }
 
-// the grid step in world units: a round number of the page's unit about 16 DIP at this zoom
-fn grid_step(app: &Diagrammer) -> f32 {
-    let Some(geo) = app.model.geo else { return 16.0 };
-    let metric = metric(app);
-    // world units per drawing unit (mm or inch)
-    let unit = if metric { DIP * geo.scale / 25.4 } else { DIP * geo.scale };
-    let zoom = app.canvas.vp.zoom.max(0.1) as f64;
-    let want = 16.0 / zoom; // world units
-    let steps: &[f64] = if metric { &[0.5, 1.0, 2.0, 2.5, 5.0, 10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 500.0, 1000.0] } else { &[1.0 / 32.0, 1.0 / 16.0, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 6.0, 12.0, 24.0, 60.0, 120.0] };
-    let s = steps.iter().map(|s| s * unit).find(|&s| s >= want).unwrap_or(steps[steps.len() - 1] * unit);
-    s as f32
-}
-
 /// whether the page shows millimetres (else inches)
 pub(crate) fn metric(app: &Diagrammer) -> bool {
     let Some(o) = app.opened.as_ref() else { return true };
@@ -786,7 +773,9 @@ pub(crate) fn metric(app: &Diagrammer) -> bool {
     doc.sym("PageWidth").map(|c| doc.resolve(s, &CellAddr::single(c)).unit()).map_or(true, |u| matches!(u, Some(Unit::Millimeters) | Some(Unit::Centimeters) | Some(Unit::Meters)))
 }
 
-// a ruler: millimetres or inches of the drawing, 0 at the page's bottom left corner
+// a ruler: millimetres or inches of the drawing, 0 at the page's bottom left corner; (JD22 view)
+// at the page's XRulerOrigin / YRulerOrigin, its subdivisions from XRulerDensity / YRulerDensity,
+// Ctrl + drag moves the zero point (view_more.rs)
 fn ruler(app: &mut Diagrammer, ui: &mut Ui, vertical: bool) {
     let Some(geo) = app.model.geo else {
         ui.next_size(if vertical { RULER_DIP } else { -1 }, if vertical { -1 } else { RULER_DIP });
@@ -821,21 +810,23 @@ fn ruler(app: &mut Diagrammer, ui: &mut Ui, vertical: bool) {
     let pw = vp.to_world(mx as f32, my as f32);
     let spec = RulerSpec {
         vertical,
-        origin: if vertical { (geo.h * DIP) as f32 } else { 0.0 },
+        origin: crate::view_more::ruler_zero(app, &geo, vertical),
         per_world: if vertical { -k } else { k },
         page: if vertical { [0.0, (geo.h * DIP) as f32] } else { [0.0, (geo.w * DIP) as f32] },
         marks: &marks,
         pointer: inside.then_some(if vertical { pw[1] } else { pw[0] }),
     };
     ui.next_size(if vertical { RULER_DIP } else { -1 }, if vertical { -1 } else { RULER_DIP });
-    let ev = ui.ruler(if vertical { ID_RULER_LEFT } else { ID_RULER_TOP }, &vp, &spec);
+    let opts = crate::view_more::ruler_opts(app, vertical);
+    let ev = ui.ruler_ex(if vertical { ID_RULER_LEFT } else { ID_RULER_TOP }, &vp, &spec, &opts);
     // (JD15, RA-02) with Ansicht › Führungslinien off no guide comes out of the ruler
-    let ev = if app.view_guides { ev } else { RulerEv::GuideCancel };
+    let ev = if app.view_guides || !matches!(ev, RulerEv::Guide { .. }) { ev } else { RulerEv::GuideCancel };
     match ev {
         RulerEv::Guide { at, done: true } => add_guide(app, ui, !vertical, at),
         RulerEv::Guide { at, done: false } => app.guide_drag = Some((!vertical, at)),
         RulerEv::GuideCancel => app.guide_drag = None,
-        _ => {}
+        // (JD22 view) the zero point dragged out of the ruler
+        ev => crate::view_more::ruler_event(app, ui, ev, vertical),
     }
 }
 
@@ -929,7 +920,8 @@ fn page_breaks(app: &mut Diagrammer, ui: &mut Ui) {
     ui.clip_pop();
 }
 
-fn dashed(ui: &mut Ui, a: [f32; 2], b: [f32; 2]) {
+// (JD22 pages) also the outline of a page edge being dragged (backgrounds/edge.rs)
+pub(crate) fn dashed(ui: &mut Ui, a: [f32; 2], b: [f32; 2]) {
     let len = sqrt(((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) as f64) as f32;
     if !(len > 1.0) {
         return;
@@ -1020,6 +1012,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
     let mut select: Option<Vec<u64>> = None;
     // (JD18, SP-13) the copies of Ctrl + Shift + drag ask for their fields
     let mut copied: Vec<ShapeRef> = Vec::new();
+    // (JD22 format) and F4 copies them as far on
+    let mut copy_from: Vec<ShapeRef> = Vec::new();
     // (JD21 autoconn) splitting and healing (the options), the connector tool's master, the
     // connector a move would split, a connector drawn
     let (splits, heal, conn_master) = (crate::autoconn::split_on(app), crate::autoconn::heal_on(app), crate::autoconn::tool_master(app));
@@ -1070,6 +1064,7 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
                     if done {
                         select = Some(new.iter().map(|&s| key_of(s)).collect());
                         copied = new;
+                        copy_from = shapes.clone();
                     }
                 })
             }
@@ -1262,6 +1257,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
         app.se.select(&keys);
     }
     if !copied.is_empty() {
+        // (JD22 format) F4 copies them as far on
+        crate::format_more::note_copy(app, &copy_from, &copied);
         crate::data_ask::after_drop(app, ui, &copied);
     }
     ui.repass();

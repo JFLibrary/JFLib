@@ -159,7 +159,7 @@ use core::ops::Range;
 
 use crate::cmd::{Draw, DrawRef, Gfx};
 use crate::consts::*;
-use crate::diagram::{dist, fl, fx, inside, ipx, node_sem_id, overlaps, snapv, DiagramState, ExtIn};
+use crate::diagram::{dist, fl, fx, inside, ipx, node_sem_id, overlaps, DiagramState, ExtIn};
 use crate::keys::*;
 use crate::Ui;
 use rt::fx::sqrt;
@@ -355,29 +355,40 @@ pub struct SeModel<'a> {
     /// the topmost shape at a world point (see the file header)
     pub hit: &'a dyn Fn([f32; 2], f32, u64) -> u64,
     /// (JD20) the keys of the top-level shapes in reading order: Tab and Shift+Tab go through
-    /// them in this order, screen readers get their records so (shape_edit_sems); shapes it
-    /// does not name follow in their order of `shapes`; empty: the order of `shapes`
+    /// them in this order, screen readers get their records so (shape_edit_sems), each group's
+    /// subshapes after it; shapes it does not name follow in their order of `shapes`; empty: the
+    /// order of `shapes`
     pub order: &'a [u64],
 }
 
 impl SeModel<'_> {
-    /// (JD20) the indices of `shapes` in reading order (SeModel::order first, the rest after them)
+    /// (JD20) the indices of `shapes` in reading order (SeModel::order first, the rest after them;
+    /// a shape's subshapes right after it)
     pub fn reading(&self) -> Vec<usize> {
         if self.order.is_empty() {
             return (0..self.shapes.len()).collect();
         }
         let at: BTreeMap<u64, usize> = self.shapes.iter().enumerate().map(|(i, s)| (s.key, i)).collect();
+        let mut kids: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+        for (i, s) in self.shapes.iter().enumerate().filter(|(_, s)| s.parent != 0) {
+            kids.entry(s.parent).or_default().push(i);
+        }
         let mut taken = alloc::vec![false; self.shapes.len()];
         let mut out = Vec::with_capacity(self.shapes.len());
-        for k in self.order {
-            if let Some(&i) = at.get(k) {
-                if !taken[i] {
-                    taken[i] = true;
-                    out.push(i);
+        let named = self.order.iter().filter_map(|k| at.get(k).copied());
+        // the rest: those on the page (or whose group is not listed), at last whatever is left
+        let tops = (0..self.shapes.len()).filter(|&i| self.shapes[i].parent == 0 || !at.contains_key(&self.shapes[i].parent));
+        for i in named.chain(tops).chain(0..self.shapes.len()) {
+            // depth first, each shape once
+            let mut stack = alloc::vec![i];
+            while let Some(i) = stack.pop() {
+                if core::mem::replace(&mut taken[i], true) {
+                    continue;
                 }
+                out.push(i);
+                stack.extend(kids.get(&self.shapes[i].key).into_iter().flatten().rev());
             }
         }
-        out.extend((0..self.shapes.len()).filter(|&i| !taken[i]));
         out
     }
 }
@@ -1661,7 +1672,7 @@ impl Ui {
     }
 
     fn se_snap_pt(&self, dg: &DiagramState, p: [f32; 2], mods: u32) -> [f32; 2] {
-        if dg.snap && dg.grid > 0.0 && mods & MOD_ALT == 0 { [snapv(p[0], dg.grid), snapv(p[1], dg.grid)] } else { p }
+        if dg.snap && dg.grid > 0.0 && mods & MOD_ALT == 0 { dg.grid_snap(p) } else { p }
     }
 
     fn se_cursor(&self, st: &SeState, m: &SeModel, tool: u32) -> u32 {
@@ -2260,7 +2271,8 @@ impl Ui {
         let reach = self.dp(ALIGN_DIP) as f32 / s;
         let mut t = raw;
         if dg.snap && dg.grid > 0.0 {
-            t = [snapv(bb[0] + raw[0], dg.grid) - bb[0], snapv(bb[1] + raw[1], dg.grid) - bb[1]];
+            let q = dg.grid_snap([bb[0] + raw[0], bb[1] + raw[1]]);
+            t = [q[0] - bb[0], q[1] - bb[1]];
         }
         let mv = [bb[0] + raw[0], bb[1] + raw[1], bb[2] + raw[0], bb[3] + raw[1]];
         let page = dg.vp.world_rect();
@@ -2766,8 +2778,8 @@ impl Ui {
     }
 
     /// ui_shape_edit_sems(id, st, dg, m, label): one K_LISTITEM record per visible top-level
-    /// shape (label(key) = its name and a description, "" for none; value = its index in the
-    /// model; selected / focused states), in reading order (SeModel::order, JD20), and one
+    /// shape (label(key) = its name and a description, "" for none; value = its place in the
+    /// reading order; selected / focused states), in reading order (SeModel::order, JD20), and one
     /// K_BUTTON record per handle of a single selection; a screen reader's click on a shape
     /// selects it
     #[cfg_attr(jfgui_dev, track_caller)]
@@ -2785,7 +2797,7 @@ impl Ui {
             let (x1, y1) = ((q[0] + q[2]).min(r[0] + r[2]), (q[1] + q[3]).min(r[1] + r[3]));
             (x1 > x0 && y1 > y0).then_some([x0, y0, x1 - x0, y1 - y0])
         };
-        for i in m.reading() {
+        for (place, i) in m.reading().into_iter().enumerate() {
             let sh = &m.shapes[i];
             if sh.parent != 0 && !st.sel.contains(&sh.key) || sh.flags & SEF_NOSELECT != 0 || !overlaps(sh.bbox, wr) {
                 continue;
@@ -2811,7 +2823,7 @@ impl Ui {
             }
             self.last_set(rect, state as u32);
             let (l, desc) = label(sh.key);
-            let rec = self.sem(K_LISTITEM, sid, Some(&l), i as i32);
+            let rec = self.sem(K_LISTITEM, sid, Some(&l), place as i32);
             if !desc.is_empty() {
                 rec.desc(&desc);
             }

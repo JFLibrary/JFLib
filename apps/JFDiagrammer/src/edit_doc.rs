@@ -137,6 +137,8 @@ pub(crate) fn edit<T>(o: &mut Opened, label: &str, done: bool, f: impl FnOnce(&m
         if done {
             let grown = crate::page_size::after_gesture(&mut tx, &mut ed.eng)?;
             ed.grown.extend(grown);
+            // (JD22 pages) a background page with a motif keeps the size of its largest page
+            crate::backgrounds::after_edit(&mut tx, &mut ed.eng)?;
         }
         Ok(v)
     });
@@ -326,6 +328,8 @@ pub(crate) fn save_to(app: &mut Diagrammer, ui: &mut Ui, path: &str) -> bool {
     }
     // (JD16, DF-10) an own file keeps its window state
     crate::doc_file::before_save(app, format);
+    // (JD22 pages, PG-13) the pages whose view the user changed keep it
+    crate::backgrounds::before_save(app);
     let shown = app.page_index();
     let Some(o) = app.opened.as_mut() else { return false };
     // (JD15, DM-09) the file opened read-only is never written

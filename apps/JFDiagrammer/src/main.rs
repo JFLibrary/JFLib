@@ -116,6 +116,13 @@
 //                     entfernen, Gruppe öffnen (an isolated view on the canvas), the ungroup
 //                     warning, Verhalten, SelectMode and the other group cells on the canvas;
 //                     Start › Bearbeiten › Shape ändern
+//   src/owned_cmds.rs (JD22) the modules that run commands of their own: backgrounds.rs (Entwurf ›
+//                     Hintergründe, Rahmen und Titel, the page's colour, shadow, size at its edge and
+//                     view state), format_more.rs (shadows, Format wiederholen, tab stops, the text
+//                     ruler), theme_parts.rs (Varianten › Farben, Effekte, Verbinder, Schriftarten,
+//                     Verzierung), view_more.rs (Präsentationsmodus, mini toolbar, text zoom, stamp,
+//                     Zeichnung zentrieren, the rulers' origin, Lineal und Gitternetz), panes_more.rs
+//                     (the panes Navigation, Zeichnungsexplorer, Ebenen; print headers and footers)
 //   src/data_graphics*.rs  (JD19) data graphics (diagram_core::datagraphic, the callout masters of
 //                     stencils/datagraphics): data_graphics (the commands, the shapes and fields
 //                     they work on, changes in one undo step), data_graphics_gallery (Daten ›
@@ -244,6 +251,13 @@ mod glue_tools;
 // (JD13) the legend of a network plan counts its devices
 mod legend;
 mod options;
+// (JD22) the modules with commands of their own (owned_cmds.rs)
+mod backgrounds;
+mod format_more;
+mod owned_cmds;
+mod panes_more;
+mod theme_parts;
+mod view_more;
 mod pane_data;
 mod pane_panzoom;
 mod pane_sizepos;
@@ -452,6 +466,8 @@ pub(crate) struct Diagrammer {
     pub links: link_nav::LinkNav,
     /// (JD20 spell) proofing: AutoCorrect, the editor's languages, the dialogs
     pub spell: spell_setup::SpellState,
+    /// (JD22) pages, formats, design parts, view, panes (owned_cmds.rs)
+    pub more: owned_cmds::State,
 }
 
 impl Diagrammer {
@@ -536,6 +552,7 @@ impl Diagrammer {
             reports: reports::ReportsState::default(),
             comments: comments_ui::CommentsState::default(),
             spell: spell_setup::SpellState::default(),
+            more: owned_cmds::State::default(),
             page_views: alloc::vec::Vec::new(),
             view_page: None,
             a11y: a11y_check::A11yState::default(),
@@ -753,6 +770,8 @@ impl App for Diagrammer {
         dlg_spell::dialog(self, ui);
         dlg_lang::dialog(self, ui);
         spell_opts::dialogs(self, ui);
+        // (JD22) pages, formats, design parts, view, panes: dialogs, overlays
+        owned_cmds::frame(self, ui);
     }
 
     fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {

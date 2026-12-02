@@ -1,0 +1,72 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD22 panes: the task pane Navigation (AB-07) -- the page's shapes in reading order
+# (Visio's User.visNavOrder, diagram_core::navorder): a click selects the shape, Nach oben / Nach
+# unten, dragging a row and Strg+Pfeil move it, each one undo step; the canvas' screen reader
+# records follow the order (ZF-18); saved and opened again the order stays.  The list's rows are
+# #213909505 + i (0x0CC0_0001 + i), the canvas' records of Sheet.4 .. Sheet.6 the ids below.
+cmd 4404
+drag 450,250 550,300
+drag 600,250 700,300
+drag 450,450 550,500
+cmd 4400
+click 1000,700
+expect tab:"Navigation" missing
+click tab:"Ansicht"
+click button:"Aufgabenbereiche"
+click "Navigation"
+expect tab:"Navigation" selected
+expect text:"Bildschirmleser lesen die Shapes in dieser Reihenfolge. Ziehen oder die Pfeile ändern sie." exists
+# z-order is the reading order of a page without visNavOrder
+expect #213909505 text "Sheet.4"
+expect #213909506 text "Sheet.5"
+expect #213909507 text "Sheet.6"
+expect #1417855388 value 0
+expect #1400851020 value 2
+expect button:"Nach oben" disabled
+# a click selects the shape on the canvas
+click #213909507
+expect #213909507 selected
+expect #1400851020 selected
+expect button:"Nach unten" disabled
+# Nach oben twice: Sheet.6 first, the canvas' records in that order
+click button:"Nach oben"
+expect #213909506 text "Sheet.6"
+click button:"Nach oben"
+expect #213909505 text "Sheet.6"
+expect #213909506 text "Sheet.4"
+expect #213909507 text "Sheet.5"
+expect #1400851020 value 0
+expect #1417855388 value 1
+expect #213909505 selected
+shot build/JFDiagrammer-panes-navigation.png
+# each move one undo step
+key ctrl+z
+expect #213909505 text "Sheet.4"
+expect #213909506 text "Sheet.6"
+key ctrl+y
+expect #213909505 text "Sheet.6"
+# a row dragged to the end
+drag 1100,273 1100,345
+expect #213909507 text "Sheet.6"
+expect #213909505 text "Sheet.4"
+# Strg+Pfeil nach oben in the list
+click #213909507
+key ctrl+up
+expect #213909506 text "Sheet.6"
+expect #213909507 text "Sheet.5"
+# saved and opened again: the order stays
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd22-navigation.vsdx"
+click button:"Speichern"
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+expect text:"Keine Shapes" exists
+cmd 4098
+click button:"jd22-navigation.vsdx"
+expect #213909505 text "Sheet.4"
+expect #213909506 text "Sheet.6"
+expect #213909507 text "Sheet.5"
+expect #1400851020 value 1

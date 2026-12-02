@@ -7,11 +7,7 @@
 //   set_alt_text(tx, sheet, title, desc)     both rows as Visio writes them: Value a string
 //                                            (U='STR'), an empty Prompt; an empty field drops an
 //                                            own row (or overrides an inherited text with "")
-//   nav_order(doc, shape) / set_nav_order    User.visNavOrder (a number, Visio's 1000, 2000 ...)
-//   reading_order(doc, page) -> Vec<ShapeRef>   the page's top-level shapes as a screen reader
-//                                            reads them: by visNavOrder, the shapes without one
-//                                            after them in z-order
-//   number_reading_order(tx, page)           visNavOrder 1000, 2000 ... in that order
+//   (the reading order is navorder's: order, value, number)
 //   comment(doc, shape) / set_comment        (HL-03) the Comment cell (Miscellaneous): the text
 //                                            Visio shows when the pointer rests on the shape
 //   needs_alt_text(doc, shape)               a top-level shape that a screen reader cannot name
@@ -43,8 +39,9 @@
 //                             reader announces pages by name.
 //   ReadingOrderDuplicate / ReadingOrderIncomplete (tip)   two top-level shapes of a page with the
 //                             same visNavOrder, or a page where some shapes have one and others
-//                             not (shapes added by programs that do not write it): the order is
-//                             then a guess.  A page without any visNavOrder reads in z-order.
+//                             not (shapes added by programs that do not write it; they count with
+//                             their place in z-order, navorder): the order is then a guess.  A page
+//                             without any visNavOrder reads in z-order.
 //
 // A finding names its page and, where it is about one, its shape; the app words it.
 
@@ -56,6 +53,7 @@ use crate::document::{Document, Owner, PageRef, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
 use crate::formula::math;
 use crate::names;
+use crate::navorder;
 use crate::render::{self, Drawing, ItemKind, Measure, Paint};
 use crate::shape::ShapeKind;
 use crate::sheet::{CellAddr, RowKey, SecKey};
@@ -65,8 +63,6 @@ use crate::units::Unit;
 pub const ALT_TEXT: &str = "visAltText";
 /// the User row of the longer description
 pub const ALT_DESCRIPTION: &str = "visAltDescription";
-/// the User row of the reading order
-pub const NAV_ORDER: &str = "visNavOrder";
 /// the cell of a shape's QuickInfo (section Miscellaneous)
 pub const COMMENT: &str = "Comment";
 
@@ -157,67 +153,6 @@ pub fn set_alt_text(tx: &mut Transaction, sheet: SheetRef, title: &str, descript
     tx.atomic(|tx| {
         set_user_text(tx, sheet, ALT_TEXT, title.trim())?;
         set_user_text(tx, sheet, ALT_DESCRIPTION, description.trim())
-    })
-}
-
-/// a shape's place in the reading order (User.visNavOrder)
-pub fn nav_order(doc: &Document, shape: ShapeRef) -> Option<f64> {
-    let a = user_addr(doc, NAV_ORDER)?;
-    let v = doc.resolve(SheetRef::Shape(shape), &a).value();
-    match v {
-        Value::Num(x) if x.is_finite() => Some(x),
-        Value::Text(s) => doc.str(s).trim().parse::<f64>().ok().filter(|x| x.is_finite()),
-        _ => None,
-    }
-}
-
-/// set a shape's place in the reading order (a number without unit, as Visio writes it)
-pub fn set_nav_order(tx: &mut Transaction, shape: ShapeRef, order: f64) -> Result<(), EditError> {
-    let sheet = SheetRef::Shape(shape);
-    if nav_order(tx.doc(), shape) == Some(order) {
-        return Ok(());
-    }
-    tx.atomic(|tx| {
-        let (sk, rk) = tx.ensure_named_row(sheet, names::USER, NAV_ORDER)?;
-        tx.set_constant(sheet, &CellAddr::row(sk, rk, names::VALUE), Value::Num(order), None)?;
-        let prompt = CellAddr::row(sk, rk, names::PROMPT);
-        if !tx.doc().resolve(sheet, &prompt).exists() {
-            let empty = Value::Text(tx.intern(""));
-            tx.set_constant(sheet, &prompt, empty, None)?;
-        }
-        Ok(())
-    })
-}
-
-// the page's top-level shapes a reader goes through (no guides, no deleted subshapes)
-fn readable(doc: &Document, page: PageRef) -> Vec<ShapeRef> {
-    doc.top_shapes(Owner::Page(page))
-        .filter(|&s| doc.shape(s).is_some_and(|sh| !sh.is_deleted() && !matches!(sh.header().kind, ShapeKind::Guide | ShapeKind::Unspecified)))
-        .collect()
-}
-
-/// the page's top-level shapes in reading order: by visNavOrder, then the ones without it in
-/// z-order (guides left out)
-pub fn reading_order(doc: &Document, page: PageRef) -> Vec<ShapeRef> {
-    let mut v: Vec<(f64, usize, ShapeRef)> = readable(doc, page).into_iter().enumerate().map(|(z, s)| (nav_order(doc, s).unwrap_or(f64::INFINITY), z, s)).collect();
-    v.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(core::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
-    v.into_iter().map(|x| x.2).collect()
-}
-
-/// number the page's top-level shapes 1000, 2000 ... in their reading order (duplicates and
-/// shapes without a number get theirs) -> how many shapes changed
-pub fn number_reading_order(tx: &mut Transaction, page: PageRef) -> Result<usize, EditError> {
-    let order = reading_order(tx.doc(), page);
-    tx.atomic(|tx| {
-        let mut n = 0;
-        for (k, s) in order.iter().enumerate() {
-            let want = (k as f64 + 1.0) * 1000.0;
-            if nav_order(tx.doc(), *s) != Some(want) {
-                set_nav_order(tx, *s, want)?;
-                n += 1;
-            }
-        }
-        Ok(n)
     })
 }
 
@@ -473,14 +408,14 @@ pub fn check(doc: &Document, measure: &mut dyn Measure) -> Vec<Finding> {
             out.push(Finding::new(Rule::DefaultPageName, page, None));
         }
         // shapes without a name for screen readers
-        let tops = readable(doc, page);
+        let tops = navorder::listed(doc, Owner::Page(page));
         for &s in &tops {
             if needs_alt_text(doc, s) {
                 out.push(Finding::new(Rule::MissingAltText, page, Some(s)));
             }
         }
         // the reading order
-        let orders: Vec<(ShapeRef, Option<f64>)> = tops.iter().map(|&s| (s, nav_order(doc, s))).collect();
+        let orders: Vec<(ShapeRef, Option<f64>)> = tops.iter().map(|&s| (s, navorder::value(doc, s))).collect();
         let with = orders.iter().filter(|o| o.1.is_some()).count();
         if with > 0 && with < orders.len() {
             let first = orders.iter().find(|o| o.1.is_none()).map(|o| o.0);

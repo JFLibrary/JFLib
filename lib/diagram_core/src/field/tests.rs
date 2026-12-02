@@ -329,3 +329,84 @@ fn esc_pictures_are_general() {
     assert_eq!(format(&Shown::Text("Kosten: 1.999,50 €"), "esc(0)", &env), "Kosten: 1.999,50 €");
     assert_ne!(num(1234.5, None, "esc(", &env), "");
 }
+
+// (JD22 pages) a page number on a background page numbers each page drawn over it; the page name
+// likewise, another field stays as it is
+#[test]
+fn page_fields_on_a_background_show_the_foreground_page() {
+    let mut f = fx(None);
+    let mut tx = f.doc.transaction("Seiten");
+    let second = tx.add_page("Zweite", "Page-2", false, None).unwrap();
+    let bg = tx.add_page("Hintergrund-1", "Background-1", true, None).unwrap();
+    tx.set_background(f.page, Some(bg)).unwrap();
+    tx.set_background(second, Some(bg)).unwrap();
+    let s = crate::ops::new_shape(&mut tx, &mut f.eng, Owner::Page(bg), crate::ops::Basic::Rectangle, [1.0, 1.0], [3.0, 2.0]).unwrap();
+    crate::ops::set_text(&mut tx, &mut f.eng, s, Text::plain("S \n")).unwrap();
+    tx.commit();
+    f.shape = s;
+    let page = Spec { formula: "PAGENUMBER()", format: "0", unit: None, kind: Kind::Number };
+    let name = Spec { formula: "PAGENAME()", format: "", unit: None, kind: Kind::Text };
+    f.add(Some(2), &page);
+    f.add(None, &name);
+    let sheet = SheetRef::Shape(s);
+    // on its own page the background is no foreground page: 0, as the engine computes it
+    assert_eq!(shown(&f.doc, sheet, 0), "0");
+    assert_eq!(shown_under(&f.doc, sheet, 0, second).as_deref(), Some("2"));
+    assert_eq!(shown_under(&f.doc, sheet, 1, f.page).as_deref(), Some("Ablauf"));
+    let drawn = |doc: &Document, p: PageRef| {
+        let d = build(doc, p, &mut ApproxMeasure, &Options::default());
+        d.items.iter().filter_map(|it| if let ItemKind::Text(t) = &it.kind { Some(t.runs.iter().map(|r| r.text.as_str()).collect::<String>()) } else { None }).collect::<Vec<_>>().join("|")
+    };
+    assert!(drawn(&f.doc, f.page).contains("S 1"), "{}", drawn(&f.doc, f.page));
+    assert!(drawn(&f.doc, second).contains("S 2"), "{}", drawn(&f.doc, second));
+    assert!(drawn(&f.doc, second).contains("Zweite"), "{}", drawn(&f.doc, second));
+    // the background page itself shows what the engine computed
+    assert!(drawn(&f.doc, bg).contains("S 0"), "{}", drawn(&f.doc, bg));
+    // a field of another kind: None, it shows as it is
+    let width = Spec { formula: "Width", format: "0.0 u", unit: Some(Unit::Millimeters), kind: Kind::Number };
+    let (ix, _) = f.add(None, &width);
+    assert_eq!(shown_under(&f.doc, sheet, ix, second), None);
+}
+
+// (JD22) the short and the long date (Visio's FIELDPICTURE(20), (21)) and a date's picture without
+// braces, as Visio stores it
+#[test]
+fn short_and_long_dates_and_bare_date_pictures() {
+    let x = ole_days(2026, 12, 2, 20, 25, 0);
+    let mut env = Env { date: "dd.MM.yyyy", ..Env::default() };
+    let d = |p: &str, env: &Env| format(&Shown::Num(x, Some(Unit::Date)), p, env);
+    assert_eq!(d("{{ddddd}}", &env), "02.12.2026");
+    assert_eq!(d("ddddd", &env), "02.12.2026");
+    assert_eq!(d("{{dddddd}}", &env), "Wednesday, 2. December 2026");
+    assert_eq!(d("M/d/y", &env), "12/2/26");
+    env.date = "M/d/yyyy";
+    assert_eq!(d("ddddd", &env), "12/2/2026");
+    assert_eq!(d("dddddd", &env), "Wednesday, December 2, 2026");
+    // no picture: the general format as before
+    assert_eq!(d("", &env), "12/2/2026");
+    // a number's picture is still a number's
+    assert_eq!(format(&Shown::Num(2.5, None), "0.00", &env), "2.50");
+}
+
+// (JD22) dates in V of a cell with U="DATE", there and back
+#[test]
+fn iso_dates_there_and_back() {
+    for t in ["2026-12-02T20:19:56", "1899-12-30T00:00:00", "1601-01-01T23:59:59", "9999-12-31T23:59:59", "0001-01-01T00:00:00", "2024-02-29T12:00:01"] {
+        let x = iso_date(t).unwrap_or_else(|| panic!("{t}"));
+        assert_eq!(date_iso(x).as_deref(), Some(t));
+    }
+    assert_eq!(iso_date("1899-12-30T00:00:00"), Some(0.0));
+    assert_eq!(iso_date("2026-01-01T12:00:00"), Some(ole_days(2026, 1, 1, 12, 0, 0)));
+    for t in ["", "46357.375", "2026-12-02", "2026-12-02T20:19:56Z", "2026-12-02T20:19:5x", "2026-02-30T00:00:00", "2026-13-01T00:00:00", "2026-12-02T24:00:00", "2026-12-02 20:19:56"] {
+        assert_eq!(iso_date(t), None, "{t}");
+    }
+    for x in [f64::NAN, f64::INFINITY, -1.0e9, 1.0e9] {
+        assert_eq!(date_iso(x), None);
+    }
+    // a cell's value: a number for a date, the text as it is for any other unit or spelling
+    let mut doc = crate::Document::new(crate::DocKind::Drawing);
+    let v = Value::parse("2026-12-02T20:19:56", Some(Unit::Date), doc.strings_mut());
+    assert_eq!(v, Value::Num(iso_date("2026-12-02T20:19:56").unwrap()));
+    assert!(matches!(Value::parse("2026-12-02T20:19:56.5", Some(Unit::Date), doc.strings_mut()), Value::Text(_)));
+    assert!(matches!(Value::parse("2026-12-02T20:19:56", Some(Unit::Str), doc.strings_mut()), Value::Text(_)));
+}

@@ -143,7 +143,7 @@ static ALIGN_MENU: [It; 9] = [C(AUTO_ALIGN), Sep, C(ALIGN_LEFT), C(ALIGN_CENTER)
 static ROTATE_MENU: [It; 4] = [C(ROTATE_LEFT), C(ROTATE_RIGHT), C(FLIP_H), C(FLIP_V)];
 // i18n
 // (JD21 layout) Visio's Positionieren: spacing, distribution, page breaks, turning
-static POSITION_MENU: [It; 13] = [
+static POSITION_MENU: [It; 14] = [
     C(AUTO_SPACE),
     C(AUTO_ALIGN_SPACE),
     C(SPACING_OPTIONS),
@@ -155,6 +155,8 @@ static POSITION_MENU: [It; 13] = [
     C(MOVE_OFF_BREAKS),
     C(AVOID_BREAKS),
     Sep,
+    // (JD22 view) not in Visio 16's Positionieren (A 184310), here beside the turns
+    C(CENTER_DRAWING),
     Sub("Shapes drehen", &ROTATE_MENU),
     Sub("Diagramm drehen", &DIAGRAM_MENU), // i18n
 ];
@@ -197,11 +199,22 @@ static SIZE_MENU: [It; 14] = [
 ];
 static ENVELOPE_MENU: [It; 6] = [C(SIZE_ENV_10), C(SIZE_ENV_DL), C(SIZE_ENV_C4), C(SIZE_ENV_C5), C(SIZE_ENV_C6), C(SIZE_ENV_MONARCH)];
 static GOV_MENU: [It; 2] = [C(SIZE_GOV_LETTER), C(SIZE_GOV_LEGAL)];
-// (JD11) the variants' own menus (TH-05: new colours, effects, connectors, fonts, embellishment) are P2
+// (JD11) the variants' own menus (TH-05: new colours, effects, connectors, fonts, embellishment);
+// (JD22 designs) theme_parts.rs draws the design parts above the rows (owned_cmds::flyout),
+// Verzierung's rows are its commands (a check at the level the page has)
 static THEME_MENU: [It; 0] = [];
+static VAR_COLORS_MENU: [It; 1] = [C(THEME_COLORS_NEW)];
+static EMB_MENU: [It; 4] = [C(EMB_AUTO), C(EMB_LOW), C(EMB_MEDIUM), C(EMB_HIGH)];
+// (JD22 pages) Hintergründe, Rahmen und Titel: backgrounds.rs draws the motifs above the rows
+static BG_MENU: [It; 3] = [C(BG_NONE), Sep, C(BG_COLOR)];
+static BORDER_MENU: [It; 1] = [C(BORDER_NONE)];
 static CONN_MENU: [It; 8] = [C(CONN_RIGHT_ANGLE), C(CONN_STRAIGHT), C(CONN_CURVED), Sep, C(LINE_JUMPS), C(REROUTE), Sep, C(CONNECT_SHAPES)];
-static PANES_MENU: [It; 5] = [C(PANE_SHAPES), C(PANE_DATA), C(PANE_SIZEPOS), C(PANE_PANZOOM), C(PANE_FORMAT)];
+// (JD22 panes) Navigation, Zeichnungsexplorer, Ebenen (panes_more.rs)
+static PANES_MENU: [It; 8] = [C(PANE_SHAPES), C(PANE_DATA), C(PANE_SIZEPOS), C(PANE_PANZOOM), C(PANE_FORMAT), C(PANE_NAVIGATION), C(PANE_EXPLORER), C(PANE_LAYERS)];
 static MARGIN_MENU: [It; 4] = [C(CT_MARGIN_0), C(CT_MARGIN_1), C(CT_MARGIN_2), C(CT_MARGIN_3)];
+// (JD22 format) Start › Formenarten › Effekte: format_more.rs draws the shadows' presets above
+// Schattenoptionen (the row that makes the button usable)
+static EFFECTS_MENU: [It; 1] = [C(FORMAT_SHADOW)];
 
 // i18n
 static START: [Group; 7] = [
@@ -216,7 +229,8 @@ static START: [Group; 7] = [
     ])]),
     // (JD21 glue) Verbindungspunkt (RS-17): a small icon under the drawing tools, as in Visio
     Group("Tools", 0, &[Col::Small(&[Sm::Btn(POINTER), Sm::Btn(CONNECTOR_TOOL), Sm::Btn(TEXT_TOOL)]), Col::Small(&[Sm::Split(DRAW_TOOLS, &DRAW_MENU), Sm::Row(&[CONN_POINT_TOOL])])]),
-    Group("Formenarten", FORMAT_PANE, &[Col::Small(&[Sm::Menu(FILL, &FILL_MENU), Sm::Menu(LINE_FORMAT, &LINE_MENU)])]),
+    // (JD22 format) Effekte: the shadow presets (format_more.rs draws the flyout)
+    Group("Formenarten", FORMAT_PANE, &[Col::Small(&[Sm::Menu(FILL, &FILL_MENU), Sm::Menu(LINE_FORMAT, &LINE_MENU), Sm::Menu(SHAPE_EFFECTS, &EFFECTS_MENU)])]),
     Group("Anordnen", 0, &[
         Col::BigMenu(ALIGN, &ALIGN_MENU),
         Col::BigMenu(POSITION, &POSITION_MENU),
@@ -237,14 +251,16 @@ static INSERT: [Group; 5] = [
 ];
 
 // i18n
-static DESIGN: [Group; 4] = [
+static DESIGN: [Group; 5] = [
     Group("Seite einrichten", PAGE_SETUP, &[Col::BigMenu(ORIENTATION, &ORIENT_MENU), Col::BigMenu(PAGE_SIZE, &SIZE_MENU), Col::Big(AUTO_SIZE)]),
     Group("Designs", 0, &[Col::Gallery(THEMES, 6, 0xFF1F5FA8)]),
     Group("Varianten", 0, &[
         Col::Gallery(VAR_COLORS, 4, 0xFF4A7A3A),
-        Col::Small(&[Sm::Menu(VAR_COLORS, &THEME_MENU), Sm::Menu(VAR_EFFECTS, &THEME_MENU), Sm::Menu(VAR_CONNECTORS, &THEME_MENU)]),
-        Col::Small(&[Sm::Menu(VAR_FONTS, &THEME_MENU), Sm::Menu(VAR_EMBELLISHMENT, &THEME_MENU)]),
+        Col::Small(&[Sm::Menu(VAR_COLORS, &VAR_COLORS_MENU), Sm::Menu(VAR_EFFECTS, &THEME_MENU), Sm::Menu(VAR_CONNECTORS, &THEME_MENU)]),
+        Col::Small(&[Sm::Menu(VAR_FONTS, &THEME_MENU), Sm::Menu(VAR_EMBELLISHMENT, &EMB_MENU)]),
     ]),
+    // (JD22 pages) Visio's group Hintergründe (backgrounds.rs)
+    Group("Hintergründe", 0, &[Col::BigMenu(BACKGROUNDS, &BG_MENU), Col::BigMenu(BORDERS, &BORDER_MENU)]),
     Group("Layout", LAYOUT_ROUTING, &[Col::BigMenu(RELAYOUT, &RELAYOUT_MENU), Col::BigMenu(CONNECTORS, &CONN_MENU)]),
 ];
 
@@ -306,8 +322,11 @@ static REVIEW: [Group; 5] = [
 static COMMENTS_MENU: [It; 2] = [C(COMMENTS_PANE), C(COMMENT_TAGS)];
 
 // i18n
-static VIEW: [Group; 4] = [
-    Group("Anzeigen", 0, &[
+static VIEW: [Group; 5] = [
+    // (JD22 view) Visio's group Ansichten (view_more.rs)
+    Group("Ansichten", 0, &[Col::Big(PRESENTATION)]),
+    // (JD22 view) the launcher: Lineal und Gitternetz (RA-04)
+    Group("Anzeigen", RULER_GRID, &[
         Col::Small(&[Sm::Check(RULER), Sm::Check(PAGE_BREAKS)]),
         Col::Small(&[Sm::Check(GRID), Sm::Check(GUIDES)]),
         Col::BigMenu(TASK_PANES, &PANES_MENU),
@@ -341,6 +360,8 @@ static TEXT_TOOLS: [Group; 3] = [
     Group("Absatz", TEXT_DIALOG, &[Col::Small(&[
         Sm::Row(&[VALIGN_TOP, VALIGN_MIDDLE, VALIGN_BOTTOM]),
         Sm::Row(&[TEXT_LEFT, TEXT_CENTER, TEXT_RIGHT, TEXT_JUSTIFY]),
+        // (JD22 format) the text ruler over the text being edited
+        Sm::Check(TEXT_RULER),
     ])]),
     Group("Einfügen", 0, &[Col::Big(SYMBOL), Col::Big(FIELD), Col::Big(LINK), Col::Big(SCREEN_TIP)]),
 ];
@@ -359,6 +380,15 @@ const FONT_W_COMPACT: i32 = 96;
 const SIZE_W: i32 = 56; // the size box
 const ICON_W: i32 = 28; // a small button showing its icon only
 const TILE_W: i32 = 56;
+
+// (JD22) the tiles a gallery shows: in a narrow window the Designs gallery shows fewer (as
+// Office's galleries shrink before a group folds; the rest stay behind ▾)
+fn gallery_tiles(id: u32, n: u32, compact: bool) -> u32 {
+    match id {
+        THEMES if compact => n.saturating_sub(2).max(2),
+        _ => n,
+    }
+}
 
 // i18n
 static CFF: [Group; 3] = [
@@ -436,6 +466,12 @@ pub(crate) fn menu_usable(app: &Diagrammer, id: u32) -> Option<bool> {
     if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE) {
         return None;
     }
+    // (JD22 designs) Farben, Effekte, Verbinder, Schriftarten: theme_parts.rs draws their
+    // galleries and says when they can open; (JD22 pages) Hintergründe, Rahmen und Titel:
+    // galleries first, their module decides
+    if matches!(id, VAR_COLORS | VAR_EFFECTS | VAR_CONNECTORS | VAR_FONTS | BACKGROUNDS | BORDERS) {
+        return None;
+    }
     // (JD20) nor the rows of any other button whose own command is one of them
     if items.iter().any(|i| matches!(i, C(c) if *c == id)) {
         return None;
@@ -509,7 +545,7 @@ impl Col {
                     Sm::Row(ids) => ids.len() as i32 * ROW_W,
                 })
             }),
-            Col::Gallery(_, n, _) => *n as i32 * (TILE_W + 2) + 18,
+            Col::Gallery(id, n, _) => gallery_tiles(*id, *n, compact) as i32 * (TILE_W + 2) + 18,
             Col::Fonts if compact => FONT_W_COMPACT + 2 + SIZE_W,
             Col::Fonts => FONT_W + 2 + SIZE_W,
         }
@@ -599,13 +635,13 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
             ui.box_end();
         }
         // (JD11) the design galleries
-        Col::Gallery(THEMES, ..) => {
+        Col::Gallery(THEMES, n, _) => {
             ui.next_size(width, CONTENT_H);
-            crate::design_gallery::designs(app, ui, CONTENT_H);
+            crate::design_gallery::designs(app, ui, CONTENT_H, gallery_tiles(THEMES, *n, compact) as usize);
         }
-        Col::Gallery(VAR_COLORS, ..) => {
+        Col::Gallery(VAR_COLORS, n, _) => {
             ui.next_size(width, CONTENT_H);
-            crate::design_gallery::variants(app, ui, CONTENT_H);
+            crate::design_gallery::variants(app, ui, CONTENT_H, gallery_tiles(VAR_COLORS, *n, compact));
         }
         // (JD21 tools) the container styles
         Col::Gallery(CT_STYLES, ..) => {
@@ -728,6 +764,10 @@ fn menu(app: &mut Diagrammer, ui: &mut Ui, pid: u32, items: &[It]) {
     }
     // (JD19) Erweiterte Datengrafiken: the document's graphics as tiles above the rows
     if crate::data_graphics_gallery::flyout(app, ui, pid) {
+        return;
+    }
+    // (JD22) Hintergründe, Rahmen und Titel, the variants' parts (owned_cmds.rs)
+    if crate::owned_cmds::flyout(app, ui, pid) {
         return;
     }
     if ui.flyout_begin(pid, 0) {

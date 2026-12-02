@@ -1755,7 +1755,7 @@ Vorschläge:	Suggestions:	Sugerencias:	Suggerimenti:	Suggestions :
 Wörterbuchsprache: {}	Dictionary language: {}	Idioma del diccionario: {}	Lingua del dizionario: {}	Langue du dictionnaire : {}
 Einmal ignorieren	Ignore Once	Omitir una vez	Ignora	Ignorer
 Alle ignorieren	Ignore All	Omitir todas	Ignora tutto	Ignorer tout
-Ändern	Change	Cambiar	Cambia	Modifier
+Ändern|Rechtschreibung	Change	Cambiar	Cambia	Modifier
 Alle ändern	Change All	Cambiar todas	Cambia tutto	Remplacer tout
 Optionen…	Options…	Opciones…	Opzioni…	Options…
 Das Benutzerwörterbuch ließ sich nicht schreiben.	The custom dictionary could not be written.	No se pudo escribir el diccionario personalizado.	Impossibile scrivere il dizionario personalizzato.	Le dictionnaire personnel n'a pas pu être écrit.
@@ -1771,3 +1771,122 @@ Ersetzen:	Replace:	Reemplazar:	Sostituisci:	Remplacer :
 Durch:	With:	Con:	Con:	Par :
 Rechtschreibprüfung: {}	Spelling checker: {}	Corrector ortográfico: {}	Controllo ortografico: {}	Vérificateur d'orthographe : {}
 Wörter:	Words:	Palabras:	Parole:	Mots :
+Zeichnungsexplorer	Drawing Explorer	Explorador de dibujos	Esplora disegno	Explorateur de dessins
+Ebenen|Bereich	Layers	Capas	Livelli	Calques
+Kopf- und Fußzeile	Header & Footer	Encabezado y pie de página	Intestazione e piè di pagina	En-tête et pied de page
+Löschen|Zeichnungsexplorer	Delete	Eliminar	Elimina	Supprimer
+Vordergrundseiten	Foreground Pages	Páginas de primer plano	Pagine in primo piano	Pages de premier plan
+Hintergrundseiten	Background Pages	Páginas de fondo	Pagine di sfondo	Pages d'arrière-plan
+Master-Shapes	Master Shapes	Formas maestras	Forme master	Formes maîtres
+Füllmuster	Fill Patterns	Tramas de relleno	Motivi riempimento	Motifs de remplissage
+Linienmuster	Line Patterns	Tramas de línea	Motivi linea	Motifs de trait
+Linienenden	Line Ends	Extremos de línea	Estremità linea	Extrémités de trait
+Formatvorlagen	Styles	Estilos	Stili	Styles
+Öffnen Sie eine Zeichnung, um ihre Seiten, Shapes und Formatvorlagen hier zu sehen.	Open a drawing to see its pages, shapes and styles here.	Abra un dibujo para ver aquí sus páginas, formas y estilos.	Apri un disegno per vederne qui le pagine, le forme e gli stili.	Ouvrez un dessin pour voir ici ses pages, formes et styles.
+Gesamtzahl gedruckter Seiten	Total Printed Pages	Total de páginas impresas	Totale pagine stampate	Nombre total de pages imprimées
+Seitenname	Page Name	Nombre de página	Nome pagina	Nom de la page
+Dateierweiterung	File Extension	Extensión de archivo	Estensione file	Extension de fichier
+Datum (kurz)	Date (short)	Fecha (corta)	Data (breve)	Date (courte)
+Datum (lang)	Date (long)	Fecha (larga)	Data (estesa)	Date (longue)
+Uhrzeit	Time	Hora	Ora	Heure
+Links|Kopf- und Fußzeile	Left	Izquierda	Sinistra	Gauche
+Mitte|Kopf- und Fußzeile	Center	Centro	Centro	Centre
+Rechts|Kopf- und Fußzeile	Right	Derecha	Destra	Droite
+Kopfzeile {}	Header {}	Encabezado {}	Intestazione {}	En-tête {}
+Fußzeile {}	Footer {}	Pie de página {}	Piè di pagina {}	Pied de page {}
+Feld einfügen: {}	Insert field: {}	Insertar campo: {}	Inserisci campo: {}	Insérer un champ : {}
+Kopfzeile	Header	Encabezado	Intestazione	En-tête
+Fußzeile	Footer	Pie de página	Piè di pagina	Pied de page
+Rand	Margin	Margen	Margine	Marge
+Formatierung	Formatting	Formato	Formattazione	Mise en forme
+Öffnen Sie eine Zeichnung, um die Ebenen ihrer Seiten hier zu sehen.	Open a drawing to see the layers of its pages here.	Abra un dibujo para ver aquí las capas de sus páginas.	Apri un disegno per vederne qui i livelli delle pagine.	Ouvrez un dessin pour voir ici les calques de ses pages.
+Eigenschaften…	Properties…	Propiedades…	Proprietà…	Propriétés…
+Nach Ebene auswählen	Select by Layer	Seleccionar por capa	Seleziona per livello	Sélectionner par calque
+Alle Shapes der gewählten Ebene auswählen	Select all shapes on the chosen layer	Seleccionar todas las formas de la capa elegida	Seleziona tutte le forme del livello scelto	Sélectionner toutes les formes du calque choisi
+Öffnen Sie eine Zeichnung, um ihre Shapes hier zu sehen.	Open a drawing to see its shapes here.	Abra un dibujo para ver aquí sus formas.	Apri un disegno per vederne qui le forme.	Ouvrez un dessin pour voir ici ses formes.
+Keine Shapes	No shapes	Sin formas	Nessuna forma	Aucune forme
+Die Shapes dieser Seite erscheinen hier in ihrer Lesereihenfolge.	The shapes of this page appear here in their reading order.	Las formas de esta página aparecen aquí en su orden de lectura.	Le forme di questa pagina compaiono qui nel loro ordine di lettura.	Les formes de cette page apparaissent ici dans leur ordre de lecture.
+Bildschirmleser lesen die Shapes in dieser Reihenfolge. Ziehen oder die Pfeile ändern sie.	Screen readers read the shapes in this order. Drag them or use the arrows to change it.	Los lectores de pantalla leen las formas en este orden. Arrástrelas o use las flechas para cambiarlo.	Le utilità per la lettura dello schermo leggono le forme in quest'ordine. Trascinale o usa le frecce per cambiarlo.	Les lecteurs d'écran lisent les formes dans cet ordre. Faites-les glisser ou utilisez les flèches pour le modifier.
+Lesereihenfolge ändern	Change Reading Order	Cambiar orden de lectura	Modifica ordine di lettura	Modifier l'ordre de lecture
+Kopf- und Fußzeile bearbeiten	Edit Header & Footer	Editar encabezado y pie de página	Modifica intestazione e piè di pagina	Modifier l'en-tête et le pied de page
+Shapes auf dieser Ebene: {}	Shapes on this layer: {}	Formas en esta capa: {}	Forme su questo livello: {}	Formes sur ce calque : {}
+Präsentationsmodus	Presentation Mode	Modo de presentación	Modalità presentazione	Mode Présentation
+Stempel	Stamp	Sello	Timbro	Tampon
+Zeichnung zentrieren	Center Drawing	Centrar dibujo	Centra disegno	Centrer le dessin
+Lineal und Gitternetz	Ruler & Grid	Regla y cuadrícula	Righello e griglia	Règle et grille
+Die Zeichnung lässt sich nicht zentrieren.	The drawing cannot be centered.	No se puede centrar el dibujo.	Impossibile centrare il disegno.	Impossible de centrer le dessin.
+Präsentationsmodus. Esc beendet ihn.	Presentation mode. Esc ends it.	Modo de presentación. Esc lo termina.	Modalità presentazione. Esc la termina.	Mode Présentation. Échap le termine.
+Strg+Ziehen verschiebt den Nullpunkt der Lineale, ein Doppelklick setzt ihn zurück.	Ctrl+drag moves the rulers' zero point, a double-click resets it.	Ctrl+arrastrar mueve el punto cero de las reglas; un doble clic lo restablece.	Ctrl+trascinamento sposta lo zero dei righelli; un doppio clic lo reimposta.	Ctrl+glisser déplace le zéro des règles ; un double-clic le rétablit.
+Nullpunkt der Lineale	Ruler zero point	Punto cero de las reglas	Zero dei righelli	Zéro des règles
+Lineal und Gitternetz lassen sich nicht ändern.	The ruler and grid cannot be changed.	No se pueden cambiar la regla y la cuadrícula.	Impossibile modificare righello e griglia.	Impossible de modifier la règle et la grille.
+Fein	Fine	Fina	Fine	Fine
+Grob	Coarse	Gruesa	Grossolana	Grossière
+Fest	Fixed	Fija	Fissa	Fixe
+Unterteilungen	Subdivisions	Subdivisiones	Suddivisioni	Subdivisions
+Nullpunkt	Ruler zero	Cero de la regla	Zero del righello	Zéro de la règle
+Rasterabstand	Grid spacing	Espaciado de cuadrícula	Spaziatura griglia	Espacement de la grille
+Mindestabstand	Minimum spacing	Espaciado mínimo	Spaziatura minima	Espacement minimal
+Ursprung	Grid origin	Origen de la cuadrícula	Origine della griglia	Origine de la grille
+Ein Wert ist keine Länge.	A value is not a length.	Un valor no es una longitud.	Un valore non è una lunghezza.	Une valeur n'est pas une longueur.
+Text ausrichten	Align Text	Alinear texto	Allinea testo	Aligner le texte
+Minisymbolleiste für die Auswahl anzeigen	Show Mini Toolbar on selection	Mostrar minibarra de herramientas al seleccionar	Mostra barra di formattazione rapida per la selezione	Afficher la mini barre d'outils lors de la sélection
+Text automatisch zoomen beim Bearbeiten unter (Punkt)	Automatically zoom text when editing below (points)	Zoom automático del texto al editar por debajo de (puntos)	Zoom automatico del testo durante la modifica sotto (punti)	Zoom automatique du texte en modification en dessous de (points)
+0: nie.	0: never.	0: nunca.	0: mai.	0 : jamais.
+Ansichten	Views	Vistas	Visualizzazioni	Affichages
+Format wiederholen	Repeat Formatting	Repetir formato	Ripeti formattazione	Répéter la mise en forme
+Effekte|Formenarten	Effects	Efectos	Effetti	Effets
+Tabstopps	Tabs	Tabulaciones	Tabulazioni	Tabulations
+Versatz diagonal unten rechts	Offset: Bottom Right	Desplazamiento: abajo a la derecha	Offset: in basso a destra	Décalage : en bas à droite
+Versatz unten	Offset: Bottom	Desplazamiento: abajo	Offset: in basso	Décalage : en bas
+Versatz diagonal unten links	Offset: Bottom Left	Desplazamiento: abajo a la izquierda	Offset: in basso a sinistra	Décalage : en bas à gauche
+Versatz rechts	Offset: Right	Desplazamiento: derecha	Offset: a destra	Décalage : à droite
+Versatz Mitte	Offset: Center	Desplazamiento: centro	Offset: al centro	Décalage : centre
+Versatz links	Offset: Left	Desplazamiento: izquierda	Offset: a sinistra	Décalage : à gauche
+Versatz diagonal oben rechts	Offset: Top Right	Desplazamiento: arriba a la derecha	Offset: in alto a destra	Décalage : en haut à droite
+Versatz oben	Offset: Top	Desplazamiento: arriba	Offset: in alto	Décalage : en haut
+Versatz diagonal oben links	Offset: Top Left	Desplazamiento: arriba a la izquierda	Offset: in alto a sinistra	Décalage : en haut à gauche
+Perspektive diagonal oben links	Perspective: Upper Left	Perspectiva: superior izquierda	Prospettiva: in alto a sinistra	Perspective : en haut à gauche
+Perspektive diagonal oben rechts	Perspective: Upper Right	Perspectiva: superior derecha	Prospettiva: in alto a destra	Perspective : en haut à droite
+Perspektive unten	Perspective: Below	Perspectiva: debajo	Prospettiva: sotto	Perspective : en dessous
+Perspektive diagonal unten links	Perspective: Lower Left	Perspectiva: inferior izquierda	Prospettiva: in basso a sinistra	Perspective : en bas à gauche
+Perspektive diagonal unten rechts	Perspective: Lower Right	Perspectiva: inferior derecha	Prospettiva: in basso a destra	Perspective : en bas à droite
+Perspektive	Perspective	Perspectiva	Prospettiva	Perspective
+Voreinstellungen	Presets	Preestablecidos	Set di impostazioni	Présélections
+Weichzeichnen	Blur	Desenfoque	Sfocatura	Flou
+Einfach	Simple	Simple	Semplice	Simple
+Schräg	Oblique	Oblicua	Obliqua	Oblique
+Seitenstandard	Page default	Predeterminado de la página	Predefinito della pagina	Par défaut de la page
+Schrägwinkel	Oblique angle	Ángulo oblicuo	Angolo obliquo	Angle oblique
+Der Standardschatten der Seite: Shapes, deren Schattenart „Seitenstandard“ ist, werfen ihn.	The page's default shadow: shapes whose shadow type is “Page default” cast it.	La sombra predeterminada de la página: la proyectan las formas cuyo tipo de sombra es «Predeterminado de la página».	L'ombreggiatura predefinita della pagina: la proiettano le forme il cui tipo di ombreggiatura è «Predefinito della pagina».	L'ombre par défaut de la page : les formes dont le type d'ombre est « Par défaut de la page » la projettent.
+Innen	Inner	Interior	Interna	Intérieure
+Vergrößerung	Magnification	Ampliación	Ingrandimento	Agrandissement
+Dezimal	Decimal	Decimal	Decimale	Décimal
+Tabstopppositionen	Tab stop positions	Posiciones de tabulación	Posizioni delle tabulazioni	Positions des tabulations
+Tabstoppposition	Tab stop position	Posición de tabulación	Posizione della tabulazione	Position de la tabulation
+Alle entfernen	Remove All	Quitar todo	Rimuovi tutto	Supprimer tout
+Ändern	Modify	Modificar	Modifica	Modifier
+Standard-Tabstopp	Default tab stop	Tabulación predeterminada	Tabulazione predefinita	Tabulation par défaut
+Abschrägung	Bevel	Bisel	Smussatura	Biseau
+Art	Type	Tipo	Tipo	Type
+Neue Designfarben erstellen...	Create New Theme Colors...	Crear nuevos colores del tema...	Crea nuovi colori tema...	Créer de nouvelles couleurs de thème...
+Automatisch|Verzierung	Automatic	Automático	Automatico	Automatique
+Niedrig|Verzierung	Low	Bajo	Basso	Faible
+Mittel|Verzierung	Medium	Medio	Medio	Moyen
+Hoch|Verzierung	High	Alto	Alto	Élevé
+Bearbeiten ...|Designfarben	Edit ...	Editar ...	Modifica ...	Modifier ...
+Löschen|Designfarben	Delete	Eliminar	Elimina	Supprimer
+Designfarben anwenden	Apply Theme Colors	Aplicar colores del tema	Applica colori tema	Appliquer les couleurs du thème
+Designeffekte anwenden	Apply Theme Effects	Aplicar efectos del tema	Applica effetti tema	Appliquer les effets du thème
+Designverbinder anwenden	Apply Theme Connectors	Aplicar conectores del tema	Applica connettori tema	Appliquer les connecteurs du thème
+Designschriftarten anwenden	Apply Theme Fonts	Aplicar fuentes del tema	Applica tipi di carattere tema	Appliquer les polices du thème
+Benutzerdefiniert {}	Custom {}	Personalizado {}	Personalizzato {}	Personnalisé {}
+Designfarben bearbeiten	Edit Theme Colors	Editar colores del tema	Modifica colori tema	Modifier les couleurs du thème
+Neue Designfarben erstellen	Create New Theme Colors	Crear nuevos colores del tema	Crea nuovi colori tema	Créer de nouvelles couleurs de thème
+Hintergründe	Backgrounds	Fondos	Sfondi	Arrière-plans
+Rahmen und Titel	Borders & Titles	Bordes y títulos	Bordi e titoli	Bordures et titres
+Kein Hintergrund	No Background	Sin fondo	Nessuno sfondo	Aucun arrière-plan
+Kein Rahmen und Titel	No Border and Title	Sin borde ni título	Nessun bordo e titolo	Aucune bordure ni titre
+VHintergrund-{}	VBackground-{}	VFondo-{}	VSfondo-{}	VArrière-plan-{}
+Seitenschatten anzeigen	Show page shadow	Mostrar sombra de página	Mostra ombreggiatura pagina	Afficher l'ombre de la page
+Shape-Daten der Seite	Page shape data	Datos de forma de la página	Dati forma della pagina	Données de forme de la page
+Die Seite hat keine Shape-Daten. Wählen Sie ein Shape aus, um seine Daten zu sehen.	The page has no shape data. Select a shape to see its data.	La página no tiene datos de forma. Seleccione una forma para ver sus datos.	La pagina non ha dati forma. Selezionare una forma per visualizzarne i dati.	La page n'a pas de données de forme. Sélectionnez une forme pour afficher ses données.

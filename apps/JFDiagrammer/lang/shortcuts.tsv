@@ -23,6 +23,8 @@
 # no key of its own.
 # Flip horizontal moves from Visio's Ctrl+H to Ctrl+Shift+H in every language (Ctrl+H is
 # Replace in Office; KB-02).
+# (JD22 format) Format wiederholen is Office's and Visio's F4 (Wiederholen, KB-18) in every
+# language; Ctrl+F4 stays Schließen.
 #
 # Checked on 2026-11-19 (JD8 rest) against Microsoft's public shortcut pages in each language
 # ("Keyboard shortcuts in Word" and "Keyboard shortcuts for Visio", support.microsoft.com es-es,
@@ -51,6 +53,7 @@ PASTE	Ctrl+V	Ctrl+V	Ctrl+V	Ctrl+V	Ctrl+V
 PASTE_SPECIAL	Ctrl+Alt+V	Ctrl+Alt+V	Ctrl+Alt+V	Ctrl+Alt+V	Ctrl+Alt+V
 DUPLICATE	Ctrl+D	Ctrl+D	Ctrl+D	Ctrl+D	Ctrl+D
 FORMAT_PAINTER	Ctrl+Shift+P	Ctrl+Shift+P	Ctrl+Shift+P	Ctrl+Shift+P	Ctrl+Shift+P
+REPEAT_FORMAT	F4	F4	F4	F4	F4
 SELECT_ALL	Ctrl+A	Ctrl+A	Ctrl+E	Ctrl+A	Ctrl+A
 FIND	Ctrl+F	Ctrl+F	Ctrl+B	Ctrl+F	Ctrl+F
 REPLACE	Ctrl+H	Ctrl+H	Ctrl+L|Ctrl+H	Ctrl+Shift+S	Ctrl+H
@@ -101,3 +104,7 @@ LINK_BACK	Alt+Left	Alt+Left	Alt+Left	Alt+Left	Alt+Left
 LINK_FORWARD	Alt+Right	Alt+Right	Alt+Right	Alt+Right	Alt+Right
 # (JD20 spell) Rechtschreibung: F7 in every language (the Office key)
 SPELLING	F7	F7	F7	F7	F7
+# (JD22 view) Präsentationsmodus F5 in every language (Visio's; Umschalt+F5 is Seite einrichten); the
+# stamp tool Visio's Ctrl+Shift+S, in Italian none (Ctrl+Shift+S is Sostituisci there)
+PRESENTATION	F5	F5	F5	F5	F5
+STAMP_TOOL	Ctrl+Shift+S	Ctrl+Shift+S	Ctrl+Shift+S		Ctrl+Shift+S

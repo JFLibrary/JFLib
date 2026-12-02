@@ -78,7 +78,9 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
     let open = app.opened.is_some();
     let sel = !app.se.sel.is_empty() || app.text.is_some();
     match id {
-        TEXT_DIALOG | FORMAT_TEXT | FIELD | LINK | HYPERLINK => open && sel,
+        TEXT_DIALOG | FORMAT_TEXT | FIELD => open && sel,
+        // (JD22 pages, PG-12) nothing selected: the page's own links
+        LINK | HYPERLINK => open,
         TEXT_BOX_V | FIND | REPLACE => open,
         _ => true,
     }
