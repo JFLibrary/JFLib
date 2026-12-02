@@ -393,9 +393,11 @@ pub const MDNS_PORT: u16 = 5353;
 pub const MDNS_V4: IpAddr = IpAddr::V4([224, 0, 0, 251]);
 pub const MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xfb]);
 
-/// whether a is an mDNS group on the mDNS port
+/// whether a is an mDNS group on the mDNS port (224.0.0.251 as an IPv4-mapped IPv6 address
+/// too: a dual-stack socket sends it to the IPv4 group)
 pub fn is_mdns_group(a: &SocketAddr) -> bool {
-    a.port == MDNS_PORT && (a.ip == MDNS_V4 || a.ip == MDNS_V6)
+    let ip = a.ip.mapped_v4().unwrap_or(a.ip);
+    a.port == MDNS_PORT && (ip == MDNS_V4 || ip == MDNS_V6)
 }
 
 // ------------------------------------------------------------------ errors
@@ -2066,9 +2068,12 @@ pub struct UdpSocket {
     s: Sock,
     /// the address it was bound to (a plugin's scope checks its own net.listen against it)
     bound: SocketAddr,
-    /// the peers it may answer: only a socket net.listen allows, in a process a manifest (or a plugin's scope)
-    /// restricts -- without one every datagram may go anyway
+    /// the peers it heard from: kept for a socket net.listen allows (and for an mDNS socket net.mdns allows), in a
+    /// process a manifest (or a plugin's scope) restricts -- without one every datagram may go anyway
     answers: Option<crate::sync::Mutex<AnswerSet>>,
+    /// net.listen allows the socket's address: it may answer its peers with any datagram (AnswerSet); an mDNS socket
+    /// that net.mdns alone allows answers them only with mDNS responses (send_to)
+    listen: bool,
 }
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
@@ -2093,7 +2098,7 @@ impl UdpSocket {
         let s = Sock(sys::socket(family(addr), 2, 17)?);
         sys::bind_to(s.0, &encode_sockaddr(addr))?;
         let answers = (listen && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));
-        Ok(UdpSocket { s, bound: *addr, answers })
+        Ok(UdpSocket { s, bound: *addr, answers, listen })
     }
 
     /// a socket on addr that shares its port with other sockets and programs (SO_REUSEADDR; on Apple SO_REUSEPORT
@@ -2101,18 +2106,21 @@ impl UdpSocket {
     /// hold as well); an IPv6 address gives an IPv6-only socket.  Permissions as bind; the mDNS port is net.mdns's
     /// (or net.listen's)
     pub fn bind_shared(addr: &SocketAddr) -> NetResult<UdpSocket> {
-        let listen = if addr.port == MDNS_PORT {
-            if !crate::policy::net_listen_granted(addr) && !crate::policy::net_mdns_allowed(crate::policy::MDNS_QUERY) {
+        // (listen: net.listen allows it, the general UDP answers; peers: its senders are kept)
+        let (listen, peers) = if addr.port == MDNS_PORT {
+            let by_listen = crate::policy::net_listen_granted(addr);
+            if !by_listen && !crate::policy::net_mdns_allowed(crate::policy::MDNS_QUERY) {
                 return Err(denied());
             }
-            true
+            (by_listen, true)
         } else if addr.port != 0 {
             if !crate::policy::net_listen_allowed(addr) {
                 return Err(denied());
             }
-            true
+            (true, true)
         } else {
-            crate::policy::net_listen_granted(addr)
+            let l = crate::policy::net_listen_granted(addr);
+            (l, l)
         };
         let s = Sock(sys::socket(family(addr), 2, 17)?);
         for o in sys::SHARE {
@@ -2122,8 +2130,8 @@ impl UdpSocket {
             sys::set_opt(s.0, sys::IPPROTO_IPV6, sys::IPV6_V6ONLY, 1)?;
         }
         sys::bind_to(s.0, &encode_sockaddr(addr))?;
-        let answers = (listen && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));
-        Ok(UdpSocket { s, bound: *addr, answers })
+        let answers = (peers && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));
+        Ok(UdpSocket { s, bound: *addr, answers, listen })
     }
 
     /// one datagram to `to`: an answer to an address this socket heard from (see bind), else net.connect decides.
@@ -2143,10 +2151,11 @@ impl UdpSocket {
         sys::send_to(self.s.0, buf, &encode_sockaddr(to))
     }
 
-    // whether this socket received a datagram from `to` lately (its AnswerSet; none kept: a socket of a process
-    // without a manifest, where nothing is checked)
+    // whether this socket received a datagram from `to` lately: only with its AnswerSet as proof (a socket of a
+    // process without a manifest keeps none, and its datagrams go by net.connect, which allows them there -- also
+    // when a plugin's scope uses the socket later)
     fn heard(&self, to: &SocketAddr) -> bool {
-        self.answers.as_ref().is_none_or(|set| set.lock().may_answer(to, now_ms()))
+        self.answers.as_ref().is_some_and(|set| set.lock().may_answer(to, now_ms()))
     }
 
     /// join a multicast group on an interface (IPv4 by its first address, IPv6 by its index)
@@ -2227,7 +2236,7 @@ impl UdpSocket {
     /// (permissions) whether a datagram to `to` is an answer this socket may send without net.connect: it heard from
     /// `to` within AnswerSet::KEEP_MS, and inside a plugin's scope the plugin's net.listen covers the socket's address
     pub fn answers_to(&self, to: &SocketAddr) -> bool {
-        self.answers.as_ref().is_some_and(|set| set.lock().may_answer(to, now_ms())) && crate::policy::net_answer_scoped(&self.bound)
+        self.listen && self.answers.as_ref().is_some_and(|set| set.lock().may_answer(to, now_ms())) && crate::policy::net_answer_scoped(&self.bound)
     }
 
     /// (permissions, tests) the addresses this socket keeps for answers; None: it keeps none (no manifest, or its

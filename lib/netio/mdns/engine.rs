@@ -296,6 +296,33 @@ impl Engine {
         }
     }
 
+    /// whether a service's records fit what the engine sends: its probe (the question and the
+    /// proposed SRV and TXT) and each of its answers in a datagram of MAX_PACKET
+    pub fn fits(&self, s: &Service) -> bool {
+        let service = local(&s.service);
+        let r = Reg {
+            id: 0,
+            label: s.instance.clone(),
+            name: instance_name(&s.instance, &service),
+            service,
+            subtypes: s.subtypes.clone(),
+            port: s.port,
+            txt: if s.txt.is_empty() { alloc::vec![Vec::new()] } else { s.txt.clone() },
+            attempt: 1,
+            state: State::Off,
+        };
+        let recs = self.reg_records(&r);
+        let probe = Message {
+            header: Header { opcode: OPCODE_QUERY, ..Header::default() },
+            questions: alloc::vec![Question { name: r.name.clone(), qtype: TYPE_ANY, qclass: CLASS_IN | TOP }],
+            answers: Vec::new(),
+            authority: recs.iter().filter(|(_, u)| *u).map(|(x, _)| x.clone()).collect(),
+            additional: Vec::new(),
+        };
+        let one = |x: &Rr| Message { header: Header { qr: true, ..Header::default() }, questions: Vec::new(), answers: alloc::vec![x.clone()], authority: Vec::new(), additional: Vec::new() };
+        !probe.to_bytes_max(MAX_PACKET).1 && recs.iter().all(|(x, _)| !one(x).to_bytes_max(MAX_PACKET).1)
+    }
+
     fn random(&mut self, lo: u64, hi: u64) -> u64 {
         // xorshift64
         self.rng ^= self.rng << 13;
@@ -313,15 +340,23 @@ impl Engine {
         self.next_id += 1;
         let service = local(&s.service);
         let delay = self.random(0, 250);
+        // a name another registration of this engine has (probing or announced): the next free
+        // one at once, as a conflict would give it
+        let mut attempt = 1;
+        let mut name = instance_name(&s.instance, &service);
+        while self.regs.iter().any(|r| same_name(&r.name, &name)) {
+            attempt += 1;
+            name = instance_name(&format!("{} ({})", s.instance, attempt), &service);
+        }
         self.regs.push(Reg {
             id,
             label: s.instance.clone(),
-            name: instance_name(&s.instance, &service),
+            name,
             service,
             subtypes: s.subtypes.clone(),
             port: s.port,
             txt: if s.txt.is_empty() { alloc::vec![Vec::new()] } else { s.txt.clone() },
-            attempt: 1,
+            attempt,
             state: State::Probing { sent: 0, next: now + delay },
         });
         if self.host_state == State::Off && !self.host.is_empty() {
@@ -594,13 +629,18 @@ impl Engine {
         // conflicts with our unique names
         let mut taken: Vec<String> = Vec::new();
         for r in &recs {
-            let Some((ours, _)) = self.unique_of(&r.name, iface, v6) else { continue };
-            if r.ttl == 0 || self.own_address(r) {
+            let Some((ours, probing)) = self.unique_of(&r.name, iface, v6) else { continue };
+            // a goodbye, an address of this host, an NSEC (it says what the name has, it claims
+            // no data) are no conflict
+            if r.ttl == 0 || self.own_address(r) || r.rtype == wire::TYPE_NSEC {
                 continue;
             }
             let k = key(r);
             let same = ours.iter().any(|o| key(o) == k) || self.answerable(iface, v6).iter().any(|(o, _)| key(o) == k);
-            if !same && !taken.iter().any(|t| same_name(t, &r.name)) {
+            // probing (8.1): any record of the name that is not ours; announced (9): a record
+            // of a type we have there, with other data
+            let clash = !same && (probing || ours.iter().any(|o| o.rtype == r.rtype && (o.class & !TOP) == (r.class & !TOP)));
+            if clash && !taken.iter().any(|t| same_name(t, &r.name)) {
                 taken.push(r.name.clone());
             }
         }
@@ -648,11 +688,14 @@ impl Engine {
                 if !legacy && m.answers.iter().any(|a| key(a) == k && a.ttl >= r.ttl / 2) {
                     continue;
                 }
-                if legacy || (qu && !probe) {
+                // a QU question by unicast (5.4), a probe's too, whatever went by multicast
+                // lately; a probe is defended by multicast as well
+                if legacy || qu {
                     if !unicast.iter().any(|x| key(x) == k) {
                         unicast.push(r.clone());
                     }
-                } else if !multicast.iter().any(|(x, _)| key(x) == k) {
+                }
+                if !legacy && (!qu || probe) && !multicast.iter().any(|(x, _)| key(x) == k) {
                     multicast.push((r.clone(), *unique));
                 }
             }
@@ -846,7 +889,27 @@ impl Engine {
         core::mem::take(&mut self.out)
     }
 
+    /// no link to send on: what is due waits a second, uncounted (nothing goes out, so nothing
+    /// may count as probed or announced; set_interfaces brings links)
+    fn wait_for_links(&mut self, now: u64) -> bool {
+        if !self.links().is_empty() {
+            return false;
+        }
+        let later = |st: &mut State| match st {
+            State::Probing { next, .. } | State::Announcing { next, .. } if *next <= now => *next = now + 1000,
+            _ => {}
+        };
+        later(&mut self.host_state);
+        for r in self.regs.iter_mut() {
+            later(&mut r.state);
+        }
+        true
+    }
+
     fn poll_host(&mut self, now: u64) {
+        if self.wait_for_links(now) {
+            return;
+        }
         match self.host_state {
             State::Probing { sent, next } if next <= now => {
                 if sent < 3 {
@@ -877,6 +940,9 @@ impl Engine {
     }
 
     fn poll_regs(&mut self, now: u64) {
+        if self.wait_for_links(now) {
+            return;
+        }
         // the host's name is settled once its probes passed (the SRV names it)
         let host_ready = self.host.is_empty() || matches!(self.host_state, State::Announcing { .. } | State::Ready);
         for i in 0..self.regs.len() {
@@ -951,33 +1017,51 @@ impl Engine {
             return;
         }
         for (iface, v6) in self.links() {
-            // known answers: what the cache has for the questions with more than half its TTL
-            let known: Vec<Rr> = self
-                .cache
-                .iter()
-                .filter(|h| h.iface == iface && due.iter().any(|(n, t)| answers(&h.rr, n, *t)))
-                .filter(|h| h.expires.saturating_sub(now) > h.rr.ttl as u64 * 500)
-                .map(|h| {
-                    let mut r = h.rr.clone();
-                    r.ttl = (h.expires.saturating_sub(now) / 1000) as u32;
-                    r
-                })
-                .collect();
-            let m = Message {
-                header: Header { opcode: OPCODE_QUERY, ..Header::default() },
-                questions: due.iter().map(|(n, t)| Question { name: n.clone(), qtype: *t, qclass: CLASS_IN }).collect(),
-                answers: known,
-                authority: Vec::new(),
-                additional: Vec::new(),
-            };
-            // too many known answers: the questions alone (7.2 would continue them in more
-            // datagrams with TC; leaving them out only costs answers we already have)
-            let (mut data, cut) = m.to_bytes_max(MAX_PACKET);
-            if cut {
-                let q = Message { answers: Vec::new(), ..m };
-                data = q.to_bytes_max(MAX_PACKET).0;
+            // the questions in groups that fit a datagram, each group with the known answers
+            // of its questions (what the cache has with more than half its TTL left); known
+            // answers that do not fit are left out (7.2 would continue them in more datagrams
+            // with TC; leaving them out only costs answers we already have)
+            let mut groups: Vec<Vec<(String, u16)>> = Vec::new();
+            for q in &due {
+                let fits = |g: &Vec<(String, u16)>| {
+                    let mut t = g.clone();
+                    t.push(q.clone());
+                    !Engine::query_of(&t, Vec::new()).to_bytes_max(MAX_PACKET).1
+                };
+                match groups.last_mut() {
+                    Some(g) if fits(g) => g.push(q.clone()),
+                    _ => groups.push(alloc::vec![q.clone()]),
+                }
             }
-            self.out.push(Out { to: To::Group { iface, v6 }, data });
+            for g in groups {
+                let known: Vec<Rr> = self
+                    .cache
+                    .iter()
+                    .filter(|h| h.iface == iface && g.iter().any(|(n, t)| answers(&h.rr, n, *t)))
+                    .filter(|h| h.expires.saturating_sub(now) > h.rr.ttl as u64 * 500)
+                    .map(|h| {
+                        let mut r = h.rr.clone();
+                        r.ttl = (h.expires.saturating_sub(now) / 1000) as u32;
+                        r
+                    })
+                    .collect();
+                let (mut data, cut) = Engine::query_of(&g, known).to_bytes_max(MAX_PACKET);
+                if cut {
+                    data = Engine::query_of(&g, Vec::new()).to_bytes_max(MAX_PACKET).0;
+                }
+                self.out.push(Out { to: To::Group { iface, v6 }, data });
+            }
+        }
+    }
+
+    /// a query of these questions with these known answers
+    fn query_of(qs: &[(String, u16)], known: Vec<Rr>) -> Message {
+        Message {
+            header: Header { opcode: OPCODE_QUERY, ..Header::default() },
+            questions: qs.iter().map(|(n, t)| Question { name: n.clone(), qtype: *t, qclass: CLASS_IN }).collect(),
+            answers: known,
+            authority: Vec::new(),
+            additional: Vec::new(),
         }
     }
 

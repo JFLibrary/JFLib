@@ -58,12 +58,15 @@ impl Shared {
         });
         s.update(ifaces, now_ms());
         let mut threads = Vec::new();
+        // the interfaces are read again by one of the threads: IPv4's, else IPv6's
+        let refresher = s.v4.is_none();
         for v6 in [false, true] {
             if (if v6 { &s.v6 } else { &s.v4 }).is_none() {
                 continue;
             }
             let sh = s.clone();
-            let t = plat::thread_spawn(128 * 1024, Box::new(move || sh.serve(v6))).ok_or(NetError::new(NetErrorKind::Other, 0))?;
+            let refresh = v6 == refresher;
+            let t = plat::thread_spawn(128 * 1024, Box::new(move || sh.serve(v6, refresh))).ok_or(NetError::new(NetErrorKind::Other, 0))?;
             threads.push(t);
         }
         Ok((s, threads))
@@ -95,7 +98,7 @@ impl Shared {
     }
 
     /// one family's loop: receive (up to the engine's next timer), hand it over, send what is due
-    fn serve(&self, v6: bool) {
+    fn serve(&self, v6: bool, refresh: bool) {
         let Some(sock) = (if v6 { &self.v6 } else { &self.v4 }) else { return };
         let mut buf = alloc::vec![0u8; 9000];
         let mut ifaces_at = now_ms();
@@ -109,7 +112,7 @@ impl Shared {
                     self.engine.lock().handle(&buf[..n], from, iface, now_ms());
                 }
             }
-            if !v6 && now_ms().saturating_sub(ifaces_at) >= IFACE_MS {
+            if refresh && now_ms().saturating_sub(ifaces_at) >= IFACE_MS {
                 ifaces_at = now_ms();
                 self.update(link_interfaces(), ifaces_at);
             }
@@ -206,6 +209,10 @@ impl Responder {
         if svc.txt.iter().any(|t| t.len() > 255) {
             return Err(NetError::new(NetErrorKind::Other, 0));
         }
+        // its probe and each of its records must fit a datagram (MAX_PACKET)
+        if !self.s.engine.lock().fits(svc) {
+            return Err(NetError::new(NetErrorKind::Other, 0));
+        }
         let id = self.s.engine.lock().register(svc, now_ms());
         self.s.flush();
         Ok(Registration { s: self.s.clone(), id })
@@ -265,18 +272,30 @@ impl Drop for Registration {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Browse {
-    /// an instance, resolved (again when its SRV, TXT or addresses changed)
+    /// an instance on a link, resolved (again when its SRV, TXT or addresses changed)
     Found(Found),
-    /// an instance said goodbye or its records ran out (its full name)
-    Lost(String),
+    /// an instance on a link said goodbye, its records ran out, or its host has no address
+    /// left (Found again when it comes back)
+    Lost { name: String, iface: u32 },
 }
 
+/// an instance on a link
 struct Instance {
     name: String,
-    asks: Vec<u64>,
-    /// the target the address asks are for
-    target: String,
+    iface: u32,
     last: Option<Found>,
+}
+
+/// the asks for one name (an instance's SRV and TXT, a target's addresses)
+struct Asked {
+    name: String,
+    ids: Vec<u64>,
+}
+
+struct State {
+    insts: Vec<Instance>,
+    asked: Vec<Asked>,
+    out: Vec<Browse>,
 }
 
 /// watches a service type on the link (see mod.rs)
@@ -285,7 +304,7 @@ pub struct Browser {
     threads: Vec<plat::Thread>,
     service: String,
     ask: u64,
-    state: Mutex<(Vec<Instance>, Vec<Browse>)>,
+    state: Mutex<State>,
 }
 
 impl Browser {
@@ -294,7 +313,7 @@ impl Browser {
         let service = engine::local(service);
         let (s, threads) = Shared::start(None)?;
         let ask = s.engine.lock().ask(&service, TYPE_PTR, now_ms());
-        Ok(Browser { s, threads, service, ask, state: Mutex::new((Vec::new(), Vec::new())) })
+        Ok(Browser { s, threads, service, ask, state: Mutex::new(State { insts: Vec::new(), asked: Vec::new(), out: Vec::new() }) })
     }
 
     /// the next thing seen within ms (0: what is there now) -> None when nothing came
@@ -305,7 +324,7 @@ impl Browser {
             self.digest();
             if let Some(b) = {
                 let mut st = self.state.lock();
-                (!st.1.is_empty()).then(|| st.1.remove(0))
+                (!st.out.is_empty()).then(|| st.out.remove(0))
             } {
                 return Some(b);
             }
@@ -316,48 +335,68 @@ impl Browser {
         }
     }
 
-    /// the engine's events -> instances asked for, resolved, lost
+    /// ask for these types at a name, once (kept while an instance needs it)
+    fn ask_for(&self, asked: &mut Vec<Asked>, name: &str, types: &[u16]) {
+        if asked.iter().any(|a| engine::same_name(&a.name, name)) {
+            return;
+        }
+        let mut e = self.s.engine.lock();
+        let now = now_ms();
+        let ids = types.iter().map(|t| e.ask(name, *t, now)).collect();
+        asked.push(Asked { name: String::from(name), ids });
+    }
+
+    /// the engine's events -> instances per link asked for, resolved, lost
     fn digest(&self) {
         let events = self.s.take_events();
         let mut st = self.state.lock();
-        let (insts, outq) = &mut *st;
-        let mut touched: Vec<String> = Vec::new();
+        let st = &mut *st;
+        let mut touched: Vec<(String, u32)> = Vec::new();
         for ev in events {
             match ev {
-                Event::Added { rr, .. } if rr.rtype == TYPE_PTR && engine::same_name(&rr.name, &self.service) => {
+                Event::Added { rr, iface } if rr.rtype == TYPE_PTR && engine::same_name(&rr.name, &self.service) => {
                     let RData::Ptr(inst) = rr.data else { continue };
-                    if !insts.iter().any(|i| engine::same_name(&i.name, &inst)) {
-                        let mut e = self.s.engine.lock();
-                        let now = now_ms();
-                        let asks = alloc::vec![e.ask(&inst, TYPE_SRV, now), e.ask(&inst, TYPE_TXT, now)];
-                        drop(e);
-                        insts.push(Instance { name: inst.clone(), asks, target: String::new(), last: None });
+                    if !st.insts.iter().any(|i| i.iface == iface && engine::same_name(&i.name, &inst)) {
+                        st.insts.push(Instance { name: inst.clone(), iface, last: None });
                     }
-                    touched.push(inst);
+                    self.ask_for(&mut st.asked, &inst, &[TYPE_SRV, TYPE_TXT]);
+                    touched.push((inst, iface));
                 }
-                Event::Removed { rr, .. } if rr.rtype == TYPE_PTR && engine::same_name(&rr.name, &self.service) => {
+                Event::Removed { rr, iface } if rr.rtype == TYPE_PTR && engine::same_name(&rr.name, &self.service) => {
                     let RData::Ptr(inst) = rr.data else { continue };
-                    // gone only when no interface has it any more
-                    let still = self.s.engine.lock().cached(&self.service, TYPE_PTR, now_ms()).iter().any(|(r, _)| r.data == RData::Ptr(inst.clone()));
+                    // gone on this link only when the link has it no more
+                    let still = self.s.engine.lock().cached(&self.service, TYPE_PTR, now_ms()).iter().any(|(r, i)| *i == iface && r.data == RData::Ptr(inst.clone()));
                     if still {
                         continue;
                     }
-                    if let Some(i) = insts.iter().position(|i| engine::same_name(&i.name, &inst)) {
-                        let gone = insts.remove(i);
-                        let mut e = self.s.engine.lock();
-                        for a in gone.asks {
-                            e.unask(a);
-                        }
+                    if let Some(k) = st.insts.iter().position(|i| i.iface == iface && engine::same_name(&i.name, &inst)) {
+                        let gone = st.insts.remove(k);
                         if gone.last.is_some() {
-                            outq.push(Browse::Lost(gone.name));
+                            st.out.push(Browse::Lost { name: gone.name, iface });
+                        }
+                    }
+                    // its asks end with its last link
+                    if !st.insts.iter().any(|i| engine::same_name(&i.name, &inst)) {
+                        if let Some(k) = st.asked.iter().position(|a| engine::same_name(&a.name, &inst)) {
+                            let a = st.asked.remove(k);
+                            let mut e = self.s.engine.lock();
+                            for id in a.ids {
+                                e.unask(id);
+                            }
                         }
                     }
                 }
-                Event::Added { rr, .. } | Event::Removed { rr, .. } => {
-                    for i in insts.iter() {
-                        let about = engine::same_name(&rr.name, &i.name) || (!i.target.is_empty() && engine::same_name(&rr.name, &i.target));
-                        if about {
-                            touched.push(i.name.clone());
+                Event::Added { rr, iface } | Event::Removed { rr, iface } => {
+                    let now = now_ms();
+                    for i in st.insts.iter().filter(|i| i.iface == iface) {
+                        let target = i.last.as_ref().map(|f| f.host.clone()).or_else(|| {
+                            self.s.engine.lock().cached(&i.name, TYPE_SRV, now).into_iter().find(|(_, x)| *x == iface).and_then(|(r, _)| match r.data {
+                                RData::Srv { target, .. } => Some(target),
+                                _ => None,
+                            })
+                        });
+                        if engine::same_name(&rr.name, &i.name) || target.is_some_and(|t| engine::same_name(&rr.name, &t)) {
+                            touched.push((i.name.clone(), iface));
                         }
                     }
                 }
@@ -365,42 +404,55 @@ impl Browser {
             }
         }
         touched.dedup();
-        for name in touched {
-            let Some(i) = insts.iter_mut().find(|i| engine::same_name(&i.name, &name)) else { continue };
-            let now = now_ms();
-            let mut e = self.s.engine.lock();
-            let srv = e.cached(&i.name, TYPE_SRV, now).into_iter().find_map(|(r, _)| match r.data {
-                RData::Srv { target, port, .. } => Some((target, port)),
-                _ => None,
-            });
-            let Some((target, port)) = srv else { continue };
-            if !engine::same_name(&target, &i.target) {
-                i.target = target.clone();
-                let a = e.ask(&target, TYPE_A, now);
-                let b = e.ask(&target, TYPE_AAAA, now);
-                i.asks.push(a);
-                i.asks.push(b);
-            }
-            let txt = e.cached(&i.name, TYPE_TXT, now).into_iter().find_map(|(r, _)| match r.data {
-                RData::Txt(s) => Some(txt_entries(&s)),
-                _ => None,
-            });
-            let mut addrs: Vec<SocketAddr> = Vec::new();
-            for (r, iface) in e.cached(&target, TYPE_A, now).into_iter().chain(e.cached(&target, TYPE_AAAA, now)) {
-                let a = addr_of(&r, iface, port);
-                if let Some(a) = a.filter(|a| !addrs.contains(a)) {
-                    addrs.push(a);
+        for (name, iface) in touched {
+            let Some(k) = st.insts.iter().position(|i| i.iface == iface && engine::same_name(&i.name, &name)) else { continue };
+            let found = self.resolve(&mut st.asked, &st.insts[k].name, iface);
+            let i = &mut st.insts[k];
+            match found {
+                Some(f) if i.last.as_ref() != Some(&f) => {
+                    i.last = Some(f.clone());
+                    st.out.push(Browse::Found(f));
+                }
+                Some(_) => {}
+                // no SRV, TXT or address left on this link: lost until they come back
+                None => {
+                    if i.last.take().is_some() {
+                        st.out.push(Browse::Lost { name: i.name.clone(), iface });
+                    }
                 }
             }
-            drop(e);
-            addrs.sort_by_key(|a| matches!(a.ip, IpAddr::V6(_)));
-            let (Some(txt), false) = (txt, addrs.is_empty()) else { continue };
-            let found = Found { name: i.name.clone(), instance: first_label(&i.name), service: self.service.clone(), host: target, port, txt, addrs };
-            if i.last.as_ref() != Some(&found) {
-                i.last = Some(found.clone());
-                outq.push(Browse::Found(found));
+        }
+    }
+
+    /// an instance on a link from the cache: its SRV, TXT and the target's addresses, all of that
+    /// link (the target's addresses asked for)
+    fn resolve(&self, asked: &mut Vec<Asked>, name: &str, iface: u32) -> Option<Found> {
+        let now = now_ms();
+        let (target, port) = self.s.engine.lock().cached(name, TYPE_SRV, now).into_iter().filter(|(_, i)| *i == iface).find_map(|(r, _)| match r.data {
+            RData::Srv { target, port, .. } => Some((target, port)),
+            _ => None,
+        })?;
+        self.ask_for(asked, &target, &[TYPE_A, TYPE_AAAA]);
+        let e = self.s.engine.lock();
+        let txt = e.cached(name, TYPE_TXT, now).into_iter().filter(|(_, i)| *i == iface).find_map(|(r, _)| match r.data {
+            RData::Txt(s) => Some(txt_entries(&s)),
+            _ => None,
+        })?;
+        let mut addrs: Vec<SocketAddr> = Vec::new();
+        for (r, i) in e.cached(&target, TYPE_A, now).into_iter().chain(e.cached(&target, TYPE_AAAA, now)) {
+            if i != iface {
+                continue;
+            }
+            if let Some(a) = addr_of(&r, i, port).filter(|a| !addrs.contains(a)) {
+                addrs.push(a);
             }
         }
+        drop(e);
+        if addrs.is_empty() {
+            return None;
+        }
+        addrs.sort_by_key(|a| matches!(a.ip, IpAddr::V6(_)));
+        Some(Found { name: String::from(name), instance: first_label(name), service: self.service.clone(), host: target, port, txt, addrs, iface })
     }
 }
 

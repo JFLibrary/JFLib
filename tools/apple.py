@@ -96,21 +96,33 @@ def app_id(name):
     return f"org.jflib.{name}"
 
 
-def ios_location(name):
-    """the app may ask for the location: its PERMISSIONS name `location`, or it has none (the library's
-    demos and tests show everything)"""
+def permission_keys(name):
+    """the keys of the app's PERMISSIONS lines ("ask KEY .." counts as KEY); None: it has none"""
     f = ROOT / "apps" / name / "PERMISSIONS"
     if not f.exists():
-        return (ROOT / "apps" / name).is_dir()
-    return any(ln.split("#")[0].split()[:1] == ["location"] for ln in f.read_text(encoding="utf-8").splitlines())
+        return None
+    keys = set()
+    for ln in f.read_text(encoding="utf-8").splitlines():
+        w = ln.split("#")[0].split('"')[0].split()
+        if w[:1] == ["ask"]:
+            w = w[1:]
+        if w:
+            keys.add(w[0])
+    return keys
+
+
+def ios_location(name):
+    """the app may ask for the location: its PERMISSIONS name `location` (or ask for it), or it has
+    none (the library's demos and tests show everything)"""
+    keys = permission_keys(name)
+    return (ROOT / "apps" / name).is_dir() if keys is None else "location" in keys
 
 
 def local_network(name):
-    """the app may use mDNS (the local network): its PERMISSIONS name `net.mdns`, or it has none"""
-    f = ROOT / "apps" / name / "PERMISSIONS"
-    if not f.exists():
-        return (ROOT / "apps" / name).is_dir()
-    return any(ln.split("#")[0].split()[:1] == ["net.mdns"] for ln in f.read_text(encoding="utf-8").splitlines())
+    """the app may use mDNS (the local network): its PERMISSIONS name `net.mdns` (or ask for it), or
+    it has none"""
+    keys = permission_keys(name)
+    return (ROOT / "apps" / name).is_dir() if keys is None else "net.mdns" in keys
 
 
 LOCAL_NETWORK_TEXT = "Die App findet Geräte und Dienste im lokalen Netz und bietet ihre eigenen dort an."

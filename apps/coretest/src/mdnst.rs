@@ -122,7 +122,81 @@ pub fn run(t: &mut T) {
     conflicts(t);
     questions(t);
     goodbye(t);
+    review(t);
     live(t);
+}
+
+/// what the review of #63 found
+fn review(t: &mut T) {
+    // a name twice in one responder: the second takes the next free one before its probes
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 81);
+    let now = l.now;
+    let x = l.nodes[a].e.register(&Service::new("Printer", "_ipp._tcp", 631), now);
+    let y = l.nodes[a].e.register(&Service::new("Printer", "_ipp._tcp", 8631), now);
+    t.eq("one responder, one name twice: the second is (2) at once", l.nodes[a].e.name(y), Some(String::from("Printer (2)._ipp._tcp.local")));
+    l.run(3000);
+    t.check("one responder, one name twice: both announced", l.nodes[a].e.ready(x) && l.nodes[a].e.ready(y));
+    t.check("another name of the same type is no conflict", {
+        let now = l.now;
+        let z = l.nodes[a].e.register(&Service::new("Scanner", "_ipp._tcp", 632), now);
+        l.nodes[a].e.name(z) == Some(String::from("Scanner._ipp._tcp.local"))
+    });
+    // after announcing: an NSEC of our name, a record of a type we do not have there: no conflict
+    l.run(3000);
+    let now = l.now;
+    let resp = |rs: Vec<Rr>| Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: rs, authority: Vec::new(), additional: Vec::new() };
+    let nsec = Rr::new("alpha.local", 120, RData::Nsec { next: String::from("alpha.local"), types: vec![TYPE_A] });
+    let other = Rr::new("Printer._ipp._tcp.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 50])));
+    l.inject(a, &resp(vec![nsec, other]), SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
+    t.check("announced: an NSEC of our name and a record of another type are no conflict", l.nodes[a].e.ready(0) && l.nodes[a].e.ready(x) && l.nodes[a].e.host() == "alpha.local");
+    let _ = now;
+    // a QU probe right after the record went by multicast: answered by unicast anyway
+    l.run(1100);
+    let q = query(0, &[("alpha.local", TYPE_A, CLASS_IN)], Vec::new(), Vec::new());
+    let peer = SocketAddr::new(IpAddr::V4([10, 0, 0, 7]), PORT);
+    l.inject(a, &q, peer);
+    l.run(100);
+    l.log.clear();
+    let theirs = Rr::new("alpha.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 77])));
+    l.inject(a, &query(0, &[("alpha.local", TYPE_ANY, CLASS_IN | 0x8000)], Vec::new(), vec![theirs]), peer);
+    l.step();
+    t.check("QU probe 100 ms after a multicast answer: defended by unicast", l.sent(a).iter().any(|(to, m)| *to == To::Unicast(peer) && m.answers.iter().any(|x| x.rtype == TYPE_A)));
+    // a service whose TXT does not fit a datagram is refused; one that does is not
+    let big = (0..6).fold(Service::new("Big", "_x._tcp", 1), |s, i| s.txt(&format!("k{}", i), Some(&[b'v'; 250])));
+    t.check("fits: six TXT strings of 255 bytes do not", !l.nodes[a].e.fits(&big));
+    t.check("fits: an ordinary service does", l.nodes[a].e.fits(&Service::new("Small", "_x._tcp", 1).txt("path", Some(b"/"))));
+    // many long questions: spread over datagrams that fit, none left out
+    let mut l = Link::new();
+    let b = l.add(None, [10, 0, 0, 2], 82);
+    let now = l.now;
+    let names: Vec<String> = (0..40).map(|i| format!("{}{}.local", "q".repeat(60), i)).collect();
+    for n in &names {
+        l.nodes[b].e.ask(n, TYPE_A, now);
+    }
+    l.run(300);
+    let qs: Vec<Message> = l.sent(b).into_iter().filter(|(_, m)| !m.header.qr).map(|(_, m)| m).collect();
+    t.check("many questions: every datagram fits", l.log.iter().all(|(_, o)| o.data.len() <= netio::mdns::engine::MAX_PACKET));
+    t.check(&format!("many questions: all asked ({} datagrams)", qs.len()), qs.len() > 1 && names.iter().all(|n| qs.iter().any(|m| m.questions.iter().any(|q| q.name == *n))));
+    // no link: not announced; a link that comes later: probed and announced there
+    let mut e = Engine::new(Some("lonely"), Vec::new(), 83);
+    let mut now = 1_000_000u64;
+    let id = e.register(&Service::new("Alone", "_x._tcp", 1), now);
+    let mut sent = 0;
+    for _ in 0..400 {
+        sent += e.poll(now).len();
+        now += 10;
+    }
+    t.check("no link: nothing sent, not announced", sent == 0 && !e.ready(id) && !e.ready(0));
+    e.set_interfaces(vec![iface([10, 0, 0, 5])], now);
+    for _ in 0..400 {
+        sent += e.poll(now).len();
+        now += 10;
+    }
+    t.check("a link later: probed and announced there", sent > 0 && e.ready(id) && e.ready(0));
+    // plat: 224.0.0.251 as an IPv4-mapped address is the mDNS group too
+    let mapped = SocketAddr::new(IpAddr::V6([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 224, 0, 0, 251]), PORT);
+    t.check("is_mdns_group: the IPv4-mapped group", plat::net::is_mdns_group(&mapped) && !plat::net::is_mdns_group(&SocketAddr::new(IpAddr::V4([224, 0, 0, 251]), 80)));
 }
 
 fn helpers(t: &mut T) {
@@ -442,6 +516,10 @@ fn live(t: &mut T) {
     t.check("live: query finds the SRV", netio::mdns::query(&reg.name(), TYPE_SRV, 1500).is_ok_and(|v| v.iter().any(|x| matches!(x.data, RData::Srv { port: 4242, .. }))));
     t.check("live: services lists the type", netio::mdns::services(1500).is_ok_and(|v| v.iter().any(|s| netio::mdns::engine::same_name(s, "_jftest._tcp.local"))));
     t.check("live: a name nobody has is NotFound", netio::mdns::resolve(&format!("nobody-{}.local", tag), 600).is_err_and(|e| e.kind == plat::net::NetErrorKind::NotFound));
+    let start = plat::time_us() / 1000;
+    let none = netio::mdns::browse(&format!("_jfnone{}._tcp", tag), 800);
+    let took = plat::time_us() / 1000 - start;
+    t.check(&format!("live: browse keeps its time ({} ms of 800)", took), none.is_ok_and(|v| v.is_empty()) && took < 1300);
     #[cfg(target_os = "linux")]
     {
         let res = netio::dns::Resolver::new(netio::dns::Config::default());
@@ -466,8 +544,8 @@ fn live(t: &mut T) {
             let mut lost = false;
             let end = plat::time_us() / 1000 + 5000;
             while plat::time_us() / 1000 < end && !lost {
-                if let Some(netio::mdns::Browse::Lost(n)) = b.next(500) {
-                    lost = netio::mdns::engine::same_name(&n, &full);
+                if let Some(netio::mdns::Browse::Lost { name, .. }) = b.next(500) {
+                    lost = netio::mdns::engine::same_name(&name, &full);
                 }
             }
             t.check("live: the Browser sees the goodbye", lost);

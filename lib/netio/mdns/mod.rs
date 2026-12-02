@@ -24,10 +24,12 @@
 //                     wait(ms) -> NetResult<String> its name once announced / dropping it sends
 //                     the goodbye
 //   Browser::new(service) -> NetResult<Browser>   watches a service type on port 5353
-//     .next(ms) -> Option<Browse>   Browse::Found(Found) when an instance is resolved (again
-//                     when it changes), Browse::Lost(name) when it says goodbye or runs out
+//     .next(ms) -> Option<Browse>   Browse::Found(Found) when an instance on a link is resolved
+//                     (again when it changes), Browse::Lost { name, iface } when it says goodbye,
+//                     runs out or its host has no address left there; per link: an instance on
+//                     two links is two, each with that link's SRV, TXT and addresses
 //   Service::new(instance, type, port).txt(key, Some(value)).subtype("_color")
-//   Found { name, instance, service, host, port, txt: [(key, value)], addrs }
+//   Found { name, instance, service, host, port, txt: [(key, value)], addrs, iface }
 //   link_interfaces() -> Vec<Interface>   the interfaces it works on: up, able to multicast,
 //                     not the loopback, with an address
 //   engine: the protocol without I/O (Engine, Out, Event, Service)
@@ -78,6 +80,9 @@ pub struct Found {
     pub txt: Vec<(String, Option<Vec<u8>>)>,
     /// the host's addresses with the port
     pub addrs: Vec<SocketAddr>,
+    /// the index of the interface (the link) it was found on: an instance on two links is
+    /// found twice, each with that link's port, TXT and addresses
+    pub iface: u32,
 }
 
 /// the interfaces mDNS works on: up, multicast, not the loopback, with an address
@@ -223,8 +228,13 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
                 }
                 let mut rr = rr;
                 rr.class &= 0x7fff;
-                let dup = out.iter().any(|h| h.iface == iface && h.rr.rtype == rr.rtype && engine::same_name(&h.rr.name, &rr.name) && h.rr.data == rr.data);
-                if !dup {
+                let same = |h: &Heard| h.iface == iface && h.rr.rtype == rr.rtype && engine::same_name(&h.rr.name, &rr.name) && h.rr.data == rr.data;
+                if rr.ttl == 0 {
+                    // a goodbye: what it names is gone (10.1), it is no answer
+                    out.retain(|h| !same(h));
+                    continue;
+                }
+                if !out.iter().any(same) {
                     out.push(Heard { rr, iface });
                 }
             }
@@ -236,11 +246,11 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
     Ok(out)
 }
 
-/// the addresses of A / AAAA records for a name, with the port (link-local IPv6 with the scope
-/// of the interface the answer came by)
-fn addresses(heard: &[Heard], name: &str, port: u16) -> Vec<SocketAddr> {
+/// the addresses of A / AAAA records for a name (on one link: Some(its interface)), with the
+/// port (link-local IPv6 with the scope of the interface the answer came by)
+fn addresses(heard: &[Heard], name: &str, port: u16, iface: Option<u32>) -> Vec<SocketAddr> {
     let mut out: Vec<SocketAddr> = Vec::new();
-    for h in heard.iter().filter(|h| engine::same_name(&h.rr.name, name)) {
+    for h in heard.iter().filter(|h| engine::same_name(&h.rr.name, name) && iface.is_none_or(|i| h.iface == i)) {
         let a = match &h.rr.data {
             RData::A(a) => SocketAddr::new(IpAddr::V4(a.0), port),
             RData::Aaaa(a) => {
@@ -261,8 +271,8 @@ fn addresses(heard: &[Heard], name: &str, port: u16) -> Vec<SocketAddr> {
 /// the addresses of a name under .local (see the top of this file)
 pub fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>> {
     let name = host.trim_end_matches('.');
-    let heard = oneshot(&[(String::from(name), TYPE_A), (String::from(name), TYPE_AAAA)], timeout_ms, 150, &|h| !addresses(h, name, 0).is_empty())?;
-    let v = addresses(&heard, name, 0);
+    let heard = oneshot(&[(String::from(name), TYPE_A), (String::from(name), TYPE_AAAA)], timeout_ms, 150, &|h| !addresses(h, name, 0, None).is_empty())?;
+    let v = addresses(&heard, name, 0, None);
     if v.is_empty() {
         return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
@@ -301,49 +311,71 @@ pub fn services(timeout_ms: u32) -> NetResult<Vec<String>> {
 }
 
 /// the instances of a service type, resolved (one-shot; SRV, TXT and addresses from the
-/// answers' additional records, else asked for)
+/// answers' additional records, else asked for in one round each): per link, all within
+/// timeout_ms (three fifths for the PTRs, the rest for what their answers left out)
 pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
     let service = engine::local(service);
-    let mut heard = oneshot(&[(service.clone(), TYPE_PTR)], timeout_ms, timeout_ms, &|_| false)?;
-    let instances: Vec<String> = heard
-        .iter()
-        .filter(|h| h.rr.rtype == TYPE_PTR && engine::same_name(&h.rr.name, &service))
-        .filter_map(|h| match &h.rr.data {
-            RData::Ptr(t) => Some(t.clone()),
-            _ => None,
-        })
-        .fold(Vec::new(), |mut v: Vec<String>, t| {
-            if !v.iter().any(|x| engine::same_name(x, &t)) {
-                v.push(t);
-            }
-            v
-        });
-    let mut out = Vec::new();
-    for inst in instances {
-        let has = |heard: &[Heard], t: u16| heard.iter().any(|h| h.rr.rtype == t && engine::same_name(&h.rr.name, &inst));
-        if !has(&heard, TYPE_SRV) || !has(&heard, TYPE_TXT) {
-            if let Ok(more) = oneshot(&[(inst.clone(), TYPE_SRV), (inst.clone(), TYPE_TXT)], (timeout_ms / 2).max(300), 100, &|h| has(h, TYPE_SRV) && has(h, TYPE_TXT)) {
-                heard.extend(more);
+    let now = || plat::time_us() / 1000;
+    let end = now() + timeout_ms.max(1) as u64;
+    let left = || end.saturating_sub(now()) as u32;
+    let mut heard = oneshot(&[(service.clone(), TYPE_PTR)], (timeout_ms / 5 * 3).max(300).min(timeout_ms.max(1)), timeout_ms, &|_| false)?;
+    // the instances, per link
+    let mut insts: Vec<(String, u32)> = Vec::new();
+    for h in heard.iter().filter(|h| h.rr.rtype == TYPE_PTR && engine::same_name(&h.rr.name, &service)) {
+        if let RData::Ptr(t) = &h.rr.data {
+            if !insts.iter().any(|(n, i)| *i == h.iface && engine::same_name(n, t)) {
+                insts.push((t.clone(), h.iface));
             }
         }
-        let Some((host, port)) = heard.iter().find_map(|h| match &h.rr.data {
-            RData::Srv { port, target, .. } if engine::same_name(&h.rr.name, &inst) => Some((target.clone(), *port)),
+    }
+    let has = |heard: &[Heard], name: &str, t: u16, iface: u32| heard.iter().any(|h| h.iface == iface && h.rr.rtype == t && engine::same_name(&h.rr.name, name));
+    // one round for the SRV and TXT records the answers left out
+    let mut ask: Vec<(String, u16)> = Vec::new();
+    for (n, i) in &insts {
+        for t in [TYPE_SRV, TYPE_TXT] {
+            if !has(&heard, n, t, *i) && !ask.iter().any(|(x, y)| *y == t && engine::same_name(x, n)) {
+                ask.push((n.clone(), t));
+            }
+        }
+    }
+    if !ask.is_empty() && left() > 50 {
+        let want = insts.clone();
+        if let Ok(more) = oneshot(&ask, left(), 100, &|h| want.iter().all(|(n, i)| has(h, n, TYPE_SRV, *i) && has(h, n, TYPE_TXT, *i))) {
+            heard.extend(more);
+        }
+    }
+    let srv_of = |heard: &[Heard], n: &str, i: u32| {
+        heard.iter().find_map(|h| match &h.rr.data {
+            RData::Srv { port, target, .. } if h.iface == i && engine::same_name(&h.rr.name, n) => Some((target.clone(), *port)),
             _ => None,
-        }) else {
-            continue;
-        };
+        })
+    };
+    // one round for the addresses of the targets
+    let mut ask: Vec<(String, u16)> = Vec::new();
+    for (n, i) in &insts {
+        let Some((host, _)) = srv_of(&heard, n, *i) else { continue };
+        if addresses(&heard, &host, 0, Some(*i)).is_empty() && !ask.iter().any(|(x, _)| engine::same_name(x, &host)) {
+            ask.push((host.clone(), TYPE_A));
+            ask.push((host, TYPE_AAAA));
+        }
+    }
+    if !ask.is_empty() && left() > 50 {
+        if let Ok(more) = oneshot(&ask, left(), 150, &|_| false) {
+            heard.extend(more);
+        }
+    }
+    let mut out = Vec::new();
+    for (inst, iface) in insts {
+        let Some((host, port)) = srv_of(&heard, &inst, iface) else { continue };
         let txt = heard
             .iter()
             .find_map(|h| match &h.rr.data {
-                RData::Txt(s) if engine::same_name(&h.rr.name, &inst) => Some(txt_entries(s)),
+                RData::Txt(s) if h.iface == iface && engine::same_name(&h.rr.name, &inst) => Some(txt_entries(s)),
                 _ => None,
             })
             .unwrap_or_default();
-        let mut addrs = addresses(&heard, &host, port);
-        if addrs.is_empty() {
-            addrs = resolve(&host, (timeout_ms / 2).max(300)).map(|v| v.into_iter().map(|a| SocketAddr::with_scope(a.ip, port, a.scope)).collect()).unwrap_or_default();
-        }
-        out.push(Found { instance: first_label(&inst), name: inst, service: service.clone(), host, port, txt, addrs });
+        let addrs = addresses(&heard, &host, port, Some(iface));
+        out.push(Found { instance: first_label(&inst), name: inst, service: service.clone(), host, port, txt, addrs, iface });
     }
     Ok(out)
 }

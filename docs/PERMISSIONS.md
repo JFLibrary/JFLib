@@ -167,6 +167,12 @@ asks the user for it as "local network").
   6762 6.7) needs `announce` as well. `net.connect` does not cover this traffic, and `net.mdns`
   covers no other.
 - `UdpSocket::bind_shared` on port 5353 needs `query` (or a `net.listen` rule that covers it).
+  Such a socket keeps the addresses it hears from, but answers them only with mDNS responses:
+  other UDP answers (the `AnswerSet` rule of `net.listen`) need `net.listen` itself. Without a
+  manifest no addresses are kept, and a unicast response goes by `net.connect` (which allows it
+  there, and decides it in a plugin's scope).
+- 224.0.0.251 written as an IPv4-mapped IPv6 address (`[::ffff:224.0.0.251]:5353`, which a
+  dual-stack socket sends to the IPv4 group) is the mDNS group too.
 - `announce` grants `query` too: a responder probes its names with queries.
 - A name under `.local` that `netio::dns` resolves by mDNS (Linux) still needs a `net.connect`
   rule for the name, as every name does; the connection to its address follows that rule.

@@ -29078,7 +29078,8 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 ```
 
 - **`fn is_mdns_group(a: &SocketAddr) -> bool`**
-  whether a is an mDNS group on the mDNS port
+  whether a is an mDNS group on the mDNS port (224.0.0.251 as an IPv4-mapped IPv6 address
+  too: a dual-stack socket sends it to the IPv4 group)
 
 - **`enum NetErrorKind`**
   - `TimedOut`
@@ -47411,10 +47412,12 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
                     wait(ms) -> NetResult<String> its name once announced / dropping it sends
                     the goodbye
   Browser::new(service) -> NetResult<Browser>   watches a service type on port 5353
-    .next(ms) -> Option<Browse>   Browse::Found(Found) when an instance is resolved (again
-                    when it changes), Browse::Lost(name) when it says goodbye or runs out
+    .next(ms) -> Option<Browse>   Browse::Found(Found) when an instance on a link is resolved
+                    (again when it changes), Browse::Lost { name, iface } when it says goodbye,
+                    runs out or its host has no address left there; per link: an instance on
+                    two links is two, each with that link's SRV, TXT and addresses
   Service::new(instance, type, port).txt(key, Some(value)).subtype("_color")
-  Found { name, instance, service, host, port, txt: [(key, value)], addrs }
+  Found { name, instance, service, host, port, txt: [(key, value)], addrs, iface }
   link_interfaces() -> Vec<Interface>   the interfaces it works on: up, able to multicast,
                     not the loopback, with an address
   engine: the protocol without I/O (Engine, Out, Event, Service)
@@ -47446,6 +47449,8 @@ way, not yet here.
   - `txt: Vec<(String, Option<Vec<u8>>)>` -- the TXT entries in order: key, value (None: a key alone; RFC 6763 6.4: the first of a
     key counts)
   - `addrs: Vec<SocketAddr>` -- the host's addresses with the port
+  - `iface: u32` -- the index of the interface (the link) it was found on: an instance on two links is
+    found twice, each with that link's port, TXT and addresses
 
 - **`fn link_interfaces() -> Vec<Interface>`**
   the interfaces mDNS works on: up, multicast, not the loopback, with an address
@@ -47468,7 +47473,8 @@ way, not yet here.
 
 - **`fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>>`**
   the instances of a service type, resolved (one-shot; SRV, TXT and addresses from the
-  answers' additional records, else asked for)
+  answers' additional records, else asked for in one round each): per link, all within
+  timeout_ms (three fifths for the PTRs, the rest for what their answers left out)
 
 ### `netio/mdns/engine.rs`
 
@@ -47586,6 +47592,9 @@ SERVICES: &str = "_services._dns-sd._udp.local"
   the interfaces it works on (from the owner: up, multicast, not the loopback)
 - **`fn set_interfaces(&mut self, ifaces: Vec<Interface>, now: u64)`**
   new interfaces (addresses came or went): what is announced is announced again
+- **`fn fits(&self, s: &Service) -> bool`**
+  whether a service's records fit what the engine sends: its probe (the question and the
+  proposed SRV and TXT) and each of its answers in a datagram of MAX_PACKET
 - **`fn register(&mut self, s: &Service, now: u64) -> u64`**
   announce a service (its host: this engine's) -> its id; Event::Ready when it is
   announced, Event::Renamed when its name was taken
@@ -47651,8 +47660,9 @@ one thread per family that receives and runs the timers (see mod.rs)
 
 - **`enum Browse`**
   what a Browser saw
-  - `Found(Found)` -- an instance, resolved (again when its SRV, TXT or addresses changed)
-  - `Lost(String)` -- an instance said goodbye or its records ran out (its full name)
+  - `Found(Found)` -- an instance on a link, resolved (again when its SRV, TXT or addresses changed)
+  - `Lost { name: String, iface: u32 }` -- an instance on a link said goodbye, its records ran out, or its host has no address
+    left (Found again when it comes back)
 
 - **`struct Browser`**
   watches a service type on the link (see mod.rs)
