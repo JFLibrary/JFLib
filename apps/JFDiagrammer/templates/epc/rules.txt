@@ -1,0 +1,66 @@
+# Regelsatz „EPK“ (VL-33, DA-10): eigene Regeln mit Visios Prüffunktionen.  Die Shapes der
+# Schablone epc tragen die Kategorie EPC und Event, Function, Connector, ControlFlow
+# (User.msvShapeCategories).
+ruleset: EPC
+name.de: EPK
+name.en: EPC
+name.es: EPC
+name.it: EPC
+name.fr: CPE
+description.de: Prüft, ob die Prozesskette vollständig verbunden und beschriftet ist.
+description.en: Checks that the process chain is fully connected and labelled.
+description.es: Comprueba que la cadena de procesos esté totalmente conectada y rotulada.
+description.it: Verifica che la catena di processo sia completamente collegata ed etichettata.
+description.fr: Vérifie que la chaîne de processus est entièrement connectée et légendée.
+
+[Rules]
+UngluedFlow: Target = 0
+    Filter = "AND(HASCATEGORY(""EPC""),HASCATEGORY(""ControlFlow""))"
+    Test = "AND(AGGCOUNT(GLUEDSHAPES(4))=1,AGGCOUNT(GLUEDSHAPES(5))=1)"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Der Kontrollfluss ist nicht an beiden Enden mit einem Element verbunden."
+    Description.en = "The control flow is not glued to an element at both ends."
+    Description.es = "El flujo de control no está pegado a un elemento en ambos extremos."
+    Description.it = "Il flusso di controllo non è incollato a un elemento a entrambe le estremità."
+    Description.fr = "Le flux de contrôle n'est pas collé à un élément à ses deux extrémités."
+FunctionConnected: Target = 0
+    Filter = "AND(HASCATEGORY(""EPC""),HASCATEGORY(""Function""))"
+    Test = "AND(AGGCOUNT(GLUEDSHAPES(1))>0,AGGCOUNT(GLUEDSHAPES(2))>0)"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Die Funktion hat keinen eingehenden oder keinen ausgehenden Fluss."
+    Description.en = "The function has no incoming or no outgoing flow."
+    Description.es = "La función no tiene flujo de entrada o de salida."
+    Description.it = "La funzione non ha un flusso in entrata o in uscita."
+    Description.fr = "La fonction n'a pas de flux entrant ou sortant."
+EventConnected: Target = 0
+    Filter = "AND(HASCATEGORY(""EPC""),HASCATEGORY(""Event""))"
+    Test = "AGGCOUNT(GLUEDSHAPES(0))>0"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Das Ereignis ist mit nichts verbunden."
+    Description.en = "The event is not connected to anything."
+    Description.es = "El evento no está conectado a nada."
+    Description.it = "L'evento non è collegato a nulla."
+    Description.fr = "L'événement n'est relié à rien."
+ConnectorBranches: Target = 0
+    Filter = "AND(HASCATEGORY(""EPC""),HASCATEGORY(""Connector""))"
+    Test = "OR(AGGCOUNT(GLUEDSHAPES(1))>1,AGGCOUNT(GLUEDSHAPES(2))>1)"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Der Konnektor verzweigt nicht und führt nichts zusammen."
+    Description.en = "The connector neither splits nor joins."
+    Description.es = "El conector no divide ni une el flujo."
+    Description.it = "Il connettore non divide né unisce il flusso."
+    Description.fr = "Le connecteur ne divise ni ne réunit le flux."
+WithoutText: Target = 0
+    Filter = "AND(HASCATEGORY(""EPC""),OR(HASCATEGORY(""Event""),HASCATEGORY(""Function"")))"
+    Test = "LEN(SHAPETEXT(TheText))>0"
+    Category.de = "Beschriftung"; Category.en = "Text"; Category.es = "Texto"
+    Category.it = "Testo"; Category.fr = "Texte"
+    Description.de = "Das Ereignis oder die Funktion hat keinen Text."
+    Description.en = "The event or function has no text."
+    Description.es = "El evento o la función no tiene texto."
+    Description.it = "L'evento o la funzione non ha testo."
+    Description.fr = "L'événement ou la fonction n'a pas de texte."

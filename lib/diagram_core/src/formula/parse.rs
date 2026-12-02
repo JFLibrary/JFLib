@@ -142,6 +142,8 @@ funcs! {
     Data1 = "DATA1", Data2 = "DATA2", Data3 = "DATA3", Is1D = "IS1D", UserUi = "USERUI", Ref = "REF",
     Arg = "ARG", Na = "NA", IsErr = "ISERR", IsError = "ISERROR", IsErrNa = "ISERRNA", IsErrValue = "ISERRVALUE",
     DefaultEvent = "DEFAULTEVENT",
+    // (JD29) USE("name"): a master or custom pattern by name (msvSDListItemMaster, a line end)
+    Use = "USE",
     // document information of text fields (TX-06, field.rs): the clock, the file, the
     // document's properties
     Now = "NOW", DocCreation = "DOCCREATION", DocLastSave = "DOCLASTSAVE", DocLastPrint = "DOCLASTPRINT",

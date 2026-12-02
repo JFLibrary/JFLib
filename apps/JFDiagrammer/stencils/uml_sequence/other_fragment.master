@@ -1,0 +1,125 @@
+# Anderes Fragment (kombiniertes Fragment mit wählbarem Operator): wie das Schleifenfragment ein
+# Container ohne Fläche mit dem Operator im Fünfeck oben links, ObjType 4.  Der Operator steht in den
+# Shape-Daten (Prop.Operator, eine Liste der Operatoren aus UML 2.5, Standard „break“); der Text ist
+# ein Textfeld, das ihn zeigt.  Die Operatoren sind UML-Schlüsselwörter und in allen Sprachen gleich.
+# Eine Gruppe (JD26-Teile): die Gruppe zeichnet das Fünfeck mit Fläche und den Text, das Teil
+# „Frame“ den Rahmen als reines Linien-Shape (style Connector, QuickStyleType 3), damit er auch in
+# Designs ohne Shape-Linien (Kontrast) sichtbar bleibt.
+master: Other fragment
+name.de: Anderes Fragment
+name.en: Other fragment
+name.es: Otro fragmento
+name.it: Altro frammento
+name.fr: Autre fragment
+prompt.de: Kombiniertes Fragment mit wählbarem Operator (break, par, critical …). Wählen Sie den Operator in den Shape-Daten.
+prompt.en: Combined fragment with a selectable operator (break, par, critical …). Choose the operator in the shape data.
+prompt.es: Fragmento combinado con operador seleccionable (break, par, critical …). Elija el operador en los datos de la forma.
+prompt.it: Frammento combinato con operatore selezionabile (break, par, critical …). Scegli l'operatore nei dati della forma.
+prompt.fr: Fragment combiné avec un opérateur au choix (break, par, critical …). Choisissez l'opérateur dans les données de la forme.
+keywords.de: Fragment, kombiniertes Fragment, Operator, break, par, critical, Rahmen, UML
+keywords.en: fragment, combined fragment, operator, break, par, critical, frame, UML
+keywords.es: fragmento, fragmento combinado, operador, break, par, critical, marco, UML
+keywords.it: frammento, frammento combinato, operatore, break, par, critical, cornice, UML
+keywords.fr: fragment, fragment combiné, opérateur, break, par, critical, cadre, UML
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 100 mm
+Width.us = 4 in
+Height = 60 mm
+Height.us = 2.25 in
+ObjType = 4
+TxtWidth = User.TagW
+TxtHeight = User.TagH
+TxtPinX = User.TagW*0.5
+TxtPinY = Height-User.TagH*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1.5 mm
+LeftMargin.us = 0.06 in
+RightMargin = 3 mm
+RightMargin.us = 0.12 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Fragment"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "None"
+JFD_HeadingSize:                  Value = 0 mm
+                                  Value.us = 0 in
+TagH:                             Value = 7 mm
+                                  Value.us = 0.28 in
+TagW:                             Value = MIN(Width,MAX(15 mm,TEXTWIDTH(TheText)+3 mm))
+                                  Value.us = MIN(Width,MAX(0.6 in,TEXTWIDTH(TheText)+0.12 in))
+
+[Property]
+Operator:  Type = 1
+           Label.de = "Operator"
+           Label.en = "Operator"
+           Label.es = "Operador"
+           Label.it = "Operatore"
+           Label.fr = "Opérateur"
+           Prompt.de = "Interaktionsoperator des Fragments"
+           Prompt.en = "Interaction operator of the fragment"
+           Prompt.es = "Operador de interacción del fragmento"
+           Prompt.it = "Operatore di interazione del frammento"
+           Prompt.fr = "Opérateur d'interaction du fragment"
+           Format = "alt;opt;loop;break;par;critical;neg;assert;strict;seq;ignore;consider"
+           Value = "break"
+
+[Field]
+Row  Value = Prop.Operator; Format = "esc(0)"; Type = 0
+
+# das Fünfeck mit dem Operator (vor dem Rahmen: die Gruppe zeichnet vor ihren Teilen)
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = User.TagW; Y = Height
+LineTo  X = User.TagW; Y = Height-User.TagH*0.6
+LineTo  X = User.TagW-User.TagH*0.4; Y = Height-User.TagH
+LineTo  X = 0; Y = Height-User.TagH
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Character]
+Row  Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Frame]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

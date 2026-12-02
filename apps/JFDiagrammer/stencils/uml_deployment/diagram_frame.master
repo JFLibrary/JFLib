@@ -1,0 +1,102 @@
+# Diagrammrahmen (UML 2.5, Frame): ein Container ohne Fläche um das ganze Verteilungsdiagramm, oben
+# links der Reiter (Fünfeck wie beim Schleifenfragment) mit Art und Name des Diagramms (der Text).
+# Ein reines Linien-Shape wie das Teilsystem (style Connector, QuickStyleType 3), sonst verschwände
+# es in Designs ohne Shape-Linien; der Reiter ist nur Linie, Rahmen und Reiter teilen sich die linke
+# und die obere Kante.  ObjType 4 wie Visios Rahmen: Verbinder laufen durch.  Der Kopf ist der
+# Reiter (JFD_HeadingSize), Mitglieder bleiben darunter.  Keine Verbindungspunkte (wie die Fragmente).
+master: Diagram Overview
+name.de: Diagrammrahmen
+name.en: Diagram frame
+name.es: Marco de diagrama
+name.it: Cornice del diagramma
+name.fr: Cadre de diagramme
+prompt.de: Diagrammrahmen: umschließt das ganze Verteilungsdiagramm, Art und Name im Reiter oben links. Legen Sie Knoten hinein, er wächst mit.
+prompt.en: Diagram frame: encloses the whole deployment diagram, kind and name in the tab at the top left. Drop nodes into it and it grows with them.
+prompt.es: Marco de diagrama: encierra todo el diagrama de despliegue, tipo y nombre en la pestaña de arriba a la izquierda. Coloque nodos dentro y crece con ellos.
+prompt.it: Cornice del diagramma: racchiude l'intero diagramma di distribuzione, tipo e nome nella linguetta in alto a sinistra. Rilascia i nodi al suo interno e cresce con essi.
+prompt.fr: Cadre de diagramme : entoure tout le diagramme de déploiement, type et nom dans l'onglet en haut à gauche. Déposez-y des nœuds, il s'agrandit avec eux.
+keywords.de: Diagrammrahmen, Rahmen, frame, Diagramm, Verteilung, Container, UML
+keywords.en: diagram frame, frame, diagram, deployment, overview, container, UML
+keywords.es: marco de diagrama, marco, frame, diagrama, despliegue, contenedor, UML
+keywords.it: cornice del diagramma, cornice, frame, diagramma, distribuzione, contenitore, UML
+keywords.fr: cadre de diagramme, cadre, frame, diagramme, déploiement, conteneur, UML
+text.de: deployment Name
+text.en: deployment Name
+text.es: deployment Nombre
+text.it: deployment Nome
+text.fr: deployment Nom
+style: Connector
+
+[Shape]
+Width = 150 mm
+Width.us = 6 in
+Height = 100 mm
+Height.us = 4 in
+ObjType = 4
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = User.TagW
+TxtHeight = User.TagH
+TxtPinX = User.TagW*0.5
+TxtPinY = Height-User.TagH*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1.5 mm
+LeftMargin.us = 0.06 in
+RightMargin = 3 mm
+RightMargin.us = 0.12 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Frame"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.TagH
+# der Reiter: so breit wie der Text samt Rändern und 3 mm für die fette Schrift (TEXTWIDTH misst sie
+# nicht), mindestens 40 mm: Platz für „deployment Name“, auch wo die Formel-Engine ohne die Schriften
+# der App schätzt (Schablonenbau, Übersichten)
+TagH:                             Value = GUARD(MAX(7 mm,TEXTHEIGHT(TheText,User.TagW)))
+                                  Value.us = GUARD(MAX(0.28 in,TEXTHEIGHT(TheText,User.TagW)))
+TagW:                             Value = MIN(Width,MAX(40 mm,TEXTWIDTH(TheText)+3 mm))
+                                  Value.us = MIN(Width,MAX(1.5 in,TEXTWIDTH(TheText)+0.12 in))
+
+# 1 der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+# 2 der Reiter: Unterkante und Schräge von der linken bis zur oberen Kante des Rahmens
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.TagH
+LineTo  X = User.TagW-User.TagH*0.4; Y = Height-User.TagH
+LineTo  X = User.TagW; Y = Height-User.TagH*0.6
+LineTo  X = User.TagW; Y = Height
+
+[Character]
+Row  Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0

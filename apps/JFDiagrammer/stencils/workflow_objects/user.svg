@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>User: a person at a computer monitor</title>
+  <path class="tint" d="M3 44V37C3 29.5 9 25 17 25C25 25 31 29.5 31 37V44Z" fill="#3E8A86"/>
+  <circle class="body" cx="17" cy="14" r="7.5" fill="#F7F8FA"/>
+  <rect class="shade" x="41.5" y="32" width="6" height="6" fill="#DCDFE3"/>
+  <rect class="body" x="35.5" y="38" width="18" height="4" rx="1.5" fill="#F7F8FA"/>
+  <rect class="body" x="29" y="9" width="31" height="23" rx="2" fill="#F7F8FA"/>
+  <rect class="screen" x="32" y="12" width="25" height="17" rx="0.5" fill="#CAD4DF" stroke-width="1"/>
+</svg>

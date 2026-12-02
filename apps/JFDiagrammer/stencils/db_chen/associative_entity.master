@@ -1,0 +1,81 @@
+# Assoziative Entität (Chen): eine Beziehung, die selbst Entität ist, die Raute im Rechteck, ihre Ecken
+# auf den Mitten der Seiten.  Eine Gruppe (JD26-Teile): das Rechteck mit Fläche, Rand, Text und den
+# Verbindungspunkten ist das Master-Shape, die Raute das Teil „Diamond“, eine Linie auf der Fläche
+# (Verbinder-Liste, in Kontrast weiß wie die Trennlinien der Listen).  40 x 25 mm wie die Beziehung.
+master: Associative Entity
+name.de: Assoziative Entität
+name.en: Associative entity
+name.es: Entidad asociativa
+name.it: Entità associativa
+name.fr: Entité associative
+prompt.de: Assoziative Entität: eine Beziehung, die selbst Attribute hat; die Raute im Rechteck.
+prompt.en: Associative entity: a relationship that has attributes of its own; the diamond in the rectangle.
+prompt.es: Entidad asociativa: una relación que tiene atributos propios; el rombo dentro del rectángulo.
+prompt.it: Entità associativa: una relazione con attributi propri; il rombo nel rettangolo.
+prompt.fr: Entité associative : une relation qui a ses propres attributs ; le losange dans le rectangle.
+keywords.de: assoziative Entität, Beziehungsentität, Raute, Rechteck, Chen, Datenbank
+keywords.en: associative entity, relationship entity, diamond, rectangle, Chen, database
+keywords.es: entidad asociativa, entidad de relación, rombo, rectángulo, Chen, base de datos
+keywords.it: entità associativa, entità di relazione, rombo, rettangolo, Chen, database
+keywords.fr: entité associative, entité-relation, losange, rectangle, Chen, base de données
+text.de: Assoziative Entität
+text.en: Associative entity
+text.es: Entidad asociativa
+text.it: Entità associativa
+text.fr: Entité associative
+
+[Shape]
+Width = 40 mm
+Height = 25 mm
+Width.us = 1.5 in
+Height.us = 1.0 in
+ObjType = 1
+# die eigene Fläche hinter den Teilen (Visios Vorgabe 2 legt sie davor und verdeckte die Linie)
+DisplayMode = 1
+TxtWidth = Width*0.6
+TxtHeight = Height*0.6
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+# das Rechteck
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Diamond]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# die Raute
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Meeting: three people behind a table</title>
+  <g class="shade" fill="#DCDFE3">
+    <path d="M4 34V30C4 25 8 21 13.5 21C19 21 23 25 23 30V34Z"/>
+    <path d="M41 34V30C41 25 45 21 50.5 21C56 21 60 25 60 30V34Z"/>
+  </g>
+  <g class="body" fill="#F7F8FA"><circle cx="13.5" cy="13" r="5.5"/><circle cx="50.5" cy="13" r="5.5"/></g>
+  <path class="tint" d="M21 34V29C21 23.5 26 19.5 32 19.5C38 19.5 43 23.5 43 29V34Z" fill="#A0703C"/>
+  <circle class="body" cx="32" cy="10.5" r="6" fill="#F7F8FA"/>
+  <rect class="body" x="2" y="33" width="60" height="5" rx="1" fill="#F7F8FA"/>
+  <path class="ink" d="M8 38V45M56 38V45"/>
+</svg>

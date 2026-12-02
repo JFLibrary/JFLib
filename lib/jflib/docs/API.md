@@ -196,7 +196,7 @@ hclip_text_* / open_folder / open_url (ui-edit).
 - [Context: input, focus, timers, commands, semantics](#context-input-focus-timers-commands-semantics): `now`, `mods`, `mouse`, `pen`, `pointer_lock`, `pointer_lock_state`, `pointer_motion`, `key_code_down`, `focus`, `focus_quiet`, `focused`, `key`, `capture_shortcut`, `key_peek`, `key_down`, `key_first`, `key_take`, `key_event_take`, `text_take`, `cursor_at`, `hit_flags_at`, `hit`, `behave`, `hit_rect`, `focus_ring`, `slot`, `anim`, `anim_ex`, `anim_color`, `cmd_run`, `timer`, `last_reset`, `last_set`, `last_state`, `mbtn`, `pressed`, `released`, `sem`, `sem_rect`, `clip_push`, `clip_pop`, `layer_set`, `begin_pass`, `end_pass`, `repass`, `modal`, `modal_active`, `disabled_push`, `disabled_pop`, `warn`
 - [Keyboard: Tab order, focus groups, panes and windows (F6), splitters (F8)](#keyboard-tab-order-focus-groups-panes-and-windows-f6-splitters-f8): `focus_group_begin`, `focus_group_end`, `focus_pane_begin`, `focus_pane_end`, `group_arrived`, `splitter_keys`
 - [Widgets](#widgets): `hair`, `focus_ring_draw`, `text`, `heading`, `button`, `label_button`, `link`, `accent_button`, `icon_button`, `toggle_button`, `tool_button`, `checkbox`, `checkbox_wrap`, `radio_wrap`, `radio`, `switch`, `slider`, `progress`, `separator`, `icon`, `image`, `canvas`, `canvas_label`
-- [Popups, menus, command table, tooltips](#popups-menus-command-table-tooltips): `accel_run`, `popup_is_open`, `popup_count`, `popup_open`, `popup_open_at`, `popup_close`, `popup_close_id`, `flyout_begin`, `popup_ext`, `popup_rect`, `flyout_end`, `cmd_find`, `cmd_state`, `cmd_flags`, `cmd_label`, `accel_text`, `accel_order_set`, `cmd_button`, `menu_item`, `menu_item_keys`, `key_text`, `menu_cmd`, `menu_sep`, `menu_list_empty`, `menu_list`, `menubar`, `menu_popup`, `menu_popup_at`, `context_menu`, `context_target`, `dropdown_button`, `split_button`, `combobox`, `tooltip`, `tooltip_part`, `tooltips_set`, `tooltips_on`
+- [Popups, menus, command table, tooltips](#popups-menus-command-table-tooltips): `accel_run`, `popup_is_open`, `popup_count`, `popup_open`, `popup_open_at`, `popup_close`, `popup_close_id`, `flyout_begin`, `popup_ext`, `popup_rect`, `flyout_end`, `cmd_find`, `cmd_state`, `cmd_flags`, `cmd_label`, `accel_text`, `accel_order_set`, `cmd_button`, `menu_item`, `menu_item_keys`, `key_text`, `menu_cmd`, `menu_sep`, `menu_list_empty`, `menu_list`, `menu_list_flags`, `menubar`, `menu_popup`, `menu_popup_at`, `context_menu`, `context_target`, `dropdown_button`, `split_button`, `combobox`, `tooltip`, `tooltip_part`, `tooltips_set`, `tooltips_on`
 - [Text boxes and the clipboard](#text-boxes-and-the-clipboard): `textbox_selection`, `textbox_select`, `textbox`, `textbox_icon`, `textbox_presented`, `ime_preedit`, `ime_enable`, `ime_pos`, `clip_set_many`, `clip_set`, `clip_get`, `open_folder`, `open_url`, `number_box`, `number_box_f`, `nb_live`, `nb_live_f`, `spell_enable`, `spell_language`, `spell_sources`, `spell_set`, `spell_suggest_async`, `spell_state`, `speller`, `spell_errors`
 - [Rich-text and code editors](#rich-text-and-code-editors): `richtext`, `richtext_link`, `richtext_link_dialog`, `richtext_toolbar`, `code_theme`, `code_theme_set`, `code_font_size`, `code_find`, `code_reveal`, `code_status`, `code_diag`, `code_events`, `code_popup_item`, `code_editor`, `code_editor_with`
 - [Lists, scrolling, tabs, expanders](#lists-scrolling-tabs-expanders): `scroll_begin`, `scroll_end`, `scroll_to`, `scroll_pos`, `scroll_extent`, `scrollbar`, `list_begin`, `list_item`, `list_item_begin`, `list_sel`, `list_item_end`, `list_end`, `list_end_full`, `tabs_scrolling`, `tabs`, `expander_begin`, `expander_end`
@@ -1111,6 +1111,9 @@ checked row with an icon gives the flyout a check column and an icon column):
   menu_cmd(cmd) -> EV   menu_sep()    a row for a command (queues it), a separator
   menu_list(base, rows)               the rows of the Mi::List with that base (the asm's
                                       app-owned STRLIST buffer)
+  menu_list_flags(base, flags)        (JD27) ML_* per row, after menu_list: ML_CHILD rows go
+                                      into the submenu of the row before them (Visio's
+                                      FlyoutChild), ML_SEP draws a separator above a row
 Drop-down controls:
   dropdown_button(id, label) -> EV    button with a chevron; opens popup `id` (EV_OPEN)
   split_button(id, label) -> EV       EV_ACT from the main part; the chevron part
@@ -1130,7 +1133,8 @@ popups, command accelerators.
 
 Ids: a menu's popup id is a hash of the menu's address (menu_pid), the menu bar's item
 ids a hash of the bar's address -- like the asm, whose dumps therefore show other
-numbers for them.
+numbers for them.  (JD27) The submenu of a Mi::List row has a popup id of its own range
+0xF... (list_sub_pid: the list's base and the row), never one of menu_pid's 0xB....
 ```
 
 - **`struct Command`**
@@ -1157,7 +1161,8 @@ numbers for them.
   - `List(u32, u16, &'static str)` -- MI_LIST base, max, "placeholder": one row per string of the rows set with
     Ui::menu_list(base, ..) (at most max); row k runs App::command(base + k, 0) and has
     the widget id base + k, checked or disabled by cmd_state(base + k, CF_\*) like a command;
-    no rows: the placeholder as a disabled row ("" = none)  (U1)
+    no rows: the placeholder as a disabled row ("" = none)  (U1).  Ui::menu_list_flags puts
+    rows into submenus of other rows and separators between them (JD27)
 
 **`impl Ui`**
 
@@ -1237,6 +1242,16 @@ numbers for them.
 - **`fn menu_list<T: AsRef<str>>(&mut self, base: u32, rows: &[T])`**
   the rows of the Mi::List menus with this base id (row k: id base + k; the asm app's
   STRLIST buffer); the list ends at the first empty string
+- **`fn menu_list_flags(&mut self, base: u32, flags: &[u8])`**
+  (JD27) the ML_\* flags of the rows of the Mi::List menus with this base id, set after
+  menu_list (which clears them; flags[k] for row k, rows past the end of `flags`: 0).
+  ML_CHILD: row k goes into the submenu of the nearest row before it without ML_CHILD --
+  that row shows a chevron, opens its submenu as an MI_SUB row does (hover, click, Enter,
+  Right; not while it is disabled) and runs no command itself; the submenu's rows run
+  App::command(base + k, 0) with their cmd_state as other rows; ML_CHILD rows before every
+  row without it stay plain rows.  ML_SEP: a separator line above the row (not above the
+  first row of the list or of a submenu).  Visio's FlyoutChild and BeginGroup of a shape's
+  Actions rows.
 - **`fn menubar(&mut self, menubar: Option<&'static [Mi]>) -> u32`**
   ui_menubar(menubar) -> EV_OPEN while one of its menus is open (None = the one of
   AppDesc::menubar).  WinUI MenuBar: subtle 32 DIP items, a flyout per menu.
@@ -6348,6 +6363,9 @@ MIF_OPEN: u32 = 8
 MIF_SELECTED: u32 = 16
 MIF_LIST: u32 = 32
 MIF_TWOCOL: u32 = 64
+// (JD27) the rows of a Mi::List (Ui::menu_list_flags: one byte per row)
+ML_CHILD: u8 = 1  // in the submenu of the nearest row before it without ML_CHILD (Visio's FlyoutChild)
+ML_SEP: u8 = 2  // a separator line above the row (Visio's BeginGroup)
 ```
 
 *data views (data.rs, chart.rs)*
@@ -23091,6 +23109,12 @@ vertices per particle draws it.  No read-back, no state on the GPU besides the b
   gravity along -y, drag k: v(t) = a + (v0 - a) e^(-k t) with a = g / k, p(t) = p0 + a t + (v0 - a)(1 - e^(-k t)) / k; without
   drag (k below 1e-4) p0 + v0 t + g t^2 / 2.  In f64 (tests and tools)
 
+```rust
+/// the longest life of a particle (seconds): records older than this are dead (scene.rs zeroes them before their age
+/// in 32-bit microseconds wraps at 4295 s)
+LIFE_MAX: f32 = 4000.0
+```
+
 ### `render3d/post.rs`
 
 Source: [`lib/render3d/post.rs`](../lib/render3d/post.rs)
@@ -25271,6 +25295,10 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 - **`fn write_glb(json: &[u8], bin: Option<&[u8]>) -> Vec<u8>`**
   a .glb of a JSON text and a binary buffer (tools and tests; write_document builds both from a Document):
   chunks padded with spaces and zeros
+
+- **`fn try_write_glb(json: &[u8], bin: Option<&[u8]>) -> Result<Vec<u8>>`**
+  write_glb, Err(Limit) when the file would be 4 GiB or more (its lengths are 32-bit: write_glb wrote them
+  cut off, a file no reader takes)
 
 - **`fn base64_decode(s: &[u8]) -> Option<Vec<u8>>`**
   standard base64 (padding optional); None for anything else
@@ -29626,6 +29654,11 @@ certs -- the operating system's trusted certificate authorities
        applies to the extra CAs as well, and its answer is the whole answer.  Some(Err) says
        why the system refuses.  Linux: None (netio checks against the bundle, then the extra
        CAs).  Android: None as well (the same way with the system's CA folders).
+  verify_tls_server_chain(chain, host, ocsp, extra, time) -> Option<Result<Vec<Vec<u8>>, Refused>>
+       the same, and on a yes the chain the system built (DER, leaf first, up to the root or
+       extra CA it trusts, a root the server left out included): Windows the first simple
+       chain of CryptoAPI's chain context, Apple SecTrustCopyCertificateChain.  Linux,
+       Android: None
   verify_tls_server_roots(chain, host, roots, time) -> Option<Result<(), Refused>>
        the same with only these CAs as trust anchors (DER), not the system's: nothing
        fetched, no revocation; the system's checks against a PKI of one's own
@@ -29680,9 +29713,13 @@ ANDROID_CA_DIRS: [&str; 2] = ["/apex/com.android.conscrypt/cacerts", "/system/et
 
 - **`fn verify_tls_server(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`**
 
+- **`fn verify_tls_server_chain(_chain: &[&[u8]], _host: &str, _ocsp: Option<&[u8]>, _extra: &[&[u8]], _time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>>`**
+
 - **`fn verify_tls_server_roots(_chain: &[&[u8]], _host: &str, _roots: &[&[u8]], _time: i64) -> Option<Result<(), Refused>>`**
 
 - **`fn verify_tls_server(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Windows)*
+
+- **`fn verify_tls_server_chain(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>>`** *(Windows)*
 
 - **`fn verify_tls_server_roots(chain: &[&[u8]], host: &str, roots: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Windows)*
 
@@ -29691,6 +29728,8 @@ ANDROID_CA_DIRS: [&str; 2] = ["/apex/com.android.conscrypt/cacerts", "/system/et
   own trust decision is verify_tls_server.
 
 - **`fn verify_tls_server(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Apple)*
+
+- **`fn verify_tls_server_chain(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, extra: &[&[u8]], time: i64) -> Option<Result<Vec<Vec<u8>>, Refused>>`** *(Apple)*
 
 - **`fn verify_tls_server_roots(chain: &[&[u8]], host: &str, roots: &[&[u8]], time: i64) -> Option<Result<(), Refused>>`** *(Apple)*
 
@@ -44357,7 +44396,8 @@ SHA-256 / 384 / 512), parsed strictly; no I/O, no clock (the caller passes the t
   cert.signed_by(&issuer) -> bool         self_signed(), names(host), name_list(), bytes()
   cert.verify(alg, data, sig)             a signature made with the certificate's key
   verify_chain(&[leaf, ...], &anchors, now, name, usage) -> Result<(), String>   builds a
-                                          path through the given intermediates to an anchor
+                                          path through the given intermediates to an anchor;
+                                          verify_path: the same, and that path (to the anchor)
   CertBuilder { .. }.sign(&issuer_cert_or_self, &issuer_key) -> DER     (Ed25519)
   CertBuilder { spki, .. }.sign_key(issuer, &PrivateKey, extra) -> DER   any key, signed by any
   PrivateKey: Ed25519, ECDSA (P-256 / P-384), RSA; PKCS #8 / SEC 1 / PKCS #1 (key.rs)
@@ -44515,6 +44555,11 @@ KU_NON_REPUDIATION: u8 = 0x40
 - **`fn verify_chain(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usage: Usage) -> Result<(), String>`**
   check a chain (leaf first) against trusted anchors: a path from the leaf through the other
   certificates of the chain (in any order) to an anchor
+
+- **`fn verify_path(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usage: Usage) -> Result<Vec<Cert>, String>`**
+  verify_chain, and the path it found: the leaf, the intermediates of the chain it went
+  through (in their order up), the anchor (a root the chain left out: what a TLSA record of
+  usage PKIX-TA may name, RFC 7671 5.4)
 
 - **`fn check_leaf(leaf: &Cert, now: i64, name: Option<&str>, usage: Usage) -> Result<(), String>`**
   the checks of verify_chain that concern the leaf alone: no unknown critical extension,
@@ -47026,11 +47071,14 @@ Usages (RFC 7671): DANE-EE (3) the server's certificate or key itself: neither i
 its validity is checked (5.1); DANE-TA (2) a certificate of the chain the server sent (or the
 record's own, for 2 0 0) is the trust anchor: the chain up to it must hold, the server's name
 included (5.2); PKIX-TA (0) and PKIX-EE (1) as well as the system's check of the chain
-(crate::roots::verify_system), the record then matching a CA of the chain or the server's
-certificate.  Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; matching: 0
-exact, 1 SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of
-a digest of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable
-record that matches is enough.  The resolver must validate (Config::dnssec): without it
+(crate::roots::verify_system_chain), the record then matching a CA of the PKIX path or the
+server's certificate: PKIX-TA a CA of the path the system built and trusts (the root the
+server left out included, from Windows' and Apple's own store as from the bundle: RFC 6698
+2.1.1, RFC 7671 5.4), or one the server sent or of the bundle that the chain leads to.
+Selectors: 0 the whole certificate, 1 its SubjectPublicKeyInfo; matching: 0 exact, 1
+SHA-256, 2 SHA-512.  A record of an unknown usage, selector or matching type, or of a digest
+of the wrong length, is not usable and is passed over (RFC 7671 4.1); one usable record that
+matches is enough.  The resolver must validate (Config::dnssec): without it
 lookup finds no secure records.  A host name with a final dot is looked up as it is, without
 the search domains.  Revocation (tls::Revocation, a stapled OCSP response) counts where the
 system's check decides (PKIX-TA, PKIX-EE, no usable record), not for DANE-EE and DANE-TA,
@@ -47672,6 +47720,12 @@ roots -- the system's certificate authorities for TLS clients of public servers
        response goes to Windows' and Apple's checks; verify_system itself does not check it
        (Linux takes none): the TLS client does (tls/conn.rs check_staple, by
        ClientConfig::revocation), another caller with x509::ocsp::check
+  verify_system_chain(chain, host, extra, ocsp, now) -> Result<Vec<Cert>, Refused>
+       verify_system, and the path the system trusts: the leaf first, up to the root or extra
+       CA (Windows' and Apple's own path, a root the server left out included -- what a TLSA
+       record of usage PKIX-TA may name, RFC 7671 5.4; Linux, Android: the path x509 builds
+       to the bundle, else to an extra CA).  netio's check of the leaf after the system's yes
+       as for verify_system; a certificate of the system's path netio cannot read is left out
   verify_system_roots(chain, host, roots, now)
        the same with only these CAs trusted, nothing fetched: the system's checks against a
        PKI of one's own (tools/limbo_check.py --system); an empty host checks no name
@@ -47698,6 +47752,11 @@ Re-exports: `plat::certs::{Reason, Refused}`
   bundle gives no path), with the stapled OCSP response the server sent.  Windows and Apple
   read that response; this function does not check it -- the TLS client does
   (tls/conn.rs check_staple), another caller with x509::ocsp::check
+
+- **`fn verify_system_chain(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[u8]>, now: i64) -> Result<Vec<Cert>, Refused>`**
+  verify_system, and the path the system trusts (leaf first, up to the root or extra CA; a
+  root the server left out included): Windows' and Apple's own, on Linux the path to the
+  bundle (or to an extra CA)
 
 - **`fn verify_system_roots(chain: &[Cert], host: &str, roots: &[Cert], now: i64) -> Result<(), Refused>`**
   a server chain against only these CAs, with the system's checks (Linux: verify_chain's);
@@ -65534,15 +65593,14 @@ patterns, and line ends drawn by JFDiagrammer itself
   fill_pattern(p) -> FillKind     FillPattern 2 .. 24 as Visio draws them (hatches, dot
                                   patterns as a tint), 25 .. 40 as the old two-colour gradients
   arrow(kind, size, weight)       BeginArrow / EndArrow 1 .. 45 with the size 0 (very small)
-                                  .. 6 (colossal): JFDiagrammer's own line ends, pointing to
-                                  +x with the tip at the origin, and how far the line stops
-                                  short of the tip
+                                  .. 6 (colossal), pointing to +x with the tip at the origin,
+                                  and how far the line stops short of the tip
+  arrow_unit / arrow_length       (JD29) the size of a line end
 
-The tables are JFDiagrammer's own approximations of what the numbers mean (FEATURES.md
-FM-01 .. FM-03); no artwork is taken from Visio.  Arrow kinds group into families (open,
-filled and hollow triangles, notched, circles, diamonds, squares, bars, crow's feet); where
-a number's look is unknown it gets the nearest family.  One place to tune them once the
-reference exports (PLAN.md, "Testen") show the differences.
+Line patterns are JFDiagrammer's own approximations of what the numbers mean (FEATURES.md
+FM-01 .. FM-03).  Fill patterns (JD26) and line ends (JD29) follow what Visio's SVG export
+showed of each number (the geometry of a number is its meaning: bars and crow's feet of the
+database notations, UML's hollow triangle and diamond); no artwork is taken from Visio.
 ```
 
 ```rust
@@ -65581,11 +65639,17 @@ PALETTE: [u32; 24] = [ 0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFF .
   - `stroke: Path` -- stroked with the line's style
   - `setback: f64` -- how far the line stops short of the tip
 
+- **`fn arrow_unit(size: u32, weight: f64) -> f64`**
+  the unit of a line end of `size` (0 .. 6) on a line of `weight` inches, in inches: Visio's
+  marker scale (its standard filled triangle, 4, is two units long and two wide)
+
 - **`fn arrow_length(size: u32, weight: f64) -> f64`**
-  how long a line end of `size` (0 .. 6) is on a line of `weight` inches
+  how long a line end of `size` (0 .. 6) is on a line of `weight` inches: Visio's standard
+  filled triangle (4), two units
 
 - **`fn arrow(kind: u32, size: u32, weight: f64) -> Option<Arrow>`**
-  the line end `kind` (1 .. 45) of `size` on a line of `weight` inches
+  the line end `kind` (1 .. 45, Visio's numbers) of `size` on a line of `weight` inches; an
+  unknown number draws Visio's standard filled triangle
 
 ### `diagram_core/src/render/text.rs`
 
@@ -67055,6 +67119,32 @@ Rules (Visio's, as far as they are documented, else chosen and named here):
 - **`fn list(doc: &Document, l: ShapeRef) -> Option<List>`**
   a list's settings (None: not a list)
 
+- **`fn master_name(t: &str) -> String`**
+  (JD29) the master a list names: `USE("Member")` (Visio's form) or `Member` -> Member
+
+- **`fn item_master(doc: &Document, l: ShapeRef) -> Option<String>`**
+  (JD29) the NameU of a list's item master (msvSDListItemMaster): what an insert mark adds
+
+```rust
+/// (JD29) the most starting items a list may name
+MAX_START_ITEMS: usize = 32
+```
+
+- **`fn start_items(doc: &Document, l: ShapeRef) -> Vec<String>`**
+  (JD29) a list's starting items, Visio's: the masters msvSDListItemMaster1, 2, 3 ... name, in
+  order (Visio's class names Member, Separator, Member; its database entity a key, the key
+  separator and two attributes); Visio drops an instance of each with the list
+
+- **`fn add_start_items(tx: &mut Transaction, eng: &mut Engine, l: ShapeRef, src: &Document, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  (JD29) a list just dropped from stencil `src`: an instance of each of its starting items
+  (masters of `src` by NameU, names in language `lang`) as its items in that order, the list
+  laid out -> the new items.  A list that has items already, or that names a master `src`
+  lacks, gets none of them.
+
+- **`fn place_item(tx: &mut Transaction, eng: &mut Engine, page: crate::document::PageRef, m: crate::document::MasterRef, at: [f64; 2], lang: usize) -> Result<ShapeRef, EditError>`**
+  (JD29) an instance of master `m` of the document at page point `at`, computed (an item about
+  to join a list)
+
 - **`fn members(doc: &Document, c: ShapeRef) -> Vec<ShapeRef>`**
   every member of a container: a list's items in list order first, then its other members
 
@@ -68488,7 +68578,8 @@ How a stencil is built, in this order:
    ".metric" / ".us" line replaces the line without suffix.
 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
    one transaction: the Master attributes (Name and Prompt in the build language,
-   IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0,
+   IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
+   with `line_end: true`, JD29),
    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
@@ -73648,6 +73739,9 @@ mesh (two-sided triangles)
   the convex hull of `points`
 - **`fn mesh(mesh: TriMesh) -> Shape`**
   a triangle mesh (for a static or kinematic body), shared
+- **`fn sizes_ok(&self) -> bool`**
+  whether its sizes can make a body: a radius and a box's half sizes finite and positive, a capsule's
+  half height finite and not negative (hulls and meshes check theirs when they are made)
 - **`fn is_convex(&self) -> bool`**
   everything but a mesh
 - **`fn margin(&self) -> f64`**
@@ -73766,6 +73860,8 @@ target as the queries (checked by physicstest's checksums).
   - `DynamicMesh` -- a mesh can be static or kinematic, not dynamic
   - `Mass` -- no valid mass: the density is not positive, or the given mass properties are not those of a body
   - `NotFinite` -- the pose, a velocity or a parameter is not finite
+  - `Shape` -- a sphere's or capsule's radius, a capsule's half height or a box's half size is not finite or not positive
+    (one NaN size of a static body broke the tree of every body near it)
 
 - **`struct SimParams`**
   How the simulation steps.  The defaults suit bodies from centimetres to tens of metres at 60 steps a
@@ -77234,7 +77330,9 @@ IMAGE_PIXELS: u64 = 1 << 26
 - **`fn new() -> Textures`**
 - **`fn update(&mut self, assets: &Assets<Image>, changes: &[Change], r: &mut Renderer) -> Result<u32>`**
   once a frame after Assets::update: Ready images up, unloaded ones off -> textures put up now.  A texture that
-  a material still names stays on the renderer until the material lets it go; each update tries again
+  a material still names stays on the renderer until the material lets it go; each update tries again.  An image
+  the renderer refuses gives the first such error after the others went up, and is tried again by the next update
+  (one refused image stopped every later one of the frame for good)
 - **`fn texture(&self, id: AssetId) -> Option<TextureId>`**
   the texture of an image once it is up
 - **`fn waiting(&self) -> usize`**
@@ -77474,6 +77572,9 @@ cone, the rings of a sphere) fall together into one point of the output.
 WELD_RATIO: f64 = 1e-9
 /// the most cells a solid may have (a limit against runaway splitting)
 MAX_CELLS: usize = 20_000
+/// the most planes of one cell: a cell costs the square of its planes (a bevel of 64 segments made some 33 000,
+/// a sphere of 256 x 128 faces as many: minutes; a sphere of 64 x 32 has about 2000)
+MAX_PLANES: usize = 4096
 ```
 
 - **`struct Plane`**

@@ -1000,6 +1000,18 @@ impl<'d, 'm> Builder<'d, 'm> {
         let end = self.num(sheet, "EndArrow").unwrap_or(0.0) as u32;
         let mut ends: Vec<(style::Arrow, [f64; 2], [f64; 2])> = Vec::new();
         let n = line.subs.len();
+        // (JD29) a line end from a master (USE("Composite"): UML's filled diamond)
+        let custom = [self.custom_end(sheet, "BeginArrow"), self.custom_end(sheet, "EndArrow")];
+        let (begin, end) = (if custom[0].is_some() { 0 } else { begin }, if custom[1].is_some() { 0 } else { end });
+        for (k, a) in custom.into_iter().enumerate() {
+            let Some(a) = a else { continue };
+            let i = if k == 0 { 0 } else { n.wrapping_sub(1) };
+            let Some(sub) = line.subs.get(i).filter(|s| !s.closed) else { continue };
+            let sub = if k == 0 { sub.reversed() } else { sub.clone() };
+            if let Some((tip, dir, _)) = end_of(&sub, 0.0) {
+                ends.push((a, tip, dir));
+            }
+        }
         if begin > 0 && n > 0 && !line.subs[0].closed {
             if let Some(a) = style::arrow(begin, size(self, "BeginArrowSize"), st.width) {
                 let sub = line.subs[0].reversed();
@@ -1028,6 +1040,31 @@ impl<'d, 'm> Builder<'d, 'm> {
                 self.push_stroke(r, Role::Arrow, a.stroke.map(&at), s);
             }
         }
+    }
+
+    /// (JD29) a line end drawn by a master: BeginArrow / EndArrow naming it with USE("name")
+    /// (Visio keeps the formula and writes the pattern's index as the value, 254 and below).
+    /// Visio draws the master's geometry unscaled (its Composite has PatternFlags 1026: a line
+    /// end, no scaling), its LocPin on the end of the line and its x axis pointing out of the
+    /// line, in the line's colour; the line keeps its length (JD29 Visio check).
+    fn custom_end(&self, sheet: SheetRef, cell: &str) -> Option<style::Arrow> {
+        let sym = self.sym(cell)?;
+        let r = self.doc.resolve(sheet, &CellAddr::single(sym));
+        let name = match (r.formula(), r.value()) {
+            (crate::cell::Formula::Expr(f), _) if self.doc.str(f).trim_start().get(..4).is_some_and(|h| h.eq_ignore_ascii_case("USE(")) => crate::structure::master_name(self.doc.str(f)),
+            _ => return None,
+        };
+        let m = self.doc.master_by_name_u(&name)?;
+        let slot = self.doc.master(m)?.master_shape()?;
+        let ms = SheetRef::Shape(ShapeRef { owner: crate::document::Owner::Master(m), slot });
+        let w = self.num_sym(ms, names::WIDTH).unwrap_or(0.0);
+        let h = self.num_sym(ms, names::HEIGHT).unwrap_or(0.0);
+        let lx = self.num(ms, "LocPinX").unwrap_or(w * 0.5);
+        let ly = self.num(ms, "LocPinY").unwrap_or(h * 0.5);
+        let (fill, line) = self.outlines(ms, w, h);
+        // the end's space: the tip at the origin, the line coming from -x
+        let at = Xform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: -lx, f: -ly };
+        Some(style::Arrow { fill: fill.map(&at), stroke: line.map(&at), setback: 0.0 })
     }
 
     pub(super) fn push_fill(&mut self, r: ShapeRef, role: Role, path: Path, paint: Paint) {

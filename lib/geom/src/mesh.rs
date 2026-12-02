@@ -297,20 +297,43 @@ impl Mesh {
         let n = self.positions.len();
         let mut g = Groups::new(self.point_count());
         if tolerance > 0.0 {
-            let mut order: Vec<u32> = (0..n as u32).collect();
-            order.sort_unstable_by(|&a, &b| {
-                let (p, q) = (self.positions[a as usize], self.positions[b as usize]);
-                p.x.total_cmp(&q.x).then(a.cmp(&b))
-            });
-            for i in 0..n {
-                let p = self.positions[order[i] as usize];
-                for &o in &order[i + 1..] {
-                    let q = self.positions[o as usize];
-                    if q.x - p.x > tolerance {
-                        break;
-                    }
-                    if crate::math::abs(q.y - p.y) <= tolerance && crate::math::abs(q.z - p.z) <= tolerance {
-                        g.unite(self.points[order[i] as usize], self.points[o as usize]);
+            // a grid of cells `tolerance` wide: two points of one cell are within the tolerance on every axis, so
+            // they join the cell's first; a point then looks into the cells around its own for one point within
+            // the tolerance (that cell's points are one group already) and stops there.  (The x-sorted window
+            // tested every pair within the tolerance on x: with a large tolerance every pair, a million points
+            // practically never ended.)
+            let at = |v: Vec3| -> [i64; 3] {
+                let c = |x: f64| crate::math::floor(x / tolerance).clamp(-9.0e15, 9.0e15) as i64;
+                [c(v.x), c(v.y), c(v.z)]
+            };
+            let mut cells: alloc::collections::BTreeMap<[i64; 3], Vec<u32>> = alloc::collections::BTreeMap::new();
+            for v in 0..n {
+                let p = self.positions[v];
+                if !(p.x.is_finite() && p.y.is_finite() && p.z.is_finite()) {
+                    continue;
+                }
+                cells.entry(at(p)).or_default().push(v as u32);
+            }
+            for list in cells.values() {
+                for &v in &list[1..] {
+                    g.unite(self.points[list[0] as usize], self.points[v as usize]);
+                }
+            }
+            let within = |p: Vec3, q: Vec3| {
+                crate::math::abs(q.x - p.x) <= tolerance && crate::math::abs(q.y - p.y) <= tolerance && crate::math::abs(q.z - p.z) <= tolerance
+            };
+            for (k, list) in &cells {
+                // the 13 cells after this one (each pair of neighbouring cells once)
+                for (dx, dy, dz) in NEIGHBOURS {
+                    let Some(other) = cells.get(&[k[0] + dx, k[1] + dy, k[2] + dz]) else { continue };
+                    'pts: for &v in list {
+                        let p = self.positions[v as usize];
+                        for &o in other {
+                            if within(p, self.positions[o as usize]) {
+                                g.unite(self.points[v as usize], self.points[o as usize]);
+                                break 'pts;
+                            }
+                        }
                     }
                 }
             }
@@ -466,3 +489,20 @@ pub(crate) fn edge_uses(m: &Mesh) -> Vec<EdgeUse> {
     e.sort_unstable();
     e
 }
+
+// the 13 of the 26 cells around a cell that come after it (weld looks at each pair of neighbouring cells once)
+const NEIGHBOURS: [(i64, i64, i64); 13] = [
+    (1, 0, 0),
+    (-1, 1, 0),
+    (0, 1, 0),
+    (1, 1, 0),
+    (-1, -1, 1),
+    (0, -1, 1),
+    (1, -1, 1),
+    (-1, 0, 1),
+    (0, 0, 1),
+    (1, 0, 1),
+    (-1, 1, 1),
+    (0, 1, 1),
+    (1, 1, 1),
+];

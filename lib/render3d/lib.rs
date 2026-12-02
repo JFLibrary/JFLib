@@ -1490,6 +1490,14 @@ impl Renderer {
                 if p.copies[0].1 > 0 {
                     e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
                 }
+            } else if !p.zero_frame.is_empty() {
+                // (third review) dead records about to wake: their places zeroed (the new records lie elsewhere)
+                for &(first, count) in &p.zero_frame {
+                    e.fill_buffer(&p.buf, first as u64 * particles::PARTICLE_BYTES, count as u64 * particles::PARTICLE_BYTES, 0);
+                }
+                if p.copies[0].1 > 0 {
+                    e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
+                }
             }
             if let Some(up) = &f.spawn {
                 for &(first, count, at) in &p.copies {

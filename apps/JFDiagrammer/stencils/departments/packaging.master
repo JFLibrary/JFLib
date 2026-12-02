@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Verpackung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (packaging.svg)
+master: Packaging
+name.de: Verpackung
+name.en: Packaging
+name.es: Embalaje
+name.it: Imballaggio
+name.fr: Emballage
+prompt.de: Die Verpackung packt Waren sicher für den Versand ein.
+prompt.en: Packaging packs goods safely for shipping.
+prompt.es: El departamento de embalaje empaqueta la mercancía de forma segura para su envío.
+prompt.it: L'imballaggio confeziona la merce in modo sicuro per la spedizione.
+prompt.fr: L'emballage conditionne les marchandises en toute sécurité pour l'expédition.
+keywords.de: Verpackung, Karton, Paket, Packen, Klebeband
+keywords.en: packaging, carton, parcel, packing, tape
+keywords.es: embalaje, caja, paquete, empaquetado, cinta adhesiva
+keywords.it: imballaggio, scatola, pacco, confezionamento, nastro adesivo
+keywords.fr: emballage, carton, colis, conditionnement, ruban adhésif
+text.de: Verpackung
+text.en: Packaging
+text.es: Embalaje
+text.it: Imballaggio
+text.fr: Emballage
+line_style: Connector
+svg: packaging.svg
+include: ../workflow_common/icon.inc

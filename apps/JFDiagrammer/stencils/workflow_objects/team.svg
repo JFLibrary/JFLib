@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Team: three people, one in front</title>
+  <g class="shade" fill="#DCDFE3">
+    <path d="M4 39V33C4 27 9 22.5 15 22.5C21 22.5 26 27 26 33V39Z"/>
+    <path d="M38 39V33C38 27 43 22.5 49 22.5C55 22.5 60 27 60 33V39Z"/>
+  </g>
+  <g class="body" fill="#F7F8FA"><circle cx="15" cy="13" r="6"/><circle cx="49" cy="13" r="6"/></g>
+  <path class="tint" d="M18 45V39C18 32 24 27.5 32 27.5C40 27.5 46 32 46 39V45Z" fill="#3E8A86"/>
+  <circle class="body" cx="32" cy="17" r="7" fill="#F7F8FA"/>
+</svg>

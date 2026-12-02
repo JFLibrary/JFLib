@@ -1,0 +1,131 @@
+# Alternatives Fragment (kombiniertes Fragment „alt“): eine Liste (JD10, diagram_core::structure) von
+# oben nach unten ohne Abstand, mit dem Operator im Fünfeck oben links und den Operanden
+# (Interaction operand) als Zeilen.  Beim Ablegen kommen zwei Operanden mit
+# (msvSDListItemMaster1, 2), weitere über die Einfügemarken; die Liste passt sich ihnen an
+# (msvSDContainerResize 2).  Keine Fläche: die Lebenslinien bleiben sichtbar.  ObjType 4 wie Visios
+# Fragmente: Verbinder laufen durch.  Eine Gruppe (JD26-Teile): die Gruppe zeichnet das Fünfeck mit
+# Fläche und den Text; das Teil „Heading“ ist der Kopf so hoch wie das Fünfeck (msvStructureType
+# "Heading" wie bei Visio, ohne Linie: die erste Zeile beginnt unter dem Fünfeck), das Teil „Frame“
+# der Rahmen als reines Linien-Shape (style Connector, QuickStyleType 3), damit er auch in Designs
+# ohne Shape-Linien (Kontrast) sichtbar bleibt.
+master: Alternative fragment
+name.de: Alternatives Fragment
+name.en: Alternative fragment
+name.es: Fragmento alternativo
+name.it: Frammento alternativo
+name.fr: Fragment alternatif
+prompt.de: Alternativen: von den Operanden läuft der, dessen Bedingung gilt. Weitere Operanden über die Einfügemarken am linken Rand.
+prompt.en: Alternatives: the operand whose condition holds runs. Add operands with the insert marks on the left edge.
+prompt.es: Alternativas: se ejecuta el operando cuya condición se cumple. Añada operandos con las marcas de inserción del borde izquierdo.
+prompt.it: Alternative: viene eseguito l'operando la cui condizione è vera. Aggiungi operandi con i segni di inserimento sul bordo sinistro.
+prompt.fr: Alternatives : l'opérande dont la condition est vraie s'exécute. Ajoutez des opérandes avec les repères d'insertion du bord gauche.
+keywords.de: alternativ, alt, Fragment, Bedingung, Verzweigung, Operand, UML
+keywords.en: alternative, alt, fragment, condition, branch, operand, UML
+keywords.es: alternativa, alt, fragmento, condición, bifurcación, operando, UML
+keywords.it: alternativa, alt, frammento, condizione, diramazione, operando, UML
+keywords.fr: alternative, alt, fragment, condition, branchement, opérande, UML
+text.de: alt
+text.en: alt
+text.es: alt
+text.it: alt
+text.fr: alt
+
+[Shape]
+Width = 100 mm
+Width.us = 4 in
+Height = 60 mm
+Height.us = 2.25 in
+ObjType = 4
+TxtWidth = User.TagW
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = User.TagW*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1.5 mm
+LeftMargin.us = 0.06 in
+RightMargin = 3 mm
+RightMargin.us = 0.12 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvStructureType:                 Value = "List"
+msvShapeCategories:               Value = "UML;Fragment"
+msvSDContainerMargin:             Value = 0 mm
+                                  Value.us = 0 in
+msvSDContainerResize:             Value = 2
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = "Interaction operand"
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+msvSDListDirection:               Value = 2
+msvSDListSpacing:                 Value = 0 mm
+                                  Value.us = 0 in
+msvSDListAlignment:               Value = 0
+msvSDListRequiredCategories:      Value = "Interaction operand"
+msvSDListExcludedCategories:      Value = ""
+msvSDListItemMaster:              Value = USE("Interaction operand")
+msvSDListItemMaster1:             Value = USE("Interaction operand")
+msvSDListItemMaster2:             Value = USE("Interaction operand")
+JFD_ListStretch:                  Value = TRUE
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = 7 mm
+                                  Value.us = 0.28 in
+TagW:                             Value = MIN(Width,MAX(15 mm,TEXTWIDTH(TheText)+3 mm))
+                                  Value.us = MIN(Width,MAX(0.6 in,TEXTWIDTH(TheText)+0.12 in))
+
+# das Fünfeck mit dem Operator (vor dem Rahmen: die Gruppe zeichnet vor ihren Teilen)
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = User.TagW; Y = Height
+LineTo  X = User.TagW; Y = Height-User.JFD_HeadingSize*0.6
+LineTo  X = User.TagW-User.JFD_HeadingSize*0.4; Y = Height-User.JFD_HeadingSize
+LineTo  X = 0; Y = Height-User.JFD_HeadingSize
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Character]
+Row  Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+
+[Part Heading]
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Bottom"
+
+
+[Part Frame]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

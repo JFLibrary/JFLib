@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Kiste (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (box.svg)
+master: Box
+name.de: Kiste
+name.en: Box
+name.es: Caja
+name.it: Cassetta
+name.fr: Caisse
+prompt.de: Eine offene Kiste, in der Dinge gesammelt oder abgelegt werden.
+prompt.en: An open box in which things are collected or stored.
+prompt.es: Una caja abierta en la que se reúnen o se guardan cosas.
+prompt.it: Una cassetta aperta in cui si raccolgono o si ripongono oggetti.
+prompt.fr: Une caisse ouverte dans laquelle on rassemble ou range des objets.
+keywords.de: Kiste, Box, Behälter, Ablage, Fach, Lager
+keywords.en: box, crate, bin, container, tray, storage
+keywords.es: caja, cajón, contenedor, bandeja, almacén
+keywords.it: cassetta, scatola, contenitore, vaschetta, deposito
+keywords.fr: caisse, boîte, bac, conteneur, rangement
+text.de: Kiste
+text.en: Box
+text.es: Caja
+text.it: Cassetta
+text.fr: Caisse
+line_style: Connector
+svg: box.svg
+include: ../workflow_common/icon.inc

@@ -574,7 +574,9 @@ fn finish(app: &mut Diagrammer, ui: &mut Ui) -> bool {
     // the path as Windows writes it there (Visio refreshes through it)
     let path = if cfg!(windows) { d.src_path.replace('/', "\\") } else { d.src_path.clone() };
     let header = d.header != 0;
-    let (cs, cmd, name) = match (&d.excel, d.kind) {
+    // FileName: the workbook, as Visio's data selector writes it (for a text file Visio's own
+    // value is not known; left empty)
+    let (cs, cmd, name, file_name) = match (&d.excel, d.kind) {
         (Some(table), EXCEL) => {
             let (cs, cmd) = data::excel_connection(&path, table, header);
             let name = match table {
@@ -582,19 +584,19 @@ fn finish(app: &mut Diagrammer, ui: &mut Ui) -> bool {
                 ExcelTable::Range(..) => table.ole(),
                 ExcelTable::Name(n) => n.clone(),
             };
-            (cs, cmd, name)
+            (cs, cmd, name, path.clone())
         }
         _ => {
             let (cs, cmd) = data::text_connection(&path, header);
             let name = String::from(path.rsplit(['\\', '/']).next().unwrap_or(&path));
-            (cs, cmd, name)
+            (cs, cmd, name, String::new())
         }
     };
     let cmd = if ci.len() < l.headers.len() { data_source::command_with_columns(&cmd, &headers) } else { cmd };
     let mut rs = Recordset::from_table(&name, &headers, rows, &key);
     rs.command = Some(cmd.clone());
     rs.time_refreshed = Some(crate::data_cmds::now_text());
-    let conn = Connection { connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
+    let conn = Connection { file_name, connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
     let Some(o) = app.opened.as_mut() else { return false };
     match crate::edit_doc::edit(o, commands::label(DATA_CUSTOM_IMPORT), true, |tx, _| data::add_recordset(tx, Some(conn), rs)) {
         Ok(id) => {

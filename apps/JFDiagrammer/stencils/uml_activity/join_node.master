@@ -1,0 +1,48 @@
+# Vereinigung (Synchronisationsknoten, UML 2.5 JoinNode): ein Balken wie der Verzweigungsknoten
+# (gefüllt in der Linienfarbe); mehrere parallele Flüsse kommen oben an, einer geht unten weg.
+# Verbindungspunkte oben und unten bei einem Viertel, der Hälfte und drei Vierteln, der Ausgang
+# unten in der Mitte zuerst.
+master: Join node
+name.de: Vereinigung
+name.en: Join node
+name.es: Nodo de unión
+name.it: Nodo di unione
+name.fr: Nœud de jonction
+prompt.de: Vereinigung: parallele Flüsse warten aufeinander und laufen zu einem Fluss zusammen.
+prompt.en: Join: parallel flows wait for each other and come together into one flow.
+prompt.es: Unión: los flujos paralelos se esperan entre sí y se unen en un solo flujo.
+prompt.it: Unione: i flussi paralleli si attendono a vicenda e confluiscono in un unico flusso.
+prompt.fr: Jonction : les flux parallèles s'attendent et se rejoignent en un seul flux.
+keywords.de: Vereinigung, Synchronisation, parallel, Balken, Zusammenführung, UML
+keywords.en: join, synchronization, parallel, bar, concurrency, UML
+keywords.es: unión, sincronización, paralelo, barra, concurrencia, UML
+keywords.it: unione, sincronizzazione, parallelo, barra, concorrenza, UML
+keywords.fr: jonction, synchronisation, parallèle, barre, concurrence, UML
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 3 mm
+Height.us = 0.12 in
+ObjType = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+LockTextEdit = 1
+
+[User]
+msvShapeCategories:  Value = "UML;JoinNode"
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1

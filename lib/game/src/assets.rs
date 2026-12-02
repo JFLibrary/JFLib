@@ -296,6 +296,11 @@ impl<T: Asset> Assets<T> {
                         // (its last handle went, the unload has not come yet: it lives on)
                         let k = Rc::new(Key { id: AssetId { index: i, generation: e.generation } });
                         e.key = Rc::downgrade(&k);
+                        // Frames: an update took it out of the queue while nobody held it; waiting for its
+                        // decode, it goes back in (it stayed Loading for good: wait_idle and loading screens hung)
+                        if matches!(e.slot, Slot::Loading(None) | Slot::Reloading(_, None)) && !self.queue.contains(&i) {
+                            self.queue.push_back(i);
+                        }
                         k
                     }
                 };

@@ -1,0 +1,68 @@
+# Bereitgestellte Schnittstelle: Stiel mit Kreis (Lollipop, UML 2.5).
+# Ein 1D-Shape: der Stiel vom Anfang (klebt an der Komponente) zum Symbol am Ende, Durchmesser 5 mm
+# (die Dicke des Shapes); der Name steht über dem Symbol.  Linien und Flächen in einem Shape (Stilregeln, JD26): Linie aus der Verbinder-Liste, damit sie auch
+# in Designs ohne Shape-Linien (Kontrast) sichtbar bleibt.
+master: Provided Interface
+name.de: Bereitgestellte Schnittstelle
+name.en: Provided interface
+name.es: Interfaz proporcionada
+name.it: Interfaccia fornita
+name.fr: Interface fournie
+prompt.de: Schnittstelle, die die Komponente anbietet (Lollipop). Kleben Sie den Anfang an die Komponente.
+prompt.en: Interface the component offers (lollipop). Glue the start to the component.
+prompt.es: Interfaz que ofrece el componente (piruleta). Pegue el inicio al componente.
+prompt.it: Interfaccia offerta dal componente (lecca-lecca). Incolla l'inizio al componente.
+prompt.fr: Interface offerte par le composant (sucette). Collez le début au composant.
+keywords.de: bereitgestellte Schnittstelle, Lollipop, Kreis, Schnittstelle, Komponente, UML
+keywords.en: provided interface, lollipop, ball, interface, component, UML
+keywords.es: interfaz proporcionada, piruleta, círculo, interfaz, componente, UML
+keywords.it: interfaccia fornita, lecca-lecca, cerchio, interfaccia, componente, UML
+keywords.fr: interface fournie, sucette, cercle, interface, composant, UML
+text.de: Schnittstelle
+text.en: Interface
+text.es: Interfaz
+text.it: Interfaccia
+text.fr: Interface
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginY = 2.5 mm
+EndX = 20 mm
+EndY = 2.5 mm
+BeginY.us = 0.1 in
+EndX.us = 0.75 in
+EndY.us = 0.1 in
+Height = 5 mm
+Height.us = 0.2 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width-Height*0.5
+TxtPinY = Height+TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = -Angle
+
+[User]
+msvShapeCategories:  Value = "UML;Interface"
+
+# der Stiel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width-Height; Y = Height*0.5
+
+# der Kreis
+[Geometry]
+Ellipse  X = Width-Height*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width-Height*0.5; D = Height

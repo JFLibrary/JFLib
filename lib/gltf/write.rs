@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 
 use formats::json::{self, Number, Value};
 
-use crate::{AlphaMode, Document, Error, IDENTITY, Result, write_glb};
+use crate::{AlphaMode, Document, Error, IDENTITY, Result, try_write_glb};
 
 /// a finite number as JSON (an f32 value written through its exact f64, so it reads back bit for bit)
 fn number(v: f64, what: &str) -> Result<Value> {
@@ -143,6 +143,10 @@ pub fn write_document(doc: &Document) -> Result<Vec<u8>> {
             if p.indices.len() % 3 != 0 || p.indices.iter().any(|&i| i as usize >= n) {
                 return Err(Error::Invalid(format!("{what}: indices must be whole triangles within the positions")));
             }
+            // (an accessor of count 0 is not glTF: the reader here refused the file this made)
+            if p.indices.is_empty() {
+                return Err(Error::Invalid(format!("{what}: no triangles")));
+            }
             if p.material.is_some_and(|x| x >= doc.materials.len()) {
                 return Err(Error::Invalid(format!("{what}: material out of range")));
             }
@@ -261,5 +265,5 @@ pub fn write_document(doc: &Document) -> Result<Vec<u8>> {
     let big = usize::MAX / 2;
     let limits = json::Limits { bytes: big, depth: 32, values: big, string_bytes: big, members: big };
     let text = json::stringify_with_limits(&obj(root), limits).map_err(|e| Error::Invalid(format!("JSON: {} at {}", e.kind, e.offset)))?;
-    Ok(write_glb(text.as_bytes(), if bin.data.is_empty() { None } else { Some(&bin.data) }))
+    try_write_glb(text.as_bytes(), if bin.data.is_empty() { None } else { Some(&bin.data) })
 }

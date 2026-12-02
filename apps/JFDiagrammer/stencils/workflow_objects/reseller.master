@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Händler (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (reseller.svg)
+master: Reseller
+name.de: Händler
+name.en: Reseller
+name.es: Distribuidor
+name.it: Rivenditore
+name.fr: Revendeur
+prompt.de: Ein Zwischenhändler, der Waren einkauft und weiterverkauft.
+prompt.en: An intermediary who buys goods and sells them on.
+prompt.es: Un intermediario que compra mercancías y las revende.
+prompt.it: Un intermediario che acquista merci e le rivende.
+prompt.fr: Un intermédiaire qui achète des marchandises et les revend.
+keywords.de: Händler, Zwischenhändler, Großhändler, Vertrieb, Wiederverkäufer
+keywords.en: reseller, dealer, distributor, wholesaler, middleman
+keywords.es: distribuidor, mayorista, intermediario, revendedor, comerciante
+keywords.it: rivenditore, distributore, grossista, intermediario, commerciante
+keywords.fr: revendeur, distributeur, grossiste, intermédiaire, négociant
+text.de: Händler
+text.en: Reseller
+text.es: Distribuidor
+text.it: Rivenditore
+text.fr: Revendeur
+line_style: Connector
+svg: reseller.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,97 @@
+# Regelsatz „BPMN“ (VL-22, DA-10): eigene Regeln mit Visios Prüffunktionen.  Die Shapes der
+# Schablone bpmn tragen die Kategorien BPMN und Event, Activity, Gateway, SequenceFlow
+# (User.msvShapeCategories); die Art eines Ereignisses steht in User.Kind (0, 1 Start, 2-4
+# Zwischenereignis, 5 Ende), weil das Kontextmenü sie am selben Shape umschaltet.
+ruleset: BPMN
+name.de: BPMN
+name.en: BPMN
+name.es: BPMN
+name.it: BPMN
+name.fr: BPMN
+description.de: Prüft, ob die Abläufe des BPMN-Diagramms vollständig verbunden sind.
+description.en: Checks that the flows of the BPMN diagram are fully connected.
+description.es: Comprueba que los flujos del diagrama BPMN estén totalmente conectados.
+description.it: Verifica che i flussi del diagramma BPMN siano completamente collegati.
+description.fr: Vérifie que les flux du diagramme BPMN sont entièrement connectés.
+
+[Rules]
+UngluedFlow: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""SequenceFlow""))"
+    Test = "AND(AGGCOUNT(GLUEDSHAPES(4))=1,AGGCOUNT(GLUEDSHAPES(5))=1)"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Der Sequenzfluss ist nicht an beiden Enden mit einem Element verbunden."
+    Description.en = "The sequence flow is not glued to an element at both ends."
+    Description.es = "El flujo de secuencia no está pegado a un elemento en ambos extremos."
+    Description.it = "Il flusso di sequenza non è incollato a un elemento a entrambe le estremità."
+    Description.fr = "Le flux de séquence n'est pas collé à un élément à ses deux extrémités."
+StartIncoming: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""Event""),User.Kind<=1)"
+    Test = "AGGCOUNT(GLUEDSHAPES(1))=0"
+    Category.de = "Ereignisse"; Category.en = "Events"; Category.es = "Eventos"
+    Category.it = "Eventi"; Category.fr = "Événements"
+    Description.de = "Ein Startereignis hat einen eingehenden Fluss."
+    Description.en = "A start event has an incoming flow."
+    Description.es = "Un evento de inicio tiene un flujo de entrada."
+    Description.it = "Un evento di inizio ha un flusso in entrata."
+    Description.fr = "Un événement de début a un flux entrant."
+StartOutgoing: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""Event""),User.Kind<=1)"
+    Test = "AGGCOUNT(GLUEDSHAPES(2))>0"
+    Category.de = "Ereignisse"; Category.en = "Events"; Category.es = "Eventos"
+    Category.it = "Eventi"; Category.fr = "Événements"
+    Description.de = "Vom Startereignis geht kein Fluss aus."
+    Description.en = "No flow leaves the start event."
+    Description.es = "Ningún flujo sale del evento de inicio."
+    Description.it = "Nessun flusso esce dall'evento di inizio."
+    Description.fr = "Aucun flux ne part de l'événement de début."
+EndOutgoing: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""Event""),User.Kind=5)"
+    Test = "AGGCOUNT(GLUEDSHAPES(2))=0"
+    Category.de = "Ereignisse"; Category.en = "Events"; Category.es = "Eventos"
+    Category.it = "Eventi"; Category.fr = "Événements"
+    Description.de = "Von einem Endereignis geht ein Fluss aus."
+    Description.en = "A flow leaves an end event."
+    Description.es = "Un flujo sale de un evento de fin."
+    Description.it = "Un flusso esce da un evento di fine."
+    Description.fr = "Un flux part d'un événement de fin."
+EndIncoming: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""Event""),User.Kind=5)"
+    Test = "AGGCOUNT(GLUEDSHAPES(1))>0"
+    Category.de = "Ereignisse"; Category.en = "Events"; Category.es = "Eventos"
+    Category.it = "Eventi"; Category.fr = "Événements"
+    Description.de = "Zum Endereignis führt kein Fluss."
+    Description.en = "No flow leads to the end event."
+    Description.es = "Ningún flujo llega al evento de fin."
+    Description.it = "Nessun flusso arriva all'evento di fine."
+    Description.fr = "Aucun flux n'arrive à l'événement de fin."
+ActivityConnected: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""Activity""))"
+    Test = "AND(AGGCOUNT(GLUEDSHAPES(1))>0,AGGCOUNT(GLUEDSHAPES(2))>0)"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Die Aktivität hat keinen eingehenden oder keinen ausgehenden Fluss."
+    Description.en = "The activity has no incoming or no outgoing flow."
+    Description.es = "La actividad no tiene flujo de entrada o de salida."
+    Description.it = "L'attività non ha un flusso in entrata o in uscita."
+    Description.fr = "L'activité n'a pas de flux entrant ou sortant."
+GatewayBranches: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""Gateway""))"
+    Test = "OR(AGGCOUNT(GLUEDSHAPES(1))>1,AGGCOUNT(GLUEDSHAPES(2))>1)"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Das Gateway verzweigt nicht und führt nichts zusammen."
+    Description.en = "The gateway neither splits nor joins."
+    Description.es = "La compuerta no divide ni une el flujo."
+    Description.it = "Il gateway non divide né unisce il flusso."
+    Description.fr = "La passerelle ne divise ni ne réunit le flux."
+ActivityWithoutText: Target = 0
+    Filter = "AND(HASCATEGORY(""BPMN""),HASCATEGORY(""Activity""))"
+    Test = "LEN(SHAPETEXT(TheText))>0"
+    Category.de = "Beschriftung"; Category.en = "Text"; Category.es = "Texto"
+    Category.it = "Testo"; Category.fr = "Texte"
+    Description.de = "Die Aktivität hat keinen Text."
+    Description.en = "The activity has no text."
+    Description.es = "La actividad no tiene texto."
+    Description.it = "L'attività non ha testo."
+    Description.fr = "L'activité n'a pas de texte."

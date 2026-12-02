@@ -52,7 +52,7 @@ pub mod region;
 
 pub use build::{DEFAULT_SMOOTH_DEG, arch, cone, cuboid, cylinder, extrude, lathe, prism, sphere, stairs, sweep, torus};
 pub use check::{DEGENERATE_RATIO, NORMAL_TOLERANCE, Report, fnum};
-pub use csg::{MAX_CELLS, Plane, Solid, WELD_RATIO, bevel, difference, intersection, union};
+pub use csg::{MAX_CELLS, MAX_PLANES, Plane, Solid, WELD_RATIO, bevel, difference, intersection, union};
 pub use math::{Aabb, Affine, Axis, Vec3};
 pub use mesh::{Fnv, Mesh};
 

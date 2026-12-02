@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Research: an open book under a magnifier</title>
+  <path class="tint" d="M3 14V43C14 41.5 24 42 32 45.5C40 42 50 41.5 61 43V14Z" fill="#A0703C"/>
+  <g class="body" fill="#F7F8FA">
+    <path d="M32 13C25 9.5 16 8.5 6 10V40C16 38.5 25 39.5 32 43Z"/>
+    <path d="M32 13C39 9.5 48 8.5 58 10V40C48 38.5 39 39.5 32 43Z"/>
+  </g>
+  <path class="port" d="M11 17C16 16 21 16.3 27 18M11 23C16 22 21 22.3 27 24M11 29C16 28 21 28.3 27 30M11 35C16 34 21 34.3 27 36" stroke="#4F555D" stroke-width="1.25"/>
+  <rect class="port" x="-3" y="0" width="6" height="11" rx="2" transform="translate(52 30) rotate(-45)" fill="#4F555D"/>
+  <circle class="screen" cx="45" cy="23" r="9.5" fill="#CAD4DF" stroke-width="2.5"/>
+</svg>

@@ -1,0 +1,27 @@
+# Verknüpfung: durchgezogen, ohne Enden.
+master: Link
+name.de: Verknüpfung
+name.en: Link
+name.es: Enlace
+name.it: Collegamento
+name.fr: Lien
+prompt.de: Verknüpfung zwischen zwei Teilnehmern; die Nachrichten laufen an ihr entlang.
+prompt.en: Link between two participants; the messages run along it.
+prompt.es: Enlace entre dos participantes; los mensajes van a lo largo de él.
+prompt.it: Collegamento tra due partecipanti; i messaggi scorrono lungo di esso.
+prompt.fr: Lien entre deux participants ; les messages passent le long de lui.
+keywords.de: Verknüpfung, Link, Verbindung, Kommunikation, Linie, UML
+keywords.en: link, connection, communication, line, association, UML
+keywords.es: enlace, conexión, comunicación, línea, asociación, UML
+keywords.it: collegamento, connessione, comunicazione, linea, associazione, UML
+keywords.fr: lien, connexion, communication, ligne, association, UML
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

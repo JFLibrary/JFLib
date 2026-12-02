@@ -1,0 +1,27 @@
+# Transition: durchgezogen, offene Spitze (12).
+master: Transition
+name.de: Transition
+name.en: Transition
+name.es: Transición
+name.it: Transizione
+name.fr: Transition
+prompt.de: Transition von Zustand zu Zustand. Der Text ist Ereignis [Bedingung] / Aktion.
+prompt.en: Transition from state to state. The text is event [guard] / action.
+prompt.es: Transición de estado a estado. El texto es evento [guarda] / acción.
+prompt.it: Transizione da stato a stato. Il testo è evento [guardia] / azione.
+prompt.fr: Transition d'état à état. Le texte est événement [garde] / action.
+keywords.de: Transition, Übergang, Ereignis, Zustandsautomat, Pfeil, UML
+keywords.en: transition, event, trigger, state machine, arrow, UML
+keywords.es: transición, evento, disparador, máquina de estados, flecha, UML
+keywords.it: transizione, evento, trigger, macchina a stati, freccia, UML
+keywords.fr: transition, événement, déclencheur, machine à états, flèche, UML
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

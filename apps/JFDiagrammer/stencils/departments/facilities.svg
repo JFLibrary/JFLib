@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Facilities: a building with a wrench in front of it</title>
+  <rect class="shade" x="7" y="6" width="32" height="38" rx="1" fill="#DCDFE3"/>
+  <g class="screen" fill="#CAD4DF" stroke-width="1">
+    <rect x="11" y="10" width="6" height="5"/><rect x="20" y="10" width="6" height="5"/><rect x="29" y="10" width="6" height="5"/>
+    <rect x="11" y="19" width="6" height="5"/><rect x="20" y="19" width="6" height="5"/><rect x="29" y="19" width="6" height="5"/>
+    <rect x="11" y="28" width="6" height="5"/>
+  </g>
+  <rect class="body" x="11" y="36" width="7" height="8" fill="#F7F8FA" stroke-width="1"/>
+  <path class="tint" d="M-6 -2.5H-1V2.5H-6A6.5 6.5 0 0 0 5.96 2.6H24A2.6 2.6 0 0 0 24 -2.6H5.96A6.5 6.5 0 0 0 -6 -2.5Z" transform="translate(51 13) rotate(128)" fill="#4F7396"/>
+</svg>

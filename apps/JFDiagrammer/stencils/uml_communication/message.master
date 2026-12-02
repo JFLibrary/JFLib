@@ -1,0 +1,63 @@
+# Nachricht (Kommunikationsdiagramm): ein kurzer Pfeil mit gefüllter Spitze neben einer Verknüpfung,
+# der Text „1: nachricht()“ darüber.  Ein 1D-Shape (kein Verbinder: er klebt nicht, er liegt neben
+# der Linie); style Connector mit QuickStyleType 3.
+master: Message
+name.de: Nachricht
+name.en: Message
+name.es: Mensaje
+name.it: Messaggio
+name.fr: Message
+prompt.de: Nachricht mit Nummer: legen Sie den Pfeil neben eine Verknüpfung, in Richtung des Empfängers.
+prompt.en: Numbered message: place the arrow next to a link, pointing to the receiver.
+prompt.es: Mensaje numerado: coloque la flecha junto a un enlace, apuntando al receptor.
+prompt.it: Messaggio numerato: posiziona la freccia accanto a un collegamento, verso il destinatario.
+prompt.fr: Message numéroté : placez la flèche à côté d'un lien, vers le destinataire.
+keywords.de: Nachricht, Aufruf, Nummer, Pfeil, Kommunikation, UML
+keywords.en: message, call, number, arrow, communication, UML
+keywords.es: mensaje, llamada, número, flecha, comunicación, UML
+keywords.it: messaggio, chiamata, numero, freccia, comunicazione, UML
+keywords.fr: message, appel, numéro, flèche, communication, UML
+text.de: 1: nachricht()
+text.en: 1: message()
+text.es: 1: mensaje()
+text.it: 1: messaggio()
+text.fr: 1: message()
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 4 mm
+EndX = 20 mm
+EndY = 4 mm
+BeginY.us = 0.15 in
+EndX.us = 0.75 in
+EndY.us = 0.15 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 4
+TxtWidth = 35 mm
+TxtWidth.us = 1.5 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width*0.5
+TxtPinY = IF(ABS(Angle)>90 deg,Height*0.5-TxtHeight*0.5-1 mm,Height*0.5+TxtHeight*0.5+1 mm)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90 deg,180 deg,0 deg)
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+VerticalAlign = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Message"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

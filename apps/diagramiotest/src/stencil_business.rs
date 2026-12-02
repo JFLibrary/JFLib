@@ -99,7 +99,7 @@ fn recalc_page(tx: &mut Transaction, eng: &mut Engine, page: PageRef) {
     let _ = eng.recalc(tx, &all);
 }
 
-fn paint(tx: &mut Transaction, s: ShapeRef, fill: &str, line: Option<&str>) {
+pub(crate) fn paint(tx: &mut Transaction, s: ShapeRef, fill: &str, line: Option<&str>) {
     let sheet = SheetRef::Shape(s);
     let f = tx.intern(fill);
     for n in ["FillForegnd", "FillBkgnd"] {
@@ -119,7 +119,7 @@ fn paint(tx: &mut Transaction, s: ShapeRef, fill: &str, line: Option<&str>) {
     }
 }
 
-fn centred(tx: &mut Transaction, s: ShapeRef) {
+pub(crate) fn centred(tx: &mut Transaction, s: ShapeRef) {
     let sk = SecKey::one(tx.intern("Paragraph"));
     let a = CellAddr::row(sk, RowKey::Index(0), tx.intern("HorzAlign"));
     let _ = tx.set_constant(SheetRef::Shape(s), &a, Value::Num(1.0), None);
@@ -361,7 +361,7 @@ fn probe_doc() -> Option<(Document, PageRef, Vec<ShapeRef>)> {
 }
 
 // a part of the page (mm, y up: x0, y0, x1, y1) as PNG at `dpi`
-fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: [f64; 4]) -> bool {
+pub(crate) fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: [f64; 4]) -> bool {
     let mut fonts = crate::render::fonts();
     let mut v = PageView::new(doc, page, &mut fonts, &Options::default());
     let ro = raster::RasterOptions { dpi, region: Some(r.map(|x| x * MM)), ..Default::default() };
@@ -403,7 +403,7 @@ fn shown_text(doc: &Document, s: ShapeRef) -> String {
     doc.master_shape_of(s).map(|m| text_of(doc, m)).unwrap_or_default()
 }
 
-fn children(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
+pub(crate) fn children(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
     doc.shape(s).map(|x| x.children().collect()).unwrap_or_default()
 }
 
@@ -509,7 +509,7 @@ fn user_set(doc: &mut Document, sheet: SheetRef, addr: impl Fn(&mut Transaction)
     ok
 }
 
-fn recalc_all(doc: &mut Document, page: PageRef) {
+pub(crate) fn recalc_all(doc: &mut Document, page: PageRef) {
     let mut tx = doc.transaction("recalc");
     let all: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
     let _ = Engine::new().recalc(&mut tx, &all);
@@ -664,14 +664,14 @@ fn fishbone(h: &mut H, docs: &[Document]) {
 // ---------------------------------------------------------------- the Visio counter-check
 
 // a master's size in inches (its master shape's Width and Height)
-fn master_size(doc: &Document, m: diagram_core::MasterRef) -> (f64, f64) {
+pub(crate) fn master_size(doc: &Document, m: diagram_core::MasterRef) -> (f64, f64) {
     let Some(slot) = doc.master(m).and_then(|x| x.master_shape()) else { return (1.0, 1.0) };
     let sheet = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot });
     let n = |c: &str| doc.sym(c).and_then(|s| doc.resolve(sheet, &CellAddr::single(s)).num()).unwrap_or(1.0).abs();
     (n("Width"), n("Height"))
 }
 
-fn save(doc: &Document, path: &str) -> bool {
+pub(crate) fn save(doc: &Document, path: &str) -> bool {
     let ok = vsdx::write(doc, &vsdx::WriteOptions::DEFAULT).is_ok_and(|b| plat::write_file(path, &b));
     out(&format!("{} {path}\n", if ok { "wrote" } else { "error: cannot write" }));
     ok
@@ -766,7 +766,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
     // draw with the file's theme
     let Some(docs) = all_built() else { return 1 };
     for (design, name) in [(None, "JD26-Alle-Shapes"), (Some(catalog::CONTRAST), "JD26-Alle-Shapes-Kontrast")] {
-        let Some((mut doc, good)) = all_shapes_doc(&docs, design) else { return 1 };
+        let Some((mut doc, good)) = all_shapes_doc(&docs, &FOLDERS, design) else { return 1 };
         ok &= good;
         ok &= save(&doc, &format!("{dir}/{name}.vsdx"));
         // each page in the masters' own size, to look at
@@ -782,7 +782,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
 // every master of the stencils, a page per stencil (420 x 600 mm), in rows by their own size; a
 // design applied to the empty drawing first (the placed shapes take it, recalculated page by page:
 // applying it to the full drawing recalculates every sheet at once)
-fn all_shapes_doc(docs: &[Document], design: Option<u32>) -> Option<(Document, bool)> {
+pub(crate) fn all_shapes_doc(docs: &[Document], folders: &[&str], design: Option<u32>) -> Option<(Document, bool)> {
     let mut ok = true;
     let (mut doc, first) = sheet_doc(420.0, 600.0)?;
     if let Some(id) = design {
@@ -797,9 +797,9 @@ fn all_shapes_doc(docs: &[Document], design: Option<u32>) -> Option<(Document, b
     for (k, src) in docs.iter().enumerate() {
         let title = String::from(StencilTexts::of(src).name(0));
         if k == 0 {
-            let _ = tx.rename_page(page, &title, FOLDERS[k]);
+            let _ = tx.rename_page(page, &title, folders[k]);
         } else {
-            match tx.add_page_like(first, &title, FOLDERS[k], false, None) {
+            match tx.add_page_like(first, &title, folders[k], false, None) {
                 Ok(p) => page = p,
                 Err(_) => {
                     ok = false;

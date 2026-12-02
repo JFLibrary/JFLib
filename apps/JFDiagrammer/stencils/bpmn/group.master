@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Gruppe (BPMN 2.0, SH-015): ein Rechteck mit runden Ecken, Strich-Punkt-Linie, ohne Füllung,
+# 60 x 40 mm, der Text oben.  Eine reine Linie wie die Textanmerkung (Connector, QuickStyleType 3,
+# Linie 2 in Variantenfarbe 1); die Linienart ist fest (4, Strich-Punkt), weil sie die Norm ausmacht.
+master: Group
+name.de: Gruppe
+name.en: Group
+name.es: Grupo
+name.it: Gruppo
+name.fr: Groupe
+prompt.de: Fasst Elemente zusammen, die inhaltlich zusammengehören; sie ändert den Ablauf nicht.
+prompt.en: Groups elements that belong together; it does not change the flow.
+prompt.es: Agrupa elementos que van juntos; no cambia el flujo.
+prompt.it: Raggruppa elementi che vanno insieme; non cambia il flusso.
+prompt.fr: Regroupe des éléments qui vont ensemble ; elle ne change pas le flux.
+keywords.de: Gruppe, Gruppierung, Rahmen, Kategorie, gestrichelt, BPMN
+keywords.en: group, grouping, frame, category, dashed, BPMN
+keywords.es: grupo, agrupación, marco, categoría, BPMN
+keywords.it: gruppo, raggruppamento, cornice, categoria, BPMN
+keywords.fr: groupe, regroupement, cadre, catégorie, BPMN
+text.de: Gruppe
+text.en: Group
+text.es: Grupo
+text.it: Gruppo
+text.fr: Groupe
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.5 in
+Height = 40 mm
+Height.us = 1.5 in
+TxtWidth = Width-User.U*6
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Width*0.5
+TxtPinY = Height-User.U*1
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+LinePattern = 4
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories:  Value = "BPMN;Artifact;Group"
+U:  Value = 1 mm
+    Value.us = 0.04 in
+
+# das Rechteck mit runden Ecken
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.U*3; Y = 0
+LineTo  X = Width-User.U*3; Y = 0
+ArcTo   X = Width; Y = User.U*3; A = User.U*0.8787
+LineTo  X = Width; Y = Height-User.U*3
+ArcTo   X = Width-User.U*3; Y = Height; A = User.U*0.8787
+LineTo  X = User.U*3; Y = Height
+ArcTo   X = 0; Y = Height-User.U*3; A = User.U*0.8787
+LineTo  X = 0; Y = User.U*3
+ArcTo   X = User.U*3; Y = 0; A = User.U*0.8787

@@ -3,14 +3,20 @@
 // exclusive root, Apple's Security framework with only these anchors, Linux verify_chain) and
 // the reason of each refusal; Trust::System's extra CAs (a company CA) through the system and in
 // a handshake; a server's client_auth with System; on Linux the bundle of SSL_CERT_FILE and
-// SSL_CERT_DIR; on Android the system's CA folder (only the system's CAs, docs/ANDROID.md AN2).
-// Public servers: tools/tls_web_check.py --internet (badssl.com), limbo through the system:
+// SSL_CERT_DIR; on Android the system's CA folder (only the system's CAs, docs/ANDROID.md AN2);
+// the path the system trusts (verify_system_chain) and DANE's PKIX-TA against it.  With
+// --internet a public server's chain as well: the system's path ends in a root the server left
+// out, which a PKIX-TA record names (on Windows and iOS no bundle holds it).  More public
+// servers: tools/tls_web_check.py --internet (badssl.com), limbo through the system:
 // tools/limbo_check.py --system.
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use alloc::boxed::Box;
+
+use netio::dane::{self, Match, Tlsa, USAGE_PKIX_TA};
 use netio::roots::{self, Reason};
 use netio::tls::{ClientConfig, Conn, Identity, ServerConfig, Trust};
 use netio::x509::{Cert, CertBuilder, IpAddr, PrivateKey};
@@ -85,13 +91,31 @@ fn handshake(ccfg: ClientConfig, scfg: ServerConfig) -> Result<(), String> {
     pump(&mut c, &mut s).map_err(|e| format!("{}", e))
 }
 
+/// a PKIX-TA record of SHA-256 (selector 0: the whole certificate, 1: its key)
+fn pkix_ta(selector: u8, of: &[u8]) -> Tlsa {
+    Tlsa { usage: USAGE_PKIX_TA, selector, matching: dane::MATCH_SHA256, data: crypto::sha256(of).to_vec() }
+}
+
+/// the same record with one bit of its digest flipped
+fn wrong(t: &Tlsa) -> Tlsa {
+    let mut w = t.clone();
+    w.data[0] ^= 1;
+    w
+}
+
 pub fn run(t: &mut T) {
     roots_check(t);
+    system_path(t);
     extra_cas(t);
     #[cfg(target_os = "linux")]
     bundle_env(t);
     #[cfg(target_os = "android")]
     android_bundle(t);
+    if plat::args().iter().any(|a| a == "--internet") {
+        public_root(t);
+    } else {
+        plat::write_stdout(b"SKIP systrust: a public server's root through DANE PKIX-TA (--internet)\n");
+    }
 }
 
 /// the system's checks against only our CA: accepted, and each refusal with its reason
@@ -128,6 +152,24 @@ fn roots_check(t: &mut T) {
     let client = chain(&p.leaf(74, NOW - 3600, NOW + 200 * 86_400, false));
     let r = roots::verify_system_roots(&client, "web.lab", ca, NOW);
     t.check(&format!("system roots: a client's certificate for a server is refused ({:?})", r), r.is_err());
+}
+
+/// the path the system trusts (Windows: CryptoAPI's chain, Apple: SecTrustCopyCertificateChain,
+/// Linux: x509's path): the extra CA the server did not send ends it
+fn system_path(t: &mut T) {
+    let p = Pki::new(75, NOW);
+    let other = Pki::new(76, NOW);
+    let ca = core::slice::from_ref(&p.ca);
+    let leaf = chain(&p.good(NOW));
+    let r = roots::verify_system_chain(&leaf, "web.lab", ca, None, NOW);
+    let ders: Option<Vec<&[u8]>> = r.as_ref().ok().map(|v| v.iter().map(|c| c.der.as_slice()).collect());
+    t.check(&format!("system's path: the leaf, then the extra CA the server did not send ({:?})", r.as_ref().err()), ders == Some(alloc::vec![leaf[0].der.as_slice(), p.ca.der.as_slice()]));
+    let r = roots::verify_system_chain(&leaf, "other.lab", ca, None, NOW);
+    t.check(&format!("system's path: another name -> Name ({:?})", r.as_ref().err()), r.as_ref().is_err_and(|e| e.reason == Reason::Name));
+    let r = roots::verify_system_chain(&leaf, "web.lab", core::slice::from_ref(&other.ca), None, NOW);
+    t.check(&format!("system's path: not below the extra CA -> UnknownCa ({:?})", r.as_ref().err()), r.as_ref().is_err_and(|e| e.reason == Reason::UnknownCa));
+    let r = roots::verify_system_chain(&leaf, "", ca, None, NOW);
+    t.check("system's path: no host name -> Name", r.is_err_and(|e| e.reason == Reason::Name));
 }
 
 /// Trust::System(extra) in a handshake: the extra CA where the system knows none of the chain
@@ -170,6 +212,19 @@ fn bundle_env(t: &mut T) {
     roots::reload();
     let r = roots::verify_system(&leaf, "web.lab", &[], None, NOW);
     t.check(&format!("bundle: SSL_CERT_FILE names it ({:?})", r.as_ref().err()), r.is_ok() && roots::system_anchors().len() == 1);
+    // the path to the bundle's CA, which the server leaves out, and DANE's PKIX-TA naming it
+    let r = roots::verify_system_chain(&leaf, "web.lab", &[], None, NOW);
+    t.check(&format!("bundle: the path ends in its CA ({:?})", r.as_ref().err()), r.is_ok_and(|v| v.len() == 2 && v[1].der == p.ca.der));
+    let whole = pkix_ta(0, &p.ca.der);
+    let key = pkix_ta(1, &p.ca.spki());
+    let r = dane::check(core::slice::from_ref(&whole), &leaf, "web.lab", None, NOW);
+    t.check(&format!("bundle: PKIX-TA 0 0 1 of the CA the server left out ({:?})", r), r == Ok(Match::Record(USAGE_PKIX_TA)));
+    let r = dane::check(core::slice::from_ref(&key), &leaf, "web.lab", None, NOW);
+    t.check(&format!("bundle: PKIX-TA 0 1 1 of its key ({:?})", r), r == Ok(Match::Record(USAGE_PKIX_TA)));
+    let r = dane::check(&[wrong(&whole)], &leaf, "web.lab", None, NOW);
+    t.check(&format!("bundle: PKIX-TA of another digest is refused ({:?})", r), r.is_err());
+    let r = dane::check(core::slice::from_ref(&whole), &leaf, "other.lab", None, NOW);
+    t.check(&format!("bundle: PKIX-TA, another name: the system refuses ({:?})", r), r.as_ref().is_err_and(|e| e.contains("does not trust")));
 
     plat::setenv("SSL_CERT_FILE", Some(&format!("{}/missing.pem", dir)));
     roots::reload();
@@ -212,4 +267,84 @@ fn android_bundle(t: &mut T) {
     roots::reload();
     let r = roots::verify_system(&leaf, "web.lab", &[], None, NOW);
     t.check(&format!("Android: a CA of one's own is not among them ({:?})", r), r.as_ref().is_err_and(|e| e.reason == Reason::UnknownCa));
+}
+
+/// public servers whose chains leave their root out (Let's Encrypt's, Google Trust Services',
+/// Sectigo's): the first one reached whose system's path ends in such a root counts
+const PUBLIC: [&str; 3] = ["badssl.com", "www.google.com", "github.com"];
+
+/// the chain a public server sends (leaf first), through a handshake with this trust; three
+/// tries (a network that drops a connection now and then)
+fn sent_chain(host: &str, trust: &Trust) -> Result<Vec<Cert>, String> {
+    let mut last = String::new();
+    for _ in 0..3 {
+        let tcp = netio::dns::resolve(host, 443).and_then(|a| plat::net::TcpStream::connect_any(&a, 5000));
+        let tcp = match tcp {
+            Ok(s) => s,
+            Err(e) => {
+                last = format!("{}", e);
+                continue;
+            }
+        };
+        netio::Stream::set_timeouts(&tcp, Some(10_000), Some(10_000));
+        match netio::tls::connect(Box::new(tcp), ClientConfig::new(trust.clone(), host)) {
+            Ok(s) => return Ok(s.peer_certs()),
+            // a refusal is the answer; a connection lost in the handshake is tried again
+            Err(e) => {
+                last = format!("{}", e);
+                if !matches!(e, netio::tls::TlsError::Net(_)) {
+                    break;
+                }
+            }
+        }
+    }
+    Err(last)
+}
+
+/// (--internet) a public server's chain without its root: the system's path ends in that root
+/// (on Windows and iOS from the system's store alone, no bundle holds it), a PKIX-TA record of
+/// it (0 0 1, 0 1 1) passes dane::check and a handshake with Trust::Dane, one of another digest
+/// neither (RFC 6698 2.1.1, RFC 7671 5.4)
+fn public_root(t: &mut T) {
+    let mut seen = Vec::new();
+    for host in PUBLIC {
+        let sent = match sent_chain(host, &Trust::System(Vec::new())) {
+            Ok(c) => c,
+            Err(e) => {
+                seen.push(format!("{}: {}", host, e));
+                continue;
+            }
+        };
+        let now = clock();
+        let path = match roots::verify_system_chain(&sent, host, &[], None, now) {
+            Ok(p) => p,
+            Err(e) => {
+                t.check(&format!("{}: the system's path of the chain it trusted in the handshake ({})", host, e), false);
+                return;
+            }
+        };
+        let names: Vec<&str> = path.iter().map(|c| c.subject_cn.as_str()).collect();
+        let Some(root) = path.last().filter(|r| path.len() > 1 && !sent.iter().any(|c| c.der == r.der)) else {
+            seen.push(format!("{}: sends the root of the system's path {:?}", host, names));
+            continue;
+        };
+        plat::write_stdout(format!("systrust: {} sends {} certificates, the system's path {:?}\n", host, sent.len(), names).as_bytes());
+        t.check(&format!("{}: the system's path starts at the leaf, ends in a root the server left out ({:?})", host, names), path[0].der == sent[0].der && root.is_ca && root.self_signed());
+        #[cfg(any(windows, target_os = "ios"))]
+        t.check(&format!("{}: no bundle holds the root here (only the system's store)", host), !roots::system_anchors().iter().any(|c| c.der == root.der));
+        let whole = pkix_ta(0, &root.der);
+        let key = pkix_ta(1, &root.spki());
+        let r = dane::check(core::slice::from_ref(&whole), &sent, host, None, now);
+        t.check(&format!("{}: PKIX-TA 0 0 1 of the root it left out ({:?})", host, r), r == Ok(Match::Record(USAGE_PKIX_TA)));
+        let r = dane::check(core::slice::from_ref(&key), &sent, host, None, now);
+        t.check(&format!("{}: PKIX-TA 0 1 1 of the root's key ({:?})", host, r), r == Ok(Match::Record(USAGE_PKIX_TA)));
+        let r = dane::check(&[wrong(&whole)], &sent, host, None, now);
+        t.check(&format!("{}: PKIX-TA of another digest is refused ({:?})", host, r), r.is_err());
+        let r = sent_chain(host, &Trust::Dane(alloc::vec![whole.clone()]));
+        t.check(&format!("{}: a handshake with Trust::Dane of that record ({:?})", host, r.as_ref().err()), r.is_ok());
+        let r = sent_chain(host, &Trust::Dane(alloc::vec![wrong(&whole)]));
+        t.check(&format!("{}: a handshake with Trust::Dane of another digest is refused ({:?})", host, r.as_ref().err()), r.is_err());
+        return;
+    }
+    t.check(&format!("a public server whose system's path ends in a root it left out ({:?})", seen), false);
 }

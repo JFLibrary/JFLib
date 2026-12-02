@@ -112,7 +112,8 @@ const WEIGHTS: [(f64, &str); 9] = [(0.25, "¼ pt"), (0.5, "½ pt"), (0.75, "¾ p
 /// Visio's line patterns with a picture in text: (pattern, picture)
 pub(crate) const DASHES: [(u32, &str); 8] = [(1, "———————"), (2, "– – – – –"), (3, "· · · · · · ·"), (4, "— · — · —"), (5, "— · · — · ·"), (9, "——  ——  ——"), (10, "- - - - - - -"), (16, "—   —   —   —")];
 /// line ends offered at once: (begin, end, picture); (JD15, RS-21) 13 as Visio's, the last
-/// three the begin-only forms of 4, 1 and 20
+/// three the begin-only forms of 4, 1 and 10 ((JD27) the filled dot is 10 in Visio's numbering:
+/// 20 is a hollow circle)
 pub(crate) const ARROWS: [(u32, u32, &str); 13] = [
     (0, 0, "————"),
     (0, 13, "———→"),
@@ -122,11 +123,11 @@ pub(crate) const ARROWS: [(u32, u32, &str); 13] = [
     (4, 4, "←——→  4"),
     (0, 1, "———>  1"),
     (1, 1, "<——>  1"),
-    (0, 20, "———•"),
-    (20, 20, "•——•"),
+    (0, 10, "———•"),
+    (10, 10, "•——•"),
     (4, 0, "←———  4"),
     (1, 0, "<———  1"),
-    (20, 0, "•———"),
+    (10, 0, "•———"),
 ];
 
 /// a flyout of the ribbon this module fills -> handled

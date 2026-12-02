@@ -1,0 +1,26 @@
+# Mitglied: eine Zeile einer Klasse (Attribut oder Operation), uml_common/row.inc.
+master: Member
+name.de: Mitglied
+name.en: Member
+name.es: Miembro
+name.it: Membro
+name.fr: Membre
+prompt.de: Eine Zeile einer Klasse: ein Attribut oder eine Operation. Ziehen Sie es in eine Klasse.
+prompt.en: One row of a class: an attribute or an operation. Drag it into a class.
+prompt.es: Una fila de una clase: un atributo o una operación. Arrástrelo a una clase.
+prompt.it: Una riga di una classe: un attributo o un'operazione. Trascinalo in una classe.
+prompt.fr: Une ligne d'une classe : un attribut ou une opération. Faites-le glisser dans une classe.
+keywords.de: Mitglied, Attribut, Operation, Methode, Feld, Zeile
+keywords.en: member, attribute, operation, method, field, row
+keywords.es: miembro, atributo, operación, método, campo, fila
+keywords.it: membro, attributo, operazione, metodo, campo, riga
+keywords.fr: membre, attribut, opération, méthode, champ, ligne
+text.de: + name : Typ
+text.en: + name : Type
+text.es: + nombre : Tipo
+text.it: + nome : Tipo
+text.fr: + nom : Type
+include: ../uml_common/row.inc
+
+[User]
+msvShapeCategories:  Value = "Member"

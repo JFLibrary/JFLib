@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Payroll: a pay envelope with banknotes sticking out and a coin</title>
+  <rect class="body" x="12" y="4" width="30" height="20" rx="1" fill="#F7F8FA"/>
+  <circle class="tint" cx="27" cy="11.5" r="3.5" fill="#4F7396" stroke-width="1.25"/>
+  <path class="tint" d="M7 15L27 23L47 15V43H7Z" fill="#4F7396"/>
+  <circle class="body" cx="48" cy="36" r="8.5" fill="#F7F8FA"/>
+  <circle class="port" cx="48" cy="36" r="5.5" stroke="#4F555D" stroke-width="1.25"/>
+</svg>

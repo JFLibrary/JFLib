@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Kunde (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (customer.svg)
+master: Customer
+name.de: Kunde
+name.en: Customer
+name.es: Cliente
+name.it: Cliente
+name.fr: Client
+prompt.de: Ein Kunde, der kauft oder bestellt.
+prompt.en: A customer who buys or orders.
+prompt.es: Un cliente que compra o pide.
+prompt.it: Un cliente che acquista o ordina.
+prompt.fr: Un client qui achète ou commande.
+keywords.de: Kunde, Käufer, Einkauf, Bestellung, Warenkorb
+keywords.en: customer, buyer, purchase, order, shopping cart
+keywords.es: cliente, comprador, compra, pedido, carrito
+keywords.it: cliente, acquirente, acquisto, ordine, carrello
+keywords.fr: client, acheteur, achat, commande, panier
+text.de: Kunde
+text.en: Customer
+text.es: Cliente
+text.it: Cliente
+text.fr: Client
+line_style: Connector
+svg: customer.svg
+include: ../workflow_common/icon.inc

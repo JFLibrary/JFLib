@@ -1,0 +1,46 @@
+# Verzweigungsknoten: ein Balken (gefüllt in der Linienfarbe); ein Fluss kommt oben an, mehrere gehen
+# unten weg.  Verbindungspunkte oben und unten bei einem Viertel, der Hälfte und drei Vierteln.
+master: Fork node
+name.de: Verzweigungsknoten
+name.en: Fork node
+name.es: Nodo de bifurcación
+name.it: Nodo di biforcazione
+name.fr: Nœud de bifurcation
+prompt.de: Verzweigung: ein Fluss teilt sich in parallele Flüsse.
+prompt.en: Fork: one flow splits into parallel flows.
+prompt.es: Bifurcación: un flujo se divide en flujos paralelos.
+prompt.it: Biforcazione: un flusso si divide in flussi paralleli.
+prompt.fr: Bifurcation : un flux se divise en flux parallèles.
+keywords.de: Verzweigung, parallel, Balken, Gabelung, Synchronisation, UML
+keywords.en: fork, parallel, bar, split, concurrency, UML
+keywords.es: bifurcación, paralelo, barra, división, concurrencia, UML
+keywords.it: biforcazione, parallelo, barra, divisione, concorrenza, UML
+keywords.fr: bifurcation, parallèle, barre, division, concurrence, UML
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 3 mm
+Height.us = 0.12 in
+ObjType = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+LockTextEdit = 1
+
+[User]
+msvShapeCategories:  Value = "UML;ForkNode"
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1

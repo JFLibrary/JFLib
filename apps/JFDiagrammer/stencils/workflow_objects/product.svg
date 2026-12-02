@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Product: a taped carton with a price tag</title>
+  <path class="body" d="M8 17L22 7H52L38 17Z" fill="#F7F8FA"/>
+  <path class="shade" d="M38 17L52 7V35L38 45Z" fill="#DCDFE3"/>
+  <rect class="body" x="8" y="17" width="30" height="28" fill="#F7F8FA"/>
+  <g class="tint" fill="#3E8A86">
+    <path d="M20 17L34 7H40L26 17Z"/>
+    <rect x="20" y="17" width="6" height="9"/>
+  </g>
+  <path class="ink" d="M45 13C47 16 48.3 20 48.7 24.5"/>
+  <g transform="rotate(-12 49.5 28)">
+    <path class="tint" d="M49.5 19L55.5 23.5V37H43.5V23.5Z" fill="#3E8A86"/>
+    <circle class="body" cx="49.5" cy="24.5" r="1.5" fill="#F7F8FA" stroke-width="1"/>
+  </g>
+</svg>

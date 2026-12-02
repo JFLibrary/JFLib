@@ -1,0 +1,107 @@
+# Diagrammrahmen (UML 2.5 „frame“): ein Container ohne Fläche um das ganze Diagramm, oben links im
+# Fünfeck die Art und der Name („sd“ für eine Interaktion: Sequenz- wie Kommunikationsdiagramm).
+# NameU „Diagram Overview“ ist Visios Name, damit Zeichnungen aus beiden zueinander passen.  ObjType 4
+# wie die Fragmente: Verbinder laufen durch.  Eine Gruppe (JD26-Teile): die Gruppe zeichnet das
+# Fünfeck mit Fläche und den Text, das Teil „Frame“ den Rahmen als reines Linien-Shape (style
+# Connector, QuickStyleType 3), damit er auch in Designs ohne Shape-Linien (Kontrast) sichtbar bleibt.
+# Dieselbe Datei liegt in uml_communication und uml_sequence.
+master: Diagram Overview
+name.de: Diagrammrahmen
+name.en: Diagram frame
+name.es: Marco de diagrama
+name.it: Cornice del diagramma
+name.fr: Cadre de diagramme
+prompt.de: Rahmen um ein Diagramm mit Art und Namen oben links. Legen Sie die Shapes hinein, er wächst mit.
+prompt.en: Frame around a diagram with its kind and name at the top left. Drop the shapes into it and it grows with them.
+prompt.es: Marco alrededor de un diagrama con su tipo y nombre arriba a la izquierda. Coloque las formas dentro y crece con ellas.
+prompt.it: Cornice attorno a un diagramma con tipo e nome in alto a sinistra. Rilascia le forme al suo interno e cresce con esse.
+prompt.fr: Cadre autour d'un diagramme avec son type et son nom en haut à gauche. Déposez-y les formes, il s'agrandit avec elles.
+keywords.de: Rahmen, Diagrammrahmen, sd, Interaktion, Container, UML
+keywords.en: frame, diagram frame, sd, interaction, container, UML
+keywords.es: marco, marco de diagrama, sd, interacción, contenedor, UML
+keywords.it: cornice, cornice del diagramma, sd, interazione, contenitore, UML
+keywords.fr: cadre, cadre de diagramme, sd, interaction, conteneur, UML
+text.de: sd Interaktion
+text.en: sd Interaction
+text.es: sd Interacción
+text.it: sd Interazione
+text.fr: sd Interaction
+
+[Shape]
+Width = 150 mm
+Width.us = 6 in
+Height = 100 mm
+Height.us = 4 in
+ObjType = 4
+TxtWidth = User.TagW
+TxtHeight = User.TagH
+TxtPinX = User.TagW*0.5
+TxtPinY = Height-User.TagH*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1.5 mm
+LeftMargin.us = 0.06 in
+RightMargin = 3 mm
+RightMargin.us = 0.12 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Frame"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "None"
+JFD_HeadingSize:                  Value = 0 mm
+                                  Value.us = 0 in
+TagH:                             Value = 7 mm
+                                  Value.us = 0.28 in
+TagW:                             Value = MIN(Width,MAX(15 mm,TEXTWIDTH(TheText)+3 mm))
+                                  Value.us = MIN(Width,MAX(0.6 in,TEXTWIDTH(TheText)+0.12 in))
+
+# das Fünfeck mit Art und Namen (vor dem Rahmen: die Gruppe zeichnet vor ihren Teilen)
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = User.TagW; Y = Height
+LineTo  X = User.TagW; Y = Height-User.TagH*0.6
+LineTo  X = User.TagW-User.TagH*0.4; Y = Height-User.TagH
+LineTo  X = 0; Y = Height-User.TagH
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Character]
+Row  Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Frame]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

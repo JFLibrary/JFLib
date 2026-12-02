@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "gltf", "script", "watch", "examples"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -88,6 +88,7 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "poly" => poly(&mut c),
             "csg" => crate::selftest_csg::csg(&mut c),
             "bevel" => crate::selftest_csg::bevel(&mut c),
+            "bounds" => bounds(&mut c),
             "gltf" => gltf_tests(&mut c),
             "script" => script(&mut c),
             "watch" => watch_tests(&mut c),
@@ -662,6 +663,34 @@ fn gltf_tests(c: &mut Ctx) {
     let mut nan = doc.clone();
     nan.meshes[0].primitives[0].positions[0][1] = f32::NAN;
     c.check(matches!(gltf::write_document(&nan), Err(gltf::Error::Invalid(_))), || "NaN was not refused".into());
+    // (third review) a primitive without triangles: refused (its accessor of count 0 made a file the reader refuses)
+    let mut empty = doc.clone();
+    empty.meshes[0].primitives[0].indices.clear();
+    c.check(matches!(gltf::write_document(&empty), Err(gltf::Error::Invalid(_))), || "a primitive without triangles was not refused".into());
+    // try_write_glb: what write_glb writes while it fits its 32-bit lengths
+    let json = br#"{"asset":{"version":"2.0"}}"#;
+    c.check(gltf::try_write_glb(json, None).ok() == Some(gltf::write_glb(json, None)), || "try_write_glb differs from write_glb".into());
+}
+
+// (third review) what took minutes or for ever: a convex of more planes than a cell may have, a bevel of many
+// segments (refused at once), and a weld whose tolerance takes in every point (a grid now)
+fn bounds(c: &mut Ctx) {
+    let t0 = plat::time_us();
+    let big = geom::sphere(0.5, 256, 128).unwrap();
+    let r = geom::Solid::from_convex(&big);
+    let us = plat::time_us().wrapping_sub(t0);
+    c.check(matches!(r, Err(geom::Error::TooBig(_))) && us < 2_000_000, || format!("a sphere of 256 x 128: {:?} in {} ms", r.as_ref().map(|s| s.cell_count()), us / 1000));
+    let t0 = plat::time_us();
+    let r = geom::bevel(&geom::cuboid(1.0, 1.0, 1.0).unwrap(), 0.05, 64, None);
+    let us = plat::time_us().wrapping_sub(t0);
+    c.check(matches!(r, Err(geom::Error::TooBig(_))) && us < 2_000_000, || format!("a bevel of 64 segments: {:?} in {} ms", r.as_ref().map(|m| m.triangle_count()), us / 1000));
+    let fine = geom::sphere(1.0, 300, 300).unwrap();
+    let t0 = plat::time_us();
+    let w = fine.weld(10.0);
+    let us = plat::time_us().wrapping_sub(t0);
+    c.check(us < 2_000_000, || format!("a weld of {} points within 10: {} points left in {} ms", fine.positions.len(), w.positions.len(), us / 1000));
+    let w = fine.weld(1e-9);
+    c.check(w.check().closed(), || "the sphere welded at 1e-9 is not closed".into());
 }
 
 // ---------------------------------------------------------------- the script host

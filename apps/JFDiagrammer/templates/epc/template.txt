@@ -1,0 +1,29 @@
+# EPK-Diagramm (VL-33, JD27): ereignisgesteuerte Prozessketten (eEPK), A4 bzw. Letter hoch
+# (Prozessketten laufen von oben nach unten), mit einem Regelsatz.  Das Auditdiagramm aus VL-33
+# braucht die Auditdiagramm-Shapes (SH-035, P3) und kommt mit ihnen.  Quellformat: ../README.md
+template: EPC Diagram
+file: epc
+name.de: EPK-Diagramm
+name.en: EPC Diagram
+name.es: Diagrama EPC
+name.it: Diagramma EPC
+name.fr: Diagramme CPE
+description.de: Ereignisgesteuerte Prozessketten mit Ereignissen, Funktionen, Konnektoren, Organisation, Daten und Systemen, mit Regeln zur Diagrammprüfung.
+description.en: Event-driven process chains with events, functions, connectors, organization, data and systems, with rules for checking the diagram.
+description.es: Cadenas de procesos dirigidas por eventos con eventos, funciones, conectores, organización, datos y sistemas, con reglas para comprobar el diagrama.
+description.it: Catene di processo guidate da eventi con eventi, funzioni, connettori, organizzazione, dati e sistemi, con regole per verificare il diagramma.
+description.fr: Chaînes de processus événementielles avec événements, fonctions, connecteurs, organisation, données et systèmes, avec des règles de vérification du diagramme.
+category: business
+order: 75
+stencils: epc, callouts
+rules: rules.txt
+starters: sample
+
+[PageSheet]
+PageWidth = 210 mm
+PageHeight = 297 mm
+PageWidth.us = 8.5 in
+PageHeight.us = 11 in
+
+[Style Normal]
+Char.Size = 8 pt

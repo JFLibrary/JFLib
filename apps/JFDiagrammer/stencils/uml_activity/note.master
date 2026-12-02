@@ -1,0 +1,69 @@
+# Notiz (UML-Kommentar) im Aktivitätsdiagramm: Kopie von uml_class/note.master (gleicher NameU,
+# gemeinsamer Master).  Ein Kasten mit Eselsohr, eine Beschriftung (JD10, msvStructureType
+# "Callout"): der gelbe Punkt zieht die Leitlinie auf das Element, zu dem die Notiz gehört.
+# include: ../uml_common/note.inc
+master: Note
+name.de: Notiz
+name.en: Note
+name.es: Nota
+name.it: Nota
+name.fr: Note
+prompt.de: Kommentar mit Eselsohr. Ziehen Sie den gelben Punkt auf das Element, zu dem er gehört.
+prompt.en: Comment with a folded corner. Drag the yellow point onto the element it belongs to.
+prompt.es: Comentario con esquina doblada. Arrastre el punto amarillo hasta el elemento al que pertenece.
+prompt.it: Commento con angolo piegato. Trascina il punto giallo sull'elemento a cui appartiene.
+prompt.fr: Commentaire avec un coin replié. Faites glisser le point jaune sur l'élément auquel il appartient.
+keywords.de: Notiz, Kommentar, Anmerkung, Hinweis, UML, Eselsohr
+keywords.en: note, comment, remark, annotation, UML, folded corner
+keywords.es: nota, comentario, observación, anotación, UML, esquina doblada
+keywords.it: nota, commento, osservazione, annotazione, UML, angolo piegato
+keywords.fr: note, commentaire, remarque, annotation, UML, coin replié
+text.de: Notiz
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+include: ../uml_common/note.inc
+
+[Part Fold]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+F:  Value = GUARD(Sheet.1!User.Fold)
+
+# die Faltkante
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.F; Y = Height
+LineTo  X = Width-User.F; Y = Height-User.F
+LineTo  X = Width; Y = Height-User.F
+
+[Part Leader]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# die Leitlinie vom Rand der Notiz zur Spitze (Koordinaten der Notiz: das Teil deckt sie)
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+MoveTo  X = Sheet.1!User.Px; Y = Sheet.1!User.Py
+LineTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay

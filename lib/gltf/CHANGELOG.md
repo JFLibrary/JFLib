@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - Scenes are read and their instances counted without walking every node once per scene (scenes x nodes; nodes without a mesh never reached the limit), and a document keeps at most 64 different notes.
+- write_document refuses a primitive without triangles (its accessor of count 0 made a file the reader refuses) and a .glb of 4 GiB or more (try_write_glb, new: write_glb cast its lengths to u32 unchecked).
 
 ### Security
 

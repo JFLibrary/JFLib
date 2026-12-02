@@ -1,0 +1,99 @@
+# Artefakt: ein Kasten mit «artifact» und dem Dokumentsymbol oben rechts (UML 2.5).  Eine Gruppe
+# (JD26-Teile): das Dokumentsymbol ist das Teil „Icon“, Linien auf der Fläche nach der
+# Kontrast-Regel (Verbinder-Liste, in Designs mit Verzierung 3 weiß wie die Trennlinien der
+# Klassen), sonst verschwände es in Designs ohne Shape-Linien.  DisplayMode 1: die Gruppe zeichnet
+# ihre Fläche hinter dem Teil (Visios Vorgabe 2 zeichnet sie davor).
+master: Artifact
+name.de: Artefakt
+name.en: Artifact
+name.es: Artefacto
+name.it: Artefatto
+name.fr: Artefact
+prompt.de: Artefakt: eine Datei, die verteilt wird (Programm, Archiv, Skript).
+prompt.en: Artifact: a file that is deployed (program, archive, script).
+prompt.es: Artefacto: un archivo que se despliega (programa, archivo comprimido, script).
+prompt.it: Artefatto: un file che viene distribuito (programma, archivio, script).
+prompt.fr: Artefact : un fichier déployé (programme, archive, script).
+keywords.de: Artefakt, Datei, Programm, Archiv, Paket, UML
+keywords.en: artifact, file, program, archive, package, UML
+keywords.es: artefacto, archivo, programa, comprimido, paquete, UML
+keywords.it: artefatto, file, programma, archivio, pacchetto, UML
+keywords.fr: artefact, fichier, programme, archive, paquet, UML
+text.de: «artifact»\nanwendung.jar
+text.en: «artifact»\napplication.jar
+text.es: «artifact»\naplicacion.jar
+text.it: «artifact»\napplicazione.jar
+text.fr: «artifact»\napplication.jar
+
+[Shape]
+Width = 45 mm
+Width.us = 1.75 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+DisplayMode = 1
+TxtWidth = Width-User.Icon-4 mm
+TxtWidth.us = Width-User.Icon-0.16 in
+TxtHeight = Height
+TxtPinX = TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "UML;Artifact"
+# das Dokumentsymbol: 5 x 6 mm, 2 mm vom Rand oben rechts; (Ix, Iy) die linke untere Ecke
+Icon:                Value = 5 mm
+                     Value.us = 0.2 in
+Ix:                  Value = Width-User.Icon-2 mm
+                     Value.us = Width-User.Icon-0.08 in
+Iy:                  Value = Height-User.Icon*1.2-2 mm
+                     Value.us = Height-User.Icon*1.2-0.08 in
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+
+# das Dokumentsymbol mit Eselsohr, so groß wie es ist (Icon x 1,2 Icon)
+[Part Icon]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.Icon)
+Height = GUARD(Sheet.1!User.Icon*1.2)
+PinX = GUARD(Sheet.1!User.Ix+Sheet.1!User.Icon*0.5)
+PinY = GUARD(Sheet.1!User.Iy+Sheet.1!User.Icon*0.6)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-Width*0.4
+LineTo  X = Width*0.6; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height
+LineTo  X = Width*0.6; Y = Height-Width*0.4
+LineTo  X = Width; Y = Geometry2.Y2

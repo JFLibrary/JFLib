@@ -1,0 +1,51 @@
+# Zustand: ein Kasten mit gerundeten Ecken (UML 2.5).
+master: State
+name.de: Zustand
+name.en: State
+name.es: Estado
+name.it: Stato
+name.fr: État
+prompt.de: Zustand eines Objekts. Der Name steht im Kasten.
+prompt.en: State of an object. The name is in the box.
+prompt.es: Estado de un objeto. El nombre está en el cuadro.
+prompt.it: Stato di un oggetto. Il nome è nel riquadro.
+prompt.fr: État d'un objet. Le nom est dans la boîte.
+keywords.de: Zustand, Status, Zustandsautomat, Zustandsdiagramm, UML
+keywords.en: state, status, state machine, statechart, UML
+keywords.es: estado, situación, máquina de estados, diagrama de estados, UML
+keywords.it: stato, condizione, macchina a stati, diagramma di stato, UML
+keywords.fr: état, statut, machine à états, diagramme d'états, UML
+text.de: Zustand
+text.en: State
+text.es: Estado
+text.it: Stato
+text.fr: État
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "UML;State"
+R:                   Value = MIN(5 mm,Width*0.3,Height*0.3)
+                     Value.us = MIN(0.2 in,Width*0.3,Height*0.3)
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo   X = Width; Y = User.R; A = User.R*0.29289322
+LineTo  X = Width; Y = Height-User.R
+ArcTo   X = Width-User.R; Y = Height; A = User.R*0.29289322
+LineTo  X = User.R; Y = Height
+ArcTo   X = 0; Y = Height-User.R; A = User.R*0.29289322
+LineTo  X = 0; Y = User.R
+ArcTo   X = Geometry1.X1; Y = Geometry1.Y1; A = User.R*0.29289322
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

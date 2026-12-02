@@ -33,7 +33,7 @@ expect button:"Scheitelpunkt 4" missing
 # the second shape moves down: the upright piece stays where it was dragged
 drag 900,580 900,640
 expect listitem:"Sheet.5" selected
-expect listitem:"Sheet.6" rect 576 424 251 204
+expect listitem:"Sheet.6" rect 576 424 251 205
 click 760,625
 expect listitem:"Sheet.6" selected
 expect button:"Scheitelpunkt 2" rect 646 429 10 10
@@ -41,13 +41,13 @@ expect button:"Scheitelpunkt 3" rect 646 620 10 10
 expect button:"Mittelpunkt 4" rect 734 620 10 10
 # the last piece dragged up: a stub at the second shape, then a jog
 drag button:"Mittelpunkt 4" 760,600
-expect listitem:"Sheet.6" rect 576 424 251 204
+expect listitem:"Sheet.6" rect 576 424 251 205
 expect button:"Scheitelpunkt 3" rect 646 595 10 10
 expect button:"Scheitelpunkt 4" rect 813 595 10 10
 expect button:"Scheitelpunkt 5" rect 813 620 10 10
 shot build/JFDiagrammer-route-segment.png
 key ctrl+z
-expect listitem:"Sheet.6" rect 576 424 251 204
+expect listitem:"Sheet.6" rect 576 424 251 205
 expect button:"Scheitelpunkt 4" missing
 # the line tool: Ctrl + click on the last piece adds a vertex, Del removes it
 cmd 4406
@@ -64,7 +64,7 @@ expect button:"Scheitelpunkt 4" missing
 expect button:"Mittelpunkt 4" rect 734 620 10 10
 # Verbinder zurücksetzen: laid anew, an L again
 cmd 5638
-expect listitem:"Sheet.6" rect 576 424 251 204
+expect listitem:"Sheet.6" rect 576 424 251 205
 expect button:"Scheitelpunkt 1" rect 571 620 10 10
 expect button:"Scheitelpunkt 2" missing
 key ctrl+z

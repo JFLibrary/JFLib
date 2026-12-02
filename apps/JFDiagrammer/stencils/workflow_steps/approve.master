@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Genehmigen (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (approve.svg)
+master: Approve
+name.de: Genehmigen
+name.en: Approve
+name.es: Aprobar
+name.it: Approvare
+name.fr: Approuver
+prompt.de: Etwas wird geprüft und genehmigt.
+prompt.en: Something is checked and approved.
+prompt.es: Algo se revisa y se aprueba.
+prompt.it: Qualcosa viene verificato e approvato.
+prompt.fr: Quelque chose est vérifié et approuvé.
+keywords.de: genehmigen, freigeben, zustimmen, Haken, Dokument
+keywords.en: approve, release, accept, check mark, document
+keywords.es: aprobar, autorizar, aceptar, marca, documento
+keywords.it: approvare, autorizzare, accettare, spunta, documento
+keywords.fr: approuver, valider, accepter, coche, document
+text.de: Genehmigen
+text.en: Approve
+text.es: Aprobar
+text.it: Approvare
+text.fr: Approuver
+line_style: Connector
+svg: approve.svg
+include: ../workflow_common/icon.inc

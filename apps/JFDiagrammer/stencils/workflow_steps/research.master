@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Recherche (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (research.svg)
+master: Research
+name.de: Recherche
+name.en: Research
+name.es: Investigación
+name.it: Ricerca
+name.fr: Recherche
+prompt.de: Informationen werden gesucht und gesammelt.
+prompt.en: Information is looked up and gathered.
+prompt.es: Se busca y se reúne información.
+prompt.it: Si cercano e raccolgono informazioni.
+prompt.fr: On cherche et rassemble des informations.
+keywords.de: Recherche, recherchieren, nachschlagen, Forschung, Buch, Lupe
+keywords.en: research, look up, study, book, magnifier
+keywords.es: investigación, investigar, consultar, estudio, libro, lupa
+keywords.it: ricerca, cercare, consultare, studio, libro, lente d'ingrandimento
+keywords.fr: recherche, rechercher, consulter, étude, livre, loupe
+text.de: Recherche
+text.en: Research
+text.es: Investigación
+text.it: Ricerca
+text.fr: Recherche
+line_style: Connector
+svg: research.svg
+include: ../workflow_common/icon.inc

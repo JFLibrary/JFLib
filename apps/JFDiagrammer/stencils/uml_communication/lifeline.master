@@ -1,0 +1,45 @@
+# Lebenslinie (Kommunikationsdiagramm): ein Kasten mit dem Namen des Teilnehmers.
+master: Lifeline
+name.de: Lebenslinie
+name.en: Lifeline
+name.es: Línea de vida
+name.it: Linea di vita
+name.fr: Ligne de vie
+prompt.de: Teilnehmer der Kommunikation: ein Objekt mit Namen und Klasse (name : Klasse).
+prompt.en: Participant of the communication: an object with name and class (name : Class).
+prompt.es: Participante de la comunicación: un objeto con nombre y clase (nombre : Clase).
+prompt.it: Partecipante alla comunicazione: un oggetto con nome e classe (nome : Classe).
+prompt.fr: Participant de la communication : un objet avec nom et classe (nom : Classe).
+keywords.de: Lebenslinie, Objekt, Teilnehmer, Kommunikation, Instanz, UML
+keywords.en: lifeline, object, participant, communication, instance, UML
+keywords.es: línea de vida, objeto, participante, comunicación, instancia, UML
+keywords.it: linea di vita, oggetto, partecipante, comunicazione, istanza, UML
+keywords.fr: ligne de vie, objet, participant, communication, instance, UML
+text.de: :Objekt
+text.en: :Object
+text.es: :Objeto
+text.it: :Oggetto
+text.fr: :Objet
+
+[Shape]
+Width = 35 mm
+Width.us = 1.5 in
+Height = 12 mm
+Height.us = 0.5 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Lifeline"
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

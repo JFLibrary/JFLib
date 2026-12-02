@@ -1,0 +1,44 @@
+# Schlüsselattribut (Chen): Ellipse, der Name unterstrichen (Character Style 4).
+master: Primary Key Attribute
+name.de: Primärschlüsselattribut
+name.en: Primary key attribute
+name.es: Atributo de clave principal
+name.it: Attributo chiave primaria
+name.fr: Attribut de clé primaire
+prompt.de: Schlüsselattribut: eine Ellipse mit unterstrichenem Namen.
+prompt.en: Key attribute: an ellipse with the name underlined.
+prompt.es: Atributo clave: una elipse con el nombre subrayado.
+prompt.it: Attributo chiave: un'ellisse con il nome sottolineato.
+prompt.fr: Attribut clé : une ellipse avec le nom souligné.
+keywords.de: Primärschlüssel, Schlüsselattribut, unterstrichen, Chen, Datenbank
+keywords.en: primary key, key attribute, underlined, Chen, database
+keywords.es: clave principal, atributo clave, subrayado, Chen, base de datos
+keywords.it: chiave primaria, attributo chiave, sottolineato, Chen, database
+keywords.fr: clé primaire, attribut clé, souligné, Chen, base de données
+text.de: Schlüssel
+text.en: Key
+text.es: Clave
+text.it: Chiave
+text.fr: Clé
+
+[Shape]
+Width = 35 mm
+Height = 15 mm
+Width.us = 1.5 in
+Height.us = 0.625 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 4

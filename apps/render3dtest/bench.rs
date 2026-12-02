@@ -18,6 +18,10 @@
 //
 //   render3dtest --bench-upload              per class: the CPU's mip levels (render3d::mip_chain), add_texture
 //                                            and the GPU's copies until done, for exact and resampled sizes
+//   render3dtest --bench-blend                2000 small blended plates without and with one blended grid of
+//                                            about 300 000 indices: the frame on the GPU (third review: every
+//                                            blended instance draws the largest blended mesh's vertices; 0.74
+//                                            against 35 ms on an RTX 2070 Super, 2026-11-29)
 //   render3dtest --bench-gltf [--nodes N] [--vertices V]   a .glb made here (N nodes over 4 meshes, or one mesh
 //                                            of V vertices): writing, gltf::load, the process's memory before
 //                                            and after, gltf::upload, Scene::add
@@ -566,6 +570,74 @@ pub fn bench_upload() -> i32 {
             out(&format!("RESULT upload w={w} h={h} srgb={srgb} class={size} levels={levels:.3} add={add:.3} gpu={all:.3} bytes={bytes}"));
         }
     }
+    (t.fails > 0) as i32
+}
+
+/// --bench-blend: (third review) the blended draw gives every blended instance as many vertices as the largest blended
+/// mesh has indices: 2000 small blended plates in view, then the same with one blended grid of about 300 000 indices
+/// besides them (in view too).  The frame on the GPU (submit to done, 1280 x 720), the median of 15 after 3
+pub fn bench_blend() -> i32 {
+    use crate::common::{Described, Geo, Off, Spec, described_in, plate};
+    let mut t = T { fails: 0, validate: false, inst: None };
+    let Some(g) = setup(&mut t) else { return (t.fails > 0) as i32 };
+    let Some(dev) = t.res(g.adapter.create_device(&DeviceDesc::DEFAULT), "device") else { return 1 };
+    let (w, h) = (1280u32, 720u32);
+    let aspect = w as f64 / h as f64;
+    let side = 224u32;
+    let mut grid = Geo { pos: Vec::new(), nrm: Vec::new(), uv: Vec::new(), idx: Vec::new() };
+    for y in 0..side {
+        for x in 0..side {
+            let (u, v) = (x as f32 / (side - 1) as f32, y as f32 / (side - 1) as f32);
+            grid.pos.push([u - 0.5, v - 0.5, 0.0]);
+            grid.nrm.push([0.0, 0.0, 1.0]);
+            grid.uv.push([u, v]);
+        }
+    }
+    for y in 0..side - 1 {
+        for x in 0..side - 1 {
+            let (a, b, c, d) = (y * side + x, y * side + x + 1, (y + 1) * side + x, (y + 1) * side + x + 1);
+            grid.idx.extend_from_slice(&[a, b, d, a, d, c]);
+        }
+    }
+    let big_indices = grid.idx.len();
+    let mut blend = render3d::MaterialDesc::new(Material { base_color: [0.3, 0.6, 0.9, 0.4], roughness: 0.6, ..Material::color(0.3, 0.6, 0.9) });
+    blend.blend = true;
+    let cam = Camera::look_at([0.0, 0.0, 12.0], [0.0, 0.0, 0.0], [0.0, 1.0, 0.0], 1.0, aspect, 0.1, 200.0);
+    let mut rng = Rng(23);
+    let small: Vec<Spec> = (0..2000)
+        .map(|_| Spec { mesh: 0, material: 0, pos: [rng.range(-9.0, 9.0) as f64, rng.range(-5.0, 5.0) as f64, rng.range(-6.0, 2.0) as f64], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.3, 0.3, 0.3] })
+        .collect();
+    let mut medians = Vec::new();
+    for with_big in [false, true] {
+        let mut d: Described = (vec![plate(), grid.clone()], Vec::new(), Vec::new());
+        for s in &small {
+            d.2.push((Spec { ..*s }, blend.clone()));
+        }
+        if with_big {
+            d.2.push((Spec { mesh: 1, material: 0, pos: [0.0, 0.0, -8.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [6.0, 4.0, 1.0] }, blend.clone()));
+        }
+        let Some(mut r) = t.res(Renderer::new(&dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new") else { return 1 };
+        let Some((mut sc, _)) = t.res(described_in(&mut r, &d, &cam, &Sun::DEFAULT), "scene") else { return 1 };
+        let Some(mut off) = t.res(Off::new(&dev, w, h, Format::Rgba8Unorm), "target") else { return 1 };
+        let mut ms = Vec::new();
+        for f in 0..18 {
+            let t0 = plat::time_us();
+            let Some(id) = t.res(off.submit_clear(&mut r, &mut sc, [0.0, 0.0, 0.0, 1.0]), "frame") else { return 1 };
+            if !t.res(dev.wait(id, 60_000_000_000), "wait").unwrap_or(false) {
+                out("the GPU did not finish a frame within 60 s");
+                return 1;
+            }
+            if f >= 3 {
+                ms.push((plat::time_us() - t0) as f64 / 1000.0);
+            }
+        }
+        ms.sort_by(|a, b| a.total_cmp(b));
+        let med = ms[ms.len() / 2];
+        out(&format!("blend: 2000 small plates{}: {med:.2} ms a frame (median of {})",
+                     if with_big { format!(" and a grid of {big_indices} indices") } else { alloc::string::String::new() }, ms.len()));
+        medians.push(med);
+    }
+    out(&format!("blend: the grid makes the frame {:.1} times as long", medians[1] / medians[0].max(1e-3)));
     (t.fails > 0) as i32
 }
 

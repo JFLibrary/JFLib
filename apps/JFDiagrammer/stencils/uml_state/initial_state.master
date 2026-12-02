@@ -1,0 +1,38 @@
+# Anfangszustand: ein gefüllter Kreis (in der Linienfarbe).
+master: Initial state
+name.de: Anfangszustand
+name.en: Initial state
+name.es: Estado inicial
+name.it: Stato iniziale
+name.fr: État initial
+prompt.de: Anfangszustand: hier beginnt der Zustandsautomat.
+prompt.en: Initial state: the state machine starts here.
+prompt.es: Estado inicial: aquí empieza la máquina de estados.
+prompt.it: Stato iniziale: qui inizia la macchina a stati.
+prompt.fr: État initial : la machine à états commence ici.
+keywords.de: Anfangszustand, Start, Beginn, Punkt, Zustandsautomat, UML
+keywords.en: initial state, start, begin, dot, state machine, UML
+keywords.es: estado inicial, inicio, comienzo, punto, máquina de estados, UML
+keywords.it: stato iniziale, inizio, avvio, punto, macchina a stati, UML
+keywords.fr: état initial, départ, début, point, machine à états, UML
+
+[Shape]
+Width = 8 mm
+Width.us = 0.3 in
+Height = 8 mm
+Height.us = 0.3 in
+ObjType = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+
+[User]
+msvShapeCategories:  Value = "UML;InitialState"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

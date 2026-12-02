@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Finanzwesen (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (finance.svg)
+master: Finance
+name.de: Finanzwesen
+name.en: Finance
+name.es: Finanzas
+name.it: Finanza
+name.fr: Finance
+prompt.de: Das Finanzwesen plant und steuert das Geld des Unternehmens.
+prompt.en: Finance plans and manages the company's money.
+prompt.es: El departamento financiero planifica y gestiona el dinero de la empresa.
+prompt.it: Il reparto finanza pianifica e gestisce il denaro dell'azienda.
+prompt.fr: Le service financier planifie et gère l'argent de l'entreprise.
+keywords.de: Finanzen, Finanzwesen, Controlling, Budget, Geld, Münzen
+keywords.en: finance, financial planning, controlling, budget, money, coins
+keywords.es: finanzas, planificación financiera, control de gestión, presupuesto, dinero, monedas
+keywords.it: finanza, pianificazione finanziaria, controllo di gestione, budget, denaro, monete
+keywords.fr: finance, planification financière, contrôle de gestion, budget, argent, pièces
+text.de: Finanzwesen
+text.en: Finance
+text.es: Finanzas
+text.it: Finanza
+text.fr: Finance
+line_style: Connector
+svg: finance.svg
+include: ../workflow_common/icon.inc

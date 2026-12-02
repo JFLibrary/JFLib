@@ -1,0 +1,139 @@
+# Komponente: ein Kasten mit dem Komponentensymbol oben rechts (kleiner Kasten mit zwei Laschen,
+# UML 2.5); ein Container für ihre Teile, der Name im Kopf.  Eine Gruppe (JD26-Teile): das Symbol ist
+# das Teil „Icon“, Linien auf der Fläche nach der Kontrast-Regel (Verbinder-Liste, in Designs mit
+# Verzierung 3 weiß wie die Trennlinien der Klassen), sonst verschwände es in Designs ohne
+# Shape-Linien.  Die linke Kante des Symbols ist an den Laschen unterbrochen, damit keine Linie
+# durch sie läuft.  DisplayMode 1: die Gruppe zeichnet ihre Fläche hinter dem Teil (Visios Vorgabe 2
+# zeichnet sie davor und verdeckte das Symbol).
+master: Component
+name.de: Komponente
+name.en: Component
+name.es: Componente
+name.it: Componente
+name.fr: Composant
+prompt.de: Komponente: ein austauschbarer Teil des Systems mit Schnittstellen. Legen Sie Teile hinein.
+prompt.en: Component: a replaceable part of the system with interfaces. Drop parts into it.
+prompt.es: Componente: una parte sustituible del sistema con interfaces. Coloque partes dentro.
+prompt.it: Componente: una parte sostituibile del sistema con interfacce. Rilascia le parti al suo interno.
+prompt.fr: Composant : une partie remplaçable du système avec des interfaces. Déposez-y des parties.
+keywords.de: Komponente, Modul, Baustein, Bibliothek, Dienst, UML
+keywords.en: component, module, building block, library, service, UML
+keywords.es: componente, módulo, bloque, biblioteca, servicio, UML
+keywords.it: componente, modulo, blocco, libreria, servizio, UML
+keywords.fr: composant, module, brique, bibliothèque, service, UML
+text.de: Komponente
+text.en: Component
+text.es: Componente
+text.it: Componente
+text.fr: Composant
+
+[Shape]
+Width = 60 mm
+Width.us = 2.5 in
+Height = 30 mm
+Height.us = 1.25 in
+ObjType = 1
+DisplayMode = 1
+TxtWidth = Width-User.Icon*2.4-4 mm
+TxtWidth.us = Width-User.Icon*2.4-0.16 in
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Component"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = GUARD(MAX(10 mm,TEXTHEIGHT(TheText,TxtWidth)))
+                                  Value.us = GUARD(MAX(0.4 in,TEXTHEIGHT(TheText,TxtWidth)))
+# das Symbol: Körper 6 x 4,8 mm, 2 mm vom Rand oben rechts, Laschen 2,4 x 1,2 mm; (Ix, Iy) ist die
+# linke untere Ecke des Körpers
+Icon:                             Value = 6 mm
+                                  Value.us = 0.24 in
+Ix:                               Value = Width-User.Icon-2 mm
+                                  Value.us = Width-User.Icon-0.08 in
+Iy:                               Value = Height-User.Icon*0.8-2 mm
+                                  Value.us = Height-User.Icon*0.8-0.08 in
+
+# der Kasten
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1
+
+
+# das Symbol, so groß wie es ist (1,2 x 0,8 Icon); darin Körper ab x = Height*0.25, Laschen bis
+# x = Height*0.5, unten bei 0,15..0,4 und oben bei 0,6..0,85 der Höhe
+[Part Icon]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.Icon*1.2)
+Height = GUARD(Sheet.1!User.Icon*0.8)
+PinX = GUARD(Sheet.1!User.Ix+Sheet.1!User.Icon*0.4)
+PinY = GUARD(Sheet.1!User.Iy+Sheet.1!User.Icon*0.4)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# der Körper, links an den Laschen unterbrochen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height*0.25; Y = Height*0.15
+LineTo  X = Height*0.25; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Height*0.25; Y = Height
+LineTo  X = Height*0.25; Y = Height*0.85
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height*0.25; Y = Height*0.4
+LineTo  X = Height*0.25; Y = Height*0.6
+
+# die Laschen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.15
+LineTo  X = Height*0.5; Y = Height*0.15
+LineTo  X = Height*0.5; Y = Height*0.4
+LineTo  X = 0; Y = Height*0.4
+LineTo  X = Geometry3.X1; Y = Geometry3.Y1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Height*0.5; Y = Height*0.6
+LineTo  X = Height*0.5; Y = Height*0.85
+LineTo  X = 0; Y = Height*0.85
+LineTo  X = Geometry4.X1; Y = Geometry4.Y1

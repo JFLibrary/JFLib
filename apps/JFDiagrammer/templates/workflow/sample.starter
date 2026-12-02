@@ -1,0 +1,43 @@
+# Startdiagramm „Beispiel: Rechnung bezahlen“ (VL-23): eine Rechnung geht von der Buchhaltung
+# über die Freigabe zur Bank; die Symbole sind mit dynamischen Verbindern verbunden.
+starter: sample
+name.de: Beispiel: Rechnung bezahlen
+name.en: Sample: Paying an invoice
+name.es: Ejemplo: pagar una factura
+name.it: Esempio: pagare una fattura
+name.fr: Exemple : payer une facture
+description.de: Ein kleiner Ablauf von der Rechnung bis zur Überweisung, zum Abwandeln.
+description.en: A small workflow from the invoice to the transfer, to adapt.
+description.es: Un pequeño flujo desde la factura hasta la transferencia, para adaptar.
+description.it: Un piccolo flusso dalla fattura al bonifico, da adattare.
+description.fr: Un petit flux de la facture au virement, à adapter.
+
+[Shapes]
+start:  Stencil = "workflow_steps"; Master = "Start"
+        PinX = 30 mm; PinY = 130 mm; PinX.us = 1.2 in; PinY.us = 5.2 in
+bill:   Stencil = "workflow_objects"; Master = "Document"
+        PinX = 75 mm; PinY = 130 mm; PinX.us = 3 in; PinY.us = 5.2 in
+        Text.de = "Rechnung"; Text.en = "Invoice"; Text.es = "Factura"
+        Text.it = "Fattura"; Text.fr = "Facture"
+acc:    Stencil = "departments"; Master = "Accounting"
+        PinX = 120 mm; PinY = 130 mm; PinX.us = 4.8 in; PinY.us = 5.2 in
+ok:     Stencil = "workflow_steps"; Master = "Approve"
+        PinX = 165 mm; PinY = 130 mm; PinX.us = 6.6 in; PinY.us = 5.2 in
+        Text.de = "Freigeben"; Text.en = "Approve"; Text.es = "Aprobar"
+        Text.it = "Approvare"; Text.fr = "Approuver"
+bank:   Stencil = "departments"; Master = "Bank"
+        PinX = 210 mm; PinY = 130 mm; PinX.us = 8.4 in; PinY.us = 5.2 in
+        Text.de = "Überweisen"; Text.en = "Transfer"; Text.es = "Transferir"
+        Text.it = "Bonificare"; Text.fr = "Virer"
+end:    Stencil = "workflow_steps"; Master = "End"
+        PinX = 255 mm; PinY = 130 mm; PinX.us = 10.2 in; PinY.us = 5.2 in
+c1:     From = "start"; To = "bill"
+c2:     From = "bill"; To = "acc"
+c3:     From = "acc"; To = "ok"
+c4:     From = "ok"; To = "bank"
+c5:     From = "bank"; To = "end"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 230 mm; PinY = 180 mm; PinX.us = 9.2 in; PinY.us = 7.2 in
+        Width = 90 mm; Height = 30 mm; Width.us = 3.6 in; Height.us = 1.2 in
+        Text.de = "Tipp: Ziehen Sie Shapes aus der Seitenleiste auf die Seite und verbinden Sie sie. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag shapes from the Shapes panel onto the page and connect them. You can delete this note."; Text.es = "Consejo: arrastre formas desde el panel Formas a la página y conéctelas. Puede eliminar esta nota."
+        Text.it = "Suggerimento: trascinare le forme dal riquadro Forme sulla pagina e collegarle. È possibile eliminare questa nota."; Text.fr = "Astuce : faites glisser des formes du volet Formes sur la page et reliez-les. Vous pouvez supprimer cette note."

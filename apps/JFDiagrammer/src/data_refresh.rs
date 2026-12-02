@@ -199,14 +199,25 @@ fn native(path: &str) -> String {
 // new command
 fn relinked(doc: &Document, rs: &Recordset, path: &str) -> Option<(Option<Connection>, Recordset)> {
     let path = native(path);
-    let (cs, cmd) = match data::source_of(&doc.data, rs) {
-        Source::Excel { table, header, .. } => data::excel_connection(&path, &table, header),
-        Source::Text { header, .. } => data::text_connection(&path, header),
+    let (cs, cmd, excel) = match data::source_of(&doc.data, rs) {
+        Source::Excel { table, header, .. } => {
+            let (cs, cmd) = data::excel_connection(&path, &table, header);
+            (cs, cmd, true)
+        }
+        Source::Text { header, .. } => {
+            let (cs, cmd) = data::text_connection(&path, header);
+            (cs, cmd, false)
+        }
         Source::Other => return None,
     };
     let conn = rs.connection.and_then(|id| doc.data.connections.iter().find(|c| c.id == id)).map(|c| {
         let mut c = c.clone();
         c.connection_string = Some(cs);
+        // FileName follows the file: a workbook's always (as Visio writes it), another only
+        // when it named one
+        if excel || !c.file_name.is_empty() {
+            c.file_name = path.clone();
+        }
         // the connection's own command only when no other recordset reads through it
         let shared = doc.data.recordsets.iter().any(|r| r.id != rs.id && r.connection == rs.connection);
         if c.command.is_some() && !shared {

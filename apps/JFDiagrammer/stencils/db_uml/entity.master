@@ -1,0 +1,63 @@
+# Entität (UML-Datenbanknotation): eine Liste wie die UML-Klasse mit «table» im Kopf.
+master: Entity
+name.de: Entität
+name.en: Entity
+name.es: Entidad
+name.it: Entità
+name.fr: Entité
+prompt.de: Entität als UML-Klasse mit «table»: Primärschlüssel über der Trennlinie, dann die Spalten. Weitere Spalten über die Einfügemarken.
+prompt.en: Entity as a UML class with «table»: the primary key above the separator, then the columns. Add columns with the insert marks.
+prompt.es: Entidad como clase UML con «table»: la clave principal sobre el separador y luego las columnas. Añada columnas con las marcas de inserción.
+prompt.it: Entità come classe UML con «table»: la chiave primaria sopra il separatore, poi le colonne. Aggiungi colonne con i segni d'inserimento.
+prompt.fr: Entité comme classe UML avec «table» : la clé primaire au-dessus du séparateur, puis les colonnes. Ajoutez des colonnes avec les repères d'insertion.
+keywords.de: Entität, Tabelle, Datenbank, Relation, Datenmodell, ER
+keywords.en: entity, table, database, relation, data model, ER
+keywords.es: entidad, tabla, base de datos, relación, modelo de datos, ER
+keywords.it: entità, tabella, database, relazione, modello dati, ER
+keywords.fr: entité, table, base de données, relation, modèle de données, ER
+text.de: «table»\nEntität
+text.en: «table»\nEntity
+text.es: «table»\nEntidad
+text.it: «table»\nEntità
+text.fr: «table»\nEntité
+include: ../uml_common/classifier.inc
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+
+[User]
+msvShapeCategories:               Value = "Database;DbEntity"
+msvSDContainerRequiredCategories: Value = "DbListItem"
+msvSDListRequiredCategories:      Value = "DbListItem"
+msvSDListItemMaster:              Value = USE("Attribute")
+msvSDListItemMaster1:             Value = USE("Primary Key Attribute")
+msvSDListItemMaster2:             Value = USE("Primary Key Separator")
+msvSDListItemMaster3:             Value = USE("Attribute")
+msvSDListItemMaster4:             Value = USE("Attribute")
+
+[Part Heading]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Bottom"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0

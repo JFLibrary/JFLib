@@ -38,6 +38,9 @@
 //   menu_cmd(cmd) -> EV   menu_sep()    a row for a command (queues it), a separator
 //   menu_list(base, rows)               the rows of the Mi::List with that base (the asm's
 //                                       app-owned STRLIST buffer)
+//   menu_list_flags(base, flags)        (JD27) ML_* per row, after menu_list: ML_CHILD rows go
+//                                       into the submenu of the row before them (Visio's
+//                                       FlyoutChild), ML_SEP draws a separator above a row
 // Drop-down controls:
 //   dropdown_button(id, label) -> EV    button with a chevron; opens popup `id` (EV_OPEN)
 //   split_button(id, label) -> EV       EV_ACT from the main part; the chevron part
@@ -57,7 +60,8 @@
 //
 // Ids: a menu's popup id is a hash of the menu's address (menu_pid), the menu bar's item
 // ids a hash of the bar's address -- like the asm, whose dumps therefore show other
-// numbers for them.
+// numbers for them.  (JD27) The submenu of a Mi::List row has a popup id of its own range
+// 0xF... (list_sub_pid: the list's base and the row), never one of menu_pid's 0xB....
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -139,7 +143,8 @@ pub enum Mi {
     /// MI_LIST base, max, "placeholder": one row per string of the rows set with
     /// Ui::menu_list(base, ..) (at most max); row k runs App::command(base + k, 0) and has
     /// the widget id base + k, checked or disabled by cmd_state(base + k, CF_*) like a command;
-    /// no rows: the placeholder as a disabled row ("" = none)  (U1)
+    /// no rows: the placeholder as a disabled row ("" = none)  (U1).  Ui::menu_list_flags puts
+    /// rows into submenus of other rows and separators between them (JD27)
     List(u32, u16, &'static str),
 }
 
@@ -215,6 +220,9 @@ pub(crate) struct S {
     pub(crate) lists: Vec<(u32, Vec<String>)>,
     /// what an empty Mi::List says instead of its placeholder (by base id; "": the placeholder)
     pub(crate) list_empty: Vec<(u32, String)>,
+    /// (JD27) the ML_* flags of the Mi::List rows by base id (menu_list_flags; menu_list
+    /// clears them)
+    list_flags: Vec<(u32, Vec<u8>)>,
     /// (form.rs) the one-menu bars of compact menu bars, by the address of the bar
     compact: Vec<((usize, usize), &'static [Mi])>,
     /// (plat::sysmenu) the pass whose main window gave the system's menu bar its menus
@@ -350,6 +358,24 @@ fn menu_pid(menu: &'static [Mi], salt: u32) -> u32 {
     let a = (menu.as_ptr() as usize as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     let e = ((a >> 32) as u32) ^ salt.wrapping_mul(0x045D_9F3B);
     (e & 0x0FFF_FF00) | 0xB000_0000
+}
+
+/// (JD27) list_sub_pid(base, k) -> popup id of the submenu of row k of the Mi::List with that
+/// base: 0xF..., the same in every pass, never a menu_pid (0xB...), a menu bar's (0xC...) or a
+/// combo box's (0xD...) id, its content box (^ BOXID_XOR: 0x9...) none of theirs either; one per
+/// row of a list (only rows 256 apart in one list would share one)
+fn list_sub_pid(base: u32, k: u32) -> u32 {
+    let a = (base as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    (((a >> 32) as u32) & 0x0FFF_F000) | ((k & 0xFF) << 4) | 0xF000_0004
+}
+
+/// (JD27) a row of a Mi::List as the menus show it: row k of the list, a separator above it
+/// (ML_SEP; never above the first row), the rows of its submenu (ML_CHILD: row, separator
+/// above; a row with a submenu opens it and runs no command of its own)
+pub(crate) struct LRow {
+    pub(crate) k: usize,
+    pub(crate) sep: bool,
+    pub(crate) kids: Vec<(usize, bool)>,
 }
 
 // mnem_find(mnemonics, vk) -> index or -1
@@ -1392,6 +1418,57 @@ impl Ui {
             Some(e) => e.1 = v,
             None => l.push((base, v)),
         }
+        // (JD27) new rows are flat until menu_list_flags says otherwise
+        if let Some(e) = self.m.popup.list_flags.iter_mut().find(|e| e.0 == base) {
+            e.1.clear();
+        }
+    }
+
+    /// (JD27) the ML_* flags of the rows of the Mi::List menus with this base id, set after
+    /// menu_list (which clears them; flags[k] for row k, rows past the end of `flags`: 0).
+    /// ML_CHILD: row k goes into the submenu of the nearest row before it without ML_CHILD --
+    /// that row shows a chevron, opens its submenu as an MI_SUB row does (hover, click, Enter,
+    /// Right; not while it is disabled) and runs no command itself; the submenu's rows run
+    /// App::command(base + k, 0) with their cmd_state as other rows; ML_CHILD rows before every
+    /// row without it stay plain rows.  ML_SEP: a separator line above the row (not above the
+    /// first row of the list or of a submenu).  Visio's FlyoutChild and BeginGroup of a shape's
+    /// Actions rows.
+    #[cfg_attr(jfgui_dev, track_caller)]
+    pub fn menu_list_flags(&mut self, base: u32, flags: &[u8]) {
+        let _src = self.src_scope();
+        let l = &mut self.m.popup.list_flags;
+        match l.iter_mut().find(|e| e.0 == base) {
+            Some(e) => {
+                e.1.clear();
+                e.1.extend_from_slice(flags);
+            }
+            None => l.push((base, flags.to_vec())),
+        }
+    }
+
+    // (JD27) list_rows(base, max) -> (the strings of the Mi::List with that base, its rows as the
+    // menus show them): the rows end at the first empty string or after `max`; ML_CHILD rows go to
+    // the row before them that has no ML_CHILD, those before every such row stay plain rows
+    pub(crate) fn list_rows(&self, base: u32, max: u16) -> (Vec<String>, Vec<LRow>) {
+        let s = &self.m.popup;
+        let items: Vec<String> = s.lists.iter().find(|e| e.0 == base).map_or(Vec::new(), |e| e.1.clone());
+        let n = items.iter().take(max as usize).take_while(|r| !r.is_empty()).count();
+        let lf: &[u8] = s.list_flags.iter().find(|e| e.0 == base).map_or(&[], |e| e.1.as_slice());
+        let mut out: Vec<LRow> = Vec::new();
+        let mut parent = false; // a row without ML_CHILD came: the ML_CHILD rows after it are its
+        for k in 0..n {
+            let f = lf.get(k).copied().unwrap_or(0);
+            if f & ML_CHILD != 0 && parent {
+                if let Some(p) = out.last_mut() {
+                    let sep = f & ML_SEP != 0 && !p.kids.is_empty();
+                    p.kids.push((k, sep));
+                    continue;
+                }
+            }
+            parent |= f & ML_CHILD == 0;
+            out.push(LRow { k, sep: f & ML_SEP != 0 && !out.is_empty(), kids: Vec::new() });
+        }
+        (items, out)
     }
 
     // row_mnemonic(rec) -> mnemonic of a menu record's label (0 = none)
@@ -1413,6 +1490,10 @@ impl Ui {
         // the open submenu with its row: built after this menu, so it lies on top of the later
         // rows (a phone's submenu overlaps its menu) and outside the scroll view of a tall menu
         let mut open_sub: Option<(&'static [Mi], u32, [i32; 4])> = None;
+        // (JD27) the same for the open submenu of a Mi::List row (popup id, row, its rows: id,
+        // label, separator above), and the list rows with a submenu (row id, popup id) for Right
+        let mut open_lsub: Option<(u32, [i32; 4], Vec<(u32, String, bool)>)> = None;
+        let mut lsubs: Vec<(u32, u32)> = Vec::new();
         let open = self.flyout_begin(pid, flags);
         if !open {
             self.flyout_end();
@@ -1475,35 +1556,68 @@ impl Ui {
                 }
                 Mi::List(base, max, empty) => {
                     // (U1) one row per string of the list (widget id = command id base + k);
-                    // an empty list shows its placeholder, disabled
-                    let items: Vec<String> =
-                        self.m.popup.lists.iter().find(|e| e.0 == base).map_or(Vec::new(), |e| e.1.clone());
-                    let mut k = 0u32;
-                    for s in items.iter() {
-                        if s.is_empty() || k >= max as u32 {
-                            break;
+                    // an empty list shows its placeholder, disabled.  (JD27) ML_SEP rows have a
+                    // separator above them; a row with ML_CHILD rows after it is a submenu row
+                    // (list_rows)
+                    let (items, lrows) = self.list_rows(base, max);
+                    for r in lrows.iter() {
+                        if r.sep {
+                            self.menu_sep();
                         }
-                        let id = base.wrapping_add(k);
+                        let id = base.wrapping_add(r.k as u32);
+                        let s = items.get(r.k).map_or("", |s| s.as_str());
                         // the row's state like a command's (cmd_state(base + k, CF_*))
                         let cf = self.cmd_flags(id);
-                        let mf = if cf & CF_CHECKED != 0 { MIF_CHECKED } else { 0 } | if cf & CF_DISABLED != 0 { MIF_DISABLED } else { 0 };
-                        let ev = self.mitem(id, s, 0, None, mf);
-                        if ev & EV_ACT != 0 {
-                            activated = true;
-                            self.cmd_run(id, 0);
-                            self.pp_dismiss_all();
-                        } else if ev & EV_HOVER != 0
-                            && self.wp.ctx.hot != self.wp.popup.hot_prev
-                            && level + 1 < self.wp.popup.pp_n
-                        {
-                            // entering a row closes the open submenu of this menu
-                            self.pp_close_to(level + 1);
+                        let mut mf = if cf & CF_CHECKED != 0 { MIF_CHECKED } else { 0 } | if cf & CF_DISABLED != 0 { MIF_DISABLED } else { 0 };
+                        if r.kids.is_empty() {
+                            let ev = self.mitem(id, s, 0, None, mf);
+                            if ev & EV_ACT != 0 {
+                                activated = true;
+                                self.cmd_run(id, 0);
+                                self.pp_dismiss_all();
+                            } else if ev & EV_HOVER != 0
+                                && self.wp.ctx.hot != self.wp.popup.hot_prev
+                                && level + 1 < self.wp.popup.pp_n
+                            {
+                                // entering a row closes the open submenu of this menu
+                                self.pp_close_to(level + 1);
+                            }
+                            continue;
                         }
-                        k += 1;
+                        // (JD27) a submenu row: opens like an MI_SUB row (not while disabled),
+                        // runs nothing itself
+                        let spid = list_sub_pid(base, r.k as u32);
+                        let dis = cf & CF_DISABLED != 0;
+                        let sopen = !dis && self.pp_find(spid) >= 0;
+                        mf |= if sopen { MIF_SUB | MIF_OPEN } else { MIF_SUB };
+                        let ev = self.mitem(id, s, 0, None, mf);
+                        let entered = ev & EV_HOVER != 0 && self.wp.ctx.hot != self.wp.popup.hot_prev;
+                        if dis {
+                            if entered && level + 1 < self.wp.popup.pp_n {
+                                self.pp_close_to(level + 1);
+                            }
+                            continue;
+                        }
+                        lsubs.push((id, spid));
+                        if !sopen {
+                            if ev & EV_ACT == 0 && !entered {
+                                continue;
+                            }
+                            self.popup_open(spid);
+                            if ev & EV_ACT != 0 && self.wp.ctx.focus_visible {
+                                self.pp_flag(spid, PPF_FOCUS);
+                            }
+                        }
+                        let kids = r
+                            .kids
+                            .iter()
+                            .map(|&(j, sep)| (base.wrapping_add(j as u32), items.get(j).cloned().unwrap_or_default(), sep))
+                            .collect();
+                        open_lsub = Some((spid, self.wp.ctx.last_rect, kids));
                     }
                     let reason = self.m.popup.list_empty.iter().find(|e| e.0 == base && !e.1.is_empty()).map(|e| e.1.clone());
                     let empty = reason.as_deref().unwrap_or(empty);
-                    if k == 0 && !empty.is_empty() {
+                    if lrows.is_empty() && !empty.is_empty() {
                         self.mitem(rid, empty, 0, None, MIF_DISABLED); // (P1) "": no row
                     }
                     continue;
@@ -1536,6 +1650,14 @@ impl Ui {
                         self.mf_open_sub(sub, rid);
                         break 'keys;
                     }
+                }
+            }
+            // (JD27) the same on a list row with a submenu
+            if let Some(&(_, spid)) = lsubs.iter().find(|e| e.0 == focus) {
+                if self.key(VK_RIGHT) {
+                    self.popup_open(spid);
+                    self.pp_flag(spid, PPF_FOCUS);
+                    break 'keys;
                 }
             }
             // Left closes a submenu (the focus returns to its row)
@@ -1577,6 +1699,12 @@ impl Ui {
             self.menu_flyout(sub, spid, FL_RIGHT);
             self.wp.ctx.last_rect = rect;
         }
+        if let Some((spid, row, kids)) = open_lsub {
+            let rect = self.wp.ctx.last_rect;
+            self.wp.ctx.last_rect = row;
+            self.mf_list_sub(spid, &kids);
+            self.wp.ctx.last_rect = rect;
+        }
         true
     }
 
@@ -1585,6 +1713,37 @@ impl Ui {
         let pid = menu_pid(sub, rid);
         self.popup_open(pid);
         self.pp_flag(pid, PPF_FOCUS);
+    }
+
+    // (JD27) mf_list_sub(popup id, rows): the submenu of a Mi::List row, next to it (FL_RIGHT) --
+    // its rows (id base + k, label, separator above) checked / disabled by cmd_state, a row run
+    // closes every popup; Left closes it (the focus back on its row), Esc and Up / Down as in
+    // every flyout
+    fn mf_list_sub(&mut self, spid: u32, kids: &[(u32, String, bool)]) {
+        if !self.flyout_begin(spid, FL_RIGHT) {
+            self.flyout_end();
+            return;
+        }
+        let level = self.pp_find(spid) as u32;
+        let mut activated = false;
+        for (id, s, sep) in kids.iter() {
+            if *sep {
+                self.menu_sep();
+            }
+            let cf = self.cmd_flags(*id);
+            let mf = if cf & CF_CHECKED != 0 { MIF_CHECKED } else { 0 } | if cf & CF_DISABLED != 0 { MIF_DISABLED } else { 0 };
+            let ev = self.mitem(*id, s, 0, None, mf);
+            if ev & EV_ACT != 0 && !activated {
+                activated = true;
+                self.cmd_run(*id, 0);
+                self.pp_dismiss_all();
+            }
+        }
+        if !activated && level != 0 && self.wp.popup.pp_n.wrapping_sub(1) == level && self.key(VK_LEFT) {
+            self.pp_close_to(level);
+            self.wp.ctx.focus_visible = true;
+        }
+        self.flyout_end();
     }
 
     // ------------------------------------------------------------------ menu bar
@@ -1673,17 +1832,37 @@ impl Ui {
                 }
                 Mi::Item(id, l, _) => v.push(SysMenuItem { id, label: strip_amp(l).0, ..Default::default() }),
                 Mi::List(base, max, ph) => {
-                    let rows = self.m.popup.lists.iter().find(|e| e.0 == base).map(|e| e.1.clone()).unwrap_or_default();
-                    if rows.is_empty() {
+                    // (JD27) ML_SEP rows with a separator above, ML_CHILD rows in the submenu of
+                    // their row (list_rows; that row reports no id)
+                    let (rows, lrows) = self.list_rows(base, max);
+                    if lrows.is_empty() {
                         let empty = self.m.popup.list_empty.iter().find(|e| e.0 == base).map_or(String::from(ph), |e| e.1.clone());
+                        let empty = if empty.is_empty() { String::from(ph) } else { empty };
                         if !empty.is_empty() {
                             v.push(SysMenuItem { label: empty, flags: TI_DISABLED, ..Default::default() });
                         }
                     }
-                    for (k, r) in rows.iter().take(max as usize).enumerate() {
-                        let f = self.cmd_flags(base + k as u32);
+                    let row = |k: usize| {
+                        let id = base.wrapping_add(k as u32);
+                        let f = self.cmd_flags(id);
                         let flags = if f & CF_CHECKED != 0 { TI_CHECKED } else { 0 } | if f & CF_DISABLED != 0 { TI_DISABLED } else { 0 };
-                        v.push(SysMenuItem { id: base + k as u32, label: r.clone(), flags, ..Default::default() });
+                        SysMenuItem { id, label: rows.get(k).cloned().unwrap_or_default(), flags, ..Default::default() }
+                    };
+                    for r in lrows.iter() {
+                        if r.sep {
+                            v.push(SysMenuItem { flags: TI_SEPARATOR, ..Default::default() });
+                        }
+                        let mut it = row(r.k);
+                        for &(j, sep) in r.kids.iter() {
+                            if sep {
+                                it.sub.push(SysMenuItem { flags: TI_SEPARATOR, ..Default::default() });
+                            }
+                            it.sub.push(row(j));
+                        }
+                        if !it.sub.is_empty() {
+                            it.id = 0;
+                        }
+                        v.push(it);
                     }
                 }
             }

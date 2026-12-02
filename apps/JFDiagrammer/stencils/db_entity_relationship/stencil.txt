@@ -1,0 +1,12 @@
+# Entitätsbeziehung (SH-224, JD29): Tabellen und Sichten mit Spalten, Fremdschlüssel-Beziehung,
+# Kategorie (Generalisierung).
+stencil: Entity Relationship
+file: db_entity_relationship
+name.de: Entitätsbeziehung
+name.en: Entity relationship
+name.es: Relación de entidades
+name.it: Relazioni tra entità
+name.fr: Relation d’entités
+category: software
+masters: entity, view, primary_key_attribute, primary_key_separator, attribute, relationship, category, parent_to_category, category_to_child
+quick: 2

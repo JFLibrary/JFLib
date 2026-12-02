@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Fleet: two cars, one behind the other</title>
+  <g transform="translate(20 8)">
+    <path class="shade" d="M0 15.5V11.5C0 10 1 9 2.5 8.7L8 7.5L13 1.8C13.9 0.7 15.2 0 16.6 0H27C28.4 0 29.6 0.6 30.5 1.6L35.5 7.5L38 8C39.2 8.3 40 9.3 40 10.5V15.5C40 16.3 39.4 17 38.5 17H1.5C0.6 17 0 16.3 0 15.5Z" fill="#DCDFE3"/>
+    <path class="screen" d="M10.5 7.5L14.6 2.8C15.1 2.3 15.7 2 16.4 2H19.5V7.5ZM21.5 2H26.7C27.4 2 28 2.3 28.4 2.8L32.5 7.5H21.5Z" fill="#CAD4DF" stroke-width="1"/>
+    <circle class="port" cx="31" cy="17" r="4.2" fill="#4F555D"/>
+  </g>
+  <g transform="translate(4 21)">
+    <path class="tint" d="M0 15.5V11.5C0 10 1 9 2.5 8.7L8 7.5L13 1.8C13.9 0.7 15.2 0 16.6 0H27C28.4 0 29.6 0.6 30.5 1.6L35.5 7.5L38 8C39.2 8.3 40 9.3 40 10.5V15.5C40 16.3 39.4 17 38.5 17H1.5C0.6 17 0 16.3 0 15.5Z" fill="#4F7396"/>
+    <path class="screen" d="M10.5 7.5L14.6 2.8C15.1 2.3 15.7 2 16.4 2H19.5V7.5ZM21.5 2H26.7C27.4 2 28 2.3 28.4 2.8L32.5 7.5H21.5Z" fill="#CAD4DF" stroke-width="1"/>
+    <g class="port" fill="#4F555D"><circle cx="9" cy="17" r="4.2"/><circle cx="31" cy="17" r="4.2"/></g>
+    <g class="body" fill="#F7F8FA" stroke="none"><circle cx="9" cy="17" r="1.5"/><circle cx="31" cy="17" r="1.5"/></g>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Einreichen (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (submit.svg)
+master: Submit
+name.de: Einreichen
+name.en: Submit
+name.es: Enviar
+name.it: Inoltrare
+name.fr: Soumettre
+prompt.de: Etwas wird eingereicht oder abgeschickt.
+prompt.en: Something is submitted or sent off.
+prompt.es: Se entrega o se envía algo.
+prompt.it: Qualcosa viene inoltrato o inviato.
+prompt.fr: Quelque chose est soumis ou envoyé.
+keywords.de: einreichen, absenden, abgeben, Eingang, Ablage
+keywords.en: submit, send, hand in, inbox, tray
+keywords.es: enviar, entregar, presentar, bandeja de entrada
+keywords.it: inoltrare, inviare, consegnare, posta in arrivo, vaschetta
+keywords.fr: soumettre, envoyer, remettre, déposer, corbeille
+text.de: Einreichen
+text.en: Submit
+text.es: Enviar
+text.it: Inoltrare
+text.fr: Soumettre
+line_style: Connector
+svg: submit.svg
+include: ../workflow_common/icon.inc

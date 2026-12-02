@@ -252,6 +252,9 @@ pub enum BodyError {
     Mass,
     /// the pose, a velocity or a parameter is not finite
     NotFinite,
+    /// a sphere's or capsule's radius, a capsule's half height or a box's half size is not finite or not positive
+    /// (one NaN size of a static body broke the tree of every body near it)
+    Shape,
 }
 
 /// How the simulation steps.  The defaults suit bodies from centimetres to tens of metres at 60 steps a
@@ -636,6 +639,9 @@ impl Simulation {
             && b.gravity_scale.is_finite();
         if !fin {
             return Err(BodyError::NotFinite);
+        }
+        if !b.shape.sizes_ok() {
+            return Err(BodyError::Shape);
         }
         let dynamic = b.kind == BodyKind::Dynamic;
         if dynamic && !b.shape.is_convex() {

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Lohnbuchhaltung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (payroll.svg)
+master: Payroll
+name.de: Lohnbuchhaltung
+name.en: Payroll
+name.es: Nóminas
+name.it: Ufficio paghe
+name.fr: Paie
+prompt.de: Die Lohnbuchhaltung rechnet Löhne und Gehälter ab und zahlt sie aus.
+prompt.en: Payroll calculates and pays wages and salaries.
+prompt.es: El departamento de nóminas calcula y paga los sueldos y salarios.
+prompt.it: L'ufficio paghe calcola e versa stipendi e salari.
+prompt.fr: Le service paie calcule et verse les salaires.
+keywords.de: Lohnbuchhaltung, Lohn, Gehalt, Gehaltsabrechnung, Lohntüte
+keywords.en: payroll, wages, salaries, pay slip, pay envelope
+keywords.es: nóminas, sueldos, salarios, recibo de nómina, pagas
+keywords.it: paghe, stipendi, salari, busta paga, cedolino
+keywords.fr: paie, salaires, fiche de paie, bulletin de salaire, rémunération
+text.de: Lohnbuchhaltung
+text.en: Payroll
+text.es: Nóminas
+text.it: Ufficio paghe
+text.fr: Paie
+line_style: Connector
+svg: payroll.svg
+include: ../workflow_common/icon.inc

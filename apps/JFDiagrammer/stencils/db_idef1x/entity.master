@@ -1,0 +1,65 @@
+# Entität (IDEF1X, FIPS 184): der Name über dem Kasten (db_common/entity_above.inc), Schlüssel über der
+# Trennlinie; abhängige Entität mit gerundeten Ecken (Kontextmenü).
+master: Entity
+name.de: Entität
+name.en: Entity
+name.es: Entidad
+name.it: Entità
+name.fr: Entité
+prompt.de: Entität nach IDEF1X: der Name über dem Kasten, die Schlüssel über der Linie. Weitere Spalten über die Einfügemarken; abhängig (gerundete Ecken) im Kontextmenü.
+prompt.en: Entity in IDEF1X: the name above the box, the keys above the line. Add columns with the insert marks; dependent (rounded corners) in the context menu.
+prompt.es: Entidad IDEF1X: el nombre sobre el cuadro, las claves sobre la línea. Añada columnas con las marcas de inserción; dependiente (esquinas redondeadas) en el menú contextual.
+prompt.it: Entità IDEF1X: il nome sopra il riquadro, le chiavi sopra la linea. Aggiungi colonne con i segni d'inserimento; dipendente (angoli arrotondati) nel menu contestuale.
+prompt.fr: Entité IDEF1X : le nom au-dessus de la boîte, les clés au-dessus de la ligne. Ajoutez des colonnes avec les repères d'insertion ; dépendante (coins arrondis) dans le menu contextuel.
+keywords.de: Entität, Tabelle, Datenbank, Relation, Datenmodell, ER
+keywords.en: entity, table, database, relation, data model, ER
+keywords.es: entidad, tabla, base de datos, relación, modelo de datos, ER
+keywords.it: entità, tabella, database, relazione, modello dati, ER
+keywords.fr: entité, table, base de données, relation, modèle de données, ER
+text.de: Entität
+text.en: Entity
+text.es: Entidad
+text.it: Entità
+text.fr: Entité
+include: ../db_common/entity_above.inc
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+
+[User]
+msvShapeCategories:               Value = "Database;DbEntity"
+msvSDContainerRequiredCategories: Value = "DbListItem"
+msvSDListRequiredCategories:      Value = "DbListItem"
+msvSDListItemMaster:              Value = USE("Attribute")
+msvSDListItemMaster1:             Value = USE("Primary Key Attribute")
+msvSDListItemMaster2:             Value = USE("Primary Key Separator")
+msvSDListItemMaster3:             Value = USE("Attribute")
+msvSDListItemMaster4:             Value = USE("Attribute")
+
+[Part Heading]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Bottom"
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0

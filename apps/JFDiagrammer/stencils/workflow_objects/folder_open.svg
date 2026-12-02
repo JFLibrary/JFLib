@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Open folder: papers in a folder with the front cover tilted open</title>
+  <path class="tint" d="M4 10A2 2 0 0 1 6 8H19L23 12H50A2 2 0 0 1 52 14V44H4Z" fill="#3E8A86"/>
+  <rect class="shade" x="14" y="11" width="32" height="26" fill="#DCDFE3" transform="rotate(-6 30 24)"/>
+  <rect class="body" x="9" y="15" width="34" height="26" fill="#F7F8FA"/>
+  <path class="port" d="M14 19.5H30" stroke="#4F555D" stroke-width="1.25"/>
+  <path class="tint" d="M4 44L11 22H60L53 44Z" fill="#3E8A86"/>
+</svg>

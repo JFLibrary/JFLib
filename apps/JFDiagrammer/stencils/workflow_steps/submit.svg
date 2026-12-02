@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Submit: an arrow pointing down into a tray</title>
+  <path class="shade" d="M10 21H54L59 28H5Z" fill="#DCDFE3"/>
+  <path class="tint" d="M27 3H37V15H45L32 28L19 15H27Z" fill="#A0703C"/>
+  <path class="body" d="M5 28H19L22.5 34H41.5L45 28H59V44H5Z" fill="#F7F8FA"/>
+</svg>

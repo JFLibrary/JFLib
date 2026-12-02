@@ -1,0 +1,24 @@
+# Schnittstellenrealisierung: gestrichelt (2), hohles Dreieck (14) am Ende.
+master: Interface Realization
+name.de: Schnittstellenrealisierung
+name.en: Interface realization
+name.es: Realización de interfaz
+name.it: Realizzazione dell'interfaccia
+name.fr: Réalisation d'interface
+prompt.de: Realisierung: gestrichelt mit hohlem Dreieck an der Schnittstelle, die die Klasse umsetzt.
+prompt.en: Realization: dashed with a hollow triangle at the interface the class implements.
+prompt.es: Realización: discontinua con triángulo hueco en la interfaz que implementa la clase.
+prompt.it: Realizzazione: tratteggiata con triangolo vuoto sull'interfaccia implementata dalla classe.
+prompt.fr: Réalisation : en tirets avec un triangle creux vers l'interface que la classe implémente.
+keywords.de: Realisierung, Schnittstelle, implementiert, Interface, gestrichelt, UML
+keywords.en: realization, interface, implements, dashed, UML, contract
+keywords.es: realización, interfaz, implementa, discontinua, UML, contrato
+keywords.it: realizzazione, interfaccia, implementa, tratteggiata, UML, contratto
+keywords.fr: réalisation, interface, implémente, tirets, UML, contrat
+style: Connector
+include: ../uml_common/link.inc, ../uml_common/class_actions.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 14
+LinePattern = 2

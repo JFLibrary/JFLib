@@ -30,6 +30,14 @@ pub const WELD_RATIO: f64 = 1e-9;
 /// the most cells a solid may have (a limit against runaway splitting)
 pub const MAX_CELLS: usize = 20_000;
 
+/// the most planes of one cell: a cell costs the square of its planes (a bevel of 64 segments made some 33 000,
+/// a sphere of 256 x 128 faces as many: minutes; a sphere of 64 x 32 has about 2000)
+pub const MAX_PLANES: usize = 4096;
+
+fn too_many_planes() -> Error {
+    Error::TooBig(alloc::format!("Boolesche Operation: mehr als {} Ebenen in einem konvexen Teil", MAX_PLANES))
+}
+
 /// A plane n . x + w = 0, n a unit vector pointing out of the solid: inside is n . x + w < 0.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plane {
@@ -299,6 +307,9 @@ impl Ctx {
         let mut planes: Vec<PRef> = cell.to_vec();
         planes.sort_unstable();
         planes.dedup();
+        if planes.len() > MAX_PLANES {
+            return Err(too_many_planes());
+        }
         if planes.windows(2).any(|w| w[0] >> 1 == w[1] >> 1) {
             return Ok(None); // a plane from both sides: flat
         }
@@ -491,6 +502,10 @@ impl Solid {
                     }
                 }
                 None => {
+                    // (before the search per triangle through them all grows too)
+                    if planes.len() >= MAX_PLANES {
+                        return Err(too_many_planes());
+                    }
                     planes.push(p);
                     areas.push(area2);
                 }

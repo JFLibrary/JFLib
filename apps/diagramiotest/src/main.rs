@@ -27,10 +27,21 @@
 //                                         <folder>-alle.png: every master of each stencil
 //                                         (stencil_overview.rs), (JD26) probeblatt-jd26.png: the
 //                                         general and business-graphics stencils
-//                                         (stencil_business.rs)
+//                                         (stencil_business.rs), (JD27) probeblatt-jd27.png
+//   diagramiotest --write-jd29-overview DIR   (JD29) <folder>-alle.png (and -kontrast) of the
+//                                         software and database stencils only
+//   diagramiotest --write-jd29-gegenprobe DIR   (JD29) the software and database stencils, the
+//                                         templates uml and database, a drawing from each starter,
+//                                         the probe sheet and every master for the Visio counter-check
+//   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
+//                                         and database stencils (stencil_software.rs)
 //   diagramiotest --write-jd26-gegenprobe DIR   (JD26) the general and business-graphics
 //                                         stencils, their templates, a drawing from each and
 //                                         every master for the Visio counter-check
+//   diagramiotest --write-jd27-previews DIR    (JD27) probeblatt-jd27.png alone: the process
+//                                         notations (stencil_process.rs)
+//   diagramiotest --write-jd27-gegenprobe DIR   (JD27) the process stencils and the probe sheet
+//                                         for the Visio counter-check
 //   diagramiotest --write-templates DIR  (JD13) every form of JFDiagrammer's templates as .vstx,
 //                                         metric and US (templates.rs)
 //   diagramiotest --write-all-stencils DIR   every stencil of JFDiagrammer as .vssx, metric
@@ -107,6 +118,8 @@
 //             (JD26, stencil_business.rs) stencils/business: the general and business-graphics
 //             stencils: parts in five languages, counts and values from shape data and control
 //             points, the fishbone's glue
+//             (JD27, stencil_process.rs) stencils/process: BPMN, EPK and the workflow symbols:
+//             every type row of the context menu, BPMN's Disabled rows, the language, Kontrast
 //   structures  (JD10, structures.rs) a container, a list, a cross-functional flowchart and a
 //             callout built as JFDiagrammer builds them: relationships on both sides, written and
 //             read back unchanged, members, steps and callouts carried after reading
@@ -197,9 +210,11 @@ mod shapeops;
 // (JD21) groups, boundary members, Shape ändern
 mod groups;
 mod stencil_business;
+mod stencil_process;
 mod stencil_network;
 mod stencil_overview;
 mod stencil_shapes;
+mod stencil_software;
 mod stencil_structs;
 mod stencils;
 mod structures;
@@ -300,7 +315,35 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg(&args, "--write-stencil-previews") {
         // (JD26) probeblatt-jd26.png: the general and business-graphics stencils
-        return stencil_structs::previews(&dir).max(stencil_shapes::previews(&dir)).max(stencil_overview::write_all(&dir)).max(stencil_business::previews(&dir));
+        return stencil_structs::previews(&dir)
+            .max(stencil_shapes::previews(&dir))
+            .max(stencil_overview::write_all(&dir))
+            .max(stencil_business::previews(&dir))
+            .max(stencil_process::previews(&dir));
+    }
+    if let Some(dir) = arg(&args, "--write-jd27-previews") {
+        // (JD27) probeblatt-jd27.png: the process notations alone
+        return stencil_process::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd27-gegenprobe") {
+        // (JD27) the stencils and the probe sheet for the Visio counter-check
+        return stencil_process::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd29-overview") {
+        // (JD29) <folder>-alle.png and -alle-kontrast.png of the software and database stencils
+        let mut ok = true;
+        for f in stencil_software::FOLDERS {
+            ok &= stencil_overview::write(&dir, f);
+        }
+        return if ok { 0 } else { 1 };
+    }
+    if let Some(dir) = arg(&args, "--write-jd29-gegenprobe") {
+        // (JD29) the stencils, templates and drawings for the Visio counter-check
+        return stencil_software::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd29-probe") {
+        // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
+        return stencil_software::previews(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd26-gegenprobe") {
         // (JD26) the stencils, templates and drawings for the Visio counter-check
@@ -429,6 +472,14 @@ fn run() -> i32 {
         // (JD26) the general and business-graphics stencils
         if h.on("stencils/business") {
             stencil_business::run(&mut h);
+        }
+        // (JD27) the process notations
+        if h.on("stencils/process") {
+            stencil_process::run(&mut h);
+        }
+        // (JD29) the software and database stencils
+        if h.on("stencils/software") {
+            stencil_software::run(&mut h);
         }
         if h.on("templates") {
             templates::run(&mut h);

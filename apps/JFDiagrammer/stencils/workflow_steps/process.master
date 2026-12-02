@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Prozess (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (process.svg)
+master: Process
+name.de: Prozess
+name.en: Process
+name.es: Proceso
+name.it: Processo
+name.fr: Processus
+prompt.de: Ein Arbeitsschritt läuft ab, oft automatisch.
+prompt.en: A step is carried out, often automatically.
+prompt.es: Se ejecuta un paso, a menudo de forma automática.
+prompt.it: Viene eseguita una fase, spesso in automatico.
+prompt.fr: Une étape est exécutée, souvent automatiquement.
+keywords.de: Prozess, Verarbeitung, Ablauf, automatisch, Zahnräder
+keywords.en: process, processing, procedure, automatic, gears
+keywords.es: proceso, procesamiento, procedimiento, automático, engranajes
+keywords.it: processo, elaborazione, procedura, automatico, ingranaggi
+keywords.fr: processus, traitement, procédure, automatique, engrenages
+text.de: Prozess
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+line_style: Connector
+svg: process.svg
+include: ../workflow_common/icon.inc

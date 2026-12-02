@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Quality assurance: a rosette with ribbons and a green check mark</title>
+  <g class="tint" fill="#4F7396" stroke-width="1.25">
+    <path d="M24.5 27L19.5 43L24.2 40.8L27 45L32 30Z"/>
+    <path d="M39.5 27L44.5 43L39.8 40.8L37 45L32 30Z"/>
+  </g>
+  <path class="tint" d="M45.5 18A3 3 0 0 1 44.47 23.17A3 3 0 0 1 41.55 27.55A3 3 0 0 1 37.17 30.47A3 3 0 0 1 32 31.5A3 3 0 0 1 26.83 30.47A3 3 0 0 1 22.45 27.55A3 3 0 0 1 19.53 23.17A3 3 0 0 1 18.5 18A3 3 0 0 1 19.53 12.83A3 3 0 0 1 22.45 8.45A3 3 0 0 1 26.83 5.53A3 3 0 0 1 32 4.5A3 3 0 0 1 37.17 5.53A3 3 0 0 1 41.55 8.45A3 3 0 0 1 44.47 12.83A3 3 0 0 1 45.5 18Z" fill="#4F7396"/>
+  <circle class="body" cx="32" cy="18" r="9" fill="#F7F8FA"/>
+  <path class="ok" d="M27.5 18.5L30.8 21.8L36.8 15" stroke="#3C9A5F" stroke-width="2.75"/>
+</svg>

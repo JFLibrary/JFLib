@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Telecommunications: a radio mast sending signals</title>
+  <path class="tint" d="M30 16H34L42.5 44H21.5Z" fill="#4F7396" stroke="none"/>
+  <path class="body" d="M27.9 23L38.8 31.5L23.8 39.5M36.1 23L25.2 31.5L40.2 39.5" stroke="#F7F8FA" stroke-width="1.25"/>
+  <path class="ink" d="M30 16H34L42.5 44H21.5Z"/>
+  <circle class="body" cx="32" cy="12.5" r="3.5" fill="#F7F8FA"/>
+  <path class="ink" d="M25.6 6.1A9 9 0 0 0 25.6 18.9M38.4 6.1A9 9 0 0 1 38.4 18.9M21 3.2A14 14 0 0 0 21 21.8M43 3.2A14 14 0 0 1 43 21.8" stroke-width="2"/>
+  <path class="ink" d="M14 44H50"/>
+</svg>
