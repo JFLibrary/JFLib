@@ -64986,6 +64986,9 @@ MIN_SIDE: f64 = 0.25
 ```rust
 /// the picture subshape of a card (User.JFD_OrgPhoto)
 PHOTO_MARK: &str = "JFD_OrgPhoto"
+/// a photo's width : height (User cell of the picture): its size in the slot, also after it was
+/// hidden
+PHOTO_ASPECT: &str = "JFD_OrgPhotoAspect"
 ```
 
 - **`fn photos(doc: &Document, card: ShapeRef) -> Vec<ShapeRef>`**
@@ -64996,7 +64999,8 @@ PHOTO_MARK: &str = "JFD_OrgPhoto"
   photo slot of `card` -- the square left in the card the stencil's cards draw from their
   User cells PL, Pad, PS (a card without them: a square of its height at its left) -- as a
   subshape (groups::add_to_group), its aspect kept, a photo there before replaced, the frame
-  shown -> the picture
+  shown -> the picture.  In a card with those cells it follows the slot (the card form, the
+  card's size) and hides with the frame (JFD_ShowPhoto)
 
 - **`fn remove_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef) -> Result<bool, EditError>`**
   Bild löschen: the photos of `card` deleted, the frame hidden -> whether there were any

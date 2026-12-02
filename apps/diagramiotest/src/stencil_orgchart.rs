@@ -502,6 +502,68 @@ fn styles(h: &mut H, oc: &Document) {
     set(&mut doc, "JFD_ShowPhoto", 1.0);
     let p3 = fills(&mut doc, page, photo).len();
     h.check("stencils/orgchart/style/photo-placeholder", set_ok && gone_ok && p2 == 0 && p3 == p1, format!("placeholder fills with a 40x20 photo {p2}, without it again {p3} (set {set_ok}, removed {gone_ok})"));
+    // the photo stays in its slot with its 2 : 1, whatever the card does: the other card form, a
+    // wider and a higher card; hidden with the frame and back
+    let set_ok = photo_op(&mut doc, true);
+    let Some(&pic) = orgchart::photos(&doc, s).first() else {
+        h.check("stencils/orgchart/style/photo-slot", false, format!("no photo (set {set_ok})"));
+        return;
+    };
+    let slot = |doc: &Document| {
+        let u = |n: &str| structure::user_num(doc, s, n).unwrap_or(f64::NAN);
+        let (w, ht) = (num(doc, pic, "Width"), num(doc, pic, "Height"));
+        let (x, y) = (num(doc, pic, "PinX"), num(doc, pic, "PinY"));
+        let ok = near(w, u("PS")) && near(ht, u("PS") * 0.5) && near(x, u("PL") + u("PS") * 0.5) && near(y, u("Pad") + u("PS") * 0.5);
+        (ok, format!("{:.1} x {:.1} at {:.1}, {:.1} mm (slot {:.1} from {:.1})", w / MM, ht / MM, x / MM, y / MM, u("PS") / MM, u("PL") / MM))
+    };
+    let mut bad: Vec<String> = Vec::new();
+    let look = |doc: &Document, what: &str, bad: &mut Vec<String>| {
+        let (ok, t) = slot(doc);
+        if !ok {
+            bad.push(format!("{what}: {t}"));
+        }
+    };
+    look(&doc, "band", &mut bad);
+    set(&mut doc, "JFD_OrgStyle", 1.0);
+    look(&doc, "edge", &mut bad);
+    for (what, dw, dh) in [("wider", 0.5, 0.0), ("higher", 0.0, 0.3)] {
+        let mut tx = doc.transaction("size");
+        let mut eng = Engine::new();
+        let _ = orgchart::resize(&mut tx, &mut eng, page, &[s], dw, dh);
+        let _ = tx.commit();
+        look(&doc, what, &mut bad);
+    }
+    set(&mut doc, "JFD_ShowPhoto", 0.0);
+    if num(&doc, pic, "Width") > 1e-9 {
+        bad.push(format!("hidden: still {:.1} mm wide", num(&doc, pic, "Width") / MM));
+    }
+    set(&mut doc, "JFD_ShowPhoto", 1.0);
+    look(&doc, "shown again", &mut bad);
+    // Positionstyp ändern while the photo is hidden: the new card shows it again in its slot
+    set(&mut doc, "JFD_ShowPhoto", 0.0);
+    let new = {
+        let mut tx = doc.transaction("kind");
+        let mut eng = Engine::new();
+        let m = oc.masters().find(|&m| MasterTexts::of(oc, m).name_u == "Position").and_then(|m| instance::import_master(&mut tx, oc, m).ok());
+        let new = m.and_then(|m| orgchart::set_kind(&mut tx, &mut eng, &[s], m, 0).ok()).and_then(|v| v.first().copied());
+        if let Some(n) = new {
+            set_user(&mut tx, &mut eng, n, "JFD_ShowPhoto", 1.0);
+            recalc_shape(&mut tx, &mut eng, n);
+        }
+        let _ = tx.commit();
+        new
+    };
+    match new.and_then(|n| orgchart::photos(&doc, n).first().map(|&p| (n, p))) {
+        Some((n, p)) => {
+            let ps = structure::user_num(&doc, n, "PS").unwrap_or(f64::NAN);
+            let (w, ht) = (num(&doc, p, "Width"), num(&doc, p, "Height"));
+            if !near(w, ps) || !near(ht, ps * 0.5) {
+                bad.push(format!("another kind: {:.1} x {:.1} mm (slot {:.1})", w / MM, ht / MM, ps / MM));
+            }
+        }
+        None => bad.push(String::from("another kind: no photo")),
+    }
+    h.check("stencils/orgchart/style/photo-slot", set_ok && bad.is_empty(), if bad.is_empty() { String::from("in both card forms, wider, higher, hidden and back, of another kind") } else { bad.join("; ") });
 }
 
 // in every design: the edge part's fill is the variant colour its QuickStyleFillColor names, the

@@ -1163,6 +1163,10 @@ pub fn fit_to_page(tx: &mut Transaction, eng: &mut Engine, page: PageRef) -> Res
 /// the picture subshape of a card (User.JFD_OrgPhoto)
 pub const PHOTO_MARK: &str = "JFD_OrgPhoto";
 
+/// a photo's width : height (User cell of the picture): its size in the slot, also after it was
+/// hidden
+pub const PHOTO_ASPECT: &str = "JFD_OrgPhotoAspect";
+
 /// the photos inside a card (its subshapes marked User.JFD_OrgPhoto)
 pub fn photos(doc: &Document, card: ShapeRef) -> Vec<ShapeRef> {
     doc.shape(card).map_or_else(Vec::new, |s| s.children().filter(|&c| user_num(doc, c, PHOTO_MARK).is_some_and(|v| v != 0.0)).collect())
@@ -1172,7 +1176,8 @@ pub fn photos(doc: &Document, card: ShapeRef) -> Vec<ShapeRef> {
 /// photo slot of `card` -- the square left in the card the stencil's cards draw from their
 /// User cells PL, Pad, PS (a card without them: a square of its height at its left) -- as a
 /// subshape (groups::add_to_group), its aspect kept, a photo there before replaced, the frame
-/// shown -> the picture
+/// shown -> the picture.  In a card with those cells it follows the slot (the card form, the
+/// card's size) and hides with the frame (JFD_ShowPhoto)
 pub fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: &[u8]) -> Result<ShapeRef, EditError> {
     let info = ops::probe_picture(bytes).ok_or(EditError::Invalid)?;
     remove_photo(tx, eng, card)?;
@@ -1188,12 +1193,36 @@ pub fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: 
     let owner = card.owner;
     let pic = ops::new_picture(tx, eng, owner, bytes, info.format, centre, size)?;
     tx.set_user(SheetRef::Shape(pic), PHOTO_MARK, Value::Num(1.0), Some(Unit::Bool))?;
+    tx.set_user(SheetRef::Shape(pic), PHOTO_ASPECT, Value::Num(pw / ph), None)?;
     crate::groups::add_to_group(tx, eng, card, &[pic])?;
+    photo_in_slot(tx, card, pic)?;
     tx.set_user(SheetRef::Shape(card), HAS_PHOTO, Value::Num(1.0), Some(Unit::Bool))?;
     let mut sheets = Vec::new();
     push_tree(tx.doc(), card, &mut sheets);
     eng.recalc(tx, &sheets)?;
     Ok(pic)
+}
+
+// the photo `pic` of `card` bound to the card's photo slot (User cells PS, PL, Pad): the size from
+// the slot's side and the picture's aspect (0 wide and high while JFD_ShowPhoto is off), the pin in
+// the slot's middle; a card without the cells keeps the group's proportional formulas.  The caller
+// recalculates
+fn photo_in_slot(tx: &mut Transaction, card: ShapeRef, pic: ShapeRef) -> Result<(), EditError> {
+    let has = |n: &str| user_num(tx.doc(), card, n).is_some();
+    let Some(id) = tx.doc().shape(card).map(|s| s.id()).filter(|_| has("PS") && has("PL") && has("Pad") && has(PHOTO)) else { return Ok(()) };
+    let a = user_num(tx.doc(), pic, PHOTO_ASPECT).filter(|a| a.is_finite() && *a > EPS).unwrap_or(1.0);
+    let (kw, kh) = if a >= 1.0 { (1.0, 1.0 / a) } else { (a, 1.0) };
+    let sheet = SheetRef::Shape(pic);
+    let u = |n: &str| alloc::format!("Sheet.{id}!User.{n}");
+    for (cell, f) in [
+        (names::WIDTH, alloc::format!("IF({},{}*{kw},0)", u(PHOTO), u("PS"))),
+        (names::HEIGHT, alloc::format!("IF({},{}*{kh},0)", u(PHOTO), u("PS"))),
+        (names::PIN_X, alloc::format!("{}+{}*0.5", u("PL"), u("PS"))),
+        (names::PIN_Y, alloc::format!("{}+{}*0.5", u("Pad"), u("PS"))),
+    ] {
+        tx.set_formula(sheet, &CellAddr::single(cell), &f)?;
+    }
+    Ok(())
 }
 
 /// Bild löschen: the photos of `card` deleted, the frame hidden -> whether there were any
@@ -1329,6 +1358,12 @@ pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: M
         let Some(&n) = new.first() else {
             if !pics.is_empty() {
                 crate::groups::add_to_group(tx, eng, c, &pics)?;
+                for &p in &pics {
+                    photo_in_slot(tx, c, p)?;
+                }
+                let mut sheets = Vec::new();
+                push_tree(tx.doc(), c, &mut sheets);
+                eng.recalc(tx, &sheets)?;
             }
             continue;
         };
@@ -1344,6 +1379,9 @@ pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: M
         }
         if !pics.is_empty() {
             crate::groups::add_to_group(tx, eng, n, &pics)?;
+            for &p in &pics {
+                photo_in_slot(tx, n, p)?;
+            }
         }
         let mut sheets = Vec::new();
         push_tree(tx.doc(), n, &mut sheets);
