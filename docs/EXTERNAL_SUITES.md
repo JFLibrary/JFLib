@@ -47,7 +47,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
-| mDNS against Avahi (2026-12-02) | 8 | 4 | 0 | 4 (avahi-utils missing) | 15 s |
+| mDNS against Avahi (2026-12-02) | 16 | 16 | 0 | 0 | 40 s |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -650,10 +650,23 @@ Avahi makes of it:
 | services, browse | [avahi-utils] the service types and, per type, the instances `avahi-browse` finds |
 | conflict | [avahi-utils] a service name `avahi-publish` holds: coretest's Responder takes "NAME (2)" |
 
-Result here (2026-12-02, Avahi 0.8, Ubuntu): 4 of 4 the same; the 4 parts that need avahi-utils
-were skipped (`sudo apt install avahi-utils`). By hand beside it: `coretest --mdns-tool browse`
-resolved a Google Cast device and the AirPlay service of a Mac (mDNSResponder) on the same
-network with host, port, TXT and addresses, and `services` listed the types of the network.
+Result here (2026-12-02, Avahi 0.8, Ubuntu, a network with a Mac, an iPhone and a Google Cast
+device): 16 of 16 the same. Avahi answers from its cache as well: an instance of a host that
+answers neither dig's legacy query nor ping (an iPhone or a Mac asleep) counts as known when
+coretest does not find it; in the last runs there was none.
+
+Found with it:
+
+- **Apple compresses NSEC.** Apple's mDNSResponder writes the next name of the NSEC records it
+  adds to every answer as a compression pointer, which RFC 6762 18.14 allows for mDNS. netpkt
+  read NSEC names only in full (RFC 3597 4) and refused those answers as a whole: no service of
+  a Mac was found. netpkt now reads a compressed NSEC name; DNSSEC is not affected (it takes
+  NSEC's data as the bytes it was signed as, so a compressed one still fails its signature).
+- **iOS leaves legacy queries unanswered.** An iPhone answers no query from a port other than
+  5353 (dig's either), which RFC 6762 6.7 asks it to. The one-shot queries now go from port
+  5353 too (shared, the group joined: the answers come by multicast) besides the port of their
+  own, whose unicast answers come whenever the responder last multicast the record.
+- **avahi-browse names types by its database** ("SSH-Fernzugriff" for _ssh._tcp) unless `-k`.
 
 Found while building it: a Responder's answer to a shared question waits 20-120 ms (RFC 6762 6);
 one that was waiting when its service was withdrawn went out after the goodbye and announced the

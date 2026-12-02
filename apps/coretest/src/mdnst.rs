@@ -481,6 +481,7 @@ fn live(t: &mut T) {
 ///   resolve NAME           the addresses, one per line ("NOTFOUND")
 ///   browse TYPE            per instance: "INSTANCE\tPORT\tHOST\tKEY=VALUE,...\tADDRESS,..."
 ///   services               the service types, one per line
+///   query NAME TYPE        the records: "NAME\tTYPE\tDATA"
 ///   publish HOST INSTANCE TYPE PORT [KEY=VALUE..]   register, print "READY NAME", stay N ms
 ///                          (default 10000), print "BYE"
 pub fn tool(args: &[String]) -> i32 {
@@ -515,6 +516,18 @@ pub fn tool(args: &[String]) -> i32 {
             }
             Err(e) => fail(e),
         },
+        ["query", name, ty] => {
+            let Some(t) = wire::type_by_name(ty) else { return 2 };
+            match netio::mdns::query(name, t, if ms == 0 { 1500 } else { ms }) {
+                Ok(v) => {
+                    for r in v {
+                        out(format!("{}\t{}\t{}\n", r.name, wire::type_name(r.rtype), r.data.text()));
+                    }
+                    0
+                }
+                Err(e) => fail(e),
+            }
+        }
         ["services"] => match netio::mdns::services(if ms == 0 { 2000 } else { ms }) {
             Ok(v) => {
                 for s in v {

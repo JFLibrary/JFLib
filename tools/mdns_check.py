@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class Tally:
     def __init__(self):
-        self.ok, self.bad, self.skipped = 0, [], []
+        self.ok, self.bad, self.skipped, self.known = 0, [], [], []
 
     def check(self, label, cond, detail=""):
         if cond:
@@ -40,6 +40,10 @@ class Tally:
         else:
             self.bad.append(label)
             print(f"  FAIL {label}" + (f": {detail}" if detail else ""))
+
+    def known_diff(self, label, why):
+        self.known.append(label)
+        print(f"  KNOWN {label}: {why}")
 
     def skip(self, label, why):
         self.skipped.append(label)
@@ -58,7 +62,8 @@ def getent_v4(name):
 
 def avahi_browse(service=None):
     """avahi-browse -r -t -p (resolved, terminate, parsable) -> [(instance, type, host, address, port, txt)]"""
-    args = ["avahi-browse", "-r", "-t", "-p"] + (["-a"] if service is None else [service])
+    # -k: the types as they are on the wire, not avahi's descriptions of them
+    args = ["avahi-browse", "-r", "-t", "-p", "-k"] + (["-a"] if service is None else [service])
     r = subprocess.run(args, capture_output=True, text=True, timeout=30)
     out = []
     for ln in r.stdout.splitlines():
@@ -135,16 +140,41 @@ def main():
         for what in ("services", "browse", "conflict"):
             t.skip(what, "avahi-utils not installed (sudo apt install avahi-utils)")
     else:
+        # Avahi answers from its cache too: what a device announced before it went to sleep (an
+        # iPhone, a Mac) stays there for the records' TTL, while a query sees only who answers
+        # now.  Whether a host answers now is asked of others than coretest: dig's legacy query
+        # (RFC 6762 6.7) and ping, at the address Avahi has for it
+        def alive(host, addr):
+            d = subprocess.run(["dig", "+short", "+time=2", "+tries=1", "-p", "5353", "@224.0.0.251", host, "A"],
+                               capture_output=True, text=True, timeout=15).stdout.strip()
+            if d and not d.startswith(";"):
+                return True
+            p = subprocess.run(["ping", "-c", "2", "-W", "1", addr], capture_output=True, text=True, timeout=15)
+            return p.returncode == 0
+
+        def asleep(entries):
+            return all(not alive(x[2], x[3]) for x in entries)
+
         print("services: coretest against avahi-browse -a")
-        theirs = sorted({x[1] + ".local" for x in avahi_browse()})
+        everything = avahi_browse()
+        theirs = sorted({x[1] + ".local" for x in everything})
         code, ours = tool(exe, "services", "--ms", "3000")
-        t.check(f"the service types ({len(theirs)} of Avahi)", set(theirs) <= set(ours), f"only Avahi: {sorted(set(theirs) - set(ours))}")
+        missing = sorted(set(theirs) - set(ours))
+        sleepers = [ty for ty in missing if asleep([x for x in everything if x[1] + ".local" == ty])]
+        t.check(f"the service types ({len(theirs)} of Avahi)", set(missing) <= set(sleepers), f"only Avahi: {missing}")
+        for ty in sleepers:
+            t.known_diff(ty, "in Avahi's cache only: its hosts do not answer now (asleep)")
         print("browse: the instances of each type")
         for ty in theirs[:12]:
-            a = {(x[0], x[4]) for x in avahi_browse(ty.removesuffix(".local"))}
+            found = avahi_browse(ty.removesuffix(".local"))
+            a = {(x[0], x[4]) for x in found}
             code, lines = tool(exe, "browse", ty, "--ms", "2500")
             b = {(ln.split("\t")[0], int(ln.split("\t")[1])) for ln in lines if ln.count("\t") >= 4}
-            t.check(f"{ty}: {len(a)} instances", a <= b, f"only Avahi: {sorted(a - b)}")
+            only = a - b
+            gone = {(n, p) for (n, p) in only if asleep([x for x in found if x[0] == n])}
+            t.check(f"{ty}: {len(a)} instances", only <= gone, f"only Avahi: {sorted(only - gone)}")
+            for n, _ in sorted(gone):
+                t.known_diff(f"{ty}: {n}", "in Avahi's cache only: its host does not answer now (asleep)")
         print("conflict: a name avahi-publish holds")
         held = subprocess.Popen(["avahi-publish", "-s", f"JF Conflict {tag}", "_jftest._tcp", "1111"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -158,7 +188,8 @@ def main():
             held.wait(timeout=10)
 
     total = t.ok + len(t.bad)
-    print(f"mdns_check: {t.ok} of {total} the same" + (f", {len(t.skipped)} skipped" if t.skipped else "")
+    print(f"mdns_check: {t.ok} of {total} the same" + (f", {len(t.known)} known" if t.known else "")
+          + (f", {len(t.skipped)} skipped" if t.skipped else "")
           + (f"; different: {', '.join(t.bad)}" if t.bad else ""))
     return 1 if t.bad else 0
 

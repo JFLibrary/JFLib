@@ -16,7 +16,8 @@
 //                    ede() an Extended DNS Error (RFC 8914)
 //
 // Names inside the data of the newer types are written without compression (RFC 3597 4) and
-// read only without it, but for SRV, whose target may come compressed (RFC 3597 4).  A record
+// read only without it, but for SRV, whose target may come compressed (RFC 3597 4), and NSEC,
+// whose next name Multicast DNS may compress (RFC 6762 18.14).  A record
 // whose data does not fit its type is refused (DnsErr::BadRecord): an SVCB/HTTPS record in
 // service mode with keys out of order, a mandatory key it lacks, or a known key's value of the
 // wrong form (RFC 9460 2.2, 8); a CAA tag that is empty or not letters and digits; a type bitmap
@@ -1080,7 +1081,17 @@ impl Rd<'_> {
                 let (priority, weight, port) = (self.u16()?, self.u16()?, self.u16()?);
                 RData::Srv { priority, weight, port, target: self.name()? }
             }
-            TYPE_DNAME | TYPE_CAA | TYPE_TLSA | TYPE_SSHFP | TYPE_DS | TYPE_CDS | TYPE_DNSKEY | TYPE_CDNSKEY | TYPE_RRSIG | TYPE_NSEC
+            // NSEC's next name may come compressed in Multicast DNS (RFC 6762 18.14: Apple's
+            // mDNSResponder does); unicast DNS sends it in full (RFC 4034 4.1.1)
+            TYPE_NSEC => {
+                let next = self.name()?;
+                if self.p > end {
+                    return Err(DnsErr::BadRecord);
+                }
+                let types = read_types(&self.b[self.p..end])?;
+                RData::Nsec { next, types }
+            }
+            TYPE_DNAME | TYPE_CAA | TYPE_TLSA | TYPE_SSHFP | TYPE_DS | TYPE_CDS | TYPE_DNSKEY | TYPE_CDNSKEY | TYPE_RRSIG
             | TYPE_NSEC3 | TYPE_NSEC3PARAM | TYPE_SVCB | TYPE_HTTPS => typed(rtype, d)?,
             _ => RData::Other(d.to_vec()),
         };

@@ -47396,9 +47396,11 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
                     addresses
   services(timeout_ms) -> NetResult<Vec<String>>   the service types of the link
                     (_services._dns-sd._udp.local, RFC 6763 9)
-                    These four are one-shot queries (RFC 6762 5.1) from a port of their own:
-                    every responder answers them by unicast (6.7), so they work beside the
-                    system's responder (Avahi, mDNSResponder, Windows) without port 5353.
+                    These four are one-shot queries (RFC 6762 5.1), sent twice: from a port of
+                    their own, which responders answer by unicast (6.7) whenever they last
+                    multicast the record, and from port 5353 shared with the system's
+                    responder (Avahi, mDNSResponder), where the answers come by multicast as to
+                    every querier (iOS leaves the first kind unanswered).
                     Sent on every interface that is up and can multicast (not the loopback),
                     IPv4 and IPv6, again after a third of the time; answers count only from
                     an address on the link of an interface (11).  Nothing found: NotFound.
@@ -49978,7 +49980,8 @@ RFC 2308; EDNS(0) RFC 6891; SRV RFC 2782; DNAME RFC 6672; the DNSSEC records RFC
                    ede() an Extended DNS Error (RFC 8914)
 
 Names inside the data of the newer types are written without compression (RFC 3597 4) and
-read only without it, but for SRV, whose target may come compressed (RFC 3597 4).  A record
+read only without it, but for SRV, whose target may come compressed (RFC 3597 4), and NSEC,
+whose next name Multicast DNS may compress (RFC 6762 18.14).  A record
 whose data does not fit its type is refused (DnsErr::BadRecord): an SVCB/HTTPS record in
 service mode with keys out of order, a mandatory key it lacks, or a known key's value of the
 wrong form (RFC 9460 2.2, 8); a CAA tag that is empty or not letters and digits; a type bitmap

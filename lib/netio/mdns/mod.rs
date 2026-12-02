@@ -9,9 +9,11 @@
 //                     addresses
 //   services(timeout_ms) -> NetResult<Vec<String>>   the service types of the link
 //                     (_services._dns-sd._udp.local, RFC 6763 9)
-//                     These four are one-shot queries (RFC 6762 5.1) from a port of their own:
-//                     every responder answers them by unicast (6.7), so they work beside the
-//                     system's responder (Avahi, mDNSResponder, Windows) without port 5353.
+//                     These four are one-shot queries (RFC 6762 5.1), sent twice: from a port of
+//                     their own, which responders answer by unicast (6.7) whenever they last
+//                     multicast the record, and from port 5353 shared with the system's
+//                     responder (Avahi, mDNSResponder), where the answers come by multicast as to
+//                     every querier (iOS leaves the first kind unanswered).
 //                     Sent on every interface that is up and can multicast (not the loopback),
 //                     IPv4 and IPv6, again after a third of the time; answers count only from
 //                     an address on the link of an interface (11).  Nothing found: NotFound.
@@ -128,26 +130,49 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
         return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
     let id = (plat::random_u64() as u16).max(1);
-    let m = Message {
-        header: Header { id, opcode: OPCODE_QUERY, ..Header::default() },
-        questions: questions.iter().map(|(n, t)| Question { name: String::from(n.trim_end_matches('.')), qtype: *t, qclass: CLASS_IN }).collect(),
-        answers: Vec::new(),
-        authority: Vec::new(),
-        additional: Vec::new(),
+    let query = |id: u16| {
+        Message {
+            header: Header { id, opcode: OPCODE_QUERY, ..Header::default() },
+            questions: questions.iter().map(|(n, t)| Question { name: String::from(n.trim_end_matches('.')), qtype: *t, qclass: CLASS_IN }).collect(),
+            answers: Vec::new(),
+            authority: Vec::new(),
+            additional: Vec::new(),
+        }
+        .to_bytes()
     };
-    let query = m.to_bytes();
-    let v4 = UdpSocket::bind(&SocketAddr::new(IpAddr::UNSPECIFIED_V4, 0)).ok();
-    let v6 = UdpSocket::bind(&SocketAddr::new(IpAddr::V6([0; 16]), 0)).ok();
+    // asked twice per family: from a port of its own, which responders answer by unicast (6.7),
+    // with no regard to when they last multicast the record; and from port 5353 shared, the
+    // group joined, where the answers come by multicast as to every querier (iOS leaves the
+    // first kind unanswered).  The second only where 5353 can be shared
+    let has = |i: &Interface, v6: bool| if v6 { i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))) } else { i.ipv4().is_some() };
+    let mut socks: Vec<(UdpSocket, bool, bool)> = Vec::new();
+    for v6 in [false, true] {
+        let any = if v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 };
+        if let Ok(s) = UdpSocket::bind(&SocketAddr::new(any, 0)) {
+            socks.push((s, false, v6));
+        }
+        if let Ok(s) = UdpSocket::bind_shared(&SocketAddr::new(any, MDNS_PORT)) {
+            let group = if v6 { MDNS_V6 } else { MDNS_V4 };
+            if ifaces.iter().filter(|i| has(i, v6)).filter(|i| s.join_multicast(&group, i).is_ok()).count() > 0 {
+                let _ = s.set_multicast_loop(true);
+                socks.push((s, true, v6));
+            }
+        }
+    }
     let send = || -> NetResult<bool> {
         let mut any = false;
         for i in &ifaces {
-            for (s, group, has) in [(&v4, MDNS_V4, i.ipv4().is_some()), (&v6, MDNS_V6, i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))))] {
-                let Some(s) = s.as_ref().filter(|_| has) else { continue };
+            for (s, shared, v6) in socks.iter() {
+                if !has(i, *v6) {
+                    continue;
+                }
+                let group = if *v6 { MDNS_V6 } else { MDNS_V4 };
                 if s.set_multicast_interface(i).is_err() {
                     continue;
                 }
                 let _ = s.set_multicast_hops(255);
-                match s.send_to(&query, &SocketAddr::new(group, MDNS_PORT)) {
+                // a query from port 5353 carries id 0 (18.1)
+                match s.send_to(&query(if *shared { 0 } else { id }), &SocketAddr::new(group, MDNS_PORT)) {
                     Ok(_) => any = true,
                     Err(e) if e.kind == NetErrorKind::Denied => return Err(e),
                     Err(_) => {}
@@ -171,15 +196,24 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
         if now >= end {
             break;
         }
-        if now >= again && out.is_empty() {
+        if now >= again && !done(&out) {
             again = u64::MAX;
             let _ = send();
         }
         let wait = ((end - now) as u32).clamp(1, 20);
-        for s in [&v4, &v6].into_iter().flatten() {
+        let wait = (wait / socks.len().max(1) as u32).max(1);
+        for (s, shared, _) in socks.iter() {
             let Ok((n, from)) = s.recv_from(&mut buf, wait) else { continue };
             let Ok(r) = Message::parse(&buf[..n]) else { continue };
-            if !r.header.qr || r.header.id != id || r.rcode() != 0 {
+            if !r.header.qr || r.rcode() != 0 {
+                continue;
+            }
+            // on 5353 the link's responses (from 5353, any id); on a port of its own the
+            // replies to this query (its id)
+            if if *shared { from.port != MDNS_PORT } else { r.header.id != id } {
+                continue;
+            }
+            if out.len() >= 4096 {
                 continue;
             }
             let Some(iface) = link_of(&ifaces, &from) else { continue };
