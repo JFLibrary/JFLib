@@ -60,7 +60,8 @@ const DEG2RAD: f64 = 0.017453292519943295;
 
 /// RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value.  step > 0: the values
 /// are the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); a range that
-/// is whole steps long counts from its minimum (0.5 .. 10.5 by 1: 0.5, 1.5 ... 10.5)
+/// is whole steps long counts from its minimum (0.5 .. 10.5 by 1: 0.5, 1.5 ... 10.5).  RG_FREE:
+/// any value with these decimals; the step is for the keys and for dragging a slider
 #[derive(Clone, Copy, Default, Debug)]
 pub struct RangeF {
     pub min: f64,
@@ -168,13 +169,19 @@ pub(crate) fn rf_from(rf: &RangeF, x: f64) -> f64 {
     if x == rf.min { rf_base(rf) } else { x }
 }
 
-/// rf_fix(rf, v) -> NaN -> min, clamped to min..max, snapped to the minimum or base + k * step
-/// (rf_base; step > 0), rounded to the range's decimals, -0 -> +0
+/// rf_fix(rf, v) -> NaN -> min, clamped to min..max, snapped to the range's steps (rf_put; not
+/// with RG_FREE), rounded to the range's decimals, -0 -> +0
 pub(crate) fn rf_fix(rf: &RangeF, v: f64) -> f64 {
+    rf_put(rf, v, rf.flags & RG_FREE == 0)
+}
+
+// rf_put(rf, v, snap) -> rf_fix, snapped to the minimum or base + k * step (rf_base) when snap
+// and step > 0
+fn rf_put(rf: &RangeF, v: f64, snap: bool) -> f64 {
     let mut x = if v.is_nan() { rf.min } else { v };
     x = maxsd(x, rf.min);
     x = minsd(x, rf.max);
-    if rf.step > 0.0 {
+    if snap && rf.step > 0.0 {
         let base = rf_base(rf);
         let first = base + rf.step;
         if base < rf.min && x < first {
@@ -221,13 +228,13 @@ pub(crate) fn rf_t16(rf: &RangeF, v: f64) -> i32 {
     }
 }
 
-// rf_from_t16(rf, t) -> min + t / 65536 * (max - min), fixed with rf_fix
+// rf_from_t16(rf, t) -> min + t / 65536 * (max - min), fixed, on a step also with RG_FREE
 fn rf_from_t16(rf: &RangeF, t: i32) -> f64 {
     let mut x = t as f64 / 65536.0;
     let d = rf.max - rf.min;
     x = x * d;
     x = x + rf.min;
-    rf_fix(rf, x)
+    rf_put(rf, x, true)
 }
 
 /// deg_atan2(y, x) -> degrees in (-180, 180] (x87 fpatan)

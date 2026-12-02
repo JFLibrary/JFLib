@@ -43,6 +43,7 @@ const ID_WIN_VAL_PROP: u32 = 7752;
 const ID_WIN_GRID: u32 = 7790; // tool window "Raster": ranges whose minimum is no multiple of the step
 const ID_WIN_GRID_PROP: u32 = 7791;
 const ID_WIN_GRID_NUM: u32 = 7792;
+const ID_WIN_GRID_FREE: u32 = 7793;
 const ID_BTN: u32 = 100; // the main window's "Standard" button
 const ID_DLG: u32 = 7430; // the content dialog (containers section)
 
@@ -50,6 +51,7 @@ const RANGE_WIN_SIZE: Range = Range::new(1, 100, 1, 0);
 const RF_ANG: RangeF = RangeF::new(-180.0, 180.0, 0.0, 2, 0);
 const RF_GRID_PROP: RangeF = RangeF::new(1.0, 604.0, 10.0, 0, 0);
 const RF_GRID_NUM: RangeF = RangeF::new(0.01, 100.0, 0.1, 2, 0);
+const RF_GRID_FREE: RangeF = RangeF::new(1.0, 600.0, 10.0, 1, RG_FREE);
 // i18n
 const POP_ROWS: [&str; 12] = [
     "Neu", "Öffnen", "Speichern", "Drucken", "Kopieren", "Einfügen", "Ausschneiden", "Löschen", "Drehen", "Spiegeln",
@@ -78,6 +80,7 @@ pub(crate) struct S {
     grid_open: Shared<i32>,
     grid_prop: f64,
     grid_num: f64,
+    grid_free: f64,
     pop_sel: i32,
     pop_last: i32,
     pop_arg: bool,
@@ -108,6 +111,7 @@ impl Default for S {
             grid_open: Shared::new(0),
             grid_prop: 100.0,
             grid_num: 5.0,
+            grid_free: 100.0,
             pop_sel: 0,
             pop_last: 0,
             pop_arg: false,
@@ -235,13 +239,14 @@ pub(crate) fn val_window(g: &mut Gal, ui: &mut Ui) {
 }
 
 /// tool window "Raster" (test hook 9107, Rust only: tests/number_grid.uis): a property row and
-/// a number box whose minimum is no multiple of their step
+/// a number box whose minimum is no multiple of their step, a property row with RG_FREE
 pub(crate) fn grid_window(g: &mut Gal, ui: &mut Ui) {
     let s = &mut g.win;
     if ui.window_begin(ID_WIN_GRID, t("Raster"), Some(&s.grid_open), WF_TOOL | WF_AUTOHEIGHT, Some(&s.grid_rect)) {
         ui.box_begin(0, BOX_V | PAD_12, 8);
         ui.prop_slider_f(ID_WIN_GRID_PROP, t("Winkel"), &mut s.grid_prop, &RF_GRID_PROP, None);
         ui.number_box_f(ID_WIN_GRID_NUM, &mut s.grid_num, &RF_GRID_NUM);
+        ui.prop_slider_f(ID_WIN_GRID_FREE, t("Radius"), &mut s.grid_free, &RF_GRID_FREE, None);
         ui.box_end();
     }
     ui.window_end();
