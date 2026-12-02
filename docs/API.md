@@ -64708,6 +64708,15 @@ organization chart assistant AS-01): the cards of persons and positions, the rep
 between them as a tree, the arrangement of each superior's subordinates, a card dropped on a
 card, the data of the persons (data.rs: a table in, cards out, cards back to a table)
 
+  Visio's own charts             its cards (User.Solsh and ShapeType, visio_kind) and connectors
+                                 count as cards and lines: the tree, the arrangements, the order,
+                                 dropping, sizes and the table work on them.  What writes cells
+                                 only our cards have (is_own_card: card form, photo, typed text,
+                                 hidden subordinates) or replaces them (set_kind) leaves them
+                                 alone.  Their trees (visio_tree) may run from left to right and
+                                 hold layouts ours does not know: only relayout, set_arrangement
+                                 and set_spacing lay them out, everything else leaves the other
+                                 cards where they are
   Kind / kind(doc, s)            what a card is (User.JFD_OrgKind: Executive, Manager, Position,
                                  Assistant, Consultant, Vacancy, Staff); is_card
   LineKind / line_kind(doc, c)   a reporting line (User.JFD_OrgLine Solid, Dotted, Additional; a
@@ -64762,6 +64771,14 @@ User.JFD_OrgLayers.
 ```rust
 /// the kind of a card (User.JFD_OrgKind)
 KIND: &str = "JFD_OrgKind"
+/// Visio's organization chart cards as its add-on marks them (found in Visio 16's own drawings):
+/// User.Solsh holds this class and User.ShapeType the kind (VISIO_KINDS).  The subshapes of a
+/// card repeat ShapeType without Solsh, the team frame and the titles have another Solsh
+VISIO_CARD: &str = "{0BF98B35-200C-41D5-8A23-20EF77CBC94A}"
+/// Visio's reporting lines: User.ShapeClass (its "Dotted-line report" has none)
+VISIO_LINE: &str = "{D84F7AF5-C993-11d1-B2E7-006008BD347E}"
+/// User.ShapeType 0, 1 ... of Visio's cards
+VISIO_KINDS: [Kind; 7] = [Kind::Executive, Kind::Manager, Kind::Position, Kind::Co ...
 /// the card style (User.JFD_OrgStyle): 1 an edge on the left, 2 a band at the top
 STYLE: &str = "JFD_OrgStyle"
 /// the photo frame of a card (User.JFD_ShowPhoto)
@@ -64813,14 +64830,21 @@ FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
   - `Additional` -- a second direct superior, outside the tree
 
 - **`fn kind(doc: &Document, s: ShapeRef) -> Option<Kind>`**
-  the kind of a card, None for other shapes
+  the kind of a card, ours or Visio's, None for other shapes
+
+- **`fn visio_kind(doc: &Document, s: ShapeRef) -> Option<Kind>`**
+  the kind of a card of Visio's own stencils (VISIO_CARD), None for other shapes and our cards
+
+- **`fn is_own_card(doc: &Document, s: ShapeRef) -> bool`**
+  whether a shape is a card of ours: it has the card forms, the photo slot and the text fields
+  the commands for them write (Visio's cards keep their own, which its add-on looks after)
 
 - **`fn is_card(doc: &Document, s: ShapeRef) -> bool`**
-  whether a shape is a card of an organization chart
+  whether a shape is a card of an organization chart (ours or Visio's)
 
 - **`fn line_kind(doc: &Document, c: ShapeRef) -> Option<LineKind>`**
-  the kind of a line between two cards: User.JFD_OrgLine, a connector without it Solid; None
-  for a shape that is no 1-D shape
+  the kind of a line between two cards: User.JFD_OrgLine, an instance of Visio's "Dotted-line
+  report" Dotted, another connector Solid; None for a shape that is no 1-D shape
 
 - **`struct Other`**
   a line outside the tree
@@ -64915,7 +64939,8 @@ FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
   - `Stencil(&'a Document, MasterRef)` -- a master of a stencil, taken into the drawing (instance::import_master)
 
 - **`fn line_master(doc: &Document) -> Option<MasterRef>`**
-  the reporting line master of a stencil or drawing (NameU "Reporting line")
+  the reporting line master of a stencil or drawing (NameU "Reporting line", else Visio's
+  connector of its organization charts, VISIO_LINE)
 
 - **`fn add_line(tx: &mut Transaction, eng: &mut Engine, owner: Owner, from: ShapeRef, to: ShapeRef, kind: LineKind, src: LineFrom<'_>) -> Result<ShapeRef, EditError>`**
   a new line of `kind` from `from` to `to` (glued to the whole shapes) -> the line
@@ -64925,12 +64950,17 @@ FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
   superior's tree is laid out (`relayout`) -> the new line.  Refused (Invalid) when the
   superior lies below the child or either is no card
 
+- **`fn visio_tree(doc: &Document, ch: &Chart, card: ShapeRef) -> bool`**
+  whether `card` is in a tree of Visio's (its root is one of Visio's cards): its cards stay where
+  they are unless the user asks for a layout
+
 - **`fn superior_at(doc: &Document, owner: Owner, p: [f64; 2], skip: &[ShapeRef]) -> Option<ShapeRef>`**
   the card under page point `p` (topmost; `skip` left out)
 
 - **`fn dropped(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shape: ShapeRef, src: LineFrom<'_>) -> Result<Option<ShapeRef>, EditError>`**
   Ablegen auf Vorgesetzte: card `shape`, just dropped with its middle over another card, reports
-  to it (subordinate, laid out) -> the superior; None when it lies over no card or is no card
+  to it (subordinate, laid out; in a tree of Visio's it goes beside the others, which stay) ->
+  the superior; None when it lies over no card or is no card
 
 - **`fn set_arrangement(tx: &mut Transaction, eng: &mut Engine, owner: Owner, superiors: &[ShapeRef], arr: Arrange) -> Result<Vec<ShapeRef>, EditError>`**
   Layout for `superiors` (each its subordinates; on a page without cards selected the caller
@@ -65153,7 +65183,9 @@ hands the cells over as text.
 **`impl Masters`**
 
 - **`fn of(doc: &Document) -> Masters`**
-  the masters of `doc` (its own) by their NameU (Kind::name_u, "Reporting line")
+  the masters of `doc` (its own): the cards by what their shape says (User.JFD_OrgKind; a
+  master taken in beside Visio's of the same name has another NameU), else by their NameU
+  (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line")
 
 - **`fn kind_for(persons: &[Person], i: usize) -> Kind`**
   the kind a person's card takes: the table's, else Executive for a root with subordinates,

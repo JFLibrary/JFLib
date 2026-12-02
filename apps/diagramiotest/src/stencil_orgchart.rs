@@ -862,6 +862,146 @@ fn all_masters_doc(oc: &Document, design: Option<u32>) -> Option<Document> {
     }
 }
 
+/// diagramiotest --write-orgchart-visio-like FILE: tests/orgchart_visio.vsdx of JFDiagrammer -- a
+/// small chart from left to right whose cards carry the cells Visio's add-on marks its own with
+/// (User.Solsh, User.ShapeType) on plain rectangles of ours, no content of Visio's
+pub fn visio_like(file: &str) -> i32 {
+    let Some((mut doc, page)) = sheet_doc(297.0, 210.0) else { return 1 };
+    let owner = Owner::Page(page);
+    let mut tx = doc.transaction("build");
+    let mut eng = Engine::new();
+    // (ShapeType, name, title, centre in mm, superior)
+    let rows: [(f64, &str, &str, (f64, f64), Option<usize>); 6] = [
+        (0.0, "Anna Berger", "Geschäftsführerin", (50.0, 110.0), None),
+        (1.0, "Jonas Weber", "Leitung Vertrieb", (130.0, 150.0), Some(0)),
+        (1.0, "Sara Novak", "Leitung Entwicklung", (130.0, 60.0), Some(0)),
+        (2.0, "Lea Schmidt", "Innendienst", (210.0, 165.0), Some(1)),
+        (2.0, "Mehmet Yilmaz", "Außendienst", (210.0, 135.0), Some(1)),
+        (4.0, "", "Freie Stelle", (210.0, 60.0), Some(2)),
+    ];
+    let mut cards: Vec<ShapeRef> = Vec::new();
+    for (t, name, title, (x, y), sup) in rows {
+        let (a, b) = ([(x - 25.0) * MM, (y - 10.0) * MM], [(x + 25.0) * MM, (y + 10.0) * MM]);
+        let Ok(s) = ops::new_shape(&mut tx, &mut eng, owner, ops::Basic::Rectangle, a, b) else { return 1 };
+        let sh = SheetRef::Shape(s);
+        let (c, n, ti) = (tx.intern(orgchart::VISIO_CARD), tx.intern(name), tx.intern(title));
+        let r = tx
+            .set_user(sh, "Solsh", Value::Text(c), Some(Unit::Str))
+            .and_then(|()| tx.set_user(sh, "ShapeType", Value::Num(t), None))
+            .and_then(|()| tx.set_shape_data(sh, "Name", "Name", Value::Text(n)))
+            .and_then(|()| tx.set_shape_data(sh, "Title", "Titel", Value::Text(ti)))
+            .and_then(|()| ops::set_text(&mut tx, &mut eng, s, field::marked(if name.is_empty() { title } else { name })));
+        if r.is_err() {
+            return 1;
+        }
+        if let Some(p) = sup {
+            let (at, from) = ([x * MM, y * MM], cards[p]);
+            let o = ops::frame(tx.doc(), from).centre();
+            if glue::new_connector(&mut tx, &mut eng, owner, (o, Target::Shape(from)), (at, Target::Shape(s))).is_err() {
+                return 1;
+            }
+        }
+        cards.push(s);
+    }
+    let _ = tx.commit();
+    let ch = orgchart::chart(&doc, owner);
+    out(&format!("{} cards, {} lines, {} root\n", ch.cards.len(), ch.line.len(), ch.roots.len()));
+    i32::from(!(crate::stencil_business::save(&doc, file) && ch.cards.len() == 6 && ch.line.len() == 5 && ch.roots.len() == 1))
+}
+
+// one command on a fresh copy of a drawing (visio_ops)
+type VisioOp = fn(&mut Transaction, &mut Engine, PageRef, &orgchart::Chart) -> Result<(), diagram_core::EditError>;
+
+// the first superior that has a superior itself, else the first one
+fn middle(ch: &orgchart::Chart) -> Option<ShapeRef> {
+    ch.cards.iter().copied().find(|c| ch.superior.contains_key(c) && !ch.subs(*c).is_empty()).or_else(|| ch.cards.iter().copied().find(|c| !ch.subs(*c).is_empty()))
+}
+
+/// diagramiotest --orgchart-visio FILE DIR: the commands of the register Organigramm on an
+/// organization chart Visio made (a drawing of its own, not in the repository): the tree as
+/// orgchart::chart reads it, then each command on a fresh copy -> DIR/<command>.vsdx and .png for
+/// a look and a counter-check in Visio
+pub fn visio_ops(file: &str, dir: &str) -> i32 {
+    let Some(src) = plat::read_file(file).and_then(|b| vsdx::read(&b, &Limits::VSDX).ok()).map(|l| l.doc) else {
+        out(&format!("error: cannot read {file}\n"));
+        return 1;
+    };
+    let _ = plat::fs::mkdir_private(dir);
+    let Some(page) = src.pages().next() else { return 1 };
+    let owner = Owner::Page(page);
+    let list = |doc: &Document, what: &str| {
+        let ch = orgchart::chart(doc, owner);
+        out(&format!("{what}: {} cards, {} reporting lines, {} others, {} roots\n", ch.cards.len(), ch.line.len(), ch.others.len(), ch.roots.len()));
+        for &c in &ch.cards {
+            let b = ops::bounds(doc, &[c]).unwrap_or([f64::NAN; 4]);
+            let sup = ch.superior.get(&c).map_or(String::from("-"), |&s| orgchart::field(doc, s, "Title"));
+            out(&format!("  {:?} own {} \"{}\" / \"{}\" at {:.1},{:.1} {:.1} x {:.1} mm under {sup}\n", orgchart::kind(doc, c), orgchart::is_own_card(doc, c), orgchart::field(doc, c, "Name"), orgchart::field(doc, c, "Title"), (b[0] + b[2]) / 2.0 / MM, (b[1] + b[3]) / 2.0 / MM, (b[2] - b[0]) / MM, (b[3] - b[1]) / MM));
+        }
+    };
+    list(&src, "as read");
+    let list_ops: [(&str, VisioOp); 7] = [
+        ("relayout", |tx, eng, page, _| orgchart::relayout(tx, eng, Owner::Page(page), &[], &orgchart::Opts::from_page(tx.doc(), page)).map(|_| ())),
+        ("vertical", |tx, eng, page, ch| orgchart::set_arrangement(tx, eng, Owner::Page(page), &middle(ch).into_iter().collect::<Vec<_>>(), orgchart::Arrange::VerticalRight).map(|_| ())),
+        ("order", |tx, eng, page, ch| match middle(ch).and_then(|m| ch.subs(m).first().copied()) {
+            Some(c) => orgchart::move_in_order(tx, eng, Owner::Page(page), c, 1).map(|_| ()),
+            None => Err(diagram_core::EditError::Invalid),
+        }),
+        ("spacing", |tx, eng, page, _| orgchart::set_spacing(tx, eng, page, 0.5).map(|_| ())),
+        ("wider", |tx, eng, page, ch| orgchart::resize(tx, eng, page, &middle(ch).into_iter().collect::<Vec<_>>(), 0.5, 0.2).map(|_| ())),
+        ("team", |tx, eng, page, ch| {
+            // Drei Positionen with our masters on the middle card
+            let oc = built("orgchart").map_err(|_| diagram_core::EditError::Invalid)?;
+            for m in oc.masters() {
+                instance::import_master(tx, &oc, m)?;
+            }
+            let ms = data::Masters::of(tx.doc());
+            let (m, o) = (|k: Kind| ms.cards.get(&k).copied(), middle(ch));
+            let pos = m(Kind::Position).ok_or(diagram_core::EditError::Invalid)?;
+            let line = ms.line.map_or(orgchart::LineFrom::Plain, orgchart::LineFrom::Local);
+            let at = o.map_or([4.0, 4.0], |o| ops::frame(tx.doc(), o).centre());
+            orgchart::add_team(tx, eng, page, at, o, m(Kind::Manager), pos, 3, line, 0).map(|_| ())
+        }),
+        ("drop", |tx, eng, page, ch| {
+            // the last root dropped on the middle card
+            let m = middle(ch).ok_or(diagram_core::EditError::Invalid)?;
+            let r = ch.roots.iter().rev().copied().find(|&r| r != ch.root_of(m)).ok_or(diagram_core::EditError::Invalid)?;
+            let (a, b) = (ops::frame(tx.doc(), m).centre(), ops::frame(tx.doc(), r).centre());
+            ops::move_shapes(tx, eng, &[r], [a[0] - b[0], a[1] - b[1]])?;
+            let line = orgchart::line_master(tx.doc()).map_or(orgchart::LineFrom::Plain, orgchart::LineFrom::Local);
+            orgchart::dropped(tx, eng, Owner::Page(page), r, line).map(|_| ())
+        }),
+    ];
+    let mut ok = true;
+    for (name, op) in list_ops {
+        let mut doc = src.clone();
+        let r = {
+            let mut tx = doc.transaction("op");
+            let mut eng = Engine::new();
+            let ch = orgchart::chart(tx.doc(), owner);
+            let r = op(&mut tx, &mut eng, page, &ch);
+            let _ = tx.commit();
+            r
+        };
+        if let Err(e) = r {
+            out(&format!("{name}: refused {e:?}\n"));
+            continue;
+        }
+        list(&doc, name);
+        ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+        ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 80.0);
+    }
+    // the assistant's masters beside Visio's: ours, not the ones of the same name
+    if let Ok(oc) = built("orgchart") {
+        let mut doc = src.clone();
+        let mut tx = doc.transaction("masters");
+        let all = oc.masters().all(|m| instance::import_master(&mut tx, &oc, m).is_ok());
+        let m = data::Masters::of(tx.doc());
+        out(&format!("our masters taken in {all}: {} kinds found, line {}\n", m.cards.len(), m.line.is_some()));
+        ok &= all && m.cards.len() == 7 && m.line.is_some();
+    }
+    if ok { 0 } else { 1 }
+}
+
 /// diagramiotest --write-jd28-gegenprobe DIR: the files for the Visio counter-check of JD28 --
 /// schablonen/: the stencil orgchart as .vssx (metric and US); vorlagen/: the template orgchart
 /// (both measures, blank and with its starter); JD28-orgchart-sample.vsdx (and .png): a drawing

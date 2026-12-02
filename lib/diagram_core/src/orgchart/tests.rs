@@ -8,6 +8,9 @@
 //   5. the assistant (AS-01): headers in five languages, pages split at a level, photos found by
 //      name, the cards built from masters, linked to a recordset and refreshed, a chart over two
 //      pages with its links
+//   6. the markers' teams, Positionstyp ändern, photos, sizes
+//   7. charts of Visio's own: its cards by their cells, their places kept, the commands that are
+//      not for them, our masters beside its own
 //
 // Every document is built here; the real cards come from the stencil (diagramiotest
 // stencils/orgchart).
@@ -891,6 +894,193 @@ fn cards_grow_and_shrink_about_their_middles() {
     let line = f_line(&f.doc, f.owner);
     let (none, _) = f.edit(|tx, eng| resize(tx, eng, page, &[line], 1.0, 1.0));
     assert!(!none);
+}
+
+// ---- 7. Visio's own charts
+
+// a card as Visio's add-on marks it: User.Solsh and User.ShapeType, none of our cells; shape data
+// Name and Title
+fn visio_card(f: &mut Fx, shape_type: f64, name: &str, at: [f64; 2]) -> ShapeRef {
+    let s = f.card(Kind::Position, at);
+    f.edit(|tx, _| {
+        let sh = SheetRef::Shape(s);
+        let (user, kind) = (SecKey::one(tx.intern("User")), RowKey::Named(tx.intern(KIND)));
+        tx.delete_row(sh, user, kind)?;
+        let (c, n, t) = (tx.intern(VISIO_CARD), tx.intern(name), tx.intern("Titel"));
+        tx.set_user(sh, "Solsh", Value::Text(c), Some(Unit::Str))?;
+        tx.set_user(sh, "ShapeType", Value::Num(shape_type), None)?;
+        tx.set_shape_data(sh, "Name", "Name", Value::Text(n))?;
+        tx.set_shape_data(sh, "Title", "Titel", Value::Text(t))
+    });
+    s
+}
+
+#[test]
+fn visio_cards_by_their_cells() {
+    let mut f = fx();
+    for (i, k) in VISIO_KINDS.into_iter().enumerate() {
+        let s = visio_card(&mut f, i as f64, "A", [i as f64 * 3.0, 0.0]);
+        assert_eq!((kind(&f.doc, s), visio_kind(&f.doc, s)), (Some(k), Some(k)));
+        assert!(is_card(&f.doc, s) && !is_own_card(&f.doc, s));
+    }
+    // no card: another number, another class (the team frame), ShapeType alone (a subshape)
+    for (t, solsh) in [(7.0, VISIO_CARD), (-1.0, VISIO_CARD), (0.5, VISIO_CARD), (1.0, "2"), (1.0, "")] {
+        let s = visio_card(&mut f, t, "A", [0.0, 5.0]);
+        f.edit(|tx, _| {
+            let v = tx.intern(solsh);
+            tx.set_user(SheetRef::Shape(s), "Solsh", Value::Text(v), Some(Unit::Str))
+        });
+        assert_eq!(kind(&f.doc, s), None, "{t} {solsh}");
+    }
+    // ours stays ours
+    let own = f.card(Kind::Staff, [0.0, 9.0]);
+    assert!(is_own_card(&f.doc, own) && visio_kind(&f.doc, own).is_none());
+}
+
+// a chart as Visio's sample draws it, from left to right: the executive, two managers right of it
+// (one above, one below), two positions right of the first
+fn sideways(f: &mut Fx) -> Vec<ShapeRef> {
+    let v = vec![
+        visio_card(f, 0.0, "E", [2.0, 10.0]),
+        visio_card(f, 1.0, "M1", [6.0, 12.0]),
+        visio_card(f, 1.0, "M2", [6.0, 8.0]),
+        visio_card(f, 2.0, "P1", [10.0, 13.0]),
+        visio_card(f, 2.0, "P2", [10.0, 11.0]),
+    ];
+    for (a, b) in [(0, 1), (0, 2), (1, 3), (1, 4)] {
+        f.line(v[a], v[b]);
+    }
+    v
+}
+
+#[test]
+fn a_chart_of_visio_keeps_its_places() {
+    let mut f = fx();
+    let v = sideways(&mut f);
+    let (owner, page) = (f.owner, f.page);
+    let at = |f: &Fx| v.iter().map(|&s| f.mid(s)).collect::<Vec<_>>();
+    let before = at(&f);
+    let ch = chart(&f.doc, owner);
+    assert_eq!((ch.roots.clone(), ch.subs(v[0]).len(), ch.subs(v[1]).len()), (vec![v[0]], 2, 2));
+    assert!(v.iter().all(|&c| visio_tree(&f.doc, &ch, c)));
+    let same = |a: &[[f64; 2]], b: &[[f64; 2]], skip: &[usize]| a.iter().zip(b).enumerate().all(|(i, (p, q))| skip.contains(&i) || (close(p[0], q[0]) && close(p[1], q[1])));
+    // a card of ours dropped on M1: below P2 in their column, on M2: right of it (its tree grows
+    // to the right), the others stay
+    let m1 = f.mid(v[1]);
+    let a = f.card(Kind::Position, m1);
+    let (sup, _) = f.edit(|tx, eng| dropped(tx, eng, owner, a, LineFrom::Plain));
+    assert_eq!(sup, Some(v[1]));
+    let p = f.mid(a);
+    assert!(close(p[0], 10.0) && p[1] < 11.0 - H, "{p:?}");
+    let m2 = f.mid(v[2]);
+    let b = f.card(Kind::Position, m2);
+    f.edit(|tx, eng| dropped(tx, eng, owner, b, LineFrom::Plain));
+    let p = f.mid(b);
+    assert!(p[0] > 6.0 + W && close(p[1], 8.0), "{p:?}");
+    assert!(same(&before, &at(&f), &[]), "the others stay");
+    let ch = chart(&f.doc, owner);
+    assert_eq!((ch.superior.get(&a), ch.superior.get(&b)), (Some(&v[1]), Some(&v[2])));
+    assert_apart(&f, &ch.cards, 0.1);
+    // its line from the superior's right side to its left side, as the tree grows
+    let g = glue::glued(&f.doc, ch.line[&a]);
+    assert_eq!(g, [Target::Point { shape: v[1], row: 1 }, Target::Point { shape: a, row: 3 }]);
+    // a card in the way: the next one goes past it, its own subordinate's line follows
+    let wall = f.card(Kind::Position, [10.0, 9.0]);
+    let boss = visio_card(&mut f, 1.0, "B", m1);
+    let under = visio_card(&mut f, 2.0, "U", [20.0, 20.0]);
+    let line = f.line(boss, under);
+    f.edit(|tx, eng| dropped(tx, eng, owner, boss, LineFrom::Plain));
+    let ch = chart(&f.doc, owner);
+    assert_eq!(ch.superior.get(&boss), Some(&v[1]));
+    assert_apart(&f, &ch.cards, 0.1);
+    assert!(f.bounds(boss)[3] < f.bounds(wall)[1], "below the card in the way");
+    let (b, l) = (f.bounds(boss), ops::bounds(&f.doc, &[line]).unwrap());
+    assert!(l[0] <= b[2] + 1e-6 && l[1] <= b[3] + 1e-6, "its own line starts at it: {b:?} {l:?}");
+    assert!(close(f.mid(under)[0], 20.0) && close(f.mid(under)[1], 20.0));
+    f.edit(|tx, _| tx.delete_shapes(&[wall]));
+    // a wider card, two that change places: nothing else moves
+    f.edit(|tx, eng| resize(tx, eng, page, &[v[1]], 0.5, 0.0));
+    assert!(same(&before, &at(&f), &[]), "about its middle");
+    let (moved, _) = f.edit(|tx, eng| move_in_order(tx, eng, owner, v[3], 1));
+    assert!(moved);
+    assert!(same(&before, &at(&f), &[3, 4]));
+    assert!(close(f.mid(v[3])[1], 11.0) && close(f.mid(v[4])[1], 13.0));
+    // asked for, it is laid out like any other
+    f.edit(|tx, eng| {
+        let o = Opts::from_page(tx.doc(), page);
+        relayout(tx, eng, owner, &[], &o)
+    });
+    let ch = chart(&f.doc, owner);
+    assert!(ch.superior.iter().all(|(&c, &p)| f.bounds(c)[3] < f.bounds(p)[1]), "below their superiors");
+    assert_apart(&f, &ch.cards, 0.1);
+}
+
+#[test]
+fn a_team_in_a_chart_of_visio() {
+    let mut f = fx();
+    let v = sideways(&mut f);
+    let (owner, page) = (f.owner, f.page);
+    let mgr = card_master(&mut f, Kind::Manager);
+    let pos = card_master(&mut f, Kind::Position);
+    let before: Vec<_> = v.iter().map(|&s| f.mid(s)).collect();
+    let at = f.mid(v[2]);
+    // Drei Positionen on M2: a manager beside it with its team; Mehrere Shapes on M1: two more
+    let (team, _) = f.edit(|tx, eng| add_team(tx, eng, page, at, Some(v[2]), Some(mgr), pos, 3, LineFrom::Plain, 0));
+    let (more, _) = f.edit(|tx, eng| add_team(tx, eng, page, at, Some(v[1]), None, pos, 2, LineFrom::Plain, 0));
+    let ch = chart(&f.doc, owner);
+    assert_eq!(ch.superior.get(&team[0]), Some(&v[2]));
+    assert_eq!(ch.subs(team[0]).len(), 3);
+    assert_eq!(ch.subs(v[1]).len(), 4);
+    assert!(more.iter().all(|&m| close(f.mid(m)[0], 10.0)), "in their column");
+    assert_apart(&f, &ch.cards, 0.1);
+    assert!(v.iter().zip(&before).all(|(&s, p)| close(f.mid(s)[0], p[0]) && close(f.mid(s)[1], p[1])));
+}
+
+#[test]
+fn commands_of_our_cards_leave_visios_alone() {
+    let mut f = fx();
+    let v = sideways(&mut f);
+    let owner = f.owner;
+    let pos = card_master(&mut f, Kind::Position);
+    let clean = |f: &Fx, s: ShapeRef| [STYLE, PHOTO, HAS_PHOTO, COLLAPSED].iter().all(|n| user_num(&f.doc, s, n).is_none());
+    f.edit(|tx, eng| set_style(tx, eng, &v, 2));
+    f.edit(|tx, eng| show_photo(tx, eng, &v, true));
+    let (new, _) = f.edit(|tx, eng| set_kind(tx, eng, &[v[1]], pos, 0));
+    assert!(new.is_empty());
+    let (typed, _) = f.edit(|tx, eng| text_edited(tx, eng, v[1]));
+    assert!(!typed);
+    {
+        let mut tx = f.doc.transaction("refused");
+        assert_eq!(set_photo(&mut tx, &mut f.eng, v[1], &png(4, 4)), Err(EditError::Invalid));
+        assert_eq!(collapse(&mut tx, &mut f.eng, owner, v[1], true), Err(EditError::Invalid));
+    }
+    assert!(v.iter().all(|&s| clean(&f, s)));
+    // the table takes them
+    let (h, rows) = data::table(&f.doc, owner);
+    let col = |n: &str| h.iter().position(|x| x == n).unwrap();
+    assert_eq!(rows.len(), 5);
+    assert_eq!((rows[1][col("Name")].as_str(), rows[1][col("Kind")].as_str()), ("M1", "Manager"));
+    assert_eq!(rows[1][col("Reports to")], rows[0][col("ID")]);
+}
+
+// the assistant beside Visio's masters of the same names: ours by their cell; a master of no kind
+// but the right name counts, Visio's does not
+#[test]
+fn our_masters_beside_visios() {
+    let mut f = fx();
+    let theirs = card_master(&mut f, Kind::Manager);
+    f.edit(|tx, _| {
+        let slot = tx.doc().master(theirs).unwrap().master_shape().unwrap();
+        let sh = SheetRef::Shape(ShapeRef { owner: Owner::Master(theirs), slot });
+        let (user, kind) = (SecKey::one(tx.intern("User")), RowKey::Named(tx.intern(KIND)));
+        tx.delete_row(sh, user, kind)?;
+        let c = tx.intern(VISIO_CARD);
+        tx.set_user(sh, "Solsh", Value::Text(c), Some(Unit::Str))?;
+        tx.set_user(sh, "ShapeType", Value::Num(1.0), None)
+    });
+    assert!(data::Masters::of(&f.doc).cards.is_empty());
+    let ours = card_master(&mut f, Kind::Manager);
+    assert_eq!(data::Masters::of(&f.doc).cards.get(&Kind::Manager), Some(&ours));
 }
 
 // the first line of the page

@@ -172,7 +172,7 @@ fn drop_one(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shape: ShapeRe
 }
 
 /// (edit_canvas.rs, a move) one card released with its middle over another card reports to it;
-/// over its own superior its tree is laid out again
+/// over its own superior its tree is laid out again (a tree of Visio's keeps its places)
 pub(crate) fn moved(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef], done: bool) -> Result<(), EditError> {
     let (true, [s]) = (done, shapes) else { return Ok(()) };
     let (s, Owner::Page(page)) = (*s, owner) else { return Ok(()) };
@@ -183,6 +183,9 @@ pub(crate) fn moved(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes
     let Some(sup) = orgchart::superior_at(tx.doc(), owner, at, &[s]) else { return Ok(()) };
     let ch = orgchart::chart(tx.doc(), owner);
     if ch.superior.get(&s) == Some(&sup) {
+        if orgchart::visio_tree(tx.doc(), &ch, sup) {
+            return Ok(());
+        }
         let opts = Opts::from_page(tx.doc(), page);
         return orgchart::relayout(tx, eng, owner, &[ch.root_of(sup)], &opts).map(|_| ());
     }

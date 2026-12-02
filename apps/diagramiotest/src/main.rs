@@ -48,6 +48,11 @@
 //                                         template orgchart, a drawing from its starter, the
 //                                         probe sheet, every master and a chart built from data
 //                                         for the Visio counter-check
+//   diagramiotest --write-orgchart-visio-like FILE   (JD28) JFDiagrammer's tests/orgchart_visio.vsdx:
+//                                         a chart whose cards (our shapes) are marked as Visio's
+//   diagramiotest --orgchart-visio FILE DIR   (JD28) the commands of the register Organigramm on
+//                                         an organization chart Visio made: the tree it reads, each
+//                                         command on a fresh copy as .vsdx and .png
 //   diagramiotest --write-jd27-gegenprobe DIR   (JD27) the process stencils and the probe sheet
 //                                         for the Visio counter-check
 //   diagramiotest --write-templates DIR  (JD13) every form of JFDiagrammer's templates as .vstx,
@@ -341,6 +346,20 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd28-probe") {
         // (JD28) probeblatt-jd28.png and .vsdx: the organization chart; every master
         return stencil_orgchart::previews(&dir);
+    }
+    if let Some(file) = arg(&args, "--write-orgchart-visio-like") {
+        // (JD28) the fixture of JFDiagrammer's orgchart_visio.uis
+        return stencil_orgchart::visio_like(&file);
+    }
+    if let Some(i) = args.iter().position(|a| a == "--orgchart-visio") {
+        // (JD28) the commands on an organization chart of Visio's
+        return match (args.get(i + 1), args.get(i + 2)) {
+            (Some(file), Some(dir)) => stencil_orgchart::visio_ops(file, dir),
+            _ => {
+                out("error: --orgchart-visio FILE DIR\n");
+                2
+            }
+        };
     }
     if let Some(dir) = arg(&args, "--write-jd28-gegenprobe") {
         // (JD28) the stencil, the template and drawings for the Visio counter-check

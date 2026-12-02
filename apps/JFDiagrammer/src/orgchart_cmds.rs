@@ -25,6 +25,11 @@
 // /ausblenden lays the tree out again (the gap closes, the cards come back in their places).
 // Positionstyp ändern takes the master of the kind from the drawing, else from the built-in
 // stencil (orgchart::set_kind: the tree, the data, the card form and the photo stay).
+//
+// Charts Visio made: its cards (orgchart::visio_kind) count, so the register shows and the layout,
+// the order, the sizes, dropping and Exportieren work.  Kartenform, Bild, Positionstyp ändern and
+// Untergeordnete ein-/ausblenden write cells only our cards have: they act on our cards alone and
+// are grey without any (`own`).
 
 use alloc::rc::Rc;
 use alloc::string::String;
@@ -124,6 +129,11 @@ fn targets(app: &Diagrammer, ch: &Chart) -> Vec<ShapeRef> {
     if sel.is_empty() { ch.cards.clone() } else { sel }
 }
 
+// the cards of ours among `cards`
+fn own(doc: &diagram_core::Document, cards: &[ShapeRef]) -> Vec<ShapeRef> {
+    cards.iter().copied().filter(|&s| orgchart::is_own_card(doc, s)).collect()
+}
+
 // a card can change places with a neighbour in direction `dir`
 fn neighbour(ch: &Chart, card: ShapeRef, dir: i32) -> bool {
     let Some(&p) = ch.superior.get(&card) else { return false };
@@ -146,9 +156,10 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
         ORG_SPACE_MORE => orgchart::spacing(&o.doc, page) < 3.0 - 1e-9,
         ORG_SPACE_LESS => orgchart::spacing(&o.doc, page) > 0.5 + 1e-9,
         ORG_MOVE_BACK | ORG_MOVE_ON => matches!(sel.as_slice(), [c] if neighbour(&ch, *c, if id == ORG_MOVE_BACK { -1 } else { 1 })),
-        ORG_COLLAPSE => sel.iter().any(|&s| !ch.subs(s).is_empty()),
-        ORG_CHANGE_TYPE | ORG_KIND_EXECUTIVE..=ORG_KIND_STAFF => !sel.is_empty(),
-        ORG_PHOTO_INSERT => sel.len() == 1,
+        ORG_COLLAPSE => own(&o.doc, &sel).iter().any(|&s| !ch.subs(s).is_empty()),
+        ORG_CHANGE_TYPE | ORG_KIND_EXECUTIVE..=ORG_KIND_STAFF => !own(&o.doc, &sel).is_empty(),
+        ORG_STYLE_EDGE | ORG_STYLE_BAND | ORG_PHOTO_SHOW | ORG_PHOTOS => !own(&o.doc, &targets(app, &ch)).is_empty(),
+        ORG_PHOTO_INSERT => matches!(sel.as_slice(), [c] if orgchart::is_own_card(&o.doc, *c)),
         ORG_PHOTO_DELETE => sel.iter().any(|&s| !orgchart::photos(&o.doc, s).is_empty()),
         _ => true,
     }
@@ -176,12 +187,12 @@ pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
     }
     match id {
         ORG_COLLAPSE => {
-            let sups: Vec<ShapeRef> = selected(app, &ch).into_iter().filter(|&s| !ch.subs(s).is_empty()).collect();
+            let sups: Vec<ShapeRef> = own(doc, &selected(app, &ch)).into_iter().filter(|&s| !ch.subs(s).is_empty()).collect();
             all(&sups, &|s| orgchart::collapsed(doc, s))
         }
-        ORG_STYLE_EDGE => all(&targets(app, &ch), &|s| style(doc, s) == 1),
-        ORG_STYLE_BAND => all(&targets(app, &ch), &|s| style(doc, s) == 2),
-        ORG_PHOTO_SHOW => all(&targets(app, &ch), &|s| photo_shown(doc, s)),
+        ORG_STYLE_EDGE => all(&own(doc, &targets(app, &ch)), &|s| style(doc, s) == 1),
+        ORG_STYLE_BAND => all(&own(doc, &targets(app, &ch)), &|s| style(doc, s) == 2),
+        ORG_PHOTO_SHOW => all(&own(doc, &targets(app, &ch)), &|s| photo_shown(doc, s)),
         _ => false,
     }
 }
@@ -199,16 +210,19 @@ fn edit<T>(app: &mut Diagrammer, label: &str, f: impl FnOnce(&mut Transaction, &
     }
 }
 
-// the trees of `cards` laid out again
+// the trees of `cards` laid out again (a tree of Visio's keeps its places)
 fn relayout_roots(tx: &mut Transaction, eng: &mut Engine, page: PageRef, cards: &[ShapeRef]) -> Result<(), EditError> {
     let owner = Owner::Page(page);
     let ch = orgchart::chart(tx.doc(), owner);
     let mut roots: Vec<ShapeRef> = Vec::new();
     for &c in cards {
         let r = ch.root_of(c);
-        if !roots.contains(&r) {
+        if !roots.contains(&r) && !orgchart::visio_tree(tx.doc(), &ch, c) {
             roots.push(r);
         }
+    }
+    if roots.is_empty() {
+        return Ok(());
     }
     let opts = Opts::from_page(tx.doc(), page);
     orgchart::relayout(tx, eng, owner, &roots, &opts).map(|_| ())
@@ -237,6 +251,7 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         return;
     }
     let sel = selected(app, &ch);
+    let ours = |app: &Diagrammer, v: &[ShapeRef]| app.opened.as_ref().map_or_else(Vec::new, |o| own(&o.doc, v));
     match id {
         // a menu button from a shortcut or the quick access toolbar: its menu
         ORG_LAYOUT | ORG_CHANGE_TYPE => crate::cmds_shell::open_menu(app, ui, id),
@@ -262,7 +277,7 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         }
         ORG_COLLAPSE => {
             let hide = !checked(app, id);
-            let sups: Vec<ShapeRef> = sel.iter().copied().filter(|&s| !ch.subs(s).is_empty()).collect();
+            let sups: Vec<ShapeRef> = ours(app, &sel).into_iter().filter(|&s| !ch.subs(s).is_empty()).collect();
             edit(app, label, |tx, eng, page| {
                 for &s in &sups {
                     orgchart::collapse(tx, eng, Owner::Page(page), s, hide)?;
@@ -287,7 +302,7 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
             });
         }
         ORG_PHOTOS => {
-            let cards = targets(app, &ch);
+            let cards = ours(app, &targets(app, &ch));
             crate::orgchart_ui::photos_open(app, ui, cards);
         }
         ORG_PHOTO_INSERT => {
@@ -319,7 +334,7 @@ fn change_kind(app: &mut Diagrammer, ui: &mut Ui, ch: &Chart, k: Kind) {
     let Some(page) = app.model.page else { return };
     let Some(o) = app.opened.as_ref() else { return };
     let sel = selected(app, ch);
-    let cards: Vec<ShapeRef> = sel.iter().copied().filter(|&s| orgchart::kind(&o.doc, s) != Some(k)).collect();
+    let cards: Vec<ShapeRef> = own(&o.doc, &sel).into_iter().filter(|&s| orgchart::kind(&o.doc, s) != Some(k)).collect();
     if cards.is_empty() {
         return;
     }

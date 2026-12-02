@@ -349,15 +349,23 @@ pub struct Masters {
 }
 
 impl Masters {
-    /// the masters of `doc` (its own) by their NameU (Kind::name_u, "Reporting line")
+    /// the masters of `doc` (its own): the cards by what their shape says (User.JFD_OrgKind; a
+    /// master taken in beside Visio's of the same name has another NameU), else by their NameU
+    /// (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line")
     pub fn of(doc: &Document) -> Masters {
         let mut m = Masters::default();
+        let shape = |mr: MasterRef| super::master_shape(doc, mr);
+        for mr in doc.masters() {
+            if let Some(k) = shape(mr).filter(|&s| super::is_own_card(doc, s)).and_then(|s| kind(doc, s)) {
+                m.cards.entry(k).or_insert(mr);
+            }
+        }
         for mr in doc.masters() {
             let nu = instance::MasterTexts::of(doc, mr).name_u;
-            if let Some(k) = Kind::from_name(&nu) {
-                m.cards.entry(k).or_insert(mr);
-            } else if nu == super::LINE_MASTER {
+            if nu == super::LINE_MASTER {
                 m.line.get_or_insert(mr);
+            } else if let Some(k) = Kind::from_name(&nu).filter(|_| shape(mr).is_none_or(|s| super::visio_kind(doc, s).is_none())) {
+                m.cards.entry(k).or_insert(mr);
             }
         }
         m

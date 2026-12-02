@@ -3,6 +3,15 @@
 // between them as a tree, the arrangement of each superior's subordinates, a card dropped on a
 // card, the data of the persons (data.rs: a table in, cards out, cards back to a table)
 //
+//   Visio's own charts             its cards (User.Solsh and ShapeType, visio_kind) and connectors
+//                                  count as cards and lines: the tree, the arrangements, the order,
+//                                  dropping, sizes and the table work on them.  What writes cells
+//                                  only our cards have (is_own_card: card form, photo, typed text,
+//                                  hidden subordinates) or replaces them (set_kind) leaves them
+//                                  alone.  Their trees (visio_tree) may run from left to right and
+//                                  hold layouts ours does not know: only relayout, set_arrangement
+//                                  and set_spacing lay them out, everything else leaves the other
+//                                  cards where they are
 //   Kind / kind(doc, s)            what a card is (User.JFD_OrgKind: Executive, Manager, Position,
 //                                  Assistant, Consultant, Vacancy, Staff); is_card
 //   LineKind / line_kind(doc, c)   a reporting line (User.JFD_OrgLine Solid, Dotted, Additional; a
@@ -75,6 +84,14 @@ use crate::{instance, names, Text, TextItem};
 
 /// the kind of a card (User.JFD_OrgKind)
 pub const KIND: &str = "JFD_OrgKind";
+/// Visio's organization chart cards as its add-on marks them (found in Visio 16's own drawings):
+/// User.Solsh holds this class and User.ShapeType the kind (VISIO_KINDS).  The subshapes of a
+/// card repeat ShapeType without Solsh, the team frame and the titles have another Solsh
+pub const VISIO_CARD: &str = "{0BF98B35-200C-41D5-8A23-20EF77CBC94A}";
+/// Visio's reporting lines: User.ShapeClass (its "Dotted-line report" has none)
+pub const VISIO_LINE: &str = "{D84F7AF5-C993-11d1-B2E7-006008BD347E}";
+/// User.ShapeType 0, 1 ... of Visio's cards
+pub const VISIO_KINDS: [Kind; 7] = [Kind::Executive, Kind::Manager, Kind::Position, Kind::Consultant, Kind::Vacancy, Kind::Assistant, Kind::Staff];
 /// the card style (User.JFD_OrgStyle): 1 an edge on the left, 2 a band at the top
 pub const STYLE: &str = "JFD_OrgStyle";
 /// the photo frame of a card (User.JFD_ShowPhoto)
@@ -157,21 +174,47 @@ pub enum LineKind {
     Additional,
 }
 
-/// the kind of a card, None for other shapes
+/// the kind of a card, ours or Visio's, None for other shapes
 pub fn kind(doc: &Document, s: ShapeRef) -> Option<Kind> {
     if doc.shape(s).is_none_or(|x| x.is_deleted()) {
         return None;
     }
-    Kind::from_name(&user_text(doc, s, KIND)?)
+    match user_text(doc, s, KIND) {
+        Some(k) => Kind::from_name(&k),
+        None => visio_kind(doc, s),
+    }
 }
 
-/// whether a shape is a card of an organization chart
+/// the kind of a card of Visio's own stencils (VISIO_CARD), None for other shapes and our cards
+pub fn visio_kind(doc: &Document, s: ShapeRef) -> Option<Kind> {
+    if doc.shape(s).is_none_or(|x| x.is_deleted()) || user_text(doc, s, KIND).is_some() {
+        return None;
+    }
+    if !user_text(doc, s, "Solsh")?.trim().eq_ignore_ascii_case(VISIO_CARD) {
+        return None;
+    }
+    let t = user_num(doc, s, "ShapeType")?;
+    (t >= 0.0 && t == math::round(t)).then(|| VISIO_KINDS.get(t as usize).copied()).flatten()
+}
+
+/// whether a shape is a card of ours: it has the card forms, the photo slot and the text fields
+/// the commands for them write (Visio's cards keep their own, which its add-on looks after)
+pub fn is_own_card(doc: &Document, s: ShapeRef) -> bool {
+    is_card(doc, s) && user_text(doc, s, KIND).is_some()
+}
+
+// the shape of a master
+fn master_shape(doc: &Document, m: MasterRef) -> Option<ShapeRef> {
+    doc.master(m)?.master_shape().map(|slot| ShapeRef { owner: Owner::Master(m), slot })
+}
+
+/// whether a shape is a card of an organization chart (ours or Visio's)
 pub fn is_card(doc: &Document, s: ShapeRef) -> bool {
     kind(doc, s).is_some()
 }
 
-/// the kind of a line between two cards: User.JFD_OrgLine, a connector without it Solid; None
-/// for a shape that is no 1-D shape
+/// the kind of a line between two cards: User.JFD_OrgLine, an instance of Visio's "Dotted-line
+/// report" Dotted, another connector Solid; None for a shape that is no 1-D shape
 pub fn line_kind(doc: &Document, c: ShapeRef) -> Option<LineKind> {
     if !glue::is_one_d(doc, c) {
         return None;
@@ -179,7 +222,12 @@ pub fn line_kind(doc: &Document, c: ShapeRef) -> Option<LineKind> {
     match user_text(doc, c, LINE).as_deref().map(str::trim) {
         Some(t) if t.eq_ignore_ascii_case("Dotted") => Some(LineKind::Dotted),
         Some(t) if t.eq_ignore_ascii_case("Additional") => Some(LineKind::Additional),
-        _ => Some(LineKind::Solid),
+        Some(_) => Some(LineKind::Solid),
+        None => {
+            let m = doc.shape(c).and_then(|x| x.header().master).and_then(|id| doc.master_by_id(id));
+            let dotted = m.is_some_and(|m| instance::MasterTexts::of(doc, m).name_u == "Dotted-line report");
+            Some(if dotted { LineKind::Dotted } else { LineKind::Solid })
+        }
     }
 }
 
@@ -736,9 +784,11 @@ pub enum LineFrom<'a> {
     Stencil(&'a Document, MasterRef),
 }
 
-/// the reporting line master of a stencil or drawing (NameU "Reporting line")
+/// the reporting line master of a stencil or drawing (NameU "Reporting line", else Visio's
+/// connector of its organization charts, VISIO_LINE)
 pub fn line_master(doc: &Document) -> Option<MasterRef> {
-    doc.masters().find(|&m| instance::MasterTexts::of(doc, m).name_u == LINE_MASTER)
+    let visio = |&m: &MasterRef| master_shape(doc, m).and_then(|s| user_text(doc, s, "ShapeClass")).is_some_and(|t| t.trim().eq_ignore_ascii_case(VISIO_LINE));
+    doc.masters().find(|&m| instance::MasterTexts::of(doc, m).name_u == LINE_MASTER).or_else(|| doc.masters().find(visio))
 }
 
 /// a new line of `kind` from `from` to `to` (glued to the whole shapes) -> the line
@@ -802,6 +852,110 @@ pub fn subordinate(tx: &mut Transaction, eng: &mut Engine, owner: Owner, child: 
     Ok(l)
 }
 
+/// whether `card` is in a tree of Visio's (its root is one of Visio's cards): its cards stay where
+/// they are unless the user asks for a layout
+pub fn visio_tree(doc: &Document, ch: &Chart, card: ShapeRef) -> bool {
+    visio_kind(doc, ch.root_of(card)).is_some()
+}
+
+// whether the subordinates of `s` stand (a first one would stand) to its right: all of them right
+// of it and not all of them below; when that leaves it open, as in the level above
+fn grows_right(doc: &Document, ch: &Chart, s: ShapeRef) -> bool {
+    let bx = |s: ShapeRef| ops::bounds(doc, &[s]).unwrap_or([0.0; 4]);
+    let mut at = Some(s);
+    // the levels above are at most as many as there are cards (the tree has no ring)
+    for _ in 0..=ch.cards.len() {
+        let Some(c) = at else { return false };
+        let (p, subs) = (bx(c), ch.subs(c));
+        if !subs.is_empty() {
+            if !subs.iter().all(|&x| bx(x)[0] >= p[2] - 1e-6) {
+                return false;
+            }
+            if subs.iter().any(|&x| bx(x)[3] > p[1] + 1e-6) {
+                return true;
+            }
+        }
+        at = ch.superior.get(&c).copied();
+    }
+    false
+}
+
+// where a new subordinate (w x h) of `sup` goes in a tree of Visio's, the middle: after the last
+// subordinate and everything below it, in the column or row they stand in; the first one on the
+// side the tree grows to (grows_right, else below) -> (the place, further ones go down)
+fn beside(doc: &Document, ch: &Chart, sup: ShapeRef, [w, h]: [f64; 2], opts: &Opts) -> ([f64; 2], bool) {
+    let bx = |s: ShapeRef| ops::bounds(doc, &[s]).unwrap_or([0.0; 4]);
+    let mid = |b: [f64; 4]| [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
+    let p = bx(sup);
+    let subs = ch.subs(sup);
+    let Some(&last) = subs.last() else {
+        let c = mid(p);
+        return if grows_right(doc, ch, sup) { ([p[2] + opts.gap_y + w * 0.5, c[1]], true) } else { ([c[0], p[1] - opts.gap_y - h * 0.5], false) };
+    };
+    let l = mid(bx(last));
+    let column = match subs {
+        [_] => grows_right(doc, ch, sup),
+        [.., a, _] => (mid(bx(*a))[0] - l[0]).abs() < (mid(bx(*a))[1] - l[1]).abs(),
+        [] => false,
+    };
+    let below: Vec<[f64; 4]> = ch.subtree(sup).into_iter().skip(1).map(bx).collect();
+    if column {
+        ([l[0], below.iter().fold(f64::INFINITY, |m, b| m.min(b[1])) - opts.gap_x - h * 0.5], true)
+    } else {
+        ([below.iter().fold(f64::NEG_INFINITY, |m, b| m.max(b[2])) + opts.gap_x + w * 0.5, l[1]], false)
+    }
+}
+
+// how far `group`, moved by `d`, must go on (down or to the right) so that it lies on no other card
+fn past_cards(doc: &Document, ch: &Chart, group: &[ShapeRef], d: [f64; 2], down: bool, gap: f64) -> [f64; 2] {
+    let mut out = [0.0; 2];
+    let Some(g) = ops::bounds(doc, group) else { return out };
+    let others: Vec<[f64; 4]> = ch.cards.iter().filter(|c| !group.contains(c)).filter_map(|&c| ops::bounds(doc, &[c])).collect();
+    // each step passes one card for good
+    for _ in 0..=others.len() {
+        let b = [g[0] + d[0] + out[0], g[1] + d[1] + out[1], g[2] + d[0] + out[0], g[3] + d[1] + out[1]];
+        let Some(o) = others.iter().find(|o| o[0] < b[2] - 1e-6 && o[2] > b[0] + 1e-6 && o[1] < b[3] - 1e-6 && o[3] > b[1] + 1e-6) else { break };
+        if down {
+            out[1] -= b[3] - o[1] + gap;
+        } else {
+            out[0] += o[2] - b[0] + gap;
+        }
+    }
+    out
+}
+
+// `card`, new under `sup` in a tree of Visio's, with the cards of `group` (itself and what moves
+// with it) to its place beside the others (`ch`: the chart before it came), past cards in the
+// way; its line on the sides a tree growing to the right has (as Visio glues them), the lines of
+// the moved cards follow
+#[allow(clippy::too_many_arguments)]
+fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, ch: &Chart, card: ShapeRef, group: &[ShapeRef], sup: ShapeRef, opts: &Opts) -> Result<(), EditError> {
+    let f = ops::frame(tx.doc(), card);
+    let at = f.centre();
+    let (to, down) = beside(tx.doc(), ch, sup, [f.w.abs(), f.h.abs()], opts);
+    let d = [to[0] - at[0], to[1] - at[1]];
+    let e = past_cards(tx.doc(), ch, group, d, down, opts.gap_x);
+    let moves: Vec<(ShapeRef, [f64; 2])> = group.iter().map(|&s| (s, [d[0] + e[0], d[1] + e[1]])).collect();
+    let moved = layout::move_nodes(tx, eng, owner, &moves)?;
+    let right = grows_right(tx.doc(), ch, sup);
+    if let Some(&l) = chart(tx.doc(), owner).line.get(&card) {
+        if right {
+            // the points of our cards; Visio's are named rows glue does not know: the whole shape
+            for (end, s, p) in [(End::Begin, sup, [1.0, 0.5]), (End::End, card, [0.0, 0.5])] {
+                if let Some(row) = point_near(tx.doc(), s, p) {
+                    let f = ops::frame(tx.doc(), s);
+                    glue::glue(tx, eng, l, end, f.at([f.w * p[0], f.h * p[1]]), Target::Point { shape: s, row })?;
+                }
+            }
+        }
+        // ShapeRouteStyle: organization chart, top to bottom or left to right
+        let route = tx.single("ShapeRouteStyle");
+        tx.set_constant(SheetRef::Shape(l), &route, Value::Num(if right { 4.0 } else { 3.0 }), None)?;
+        glue::reset(tx, eng, &[l])?;
+    }
+    layout::reroute(tx, eng, owner, &moved, layout::Routing::Follow, false)
+}
+
 /// the card under page point `p` (topmost; `skip` left out)
 pub fn superior_at(doc: &Document, owner: Owner, p: [f64; 2], skip: &[ShapeRef]) -> Option<ShapeRef> {
     let tops: Vec<ShapeRef> = doc.top_shapes(owner).collect();
@@ -814,7 +968,8 @@ pub fn superior_at(doc: &Document, owner: Owner, p: [f64; 2], skip: &[ShapeRef])
 }
 
 /// Ablegen auf Vorgesetzte: card `shape`, just dropped with its middle over another card, reports
-/// to it (subordinate, laid out) -> the superior; None when it lies over no card or is no card
+/// to it (subordinate, laid out; in a tree of Visio's it goes beside the others, which stay) ->
+/// the superior; None when it lies over no card or is no card
 pub fn dropped(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shape: ShapeRef, src: LineFrom<'_>) -> Result<Option<ShapeRef>, EditError> {
     if !is_card(tx.doc(), shape) {
         return Ok(None);
@@ -824,6 +979,15 @@ pub fn dropped(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shape: Shap
     let ch = chart(tx.doc(), owner);
     if ch.below(sup, shape) {
         return Ok(None);
+    }
+    if let (true, Owner::Page(page)) = (visio_tree(tx.doc(), &ch, sup), owner) {
+        if ch.superior.get(&shape) == Some(&sup) {
+            return Ok(Some(sup));
+        }
+        subordinate(tx, eng, owner, shape, sup, src, false)?;
+        let opts = Opts::from_page(tx.doc(), page);
+        settle(tx, eng, owner, &ch, shape, &[shape], sup, &opts)?;
+        return Ok(Some(sup));
     }
     // it goes to the end of the order: right of (below) the last subordinate
     let last = ch.subs(sup).last().copied();
@@ -897,8 +1061,12 @@ pub fn move_in_order(tx: &mut Transaction, eng: &mut Engine, owner: Owner, card:
     for s in ch.subtree(other) {
         moves.push((s, [a[0] - b[0], a[1] - b[1]]));
     }
-    layout::move_nodes(tx, eng, owner, &moves)?;
-    relayout_roots_of(tx, eng, owner, &[p])?;
+    let moved = layout::move_nodes(tx, eng, owner, &moves)?;
+    if visio_tree(tx.doc(), &ch, p) {
+        layout::reroute(tx, eng, owner, &moved, layout::Routing::Follow, false)?;
+    } else {
+        relayout_roots_of(tx, eng, owner, &[p])?;
+    }
     Ok(true)
 }
 
@@ -922,6 +1090,10 @@ pub fn collapsed(doc: &Document, s: ShapeRef) -> bool {
 /// lines onto the page's hidden layer (or back onto the layers they had), User.JFD_OrgCollapsed
 pub fn collapse(tx: &mut Transaction, eng: &mut Engine, owner: Owner, superior: ShapeRef, hide: bool) -> Result<(), EditError> {
     let Owner::Page(page) = owner else { return Err(EditError::NoPage) };
+    // Visio's add-on hides the subordinates of its cards its own way
+    if visio_kind(tx.doc(), superior).is_some() {
+        return Err(EditError::Invalid);
+    }
     let ch = chart(tx.doc(), owner);
     let mut below: Vec<ShapeRef> = ch.subtree(superior).into_iter().skip(1).collect();
     let lines: Vec<ShapeRef> = below.iter().filter_map(|c| ch.line.get(c).copied()).chain(ch.others.iter().filter(|o| below.contains(&o.to) || below.contains(&o.from)).map(|o| o.line)).collect();
@@ -997,7 +1169,7 @@ fn below_collapsed(doc: &Document, ch: &Chart, s: ShapeRef, opened: ShapeRef) ->
 pub fn set_style(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], style: i64) -> Result<(), EditError> {
     let mut sheets = Vec::new();
     for &c in cards {
-        if is_card(tx.doc(), c) && user_num(tx.doc(), c, STYLE) != Some(style as f64) {
+        if is_own_card(tx.doc(), c) && user_num(tx.doc(), c, STYLE) != Some(style as f64) {
             tx.set_user(SheetRef::Shape(c), STYLE, Value::Num(style as f64), None)?;
             push_tree(tx.doc(), c, &mut sheets);
         }
@@ -1040,11 +1212,14 @@ pub fn resize(tx: &mut Transaction, eng: &mut Engine, page: PageRef, cards: &[Sh
     let mut roots: Vec<ShapeRef> = Vec::new();
     for &c in &changed {
         let r = ch.root_of(c);
-        if !roots.contains(&r) {
+        if !roots.contains(&r) && visio_kind(tx.doc(), r).is_none() {
             roots.push(r);
         }
     }
-    relayout(tx, eng, owner, &roots, &Opts::from_page(tx.doc(), page))?;
+    layout::reroute(tx, eng, owner, &changed, layout::Routing::Follow, false)?;
+    if !roots.is_empty() {
+        relayout(tx, eng, owner, &roots, &Opts::from_page(tx.doc(), page))?;
+    }
     Ok(true)
 }
 
@@ -1052,7 +1227,7 @@ pub fn resize(tx: &mut Transaction, eng: &mut Engine, page: PageRef, cards: &[Sh
 pub fn show_photo(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], on: bool) -> Result<(), EditError> {
     let mut sheets = Vec::new();
     for &c in cards {
-        if is_card(tx.doc(), c) {
+        if is_own_card(tx.doc(), c) {
             tx.set_user(SheetRef::Shape(c), PHOTO, Value::Num(if on { 1.0 } else { 0.0 }), Some(Unit::Bool))?;
             push_tree(tx.doc(), c, &mut sheets);
         }
@@ -1106,6 +1281,9 @@ pub fn set_field(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, name: &str
 /// again ("{fld 0}\n{cp 1}{fld 1}" as the stencil's cards) -> whether it did.  A card whose text
 /// never had fields (Staff) keeps its text
 pub fn text_edited(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) -> Result<bool, EditError> {
+    if !is_own_card(tx.doc(), s) {
+        return Ok(false);
+    }
     let Some(k) = kind(tx.doc(), s) else { return Ok(false) };
     if k == Kind::Staff {
         return Ok(false);
@@ -1179,6 +1357,9 @@ pub fn photos(doc: &Document, card: ShapeRef) -> Vec<ShapeRef> {
 /// shown -> the picture.  In a card with those cells it follows the slot (the card form, the
 /// card's size) and hides with the frame (JFD_ShowPhoto)
 pub fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: &[u8]) -> Result<ShapeRef, EditError> {
+    if visio_kind(tx.doc(), card).is_some() {
+        return Err(EditError::Invalid);
+    }
     let info = ops::probe_picture(bytes).ok_or(EditError::Invalid)?;
     remove_photo(tx, eng, card)?;
     show_photo(tx, eng, &[card], true)?;
@@ -1325,9 +1506,42 @@ pub fn add_team(tx: &mut Transaction, eng: &mut Engine, page: PageRef, at: [f64;
         subordinate(tx, eng, owner, s, leader, src, false)?;
         made.push(s);
     }
-    let root = chart(tx.doc(), owner).root_of(leader);
     let opts = Opts::from_page(tx.doc(), page);
-    relayout(tx, eng, owner, &[root], &opts)?;
+    let ch = chart(tx.doc(), owner);
+    if visio_tree(tx.doc(), &ch, leader) {
+        // a tree of Visio's keeps its places: the new team beside the others, laid out in itself
+        // (under its own new head), else the new cards one after the other
+        let before = |made: &[ShapeRef]| {
+            let mut c = ch.clone();
+            c.cards.retain(|s| !made.contains(s));
+            for v in c.subordinates.values_mut() {
+                v.retain(|s| !made.contains(s));
+            }
+            c.subordinates.retain(|_, v| !v.is_empty());
+            c
+        };
+        match (head, over) {
+            (Some(_), Some(o)) => {
+                relayout(tx, eng, owner, &[leader], &opts)?;
+                settle(tx, eng, owner, &before(&made), leader, &made, o, &opts)?;
+            }
+            _ => {
+                for (i, &s) in made.iter().enumerate() {
+                    let mut c = before(&made[i..]);
+                    // the ones put in place already count where they are now, in their order
+                    if let Some(v) = c.subordinates.get_mut(&leader) {
+                        v.retain(|x| !made.contains(x));
+                        v.extend(&made[..i]);
+                    } else if i > 0 {
+                        c.subordinates.insert(leader, made[..i].to_vec());
+                    }
+                    settle(tx, eng, owner, &c, s, &[s], leader, &opts)?;
+                }
+            }
+        }
+        return Ok(made);
+    }
+    relayout(tx, eng, owner, &[ch.root_of(leader)], &opts)?;
     Ok(made)
 }
 
@@ -1347,7 +1561,7 @@ pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: M
     const KEEP: [&str; 6] = [LAYOUT, STYLE, PHOTO, HAS_PHOTO, COLLAPSED, LAYERS];
     let mut out = Vec::new();
     for &c in cards {
-        if !is_card(tx.doc(), c) {
+        if !is_own_card(tx.doc(), c) {
             continue;
         }
         let keep: Vec<(&str, Value)> = KEEP.iter().filter_map(|&n| user_value(tx.doc(), c, n).map(|v| (n, v))).collect();
