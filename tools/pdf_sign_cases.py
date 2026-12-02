@@ -74,6 +74,37 @@ def p12_files(d):
     return out
 
 
+def der_prefix(b):
+    """the DER element at the start of b without what follows it (the zeros a PDF pads
+    /Contents with); b itself for an indefinite length or one that does not fit"""
+    if len(b) < 2:
+        return b
+    n = b[1]
+    if n < 0x80:
+        size = 2 + n
+    elif n == 0x80 or 2 + (n & 0x7F) > len(b):
+        return b
+    else:
+        k = n & 0x7F
+        size = 2 + k + int.from_bytes(b[2:2 + k], "big")
+    return b[:size] if size <= len(b) else b
+
+
+def unescape(s):
+    r"""a column of pdftest --verify: \t, \n, \r and \\ stand for a tab, a line feed, a
+    carriage return and the backslash"""
+    out, i = [], 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and i + 1 < len(s):
+            out.append({"t": "\t", "n": "\n", "r": "\r"}.get(s[i + 1], s[i + 1]))
+            i += 2
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def signatures_of(pdf):
     """each signature of a file: (the bytes its ranges cover, the CMS, the ranges)"""
     out = []
@@ -82,7 +113,7 @@ def signatures_of(pdf):
         gap = pdf[b:c]
         if not (gap.startswith(b"<") and gap.endswith(b">")):
             continue
-        der = bytes.fromhex(gap[1:-1].decode()).rstrip(b"\0")
+        der = der_prefix(bytes.fromhex(gap[1:-1].decode()))
         out.append((pdf[a:a + b] + pdf[c:c + e], der, (a, b, c, e)))
     return out
 
@@ -93,11 +124,11 @@ def pdfsig(f, pw=None):
 
 
 def ours(exe, f, anchor=None, pw=None):
-    """our verify: [(field, kind, status)]"""
+    """our verify: [(field, kind, status)] (its columns escaped: unescape)"""
     r = run(exe, "--verify", f, *(["--anchor", anchor] if anchor else []), *(["--password", pw] if pw else []))
     rows = []
-    for line in r.stdout.splitlines():
-        parts = line.split("\t")
+    for line in r.stdout.split("\n"):
+        parts = [unescape(x) for x in line.split("\t")]
         if len(parts) >= 4:
             rows.append((parts[0], parts[1], parts[3]))
     return rows

@@ -258,7 +258,7 @@ fn decrypt(alg: &[u8], data: &[u8], password: &str) -> Result<Vec<u8>, String> {
     let mut kp = kdf_alg.seq().ok_or_else(damaged)?;
     let salt = kp.read(der::OCTET_STRING).ok_or("a PBKDF2 salt that is not given")?;
     let iter = iterations(kp.u64().ok_or_else(damaged)?)?;
-    let key_len = if kp.peek_tag() == Some(der::INTEGER) { Some(kp.u64().ok_or_else(damaged)? as usize) } else { None };
+    let key_len = if kp.peek_tag() == Some(der::INTEGER) { Some(kp.u64().ok_or_else(damaged)?) } else { None };
     let prf = match kp.optional(der::SEQUENCE) {
         Some(prf) => hmac_of(Der::new(prf).read(der::OID).ok_or_else(damaged)?).ok_or("a PBKDF2 PRF not supported")?,
         None => H::Sha1,
@@ -274,7 +274,7 @@ fn decrypt(alg: &[u8], data: &[u8], password: &str) -> Result<Vec<u8>, String> {
     } else {
         return Err(String::from("an encryption other than AES-CBC"));
     };
-    if key_len.is_some_and(|k| k != len) {
+    if key_len.is_some_and(|k| k != len as u64) {
         return Err(damaged());
     }
     let iv = enc.read(der::OCTET_STRING).ok_or_else(damaged)?;
@@ -292,11 +292,14 @@ fn check_mac(mac: &[u8], auth_safe: &[u8], password: &str) -> Result<(), String>
     let ao = alg.read(der::OID).ok_or_else(damaged)?;
     let expect = digest_info.read(der::OCTET_STRING).ok_or_else(damaged)?;
     let salt = m.read(der::OCTET_STRING).ok_or_else(damaged)?;
-    let iter = iterations(if m.peek_tag() == Some(der::INTEGER) { m.u64().ok_or_else(damaged)? } else { 1 })?;
+    let outer = if m.peek_tag() == Some(der::INTEGER) { m.u64().ok_or_else(damaged)? } else { 1 };
+    if !m.is_empty() {
+        return Err(damaged());
+    }
     let got_ok = |got: &[u8]| got.len() == expect.len() && crypto::ct_eq(got, expect);
     if crate::oid_is(ao, OID_PBMAC1) {
         // RFC 9579: PBKDF2 gives the key, the scheme says the HMAC; MacData's salt and count
-        // are not used
+        // are not used (nor is the count's limit asked of them)
         let mut p = alg.seq().ok_or_else(damaged)?;
         let mut kdf_alg = p.seq().ok_or_else(damaged)?;
         if !crate::oid_is(kdf_alg.read(der::OID).ok_or_else(damaged)?, OID_PBKDF2) {
@@ -305,10 +308,11 @@ fn check_mac(mac: &[u8], auth_safe: &[u8], password: &str) -> Result<(), String>
         let mut kp = kdf_alg.seq().ok_or_else(damaged)?;
         let salt = kp.read(der::OCTET_STRING).ok_or_else(damaged)?;
         let it = iterations(kp.u64().ok_or_else(damaged)?)?;
-        let key_len = kp.u64().ok_or("PBMAC1 without a key length")? as usize;
+        let key_len = kp.u64().ok_or("PBMAC1 without a key length")?;
         if key_len == 0 || key_len > 64 {
             return Err(damaged());
         }
+        let key_len = key_len as usize;
         let prf = match kp.optional(der::SEQUENCE) {
             Some(prf) => hmac_of(Der::new(prf).read(der::OID).ok_or_else(damaged)?).ok_or("a PBKDF2 PRF not supported")?,
             None => H::Sha1,
@@ -319,6 +323,7 @@ fn check_mac(mac: &[u8], auth_safe: &[u8], password: &str) -> Result<(), String>
         return if got_ok(&hmac(scheme, &key, auth_safe)) { Ok(()) } else { Err(String::from("the password is wrong (the MAC does not match)")) };
     }
     let h = digest_of(ao).ok_or("a MAC digest not supported")?;
+    let iter = iterations(outer)?;
     // the empty password: two zero bytes, or none (programs differ)
     let mut tries = vec![bmp(password)];
     if password.is_empty() {
@@ -341,13 +346,16 @@ struct Bag<'a> {
     name: Option<String>,
 }
 
-fn bags<'a>(contents: &'a [u8], out: &mut Vec<Bag<'a>>, depth: u32) -> Result<(), String> {
+/// the bags of a SafeContents; `count`: the bags read so far in all of them (a safeContentsBag
+/// counts too), at most MAX_BAGS
+fn bags<'a>(contents: &'a [u8], out: &mut Vec<Bag<'a>>, depth: u32, count: &mut usize) -> Result<(), String> {
     let damaged = || String::from("a damaged SafeContents");
     let mut list = Der::new(contents).seq().ok_or_else(damaged)?;
     while !list.is_empty() {
-        if out.len() >= MAX_BAGS {
+        if *count >= MAX_BAGS {
             return Err(String::from("more than 256 bags"));
         }
+        *count += 1;
         let mut bag = list.seq().ok_or_else(damaged)?;
         let kind = bag.read(der::OID).ok_or_else(damaged)?;
         let value = bag.read(0xa0).ok_or_else(damaged)?;
@@ -372,7 +380,7 @@ fn bags<'a>(contents: &'a [u8], out: &mut Vec<Bag<'a>>, depth: u32) -> Result<()
             if depth > 4 {
                 return Err(damaged());
             }
-            bags(value, out, depth + 1)?;
+            bags(value, out, depth + 1, count)?;
             continue;
         }
         out.push(Bag { kind, value, key_id, name });
@@ -397,19 +405,32 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
         return Err(String::from("a PKCS #12 file signed with a public key (not supported)"));
     }
     let auth_safe = Der::new(ci.read(0xa0).ok_or_else(damaged)?).read(der::OCTET_STRING).ok_or_else(damaged)?;
-    // MacData's content: DigestInfo, salt, iterations
-    if let Some(mac) = pfx.optional(der::SEQUENCE) {
+    // MacData's content: DigestInfo, salt, iterations; anything else there is damage, not a
+    // file without a MAC
+    if !pfx.is_empty() {
+        let mac = pfx.read(der::SEQUENCE).ok_or_else(damaged)?;
+        if !pfx.is_empty() || !top.is_empty() {
+            return Err(damaged());
+        }
         check_mac(mac, auth_safe, password)?;
     }
+    // BER inside the OCTET STRINGs too (RFC 7292 allows it): made DER once the MAC is checked
+    let der_of = |b: &[u8]| -> Result<Vec<u8>, String> {
+        match crate::cms::normalize(b) {
+            Some((d, used)) if used == b.len() => Ok(d),
+            _ => Err(damaged()),
+        }
+    };
+    let auth_safe = der_of(auth_safe)?;
     // the contents: plain, or encrypted with the password
     let mut plain: Vec<Vec<u8>> = Vec::new();
-    let mut list = Der::new(auth_safe).seq().ok_or_else(damaged)?;
+    let mut list = Der::new(&auth_safe).seq().ok_or_else(damaged)?;
     while !list.is_empty() {
         let mut ci = list.seq().ok_or_else(damaged)?;
         let t = ci.read(der::OID).ok_or_else(damaged)?;
         let inner = ci.read(0xa0).ok_or_else(damaged)?;
         if crate::oid_is(t, OID_DATA) {
-            plain.push(Der::new(inner).read(der::OCTET_STRING).ok_or_else(damaged)?.to_vec());
+            plain.push(der_of(Der::new(inner).read(der::OCTET_STRING).ok_or_else(damaged)?)?);
         } else if crate::oid_is(t, OID_ENCRYPTED_DATA) {
             let mut ed = Der::new(inner).seq().ok_or_else(damaged)?;
             ed.u64().ok_or_else(damaged)?;
@@ -429,7 +450,7 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
                 }
                 _ => return Err(damaged()),
             };
-            plain.push(decrypt(alg, &data, password)?);
+            plain.push(der_of(&decrypt(alg, &data, password)?)?);
         } else {
             return Err(String::from("a PKCS #12 content other than data and encrypted data"));
         }
@@ -438,8 +459,9 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
         }
     }
     let mut all = Vec::new();
+    let mut count = 0;
     for p in &plain {
-        bags(p, &mut all, 0)?;
+        bags(p, &mut all, 0, &mut count)?;
     }
     // the key, then the certificates
     let mut key = None;
@@ -466,9 +488,10 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
     }
     let (key, key_id, key_name) = key.ok_or("no private key in the file")?;
     let public = key.public_key();
+    // the certificate of the key: one of its localKeyId first, else any of its public key
     let i = certs
         .iter()
-        .position(|(_, id, _)| key_id.is_some() && *id == key_id)
+        .position(|(c, id, _)| key_id.is_some() && *id == key_id && c.key == public)
         .or_else(|| certs.iter().position(|(c, _, _)| c.key == public))
         .ok_or("no certificate of the private key in the file")?;
     let (cert, _, cert_name) = certs.remove(i);
@@ -487,9 +510,16 @@ pub fn build(key: &PrivateKey, cert: &Cert, chain: &[Cert], password: &str, name
     build_with(key, cert, chain, password, name, DEFAULT_ITERATIONS, random)
 }
 
-/// build with this many iterations (of PBKDF2 and of the MAC's key)
+/// build with this many iterations (of PBKDF2 and of the MAC's key); None as well for a chain
+/// of more than MAX_BAGS - 2 certificates (parse takes no more bags) and a file of 16 MiB or
+/// more (DER's lengths here have three bytes)
 pub fn build_with(key: &PrivateKey, cert: &Cert, chain: &[Cert], password: &str, name: Option<&str>, iterations: u32, random: &mut dyn FnMut(&mut [u8])) -> Option<Vec<u8>> {
-    if key.public_key() != cert.key || iterations == 0 || iterations as u64 > MAX_ITERATIONS {
+    if key.public_key() != cert.key || iterations == 0 || iterations as u64 > MAX_ITERATIONS || chain.len() > MAX_BAGS - 2 {
+        return None;
+    }
+    // what goes in, roughly: past 16 MiB nothing is built (the check at the end is exact)
+    let input = cert.der.len() + chain.iter().map(|c| c.der.len()).sum::<usize>() + name.map_or(0, |n| 2 * n.len());
+    if input >= 1 << 24 {
         return None;
     }
     let local_id = attr(OID_LOCAL_KEY_ID, &der::octets(&crypto::sha1(&cert.der)));
@@ -532,5 +562,10 @@ pub fn build_with(key: &PrivateKey, cert: &Cert, chain: &[Cert], password: &str,
     let mac_key = kdf(H::Sha256, 3, &bmp(password), &mac_salt, iterations, 32);
     let mac = hmac(H::Sha256, &mac_key, &auth_safe);
     let mac_data = der::seq(&[&der::seq(&[&der::seq(&[&der::oid(OID_SHA256), &[der::NULL, 0]]), &der::octets(&mac)]), &der::octets(&mac_salt), &der::small_int(iterations as u64)]);
-    Some(der::seq(&[&der::small_int(3), &data_ci(&auth_safe), &mac_data]))
+    // every element lies in this one: under 16 MiB, none had its length cut by der::tlv
+    let parts = [der::small_int(3), data_ci(&auth_safe), mac_data];
+    if parts.iter().map(Vec::len).sum::<usize>() >= 1 << 24 {
+        return None;
+    }
+    Some(der::seq(&[&parts[0], &parts[1], &parts[2]]))
 }

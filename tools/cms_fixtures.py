@@ -35,13 +35,19 @@ def run(*args, cwd):
         sys.exit(f"cms_fixtures: openssl {' '.join(map(str, args))}: {r.stderr.strip()[:400]}")
 
 
+def indefinite(b):
+    """whether DER-looking bytes begin with an element of indefinite length (BER)"""
+    return len(b) > 1 and b[1] == 0x80
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "apps/coretest/tests/cms"))
     a = ap.parse_args()
     if not shutil.which("openssl"):
         sys.exit("cms_fixtures: openssl is not installed")
-    out = Path(a.out)
+    # absolute: openssl runs in the temporary directory
+    out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="cms_fixtures_") as tmp:
         d = Path(tmp)
@@ -64,7 +70,14 @@ def main():
         run("cms", "-sign", *common, "-signer", "ec.pem", "-inkey", "ec.key", "-out", out / "cms_ec.p7s", cwd=d)
         run("cms", "-sign", *common, "-signer", "rsa.pem", "-inkey", "rsa.key", "-out", out / "cms_rsa.p7s", cwd=d)
         run("cms", "-sign", *common, "-cades", "-signer", "ec.pem", "-inkey", "ec.key", "-out", out / "cms_cades.p7s", cwd=d)
-        run("cms", "-sign", *common, "-stream", "-signer", "ec.pem", "-inkey", "ec.key", "-out", out / "cms_ber.p7s", cwd=d)
+        # BER of indefinite length: OpenSSL writes it with -stream (some versions only with the
+        # content attached, -nodetach); the check keeps a fixture that is DER from passing for BER
+        ber = out / "cms_ber.p7s"
+        run("cms", "-sign", *common, "-stream", "-signer", "ec.pem", "-inkey", "ec.key", "-out", ber, cwd=d)
+        if not indefinite(ber.read_bytes()):
+            run("cms", "-sign", *common, "-stream", "-nodetach", "-signer", "ec.pem", "-inkey", "ec.key", "-out", ber, cwd=d)
+        if not indefinite(ber.read_bytes()):
+            sys.exit("cms_fixtures: openssl wrote no BER of indefinite length for cms_ber.p7s")
         # a time stamp of data.bin
         (d / "tsa.cnf").write_text(
             "[tsa]\ndefault_tsa=tsa1\n[tsa1]\ndir=.\nserial=./tsaserial\nsigner_cert=./tsa.pem\nsigner_key=./tsa.key\ncerts=./ca.pem\n"

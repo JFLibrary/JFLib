@@ -7,7 +7,8 @@
 //   let signed = up.sign(&signer, &SignOptions { field: "Signature1", reason: Some("approved"),
 //                        timestamp: Some(&tsa), ..SignOptions::default() })?;
 //   // B-LT and B-LTA, in a later update:
-//   let mut up = edit::Update::new(&read::Document::open(signed)?);
+//   let signed = read::Document::open(signed)?;
+//   let mut up = edit::Update::new(&signed);
 //   up.add_dss(&Dss { certs, ocsps, crls })?;
 //   let archived = up.timestamp(&tsa, &TimestampOptions::default())?;
 //
@@ -35,7 +36,7 @@
 mod diff;
 mod verify;
 
-pub use verify::{verify, Change, Report, Revocation, SigKind, SignatureCheck, Status, Timestamp, Trust};
+pub use verify::{verify, Change, Report, Revocation, SigKind, SignatureCheck, Status, Timestamp, Trust, CLOCK_SKEW};
 /// the hash, certificate, key and algorithm types the options name (crypto, x509)
 pub use crypto::HashAlg;
 pub use x509::{Cert, PrivateKey, SigAlg};
@@ -48,7 +49,7 @@ use alloc::vec::Vec;
 use x509::cms::{self, SignedDataBuilder, TimeStampResp};
 
 use crate::edit::form::SigLook;
-use crate::edit::{Slot, Update};
+use crate::edit::{Slot, Update, MAX_RESERVE};
 use crate::read::{Dict, Document, Error, Object};
 
 /// what signs: the certificates (the signer's first, then the chain to put into the signature),
@@ -196,7 +197,8 @@ pub struct SignOptions<'a> {
     pub certify: Option<Mdp>,
     pub lock: Option<Lock<'a>>,
     pub timestamp: Option<Tsa<'a>>,
-    /// bytes kept for the CMS in /Contents (0: enough for the certificates and a time stamp)
+    /// bytes kept for the CMS in /Contents (0: enough for the certificates and a time stamp; at
+    /// most 64 MiB, more is Error::Limit)
     pub reserve: usize,
 }
 
@@ -212,7 +214,7 @@ pub struct TimestampOptions<'a> {
     /// a new signature field of this name
     pub field: &'a str,
     pub hash: HashAlg,
-    /// bytes kept for the token (0: 16 KiB)
+    /// bytes kept for the token (0: 16 KiB; at most 64 MiB)
     pub reserve: usize,
 }
 
@@ -253,7 +255,7 @@ impl Prepared {
     /// the file signed: the signature over to_sign() with `alg`, a time stamp token of it
     pub fn finish(self, signature: &[u8], alg: SigAlg, token: Option<&[u8]>) -> Result<Vec<u8>, Error> {
         let unsigned: Vec<Vec<u8>> = token.map(cms::signature_timestamp).into_iter().collect();
-        let der = self.builder.finish(alg, signature, &unsigned).ok_or(Error::Invalid("a signature algorithm a CMS cannot name"))?;
+        let der = self.builder.finish(alg, signature, &unsigned).ok_or(Error::Invalid("a signature algorithm a CMS cannot name, or one of another digest than SignOptions::hash"))?;
         self.finish_cms(&der)
     }
 
@@ -323,8 +325,8 @@ fn now() -> i64 {
     plat::unix_time_ns().div_euclid(1_000_000_000)
 }
 
-/// a PDF date in UTC: D:YYYYMMDDHHmmSSZ
-pub(crate) fn pdf_date(t: i64) -> String {
+/// a PDF date in UTC: D:YYYYMMDDHHmmSSZ; Error::Invalid for a year that has not four digits
+pub(crate) fn pdf_date(t: i64) -> Result<String, Error> {
     let days = t.div_euclid(86_400);
     let s = t.rem_euclid(86_400);
     // civil from days (Howard Hinnant)
@@ -337,7 +339,10 @@ pub(crate) fn pdf_date(t: i64) -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + (m <= 2) as i64;
-    format!("D:{y:04}{m:02}{d:02}{:02}{:02}{:02}Z", s / 3600, s / 60 % 60, s % 60)
+    if !(0..=9999).contains(&y) {
+        return Err(Error::Invalid("a time whose year a PDF date cannot write"));
+    }
+    Ok(format!("D:{y:04}{m:02}{d:02}{:02}{:02}{:02}Z", s / 3600, s / 60 % 60, s % 60))
 }
 
 fn text(s: &str) -> Object {
@@ -354,7 +359,7 @@ fn token_for(tsa: Tsa, hash: HashAlg, digest: &[u8]) -> Result<Vec<u8>, Error> {
     seed.update(digest);
     seed.update(&plat::unix_time_ns().to_le_bytes());
     let nonce = seed.finalize()[..8].to_vec();
-    let req = cms::timestamp_request(hash, digest, Some(&nonce), true);
+    let req = cms::timestamp_request(hash, digest, Some(&nonce), true).ok_or(Error::Invalid("a digest a time stamp request cannot name"))?;
     let resp = tsa(&req).map_err(|_| Error::Invalid("the time-stamping authority gave no answer"))?;
     let r = TimeStampResp::parse(&resp).ok_or(Error::Invalid("the time-stamping authority's answer is no TimeStampResp"))?;
     let token = r.token.filter(|_| r.status <= 1).ok_or(Error::Invalid("the time-stamping authority refused"))?;
@@ -456,12 +461,16 @@ impl Update<'_> {
         if opts.certify.is_some() && doc.fields().iter().any(|f| f.signature.is_some()) {
             return Err(Error::Invalid("a certification signature that is not the first signature"));
         }
+        if opts.reserve > MAX_RESERVE {
+            return Err(Error::Limit("more bytes kept for a signature than 64 MiB"));
+        }
         let time = opts.time.unwrap_or_else(now);
+        let date = pdf_date(time)?;
         let mut d = Dict::new();
         d.insert("Type", Object::name("Sig"));
         d.insert("Filter", Object::name("Adobe.PPKLite"));
         d.insert("SubFilter", Object::name(if opts.format == Format::Pades { "ETSI.CAdES.detached" } else { "adbe.pkcs7.detached" }));
-        d.insert("M", text(&pdf_date(time)));
+        d.insert("M", text(&date));
         let cn = if signer.subject_cn.is_empty() { None } else { Some(signer.subject_cn.as_str()) };
         if let Some(n) = opts.name.or(cn) {
             d.insert("Name", text(n));
@@ -489,7 +498,7 @@ impl Update<'_> {
             text: match v.text {
                 Some(t) => String::from(t),
                 None => {
-                    let mut s = format!("Digitally signed by {}\nDate: {}", opts.name.or(cn).unwrap_or("?"), &pdf_date(time)[2..]);
+                    let mut s = format!("Digitally signed by {}\nDate: {}", opts.name.or(cn).unwrap_or("?"), &date[2..]);
                     if let Some(r) = opts.reason {
                         s.push_str(&format!("\nReason: {r}"));
                     }
@@ -560,7 +569,8 @@ impl Update<'_> {
                     Some(Object::Array(a)) => a,
                     _ => Vec::new(),
                 };
-                let have: Vec<[u8; 32]> = list.iter().filter_map(|o| o.as_ref()).filter_map(|r| u.document().get(r).as_stream().and_then(|s| u.document().decode(s).ok())).map(|d| crypto::sha256(&d)).collect();
+                // what the store has, this update's own streams too (add_dss twice before save)
+                let have: Vec<[u8; 32]> = list.iter().filter_map(|o| o.as_ref()).filter_map(|r| u.stream_data(r)).map(|d| crypto::sha256(&d)).collect();
                 let mut added = Vec::new();
                 for item in items {
                     let h = crypto::sha256(item);
@@ -583,6 +593,9 @@ impl Update<'_> {
     /// the document with a document time stamp (ETSI.RFC3161, PAdES B-LTA) in a new invisible
     /// field, over the update's changes too
     pub fn timestamp(mut self, tsa: Tsa, opts: &TimestampOptions) -> Result<Vec<u8>, Error> {
+        if opts.reserve > MAX_RESERVE {
+            return Err(Error::Limit("more bytes kept for a time stamp than 64 MiB"));
+        }
         let mut d = Dict::new();
         d.insert("Type", Object::name("DocTimeStamp"));
         d.insert("Filter", Object::name("Adobe.PPKLite"));

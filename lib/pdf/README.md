@@ -180,8 +180,9 @@ may not. An encrypted file is signed with its encryption.
 signature wrapping and forgery), the CMS (digest, ESS, signature), its time stamp, the chain to
 the roots you trust at the time stamp's time, OCSP responses of the DSS, and what changed after
 it, judged by its certification and locks (against the incremental saving and shadow attacks):
-Valid, Invalid with why, or Unknown (no trusted root, SHA-1, ...). CRLs are reported, not
-checked.
+Valid, Invalid with why, or Unknown (no trusted root, SHA-1, a change it could not compare to
+the end, ...). A time stamp later than the time of the check is not trusted. CRLs are reported,
+not checked.
 
 tools/pdf_form_check.py checks the filled and flattened files of its forms with qpdf (no errors,
 the values set), Poppler (the values it reads, pages drawn alike, forms Poppler filled read back),

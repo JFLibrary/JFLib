@@ -32,6 +32,9 @@ pub(crate) struct Xref {
     /// where the newest section begins (startxref), and whether it is a cross-reference stream;
     /// None for a scanned file (an incremental update lists all its objects then)
     pub start: Option<(usize, bool)>,
+    /// the sections read through startxref and /Prev, newest first: where each begins and
+    /// where its table's trailer or its stream's data ends (revision_ends looks after it)
+    pub sections_at: Vec<(usize, usize)>,
     /// objects a section marked free -> that section (0 the newest): a newer section's free
     /// entry deletes what older ones have
     freed: BTreeMap<u32, usize>,
@@ -58,7 +61,7 @@ pub(crate) const MAX_NUM: u32 = 8_388_607;
 impl Xref {
     /// for a file of `len` bytes
     fn new(len: usize) -> Xref {
-        Xref { entries: BTreeMap::new(), trailer: Dict::new(), repaired: false, objstms: Vec::new(), start: None, freed: BTreeMap::new(), section: 0, sections: 0, hybrid: false, free_count: 0, at_count: 0, at_max: len / 7 + 1 }
+        Xref { entries: BTreeMap::new(), trailer: Dict::new(), repaired: false, objstms: Vec::new(), start: None, sections_at: Vec::new(), freed: BTreeMap::new(), section: 0, sections: 0, hybrid: false, free_count: 0, at_count: 0, at_max: len / 7 + 1 }
     }
 
     /// a newer section's entry stays.  A free entry deletes the object for the older sections
@@ -140,7 +143,7 @@ fn from_startxref(b: &[u8]) -> Option<Xref> {
         let off = usize::try_from(off).ok().filter(|&o| o < b.len());
         x.section = sections;
         let t = off.and_then(|o| section(b, o, &mut x, &ends, &mut budget));
-        let Some((t, is_stream)) = t else {
+        let Some((t, is_stream, end)) = t else {
             if sections == 0 {
                 return None;
             }
@@ -148,6 +151,9 @@ fn from_startxref(b: &[u8]) -> Option<Xref> {
         };
         if sections == 0 {
             x.start = off.map(|o| (o, is_stream));
+        }
+        if let Some(o) = off {
+            x.sections_at.push((o, end));
         }
         sections += 1;
         x.merge_trailer(&t);
@@ -158,8 +164,8 @@ fn from_startxref(b: &[u8]) -> Option<Xref> {
 }
 
 /// one section at `off`: a table with its trailer, or a cross-reference stream -> its trailer,
-/// and whether it was a stream
-fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<(Dict, bool)> {
+/// whether it was a stream, and where it ends (after the trailer, after the stream's data)
+fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<(Dict, bool, usize)> {
     let mut lx = Lexer::new(b, off);
     if lx.next() == Tok::Kw(b"xref") {
         table(&mut lx, x)?;
@@ -176,9 +182,9 @@ fn section(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<us
                 x.hybrid = false;
             }
         }
-        return Some((t, false));
+        return Some((t, false, lx.pos));
     }
-    stream(b, off, x, ends, budget).map(|t| (t, true))
+    stream(b, off, x, ends, budget).map(|(t, e)| (t, true, e))
 }
 
 /// the subsections of a table after "xref", up to and with "trailer"
@@ -216,7 +222,7 @@ fn table(lx: &mut Lexer, x: &mut Xref) -> Option<()> {
 }
 
 /// a cross-reference stream at `off` -> its dictionary (the trailer)
-fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<Dict> {
+fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usize>, budget: &mut Budget) -> Option<(Dict, usize)> {
     let (_, obj) = lex::indirect(b, off, b.len(), &mut |_| None, ends)?;
     let Object::Stream(s) = obj else { return None };
     if !s.dict.is("Type", "XRef") {
@@ -250,7 +256,7 @@ fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usi
     }
     let width = w[0] + w[1] + w[2];
     if width == 0 {
-        return Some(s.dict);
+        return Some((s.dict, s.end));
     }
     let field = |d: &[u8]| d.iter().fold(0u64, |a, &c| a << 8 | c as u64);
     let mut rows = data.chunks_exact(width);
@@ -258,7 +264,7 @@ fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usi
         let (Some(&start), Some(&count)) = (pair.first(), pair.get(1)) else { break };
         let (Ok(start), Ok(count)) = (u32::try_from(start), u64::try_from(count)) else { break };
         for i in 0..count {
-            let Some(row) = rows.next() else { return Some(s.dict) };
+            let Some(row) = rows.next() else { return Some((s.dict, s.end)) };
             let Some(num) = start.checked_add(i as u32) else { break };
             let kind = if w[0] == 0 { 1 } else { field(&row[..w[0]]) };
             let f2 = field(&row[w[0]..w[0] + w[1]]);
@@ -277,7 +283,7 @@ fn stream(b: &[u8], off: usize, x: &mut Xref, ends: &dyn Fn(usize) -> Option<usi
             }
         }
     }
-    Some(s.dict)
+    Some((s.dict, s.end))
 }
 
 /// every "n g obj" of the file -> object number -> (offset, generation); a later one wins

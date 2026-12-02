@@ -117,13 +117,14 @@ pub enum Usage {
     Client,
     /// signing documents (PDF signatures, CMS): no extended key usage, or one of
     /// documentSigning (RFC 9336), emailProtection, Adobe's authenticDocumentsTrust, Microsoft's
-    /// document signing, anyExtendedKeyUsage; key usage digitalSignature or nonRepudiation (the
-    /// qualified certificates of the EU often have only the latter)
+    /// document signing, anyExtendedKeyUsage; a key usage extension, when there is one, with
+    /// digitalSignature or nonRepudiation (the qualified certificates of the EU often have only
+    /// the latter); a certificate without that extension passes
     Document,
     /// a time-stamping authority (RFC 3161 2.3): exactly one extended key usage,
-    /// id-kp-timeStamping, and the extension critical; key usage digitalSignature or
-    /// nonRepudiation.  A CA above it has no extended key usage, anyExtendedKeyUsage or
-    /// timeStamping
+    /// id-kp-timeStamping, and the extension critical; a key usage extension, when there is
+    /// one, with digitalSignature or nonRepudiation (without it: passes).  A CA above it has no
+    /// extended key usage, anyExtendedKeyUsage or timeStamping
     TimeStamp,
 }
 
@@ -1071,10 +1072,13 @@ fn find_path(chain: &[Cert], anchors: &[Cert], now: i64, name: Option<&str>, usa
 }
 
 /// the checks of verify_chain that concern the leaf alone: no unknown critical extension,
-/// valid at `now`, for this usage (extended key usage), allowed to sign (key usage
-/// digitalSignature), no CA's extensions on a certificate that is no CA (keyCertSign, name
-/// constraints: RFC 5280 4.2.1.9, 4.2.1.10), and the name.  netio::roots asks them after a
-/// system's verifier said yes to the path, so the leaf follows the same rules everywhere
+/// valid at `now`, for this usage (extended key usage), allowed to sign (a key usage
+/// extension, when the certificate has one, with digitalSignature; for Usage::Document and
+/// Usage::TimeStamp digitalSignature or nonRepudiation, either alone is enough; without the
+/// extension nothing is asked of it), no CA's extensions on a certificate that is no CA
+/// (keyCertSign, name constraints: RFC 5280 4.2.1.9, 4.2.1.10), and the name.  netio::roots
+/// asks them after a system's verifier said yes to the path, so the leaf follows the same
+/// rules everywhere
 pub fn check_leaf(leaf: &Cert, now: i64, name: Option<&str>, usage: Usage) -> Result<(), String> {
     if leaf.unknown_critical {
         return Err(String::from("unbekannte kritische Erweiterung"));

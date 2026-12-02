@@ -44433,12 +44433,13 @@ KU_NON_REPUDIATION: u8 = 0x40
   - `Client` -- a TLS client (clientAuth)
   - `Document` -- signing documents (PDF signatures, CMS): no extended key usage, or one of
     documentSigning (RFC 9336), emailProtection, Adobe's authenticDocumentsTrust, Microsoft's
-    document signing, anyExtendedKeyUsage; key usage digitalSignature or nonRepudiation (the
-    qualified certificates of the EU often have only the latter)
+    document signing, anyExtendedKeyUsage; a key usage extension, when there is one, with
+    digitalSignature or nonRepudiation (the qualified certificates of the EU often have only
+    the latter); a certificate without that extension passes
   - `TimeStamp` -- a time-stamping authority (RFC 3161 2.3): exactly one extended key usage,
-    id-kp-timeStamping, and the extension critical; key usage digitalSignature or
-    nonRepudiation.  A CA above it has no extended key usage, anyExtendedKeyUsage or
-    timeStamping
+    id-kp-timeStamping, and the extension critical; a key usage extension, when there is
+    one, with digitalSignature or nonRepudiation (without it: passes).  A CA above it has no
+    extended key usage, anyExtendedKeyUsage or timeStamping
 
 - **`enum PubKey`**
   a public key
@@ -44563,10 +44564,13 @@ KU_NON_REPUDIATION: u8 = 0x40
 
 - **`fn check_leaf(leaf: &Cert, now: i64, name: Option<&str>, usage: Usage) -> Result<(), String>`**
   the checks of verify_chain that concern the leaf alone: no unknown critical extension,
-  valid at `now`, for this usage (extended key usage), allowed to sign (key usage
-  digitalSignature), no CA's extensions on a certificate that is no CA (keyCertSign, name
-  constraints: RFC 5280 4.2.1.9, 4.2.1.10), and the name.  netio::roots asks them after a
-  system's verifier said yes to the path, so the leaf follows the same rules everywhere
+  valid at `now`, for this usage (extended key usage), allowed to sign (a key usage
+  extension, when the certificate has one, with digitalSignature; for Usage::Document and
+  Usage::TimeStamp digitalSignature or nonRepudiation, either alone is enough; without the
+  extension nothing is asked of it), no CA's extensions on a certificate that is no CA
+  (keyCertSign, name constraints: RFC 5280 4.2.1.9, 4.2.1.10), and the name.  netio::roots
+  asks them after a system's verifier said yes to the path, so the leaf follows the same
+  rules everywhere
 
 - **`struct CertBuilder`**
   what a new certificate says
@@ -44633,9 +44637,9 @@ certificate.
   let si = &sd.signers[0];
   si.verify(&cert, OID_DATA, &digest, None)?    // contentType, messageDigest, ESS, signature
 
-  timestamp_request(hash, &digest, nonce, cert_req) -> TimeStampReq DER
+  timestamp_request(hash, &digest, nonce, cert_req) -> TimeStampReq DER (None: digest)
   TimeStampResp::parse(der) -> status and token; TstInfo::parse(econtent)
-  verify_timestamp(token, hash, &digest, &extra_certs, &anchors) -> Verified { info, signer, trust }
+  verify_timestamp(token, hash, &digest, &extra_certs, &anchors) -> Verified { info, signer, trust, path }
   TimeStampBuilder::new(now, serial).respond(req, &tsa, &chain, &key, rand)   a private TSA
 
 Digests: SHA-256, SHA-384, SHA-512 (SHA-1 is known and refused).  Signatures: RSA PKCS #1 v1.5
@@ -44665,11 +44669,13 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
 - **`fn normalize(b: &[u8]) -> Option<(Vec<u8>, usize)>`**
   one BER element at the start of `b` in DER's form: definite lengths in their shortest form,
   a constructed OCTET STRING as one; the length of the element in `b`.  None for what BER does
-  not allow, multi-byte tags, nesting deeper than MAX_DEPTH.  The output is written in place (a
-  length goes in front of its content once that is known), so it is at most twice the input
+  not allow, multi-byte tags, nesting deeper than MAX_DEPTH, a length of 16 MiB or more, an
+  output past MAX_DER.  The output is written in place (a length goes in front of its content
+  once that is known) and grows as it is written: what follows the element (a PDF's zeros
+  after a signature) costs nothing
 
-- **`fn digest_alg_id(h: HashAlg) -> Vec<u8>`**
-  a digest AlgorithmIdentifier (parameters absent, RFC 5754)
+- **`fn digest_alg_id(h: HashAlg) -> Option<Vec<u8>>`**
+  a digest AlgorithmIdentifier (parameters absent, RFC 5754); None for a digest not named
 
 - **`fn set_of(mut parts: Vec<Vec<u8>>) -> Vec<u8>`**
   a SET OF in DER: its elements sorted by their encodings
@@ -44679,6 +44685,10 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
 
 - **`fn signature_timestamp(token: &[u8]) -> Vec<u8>`**
   the signatureTimeStampToken attribute of a token (unsigned, RFC 3161 Appendix A)
+
+- **`fn time(t: i64) -> Vec<u8>`**
+  a Time of Unix seconds as RFC 5280 and RFC 5652's signingTime want it: UTCTime from 1950 to
+  2049, GeneralizedTime before and after
 
 - **`fn gen_time(t: i64) -> Vec<u8>`**
   a GeneralizedTime of Unix seconds (Z)
@@ -44710,7 +44720,8 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
 - **`fn finish(&self, alg: SigAlg, signature: &[u8], unsigned: &[Vec<u8>]) -> Option<Vec<u8>>`**
   the ContentInfo of the SignedData: `signature` over signed_attrs() with `alg`, the
   unsigned attributes (each from attribute(): a time stamp); None for an algorithm it
-  cannot name
+  cannot name, a digest it cannot name, or an algorithm whose digest is not `hash`
+  (Ed25519: SHA-512, RFC 8419)
 - **`fn sign(&self, key: &PrivateKey, alg: Option<SigAlg>, random: &[u8], unsigned: &[Vec<u8>]) -> Option<Vec<u8>>`**
   signed with a key of this program: its algorithm for certificates (key.cert_alg()), or
   `alg`; `random` for PSS salts and ECDSA's hedging (empty: deterministic ECDSA)
@@ -44779,9 +44790,9 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
 - **`fn revocation_info_archival(v: &[u8]) -> (Vec<Vec<u8>>, Vec<Vec<u8>>)`**
   Adobe's revocationInfoArchival value: (CRLs, OCSP responses), each DER
 
-- **`fn timestamp_request(hash: HashAlg, digest: &[u8], nonce: Option<&[u8]>, cert_req: bool) -> Vec<u8>`**
+- **`fn timestamp_request(hash: HashAlg, digest: &[u8], nonce: Option<&[u8]>, cert_req: bool) -> Option<Vec<u8>>`**
   a TimeStampReq (RFC 3161 2.4.1) for data of this digest; `nonce` (big-endian bytes) and
-  `cert_req` (the TSA puts its certificate into the token)
+  `cert_req` (the TSA puts its certificate into the token); None for a digest it cannot name
 
 - **`struct TimeStampResp`**
   a TimeStampResp: the status (0 granted, 1 granted with modifications, 2 rejection, 3
@@ -44802,7 +44813,7 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
   - `imprint: Vec<u8>`
   - `serial: Vec<u8>`
   - `gen_time: i64` -- Unix seconds (fractions dropped)
-  - `accuracy_ms: Option<u64>` -- the accuracy in milliseconds
+  - `accuracy_ms: Option<u64>` -- the accuracy in milliseconds (microseconds rounded up: never less than it says)
   - `nonce: Option<Vec<u8>>`
 
 **`impl TstInfo`**
@@ -44815,6 +44826,7 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
   - `info: TstInfo`
   - `signer: Cert`
   - `trust: Result<(), String>` -- verify_chain(.., Usage::TimeStamp) at the time stamp's time
+  - `path: Vec<Cert>` -- the path it found (verify_path: the TSA, the CAs, the anchor); empty when not trusted
 
 - **`fn verify_timestamp(token: &[u8], hash: HashAlg, digest: &[u8], extra: &[Cert], anchors: &[Cert]) -> Result<Verified, String>`**
   a time stamp token (a ContentInfo) over data of this digest: a SignedData of a TSTInfo whose
@@ -44832,13 +44844,15 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
 **`impl TimeStampBuilder`**
 
 - **`fn new(now: i64, serial: u64) -> TimeStampBuilder`**
-- **`fn tst_info(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Vec<u8>`**
-  the TSTInfo of an imprint
+- **`fn tst_info(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Option<Vec<u8>>`**
+  the TSTInfo of an imprint (None for a digest it cannot name)
 - **`fn token(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>, tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Option<Vec<u8>>`**
   a token over an imprint, signed by `tsa` (its certificate and `chain` in it) with `key`
 - **`fn respond(&self, req: &[u8], tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Vec<u8>`**
-  the answer to a TimeStampReq: granted with a token, or a rejection (badRequest) for one it
-  cannot read or a digest it does not take
+  the answer to a TimeStampReq (RFC 3161 2.4): granted with a token, its certificates in
+  it when certReq asks for them; or a rejection with its failInfo: badRequest for one it
+  cannot read, badAlg for a digest it does not take, unacceptedPolicy for a reqPolicy other
+  than its own, unacceptedExtension for any extension (it knows none)
 
 ### `x509/csr.rs`
 
@@ -45265,7 +45279,9 @@ MAX_ITERATIONS: u64 = 2_000_000
   a key with its certificate and chain as a PKCS #12 file, DEFAULT_ITERATIONS
 
 - **`fn build_with(key: &PrivateKey, cert: &Cert, chain: &[Cert], password: &str, name: Option<&str>, iterations: u32, random: &mut dyn FnMut(&mut [u8])) -> Option<Vec<u8>>`**
-  build with this many iterations (of PBKDF2 and of the MAC's key)
+  build with this many iterations (of PBKDF2 and of the MAC's key); None as well for a chain
+  of more than MAX_BAGS - 2 certificates (parse takes no more bags) and a file of 16 MiB or
+  more (DER's lengths here have three bytes)
 
 ## compress
 
@@ -71014,8 +71030,10 @@ flattened); pdf::sign signs it and checks its signatures.
 - **`fn opened_as_owner(&self) -> bool`**
   the password given was the owner password
 - **`fn revision_ends(&self) -> Vec<usize>`**
-  where each revision of the file ends: after each %%EOF that follows a startxref (and
-  the end of line after it); the last is the file's end or before it
+  where each revision of the file ends: after the %%EOF of each of its cross-reference
+  sections (the first "startxref" after the section, naming one of the file's sections,
+  then %%EOF), and the end of line after it; in order, the last the file's end or before
+  it.  A file whose cross-reference was rebuilt: after each %%EOF that follows a startxref
 - **`fn revision(&self, end: usize) -> Result<Document, Error>`**
   the file as it was up to `end` (a revision's end, revision_ends), opened with the same
   password and limits
@@ -71447,7 +71465,8 @@ incremental update, and checking their signatures (verify.rs, diff.rs)
   let signed = up.sign(&signer, &SignOptions { field: "Signature1", reason: Some("approved"),
                        timestamp: Some(&tsa), ..SignOptions::default() })?;
   // B-LT and B-LTA, in a later update:
-  let mut up = edit::Update::new(&read::Document::open(signed)?);
+  let signed = read::Document::open(signed)?;
+  let mut up = edit::Update::new(&signed);
   up.add_dss(&Dss { certs, ocsps, crls })?;
   let archived = up.timestamp(&tsa, &TimestampOptions::default())?;
 
@@ -71544,13 +71563,14 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
   - `certify: Option<Mdp>`
   - `lock: Option<Lock<'a>>`
   - `timestamp: Option<Tsa<'a>>`
-  - `reserve: usize` -- bytes kept for the CMS in /Contents (0: enough for the certificates and a time stamp)
+  - `reserve: usize` -- bytes kept for the CMS in /Contents (0: enough for the certificates and a time stamp; at
+    most 64 MiB, more is Error::Limit)
 
 - **`struct TimestampOptions<'a>`**
   a document time stamp
   - `field: &'a str` -- a new signature field of this name
   - `hash: HashAlg`
-  - `reserve: usize` -- bytes kept for the token (0: 16 KiB)
+  - `reserve: usize` -- bytes kept for the token (0: 16 KiB; at most 64 MiB)
 
 - **`struct Dss`**
   the document security store's additions (DER): certificates, OCSP responses, CRLs
@@ -71606,11 +71626,13 @@ sign::verify -- the signatures of a document checked (ISO 32000-2, 12.8; PAdES)
   let report = sign::verify(&doc, &Trust { anchors: &roots, ..Trust::default() });
   for s in &report.signatures { s.field, s.kind, s.status, s.signer, s.timestamp, s.changes .. }
 
-Each signature, in this order (the first failure decides):
+The signature fields: /FT /Sig (inherited too) with a signature dictionary as /V.  Each
+signature, in this order (the first failure decides):
 
-  structure    two byte ranges from 0, in order, not overlapping, within the file; the gap
-               between them exactly the hex string of this dictionary's /Contents, the
-               dictionary inside the signed bytes, the ranges ending where a revision ends
+  structure    /ByteRange four integers not below 0: two ranges from 0, in order, within the
+               file; the gap between them exactly the hex string token of /Contents of this
+               signature dictionary (found by lexing the dictionary's object where the
+               cross-reference puts it, a key once), the ranges ending where a revision ends
                (against universal signature forgery and signature wrapping, Mladenov et al.
                2019).  Failing: Invalid
   format       adbe.pkcs7.detached, ETSI.CAdES.detached (a CMS SignedData of one signer),
@@ -71620,18 +71642,28 @@ Each signature, in this order (the first failure decides):
                Trust::extra), the signature over the signed attributes, the ESS attribute
                naming that certificate (CAdES requires one): Invalid when wrong
   time stamp   signatureTimeStampToken over the signature's value: its imprint, the TSA's
-               signature and ESS, its chain to the anchors (Usage::TimeStamp)
-  chain        x509::verify_chain(.., Usage::Document) at the time stamp's time when it holds,
+               signature and ESS, its chain to the anchors (Usage::TimeStamp); a time after
+               the check's time (and CLOCK_SKEW) is not trusted
+  chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
                else at Trust::now; no path to an anchor: Unknown
   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
-               Trust::ocsp, checked with x509::ocsp::check: revoked before that time: Invalid;
-               none: reported (Unknown with Trust::require_revocation); CRLs are reported, not
-               checked
+               Trust::ocsp about the signer, its issuer that of the path, checked with
+               x509::ocsp::check: revoked (the earliest time any says) before that time:
+               Invalid; none: reported (Unknown with Trust::require_revocation); CRLs are
+               reported, not checked.  A document time stamp's TSA alike
   changes      the revision it signs against the document now (diff.rs); a change above what
                the document's certification allows (approval signatures without one: 3,
-               annotations) or touching a field its FieldMDP lock covers: Invalid
+               annotations) or touching a field its FieldMDP lock covers (the /Reference of
+               the signature, and the field's /Lock in the signed revision): Invalid; a
+               comparison too large to finish without such a change: Unknown
 
-Valid: all of that holds.  The claimed time (/M) is reported, not trusted.
+Valid: all of that holds.  The claimed time (/M) is reported, not trusted.  What the DSS holds
+is read up to DSS_BUDGET bytes decoded; past it a signature that would be Valid is Unknown.
+```
+
+```rust
+/// how far a time stamp may lie after the time of the check (clocks differ)
+CLOCK_SKEW: i64 = 300
 ```
 
 - **`struct Trust<'a>`**
@@ -71640,7 +71672,7 @@ Valid: all of that holds.  The claimed time (/M) is reported, not trusted.
   - `extra: &'a [Cert]` -- more intermediate certificates
   - `ocsp: &'a [Vec<u8>]` -- more OCSP responses (DER)
   - `now: Option<i64>` -- Unix seconds (None: now)
-  - `require_revocation: bool` -- no revocation information makes a signature Unknown
+  - `require_revocation: bool` -- no revocation information makes a signature Unknown (a document time stamp's TSA too)
 
 - **`enum Status`**
   the verdict of a check
@@ -71678,7 +71710,7 @@ Valid: all of that holds.  The claimed time (/M) is reported, not trusted.
   a time stamp checked
   - `time: i64` -- Unix seconds
   - `tsa: Cert`
-  - `trust: Result<(), String>` -- whether the TSA's chain reaches an anchor
+  - `trust: Result<(), String>` -- whether the TSA's chain reaches an anchor (and the time is not after the check's)
 
 - **`struct SignatureCheck`**
   - `field: String`
@@ -71693,11 +71725,13 @@ Valid: all of that holds.  The claimed time (/M) is reported, not trusted.
   - `revision: usize` -- the revision it signs (1: the first) and how many the file has
   - `revisions: usize`
   - `covers_file: bool` -- the whole file is signed (no revision after it)
-  - `changes: Vec<Change>`
+  - `changes: Vec<Change>` -- what changed after it (when the comparison ran out: those found from then on may be
+    ones it could not compare; the status says Unknown then)
 
 - **`struct Report`**
   the signatures of a document checked, in the order of their revisions
   - `signatures: Vec<SignatureCheck>`
+  - `complete: bool` -- every signature field was found (false: a form deeper or larger than is walked)
 
 - **`fn verify(doc: &Document, trust: &Trust) -> Report`**
 

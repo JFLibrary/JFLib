@@ -545,7 +545,7 @@ impl Document {
         m
     }
 
-    fn signature(&self, d: &Dict) -> Signature {
+    pub(crate) fn signature(&self, d: &Dict) -> Signature {
         let name = |k: &str| d.name(k).map(|n| String::from_utf8_lossy(n).into_owned()).unwrap_or_default();
         let br: Vec<i64> = match self.key(d, "ByteRange") {
             Object::Array(a) => a.iter().filter_map(Object::as_int).collect(),

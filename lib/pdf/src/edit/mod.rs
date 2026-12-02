@@ -112,6 +112,10 @@ pub(crate) struct Slot {
 
 /// the placeholder of /ByteRange: four numbers of ten digits fit
 const RANGE_PLACEHOLDER: &[u8] = b"[0 0000000000 0000000000 0000000000]";
+/// the most bytes a signature's /Contents may keep (its hex twice as many)
+pub(crate) const MAX_RESERVE: usize = 64 << 20;
+/// what stream_data decodes at most
+const MAX_STREAM_DATA: usize = 256 << 20;
 
 impl<'a> Update<'a> {
     /// no changes yet
@@ -323,6 +327,24 @@ impl<'a> Update<'a> {
         }
     }
 
+    /// a stream's data as the update has it, decoded: one it adds, else the file's (None: no
+    /// stream, or one that does not decode)
+    pub(crate) fn stream_data(&self, r: Ref) -> Option<Vec<u8>> {
+        let file = || match self.doc.get(r) {
+            Object::Stream(s) => self.doc.decode(&s).ok(),
+            _ => None,
+        };
+        match self.objs.get(&r.num) {
+            Some((g, Item::Stream(d, data))) if *g == r.generation => match crate::read::filter::apply(&crate::read::filter::chain(d), data.clone(), MAX_STREAM_DATA) {
+                Ok((out, None)) => Some(out),
+                _ => None,
+            },
+            Some((g, Item::Raw(..))) if *g == r.generation => file(),
+            Some(_) => None,
+            None => file(),
+        }
+    }
+
     /// the objects of the fallback fonts, subset to the glyphs their appearances drew
     fn font_items(&self) -> Result<Vec<(Ref, Item)>, Error> {
         let mut out = Vec::new();
@@ -424,6 +446,9 @@ impl<'a> Update<'a> {
                         c.seal_strings(r, &mut o);
                     }
                     if let Some((_, reserve)) = sig {
+                        if reserve > MAX_RESERVE {
+                            return Err(Error::Limit("more bytes kept for a signature than 64 MiB"));
+                        }
                         let mut body = Vec::new();
                         ser::object(&mut body, &o)?;
                         if !body.ends_with(b">>") {

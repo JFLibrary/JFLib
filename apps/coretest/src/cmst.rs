@@ -45,6 +45,112 @@ pub fn run(t: &mut T) {
     timestamps(t);
     p12(t);
     hostile(t);
+    review(t);
+}
+
+/// what the review of the CMS, time stamp and PKCS #12 code asked for
+fn review(t: &mut T) {
+    let ca_key = key(Kind::P256, 160);
+    let ca = cert(&ca_key, "Review CA", 160, None, true, &[]);
+    let k = key(Kind::P256, 161);
+    let signer = cert(&k, "review signer", 161, Some((&ca, &ca_key)), false, &[]);
+    let data = b"review";
+    let digest = HashAlg::Sha256.digest(data);
+    // digests without an OID here: no request, no AlgorithmIdentifier
+    t.check("review: a TimeStampReq of SHA3-256 is none", cms::timestamp_request(HashAlg::Sha3_256, &[0; 32], None, true).is_none());
+    t.check("review: no AlgorithmIdentifier of SHA-224", cms::digest_alg_id(HashAlg::Sha224).is_none());
+    // the digest goes with the signature's algorithm; Ed25519 with SHA-512
+    let b = SignedDataBuilder::new(HashAlg::Sha384, &HashAlg::Sha384.digest(data), &signer);
+    t.check("review: SHA-384 with ECDSA-SHA-256 is not finished", b.sign(&k, Some(SigAlg::Ecdsa(HashAlg::Sha256)), &[], &[]).is_none());
+    let ek = key(Kind::Ed25519, 162);
+    let ed = cert(&ek, "review ed25519", 162, Some((&ca, &ca_key)), false, &[]);
+    t.check("review: Ed25519 with SHA-256 is not finished", SignedDataBuilder::new(HashAlg::Sha256, &digest, &ed).sign(&ek, None, &[], &[]).is_none());
+    let ed_sd = SignedDataBuilder::new(HashAlg::Sha512, &HashAlg::Sha512.digest(data), &ed).sign(&ek, None, &[], &[]).and_then(|d| SignedData::parse(&d));
+    t.check("review: Ed25519 with SHA-512 is", ed_sd.is_some());
+    if let Some(sd) = ed_sd {
+        let mut si = sd.signers[0].clone();
+        let id = cms::digest_alg_id(HashAlg::Sha256).unwrap_or_default();
+        si.digest_alg = der::Der::new(&id).read(der::SEQUENCE).unwrap_or_default().to_vec();
+        t.check("review: an Ed25519 signer that names SHA-256 is refused", si.alg().is_err());
+    }
+    // the certificates a SET OF in DER; signingTime of 2026 a UTCTime, of 2050 a GeneralizedTime
+    let mut b = SignedDataBuilder::new(HashAlg::Sha256, &digest, &signer);
+    b.certs.push(ca.der.clone());
+    b.signing_time = Some(NOW);
+    let sd = b.sign(&k, None, &[], &[]).and_then(|d| SignedData::parse(&d));
+    t.check("review: the certificates sorted", sd.as_ref().is_some_and(|s| s.certs.len() == 2 && s.certs[0] <= s.certs[1]));
+    t.check("review: a signingTime of 2026 is a UTCTime", sd.as_ref().is_some_and(|s| s.signers[0].attr(cms::OID_SIGNING_TIME).is_some_and(|v| v.first() == Some(&der::UTC_TIME)) && s.signers[0].signing_time() == Some(NOW)));
+    t.eq("review: a time of 2050 is a GeneralizedTime", cms::time(2_524_608_000).first().copied(), Some(der::GEN_TIME));
+    // a second messageDigest; an ESS v1 attribute naming another certificate beside a right v2
+    let v1_other = der::seq(&[&der::seq(&[&der::seq(&[&der::octets(&::crypto::sha1(&ca.der))])])]);
+    for (name, extra) in [("a second messageDigest", cms::attribute(cms::OID_MESSAGE_DIGEST, &[&der::octets(&digest)])), ("a signingCertificate of another certificate", cms::attribute(cms::OID_SIGNING_CERT, &[&v1_other]))] {
+        let mut b = SignedDataBuilder::new(HashAlg::Sha256, &digest, &signer);
+        b.extra.push(extra);
+        let sd = b.sign(&k, None, &[], &[]).and_then(|d| SignedData::parse(&d));
+        t.check(&format!("review: {name} refused"), sd.is_some_and(|s| s.signers[0].verify(&signer, OID_DATA, &digest, None).is_err()));
+    }
+    // the accuracy: microseconds rounded up to a millisecond, a millisecond stays one
+    let tst = |acc: &[u8]| der::seq(&[&der::small_int(1), &der::oid(&[2, 999, 1]), &der::seq(&[&cms::digest_alg_id(HashAlg::Sha256).unwrap_or_default(), &der::octets(&digest)]), &der::small_int(5), &cms::gen_time(NOW), acc]);
+    t.eq("review: an accuracy of 900 µs is 1 ms", cms::TstInfo::parse(&tst(&der::seq(&[&der::tlv(0x81, &[0x03, 0x84])]))).and_then(|i| i.accuracy_ms), Some(1));
+    t.eq("review: an accuracy of 1 ms stays 1 ms", cms::TstInfo::parse(&tst(&der::seq(&[&der::tlv(0x80, &[1])]))).and_then(|i| i.accuracy_ms), Some(1));
+    // the TSA: a policy not its own, an extension, certReq
+    let tsa_key = key(Kind::P256, 163);
+    let tsa = cert(&tsa_key, "review TSA", 163, Some((&ca, &ca_key)), false, &[eku(&[TIME_STAMPING], true)]);
+    let request = |policy: Option<&[u64]>, cert_req: bool, ext: bool| {
+        let mut b = Vec::new();
+        b.extend(der::small_int(1));
+        b.extend(der::seq(&[&cms::digest_alg_id(HashAlg::Sha256).unwrap_or_default(), &der::octets(&digest)]));
+        if let Some(p) = policy {
+            b.extend(der::oid(p));
+        }
+        if cert_req {
+            b.extend(der::boolean(true));
+        }
+        if ext {
+            b.extend(der::tlv(0xa0, &der::seq(&[&der::oid(&[2, 999, 9]), &der::octets(b"x")])));
+        }
+        der::tlv(der::SEQUENCE, &b)
+    };
+    let raw = |req: &[u8]| TimeStampBuilder::new(NOW, 9).respond(req, &tsa, &[ca.clone()], &tsa_key, &[]);
+    let policy_other = raw(&request(Some(&[2, 999, 7]), true, false));
+    t.check("review: a policy not the TSA's: rejected, unacceptedPolicy", TimeStampResp::parse(&policy_other).is_some_and(|r| r.status == 2) && policy_other.windows(5).any(|w| w == [0x03, 0x03, 0x00, 0x00, 0x01]));
+    t.check("review: the TSA's own policy: granted", TimeStampResp::parse(&raw(&request(Some(&[2, 999, 1]), true, false))).is_some_and(|r| r.granted()));
+    let ext = raw(&request(None, true, true));
+    t.check("review: an extension: rejected, unacceptedExtension", TimeStampResp::parse(&ext).is_some_and(|r| r.status == 2) && ext.windows(6).any(|w| w == [0x03, 0x04, 0x07, 0x00, 0x00, 0x80]));
+    let certs_of = |req: &[u8]| TimeStampResp::parse(&raw(req)).and_then(|r| r.token).and_then(|tk| SignedData::parse(&tk)).map(|s| s.certs.len());
+    t.eq("review: certReq false: no certificates", certs_of(&request(None, false, false)), Some(0));
+    t.eq("review: certReq true: the TSA's and its chain", certs_of(&request(None, true, false)), Some(2));
+    // PKCS #12: something else where MacData stands, something after it; 254 and 255 chain
+    // certificates; a name past 16 MiB
+    let pk = key(Kind::P256, 164);
+    let pc = cert(&pk, "review p12", 164, None, false, &[]);
+    let p12 = pkcs12::build_with(&pk, &pc, &[], "pw", None, 1000, &mut xorshift(5)).unwrap_or_default();
+    let mut parts: Vec<Vec<u8>> = Vec::new();
+    if let Some(mut s) = der::Der::new(&p12).seq() {
+        while let Some((_, _, w)) = s.next() {
+            parts.push(w.to_vec());
+        }
+    }
+    let pfx = |v: &[Vec<u8>]| -> Vec<u8> {
+        let refs: Vec<&[u8]> = v.iter().map(Vec::as_slice).collect();
+        der::seq(&refs)
+    };
+    t.check("review: our PKCS #12 as it is", parts.len() == 3 && pkcs12::parse(&pfx(&parts), "pw").is_ok());
+    if parts.len() == 3 {
+        let mut odd = parts.clone();
+        odd[2] = der::small_int(5);
+        t.check("review: an INTEGER where MacData stands refused", pkcs12::parse(&pfx(&odd), "pw").is_err());
+        let mut more = parts.clone();
+        more.push(der::small_int(5));
+        t.check("review: something after MacData refused", pkcs12::parse(&pfx(&more), "pw").is_err());
+    }
+    let chain: Vec<Cert> = (0..255).map(|_| ca.clone()).collect();
+    t.check("review: a chain of 255 not built", pkcs12::build_with(&pk, &pc, &chain, "pw", None, 1, &mut xorshift(6)).is_none());
+    let b254 = pkcs12::build_with(&pk, &pc, &chain[..254], "pw", None, 1, &mut xorshift(6));
+    t.check("review: a chain of 254 built and read", b254.is_some_and(|b| pkcs12::parse(&b, "pw").is_ok_and(|p| p.chain.len() == 254)));
+    let big = "x".repeat(8_400_000);
+    t.check("review: a name past 16 MiB not built", pkcs12::build_with(&pk, &pc, &[], "pw", Some(&big), 1, &mut xorshift(7)).is_none());
+    t.check("review: OpenSSL's cms_ber.p7s is BER of indefinite length", F_CMS_BER.get(1) == Some(&0x80));
 }
 
 /// an extended key usage extension of these purposes
@@ -220,7 +326,7 @@ fn timestamps(t: &mut T) {
     let tsa_key = key(Kind::P384, 131);
     let tsa = cert(&tsa_key, "TSA", 131, Some((&ca, &ca_key)), false, &[eku(&[TIME_STAMPING], true)]);
     let digest = HashAlg::Sha256.digest(b"signature value");
-    let req = cms::timestamp_request(HashAlg::Sha256, &digest, Some(&[1, 2, 3, 4]), true);
+    let req = cms::timestamp_request(HashAlg::Sha256, &digest, Some(&[1, 2, 3, 4]), true).unwrap_or_default();
     let resp = TimeStampBuilder::new(NOW, 42).respond(&req, &tsa, &[ca.clone()], &tsa_key, &[]);
     let Some(r) = TimeStampResp::parse(&resp) else {
         t.check("tsa: the response parses", false);
@@ -246,7 +352,7 @@ fn timestamps(t: &mut T) {
     // a request it cannot read, an imprint of the wrong length
     let rej = TimeStampResp::parse(&TimeStampBuilder::new(NOW, 1).respond(b"\x30\x00", &tsa, &[], &tsa_key, &[]));
     t.check("tsa: a bad request rejected", rej.is_some_and(|r| r.status == 2 && !r.granted()));
-    let short = cms::timestamp_request(HashAlg::Sha256, &[1, 2, 3], None, false);
+    let short = cms::timestamp_request(HashAlg::Sha256, &[1, 2, 3], None, false).unwrap_or_default();
     let rej = TimeStampResp::parse(&TimeStampBuilder::new(NOW, 1).respond(&short, &tsa, &[], &tsa_key, &[]));
     t.check("tsa: a short imprint rejected", rej.is_some_and(|r| r.status == 2));
 }

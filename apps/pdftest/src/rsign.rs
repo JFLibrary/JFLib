@@ -15,8 +15,9 @@
 //                                          a line per signature: field, kind, status, changes
 //   build/win/pdftest.exe --p12-make OUT --password PW    a PKCS #12 of a fresh key and a
 //                                          self-signed certificate (pkcs12::build)
-//   build/win/pdftest.exe --ts-reply REQ --out RESP --tsa-p12 FILE --p12-password PW
-//                                          a TimeStampReq answered by a private TSA
+//   build/win/pdftest.exe --ts-reply REQ --out RESP --tsa-p12 FILE --p12-password PW [--serial N]
+//                                          a TimeStampReq answered by a private TSA (its serial
+//                                          number random unless given; --sign takes it too)
 
 use alloc::format;
 use alloc::string::String;
@@ -136,6 +137,20 @@ fn valid(s: &sign::SignatureCheck) -> bool {
     s.status == Status::Valid
 }
 
+/// the verdict in a word: a check that wants Invalid does not take Unknown for it
+fn verdict(s: &sign::SignatureCheck) -> &'static str {
+    match s.status {
+        Status::Valid => "valid",
+        Status::Invalid(_) => "invalid",
+        Status::Unknown(_) => "unknown",
+    }
+}
+
+/// the sample document (three pages)
+fn sample() -> Result<Vec<u8>, String> {
+    crate::sample::build().map_err(|e| format!("{e:?}"))
+}
+
 fn sign_group(t: &mut T) {
     let p = pki();
     let Some(form) = t.ok("the writer's form", crate::rform::writer_form_doc(None).and_then(|d| d.write().map_err(|e| format!("{e:?}")))) else { return };
@@ -146,6 +161,7 @@ fn sign_group(t: &mut T) {
     attacks(t, &p, &form);
     long_term(t, &p, &form);
     hostile(t, &p, &form);
+    review(t, &p, &form);
 }
 
 fn basics(t: &mut T, p: &Pki, form: &[u8]) {
@@ -172,7 +188,7 @@ fn basics(t: &mut T, p: &Pki, form: &[u8]) {
     let none = sign::verify(&doc, &Trust { now: Some(NOW + 3600), ..Trust::default() });
     t.check("basics: without the root unknown", none.signatures.first().is_some_and(|s| matches!(s.status, Status::Unknown(_))));
     // a new invisible field in the sample, PKCS #7
-    if let Ok(sample) = crate::sample::build() {
+    if let Some(sample) = t.ok("basics: the sample", sample()) {
         let o = SignOptions { format: Format::Pkcs7, ..opts("Unterschrift") };
         if let Some(b) = t.ok("basics: the sample signed (PKCS #7)", sign_bytes(&sample, &s, &o, |_| Ok(()))) {
             let r = open(&b).map(|d| check_at(&d, p, NOW + 60));
@@ -193,9 +209,9 @@ fn basics(t: &mut T, p: &Pki, form: &[u8]) {
     let r = open(&bad).map(|d| check_at(&d, p, NOW + 60));
     t.check("basics: a byte changed in the signed part is invalid", r.is_ok_and(|r| r.signatures.first().is_some_and(|s| matches!(s.status, Status::Invalid(_)))));
     // an encrypted document
-    if let Ok(mut d) = crate::rform::writer_form_doc(None) {
+    if let Some(mut d) = t.ok("basics: the form to encrypt", crate::rform::writer_form_doc(None)) {
         d.set_encryption(Some(pdf::Encryption::aes256("u", "o").with_seed([3; 32])));
-        if let Ok(enc) = d.write() {
+        if let Some(enc) = t.ok("basics: the form encrypted", d.write().map_err(|e| format!("{e:?}"))) {
             let signed = Document::open_with(enc.clone(), &Options { password: "u".into(), ..Options::default() }).map_err(|e| format!("{e}")).and_then(|doc| Update::new(&doc).sign(&s, &opts("sig")).map_err(|e| format!("{e}")));
             if let Some(b) = t.ok("basics: an encrypted document signed", signed) {
                 let d = Document::open_with(b.clone(), &Options { password: "u".into(), ..Options::default() });
@@ -204,7 +220,7 @@ fn basics(t: &mut T, p: &Pki, form: &[u8]) {
         }
     }
     // two steps: prepare, sign elsewhere, finish
-    if let Ok(doc) = open(form) {
+    if let Some(doc) = t.ok("basics: the form opens", open(form)) {
         let certs = s.certs().to_vec();
         match Update::new(&doc).prepare(&opts("sig"), &certs) {
             Ok(prep) => {
@@ -220,7 +236,7 @@ fn basics(t: &mut T, p: &Pki, form: &[u8]) {
     t.check("basics: too little reserved is an error", sign_bytes(form, &s, &o, |_| Ok(())).is_err_and(|e| e.contains("reserve")));
     // a field that is no signature field, a signed one
     t.check("basics: a text field refused", sign_bytes(form, &s, &opts("person.name"), |_| Ok(())).is_err());
-    if let Ok(once) = sign_bytes(form, &s, &opts("sig"), |_| Ok(())) {
+    if let Some(once) = t.ok("basics: signed once", sign_bytes(form, &s, &opts("sig"), |_| Ok(()))) {
         t.check("basics: a signed field refused", sign_bytes(&once, &s, &opts("sig"), |_| Ok(())).is_err());
         // two signatures, the second in a new field: both valid
         if let Some(twice) = t.ok("basics: a second signature", sign_bytes(&once, &s, &opts("zweite"), |_| Ok(()))) {
@@ -232,7 +248,7 @@ fn basics(t: &mut T, p: &Pki, form: &[u8]) {
 }
 
 fn keys(t: &mut T, p: &Pki) {
-    let Ok(sample) = crate::sample::build() else { return };
+    let Some(sample) = t.ok("keys: the sample", sample()) else { return };
     let rsa = crypto::rsa::PrivateKey::generate(2048, &mut rand(11)).and_then(PrivateKey::rsa);
     let cases: Vec<(&str, Option<PrivateKey>, Option<SigAlg>, crypto::HashAlg)> = vec![
         ("p384", Some(PrivateKey::generate_ecdsa(Curve::P384, &mut rand(12))), None, crypto::HashAlg::Sha384),
@@ -265,7 +281,7 @@ fn timestamps(t: &mut T, p: &Pki, form: &[u8]) {
     let Some(s) = t.ok("time stamp: the signer", p.key_signer()) else { return };
     let o = SignOptions { timestamp: Some(&tsa), ..opts("sig") };
     let Some(b) = t.ok("time stamp: signed with one", sign_bytes(form, &s, &o, |_| Ok(()))) else { return };
-    let Ok(doc) = open(&b) else { return };
+    let Some(doc) = t.ok("time stamp: opens", open(&b)) else { return };
     let r = check_at(&doc, p, NOW + 60);
     let s0 = r.signatures.first();
     t.check("time stamp: valid", s0.is_some_and(valid));
@@ -273,14 +289,14 @@ fn timestamps(t: &mut T, p: &Pki, form: &[u8]) {
     // the signer's certificate expired since: the time stamp's time counts
     let k = ec(30);
     let short = cert(&k, "short-lived", 30, Some((&p.ca, &p.ca_key)), false, &[eku(DOC_SIGNING, false)], NOW - 3600, NOW + 3600);
-    if let Ok(sk) = KeySigner::new(k, short, vec![p.ca.clone()]) {
+    if let Some(sk) = t.ok("time stamp: a short-lived signer", KeySigner::new(k, short, vec![p.ca.clone()]).map_err(|e| format!("{e}"))) {
         let with = sign_bytes(form, &sk, &o, |_| Ok(())).and_then(|b| open(&b)).map(|d| check_at(&d, p, NOW + 30 * 86_400));
         t.check("time stamp: an expired certificate with one: valid", with.is_ok_and(|r| r.signatures.first().is_some_and(valid)));
         let without = sign_bytes(form, &sk, &opts("sig"), |_| Ok(())).and_then(|b| open(&b)).map(|d| check_at(&d, p, NOW + 30 * 86_400));
         t.check("time stamp: an expired certificate without: unknown", without.is_ok_and(|r| r.signatures.first().is_some_and(|s| matches!(s.status, Status::Unknown(_)))));
     }
     // a TSA that answers another imprint is refused when signing
-    let wrong = |_: &[u8]| Ok(TimeStampBuilder::new(NOW, 1).respond(&x509::cms::timestamp_request(crypto::HashAlg::Sha256, &[0; 32], None, true), &p.tsa, &[], &p.tsa_key, &[]));
+    let wrong = |_: &[u8]| Ok(TimeStampBuilder::new(NOW, 1).respond(&x509::cms::timestamp_request(crypto::HashAlg::Sha256, &[0; 32], None, true).unwrap_or_default(), &p.tsa, &[], &p.tsa_key, &[]));
     let o2 = SignOptions { timestamp: Some(&wrong), ..opts("sig") };
     t.check("time stamp: another imprint refused", sign_bytes(form, &s, &o2, |_| Ok(())).is_err());
 }
@@ -295,11 +311,11 @@ fn certify(t: &mut T, p: &Pki, form: &[u8]) {
         // a field filled in after it
         let filled = update(&b, |u| u.set_field("person.city", FieldValue::Text("Graz")));
         let r = filled.and_then(|f| first(&f));
-        t.eq(&format!("certify {n}: a field filled in"), r.ok().flatten().map(|s| valid(&s)), Some(n >= 2));
+        t.eq(&format!("certify {n}: a field filled in"), r.ok().flatten().map(|s| verdict(&s)), Some(if n >= 2 { "valid" } else { "invalid" }));
         // an annotation added after it
         let annotated = update(&b, |u| add_annotation(u));
         let r = annotated.and_then(|f| first(&f));
-        t.eq(&format!("certify {n}: an annotation added"), r.ok().flatten().map(|s| valid(&s)), Some(n >= 3));
+        t.eq(&format!("certify {n}: an annotation added"), r.ok().flatten().map(|s| verdict(&s)), Some(if n >= 3 { "valid" } else { "invalid" }));
         // the DSS: always allowed
         let dss = (|| -> Result<Vec<u8>, String> {
             let doc = open(&b)?;
@@ -310,7 +326,7 @@ fn certify(t: &mut T, p: &Pki, form: &[u8]) {
         t.check(&format!("certify {n}: the DSS added after it, valid"), dss.and_then(|f| first(&f)).is_ok_and(|s| s.is_some_and(|s| valid(&s))));
     }
     // a certification only as the first signature
-    if let Ok(once) = sign_bytes(form, &s, &opts("sig"), |_| Ok(())) {
+    if let Some(once) = t.ok("certify: signed once", sign_bytes(form, &s, &opts("sig"), |_| Ok(()))) {
         let o = SignOptions { certify: Some(Mdp::FormFill), ..opts("zweite") };
         t.check("certify: not as the second signature", sign_bytes(&once, &s, &o, |_| Ok(())).is_err());
     }
@@ -320,9 +336,9 @@ fn certify(t: &mut T, p: &Pki, form: &[u8]) {
     if let Some(b) = t.ok("lock: signed", sign_bytes(form, &s, &o, |_| Ok(()))) {
         let first = |b: &[u8]| open(b).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
         let locked = update(&b, |u| u.set_field("person.name", FieldValue::Text("Anders"))).and_then(|f| first(&f));
-        t.eq("lock: the locked field filled in: invalid", locked.ok().flatten().map(|s| valid(&s)), Some(false));
+        t.eq("lock: the locked field filled in: invalid", locked.ok().flatten().map(|s| verdict(&s)), Some("invalid"));
         let free = update(&b, |u| u.set_field("person.city", FieldValue::Text("Linz"))).and_then(|f| first(&f));
-        t.eq("lock: another field filled in: valid", free.ok().flatten().map(|s| valid(&s)), Some(true));
+        t.eq("lock: another field filled in: valid", free.ok().flatten().map(|s| verdict(&s)), Some("valid"));
     }
 }
 
@@ -350,7 +366,7 @@ fn add_annotation(u: &mut Update) -> Result<(), pdf::read::Error> {
 
 fn attacks(t: &mut T, p: &Pki, form: &[u8]) {
     let Some(s) = t.ok("attack: the signer", p.key_signer()) else { return };
-    let Ok(b) = sign_bytes(form, &s, &opts("sig"), |_| Ok(())) else { return };
+    let Some(b) = t.ok("attack: signed", sign_bytes(form, &s, &opts("sig"), |_| Ok(()))) else { return };
     let status = |data: &[u8]| open(data).ok().and_then(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next()).map(|s| s.status);
     let invalid = |data: &[u8]| matches!(status(data), Some(Status::Invalid(_)));
     // incremental saving: the page's content replaced after signing (an approval)
@@ -438,7 +454,7 @@ fn long_term(t: &mut T, p: &Pki, form: &[u8]) {
     let tsa = p.tsa_at(NOW + 10);
     let o = SignOptions { timestamp: Some(&tsa), certify: Some(Mdp::NoChanges), ..opts("sig") };
     let Some(b) = t.ok("B-LT: signed (B-T, certified 1)", sign_bytes(form, &s, &o, |_| Ok(()))) else { return };
-    let Ok(doc) = open(&b) else { return };
+    let Some(doc) = t.ok("B-LT: opens", open(&b)) else { return };
     let needs = sign::dss_needs(&doc);
     t.check(&format!("B-LT: what it needs ({} certificates, {} pairs)", needs.certs.len(), needs.pairs.len()), needs.certs.len() >= 3 && needs.pairs.iter().any(|(c, _)| c.der == p.signer.der));
     let good = ResponseBuilder::good(NOW + 20).sign(&p.signer, &p.ca, None, &p.ca_key).unwrap_or_default();
@@ -450,12 +466,12 @@ fn long_term(t: &mut T, p: &Pki, form: &[u8]) {
             up.timestamp(&tsa, &TimestampOptions::default()).map_err(|e| format!("{e}"))
         })();
         let Some(lta) = t.ok(&format!("B-LTA {name}: DSS and a document time stamp"), lt) else { continue };
-        let Ok(d) = open(&lta) else { continue };
+        let Some(d) = t.ok(&format!("B-LTA {name}: opens"), open(&lta)) else { continue };
         let r = check_at(&d, p, NOW + 60);
         t.eq(&format!("B-LTA {name}: two"), r.signatures.len(), 2);
         let first = r.signatures.iter().find(|s| s.field == "sig");
         let doc_ts = r.signatures.iter().find(|s| s.kind == SigKind::DocTimeStamp);
-        t.eq(&format!("B-LTA {name}: the signature (P1, DSS and a time stamp after it)"), first.map(valid), Some(want));
+        t.eq(&format!("B-LTA {name}: the signature (P1, DSS and a time stamp after it)"), first.map(verdict), Some(if want { "valid" } else { "invalid" }));
         t.check(&format!("B-LTA {name}: its revocation"), first.is_some_and(|s| matches!((s.revocation, want), (Revocation::Good(_), true) | (Revocation::Revoked(_), false))));
         t.check(&format!("B-LTA {name}: the document time stamp valid"), doc_ts.is_some_and(valid));
     }
@@ -463,7 +479,7 @@ fn long_term(t: &mut T, p: &Pki, form: &[u8]) {
 
 fn hostile(t: &mut T, p: &Pki, form: &[u8]) {
     let Some(s) = t.ok("hostile: the signer", p.key_signer()) else { return };
-    let Ok(b) = sign_bytes(form, &s, &opts("sig"), |_| Ok(())) else { return };
+    let Some(b) = t.ok("hostile: signed", sign_bytes(form, &s, &opts("sig"), |_| Ok(()))) else { return };
     let start = b.windows(11).rposition(|w| w == b"/Contents <").map_or(0, |i| i + 11);
     let mut x: u64 = 0x2545_F491_4F6C_DD1D;
     let mut rnd = move |n: usize| -> usize {
@@ -488,8 +504,342 @@ fn hostile(t: &mut T, p: &Pki, form: &[u8]) {
             invalid += r.signatures.iter().filter(|s| !valid(s)).count();
         }
     }
+    // the time is a measurement, not a verdict (a busy machine is slow; a hang the runner stops)
     let ms = (plat::time_us() - t0) / 1000;
-    t.check(&format!("hostile: 300 mutated signed files without a panic ({invalid} not valid, {ms} ms)"), ms < 60_000 && invalid > 100);
+    plat::write_stdout(format!("sign: 300 mutated signed files checked in {ms} ms\n").as_bytes());
+    t.check(&format!("hostile: 300 mutated signed files without a panic ({invalid} not valid)"), invalid > 100);
+}
+
+// ---------------------------------------------------------------------- the review's cases
+
+/// the last signature of `b` made again over its bytes as they are now (after an edit of
+/// them): /ByteRange as `range(l0, s1, l1)` writes it, from where /Contents stands, and a CMS
+/// of the PKI's signer (the key of ec(2)) in /Contents
+fn resign(mut b: Vec<u8>, p: &Pki, range: impl Fn(usize, usize, usize) -> String) -> Result<Vec<u8>, String> {
+    let find = |b: &[u8], n: &[u8]| b.windows(n.len()).rposition(|w| w == n).ok_or_else(|| String::from("no signature to make again"));
+    let ri = find(&b, b"/ByteRange [")? + b"/ByteRange ".len();
+    // the placeholder: up to its ] and the spaces after it
+    let mut rend = ri + b[ri..].iter().position(|&c| c == b']').ok_or("no ]")? + 1;
+    while b.get(rend) == Some(&b' ') {
+        rend += 1;
+    }
+    let ci = find(&b, b"/Contents <")? + b"/Contents ".len();
+    let cend = ci + b[ci..].iter().position(|&c| c == b'>').ok_or("no >")? + 1;
+    let (l0, s1, l1) = (ci, cend, b.len() - cend);
+    let text = range(l0, s1, l1);
+    if text.len() > rend - ri {
+        return Err(String::from("a /ByteRange longer than its place"));
+    }
+    b[ri..rend].fill(b' ');
+    b[ri..ri + text.len()].copy_from_slice(text.as_bytes());
+    let mut h = crypto::Sha256::new();
+    h.update(&b[..l0]);
+    h.update(&b[s1..]);
+    let digest = h.finalize();
+    let mut builder = x509::cms::SignedDataBuilder::new(crypto::HashAlg::Sha256, &digest, &p.signer);
+    builder.certs = vec![p.signer.der.clone(), p.ca.der.clone()];
+    let der = builder.sign(&ec(2), None, &[7; 64], &[]).ok_or("no CMS")?;
+    if 2 * der.len() > cend - ci - 2 {
+        return Err(String::from("a CMS larger than its place"));
+    }
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    b[ci + 1..cend - 1].fill(b'0');
+    for (i, x) in der.iter().enumerate() {
+        b[ci + 1 + 2 * i] = HEX[(x >> 4) as usize];
+        b[ci + 2 + 2 * i] = HEX[(x & 15) as usize];
+    }
+    Ok(b)
+}
+
+fn dict_of(u: &Update, r: Ref) -> Dict {
+    match u.get(r) {
+        Object::Dict(d) => d,
+        _ => Dict::new(),
+    }
+}
+
+fn damaged(what: &'static str) -> pdf::read::Error {
+    pdf::read::Error::Damaged(what)
+}
+
+/// the writer's AcroForm (an indirect one) and its /Fields
+fn acroform(u: &Update) -> Result<(Ref, Dict, Vec<Object>), pdf::read::Error> {
+    let root = u.document().trailer().get("Root").and_then(Object::as_ref).ok_or(damaged("root"))?;
+    let ar = dict_of(u, root).get("AcroForm").and_then(Object::as_ref).ok_or(damaged("an indirect AcroForm"))?;
+    let form = dict_of(u, ar);
+    let fields = match form.get("Fields").map(|o| u.resolve(o)) {
+        Some(Object::Array(a)) => a,
+        _ => Vec::new(),
+    };
+    Ok((ar, form, fields))
+}
+
+/// a field put first into the AcroForm's /Fields (walked first)
+fn add_field_first(u: &mut Update, f: Ref) -> Result<(), pdf::read::Error> {
+    let (ar, mut form, mut fields) = acroform(u)?;
+    fields.insert(0, Object::Ref(f));
+    form.insert("Fields", Object::Array(fields));
+    u.set(ar, Object::Dict(form))
+}
+
+/// a top-level field of the AcroForm by its name
+fn field_named(u: &Update, name: &str) -> Option<Ref> {
+    let (_, _, fields) = acroform(u).ok()?;
+    fields.iter().filter_map(Object::as_ref).find(|&r| dict_of(u, r).get("T").is_some_and(|t| u.resolve(t).as_bytes() == Some(name.as_bytes())))
+}
+
+/// `levels` parent fields above a text field "leaf" of value `v`: the top and the leaf
+fn deep_branch(u: &mut Update, levels: usize, v: &str) -> Result<(Ref, Ref), pdf::read::Error> {
+    let mut leaf = Dict::new();
+    leaf.insert("FT", Object::name("Tx"));
+    leaf.insert("T", Object::String(b"leaf".to_vec()));
+    leaf.insert("V", Object::String(v.as_bytes().to_vec()));
+    let leaf_ref = u.add(Object::Dict(leaf))?;
+    let mut top = leaf_ref;
+    for i in 0..levels {
+        let mut d = Dict::new();
+        d.insert("T", Object::String(format!("d{i}").into_bytes()));
+        d.insert("Kids", Object::Array(vec![Object::Ref(top)]));
+        top = u.add(Object::Dict(d))?;
+    }
+    Ok((top, leaf_ref))
+}
+
+/// a page with two empty signature fields, "eins" and "zwei"
+fn two_sig_fields() -> Result<Vec<u8>, String> {
+    let mut d = pdf::Document::new();
+    let pg = d.add_page(200.0, 200.0);
+    {
+        let mut c = d.canvas(pg, pdf::Origin::BottomLeft);
+        c.signature_field(10.0, 10.0, 80.0, 30.0, "eins");
+        c.signature_field(100.0, 10.0, 80.0, 30.0, "zwei");
+    }
+    d.write().map_err(|e| format!("{e:?}"))
+}
+
+fn with_dss(data: &[u8], dss: &Dss) -> Result<Vec<u8>, String> {
+    let doc = open(data)?;
+    let mut up = Update::new(&doc);
+    up.add_dss(dss).map_err(|e| format!("{e}"))?;
+    up.save().map_err(|e| format!("{e}"))
+}
+
+fn ocsp_revoked(p: &Pki, at: i64) -> Vec<u8> {
+    ResponseBuilder { status: OcspStatus::Revoked { time: at, reason: None }, ..ResponseBuilder::good(NOW + 20) }.sign(&p.signer, &p.ca, None, &p.ca_key).unwrap_or_default()
+}
+
+fn review(t: &mut T, p: &Pki, form: &[u8]) {
+    let Some(s) = t.ok("review: the signer", p.key_signer()) else { return };
+    let Some(b) = t.ok("review: signed", sign_bytes(form, &s, &opts("sig"), |_| Ok(()))) else { return };
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    let word = |r: Result<Option<sign::SignatureCheck>, String>| r.ok().flatten().map(|s| verdict(&s));
+    let plain = |l0: usize, s1: usize, l1: usize| format!("[0 {l0} {s1} {l1}]");
+
+    // the structure: made again as it was (the helper), a fifth number, an end at %%EOF
+    t.eq("review: a signature made again is valid", word(resign(b.clone(), p, plain).and_then(|x| first(&x))), Some("valid"));
+    let five = resign(b.clone(), p, |l0, s1, l1| format!("[0 {l0} {s1} {l1} 7]"));
+    t.eq("review: a /ByteRange of five numbers is invalid", word(five.and_then(|x| first(&x))), Some("invalid"));
+    if b.ends_with(b"%%EOF\n") {
+        if let Some(cut) = t.ok("review: signed up to %%EOF", resign(b[..b.len() - 1].to_vec(), p, plain)) {
+            t.eq("review: signed up to %%EOF: valid", word(first(&cut)), Some("valid"));
+            let later = update(&cut, |u| u.set_field("person.city", FieldValue::Text("Graz")));
+            t.check("review: the update after it puts the end of line first", later.as_ref().is_ok_and(|x| x.get(cut.len()) == Some(&b'\n')));
+            t.eq("review: signed up to %%EOF, an update after it: valid", word(later.and_then(|x| first(&x))), Some("valid"));
+        }
+    } else {
+        t.check("review: our signed file ends with %%EOF and a line feed", false);
+    }
+    // a signature dictionary without /ByteRange: reported invalid, not left out
+    let bare = update(form, |u| {
+        let mut sd = Dict::new();
+        sd.insert("Type", Object::name("Sig"));
+        sd.insert("Filter", Object::name("Adobe.PPKLite"));
+        sd.insert("SubFilter", Object::name("ETSI.CAdES.detached"));
+        sd.insert("Contents", Object::String(vec![0; 8]));
+        let sr = u.add(Object::Dict(sd))?;
+        let f = field_named(u, "sig").ok_or(damaged("no field sig"))?;
+        let mut fd = dict_of(u, f);
+        fd.insert("V", Object::Ref(sr));
+        u.set(f, Object::Dict(fd))
+    });
+    let r = bare.and_then(|x| open(&x)).map(|d| check_at(&d, p, NOW + 60));
+    t.check("review: a signature without /ByteRange is reported invalid", r.is_ok_and(|r| r.signatures.len() == 1 && matches!(&r.signatures[0].status, Status::Invalid(w) if w.contains("ByteRange"))));
+
+    // a stream that the document information and the page's resources share, changed after the
+    // signature: a change of the page (it was compared once as information)
+    let shared = (|| -> Result<Vec<u8>, String> {
+        let base = update(form, |u| {
+            let sr = u.add_stream(Dict::new(), b"0 g 0 0 1 1 re f")?;
+            let ir = u.document().trailer().get("Info").and_then(Object::as_ref).ok_or(damaged("no indirect /Info"))?;
+            let mut info = dict_of(u, ir);
+            info.insert("Shared", Object::Ref(sr));
+            u.set(ir, Object::Dict(info))?;
+            let pg = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+            let mut pd = dict_of(u, pg);
+            let mut res = match pd.get("Resources").map(|o| u.resolve(o)) {
+                Some(Object::Dict(d)) => d,
+                _ => Dict::new(),
+            };
+            let mut xo = Dict::new();
+            xo.insert("Shared", Object::Ref(sr));
+            res.insert("XObject", Object::Dict(xo));
+            pd.insert("Resources", Object::Dict(res));
+            u.set(pg, Object::Dict(pd))
+        })?;
+        let signed = sign_bytes(&base, &s, &opts("sig"), |_| Ok(()))?;
+        update(&signed, |u| {
+            let ir = u.document().trailer().get("Info").and_then(Object::as_ref).ok_or(damaged("no indirect /Info"))?;
+            let sr = dict_of(u, ir).get("Shared").and_then(Object::as_ref).ok_or(damaged("no shared stream"))?;
+            u.set_stream(sr, Dict::new(), b"1 0 0 rg 0 0 1 1 re f")
+        })
+    })();
+    t.eq("review: a stream of the information and the page changed: invalid", word(shared.and_then(|x| first(&x))), Some("invalid"));
+
+    // a branch of the form 40 deep before the signature field: the field still found, the report
+    // and the comparison incomplete
+    let mut leaf = None;
+    let deep = update(form, |u| {
+        let (top, l) = deep_branch(u, 40, "alt")?;
+        leaf = Some(l);
+        add_field_first(u, top)
+    })
+    .and_then(|x| sign_bytes(&x, &s, &opts("sig"), |_| Ok(())));
+    if let (Some(signed), Some(leaf)) = (t.ok("review: a form 40 deep, signed", deep), leaf) {
+        let r = open(&signed).map(|d| check_at(&d, p, NOW + 60));
+        t.check("review: a signature field after a branch too deep is found, the report incomplete", r.is_ok_and(|r| !r.complete && r.signatures.len() == 1 && valid(&r.signatures[0])));
+        let changed = update(&signed, |u| {
+            let mut d = dict_of(u, leaf);
+            d.insert("V", Object::String(b"neu".to_vec()));
+            u.set(leaf, Object::Dict(d))
+        });
+        t.eq("review: a field too deep to compare changed: unknown", word(changed.and_then(|x| first(&x))), Some("unknown"));
+    }
+
+    // a list box's selection (/V and /I) under DocMDP 2
+    let o = SignOptions { certify: Some(Mdp::FormFill), ..opts("sig") };
+    if let Some(c2) = t.ok("review: certified with 2", sign_bytes(form, &s, &o, |_| Ok(()))) {
+        let picked = update(&c2, |u| u.set_field("colours", FieldValue::Choice(&["red"])));
+        t.eq("review: a list box's selection under DocMDP 2: valid", word(picked.and_then(|x| first(&x))), Some("valid"));
+    }
+
+    // FieldMDP over a signature field
+    if let Some(two) = t.ok("review: two empty signature fields", two_sig_fields()) {
+        for (locks, want) in [(&["zwei"][..], "invalid"), (&["eins"][..], "valid")] {
+            let o = SignOptions { lock: Some(Lock::Include(locks)), ..opts("eins") };
+            let r = sign_bytes(&two, &s, &o, |_| Ok(())).and_then(|x| sign_bytes(&x, &s, &opts("zwei"), |_| Ok(()))).and_then(|x| first(&x));
+            t.eq(&format!("review: zwei signed after eins locked {locks:?}"), word(r), Some(want));
+        }
+    }
+
+    // a time stamp after the time of the check: not trusted, the certificate counts at that time
+    let k = ec(31);
+    let later = cert(&k, "not yet", 31, Some((&p.ca, &p.ca_key)), false, &[eku(DOC_SIGNING, false)], NOW + 1000, NOW + 365 * 86_400);
+    if let Some(sk) = t.ok("review: a signer valid from later", KeySigner::new(k, later, vec![p.ca.clone()]).map(|s| s.with_seed([8; 32])).map_err(|e| format!("{e}"))) {
+        let tsa = p.tsa_at(NOW + 2000);
+        let o = SignOptions { timestamp: Some(&tsa), ..opts("sig") };
+        let r = sign_bytes(form, &sk, &o, |_| Ok(())).and_then(|x| first(&x)).ok().flatten();
+        t.check("review: a time stamp after the check's time is not trusted", r.as_ref().is_some_and(|s| s.timestamp.as_ref().is_some_and(|ts| ts.trust.is_err())));
+        t.eq("review: so a certificate not yet valid then: unknown", r.as_ref().map(verdict), Some("unknown"));
+    }
+
+    // revocation: the issuer only an anchor (the signature without its chain); the earliest of
+    // two revocation times
+    if let Some(lone) = t.ok("review: a signer without its chain", KeySigner::new(ec(2), p.signer.clone(), Vec::new()).map(|s| s.with_seed([6; 32])).map_err(|e| format!("{e}"))) {
+        let r = sign_bytes(form, &lone, &opts("sig"), |_| Ok(())).and_then(|x| with_dss(&x, &Dss { ocsps: vec![ocsp_revoked(p, NOW - 100)], ..Dss::default() })).and_then(|x| first(&x));
+        t.eq("review: revoked, its issuer only an anchor: invalid", word(r), Some("invalid"));
+    }
+    let r = with_dss(&b, &Dss { ocsps: vec![ocsp_revoked(p, NOW + 100_000), ocsp_revoked(p, NOW - 100)], ..Dss::default() }).and_then(|x| first(&x));
+    t.eq("review: two revocation times, the earlier before the signature: invalid", word(r), Some("invalid"));
+
+    // a document time stamp with revocation information required: its TSA's too
+    let tsa = p.tsa_at(NOW + 10);
+    let o = SignOptions { timestamp: Some(&tsa), ..opts("sig") };
+    if let Some(bt) = t.ok("review: B-T", sign_bytes(form, &s, &o, |_| Ok(()))) {
+        let signer_ok = ResponseBuilder::good(NOW + 20).sign(&p.signer, &p.ca, None, &p.ca_key).unwrap_or_default();
+        let tsa_ok = ResponseBuilder::good(NOW + 20).sign(&p.tsa, &p.ca, None, &p.ca_key).unwrap_or_default();
+        for (name, ocsps, want) in [("without", vec![signer_ok.clone()], "unknown"), ("with", vec![signer_ok.clone(), tsa_ok], "valid")] {
+            let lta = (|| -> Result<Vec<u8>, String> {
+                let doc = open(&bt)?;
+                let mut up = Update::new(&doc);
+                up.add_dss(&Dss { certs: vec![p.ca.der.clone(), p.tsa.der.clone()], ocsps, crls: Vec::new() }).map_err(|e| format!("{e}"))?;
+                up.timestamp(&tsa, &TimestampOptions::default()).map_err(|e| format!("{e}"))
+            })();
+            let anchors = p.trust();
+            let r = lta.and_then(|x| open(&x)).map(|d| sign::verify(&d, &Trust { anchors: &anchors, now: Some(NOW + 60), require_revocation: true, ..Trust::default() }));
+            let ts = r.ok().and_then(|r| r.signatures.into_iter().find(|s| s.kind == SigKind::DocTimeStamp));
+            t.eq(&format!("review: a document time stamp {name} an OCSP answer about its TSA (required)"), ts.as_ref().map(verdict), Some(want));
+        }
+    }
+
+    // the signer's side: the DSS twice in one update, a year past 9999, a reserve past 64 MiB
+    let twice = (|| -> Result<usize, String> {
+        let doc = open(&b)?;
+        let mut up = Update::new(&doc);
+        for _ in 0..2 {
+            up.add_dss(&Dss { certs: vec![p.ca.der.clone()], ..Dss::default() }).map_err(|e| format!("{e}"))?;
+        }
+        let d = open(&up.save().map_err(|e| format!("{e}"))?)?;
+        let dss = d.catalog().get("DSS").map(|o| d.resolve(o)).and_then(|o| o.as_dict().cloned()).unwrap_or_default();
+        Ok(match dss.get("Certs").map(|o| d.resolve(o)) {
+            Some(Object::Array(a)) => a.len(),
+            _ => 0,
+        })
+    })();
+    t.eq("review: a certificate added to the DSS twice in one update: once", twice, Ok(1));
+    let o = SignOptions { time: Some(253_402_300_800), ..opts("sig") };
+    t.check("review: a time in the year 10000 is refused", sign_bytes(form, &s, &o, |_| Ok(())).is_err());
+    let o = SignOptions { reserve: usize::MAX / 2 + 1, ..opts("sig") };
+    t.check("review: a reserve past 64 MiB is refused", sign_bytes(form, &s, &o, |_| Ok(())).is_err_and(|e| e.contains("64 MiB")));
+
+    // the widget's place: /Annots two pages share, /Annots that is no array, a direct widget
+    if let Some(sample) = t.ok("review: the sample", sample()) {
+        let shared = update(&sample, |u| {
+            let a = u.add(Object::Array(Vec::new()))?;
+            for i in 0..2 {
+                let pg = u.document().pages()[i].obj.ok_or(damaged("page"))?;
+                let mut pd = dict_of(u, pg);
+                pd.insert("Annots", Object::Ref(a));
+                u.set(pg, Object::Dict(pd))?;
+            }
+            Ok(())
+        });
+        let o = SignOptions { visible: Some(Visible { page: 0, rect: [40.0, 40.0, 240.0, 100.0], text: None }), ..opts("Neu") };
+        let r = shared.and_then(|x| sign_bytes(&x, &s, &o, |_| Ok(()))).and_then(|x| open(&x));
+        t.check("review: a widget into /Annots two pages share: on its page alone", r.is_ok_and(|d| d.annotations(0).map_or(0, |a| a.len()) == 1 && d.annotations(1).map_or(9, |a| a.len()) == 0));
+        let odd = update(&sample, |u| {
+            let x = u.add(Object::Dict(Dict::new()))?;
+            let pg = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+            let mut pd = dict_of(u, pg);
+            pd.insert("Annots", Object::Ref(x));
+            u.set(pg, Object::Dict(pd))
+        });
+        t.check("review: /Annots that is no array: an error", odd.and_then(|x| sign_bytes(&x, &s, &o, |_| Ok(()))).is_err());
+    }
+    let kid = update(form, |u| {
+        let pg = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+        let mut w = Dict::new();
+        w.insert("Type", Object::name("Annot"));
+        w.insert("Subtype", Object::name("Widget"));
+        w.insert("Rect", Object::Array(vec![Object::Int(10), Object::Int(10), Object::Int(110), Object::Int(60)]));
+        w.insert("P", Object::Ref(pg));
+        let mut f = Dict::new();
+        f.insert("FT", Object::name("Sig"));
+        f.insert("T", Object::String(b"kind".to_vec()));
+        f.insert("Kids", Object::Array(vec![Object::Dict(w)]));
+        let fr = u.add(Object::Dict(f))?;
+        add_field_first(u, fr)
+    });
+    let o = SignOptions { visible: Some(Visible { page: 0, rect: [10.0, 10.0, 110.0, 60.0], text: Some("Kind") }), ..opts("kind") };
+    let r = kid.and_then(|x| sign_bytes(&x, &s, &o, |_| Ok(()))).and_then(|x| open(&x));
+    let has_ap = r.as_ref().ok().and_then(|d| {
+        let form = d.catalog().get("AcroForm").map(|o| d.resolve(o))?;
+        let Object::Array(fields) = d.resolve(form.as_dict()?.get("Fields")?) else { return None };
+        let fd = d.resolve(fields.first()?);
+        let Object::Array(kids) = d.resolve(fd.as_dict()?.get("Kids")?) else { return None };
+        Some(d.resolve(kids.first()?).as_dict()?.contains("AP"))
+    });
+    t.eq("review: a signature field's direct widget gets its appearance", has_ap, Some(true));
+    t.check("review: and the signature is valid", r.is_ok_and(|d| check_at(&d, p, NOW + 60).signatures.iter().any(|s| s.field == "kind" && valid(s))));
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make
@@ -537,9 +887,10 @@ pub fn sign_cli(path: &str) -> i32 {
             None => None,
         };
         let now = plat::unix_time_ns().div_euclid(1_000_000_000);
+        let serial = serial_arg()?;
         let stamp = |req: &[u8]| -> Result<Vec<u8>, String> {
             let t = tsa.as_ref().ok_or("no TSA")?;
-            Ok(TimeStampBuilder::new(now, 1).respond(req, &t.cert, &t.chain, &t.key, &[]))
+            Ok(TimeStampBuilder::new(now, serial).respond(req, &t.cert, &t.chain, &t.key, &[]))
         };
         let field = plat::arg_value("--field").unwrap_or_else(|| String::from("Signature1"));
         let reason = plat::arg_value("--reason");
@@ -566,8 +917,33 @@ pub fn sign_cli(path: &str) -> i32 {
     })())
 }
 
+/// a text column of --verify: a tab, a line feed, a carriage return and the backslash as `\t`,
+/// `\n`, `\r` and `\\` (tools/pdf_sign_cases.py unescapes them)
+fn esc(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\t' => out.push_str("\\t"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// --serial N, else a random one: each token of a TSA has a serial number of its own
+/// (RFC 3161 2.4.2)
+fn serial_arg() -> Result<u64, String> {
+    match plat::arg_value("--serial") {
+        Some(n) => n.parse().map_err(|_| format!("--serial {n}: a number")),
+        None => Ok(u64::from_be_bytes(plat::random_bytes::<8>()) >> 1),
+    }
+}
+
 /// --verify IN: a line per signature, tab-separated: field, kind, sub filter, status, signer,
-/// revision/revisions, time stamp, changes
+/// revision/revisions, time stamp, changes (text columns escaped: esc)
 pub fn verify_cli(path: &str) -> i32 {
     say((|| -> Result<String, String> {
         let data = plat::read_file(path).ok_or(format!("cannot read {path}"))?;
@@ -592,7 +968,7 @@ pub fn verify_cli(path: &str) -> i32 {
             };
             let ts = s.timestamp.as_ref().map_or(String::from("-"), |t| format!("{}{}", t.time, if t.trust.is_ok() { "" } else { " (untrusted)" }));
             let changes: Vec<String> = s.changes.iter().map(|c| format!("{c:?}")).collect();
-            out.push_str(&format!("{}\t{kind}\t{}\t{status}\t{}\t{}/{}\t{ts}\t{}\n", s.field, s.sub_filter, s.signer.as_ref().map_or("-", |c| c.subject_cn.as_str()), s.revision, s.revisions, changes.join("; ")));
+            out.push_str(&format!("{}\t{kind}\t{}\t{}\t{}\t{}/{}\t{ts}\t{}\n", esc(&s.field), esc(&s.sub_filter), esc(&status), esc(s.signer.as_ref().map_or("-", |c| c.subject_cn.as_str())), s.revision, s.revisions, esc(&changes.join("; "))));
         }
         Ok(out)
     })())
@@ -607,7 +983,7 @@ pub fn ts_reply_cli(path: &str) -> i32 {
         let b = plat::read_file(&f).ok_or("cannot read the TSA's PKCS #12 file")?;
         let tsa = x509::pkcs12::parse(&b, &plat::arg_value("--p12-password").unwrap_or_default())?;
         let now = plat::unix_time_ns().div_euclid(1_000_000_000);
-        let resp = TimeStampBuilder::new(now, 3).respond(&req, &tsa.cert, &tsa.chain, &tsa.key, &[]);
+        let resp = TimeStampBuilder::new(now, serial_arg()?).respond(&req, &tsa.cert, &tsa.chain, &tsa.key, &[]);
         if !plat::write_file(&out, &resp) {
             return Err(format!("cannot write {out}"));
         }
@@ -615,16 +991,14 @@ pub fn ts_reply_cli(path: &str) -> i32 {
     })())
 }
 
-/// --p12-make OUT --password PW: a fresh P-256 key with a self-signed certificate for documents
+/// --p12-make OUT --password PW: a fresh P-256 key with a self-signed certificate for documents;
+/// the key, the salts and the IV from the system's random numbers
 pub fn p12_make_cli(path: &str) -> i32 {
     say((|| -> Result<String, String> {
-        let mut seed = [0u8; 1];
-        plat::fill_random(&mut seed);
-        let k = ec(seed[0] | 1);
+        let k = PrivateKey::generate_ecdsa(Curve::P256, &mut |b: &mut [u8]| plat::fill_random(b));
         let now = plat::unix_time_ns().div_euclid(1_000_000_000);
         let c = cert(&k, "JFLib p12 test", 40, None, false, &[eku(DOC_SIGNING, false)], now - 3600, now + 30 * 86_400);
-        let mut r = rand(seed[0]);
-        let b = x509::pkcs12::build(&k, &c, &[], &plat::arg_value("--password").unwrap_or_default(), Some("JFLib p12 test"), &mut r).ok_or("not built")?;
+        let b = x509::pkcs12::build(&k, &c, &[], &plat::arg_value("--password").unwrap_or_default(), Some("JFLib p12 test"), &mut |b: &mut [u8]| plat::fill_random(b)).ok_or("not built")?;
         if !plat::write_file(path, &b) {
             return Err(format!("cannot write {path}"));
         }

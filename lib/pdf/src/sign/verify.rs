@@ -3,11 +3,13 @@
 //   let report = sign::verify(&doc, &Trust { anchors: &roots, ..Trust::default() });
 //   for s in &report.signatures { s.field, s.kind, s.status, s.signer, s.timestamp, s.changes .. }
 //
-// Each signature, in this order (the first failure decides):
+// The signature fields: /FT /Sig (inherited too) with a signature dictionary as /V.  Each
+// signature, in this order (the first failure decides):
 //
-//   structure    two byte ranges from 0, in order, not overlapping, within the file; the gap
-//                between them exactly the hex string of this dictionary's /Contents, the
-//                dictionary inside the signed bytes, the ranges ending where a revision ends
+//   structure    /ByteRange four integers not below 0: two ranges from 0, in order, within the
+//                file; the gap between them exactly the hex string token of /Contents of this
+//                signature dictionary (found by lexing the dictionary's object where the
+//                cross-reference puts it, a key once), the ranges ending where a revision ends
 //                (against universal signature forgery and signature wrapping, Mladenov et al.
 //                2019).  Failing: Invalid
 //   format       adbe.pkcs7.detached, ETSI.CAdES.detached (a CMS SignedData of one signer),
@@ -17,30 +19,42 @@
 //                Trust::extra), the signature over the signed attributes, the ESS attribute
 //                naming that certificate (CAdES requires one): Invalid when wrong
 //   time stamp   signatureTimeStampToken over the signature's value: its imprint, the TSA's
-//                signature and ESS, its chain to the anchors (Usage::TimeStamp)
-//   chain        x509::verify_chain(.., Usage::Document) at the time stamp's time when it holds,
+//                signature and ESS, its chain to the anchors (Usage::TimeStamp); a time after
+//                the check's time (and CLOCK_SKEW) is not trusted
+//   chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
 //                else at Trust::now; no path to an anchor: Unknown
 //   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
-//                Trust::ocsp, checked with x509::ocsp::check: revoked before that time: Invalid;
-//                none: reported (Unknown with Trust::require_revocation); CRLs are reported, not
-//                checked
+//                Trust::ocsp about the signer, its issuer that of the path, checked with
+//                x509::ocsp::check: revoked (the earliest time any says) before that time:
+//                Invalid; none: reported (Unknown with Trust::require_revocation); CRLs are
+//                reported, not checked.  A document time stamp's TSA alike
 //   changes      the revision it signs against the document now (diff.rs); a change above what
 //                the document's certification allows (approval signatures without one: 3,
-//                annotations) or touching a field its FieldMDP lock covers: Invalid
+//                annotations) or touching a field its FieldMDP lock covers (the /Reference of
+//                the signature, and the field's /Lock in the signed revision): Invalid; a
+//                comparison too large to finish without such a change: Unknown
 //
-// Valid: all of that holds.  The claimed time (/M) is reported, not trusted.
+// Valid: all of that holds.  The claimed time (/M) is reported, not trusted.  What the DSS holds
+// is read up to DSS_BUDGET bytes decoded; past it a signature that would be Valid is Unknown.
 
+use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use crypto::HashAlg;
 use x509::cms::{self, Ess, SignedData, OID_DATA};
-use x509::{ocsp, verify_chain, Cert, Usage};
+use x509::{ocsp, verify_path, Cert, Usage};
 
 use super::diff;
-use crate::read::{Dict, Document, FieldKind, Object, Ref};
+use crate::read::lex::{self, Lexer, Tok};
+use crate::read::{Dict, Document, Object, Ref};
 use crate::Date;
+
+/// how far a time stamp may lie after the time of the check (clocks differ)
+pub const CLOCK_SKEW: i64 = 300;
+/// what the document security store may decode in all
+const DSS_BUDGET: usize = 32 << 20;
 
 /// what the signatures are checked against
 #[derive(Clone, Copy, Debug, Default)]
@@ -53,7 +67,7 @@ pub struct Trust<'a> {
     pub ocsp: &'a [Vec<u8>],
     /// Unix seconds (None: now)
     pub now: Option<i64>,
-    /// no revocation information makes a signature Unknown
+    /// no revocation information makes a signature Unknown (a document time stamp's TSA too)
     pub require_revocation: bool,
 }
 
@@ -117,7 +131,7 @@ pub struct Timestamp {
     /// Unix seconds
     pub time: i64,
     pub tsa: Cert,
-    /// whether the TSA's chain reaches an anchor
+    /// whether the TSA's chain reaches an anchor (and the time is not after the check's)
     pub trust: Result<(), String>,
 }
 
@@ -139,6 +153,8 @@ pub struct SignatureCheck {
     pub revisions: usize,
     /// the whole file is signed (no revision after it)
     pub covers_file: bool,
+    /// what changed after it (when the comparison ran out: those found from then on may be
+    /// ones it could not compare; the status says Unknown then)
     pub changes: Vec<Change>,
 }
 
@@ -146,16 +162,18 @@ pub struct SignatureCheck {
 #[derive(Clone, Debug)]
 pub struct Report {
     pub signatures: Vec<SignatureCheck>,
+    /// every signature field was found (false: a form deeper or larger than is walked)
+    pub complete: bool,
 }
 
-/// the signature dictionary of a field: its reference (when indirect) and itself
-fn sig_dict(doc: &Document, field: &Dict) -> (Option<Ref>, Dict) {
-    let v = field.get("V").cloned().unwrap_or_default();
-    let d = match doc.resolve(&v) {
-        Object::Dict(d) => d,
-        _ => Dict::new(),
-    };
-    (v.as_ref(), d)
+/// a signature field: its full name, its dictionary and reference, its signature dictionary
+/// and that one's reference (None: direct in the field)
+struct SigField {
+    name: String,
+    field: Dict,
+    field_ref: Option<Ref>,
+    sig: Dict,
+    sig_ref: Option<Ref>,
 }
 
 fn hex_value(c: u8) -> Option<u8> {
@@ -167,14 +185,69 @@ fn hex_value(c: u8) -> Option<u8> {
     }
 }
 
-/// the structure of a signature's byte ranges: the ranges, or why not
-fn structure(data: &[u8], br: &[(u64, u64)], contents: &[u8], at: Option<usize>, ends: &[usize]) -> Result<[(usize, usize); 2], String> {
-    let [(s0, l0), (s1, l1)] = br else { return Err(String::from("a /ByteRange that is not two ranges")) };
-    let (s0, l0, s1, l1) = (*s0 as usize, *l0 as usize, *s1 as usize, *l1 as usize);
+/// /ByteRange as the signature dictionary has it: exactly four integers, none below 0
+fn byte_range(doc: &Document, sig: &Dict) -> Result<[usize; 4], String> {
+    let bad = || String::from("a /ByteRange that is not four integers from 0");
+    let Object::Array(a) = doc.resolve(sig.get("ByteRange").ok_or_else(bad)?) else { return Err(bad()) };
+    let v: Vec<usize> = a.iter().map(|o| doc.resolve(o).as_int().and_then(|n| usize::try_from(n).ok())).collect::<Option<_>>().ok_or_else(bad)?;
+    <[usize; 4]>::try_from(v).map_err(|_| bad())
+}
+
+/// where the value of /Contents of a signature dictionary stands in the file: the object at
+/// `at` is the dictionary (`path` ["Contents"]) or its field (["V", "Contents"]); each key of
+/// the path once in its dictionary, the value a hex string.  None when it is not that
+fn contents_token(data: &[u8], at: usize, path: &[&[u8]]) -> Option<(usize, usize)> {
+    let (_, pos) = lex::obj_header(data, at)?;
+    let mut lx = Lexer::new(data, pos);
+    if lx.next() != Tok::DictOpen {
+        return None;
+    }
+    token_in(&mut lx, path)
+}
+
+/// contents_token in the dictionary whose << was read
+fn token_in(lx: &mut Lexer, path: &[&[u8]]) -> Option<(usize, usize)> {
+    let (key, rest) = path.split_first()?;
+    let mut found = None;
+    loop {
+        match lx.next() {
+            Tok::DictClose => return found,
+            Tok::Name(k) if k.as_slice() == *key => {
+                if found.is_some() {
+                    return None;
+                }
+                found = if rest.is_empty() {
+                    lx.skip_ws();
+                    let start = lx.pos;
+                    if lx.b.get(start) != Some(&b'<') || lx.b.get(start + 1) == Some(&b'<') {
+                        return None;
+                    }
+                    let Tok::Str(_) = lx.next() else { return None };
+                    Some((start, lx.pos))
+                } else {
+                    if lx.next() != Tok::DictOpen {
+                        return None;
+                    }
+                    Some(token_in(lx, rest)?)
+                };
+            }
+            Tok::Name(_) => {
+                lx.object(true).ok()?;
+            }
+            _ => return None,
+        }
+    }
+}
+
+/// the structure of a signature's byte ranges: the ranges and the revision they end (from 0),
+/// or why not.  `token`: where the /Contents of its dictionary stands; `ends`: the revisions'
+/// ends (after %%EOF, after the end of line after it)
+fn structure(data: &[u8], br: [usize; 4], contents: &[u8], token: Option<(usize, usize)>, ends: &[(usize, usize)]) -> Result<([(usize, usize); 2], usize), String> {
+    let [s0, l0, s1, l1] = br;
     if s0 != 0 || l0 == 0 || s1 < l0 || s1.checked_add(l1).is_none_or(|e| e > data.len()) {
         return Err(String::from("a /ByteRange that does not lie in the file in order"));
     }
-    // the gap: < hex > of exactly /Contents
+    // the gap: < hex > of exactly /Contents, the very token of this dictionary
     let gap = &data[l0..s1];
     if gap.len() < 2 || gap[0] != b'<' || gap[gap.len() - 1] != b'>' {
         return Err(String::from("the gap of /ByteRange is not the signature's hex string"));
@@ -187,15 +260,12 @@ fn structure(data: &[u8], br: &[(u64, u64)], contents: &[u8], at: Option<usize>,
     if value != contents {
         return Err(String::from("the gap of /ByteRange is not this signature's /Contents"));
     }
-    // the dictionary begins in the first range
-    if at.is_some_and(|a| a >= l0) {
-        return Err(String::from("the signature dictionary is not in the signed bytes"));
+    if token != Some((l0, s1)) {
+        return Err(String::from("the gap of /ByteRange is not where this signature dictionary has its /Contents"));
     }
     let end = s1 + l1;
-    if !ends.contains(&end) {
-        return Err(String::from("the signed bytes do not end where a revision ends"));
-    }
-    Ok([(0, l0), (s1, l1)])
+    let Some(rev) = ends.iter().position(|&(a, b)| a == end || b == end) else { return Err(String::from("the signed bytes do not end where a revision ends")) };
+    Ok(([(0, l0), (s1, l1)], rev))
 }
 
 /// the DocMDP permission of the document's certification, from /Perms
@@ -212,46 +282,67 @@ fn certification(doc: &Document) -> Option<(Ref, u8)> {
     Some((r, mdp_of(doc, &d).unwrap_or(2)))
 }
 
+/// the TransformParams of a signature's /Reference of this method
+fn transform(doc: &Document, sig: &Dict, method: &str) -> Option<Dict> {
+    let Object::Array(refs) = doc.resolve(sig.get("Reference")?) else { return None };
+    refs.iter().map(|r| doc.resolve(r)).filter_map(|r| r.as_dict().cloned()).find(|r| r.is("TransformMethod", method)).map(|r| r.get("TransformParams").map(|p| doc.resolve(p)).and_then(|p| p.as_dict().cloned()).unwrap_or_default())
+}
+
 /// the /P of a signature's DocMDP reference
 fn mdp_of(doc: &Document, sig: &Dict) -> Option<u8> {
-    let Object::Array(refs) = doc.resolve(sig.get("Reference")?) else { return None };
-    refs.iter().map(|r| doc.resolve(r)).filter_map(|r| r.as_dict().cloned()).find(|r| r.is("TransformMethod", "DocMDP")).map(|r| {
-        let p = r.get("TransformParams").map(|p| doc.resolve(p)).and_then(|p| p.as_dict().and_then(|p| p.int("P"))).unwrap_or(2);
-        p.clamp(1, 3) as u8
-    })
+    transform(doc, sig, "DocMDP").map(|p| p.int("P").unwrap_or(2).clamp(1, 3) as u8)
 }
 
-/// which fields a field's /Lock covers (None: no lock)
-fn lock_of(doc: &Document, field: &Dict) -> Option<(String, Vec<String>)> {
-    let l = match doc.resolve(field.get("Lock")?) {
-        Object::Dict(d) => d,
-        _ => return None,
-    };
-    let action = l.name("Action").map(|a| String::from_utf8_lossy(a).into_owned()).unwrap_or_default();
-    let names = match l.get("Fields").map(|f| doc.resolve(f)) {
-        Some(Object::Array(a)) => a.iter().filter_map(|o| doc.resolve(o).as_bytes().map(crate::read::text_string)).collect(),
-        _ => Vec::new(),
-    };
-    Some((action, names))
+/// a FieldMDP rule (a FieldMDP's TransformParams, a field's /Lock): its action and fields
+#[derive(Clone, Debug)]
+struct Lock {
+    action: Vec<u8>,
+    names: Vec<String>,
 }
 
-/// the field dictionaries of the signature fields, by name (fields() gives no dictionaries)
-fn sig_fields(doc: &Document) -> Vec<(String, Dict)> {
+impl Lock {
+    fn of(doc: &Document, d: &Dict) -> Lock {
+        let names = match d.get("Fields").map(|f| doc.resolve(f)) {
+            Some(Object::Array(a)) => a.iter().filter_map(|o| doc.resolve(o).as_bytes().map(crate::read::text_string)).collect(),
+            _ => Vec::new(),
+        };
+        Lock { action: d.name("Action").map(<[u8]>::to_vec).unwrap_or_default(), names }
+    }
+
+    /// whether it covers a field (an action that is none of the three: all of them)
+    fn covers(&self, name: &str) -> bool {
+        match self.action.as_slice() {
+            b"Include" => self.names.iter().any(|x| x == name),
+            b"Exclude" => !self.names.iter().any(|x| x == name),
+            _ => true,
+        }
+    }
+}
+
+/// the signature fields (/FT /Sig, inherited too, with a dictionary as /V), and whether all
+/// the form was walked (a branch deeper than 32 is left out, at most 100 000 nodes)
+fn sig_fields(doc: &Document) -> (Vec<SigField>, bool) {
     let mut out = Vec::new();
     let form = match doc.catalog().get("AcroForm").map(|f| doc.resolve(f)) {
         Some(Object::Dict(d)) => d,
-        _ => return out,
+        _ => return (out, true),
     };
-    let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return out };
-    let mut stack: Vec<(Object, String, u32)> = roots.into_iter().rev().map(|o| (o, String::new(), 0)).collect();
-    let mut seen = alloc::collections::BTreeSet::new();
+    let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return (out, true) };
+    let mut stack: Vec<(Object, String, bool, u32)> = roots.into_iter().rev().map(|o| (o, String::new(), false, 0)).collect();
+    let mut seen = BTreeSet::new();
     let mut work = 0;
-    while let Some((o, parent, depth)) = stack.pop() {
+    let mut complete = true;
+    while let Some((o, parent, parent_sig, depth)) = stack.pop() {
         work += 1;
-        if depth > 32 || work > 100_000 {
-            break;
+        if work > 100_000 {
+            return (out, false);
         }
-        if let Object::Ref(r) = o {
+        if depth > 32 {
+            complete = false;
+            continue;
+        }
+        let field_ref = o.as_ref();
+        if let Some(r) = field_ref {
             if !seen.insert(r) {
                 continue;
             }
@@ -264,59 +355,121 @@ fn sig_fields(doc: &Document) -> Vec<(String, Dict)> {
             }
             _ => parent.clone(),
         };
+        let is_sig = match d.name("FT") {
+            Some(ft) => ft == b"Sig",
+            None => parent_sig,
+        };
         if let Some(Object::Array(kids)) = d.get("Kids").map(|k| doc.resolve(k)) {
             for k in kids.into_iter().rev() {
-                stack.push((k, name.clone(), depth + 1));
+                stack.push((k, name.clone(), is_sig, depth + 1));
             }
         }
-        if d.contains("V") && doc.resolve(d.get("V").unwrap_or(&Object::Null)).as_dict().is_some_and(|v| v.contains("ByteRange")) {
-            out.push((name, d));
+        if !is_sig {
+            continue;
+        }
+        let v = d.get("V").cloned().unwrap_or_default();
+        if let Object::Dict(sig) = doc.resolve(&v) {
+            out.push(SigField { name, field: d, field_ref, sig, sig_ref: v.as_ref() });
         }
     }
-    out
+    (out, complete)
 }
 
-/// the streams of the DSS under a key, decoded
-fn dss_items(doc: &Document, key: &str) -> Vec<Vec<u8>> {
-    let dss = match doc.catalog().get("DSS").map(|d| doc.resolve(d)) {
+/// the streams of the DSS under a key, decoded, each stream once, within `left` bytes in all;
+/// false when it did not all fit
+fn dss_items(doc: &Document, dss: &Dict, key: &str, left: &mut usize) -> (Vec<Vec<u8>>, bool) {
+    let Some(Object::Array(a)) = dss.get(key).map(|k| doc.resolve(k)) else { return (Vec::new(), true) };
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::new();
+    for o in a.iter().take(10_000) {
+        if let Some(r) = o.as_ref() {
+            if !seen.insert(r) {
+                continue;
+            }
+        }
+        let Some(s) = doc.resolve(o).as_stream().cloned() else { continue };
+        match doc.decode_max(&s, *left) {
+            Ok(d) => {
+                *left -= d.len().min(*left);
+                out.push(d);
+            }
+            Err(crate::read::Error::Limit(_)) => return (out, false),
+            Err(_) => {}
+        }
+    }
+    (out, a.len() <= 10_000)
+}
+
+/// what the DSS holds: its certificates and OCSP responses, whether it has CRLs (not decoded:
+/// they are not checked), whether it was read whole
+struct DssEvidence {
+    certs: Vec<Cert>,
+    ocsps: Vec<Vec<u8>>,
+    crls: bool,
+    complete: bool,
+}
+
+fn dss(doc: &Document) -> DssEvidence {
+    let d = match doc.catalog().get("DSS").map(|d| doc.resolve(d)) {
         Some(Object::Dict(d)) => d,
-        _ => return Vec::new(),
+        _ => return DssEvidence { certs: Vec::new(), ocsps: Vec::new(), crls: false, complete: true },
     };
-    match dss.get(key).map(|k| doc.resolve(k)) {
-        Some(Object::Array(a)) => a.iter().take(10_000).filter_map(|o| doc.resolve(o).as_stream().and_then(|s| doc.decode(s).ok())).collect(),
-        _ => Vec::new(),
+    let mut left = DSS_BUDGET;
+    let (certs, c1) = dss_items(doc, &d, "Certs", &mut left);
+    let (ocsps, c2) = dss_items(doc, &d, "OCSPs", &mut left);
+    let crls = matches!(d.get("CRLs").map(|c| doc.resolve(c)), Some(Object::Array(a)) if a.iter().any(|o| doc.resolve(o).as_stream().is_some()));
+    DssEvidence { certs: certs.iter().filter_map(|c| Cert::parse(c)).collect(), ocsps, crls, complete: c1 && c2 }
+}
+
+/// what OCSP responses say about a certificate whose issuer is `issuer`: Good with the latest
+/// thisUpdate, or Revoked with the earliest time any says (the order they come in does not
+/// matter); checked at `now`, else at `at`
+fn revocation_of(cert: &Cert, issuer: &Cert, ocsps: &[Vec<u8>], now: i64, at: i64) -> Revocation {
+    let mut revoked: Option<i64> = None;
+    let mut good: Option<i64> = None;
+    for o in ocsps {
+        let resp = ocsp::check(o, cert, issuer, now).or_else(|_| ocsp::check(o, cert, issuer, at));
+        match resp.map(|r| (r.status, r.this_update)) {
+            Ok((ocsp::Status::Good, t)) => good = Some(good.map_or(t, |g| g.max(t))),
+            Ok((ocsp::Status::Revoked { time, .. }, _)) => revoked = Some(revoked.map_or(time, |r| r.min(time))),
+            _ => {}
+        }
+    }
+    match (revoked, good) {
+        (Some(t), _) => Revocation::Revoked(t),
+        (None, Some(t)) => Revocation::Good(t),
+        _ => Revocation::Unknown,
+    }
+}
+
+/// the issuer of `cert` on its path (verify_path), else one among `certs` that signed it
+fn issuer_of(path: &[Cert], cert: &Cert, certs: &[Cert]) -> Option<Cert> {
+    match path.get(1) {
+        Some(i) => Some(i.clone()),
+        None => certs.iter().find(|i| i.subject == cert.issuer && cert.signed_by(i)).cloned(),
     }
 }
 
 pub fn verify(doc: &Document, trust: &Trust) -> Report {
     let now = trust.now.unwrap_or_else(super::now);
     let data = doc.data();
-    let ends = doc.revision_ends();
-    let dss_certs: Vec<Cert> = dss_items(doc, "Certs").iter().filter_map(|c| Cert::parse(c)).collect();
-    let dss_ocsps = dss_items(doc, "OCSPs");
-    let dss_crls = !dss_items(doc, "CRLs").is_empty();
+    let ends = doc.revision_spans();
+    let evidence = dss(doc);
     let cert_mdp = certification(doc);
     let mut out = Vec::new();
-    // fields() names each signature; sig_fields gives their dictionaries
-    let named: Vec<(String, Dict)> = sig_fields(doc);
-    let read_sigs = doc.fields();
-    for (name, field) in named {
-        let Some(info) = read_sigs.iter().find(|f| f.name == name && f.kind == FieldKind::Signature).and_then(|f| f.signature.clone()) else { continue };
-        let (sref, sd) = sig_dict(doc, &field);
-        let doc_ts = sd.is("Type", "DocTimeStamp") || info.sub_filter == "ETSI.RFC3161";
+    let (fields, complete) = sig_fields(doc);
+    for f in fields {
+        let info = doc.signature(&f.sig);
+        let doc_ts = f.sig.is("Type", "DocTimeStamp") || info.sub_filter == "ETSI.RFC3161";
         let kind = if doc_ts {
             SigKind::DocTimeStamp
-        } else if let (Some((cr, p)), Some(r)) = (cert_mdp, sref) {
+        } else if let (Some((cr, p)), Some(r)) = (cert_mdp, f.sig_ref) {
             if cr == r { SigKind::Certification(p) } else { SigKind::Approval }
         } else {
             SigKind::Approval
         };
-        let at = sref.and_then(|r| match doc.xref_entries().get(&r.num) {
-            Some(&(crate::read::xref::Entry::At(o), _)) => Some(o),
-            _ => None,
-        });
         let mut check = SignatureCheck {
-            field: name.clone(),
+            field: f.name.clone(),
             kind,
             sub_filter: info.sub_filter.clone(),
             status: Status::Valid,
@@ -330,7 +483,17 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
             covers_file: info.covers_file,
             changes: Vec::new(),
         };
-        let r = match structure(data, &info.byte_range, &info.contents, at, &ends) {
+        // where its /Contents stands: in its own object, or in its field's
+        let offset = |r: Ref| match doc.xref_entries().get(&r.num) {
+            Some(&(crate::read::xref::Entry::At(o), g)) if g == r.generation => Some(o),
+            _ => None,
+        };
+        let token = match (f.sig_ref, f.field_ref) {
+            (Some(r), _) => offset(r).and_then(|o| contents_token(data, o, &[b"Contents"])),
+            (None, Some(r)) => offset(r).and_then(|o| contents_token(data, o, &[b"V", b"Contents"])),
+            (None, None) => None,
+        };
+        let (r, rev) = match byte_range(doc, &f.sig).and_then(|br| structure(data, br, &info.contents, token, &ends)) {
             Ok(r) => r,
             Err(e) => {
                 check.status = Status::Invalid(e);
@@ -339,40 +502,49 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
             }
         };
         let end = r[1].0 + r[1].1;
-        check.revision = ends.iter().position(|&e| e == end).map_or(0, |i| i + 1);
+        check.revision = rev + 1;
         check.covers_file = end >= data.len() || data[end..].iter().all(u8::is_ascii_whitespace);
-        let locked = lock_of(doc, &field);
-        let status = if doc_ts { doc_timestamp(doc, &info.contents, &r, trust, &dss_certs, &mut check) } else { signature(doc, &info.contents, &info.sub_filter, &r, trust, now, &dss_certs, &dss_ocsps, dss_crls, &mut check) };
+        let status = if doc_ts { doc_timestamp(doc, &info.contents, &r, trust, now, &evidence, &mut check) } else { signature(doc, &info.contents, &info.sub_filter, &r, trust, now, &evidence, &mut check) };
         check.status = status;
         // the changes after it
         if !check.covers_file && !matches!(check.status, Status::Invalid(_)) {
             match doc.revision(end) {
                 Ok(old) => {
-                    let lock = locked.clone();
-                    let is_locked = |n: &str| match &lock {
-                        Some((a, _)) if a == "All" => true,
-                        Some((a, names)) if a == "Include" => names.iter().any(|x| x == n),
-                        Some((a, names)) if a == "Exclude" => !names.iter().any(|x| x == n),
-                        _ => false,
-                    };
-                    check.changes = diff::changes(&old, doc, &is_locked);
+                    // FieldMDP: the signature's /Reference, and the field's /Lock as it was signed
+                    let mut locks: Vec<Lock> = transform(doc, &f.sig, "FieldMDP").map(|p| Lock::of(doc, &p)).into_iter().collect();
+                    let (old_fields, _) = sig_fields(&old);
+                    if let Some(of) = old_fields.iter().find(|o| o.name == f.name) {
+                        if let Some(Object::Dict(l)) = of.field.get("Lock").map(|l| old.resolve(l)) {
+                            locks.push(Lock::of(&old, &l));
+                        }
+                    }
+                    let is_locked = |n: &str| locks.iter().any(|l| l.covers(n));
+                    let d = diff::changes(&old, doc, &is_locked);
                     let allowed = match (kind, cert_mdp) {
                         (SigKind::Certification(p), _) => p,
                         (_, Some((_, p))) => p,
                         _ => 3,
                     };
-                    let bad: Vec<String> = check
-                        .changes
-                        .iter()
-                        .filter(|c| c.level() > allowed && !(kind == SigKind::DocTimeStamp && c.level() <= 3))
-                        .map(|c| match c {
-                            Change::Other(s) | Change::FormFill(s) | Change::Signature(s) | Change::Annotation(s) => s.clone(),
-                            Change::Dss => String::from("the DSS"),
-                        })
-                        .collect();
-                    if !bad.is_empty() && matches!(check.status, Status::Valid | Status::Unknown(_)) {
-                        check.status = Status::Invalid(format!("changed after signing: {}", bad.join("; ")));
+                    let bad = |c: &Change| c.level() > allowed && !(kind == SigKind::DocTimeStamp && c.level() <= 3);
+                    let why = |list: &[Change]| -> Vec<String> {
+                        list.iter()
+                            .filter(|c| bad(c))
+                            .map(|c| match c {
+                                Change::Other(s) | Change::FormFill(s) | Change::Signature(s) | Change::Annotation(s) => s.clone(),
+                                Change::Dss => String::from("the DSS"),
+                            })
+                            .collect()
+                    };
+                    let proven = why(&d.changes[..d.proven]);
+                    let unproven = why(&d.changes[d.proven..]);
+                    if matches!(check.status, Status::Valid | Status::Unknown(_)) {
+                        if !proven.is_empty() {
+                            check.status = Status::Invalid(format!("changed after signing: {}", proven.join("; ")));
+                        } else if !d.complete && check.status == Status::Valid {
+                            check.status = Status::Unknown(if unproven.is_empty() { String::from("the changes after it are more than can be compared") } else { format!("the changes after it are more than can be compared (perhaps: {})", unproven.join("; ")) });
+                        }
                     }
+                    check.changes = d.changes;
                 }
                 Err(_) => {
                     if check.status == Status::Valid {
@@ -381,15 +553,18 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
                 }
             }
         }
+        if !evidence.complete && check.status == Status::Valid {
+            check.status = Status::Unknown(String::from("the DSS holds more than is read"));
+        }
         out.push(check);
     }
     out.sort_by_key(|c| c.revision);
-    Report { signatures: out }
+    Report { signatures: out, complete }
 }
 
 /// a CMS signature (adbe.pkcs7.detached, ETSI.CAdES.detached)
 #[allow(clippy::too_many_arguments)]
-fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usize); 2], trust: &Trust, now: i64, dss_certs: &[Cert], dss_ocsps: &[Vec<u8>], dss_crls: bool, check: &mut SignatureCheck) -> Status {
+fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usize); 2], trust: &Trust, now: i64, evidence: &DssEvidence, check: &mut SignatureCheck) -> Status {
     match sub_filter {
         "adbe.pkcs7.detached" | "ETSI.CAdES.detached" => {}
         "adbe.pkcs7.sha1" | "adbe.x509.rsa_sha1" => return Status::Unknown(format!("{sub_filter} (SHA-1, not supported)")),
@@ -402,7 +577,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
         Err(e) => return Status::Unknown(String::from(e)),
     };
     let mut certs = sd.certificates();
-    certs.extend(dss_certs.iter().cloned());
+    certs.extend(evidence.certs.iter().cloned());
     certs.extend(trust.extra.iter().cloned());
     let Some(cert) = certs.iter().find(|c| si.is_for(c)).cloned() else { return Status::Unknown(String::from("the signer's certificate is not in the signature")) };
     check.signer = Some(cert.clone());
@@ -413,16 +588,17 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
         Ok(_) => {}
         Err(e) => return Status::Invalid(String::from(e)),
     }
-    // the time stamp over the signature's value
+    // the time stamp over the signature's value: a time after the check's is not trusted
     let mut at = now;
     if let Some(token) = si.timestamp_token() {
         let imprint_hash = SignedData::parse(token).and_then(|t| t.econtent).and_then(|e| cms::TstInfo::parse(&e)).map_or(HashAlg::Sha256, |i| i.hash);
         match cms::verify_timestamp(token, imprint_hash, &imprint_hash.digest(&si.signature), &certs, trust.anchors) {
             Ok(v) => {
-                if v.trust.is_ok() {
+                let trusted = if v.info.gen_time > now.saturating_add(CLOCK_SKEW) { Err(String::from("its time lies after the time of the check")) } else { v.trust };
+                if trusted.is_ok() {
                     at = v.info.gen_time;
                 }
-                check.timestamp = Some(Timestamp { time: v.info.gen_time, tsa: v.signer, trust: v.trust });
+                check.timestamp = Some(Timestamp { time: v.info.gen_time, tsa: v.signer, trust: trusted });
             }
             Err(e) => return Status::Invalid(format!("its time stamp: {e}")),
         }
@@ -430,28 +606,21 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
     // the chain at that time
     let mut chain = alloc::vec![cert.clone()];
     chain.extend(certs.iter().filter(|c| c.der != cert.der).cloned());
-    check.chain = verify_chain(&chain, trust.anchors, at, None, Usage::Document);
-    // revocation: OCSP responses about the signer
-    let mut ocsps: Vec<Vec<u8>> = dss_ocsps.to_vec();
-    let mut crls = dss_crls;
+    let path = verify_path(&chain, trust.anchors, at, None, Usage::Document);
+    check.chain = path.as_ref().map(|_| ()).map_err(String::clone);
+    // revocation: OCSP responses about the signer, from its issuer on the path
+    let mut ocsps: Vec<Vec<u8>> = evidence.ocsps.clone();
+    let mut crls = evidence.crls;
     if let Some(v) = si.attr(cms::OID_REVOCATION_INFO_ARCHIVAL) {
         let (c, o) = cms::revocation_info_archival(v);
         crls |= !c.is_empty();
         ocsps.extend(o);
     }
     ocsps.extend(trust.ocsp.iter().cloned());
-    if let Some(issuer) = chain.iter().find(|i| i.subject == cert.issuer && cert.signed_by(i)) {
-        for o in &ocsps {
-            let resp = ocsp::check(o, &cert, issuer, now).or_else(|_| ocsp::check(o, &cert, issuer, at));
-            match resp.map(|r| (r.status, r.this_update)) {
-                Ok((ocsp::Status::Good, t)) => check.revocation = Revocation::Good(t),
-                Ok((ocsp::Status::Revoked { time, .. }, _)) => {
-                    check.revocation = Revocation::Revoked(time);
-                    break;
-                }
-                _ => continue,
-            }
-        }
+    let mut known = chain.clone();
+    known.extend(trust.anchors.iter().cloned());
+    if let Some(issuer) = issuer_of(path.as_deref().unwrap_or(&[]), &cert, &known) {
+        check.revocation = revocation_of(&cert, &issuer, &ocsps, now, at);
     }
     if check.revocation == Revocation::Unknown && crls {
         check.revocation = Revocation::CrlsOnly;
@@ -471,22 +640,43 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
 }
 
 /// a document time stamp (ETSI.RFC3161): the token over the digest of the ranges
-fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust: &Trust, dss_certs: &[Cert], check: &mut SignatureCheck) -> Status {
+fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust: &Trust, now: i64, evidence: &DssEvidence, check: &mut SignatureCheck) -> Status {
     let Some(sd) = SignedData::parse(contents) else { return Status::Invalid(String::from("/Contents is no time stamp token")) };
     let Some(info) = sd.econtent.as_deref().and_then(cms::TstInfo::parse) else { return Status::Invalid(String::from("/Contents is no time stamp token")) };
     let digest = super::digest_ranges(info.hash, doc.data(), r);
-    let mut certs = dss_certs.to_vec();
+    let mut certs = evidence.certs.clone();
     certs.extend(trust.extra.iter().cloned());
-    match cms::verify_timestamp(contents, info.hash, &digest, &certs, trust.anchors) {
-        Ok(v) => {
-            check.signer = Some(v.signer.clone());
-            check.chain = v.trust.clone();
-            check.timestamp = Some(Timestamp { time: v.info.gen_time, tsa: v.signer, trust: v.trust.clone() });
-            match v.trust {
-                Ok(()) => Status::Valid,
-                Err(e) => Status::Unknown(format!("its TSA: {e}")),
-            }
-        }
-        Err(e) => Status::Invalid(e),
+    let v = match cms::verify_timestamp(contents, info.hash, &digest, &certs, trust.anchors) {
+        Ok(v) => v,
+        Err(e) => return Status::Invalid(e),
+    };
+    let at = v.info.gen_time;
+    let trusted = if at > now.saturating_add(CLOCK_SKEW) { Err(String::from("its time lies after the time of the check")) } else { v.trust.clone() };
+    check.signer = Some(v.signer.clone());
+    check.chain = trusted.clone();
+    check.timestamp = Some(Timestamp { time: at, tsa: v.signer.clone(), trust: trusted.clone() });
+    // the TSA's certificate: OCSP responses of the DSS and of the caller
+    let mut ocsps = evidence.ocsps.clone();
+    ocsps.extend(trust.ocsp.iter().cloned());
+    let mut known = sd.certificates();
+    known.extend(certs);
+    known.extend(trust.anchors.iter().cloned());
+    if let Some(issuer) = issuer_of(&v.path, &v.signer, &known) {
+        check.revocation = revocation_of(&v.signer, &issuer, &ocsps, now, at);
     }
+    if check.revocation == Revocation::Unknown && evidence.crls {
+        check.revocation = Revocation::CrlsOnly;
+    }
+    if let Revocation::Revoked(t) = check.revocation {
+        if t <= at {
+            return Status::Invalid(String::from("the TSA's certificate was revoked when it stamped"));
+        }
+    }
+    if let Err(e) = trusted {
+        return Status::Unknown(format!("its TSA: {e}"));
+    }
+    if trust.require_revocation && !matches!(check.revocation, Revocation::Good(_)) {
+        return Status::Unknown(String::from("no revocation information about its TSA's certificate"));
+    }
+    Status::Valid
 }

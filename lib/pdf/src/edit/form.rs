@@ -1586,6 +1586,7 @@ impl Update<'_> {
                         widgets.push((loc.clone(), aps));
                     }
                 }
+                // the field first: a widget directly in its /Kids is stored into it after
                 let mut stores = Vec::new();
                 for (loc, aps) in widgets {
                     if loc == f.loc {
@@ -1596,7 +1597,7 @@ impl Update<'_> {
                         stores.push((loc, Object::Dict(wd)));
                     }
                 }
-                stores.push((f.loc.clone(), Object::Dict(d)));
+                stores.insert(0, (f.loc.clone(), Object::Dict(d)));
                 self.store_all(stores)?;
             }
             None => {
@@ -1643,28 +1644,24 @@ impl Update<'_> {
         }
     }
 
-    /// `v` added to the array under `key` of the dictionary at `loc` (an indirect array stays one)
+    /// `v` added to the array under `key` of the dictionary at `loc` (none: a new one).  An
+    /// indirect array may be another dictionary's too (two pages' /Annots): this one gets a new
+    /// indirect array, the old stays as it is.  Error::Invalid when the key holds no array
     fn push_to(&mut self, loc: &Loc, key: &str, v: Object) -> Result<(), Error> {
         let mut d = self.dict_at(loc);
-        match d.get(key).cloned() {
-            Some(Object::Ref(r)) => {
-                let mut a = match self.get(r) {
-                    Object::Array(a) => a,
-                    _ => Vec::new(),
-                };
-                a.push(v);
-                self.set(r, Object::Array(a))
-            }
-            other => {
-                let mut a = match other.map(|o| self.resolve(&o)) {
-                    Some(Object::Array(a)) => a,
-                    _ => Vec::new(),
-                };
-                a.push(v);
-                d.insert(key, Object::Array(a));
-                self.store(loc, Object::Dict(d))
-            }
-        }
+        let entry = d.get(key).cloned();
+        let mut a = match entry.as_ref().map(|o| self.resolve(o)) {
+            None | Some(Object::Null) => Vec::new(),
+            Some(Object::Array(a)) => a,
+            Some(_) => return Err(Error::Invalid("an /Annots or /Fields that is no array")),
+        };
+        a.push(v);
+        let value = match entry {
+            Some(Object::Ref(_)) => Object::Ref(self.add(Object::Array(a))?),
+            _ => Object::Array(a),
+        };
+        d.insert(key, value);
+        self.store(loc, Object::Dict(d))
     }
 
     /// the appearance of a signature's widget: its text, several lines, in Helvetica or (for

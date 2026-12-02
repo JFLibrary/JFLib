@@ -44,7 +44,7 @@
 mod cmap;
 mod content;
 pub(crate) mod crypt;
-mod filter;
+pub(crate) mod filter;
 pub(crate) mod font;
 pub(crate) mod lex;
 mod nav;
@@ -324,18 +324,19 @@ impl Document {
         self.crypt.as_ref().is_some_and(|c| c.owner)
     }
 
-    /// where each revision of the file ends: after each %%EOF that follows a startxref (and
-    /// the end of line after it); the last is the file's end or before it
+    /// where each revision of the file ends: after the %%EOF of each of its cross-reference
+    /// sections (the first "startxref" after the section, naming one of the file's sections,
+    /// then %%EOF), and the end of line after it; in order, the last the file's end or before
+    /// it.  A file whose cross-reference was rebuilt: after each %%EOF that follows a startxref
     pub fn revision_ends(&self) -> Vec<usize> {
+        self.revision_spans().into_iter().map(|(_, e)| e).collect()
+    }
+
+    /// revision_ends, each with where its %%EOF ends (before the end of line: a file that ended
+    /// there got one only with the next update, after its signature was made)
+    pub(crate) fn revision_spans(&self) -> Vec<(usize, usize)> {
         let d = &self.data;
-        let mut out = Vec::new();
-        let mut i = 0;
-        while let Some(p) = lex::find(d, b"%%EOF", i) {
-            i = p + 5;
-            let before = &d[p.saturating_sub(64)..p];
-            if !before.windows(9).any(|w| w == b"startxref") {
-                continue;
-            }
+        let span = |p: usize| {
             let mut end = p + 5;
             if d.get(end) == Some(&b'\r') {
                 end += 1;
@@ -343,8 +344,40 @@ impl Document {
             if d.get(end) == Some(&b'\n') {
                 end += 1;
             }
-            out.push(end);
+            (p + 5, end)
+        };
+        let mut out = Vec::new();
+        if self.xref.repaired || self.xref.sections_at.is_empty() {
+            let mut i = 0;
+            while let Some(p) = lex::find(d, b"%%EOF", i) {
+                i = p + 5;
+                let before = &d[p.saturating_sub(64)..p];
+                if before.windows(9).any(|w| w == b"startxref") {
+                    out.push(span(p));
+                }
+            }
+            return out;
         }
+        // a "startxref ... %%EOF" inside a stream is no revision's end: only the first after
+        // a section that the chain of /Prev reached counts
+        let starts: BTreeSet<usize> = self.xref.sections_at.iter().map(|&(o, _)| o).collect();
+        for &(_, after) in &self.xref.sections_at {
+            let Some(p) = lex::find(d, b"startxref", after) else { continue };
+            let mut lx = lex::Lexer::new(d, p + 9);
+            let lex::Tok::Int(n) = lx.next() else { continue };
+            if !usize::try_from(n).is_ok_and(|n| starts.contains(&n)) {
+                continue;
+            }
+            let mut q = lx.pos;
+            while q < d.len() && lex::is_ws(d[q]) {
+                q += 1;
+            }
+            if d[q..].starts_with(b"%%EOF") {
+                out.push(span(q));
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
         out
     }
 
@@ -467,7 +500,7 @@ impl Document {
             if left == 0 {
                 return None;
             }
-            let decoded = self.decode_d(s, depth + 1);
+            let decoded = self.decode_d(s, depth + 1, self.max_stream);
             // one that went past max_stream decoded that much (the filters fail early otherwise)
             let used = match &decoded {
                 Ok(d) => d.0.len(),
@@ -569,7 +602,12 @@ impl Document {
     }
 
     pub fn decode(&self, s: &Stream) -> Result<Vec<u8>, Error> {
-        match self.decode_d(s, 0)? {
+        self.decode_max(s, self.max_stream)
+    }
+
+    /// decode with at most `max` bytes (and at most Options::max_stream): Error::Limit past it
+    pub(crate) fn decode_max(&self, s: &Stream, max: usize) -> Result<Vec<u8>, Error> {
+        match self.decode_d(s, 0, max.min(self.max_stream))? {
             (d, None) => Ok(d),
             (_, Some(_)) => Err(Error::Unsupported("an image filter (decode_until_image)")),
         }
@@ -578,10 +616,10 @@ impl Document {
     /// a stream's data with its filters applied up to an image filter: the data, and the image
     /// filter with its parameters (DCTDecode is a JPEG file then, JPXDecode a JPEG 2000 one)
     pub fn decode_until_image(&self, s: &Stream) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
-        self.decode_d(s, 0)
+        self.decode_d(s, 0, self.max_stream)
     }
 
-    fn decode_d(&self, s: &Stream, depth: u32) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
+    fn decode_d(&self, s: &Stream, depth: u32, max: usize) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
         let raw = self.data.get(s.start..s.end).ok_or(Error::Damaged("a stream outside the file"))?;
         // the filters and their parameters may be references
         let mut fd = Dict::new();
@@ -606,7 +644,7 @@ impl Document {
                 data = c.stream(r, &data, cf, s.dict.is("Type", "EmbeddedFile"));
             }
         }
-        filter::apply(&chain, data, self.max_stream)
+        filter::apply(&chain, data, max)
     }
 
     fn resolve_d(&self, o: &Object, depth: u32) -> Object {

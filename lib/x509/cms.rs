@@ -14,9 +14,9 @@
 //   let si = &sd.signers[0];
 //   si.verify(&cert, OID_DATA, &digest, None)?    // contentType, messageDigest, ESS, signature
 //
-//   timestamp_request(hash, &digest, nonce, cert_req) -> TimeStampReq DER
+//   timestamp_request(hash, &digest, nonce, cert_req) -> TimeStampReq DER (None: digest)
 //   TimeStampResp::parse(der) -> status and token; TstInfo::parse(econtent)
-//   verify_timestamp(token, hash, &digest, &extra_certs, &anchors) -> Verified { info, signer, trust }
+//   verify_timestamp(token, hash, &digest, &extra_certs, &anchors) -> Verified { info, signer, trust, path }
 //   TimeStampBuilder::new(now, serial).respond(req, &tsa, &chain, &key, rand)   a private TSA
 //
 // Digests: SHA-256, SHA-384, SHA-512 (SHA-1 is known and refused).  Signatures: RSA PKCS #1 v1.5
@@ -35,7 +35,7 @@ use alloc::vec::Vec;
 use crypto::HashAlg;
 
 use crate::der::{self, Der};
-use crate::{verify_chain, Cert, PrivateKey, SigAlg, Usage};
+use crate::{verify_path, Cert, PrivateKey, SigAlg, Usage};
 
 pub const OID_DATA: &[u64] = &[1, 2, 840, 113549, 1, 7, 1];
 pub const OID_SIGNED_DATA: &[u64] = &[1, 2, 840, 113549, 1, 7, 2];
@@ -67,12 +67,17 @@ const MAX_VALUES: usize = 16;
 
 // ---------------------------------------------------------------------- BER
 
+/// what normalize writes at most (DER's elements are under 16 MiB)
+const MAX_DER: usize = 16 << 20;
+
 /// one BER element at the start of `b` in DER's form: definite lengths in their shortest form,
 /// a constructed OCTET STRING as one; the length of the element in `b`.  None for what BER does
-/// not allow, multi-byte tags, nesting deeper than MAX_DEPTH.  The output is written in place (a
-/// length goes in front of its content once that is known), so it is at most twice the input
+/// not allow, multi-byte tags, nesting deeper than MAX_DEPTH, a length of 16 MiB or more, an
+/// output past MAX_DER.  The output is written in place (a length goes in front of its content
+/// once that is known) and grows as it is written: what follows the element (a PDF's zeros
+/// after a signature) costs nothing
 pub fn normalize(b: &[u8]) -> Option<(Vec<u8>, usize)> {
-    let mut out = Vec::with_capacity(b.len());
+    let mut out = Vec::new();
     let used = convert(b, 0, &mut out, 0)?;
     Some((out, used))
 }
@@ -118,7 +123,7 @@ fn convert(b: &[u8], mut p: usize, out: &mut Vec<u8>, depth: u32) -> Option<usiz
             l0 as usize
         } else {
             let n = (l0 & 0x7f) as usize;
-            if n > 4 {
+            if n > 3 {
                 return None;
             }
             let mut len = 0usize;
@@ -138,6 +143,9 @@ fn convert(b: &[u8], mut p: usize, out: &mut Vec<u8>, depth: u32) -> Option<usiz
                 q = convert(&b[..end], q, out, depth + 1)?;
             }
         } else {
+            if out.len() + len > MAX_DER {
+                return None;
+            }
             out.extend_from_slice(&b[p..end]);
         }
         p = end;
@@ -155,6 +163,9 @@ fn convert(b: &[u8], mut p: usize, out: &mut Vec<u8>, depth: u32) -> Option<usiz
         }
     }
     let len = length(out.len() - at);
+    if out.len() + len.len() > MAX_DER {
+        return None;
+    }
     out.splice(at..at, len);
     Some(p)
 }
@@ -181,17 +192,20 @@ fn digest_of(alg: &[u8]) -> Result<HashAlg, &'static str> {
     if d.is_empty() { Ok(h) } else { Err("a damaged digest algorithm") }
 }
 
-fn hash_oid(h: HashAlg) -> &'static [u64] {
+/// the OID of a digest this code names (SHA-256, SHA-384, SHA-512; None for the others: one
+/// of the same length is not the same digest)
+fn hash_oid(h: HashAlg) -> Option<&'static [u64]> {
     match h {
-        HashAlg::Sha384 => OID_SHA384,
-        HashAlg::Sha512 => OID_SHA512,
-        _ => OID_SHA256,
+        HashAlg::Sha256 => Some(OID_SHA256),
+        HashAlg::Sha384 => Some(OID_SHA384),
+        HashAlg::Sha512 => Some(OID_SHA512),
+        _ => None,
     }
 }
 
-/// a digest AlgorithmIdentifier (parameters absent, RFC 5754)
-pub fn digest_alg_id(h: HashAlg) -> Vec<u8> {
-    der::seq(&[&der::oid(hash_oid(h))])
+/// a digest AlgorithmIdentifier (parameters absent, RFC 5754); None for a digest not named
+pub fn digest_alg_id(h: HashAlg) -> Option<Vec<u8>> {
+    Some(der::seq(&[&der::oid(hash_oid(h)?)]))
 }
 
 /// the signature algorithm of a SignerInfo: its own AlgorithmIdentifier, or a key algorithm
@@ -200,7 +214,9 @@ fn signer_alg(alg: &[u8], digest: HashAlg) -> Result<SigAlg, &'static str> {
     let named = crate::sig_alg(alg);
     let hash_of_alg = match named {
         SigAlg::RsaPkcs1(h) | SigAlg::RsaPss(h, _) | SigAlg::Ecdsa(h) => Some(h),
-        SigAlg::Ed25519 => return Ok(SigAlg::Ed25519),
+        // RFC 8419 3.1: SHA-512 with signed attributes
+        SigAlg::Ed25519 if digest == HashAlg::Sha512 => return Ok(SigAlg::Ed25519),
+        SigAlg::Ed25519 => return Err("Ed25519 with a digest other than SHA-512"),
         _ => None,
     };
     if let Some(h) = hash_of_alg {
@@ -223,7 +239,7 @@ fn signer_alg(alg: &[u8], digest: HashAlg) -> Result<SigAlg, &'static str> {
 fn signer_alg_id(alg: SigAlg) -> Option<Vec<u8>> {
     match alg {
         SigAlg::RsaPss(h, salt) => {
-            let hid = digest_alg_id(h);
+            let hid = digest_alg_id(h)?;
             let mgf = der::seq(&[&der::oid(OID_MGF1), &hid]);
             let params = der::seq(&[&der::explicit(0, &hid), &der::explicit(1, &mgf), &der::explicit(2, &der::small_int(salt.unwrap_or(h.len()) as u64))]);
             Some(der::seq(&[&der::oid(OID_RSA_PSS), &params]))
@@ -248,6 +264,17 @@ pub fn attribute(oid: &[u64], values: &[&[u8]]) -> Vec<u8> {
 /// the signatureTimeStampToken attribute of a token (unsigned, RFC 3161 Appendix A)
 pub fn signature_timestamp(token: &[u8]) -> Vec<u8> {
     attribute(OID_SIGNATURE_TIMESTAMP, &[token])
+}
+
+/// a Time of Unix seconds as RFC 5280 and RFC 5652's signingTime want it: UTCTime from 1950 to
+/// 2049, GeneralizedTime before and after
+pub fn time(t: i64) -> Vec<u8> {
+    let (y, m, d) = crate::civil_from_days(t.div_euclid(86_400));
+    if !(1950..=2049).contains(&y) {
+        return gen_time(t);
+    }
+    let s = t.rem_euclid(86_400);
+    der::tlv(der::UTC_TIME, alloc::format!("{:02}{:02}{:02}{:02}{:02}{:02}Z", y % 100, m, d, s / 3600, s / 60 % 60, s % 60).as_bytes())
 }
 
 /// a GeneralizedTime of Unix seconds (Z)
@@ -336,7 +363,7 @@ impl SignedDataBuilder {
     fn attrs(&self) -> Vec<Vec<u8>> {
         let mut a = vec![attribute(OID_CONTENT_TYPE, &[&der::oid(&self.content_type)]), attribute(OID_MESSAGE_DIGEST, &[&der::octets(&self.digest)])];
         if let Some(t) = self.signing_time {
-            a.push(attribute(OID_SIGNING_TIME, &[&gen_time(t)]));
+            a.push(attribute(OID_SIGNING_TIME, &[&time(t)]));
         }
         if self.ess {
             a.push(signing_certificate_v2(&self.signer));
@@ -352,14 +379,24 @@ impl SignedDataBuilder {
 
     /// the ContentInfo of the SignedData: `signature` over signed_attrs() with `alg`, the
     /// unsigned attributes (each from attribute(): a time stamp); None for an algorithm it
-    /// cannot name
+    /// cannot name, a digest it cannot name, or an algorithm whose digest is not `hash`
+    /// (Ed25519: SHA-512, RFC 8419)
     pub fn finish(&self, alg: SigAlg, signature: &[u8], unsigned: &[Vec<u8>]) -> Option<Vec<u8>> {
+        let agrees = match alg {
+            SigAlg::RsaPkcs1(h) | SigAlg::RsaPss(h, _) | SigAlg::Ecdsa(h) => h == self.hash,
+            SigAlg::Ed25519 => self.hash == HashAlg::Sha512,
+            _ => false,
+        };
+        if !agrees {
+            return None;
+        }
+        let digest_alg = digest_alg_id(self.hash)?;
         let signed = self.signed_attrs();
         let sid = der::seq(&[&self.signer.issuer, &der::tlv(der::INTEGER, &self.signer.serial)]);
         let mut si = Vec::new();
         si.extend_from_slice(&der::small_int(1));
         si.extend_from_slice(&sid);
-        si.extend_from_slice(&digest_alg_id(self.hash));
+        si.extend_from_slice(&digest_alg);
         // [0] IMPLICIT: the SET's content under the context tag
         si.extend_from_slice(&der::tlv(0xa0, Der::new(&signed).read(der::SET)?));
         si.extend_from_slice(&signer_alg_id(alg)?);
@@ -376,10 +413,13 @@ impl SignedDataBuilder {
         }
         let mut sd = Vec::new();
         sd.extend_from_slice(&der::small_int(version));
-        sd.extend_from_slice(&der::set(&[&digest_alg_id(self.hash)]));
+        sd.extend_from_slice(&der::set(&[&digest_alg]));
         sd.extend_from_slice(&der::tlv(der::SEQUENCE, &encap));
         if !self.certs.is_empty() {
-            sd.extend_from_slice(&der::tlv(0xa0, &self.certs.concat()));
+            // a SET OF in DER: sorted by the encodings (the signer is found by its sid)
+            let mut certs = self.certs.clone();
+            certs.sort();
+            sd.extend_from_slice(&der::tlv(0xa0, &certs.concat()));
         }
         sd.extend_from_slice(&der::set(&[&si]));
         Some(der::seq(&[&der::oid(OID_SIGNED_DATA), &der::explicit(0, &der::tlv(der::SEQUENCE, &sd))]))
@@ -583,6 +623,18 @@ impl SignerInfo {
         self.signed.iter().find(|a| a.0 == want).and_then(|a| a.1.first()).map(Vec::as_slice)
     }
 
+    /// the one value of a signed attribute that must be there once with one value (RFC 5652
+    /// 5.3, 11): None when it is not, Err when it is there more than once or with more values
+    fn single(&self, oid: &[u64]) -> Result<Option<&[u8]>, &'static str> {
+        let want = der::oid_bytes(oid);
+        let mut found = self.signed.iter().filter(|a| a.0 == want);
+        let Some(first) = found.next() else { return Ok(None) };
+        match (found.next(), first.1.as_slice()) {
+            (None, [v]) => Ok(Some(v.as_slice())),
+            _ => Err("a signed attribute more than once or with more than one value"),
+        }
+    }
+
     /// the first value of an unsigned attribute
     pub fn unsigned_attr(&self, oid: &[u64]) -> Option<&[u8]> {
         let want = der::oid_bytes(oid);
@@ -623,11 +675,11 @@ impl SignerInfo {
             }
             return if cert.verify(alg, data, &self.signature) { Ok(Ess::None) } else { Err("the signature does not verify") };
         };
-        let ct = self.attr(OID_CONTENT_TYPE).ok_or("no contentType attribute")?;
+        let ct = self.single(OID_CONTENT_TYPE)?.ok_or("no contentType attribute")?;
         if Der::new(ct).read(der::OID) != Some(der::oid_bytes(content_type).as_slice()) {
             return Err("the contentType attribute does not match");
         }
-        let md = self.attr(OID_MESSAGE_DIGEST).ok_or("no messageDigest attribute")?;
+        let md = self.single(OID_MESSAGE_DIGEST)?.ok_or("no messageDigest attribute")?;
         let md = Der::new(md).read(der::OCTET_STRING).ok_or("a damaged messageDigest attribute")?;
         if !crypto::ct_eq(md, digest) {
             return Err("the digest of the content does not match");
@@ -639,7 +691,8 @@ impl SignerInfo {
         Ok(ess)
     }
 
-    /// the ESS attribute's verdict on `cert`: the first certificate it names is this one
+    /// the ESS attributes' verdict on `cert`: the first certificate each names is this one
+    /// (both checked when both are there, RFC 5035 5.4; each once with one value)
     fn ess(&self, cert: &Cert) -> Result<Ess, &'static str> {
         let serial_ok = |rest: &mut Der| -> Result<(), &'static str> {
             // issuerSerial: GeneralNames, serialNumber; the serial must match where it is given
@@ -653,7 +706,8 @@ impl SignerInfo {
             }
             Ok(())
         };
-        if let Some(v) = self.attr(OID_SIGNING_CERT_V2) {
+        let mut found = Ess::None;
+        if let Some(v) = self.single(OID_SIGNING_CERT_V2)? {
             let mut sc = Der::new(v);
             let mut certs = sc.seq().and_then(|mut s| s.seq()).ok_or("a damaged ESS attribute")?;
             let mut id = certs.seq().ok_or("a damaged ESS attribute")?;
@@ -666,9 +720,9 @@ impl SignerInfo {
                 return Err("the ESS attribute names another certificate");
             }
             serial_ok(&mut id)?;
-            return Ok(Ess::V2);
+            found = Ess::V2;
         }
-        if let Some(v) = self.attr(OID_SIGNING_CERT) {
+        if let Some(v) = self.single(OID_SIGNING_CERT)? {
             let mut sc = Der::new(v);
             let mut certs = sc.seq().and_then(|mut s| s.seq()).ok_or("a damaged ESS attribute")?;
             let mut id = certs.seq().ok_or("a damaged ESS attribute")?;
@@ -677,9 +731,11 @@ impl SignerInfo {
                 return Err("the ESS attribute names another certificate");
             }
             serial_ok(&mut id)?;
-            return Ok(Ess::V1);
+            if found == Ess::None {
+                found = Ess::V1;
+            }
         }
-        Ok(Ess::None)
+        Ok(found)
     }
 }
 
@@ -708,18 +764,18 @@ pub fn revocation_info_archival(v: &[u8]) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
 // ---------------------------------------------------------------------- time stamps
 
 /// a TimeStampReq (RFC 3161 2.4.1) for data of this digest; `nonce` (big-endian bytes) and
-/// `cert_req` (the TSA puts its certificate into the token)
-pub fn timestamp_request(hash: HashAlg, digest: &[u8], nonce: Option<&[u8]>, cert_req: bool) -> Vec<u8> {
+/// `cert_req` (the TSA puts its certificate into the token); None for a digest it cannot name
+pub fn timestamp_request(hash: HashAlg, digest: &[u8], nonce: Option<&[u8]>, cert_req: bool) -> Option<Vec<u8>> {
     let mut b = Vec::new();
     b.extend_from_slice(&der::small_int(1));
-    b.extend_from_slice(&der::seq(&[&digest_alg_id(hash), &der::octets(digest)]));
+    b.extend_from_slice(&der::seq(&[&digest_alg_id(hash)?, &der::octets(digest)]));
     if let Some(n) = nonce {
         b.extend_from_slice(&der::int_u(n));
     }
     if cert_req {
         b.extend_from_slice(&der::boolean(true));
     }
-    der::tlv(der::SEQUENCE, &b)
+    Some(der::tlv(der::SEQUENCE, &b))
 }
 
 /// a TimeStampResp: the status (0 granted, 1 granted with modifications, 2 rejection, 3
@@ -762,7 +818,7 @@ pub struct TstInfo {
     pub serial: Vec<u8>,
     /// Unix seconds (fractions dropped)
     pub gen_time: i64,
-    /// the accuracy in milliseconds
+    /// the accuracy in milliseconds (microseconds rounded up: never less than it says)
     pub accuracy_ms: Option<u64>,
     pub nonce: Option<Vec<u8>>,
 }
@@ -787,8 +843,12 @@ impl TstInfo {
             if a.peek_tag() == Some(der::INTEGER) {
                 ms = a.u64()?.saturating_mul(1000);
             }
+            let number = |m: &[u8]| m.iter().fold(0u64, |x, &y| x.saturating_mul(256).saturating_add(y as u64));
             if let Some(m) = a.optional(0x80) {
-                ms = ms.saturating_add(m.iter().fold(0u64, |x, &y| x.saturating_mul(256).saturating_add(y as u64)));
+                ms = ms.saturating_add(number(m));
+            }
+            if let Some(us) = a.optional(0x81) {
+                ms = ms.saturating_add(number(us).div_ceil(1000));
             }
             accuracy_ms = Some(ms);
         }
@@ -808,6 +868,8 @@ pub struct Verified {
     pub signer: Cert,
     /// verify_chain(.., Usage::TimeStamp) at the time stamp's time
     pub trust: Result<(), String>,
+    /// the path it found (verify_path: the TSA, the CAs, the anchor); empty when not trusted
+    pub path: Vec<Cert>,
 }
 
 /// a time stamp token (a ContentInfo) over data of this digest: a SignedData of a TSTInfo whose
@@ -835,8 +897,11 @@ pub fn verify_timestamp(token: &[u8], hash: HashAlg, digest: &[u8], extra: &[Cer
     }
     let mut chain = vec![signer.clone()];
     chain.extend(certs.into_iter().filter(|c| c.der != signer.der));
-    let trust = verify_chain(&chain, anchors, info.gen_time, None, Usage::TimeStamp);
-    Ok(Verified { info, signer, trust })
+    let (trust, path) = match verify_path(&chain, anchors, info.gen_time, None, Usage::TimeStamp) {
+        Ok(p) => (Ok(()), p),
+        Err(e) => (Err(e), Vec::new()),
+    };
+    Ok(Verified { info, signer, trust, path })
 }
 
 /// a private time-stamping authority: what its tokens say
@@ -856,12 +921,12 @@ impl TimeStampBuilder {
         TimeStampBuilder { policy: OID_EXAMPLE_POLICY.to_vec(), serial: serial.to_be_bytes().to_vec(), gen_time: now, accuracy_s: Some(1) }
     }
 
-    /// the TSTInfo of an imprint
-    pub fn tst_info(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Vec<u8> {
+    /// the TSTInfo of an imprint (None for a digest it cannot name)
+    pub fn tst_info(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Option<Vec<u8>> {
         let mut b = Vec::new();
         b.extend_from_slice(&der::small_int(1));
         b.extend_from_slice(&der::oid(&self.policy));
-        b.extend_from_slice(&der::seq(&[&digest_alg_id(hash), &der::octets(imprint)]));
+        b.extend_from_slice(&der::seq(&[&digest_alg_id(hash)?, &der::octets(imprint)]));
         b.extend_from_slice(&der::int_u(&self.serial));
         b.extend_from_slice(&gen_time(self.gen_time));
         if let Some(a) = self.accuracy_s {
@@ -870,48 +935,92 @@ impl TimeStampBuilder {
         if let Some(n) = nonce {
             b.extend_from_slice(&der::int_u(n));
         }
-        der::tlv(der::SEQUENCE, &b)
+        Some(der::tlv(der::SEQUENCE, &b))
     }
 
     /// a token over an imprint, signed by `tsa` (its certificate and `chain` in it) with `key`
     pub fn token(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>, tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Option<Vec<u8>> {
+        self.token_with(hash, imprint, nonce, Some((tsa, chain)), tsa, key, random)
+    }
+
+    /// a token; `certs`: the TSA's certificate and chain to put in, None: none
+    #[allow(clippy::too_many_arguments)]
+    fn token_with(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>, certs: Option<(&Cert, &[Cert])>, tsa: &Cert, key: &PrivateKey, random: &[u8]) -> Option<Vec<u8>> {
         let alg = key.cert_alg();
         let h = match alg {
             SigAlg::Ed25519 => HashAlg::Sha512,
             SigAlg::RsaPkcs1(h) | SigAlg::RsaPss(h, _) | SigAlg::Ecdsa(h) => h,
             _ => return None,
         };
-        let mut b = SignedDataBuilder::attached(h, OID_TST_INFO, &self.tst_info(hash, imprint, nonce), tsa);
-        b.certs.extend(chain.iter().map(|c| c.der.clone()));
+        let mut b = SignedDataBuilder::attached(h, OID_TST_INFO, &self.tst_info(hash, imprint, nonce)?, tsa);
+        match certs {
+            Some((_, chain)) => b.certs.extend(chain.iter().map(|c| c.der.clone())),
+            None => b.certs.clear(),
+        }
         b.sign(key, Some(alg), random, &[])
     }
 
-    /// the answer to a TimeStampReq: granted with a token, or a rejection (badRequest) for one it
-    /// cannot read or a digest it does not take
+    /// the answer to a TimeStampReq (RFC 3161 2.4): granted with a token, its certificates in
+    /// it when certReq asks for them; or a rejection with its failInfo: badRequest for one it
+    /// cannot read, badAlg for a digest it does not take, unacceptedPolicy for a reqPolicy other
+    /// than its own, unacceptedExtension for any extension (it knows none)
     pub fn respond(&self, req: &[u8], tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Vec<u8> {
-        let reject = || der::seq(&[&der::seq(&[&der::small_int(2), &der::seq(&[&der::utf8("bad request")])])]);
-        let parsed = (|| -> Option<(HashAlg, Vec<u8>, Option<Vec<u8>>)> {
+        const BAD_ALG: usize = 0;
+        const BAD_REQUEST: usize = 2;
+        const UNACCEPTED_POLICY: usize = 15;
+        const UNACCEPTED_EXTENSION: usize = 16;
+        const SYSTEM_FAILURE: usize = 25;
+        let reject = |text: &str, bit: usize| {
+            // PKIFailureInfo: a named BIT STRING, as short as its last bit set
+            let mut bits = vec![0u8; bit / 8 + 1];
+            bits[bit / 8] = 0x80 >> (bit % 8);
+            let mut bs = vec![(7 - bit % 8) as u8];
+            bs.extend_from_slice(&bits);
+            der::seq(&[&der::seq(&[&der::small_int(2), &der::seq(&[&der::utf8(text)]), &der::tlv(der::BIT_STRING, &bs)])])
+        };
+        struct Req {
+            hash: Result<HashAlg, &'static str>,
+            imprint: Vec<u8>,
+            policy: Option<Vec<u8>>,
+            nonce: Option<Vec<u8>>,
+            cert_req: bool,
+            extensions: bool,
+        }
+        let parsed = (|| -> Option<Req> {
             let mut top = Der::new(req);
             let mut r = top.seq()?;
-            if r.u64()? != 1 {
+            if !top.is_empty() || r.u64()? != 1 {
                 return None;
             }
             let mut mi = r.seq()?;
-            let hash = digest_of(mi.read(der::SEQUENCE)?).ok()?;
+            let hash = digest_of(mi.read(der::SEQUENCE)?);
             let imprint = mi.read(der::OCTET_STRING)?.to_vec();
-            if imprint.len() != hash.len() {
+            if !mi.is_empty() {
                 return None;
             }
-            r.optional(der::OID);
+            let policy = r.optional(der::OID).map(<[u8]>::to_vec);
             let nonce = r.optional(der::INTEGER).map(<[u8]>::to_vec);
-            Some((hash, imprint, nonce))
+            let cert_req = if r.peek_tag() == Some(der::BOOLEAN) { r.bool()? } else { false };
+            let extensions = r.optional(0xa0).is_some();
+            r.is_empty().then_some(Req { hash, imprint, policy, nonce, cert_req, extensions })
         })();
-        let Some((hash, imprint, nonce)) = parsed else { return reject() };
+        let Some(q) = parsed else { return reject("bad request", BAD_REQUEST) };
+        let Ok(hash) = q.hash else { return reject("a digest algorithm not taken", BAD_ALG) };
+        if q.imprint.len() != hash.len() {
+            return reject("bad request", BAD_REQUEST);
+        }
+        if q.policy.as_ref().is_some_and(|p| *p != der::oid_bytes(&self.policy)) {
+            return reject("a policy not taken", UNACCEPTED_POLICY);
+        }
+        if q.extensions {
+            return reject("an extension not taken", UNACCEPTED_EXTENSION);
+        }
         // the nonce as it came (INTEGER content, a leading zero kept by int_u's rule)
-        let nonce = nonce.map(|n| n.iter().skip_while(|&&b| b == 0).copied().collect::<Vec<u8>>());
-        match self.token(hash, &imprint, nonce.as_deref(), tsa, chain, key, random) {
+        let nonce = q.nonce.map(|n| n.iter().skip_while(|&&b| b == 0).copied().collect::<Vec<u8>>());
+        let certs = q.cert_req.then_some((tsa, chain));
+        match self.token_with(hash, &q.imprint, nonce.as_deref(), certs, tsa, key, random) {
             Some(t) => der::seq(&[&der::seq(&[&der::small_int(0)]), &t]),
-            None => reject(),
+            None => reject("no token", SYSTEM_FAILURE),
         }
     }
 }
