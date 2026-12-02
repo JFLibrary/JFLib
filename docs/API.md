@@ -47427,7 +47427,9 @@ programs (plat::net::UdpSocket::bind_shared), join 224.0.0.251 and ff02::fb on e
 and send with TTL / hop limit 255.  One thread per family receives and runs the engine's
 timers; the interfaces are read again every 10 s.  A host whose name another host holds is
 renamed ("NAME-2.local"); the system's own responder answering for the same name with the same
-addresses is no conflict.
+addresses is no conflict.  The link a datagram came by is the interface whose subnet holds its
+source (an IPv6 link-local source: its scope); two interfaces with overlapping IPv4 subnets
+cannot be told apart that way (the receiving interface itself, IP_PKTINFO, is not read here).
 
 Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
 announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce).
@@ -47461,6 +47463,21 @@ way, not yet here.
 
 - **`fn first_label(name: &str) -> String`**
   the first label of a name as text (escapes undone, UTF-8)
+
+- **`struct Heard`**
+  a record heard by a one-shot query, with the interface it came by
+  - `rr: Rr`
+  - `iface: u32`
+
+```rust
+/// at most this many records a one-shot query collects
+MAX_HEARD: usize = 4096
+```
+
+- **`fn absorb(out: &mut Vec<Heard>, mut rr: Rr, iface: u32)`**
+  a record of an answer into what a one-shot query collected: a goodbye (TTL 0) removes what it
+  names on that link and is no answer (RFC 6762 10.1), a record already there is not added
+  again, nothing new past MAX_HEARD
 
 - **`fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a name under .local (see the top of this file)

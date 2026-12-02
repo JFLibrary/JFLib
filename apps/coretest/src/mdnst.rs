@@ -166,18 +166,69 @@ fn review(t: &mut T) {
     let big = (0..6).fold(Service::new("Big", "_x._tcp", 1), |s, i| s.txt(&format!("k{}", i), Some(&[b'v'; 250])));
     t.check("fits: six TXT strings of 255 bytes do not", !l.nodes[a].e.fits(&big));
     t.check("fits: an ordinary service does", l.nodes[a].e.fits(&Service::new("Small", "_x._tcp", 1).txt("path", Some(b"/"))));
-    // many long questions: spread over datagrams that fit, none left out
-    let mut l = Link::new();
-    let b = l.add(None, [10, 0, 0, 2], 82);
-    let now = l.now;
+    t.check("fits: a type that is no name (\"_foo.._tcp\") does not", !l.nodes[a].e.fits(&Service::new("X", "_foo.._tcp", 1234)));
+    // a conflict's new name is one no other registration of the responder has
+    let mut l2 = Link::new();
+    let p = l2.add(Some("pi"), [10, 0, 0, 1], 85);
+    let now = l2.now;
+    let p1 = l2.nodes[p].e.register(&Service::new("Printer", "_ipp._tcp", 631), now);
+    let p2 = l2.nodes[p].e.register(&Service::new("Printer", "_ipp._tcp", 632), now);
+    let clash = Rr::new("Printer._ipp._tcp.local", 120, RData::Srv { priority: 0, weight: 0, port: 9, target: String::from("other.local") });
+    l2.inject(p, &resp(vec![clash]), SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
+    t.check("a conflict's new name is free here: (3), not the (2) another registration has", l2.nodes[p].e.name(p1) == Some(String::from("Printer (3)._ipp._tcp.local")) && l2.nodes[p].e.name(p2) == Some(String::from("Printer (2)._ipp._tcp.local")));
+    // an NSEC of a name being probed: a conflict from another host, none from this host's responder
+    let mut l3 = Link::new();
+    let h = l3.add(Some("probe"), [10, 0, 0, 1], 86);
+    let now = l3.now;
+    let hid = l3.nodes[h].e.register(&Service::new("Thing", "_x._tcp", 1), now);
+    let nsec = Rr::new("Thing._x._tcp.local", 120, RData::Nsec { next: String::from("Thing._x._tcp.local"), types: vec![TYPE_TXT] });
+    l3.inject(h, &resp(vec![nsec.clone()]), SocketAddr::new(IpAddr::V4([10, 0, 0, 1]), PORT));
+    t.check("probing: an NSEC from this host's own responder is no conflict", l3.nodes[h].e.name(hid) == Some(String::from("Thing._x._tcp.local")));
+    l3.inject(h, &resp(vec![nsec]), SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
+    t.check("probing: an NSEC of the name from another host is a conflict (8.1)", l3.nodes[h].e.name(hid) == Some(String::from("Thing (2)._x._tcp.local")));
+    // one-shot answers: a goodbye removes what it names even when the collection is full
+    use netio::mdns::{absorb, Heard, MAX_HEARD};
+    let mut got: Vec<Heard> = Vec::new();
+    for k in 0..MAX_HEARD {
+        absorb(&mut got, Rr::new(&format!("h{}.local", k), 120, RData::A(netpkt::Ipv4([10, 0, 0, 1]))), 2);
+    }
+    absorb(&mut got, Rr::new("extra.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 2]))), 2);
+    t.check("one-shot: nothing new past MAX_HEARD", got.len() == MAX_HEARD && !got.iter().any(|h| h.rr.name == "extra.local"));
+    let mut bye = Rr::new("h7.local", 0, RData::A(netpkt::Ipv4([10, 0, 0, 1])));
+    bye.class |= 0x8000;
+    absorb(&mut got, bye, 2);
+    t.check("one-shot: a goodbye at MAX_HEARD still removes its record", got.len() == MAX_HEARD - 1 && !got.iter().any(|h| h.rr.name == "h7.local"));
+    absorb(&mut got, Rr::new("h8.local", 0, RData::A(netpkt::Ipv4([10, 0, 0, 1]))), 3);
+    t.check("one-shot: a goodbye on another link leaves this link's record", got.iter().any(|h| h.rr.name == "h8.local"));
+    // many long questions due at once: spread over datagrams that fit, none left out
+    let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 82);
+    let now = 1_000_000u64;
     let names: Vec<String> = (0..40).map(|i| format!("{}{}.local", "q".repeat(60), i)).collect();
     for n in &names {
-        l.nodes[b].e.ask(n, TYPE_A, now);
+        e.ask(n, TYPE_A, now);
     }
-    l.run(300);
-    let qs: Vec<Message> = l.sent(b).into_iter().filter(|(_, m)| !m.header.qr).map(|(_, m)| m).collect();
-    t.check("many questions: every datagram fits", l.log.iter().all(|(_, o)| o.data.len() <= netio::mdns::engine::MAX_PACKET));
-    t.check(&format!("many questions: all asked ({} datagrams)", qs.len()), qs.len() > 1 && names.iter().all(|n| qs.iter().any(|m| m.questions.iter().any(|q| q.name == *n))));
+    // every first query is due within 20-120 ms: all of them at +200
+    let outs = e.poll(now + 200);
+    let qs: Vec<Message> = outs.iter().filter_map(|o| Message::parse(&o.data).ok()).collect();
+    t.check("many questions at once: every datagram fits", outs.iter().all(|o| o.data.len() <= netio::mdns::engine::MAX_PACKET));
+    t.check(&format!("many questions at once: all asked ({} datagrams)", qs.len()), qs.len() > 1 && names.iter().all(|n| qs.iter().any(|m| m.questions.iter().any(|q| q.name == *n))));
+    // asks without a link: not backed off, asked within a second of a link coming
+    let mut e = Engine::new(None, Vec::new(), 84);
+    let mut now = 1_000_000u64;
+    e.ask("_lonely._tcp.local", TYPE_PTR, now);
+    for _ in 0..1000 {
+        let _ = e.poll(now);
+        now += 10;
+    }
+    e.set_interfaces(vec![iface([10, 0, 0, 6])], now);
+    let mut first = None;
+    for k in 0..300u64 {
+        if !e.poll(now + k * 10).is_empty() {
+            first = Some(k * 10);
+            break;
+        }
+    }
+    t.check(&format!("an ask without a link: asked {:?} ms after a link came", first), first.is_some_and(|ms| ms <= 1100));
     // no link: not announced; a link that comes later: probed and announced there
     let mut e = Engine::new(Some("lonely"), Vec::new(), 83);
     let mut now = 1_000_000u64;

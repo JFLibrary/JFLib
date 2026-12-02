@@ -39,7 +39,9 @@
 // and send with TTL / hop limit 255.  One thread per family receives and runs the engine's
 // timers; the interfaces are read again every 10 s.  A host whose name another host holds is
 // renamed ("NAME-2.local"); the system's own responder answering for the same name with the same
-// addresses is no conflict.
+// addresses is no conflict.  The link a datagram came by is the interface whose subnet holds its
+// source (an IPv6 link-local source: its scope); two interfaces with overlapping IPv4 subnets
+// cannot be told apart that way (the receiving interface itself, IP_PKTINFO, is not read here).
 //
 // Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
 // announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce).
@@ -122,9 +124,29 @@ pub fn first_label(name: &str) -> String {
 }
 
 /// a record heard by a one-shot query, with the interface it came by
-struct Heard {
-    rr: Rr,
-    iface: u32,
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Heard {
+    pub rr: Rr,
+    pub iface: u32,
+}
+
+/// at most this many records a one-shot query collects
+pub const MAX_HEARD: usize = 4096;
+
+/// a record of an answer into what a one-shot query collected: a goodbye (TTL 0) removes what it
+/// names on that link and is no answer (RFC 6762 10.1), a record already there is not added
+/// again, nothing new past MAX_HEARD
+pub fn absorb(out: &mut Vec<Heard>, mut rr: Rr, iface: u32) {
+    rr.class &= 0x7fff;
+    let same = |h: &Heard| h.iface == iface && h.rr.rtype == rr.rtype && engine::same_name(&h.rr.name, &rr.name) && h.rr.data == rr.data;
+    if rr.ttl == 0 {
+        out.retain(|h| !same(h));
+        return;
+    }
+    if !out.iter().any(same) && out.len() < MAX_HEARD {
+        out.push(Heard { rr, iface });
+    }
 }
 
 /// one-shot queries (RFC 6762 5.1) for these questions from ports of their own on every
@@ -218,24 +240,11 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
             if if *shared { from.port != MDNS_PORT } else { r.header.id != id } {
                 continue;
             }
-            if out.len() >= 4096 {
-                continue;
-            }
+
             let Some(iface) = link_of(&ifaces, &from) else { continue };
             for rr in r.answers.into_iter().chain(r.additional) {
-                if rr.rtype == wire::TYPE_OPT {
-                    continue;
-                }
-                let mut rr = rr;
-                rr.class &= 0x7fff;
-                let same = |h: &Heard| h.iface == iface && h.rr.rtype == rr.rtype && engine::same_name(&h.rr.name, &rr.name) && h.rr.data == rr.data;
-                if rr.ttl == 0 {
-                    // a goodbye: what it names is gone (10.1), it is no answer
-                    out.retain(|h| !same(h));
-                    continue;
-                }
-                if !out.iter().any(same) {
-                    out.push(Heard { rr, iface });
+                if rr.rtype != wire::TYPE_OPT {
+                    absorb(&mut out, rr, iface);
                 }
             }
             if settle.is_none() && done(&out) {
@@ -339,8 +348,13 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
         }
     }
     if !ask.is_empty() && left() > 50 {
-        let want = insts.clone();
-        if let Ok(more) = oneshot(&ask, left(), 100, &|h| want.iter().all(|(n, i)| has(h, n, TYPE_SRV, *i) && has(h, n, TYPE_TXT, *i))) {
+        // done when what was missing came (what the PTRs' answers held counts already); at most
+        // half the time left, so the round for the addresses keeps its share
+        let missing: Vec<(String, u16, u32)> = insts
+            .iter()
+            .flat_map(|(n, i)| [TYPE_SRV, TYPE_TXT].into_iter().filter(|t| !has(&heard, n, *t, *i)).map(|t| (n.clone(), t, *i)).collect::<Vec<_>>())
+            .collect();
+        if let Ok(more) = oneshot(&ask, (left() / 2).max(50), 100, &|h| missing.iter().all(|(n, t, i)| has(h, n, *t, *i))) {
             heard.extend(more);
         }
     }

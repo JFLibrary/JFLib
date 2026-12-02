@@ -424,8 +424,8 @@ impl Browser {
         }
     }
 
-    /// an instance on a link from the cache: its SRV, TXT and the target's addresses, all of that
-    /// link (the target's addresses asked for)
+    /// an instance on a link from the cache: its SRV, TXT (none: empty) and the target's addresses,
+    /// all of that link (the target's addresses asked for)
     fn resolve(&self, asked: &mut Vec<Asked>, name: &str, iface: u32) -> Option<Found> {
         let now = now_ms();
         let (target, port) = self.s.engine.lock().cached(name, TYPE_SRV, now).into_iter().filter(|(_, i)| *i == iface).find_map(|(r, _)| match r.data {
@@ -434,10 +434,17 @@ impl Browser {
         })?;
         self.ask_for(asked, &target, &[TYPE_A, TYPE_AAAA]);
         let e = self.s.engine.lock();
-        let txt = e.cached(name, TYPE_TXT, now).into_iter().filter(|(_, i)| *i == iface).find_map(|(r, _)| match r.data {
-            RData::Txt(s) => Some(txt_entries(&s)),
-            _ => None,
-        })?;
+        // no TXT (yet): an empty list (RFC 6763 6 wants one, a responder may still be without);
+        // when it comes, the instance is Found again with it
+        let txt = e
+            .cached(name, TYPE_TXT, now)
+            .into_iter()
+            .filter(|(_, i)| *i == iface)
+            .find_map(|(r, _)| match r.data {
+                RData::Txt(s) => Some(txt_entries(&s)),
+                _ => None,
+            })
+            .unwrap_or_default();
         let mut addrs: Vec<SocketAddr> = Vec::new();
         for (r, i) in e.cached(&target, TYPE_A, now).into_iter().chain(e.cached(&target, TYPE_AAAA, now)) {
             if i != iface {

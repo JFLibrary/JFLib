@@ -320,7 +320,13 @@ impl Engine {
             additional: Vec::new(),
         };
         let one = |x: &Rr| Message { header: Header { qr: true, ..Header::default() }, questions: Vec::new(), answers: alloc::vec![x.clone()], authority: Vec::new(), additional: Vec::new() };
-        !probe.to_bytes_max(MAX_PACKET).1 && recs.iter().all(|(x, _)| !one(x).to_bytes_max(MAX_PACKET).1)
+        // written whole (not cut) and read back with every question and record (the encoder leaves
+        // out a name it cannot write, such as "_foo.._tcp", without saying so)
+        let whole = |m: &Message| {
+            let (b, cut) = m.to_bytes_max(MAX_PACKET);
+            !cut && Message::parse(&b).is_ok_and(|p| p.questions.len() == m.questions.len() && p.answers.len() == m.answers.len() && p.authority.len() == m.authority.len())
+        };
+        whole(&probe) && recs.iter().all(|(x, _)| whole(&one(x)))
     }
 
     fn random(&mut self, lo: u64, hi: u64) -> u64 {
@@ -507,13 +513,23 @@ impl Engine {
             self.host_state = State::Probing { sent: 0, next: now + delay };
             return;
         }
-        let Some(r) = self.regs.iter_mut().find(|r| same_name(name, &r.name)) else { return };
-        if matches!(r.state, State::Probing { .. }) {
-            r.attempt += 1;
-            r.name = instance_name(&format!("{} ({})", r.label, r.attempt), &r.service);
-            self.events.push(Event::Renamed { id: r.id, name: r.name.clone() });
+        let Some(i) = self.regs.iter().position(|r| same_name(name, &r.name)) else { return };
+        if matches!(self.regs[i].state, State::Probing { .. }) {
+            // the next number whose name no other registration of this engine has
+            let (label, service, id) = (self.regs[i].label.clone(), self.regs[i].service.clone(), self.regs[i].id);
+            let mut attempt = self.regs[i].attempt;
+            let fresh = loop {
+                attempt += 1;
+                let n = instance_name(&format!("{} ({})", label, attempt), &service);
+                if !self.regs.iter().any(|r| r.id != id && same_name(&r.name, &n)) {
+                    break n;
+                }
+            };
+            self.regs[i].attempt = attempt;
+            self.regs[i].name = fresh.clone();
+            self.events.push(Event::Renamed { id, name: fresh });
         }
-        r.state = State::Probing { sent: 0, next: now + delay };
+        self.regs[i].state = State::Probing { sent: 0, next: now + delay };
     }
 
     /// RFC 6762 8.2: who wins two probes for one name -> Less: theirs is later (we lose), Equal:
@@ -630,9 +646,12 @@ impl Engine {
         let mut taken: Vec<String> = Vec::new();
         for r in &recs {
             let Some((ours, probing)) = self.unique_of(&r.name, iface, v6) else { continue };
-            // a goodbye, an address of this host, an NSEC (it says what the name has, it claims
-            // no data) are no conflict
-            if r.ttl == 0 || self.own_address(r) || r.rtype == wire::TYPE_NSEC {
+            // a goodbye and an address of this host are no conflict; an NSEC is one while probing
+            // (8.1: any record of the name), unless this host's own responder sent it (Avahi,
+            // mDNSResponder answering for the same host name), and never after announcing (it
+            // claims no data of a type)
+            let from_here = self.ifaces.iter().any(|i| i.addrs.iter().any(|(a, _)| *a == from.ip.mapped_v4().unwrap_or(from.ip)));
+            if r.ttl == 0 || self.own_address(r) || (r.rtype == wire::TYPE_NSEC && (!probing || from_here)) {
                 continue;
             }
             let k = key(r);
@@ -1004,8 +1023,14 @@ impl Engine {
             }
         }
         let mut due: Vec<(String, u16)> = Vec::new();
+        let no_link = self.links().is_empty();
         for a in self.asks.iter_mut() {
             if a.next <= now {
+                if no_link {
+                    // nothing can go out: asked once a link comes, not an hour later
+                    a.next = now + 1000;
+                    continue;
+                }
                 due.push((a.name.clone(), a.qtype));
                 a.next = now + a.interval;
                 a.interval = (a.interval * 2).min(3_600_000);
