@@ -60552,40 +60552,52 @@ Source: [`lib/diagram_core/src/comments.rs`](../lib/diagram_core/src/comments.rs
 
 ```text
 comments -- (JD20) the review comments of a document (HL-04, DF-11): on a page or on a shape,
-with their author, time, replies and whether they are done, as Visio keeps them in its
-comments part (diagram_io::comments reads and writes /visio/comments.xml)
+with their author, time and whether they are done, as Visio keeps them in its comments part
+(diagram_io::comments reads and writes /visio/comments.xml)
 
   doc.comments: Comments          the authors and the comments in the order of the file
   Comments::of_page(page)         the comments of a page (its shapes' included), in order
-  Comments::of_shape(page, shape) the comments of one shape
-  Comments::thread(id)            a comment and its replies, in order
-  Comments::author(id)            an author entry
-  Comments::tagged(page)          the shapes of a page that carry a comment (their tags)
+  Comments::thread(page, shape)   the comments on one target (a shape, or the page itself) by
+                                  their IDs: the first one and its replies
+  Comments::targets(page)         the targets of a page that carry comments, in the order of
+                                  their first comments
+  Comments::get(key), author(id)  a comment (key: page ID, CommentID), an author entry
   Who { name, initials }          who writes (the app's options Benutzername, Initialen)
   annotations(doc) -> Vec<Note>   DF-11: the markup comments of Visio 2003-2010 (the page
                                   sheets' Annotation rows, their reviewers in the document
                                   sheet's Reviewer rows), read only; they stay in the sheets
 
   Transactions (one undo step each, like every edit; `now` is the time as the file keeps it,
-  an xs:dateTime the app gives, e.g. "2026-12-01T10:20:30"):
-  add(tx, page, shape, who, text, now) -> id    a new comment on a page or a shape; the author
-                                  entry is found by name and initials or added
-  reply(tx, parent, who, text, now) -> id        a reply in the thread of `parent`
-  edit(tx, id, text, now)         new text, EditDate = now
-  remove(tx, id)                  the comment and its replies
-  set_done(tx, id, done)          marked done or open again
+  an xs:dateTime in UTC without a zone, e.g. "2026-12-01T10:20:30"):
+  add(tx, page, shape, who, text, now) -> key   a new comment on a page or a shape (on a target
+                                  that has some: a reply); the author entry is found by name
+                                  and initials or added
+  edit(tx, key, text, now)        new text, EditDate = now
+  remove(tx, key)                 this one entry, the others of its thread stay
+  set_done(tx, key, done)         marked done or open again
   set_show_tags(tx, on)           whether the comment tags show on the shapes
-  Transaction::delete_shapes and delete_page take the comments of what they delete along
+  Transaction::delete_shapes and delete_page take the comments of what they delete along,
+  ops::copy / paste and duplicate_page copy them, as Visio does
+
+What Visio 16 does (the check of 2026-12-02): a CommentID names one comment of a page (a second
+entry with the same ID is dropped when the file opens); new comments count on over all pages,
+authors and comments from 1; times are UTC; EditDate and AutoCommentType (0) are always there,
+Done only as 1.  The file has nothing that ties a reply to the comment it answers and Visio
+writes the entries by ID, so a thread is what stands on the same target in the order of the IDs.
+Visio makes no comments of the old annotations and drops their rows when it saves.
 
 The file's values stay as they are: IDs, the time stamps as text, attributes the model does not
 know (written back in place).  A comment names its page by the page's ID and its shape by the
 shape's ID on that page, as the file does.
 ```
 
+- **`type Key = (u32, u32)`**
+  a comment's name: the page's ID and the CommentID (unique on a page)
+
 - **`struct Comments`**
   the comments of a document
   - `authors: Vec<Author>` -- the authors (AuthorList), in file order
-  - `list: Vec<Comment>` -- the comments (CommentList), in file order; a reply follows its thread
+  - `list: Vec<Comment>` -- the comments (CommentList), in file order
   - `show_tags: Option<bool>` -- whether the comment tags show on the shapes, when the file says so
   - `attrs: Vec<(String, String)>` -- the other attributes of the part's root element, as read
   - `extra: Vec<String>` -- elements of the root the model does not know, as their XML (written back after the lists)
@@ -60596,21 +60608,25 @@ shape's ID on that page, as the file does.
   - `name: String`
   - `initials: String`
   - `resolution_id: Option<String>` -- ResolutionID, when the file has one (an account the author was resolved to)
-  - `attrs: Vec<(String, String)>` -- the other attributes, as read
+  - `attrs: Vec<(String, String)>` -- the other attributes, as read (Visio 16: SMTP, the author's mail address)
 
 - **`struct Comment`**
-  a comment or a reply
+  a comment
   - `id: u32` -- CommentID
   - `author: u32` -- the author's ID (Author::id)
   - `page: u32` -- the page's ID
   - `shape: Option<u32>` -- the shape's ID on that page; None: a comment on the page
-  - `date: String` -- when it was written (xs:dateTime as in the file)
+  - `date: String` -- when it was written (xs:dateTime as in the file: UTC)
   - `edit_date: Option<String>` -- when it was last changed
   - `done: Option<bool>` -- marked done
-  - `auto_type: Option<u32>` -- AutoCommentType, as read
-  - `parent: Option<u32>` -- the comment it answers (its thread); None: it starts one
+  - `auto_type: Option<u32>` -- AutoCommentType, as read (Visio 16 writes 0)
   - `text: String` -- the text (lines joined by LF)
   - `attrs: Vec<(String, String)>` -- the other attributes, as read
+
+**`impl Comment`**
+
+- **`fn key(&self) -> Key`**
+  its name in the document
 
 - **`struct Who`**
   who writes a comment
@@ -60621,24 +60637,19 @@ shape's ID on that page, as the file does.
 
 - **`fn is_empty(&self) -> bool`**
   no comments and nothing else of the part
-- **`fn get(&self, id: u32) -> Option<&Comment>`**
-  a comment by ID
+- **`fn get(&self, key: Key) -> Option<&Comment>`**
+  a comment by its key
 - **`fn author(&self, id: u32) -> Option<&Author>`**
   an author by ID
 - **`fn of_page(&self, page: u32) -> impl Iterator<Item = &Comment>`**
   the comments of a page, its shapes' included, in order
-- **`fn of_shape(&self, page: u32, shape: u32) -> impl Iterator<Item = &Comment>`**
-  the comments of one shape, in order
-- **`fn root_of(&self, id: u32) -> u32`**
-  the comment at the start of the thread `id` is in
-- **`fn thread(&self, id: u32) -> Vec<&Comment>`**
-  a comment and its replies (and theirs), in the order of the list
-- **`fn roots(&self) -> impl Iterator<Item = &Comment>`**
-  the threads' first comments (no parent, or a parent that is not there), in order
-- **`fn tagged(&self, page: u32) -> Vec<u32>`**
-  the shapes of a page that carry a comment, each once, in order
+- **`fn thread(&self, page: u32, shape: Option<u32>) -> Vec<&Comment>`**
+  the comments on a shape of a page, or on the page itself (None), by their IDs
+- **`fn targets(&self, page: u32) -> Vec<Option<u32>>`**
+  the targets of a page that carry comments (None: the page itself), each once, in the order
+  of their first comments
 - **`fn next_id(&self) -> u32`**
-  the next free comment ID
+  the next CommentID: after the largest of the document, as Visio counts
 
 - **`struct Note`**
   an annotation of Visio 2003-2010 (a row of a page sheet's Annotation section)
@@ -60654,21 +60665,18 @@ shape's ID on that page, as the file does.
 - **`fn annotations(doc: &Document) -> Vec<Note>`**
   the annotations of the older Visio versions on every page, in page order
 
-- **`fn add(tx: &mut Transaction, page: u32, shape: Option<u32>, who: &Who, text: &str, now: &str) -> Result<u32, EditError>`**
+- **`fn add(tx: &mut Transaction, page: u32, shape: Option<u32>, who: &Who, text: &str, now: &str) -> Result<Key, EditError>`**
   a new comment on page `page` (its ID), on the shape `shape` (its ID on the page) or on the
-  page itself -> its ID
+  page itself -> its key
 
-- **`fn reply(tx: &mut Transaction, parent: u32, who: &Who, text: &str, now: &str) -> Result<u32, EditError>`**
-  a reply to the comment `parent` -> its ID; it goes after the last comment of the thread
-
-- **`fn edit(tx: &mut Transaction, id: u32, text: &str, now: &str) -> Result<(), EditError>`**
+- **`fn edit(tx: &mut Transaction, key: Key, text: &str, now: &str) -> Result<(), EditError>`**
   new text for a comment; its EditDate becomes `now`
 
-- **`fn remove(tx: &mut Transaction, id: u32) -> Result<(), EditError>`**
-  a comment and its replies go
+- **`fn remove(tx: &mut Transaction, key: Key) -> Result<(), EditError>`**
+  one comment goes, the others on its target stay
 
-- **`fn set_done(tx: &mut Transaction, id: u32, done: bool) -> Result<(), EditError>`**
-  a comment marked done, or open again
+- **`fn set_done(tx: &mut Transaction, key: Key, done: bool) -> Result<(), EditError>`**
+  a comment marked done, or open again (Visio writes Done only as 1)
 
 - **`fn set_show_tags(tx: &mut Transaction, on: bool) -> Result<(), EditError>`**
   whether the comment tags show on the shapes
@@ -64281,6 +64289,8 @@ a Windows language number, 1031), NoProofing (a single cell: the text is not che
                                         changes (cps: one per shown character; len: an item's
                                         shown length; a field takes the row of its first
                                         character)
+  own_rows(tx, shape, items) -> Vec<TextItem>   the text's runs on the Character rows 0, 1, 2 ...
+                                        in its order, each row used once (see below)
   set_no_proofing(tx, shape, on)
   item_len(doc, sheet, item) -> usize   an item's shown length (a field: the text it shows)
   lcid_tag(n) -> Option<&str>           a Windows language number as a culture name
@@ -64290,6 +64300,11 @@ styles has one) and in the rows it adds to a shape when a part of a text gets an
 (seen in Visio 16's own files: such a row has all 17 cells); a shape's row 0 mostly inherits
 it.  JFDiagrammer's own styles have none: a text without LangID is in the app's editing
 language, and nothing is written for it until the user sets a language.
+
+For Visio 16 a Character row is a run: it reads one length per row and lays the rows out in their
+order.  A text whose marks go 0, 1, 0 opens there with its first run as long as its last one (the
+check of 2026-12-02: "Haus house" + end mark became "H" and "aus house").  So a text whose runs
+change gets one row per run (own_rows), and the end mark belongs to the last run.
 ```
 
 ```rust
@@ -64323,6 +64338,11 @@ CHAR_CELLS: [&str; 17] = [ "Font", "Color", "Style", "Case", "Pos", "FontScale",
 
 - **`fn cps(doc: &Document, shape: ShapeRef) -> Vec<u32>`**
   the Character row of every shown character of a shape's text
+
+- **`fn own_rows(tx: &mut Transaction, shape: ShapeRef, items: Vec<TextItem>) -> Result<Vec<TextItem>, EditError>`**
+  text items whose runs use the Character rows 0, 1, 2 ... in the order of the text, each once
+  (see the module header); rows that are missing or in another place are written, the shape's own
+  rows after the last run go
 
 - **`fn row_with_lang(tx: &mut Transaction, shape: ShapeRef, cp: u32, tag: &str) -> Result<u32, EditError>`**
   a Character row like cp with LangID `tag` (see the module header) -> its index
@@ -64980,8 +65000,9 @@ along with the new IDs.  Glue to a shape outside the copy is let go: the glued c
 their values as constants, the Connect entry stays behind.  (JD8 rest, LY-03) The layers of
 the page the shapes were copied from come along by name: on another page the missing ones are
 added (with their Visible, Print, Lock, Snap, Glue, Color, ColorTrans) and the copies' own
-LayerMember cells name the target page's indices.  A Clip holds the document's
-string handles and refers to its masters and styles by ID: it pastes into the document it
+LayerMember cells name the target page's indices.  (JD20) The comments on the copied shapes
+come along as comments of the copies, with their authors and times, as Visio copies them.
+A Clip holds the document's string handles and refers to its masters and styles by ID: it pastes into the document it
 was copied from (an app with several documents copies across them through a file format).
 ```
 
@@ -68622,6 +68643,10 @@ main part with …/visio/2010/relationships/comments):
   Comments (ShowCommentTags) > AuthorList > AuthorEntry (Name, Initials, ResolutionID, ID),
                                CommentList > CommentEntry (AuthorID, PageID, ShapeID, Date,
                                EditDate, Done, CommentID, AutoCommentType) with the text
+As Visio 16 writes it (the check of 2026-12-02): ShowCommentTags, xmlns, xmlns:r, xml:space on the
+root; SMTP on an author (kept as an unknown attribute); times in UTC without a zone; the entries
+by CommentID, one such ID per page (two of them: the part is not understood, Visio drops the
+second one).
 Attributes the model does not name stay with their element; elements of the root the model
 does not know stay as their XML after the two lists.  Anything else unknown (an element in a
 list or in an entry) keeps the whole part as bytes.

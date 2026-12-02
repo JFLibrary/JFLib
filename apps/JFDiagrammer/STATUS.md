@@ -34,7 +34,7 @@ Leseschlüssel:
 <!-- summary:begin (check_status.py --write) -->
 | Abschnitt | P1 fertig | P1 teilweise | P1 fehlt | P2 fertig | P2 teilweise | P2 fehlt |
 |---|---:|---:|---:|---:|---:|---:|
-| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 4 | 3 | 0 |
+| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 5 | 2 | 0 |
 | 1.2 Ältere XML-Formate 2003–2010 | 0 | 0 | 0 | 2 | 0 | 0 |
 | 1.3 Binärformate (nur Import) | 0 | 0 | 0 | 0 | 2 | 0 |
 | 1.4 Export („Speichern unter“ und „Exportieren“) | 3 | 3 | 0 | 1 | 2 | 2 |
@@ -49,7 +49,7 @@ Leseschlüssel:
 | 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 |
 | 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 |
 | 2.10 Daten | 2 | 0 | 0 | 3 | 3 | 2 |
-| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 2 | 2 | 0 |
+| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 3 | 1 | 0 |
 | 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 1 | 0 | 1 |
 | 2.13 ShapeSheet: Abschnitte | 13 | 10 | 0 | 7 | 8 | 1 |
 | 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 2 | 2 | 1 |
@@ -75,9 +75,9 @@ Leseschlüssel:
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 5 | 3 | 5 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 0 | 2 |
-| **zusammen** | **196** | **84** | **1** | **99** | **47** | **111** |
+| **zusammen** | **196** | **84** | **1** | **101** | **45** | **111** |
 
-P2-Zeilen, die schon fertig sind (99): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, HL-02, HL-03, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-09, AB-10, AB-12, SB-03, LG-05, LG-09, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (101): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-13, HL-02, HL-03, HL-04, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-09, AB-10, AB-12, SB-03, LG-05, LG-09, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -175,7 +175,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | DF-07 | `.vssm` | P2 | fertig | status_formats.uis (öffnet in der Seitenleiste); dit samples, roundtrip vssm, vdx (Makro-Rundlauf .vssm) | Visio-Gegenprobe von JD16 offen |
 | DF-09 | Dokumenteigenschaften | P2 | teilweise | xml_formats.uis (Datei › Info zeigt und ändert den Titel, gespeichert und wieder geöffnet); dit vdx (props) | benutzerdefinierte Eigenschaften in der Oberfläche, Datum nach Region, „Geändert“/„zuletzt geändert von“ beim Speichern; Visio-Gegenprobe von JD16 offen |
 | DF-10 | Fenster- und Ansichtszustand | P2 | teilweise | xml_formats.uis (Zoom aus der Datei); dit vdx (windows), roundtrip (Zeichenfenster) | „Arbeitsbereich speichern“ abschaltbar, Verbindungspunkte-Anzeige, Schablonen neben der Zeichnung öffnen (fs.user); Visio-Gegenprobe von JD16 offen |
-| DF-11 | Kommentare-Teil | P2 | teilweise | comments.uis (speichern, wieder öffnen), comments_legacy.uis (ältere Anmerkungen jd20-anmerkungen.vsdx), io comments::tests (Rundlauf, Nichtverstandenes bleibt Bytes, Grenzen), core comments::tests (annotations), dit samples/comments | Visio-Gegenprobe des geschriebenen Teils; Antworten bleiben in der Datei noch nicht als Antwort erhalten (Visios Form unbekannt) |
+| DF-11 | Kommentare-Teil | P2 | fertig | comments.uis (speichern, wieder öffnen), comments_legacy.uis (ältere Anmerkungen jd20-anmerkungen.vsdx), io comments::tests (Rundlauf, wie Visio es schreibt, Nichtverstandenes bleibt Bytes, Grenzen), core comments::tests (annotations), dit samples/comments; Visio-Gegenprobe (Visio 16, 2026-12-02): liest unsere Kommentare mit Ziel, Zeit und Erledigt, speichert unsere Einträge zeichengleich; die Annotation-Zeilen der älteren Versionen verwirft Visio beim Speichern, wir behalten sie | – |
 | DF-12 | Datenverbindungen-Teile | P2 | fertig | dit data (Rundlauf von connections.xml, recordsets.xml und den ADO-Datenteilen, Paket wie Visio es schreibt: Visio_RowID, RefreshConflict, AutoLinkComparison, unbekannte Attribute; Aktualisieren gespeichert; Nichtverstandenes bleibt Bytes; feindliche Teile), io data::tests; die Daten zeigt der Bereich Externe Daten ohne Dateizugriff (data_import_xlsx.uis); Visio-Gegenprobe (Visio 16, 2026-11-27): öffnet ohne Rückfrage, erkennt die Bindungen und Shape-Daten, speichert die Teile wie wir; Visios eigene Datenteile und seine Neuspeicherung lesen wir (dit data/visio-stale) | – |
 | DF-14 | Eingebettete Medien | P1 | teilweise | PNG/JPEG/GIF/BMP lesen, schreiben, zeichnen: pictures.uis, dit render/pictures, roundtrip „new pictures“ | TIFF, EMF, WMF, SVG und OLE-Vorschaubilder nur als Platzhalter gezeichnet (gelesen und geschrieben werden sie) |
 | DF-15 | Robustheit | P1 | fertig | file_broken.uis (beschädigte Datei auf der Kommandozeile meldet sich), file_open_modes.uis (Durchsuchen: Meldung sofort); dit xml, limits, zip, refs, rels (Grenzen, ZIP64, Bomben) | – (der Detailtext aus vsdx::Error ist englisch) |
@@ -388,7 +388,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | HL-01 | Hyperlinks | P1 | fertig | hyperlink.uis, text_pages.uis; dit export/pdf/links, svg/links | – |
 | HL-02 | Hyperlinkbasis | P2 | fertig | link_base.uis (Datei › Info, Relativen Pfad für Hyperlink verwenden, ein relativer Link hinter der Basis), a11y_save.uis; dit a11y/roundtrip | – |
 | HL-03 | QuickInfo am Shape | P2 | fertig | screen_tip.uis (Einfügen › QuickInfo, Zeigen, Rückgängig, Speichern/Öffnen), a11y_save.uis; dit a11y/xml; core a11y::tests::comment_cell | – |
-| HL-04 | Kommentare | P2 | teilweise | comments.uis: an Shape (erstes ausgewähltes = Anker) und Seite, Autor aus Optionen › Allgemein, Zeit, Antworten, Bearbeiten, Erledigt, Löschen je ein Rückgängig-Schritt, Tag am Shape (ein-/ausblendbar) öffnet den Bereich, Klick auf das Ziel zeigt das Shape, Löschen des Shapes nimmt die Kommentare mit | Visio-Gegenprobe; Antworten nach Speichern (Visios Form unbekannt) |
+| HL-04 | Kommentare | P2 | fertig | comments.uis: an Shape (erstes ausgewähltes = Anker) und Seite, Autor aus Optionen › Allgemein, Zeit (UTC in der Datei, Ortszeit in der Anzeige), Antworten (Verlauf je Ziel, bleibt nach dem Speichern), Bearbeiten, Erledigt, einzelne Einträge löschen, je ein Rückgängig-Schritt; Tag am Shape (ein-/ausblendbar, steht in der Datei) öffnet den Bereich, Klick auf das Ziel zeigt das Shape; Löschen und Kopieren des Shapes nehmen die Kommentare mit (wie Visio); Gegenprobe siehe DF-11; wie Visios Oberfläche den Verlauf zeigt, steht in der Handprüfung 6 | – |
 | HL-06 | Link-Verlauf | P2 | teilweise | link_history.uis (Seiten mit Ansicht, Alt+Pfeil, Seitenmenü), link_base.uis (Dokumente) | eine verknüpfte Zeichnung, die die App nicht lesen darf (PERMISSIONS fs.user: nicht vom Nutzer geöffnet), zeigt weiter der Dateimanager statt sie zu öffnen (Entscheidung offen, JD20) |
 
 ### 2.12 Designs (Themes), Varianten und Schnellformatvorlagen
