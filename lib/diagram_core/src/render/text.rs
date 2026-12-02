@@ -34,13 +34,14 @@
 // (JD22, SS-08, TX-10) Tab stops: a Tabs row holds pairs of cells Position<n> and
 // Alignment<n> ([MS-VSDX] 2.2.8.3: "Position#" and "Alignment#"; read whatever n, in the
 // order of n; Visio 16 counts from 0: it takes a row that starts at 1 for one with a stop at 0
-// before it).  Position is relative to the edge of the shape's text block ([MS-VSDX]
-// 2.4.4.262) in page units, Alignment 0 left, 1 centre, 2 right, 3 decimal (on '.'), 4 comma
-// (on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
+// before it).  Position counts from the block's inner edge, inside its left margin, in page
+// units (Visio 16's drawing to 0.01 mm; [MS-VSDX] 2.4.4.262 says the edge of the text block),
+// Alignment 0 left, 1 centre, 2 right, 3 decimal (on the place's decimal sign, doc.fields), 4
+// comma (on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
 // tab there, a centre stop centres it there, a right stop ends it there, a decimal / comma stop
-// puts its first '.' / ',' there (none: as a right stop); the text after the tab is what
+// puts its first one there (none: as a right stop); the text after the tab is what
 // follows up to the next tab or the line's end.  Past the last stop the default stops
-// (DefaultTabStop, 0.5 in) go on, also counted from the text block's edge.  A run ends at a
+// (DefaultTabStop, 0.5 in) go on, also counted from there (assumed).  A run ends at a
 // tab (the drawing side draws a run's text in one piece).
 
 use alloc::string::String;
@@ -302,7 +303,7 @@ impl Builder<'_, '_> {
             };
             // (JD22) the paragraph's tab stops (only looked up when it has a tab)
             let stops = if para.spans.iter().any(|(_, t)| t.contains('\t')) { tab_stops(self.doc, sheet, para.tp) } else { Vec::new() };
-            let tabs = TabSet { stops, default: tab, margin: ml };
+            let tabs = TabSet { stops, default: tab, decimal: self.doc.fields.decimal };
             let ls = wrap(self.measure, toks, &pf, inner_w, &tabs, &chars, &span_fmt);
             lines.push((pf, ls, bullet));
         }
@@ -575,7 +576,7 @@ pub fn measure_text(m: &mut dyn Measure, face: &Face, size: f64, text: &str, max
     };
     let pf = ParaFmt { ind_first: 0.0, ind_left: 0.0, ind_right: 0.0, sp_line: -1.2, sp_before: 0.0, sp_after: 0.0, align: 0, bullet: false };
     let inner_w = max_width.filter(|w| w.is_finite()).map_or(f64::INFINITY, |w| w.max(0.0));
-    let tabs = TabSet { stops: Vec::new(), default: 0.5, margin: 0.0 };
+    let tabs = TabSet { stops: Vec::new(), default: 0.5, decimal: '.' };
     let chars = [f];
     let span_fmt = [0usize];
     let mut paras: Vec<&str> = text.split('\n').collect();
@@ -616,14 +617,14 @@ fn tokens(m: &mut dyn Measure, shown: &str, span: usize, f: &CharFmt, toks: &mut
     }
 }
 
-/// (JD22) a paragraph's tab stops: (position from the text block's edge, alignment), at most
+/// (JD22) a paragraph's tab stops: (position from the block's inner edge, alignment), at most
 /// MAX_TABS, by position
 pub(crate) struct TabSet {
     pub stops: Vec<(f64, u32)>,
     /// DefaultTabStop
     pub default: f64,
-    /// the text block's left margin: where a line's indent starts
-    pub margin: f64,
+    /// the decimal sign of the place (Visio 16: a decimal stop on a German system takes the comma)
+    pub decimal: char,
 }
 
 /// (JD22) the most tab stops a Tabs row is read with ([MS-VSDX]: index up to 59)
@@ -645,7 +646,7 @@ pub fn tab_stops(doc: &crate::document::Document, sheet: SheetRef, tp: u32) -> V
     out
 }
 
-/// (JD22) where a tab at pen x (from the text block's edge) goes: the first stop past x
+/// (JD22) where a tab at pen x (from the block's inner edge) goes: the first stop past x
 /// (`seg(sep)`: the width of the text after the tab, up to `sep` when given), else the next
 /// default stop
 pub(crate) fn tab_target(x: f64, tabs: &TabSet, seg: &mut dyn FnMut(Option<char>) -> f64) -> f64 {
@@ -654,7 +655,7 @@ pub(crate) fn tab_target(x: f64, tabs: &TabSet, seg: &mut dyn FnMut(Option<char>
             let w = match al {
                 1 => seg(None) * 0.5,
                 2 => seg(None),
-                3 => seg(Some('.')),
+                3 => seg(Some(tabs.decimal)),
                 4 => seg(Some(',')),
                 _ => 0.0,
             };
@@ -688,8 +689,8 @@ fn wrap(m: &mut dyn Measure, toks: Vec<Tok>, pf: &ParaFmt, inner_w: f64, tabs: &
     let mut lines = Vec::new();
     let mut cur = Line { toks: Vec::new(), width: 0.0, height: 0.0, ascent: 0.0, first: true };
     let avail = |first: bool| (inner_w - pf.ind_left - pf.ind_right - if first { pf.ind_first } else { 0.0 }).max(0.0);
-    // where a line's text starts, from the text block's edge
-    let start = |first: bool| tabs.margin + pf.ind_left + if first { pf.ind_first } else { 0.0 };
+    // where a line's text starts, from the block's inner edge (inside its left margin)
+    let start = |first: bool| pf.ind_left + if first { pf.ind_first } else { 0.0 };
     let mut toks = toks;
     for i in 0..toks.len() {
         if toks[i].text.contains('\t') {

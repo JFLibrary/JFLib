@@ -60419,7 +60419,8 @@ strings, NURBS(...) and POLYLINE(...) results, "1.#INF".
 - **`fn parse(text: &str, unit: Option<Unit>, strings: &mut Strings) -> Value`**
   V as the file writes it with its unit U: a finite number parses to Num, everything else
   stays text -- also every value of a STR or GUID cell and of an unknown unit ("007" is a
-  serial number there, not 7)
+  serial number there, not 7); (JD22) a DATE cell's "2026-12-02T20:19:56" is the number of
+  days it stands for (field::iso_date; any other spelling stays text and is written as it was)
 - **`fn num(self) -> Option<f64>`**
   the number, if the value is one
 - **`fn text(self) -> Option<Sym>`**
@@ -62530,6 +62531,15 @@ DAYS_EN: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", ..
 
 - **`fn ole_days(year: i64, month: u32, day: u32, hour: u32, min: u32, sec: u32) -> f64`**
   the days since 30 December 1899 of a date and time (Visio's date values)
+
+- **`fn date_iso(days: f64) -> Option<String>`**
+  (JD22) a date and time as Visio writes it into V of a cell with U="DATE", to the second:
+  "2026-12-02T20:19:56" (None outside the years 1 .. 9999).  Visio 16 takes a plain number there
+  for 0, 30 December 1899
+
+- **`fn iso_date(text: &str) -> Option<f64>`**
+  (JD22) the days of a date in exactly that spelling (None: any other, so that a value read and
+  written again is the same text)
 
 - **`fn civil(days: f64) -> (i64, u32, u32, u32, u32, u32, u32)`**
   a date value as (year, month, day, hour, minute, second, weekday with Sunday 0)
@@ -66119,13 +66129,14 @@ the way VerticalAlign says.
 (JD22, SS-08, TX-10) Tab stops: a Tabs row holds pairs of cells Position<n> and
 Alignment<n> ([MS-VSDX] 2.2.8.3: "Position#" and "Alignment#"; read whatever n, in the
 order of n; Visio 16 counts from 0: it takes a row that starts at 1 for one with a stop at 0
-before it).  Position is relative to the edge of the shape's text block ([MS-VSDX]
-2.4.4.262) in page units, Alignment 0 left, 1 centre, 2 right, 3 decimal (on '.'), 4 comma
-(on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
+before it).  Position counts from the block's inner edge, inside its left margin, in page
+units (Visio 16's drawing to 0.01 mm; [MS-VSDX] 2.4.4.262 says the edge of the text block),
+Alignment 0 left, 1 centre, 2 right, 3 decimal (on the place's decimal sign, doc.fields), 4
+comma (on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
 tab there, a centre stop centres it there, a right stop ends it there, a decimal / comma stop
-puts its first '.' / ',' there (none: as a right stop); the text after the tab is what
+puts its first one there (none: as a right stop); the text after the tab is what
 follows up to the next tab or the line's end.  Past the last stop the default stops
-(DefaultTabStop, 0.5 in) go on, also counted from the text block's edge.  A run ends at a
+(DefaultTabStop, 0.5 in) go on, also counted from there (assumed).  A run ends at a
 tab (the drawing side draws a run's text in one piece).
 ```
 

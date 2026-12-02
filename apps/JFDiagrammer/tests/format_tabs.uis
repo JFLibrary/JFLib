@@ -1,7 +1,7 @@
 #!args --no-system-fonts
 # JFDiagrammer, JD22 format: tab stops and the text ruler (SS-08, TX-10).  Editing a text, Tab
 # types a tab; the text ruler (off at first, as in Visio; Textwerkzeuge › Absatz › Textlineal
-# turns it on) over the box (0 at the text block's edge, mm): a click sets a stop
+# turns it on) over the box (0 at the block's inner edge, mm): a click sets a stop
 # of the selector's kind, a click on the selector steps the kind, dragging a stop off removes
 # it.  The dialog Text › Tabstopps shows the stops; Hinzufügen with a position and Rechts, OK;
 # opened again, both are there.  Golden image: "a", "b" and "c" at their stops.
@@ -18,14 +18,14 @@ key tab
 type "c"
 expect box:"Textlineal" missing
 cmd 8770
-expect box:"Textlineal" rect 381 303 319 18
-# a left stop at 40 mm (2.5 px a mm from x 399)
-click 499,312
+expect box:"Textlineal" rect 385 303 312 18
+# a left stop at 40 mm (2.5 px a mm from x 403)
+click 503,312
 # the selector: centre; a centre stop at 80 mm
 click 390,312
-click 600,312
+click 604,312
 # the stop at 40 mm dragged off
-drag 499,316 499,370
+drag 503,316 503,370
 key esc
 expect box:"Textlineal" missing
 click 550,375

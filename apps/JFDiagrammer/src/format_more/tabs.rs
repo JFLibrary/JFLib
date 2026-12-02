@@ -49,7 +49,7 @@ pub(crate) struct State {
     ruler: TabRulerState,
     /// the kind a click on the ruler sets
     kind: u8,
-    /// the text the zero belongs to (its shape key) and the zero (inches from the block's edge)
+    /// the text the zero belongs to (its shape key) and the zero (inches from the block's inner edge)
     zero_key: u64,
     zero: f32,
     dlg: Dlg,
@@ -59,7 +59,7 @@ pub(crate) struct State {
 #[derive(Default, Clone)]
 struct Dlg {
     shapes: Vec<ShapeRef>,
-    /// (inches from the text block's edge, alignment), by position
+    /// (inches from the text block's inner edge, alignment), by position
     stops: Vec<(f64, u32)>,
     stops0: Vec<(f64, u32)>,
     pick: i32,
@@ -150,10 +150,13 @@ pub(crate) fn ruler(app: &mut Diagrammer, ui: &mut Ui) {
     let top = n("TxtPinY", h * 0.5) - n("TxtLocPinY", th * 0.5) + th;
     let m = doc.page_xform(s);
     let vp = app.canvas.vp;
-    let a = vp.to_screen(geo.world(m.apply([left, top])));
-    let b = vp.to_screen(geo.world(m.apply([left + tw, top])));
+    // the stops count from inside the margins (as Visio 16), the ruler lies over that part
+    let (ml, mr) = (n("LeftMargin", 0.0).max(0.0), n("RightMargin", 0.0).max(0.0));
+    let iw = (tw - ml - mr).max(0.0);
+    let a = vp.to_screen(geo.world(m.apply([left + ml, top])));
+    let b = vp.to_screen(geo.world(m.apply([left + ml + iw, top])));
     let len = diagram_core::formula::math::sqrt(((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) as f64);
-    let paper = tw * geo.scale;
+    let paper = iw * geo.scale;
     if !(len > 8.0 && paper > 0.0) {
         return;
     }

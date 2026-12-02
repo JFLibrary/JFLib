@@ -387,3 +387,26 @@ fn short_and_long_dates_and_bare_date_pictures() {
     // a number's picture is still a number's
     assert_eq!(format(&Shown::Num(2.5, None), "0.00", &env), "2.50");
 }
+
+// (JD22) dates in V of a cell with U="DATE", there and back
+#[test]
+fn iso_dates_there_and_back() {
+    for t in ["2026-12-02T20:19:56", "1899-12-30T00:00:00", "1601-01-01T23:59:59", "9999-12-31T23:59:59", "0001-01-01T00:00:00", "2024-02-29T12:00:01"] {
+        let x = iso_date(t).unwrap_or_else(|| panic!("{t}"));
+        assert_eq!(date_iso(x).as_deref(), Some(t));
+    }
+    assert_eq!(iso_date("1899-12-30T00:00:00"), Some(0.0));
+    assert_eq!(iso_date("2026-01-01T12:00:00"), Some(ole_days(2026, 1, 1, 12, 0, 0)));
+    for t in ["", "46357.375", "2026-12-02", "2026-12-02T20:19:56Z", "2026-12-02T20:19:5x", "2026-02-30T00:00:00", "2026-13-01T00:00:00", "2026-12-02T24:00:00", "2026-12-02 20:19:56"] {
+        assert_eq!(iso_date(t), None, "{t}");
+    }
+    for x in [f64::NAN, f64::INFINITY, -1.0e9, 1.0e9] {
+        assert_eq!(date_iso(x), None);
+    }
+    // a cell's value: a number for a date, the text as it is for any other unit or spelling
+    let mut doc = crate::Document::new(crate::DocKind::Drawing);
+    let v = Value::parse("2026-12-02T20:19:56", Some(Unit::Date), doc.strings_mut());
+    assert_eq!(v, Value::Num(iso_date("2026-12-02T20:19:56").unwrap()));
+    assert!(matches!(Value::parse("2026-12-02T20:19:56.5", Some(Unit::Date), doc.strings_mut()), Value::Text(_)));
+    assert!(matches!(Value::parse("2026-12-02T20:19:56", Some(Unit::Str), doc.strings_mut()), Value::Text(_)));
+}

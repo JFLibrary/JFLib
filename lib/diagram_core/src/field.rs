@@ -510,6 +510,33 @@ pub fn ole_days(year: i64, month: u32, day: u32, hour: u32, min: u32, sec: u32) 
     days as f64 + (hour as f64 * 3600.0 + min as f64 * 60.0 + sec as f64) / 86_400.0
 }
 
+/// (JD22) a date and time as Visio writes it into V of a cell with U="DATE", to the second:
+/// "2026-12-02T20:19:56" (None outside the years 1 .. 9999).  Visio 16 takes a plain number there
+/// for 0, 30 December 1899
+pub fn date_iso(days: f64) -> Option<String> {
+    if !(-693_593.0..2_958_466.0).contains(&days) {
+        return None;
+    }
+    let (y, mo, d, h, mi, s, _) = civil(days);
+    (1..=9999).contains(&y).then(|| alloc::format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}"))
+}
+
+/// (JD22) the days of a date in exactly that spelling (None: any other, so that a value read and
+/// written again is the same text)
+pub fn iso_date(text: &str) -> Option<f64> {
+    let b = text.as_bytes();
+    let n = |r: core::ops::Range<usize>| b.get(r).filter(|x| x.iter().all(u8::is_ascii_digit)).map(|x| x.iter().fold(0u32, |v, c| v * 10 + (c - b'0') as u32));
+    if b.len() != 19 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let (mo, d, h, mi, s) = (n(5..7)?, n(8..10)?, n(11..13)?, n(14..16)?, n(17..19)?);
+    if !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || s > 59 {
+        return None;
+    }
+    let x = ole_days(n(0..4)? as i64, mo, d, h, mi, s);
+    (date_iso(x).as_deref() == Some(text)).then_some(x)
+}
+
 /// a date value as (year, month, day, hour, minute, second, weekday with Sunday 0)
 pub fn civil(days: f64) -> (i64, u32, u32, u32, u32, u32, u32) {
     let mut d = math::floor(days) as i64;

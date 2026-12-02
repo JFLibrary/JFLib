@@ -139,8 +139,14 @@ fn jd22_group_casts_one_shadow() {
 /// a 4 x 1 inch shape with the text, no margins, left aligned, 12 pt (ApproxMeasure: half an
 /// em per character), with the Tabs row 0 of (position, alignment)
 fn tab_runs(text: &str, stops: &[(f64, f64)], default: Option<f64>) -> Vec<TextRun> {
+    tab_runs_in(text, stops, default, 0.0, '.')
+}
+
+// with a left margin and the place's decimal sign
+fn tab_runs_in(text: &str, stops: &[(f64, f64)], default: Option<f64>, margin: f64, decimal: char) -> Vec<TextRun> {
     let (mut doc, page) = new_doc();
-    let mut cells: Vec<(&str, f64)> = alloc::vec![("LeftMargin", 0.0), ("RightMargin", 0.0), ("TopMargin", 0.0), ("BottomMargin", 0.0)];
+    doc.fields.decimal = decimal;
+    let mut cells: Vec<(&str, f64)> = alloc::vec![("LeftMargin", margin), ("RightMargin", 0.0), ("TopMargin", 0.0), ("BottomMargin", 0.0)];
     if let Some(d) = default {
         cells.push(("DefaultTabStop", d));
     }
@@ -197,6 +203,24 @@ fn jd22_tab_stops_of_all_kinds() {
     assert!((x_of(&r, "125") - (2.5 - 3.0 * CH)).abs() < 1e-9, "{r:?}");
 }
 
+// Visio 16 (2026-12-02): a stop at 20 mm in a block with a margin of 4 pt starts the text at 20 mm
+// plus 4 pt; a decimal stop on a German system takes the comma ("12.5" ends at the stop)
+#[test]
+fn jd22_tab_stops_count_from_the_inner_edge_and_take_the_places_decimal_sign() {
+    let m = 4.0 / 72.0;
+    for (stops, text, find, at) in [
+        (&[(1.0, 0.0)][..], "a	b", "b", 1.0 + m),
+        (&[(2.0, 2.0)][..], "a	bbb", "bbb", 2.0 + m - 3.0 * CH),
+        (&[][..], "a	b", "b", 0.5 + m),
+        (&[(2.5, 3.0)][..], "a	12.5", "12.5", 2.5 + m - 4.0 * CH),
+        (&[(2.5, 3.0)][..], "a	12,5", "12,5", 2.5 + m - 2.0 * CH),
+        (&[(2.5, 4.0)][..], "a	12,5", "12,5", 2.5 + m - 2.0 * CH),
+    ] {
+        let r = tab_runs_in(text, stops, None, m, ',');
+        assert!((x_of(&r, find) - at).abs() < 1e-9, "{text:?} {r:?}");
+    }
+}
+
 #[test]
 fn jd22_tab_stops_in_order_then_defaults() {
     // two stops given out of order, then the default stops (0.75) past the last
@@ -204,7 +228,7 @@ fn jd22_tab_stops_in_order_then_defaults() {
     assert!((x_of(&r, "b") - 1.0).abs() < 1e-9, "{r:?}");
     assert!((x_of(&r, "c") - 2.0).abs() < 1e-9, "{r:?}");
     assert!((x_of(&r, "d") - 2.25).abs() < 1e-9, "{r:?}");
-    // no stops: the default stops from the text block's edge
+    // no stops: the default stops from the block's inner edge
     let r = tab_runs("a\tb", &[], None);
     assert!((x_of(&r, "b") - 0.5).abs() < 1e-9, "{r:?}");
     // a centre stop too close to the pen: the text stays where the pen is
