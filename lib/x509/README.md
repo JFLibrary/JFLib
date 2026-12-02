@@ -41,12 +41,13 @@ It has no I/O and no clock; the caller passes the time.
 Checked against x509-limbo and Wycheproof's ECDSA DER cases
 ([docs/EXTERNAL_SUITES.md](https://github.com/JFLibrary/JFLib/blob/main/docs/EXTERNAL_SUITES.md)).
 
-## What's new in 0.3.0
+## What's new in 0.2.2
 
-The crate is new: netio's certificate code on its own, which netpkt now uses as well instead of
-a parser of its own. Since x509-limbo it processes name constraints for every name form and
-applies them to intermediates too, and refuses short RSA keys, malformed subject alternative
-names and non-minimal ECDSA signatures. Everything is in the
+The crate is new: netio's certificate code on its own, which netpkt now uses as well instead of a
+parser of its own. It processes name constraints for every name form and applies them to
+intermediates too, and refuses short RSA keys, malformed subject alternative names and non-minimal
+ECDSA signatures. New are `PrivateKey` (Ed25519, ECDSA and RSA), `ocsp`, `check_leaf` and
+`verify_path`. Everything is in the
 [changelog](https://docs.rs/crate/jflib-x509/latest/source/CHANGELOG.md).
 
 ## Not here

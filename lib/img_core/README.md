@@ -97,7 +97,7 @@ may fill at once, and the result does not depend on how the rows were split.
 ## Compression
 
 DEFLATE, zlib, gzip, CRC-32 and Adler-32 live in [`jflib-compress`](https://crates.io/crates/jflib-compress)
-since 0.3, as `compress::deflate`, `compress::zlib`, `compress::gzip` and `compress::{crc32,
+since 0.2.2, as `compress::deflate`, `compress::zlib`, `compress::gzip` and `compress::{crc32,
 adler32}`. The modules `inflate`, `deflate`, `gzip` and `checksum` stay here with their calls and
 error codes of before, for the codecs and for code written against them; they give the same bytes.
 
@@ -124,11 +124,13 @@ img_all::use_all_codecs();                        // or use_core_codecs(): PNG, 
 transforms; an app's runtime passes the platform's worker pool. Without one everything runs on
 the calling thread and gives the same bytes.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-img-core/latest/source/CHANGELOG.md) says the
-same.
+`icc_cms` transforms colours between ICC profiles of every device space, `JDF_RAW_CMYK` gives a CMYK
+JPEG's samples as stored, and `IMGF_JP2` and `IMGF_JBIG2` are the slots of the two new formats.
+`inflate`, `deflate`, `gzip` and `checksum` call `jflib-compress`; the tables `CLORDER`, `LBASE`,
+`LEXT`, `DBASE`, `DEXT` and `rev16` of `inflate` are gone with the code. Everything is in the
+[changelog](https://docs.rs/crate/jflib-img-core/latest/source/CHANGELOG.md).
 
 ## Documentation
 

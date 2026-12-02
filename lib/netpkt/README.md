@@ -81,11 +81,15 @@ Android included. The blocking clients and servers on real sockets (HTTP, TLS, S
 [`jflib-netio`](https://crates.io/crates/jflib-netio), the EAP methods as state machines in
 [`jflib-eapm`](https://crates.io/crates/jflib-eapm).
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Mail headers and the FTP, SMTP, POP3 and IMAP command builders no longer let CR, LF or NUL start a
-new header field or command (header and command injection), and IMAP `tokens` nests lists at most 64
-deep. Everything is in the
+**Breaking:** `x509` is the crate `jflib-x509` (`CertSpec` is `CertBuilder`, `Cert::key` a `PubKey`,
+`fingerprint` a text), and `dns::RData` is `#[non_exhaustive]` with variants for the new record
+types.
+
+New are `dnssec`, the checks of DNSSEC without I/O, and `psl`, the Public Suffix List, which cookies
+are checked against. `ssh` uses OpenSSH's strict key exchange against the Terrapin attack, and
+`radius` compares in constant time. Everything is in the
 [changelog](https://docs.rs/crate/jflib-netpkt/latest/source/CHANGELOG.md).
 
 ## Documentation

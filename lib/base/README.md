@@ -70,15 +70,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::base`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-`Settings` and `Ini` write what they read back: `set`, `set_at` and `reset` report whether the value
-or the file changed, a reset removes every line of the key, and a line longer than 64 KiB is refused
-instead of turning into a malformed line. Fixes in `xml::parse` (a `]]>` in an attribute value, the
-XML declaration, namespace prefixes, the memory namespace URIs took), `pattern::Regex` (zero
-intervals, a budget for compiling, limits for nesting and repetitions), `metrics::Window` and
-`hashring::Ring::shares`. Everything is in the
-[changelog](https://docs.rs/crate/jflib-base/latest/source/CHANGELOG.md).
+`xml` and `encoding` live in `jflib-formats` now and are re-exported here. `pattern::Regex` follows
+jumps and splits with a list instead of recursion, so a crafted pattern no longer uses up the stack.
+Everything is in the [changelog](https://docs.rs/crate/jflib-base/latest/source/CHANGELOG.md).
 
 ## Documentation
 

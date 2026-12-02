@@ -136,11 +136,13 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::compress`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-compress/latest/source/CHANGELOG.md) says the
-same.
+The crate now holds DEFLATE, zlib and gzip in both directions, Brotli, CRC-32 and Adler-32, which
+were in `img_core` and `img_jxl`. New are streams for every format with bounded memory, a Brotli
+encoder, Zstandard dictionaries and `lz4::compress_hc`; the Brotli decoder is 2.2 to 4.8 times as
+fast. Everything is in the
+[changelog](https://docs.rs/crate/jflib-compress/latest/source/CHANGELOG.md).
 
 ## Documentation
 
