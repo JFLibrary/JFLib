@@ -1,0 +1,167 @@
+"""mdns_check.py -- netio::mdns against Avahi (and the devices of the link).
+
+    python tools/mdns_check.py [--target linux]
+
+Needs build/<target>/coretest (python build_rs.py app coretest --target linux), avahi-daemon
+running and nss-mdns (getent resolves .local through Avahi).  avahi-utils (avahi-browse,
+avahi-publish) adds the checks marked [avahi-utils]; without it they are skipped.
+
+  host        coretest --mdns-tool resolve HOSTNAME.local against getent ahostsv4 (Avahi
+              answers for this host): the same IPv4 addresses
+  responder   coretest --mdns-tool publish (a Responder of its own) seen by Avahi: getent
+              resolves its host name to this computer's address; [avahi-utils] avahi-browse
+              resolves the service with its port and TXT
+  goodbye     once the Responder stops, Avahi no longer resolves its name
+  services    [avahi-utils] the service types coretest finds against avahi-browse -a
+  browse      [avahi-utils] per type: the instances both find, with their ports
+  conflict    [avahi-utils] avahi-publish holds a service name: coretest's Responder takes
+              "NAME (2)"
+"""
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class Tally:
+    def __init__(self):
+        self.ok, self.bad, self.skipped = 0, [], []
+
+    def check(self, label, cond, detail=""):
+        if cond:
+            self.ok += 1
+            print(f"  ok   {label}")
+        else:
+            self.bad.append(label)
+            print(f"  FAIL {label}" + (f": {detail}" if detail else ""))
+
+    def skip(self, label, why):
+        self.skipped.append(label)
+        print(f"  --   {label}: {why}")
+
+
+def tool(exe, *args, timeout=30):
+    r = subprocess.run([str(exe), "--mdns-tool", *args], capture_output=True, text=True, timeout=timeout)
+    return r.returncode, r.stdout.strip().splitlines()
+
+
+def getent_v4(name):
+    r = subprocess.run(["getent", "ahostsv4", name], capture_output=True, text=True, timeout=15)
+    return {ln.split()[0] for ln in r.stdout.splitlines() if ln.split()}
+
+
+def avahi_browse(service=None):
+    """avahi-browse -r -t -p (resolved, terminate, parsable) -> [(instance, type, host, address, port, txt)]"""
+    args = ["avahi-browse", "-r", "-t", "-p"] + (["-a"] if service is None else [service])
+    r = subprocess.run(args, capture_output=True, text=True, timeout=30)
+    out = []
+    for ln in r.stdout.splitlines():
+        f = ln.split(";")
+        # =;iface;proto;name;type;domain;host;address;port;txt
+        if len(f) >= 10 and f[0] == "=":
+            out.append((unescape(f[3]), f[4], f[6], f[7], int(f[8]), f[9]))
+    return out
+
+
+def unescape(s):
+    """avahi-browse -p escapes a name's bytes as \\DDD"""
+    out, i = bytearray(), 0
+    b = s.encode()
+    while i < len(b):
+        if b[i] == 0x5C and i + 3 < len(b) + 1 and b[i + 1:i + 4].isdigit():
+            out.append(int(b[i + 1:i + 4]))
+            i += 4
+        else:
+            out.append(b[i])
+            i += 1
+    return out.decode("utf-8", "replace")
+
+
+def publish(exe, host, inst, ty, port, txt, ms):
+    """coretest's Responder in the background -> (process, its first line: READY NAME\\tHOST)"""
+    p = subprocess.Popen([str(exe), "--mdns-tool", "publish", host, inst, ty, str(port), *txt, "--ms", str(ms)],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    line = p.stdout.readline().strip()
+    return p, line
+
+
+def main():
+    target = sys.argv[sys.argv.index("--target") + 1] if "--target" in sys.argv else "linux"
+    exe = ROOT / "build" / target / ("coretest.exe" if target == "win" else "coretest")
+    if not exe.exists():
+        print(f"{exe} is missing: python build_rs.py app coretest --target {target}")
+        return 2
+    if not shutil.which("getent"):
+        print("getent is missing")
+        return 2
+    utils = bool(shutil.which("avahi-browse") and shutil.which("avahi-publish"))
+    t = Tally()
+    tag = uuid.uuid4().hex[:6]
+
+    print("host: coretest against Avahi (getent, nss-mdns)")
+    me = socket.gethostname().split(".")[0] + ".local"
+    code, ours = tool(exe, "resolve", me)
+    want = getent_v4(me)
+    got = {a for a in ours if "." in a and ":" not in a}
+    t.check(f"{me}: the IPv4 addresses Avahi gives ({sorted(want)})", bool(want) and got == want, f"coretest {sorted(got)}")
+
+    print("responder: coretest's Responder seen by Avahi")
+    host = f"jfcheck{tag}"
+    inst = f"JF Check {tag}"
+    p, line = publish(exe, host, inst, "_jftest._tcp", 4321, ["k=v", "flag"], 8000)
+    t.check("published (READY)", line.startswith("READY "), line)
+    resolved = getent_v4(f"{host}.local")
+    t.check(f"getent resolves {host}.local to this computer ({sorted(resolved)})", bool(resolved) and resolved <= getent_v4(me))
+    if utils:
+        seen = [x for x in avahi_browse("_jftest._tcp") if x[0] == inst]
+        t.check("avahi-browse resolves the service", bool(seen), str(seen))
+        t.check("avahi-browse: its port and TXT", any(x[4] == 4321 and '"k=v"' in x[5] and '"flag"' in x[5] for x in seen), str(seen))
+        t.check("avahi-browse: its host", any(x[2] == f"{host}.local" for x in seen), str(seen))
+    else:
+        t.skip("avahi-browse of the service", "avahi-utils not installed (sudo apt install avahi-utils)")
+
+    print("goodbye")
+    p.wait(timeout=30)
+    time.sleep(1.5)
+    t.check(f"{host}.local gone after the goodbye", not getent_v4(f"{host}.local"))
+
+    if not utils:
+        for what in ("services", "browse", "conflict"):
+            t.skip(what, "avahi-utils not installed (sudo apt install avahi-utils)")
+    else:
+        print("services: coretest against avahi-browse -a")
+        theirs = sorted({x[1] + ".local" for x in avahi_browse()})
+        code, ours = tool(exe, "services", "--ms", "3000")
+        t.check(f"the service types ({len(theirs)} of Avahi)", set(theirs) <= set(ours), f"only Avahi: {sorted(set(theirs) - set(ours))}")
+        print("browse: the instances of each type")
+        for ty in theirs[:12]:
+            a = {(x[0], x[4]) for x in avahi_browse(ty.removesuffix(".local"))}
+            code, lines = tool(exe, "browse", ty, "--ms", "2500")
+            b = {(ln.split("\t")[0], int(ln.split("\t")[1])) for ln in lines if ln.count("\t") >= 4}
+            t.check(f"{ty}: {len(a)} instances", a <= b, f"only Avahi: {sorted(a - b)}")
+        print("conflict: a name avahi-publish holds")
+        held = subprocess.Popen(["avahi-publish", "-s", f"JF Conflict {tag}", "_jftest._tcp", "1111"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(2.5)
+        try:
+            p, line = publish(exe, f"jfconf{tag}", f"JF Conflict {tag}", "_jftest._tcp", 2222, [], 1000)
+            t.check("coretest's Responder takes NAME (2)", line.startswith(f"READY JF Conflict {tag} (2)."), line)
+            p.wait(timeout=30)
+        finally:
+            held.terminate()
+            held.wait(timeout=10)
+
+    total = t.ok + len(t.bad)
+    print(f"mdns_check: {t.ok} of {total} the same" + (f", {len(t.skipped)} skipped" if t.skipped else "")
+          + (f"; different: {', '.join(t.bad)}" if t.bad else ""))
+    return 1 if t.bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

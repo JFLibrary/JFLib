@@ -1,0 +1,1029 @@
+// engine -- mDNS (RFC 6762) and the records of DNS-SD (RFC 6763) without I/O: what a responder
+// says and when, what a querier asks and what it heard.  The owner feeds it the datagrams it
+// receives (with the interface they came in on) and the time, and sends what poll returns;
+// mdns::run does that with plat's sockets, coretest drives two engines on one simulated link.
+//
+// Responder (section 8, 9, 10):
+//   - a registration (Service) gives a PTR from the service type to the instance, one from
+//     _services._dns-sd._udp.local to the type, one per subtype (shared records, 75 minutes),
+//     SRV and TXT at the instance (unique, 2 minutes and 75 minutes); the host's A / AAAA records
+//     come from the interface a question came in on (unique, 2 minutes)
+//   - unique names are probed three times, 250 ms apart, after 0-250 ms (a QU question of type
+//     ANY with the proposed records in the authority section); an answer for the name during
+//     probing is a conflict: the instance becomes "NAME (2)", the host "NAME-2", and probing
+//     starts again.  Simultaneous probes are settled by comparing the authority records (8.2):
+//     the lexicographically later wins, the loser probes again after a second; identical
+//     records are no conflict (the same host, another program of it, the looped-back probe)
+//   - then announced twice, a second apart (cache-flush bit on the unique records)
+//   - questions are answered with the records that match: a query from a port other than 5353
+//     with a unicast reply that repeats the id and the question, TTLs at most 10 s, no
+//     cache-flush bit (6.7); a QU question by unicast; else by multicast, at once when every
+//     answer is unique, after 20-120 ms otherwise (6); records the query lists as known answers
+//     with at least half their TTL are left out (7.1); a record goes by multicast on an
+//     interface at most once a second (a probe's defence: 250 ms)
+//   - additional records: after a PTR the instance's SRV and TXT and the host's addresses, after
+//     an SRV the target's addresses (RFC 6763 12)
+//   - a unique record of ours heard with other data after probing is a conflict too (9): it is
+//     probed again; an address of this host counts as ours (Avahi or mDNSResponder of the same
+//     host announce its name with the same addresses)
+//   - unregister: the records with TTL 0 (goodbye, 10.1)
+// Querier (5.2, 7, 10):
+//   - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
+//     records of the cache that answer it and have more than half their TTL left (known
+//     answers); asked again at 80 % of an answer's TTL
+//   - every record heard is cached per interface until its TTL runs out; TTL 0 or a newer record
+//     of the same name and type with the cache-flush bit end it a second later (10.1, 10.2)
+//   - events: a record an ask matches came or went
+//
+// Times are milliseconds of the owner's clock.  Datagrams from addresses not on the link of the
+// interface they came in on are the owner's to drop (11); the engine takes what it is given.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use netpkt::dns::{self as wire, Header, Message, Question, RData, Rr, CLASS_IN, OPCODE_QUERY, TYPE_A, TYPE_AAAA, TYPE_ANY, TYPE_PTR, TYPE_SRV, TYPE_TXT};
+use netpkt::Ipv4;
+use netpkt::Ipv6;
+use plat::net::{Interface, IpAddr, SocketAddr};
+
+/// the mDNS port
+pub const PORT: u16 = 5353;
+/// the TTL of records that hold a host name (A, AAAA, SRV; RFC 6762 10)
+pub const TTL_HOST: u32 = 120;
+/// the TTL of the other records (PTR, TXT)
+pub const TTL_OTHER: u32 = 4500;
+/// the TTL of a unicast reply to a legacy query (6.7)
+pub const TTL_LEGACY: u32 = 10;
+/// the largest datagram the engine sends (an Ethernet MTU less the headers)
+pub const MAX_PACKET: usize = 1440;
+/// the services of the link (RFC 6763 9)
+pub const SERVICES: &str = "_services._dns-sd._udp.local";
+/// the cache-flush bit of a record's class, the unicast-response bit of a question's (18.12, 18.13)
+const TOP: u16 = 0x8000;
+/// at most this many records cached, asks, registrations
+const MAX_CACHE: usize = 4096;
+const MAX_PENDING: usize = 256;
+
+/// a service to announce (DNS-SD): instance "My Printer", type "_ipp._tcp", port, TXT strings
+/// ("key=value", "flag"; none: the one empty string RFC 6763 6.1 wants), subtypes ("_color")
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Service {
+    pub instance: String,
+    pub service: String,
+    pub port: u16,
+    pub txt: Vec<Vec<u8>>,
+    pub subtypes: Vec<String>,
+}
+
+impl Service {
+    pub fn new(instance: &str, service: &str, port: u16) -> Service {
+        Service { instance: String::from(instance), service: String::from(service), port, txt: Vec::new(), subtypes: Vec::new() }
+    }
+
+    /// with a TXT entry key=value (value None: the key alone, a flag; RFC 6763 6.4)
+    pub fn txt(mut self, key: &str, value: Option<&[u8]>) -> Service {
+        let mut e = Vec::from(key.as_bytes());
+        if let Some(v) = value {
+            e.push(b'=');
+            e.extend_from_slice(v);
+        }
+        self.txt.push(e);
+        self
+    }
+
+    /// with a subtype ("_printer": found under _printer._sub.TYPE too)
+    pub fn subtype(mut self, s: &str) -> Service {
+        self.subtypes.push(String::from(s));
+        self
+    }
+}
+
+/// where a datagram goes
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum To {
+    /// the mDNS group of the family (224.0.0.251, ff02::fb) on the interface of this index
+    Group { iface: u32, v6: bool },
+    /// one address (a unicast reply), sent from port 5353 by the interface's family
+    Unicast(SocketAddr),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Out {
+    pub to: To,
+    pub data: Vec<u8>,
+}
+
+/// what the engine tells its owner
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Event {
+    /// a registration's name (or the host's: id 0) was taken by another: it is now this one
+    Renamed { id: u64, name: String },
+    /// a registration (or the host) passed its probes and was announced
+    Ready { id: u64, name: String },
+    /// a record an ask matches was heard on an interface (new, or new data)
+    Added { rr: Rr, iface: u32 },
+    /// one went away (goodbye, flushed, its TTL ran out)
+    Removed { rr: Rr, iface: u32 },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum State {
+    /// probes sent so far, when the next goes
+    Probing { sent: u8, next: u64 },
+    /// announcements sent so far, when the next goes
+    Announcing { sent: u8, next: u64 },
+    Ready,
+    /// no records (a host name the engine does not answer for)
+    Off,
+}
+
+struct Reg {
+    id: u64,
+    label: String,
+    /// "_ipp._tcp.local"
+    service: String,
+    subtypes: Vec<String>,
+    port: u16,
+    txt: Vec<Vec<u8>>,
+    /// the instance's full name
+    name: String,
+    attempt: u32,
+    state: State,
+}
+
+struct Ask {
+    id: u64,
+    name: String,
+    qtype: u16,
+    next: u64,
+    interval: u64,
+}
+
+struct Heard {
+    rr: Rr,
+    key: Vec<u8>,
+    iface: u32,
+    got: u64,
+    expires: u64,
+    requeried: bool,
+}
+
+struct Pending {
+    iface: u32,
+    v6: bool,
+    due: u64,
+    answers: Vec<Rr>,
+}
+
+pub struct Engine {
+    host: String,
+    host_label: String,
+    host_attempt: u32,
+    host_state: State,
+    ifaces: Vec<Interface>,
+    regs: Vec<Reg>,
+    asks: Vec<Ask>,
+    cache: Vec<Heard>,
+    pending: Vec<Pending>,
+    /// (record key, interface) -> when it last went by multicast
+    sent: Vec<(Vec<u8>, u32, u64)>,
+    out: Vec<Out>,
+    events: Vec<Event>,
+    rng: u64,
+    next_id: u64,
+}
+
+/// an instance's full name: its label (a dot or backslash in it escaped), the type, local
+pub fn instance_name(instance: &str, service: &str) -> String {
+    let mut l = String::new();
+    for c in instance.chars() {
+        if c == '.' || c == '\\' {
+            l.push('\\');
+        }
+        l.push(c);
+    }
+    format!("{}.{}", l, local(service))
+}
+
+/// a name under local ("_ipp._tcp" -> "_ipp._tcp.local"; one that ends in .local stays)
+pub fn local(name: &str) -> String {
+    let n = name.trim_end_matches('.');
+    if n.eq_ignore_ascii_case("local") || n.to_ascii_lowercase().ends_with(".local") { String::from(n) } else { format!("{}.local", n) }
+}
+
+/// a name as its labels on the wire, ASCII in lower case (escapes undone: "JF\032Test" is
+/// "JF Test"; the other bytes as they are, RFC 6762 16): how names compare
+fn canon(n: &str) -> Vec<u8> {
+    match wire::labels(n.trim_end_matches('.')) {
+        Some(ls) => {
+            let mut v = Vec::new();
+            for l in ls {
+                v.push(l.len() as u8);
+                v.extend(l.iter().map(|c| c.to_ascii_lowercase()));
+            }
+            v
+        }
+        None => n.bytes().map(|c| c.to_ascii_lowercase()).collect(),
+    }
+}
+
+/// whether two names are the same (by their labels, see canon)
+pub fn same_name(a: &str, b: &str) -> bool {
+    canon(a) == canon(b)
+}
+
+/// a record's identity: name, type, class without the cache-flush bit, data
+fn key(r: &Rr) -> Vec<u8> {
+    let mut k = canon(&r.name);
+    k.push(0);
+    k.extend_from_slice(&r.rtype.to_be_bytes());
+    k.extend_from_slice(&(r.class & !TOP).to_be_bytes());
+    k.extend(wire::rdata_wire(r).unwrap_or_default());
+    k
+}
+
+fn answers(r: &Rr, name: &str, qtype: u16) -> bool {
+    same_name(&r.name, name) && (qtype == TYPE_ANY || r.rtype == qtype)
+}
+
+impl Engine {
+    /// an engine for this host name ("thinkpad" or "thinkpad.local"; None: no host records, a
+    /// querier only) on these interfaces; seed: its random numbers (delays, ids)
+    pub fn new(host: Option<&str>, ifaces: Vec<Interface>, seed: u64) -> Engine {
+        let label = host.map(|h| String::from(h.trim_end_matches('.').trim_end_matches(".local").split('.').next().unwrap_or(h))).unwrap_or_default();
+        Engine {
+            host: if label.is_empty() { String::new() } else { format!("{}.local", label) },
+            host_label: label,
+            host_attempt: 1,
+            host_state: State::Off,
+            ifaces,
+            regs: Vec::new(),
+            asks: Vec::new(),
+            cache: Vec::new(),
+            pending: Vec::new(),
+            sent: Vec::new(),
+            out: Vec::new(),
+            events: Vec::new(),
+            rng: seed | 1,
+            next_id: 1,
+        }
+    }
+
+    /// the host name the engine answers for ("" none)
+    pub fn host(&self) -> &str {
+        &self.host
+    }
+
+    /// the interfaces it works on (from the owner: up, multicast, not the loopback)
+    pub fn interfaces(&self) -> &[Interface] {
+        &self.ifaces
+    }
+
+    /// new interfaces (addresses came or went): what is announced is announced again
+    pub fn set_interfaces(&mut self, ifaces: Vec<Interface>, now: u64) {
+        if ifaces == self.ifaces {
+            return;
+        }
+        self.ifaces = ifaces;
+        if self.host_state == State::Ready {
+            self.host_state = State::Announcing { sent: 0, next: now };
+        }
+        for r in self.regs.iter_mut().filter(|r| r.state == State::Ready) {
+            r.state = State::Announcing { sent: 0, next: now };
+        }
+    }
+
+    fn random(&mut self, lo: u64, hi: u64) -> u64 {
+        // xorshift64
+        self.rng ^= self.rng << 13;
+        self.rng ^= self.rng >> 7;
+        self.rng ^= self.rng << 17;
+        lo + self.rng % (hi - lo + 1)
+    }
+
+    // ------------------------------------------------------------ registrations
+
+    /// announce a service (its host: this engine's) -> its id; Event::Ready when it is
+    /// announced, Event::Renamed when its name was taken
+    pub fn register(&mut self, s: &Service, now: u64) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        let service = local(&s.service);
+        let delay = self.random(0, 250);
+        self.regs.push(Reg {
+            id,
+            label: s.instance.clone(),
+            name: instance_name(&s.instance, &service),
+            service,
+            subtypes: s.subtypes.clone(),
+            port: s.port,
+            txt: if s.txt.is_empty() { alloc::vec![Vec::new()] } else { s.txt.clone() },
+            attempt: 1,
+            state: State::Probing { sent: 0, next: now + delay },
+        });
+        if self.host_state == State::Off && !self.host.is_empty() {
+            let delay = self.random(0, 250);
+            self.host_state = State::Probing { sent: 0, next: now + delay };
+        }
+        id
+    }
+
+    /// withdraw a service: its records go out with TTL 0 (goodbye)
+    pub fn unregister(&mut self, id: u64, now: u64) {
+        let Some(i) = self.regs.iter().position(|r| r.id == id) else { return };
+        let r = self.regs.remove(i);
+        if matches!(r.state, State::Ready | State::Announcing { .. }) {
+            let mut recs: Vec<Rr> = self.reg_records(&r).into_iter().map(|(rr, _)| rr).collect();
+            for x in recs.iter_mut() {
+                x.ttl = 0;
+            }
+            for (iface, v6) in self.links() {
+                self.send_records(&recs, To::Group { iface, v6 }, now);
+            }
+        }
+    }
+
+    /// what a registration is called now (it changes after a conflict); id 0: the host
+    pub fn name(&self, id: u64) -> Option<String> {
+        if id == 0 {
+            return (!self.host.is_empty()).then(|| self.host.clone());
+        }
+        self.regs.iter().find(|r| r.id == id).map(|r| r.name.clone())
+    }
+
+    /// whether a registration (id 0: the host) passed its probes and was announced
+    pub fn ready(&self, id: u64) -> bool {
+        if id == 0 {
+            return self.host_state == State::Ready;
+        }
+        self.regs.iter().any(|r| r.id == id && r.state == State::Ready)
+    }
+
+    /// the goodbyes of everything announced (before the owner stops)
+    pub fn goodbye_all(&mut self, now: u64) -> Vec<Out> {
+        let ids: Vec<u64> = self.regs.iter().map(|r| r.id).collect();
+        for id in ids {
+            self.unregister(id, now);
+        }
+        if matches!(self.host_state, State::Ready | State::Announcing { .. }) {
+            for (iface, v6) in self.links() {
+                let mut recs = self.host_records(iface, v6);
+                for x in recs.iter_mut() {
+                    x.ttl = 0;
+                }
+                self.send_records(&recs, To::Group { iface, v6 }, now);
+            }
+            self.host_state = State::Off;
+        }
+        core::mem::take(&mut self.out)
+    }
+
+    fn reg_records(&self, r: &Reg) -> Vec<(Rr, bool)> {
+        let mut v = alloc::vec![
+            (Rr::new(&r.service, TTL_OTHER, RData::Ptr(r.name.clone())), false),
+            (Rr::new(SERVICES, TTL_OTHER, RData::Ptr(r.service.clone())), false),
+        ];
+        for st in &r.subtypes {
+            v.push((Rr::new(&format!("{}._sub.{}", st, r.service), TTL_OTHER, RData::Ptr(r.name.clone())), false));
+        }
+        v.push((Rr::new(&r.name, TTL_HOST, RData::Srv { priority: 0, weight: 0, port: r.port, target: self.host.clone() }), true));
+        v.push((Rr::new(&r.name, TTL_OTHER, RData::Txt(r.txt.clone())), true));
+        v
+    }
+
+    /// the host's addresses on an interface (of the family of the link the question came by,
+    /// and of the other: an AAAA may answer over IPv4)
+    fn host_records(&self, iface: u32, _v6: bool) -> Vec<Rr> {
+        let Some(i) = self.ifaces.iter().find(|i| i.index == iface) else { return Vec::new() };
+        i.addrs
+            .iter()
+            .map(|(a, _)| match a {
+                IpAddr::V4(b) => Rr::new(&self.host, TTL_HOST, RData::A(Ipv4(*b))),
+                IpAddr::V6(b) => Rr::new(&self.host, TTL_HOST, RData::Aaaa(Ipv6(*b))),
+            })
+            .collect()
+    }
+
+    /// every address of this host (a record of another responder with one of them is ours)
+    fn own_address(&self, r: &Rr) -> bool {
+        let ip = match &r.data {
+            RData::A(a) => IpAddr::V4(a.0),
+            RData::Aaaa(a) => IpAddr::V6(a.0),
+            _ => return false,
+        };
+        self.ifaces.iter().any(|i| i.addrs.iter().any(|(a, _)| *a == ip))
+    }
+
+    /// the records the engine answers with on an interface: (record, unique), only names past
+    /// their probes
+    fn answerable(&self, iface: u32, v6: bool) -> Vec<(Rr, bool)> {
+        let mut v = Vec::new();
+        if matches!(self.host_state, State::Ready | State::Announcing { .. }) {
+            v.extend(self.host_records(iface, v6).into_iter().map(|r| (r, true)));
+        }
+        for r in self.regs.iter().filter(|r| matches!(r.state, State::Ready | State::Announcing { .. })) {
+            v.extend(self.reg_records(r));
+        }
+        v
+    }
+
+    /// the unique records of a name we probe or own on an interface, and whether it is probing
+    fn unique_of(&self, name: &str, iface: u32, v6: bool) -> Option<(Vec<Rr>, bool)> {
+        if !self.host.is_empty() && self.host_state != State::Off && same_name(name, &self.host) {
+            return Some((self.host_records(iface, v6), matches!(self.host_state, State::Probing { .. })));
+        }
+        let r = self.regs.iter().find(|r| same_name(name, &r.name))?;
+        Some((self.reg_records(r).into_iter().filter(|(_, u)| *u).map(|(r, _)| r).collect(), matches!(r.state, State::Probing { .. })))
+    }
+
+    /// (interface, IPv6) of the links to send on: each interface for each family it has
+    fn links(&self) -> Vec<(u32, bool)> {
+        let mut v = Vec::new();
+        for i in &self.ifaces {
+            if i.ipv4().is_some() {
+                v.push((i.index, false));
+            }
+            if i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))) {
+                v.push((i.index, true));
+            }
+        }
+        v
+    }
+
+    // ------------------------------------------------------------ conflicts
+
+    /// a name of ours is taken: a new one (instances "NAME (2)", hosts "NAME-2") and probing
+    /// again
+    fn conflict(&mut self, name: &str, now: u64) {
+        let delay = self.random(0, 250);
+        if !self.host.is_empty() && same_name(name, &self.host) && self.host_state != State::Off {
+            if matches!(self.host_state, State::Probing { .. }) {
+                self.host_attempt += 1;
+                self.host = format!("{}-{}.local", self.host_label, self.host_attempt);
+                // the SRV records follow the host
+                for r in self.regs.iter_mut().filter(|r| r.state == State::Ready) {
+                    r.state = State::Announcing { sent: 0, next: now };
+                }
+                self.events.push(Event::Renamed { id: 0, name: self.host.clone() });
+            }
+            self.host_state = State::Probing { sent: 0, next: now + delay };
+            return;
+        }
+        let Some(r) = self.regs.iter_mut().find(|r| same_name(name, &r.name)) else { return };
+        if matches!(r.state, State::Probing { .. }) {
+            r.attempt += 1;
+            r.name = instance_name(&format!("{} ({})", r.label, r.attempt), &r.service);
+            self.events.push(Event::Renamed { id: r.id, name: r.name.clone() });
+        }
+        r.state = State::Probing { sent: 0, next: now + delay };
+    }
+
+    /// RFC 6762 8.2: who wins two probes for one name -> Less: theirs is later (we lose), Equal:
+    /// the same records, Greater: ours wins
+    fn tie_break(ours: &[Rr], theirs: &[&Rr]) -> core::cmp::Ordering {
+        let sort = |v: &mut Vec<(u16, u16, Vec<u8>)>| v.sort();
+        let mut a: Vec<(u16, u16, Vec<u8>)> = ours.iter().map(|r| (r.class & !TOP, r.rtype, wire::rdata_wire(r).unwrap_or_default())).collect();
+        let mut b: Vec<(u16, u16, Vec<u8>)> = theirs.iter().map(|r| (r.class & !TOP, r.rtype, wire::rdata_wire(r).unwrap_or_default())).collect();
+        sort(&mut a);
+        sort(&mut b);
+        a.dedup();
+        b.dedup();
+        a.cmp(&b)
+    }
+
+    // ------------------------------------------------------------ the querier
+
+    /// ask for (name, type) until unask: queries as RFC 6762 5.2 times them; Event::Added and
+    /// Removed for the records that answer it -> its id
+    pub fn ask(&mut self, name: &str, qtype: u16, now: u64) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        let first = self.random(20, 120);
+        self.asks.push(Ask { id, name: String::from(name.trim_end_matches('.')), qtype, next: now + first, interval: 1000 });
+        // what the cache knows already
+        let known: Vec<(Rr, u32)> = self.cache.iter().filter(|h| h.expires > now && answers(&h.rr, name, qtype)).map(|h| (h.rr.clone(), h.iface)).collect();
+        for (rr, iface) in known {
+            self.events.push(Event::Added { rr, iface });
+        }
+        id
+    }
+
+    pub fn unask(&mut self, id: u64) {
+        self.asks.retain(|a| a.id != id);
+    }
+
+    /// what the cache holds for (name, type): (record, interface)
+    pub fn cached(&self, name: &str, qtype: u16, now: u64) -> Vec<(Rr, u32)> {
+        self.cache.iter().filter(|h| h.expires > now && answers(&h.rr, name, qtype)).map(|h| (h.rr.clone(), h.iface)).collect()
+    }
+
+    fn asked(&self, r: &Rr) -> bool {
+        self.asks.iter().any(|a| answers(r, &a.name, a.qtype))
+    }
+
+    fn cache_put(&mut self, mut rr: Rr, iface: u32, now: u64) {
+        let flush = rr.class & TOP != 0;
+        rr.class &= !TOP;
+        let k = key(&rr);
+        if flush {
+            // older records of the name and type end in a second (RFC 6762 10.2)
+            for h in self.cache.iter_mut() {
+                if h.iface == iface && h.key != k && h.rr.rtype == rr.rtype && same_name(&h.rr.name, &rr.name) && now.saturating_sub(h.got) > 1000 {
+                    h.expires = h.expires.min(now + 1000);
+                }
+            }
+        }
+        let expires = if rr.ttl == 0 { now + 1000 } else { now + rr.ttl as u64 * 1000 };
+        if let Some(h) = self.cache.iter_mut().find(|h| h.iface == iface && h.key == k) {
+            if rr.ttl == 0 {
+                h.expires = h.expires.min(expires);
+            } else {
+                h.expires = expires;
+                h.got = now;
+                h.requeried = false;
+                h.rr.ttl = rr.ttl;
+            }
+            return;
+        }
+        if rr.ttl == 0 {
+            return;
+        }
+        if self.cache.len() >= MAX_CACHE {
+            // the one that runs out first makes room
+            if let Some(i) = self.cache.iter().enumerate().min_by_key(|(_, h)| h.expires).map(|(i, _)| i) {
+                let h = self.cache.remove(i);
+                if self.asked(&h.rr) {
+                    self.events.push(Event::Removed { rr: h.rr, iface: h.iface });
+                }
+            }
+        }
+        if self.asked(&rr) {
+            self.events.push(Event::Added { rr: rr.clone(), iface });
+        }
+        self.cache.push(Heard { rr, key: k, iface, got: now, expires, requeried: false });
+    }
+
+    // ------------------------------------------------------------ incoming
+
+    /// a datagram that came in on an interface (its index) from an address of its link
+    pub fn handle(&mut self, data: &[u8], from: SocketAddr, iface: u32, now: u64) {
+        let Ok(m) = Message::parse(data) else { return };
+        if m.header.opcode != OPCODE_QUERY || m.rcode() != 0 {
+            return;
+        }
+        if !self.ifaces.iter().any(|i| i.index == iface) {
+            return;
+        }
+        let v6 = matches!(from.ip, IpAddr::V6(_)) && from.ip.mapped_v4().is_none();
+        if m.header.qr {
+            self.heard_response(&m, iface, v6, from, now);
+        } else {
+            self.heard_query(&m, iface, v6, from, now);
+        }
+    }
+
+    fn heard_response(&mut self, m: &Message, iface: u32, v6: bool, from: SocketAddr, now: u64) {
+        // only port 5353 speaks for the link (6): a legacy reply to someone else is no response
+        if from.port != PORT {
+            return;
+        }
+        let recs: Vec<&Rr> = m.answers.iter().chain(m.additional.iter()).filter(|r| r.rtype != wire::TYPE_OPT).collect();
+        // conflicts with our unique names
+        let mut taken: Vec<String> = Vec::new();
+        for r in &recs {
+            let Some((ours, _)) = self.unique_of(&r.name, iface, v6) else { continue };
+            if r.ttl == 0 || self.own_address(r) {
+                continue;
+            }
+            let k = key(r);
+            let same = ours.iter().any(|o| key(o) == k) || self.answerable(iface, v6).iter().any(|(o, _)| key(o) == k);
+            if !same && !taken.iter().any(|t| same_name(t, &r.name)) {
+                taken.push(r.name.clone());
+            }
+        }
+        for t in taken {
+            self.conflict(&t, now);
+        }
+        for r in recs {
+            self.cache_put(r.clone(), iface, now);
+        }
+    }
+
+    fn heard_query(&mut self, m: &Message, iface: u32, v6: bool, from: SocketAddr, now: u64) {
+        let legacy = from.port != PORT;
+        // simultaneous probes (8.2): the authority section holds what the other proposes
+        if !legacy && !m.authority.is_empty() {
+            let names: Vec<String> = m.questions.iter().map(|q| q.name.clone()).collect();
+            for n in names {
+                let Some((ours, probing)) = self.unique_of(&n, iface, v6) else { continue };
+                let theirs: Vec<&Rr> = m.authority.iter().filter(|r| same_name(&r.name, &n)).collect();
+                if !probing || theirs.is_empty() {
+                    continue;
+                }
+                if Engine::tie_break(&ours, &theirs) == core::cmp::Ordering::Less {
+                    // the other wins: probe again in a second (8.2)
+                    if !self.host.is_empty() && same_name(&n, &self.host) {
+                        self.host_state = State::Probing { sent: 0, next: now + 1000 };
+                    } else if let Some(r) = self.regs.iter_mut().find(|r| same_name(&n, &r.name)) {
+                        r.state = State::Probing { sent: 0, next: now + 1000 };
+                    }
+                }
+            }
+        }
+        let probe = !m.authority.is_empty();
+        let mine = self.answerable(iface, v6);
+        let mut unicast: Vec<Rr> = Vec::new();
+        let mut multicast: Vec<(Rr, bool)> = Vec::new();
+        for q in &m.questions {
+            let qu = q.qclass & TOP != 0;
+            if q.qclass & !TOP != CLASS_IN && q.qclass & !TOP != 255 {
+                continue;
+            }
+            for (r, unique) in mine.iter().filter(|(r, _)| answers(r, &q.name, q.qtype)) {
+                let k = key(r);
+                // known answers with at least half our TTL (7.1)
+                if !legacy && m.answers.iter().any(|a| key(a) == k && a.ttl >= r.ttl / 2) {
+                    continue;
+                }
+                if legacy || (qu && !probe) {
+                    if !unicast.iter().any(|x| key(x) == k) {
+                        unicast.push(r.clone());
+                    }
+                } else if !multicast.iter().any(|(x, _)| key(x) == k) {
+                    multicast.push((r.clone(), *unique));
+                }
+            }
+        }
+        if legacy && !unicast.is_empty() {
+            self.legacy_reply(m, unicast, from, iface, v6);
+            return;
+        }
+        if !unicast.is_empty() {
+            let extra = self.additional(&unicast, iface, v6);
+            self.send_response(&unicast, &extra, To::Unicast(from), now);
+        }
+        if multicast.is_empty() {
+            return;
+        }
+        // a record goes by multicast on an interface at most once a second (a probe's defence:
+        // 250 ms)
+        let gap = if probe { 250 } else { 1000 };
+        multicast.retain(|(r, _)| {
+            let k = key(r);
+            !self.sent.iter().any(|(sk, si, at)| *si == iface && *sk == k && now.saturating_sub(*at) < gap)
+        });
+        if multicast.is_empty() {
+            return;
+        }
+        let all_unique = multicast.iter().all(|(_, u)| *u);
+        let delay = if all_unique || probe { 0 } else { self.random(20, 120) };
+        let rs: Vec<Rr> = multicast.into_iter().map(|(r, _)| r).collect();
+        if let Some(p) = self.pending.iter_mut().find(|p| p.iface == iface && p.v6 == v6) {
+            p.due = p.due.min(now + delay);
+            for r in rs {
+                if !p.answers.iter().any(|x| key(x) == key(&r)) {
+                    p.answers.push(r);
+                }
+            }
+        } else if self.pending.len() < MAX_PENDING {
+            self.pending.push(Pending { iface, v6, due: now + delay, answers: rs });
+        }
+    }
+
+    /// a reply to a legacy query (6.7): its id and question, TTLs at most 10 s, no cache-flush
+    fn legacy_reply(&mut self, q: &Message, answers: Vec<Rr>, to: SocketAddr, iface: u32, v6: bool) {
+        let extra = self.additional(&answers, iface, v6);
+        let cap = |mut r: Rr| {
+            r.ttl = r.ttl.min(TTL_LEGACY);
+            r.class &= !TOP;
+            r
+        };
+        let m = Message {
+            header: Header { id: q.header.id, qr: true, opcode: OPCODE_QUERY, aa: true, ..Header::default() },
+            questions: q.questions.iter().map(|x| Question { name: x.name.clone(), qtype: x.qtype, qclass: x.qclass & !TOP }).collect(),
+            answers: answers.into_iter().map(cap).collect(),
+            authority: Vec::new(),
+            additional: extra.into_iter().map(cap).collect(),
+        };
+        let (data, _) = m.to_bytes_max(MAX_PACKET);
+        self.out.push(Out { to: To::Unicast(to), data });
+    }
+
+    /// the additional records of answers (RFC 6763 12): after a PTR to an instance its SRV and
+    /// TXT and the host's addresses, after an SRV the addresses of its target
+    fn additional(&self, answers: &[Rr], iface: u32, v6: bool) -> Vec<Rr> {
+        let mine = self.answerable(iface, v6);
+        let mut out: Vec<Rr> = Vec::new();
+        let add = |r: &Rr, out: &mut Vec<Rr>| {
+            let k = key(r);
+            if !answers.iter().any(|a| key(a) == k) && !out.iter().any(|a| key(a) == k) {
+                out.push(r.clone());
+            }
+        };
+        for a in answers {
+            match &a.data {
+                RData::Ptr(target) if a.rtype == TYPE_PTR => {
+                    for (r, _) in mine.iter().filter(|(r, _)| same_name(&r.name, target) && matches!(r.rtype, TYPE_SRV | TYPE_TXT)) {
+                        add(r, &mut out);
+                    }
+                    if mine.iter().any(|(r, _)| r.rtype == TYPE_SRV && same_name(&r.name, target)) {
+                        for (r, _) in mine.iter().filter(|(r, _)| same_name(&r.name, &self.host) && matches!(r.rtype, TYPE_A | TYPE_AAAA)) {
+                            add(r, &mut out);
+                        }
+                    }
+                }
+                RData::Srv { target, .. } => {
+                    for (r, _) in mine.iter().filter(|(r, _)| same_name(&r.name, target) && matches!(r.rtype, TYPE_A | TYPE_AAAA)) {
+                        add(r, &mut out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    // ------------------------------------------------------------ outgoing
+
+    /// records as a response (QR, AA; the cache-flush bit on the unique ones of ours, not in a
+    /// goodbye's), split into datagrams of MAX_PACKET
+    fn send_records(&mut self, recs: &[Rr], to: To, now: u64) {
+        self.send_response(recs, &[], to, now);
+    }
+
+    /// a response with answers and additional records (the additional ones with the first
+    /// datagram, as far as they fit)
+    fn send_response(&mut self, recs: &[Rr], extra: &[Rr], to: To, now: u64) {
+        if recs.is_empty() {
+            return;
+        }
+        let unique = |r: &Rr| matches!(r.rtype, TYPE_SRV | TYPE_TXT | TYPE_A | TYPE_AAAA) && !r.name.to_ascii_lowercase().starts_with("_services.");
+        let flagged: Vec<Rr> = recs
+            .iter()
+            .map(|r| {
+                let mut x = r.clone();
+                if unique(r) && r.ttl > 0 && matches!(to, To::Group { .. }) {
+                    x.class |= TOP;
+                }
+                x
+            })
+            .collect();
+        let iface = match &to {
+            To::Group { iface, .. } => Some(*iface),
+            To::Unicast(_) => None,
+        };
+        let extra: Vec<Rr> = extra
+            .iter()
+            .map(|r| {
+                let mut x = r.clone();
+                if unique(r) && r.ttl > 0 && matches!(to, To::Group { .. }) {
+                    x.class |= TOP;
+                }
+                x
+            })
+            .collect();
+        for (n, part) in pack(&flagged).into_iter().enumerate() {
+            let m = Message { header: Header { qr: true, aa: true, opcode: OPCODE_QUERY, ..Header::default() }, questions: Vec::new(), answers: part, authority: Vec::new(), additional: if n == 0 { extra.clone() } else { Vec::new() } };
+            // the additional records only as far as they fit (to_bytes_max drops whole records)
+            let (data, _) = m.to_bytes_max(MAX_PACKET);
+            self.out.push(Out { to: to.clone(), data });
+        }
+        if let Some(iface) = iface {
+            for r in recs {
+                let k = key(r);
+                match self.sent.iter_mut().find(|(sk, si, _)| *si == iface && *sk == k) {
+                    Some(e) => e.2 = now,
+                    None => self.sent.push((k, iface, now)),
+                }
+            }
+            if self.sent.len() > 1024 {
+                self.sent.retain(|(_, _, at)| now.saturating_sub(*at) < 2000);
+            }
+        }
+    }
+
+    /// what is due: probes, announcements, delayed answers, queries, expired records -> the
+    /// datagrams to send now
+    pub fn poll(&mut self, now: u64) -> Vec<Out> {
+        self.poll_host(now);
+        self.poll_regs(now);
+        // delayed answers
+        let due: Vec<Pending> = {
+            let (d, keep): (Vec<Pending>, Vec<Pending>) = core::mem::take(&mut self.pending).into_iter().partition(|p| p.due <= now);
+            self.pending = keep;
+            d
+        };
+        for mut p in due {
+            // only what is still ours: a registration withdrawn while its answer waited must not
+            // come back after its goodbye
+            let mine: Vec<Vec<u8>> = self.answerable(p.iface, p.v6).iter().map(|(r, _)| key(r)).collect();
+            p.answers.retain(|r| mine.contains(&key(r)));
+            if p.answers.is_empty() {
+                continue;
+            }
+            let extra = self.additional(&p.answers, p.iface, p.v6);
+            self.send_response(&p.answers, &extra, To::Group { iface: p.iface, v6: p.v6 }, now);
+        }
+        self.poll_asks(now);
+        // expiry
+        let mut gone = Vec::new();
+        self.cache.retain(|h| {
+            if h.expires <= now {
+                gone.push((h.rr.clone(), h.iface));
+                false
+            } else {
+                true
+            }
+        });
+        for (rr, iface) in gone {
+            if self.asked(&rr) {
+                self.events.push(Event::Removed { rr, iface });
+            }
+        }
+        core::mem::take(&mut self.out)
+    }
+
+    fn poll_host(&mut self, now: u64) {
+        match self.host_state {
+            State::Probing { sent, next } if next <= now => {
+                if sent < 3 {
+                    for (iface, v6) in self.links() {
+                        let recs = self.host_records(iface, v6);
+                        let host = self.host.clone();
+                        self.probe(&[(host, recs)], iface, v6, sent == 0);
+                    }
+                    self.host_state = State::Probing { sent: sent + 1, next: now + 250 };
+                } else {
+                    self.host_state = State::Announcing { sent: 0, next: now };
+                }
+            }
+            State::Announcing { sent, next } if next <= now => {
+                for (iface, v6) in self.links() {
+                    let recs = self.host_records(iface, v6);
+                    self.send_records(&recs, To::Group { iface, v6 }, now);
+                }
+                if sent + 1 >= 2 {
+                    self.host_state = State::Ready;
+                    self.events.push(Event::Ready { id: 0, name: self.host.clone() });
+                } else {
+                    self.host_state = State::Announcing { sent: sent + 1, next: now + 1000 };
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn poll_regs(&mut self, now: u64) {
+        // the host's name is settled once its probes passed (the SRV names it)
+        let host_ready = self.host.is_empty() || matches!(self.host_state, State::Announcing { .. } | State::Ready);
+        for i in 0..self.regs.len() {
+            match self.regs[i].state {
+                State::Probing { sent, next } if next <= now => {
+                    if sent < 3 {
+                        let name = self.regs[i].name.clone();
+                        let recs: Vec<Rr> = self.reg_records(&self.regs[i]).into_iter().filter(|(_, u)| *u).map(|(r, _)| r).collect();
+                        for (iface, v6) in self.links() {
+                            self.probe(&[(name.clone(), recs.clone())], iface, v6, sent == 0);
+                        }
+                        self.regs[i].state = State::Probing { sent: sent + 1, next: now + 250 };
+                    } else {
+                        self.regs[i].state = State::Announcing { sent: 0, next: now };
+                    }
+                }
+                // announced once the host's name is settled (the SRV names it)
+                State::Announcing { sent, next } if next <= now && host_ready => {
+                    let recs: Vec<Rr> = self.reg_records(&self.regs[i]).into_iter().map(|(r, _)| r).collect();
+                    for (iface, v6) in self.links() {
+                        let mut rs = recs.clone();
+                        rs.extend(self.host_records(iface, v6));
+                        self.send_records(&rs, To::Group { iface, v6 }, now);
+                    }
+                    if sent + 1 >= 2 {
+                        self.regs[i].state = State::Ready;
+                        self.events.push(Event::Ready { id: self.regs[i].id, name: self.regs[i].name.clone() });
+                    } else {
+                        self.regs[i].state = State::Announcing { sent: sent + 1, next: now + 1000 };
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// a probe: a question of type ANY per name (QU on the first), the proposed records in the
+    /// authority section
+    fn probe(&mut self, names: &[(String, Vec<Rr>)], iface: u32, v6: bool, first: bool) {
+        let m = Message {
+            header: Header { opcode: OPCODE_QUERY, ..Header::default() },
+            questions: names.iter().map(|(n, _)| Question { name: n.clone(), qtype: TYPE_ANY, qclass: CLASS_IN | if first { TOP } else { 0 } }).collect(),
+            answers: Vec::new(),
+            authority: names.iter().flat_map(|(_, r)| r.iter().cloned()).collect(),
+            additional: Vec::new(),
+        };
+        let (data, _) = m.to_bytes_max(MAX_PACKET);
+        self.out.push(Out { to: To::Group { iface, v6 }, data });
+    }
+
+    fn poll_asks(&mut self, now: u64) {
+        // answers past 80 % of their TTL: asked again once (5.2)
+        let mut again: Vec<(String, u16)> = Vec::new();
+        for h in self.cache.iter_mut() {
+            let life = h.rr.ttl as u64 * 1000;
+            if !h.requeried && life > 0 && now >= h.got + life * 8 / 10 && self.asks.iter().any(|a| answers(&h.rr, &a.name, a.qtype)) {
+                h.requeried = true;
+                again.push((h.rr.name.clone(), h.rr.rtype));
+            }
+        }
+        let mut due: Vec<(String, u16)> = Vec::new();
+        for a in self.asks.iter_mut() {
+            if a.next <= now {
+                due.push((a.name.clone(), a.qtype));
+                a.next = now + a.interval;
+                a.interval = (a.interval * 2).min(3_600_000);
+            }
+        }
+        due.extend(again);
+        due.dedup();
+        if due.is_empty() {
+            return;
+        }
+        for (iface, v6) in self.links() {
+            // known answers: what the cache has for the questions with more than half its TTL
+            let known: Vec<Rr> = self
+                .cache
+                .iter()
+                .filter(|h| h.iface == iface && due.iter().any(|(n, t)| answers(&h.rr, n, *t)))
+                .filter(|h| h.expires.saturating_sub(now) > h.rr.ttl as u64 * 500)
+                .map(|h| {
+                    let mut r = h.rr.clone();
+                    r.ttl = (h.expires.saturating_sub(now) / 1000) as u32;
+                    r
+                })
+                .collect();
+            let m = Message {
+                header: Header { opcode: OPCODE_QUERY, ..Header::default() },
+                questions: due.iter().map(|(n, t)| Question { name: n.clone(), qtype: *t, qclass: CLASS_IN }).collect(),
+                answers: known,
+                authority: Vec::new(),
+                additional: Vec::new(),
+            };
+            // too many known answers: the questions alone (7.2 would continue them in more
+            // datagrams with TC; leaving them out only costs answers we already have)
+            let (mut data, cut) = m.to_bytes_max(MAX_PACKET);
+            if cut {
+                let q = Message { answers: Vec::new(), ..m };
+                data = q.to_bytes_max(MAX_PACKET).0;
+            }
+            self.out.push(Out { to: To::Group { iface, v6 }, data });
+        }
+    }
+
+    /// when poll has something to do next (ms of the owner's clock)
+    pub fn next_wake(&self, now: u64) -> u64 {
+        let mut t = now + 60_000;
+        let mut at = |x: u64| t = t.min(x);
+        match self.host_state {
+            State::Probing { next, .. } | State::Announcing { next, .. } => at(next),
+            _ => {}
+        }
+        for r in &self.regs {
+            match r.state {
+                State::Probing { next, .. } | State::Announcing { next, .. } => at(next),
+                _ => {}
+            }
+        }
+        for p in &self.pending {
+            at(p.due);
+        }
+        for a in &self.asks {
+            at(a.next);
+        }
+        for h in &self.cache {
+            at(h.expires);
+            if !h.requeried {
+                at(h.got + h.rr.ttl as u64 * 800);
+            }
+        }
+        t.max(now)
+    }
+
+    /// what happened since the last call
+    pub fn events(&mut self) -> Vec<Event> {
+        core::mem::take(&mut self.events)
+    }
+}
+
+/// records split into lists that fit a datagram each (halves until they fit)
+fn pack(recs: &[Rr]) -> Vec<Vec<Rr>> {
+    let m = Message { header: Header::default(), questions: Vec::new(), answers: recs.to_vec(), authority: Vec::new(), additional: Vec::new() };
+    if recs.len() <= 1 || !m.to_bytes_max(MAX_PACKET).1 {
+        return alloc::vec![recs.to_vec()];
+    }
+    let (a, b) = recs.split_at(recs.len() / 2);
+    let mut v = pack(a);
+    v.extend(pack(b));
+    v
+}

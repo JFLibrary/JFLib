@@ -28,6 +28,7 @@
 //                    whole records only, TC set when something was left out /
 //                    query(id, name, qtype, rd) / reply_to(&query)
 //   read_name(msg, off) -> Option<(String, usize)> / write_name(out, name, &mut Compressor)
+//   rdata_wire(&Rr): a record's data with its names in full (mDNS compares it, RFC 6762 8.2)
 //   name_eq / is_subdomain(name, zone) / parent(name) / reverse_v4(ip) / parse_reverse_v4
 //   TYPE_* / CLASS_IN / RCODE_* / OPCODE_QUERY; type_name / type_by_name / rcode_name
 //
@@ -1294,6 +1295,19 @@ fn write_types(out: &mut Vec<u8>, types: &[u16]) {
         out.push(len as u8);
         out.extend_from_slice(&bits[..len]);
     }
+}
+
+/// a record's data on the wire with every name in full (no compression): what RFC 6762 8.2
+/// compares; None when it cannot be written
+pub fn rdata_wire(r: &Rr) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    let mut c = Compressor { off: true, ..Compressor::default() };
+    // the root as owner: one byte, then type, class, TTL and the length
+    let root = Rr { name: String::new(), rtype: r.rtype, class: r.class, ttl: r.ttl, data: r.data.clone() };
+    if !write_rr(&mut out, &root, &mut c) {
+        return None;
+    }
+    out.get(11..).map(<[u8]>::to_vec)
 }
 
 fn write_rr(out: &mut Vec<u8>, r: &Rr, c: &mut Compressor) -> bool {

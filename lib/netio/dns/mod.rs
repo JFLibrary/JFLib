@@ -7,8 +7,9 @@
 //                     servers of their own, .local over mDNS, iOS's profiles and the app
 //                     sandbox, none of which /etc/resolv.conf shows; on Android Bionic's, which
 //                     asks netd: private DNS, VPNs, the app's network); Linux: /etc/hosts, then
-//                     the name servers of /etc/resolv.conf
-//                     (search domains, ndots)
+//                     names under .local by mDNS (crate::mdns, as nss-mdns's mdns4_minimal:
+//                     not found there is not found), the others by the name servers of
+//                     /etc/resolv.conf (search domains, ndots)
 //   resolve_with(host, port, &Config)   the same with a given configuration (tests, a server
 //                                       of one's own, encrypted servers)
 //   lookup(name, rtype) -> NetResult<Lookup>   the records of one type (netpkt::dns::TYPE_MX,
@@ -77,7 +78,13 @@
 // for the next query (a new one when the server closed it).  HTTPS: POST of the query with id 0
 // (RFC 8484 4.1) as application/dns-message, an answer counts with status 200 and that type;
 // the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
-// URL's host); connections kept (Client's Pool).  Not here: mDNS.
+// URL's host); connections kept (Client's Pool).
+//
+// Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, resolve and a
+// Resolver ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout or
+// 1.5 s) and never send them to the name servers, unless Config::local_unicast says the network
+// uses .local in its unicast DNS.  Not on iOS and Android, where raw multicast is not the app's
+// (crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not signed).
 //
 // DNSSEC (Config::dnssec; validate.rs, netpkt::dnssec): queries carry DO and CD (RFC 4035
 // 4.9.2: the server's validation off, this side checks), so the server must pass signatures
@@ -145,6 +152,20 @@ pub struct Config {
     /// DNSSEC validation (None: off): answers checked against these trust anchors, the bogus
     /// ones refused (NetErrorKind::Other, code BOGUS), Lookup::security for the rest
     pub dnssec: Option<Dnssec>,
+    /// names under .local go to the name servers like any other (a network that uses .local
+    /// in its unicast DNS); false (the default): they are asked by mDNS (crate::mdns, RFC 6762
+    /// 3) and never sent to the name servers (not on iOS and Android, see mdns)
+    pub local_unicast: bool,
+}
+
+/// whether a name is under .local (by its labels: "x\.local" is one label)
+pub(crate) fn is_local(name: &str) -> bool {
+    netpkt::dns::labels(name.trim_end_matches('.')).is_some_and(|l| l.len() >= 2 && l.last().is_some_and(|x| x.eq_ignore_ascii_case(b"local")))
+}
+
+/// whether a resolver with this configuration asks mDNS for a name
+pub(crate) fn by_mdns(cfg: &Config, name: &str) -> bool {
+    !cfg.local_unicast && !cfg!(any(target_os = "ios", target_os = "android")) && is_local(name)
 }
 
 /// NetError::code of an answer DNSSEC refuses (bogus): Extended DNS Error 6, "DNSSEC Bogus"

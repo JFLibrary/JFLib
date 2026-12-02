@@ -89,7 +89,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
@@ -28948,7 +28948,16 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
             shutdown_write, peer_addr / local_addr, wait_readable(ms)
   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
-            (the answers a socket net.listen allows may send without net.connect, AnswerSet)
+            (the answers a socket net.listen allows may send without net.connect, AnswerSet);
+            bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
+            well-known port that other programs hold as well), join_multicast /
+            leave_multicast(group, &Interface), set_multicast_interface(&Interface),
+            set_multicast_hops(n), set_multicast_loop(on)
+  interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
+            Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
+            Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
+            getifaddrs.  Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
+  MDNS_PORT, MDNS_V4, MDNS_V6, is_mdns_group(addr): mDNS's port and groups
   UnixListener::bind(path) / accept() / accept_timeout(ms); connect_unix(path, timeout_ms)
             (bind removes only a socket file nobody listens on; the drop only its own)
             -> UnixStream (the stream calls of TcpStream; addresses and nodelay do not apply)
@@ -28973,6 +28982,9 @@ word on the manifest (NetError::no_internet; a lookup that fails checks for it a
 
 The app's permissions (policy.rs, net.connect / net.listen) are checked before connect,
 bind, send_to and a name lookup; Unix sockets follow the file rules (fs.write on the path).
+mDNS is net.mdns's: a datagram to an mDNS group (or a response from port 5353 to an address
+the socket heard from) needs `query` when its QR bit is clear, `announce` when set; a shared
+socket on port 5353 needs `query` (or net.listen).
 A refusal is NetErrorKind::Denied.  A UDP socket whose address net.listen allows may answer
 without net.connect: send_to an address it received a datagram from in the last 60 s
 (AnswerSet, at most 1024 addresses per socket: forged sources cannot grow it).
@@ -29031,6 +29043,42 @@ one thread may read while another writes (Arc<TcpStream>).
   (Windows) the DNS servers of the network adapters that are up (port 53, link-local ones
   with their scope), in the system's adapter order; Linux: empty (netio::dns reads
   /etc/resolv.conf); Android: empty (netd keeps them)
+
+- **`struct Interface`**
+  a network interface (interfaces()): its index (an IPv6 address's scope, what a multicast
+  datagram leaves by), its name, whether it is up (and running), a loopback, able to multicast,
+  and its addresses with their prefix lengths
+  - `index: u32`
+  - `name: String`
+  - `up: bool`
+  - `loopback: bool`
+  - `multicast: bool`
+  - `addrs: Vec<(IpAddr, u8)>`
+
+**`impl Interface`**
+
+- **`fn ipv4(&self) -> Option<[u8; 4]>`**
+  its first IPv4 address (IPv4 multicast names an interface by one of its addresses)
+- **`fn on_link(&self, ip: &IpAddr, scope: u32) -> bool`**
+  whether ip (received with this IPv6 scope, 0 none) is on this interface's link: inside
+  the prefix of one of its addresses, or an IPv6 link-local address of its scope
+
+- **`fn in_prefix(a: &IpAddr, net: &IpAddr, len: u8) -> bool`**
+  whether a is inside the prefix net/len (the same family; len over the address's bits: the
+  whole address)
+
+- **`fn interfaces() -> Vec<Interface>`**
+  this computer's network interfaces (see the top of this file)
+
+```rust
+/// mDNS (RFC 6762): its port and its groups, 224.0.0.251 and ff02::fb
+MDNS_PORT: u16 = 5353
+MDNS_V4: IpAddr = IpAddr::V4([224, 0, 0, 251])
+MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
+```
+
+- **`fn is_mdns_group(a: &SocketAddr) -> bool`**
+  whether a is an mDNS group on the mDNS port
 
 - **`enum NetErrorKind`**
   - `TimedOut`
@@ -29136,8 +29184,25 @@ one thread may read while another writes (Arc<TcpStream>).
   a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
   net.listen allows (a fixed port through the check, port 0 when a rule covers it: checked quietly) may answer
   the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket)
+- **`fn bind_shared(addr: &SocketAddr) -> NetResult<UdpSocket>`**
+  a socket on addr that shares its port with other sockets and programs (SO_REUSEADDR; on Apple SO_REUSEPORT
+  too), as a multicast group's well-known port needs (mDNS 5353, which Avahi or mDNSResponder and other programs
+  hold as well); an IPv6 address gives an IPv6-only socket.  Permissions as bind; the mDNS port is net.mdns's
+  (or net.listen's)
 - **`fn send_to(&self, buf: &[u8], to: &SocketAddr) -> NetResult<usize>`**
-  one datagram to `to`: an answer to an address this socket heard from (see bind), else net.connect decides
+  one datagram to `to`: an answer to an address this socket heard from (see bind), else net.connect decides.
+  mDNS is net.mdns's: a query (QR clear) to an mDNS group needs `query`, a response (QR set) to one, or from
+  the mDNS port to an address it heard from, `announce`
+- **`fn join_multicast(&self, group: &IpAddr, iface: &Interface) -> NetResult<()>`**
+  join a multicast group on an interface (IPv4 by its first address, IPv6 by its index)
+- **`fn leave_multicast(&self, group: &IpAddr, iface: &Interface) -> NetResult<()>`**
+  leave a multicast group joined on an interface
+- **`fn set_multicast_interface(&self, iface: &Interface) -> NetResult<()>`**
+  the interface the socket's multicast datagrams leave by
+- **`fn set_multicast_hops(&self, hops: u8) -> NetResult<()>`**
+  the IPv4 TTL / IPv6 hop limit of its multicast datagrams (mDNS sends 255, RFC 6762 11)
+- **`fn set_multicast_loop(&self, on: bool) -> NetResult<()>`**
+  whether its multicast datagrams come back to this host's own sockets of the group
 - **`fn recv_from(&self, buf: &mut [u8], timeout_ms: u32) -> NetResult<(usize, SocketAddr)>`**
   one datagram within `timeout_ms` (0: block)
 - **`fn local_addr(&self) -> NetResult<SocketAddr>`**
@@ -29941,6 +30006,7 @@ start-up, then checked by the public file, process, shell, plugin and print func
   gamepad_granted() -> bool              game pads are allowed now, the same way (ui.gamepads
                                          starts watching once an ask line was answered yes)
   net_connect_allowed(addr) / net_listen_allowed(addr) / net_name_allowed(host) -> bool
+  net_mdns_allowed(MDNS_QUERY | MDNS_ANNOUNCE) -> bool   net.mdns (plat::net's UdpSocket asks it)
   net_listen_granted(addr) -> bool       net.listen without asking or recording (a UDP socket on
                                          port 0: may it answer its peers)
   net_host_allowed(host, port) -> bool   (G7d) a connection to a host as written, name or
@@ -30018,6 +30084,12 @@ Manifest: one rule per line, '#' starts a comment, a key may repeat:
                         (a number, a range 8000-8099 or *); names are checked when they are
                         resolved, their addresses then count for the name; with any name
                         rule, port 53 (DNS) is open too
+  net.mdns query|announce..   mDNS (RFC 6762) on the local link: `query` sends queries to the
+                        mDNS groups (224.0.0.251, ff02::fb, port 5353) and may share port
+                        5353 to hear the answers and announcements (netio::mdns, DNS-SD
+                        browsing, .local names); `announce` answers for this host's names and
+                        services as well (a responder: register a service), query included.
+                        Neither needs net.connect or net.listen for that traffic
   net.listen ADDR:PORT..    TCP listeners and UDP sockets with a fixed port on ADDR (an
                         address, a block, localhost or *; 0.0.0.0 / [::] = every interface)
                         and PORT (port 0 = any free one: the rule needs 0 or *).  A UDP socket
@@ -30071,10 +30143,11 @@ STORE: &str = "config://permission-decisions.txt"
 - **`struct Denial`**
   one refused access
   - `kind: &'static str` -- "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart",
-    "audio.output", "net.connect", "net.listen", "agent", "input.global", "screen.capture",
-    "location", "sensors" or "gamepad"
+    "audio.output", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
+    "screen.capture", "location", "sensors" or "gamepad"
   - `target: String` -- the path, program, URL, address, the service of a secret, the agent's action, the
-    chord of a shortcut or "" (print, autostart, audio.output, screen.capture, location, sensors, gamepad)
+    chord of a shortcut, "query" / "announce" (net.mdns) or "" (print, autostart, audio.output,
+    screen.capture, location, sensors, gamepad)
   - `plugin: String` -- the plugin the call was made for ("" = the app itself)
 
 - **`enum Answer`**
@@ -30194,6 +30267,17 @@ STORE: &str = "config://permission-decisions.txt"
 - **`fn gamepad_granted() -> bool`**
   whether game pads are allowed now without a question or a recorded refusal: no manifest, a plain `gamepad`
   line or an ask line already answered with yes (ui.gamepads tries pad_watch again once it is)
+
+```rust
+/// net.mdns: sending mDNS queries (and hearing the answers, the group's traffic on port 5353)
+MDNS_QUERY: u32 = 1
+/// net.mdns: answering for this host's names and services (a responder, RFC 6762)
+MDNS_ANNOUNCE: u32 = 2
+```
+
+- **`fn net_mdns_allowed(what: u32) -> bool`**
+  whether mDNS (RFC 6762) may be used this way (`net.mdns query`, `net.mdns announce`; announce allows query
+  too): plat::net's UdpSocket checks it for datagrams to the mDNS groups and for sockets on port 5353
 
 - **`fn denials() -> Vec<Denial>`**
   the last refusals, oldest first
@@ -46217,6 +46301,8 @@ netio -- network protocols on top of plat::net
              HTTPS, DNSSEC validation (Config::dnssec, Lookup::security)
   dane       TLSA records (DNSSEC-secure) for a TLS server: lookup, trust -> Trust::Dane
              (RFC 6698, 7671)
+  mdns       Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): .local names,
+             browsing services, a Responder that registers its own (net.mdns)
   url        Url::parse("https://host:9443/api?x=1"), percent_encode / percent_decode,
              query_pairs
   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
@@ -46872,8 +46958,9 @@ dns -- host names to addresses, and the records of any type
                     servers of their own, .local over mDNS, iOS's profiles and the app
                     sandbox, none of which /etc/resolv.conf shows; on Android Bionic's, which
                     asks netd: private DNS, VPNs, the app's network); Linux: /etc/hosts, then
-                    the name servers of /etc/resolv.conf
-                    (search domains, ndots)
+                    names under .local by mDNS (crate::mdns, as nss-mdns's mdns4_minimal:
+                    not found there is not found), the others by the name servers of
+                    /etc/resolv.conf (search domains, ndots)
   resolve_with(host, port, &Config)   the same with a given configuration (tests, a server
                                       of one's own, encrypted servers)
   lookup(name, rtype) -> NetResult<Lookup>   the records of one type (netpkt::dns::TYPE_MX,
@@ -46942,7 +47029,13 @@ profile of RFC 8310: the system's CAs unless the ClientConfig says else), the co
 for the next query (a new one when the server closed it).  HTTPS: POST of the query with id 0
 (RFC 8484 4.1) as application/dns-message, an answer counts with status 200 and that type;
 the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
-URL's host); connections kept (Client's Pool).  Not here: mDNS.
+URL's host); connections kept (Client's Pool).
+
+Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, resolve and a
+Resolver ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout or
+1.5 s) and never send them to the name servers, unless Config::local_unicast says the network
+uses .local in its unicast DNS.  Not on iOS and Android, where raw multicast is not the app's
+(crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not signed).
 
 DNSSEC (Config::dnssec; validate.rs, netpkt::dnssec): queries carry DO and CD (RFC 4035
 4.9.2: the server's validation off, this side checks), so the server must pass signatures
@@ -46988,6 +47081,9 @@ Re-exports: `netpkt::dnssec::Policy`
   - `attempts: u32` -- rounds over the servers (0: 2)
   - `dnssec: Option<Dnssec>` -- DNSSEC validation (None: off): answers checked against these trust anchors, the bogus
     ones refused (NetErrorKind::Other, code BOGUS), Lookup::security for the rest
+  - `local_unicast: bool` -- names under .local go to the name servers like any other (a network that uses .local
+    in its unicast DNS); false (the default): they are asked by mDNS (crate::mdns, RFC 6762
+    3) and never sent to the name servers (not on iOS and Android, see mdns)
 
 ```rust
 /// NetError::code of an answer DNSSEC refuses (bogus): Extended DNS Error 6, "DNSSEC Bogus"
@@ -47283,6 +47379,288 @@ MAX_HEADERS: usize = 100
 
 - **`fn write_request(s: &dyn Stream, method: &str, target: &str, h: &Headers, body: &[u8]) -> bool`**
   send a request (the body as Content-Length)
+
+### `netio/mdns/mod.rs`
+
+Source: [`lib/netio/mdns/mod.rs`](../lib/netio/mdns/mod.rs)
+
+```text
+mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on the local link
+
+  resolve(host, timeout_ms) -> NetResult<Vec<SocketAddr>>   the addresses of a name under
+                    .local (port 0; a link-local IPv6 address with the scope of the
+                    interface it came by)
+  query(name, rtype, timeout_ms) -> NetResult<Vec<Rr>>   the records of a type at a name
+  browse(service, timeout_ms) -> NetResult<Vec<Found>>   the instances of a service type
+                    ("_http._tcp", "_ipp._tcp.local") with their host, port, TXT and
+                    addresses
+  services(timeout_ms) -> NetResult<Vec<String>>   the service types of the link
+                    (_services._dns-sd._udp.local, RFC 6763 9)
+                    These four are one-shot queries (RFC 6762 5.1) from a port of their own:
+                    every responder answers them by unicast (6.7), so they work beside the
+                    system's responder (Avahi, mDNSResponder, Windows) without port 5353.
+                    Sent on every interface that is up and can multicast (not the loopback),
+                    IPv4 and IPv6, again after a third of the time; answers count only from
+                    an address on the link of an interface (11).  Nothing found: NotFound.
+  Responder::new() / with_host(name) -> NetResult<Responder>   answers for this host
+                    (plat::net::hostname under .local, or name) and the services it registers
+    .register(&Service) -> NetResult<Registration>   probed, announced, defended (engine.rs)
+    Registration::name() (it changes when the name was taken: "Printer (2)") /
+                    wait(ms) -> NetResult<String> its name once announced / dropping it sends
+                    the goodbye
+  Browser::new(service) -> NetResult<Browser>   watches a service type on port 5353
+    .next(ms) -> Option<Browse>   Browse::Found(Found) when an instance is resolved (again
+                    when it changes), Browse::Lost(name) when it says goodbye or runs out
+  Service::new(instance, type, port).txt(key, Some(value)).subtype("_color")
+  Found { name, instance, service, host, port, txt: [(key, value)], addrs }
+  link_interfaces() -> Vec<Interface>   the interfaces it works on: up, able to multicast,
+                    not the loopback, with an address
+  engine: the protocol without I/O (Engine, Out, Event, Service)
+
+The Responder and the Browser share port 5353 with the system's responder and other
+programs (plat::net::UdpSocket::bind_shared), join 224.0.0.251 and ff02::fb on each interface
+and send with TTL / hop limit 255.  One thread per family receives and runs the engine's
+timers; the interfaces are read again every 10 s.  A host whose name another host holds is
+renamed ("NAME-2.local"); the system's own responder answering for the same name with the same
+addresses is no conflict.
+
+Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
+announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce).
+On Linux, where JFLib resolves names itself, dns::resolve, dns::lookup and dns::Resolver
+answer names under .local with resolve / query, as nss-mdns does (mdns4_minimal): such a name
+does not go to the DNS servers.  Windows, macOS, iOS and Android resolve .local through their
+own resolver (dns::resolve).  iOS gives raw multicast only with Apple's multicast entitlement
+and Android only with a MulticastLock: there the system's services (dns_sd, NsdManager) are the
+way, not yet here.
+```
+
+- **`struct Found`**
+  an instance of a service, resolved
+  - `name: String` -- the full name ("My Printer.\_ipp.\_tcp.local", zone-file escapes)
+  - `instance: String` -- its first label as text ("My Printer")
+  - `service: String` -- "\_ipp.\_tcp.local"
+  - `host: String` -- the SRV target ("printer.local")
+  - `port: u16`
+  - `txt: Vec<(String, Option<Vec<u8>>)>` -- the TXT entries in order: key, value (None: a key alone; RFC 6763 6.4: the first of a
+    key counts)
+  - `addrs: Vec<SocketAddr>` -- the host's addresses with the port
+
+- **`fn link_interfaces() -> Vec<Interface>`**
+  the interfaces mDNS works on: up, multicast, not the loopback, with an address
+
+- **`fn txt_entries(strings: &[Vec<u8>]) -> Vec<(String, Option<Vec<u8>>)>`**
+  the TXT strings as (key, value): "key=value", "key" alone; empty strings and empty keys
+  left out, a key a second time ignored (RFC 6763 6.4)
+
+- **`fn first_label(name: &str) -> String`**
+  the first label of a name as text (escapes undone, UTF-8)
+
+- **`fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>>`**
+  the addresses of a name under .local (see the top of this file)
+
+- **`fn query(name: &str, rtype: u16, timeout_ms: u32) -> NetResult<Vec<Rr>>`**
+  the records of a type at a name (one-shot)
+
+- **`fn services(timeout_ms: u32) -> NetResult<Vec<String>>`**
+  the service types of the link (RFC 6763 9)
+
+- **`fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>>`**
+  the instances of a service type, resolved (one-shot; SRV, TXT and addresses from the
+  answers' additional records, else asked for)
+
+### `netio/mdns/engine.rs`
+
+Source: [`lib/netio/mdns/engine.rs`](../lib/netio/mdns/engine.rs)
+
+```text
+engine -- mDNS (RFC 6762) and the records of DNS-SD (RFC 6763) without I/O: what a responder
+says and when, what a querier asks and what it heard.  The owner feeds it the datagrams it
+receives (with the interface they came in on) and the time, and sends what poll returns;
+mdns::run does that with plat's sockets, coretest drives two engines on one simulated link.
+
+Responder (section 8, 9, 10):
+  - a registration (Service) gives a PTR from the service type to the instance, one from
+    _services._dns-sd._udp.local to the type, one per subtype (shared records, 75 minutes),
+    SRV and TXT at the instance (unique, 2 minutes and 75 minutes); the host's A / AAAA records
+    come from the interface a question came in on (unique, 2 minutes)
+  - unique names are probed three times, 250 ms apart, after 0-250 ms (a QU question of type
+    ANY with the proposed records in the authority section); an answer for the name during
+    probing is a conflict: the instance becomes "NAME (2)", the host "NAME-2", and probing
+    starts again.  Simultaneous probes are settled by comparing the authority records (8.2):
+    the lexicographically later wins, the loser probes again after a second; identical
+    records are no conflict (the same host, another program of it, the looped-back probe)
+  - then announced twice, a second apart (cache-flush bit on the unique records)
+  - questions are answered with the records that match: a query from a port other than 5353
+    with a unicast reply that repeats the id and the question, TTLs at most 10 s, no
+    cache-flush bit (6.7); a QU question by unicast; else by multicast, at once when every
+    answer is unique, after 20-120 ms otherwise (6); records the query lists as known answers
+    with at least half their TTL are left out (7.1); a record goes by multicast on an
+    interface at most once a second (a probe's defence: 250 ms)
+  - additional records: after a PTR the instance's SRV and TXT and the host's addresses, after
+    an SRV the target's addresses (RFC 6763 12)
+  - a unique record of ours heard with other data after probing is a conflict too (9): it is
+    probed again; an address of this host counts as ours (Avahi or mDNSResponder of the same
+    host announce its name with the same addresses)
+  - unregister: the records with TTL 0 (goodbye, 10.1)
+Querier (5.2, 7, 10):
+  - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
+    records of the cache that answer it and have more than half their TTL left (known
+    answers); asked again at 80 % of an answer's TTL
+  - every record heard is cached per interface until its TTL runs out; TTL 0 or a newer record
+    of the same name and type with the cache-flush bit end it a second later (10.1, 10.2)
+  - events: a record an ask matches came or went
+
+Times are milliseconds of the owner's clock.  Datagrams from addresses not on the link of the
+interface they came in on are the owner's to drop (11); the engine takes what it is given.
+```
+
+```rust
+/// the mDNS port
+PORT: u16 = 5353
+/// the TTL of records that hold a host name (A, AAAA, SRV; RFC 6762 10)
+TTL_HOST: u32 = 120
+/// the TTL of the other records (PTR, TXT)
+TTL_OTHER: u32 = 4500
+/// the TTL of a unicast reply to a legacy query (6.7)
+TTL_LEGACY: u32 = 10
+/// the largest datagram the engine sends (an Ethernet MTU less the headers)
+MAX_PACKET: usize = 1440
+/// the services of the link (RFC 6763 9)
+SERVICES: &str = "_services._dns-sd._udp.local"
+```
+
+- **`struct Service`**
+  a service to announce (DNS-SD): instance "My Printer", type "\_ipp.\_tcp", port, TXT strings
+  ("key=value", "flag"; none: the one empty string RFC 6763 6.1 wants), subtypes ("\_color")
+  - `instance: String`
+  - `service: String`
+  - `port: u16`
+  - `txt: Vec<Vec<u8>>`
+  - `subtypes: Vec<String>`
+
+**`impl Service`**
+
+- **`fn new(instance: &str, service: &str, port: u16) -> Service`**
+- **`fn txt(mut self, key: &str, value: Option<&[u8]>) -> Service`**
+  with a TXT entry key=value (value None: the key alone, a flag; RFC 6763 6.4)
+- **`fn subtype(mut self, s: &str) -> Service`**
+  with a subtype ("\_printer": found under \_printer.\_sub.TYPE too)
+
+- **`enum To`**
+  where a datagram goes
+  - `Group { iface: u32, v6: bool }` -- the mDNS group of the family (224.0.0.251, ff02::fb) on the interface of this index
+  - `Unicast(SocketAddr)` -- one address (a unicast reply), sent from port 5353 by the interface's family
+
+- **`struct Out`**
+  - `to: To`
+  - `data: Vec<u8>`
+
+- **`enum Event`**
+  what the engine tells its owner
+  - `Renamed { id: u64, name: String }` -- a registration's name (or the host's: id 0) was taken by another: it is now this one
+  - `Ready { id: u64, name: String }` -- a registration (or the host) passed its probes and was announced
+  - `Added { rr: Rr, iface: u32 }` -- a record an ask matches was heard on an interface (new, or new data)
+  - `Removed { rr: Rr, iface: u32 }` -- one went away (goodbye, flushed, its TTL ran out)
+
+- **`struct Engine`**
+
+- **`fn instance_name(instance: &str, service: &str) -> String`**
+  an instance's full name: its label (a dot or backslash in it escaped), the type, local
+
+- **`fn local(name: &str) -> String`**
+  a name under local ("\_ipp.\_tcp" -> "\_ipp.\_tcp.local"; one that ends in .local stays)
+
+- **`fn same_name(a: &str, b: &str) -> bool`**
+  whether two names are the same (by their labels, see canon)
+
+**`impl Engine`**
+
+- **`fn new(host: Option<&str>, ifaces: Vec<Interface>, seed: u64) -> Engine`**
+  an engine for this host name ("thinkpad" or "thinkpad.local"; None: no host records, a
+  querier only) on these interfaces; seed: its random numbers (delays, ids)
+- **`fn host(&self) -> &str`**
+  the host name the engine answers for ("" none)
+- **`fn interfaces(&self) -> &[Interface]`**
+  the interfaces it works on (from the owner: up, multicast, not the loopback)
+- **`fn set_interfaces(&mut self, ifaces: Vec<Interface>, now: u64)`**
+  new interfaces (addresses came or went): what is announced is announced again
+- **`fn register(&mut self, s: &Service, now: u64) -> u64`**
+  announce a service (its host: this engine's) -> its id; Event::Ready when it is
+  announced, Event::Renamed when its name was taken
+- **`fn unregister(&mut self, id: u64, now: u64)`**
+  withdraw a service: its records go out with TTL 0 (goodbye)
+- **`fn name(&self, id: u64) -> Option<String>`**
+  what a registration is called now (it changes after a conflict); id 0: the host
+- **`fn ready(&self, id: u64) -> bool`**
+  whether a registration (id 0: the host) passed its probes and was announced
+- **`fn goodbye_all(&mut self, now: u64) -> Vec<Out>`**
+  the goodbyes of everything announced (before the owner stops)
+- **`fn ask(&mut self, name: &str, qtype: u16, now: u64) -> u64`**
+  ask for (name, type) until unask: queries as RFC 6762 5.2 times them; Event::Added and
+  Removed for the records that answer it -> its id
+- **`fn unask(&mut self, id: u64)`**
+- **`fn cached(&self, name: &str, qtype: u16, now: u64) -> Vec<(Rr, u32)>`**
+  what the cache holds for (name, type): (record, interface)
+- **`fn handle(&mut self, data: &[u8], from: SocketAddr, iface: u32, now: u64)`**
+  a datagram that came in on an interface (its index) from an address of its link
+- **`fn poll(&mut self, now: u64) -> Vec<Out>`**
+  what is due: probes, announcements, delayed answers, queries, expired records -> the
+  datagrams to send now
+- **`fn next_wake(&self, now: u64) -> u64`**
+  when poll has something to do next (ms of the owner's clock)
+- **`fn events(&mut self) -> Vec<Event>`**
+  what happened since the last call
+
+### `netio/mdns/run.rs`
+
+Source: [`lib/netio/mdns/run.rs`](../lib/netio/mdns/run.rs)
+
+```text
+run -- the engine on plat's sockets: port 5353 shared, both groups joined on every interface,
+one thread per family that receives and runs the timers (see mod.rs)
+```
+
+- **`struct Responder`**
+  answers for this host and the services it registers (see mod.rs)
+
+**`impl Responder`**
+
+- **`fn new() -> NetResult<Responder>`**
+  for this computer's host name (plat::net::hostname, its first label, under .local)
+- **`fn with_host(host: &str) -> NetResult<Responder>`**
+  for a host name of the program's choice ("lab-printer" -> lab-printer.local)
+- **`fn host(&self) -> String`**
+  the host name it answers for now ("thinkpad.local"; "thinkpad-2.local" when taken)
+- **`fn register(&self, svc: &Service) -> NetResult<Registration>`**
+  announce a service (probed first; its name may change, Registration::name)
+
+- **`struct Registration`**
+  a registered service; dropping it withdraws it (goodbye)
+
+**`impl Registration`**
+
+- **`fn name(&self) -> String`**
+  its name now ("My Printer.\_ipp.\_tcp.local"; "My Printer (2)..." once the first was taken)
+- **`fn ready(&self) -> bool`**
+  whether it passed its probes and was announced
+- **`fn wait(&self, ms: u32) -> NetResult<String>`**
+  wait until it is announced (about 1.5 s; longer after a conflict) -> its name;
+  TimedOut when that took longer than ms
+
+- **`enum Browse`**
+  what a Browser saw
+  - `Found(Found)` -- an instance, resolved (again when its SRV, TXT or addresses changed)
+  - `Lost(String)` -- an instance said goodbye or its records ran out (its full name)
+
+- **`struct Browser`**
+  watches a service type on the link (see mod.rs)
+
+**`impl Browser`**
+
+- **`fn new(service: &str) -> NetResult<Browser>`**
+  "\_http.\_tcp" (or "\_printer.\_sub.\_ipp.\_tcp": a subtype)
+- **`fn next(&self, ms: u32) -> Option<Browse>`**
+  the next thing seen within ms (0: what is there now) -> None when nothing came
 
 ### `netio/ocsp.rs`
 
@@ -49612,6 +49990,7 @@ whose windows are out of order or of length 0 or over 32 (RFC 4034 4.1.2).
                    whole records only, TC set when something was left out /
                    query(id, name, qtype, rd) / reply_to(&query)
   read_name(msg, off) -> Option<(String, usize)> / write_name(out, name, &mut Compressor)
+  rdata_wire(&Rr): a record's data with its names in full (mDNS compares it, RFC 6762 8.2)
   name_eq / is_subdomain(name, zone) / parent(name) / reverse_v4(ip) / parse_reverse_v4
   TYPE_* / CLASS_IN / RCODE_* / OPCODE_QUERY; type_name / type_by_name / rcode_name
 
@@ -49923,6 +50302,10 @@ RCODE_BADVERS: u16 = 16
 
 - **`fn parse_reverse_v4(name: &str) -> Option<Ipv4>`**
   the address of a PTR name ("4.3.2.1.in-addr.arpa" -> 1.2.3.4)
+
+- **`fn rdata_wire(r: &Rr) -> Option<Vec<u8>>`**
+  a record's data on the wire with every name in full (no compression): what RFC 6762 8.2
+  compares; None when it cannot be written
 
 **`impl Message`**
 

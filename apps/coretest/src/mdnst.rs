@@ -1,0 +1,556 @@
+// mdnst -- coretest group "mdns": netio::mdns (RFC 6762, 6763).  The engine on a simulated link
+// (engines that hear each other's datagrams, a clock of 10 ms steps): probing and announcing,
+// answers with additional records, conflicts (one name on two hosts, simultaneous probes, a late
+// one), legacy and QU questions, known answers, the once-a-second rule, a probe's defence,
+// goodbyes and the cache-flush bit, the system's responder of the same host; the helpers (TXT,
+// names), plat's prefixes and interfaces, net.mdns in a manifest.  Then on the real link when
+// this computer has an interface that can multicast: a Responder found by a one-shot browse, by
+// resolve, by a Browser, its goodbye seen, and on Linux dns::Resolver answering .local by mDNS.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use netio::mdns::engine::{instance_name, Engine, Event, Out, Service, To, PORT, TTL_LEGACY};
+use netpkt::dns::{self as wire, Header, Message, Question, RData, Rr, CLASS_IN, OPCODE_QUERY, TYPE_A, TYPE_ANY, TYPE_PTR, TYPE_SRV, TYPE_TXT};
+use plat::net::{Interface, IpAddr, SocketAddr};
+
+use crate::T;
+
+const IF: u32 = 2;
+
+fn iface(a: [u8; 4]) -> Interface {
+    let mut i = Interface::default();
+    i.index = IF;
+    i.name = String::from("eth0");
+    i.up = true;
+    i.multicast = true;
+    i.addrs = vec![(IpAddr::V4(a), 24)];
+    i
+}
+
+struct Node {
+    e: Engine,
+    addr: SocketAddr,
+    events: Vec<Event>,
+}
+
+/// engines on one link: each one's multicast reaches all (itself too, as the loopback does),
+/// a unicast datagram the engine with that address, or the tap
+struct Link {
+    nodes: Vec<Node>,
+    now: u64,
+    log: Vec<(usize, Out)>,
+    tap: Vec<(SocketAddr, Vec<u8>)>,
+}
+
+impl Link {
+    fn new() -> Link {
+        Link { nodes: Vec::new(), now: 1_000_000, log: Vec::new(), tap: Vec::new() }
+    }
+
+    fn add(&mut self, host: Option<&str>, a: [u8; 4], seed: u64) -> usize {
+        self.nodes.push(Node { e: Engine::new(host, vec![iface(a)], seed), addr: SocketAddr::new(IpAddr::V4(a), PORT), events: Vec::new() });
+        self.nodes.len() - 1
+    }
+
+    fn deliver(&mut self, from: usize, o: Out) {
+        let src = self.nodes[from].addr;
+        match &o.to {
+            To::Group { .. } => {
+                for j in 0..self.nodes.len() {
+                    self.nodes[j].e.handle(&o.data, src, IF, self.now);
+                }
+            }
+            To::Unicast(a) => match self.nodes.iter().position(|n| n.addr.ip == a.ip) {
+                Some(j) => self.nodes[j].e.handle(&o.data, src, IF, self.now),
+                None => self.tap.push((*a, o.data.clone())),
+            },
+        }
+        self.log.push((from, o));
+    }
+
+    fn step(&mut self) {
+        for i in 0..self.nodes.len() {
+            let outs = self.nodes[i].e.poll(self.now);
+            for o in outs {
+                self.deliver(i, o);
+            }
+            let ev = self.nodes[i].e.events();
+            self.nodes[i].events.extend(ev);
+        }
+        self.now += 10;
+    }
+
+    fn run(&mut self, ms: u64) {
+        let end = self.now + ms;
+        while self.now < end {
+            self.step();
+        }
+    }
+
+    /// a datagram from outside the engines (a query of a test) to node j
+    fn inject(&mut self, j: usize, m: &Message, from: SocketAddr) {
+        let data = m.to_bytes();
+        self.nodes[j].e.handle(&data, from, IF, self.now);
+    }
+
+    /// the messages node i sent since the log was cleared
+    fn sent(&self, i: usize) -> Vec<(To, Message)> {
+        self.log.iter().filter(|(f, _)| *f == i).filter_map(|(_, o)| Message::parse(&o.data).ok().map(|m| (o.to.clone(), m))).collect()
+    }
+}
+
+fn query(id: u16, qs: &[(&str, u16, u16)], known: Vec<Rr>, authority: Vec<Rr>) -> Message {
+    Message {
+        header: Header { id, opcode: OPCODE_QUERY, ..Header::default() },
+        questions: qs.iter().map(|(n, t, c)| Question { name: String::from(*n), qtype: *t, qclass: *c }).collect(),
+        answers: known,
+        authority,
+        additional: Vec::new(),
+    }
+}
+
+fn ready(n: &Node, id: u64) -> bool {
+    n.events.iter().any(|e| matches!(e, Event::Ready { id: x, .. } if *x == id))
+}
+
+pub fn run(t: &mut T) {
+    helpers(t);
+    register(t);
+    conflicts(t);
+    questions(t);
+    goodbye(t);
+    live(t);
+}
+
+fn helpers(t: &mut T) {
+    use netio::mdns::{first_label, txt_entries};
+    let e = txt_entries(&[b"a=1".to_vec(), b"flag".to_vec(), b"A=2".to_vec(), b"=x".to_vec(), Vec::new(), b"b=".to_vec()]);
+    t.check("txt: key=value, a key alone, the first of a key counts, no empty keys", e == vec![(String::from("a"), Some(b"1".to_vec())), (String::from("flag"), None), (String::from("b"), Some(Vec::new()))]);
+    let n = instance_name("Lab 1.2\\x", "_http._tcp");
+    t.eq("instance name: dots and backslashes escaped", n.clone(), String::from("Lab 1\\.2\\\\x._http._tcp.local"));
+    t.eq("instance name: its first label back", first_label(&n), String::from("Lab 1.2\\x"));
+    t.eq("instance name: UTF-8 kept", first_label(&instance_name("Drucker Büro", "_ipp._tcp")), String::from("Drucker Büro"));
+    t.eq("local: a type under .local", netio::mdns::engine::local("_ipp._tcp."), String::from("_ipp._tcp.local"));
+    let s = Service::new("x", "_a._tcp", 1).txt("path", Some(b"/")).txt("secure", None).subtype("_s");
+    t.check("service: TXT and subtypes", s.txt == vec![b"path=/".to_vec(), b"secure".to_vec()] && s.subtypes == vec![String::from("_s")]);
+    // plat's prefixes and links
+    use plat::net::in_prefix;
+    let ip = |a: [u8; 4]| IpAddr::V4(a);
+    t.check("in_prefix: /24", in_prefix(&ip([192, 168, 1, 7]), &ip([192, 168, 1, 0]), 24));
+    t.check("in_prefix: /25 leaves .200 out", !in_prefix(&ip([192, 168, 1, 200]), &ip([192, 168, 1, 0]), 25));
+    t.check("in_prefix: /0 and /32", in_prefix(&ip([8, 8, 8, 8]), &ip([0, 0, 0, 0]), 0) && !in_prefix(&ip([10, 0, 0, 2]), &ip([10, 0, 0, 1]), 32));
+    t.check("in_prefix: families apart", !in_prefix(&ip([10, 0, 0, 1]), &IpAddr::V6([0; 16]), 0));
+    let mut i = iface([10, 1, 2, 3]);
+    i.addrs.push((IpAddr::V6([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]), 64));
+    let ll = IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9]);
+    t.check("on_link: its IPv4 subnet", i.on_link(&ip([10, 1, 2, 99]), 0) && !i.on_link(&ip([10, 1, 3, 1]), 0));
+    t.check("on_link: its IPv6 prefix", i.on_link(&IpAddr::V6([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 7]), 0));
+    t.check("on_link: link-local by the scope", i.on_link(&ll, IF) && !i.on_link(&ll, IF + 1));
+    t.check("on_link: an IPv4-mapped address as IPv4", i.on_link(&IpAddr::V6([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 10, 1, 2, 50]), 0));
+    t.check("interfaces: every one has an index and a name", plat::net::interfaces().iter().all(|i| i.index != 0 && !i.name.is_empty()));
+    t.check("interfaces: the loopback is there, up", plat::net::interfaces().iter().any(|i| i.loopback && i.up));
+    // net.mdns in a manifest
+    t.check("net.mdns: query and announce", plat::policy::check("net.mdns query\nnet.mdns announce\nask net.mdns announce \"Dienste anbieten\"\n").is_ok());
+    t.check("net.mdns: needs an argument", plat::policy::check("net.mdns\n").is_err_and(|e| e.contains("query and/or announce")));
+    t.check("net.mdns: only query and announce", plat::policy::check("net.mdns respond\n").is_err_and(|e| e.contains("query and/or announce")));
+}
+
+fn register(t: &mut T) {
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 11);
+    let b = l.add(None, [10, 0, 0, 2], 12);
+    let s = Service::new("Lab", "_http._tcp", 8080).txt("path", Some(b"/x"));
+    let now = l.now;
+    let id = l.nodes[a].e.register(&s, now);
+    l.run(600);
+    let probes: Vec<Message> = l.sent(a).into_iter().filter(|(_, m)| !m.header.qr && m.questions.iter().any(|q| q.name == "Lab._http._tcp.local")).map(|(_, m)| m).collect();
+    t.check("probe: a question of type ANY with the records in the authority section", probes.first().is_some_and(|m| m.questions[0].qtype == TYPE_ANY && m.authority.iter().any(|r| r.rtype == TYPE_SRV)));
+    t.check("probe: the first asks for a unicast answer (QU)", probes.first().is_some_and(|m| m.questions[0].qclass & 0x8000 != 0) && probes.get(1).is_some_and(|m| m.questions[0].qclass & 0x8000 == 0));
+    t.check("probe: not announced within 600 ms", !ready(&l.nodes[a], id));
+    l.run(2400);
+    let probes = l.sent(a).into_iter().filter(|(_, m)| !m.header.qr && m.questions.iter().any(|q| q.name == "Lab._http._tcp.local")).count();
+    t.eq("probe: three of them", probes, 3);
+    let ann: Vec<Message> = l.sent(a).into_iter().filter(|(_, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_SRV)).map(|(_, m)| m).collect();
+    t.eq("announce: twice", ann.len(), 2);
+    t.check("announce: the cache-flush bit on SRV and TXT, not on the PTR", ann.first().is_some_and(|m| m.answers.iter().all(|r| (r.rtype == TYPE_PTR) == (r.class & 0x8000 == 0))));
+    t.check("announce: the host's address with it", ann.first().is_some_and(|m| m.answers.iter().any(|r| r.rtype == TYPE_A && r.name == "alpha.local" && r.data == RData::A(netpkt::Ipv4([10, 0, 0, 1])))));
+    t.check("register: Ready", ready(&l.nodes[a], id) && l.nodes[a].e.ready(id) && l.nodes[a].e.ready(0));
+    t.eq("register: its name", l.nodes[a].e.name(id), Some(String::from("Lab._http._tcp.local")));
+    // a querier that heard nothing yet: the PTR, and SRV, TXT and A as additional records
+    // (the one that heard the announcements lists them as known answers: no answer is due)
+    let b = { let _ = b; l.add(None, [10, 0, 0, 4], 13) };
+    l.log.clear();
+    let now = l.now;
+    l.nodes[b].e.ask("_http._tcp.local", TYPE_PTR, now);
+    l.run(300);
+    t.check("query: the PTR came (Event::Added)", l.nodes[b].events.iter().any(|e| matches!(e, Event::Added { rr, .. } if rr.rtype == TYPE_PTR && rr.data == RData::Ptr(String::from("Lab._http._tcp.local")))));
+    let now = l.now;
+    let srv = l.nodes[b].e.cached("Lab._http._tcp.local", TYPE_SRV, now);
+    t.check("query: SRV in the additional records, target and port", srv.iter().any(|(r, _)| r.data == RData::Srv { priority: 0, weight: 0, port: 8080, target: String::from("alpha.local") }));
+    t.check("query: TXT and the A record too", !l.nodes[b].e.cached("Lab._http._tcp.local", TYPE_TXT, now).is_empty() && !l.nodes[b].e.cached("alpha.local", TYPE_A, now).is_empty());
+    let resp = l.sent(a).into_iter().find(|(_, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_PTR));
+    t.check("answer: a PTR's additional records, not in the answers", resp.as_ref().is_some_and(|(_, m)| m.answers.iter().all(|r| r.rtype == TYPE_PTR) && m.additional.iter().any(|r| r.rtype == TYPE_SRV)));
+    t.check("answer: a shared record after 20-120 ms, by multicast", resp.as_ref().is_some_and(|(to, _)| matches!(to, To::Group { .. })));
+    t.check("subtype and service enumeration PTRs", {
+        let mut l2 = Link::new();
+        let x = l2.add(Some("beta"), [10, 0, 0, 5], 3);
+        let y = l2.add(None, [10, 0, 0, 6], 4);
+        let now = l2.now;
+        l2.nodes[x].e.register(&Service::new("P", "_ipp._tcp", 631).subtype("_color"), now);
+        l2.run(3000);
+        let n = l2.now;
+        l2.nodes[y].e.ask("_color._sub._ipp._tcp.local", TYPE_PTR, n);
+        l2.nodes[y].e.ask("_services._dns-sd._udp.local", TYPE_PTR, n);
+        l2.run(400);
+        let n = l2.now;
+        !l2.nodes[y].e.cached("_color._sub._ipp._tcp.local", TYPE_PTR, n).is_empty()
+            && l2.nodes[y].e.cached("_services._dns-sd._udp.local", TYPE_PTR, n).iter().any(|(r, _)| r.data == RData::Ptr(String::from("_ipp._tcp.local")))
+    });
+}
+
+fn conflicts(t: &mut T) {
+    // the same instance name on two hosts at the same time: one of them renames
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 21);
+    let b = l.add(Some("beta"), [10, 0, 0, 2], 22);
+    let now = l.now;
+    let ia = l.nodes[a].e.register(&Service::new("Lab", "_http._tcp", 8080), now);
+    let ib = l.nodes[b].e.register(&Service::new("Lab", "_http._tcp", 9090), now);
+    l.run(6000);
+    let (na, nb) = (l.nodes[a].e.name(ia).unwrap_or_default(), l.nodes[b].e.name(ib).unwrap_or_default());
+    t.check(&format!("simultaneous probes: one keeps the name, the other is (2) ({} / {})", na, nb), (na == "Lab._http._tcp.local") != (nb == "Lab._http._tcp.local") && (na.starts_with("Lab \\(2\\)") || na.starts_with("Lab (2)") || nb.starts_with("Lab (2)")));
+    t.check("simultaneous probes: both announced in the end", l.nodes[a].e.ready(ia) && l.nodes[b].e.ready(ib));
+    t.check("simultaneous probes: Event::Renamed for the loser", l.nodes.iter().any(|n| n.events.iter().any(|e| matches!(e, Event::Renamed { name, .. } if name.starts_with("Lab (2)")))));
+    // one host name, two hosts with other addresses
+    let mut l = Link::new();
+    let a = l.add(Some("same"), [10, 0, 0, 1], 31);
+    let b = l.add(Some("same"), [10, 0, 0, 2], 32);
+    let now = l.now;
+    l.nodes[a].e.register(&Service::new("A", "_x._tcp", 1), now);
+    l.nodes[b].e.register(&Service::new("B", "_x._tcp", 2), now);
+    l.run(6000);
+    let hosts = (String::from(l.nodes[a].e.host()), String::from(l.nodes[b].e.host()));
+    t.check(&format!("host name on two hosts: one becomes NAME-2 ({:?})", hosts), (hosts.0 == "same.local") != (hosts.1 == "same.local") && (hosts.0 == "same-2.local" || hosts.1 == "same-2.local"));
+    // a late one: the name is defended, the newcomer renames
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 41);
+    let now = l.now;
+    let ia = l.nodes[a].e.register(&Service::new("Printer", "_ipp._tcp", 631), now);
+    l.run(3000);
+    let c = l.add(Some("gamma"), [10, 0, 0, 3], 43);
+    l.log.clear();
+    let now = l.now;
+    let ic = l.nodes[c].e.register(&Service::new("Printer", "_ipp._tcp", 632), now);
+    l.run(5000);
+    t.eq("late probe: the holder keeps its name", l.nodes[a].e.name(ia), Some(String::from("Printer._ipp._tcp.local")));
+    t.eq("late probe: the newcomer is renamed", l.nodes[c].e.name(ic), Some(String::from("Printer (2)._ipp._tcp.local")));
+    t.check("late probe: defended within 250 ms of a probe", l.sent(a).iter().any(|(_, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_SRV)));
+    // the system's responder of the same host announcing its name with our address: no conflict
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 51);
+    let now = l.now;
+    l.nodes[a].e.register(&Service::new("S", "_x._tcp", 5), now);
+    l.run(3000);
+    let mut own = Rr::new("alpha.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 1])));
+    own.class |= 0x8000;
+    let avahi = Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: vec![own], authority: Vec::new(), additional: Vec::new() };
+    l.inject(a, &avahi, SocketAddr::new(IpAddr::V4([10, 0, 0, 1]), PORT));
+    l.run(2000);
+    t.check("own address from another responder of this host: no conflict", l.nodes[a].e.host() == "alpha.local" && !l.nodes[a].events.iter().any(|e| matches!(e, Event::Renamed { .. })));
+    // a record of ours with other data after announcing: probed again, renamed when it stays
+    let other = Rr::new("S._x._tcp.local", 120, RData::Srv { priority: 0, weight: 0, port: 99, target: String::from("elsewhere.local") });
+    let clash = Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: vec![other], authority: Vec::new(), additional: Vec::new() };
+    l.inject(a, &clash, SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
+    t.check("conflict after announcing: probing again", !l.nodes[a].e.ready(1));
+    l.run(3000);
+    t.check("conflict after announcing: announced again", l.nodes[a].e.ready(1));
+}
+
+fn questions(t: &mut T) {
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 61);
+    let now = l.now;
+    let id = l.nodes[a].e.register(&Service::new("Lab", "_http._tcp", 8080), now);
+    l.run(3000);
+    t.check("questions: registered", l.nodes[a].e.ready(id));
+    // a legacy query (another port): unicast, its id and question, TTL <= 10, no cache-flush
+    l.log.clear();
+    let asker = SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), 40000);
+    l.inject(a, &query(0x1234, &[("Lab._http._tcp.local", TYPE_SRV, CLASS_IN)], Vec::new(), Vec::new()), asker);
+    l.step();
+    let r = l.sent(a).into_iter().find(|(to, _)| *to == To::Unicast(asker)).map(|(_, m)| m);
+    t.check("legacy: a unicast reply to its port", r.is_some());
+    t.check("legacy: its id and question", r.as_ref().is_some_and(|m| m.header.id == 0x1234 && m.questions.len() == 1 && m.questions[0].name == "Lab._http._tcp.local"));
+    t.check("legacy: TTLs at most 10 s, no cache-flush bit", r.as_ref().is_some_and(|m| !m.answers.is_empty() && m.answers.iter().chain(m.additional.iter()).all(|x| x.ttl <= TTL_LEGACY && x.class & 0x8000 == 0)));
+    t.check("legacy: the SRV's address as additional record", r.as_ref().is_some_and(|m| m.additional.iter().any(|x| x.rtype == TYPE_A)));
+    // QU: unicast to the asker's 5353
+    l.log.clear();
+    let peer = SocketAddr::new(IpAddr::V4([10, 0, 0, 7]), PORT);
+    l.inject(a, &query(0, &[("alpha.local", TYPE_A, CLASS_IN | 0x8000)], Vec::new(), Vec::new()), peer);
+    l.step();
+    t.check("QU: a unicast answer to port 5353", l.sent(a).iter().any(|(to, m)| *to == To::Unicast(peer) && m.answers.iter().any(|x| x.rtype == TYPE_A)));
+    // known answers: left out with at least half the TTL, sent with less
+    l.log.clear();
+    let ptr = Rr::new("_http._tcp.local", 4500, RData::Ptr(String::from("Lab._http._tcp.local")));
+    l.inject(a, &query(0, &[("_http._tcp.local", TYPE_PTR, CLASS_IN)], vec![ptr.clone()], Vec::new()), peer);
+    l.run(300);
+    t.check("known answer with its TTL: no answer", !l.sent(a).iter().any(|(_, m)| m.header.qr && m.answers.iter().any(|x| x.rtype == TYPE_PTR)));
+    l.run(1100);
+    l.log.clear();
+    let stale = Rr { ttl: 1000, ..ptr };
+    l.inject(a, &query(0, &[("_http._tcp.local", TYPE_PTR, CLASS_IN)], vec![stale], Vec::new()), peer);
+    l.run(300);
+    t.check("known answer under half its TTL: answered", l.sent(a).iter().any(|(_, m)| m.header.qr && m.answers.iter().any(|x| x.rtype == TYPE_PTR)));
+    // once a second on an interface
+    l.run(1100);
+    l.log.clear();
+    let q = query(0, &[("alpha.local", TYPE_A, CLASS_IN)], Vec::new(), Vec::new());
+    l.inject(a, &q, peer);
+    l.step();
+    l.inject(a, &q, peer);
+    l.run(200);
+    let n = l.sent(a).iter().filter(|(_, m)| m.header.qr && m.answers.iter().any(|x| x.rtype == TYPE_A)).count();
+    t.eq("the same question twice in 10 ms: one multicast answer", n, 1);
+    // a probe for our name: defended at once (the 250 ms rule), even right after an answer
+    l.log.clear();
+    let theirs = Rr::new("alpha.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 77])));
+    l.run(300);
+    l.inject(a, &query(0, &[("alpha.local", TYPE_ANY, CLASS_IN)], Vec::new(), vec![theirs]), peer);
+    l.step();
+    t.check("probe for our name: answered at once", l.sent(a).iter().any(|(_, m)| m.header.qr && m.answers.iter().any(|x| x.rtype == TYPE_A)));
+    // a response from another port is no response of the link
+    let mut fake = Rr::new("ghost.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 66])));
+    fake.class |= 0x8000;
+    let m = Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: vec![fake], authority: Vec::new(), additional: Vec::new() };
+    l.inject(a, &m, SocketAddr::new(IpAddr::V4([10, 0, 0, 66]), 40001));
+    let now = l.now;
+    t.check("a response from a port other than 5353 is not cached", l.nodes[a].e.cached("ghost.local", TYPE_A, now).is_empty());
+    // nothing to say: no answer
+    l.log.clear();
+    l.inject(a, &query(0, &[("nobody.local", TYPE_A, CLASS_IN)], Vec::new(), Vec::new()), peer);
+    l.run(200);
+    t.check("a question for a name we do not have: silence", l.sent(a).is_empty());
+}
+
+fn goodbye(t: &mut T) {
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 71);
+    let b = l.add(None, [10, 0, 0, 2], 72);
+    let now = l.now;
+    let id = l.nodes[a].e.register(&Service::new("Lab", "_http._tcp", 8080), now);
+    l.run(3000);
+    let now = l.now;
+    l.nodes[b].e.ask("_http._tcp.local", TYPE_PTR, now);
+    l.run(300);
+    t.check("goodbye: the querier has the PTR", l.nodes[b].events.iter().any(|e| matches!(e, Event::Added { rr, .. } if rr.rtype == TYPE_PTR)));
+    l.log.clear();
+    let now = l.now;
+    l.nodes[a].e.unregister(id, now);
+    l.step();
+    t.check("goodbye: records with TTL 0", l.sent(a).iter().any(|(_, m)| m.header.qr && m.answers.iter().any(|x| x.rtype == TYPE_PTR && x.ttl == 0)));
+    t.check("goodbye: not removed at once", !l.nodes[b].events.iter().any(|e| matches!(e, Event::Removed { .. })));
+    l.run(1100);
+    t.check("goodbye: removed a second later", l.nodes[b].events.iter().any(|e| matches!(e, Event::Removed { rr, .. } if rr.rtype == TYPE_PTR)));
+    // an answer that waited (20-120 ms) when the registration was withdrawn: not sent, the
+    // service does not come back after its goodbye
+    let mut l2 = Link::new();
+    let x = l2.add(Some("alpha"), [10, 0, 0, 1], 73);
+    let now = l2.now;
+    let id = l2.nodes[x].e.register(&Service::new("Gone", "_http._tcp", 80), now);
+    l2.run(4500);
+    let y = l2.add(None, [10, 0, 0, 3], 74);
+    let now = l2.now;
+    l2.nodes[y].e.ask("_http._tcp.local", TYPE_PTR, now);
+    // until the question is out and the answer waits
+    let mut waited = false;
+    for _ in 0..30 {
+        l2.step();
+        if l2.log.iter().any(|(f, o)| *f == y && Message::parse(&o.data).is_ok_and(|m| !m.header.qr)) {
+            waited = true;
+            break;
+        }
+    }
+    let now = l2.now;
+    l2.nodes[x].e.unregister(id, now);
+    l2.run(2500);
+    let now = l2.now;
+    t.check("goodbye: an answer that waited is not sent after it", waited && l2.nodes[y].e.cached("_http._tcp.local", TYPE_PTR, now).is_empty());
+
+    // the cache-flush bit: a new SRV ends the old one a second later
+    let now = l.now;
+    l.nodes[b].e.ask("x._y._tcp.local", TYPE_SRV, now);
+    let srv = |port: u16| {
+        let mut r = Rr::new("x._y._tcp.local", 120, RData::Srv { priority: 0, weight: 0, port, target: String::from("h.local") });
+        r.class |= 0x8000;
+        Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: vec![r], authority: Vec::new(), additional: Vec::new() }
+    };
+    let src = SocketAddr::new(IpAddr::V4([10, 0, 0, 8]), PORT);
+    l.inject(b, &srv(1), src);
+    l.run(1500);
+    l.inject(b, &srv(2), src);
+    let now = l.now;
+    t.eq("cache-flush: both for a second", l.nodes[b].e.cached("x._y._tcp.local", TYPE_SRV, now).len(), 2);
+    l.run(1100);
+    let now = l.now;
+    let left = l.nodes[b].e.cached("x._y._tcp.local", TYPE_SRV, now);
+    t.check("cache-flush: then only the new one", left.len() == 1 && matches!(left[0].0.data, RData::Srv { port: 2, .. }));
+    // an ask's queries: again after 1 s, 2 s (5.2), with the known answers
+    l.log.clear();
+    let now = l.now;
+    l.nodes[b].e.ask("_z._tcp.local", TYPE_PTR, now);
+    l.run(3500);
+    let qs = l.sent(b).into_iter().filter(|(_, m)| !m.header.qr && m.questions.iter().any(|q| q.name == "_z._tcp.local")).count();
+    t.eq("ask: queries at ~0, 1 s and 3 s", qs, 3);
+}
+
+/// on the real link: a Responder of this process found by one-shot queries and by a Browser
+fn live(t: &mut T) {
+    if netio::mdns::link_interfaces().is_empty() {
+        plat::write_stdout(b"SKIP mdns: live: no interface that is up and can multicast\n");
+        return;
+    }
+    let tag = plat::random_u64() % 100_000;
+    let host = format!("jfmdns{}", tag);
+    let r = match netio::mdns::Responder::with_host(&host) {
+        Ok(r) => r,
+        Err(e) => {
+            plat::write_stdout(format!("SKIP mdns: live: port 5353 not shared here ({:?})\n", e.kind).as_bytes());
+            return;
+        }
+    };
+    let inst = format!("JF Test {}", tag);
+    let svc = Service::new(&inst, "_jftest._tcp", 4242).txt("k", Some(b"v")).txt("flag", None);
+    let reg = match r.register(&svc) {
+        Ok(x) => x,
+        Err(e) => {
+            t.check(&format!("live: register ({:?})", e.kind), false);
+            return;
+        }
+    };
+    let name = reg.wait(6000);
+    t.check(&format!("live: registered and announced ({:?})", name), name.as_ref().is_ok_and(|n| n.starts_with(&format!("JF Test {}", tag))));
+    let found = netio::mdns::browse("_jftest._tcp", 1500).unwrap_or_default();
+    let mine = found.iter().find(|f| f.instance == inst);
+    t.check(&format!("live: browse finds it ({} found)", found.len()), mine.is_some());
+    t.check("live: its port, TXT and an address", mine.is_some_and(|f| f.port == 4242 && f.txt.contains(&(String::from("k"), Some(b"v".to_vec()))) && f.txt.contains(&(String::from("flag"), None)) && !f.addrs.is_empty()));
+    let addrs = netio::mdns::resolve(&format!("{}.local", host), 1500);
+    let mine_ip = |a: &SocketAddr| plat::net::interfaces().iter().any(|i| i.addrs.iter().any(|(x, _)| *x == a.ip));
+    t.check(&format!("live: resolve finds the host ({:?})", addrs.as_ref().map(|v| v.len())), addrs.as_ref().is_ok_and(|v| !v.is_empty() && v.iter().all(mine_ip)));
+    t.check("live: query finds the SRV", netio::mdns::query(&reg.name(), TYPE_SRV, 1500).is_ok_and(|v| v.iter().any(|x| matches!(x.data, RData::Srv { port: 4242, .. }))));
+    t.check("live: services lists the type", netio::mdns::services(1500).is_ok_and(|v| v.iter().any(|s| netio::mdns::engine::same_name(s, "_jftest._tcp.local"))));
+    t.check("live: a name nobody has is NotFound", netio::mdns::resolve(&format!("nobody-{}.local", tag), 600).is_err_and(|e| e.kind == plat::net::NetErrorKind::NotFound));
+    #[cfg(target_os = "linux")]
+    {
+        let res = netio::dns::Resolver::new(netio::dns::Config::default());
+        t.check("live: dns::Resolver answers .local by mDNS", res.resolve(&format!("{}.local", host), 80).is_ok_and(|v| v.iter().all(|a| a.port == 80) && !v.is_empty()));
+        t.check("live: dns::Resolver::lookup of an SRV under .local", res.lookup(&reg.name(), wire::TYPE_SRV).is_ok_and(|l| l.records.len() == 1));
+    }
+    match netio::mdns::Browser::new("_jftest._tcp") {
+        Ok(b) => {
+            let mut seen = None;
+            let end = plat::time_us() / 1000 + 6000;
+            while plat::time_us() / 1000 < end {
+                if let Some(netio::mdns::Browse::Found(f)) = b.next(500) {
+                    if f.instance == inst {
+                        seen = Some(f);
+                        break;
+                    }
+                }
+            }
+            t.check("live: the Browser finds it", seen.as_ref().is_some_and(|f| f.port == 4242 && !f.addrs.is_empty()));
+            let full = reg.name();
+            drop(reg);
+            let mut lost = false;
+            let end = plat::time_us() / 1000 + 5000;
+            while plat::time_us() / 1000 < end && !lost {
+                if let Some(netio::mdns::Browse::Lost(n)) = b.next(500) {
+                    lost = netio::mdns::engine::same_name(&n, &full);
+                }
+            }
+            t.check("live: the Browser sees the goodbye", lost);
+        }
+        Err(e) => t.check(&format!("live: Browser ({:?})", e.kind), false),
+    }
+    drop(r);
+}
+
+/// coretest --mdns-tool OP ARGS [--ms N] (tools/mdns_check.py):
+///   resolve NAME           the addresses, one per line ("NOTFOUND")
+///   browse TYPE            per instance: "INSTANCE\tPORT\tHOST\tKEY=VALUE,...\tADDRESS,..."
+///   services               the service types, one per line
+///   publish HOST INSTANCE TYPE PORT [KEY=VALUE..]   register, print "READY NAME", stay N ms
+///                          (default 10000), print "BYE"
+pub fn tool(args: &[String]) -> i32 {
+    let rest: Vec<&str> = args.iter().skip_while(|a| a.as_str() != "--mdns-tool").skip(1).map(|s| s.as_str()).take_while(|a| *a != "--ms").collect();
+    let ms: u32 = plat::arg_value("--ms").and_then(|v| v.parse().ok()).unwrap_or(0);
+    let out = |s: String| plat::write_stdout(s.as_bytes());
+    let fail = |e: plat::net::NetError| {
+        plat::write_stdout(if e.kind == plat::net::NetErrorKind::NotFound { b"NOTFOUND\n" as &[u8] } else { b"ERROR\n" });
+        if e.kind == plat::net::NetErrorKind::NotFound { 0 } else { 1 }
+    };
+    match rest.as_slice() {
+        ["resolve", name] => match netio::mdns::resolve(name, if ms == 0 { 1500 } else { ms }) {
+            Ok(v) => {
+                for a in v {
+                    out(format!("{}\n", a.ip));
+                }
+                0
+            }
+            Err(e) => fail(e),
+        },
+        ["browse", ty] => match netio::mdns::browse(ty, if ms == 0 { 2000 } else { ms }) {
+            Ok(v) => {
+                for f in v {
+                    let txt: Vec<String> = f.txt.iter().map(|(k, v)| match v {
+                        Some(v) => format!("{}={}", k, String::from_utf8_lossy(v)),
+                        None => k.clone(),
+                    }).collect();
+                    let addrs: Vec<String> = f.addrs.iter().map(|a| format!("{}", a.ip)).collect();
+                    out(format!("{}\t{}\t{}\t{}\t{}\n", f.instance, f.port, f.host, txt.join(","), addrs.join(",")));
+                }
+                0
+            }
+            Err(e) => fail(e),
+        },
+        ["services"] => match netio::mdns::services(if ms == 0 { 2000 } else { ms }) {
+            Ok(v) => {
+                for s in v {
+                    out(format!("{}\n", s));
+                }
+                0
+            }
+            Err(e) => fail(e),
+        },
+        ["publish", host, inst, ty, port, kv @ ..] => {
+            let Ok(port) = port.parse::<u16>() else { return 2 };
+            let r = match netio::mdns::Responder::with_host(host) {
+                Ok(r) => r,
+                Err(e) => return fail(e),
+            };
+            let mut svc = Service::new(inst, ty, port);
+            for x in kv {
+                svc = match x.split_once('=') {
+                    Some((k, v)) => svc.txt(k, Some(v.as_bytes())),
+                    None => svc.txt(x, None),
+                };
+            }
+            let reg = match r.register(&svc) {
+                Ok(g) => g,
+                Err(e) => return fail(e),
+            };
+            match reg.wait(8000) {
+                Ok(n) => out(format!("READY {}\t{}\n", n, r.host())),
+                Err(e) => return fail(e),
+            }
+            plat::sleep_ms(if ms == 0 { 10_000 } else { ms });
+            drop(reg);
+            drop(r);
+            out(String::from("BYE\n"));
+            0
+        }
+        _ => 2,
+    }
+}

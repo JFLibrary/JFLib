@@ -231,7 +231,16 @@ proofs of NXDOMAIN and NODATA -- and says in `Lookup::security` whether it is `S
 `Insecure` (below an unsigned delegation); a bogus answer is refused (`dns::BOGUS`). RSA/SHA-1
 zones count as insecure unless `Dnssec::sha1` turns them on (RFC 9905); Ed448 is supported. The
 work one answer can cause is bounded (KeyTrap). `dane::trust` gives `tls::Trust::Dane` for a host
-whose TLSA records are secure (DANE-EE, DANE-TA, PKIX-TA, PKIX-EE; RFC 6698, 7671). Not yet: mDNS.
+whose TLSA records are secure (DANE-EE, DANE-TA, PKIX-TA, PKIX-EE; RFC 6698, 7671).
+
+`mdns` speaks Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): `mdns::resolve` and
+`mdns::query` for names under `.local`, `mdns::browse("_ipp._tcp")` for the printers (or any
+service) of the network with their host, port, TXT and addresses, `mdns::Browser` to watch them
+come and go, and `mdns::Responder` to announce services of one's own -- probed, announced,
+defended, renamed to "Name (2)" when another holds the name, withdrawn with a goodbye. It shares
+port 5353 with the system's responder (Avahi, mDNSResponder), so both can run. On Linux,
+`dns::resolve` answers `.local` names this way. The manifest's `net.mdns query` / `net.mdns
+announce` allow it.
 
 `ssh::Client` runs commands on another machine: it connects with curve25519-sha256 and the strict
 key exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint,

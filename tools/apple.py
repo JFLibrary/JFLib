@@ -105,6 +105,17 @@ def ios_location(name):
     return any(ln.split("#")[0].split()[:1] == ["location"] for ln in f.read_text(encoding="utf-8").splitlines())
 
 
+def local_network(name):
+    """the app may use mDNS (the local network): its PERMISSIONS name `net.mdns`, or it has none"""
+    f = ROOT / "apps" / name / "PERMISSIONS"
+    if not f.exists():
+        return (ROOT / "apps" / name).is_dir()
+    return any(ln.split("#")[0].split()[:1] == ["net.mdns"] for ln in f.read_text(encoding="utf-8").splitlines())
+
+
+LOCAL_NETWORK_TEXT = "Die App findet Geräte und Dienste im lokalen Netz und bietet ihre eigenen dort an."
+
+
 def languages(name):
     """the bundle's languages: CFBundleLocalizations from the header of the app's catalogue
     (locales/ui.tsv or src/locales/ui.tsv; without one the library's German and English),
@@ -157,6 +168,8 @@ def bundle(exe, sim=False):
     }
     if ios_location(exe.name):          # without the text iOS never asks (plat::sensors::location_watch)
         plist["NSLocationWhenInUseUsageDescription"] = "Die App zeigt den Standort, solange er in ihr eingeschaltet ist."
+    if local_network(exe.name):         # the text of iOS's local network question (net.mdns)
+        plist["NSLocalNetworkUsageDescription"] = LOCAL_NETWORK_TEXT
     (app / "Info.plist").write_bytes(plistlib.dumps(plist, fmt=plistlib.FMT_XML))
     if sim:
         run(["codesign", "-f", "-s", "-", "--timestamp=none", app])
@@ -203,6 +216,10 @@ def mac_entitlements(perms):
         if key == "net.connect":
             e["com.apple.security.network.client"] = True
         elif key == "net.listen":
+            e["com.apple.security.network.server"] = True
+        elif key == "net.mdns":
+            # queries go out, answers and announcements come in on port 5353
+            e["com.apple.security.network.client"] = True
             e["com.apple.security.network.server"] = True
         elif key == "fs.user":
             e["com.apple.security.files.user-selected.read-write"] = True
@@ -292,6 +309,8 @@ def mac_bundle(exe, app=None):
     shutil.copy2(exe, contents / "MacOS" / name)
     (contents / "MacOS" / name).chmod(0o755)    # whatever copy it came from: macOS starts no program without it
     plist = mac_plist(name, app)
+    if local_network(app):                 # macOS 15's local network question (net.mdns)
+        plist["NSLocalNetworkUsageDescription"] = LOCAL_NETWORK_TEXT
     icns = mac_icns(app)
     if icns:
         (contents / "Resources").mkdir()

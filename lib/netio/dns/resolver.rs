@@ -12,7 +12,7 @@ use plat::sync::Mutex;
 use super::cache::{Cache, Cached};
 use super::secure::Up;
 use super::validate::{bogus, Work, Zones, BOGUS_TTL, ZONE_ENTRIES};
-use super::{candidates, hosts_lookup, loopback_name, not_found, Config, Lookup, Security, TYPE_A, TYPE_AAAA};
+use super::{by_mdns, candidates, hosts_lookup, loopback_name, not_found, Config, Lookup, Security, TYPE_A, TYPE_AAAA};
 
 /// the UDP size offered with EDNS(0) (the DNS flag day 2020: no fragments on common paths)
 pub(super) const EDNS_UDP: u16 = 1232;
@@ -309,6 +309,9 @@ impl Resolver {
         if !plat::policy::net_name_allowed(name) {
             return Err(NetError::new(NetErrorKind::Denied, 0));
         }
+        if by_mdns(&self.cfg, name) {
+            return self.lookup_mdns(name, rtype);
+        }
         let mut nodata = None;
         let mut failed = None;
         for n in candidates(name, &self.cfg) {
@@ -345,6 +348,13 @@ impl Resolver {
             return Err(NetError::new(NetErrorKind::Denied, 0));
         }
         let mut ips = hosts_lookup(&self.cfg.hosts, h);
+        if ips.is_empty() && by_mdns(&self.cfg, h) {
+            // .local: mDNS alone (as nss-mdns's mdns4_minimal [NOTFOUND=return]), link-local
+            // addresses with the scope of the interface they came by
+            let addrs: Vec<SocketAddr> = crate::mdns::resolve(h, self.mdns_ms())?.into_iter().map(|a| SocketAddr::with_scope(a.ip, port, a.scope)).collect();
+            plat::policy::net_resolved(h, &addrs);
+            return Ok(addrs);
+        }
         if ips.is_empty() {
             let mut failed = None;
             'names: for n in candidates(h, &self.cfg) {
@@ -372,6 +382,22 @@ impl Resolver {
         let addrs: Vec<SocketAddr> = ips.into_iter().map(|ip| SocketAddr::new(ip, port)).collect();
         plat::policy::net_resolved(h, &addrs); // connections to them follow the name's rules
         Ok(addrs)
+    }
+
+    /// how long mDNS is waited for: the configuration's timeout, else 1.5 s
+    fn mdns_ms(&self) -> u32 {
+        if self.cfg.timeout_ms == 0 { 1500 } else { self.cfg.timeout_ms }
+    }
+
+    /// a name under .local by mDNS: its records of the type (none: NODATA as the responders
+    /// say nothing of the type; NotFound when nothing answered), not DNSSEC's (Insecure when
+    /// validation is on: .local is not signed)
+    fn lookup_mdns(&self, name: &str, rtype: u16) -> NetResult<Lookup> {
+        let n = name.trim_end_matches('.');
+        let records = crate::mdns::query(n, rtype, self.mdns_ms())?;
+        let ttl = records.iter().map(|r| r.ttl).min().unwrap_or(0);
+        let security = if self.cfg.dnssec.is_some() { Security::Insecure } else { Security::Unchecked };
+        Ok(Lookup { name: String::from(n), aliases: Vec::new(), records, ttl, security })
     }
 
     /// one name and type: from the cache, or from the servers (and then into the cache)

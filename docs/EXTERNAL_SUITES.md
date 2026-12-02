@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -22,6 +22,7 @@ python tools/brotli_check.py --vectors   # google/brotli @ 717514a67b3f: tests/t
 python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 cookie tests (28 KB) through netio's client
 python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
 python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
+python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
 ```
@@ -46,6 +47,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
+| mDNS against Avahi (2026-12-02) | 8 | 4 | 0 | 4 (avahi-utils missing) | 15 s |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -633,6 +635,30 @@ Found with it:
   `test.` is one of RFC 6761's names.
 - **A pipe nobody reads:** Unbound stops in a write to a full one, then gives no answers and
   takes no `unbound-control stop`. The script reads its log as it comes.
+
+## mDNS against Avahi
+
+`python tools/mdns_check.py` runs `coretest --mdns-tool` (netio::mdns: one-shot queries, a
+Responder of its own) beside the system's Avahi on the same computer and link, and checks what
+Avahi makes of it:
+
+| Part | Cases |
+| --- | --- |
+| host | coretest resolves this computer's name under .local as `getent ahostsv4` (nss-mdns through Avahi) does |
+| responder | coretest's Responder (a host name and a service of its own): `getent` resolves its name to this computer through Avahi; [avahi-utils] `avahi-browse -r` finds the service with its port, TXT and host |
+| goodbye | once the Responder stops, Avahi no longer resolves its name |
+| services, browse | [avahi-utils] the service types and, per type, the instances `avahi-browse` finds |
+| conflict | [avahi-utils] a service name `avahi-publish` holds: coretest's Responder takes "NAME (2)" |
+
+Result here (2026-12-02, Avahi 0.8, Ubuntu): 4 of 4 the same; the 4 parts that need avahi-utils
+were skipped (`sudo apt install avahi-utils`). By hand beside it: `coretest --mdns-tool browse`
+resolved a Google Cast device and the AirPlay service of a Mac (mDNSResponder) on the same
+network with host, port, TXT and addresses, and `services` listed the types of the network.
+
+Found while building it: a Responder's answer to a shared question waits 20-120 ms (RFC 6762 6);
+one that was waiting when its service was withdrawn went out after the goodbye and announced the
+service again for 75 minutes. A waiting answer now carries only what is still the Responder's
+(coretest's `mdns` group checks it, on the simulated link and on the real one).
 
 ## SerenityOS's JPEG 2000 images
 

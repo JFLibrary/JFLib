@@ -1763,6 +1763,41 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                 assert_eq!(sec::canonical_cmp(a, b), sec::canonical_cmp(b, a).reverse(), "the canonical order is not antisymmetric");
             }
         })),
+        // netio::mdns's engine (a responder with a service, a querier with a question) on any
+        // datagram, from port 5353 or another: what it sends parses, fits MAX_PACKET, and goes
+        // by unicast only to the one that asked
+        ("mdns", mdns_seeds(), Box::new(|d: &[u8]| {
+            use netio::mdns::engine::{Engine, Service, To, MAX_PACKET, PORT};
+            use plat::net::{Interface, IpAddr, SocketAddr};
+            let mut i = Interface::default();
+            i.index = 2;
+            i.name = String::from("eth0");
+            i.up = true;
+            i.multicast = true;
+            i.addrs = vec![(IpAddr::V4([10, 0, 0, 1]), 24)];
+            let mut e = Engine::new(Some("fuzz"), vec![i], 7);
+            let now = 1_000_000u64;
+            e.register(&Service::new("Fuzz", "_http._tcp", 80).txt("k", Some(b"v")), now);
+            e.ask("_http._tcp.local", netpkt::dns::TYPE_PTR, now);
+            for k in [0u64, 260, 520, 780, 800, 1810, 2000] {
+                let _ = e.poll(now + k);
+            }
+            let now = now + 2100;
+            let port = if d.first().is_some_and(|b| b & 1 == 1) { PORT } else { 40000 };
+            let src = SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), port);
+            e.handle(d, src, 2, now);
+            e.handle(d, src, 2, now + 5);
+            for k in [0u64, 10, 130, 1100, 5000] {
+                for o in e.poll(now + k) {
+                    assert!(o.data.len() <= MAX_PACKET, "a datagram over MAX_PACKET");
+                    if let To::Unicast(a) = o.to {
+                        assert_eq!(a, src, "a unicast datagram to another than the asker");
+                    }
+                    assert!(netpkt::dns::Message::parse(&o.data).is_ok(), "a datagram that does not parse");
+                }
+            }
+            let _ = e.events();
+        })),
         ("http_netio", http_seeds(), Box::new(|d: &[u8]| {
             let m = Mock(Mutex::new((d.to_vec(), 0)));
             let mut r = netio::http::Reader::new(&m);
@@ -2086,6 +2121,28 @@ pub fn get(name: &str) -> &'static Fun {
 
 /// a signed message: RFC 8080 6.1's MX with its RRSIG (Errata ID 4935) and its DNSKEY; an NXDOMAIN
 /// with an NSEC and an NSEC3
+/// mDNS datagrams: a query (PTR), a QU one, a probe, an announcement with the cache-flush bit,
+/// a goodbye
+fn mdns_seeds() -> Vec<Vec<u8>> {
+    use netpkt::dns::{Header, Message, Question, RData, Rr, CLASS_IN, TYPE_A, TYPE_ANY, TYPE_PTR, TYPE_SRV};
+    let q = |qs: Vec<Question>, an: Vec<Rr>, au: Vec<Rr>, qr: bool| Message { header: Header { qr, aa: qr, ..Header::default() }, questions: qs, answers: an, authority: au, additional: Vec::new() }.to_bytes();
+    let qn = |n: &str, t: u16, c: u16| Question { name: String::from(n), qtype: t, qclass: c };
+    let srv = |port: u16| Rr::new("Fuzz._http._tcp.local", 120, RData::Srv { priority: 0, weight: 0, port, target: String::from("fuzz.local") });
+    let mut flush = Rr::new("fuzz.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 77])));
+    flush.class |= 0x8000;
+    let mut bye = Rr::new("_http._tcp.local", 0, RData::Ptr(String::from("Other._http._tcp.local")));
+    bye.ttl = 0;
+    vec![
+        q(vec![qn("_http._tcp.local", TYPE_PTR, CLASS_IN)], Vec::new(), Vec::new(), false),
+        q(vec![qn("fuzz.local", TYPE_A, CLASS_IN | 0x8000)], Vec::new(), Vec::new(), false),
+        q(vec![qn("Fuzz._http._tcp.local", TYPE_ANY, CLASS_IN | 0x8000)], Vec::new(), vec![srv(81)], false),
+        q(vec![qn("_http._tcp.local", TYPE_PTR, CLASS_IN)], vec![Rr::new("_http._tcp.local", 4500, RData::Ptr(String::from("Fuzz._http._tcp.local")))], Vec::new(), false),
+        q(Vec::new(), vec![srv(99), flush], Vec::new(), true),
+        q(Vec::new(), vec![bye], Vec::new(), true),
+        q(vec![qn("Fuzz._http._tcp.local", TYPE_SRV, CLASS_IN)], Vec::new(), Vec::new(), false),
+    ]
+}
+
 fn dnssec_seeds() -> Vec<Vec<u8>> {
     use netpkt::dns::{Dnskey, Message, Nsec3, RData, Rr, Rrsig, TYPE_MX};
     let b = |s: &str| crypto::b64::decode(s).unwrap_or_default();
