@@ -920,6 +920,47 @@ fn review2(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner, b: &[u8]) {
             t.eq("review 2: the signer good, its CA unknown, revocation required: unknown", word(only_leaf.and_then(|x| at(&x, true))), Some("unknown"));
         }
     }
+    review3(t, p, form, s);
+}
+
+/// the review's third round
+fn review3(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    let word = |r: Result<Option<sign::SignatureCheck>, String>| r.ok().flatten().map(|s| verdict(&s));
+    // the catalog: /Lang changed (proven), then /ZZ, unchanged but nested past what is
+    // compared: the comparison runs out after the proof, so the change still decides
+    let mut nested = Object::Int(1);
+    for _ in 0..45 {
+        nested = Object::Array(vec![nested]);
+    }
+    let deep = update(form, |u| {
+        let root = u.document().trailer().get("Root").and_then(Object::as_ref).ok_or(damaged("root"))?;
+        let mut cat = dict_of(u, root);
+        cat.insert("ZZ", nested);
+        u.set(root, Object::Dict(cat))
+    })
+    .and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(())))
+    .and_then(|x| {
+        update(&x, |u| {
+            let root = u.document().trailer().get("Root").and_then(Object::as_ref).ok_or(damaged("root"))?;
+            let mut cat = dict_of(u, root);
+            cat.insert("Lang", Object::String(b"de".to_vec()));
+            u.set(root, Object::Dict(cat))
+        })
+    });
+    let r = deep.and_then(|x| first(&x)).ok().flatten();
+    t.check(&format!("review 3: /Lang changed before a comparison that runs out: invalid ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Invalid(w) if w.contains("Lang"))));
+    // a document time stamp into a signature field the first signature locked
+    if let Some(two) = t.ok("review 3: two empty signature fields", two_sig_fields()) {
+        let tsa = p.tsa_at(NOW + 10);
+        let names = ["zwei"];
+        let o = SignOptions { lock: Some(Lock::Include(&names)), ..opts("eins") };
+        let stamped = sign_bytes(&two, s, &o, |_| Ok(())).and_then(|x| {
+            let doc = open(&x)?;
+            Update::new(&doc).timestamp(&tsa, &TimestampOptions { field: "zwei", ..TimestampOptions::default() }).map_err(|e| format!("{e}"))
+        });
+        t.eq("review 3: a document time stamp in the locked field zwei: invalid", word(stamped.and_then(|x| first(&x))), Some("invalid"));
+    }
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make

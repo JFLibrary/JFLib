@@ -39,7 +39,7 @@
 // Valid: all of that holds.  The claimed time (/M) is reported, not trusted.  What the DSS holds
 // is read up to DSS_BUDGET bytes decoded; past it a signature that would be Valid is Unknown.
 
-use alloc::collections::BTreeSet;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::rc::Rc;
 use alloc::string::String;
@@ -411,15 +411,21 @@ fn sig_fields(doc: &Document) -> (Vec<SigField>, bool) {
     (out, complete)
 }
 
-/// the streams of the DSS under a key, decoded, each stream once, within `left` bytes in all;
-/// false when it did not all fit
-fn dss_items(doc: &Document, dss: &Dict, key: &str, left: &mut usize) -> (Vec<Vec<u8>>, bool) {
+/// the streams of the DSS under a key, decoded, within `left` bytes in all; a stream once in a
+/// list, and decoded once for all the lists (`decoded`: what the lists before had, by
+/// reference; counted once); false when it did not all fit
+fn dss_items(doc: &Document, dss: &Dict, key: &str, left: &mut usize, decoded: &mut BTreeMap<Ref, Rc<Vec<u8>>>) -> (Vec<Rc<Vec<u8>>>, bool) {
     let Some(Object::Array(a)) = dss.get(key).map(|k| doc.resolve(k)) else { return (Vec::new(), true) };
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for o in a.iter().take(10_000) {
-        if let Some(r) = o.as_ref() {
+        let r = o.as_ref();
+        if let Some(r) = r {
             if !seen.insert(r) {
+                continue;
+            }
+            if let Some(d) = decoded.get(&r) {
+                out.push(d.clone());
                 continue;
             }
         }
@@ -427,6 +433,10 @@ fn dss_items(doc: &Document, dss: &Dict, key: &str, left: &mut usize) -> (Vec<Ve
         match doc.decode_max(&s, *left) {
             Ok(d) => {
                 *left -= d.len().min(*left);
+                let d = Rc::new(d);
+                if let Some(r) = r {
+                    decoded.insert(r, d.clone());
+                }
                 out.push(d);
             }
             Err(crate::read::Error::Limit(_)) => return (out, false),
@@ -451,8 +461,10 @@ fn dss(doc: &Document) -> DssEvidence {
         _ => return DssEvidence { certs: Vec::new(), ocsps: Vec::new(), crls: false, complete: true },
     };
     let mut left = DSS_BUDGET;
-    let (certs, c1) = dss_items(doc, &d, "Certs", &mut left);
-    let (ocsps, c2) = dss_items(doc, &d, "OCSPs", &mut left);
+    let mut decoded = BTreeMap::new();
+    let (certs, c1) = dss_items(doc, &d, "Certs", &mut left, &mut decoded);
+    let (ocsps, c2) = dss_items(doc, &d, "OCSPs", &mut left, &mut decoded);
+    let ocsps: Vec<Vec<u8>> = ocsps.iter().map(|o| o.to_vec()).collect();
     let crls = matches!(d.get("CRLs").map(|c| doc.resolve(c)), Some(Object::Array(a)) if a.iter().any(|o| doc.resolve(o).as_stream().is_some()));
     DssEvidence { certs: certs.iter().filter_map(|c| Cert::parse(c)).collect(), ocsps, crls, complete: c1 && c2 }
 }
@@ -562,7 +574,9 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
             match doc.revision(end) {
                 Ok(old) => {
                     // FieldMDP: the signature's /Reference, and the field's /Lock as it was signed
-                    let mut locks: Vec<Lock> = transform(doc, &f.sig, "FieldMDP").map(|p| Lock::of(doc, &p)).into_iter().collect();
+                    // FieldMDP's parameters as the signed revision has them (an indirect one
+                    // changed later does not count)
+                    let mut locks: Vec<Lock> = transform(&old, &f.sig, "FieldMDP").map(|p| Lock::of(&old, &p)).into_iter().collect();
                     let (old_fields, old_whole) = sig_fields(&old);
                     // the field not found in a form walked only in part: its /Lock is not known
                     let mut lock_known = true;
@@ -576,10 +590,10 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
                     }
                     let is_locked = |n: &str| locks.iter().any(|l| l.covers(n));
                     let d = diff::changes(&old, doc, &is_locked);
-                    let allowed = match (kind, cert_mdp) {
-                        (SigKind::Certification(p), _) => p,
-                        (_, Some((_, p))) => p,
-                        _ => 3,
+                    // the permission as the signed revision states it (the certification is in it)
+                    let allowed = match kind {
+                        SigKind::Certification(_) => mdp_of(&old, &f.sig).unwrap_or(2),
+                        _ => certification(&old).map_or(3, |(_, p)| p),
                     };
                     let bad = |c: &Change| c.level() > allowed && !(kind == SigKind::DocTimeStamp && c.level() <= 3);
                     let why = |list: &[Change]| -> Vec<String> {
@@ -591,8 +605,9 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
                             })
                             .collect()
                     };
-                    let proven = why(&d.changes[..d.proven]);
-                    let unproven = why(&d.changes[d.proven..]);
+                    let (sure, unsure): (Vec<(Change, bool)>, Vec<(Change, bool)>) = d.changes.iter().cloned().partition(|(_, p)| *p);
+                    let proven = why(&sure.into_iter().map(|(c, _)| c).collect::<Vec<_>>());
+                    let unproven = why(&unsure.into_iter().map(|(c, _)| c).collect::<Vec<_>>());
                     if matches!(check.status, Status::Valid | Status::Unknown(_)) {
                         if !proven.is_empty() {
                             check.status = Status::Invalid(format!("changed after signing: {}", proven.join("; ")));
@@ -602,7 +617,7 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
                             check.status = Status::Unknown(String::from("its field is not found in the signed revision's form (larger than is walked): its /Lock is not known"));
                         }
                     }
-                    check.changes = d.changes;
+                    check.changes = d.changes.into_iter().map(|(c, _)| c).collect();
                 }
                 Err(_) => {
                     if check.status == Status::Valid {
