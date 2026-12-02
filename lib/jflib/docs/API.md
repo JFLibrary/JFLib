@@ -62006,6 +62006,9 @@ Format pictures (Visio's FORMAT; Annahmen as far as Visio's own documentation wa
   dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, M MM month,
             MMM MMMM its name, yy yyyy year, H HH hours (24), h hh hours (12), m mm minutes,
             s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal
+            (JD28) {<n>}, Visio's own codes of its date pictures (FIELDPICTURE(200) gives
+            "{<200>}"): the general format.  Visio 16 shows nothing for a date whose Format is
+            the empty text, so a date of ours in the general format is written "{<200>}"
   texts     @ the text, @+ in capitals, @- in small letters
   empty     the general format: a number with up to four decimals (a length with its unit),
             a date in Env::date, a text as it is
@@ -62113,7 +62116,9 @@ CP_OPEN: &str = "{cp "
 - **`fn marked(s: &str) -> Text`**
   a text written with field marks ("Länge: {fld 0}") as characters and fields: "{fld N}" with N
   a row index (decimal digits) is the mark of Field row N, (JD28) "{cp N}" the start of
-  Character row N's run; everything else stays characters (also a "{" that starts no such mark)
+  Character row N's run; everything else stays characters (also a "{" that starts no such mark).
+  A text with run marks always starts with one (Cp(0) put before it when it has none there):
+  Visio 16 gives the runs the wrong places in a text whose first run is not marked
 
 - **`fn marks(text: &Text) -> Vec<u32>`**
   the Field rows a text's marks name (the IX of each TextItem::Field, in text order)
