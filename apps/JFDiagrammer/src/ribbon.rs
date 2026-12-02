@@ -436,6 +436,10 @@ pub(crate) fn menu_usable(app: &Diagrammer, id: u32) -> Option<bool> {
     if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE) {
         return None;
     }
+    // (JD20) nor the rows of any other button whose own command is one of them
+    if items.iter().any(|i| matches!(i, C(c) if *c == id)) {
+        return None;
+    }
     Some(any_enabled(app, items))
 }
 

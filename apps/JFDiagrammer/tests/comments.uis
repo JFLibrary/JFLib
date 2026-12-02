@@ -81,7 +81,8 @@ expect link:"Sheet.5" exists
 key ctrl+z
 expect link:"Sheet.5" missing
 # the shape deleted (the pane is back, the page moved again): its comments go along, undo
-# brings them back
+# brings them back (the wait: no double click with the one before)
+wait 600
 click 430,375
 expect listitem:"Sheet.4" selected
 key delete
