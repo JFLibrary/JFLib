@@ -560,7 +560,9 @@ with `const RG_SIZE: Range = Range::new(1, 100, 1, 0);` (min, max, step, `RG_*` 
 * Formatted text (bold, lists, links ...) and source code with highlighting: the editors
   `ui.richtext` and `ui.code_editor` (section 28).
 * `number_box(id, &mut i32, &Range)`, `number_box_f(id, &mut f64, &RangeF)` with
-  `RangeF::new(min, max, step, decimals, flags)`; `ui.fmt_f64(v, decimals)` /
+  `RangeF::new(min, max, step, decimals, flags)`. `number_box` only clamps a typed number, the
+  f64 boxes and sliders snap it to the step too: the multiples of the step and the minimum
+  (1 .. 600 by 10: 1, 10, 20 ...; step 0: none). `ui.fmt_f64(v, decimals)` /
   `ui.parse_f64(s)` use the UI's decimal separator (default `,`; `set_decimal_sep`).
 * `clip_set` / `clip_get` / `clip_set_image` / `clip_get_image` reach the clipboard (headless
   runs use a private one). On Android that is the system's `ClipboardManager`: text and HTML

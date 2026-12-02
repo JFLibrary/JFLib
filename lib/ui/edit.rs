@@ -34,8 +34,8 @@
 //   number_box_f(id, &mut v, &range_f) -> EV   (U1)
 //        an f64 in a text box: shown with the range's decimals and decimal_sep; ',' and '.'
 //        are both accepted; Up / Down = one step (step 0: 1 % of the range), PgUp / PgDn =
-//        10 steps; clamped, snapped and rounded like the slider.  Semantic value =
-//        v * 10^decimals.
+//        10 steps; clamped, snapped to the range's steps (RangeF) and rounded like the
+//        slider.  Semantic value = v * 10^decimals.
 //   (U2) both number boxes follow v while they have the focus as long as the user has not
 //        edited their text; Enter / focus loss only store the text when it was edited.
 //   nb_live(id, &mut v) / nb_live_f(id, &mut v) -> bool   the number typed so far into box
@@ -72,7 +72,7 @@ use alloc::vec::Vec;
 
 use crate::consts::*;
 use crate::keys::*;
-use crate::value::{fmt_f64_sep, parse_f64_sep, rf_fix, rf_scaled, RangeF};
+use crate::value::{fmt_f64_sep, parse_f64_sep, rf_fix, rf_from, rf_scaled, RangeF};
 use crate::{Sp, Ui};
 use text::segment;
 #[path = "text_surface.rs"]
@@ -2452,7 +2452,7 @@ impl Ui {
                         step = (rf.max - rf.min) * 0.01;
                     }
                     let d = n as f64 * step;
-                    self.nbf_store(x + d, v);
+                    self.nbf_store(rf_from(rf, x) + d, v);
                     self.repass();
                 }
             }

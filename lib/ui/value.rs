@@ -28,7 +28,7 @@
 //   decimal_sep() / set_decimal_sep(c)        separator shown (default ',')
 // Shared with the styles and ui_color / ui_wheel: grad_at, px_mix, deg_atan2, deg_sincos,
 // Ui::cmd_track (the cmd_custom of a gradient track: track_cb / track_hash of the asm),
-// Ui::slider_track_draw; internal: rf_fix, rf_scaled, rf_t16, sld_*, vl_state, f_round.
+// Ui::slider_track_draw; internal: rf_fix, rf_from, rf_scaled, rf_t16, sld_*, vl_state, f_round.
 //
 // No per-window state: everything lives in the app's variables and in state slots.  The
 // decimal separator (ui_decimal_sep) and the cache of gradient track drawings are shared.
@@ -58,7 +58,9 @@ static POW10: [f64; 19] = [
 const RAD2DEG: f64 = 57.29577951308232;
 const DEG2RAD: f64 = 0.017453292519943295;
 
-/// RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value
+/// RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value.  step > 0: the values
+/// are the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); a range that
+/// is whole steps long counts from its minimum (0.5 .. 10.5 by 1: 0.5, 1.5 ... 10.5)
 #[derive(Clone, Copy, Default, Debug)]
 pub struct RangeF {
     pub min: f64,
@@ -146,18 +148,45 @@ fn rf_dec(rf: &RangeF) -> usize {
     rf.dec.min(6) as usize
 }
 
-/// rf_fix(rf, v) -> NaN -> min, clamped to min..max, snapped to min + k * step (step > 0),
-/// rounded to the range's decimals, -0 -> +0
+// rf_base(rf) -> where the range's steps count from: the minimum when it is a multiple of the
+// step or the range is whole steps long, else the multiple of the step below the minimum (a
+// minimum of 1 and steps of 10 are 1, 10, 20 ..., not 1, 11, 21 ...: a typed 120 stays 120)
+fn rf_base(rf: &RangeF) -> f64 {
+    let whole = |x: f64| {
+        let k = x / rf.step;
+        !(k.abs() < 9.0e15) || (k - f_round(k) as f64).abs() <= 1.0e-9 + k.abs() * 1.0e-15
+    };
+    if !(rf.step > 0.0) || whole(rf.min) || whole(rf.max - rf.min) {
+        return rf.min;
+    }
+    f_floor(rf.min / rf.step) * rf.step
+}
+
+/// rf_from(rf, x) -> where steps from x start: a minimum between two steps starts at the one
+/// below it (1 .. 600 by 10: up from 1 is 10, not 11)
+pub(crate) fn rf_from(rf: &RangeF, x: f64) -> f64 {
+    if x == rf.min { rf_base(rf) } else { x }
+}
+
+/// rf_fix(rf, v) -> NaN -> min, clamped to min..max, snapped to the minimum or base + k * step
+/// (rf_base; step > 0), rounded to the range's decimals, -0 -> +0
 pub(crate) fn rf_fix(rf: &RangeF, v: f64) -> f64 {
     let mut x = if v.is_nan() { rf.min } else { v };
     x = maxsd(x, rf.min);
     x = minsd(x, rf.max);
     if rf.step > 0.0 {
-        x = x - rf.min;
-        x = x / rf.step;
-        x = f_round(x) as f64;
-        x = x * rf.step;
-        x = x + rf.min;
+        let base = rf_base(rf);
+        let first = base + rf.step;
+        if base < rf.min && x < first {
+            // between a minimum off the steps and the first step after it: the nearer one
+            x = if x - rf.min < first - x { rf.min } else { first };
+        } else {
+            x = x - base;
+            x = x / rf.step;
+            x = f_round(x) as f64;
+            x = x * rf.step;
+            x = x + base;
+        }
         x = minsd(x, rf.max);
     }
     let p = POW10[rf_dec(rf)];
@@ -651,7 +680,7 @@ impl Ui {
                 keych = true;
                 // step (0: 1 % of the range)
                 let st = if rf.step > 0.0 { rf.step } else { (rf.max - rf.min) * 0.01 };
-                *v = steps as f64 * st + *v;
+                *v = steps as f64 * st + rf_from(rf, *v);
             }
         }
         // a value a screen reader set (a11y.rs; scaled like the record's value)

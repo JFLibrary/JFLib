@@ -1347,8 +1347,8 @@ widgets                                                             [src/ui/ui_e
   number_box_f(id, &mut v, &range_f) -> EV   (U1)
        an f64 in a text box: shown with the range's decimals and decimal_sep; ',' and '.'
        are both accepted; Up / Down = one step (step 0: 1 % of the range), PgUp / PgDn =
-       10 steps; clamped, snapped and rounded like the slider.  Semantic value =
-       v * 10^decimals.
+       10 steps; clamped, snapped to the range's steps (RangeF) and rounded like the
+       slider.  Semantic value = v * 10^decimals.
   (U2) both number boxes follow v while they have the focus as long as the user has not
        edited their text; Enter / focus loss only store the text when it was edited.
   nb_live(id, &mut v) / nb_live_f(id, &mut v) -> bool   the number typed so far into box
@@ -3909,7 +3909,7 @@ value -- decimal values, gradient tracks, angle dial and pan control (U1)
   decimal_sep() / set_decimal_sep(c)        separator shown (default ',')
 Shared with the styles and ui_color / ui_wheel: grad_at, px_mix, deg_atan2, deg_sincos,
 Ui::cmd_track (the cmd_custom of a gradient track: track_cb / track_hash of the asm),
-Ui::slider_track_draw; internal: rf_fix, rf_scaled, rf_t16, sld_*, vl_state, f_round.
+Ui::slider_track_draw; internal: rf_fix, rf_from, rf_scaled, rf_t16, sld_*, vl_state, f_round.
 
 No per-window state: everything lives in the app's variables and in state slots.  The
 decimal separator (ui_decimal_sep) and the cache of gradient track drawings are shared.
@@ -3921,7 +3921,9 @@ NO_DEFAULT: i32 = i32::MIN
 ```
 
 - **`struct RangeF`**
-  RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value
+  RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value.  step > 0: the values
+  are the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); a range that
+  is whole steps long counts from its minimum (0.5 .. 10.5 by 1: 0.5, 1.5 ... 10.5)
   - `min: f64`
   - `max: f64`
   - `step: f64`
