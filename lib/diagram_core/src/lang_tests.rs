@@ -130,6 +130,30 @@ fn lang_of_the_first_word_swaps_the_rows() {
     assert_eq!(doc.rows(sheet, SecKey::one(names::CHARACTER)).len(), 1);
 }
 
+// (measured with Visio 16 in JD28) a text of several runs begins with cp 0, a row after row 0 has all
+// 17 cells, FontScale 1 and ComplexScriptSize -1 when no style has them
+#[test]
+fn lang_rows_are_complete() {
+    let chars = |x: &str| TextItem::Chars(Box::from(x));
+    let (mut doc, s) = doc_with(Text { items: vec![chars("Haus "), TextItem::Cp(0), chars("house\n")], extras: Default::default() }, Some(Value::Num(1031.0)));
+    let mut tx = doc.transaction("Sprache");
+    let r = row_with_lang(&mut tx, s, 0, "en-US").unwrap();
+    let out = own_rows(&mut tx, s, vec![chars("Haus "), TextItem::Cp(r), chars("house"), TextItem::Cp(0), chars("\n")]).unwrap();
+    tx.commit();
+    assert_eq!(out, vec![TextItem::Cp(0), chars("Haus "), TextItem::Cp(1), chars("house"), chars("\n")]);
+    let sheet = SheetRef::Shape(s);
+    let cell = |c: &str| doc.sym(c).map(|n| doc.resolve(sheet, &CellAddr::row(SecKey::one(names::CHARACTER), RowKey::Index(1), n)));
+    for c in CHAR_CELLS {
+        // the test's style has a Font, no Color
+        assert!(cell(c).is_some_and(|r| r.exists() && r.source == Some(sheet)), "{c}");
+    }
+    assert_eq!(cell("FontScale").unwrap().value(), Value::Num(1.0));
+    assert_eq!(cell("ComplexScriptSize").unwrap().value(), Value::Num(-1.0));
+    // one run without a mark: nothing is written
+    let mut tx = doc.transaction("x");
+    assert_eq!(own_rows(&mut tx, s, vec![chars("Haus\n")]).unwrap(), vec![chars("Haus\n")]);
+}
+
 #[test]
 fn lang_undo_restores_text_and_rows() {
     let (mut doc, s) = doc_with(Text::plain("eins zwei\n"), None);

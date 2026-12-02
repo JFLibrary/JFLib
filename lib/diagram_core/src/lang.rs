@@ -35,7 +35,10 @@
 // For Visio 16 a Character row is a run: it reads one length per row and lays the rows out in their
 // order.  A text whose marks go 0, 1, 0 opens there with its first run as long as its last one (the
 // check of 2026-12-02: "Haus house" + end mark became "H" and "aus house").  So a text whose runs
-// change gets one row per run (own_rows), and the end mark belongs to the last run.
+// change gets one row per run (own_rows), and the end mark belongs to the last run.  Such a text
+// begins with <cp IX='0'/>, and a row after row 0 has all 17 cells: Visio reads a missing one as 0,
+// not from the style (a FontScale of 0 puts the letters on top of each other; both measured in
+// JD28).  A cell no style gives gets Visio's default (DEFAULTS).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -67,6 +70,26 @@ pub const CHAR_CELLS: [&str; 17] = [
     "ComplexScriptFont",
     "ComplexScriptSize",
     "LangID",
+];
+
+// what a Character row without a value of its own or of a style has in Visio: the cells a style of a
+// foreign or an own file may leave out (the Font always comes from a style)
+const DEFAULTS: [(&str, f64, Option<crate::Unit>); 15] = [
+    ("Style", 0.0, None),
+    ("Case", 0.0, None),
+    ("Pos", 0.0, None),
+    ("FontScale", 1.0, None),
+    ("Size", 12.0 / 72.0, Some(crate::Unit::Points)),
+    ("DblUnderline", 0.0, None),
+    ("Overline", 0.0, None),
+    ("Strikethru", 0.0, None),
+    ("DoubleStrikethrough", 0.0, None),
+    ("Letterspace", 0.0, None),
+    ("ColorTrans", 0.0, None),
+    ("AsianFont", 0.0, None),
+    ("ComplexScriptFont", 0.0, None),
+    ("ComplexScriptSize", -1.0, None),
+    ("Color", 0.0, None),
 ];
 
 /// a run of a shape's text: shown characters start..end, their Character row and its language
@@ -240,6 +263,16 @@ fn write_row(tx: &mut Transaction, shape: ShapeRef, ix: u32, cells: &[(&'static 
             _ => {}
         }
     }
+    // a row after row 0: every cell
+    if ix > 0 {
+        for (name, v, unit) in DEFAULTS {
+            let c = tx.intern(name);
+            let a = CellAddr::row(sk, RowKey::Index(ix), c);
+            if !cells.iter().any(|x| x.0 == name && x.2 != Value::Absent) {
+                tx.force_constant(sheet, &a, Value::Num(v), unit)?;
+            }
+        }
+    }
     Ok(())
 }
 
@@ -252,13 +285,12 @@ pub fn own_rows(tx: &mut Transaction, shape: ShapeRef, items: Vec<TextItem>) -> 
     let last = items.iter().rposition(|i| !matches!(i, TextItem::Cp(_) | TextItem::Pp(_) | TextItem::Tp(_)));
     let mut runs: Vec<u32> = Vec::new();
     let mut out: Vec<TextItem> = Vec::with_capacity(items.len());
-    let (mut cp, mut marked) = (0u32, false);
+    let mut cp = 0u32;
+    // a text of one run without a mark stays so; one with several begins with cp 0
+    let marked = items.iter().any(|i| matches!(i, TextItem::Cp(_)));
     for (k, it) in items.into_iter().enumerate() {
         match it {
-            TextItem::Cp(ix) => {
-                cp = ix;
-                marked = true;
-            }
+            TextItem::Cp(ix) => cp = ix,
             TextItem::Pp(_) | TextItem::Tp(_) => out.push(it),
             it => {
                 // the end mark alone stays in the run before it
