@@ -143,7 +143,8 @@ version and are released together. It runs on every platform JFLib supports.
 ## What's new in 0.2.2
 
 The crate is new: collision for games, deterministic to the bit on every target, rigid bodies with
-contacts and joints (`Simulation`) and a kinematic character controller. Everything is in the
+contacts and joints (`Simulation`) and a kinematic character controller. The crate grows with the
+game engine, so later 0.x releases may change its API. Everything is in the
 [changelog](https://docs.rs/crate/jflib-physics/latest/source/CHANGELOG.md).
 
 ## Documentation

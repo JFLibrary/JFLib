@@ -74,7 +74,8 @@ version and are released together. It runs on every platform JFLib supports.
 
 The crate is new: the modelling kernel of the game engine, deterministic to the bit on every target:
 meshes, Boolean operations on convex solids with at most `MAX_PLANES` planes a cell, and `region`,
-Boolean operations on plane regions with holes. Everything is in the
+Boolean operations on plane regions with holes. The crate grows with the game engine and
+JFDiagrammer, so later 0.x releases may change its API. Everything is in the
 [changelog](https://docs.rs/crate/jflib-geom/latest/source/CHANGELOG.md).
 
 ## Documentation

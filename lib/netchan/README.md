@@ -126,7 +126,8 @@ server's sockets; in the browser `net.connect` on the WebSocket URL's host and p
 ## What's new in 0.2.2
 
 The crate is new: message channels for games over UDP and over a WebSocket, with a reliable, ordered
-channel beside the packets. The UDP channel is encrypted and authenticated. Everything is in the
+channel beside the packets. The UDP channel is encrypted and authenticated. The crate grows with the
+game engine, so later 0.x releases may change its API. Everything is in the
 [changelog](https://docs.rs/crate/jflib-netchan/latest/source/CHANGELOG.md).
 
 ## Documentation
