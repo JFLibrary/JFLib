@@ -365,7 +365,7 @@ fn design_color_set_round_trip() {
     let (mut d, pg, s) = themed_drawing();
     let set = ColorSet {
         name: alloc::string::String::from("Probe"),
-        guid: ColorSet::guid_for(&["Probe", "1"]),
+        guid: alloc::string::String::from("{607B9721-4772-4316-8E40-00608CF305B2}"),
         colors: [0x202020, 0xFAFAFA, 0x8A2BE2, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0],
     };
     let mut eng = Engine::new();
@@ -413,6 +413,48 @@ fn design_color_set_round_trip() {
     assert!(!matches!(r.formula(), Formula::Expr(_)));
     assert_eq!(parts::file_color_sets(&d).len(), 1);
     assert_eq!(d.themes.len(), 1);
+}
+
+// an own colour set is a numbered colour scheme in the page's part: no master, the number in
+// ColorSchemeIndex; a set of another name with the same number takes the next one
+#[test]
+fn design_numbered_color_set_round_trip() {
+    use diagram_core::design::apply::{self, Scope};
+    use diagram_core::design::parts::{self, ColorSet};
+    use diagram_core::formula::Engine;
+    use diagram_core::Owner;
+
+    let (mut d, pg, s) = themed_drawing();
+    let name = |n: &str| alloc::string::String::from(n);
+    let colors = [0x202020, 0xFAFAFA, 0x8A2BE2, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0];
+    let set = ColorSet { name: name("Probe"), guid: ColorSet::guid_of(62_010), colors };
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("set");
+    parts::apply_colors(&mut tx, &mut eng, &set, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids[1]), Some(62_010));
+    assert_eq!(d.masters().count(), 0);
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
+    assert_eq!(theme_color(&d, s, "BackgroundColor"), 0xF0F0F0);
+    let back = round_trip(&d);
+    let bp = back.pages().next().expect("a page");
+    let bs = back.all_shapes(Owner::Page(bp)).next().expect("the box");
+    assert_eq!(parts::file_color_sets(&back), alloc::vec![set.clone()]);
+    assert_eq!(parts::page_color_guid(&back, bp).as_deref(), Some(set.guid.as_str()));
+    assert_eq!(theme_color(&back, bs, "AccentColor"), 0x8A2BE2);
+    // edited (the same name): the same number, the new colours
+    let edited = ColorSet { colors: [0x202020, 0xFAFAFA, 0x112233, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0], ..set.clone() };
+    let mut tx = d.transaction("edit");
+    parts::apply_colors(&mut tx, &mut eng, &edited, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!((theme_color(&d, s, "AccentColor"), d.themes.len()), (0x112233, 1));
+    // another one with that number
+    let other = ColorSet { name: name("Andere"), ..set };
+    let mut tx = d.transaction("other");
+    parts::apply_colors(&mut tx, &mut eng, &other, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids[1]), Some(62_011));
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
 }
 
 // Verzierung: the page's EmbellishmentIndex, 0 the variant's own (NetLab: 2)

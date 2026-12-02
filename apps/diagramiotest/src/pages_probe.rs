@@ -10,7 +10,7 @@
 //                                                (gegenprobe)
 //
 // Each drawing is made the way the app will make it: the foreground page with a small flowchart,
-// a background page "VHintergrund-1" (NameU "VBackground-1") assigned to it, the motif's master
+// a background page "VHintergrund-1" (Name and NameU) assigned to it, the motif's master
 // imported and placed on that page with its pin back on the master's formulas (the motif follows
 // the page), then the design applied to every page and everything computed.
 
@@ -90,12 +90,11 @@ fn fragment(tx: &mut Transaction, eng: &mut Engine, owner: Owner) -> Result<(), 
 
 // the motifs onto page `p`'s background page as the gallery puts them (a new "VHintergrund-n"
 // when the page has none)
-fn motifs_onto(tx: &mut Transaction, eng: &mut Engine, st: &Document, p: PageRef, motifs: &[&str], n: usize) -> Result<(), String> {
-    let (name, name_u) = (format!("VHintergrund-{n}"), format!("{}{n}", bgm::PAGE_PREFIX));
+fn motifs_onto(tx: &mut Transaction, eng: &mut Engine, st: &Document, p: PageRef, motifs: &[&str]) -> Result<(), String> {
     for nu in motifs {
         let m = master_of(st, nu).ok_or_else(|| format!("no master {nu}"))?;
         let kind = if nu.contains("Border") { Kind::Border } else { Kind::Background };
-        bgm::apply(tx, eng, p, st, m, kind, (&name, &name_u), 0).map_err(e)?;
+        bgm::apply(tx, eng, p, st, m, kind, "VHintergrund-", 0, false).map_err(e)?;
     }
     Ok(())
 }
@@ -132,7 +131,7 @@ fn drawing(st: &Document, motifs: &[&str], design: &Design, variant: u32) -> Res
     set_len(&mut tx, SheetRef::Page(fg), "PageHeight", 210.0)?;
     fragment(&mut tx, &mut eng, Owner::Page(fg))?;
     if !motifs.is_empty() {
-        motifs_onto(&mut tx, &mut eng, st, fg, motifs, 1)?;
+        motifs_onto(&mut tx, &mut eng, st, fg, motifs)?;
     }
     let _ = tx.commit();
     finish(&mut doc, &mut eng, design, variant)?;
@@ -295,24 +294,20 @@ pub fn gegenprobe(dir: &str) -> i32 {
             set_len(tx, SheetRef::Page(p), "PageHeight", h)?;
             Ok(p)
         };
-        let mut k = 0;
         for (list, prefix) in [(BACKGROUNDS, "BG"), (BORDERS, "BT")] {
             for &(nu, de, _) in list {
                 let p = page(&mut tx, &format!("{prefix} {de}"), 297.0, 210.0)?;
                 fragment(&mut tx, &mut eng, Owner::Page(p))?;
-                k += 1;
-                motifs_onto(&mut tx, &mut eng, &st, p, &[nu], k)?;
+                motifs_onto(&mut tx, &mut eng, &st, p, &[nu])?;
             }
         }
         let p = page(&mut tx, "Kombiniert", 297.0, 210.0)?;
         fragment(&mut tx, &mut eng, Owner::Page(p))?;
-        k += 1;
-        motifs_onto(&mut tx, &mut eng, &st, p, &["JFD Background - Grid", "JFD Border - Title block"], k)?;
+        motifs_onto(&mut tx, &mut eng, &st, p, &["JFD Background - Grid", "JFD Border - Title block"])?;
         bgm::set_color(&mut tx, &mut eng, p, "THEMEGUARD(THEMEVAL(\"AccentColor3\"))").map_err(e)?;
         let a = page(&mut tx, "Geteilt 1", 297.0, 210.0)?;
         let b = page(&mut tx, "Geteilt 2", 420.0, 297.0)?;
-        k += 1;
-        motifs_onto(&mut tx, &mut eng, &st, a, &["JFD Background - Header band", "JFD Border - Plain"], k)?;
+        motifs_onto(&mut tx, &mut eng, &st, a, &["JFD Background - Header band", "JFD Border - Plain"])?;
         let back = tx.doc().background_of(a).ok_or("no background page")?;
         tx.set_background(b, Some(back)).map_err(e)?;
         bgm::fit(&mut tx, &mut eng, back).map_err(e)?;

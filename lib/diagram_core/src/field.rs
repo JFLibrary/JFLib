@@ -47,9 +47,14 @@
 //             and \c literal text, anything else literal; "a;b;c": a for positive, b for
 //             negative (without its sign), c for zero; a length, angle or duration shows in the
 //             unit of its cell (25.4 mm for an inch in a cell with U="MM")
-//   dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, M MM month,
+//   dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, ddddd the short
+//             date of Env::date, dddddd the long one ((JD22) Visio's FIELDPICTURE(20) and (21);
+//             Visio 16 takes these two only as a whole picture without the braces),
+//             M MM month,
 //             MMM MMMM its name, yy yyyy year, H HH hours (24), h hh hours (12), m mm minutes,
-//             s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal
+//             s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal;
+//             (JD22) a date's picture without braces is one as a whole (Visio stores "ddddd" and
+//             "M/d/y" for FIELDPICTURE)
 //   texts     @ the text, @+ in capitals, @- in small letters
 //   empty     the general format: a number with up to four decimals (a length with its unit),
 //             a date in Env::date, a text as it is
@@ -150,8 +155,22 @@ pub fn format(v: &Shown, picture: &str, env: &Env) -> String {
             if p.is_empty() || p.starts_with('@') {
                 return general(x, unit, env);
             }
+            if unit == Some(Unit::Date) {
+                return date_parts(x, p, env);
+            }
             number_picture(x, unit, picture, env)
         }
+    }
+}
+
+// the long date in the order of Env::date
+fn long_date(env: &Env) -> &'static str {
+    if env.date.contains('.') {
+        "dddd, d. MMMM yyyy"
+    } else if env.date.starts_with('M') {
+        "dddd, MMMM d, yyyy"
+    } else {
+        "dddd d MMMM yyyy"
     }
 }
 
@@ -591,6 +610,8 @@ fn date_parts(x: f64, pat: &str, env: &Env) -> String {
             'M' if n >= 4 => out.push_str(month),
             'M' if n == 3 => out.push_str(first_chars(month, 3)),
             'M' => two(&mut out, mo),
+            'd' if n == 5 && !env.date.contains("ddddd") => out.push_str(&date_parts(x, env.date, env)),
+            'd' if n == 6 => out.push_str(&date_parts(x, long_date(env), env)),
             'd' if n >= 4 => out.push_str(day),
             'd' if n == 3 => out.push_str(first_chars(day, 3)),
             'd' => two(&mut out, d),

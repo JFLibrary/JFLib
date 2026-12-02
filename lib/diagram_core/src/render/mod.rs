@@ -843,7 +843,7 @@ impl<'d, 'm> Builder<'d, 'm> {
         let page = self.shadow;
         let blur = self.num(sheet, "ShapeShdwBlur").filter(|v| *v > 0.0).unwrap_or(0.0);
         Some(if own == 0 {
-            Shadow { kind: if (1..=3).contains(&page.kind) { page.kind } else { 1 }, offset: page.offset, scale: page.scale, angle: page.angle, blur }
+            Shadow { kind: if (1..=3).contains(&page.kind) { page.kind } else { 1 }, offset: page.offset, scale: page.scale, angle: page.angle, blur: 0.0 }
         } else {
             Shadow {
                 kind: own.min(3),

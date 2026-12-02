@@ -3,8 +3,8 @@
 # opens the dialog with the page's colours and the name "Benutzerdefiniert 1"; accent 1 and the
 # background changed, the name "Probe", Übernehmen: the set is on every page and first in the
 # gallery (Benutzerdefiniert), one undo step; its tile's menu edits it (the dialog with its
-# colours) or deletes it.  Saved and opened again the drawing keeps the set (a hidden master and
-# a custom colour scheme, as Visio keeps it): still marked, also after the settings forgot it,
+# colours) or deletes it.  Saved and opened again the drawing keeps the set (a colour scheme
+# with a number of its own, which Visio 16 shows): still marked, also after the settings forgot it,
 # then without Bearbeiten.  Golden image: the rectangle in the set's colours.  Ids: the hex
 # field of the picker #1611432714, the name #51249; the first tile of Farben #50688.
 # New references: "shot FILE X Y W H" in place of "expect same" (look first)

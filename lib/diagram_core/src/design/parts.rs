@@ -30,14 +30,17 @@
 // index cells, the variant and the embellishment stay.  A design applied afterwards sets all
 // five numbers again (Visio's Page.SetTheme with one argument does the same).
 //
-// An own colour set ([MS-VSDX] 2.2.7.4.8, 2.4.4.58, 2.5.3.172): a hidden master whose UniqueID
-// is the set's GUID carries the User rows msvThemeDarkColor, msvThemeLightColor,
-// msvThemeAccentColor, msvThemeAccentColor2 .. 6, msvThemeBackgroundColor (Value RGB(r,g,b)); the
-// page's part gets a clrScheme with the same colours and vt:schemeID schemeEnum="65535"
-// schemeGUID="{GUID}" (dk2, lt2, hlink, folHlink of the page's scheme kept; the four variants'
-// colours made from the set, an own rule: the accents in order and turned by one and two, then
-// a dark variant); ColorSchemeIndex = USE("{GUID}") with the value 65535.  The master stays in
-// the file when no page uses it any more (Visio's own designs in a file stay too).
+// An own colour set is a colour scheme with a number of its own (SET_FIRST .. SET_LAST) in the
+// page's part: a clrScheme with the set's name, colours and vt:schemeID schemeEnum=number (dk2,
+// lt2, hlink, folHlink of the page's scheme kept; the four variants' colours made from the set,
+// an own rule: the accents in order and turned by one and two, then a dark variant);
+// ColorSchemeIndex is that number.  Visio 16 shows such a page in the set's colours and keeps
+// number, name and colours when it saves (2026-12-02), so the number is what a set is known by
+// (ColorSet::guid carries it).  Visio's own custom colour scheme ([MS-VSDX] 2.2.7.4.8, 2.4.4.58,
+// 2.5.3.172: ColorSchemeIndex 65535 = USE("{GUID}"), a master with that UniqueID and the User
+// rows msvThemeDarkColor, msvThemeLightColor, msvThemeAccentColor, ..2 .. 6,
+// msvThemeBackgroundColor) is read, shown and applied to further pages; written by us Visio 16
+// took it for no theme (nine variants of the master tried), so a new set is never one.
 //
 // Embellishment ([MS-VSDX] 2.2.7.4.10 and EmbellishmentIndex; Visio's Page.SetThemeVariant
 // takes 1 low .. 3 high): the page's EmbellishmentIndex, 0 the variant's own
@@ -55,6 +58,18 @@ use crate::shape::ShapeKind;
 
 use super::apply::{self, Ids, Scope, R_COLORS, R_CONNECTOR_LINES, R_EFFECTS, R_FONTS, R_LINES};
 use super::{uri, NS_VT};
+
+/// the numbers of colour schemes that are own colour sets
+pub const SET_FIRST: u32 = 62_000;
+/// the last of them
+pub const SET_LAST: u32 = 64_999;
+// "JFDC", then the number
+const SET_GUID: &str = "{4A464443-";
+
+/// whether a colour scheme's number is an own colour set's
+pub fn is_set_number(id: u32) -> bool {
+    (SET_FIRST..=SET_LAST).contains(&id)
+}
 
 /// the mark of a mixed theme part JFDiagrammer made (after the XML declaration)
 pub const MIX_MARK: &str = "<!--JFDiagrammer: mixed design-->";
@@ -284,7 +299,8 @@ fn finish(tx: &mut Transaction, eng: &mut Engine, pages: &[(PageRef, usize)]) ->
 pub struct ColorSet {
     /// the name shown (the master's name, the clrScheme's name)
     pub name: String,
-    /// "{XXXXXXXX-...}": the master's UniqueID, the schemeGUID
+    /// what the set is known by: "{4A464443-NNNN-...}" with its colour scheme's number, or the
+    /// master's UniqueID of a custom colour scheme of Visio's
     pub guid: String,
     /// dark (text), light, accent 1 .. 6, background
     pub colors: [u32; 9],
@@ -299,9 +315,21 @@ fn mix(a: u32, b: u32, t: f64) -> u32 {
 }
 
 impl ColorSet {
-    /// a GUID made from text (the same text, the same GUID)
+    /// the GUID of a set of one's own made from text (the same text, the same number)
     pub fn guid_for(parts: &[&str]) -> String {
-        crate::datagraphic::guid(parts)
+        let h = crate::datagraphic::guid(parts).bytes().fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
+        ColorSet::guid_of(SET_FIRST + h % (SET_LAST - SET_FIRST + 1))
+    }
+
+    /// the GUID that carries colour scheme `number`
+    pub fn guid_of(number: u32) -> String {
+        format!("{SET_GUID}{:04X}-4000-8E40-00608CF305B2}}", number & 0xFFFF)
+    }
+
+    /// the colour scheme's number (None: a custom colour scheme of Visio's)
+    pub fn number(&self) -> Option<u32> {
+        let n = self.guid.get(..SET_GUID.len()).filter(|h| h.eq_ignore_ascii_case(SET_GUID)).and_then(|_| self.guid.get(SET_GUID.len()..SET_GUID.len() + 4))?;
+        u32::from_str_radix(n, 16).ok().filter(|n| is_set_number(*n))
     }
 
     /// the colours of the four variants (varColor1 .. 7 each): the accents in order, turned by
@@ -336,10 +364,12 @@ impl ColorSet {
         o.push_str(&keep("hlink", a1));
         o.push_str(&keep("folHlink", a5));
         o.push_str("<a:extLst>");
+        let zero = "{00000000-0000-0000-0000-000000000000}";
         o.push_str(&format!(
-            "<a:ext uri=\"{}\"><vt:schemeID xmlns:vt=\"{NS_VT}\" schemeEnum=\"{CUSTOM}\" schemeGUID=\"{}\"/></a:ext>",
+            "<a:ext uri=\"{}\"><vt:schemeID xmlns:vt=\"{NS_VT}\" schemeEnum=\"{}\" schemeGUID=\"{}\"/></a:ext>",
             uri::COLOR_ID,
-            esc(&self.guid)
+            self.number().unwrap_or(CUSTOM),
+            esc(if self.number().is_some() { zero } else { &self.guid })
         ));
         o.push_str(&format!("<a:ext uri=\"{}\"><vt:bkgnd xmlns:vt=\"{NS_VT}\">{}</vt:bkgnd></a:ext>", uri::BACKGROUND, srgb(bg)));
         o.push_str(&format!("<a:ext uri=\"{}\"><vt:variationClrSchemeLst xmlns:vt=\"{NS_VT}\">", uri::VARIANT_COLORS));
@@ -355,8 +385,8 @@ impl ColorSet {
     }
 }
 
-/// theme part `base` with the colours of `set` (custom colour scheme 65535 and the set's
-/// GUID), marked as mixed (None: not a theme part)
+/// theme part `base` with the colours of `set` (its number, or the custom colour scheme 65535
+/// and its GUID), marked as mixed (None: not a theme part)
 pub fn color_set_part(base: &[u8], set: &ColorSet) -> Option<Vec<u8>> {
     let b = core::str::from_utf8(base).ok()?;
     let (s, e) = span(b, "clrScheme")?;
@@ -417,14 +447,25 @@ fn ensure_master(tx: &mut Transaction, set: &ColorSet) -> Result<Vec<SheetRef>, 
 /// the own colour set on the pages of `scope` that show a design (one undo step with the
 /// caller's transaction) -> the sheets recalculated
 pub fn apply_colors(tx: &mut Transaction, eng: &mut Engine, set: &ColorSet, scope: Scope) -> Result<Vec<SheetRef>, EditError> {
-    let master = ensure_master(tx, set)?;
-    eng.recalc(tx, &master)?;
+    // (a number another set of the file has already: the next free one)
+    let free = set.number().map(|n| {
+        let taken = |n: u32| tx.doc().themes.iter().any(|t| component_id(&t.data, Kind::Colors) == Some(n) && component_name(&t.data, Kind::Colors) != set.name);
+        (0..=SET_LAST - SET_FIRST).map(|k| SET_FIRST + (n - SET_FIRST + k) % (SET_LAST - SET_FIRST + 1)).find(|&m| !taken(m)).unwrap_or(n)
+    });
+    let set = &free.map_or_else(|| set.clone(), |n| ColorSet { guid: ColorSet::guid_of(n), ..set.clone() });
+    if free.is_none() {
+        let master = ensure_master(tx, set)?;
+        eng.recalc(tx, &master)?;
+    }
     let pages = design_pages(tx.doc(), scope);
     for &(p, k) in &pages {
         let base = tx.doc().themes.get(k).map(|t| t.data.clone()).ok_or(EditError::Invalid)?;
         let part = color_set_part(&base, set).ok_or(EditError::Invalid)?;
         apply::install(tx, &part)?;
-        apply::set_color_use(tx, SheetRef::Page(p), &set.guid)?;
+        match free {
+            Some(n) => apply::set_num(tx, SheetRef::Page(p), "ColorSchemeIndex", n as f64)?,
+            None => apply::set_color_use(tx, SheetRef::Page(p), &set.guid)?,
+        }
         reset_shapes(tx, eng, p, R_COLORS)?;
     }
     finish(tx, eng, &pages)
@@ -448,9 +489,24 @@ fn stored_color(doc: &Document, v: Value, f: Formula) -> Option<u32> {
     (nums.len() == 3 && nums.iter().all(|n| *n < 256)).then(|| nums[0] << 16 | nums[1] << 8 | nums[2])
 }
 
-/// the colour sets the file's masters carry (custom colour schemes of Visio or JFDiagrammer)
+// the own colour set a theme part holds
+fn set_of_part(part: &[u8]) -> Option<ColorSet> {
+    let n = component_id(part, Kind::Colors).filter(|n| is_set_number(*n))?;
+    let info = crate::render::ThemeInfo::parse(part)?;
+    let c = |i: usize| info.color(i);
+    let colors = [c(0), c(1), c(4), c(5), c(6), c(7), c(8), c(9), info.background.unwrap_or_else(|| c(1))].map(|c| c & 0xFF_FFFF);
+    Some(ColorSet { name: component_name(part, Kind::Colors), guid: ColorSet::guid_of(n), colors })
+}
+
+/// the colour sets the file carries: the numbered ones of its theme parts, the custom colour
+/// schemes of Visio's masters
 pub fn file_color_sets(doc: &Document) -> Vec<ColorSet> {
-    let mut out = Vec::new();
+    let mut out: Vec<ColorSet> = Vec::new();
+    for s in doc.themes.iter().filter_map(|t| set_of_part(&t.data)) {
+        if !out.iter().any(|x| x.guid == s.guid) {
+            out.push(s);
+        }
+    }
     for m in doc.masters() {
         let Some(ms) = doc.master(m) else { continue };
         let Some(uid) = ms.header.unique_id else { continue };
@@ -485,6 +541,9 @@ pub fn file_color_sets(doc: &Document) -> Vec<ColorSet> {
 /// the GUID of the own colour set a page shows (None: a design's colours)
 pub fn page_color_guid(doc: &Document, page: PageRef) -> Option<String> {
     let ids = apply::page_ids(doc, page)?;
+    if is_set_number(ids.ids[1]) {
+        return Some(ColorSet::guid_of(ids.ids[1]));
+    }
     (ids.ids[1] == CUSTOM).then_some(ids.guid).flatten()
 }
 

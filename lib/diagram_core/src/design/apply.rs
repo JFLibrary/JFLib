@@ -145,7 +145,7 @@ pub fn set_color_use(tx: &mut Transaction, sheet: SheetRef, guid: &str) -> Resul
 /// which pages a design goes to
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Scope {
-    /// one page
+    /// one page (with the galleries' background page behind it, background::target)
     Page(PageRef),
     /// every page, foreground and background
     All,
@@ -195,7 +195,8 @@ pub fn page_design(doc: &Document, page: PageRef) -> Option<(u32, u32)> {
 
 pub(crate) fn pages_of(doc: &Document, scope: Scope) -> Vec<PageRef> {
     match scope {
-        Scope::Page(p) => alloc::vec![p],
+        // (JD22) with the page of its background and border, as Visio's Page.SetTheme does
+        Scope::Page(p) => core::iter::once(p).chain(crate::background::target(doc, p).filter(|&b| b != p)).collect(),
         Scope::All => doc.pages().collect(),
     }
 }

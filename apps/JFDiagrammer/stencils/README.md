@@ -617,9 +617,11 @@ Eigene Motive im NetLab-Stil, keine Kopien oder Nachahmungen von Visios Motiven.
 - **Rahmen und Titel:** Linien und Flächen in Teilen, ein Titel (Platzhalter in fünf Sprachen),
   das Datum (`[Field]` `NOW()`, `Unit = date`) und die Seitenzahl (`PAGENUMBER()`). Auf einer
   Hintergrundseite zeigt die Seitenzahl die Vordergrundseite, unter der sie gezeichnet wird
-  (`diagram_core::field::shown_under`, Annahme: wie Visio).
-- **Kennung:** `User.msvShapeCategories` `"Background"` bzw. `"Border"` (`pages_common/background.inc`,
-  `border.inc`; Annahme bis zur Visio-Gegenprobe).
+  (`diagram_core::field::shown_under`, wie Visio 16). Das Datum braucht ein `Format` (Formatbild): ohne
+  eines zeigt Visio „0“.
+- **Kennung:** `User.Background` 0 (Hintergrund) bzw. 2 (Rahmen und Titel) und `User.msvShapeCategories`
+  `"DoNotContain"`, wie Visio 16 sie an seinen eigenen Motiven hat (`pages_common/background.inc`,
+  `border.inc`; Gegenprobe 2026-12-02).
 - Ansehen: `diagramiotest --write-jd22-pages-probe DIR` (`probeblatt-1.png` Hintergründe,
   `probeblatt-2.png` Rahmen, je NetLab und Kontrast · Ziegel).
 

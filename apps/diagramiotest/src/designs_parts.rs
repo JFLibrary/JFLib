@@ -1,6 +1,7 @@
 // designs_parts -- (JD22 designs) parts of designs on a page (diagram_core::design::parts): the
-// colours, effects, connectors and fonts of another design, an own colour set (custom colour
-// scheme 65535 + USE("{GUID}") with its master), the embellishment level
+// colours, effects, connectors and fonts of another design, an own colour set (a numbered colour
+// scheme; the custom one 65535 + USE("{GUID}") with its master, as Visio's files have it), the
+// embellishment level
 //
 //   check(h)              group "designs" (designs/parts/...): a mix makes one theme part with
 //                         exactly the page's numbers (as Visio writes it) and reads back the same;
@@ -158,10 +159,31 @@ pub(crate) fn check(h: &mut crate::H) {
     embellishment(h);
 }
 
-// an own colour set: the master, the custom scheme, the colours from the master, read back
-fn custom(h: &mut crate::H) {
+// an own colour set: its number in ColorSchemeIndex and in one theme part, no master, the
+// colours on the page, read back
+fn numbered(h: &mut crate::H) {
     let Some((mut doc, page, made)) = drawing() else { return };
     let set = probe_set();
+    let masters = doc.masters().count();
+    let mut tx = doc.transaction("Satz");
+    let r = parts::apply_colors(&mut tx, &mut Engine::new(), &set, Scope::All);
+    let _ = tx.commit();
+    let n = set.number().unwrap_or(0);
+    let ids = apply::page_ids(&doc, page).map(|i| i.ids[1]);
+    h.check("designs/parts/set-number", r.is_ok() && ids == Some(n) && doc.masters().count() == masters, format!("{r:?} {ids:?} {n}"));
+    let a = theme_color(&doc, made[2], "AccentColor");
+    let bg = theme_color(&doc, made[2], "BackgroundColor");
+    h.check("designs/parts/set-number-colours", a == Some(set.colors[2]) && bg == Some(set.colors[8]), format!("{a:?} {bg:?}"));
+    let back = read_back(&doc);
+    let ok = back.as_ref().is_some_and(|b| parts::file_color_sets(b) == alloc::vec![set.clone()] && b.pages().next().and_then(|p| parts::page_color_guid(b, p)).as_deref() == Some(set.guid.as_str()));
+    h.check("designs/parts/set-number-roundtrip", ok, String::from("the set reads back"));
+}
+
+// a custom colour scheme as Visio has it: the master, 65535, the colours from the master, read back
+fn custom(h: &mut crate::H) {
+    numbered(h);
+    let Some((mut doc, page, made)) = drawing() else { return };
+    let set = ColorSet { guid: String::from("{607B9721-4772-4316-8E40-00608CF305B2}"), ..probe_set() };
     let mut tx = doc.transaction("Satz");
     let r = parts::apply_colors(&mut tx, &mut Engine::new(), &set, Scope::All);
     let _ = tx.commit();

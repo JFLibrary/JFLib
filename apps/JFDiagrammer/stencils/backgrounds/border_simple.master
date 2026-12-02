@@ -102,7 +102,7 @@ Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("VariantColor7"))
 Row  HorzAlign = 0
 
 [Field]
-Row  Value = NOW(); Type = 5; Unit = date
+Row  Value = NOW(); Type = 5; Unit = date; Format = "ddddd"
 
 [Part Page]
 text.de: Seite {fld 0}

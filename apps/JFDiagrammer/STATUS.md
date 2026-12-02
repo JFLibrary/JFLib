@@ -250,8 +250,8 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | PG-06 | Zeichnungsmaßstab | P1 | fertig | print.uis, network_rack.uis (1:20), page_formats.uis (Architektur, Bauingenieurwesen); dit render/pages/scale | – |
 | PG-07 | Maßeinheiten | P1 | teilweise | panes_edit.uis, page_formats.uis (km, yd, mi, Pica, Cicero, Didot im Dialog und in Größe und Position); core tests::units_codes_and_conversion | Tage und Wochen (Zeitachsen) in Oberfläche und Eingabe |
 | PG-08 | Seitenfarbe und -schatten | P2 | fertig | smoke.uis (Seitenschatten), page_shadow.uis (Option Seiten › Seitenschatten anzeigen), page_backgrounds.uis (Seitenfarbe über Hintergrund und Hintergrundfarbe) | – |
-| PG-09 | Hintergründe (Galerie) | P2 | fertig | page_backgrounds.uis; core background::tests | – (sieben eigene Motive, Abnahme des Nutzers offen; Kennung `User.msvShapeCategories` nach Annahme, Visio-Gegenprobe) |
-| PG-10 | Rahmen und Titel | P2 | fertig | page_borders.uis; core background::tests, core field::tests (Seitenzahl auf der Hintergrundseite) | – (sieben eigene Motive, Abnahme des Nutzers offen; Datum als `NOW()` beim Einfügen, Visio-Gegenprobe) |
+| PG-09 | Hintergründe (Galerie) | P2 | fertig | page_backgrounds.uis; core background::tests | – (sieben eigene Motive, vom Nutzer abgenommen; Visio 16 ersetzt und entfernt sie, Gegenprobe 2026-12-02; die Zelle hinter Visios „Hintergrundfarbe“: Handprüfung) |
+| PG-10 | Rahmen und Titel | P2 | fertig | page_borders.uis; core background::tests, core field::tests (Seitenzahl auf der Hintergrundseite) | – (sieben eigene Motive, vom Nutzer abgenommen; Visio 16 ersetzt und entfernt sie und zeigt Datum und Seitenzahl, Gegenprobe 2026-12-02; das Datum ist `NOW()` beim Einfügen, unsere Anzeige rechnet es beim Öffnen nicht neu) |
 | PG-11 | Seiten-Layout und Routing | P1 | fertig | structures_layout.uis, page_formats.uis (Platzierungsstil, Richtung, Tiefe, Spiegeln) | – (PlaceFlip-Bits nach Annahme, Visio-Gegenprobe) |
 | PG-12 | Seiten-Shape-Daten und -Zellen | P2 | fertig | dit samples, roundtrip (Seitenblatt mit Property/User/Hyperlink gelesen, erhalten, Formeln), page_shape_data.uis (Shape-Daten und Link der Seite ohne Auswahl) | – (Aktionen der Seite im Kontextmenü nicht eigens) |
 | PG-13 | Seiten-Ansichtszustand | P2 | fertig | page_view_state.uis (gelesen, nur geänderte Seiten geschrieben; unveränderte Datei byteweise gleich) | – (ViewScale −2, Seitenbreite, wird wie −1 als Anpassen gelesen) |
@@ -311,7 +311,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | FM-01 | Linie | P1 | teilweise | format.uis (Stärke, Strich), Shape formatieren (Farbe, Transparenz, Abschluss, Eckenrundung), dit render/lines | Ecken-Verbindungstyp, Doppel-/Dreifachlinie (gezeichnet einfach), Verlaufslinie, nur 8 der 23 Strichmuster angeboten |
 | FM-02 | Linienenden | P1 | fertig | status_model.uis (Pfeile-Menü), Shape formatieren (45 Enden × 7 Größen), dit render/lines/arrows, arrow-sizes; core render::style::tests::every_arrow_has_a_shape | – (eigene Enden über Muster-Master = MS-11, P2) |
 | FM-03 | Füllung | P1 (einfarbig), P2 | teilweise | P1-Teil fertig: format.uis (einfarbig, Transparenz, keine); dit render/fills zeichnet Verläufe und Muster | nur P2-Teil: Verläufe und Muster einstellen |
-| FM-04 | Schatten | P2 | fertig | format.uis, format_shadow.uis; core render::jd22_tests | – (Innenschatten wie ein einfacher; im PDF als Rasterbild) |
+| FM-04 | Schatten | P2 | fertig | format.uis, format_shadow.uis; core render::jd22_tests | – (Innenschatten wie ein einfacher; im PDF als Rasterbild; Werte und Bild in Visio 16 geprüft) |
 | FM-07 | Format übertragen | P1 | fertig | format_painter.uis | – |
 | FM-08 | Farbwähler | P1 | fertig | format.uis (Designfarben mit Abstufungen, Variantenfarben, zuletzt verwendet, Weitere Farben, keine Füllung) | – |
 | FM-09 | Format wiederholen | P2 | fertig | format_repeat.uis | – |
@@ -399,7 +399,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | TH-02 | Designs anwenden | P1 | fertig | designs.uis (alle Seiten, Seite, Live-Vorschau, neue Shapes, Undo); dit designs/apply (THEMEGUARD, Sperren) | – |
 | TH-03 | Eigene Designs | P1 | fertig | designs.uis (NetLab, Kontur, Kontrast; vom Nutzer abgenommen) | – |
 | TH-04 | Varianten | P1 | fertig | designs.uis, dit designs/variant | – |
-| TH-05 | Farben, Effekte, Verbinder, Verzierung | P2 | fertig | theme_parts.uis, theme_colors.uis, theme_embellishment.uis; dit designs/parts | – (keine Live-Vorschau in diesen Galerien; Visio-Gegenprobe) |
+| TH-05 | Farben, Effekte, Verbinder, Verzierung | P2 | fertig | theme_parts.uis, theme_colors.uis, theme_embellishment.uis; dit designs/parts | – (keine Live-Vorschau in diesen Galerien; eigene Farbsätze als nummeriertes Farbschema, in Visio 16 geprüft, dort nicht unter „Benutzerdefiniert“) |
 | TH-06 | Schnellformatvorlagen | P2 | fertig | format.uis (Variantenstile, Matrix, Golden format_quick), shell_commands.uis | – |
 
 ### 2.13 ShapeSheet: Abschnitte
@@ -413,7 +413,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SS-05 | Verlaufseigenschaften + Verlaufsstopps | P2 | teilweise | dit render/fills/gradients, export/pdf/fills/shadings | rechteckige und Pfad-Verläufe als radial genähert, Linienverläufe genähert, keine Oberfläche |
 | SS-06 | Zeichen (Character) | P1 | teilweise | dit render/text (Läufe, fett/kursiv, Unterstreichung, Durchstreichung, Hoch/Tief, Case, FontScale) | asiatische und komplexe Schrift samt Größe |
 | SS-07 | Absatz (Paragraph) | P1 | teilweise | dit render/text (Einzüge, Abstände, Ausrichtung, Aufzählung) | Blocksatz/verteilt wird linksbündig gezeichnet, Rechts-nach-links, BulletFont/-größe |
-| SS-08 | Tabstopps | P2 | fertig | dit roundtrip (Abschnitt bleibt erhalten), format_tabs.uis; core render::jd22_tests | – (Nummerierung der Tab-Zellen nach Annahme, Visio-Gegenprobe) |
+| SS-08 | Tabstopps | P2 | fertig | dit roundtrip (Abschnitt bleibt erhalten), format_tabs.uis; core render::jd22_tests | – (in Visio 16 geprüft: fünf Stopps, Zellen ab `Position0`) |
 | SS-09 | Textblockformat | P1 | fertig | dit render/text/valign, background, vertical | – |
 | SS-10 | Texttransformation | P1 | fertig | dit render/text/txtangle; core ops::tests::text_block_frame_moves_and_sizes | – |
 | SS-11 | Textfelder (Field) | P2 | fertig | fields.uis; core field::tests | – |
@@ -604,7 +604,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RA-01 | Präsentationsmodus | P2 | fertig | view_present.uis | – |
 | RA-02 | Lineal, Seitenumbruch, Gitternetz, Führungslinien | P1 | fertig | tests/panes.uis (Gitternetz, Lineal), tests/edit_view.uis, tests/status_ribbon_2.uis, tests/canvas_guides.uis (Führungslinien aus: nicht gezeichnet, kein Einrasten, keine neue aus dem Lineal) | – |
 | RA-03 | Aufgabenbereiche | P1 | teilweise | tests/panes.uis, tests/shell_commands.uis | Zeichnungsexplorer, Ebenen, Kommentare, Probleme (alle P2: JD22/JD20/JD24) |
-| RA-04 | DS Lineal und Gitternetz | P2 | fertig | view_rulers.uis, view_visio_file.uis; core pagesetup::tests::the_ruler_and_grid_cells_read_with_visios_defaults_and_written_once | – (Visio-Gegenprobe) |
+| RA-04 | DS Lineal und Gitternetz | P2 | fertig | view_rulers.uis, view_visio_file.uis; core pagesetup::tests::the_ruler_and_grid_cells_read_with_visios_defaults_and_written_once | – (Zellen in Visio 16 geprüft) |
 | RA-05 | Zoom, An Fenster anpassen, Seitenbreite | P1 | fertig | tests/shell_commands.uis, tests/viewer.uis, tests/status_ribbon_2.uis | – |
 | RA-06 | Dyn. Gitter, Verbindungspfeile, Verbindungspunkte | P1 | fertig | tests/edit_view.uis, tests/structures_arrows.uis, tests/status_ribbon_2.uis, tests/canvas_snap.uis (Verbindungspunkte aller Shapes, Pixelprüfung) | – |
 | RA-07 | DS Ausrichten und Kleben | P1 | teilweise | tests/canvas_snap.uis (Dialogstarter und Alt+F9 öffnen den Dialog; OK übernimmt, Abbrechen nicht) | übrige Ziele (Geometrie, Ziehpunkte, Scheitelpunkte …), Kleben-Ziele, Einraststärke, im Dokument speichern (DM-03; JD22) |
@@ -707,7 +707,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | PR-01 | Druckansicht | P1 | teilweise | print.uis, status_ui_print.uis | Zoom und Verschieben in der Vorschau |
 | PR-02 | Druckbereich | P1 | teilweise | print.uis, status_ui_print.uis | „Aktuelle Ansicht“ und „Auswahl“ (M, JD22), hohe Qualität (Effekte ein/aus); Drucker nur über den Systemdialog |
 | PR-03 | Kacheln | P1 | fertig | print.uis (4 × 2 Blätter), page_setup_ribbon.uis, status_ui_print.uis, layout_position.uis (Von Seitenumbrüchen verschieben, Seitenumbrüche vermeiden) | – |
-| PR-04 | Kopf- und Fußzeile | P2 | fertig | panes_header_footer.uis; io header_footer::tests | – (Platzierung auf dem Blatt angenommen, Visio-Gegenprobe) |
+| PR-04 | Kopf- und Fußzeile | P2 | fertig | panes_header_footer.uis; io header_footer::tests | – (Texte, Ränder, Farbe und Schrift in Visio 16 geprüft; Platzierung auf dem Blatt: Handprüfung) |
 | PR-05 | Drucken einrichten | P1 | teilweise | print.uis, status_ui_print.uis, page_formats.uis (Gitternetz drucken: Häkchen und Vorschau) | Vorschau im Dialog; PDF-Druck des Gitters unter Linux ungeprüft |
 | PR-06 | Seitengröße | P1 | fertig | print.uis, status_ui_print.uis, page_setup_ribbon.uis (Automatisch anpassen über Entwurf) | – |
 | PR-07 | Zeichnungsmaßstab | P1 | fertig | page_setup_ribbon.uis, status_ui_print.uis, page_formats.uis (vier Gruppen) | – |

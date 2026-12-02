@@ -1,21 +1,26 @@
 // background -- (JD22, PG-09, PG-10) backgrounds and borders with titles on a page's background
 // page, as Visio's galleries Design › Backgrounds and Borders & Titles make them
 //
-//   Kind::{Background, Border}, Kind::category()   what a motif is; its User.msvShapeCategories
-//                              ("Background", "Border"; Annahme bis zur Visio-Gegenprobe)
+//   Kind::{Background, Border}, Kind::mark()   what a motif is; its User.Background (0, 2)
+//   is_motif(doc, shape, kind) whether a shape is one
 //   shapes(doc, page, kind)    the top-level shapes of that kind on a page
-//   target(doc, page)          where a motif for `page` goes: the page itself when it is a
-//                              background page, else the background page it has (None: none yet)
+//   is_gallery_page(doc, page) a background page the galleries made (User.msvVisioCreated)
+//   target(doc, page)          the gallery's background page whose motifs `page` shows: `page`
+//                              itself when it is one, else the one at the end of its chain of
+//                              background pages (None: none yet)
 //   users(doc, back)           the pages whose background page `back` is
-//   apply(tx, eng, page, src, master, kind, names, lang) -> ShapeRef   a motif of stencil `src` for
-//                              `page`: onto its background page (a new one named `names` when it
-//                              has none, assigned to `page`), replacing the shapes of that kind
-//                              there, its pin and size on the master's formulas again (the motif
-//                              follows the page), backgrounds under borders under the rest, the
-//                              background page as large as the largest page using it
-//   remove(tx, eng, page, kind) -> removed   the shapes of that kind off the page's background
-//                              page; a gallery's own background page (NameU "VBackground-n")
-//                              left empty goes as well
+//   attach(tx, page, back)     gallery page `back` behind `page` (behind the background pages made
+//                              by hand it has)
+//   free_name(doc, prefix)     "VHintergrund-1": the first number no page has
+//   apply(tx, eng, page, src, master, kind, prefix, lang, all) -> ShapeRef   a motif of stencil
+//                              `src` for `page`: onto its gallery page (see the rules below),
+//                              replacing the shapes of that kind there, its pin and size on the
+//                              master's formulas again (the motif follows the page), backgrounds
+//                              under borders under the rest, the background page as large as
+//                              the largest page using it; all: other pages using the gallery
+//                              page get the motif too
+//   remove(tx, eng, page, kind, prefix) -> removed   the shapes of that kind off the page's
+//                              gallery page, which goes when it is left empty
 //   base(doc, shape)           the part Hintergrundfarbe colours: the first subshape, else the
 //                              shape itself
 //   set_color(tx, eng, page, formula) -> coloured   that part of the background, FillForegnd
@@ -28,13 +33,20 @@
 //                              (instance::place adjusts a master far off the page's scale with
 //                              constants; a motif follows the page instead)
 //
-// Visio's rules as far as known: the first background is named "VBackground-1" (Microsoft support,
-// "Add a page border or title": "a background page, usually called something like
-// VBackground-1"; techcommunity, "Applying a background or border design in Visio 2010"), the
-// motif goes to the page shown (a click; the right click offers all pages), borders and
-// backgrounds share the background page.  Annahmen: a page with a background page of its own
-// (also one made by hand) takes the motif there; an empty gallery page goes with the last motif;
-// a background lies under a border.
+// Visio's rules (Visio 16 itself, its Make Background add-on driven by a script, 2026-12-02):
+//   - a motif is marked by User.Background (0 a background, 2 a border with title; 1 and 3 are the
+//     masters "None" of the two stencils) and by msvShapeCategories "DoNotContain" (containers do
+//     not take it); the shape and the gallery's page get User.msvVisioCreated = 0
+//   - the page is named in Visio's language, Name and NameU alike ("VHintergrund-1"); only the page
+//     shown gets it
+//   - a motif replaces the one of its kind, both kinds share the page, the background lies under
+//     the border; a page left empty goes
+//   - a page with a background page made by hand keeps it: the gallery's page goes behind that one
+//     (also when the page made by hand is the one shown)
+//   - a gallery's page other pages use too: the page shown gets a copy of its own with the new
+//     motif, "None" only takes the page off it (that a copy stays when it holds a motif of the
+//     other kind follows from the copy; not seen)
+//   - a design for the page shown reaches its gallery page (design::apply, Scope::Page)
 
 use alloc::vec::Vec;
 
@@ -43,6 +55,10 @@ use crate::edit::{EditError, Transaction};
 use crate::formula::{Engine, Input};
 use crate::sheet::CellAddr;
 use crate::{instance, structure, Value};
+
+/// the User row that marks a motif (Kind::mark) and the one the galleries put on what they make
+const MARK: &str = "Background";
+const CREATED: &str = "msvVisioCreated";
 
 /// what a motif is
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -54,33 +70,97 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// its User.msvShapeCategories (Annahme bis zur Visio-Gegenprobe)
-    pub fn category(self) -> &'static str {
+    /// its User.Background
+    pub fn mark(self) -> f64 {
         match self {
-            Kind::Background => "Background",
-            Kind::Border => "Border",
+            Kind::Background => 0.0,
+            Kind::Border => 2.0,
         }
     }
 }
-
-/// the NameU prefix of the background pages the galleries make
-pub const PAGE_PREFIX: &str = "VBackground-";
 
 fn is_background(doc: &Document, p: PageRef) -> bool {
     doc.page(p).is_some_and(|pg| pg.header.background)
 }
 
-/// the top-level shapes of that kind on a page
-pub fn shapes(doc: &Document, page: PageRef, kind: Kind) -> Vec<ShapeRef> {
-    doc.top_shapes(Owner::Page(page)).filter(|&s| structure::has_category(doc, s, kind.category())).collect()
+/// a motif of that kind (its User.Background), on a page or as a master's shape
+pub fn is_motif(doc: &Document, shape: ShapeRef, kind: Kind) -> bool {
+    structure::user_num(doc, shape, MARK) == Some(kind.mark())
 }
 
-/// where a motif for `page` goes (None: a foreground page without a background page)
+/// the top-level shapes of that kind on a page
+pub fn shapes(doc: &Document, page: PageRef, kind: Kind) -> Vec<ShapeRef> {
+    doc.top_shapes(Owner::Page(page)).filter(|&s| is_motif(doc, s, kind)).collect()
+}
+
+/// a background page the galleries made (Visio's or ours)
+pub fn is_gallery_page(doc: &Document, page: PageRef) -> bool {
+    is_background(doc, page) && doc.user_cells(SheetRef::Page(page)).iter().any(|r| r.name().is_some_and(|n| n.eq_ignore_ascii_case(CREATED)))
+}
+
+// the last page of the chain of background pages behind `page` that is none of the galleries',
+// and the gallery's page behind it
+fn chain(doc: &Document, page: PageRef) -> (PageRef, Option<PageRef>) {
+    let mut holder = page;
+    // (a file may hold a ring of background pages: as many steps as there are pages)
+    for _ in 0..=doc.pages().count() {
+        match doc.background_of(holder) {
+            Some(b) if is_gallery_page(doc, b) => return (holder, Some(b)),
+            Some(b) => holder = b,
+            None => return (holder, None),
+        }
+    }
+    (page, None)
+}
+
+/// the gallery's background page whose motifs `page` shows (see the file header)
 pub fn target(doc: &Document, page: PageRef) -> Option<PageRef> {
-    if is_background(doc, page) {
+    if is_gallery_page(doc, page) {
         return Some(page);
     }
-    doc.background_of(page)
+    chain(doc, page).1
+}
+
+/// gallery page `back` behind `page` (see the file header)
+pub fn attach(tx: &mut Transaction, page: PageRef, back: PageRef) -> Result<(), EditError> {
+    let (holder, _) = chain(tx.doc(), page);
+    tx.set_background(holder, Some(back))
+}
+
+/// `prefix` and the first number from 1 that makes a name no page has
+pub fn free_name(doc: &Document, prefix: &str) -> alloc::string::String {
+    let used = |s: &str| doc.pages().any(|p| doc.page(p).is_some_and(|pg| [pg.header.name, pg.header.name_u].iter().flatten().any(|n| doc.str(*n).eq_ignore_ascii_case(s))));
+    (1u32..).map(|n| alloc::format!("{prefix}{n}")).find(|s| !used(s)).unwrap_or_default()
+}
+
+// the page shown gets a page of the gallery's own: a new one, or a copy of the one it shares
+fn own_page(tx: &mut Transaction, eng: &mut Engine, page: PageRef, prefix: &str, all: bool) -> Result<PageRef, EditError> {
+    if is_gallery_page(tx.doc(), page) {
+        return Ok(page);
+    }
+    let name = free_name(tx.doc(), prefix);
+    let named = |tx: &mut Transaction, b: PageRef| {
+        let mut h = tx.doc().page(b).ok_or(EditError::NoPage)?.header.clone();
+        (h.is_custom_name, h.is_custom_name_u) = (Some(true), Some(true));
+        tx.set_page_header(b, h)
+    };
+    match chain(tx.doc(), page) {
+        (holder, Some(b)) if !all && users(tx.doc(), b).iter().any(|&p| p != holder) => {
+            let c = tx.duplicate_page(b, &name, &name, None)?;
+            named(tx, c)?;
+            tx.set_background(holder, Some(c))?;
+            Ok(c)
+        }
+        (_, Some(b)) => Ok(b),
+        (holder, None) => {
+            let b = tx.add_page_like(holder, &name, &name, true, None)?;
+            named(tx, b)?;
+            tx.set_user(SheetRef::Page(b), CREATED, Value::Num(0.0), None)?;
+            tx.set_background(holder, Some(b))?;
+            eng.recalc(tx, &[SheetRef::Page(b)])?;
+            Ok(b)
+        }
+    }
 }
 
 /// the pages whose background page `back` is
@@ -155,7 +235,7 @@ pub fn follow(tx: &mut Transaction, eng: &mut Engine, touched: &[SheetRef]) -> R
     for s in touched {
         if let SheetRef::Page(p) = *s {
             if !is_background(tx.doc(), p) {
-                if let Some(b) = tx.doc().background_of(p) {
+                if let Some(b) = target(tx.doc(), p).or_else(|| tx.doc().background_of(p)) {
                     if !backs.contains(&b) {
                         backs.push(b);
                     }
@@ -170,18 +250,10 @@ pub fn follow(tx: &mut Transaction, eng: &mut Engine, touched: &[SheetRef]) -> R
 }
 
 /// a motif (master `master` of stencil `src`) for `page` -> the new shape (see the file header);
-/// `names`: (Name, NameU) of a background page made for it
+/// `prefix`: the name of a background page made for it without its number
 #[allow(clippy::too_many_arguments)]
-pub fn apply(tx: &mut Transaction, eng: &mut Engine, page: PageRef, src: &Document, master: MasterRef, kind: Kind, names: (&str, &str), lang: usize) -> Result<ShapeRef, EditError> {
-    let back = match target(tx.doc(), page) {
-        Some(b) => b,
-        None => {
-            let b = tx.add_page_like(page, names.0, names.1, true, None)?;
-            tx.set_background(page, Some(b))?;
-            eng.recalc(tx, &[SheetRef::Page(b)])?;
-            b
-        }
-    };
+pub fn apply(tx: &mut Transaction, eng: &mut Engine, page: PageRef, src: &Document, master: MasterRef, kind: Kind, prefix: &str, lang: usize, all: bool) -> Result<ShapeRef, EditError> {
+    let back = own_page(tx, eng, page, prefix, all)?;
     let old = shapes(tx.doc(), back, kind);
     if !old.is_empty() {
         tx.delete_shapes(&old)?;
@@ -190,6 +262,7 @@ pub fn apply(tx: &mut Transaction, eng: &mut Engine, page: PageRef, src: &Docume
     let (w, h) = (page_len(tx.doc(), back, "PageWidth").map_or(8.5, |x| x.0), page_len(tx.doc(), back, "PageHeight").map_or(11.0, |x| x.0));
     let s = instance::place(tx, back, local, w * 0.5, h * 0.5, lang)?;
     reset_scale(tx, s)?;
+    tx.set_user(SheetRef::Shape(s), CREATED, Value::Num(0.0), None)?;
     // backgrounds under borders under everything else
     tx.send_to_back(s)?;
     if kind == Kind::Border {
@@ -203,18 +276,29 @@ pub fn apply(tx: &mut Transaction, eng: &mut Engine, page: PageRef, src: &Docume
     Ok(s)
 }
 
-/// the shapes of that kind off the background page of `page` -> how many went
-pub fn remove(tx: &mut Transaction, eng: &mut Engine, page: PageRef, kind: Kind) -> Result<usize, EditError> {
+/// the shapes of that kind off the gallery's background page of `page` -> how many went
+pub fn remove(tx: &mut Transaction, eng: &mut Engine, page: PageRef, kind: Kind, prefix: &str) -> Result<usize, EditError> {
     let Some(back) = target(tx.doc(), page) else { return Ok(0) };
     let old = shapes(tx.doc(), back, kind);
     if old.is_empty() {
         return Ok(0);
     }
+    let (holder, _) = chain(tx.doc(), page);
+    if back != page && users(tx.doc(), back).iter().any(|&p| p != holder) {
+        // others use it too: nothing else on it: the page is taken off it, else a copy goes on
+        if tx.doc().top_shapes(Owner::Page(back)).all(|s| old.contains(&s)) {
+            tx.set_background(holder, None)?;
+            return Ok(old.len());
+        }
+        let copy = own_page(tx, eng, page, prefix, false)?;
+        let old = shapes(tx.doc(), copy, kind);
+        tx.delete_shapes(&old)?;
+        fit(tx, eng, copy)?;
+        return Ok(old.len());
+    }
     tx.delete_shapes(&old)?;
-    // a gallery's own background page left empty goes (its pages lose it)
-    let doc = tx.doc();
-    let own = doc.page(back).and_then(|p| p.header.name_u).is_some_and(|n| doc.str(n).starts_with(PAGE_PREFIX));
-    if own && back != page && doc.top_shapes(Owner::Page(back)).next().is_none() {
+    // the gallery's page left empty goes (the page that used it loses it)
+    if back != page && tx.doc().top_shapes(Owner::Page(back)).next().is_none() {
         tx.delete_page(back)?;
     } else {
         eng.recalc(tx, &[SheetRef::Page(back)])?;

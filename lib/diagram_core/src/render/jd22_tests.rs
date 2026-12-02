@@ -76,6 +76,16 @@ fn jd22_page_default_shadow() {
     assert!(close4(h, [2.0, 2.5, 4.5, 2.5]), "{h:?}");
 }
 
+// the page's default shadow has a hard edge whatever the shape's blur says (Visio 16)
+#[test]
+fn jd22_page_default_shadow_is_not_blurred() {
+    let (mut doc, page) = new_doc();
+    page_cell(&mut doc, page, "ShdwOffsetX", 0.3);
+    add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &[("ShdwPattern", 1.0), ("ShapeShdwType", 0.0), ("ShapeShdwBlur", 4.0 / 72.0)], None);
+    let d = draw(&doc, page);
+    assert!(matches!(shadows(&d)[0].kind, ItemKind::Fill { .. }));
+}
+
 #[test]
 fn jd22_blurred_shadow_is_soft() {
     let (mut doc, page) = new_doc();
@@ -138,8 +148,8 @@ fn tab_runs(text: &str, stops: &[(f64, f64)], default: Option<f64>) -> Vec<TextR
     let mut sec = Section::new(SecKey { name: tabs, index: 0 });
     let mut row = Row::new(RowKey::Index(0));
     for (k, &(pos, al)) in stops.iter().enumerate() {
-        row.cells.push(Cell::constant(doc.intern(&alloc::format!("Position{}", k + 1)), Value::Num(pos), None));
-        row.cells.push(Cell::constant(doc.intern(&alloc::format!("Alignment{}", k + 1)), Value::Num(al), None));
+        row.cells.push(Cell::constant(doc.intern(&alloc::format!("Position{k}")), Value::Num(pos), None));
+        row.cells.push(Cell::constant(doc.intern(&alloc::format!("Alignment{k}")), Value::Num(al), None));
     }
     sec.rows.push(row);
     let para = doc.intern("Paragraph");
@@ -210,8 +220,8 @@ fn jd22_tab_row_of_tp_mark() {
     let mut sec = Section::new(SecKey { name: tabs, index: 0 });
     for (ix, pos) in [(0u32, 1.0), (1, 2.0)] {
         let mut row = Row::new(RowKey::Index(ix));
-        row.cells.push(Cell::constant(doc.intern("Position1"), Value::Num(pos), None));
-        row.cells.push(Cell::constant(doc.intern("Alignment1"), Value::Num(0.0), None));
+        row.cells.push(Cell::constant(doc.intern("Position0"), Value::Num(pos), None));
+        row.cells.push(Cell::constant(doc.intern("Alignment0"), Value::Num(0.0), None));
         sec.rows.push(row);
     }
     let para = doc.intern("Paragraph");

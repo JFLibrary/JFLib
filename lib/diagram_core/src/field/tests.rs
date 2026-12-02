@@ -367,3 +367,23 @@ fn page_fields_on_a_background_show_the_foreground_page() {
     let (ix, _) = f.add(None, &width);
     assert_eq!(shown_under(&f.doc, sheet, ix, second), None);
 }
+
+// (JD22) the short and the long date (Visio's FIELDPICTURE(20), (21)) and a date's picture without
+// braces, as Visio stores it
+#[test]
+fn short_and_long_dates_and_bare_date_pictures() {
+    let x = ole_days(2026, 12, 2, 20, 25, 0);
+    let mut env = Env { date: "dd.MM.yyyy", ..Env::default() };
+    let d = |p: &str, env: &Env| format(&Shown::Num(x, Some(Unit::Date)), p, env);
+    assert_eq!(d("{{ddddd}}", &env), "02.12.2026");
+    assert_eq!(d("ddddd", &env), "02.12.2026");
+    assert_eq!(d("{{dddddd}}", &env), "Wednesday, 2. December 2026");
+    assert_eq!(d("M/d/y", &env), "12/2/26");
+    env.date = "M/d/yyyy";
+    assert_eq!(d("ddddd", &env), "12/2/2026");
+    assert_eq!(d("dddddd", &env), "Wednesday, December 2, 2026");
+    // no picture: the general format as before
+    assert_eq!(d("", &env), "12/2/2026");
+    // a number's picture is still a number's
+    assert_eq!(format(&Shown::Num(2.5, None), "0.00", &env), "2.50");
+}

@@ -19,7 +19,8 @@
 //                       shape's pin plus the offset); of an oblique one along the oblique
 //                       direction
 //   ShapeShdwObliqueAngle the oblique direction: 0 straight up, clockwise
-//   ShapeShdwBlur       the blur's size in points (0 .. 100 pt; the value is in inches).
+//   ShapeShdwBlur       the blur's size in points (0 .. 100 pt; the value is in inches); the
+//                       page's default shadow (type 0) has a hard edge in Visio 16 whatever it says.
 //                       Drawn as a Gaussian blur whose standard deviation is half the size
 //                       (as CSS takes a blur radius; assumed, Visio's own falloff is to be
 //                       compared in the Visio check)

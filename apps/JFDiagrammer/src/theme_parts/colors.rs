@@ -8,7 +8,7 @@
 //   open_edit(app, ui, s)  the dialog for an own set
 //   dialog(app, ui)        the dialog (every pass): Übernehmen keeps the set in the settings and
 //                          applies it to every page (one undo step); a set edited keeps its GUID
-//   delete(app, guid)      forget a set (drawings that use it keep their copy: the master)
+//   delete(app, guid)      forget a set (drawings that use it keep their copy: the theme part)
 //
 // The settings' section [themes]: count, name<k>, guid<k>, colors<k> (nine RRGGBB: dark,
 // light, accent 1 .. 6, background).  A run without a window keeps them in memory only (the

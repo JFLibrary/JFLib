@@ -26,9 +26,9 @@
 //   edge::*                    (PG-14) Ctrl + drag at a page's edge: that page's size
 //
 // What the app does, and why (the library's side and Visio's rules: diagram_core::background):
-// * The motif goes onto the background page of the page shown; a page without one gets
-//   "VHintergrund-n" (NameU "VBackground-n", Visio's name for the gallery's page; the German
-//   Name is Annahme), assigned to that page only.  The page shown stays shown (Visio shows the
+// * The motif goes onto the gallery's background page of the page shown; a page without one gets
+//   "VHintergrund-n" (Name and NameU in the UI's language, as Visio names it), assigned to that
+//   page only; a page that shares one gets a copy of its own.  The page shown stays shown (Visio shows the
 //   foreground page; the new background page appears as a tab at the end).
 // * Hintergrundfarbe colours the background's first part (the motifs' Base) with the colour
 //   menu's formula (THEMEGUARD(THEMEVAL(...)), a shade through MSOTINT, a fixed colour as
@@ -50,7 +50,7 @@ use diagram_core::design::apply::{self as design_apply, Scope};
 use diagram_core::formula::Engine;
 use diagram_core::instance::MasterTexts;
 use diagram_core::render::Options;
-use diagram_core::{structure, DocKind, Document, EditError, MasterRef, Owner, PageRef, SheetRef, Transaction, Value};
+use diagram_core::{DocKind, Document, EditError, MasterRef, Owner, PageRef, SheetRef, Transaction, Value};
 use diagram_io::vsdx::{self, Measure};
 use diagram_view::PageView;
 use gfx::Surface;
@@ -177,7 +177,7 @@ fn source(app: &Diagrammer) -> Option<&Document> {
 /// the motifs of a kind: master and NameU, in the stencil's order
 fn motifs(src: &Document, kind: Kind) -> Vec<(MasterRef, String)> {
     src.masters()
-        .filter(|&m| src.master(m).and_then(|x| x.master_shape()).is_some_and(|slot| structure::has_category(src, diagram_core::ShapeRef { owner: Owner::Master(m), slot }, kind.category())))
+        .filter(|&m| src.master(m).and_then(|x| x.master_shape()).is_some_and(|slot| bgm::is_motif(src, diagram_core::ShapeRef { owner: Owner::Master(m), slot }, kind)))
         .map(|m| (m, MasterTexts::of(src, m).name_u))
         .collect()
 }
@@ -192,17 +192,10 @@ fn current(app: &Diagrammer, kind: Kind) -> Option<String> {
     Some(MasterTexts::of(&o.doc, m).name_u)
 }
 
-/// "VHintergrund-n" in the UI's language and "VBackground-n", n the smallest no page has
-fn free_names(doc: &Document) -> (String, String) {
-    let used = |s: &str| doc.pages().any(|p| doc.page(p).is_some_and(|pg| [pg.header.name, pg.header.name_u].iter().flatten().any(|n| doc.str(*n).eq_ignore_ascii_case(s))));
-    for n in 1..100_000u32 {
-        let num = format!("{n}");
-        let (local, uni) = (tf("VHintergrund-{}", &[&num]), format!("{}{n}", bgm::PAGE_PREFIX));
-        if !used(&local) && !used(&uni) {
-            return (local, uni);
-        }
-    }
-    (String::from("?"), String::from("?"))
+/// "VHintergrund-" in the UI's language (Visio names the page in its own language, Name and NameU
+/// alike; background::free_name adds the number)
+fn page_prefix() -> String {
+    tf("VHintergrund-{}", &[""])
 }
 
 fn label(kind: Kind) -> &'static str {
@@ -233,7 +226,7 @@ fn apply(app: &mut Diagrammer, ui: &mut Ui, kind: Kind, name_u: &str, all: bool)
     let Some(src) = app.stencils.loaded.iter().find(|l| matches!(l.origin, crate::stencils::Origin::Builtin(k) if crate::stencils::BUILTIN.get(k).is_some_and(|b| b.file == STENCIL))).map(|l| &l.doc) else { return };
     let Some(m) = motifs(src, kind).into_iter().find(|x| x.1 == name_u).map(|x| x.0) else { return };
     let Some(o) = app.opened.as_mut() else { return };
-    let names = free_names(&o.doc);
+    let prefix = page_prefix();
     let pages: Vec<PageRef> = if all { o.doc.foreground_pages().collect() } else { alloc::vec![page] };
     let _ = crate::edit_doc::edit(o, label(kind), true, |tx, eng| {
         let mut shared: Option<PageRef> = None;
@@ -247,17 +240,17 @@ fn apply(app: &mut Diagrammer, ui: &mut Ui, kind: Kind, name_u: &str, all: bool)
             match bgm::target(tx.doc(), p) {
                 Some(b) if done.contains(&b) => continue,
                 Some(b) => {
-                    bgm::apply(tx, eng, p, src, m, kind, (&names.0, &names.1), lang)?;
+                    bgm::apply(tx, eng, p, src, m, kind, &prefix, lang, all)?;
                     done.push(b);
                 }
                 None => match shared {
                     Some(b) => {
-                        tx.set_background(p, Some(b))?;
+                        bgm::attach(tx, p, b)?;
                         bgm::fit(tx, eng, b)?;
                     }
                     None => {
-                        bgm::apply(tx, eng, p, src, m, kind, (&names.0, &names.1), lang)?;
-                        shared = tx.doc().background_of(p);
+                        bgm::apply(tx, eng, p, src, m, kind, &prefix, lang, all)?;
+                        shared = bgm::target(tx.doc(), p);
                         done.extend(shared);
                     }
                 },
@@ -273,7 +266,7 @@ fn remove(app: &mut Diagrammer, ui: &mut Ui, kind: Kind) {
     let Some(page) = crate::design_gallery::page_shown(app) else { return };
     let Some(o) = app.opened.as_mut() else { return };
     let id = if kind == Kind::Background { BG_NONE } else { BORDER_NONE };
-    let _ = crate::edit_doc::edit(o, crate::commands::label(id), true, |tx, eng| bgm::remove(tx, eng, page, kind));
+    let _ = crate::edit_doc::edit(o, crate::commands::label(id), true, |tx, eng| bgm::remove(tx, eng, page, kind, &page_prefix()));
     keep_page(app, ui, page);
 }
 

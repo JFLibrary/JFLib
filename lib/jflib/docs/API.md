@@ -60274,21 +60274,26 @@ Source: [`lib/diagram_core/src/background.rs`](../lib/diagram_core/src/backgroun
 background -- (JD22, PG-09, PG-10) backgrounds and borders with titles on a page's background
 page, as Visio's galleries Design › Backgrounds and Borders & Titles make them
 
-  Kind::{Background, Border}, Kind::category()   what a motif is; its User.msvShapeCategories
-                             ("Background", "Border"; Annahme bis zur Visio-Gegenprobe)
+  Kind::{Background, Border}, Kind::mark()   what a motif is; its User.Background (0, 2)
+  is_motif(doc, shape, kind) whether a shape is one
   shapes(doc, page, kind)    the top-level shapes of that kind on a page
-  target(doc, page)          where a motif for `page` goes: the page itself when it is a
-                             background page, else the background page it has (None: none yet)
+  is_gallery_page(doc, page) a background page the galleries made (User.msvVisioCreated)
+  target(doc, page)          the gallery's background page whose motifs `page` shows: `page`
+                             itself when it is one, else the one at the end of its chain of
+                             background pages (None: none yet)
   users(doc, back)           the pages whose background page `back` is
-  apply(tx, eng, page, src, master, kind, names, lang) -> ShapeRef   a motif of stencil `src` for
-                             `page`: onto its background page (a new one named `names` when it
-                             has none, assigned to `page`), replacing the shapes of that kind
-                             there, its pin and size on the master's formulas again (the motif
-                             follows the page), backgrounds under borders under the rest, the
-                             background page as large as the largest page using it
-  remove(tx, eng, page, kind) -> removed   the shapes of that kind off the page's background
-                             page; a gallery's own background page (NameU "VBackground-n")
-                             left empty goes as well
+  attach(tx, page, back)     gallery page `back` behind `page` (behind the background pages made
+                             by hand it has)
+  free_name(doc, prefix)     "VHintergrund-1": the first number no page has
+  apply(tx, eng, page, src, master, kind, prefix, lang, all) -> ShapeRef   a motif of stencil
+                             `src` for `page`: onto its gallery page (see the rules below),
+                             replacing the shapes of that kind there, its pin and size on the
+                             master's formulas again (the motif follows the page), backgrounds
+                             under borders under the rest, the background page as large as
+                             the largest page using it; all: other pages using the gallery
+                             page get the motif too
+  remove(tx, eng, page, kind, prefix) -> removed   the shapes of that kind off the page's
+                             gallery page, which goes when it is left empty
   base(doc, shape)           the part Hintergrundfarbe colours: the first subshape, else the
                              shape itself
   set_color(tx, eng, page, formula) -> coloured   that part of the background, FillForegnd
@@ -60301,13 +60306,20 @@ page, as Visio's galleries Design › Backgrounds and Borders & Titles make them
                              (instance::place adjusts a master far off the page's scale with
                              constants; a motif follows the page instead)
 
-Visio's rules as far as known: the first background is named "VBackground-1" (Microsoft support,
-"Add a page border or title": "a background page, usually called something like
-VBackground-1"; techcommunity, "Applying a background or border design in Visio 2010"), the
-motif goes to the page shown (a click; the right click offers all pages), borders and
-backgrounds share the background page.  Annahmen: a page with a background page of its own
-(also one made by hand) takes the motif there; an empty gallery page goes with the last motif;
-a background lies under a border.
+Visio's rules (Visio 16 itself, its Make Background add-on driven by a script, 2026-12-02):
+  - a motif is marked by User.Background (0 a background, 2 a border with title; 1 and 3 are the
+    masters "None" of the two stencils) and by msvShapeCategories "DoNotContain" (containers do
+    not take it); the shape and the gallery's page get User.msvVisioCreated = 0
+  - the page is named in Visio's language, Name and NameU alike ("VHintergrund-1"); only the page
+    shown gets it
+  - a motif replaces the one of its kind, both kinds share the page, the background lies under
+    the border; a page left empty goes
+  - a page with a background page made by hand keeps it: the gallery's page goes behind that one
+    (also when the page made by hand is the one shown)
+  - a gallery's page other pages use too: the page shown gets a copy of its own with the new
+    motif, "None" only takes the page off it (that a copy stays when it holds a motif of the
+    other kind follows from the copy; not seen)
+  - a design for the page shown reaches its gallery page (design::apply, Scope::Page)
 ```
 
 - **`enum Kind`**
@@ -60317,19 +60329,26 @@ a background lies under a border.
 
 **`impl Kind`**
 
-- **`fn category(self) -> &'static str`**
-  its User.msvShapeCategories (Annahme bis zur Visio-Gegenprobe)
+- **`fn mark(self) -> f64`**
+  its User.Background
 
-```rust
-/// the NameU prefix of the background pages the galleries make
-PAGE_PREFIX: &str = "VBackground-"
-```
+- **`fn is_motif(doc: &Document, shape: ShapeRef, kind: Kind) -> bool`**
+  a motif of that kind (its User.Background), on a page or as a master's shape
 
 - **`fn shapes(doc: &Document, page: PageRef, kind: Kind) -> Vec<ShapeRef>`**
   the top-level shapes of that kind on a page
 
+- **`fn is_gallery_page(doc: &Document, page: PageRef) -> bool`**
+  a background page the galleries made (Visio's or ours)
+
 - **`fn target(doc: &Document, page: PageRef) -> Option<PageRef>`**
-  where a motif for `page` goes (None: a foreground page without a background page)
+  the gallery's background page whose motifs `page` shows (see the file header)
+
+- **`fn attach(tx: &mut Transaction, page: PageRef, back: PageRef) -> Result<(), EditError>`**
+  gallery page `back` behind `page` (see the file header)
+
+- **`fn free_name(doc: &Document, prefix: &str) -> alloc::string::String`**
+  `prefix` and the first number from 1 that makes a name no page has
 
 - **`fn users(doc: &Document, back: PageRef) -> Vec<PageRef>`**
   the pages whose background page `back` is
@@ -60345,12 +60364,12 @@ PAGE_PREFIX: &str = "VBackground-"
   the background pages of the foreground pages among `touched` fitted (an edit changed their
   size, or anything else of their sheets)
 
-- **`fn apply(tx: &mut Transaction, eng: &mut Engine, page: PageRef, src: &Document, master: MasterRef, kind: Kind, names: (&str, &str), lang: usize) -> Result<ShapeRef, EditError>`**
+- **`fn apply(tx: &mut Transaction, eng: &mut Engine, page: PageRef, src: &Document, master: MasterRef, kind: Kind, prefix: &str, lang: usize, all: bool) -> Result<ShapeRef, EditError>`**
   a motif (master `master` of stencil `src`) for `page` -> the new shape (see the file header);
-  `names`: (Name, NameU) of a background page made for it
+  `prefix`: the name of a background page made for it without its number
 
-- **`fn remove(tx: &mut Transaction, eng: &mut Engine, page: PageRef, kind: Kind) -> Result<usize, EditError>`**
-  the shapes of that kind off the background page of `page` -> how many went
+- **`fn remove(tx: &mut Transaction, eng: &mut Engine, page: PageRef, kind: Kind, prefix: &str) -> Result<usize, EditError>`**
+  the shapes of that kind off the gallery's background page of `page` -> how many went
 
 - **`fn base(doc: &Document, shape: ShapeRef) -> ShapeRef`**
   the part Hintergrundfarbe colours: the first subshape, else the shape itself
@@ -61542,7 +61561,7 @@ formula USE("{GUID}") with the value 65535, as Visio stores it.
 
 - **`enum Scope`**
   which pages a design goes to
-  - `Page(PageRef)` -- one page
+  - `Page(PageRef)` -- one page (with the galleries' background page behind it, background::target)
   - `All` -- every page, foreground and background
 
 ```rust
@@ -61669,19 +61688,32 @@ way as for a design (colours; line, fill and shadow; a connector's line; typefac
 index cells, the variant and the embellishment stay.  A design applied afterwards sets all
 five numbers again (Visio's Page.SetTheme with one argument does the same).
 
-An own colour set ([MS-VSDX] 2.2.7.4.8, 2.4.4.58, 2.5.3.172): a hidden master whose UniqueID
-is the set's GUID carries the User rows msvThemeDarkColor, msvThemeLightColor,
-msvThemeAccentColor, msvThemeAccentColor2 .. 6, msvThemeBackgroundColor (Value RGB(r,g,b)); the
-page's part gets a clrScheme with the same colours and vt:schemeID schemeEnum="65535"
-schemeGUID="{GUID}" (dk2, lt2, hlink, folHlink of the page's scheme kept; the four variants'
-colours made from the set, an own rule: the accents in order and turned by one and two, then
-a dark variant); ColorSchemeIndex = USE("{GUID}") with the value 65535.  The master stays in
-the file when no page uses it any more (Visio's own designs in a file stay too).
+An own colour set is a colour scheme with a number of its own (SET_FIRST .. SET_LAST) in the
+page's part: a clrScheme with the set's name, colours and vt:schemeID schemeEnum=number (dk2,
+lt2, hlink, folHlink of the page's scheme kept; the four variants' colours made from the set,
+an own rule: the accents in order and turned by one and two, then a dark variant);
+ColorSchemeIndex is that number.  Visio 16 shows such a page in the set's colours and keeps
+number, name and colours when it saves (2026-12-02), so the number is what a set is known by
+(ColorSet::guid carries it).  Visio's own custom colour scheme ([MS-VSDX] 2.2.7.4.8, 2.4.4.58,
+2.5.3.172: ColorSchemeIndex 65535 = USE("{GUID}"), a master with that UniqueID and the User
+rows msvThemeDarkColor, msvThemeLightColor, msvThemeAccentColor, ..2 .. 6,
+msvThemeBackgroundColor) is read, shown and applied to further pages; written by us Visio 16
+took it for no theme (nine variants of the master tried), so a new set is never one.
 
 Embellishment ([MS-VSDX] 2.2.7.4.10 and EmbellishmentIndex; Visio's Page.SetThemeVariant
 takes 1 low .. 3 high): the page's EmbellishmentIndex, 0 the variant's own
 (vt:variationStyleScheme@embellishment).
 ```
+
+```rust
+/// the numbers of colour schemes that are own colour sets
+SET_FIRST: u32 = 62_000
+/// the last of them
+SET_LAST: u32 = 64_999
+```
+
+- **`fn is_set_number(id: u32) -> bool`**
+  whether a colour scheme's number is an own colour set's
 
 ```rust
 /// the mark of a mixed theme part JFDiagrammer made (after the XML declaration)
@@ -61722,28 +61754,34 @@ MIX_MARK: &str = "<!--JFDiagrammer: mixed design-->"
 - **`struct ColorSet`**
   an own colour set: the colours the dialog "Neue Designfarben erstellen" names, 0xRRGGBB
   - `name: String` -- the name shown (the master's name, the clrScheme's name)
-  - `guid: String` -- "{XXXXXXXX-...}": the master's UniqueID, the schemeGUID
+  - `guid: String` -- what the set is known by: "{4A464443-NNNN-...}" with its colour scheme's number, or the
+    master's UniqueID of a custom colour scheme of Visio's
   - `colors: [u32; 9]` -- dark (text), light, accent 1 .. 6, background
 
 **`impl ColorSet`**
 
 - **`fn guid_for(parts: &[&str]) -> String`**
-  a GUID made from text (the same text, the same GUID)
+  the GUID of a set of one's own made from text (the same text, the same number)
+- **`fn guid_of(number: u32) -> String`**
+  the GUID that carries colour scheme `number`
+- **`fn number(&self) -> Option<u32>`**
+  the colour scheme's number (None: a custom colour scheme of Visio's)
 - **`fn variants(&self) -> [[u32; 7]; 4]`**
   the colours of the four variants (varColor1 .. 7 each): the accents in order, turned by
   one, turned by two, then a dark one; the seventh a grey made from dark and light (an own
   rule: Visio's dialog sets nine colours only)
 
 - **`fn color_set_part(base: &[u8], set: &ColorSet) -> Option<Vec<u8>>`**
-  theme part `base` with the colours of `set` (custom colour scheme 65535 and the set's
-  GUID), marked as mixed (None: not a theme part)
+  theme part `base` with the colours of `set` (its number, or the custom colour scheme 65535
+  and its GUID), marked as mixed (None: not a theme part)
 
 - **`fn apply_colors(tx: &mut Transaction, eng: &mut Engine, set: &ColorSet, scope: Scope) -> Result<Vec<SheetRef>, EditError>`**
   the own colour set on the pages of `scope` that show a design (one undo step with the
   caller's transaction) -> the sheets recalculated
 
 - **`fn file_color_sets(doc: &Document) -> Vec<ColorSet>`**
-  the colour sets the file's masters carry (custom colour schemes of Visio or JFDiagrammer)
+  the colour sets the file carries: the numbered ones of its theme parts, the custom colour
+  schemes of Visio's masters
 
 - **`fn page_color_guid(doc: &Document, page: PageRef) -> Option<String>`**
   the GUID of the own colour set a page shows (None: a design's colours)
@@ -62443,9 +62481,14 @@ Format pictures (Visio's FORMAT; Annahmen as far as Visio's own documentation wa
             and \c literal text, anything else literal; "a;b;c": a for positive, b for
             negative (without its sign), c for zero; a length, angle or duration shows in the
             unit of its cell (25.4 mm for an inch in a cell with U="MM")
-  dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, M MM month,
+  dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, ddddd the short
+            date of Env::date, dddddd the long one ((JD22) Visio's FIELDPICTURE(20) and (21);
+            Visio 16 takes these two only as a whole picture without the braces),
+            M MM month,
             MMM MMMM its name, yy yyyy year, H HH hours (24), h hh hours (12), m mm minutes,
-            s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal
+            s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal;
+            (JD22) a date's picture without braces is one as a whole (Visio stores "ddddd" and
+            "M/d/y" for FIELDPICTURE)
   texts     @ the text, @+ in capitals, @- in small letters
   empty     the general format: a number with up to four decimals (a length with its unit),
             a date in Env::date, a text as it is
@@ -65927,7 +65970,8 @@ Visio's cells (Fill Format section; Page Properties for the page's default):
                       shape's pin plus the offset); of an oblique one along the oblique
                       direction
   ShapeShdwObliqueAngle the oblique direction: 0 straight up, clockwise
-  ShapeShdwBlur       the blur's size in points (0 .. 100 pt; the value is in inches).
+  ShapeShdwBlur       the blur's size in points (0 .. 100 pt; the value is in inches); the
+                      page's default shadow (type 0) has a hard edge in Visio 16 whatever it says.
                       Drawn as a Gaussian blur whose standard deviation is half the size
                       (as CSS takes a blur radius; assumed, Visio's own falloff is to be
                       compared in the Visio check)
@@ -66074,8 +66118,8 @@ the way VerticalAlign says.
 
 (JD22, SS-08, TX-10) Tab stops: a Tabs row holds pairs of cells Position<n> and
 Alignment<n> ([MS-VSDX] 2.2.8.3: "Position#" and "Alignment#"; read whatever n, in the
-order of n; written from 1 by the app -- assumed, the Visio check shows Visio's own
-numbering).  Position is relative to the edge of the shape's text block ([MS-VSDX]
+order of n; Visio 16 counts from 0: it takes a row that starts at 1 for one with a stop at 0
+before it).  Position is relative to the edge of the shape's text block ([MS-VSDX]
 2.4.4.262) in page units, Alignment 0 left, 1 centre, 2 right, 3 decimal (on '.'), 4 comma
 (on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
 tab there, a centre stop centres it there, a right stop ends it there, a decimal / comma stop

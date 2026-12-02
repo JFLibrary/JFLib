@@ -33,8 +33,8 @@
 //
 // (JD22, SS-08, TX-10) Tab stops: a Tabs row holds pairs of cells Position<n> and
 // Alignment<n> ([MS-VSDX] 2.2.8.3: "Position#" and "Alignment#"; read whatever n, in the
-// order of n; written from 1 by the app -- assumed, the Visio check shows Visio's own
-// numbering).  Position is relative to the edge of the shape's text block ([MS-VSDX]
+// order of n; Visio 16 counts from 0: it takes a row that starts at 1 for one with a stop at 0
+// before it).  Position is relative to the edge of the shape's text block ([MS-VSDX]
 // 2.4.4.262) in page units, Alignment 0 left, 1 centre, 2 right, 3 decimal (on '.'), 4 comma
 // (on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
 // tab there, a centre stop centres it there, a right stop ends it there, a decimal / comma stop

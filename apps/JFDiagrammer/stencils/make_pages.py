@@ -25,8 +25,8 @@
 # - Borders and titles: lines and fills in parts, a title part (an editable placeholder text in
 #   five languages), the date (Field NOW()) and the page number (Field PAGENUMBER()).  On a
 #   background page the page number shows the foreground page it is drawn under (as Visio).
-# - User.msvShapeCategories "Background" / "Border" (pages_common/background.inc, border.inc) marks
-#   them for the galleries (Annahme bis zur Visio-Gegenprobe).
+# - User.Background 0 / 2 (pages_common/background.inc, border.inc), as Visio's own, marks
+#   them for the galleries (Visio-Gegenprobe 2026-12-02).
 
 import os
 
@@ -125,7 +125,8 @@ PAGE = {"de": "Seite {fld 0}", "en": "Page {fld 0}", "es": "Página {fld 0}", "i
 DATE = {l: "{fld 0}" for l in LANGS}
 DATE_LABEL = {"de": "Datum: {fld 0}", "en": "Date: {fld 0}", "es": "Fecha: {fld 0}", "it": "Data: {fld 0}", "fr": "Date : {fld 0}"}
 F_PAGE = "Value = PAGENUMBER(); Type = 2; Format = \"0\""
-F_DATE = "Value = NOW(); Type = 5; Unit = date"
+# ddddd: the system's short date (Visio takes it without the braces only); without a picture Visio formats the date as a number, "0"
+F_DATE = "Value = NOW(); Type = 5; Unit = date; Format = \"ddddd\""
 
 
 def text_part(name, texts, w, h, pinx, piny, size, color, align=0, valign=1, bold=False, field=None):

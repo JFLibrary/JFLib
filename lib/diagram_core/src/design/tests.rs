@@ -99,3 +99,18 @@ fn own_ids_are_distinct_and_high() {
     }
     assert_eq!(all[0].name, "NetLab");
 }
+
+// (JD22) an own colour set is known by its colour scheme's number
+#[test]
+fn a_colour_sets_guid_carries_its_number() {
+    use crate::design::parts::{is_set_number, ColorSet};
+    use alloc::string::String;
+    let set = |guid: String| ColorSet { name: String::new(), guid, colors: [0; 9] };
+    let g = ColorSet::guid_for(&["JFDiagrammer", "Probe"]);
+    assert_eq!(g.len(), 38, "{g}");
+    assert_eq!(g, ColorSet::guid_for(&["JFDiagrammer", "Probe"]));
+    let n = set(g.clone()).number().expect("a number");
+    assert!(is_set_number(n) && ColorSet::guid_of(n) == g);
+    assert_eq!(set(String::from("{607B9721-4772-4316-8E40-00608CF305B2}")).number(), None, "Visio's custom scheme");
+    assert_eq!(set(String::from("{4A464443-0001-4000-8E40-00608CF305B2}")).number(), None, "no set's number");
+}

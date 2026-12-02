@@ -32,7 +32,6 @@ use alloc::vec::Vec;
 
 use diagram_core::design::apply::{self, Scope};
 use diagram_core::design::parts::{self, ColorSet, Kind};
-use diagram_core::formula::CUSTOM;
 use diagram_core::render::{Options, ThemeInfo};
 use diagram_view::PageView;
 use gfx::{Dc, Surface, FMT_PARGB};
@@ -203,7 +202,7 @@ fn entries(app: &mut Diagrammer, kind: Kind) -> Vec<Entry> {
     if let Some(o) = app.opened.as_ref() {
         for th in &o.doc.themes {
             let Some(id) = parts::component_id(&th.data, kind) else { continue };
-            if id >= 65534 || seen(&out, id) {
+            if id >= 65534 || seen(&out, id) || (kind == Kind::Colors && parts::is_set_number(id)) {
                 continue;
             }
             let mut name = parts::component_name(&th.data, kind);
@@ -223,7 +222,7 @@ fn is_current(app: &Diagrammer, kind: Kind, e: &Entry) -> bool {
     let have = ids.ids[kind.index()];
     match &e.choice {
         Choice::Part(id, _) => have == *id,
-        Choice::Set(s, _) => have == CUSTOM && diagram_core::formula::same_guid(ids.guid.as_deref(), Some(&s.guid)),
+        Choice::Set(s, _) => design_gallery::page_shown(app).and_then(|p| parts::page_color_guid(&o.doc, p)).is_some_and(|g| diagram_core::formula::same_guid(Some(&g), Some(&s.guid))),
     }
 }
 

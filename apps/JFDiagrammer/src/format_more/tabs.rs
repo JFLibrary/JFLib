@@ -15,9 +15,9 @@
 //
 // The cells (diagram_core::render::tab_stops reads them the same way): the Tabs row the text's
 // first tp mark names (none: row 0), made when missing; stop n as Position<n> (inches, shown in
-// mm or in) and Alignment<n> (0 left, 1 centre, 2 right, 3 decimal, 4 comma), n from 1 by
-// position ([MS-VSDX] names them "Position#" / "Alignment#"; that the first is 1 is assumed,
-// the Visio check shows it); own cells past the last stop go.  At most MAX stops (FEATURES TX-10:
+// mm or in) and Alignment<n> (0 left, 1 centre, 2 right, 3 decimal, 4 comma), n from 0 by
+// position (as Visio 16 counts them; [MS-VSDX] names them "Position#" / "Alignment#"); own
+// cells past the last stop go.  At most MAX stops (FEATURES TX-10:
 // ten per paragraph).  DefaultTabStop (Text Block Format) is written as "n mm" / "n in".
 
 use alloc::format;
@@ -95,14 +95,14 @@ fn write(app: &mut Diagrammer, ui: &mut Ui, shapes: &[ShapeRef], stops: &[(f64, 
                 tx.add_row(sheet, sk, Some(rk), None)?;
             }
             for (k, &(pos, al)) in sorted.iter().enumerate() {
-                let pc = tx.intern(&format!("Position{}", k + 1));
+                let pc = tx.intern(&format!("Position{k}"));
                 tx.set_constant(sheet, &CellAddr::row(sk, rk, pc), Value::Num(pos), Some(unit))?;
-                let ac = tx.intern(&format!("Alignment{}", k + 1));
+                let ac = tx.intern(&format!("Alignment{k}"));
                 tx.set_constant(sheet, &CellAddr::row(sk, rk, ac), Value::Num(al as f64), None)?;
             }
             // own stops past the new ones go
             for n in 0..=MAX_TABS {
-                if (1..=sorted.len()).contains(&n) {
+                if n < sorted.len() {
                     continue;
                 }
                 for name in [format!("Position{n}"), format!("Alignment{n}")] {
