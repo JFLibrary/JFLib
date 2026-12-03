@@ -1396,6 +1396,14 @@ fn window_main(ui: &mut Ui, app: &mut dyn App, w: i32, h: i32) -> i32 {
         Some(m) if m.pos => (m.x, m.y),
         _ => (plat::PW_DEFAULT, plat::PW_DEFAULT),
     };
+    // Windows: the system's settings before the window is made (the theme it follows, high
+    // contrast, jfgui_THEME), so the frame it is shown with is as dark as the theme (set_frame_dark
+    // below); the other systems read them once the window (the display) is there
+    #[cfg(windows)]
+    ui.sys_apply(plat::sys_settings());
+    // a dark theme's windows get dark frames before they are shown (later changes: theme_build;
+    // a theme App::init chooses comes after the window is shown)
+    plat::set_frame_dark(ui.theme_dark());
     if !plat::window_create_at(ui.desc.title, cw, ch, ui.desc.flags, x, y, main.is_some_and(|m| m.max)) {
         plat::write_stderr(b"error: no window could be created (use --shot FILE.png for a headless run)\n");
         return 2;
@@ -1405,6 +1413,7 @@ fn window_main(ui: &mut Ui, app: &mut dyn App, w: i32, h: i32) -> i32 {
     }
     ui.win_hooks_set(true); // ui_win_hooks_set(uiw_plat_hooks): window_begin windows are OS windows
     log_start(ui);
+    #[cfg(not(windows))]
     ui.sys_apply(plat::sys_settings()); // theme, accent, contrast, motion, text scale, timing
     // missing characters from system fonts (jfgui_FONT_FALLBACK=0 turns it off)
     ui.text.set_system_fallback(!plat::env("jfgui_FONT_FALLBACK").is_some_and(|v| v.starts_with('0')));
