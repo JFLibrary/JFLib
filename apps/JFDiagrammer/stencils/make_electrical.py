@@ -499,7 +499,7 @@ STENCILS = [
         "stencil": "Basic Electrical Elements",
         "names": T("Grundlegende Elemente (Elektro)", "Basic Elements (Electrical)", "Elementos básicos (eléctricos)",
                    "Elementi di base (elettrici)", "Éléments de base (électriques)"),
-        "modules": ["sym_basic"],
+        "modules": ["sym_basic", "sym_basic2", "sym_basic3"],
         "quick": 6,
         "comment": "Grundlegende Elemente (SH-061, JD30): Grundbauteile für Stromlaufpläne nach IEC 60617 in der\n"
                    "DIN-EN-Fassung (F14), neu gezeichnet; dazu Leitung und Verbindungsstelle.  Geschrieben von\n"
@@ -509,7 +509,7 @@ STENCILS = [
         "folder": "elec_semi",
         "stencil": "Semiconductors",
         "names": T("Halbleiter", "Semiconductors", "Semiconductores", "Semiconduttori", "Semi-conducteurs"),
-        "modules": ["sym_semi"],
+        "modules": ["sym_semi", "sym_semi2"],
         "quick": 6,
         "comment": "Halbleiter (SH-063, JD30): Dioden, Transistoren und Thyristoren nach IEC 60617-5 in der\n"
                    "DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus\n"
@@ -519,30 +519,50 @@ STENCILS = [
 
 
 def symbols_of(st):
+    """the symbols of a stencil's modules in order, wire and junction last; (mod, sym) pairs.  A
+    module that is missing or does not load is left out with a message (while several people
+    draw, one broken table stops nobody)"""
     out = []
+    ok = True
     for mod in st["modules"]:
-        m = importlib.import_module(mod)
-        out.extend(m.SYMBOLS)
-    return out
+        if not os.path.exists(os.path.join(HERE, "elec_common", mod + ".py")):
+            print(f"{st['folder']}: Modul {mod} fehlt, uebersprungen")
+            ok = False
+            continue
+        try:
+            m = importlib.import_module(mod)
+        except Exception as e:  # noqa: BLE001 -- report and go on
+            print(f"{st['folder']}: Modul {mod} laedt nicht: {e!r}")
+            ok = False
+            continue
+        out.extend((mod, x) for x in m.SYMBOLS)
+    out.sort(key=lambda p: p[1].kind in ("wire", "junction"))
+    return out, ok
 
 
 def main():
+    # python make_electrical.py [MODULE ...]: with modules, only their masters are written (and
+    # stencil.txt); without, all of them, and masters no table names any more go
+    only = set(sys.argv[1:])
     for st in STENCILS:
         folder = st["folder"]
         d = os.path.join(HERE, folder)
         os.makedirs(d, exist_ok=True)
-        syms = symbols_of(st)
+        pairs, complete = symbols_of(st)
+        syms = [x for _, x in pairs]
         seen = set()
         for s in syms:
             if s.file in seen or s.nameu in seen:
                 raise SystemExit(f"{folder}: doppelt {s.file} / {s.nameu}")
             seen.add(s.file)
             seen.add(s.nameu)
-        # stale masters of an earlier run go
-        for f in os.listdir(d):
-            if f.endswith(".master") and f[:-7] not in seen:
-                os.remove(os.path.join(d, f))
-        for s in syms:
+        if not only and complete:
+            for f in os.listdir(d):
+                if f.endswith(".master") and f[:-7] not in seen:
+                    os.remove(os.path.join(d, f))
+        for mod, s in pairs:
+            if only and mod not in only:
+                continue
             if s.kind == "wire":
                 write_wire(folder, s)
             else:
