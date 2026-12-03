@@ -8,6 +8,7 @@
 //              server with 16 clients over the simulated network (typical weather): the time of NetServer::step
 //              (with the snapshots of every second tick)
 //   bandwidth  per client of that session: up and down, payload with netchan's header and with IPv4 and UDP
+//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -287,5 +288,63 @@ pub fn run(quick: bool) -> i32 {
     frames(quick);
     graphics(quick);
     server(quick);
+    0
+}
+
+/// `game1 --bench-maps`: every map of map::MAPS with the scene of the frame measurement (16 figures, shots, shells,
+/// bursts; the camera over the south edge looking north): its drawn and collision triangles, a frame waited for and
+/// the GPU's time, p50
+pub fn maps(quick: bool) -> i32 {
+    let dev = match device("bench maps") {
+        Ok(d) => d,
+        Err(e) => {
+            out(&format!("bench maps: SKIP: {}\n", e));
+            return 0;
+        }
+    };
+    for info in game1_core::map::MAPS {
+        let Some(map) = game1_core::map::load(info.id) else { continue };
+        let drawn: usize = map.data.parts.iter().filter(|p| p.flags & game1_core::map::PART_DRAW != 0).map(|p| p.indices.len() / 3).sum();
+        let mut v = View::new(map.clone());
+        let (Ok(()), Ok(mut off)) = (v.attach_to(&dev), Off::new(&dev, 1920, 1080)) else {
+            out("bench maps: no target\n");
+            return 1;
+        };
+        if let Some((_, s)) = v.parts_mut() {
+            s.set_stats(true);
+        }
+        let mut times = Vec::new();
+        for k in 0..if quick { 60 } else { 330 } {
+            moment(&mut v, k);
+            let t0 = plat::time_us();
+            if let Err(e) = off.frame(&dev, &mut v, false, true) {
+                out(&format!("bench maps: {}: {}\n", info.name, e));
+                return 1;
+            }
+            if k == 29 {
+                if let Some((_, s)) = v.parts_mut() {
+                    s.collect_stats();
+                    s.take_stats();
+                }
+            } else if k >= 30 {
+                times.push((plat::time_us() - t0) as f64 / 1000.0);
+            }
+        }
+        let mut gpu = Vec::new();
+        if let Some((_, s)) = v.parts_mut() {
+            s.collect_stats();
+            gpu.extend(s.take_stats().iter().filter_map(|st| st.stamps.map(|t| t[3] - t[0])));
+        }
+        out(&format!(
+            "map {} {:<11} {:>5} drawn, {:>5} collision triangles, {} instances: GPU p50 {:.2} ms, a frame waited for p50 {:.2} ms\n",
+            info.id,
+            info.name,
+            drawn,
+            map.triangles(),
+            v.stats.instances,
+            stats(&mut gpu).1,
+            stats(&mut times).1
+        ));
+    }
     0
 }

@@ -10,6 +10,7 @@
 //                                  target (the browser: tests/web.mjs in Node)
 //   game1 --bench                  the measurements: frame time offscreen at 1080p with 16 figures, the server's time
 //                                  per tick with 16 bots, the bandwidth per player (release build)
+//   game1 --bench-maps             the frame's scene on every map: triangles, the time of a frame (src/bench.rs)
 //   game1 --pictures DIR           the weapons, a shell and a burst as PNG files to look at (src/pictures.rs)
 //   game1 --map-pictures DIR [FILE.g1m ..]   every map (or the files) in the game's look, from both teams' spawn
 //                                  points, from above and from the map's own viewpoints (src/pictures.rs)
@@ -219,6 +220,9 @@ fn run() -> i32 {
     }
     if args.iter().any(|a| a == "--bench") {
         return bench::run(quick);
+    }
+    if args.iter().any(|a| a == "--bench-maps") {
+        return bench::maps(quick);
     }
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--pictures") {
