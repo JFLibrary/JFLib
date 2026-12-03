@@ -1,0 +1,109 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Anzünder, Initialzünder (Visios „Initialzünder“): eigene Darstellung (IEC 60617 kennt kein Symbol).  Kapsel als Rechteck 8 x 6 mm, darin
+# eine Flamme in der Linienfarbe (unten rund, eine große Zunge nach rechts geneigt, eine kleine links,
+# 5,5 mm hoch); so von der Zündkapsel (Stern) zu unterscheiden.
+master: Squib igniter
+name.de: Anzünder
+name.en: Squib igniter
+name.es: Inflamador
+name.it: Accenditore
+name.fr: Inflammateur
+prompt.de: Anzünder (Initialzünder): eine Kapsel mit einer Flamme für den Anzündsatz.
+prompt.en: Squib igniter: a capsule with a flame for the igniting charge.
+prompt.es: Inflamador (iniciador): una cápsula con una llama para la carga de ignición.
+prompt.it: Accenditore (iniziatore): una capsula con una fiamma per la carica d'innesco.
+prompt.fr: Inflammateur (initiateur) : une capsule avec une flamme pour la charge d'allumage.
+keywords.de: Anzünder, Initialzünder, Zünder, Anzündsatz, Flamme, Pyrotechnik
+keywords.en: squib igniter, igniter, initiator, igniting charge, flame, pyrotechnics
+keywords.es: inflamador, iniciador, encendedor, carga de ignición, llama, pirotecnia
+keywords.it: accenditore, iniziatore, innesco, carica d'innesco, fiamma, pirotecnica
+keywords.fr: inflammateur, initiateur, allumeur, charge d'allumage, flamme, pyrotechnie
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.8
+LineTo  X = Width*0.3; Y = Height*0.8
+LineTo  X = Width*0.3; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.41; Y = Height*0.385
+EllipticalArcTo  X = Width*0.57; Y = Height*0.385; A = Width*0.49; B = Height*0.225; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.52; Y = Height*0.775; A = Width*0.5255; B = Height*0.57; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.475; Y = Height*0.565; A = Width*0.5115; B = Height*0.658; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.44; Y = Height*0.685; A = Width*0.451; B = Height*0.617; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.41; Y = Height*0.385; A = Width*0.408; B = Height*0.542; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.41; Y = Height*0.385

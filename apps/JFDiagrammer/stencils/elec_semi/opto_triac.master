@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Opto-Triac (aus IEC 60617 zusammengesetzt): der Triac (05-04-11) mit zwei Pfeilen für einfallende
+# Strahlung schräg von oben rechts wie bei der Fotodiode (05-06-02); Gate unten (15, 0).
+master: Opto-triac
+name.de: Opto-Triac
+name.en: Opto-triac
+name.es: Optotriac
+name.it: Optotriac
+name.fr: Optotriac
+prompt.de: Opto-Triac (lichtempfindlicher Triac) nach IEC 60617: Triac mit zwei Pfeilen, die auf ihn zeigen.
+prompt.en: Opto-triac (light-activated triac) to IEC 60617: a triac with two arrows pointing at it.
+prompt.es: Optotriac (triac fotosensible) según IEC 60617: un triac con dos flechas que apuntan hacia él.
+prompt.it: Optotriac (triac fotosensibile) secondo IEC 60617: un triac con due frecce rivolte verso di esso.
+prompt.fr: Optotriac (triac photosensible) selon la CEI 60617 : un triac avec deux flèches pointées vers lui.
+keywords.de: Opto-Triac, Fototriac, lichtempfindlich, Optokoppler, Triac, Licht, Nullspannungsschalter, IEC 60617
+keywords.en: opto-triac, phototriac, light-activated, optocoupler, triac, light, zero-cross switch, IEC 60617
+keywords.es: optotriac, fototriac, fotosensible, optoacoplador, triac, luz, IEC 60617
+keywords.it: optotriac, fototriac, fotosensibile, optoaccoppiatore, triac, luce, IEC 60617
+keywords.fr: optotriac, phototriac, photosensible, optocoupleur, triac, lumière, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.37; Y = Height*0.45
+LineTo  X = Width*0.37; Y = Height*0.75
+LineTo  X = Width*0.63; Y = Height*0.6
+LineTo  X = Width*0.37; Y = Height*0.45
+
+[Geometry]
+MoveTo  X = Width*0.63; Y = Height*0.25
+LineTo  X = Width*0.63; Y = Height*0.55
+LineTo  X = Width*0.37; Y = Height*0.4
+LineTo  X = Width*0.63; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.25
+LineTo  X = Width*0.37; Y = Height*0.75
+MoveTo  X = Width*0.63; Y = Height*0.25
+LineTo  X = Width*0.63; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.37; Y = Height*0.5
+MoveTo  X = Width*0.63; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.63; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.18
+LineTo  X = Width*0.75; Y = 0
+MoveTo  X = Width*0.725; Y = Height*0.95
+LineTo  X = Width*0.6073; Y = Height*0.8323
+MoveTo  X = Width*0.875; Y = Height*0.95
+LineTo  X = Width*0.7573; Y = Height*0.8323
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.55; Y = Height*0.775
+LineTo  X = Width*0.6366; Y = Height*0.8157
+LineTo  X = Width*0.5907; Y = Height*0.8616
+LineTo  X = Width*0.55; Y = Height*0.775
+
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.775
+LineTo  X = Width*0.7866; Y = Height*0.8157
+LineTo  X = Width*0.7407; Y = Height*0.8616
+LineTo  X = Width*0.7; Y = Height*0.775

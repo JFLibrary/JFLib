@@ -1,0 +1,155 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Rückwärts leitende Thyristortriode (IEC 60617 05-04-12 Gate nicht angegeben, -13 N-Gate, -14 P-Gate;
+# im Kontextmenü wie beim Thyristor): der Thyristor mit einem Haken 1 mm am oberen Ende des
+# Kathodenstrichs.  Visios „Turn off rectifier“ / „Abschaltgleichrichter“ ist unklar und wird wie die
+# rückwärts leitende Thyristordiode gedeutet (Stichwort).  Unsicherheit: Form des Hakens wie dort.
+master: Reverse-conducting thyristor
+name.de: Rückwärts leitender Thyristor
+name.en: Reverse-conducting thyristor
+name.es: Tiristor de conducción inversa
+name.it: Tiristore a conduzione inversa
+name.fr: Thyristor passant en inverse
+prompt.de: Rückwärts leitender Thyristor nach IEC 60617: Thyristor mit einem Haken am Kathodenstrich, Gate-Anschluss unten. Varianten im Kontextmenü.
+prompt.en: Reverse conducting thyristor to IEC 60617: a thyristor with a hook on the cathode bar, the gate terminal at the bottom. Variants in the context menu.
+prompt.es: Tiristor de conducción inversa según IEC 60617: un tiristor con un gancho en la barra del cátodo, terminal de puerta abajo. Variantes en el menú contextual.
+prompt.it: Tiristore a conduzione inversa secondo IEC 60617: un tiristore con un gancio sulla barra del catodo, terminale di gate in basso. Varianti nel menu contestuale.
+prompt.fr: Thyristor passant en inverse selon la CEI 60617 : un thyristor avec un crochet sur la barre de cathode, gâchette en bas. Variantes dans le menu contextuel.
+keywords.de: Thyristor, rückwärts leitend, RCT, Thyristortriode, Abschaltgleichrichter, Gate, IEC 60617
+keywords.en: thyristor, reverse conducting, RCT, triode thyristor, turn-off rectifier, gate, IEC 60617
+keywords.es: tiristor, conducción inversa, RCT, tiristor triodo, puerta, IEC 60617
+keywords.it: tiristore, conduzione inversa, RCT, tiristore triodo, gate, IEC 60617
+keywords.fr: thyristor, passant en inverse, RCT, thyristor triode, gâchette, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Gate:  Value = MAX(0,LOOKUP(Prop.Gate,Prop.Gate.Format))
+
+[Property]
+Gate:  Type = 1
+        Label.de = "Gate"
+        Label.en = "Gate"
+        Label.es = "Puerta"
+        Label.it = "Gate"
+        Label.fr = "Gâchette"
+        Prompt.de = "Gate nicht angegeben, an der Kathode (P-Gate) oder an der Anode (N-Gate)"
+        Prompt.en = "Gate not specified, at the cathode (P gate) or at the anode (N gate)"
+        Prompt.es = "Puerta no especificada, en el cátodo (puerta P) o en el ánodo (puerta N)"
+        Prompt.it = "Gate non specificato, sul catodo (gate P) o sull'anodo (gate N)"
+        Prompt.fr = "Gâchette non précisée, côté cathode (gâchette P) ou côté anode (gâchette N)"
+        Format.de = "Nicht angegeben;P-Gate (Kathode);N-Gate (Anode)"
+        Format.en = "Not specified;P gate (cathode);N gate (anode)"
+        Format.es = "No especificada;Puerta P (cátodo);Puerta N (ánodo)"
+        Format.it = "Non specificato;Gate P (catodo);Gate N (anodo)"
+        Format.fr = "Non précisée;Gâchette P (cathode);Gâchette N (anode)"
+        Value = INDEX(1,Prop.Gate.Format)
+
+[Actions]
+Gate:  Action = 0
+        Menu.de = "Gate"
+        Menu.en = "Gate"
+        Menu.es = "Puerta"
+        Menu.it = "Gate"
+        Menu.fr = "Gâchette"
+Gate0:  Action = SETF(GETREF(Prop.Gate),"INDEX(0,Prop.Gate.Format)")
+        Checked = User.Gate=0; FlyoutChild = TRUE
+        Menu.de = "Nicht angegeben"
+        Menu.en = "Not specified"
+        Menu.es = "No especificada"
+        Menu.it = "Non specificato"
+        Menu.fr = "Non précisée"
+Gate1:  Action = SETF(GETREF(Prop.Gate),"INDEX(1,Prop.Gate.Format)")
+        Checked = User.Gate=1; FlyoutChild = TRUE
+        Menu.de = "P-Gate (Kathode)"
+        Menu.en = "P gate (cathode)"
+        Menu.es = "Puerta P (cátodo)"
+        Menu.it = "Gate P (catodo)"
+        Menu.fr = "Gâchette P (cathode)"
+Gate2:  Action = SETF(GETREF(Prop.Gate),"INDEX(2,Prop.Gate.Format)")
+        Checked = User.Gate=2; FlyoutChild = TRUE
+        Menu.de = "N-Gate (Anode)"
+        Menu.en = "N gate (anode)"
+        Menu.es = "Puerta N (ánodo)"
+        Menu.it = "Gate N (anodo)"
+        Menu.fr = "Gâchette N (anode)"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = IF(User.Gate=1,Width*0.75,IF(User.Gate=2,Width*0.25,Width*0.5)); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.35
+LineTo  X = Width*0.61; Y = Height*0.65
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.56; Y = Height*0.65
+LineTo  X = Width*0.61; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Gate=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.4365
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Gate=1)
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.425
+LineTo  X = Width*0.75; Y = Height*0.285
+LineTo  X = Width*0.75; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Gate=2)
+NoFill = TRUE
+MoveTo  X = Width*0.41; Y = Height*0.3845
+LineTo  X = Width*0.25; Y = Height*0.225
+LineTo  X = Width*0.25; Y = 0

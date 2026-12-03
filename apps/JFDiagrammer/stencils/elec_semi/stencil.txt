@@ -10,5 +10,5 @@ name.es: Semiconductores
 name.it: Semiconduttori
 name.fr: Semi-conducteurs
 category: engineering
-masters: bipolar, mosfet_n, diode, zener_diode, photodiode, thyristor
+masters: bipolar, mosfet_n, diode, zener_diode, photodiode, thyristor, mosfet_p, diac, jfet, unijunction, varactor, four_layer_diode, intrinsic_transistor, transverse_transistor, tunnel_diode, backward_diode, darlington, reverse_conducting_diode_thyristor, thyristor_tetrode, gto_thyristor, reverse_conducting_thyristor, triac, constant_current_diode, step_recovery_diode, schottky_diode, pin_diode, igbt, opto_triac, photothyristor, dual_emitter_transistor
 quick: 6

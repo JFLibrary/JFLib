@@ -1,0 +1,118 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Zündkapsel: eigene Darstellung (IEC 60617 kennt kein Symbol).  Kapsel als Rechteck 8 x 5 mm, darin ein Stern 4 mm (Sprengladung) in der
+# Linienfarbe; Anschlüsse links und rechts.
+master: Explosive squib
+name.de: Zündkapsel
+name.en: Explosive squib
+name.es: Cápsula detonante
+name.it: Capsula detonante
+name.fr: Détonateur
+prompt.de: Zündkapsel (elektrischer Sprengzünder): eine Kapsel mit einem Stern für die Sprengladung.
+prompt.en: Explosive squib (electric detonator): a capsule with a star for the explosive charge.
+prompt.es: Cápsula detonante (detonador eléctrico): una cápsula con una estrella para la carga explosiva.
+prompt.it: Capsula detonante (detonatore elettrico): una capsula con una stella per la carica esplosiva.
+prompt.fr: Détonateur (amorce électrique) : une capsule avec une étoile pour la charge explosive.
+keywords.de: Zündkapsel, Sprengkapsel, Sprengzünder, elektrischer Zünder, Zünder, Pyrotechnik
+keywords.en: explosive squib, squib, detonator, electric detonator, blasting cap, pyrotechnics
+keywords.es: cápsula detonante, detonador, detonador eléctrico, pirotecnia
+keywords.it: capsula detonante, detonatore, detonatore elettrico, pirotecnica
+keywords.fr: détonateur, amorce, amorce électrique, pyrotechnie
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.75
+LineTo  X = Width*0.3; Y = Height*0.75
+LineTo  X = Width*0.3; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.4838; Y = Height*0.5785
+LineTo  X = Width*0.4293; Y = Height*0.6414
+LineTo  X = Width*0.4607; Y = Height*0.5325
+LineTo  X = Width*0.4; Y = Height*0.5
+LineTo  X = Width*0.4607; Y = Height*0.4675
+LineTo  X = Width*0.4293; Y = Height*0.3586
+LineTo  X = Width*0.4838; Y = Height*0.4215
+LineTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5162; Y = Height*0.4215
+LineTo  X = Width*0.5707; Y = Height*0.3586
+LineTo  X = Width*0.5393; Y = Height*0.4675
+LineTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width*0.5393; Y = Height*0.5325
+LineTo  X = Width*0.5707; Y = Height*0.6414
+LineTo  X = Width*0.5162; Y = Height*0.5785
+LineTo  X = Width*0.5; Y = Height*0.7

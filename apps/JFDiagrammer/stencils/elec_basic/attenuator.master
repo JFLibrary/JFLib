@@ -1,0 +1,168 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Dämpfungsglied: Rechteck 10 x 8 mm mit dB (als Linien), verbreitete Darstellung; einstellbar (im
+# Kontextmenü) mit dem Pfeil der Einstellbarkeit, steil zwischen d und B hindurch (die Buchstaben
+# rücken dafür auseinander).  Unsicher: die genaue Form in IEC 60617-10; Visios „Alternativsymbol“
+# entfällt.
+master: Attenuator
+name.de: Dämpfungsglied
+name.en: Attenuator
+name.es: Atenuador
+name.it: Attenuatore
+name.fr: Atténuateur
+prompt.de: Dämpfungsglied: ein Rechteck mit dB; einstellbar mit dem schrägen Pfeil. Varianten im Kontextmenü.
+prompt.en: Attenuator: a rectangle with dB; variable with the slanted arrow. Variants in the context menu.
+prompt.es: Atenuador: un rectángulo con dB; variable con la flecha oblicua. Variantes en el menú contextual.
+prompt.it: Attenuatore: un rettangolo con dB; variabile con la freccia obliqua. Varianti nel menu contestuale.
+prompt.fr: Atténuateur : un rectangle avec dB ; variable avec la flèche oblique. Variantes dans le menu contextuel.
+keywords.de: Dämpfungsglied, Abschwächer, Dämpfung, Pad, Dezibel, dB, einstellbar
+keywords.en: attenuator, pad, attenuation, loss, decibel, dB, variable
+keywords.es: atenuador, atenuación, pérdida, decibelio, dB, variable
+keywords.it: attenuatore, attenuazione, perdita, decibel, dB, variabile
+keywords.fr: atténuateur, affaiblisseur, atténuation, décibel, dB, variable
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Variable:  Value = IF(Prop.Variable,1,0)
+
+[Property]
+Variable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Variable"
+        Label.es = "Variable"
+        Label.it = "Variabile"
+        Label.fr = "Variable"
+        Prompt.de = "Mit dem Pfeil der Einstellbarkeit"
+        Prompt.en = "With the arrow of variability"
+        Prompt.es = "Con la flecha de variabilidad"
+        Prompt.it = "Con la freccia di variabilità"
+        Prompt.fr = "Avec la flèche de variabilité"
+        Value = FALSE
+
+[Actions]
+Variable:  Action = SETF(GETREF(Prop.Variable),NOT(Prop.Variable))
+        Checked = User.Variable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Variable"
+        Menu.it = "Variabile"
+        Menu.fr = "Variable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Variable=0)
+NoFill = TRUE
+Ellipse  X = Width*0.425; Y = Height*0.435; A = Width*0.48; B = Height*0.435; C = Width*0.425; D = Height*0.545
+MoveTo  X = Width*0.48; Y = Height*0.325
+LineTo  X = Width*0.48; Y = Height*0.675
+MoveTo  X = Width*0.53; Y = Height*0.325
+LineTo  X = Width*0.53; Y = Height*0.675
+MoveTo  X = Width*0.53; Y = Height*0.675
+LineTo  X = Width*0.5787; Y = Height*0.675
+EllipticalArcTo  X = Width*0.5787; Y = Height*0.5; A = Width*0.6225; B = Height*0.5875; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.53; Y = Height*0.5
+MoveTo  X = Width*0.53; Y = Height*0.5
+LineTo  X = Width*0.5862; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5862; Y = Height*0.325; A = Width*0.63; B = Height*0.4125; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.53; Y = Height*0.325
+
+[Geometry]
+NoShow = NOT(User.Variable=1)
+NoFill = TRUE
+Ellipse  X = Width*0.375; Y = Height*0.435; A = Width*0.43; B = Height*0.435; C = Width*0.375; D = Height*0.545
+MoveTo  X = Width*0.43; Y = Height*0.325
+LineTo  X = Width*0.43; Y = Height*0.675
+MoveTo  X = Width*0.57; Y = Height*0.325
+LineTo  X = Width*0.57; Y = Height*0.675
+MoveTo  X = Width*0.57; Y = Height*0.675
+LineTo  X = Width*0.6188; Y = Height*0.675
+EllipticalArcTo  X = Width*0.6188; Y = Height*0.5; A = Width*0.6625; B = Height*0.5875; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.57; Y = Height*0.5
+MoveTo  X = Width*0.57; Y = Height*0.5
+LineTo  X = Width*0.6262; Y = Height*0.5
+EllipticalArcTo  X = Width*0.6262; Y = Height*0.325; A = Width*0.67; B = Height*0.4125; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.57; Y = Height*0.325
+MoveTo  X = Width*0.38; Y = Height*0.05
+LineTo  X = Width*0.5776; Y = Height*0.7912
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Variable=1)
+MoveTo  X = Width*0.62; Y = Height*0.95
+LineTo  X = Width*0.5421; Y = Height*0.8065
+LineTo  X = Width*0.6038; Y = Height*0.7406
+LineTo  X = Width*0.62; Y = Height*0.95

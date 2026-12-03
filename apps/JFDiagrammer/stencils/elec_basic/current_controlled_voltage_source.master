@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Raute wie in der Schaltungstechnik üblich (IEC 60617 kennt nur die idealen Quellen 02-16-01, -02,
+# keine gesteuerte Quelle): eigene Darstellung im IEC-Stil.  Raute 9 x 9 mm; innen das Pluszeichen am positiven (linken) Pol wie bei der Gleichspannungsquelle.
+master: Current controlled voltage source
+name.de: Stromgesteuerte Spannungsquelle
+name.en: Current-controlled voltage source
+name.es: Fuente de tensión controlada por corriente
+name.it: Generatore di tensione controllato in corrente
+name.fr: Source de tension commandée en courant
+prompt.de: Stromgesteuerte Spannungsquelle: eine Raute, das Pluszeichen am positiven Pol; die Steuergröße (z. B. r·I1) steht im Text.
+prompt.en: Current-controlled voltage source: a diamond, the plus sign at the positive pole; the controlling quantity (such as r·I1) is the text.
+prompt.es: Fuente de tensión controlada por corriente: un rombo, el signo más en el polo positivo; la magnitud de control (p. ej. r·I1) va en el texto.
+prompt.it: Generatore di tensione controllato in corrente: un rombo, il segno più sul polo positivo; la grandezza di controllo (ad es. r·I1) è nel testo.
+prompt.fr: Source de tension commandée en courant : un losange, le signe plus au pôle positif ; la grandeur de commande (par ex. r·I1) est le texte.
+keywords.de: stromgesteuerte Spannungsquelle, Transimpedanz, gesteuerte Quelle, abhängige Quelle, Spannungsquelle, Ersatzschaltbild, Raute
+keywords.en: current-controlled voltage source, CCVS, transresistance, controlled source, dependent source, voltage source, equivalent circuit, diamond
+keywords.es: fuente de tensión controlada por corriente, transresistencia, fuente controlada, fuente dependiente, fuente de tensión, circuito equivalente, rombo
+keywords.it: generatore di tensione controllato in corrente, transresistenza, generatore controllato, generatore dipendente, generatore di tensione, circuito equivalente, rombo
+keywords.fr: source de tension commandée en courant, transrésistance, source commandée, source liée, source de tension, schéma équivalent, losange
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.275; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.95
+LineTo  X = Width*0.725; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.05
+LineTo  X = Width*0.275; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.275; Y = Height*0.5
+MoveTo  X = Width*0.725; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.345; Y = Height*0.5
+LineTo  X = Width*0.455; Y = Height*0.5
+MoveTo  X = Width*0.4; Y = Height*0.39
+LineTo  X = Width*0.4; Y = Height*0.61

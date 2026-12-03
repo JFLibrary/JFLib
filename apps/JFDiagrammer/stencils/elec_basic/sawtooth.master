@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Sägezahn (IEC 60617-2, Impulsarten): Kennzeichen, drei Zähne 2,5 x 4 mm; ohne Anschlüsse (Visio hat
+# drei).
+master: Sawtooth
+name.de: Sägezahn
+name.en: Sawtooth
+name.es: Diente de sierra
+name.it: Dente di sega
+name.fr: Dent de scie
+prompt.de: Kennzeichen Sägezahn nach IEC 60617: drei Zähne, langsam steigend, senkrecht fallend.
+prompt.en: Qualifier sawtooth to IEC 60617: three teeth, rising slowly and falling vertically.
+prompt.es: Distintivo diente de sierra según IEC 60617: tres dientes que suben lentamente y caen en vertical.
+prompt.it: Segno distintivo dente di sega secondo IEC 60617: tre denti che salgono lentamente e scendono in verticale.
+prompt.fr: Signe distinctif dent de scie selon la CEI 60617 : trois dents, montant lentement et retombant verticalement.
+keywords.de: Sägezahn, Sägezahnspannung, Kippschwingung, Rampe, Kennzeichen, Signal, IEC 60617
+keywords.en: sawtooth, saw tooth, ramp, sweep, qualifier, signal, IEC 60617
+keywords.es: diente de sierra, rampa, barrido, distintivo, señal, IEC 60617
+keywords.it: dente di sega, rampa, scansione, segno distintivo, segnale, IEC 60617
+keywords.fr: dent de scie, rampe, balayage, signe distinctif, signal, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.3
+LineTo  X = Width*0.375; Y = Height*0.7
+LineTo  X = Width*0.375; Y = Height*0.3
+LineTo  X = Width*0.625; Y = Height*0.7
+LineTo  X = Width*0.625; Y = Height*0.3
+LineTo  X = Width*0.875; Y = Height*0.7
+LineTo  X = Width*0.875; Y = Height*0.3

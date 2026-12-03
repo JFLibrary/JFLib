@@ -307,7 +307,7 @@ add(Sym(
       "jonction, dérivation, nœud, point, connexion, CEI 60617"),
     [(5, 5, "C")],
     [circle(5, 5, 0.9)],
-    kind="junction", objtype=0,
+    kind="junction", objtype=0, text="right",
     comment="Verbindungsstelle (IEC 60617 03-02-02, eigene Ergänzung der Schablone): ein Punkt 1,8 mm in\n"
             "der Linienfarbe mitten im Kasten 10 x 10 mm, ein Verbindungspunkt in der Mitte.",
 ))

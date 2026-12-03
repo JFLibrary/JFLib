@@ -357,12 +357,11 @@ def write_master(folder, s):
         if has_ink:
             o.append("# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink\n"
                      "SelectMode = 0\nDisplayMode = 1\n")
-        if s.kind != "junction":
-            o.append("# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit\n"
-                     "# Spielraum für die fette Schrift mancher Designs\n"
-                     "TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)\nTxtHeight = TEXTHEIGHT(TheText,TxtWidth)\n"
-                     "TxtPinX = Controls.Row_1\nTxtPinY = Controls.Row_1.Y\nTxtLocPinX = TxtWidth*0.5\nTxtLocPinY = TxtHeight*0.5\n"
-                     "TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle\n")
+        o.append("# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit\n"
+                 "# Spielraum für die fette Schrift mancher Designs\n"
+                 "TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)\nTxtHeight = TEXTHEIGHT(TheText,TxtWidth)\n"
+                 "TxtPinX = Controls.Row_1\nTxtPinY = Controls.Row_1.Y\nTxtLocPinX = TxtWidth*0.5\nTxtLocPinY = TxtHeight*0.5\n"
+                 "TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle\n")
     o.append("\n[User]\n")
     o.append(f'msvShapeCategories:  Value = "{s.categories}"\n')
     for ch in s.choices:
@@ -399,7 +398,7 @@ def write_master(folder, s):
                     o.append(f"{ch.name}{k}:  Action = SETF(GETREF(Prop.{ch.name}),\"INDEX({k},Prop.{ch.name}.Format)\")\n")
                     o.append(f"        Checked = User.{ch.name}={k}; FlyoutChild = TRUE\n")
                     o.append(cells5("Menu", opt))
-    if s.kind not in ("wire", "junction"):
+    if s.kind != "wire":
         o.append("\n[Controls]\n")
         o.append(text_control(s))
     if s.pins:

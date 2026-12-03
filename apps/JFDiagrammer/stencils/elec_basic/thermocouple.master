@@ -1,0 +1,231 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Thermoelement, Thermopaar (IEC 60617-8): Anschlüsse links und rechts, die Schenkel treffen sich 3,5 mm
+# unter der Leitung (Messstelle).  Polarität (Kontextmenü): Plus links, Minus rechts, oder der
+# Minusschenkel dick.  Heizelement (Thermoumformer): eine Linie unten an der Kante mit zwei eigenen
+# Verbindungspunkten an den Ecken (ohne Heizelement liegen sie auf den Anschlüssen); isoliert mit
+# 1,5 mm Abstand, nicht isoliert berührt die Messstelle die Linie.  Unsicherheit: die Darstellung des
+# Heizelements ist die verbreitete, nicht nachgeprüft.  Visios Alternativsymbol entfällt.
+master: Thermocouple
+name.de: Thermoelement
+name.en: Thermocouple
+name.es: Termopar
+name.it: Termocoppia
+name.fr: Thermocouple
+prompt.de: Thermoelement (Thermopaar) nach IEC 60617: zwei Schenkel, die sich an der Messstelle treffen, mit Polarität; auch mit Heizelement. Varianten im Kontextmenü.
+prompt.en: Thermocouple to IEC 60617: two legs meeting at the measuring junction, with polarity; also with a heater. Variants in the context menu.
+prompt.es: Termopar según IEC 60617: dos ramas que se unen en el punto de medida, con polaridad; también con calefactor. Variantes en el menú contextual.
+prompt.it: Termocoppia secondo IEC 60617: due rami che si uniscono nel giunto di misura, con polarità; anche con riscaldatore. Varianti nel menu contestuale.
+prompt.fr: Thermocouple selon la CEI 60617 : deux branches réunies à la soudure de mesure, avec polarité ; aussi avec élément chauffant. Variantes dans le menu contextuel.
+keywords.de: Thermoelement, Thermopaar, Temperaturfühler, Messstelle, Thermoumformer, Heizelement, IEC 60617
+keywords.en: thermocouple, temperature sensor, junction, thermal converter, heater, IEC 60617
+keywords.es: termopar, sensor de temperatura, unión, convertidor térmico, calefactor, IEC 60617
+keywords.it: termocoppia, sensore di temperatura, giunto, convertitore termico, riscaldatore, IEC 60617
+keywords.fr: thermocouple, capteur de température, soudure, convertisseur thermique, élément chauffant, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Polarity:  Value = MAX(0,LOOKUP(Prop.Polarity,Prop.Polarity.Format))
+Heater:  Value = MAX(0,LOOKUP(Prop.Heater,Prop.Heater.Format))
+
+[Property]
+Polarity:  Type = 1
+        Label.de = "Polarität"
+        Label.en = "Polarity"
+        Label.es = "Polaridad"
+        Label.it = "Polarità"
+        Label.fr = "Polarité"
+        Prompt.de = "Polarität mit Plus- und Minuszeichen oder mit dem Minuspol als dicke Linie"
+        Prompt.en = "Polarity with plus and minus signs or with the negative pole as a thick line"
+        Prompt.es = "Polaridad con signos más y menos o con el polo negativo como línea gruesa"
+        Prompt.it = "Polarità con segni più e meno o con il polo negativo come linea spessa"
+        Prompt.fr = "Polarité avec signes plus et moins ou avec le pôle négatif en trait épais"
+        Format.de = "Plus und Minus;Minuspol dick"
+        Format.en = "Plus and minus;Thick negative pole"
+        Format.es = "Más y menos;Polo negativo grueso"
+        Format.it = "Più e meno;Polo negativo spesso"
+        Format.fr = "Plus et moins;Pôle négatif épais"
+        Value = INDEX(0,Prop.Polarity.Format)
+Heater:  Type = 1
+        Label.de = "Heizelement"
+        Label.en = "Heater"
+        Label.es = "Calefactor"
+        Label.it = "Riscaldatore"
+        Label.fr = "Élément chauffant"
+        Prompt.de = "Ohne Heizelement, mit isoliertem oder mit nicht isoliertem Heizelement (Thermoumformer)"
+        Prompt.en = "Without a heater, with an insulated or with a non-insulated heater (thermal converter)"
+        Prompt.es = "Sin calefactor, con calefactor aislado o no aislado (convertidor térmico)"
+        Prompt.it = "Senza riscaldatore, con riscaldatore isolato o non isolato (convertitore termico)"
+        Prompt.fr = "Sans élément chauffant, avec élément chauffant isolé ou non isolé (convertisseur thermique)"
+        Format.de = "Ohne;Isoliert;Nicht isoliert"
+        Format.en = "None;Insulated;Non-insulated"
+        Format.es = "Sin;Aislado;No aislado"
+        Format.it = "Senza;Isolato;Non isolato"
+        Format.fr = "Sans;Isolé;Non isolé"
+        Value = INDEX(0,Prop.Heater.Format)
+
+[Actions]
+Polarity:  Action = 0
+        Menu.de = "Polarität"
+        Menu.en = "Polarity"
+        Menu.es = "Polaridad"
+        Menu.it = "Polarità"
+        Menu.fr = "Polarité"
+Polarity0:  Action = SETF(GETREF(Prop.Polarity),"INDEX(0,Prop.Polarity.Format)")
+        Checked = User.Polarity=0; FlyoutChild = TRUE
+        Menu.de = "Plus und Minus"
+        Menu.en = "Plus and minus"
+        Menu.es = "Más y menos"
+        Menu.it = "Più e meno"
+        Menu.fr = "Plus et moins"
+Polarity1:  Action = SETF(GETREF(Prop.Polarity),"INDEX(1,Prop.Polarity.Format)")
+        Checked = User.Polarity=1; FlyoutChild = TRUE
+        Menu.de = "Minuspol dick"
+        Menu.en = "Thick negative pole"
+        Menu.es = "Polo negativo grueso"
+        Menu.it = "Polo negativo spesso"
+        Menu.fr = "Pôle négatif épais"
+Heater:  Action = 0
+        Menu.de = "Heizelement"
+        Menu.en = "Heater"
+        Menu.es = "Calefactor"
+        Menu.it = "Riscaldatore"
+        Menu.fr = "Élément chauffant"
+Heater0:  Action = SETF(GETREF(Prop.Heater),"INDEX(0,Prop.Heater.Format)")
+        Checked = User.Heater=0; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Sin"
+        Menu.it = "Senza"
+        Menu.fr = "Sans"
+Heater1:  Action = SETF(GETREF(Prop.Heater),"INDEX(1,Prop.Heater.Format)")
+        Checked = User.Heater=1; FlyoutChild = TRUE
+        Menu.de = "Isoliert"
+        Menu.en = "Insulated"
+        Menu.es = "Aislado"
+        Menu.it = "Isolato"
+        Menu.fr = "Isolé"
+Heater2:  Action = SETF(GETREF(Prop.Heater),"INDEX(2,Prop.Heater.Format)")
+        Checked = User.Heater=2; FlyoutChild = TRUE
+        Menu.de = "Nicht isoliert"
+        Menu.en = "Non-insulated"
+        Menu.es = "No aislado"
+        Menu.it = "Non isolato"
+        Menu.fr = "Non isolé"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = IF(User.Heater>0,0,Height*0.5); DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.Heater>0,0,Height*0.5); DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Heater>0)
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Heater<2)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.7; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Heater=2)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.7; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Polarity=0)
+NoFill = TRUE
+MoveTo  X = Width*0.255; Y = Height*0.775
+LineTo  X = Width*0.345; Y = Height*0.775
+MoveTo  X = Width*0.3; Y = Height*0.685
+LineTo  X = Width*0.3; Y = Height*0.865
+MoveTo  X = Width*0.655; Y = Height*0.775
+LineTo  X = Width*0.745; Y = Height*0.775
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Polarity=1,Sheet.1!User.Heater<2))
+MoveTo  X = Width*0.4852; Y = Height*0.1839
+LineTo  X = Width*0.6852; Y = Height*0.5339
+LineTo  X = Width*0.7148; Y = Height*0.4661
+LineTo  X = Width*0.5148; Y = Height*0.1161
+LineTo  X = Width*0.4852; Y = Height*0.1839
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Polarity=1,Sheet.1!User.Heater=2))
+MoveTo  X = Width*0.4824; Y = Height*0.0281
+LineTo  X = Width*0.6825; Y = Height*0.5281
+LineTo  X = Width*0.7176; Y = Height*0.4719
+LineTo  X = Width*0.5176; Y = Height*-0.0281
+LineTo  X = Width*0.4824; Y = Height*0.0281
