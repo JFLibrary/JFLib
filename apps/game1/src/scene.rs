@@ -71,12 +71,13 @@ pub enum Fx {
     Poof { at: Vec3, color: [f32; 3] },
 }
 
-/// the particles of a muzzle flash of each weapon
-const FLASH: [u32; WEAPONS] = [10, 26, 18, 16];
+/// the particles of a muzzle flash of each weapon, and how large it is against the Funkenwerfer's
+const FLASH: [u32; WEAPONS] = [10, 22, 18, 16];
+const FLASH_SIZE: [f64; WEAPONS] = [1.0, 2.6, 2.3, 1.4];
 /// the width of each weapon's tracers against the Funkenwerfer's
 const TRACER: [f32; WEAPONS] = [1.0, 0.7, 1.0, 1.9];
-/// a shell's trail: metres between two puffs, and between two sparks
-const PUFF_STEP: f64 = 0.32;
+/// a shell's trail: metres between two puffs
+const PUFF_STEP: f64 = 0.17;
 
 /// the toon look C: four soft bands, a rim on figures and props
 fn toon(rim: bool) -> Toon {
@@ -120,6 +121,7 @@ struct Emitters {
     muzzle_vm_e: Emitter,
     muzzle_vm_scale: f64,
     muzzle: EmitterId,
+    muzzle_e: Emitter,
     tracer: EmitterId,
     sparks: EmitterId,
     dust: EmitterId,
@@ -319,8 +321,8 @@ impl View {
                     while at <= len && len < 20.0 {
                         let p = i.last + way * (at / len) - x.dir * 0.16;
                         let (p, d) = ([p.x, p.y, p.z], [-x.dir.x, -x.dir.y, -x.dir.z]);
-                        g.s.emit(g.em.trail, p, d, 2)?;
-                        g.s.emit(g.em.glow, p, d, 2)?;
+                        g.s.emit(g.em.trail, p, d, 1)?;
+                        g.s.emit(g.em.glow, p, d, 1)?;
                         at += PUFF_STEP;
                     }
                     // (the way since the last puff)
@@ -341,7 +343,7 @@ impl View {
             let tracer = match fx {
                 Fx::MuzzleOwn { weapon } => {
                     // the flash grows and shrinks with the weapon
-                    let scale = look::vm_scale(&gun, aspect);
+                    let scale = look::vm_scale(&gun, aspect) * FLASH_SIZE[weapon as usize & 3];
                     if scale != g.em.muzzle_vm_scale {
                         let m = (scale / look::VM_TUNED) as f32;
                         let mut e = g.em.muzzle_vm_e;
@@ -355,6 +357,11 @@ impl View {
                     None
                 }
                 Fx::Muzzle { at, dir, weapon } => {
+                    let k = FLASH_SIZE[weapon as usize & 3] as f32;
+                    let mut e = g.em.muzzle_e;
+                    e.size = [e.size[0] * k, e.size[1] * k];
+                    e.speed = [e.speed[0] * k, e.speed[1] * k];
+                    g.s.set_emitter(g.em.muzzle, &e)?;
                     g.s.emit(g.em.muzzle, v(at), v(dir), FLASH[weapon as usize & 3])?;
                     None
                 }
@@ -362,10 +369,12 @@ impl View {
                 Fx::TracerOwn { to, weapon } => Some((muzzle_world, to, weapon)),
                 Fx::Burst { at } => {
                     let up = [0.0, 1.0, 0.0];
-                    g.s.emit(g.em.flash, v(at), up, 3)?;
-                    g.s.emit(g.em.fire, v(at), up, 34)?;
-                    g.s.emit(g.em.smoke, v(at), up, 22)?;
-                    g.s.emit(g.em.shards, v(at), up, 36)?;
+                    // (the flash is one large disc: a little up and towards the eye, so that the ground does not cut it)
+                    let near = at + (f.eye - at).normalize_or_zero() * 0.8 + Vec3::new(0.0, 1.0, 0.0);
+                    g.s.emit(g.em.flash, v(near), up, 2)?;
+                    g.s.emit(g.em.smoke, v(at), up, 26)?;
+                    g.s.emit(g.em.fire, v(at), up, 46)?;
+                    g.s.emit(g.em.shards, v(at), up, 40)?;
                     None
                 }
                 Fx::Impact { at, normal } => {
@@ -484,10 +493,10 @@ fn emitters(s: &mut Scene) -> gpu::Result<Emitters> {
     a.speed = [0.1, 0.7];
     a.spread = 0.9;
     a.radius = 0.03;
-    a.size = [0.13, 0.34];
+    a.size = [0.17, 0.42];
     a.gravity = -0.4;
     a.drag = 2.0;
-    a.color = [[0.80, 0.78, 0.74, 0.5], [0.66, 0.64, 0.62, 0.0]];
+    a.color = [[0.82, 0.80, 0.76, 0.55], [0.66, 0.64, 0.62, 0.0]];
     let trail = s.add_emitter(&a)?;
     let mut g = Emitter::new(18);
     g.life = [0.05, 0.14];
@@ -501,27 +510,27 @@ fn emitters(s: &mut Scene) -> gpu::Result<Emitters> {
     let mut h = Emitter::new(19);
     h.life = [0.07, 0.11];
     h.speed = [0.0, 0.2];
-    h.size = [3.4, 1.2];
-    h.color = [[3.5, 2.8, 1.4, 0.9], [2.0, 0.9, 0.2, 0.0]];
+    h.size = [2.5, 1.5];
+    h.color = [[1.1, 0.75, 0.25, 0.8], [0.8, 0.3, 0.05, 0.0]];
     let flash = s.add_emitter(&h)?;
     let mut b = Emitter::new(20);
     b.blend = ParticleBlend::Alpha;
-    b.life = [0.20, 0.42];
-    b.speed = [2.0, 8.5];
+    b.life = [0.22, 0.46];
+    b.speed = [2.5, 13.0];
     b.spread = core::f32::consts::PI;
     b.radius = 0.25;
-    b.size = [0.75, 0.25];
-    b.drag = 5.0;
-    b.gravity = -2.0;
-    b.color = [[3.2, 1.7, 0.30, 0.95], [1.5, 0.22, 0.05, 0.3]];
+    b.size = [1.0, 0.4];
+    b.drag = 5.5;
+    b.gravity = -2.5;
+    b.color = [[1.5, 0.85, 0.08, 0.95], [0.85, 0.10, 0.02, 0.4]];
     let fire = s.add_emitter(&b)?;
     let mut o = Emitter::new(21);
     o.blend = ParticleBlend::Alpha;
     o.life = [0.6, 1.15];
-    o.speed = [0.8, 4.6];
+    o.speed = [1.0, 7.0];
     o.spread = core::f32::consts::PI;
     o.radius = 0.4;
-    o.size = [0.55, 1.35];
+    o.size = [0.7, 1.7];
     o.drag = 3.2;
     o.gravity = -1.6;
     o.color = [[0.50, 0.46, 0.44, 0.62], [0.40, 0.38, 0.38, 0.0]];
@@ -537,7 +546,7 @@ fn emitters(s: &mut Scene) -> gpu::Result<Emitters> {
     q.drag = 1.0;
     q.color = [[5.0, 3.2, 1.0, 1.0], [2.5, 0.6, 0.1, 0.0]];
     let shards = s.add_emitter(&q)?;
-    Ok(Emitters { muzzle_vm, muzzle_vm_e: m, muzzle_vm_scale: look::VM_TUNED, muzzle, tracer, sparks, dust, poof, trail, glow, flash, fire, smoke, shards, tracer_e: t, poof_e: p })
+    Ok(Emitters { muzzle_vm, muzzle_vm_e: m, muzzle_vm_scale: look::VM_TUNED, muzzle, muzzle_e: w, tracer, sparks, dust, poof, trail, glow, flash, fire, smoke, shards, tracer_e: t, poof_e: p })
 }
 
 impl ui::GpuContent for View {

@@ -32,6 +32,8 @@ game_render3d.workspace = true
 render3d.workspace = true
 gpu.workspace = true
 gltf.workspace = true
+# --pictures (src/pictures.rs)
+img_png.workspace = true
 ui.workspace = true
 style = { package = "jflib-style-winui", path = "../../styles/winui" }
 

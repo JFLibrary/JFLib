@@ -1,5 +1,5 @@
 // game1 -- Spiel 1 (working name), part 1 of stage G7h (docs/GAME.md, docs/GAME1.md): a fast cartoon shooter, free for
-// all with one hitscan weapon, against people over the network (a server: apps/game1-server) or against bots in this
+// all with four weapons, against people over the network (a server: apps/game1-server) or against bots in this
 // process; Windows, Linux, macOS and the browser
 //
 //   game1                          the window: start menu, practice, rooms by code, settings (src/app.rs)
@@ -9,6 +9,7 @@
 //                                  net=.."; the same on every target (the browser: tests/web.mjs in Node)
 //   game1 --bench                  the measurements: frame time offscreen at 1080p with 16 figures, the server's time
 //                                  per tick with 16 bots, the bandwidth per player (release build)
+//   game1 --pictures DIR           the weapons, a shell and a burst as PNG files to look at (src/pictures.rs)
 //   game1 --loopback [--secs S]    a server on 127.0.0.1 (UDP and WebSocket) and clients over real sockets
 //   game1 --client SERVER [..]     headless clients played by the bots' minds against a server: round trip, jitter,
 //                                  loss, corrections (src/client.rs; also in the browser: tests/browser.mjs)
@@ -31,6 +32,8 @@ mod local;
 #[cfg(not(target_arch = "wasm32"))]
 mod loopback;
 mod look;
+#[cfg(not(target_arch = "wasm32"))]
+mod pictures;
 mod play;
 mod scene;
 mod shells;
@@ -192,6 +195,10 @@ fn run() -> i32 {
     }
     if args.iter().any(|a| a == "--bench") {
         return bench::run(quick);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--pictures") {
+        return pictures::run(&dir);
     }
     if args.iter().any(|a| a == "--client") {
         #[cfg(not(target_arch = "wasm32"))]

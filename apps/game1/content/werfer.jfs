@@ -10,21 +10,21 @@ model.material("akzent", {color: "#e8486a", roughness: 0.5})
 let wx = -0.12
 
 // Griff und Gehäuse unter dem Rohr
-let kasten = geom.box(0.1, 0.09, 0.3).bevel(0.015).move(wx, 1.11, 0.5)
+let kasten = geom.box(0.1, 0.11, 0.3).bevel(0.015).move(wx, 1.11, 0.5)
 let griff = geom.box(0.08, 0.15, 0.08).rotate_x(12).move(wx, 1.0, 0.39)
 model.add(geom.merge(kasten, griff), "stahl", "waffe")
 
-// das Rohr: hinten geschlossen, vorn offen
-let wand = [[0, 0], [0.07, 0], [0.095, 0.03], [0.095, 0.56], [0.072, 0.56], [0.072, 0.34], [0, 0.34]]
-model.add(geom.lathe(wand, 28).rotate_x(90).move(wx, 1.275, 0.3), "rohr", "rohr")
+// das Rohr: hinten geschlossen, vorn offen (bis vor die linke Hand, die darunter greift)
+let wand = [[0, 0], [0.07, 0], [0.095, 0.03], [0.095, 0.56], [0.072, 0.56], [0.072, 0.4], [0, 0.4]]
+model.add(geom.lathe(wand, 28).rotate_x(90).move(wx, 1.3, 0.3), "rohr", "rohr")
 let ring = geom.torus(0.095, 0.017, 28, 8).rotate_x(90)
-let ringe = geom.merge(ring.move(wx, 1.275, 0.845), ring.move(wx, 1.275, 0.62), ring.move(wx, 1.275, 0.345))
+let ringe = geom.merge(ring.move(wx, 1.3, 0.845), ring.move(wx, 1.3, 0.62), ring.move(wx, 1.3, 0.345))
 // der Bügel zum Zielen auf dem vorderen Drittel
-let buegel = geom.box(0.02, 0.05, 0.05).move(wx, 1.365, 0.72)
+let buegel = geom.box(0.02, 0.05, 0.05).move(wx, 1.39, 0.72)
 model.add(geom.merge(ringe, buegel), "akzent", "ringe")
 // der Vorrat: ein runder Topf an der linken Seite
-let topf = geom.cylinder(0.075, 0.09, 24).rotate_z(-90).move(wx + 0.07, 1.275, 0.47)
+let topf = geom.cylinder(0.075, 0.09, 24).rotate_z(-90).move(wx + 0.07, 1.3, 0.47)
 model.add(topf, "stahl", "vorrat")
 
-model.add(geom.box(0.02, 0.02, 0.02).move(wx, 1.265, 0.88), "akzent", "@muendung")
+model.add(geom.box(0.02, 0.02, 0.02).move(wx, 1.29, 0.88), "akzent", "@muendung")
 model.budget(2600)
