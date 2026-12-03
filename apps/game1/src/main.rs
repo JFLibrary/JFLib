@@ -33,6 +33,7 @@ mod loopback;
 mod look;
 mod play;
 mod scene;
+mod shells;
 mod t_map;
 mod t_match;
 mod t_move;

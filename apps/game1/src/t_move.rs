@@ -1,8 +1,10 @@
-// t_move -- the group "move": the figure's movement and weapon (game1_core::movement) against the rules written out:
+// t_move -- the group "move": the figure's movement and weapons (game1_core::movement, guns) against the rules written out:
 // the state survives the trip through the fields, the same inputs give the same bits (and a run continued from the
 // fields of its middle gives the second half again: what a client does after a reconciliation), random figures stay
 // inside the map and above the floor, running and walking reach their speeds, a jump lands, crouching lowers the
-// eye, the weapon fires every FIRE_TICKS, an empty magazine reloads for RELOAD_TICKS, R reloads, a dead figure stands
+// eye, every weapon fires every fire_ticks, an empty magazine reloads for reload_ticks, R reloads, a switch takes
+// SWITCH_TICKS, gives up a reload and does not shorten the cooldown of the weapon put away, random buttons against a
+// book of the weapons in absolute ticks, the Streuer's pattern, a dead figure stands
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -11,7 +13,8 @@ use game::net::input::NetInput;
 use game::net::predict::Movement;
 use game::net::quant::{angle_q, axis_q};
 use game1_core::map::{fnv, Map, FNV0};
-use game1_core::movement::{gun, MoveState, Mover, F_DEAD, F_FIRED, F_JUMPED, F_LANDED};
+use game1_core::guns::{pellet, pellet_dir, Guns};
+use game1_core::movement::{MoveState, Mover, F_DEAD, F_FIRED, F_JUMPED, F_LANDED};
 use game1_core::rules::*;
 use physics::Vec3;
 
@@ -28,12 +31,16 @@ pub fn random_input(rng: &mut Rng, yaw: &mut f64) -> NetInput {
             b |= bit;
         }
     }
+    // (now and then another weapon: a press of one tick, the state keeps it)
+    if rng.f() < 0.02 {
+        b |= want_weapon(rng.below(WEAPONS) as u8);
+    }
     NetInput { buttons: b, move_x: axis_q(rng.range(-1.0, 1.0)), move_z: axis_q(rng.range(-0.3, 1.0)), yaw: angle_q(*yaw), pitch: 0, view: 0 }
 }
 
 /// FNV over a state's fields
 pub fn fold(h: u64, s: &MoveState) -> u64 {
-    let mut f = [0i32; 8];
+    let mut f = [0i32; Mover::FIELDS];
     Mover::to_fields(s, &mut f);
     let mut h = h;
     for v in f {
@@ -81,10 +88,26 @@ pub fn run(c: &mut Ctx) {
             vel: [rng.next_u64() as i32, rng.next_u64() as i32, rng.next_u64() as i32],
             flags: rng.next_u64() as u32,
             gun: rng.next_u64() as u32,
+            mags: rng.next_u64() as u32,
         };
-        let mut f = [0i32; 8];
+        let mut f = [0i32; Mover::FIELDS];
         Mover::to_fields(&s, &mut f);
         if !c.check(Mover::from_fields(&f) == s, || format!("fields of {:?}", s)) {
+            break;
+        }
+    }
+    // the weapons: every one of their values comes back the same from the packed state, and the rest of it stays
+    for _ in 0..c.n(20_000) {
+        let mut g = Guns { held: rng.below(WEAPONS) as u8, draw: rng.f() < 0.5, busy: rng.below(256) as u32, shots: rng.next_u64() as u8, ..Guns::default() };
+        for k in 0..WEAPONS {
+            g.cool[k] = rng.below(128) as u32;
+            g.rounds[k] = rng.below(32) as u32;
+        }
+        let other = rng.next_u64() as u32;
+        let mut s = MoveState { flags: other, gun: rng.next_u64() as u32, mags: rng.next_u64() as u32, ..MoveState::default() };
+        g.put(&mut s);
+        let mask = 0xffff_00bf; // all but the switch's flag and the counter of shots
+        if !c.check(s.guns() == g && s.shots() == g.shots && s.flags & mask == other & mask, || format!("weapons {:?} came back as {:?}", g, s.guns())) {
             break;
         }
     }
@@ -104,7 +127,7 @@ pub fn run(c: &mut Ctx) {
         inputs.push(row);
     }
     let mut st: Vec<MoveState> = a[half - 1].iter().map(|s| {
-        let mut f = [0i32; 8];
+        let mut f = [0i32; Mover::FIELDS];
         Mover::to_fields(s, &mut f);
         Mover::from_fields(&f)
     }).collect();
@@ -160,29 +183,7 @@ pub fn run(c: &mut Ctx) {
         s1 = mover.step(&map.world, &s1, &NetInput { buttons: BTN_CROUCH, ..NetInput::default() }, DT);
     }
     c.check(s1.crouched() && (mover.eye(&s0).y - mover.eye(&s1).y - 0.6).abs() < 1e-3, || format!("crouched eye {:?} -> {:?}", mover.eye(&s0), mover.eye(&s1)));
-    // the weapon: fire held from a full magazine
-    let mut s = on_floor(&map, start);
-    let fire = NetInput { buttons: BTN_FIRE, ..NetInput::default() };
-    let mut shots = Vec::new();
-    for t in 0..240u32 {
-        s = mover.step(&map.world, &s, &fire, DT);
-        if s.flags & F_FIRED != 0 {
-            shots.push(t);
-        }
-    }
-    let mut want: Vec<u32> = (0..MAGAZINE).map(|k| k * FIRE_TICKS).collect();
-    let empty = (MAGAZINE - 1) * FIRE_TICKS;
-    want.push(empty + 1 + RELOAD_TICKS + 1);
-    c.check(shots.len() > want.len() && shots[..want.len()] == want[..], || format!("shots at {:?}, expected {:?} first", &shots[..shots.len().min(24)], want));
-    // R reloads a magazine that is not full, then it is full again
-    let mut s = on_floor(&map, start);
-    s.gun = gun(7, 0, 0, 0);
-    s = mover.step(&map.world, &s, &NetInput { buttons: BTN_RELOAD, ..NetInput::default() }, DT);
-    let started = s.reload() == RELOAD_TICKS;
-    for _ in 0..RELOAD_TICKS {
-        s = mover.step(&map.world, &s, &NetInput { buttons: BTN_RELOAD, ..NetInput::default() }, DT);
-    }
-    c.check(started && s.ammo() == MAGAZINE && s.reload() == 0, || format!("reload: started {}, ammo {}, left {}", started, s.ammo(), s.reload()));
+    weapons(c, &map, start);
     // a dead figure stands still and does not fire
     let mut d = on_floor(&map, start).killed();
     let before = d.pos;
@@ -190,4 +191,194 @@ pub fn run(c: &mut Ctx) {
         d = mover.step(&map.world, &d, &NetInput { buttons: BTN_FIRE | BTN_JUMP, move_z: 127, ..NetInput::default() }, DT);
     }
     c.check(d.pos == before && d.flags & F_DEAD != 0 && d.flags & F_FIRED == 0, || format!("dead figure moved or fired: {:?}", d));
+    let held = d.guns();
+    d = mover.step(&map.world, &d, &NetInput { buttons: want_weapon(W_RIFLE), ..NetInput::default() }, DT);
+    c.check(d.guns() == held, || "a dead figure took another weapon".into());
+}
+
+/// a figure on the floor with weapon w in hand, ready
+fn armed(map: &Map, at: Vec3, w: u8) -> MoveState {
+    let mut s = on_floor(map, at);
+    Guns::full(w).put(&mut s);
+    s
+}
+
+/// the weapons of a book in absolute ticks: when each may fire again, until when the one in hand is busy (a second way
+/// to write the rules of guns.rs)
+struct Book {
+    held: usize,
+    next: [u32; WEAPONS],
+    rounds: [u32; WEAPONS],
+    until: Option<u32>,
+    reloading: bool,
+}
+
+impl Book {
+    fn tick(&mut self, t: u32, want: Option<usize>, reload_press: bool, fire: bool) -> bool {
+        if let Some(w) = want.filter(|w| *w != self.held) {
+            (self.held, self.until, self.reloading) = (w, Some(t + SWITCH_TICKS), false);
+            return false;
+        }
+        let (w, g) = (self.held, &GUNS[self.held]);
+        if let Some(end) = self.until {
+            if t == end {
+                if self.reloading {
+                    self.rounds[w] = g.magazine;
+                }
+                self.until = None;
+            }
+            return false;
+        }
+        if self.rounds[w] == 0 || (reload_press && self.rounds[w] < g.magazine) {
+            (self.until, self.reloading) = (Some(t + g.reload_ticks), true);
+            return false;
+        }
+        if !fire || t < self.next[w] {
+            return false;
+        }
+        self.rounds[w] -= 1;
+        self.next[w] = t + g.fire_ticks;
+        true
+    }
+}
+
+fn weapons(c: &mut Ctx, map: &Map, start: Vec3) {
+    let mover = Mover::default();
+    let step = |s: &MoveState, buttons: u16| mover.step(&map.world, s, &NetInput { buttons, ..NetInput::default() }, DT);
+    for (w, g) in GUNS.iter().enumerate() {
+        let w = w as u8;
+        // fire held from a full magazine: a shot every fire_ticks, then the reload, then the next one
+        let mut s = armed(map, start, w);
+        let mut shots = Vec::new();
+        for t in 0..g.magazine * g.fire_ticks + g.reload_ticks + 2 * g.fire_ticks {
+            s = step(&s, BTN_FIRE);
+            if s.flags & F_FIRED != 0 {
+                shots.push(t);
+            }
+        }
+        let mut want: Vec<u32> = (0..g.magazine).map(|k| k * g.fire_ticks).collect();
+        let empty = (g.magazine - 1) * g.fire_ticks;
+        want.push(empty + 1 + g.reload_ticks + 1);
+        c.check(shots.len() > want.len() - 1 && shots[..want.len()] == want[..] && s.shots() as usize == shots.len(), || format!("{}: shots at {:?}, expected {:?} first; counter {}", g.name, &shots[..shots.len().min(24)], want, s.shots()));
+        // R reloads a magazine that is not full, then it is full again
+        let mut s = armed(map, start, w);
+        let mut guns = s.guns();
+        guns.rounds[w as usize] = g.magazine - 1;
+        guns.put(&mut s);
+        s = step(&s, BTN_RELOAD);
+        let started = s.guns().reload() == g.reload_ticks;
+        for _ in 0..g.reload_ticks {
+            s = step(&s, BTN_RELOAD);
+        }
+        c.check(started && s.guns().ammo() == g.magazine && s.guns().reload() == 0, || format!("{}: reload: started {}, then {:?}", g.name, started, s.guns()));
+        // the switch to it from another: in hand at once, the first shot SWITCH_TICKS + 1 ticks after the press
+        let other = (w + 1) % WEAPONS as u8;
+        let mut s = armed(map, start, other);
+        let mut first = None;
+        for t in 0..SWITCH_TICKS + 40 {
+            s = step(&s, BTN_FIRE | want_weapon(w));
+            c.check(s.guns().held == w && (s.guns().drawing() > 0) == (t < SWITCH_TICKS), || format!("{}: switch at tick {}: {:?}", g.name, t, s.guns()));
+            if s.fired() && first.is_none() {
+                first = Some(t);
+            }
+        }
+        c.check(first == Some(SWITCH_TICKS + 1), || format!("{}: first shot {:?} ticks after asking for it", g.name, first));
+        // fire, away and back at once: the cooldown went on, no shorter and no longer
+        let mut s = armed(map, start, w);
+        s = step(&s, BTN_FIRE);
+        let fired = s.fired();
+        let mut again = None;
+        for t in 1..400u32 {
+            let want = if t <= 2 { other } else { w };
+            s = step(&s, BTN_FIRE | want_weapon(want));
+            if s.fired() && again.is_none() {
+                again = Some((t, s.guns().held));
+            }
+        }
+        // (back asked for at tick 3)
+        let expect = g.fire_ticks.max(3 + SWITCH_TICKS + 1);
+        c.check(fired && again == Some((expect, w)), || format!("{}: fired again after away and back: {:?}, expected tick {}", g.name, again, expect));
+        // a reload given up by a switch: the rounds stay as they were
+        let mut s = armed(map, start, w);
+        let mut guns = s.guns();
+        guns.rounds[w as usize] = g.magazine - 1;
+        guns.put(&mut s);
+        s = step(&s, BTN_RELOAD);
+        for _ in 0..g.reload_ticks - 1 {
+            s = step(&s, 0);
+        }
+        s = step(&s, want_weapon(other));
+        for _ in 0..SWITCH_TICKS + 2 {
+            s = step(&s, 0);
+        }
+        c.check(s.guns().rounds[w as usize] == g.magazine - 1 && s.guns().held == other, || format!("{}: a reload given up: {:?}", g.name, s.guns()));
+    }
+    // random buttons against the book: every shot, weapon and round of every tick
+    let mut rng = Rng::new(17);
+    let mut same = true;
+    let mut shots = [0u32; WEAPONS];
+    for run in 0..c.n(40) {
+        let mut s = armed(map, start, W_SPARK);
+        let mut book = Book { held: 0, next: [0; WEAPONS], rounds: GUNS.map(|g| g.magazine), until: None, reloading: false };
+        let (mut fire, mut want, mut prev) = (false, None, 0u16);
+        for t in 0..3000u32 {
+            if rng.f() < 0.02 {
+                fire = !fire;
+            }
+            if rng.f() < 0.012 {
+                want = Some(rng.below(WEAPONS));
+            }
+            let mut b = want.map_or(0, |w| want_weapon(w as u8));
+            if fire {
+                b |= BTN_FIRE;
+            }
+            if rng.f() < 0.01 {
+                b |= BTN_RELOAD;
+            }
+            s = step(&s, b);
+            let shot = book.tick(t, want, b & BTN_RELOAD != 0 && prev & BTN_RELOAD == 0, fire);
+            prev = b;
+            let g = s.guns();
+            if shot {
+                shots[book.held] += 1;
+            }
+            if s.fired() != shot || g.held as usize != book.held || g.rounds != book.rounds {
+                same = c.check(false, || format!("run {} tick {}: fired {} against {}, {:?} against held {} rounds {:?}", run, t, s.fired(), shot, g, book.held, book.rounds));
+                break;
+            }
+        }
+        if !same {
+            break;
+        }
+    }
+    c.check(same && shots.iter().all(|n| *n > 20), || format!("the book of the weapons: {:?} shots", shots));
+    c.note(&format!("random buttons against the weapons' book: {:?} shots of the four weapons, each in its tick", shots));
+    // the Streuer's pattern: every pellet within the cone, spread over it (no two close, the middle of all near the
+    // axis, half of them in the inner half of the area), another picture with every shot, the same for the same counter
+    let (mut widest, mut closest, mut off) = (0.0f64, f64::INFINITY, 0.0f64);
+    let mut inner = true;
+    let mut other = true;
+    for n in 0..=255u8 {
+        let p: Vec<(f64, f64)> = (0..PELLETS).map(|k| pellet(n, k)).collect();
+        let (mut x, mut y) = (0.0, 0.0);
+        for (k, a) in p.iter().enumerate() {
+            (x, y) = (x + a.0 / PELLETS as f64, y + a.1 / PELLETS as f64);
+            let d = pellet_dir(0.7, -0.2, n, k);
+            let axis = game::camera::basis(0.7, -0.2).0;
+            let angle = physics::math::atan2(axis.cross(d).length(), axis.dot(d));
+            widest = widest.max(angle);
+            c.check((d.length() - 1.0).abs() < 1e-12, || format!("pellet {} of shot {} has length {}", k, n, d.length()));
+            for b in &p[k + 1..] {
+                closest = closest.min(Vec3::new(a.0 - b.0, a.1 - b.1, 0.0).length());
+            }
+        }
+        off = off.max(Vec3::new(x, y, 0.0).length());
+        inner &= p.iter().filter(|a| a.0 * a.0 + a.1 * a.1 < 0.5).count() == PELLETS / 2;
+        other &= (0..PELLETS).all(|k| pellet(n, k) != pellet(n.wrapping_add(1), k));
+    }
+    let deg = 180.0 / core::f64::consts::PI;
+    c.check(widest * deg < 5.0 && widest * deg > 4.5 && closest > 0.3 && off < 0.15 && inner && other, || {
+        format!("the pattern: widest {:.2} degrees, the closest two {:.3} apart, the middle {:.3} off, half inside {}, another each shot {}", widest * deg, closest, off, inner, other)
+    });
+    c.note(&format!("the Streuer's pattern over 256 shots: up to {:.2} degrees off the view, two pellets at least {:.2} of the cone's radius apart", widest * deg, closest));
 }

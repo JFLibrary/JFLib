@@ -1,11 +1,11 @@
 // t_render -- the group "render": the client's scene (scene.rs) offscreen from a fixed camera, a sanity check of the
 // picture (no golden image): the sky where the camera looks over the wall, the yard below it, the same frame twice
 // gives the same pixels, figures change the picture where they stand, the weapon in front of the camera changes its
-// lower right quarter only and leaves the crosshair's surroundings free (16:9, 4:3, 21:9 and a narrow window), an
-// impact's particles show.  Without Vulkan or a usable GPU: SKIP; before that, without a GPU, the weapon's place
-// through its lens on windows from 9:21 to 32:9 in rest, kicking, lowered and bobbing, and the own tracer's start
-// on the screen at the muzzle for fields of view of 70 to 120 degrees.  Also the offscreen target the measurement
-// (bench.rs) draws into.
+// lower right quarter only and leaves the crosshair's surroundings free (all four weapons, 16:9, 4:3, 21:9 and a narrow
+// window), an impact's, a shell's and a burst's particles show.  Without Vulkan or a usable GPU: SKIP; before that,
+// without a GPU, the place of each weapon through its lens on windows from 9:21 to 32:9 in rest, kicking, lowered and
+// bobbing, the kick lifting the muzzle, a weapon put away below the window, and the own tracer's start on the screen at
+// the muzzle for fields of view of 70 to 120 degrees.  Also the offscreen target the measurement (bench.rs) draws into.
 
 use alloc::format;
 use alloc::vec;
@@ -14,8 +14,11 @@ use alloc::vec::Vec;
 use game::Vec3;
 use gpu::{Access, Buffer, BufferDesc, BufferUsage, ColorAttachment, DataLayout, Device, DeviceDesc, GpuError, Layout, Load, MemoryKind, Texture, TextureDesc, TextureRegion, TextureUsage};
 
+use game1_core::rules::{GUNS, WEAPONS, W_SPARK};
+
 use crate::look::{self, Pose, VmState};
 use crate::scene::{Frame, Fx, View};
+use crate::shells::ShellView;
 use crate::{out, Ctx};
 
 /// an offscreen target (the view's format) and the read-back of its image
@@ -103,16 +106,32 @@ fn tan_half(fov: f64) -> f64 {
 /// shape of window, in rest, kicking, lowered and bobbing: all of it right of and below the crosshair, the square
 /// FREE around it empty, some of it on the screen; the own tracer starts where the screen shows the muzzle (the
 /// world's camera with fields of view 70 to 120 degrees, horizontal at 16:9 as the settings count them)
-fn layout(c: &mut Ctx, v: &View) {
+fn layout(c: &mut Ctx, v: &View, w: u8) {
     let t = tan_half(look::VM_FOV);
-    let parts: Vec<&game1_core::map::PartData> = v.figure.parts.iter().filter(|p| look::in_viewmodel(&p.name)).collect();
+    let (gun, name_of) = (&v.guns[w as usize], GUNS[w as usize].name);
+    let parts = v.models.vm_parts(w);
     let verts: usize = parts.iter().map(|p| p.positions.len()).sum();
-    c.check(parts.len() == 3 && verts > 0, || format!("the weapon's parts: {} with {} vertices", parts.len(), verts));
+    c.check(parts.len() >= 3 && verts > 0, || format!("{}: {} parts with {} vertices", name_of, parts.len(), verts));
+    // the kick lifts the muzzle (against the middle of the weapon) and where it points; a weapon put away is below the
+    // window on every shape of it
+    for (_, a) in ASPECTS {
+        let (rest, kick) = (VmState::default(), VmState { kick: 1.0, ..VmState::default() });
+        let up = |s: &VmState| look::viewmodel_point(gun, s, a, gun.muzzle).y - look::viewmodel_point(gun, s, a, gun.anchor).y;
+        let dir = |s: &VmState| look::viewmodel_dir(gun, s, a).y;
+        c.check(up(&kick) > up(&rest) + 0.02 * look::vm_scale(gun, a) && dir(&kick) > dir(&rest) + 0.05, || format!("{}: the kick moves the muzzle by {:.4}, its direction from {:.3} to {:.3}", name_of, up(&kick) - up(&rest), dir(&rest), dir(&kick)));
+        let away = VmState { draw: 1.0, ..VmState::default() };
+        let top = parts.iter().flat_map(|p| p.positions.iter()).map(|q| {
+            let m = look::viewmodel_point(gun, &away, a, Vec3::new(q[0] as f64, q[1] as f64, q[2] as f64));
+            m.y / (-m.z * t)
+        });
+        let top = top.fold(f64::NEG_INFINITY, f64::max);
+        c.check(top < -1.0, || format!("{}: put away it reaches y {:.3} of the window", name_of, top));
+    }
     let mut states = vec![("rest", VmState::default()), ("kick", VmState { kick: 1.0, ..VmState::default() }), ("lowered", VmState { reload: 1.0, ..VmState::default() })];
     for k in 0..8 {
         let bob = k as f64 * core::f64::consts::FRAC_PI_4;
         states.push(("bobbing", VmState { bob, bob_amount: 1.0, ..VmState::default() }));
-        states.push(("bobbing, kick, half lowered", VmState { bob, bob_amount: 1.0, kick: 1.0, reload: 0.5 }));
+        states.push(("bobbing, kick, half lowered", VmState { bob, bob_amount: 1.0, kick: 1.0, reload: 0.5, draw: 0.0 }));
     }
     let mut closest = f64::INFINITY;
     let mut gap = f64::INFINITY;
@@ -122,7 +141,7 @@ fn layout(c: &mut Ctx, v: &View) {
             let (mut x0, mut x1, mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
             for p in &parts {
                 for q in &p.positions {
-                    let m = look::viewmodel_point(v.anchor, vm, a, Vec3::new(q[0] as f64, q[1] as f64, q[2] as f64));
+                    let m = look::viewmodel_point(gun, vm, a, Vec3::new(q[0] as f64, q[1] as f64, q[2] as f64));
                     let (x, y) = (m.x / (-m.z * t * a), m.y / (-m.z * t));
                     x0 = x0.min(x);
                     x1 = x1.max(x);
@@ -134,24 +153,24 @@ fn layout(c: &mut Ctx, v: &View) {
             let right = x0 * a * 0.5 / fit;
             let below = -y1 * 0.5 / fit;
             closest = closest.min(right.max(below));
-            c.check(x0 > 0.0 && y1 < 0.0 && right.max(below) >= FREE, || format!("{} {}: the weapon reaches x {:.3} y {:.3} (from the crosshair {:.3} right, {:.3} below; free {})", name, state, x0, y1, right, below, FREE));
-            c.check(x0 < 0.9 && y1 > -0.9 && x1 > x0 && y1 > y0, || format!("{} {}: the weapon is hardly on the screen: x {:.3}..{:.3}, y {:.3}..{:.3}", name, state, x0, x1, y0, y1));
+            c.check(x0 > 0.0 && y1 < 0.0 && right.max(below) >= FREE, || format!("{} {} {}: the weapon reaches x {:.3} y {:.3} (from the crosshair {:.3} right, {:.3} below; free {})", name_of, name, state, x0, y1, right, below, FREE));
+            c.check(x0 < 0.9 && y1 > -0.9 && x1 > x0 && y1 > y0, || format!("{} {} {}: the weapon is hardly on the screen: x {:.3}..{:.3}, y {:.3}..{:.3}", name_of, name, state, x0, x1, y0, y1));
             // at rest on 4:3 to 21:9 it ends left of the ammunition (the HUD's lower right corner: AMMO)
             if k == 0 && fit >= 1.0 && a <= 2.4 {
                 let g = (1.0 - x1) * a * 0.5;
                 gap = gap.min(g);
-                c.check(g >= AMMO, || format!("{} at rest: the weapon ends {:.3} heights from the right edge (the ammunition takes {})", name, g, AMMO));
+                c.check(g >= AMMO, || format!("{} {} at rest: the weapon ends {:.3} heights from the right edge (the ammunition takes {})", name_of, name, g, AMMO));
             }
         }
     }
     // the own tracer's start
-    let vm = VmState { kick: 1.0, bob: 0.7, bob_amount: 1.0, reload: 0.0 };
+    let vm = VmState { kick: 1.0, bob: 0.7, bob_amount: 1.0, reload: 0.0, draw: 0.0 };
     let mut worst = 0.0f64;
     for (_, a) in ASPECTS {
         for deg in [70.0, 100.0, 120.0] {
             let fov = 2.0 * physics::math::atan2(tan_half(deg * core::f64::consts::PI / 180.0) / (16.0 / 9.0), 1.0);
             let (eye, yaw, pitch) = (Vec3::new(3.0, 1.65, -7.0), 0.9, -0.35);
-            let m = look::viewmodel_point(v.anchor, &vm, a, v.muzzle);
+            let m = look::viewmodel_point(gun, &vm, a, gun.muzzle);
             let w = look::vm_to_world(m, eye, yaw, pitch, fov);
             let mut fp = game::FirstPerson::new(eye);
             fp.yaw = yaw;
@@ -166,7 +185,7 @@ fn layout(c: &mut Ctx, v: &View) {
             c.check(err < 1e-9 && z > 0.05, || format!("aspect {:.3}, field of view {}: the tracer starts {:.2e} away from the muzzle on the screen (depth {:.3})", a, deg, err, z));
         }
     }
-    c.note(&format!("the weapon: {} vertices, {} windows x {} states, the crosshair's surroundings free by {:.3} at least ({}), at rest {:.3} from the right edge ({}); the own tracer's start off the muzzle by {:.1e}", verts, ASPECTS.len(), states.len(), closest, FREE, gap, AMMO, worst));
+    c.note(&format!("{}: {} vertices, {} windows x {} states, the crosshair's surroundings free by {:.3} at least ({}), at rest {:.3} from the right edge ({}); the own tracer's start off the muzzle by {:.1e}", name_of, verts, ASPECTS.len(), states.len(), closest, FREE, gap, AMMO, worst));
 }
 
 fn diff(a: &[u8], b: &[u8], w: u32, region: [u32; 4]) -> u32 {
@@ -192,14 +211,14 @@ pub fn test_figures(n: usize, t: f64) -> Vec<(u16, Pose)> {
     (0..n)
         .map(|k| {
             let x = -8.0 + 16.0 * k as f64 / (n.max(2) - 1) as f64;
-            (k as u16 + 1, Pose { feet: Vec3::new(x, 0.0, 12.0 - (k % 3) as f64 * 3.0), yaw: t + k as f64, pitch: 0.1 * k as f64 - 0.3, crouched: k % 5 == 4, grounded: true, phase: t * 8.0 + k as f64, swing: 1.0 })
+            (k as u16 + 1, Pose { feet: Vec3::new(x, 0.0, 12.0 - (k % 3) as f64 * 3.0), yaw: t + k as f64, pitch: 0.1 * k as f64 - 0.3, crouched: k % 5 == 4, grounded: true, phase: t * 8.0 + k as f64, swing: 1.0, weapon: (k % 4) as u8 })
         })
         .collect()
 }
 
 /// the weapon in front of the camera on a w x h window: it changes some pixels of the lower right quarter, none
 /// elsewhere, none in the square FREE around the crosshair
-fn weapon_pixels(c: &mut Ctx, dev: &Device, v: &mut View, f: &Frame, (w, h): (u32, u32)) {
+fn weapon_pixels(c: &mut Ctx, dev: &Device, v: &mut View, f: &Frame, gun: u8, (w, h): (u32, u32)) {
     let mut off = match Off::new(dev, w, h) {
         Ok(o) => o,
         Err(e) => {
@@ -210,7 +229,7 @@ fn weapon_pixels(c: &mut Ctx, dev: &Device, v: &mut View, f: &Frame, (w, h): (u3
     // (later than every particle's life: the two frames differ by the weapon alone)
     let mut pics = Vec::new();
     for show in [false, true] {
-        v.frame = Frame { show_vm: show, time: f.time + 10.0, ..f.clone() };
+        v.frame = Frame { show_vm: show, gun, time: f.time + 10.0, ..f.clone() };
         match off.frame(dev, v, true, true) {
             Ok(Some(img)) => pics.push(img),
             r => {
@@ -223,12 +242,15 @@ fn weapon_pixels(c: &mut Ctx, dev: &Device, v: &mut View, f: &Frame, (w, h): (u3
     let lower_right = diff(&pics[0], &pics[1], w, [w / 2, h / 2, w, h]);
     let rest = diff(&pics[0], &pics[1], w, [0, 0, w, h]) - lower_right;
     let centre = diff(&pics[0], &pics[1], w, [w / 2 - r, h / 2 - r, w / 2 + r, h / 2 + r]);
-    c.check(lower_right > w * h / 200 && rest == 0 && centre == 0, || format!("{} x {}: the weapon changed {} pixels lower right, {} elsewhere, {} around the crosshair", w, h, lower_right, rest, centre));
-    c.note(&format!("{} x {}: the weapon {} px, all lower right, none within {} px of the crosshair", w, h, lower_right, r));
+    c.check(lower_right > w * h / 200 && rest == 0 && centre == 0, || format!("{} {} x {}: the weapon changed {} pixels lower right, {} elsewhere, {} around the crosshair", GUNS[gun as usize].name, w, h, lower_right, rest, centre));
+    c.note(&format!("{} {} x {}: {} px, all lower right, none within {} px of the crosshair", GUNS[gun as usize].name, w, h, lower_right, r));
 }
 
 pub fn run(c: &mut Ctx) {
-    layout(c, &View::new(game1_core::map::werft()));
+    let v = View::new(game1_core::map::werft());
+    for w in 0..WEAPONS as u8 {
+        layout(c, &v, w);
+    }
     let dev = match device("render") {
         Ok(d) => d,
         Err(e) => {
@@ -302,14 +324,48 @@ pub fn run(c: &mut Ctx) {
     c.check(dr > 500 && dl == 0, || format!("the weapon changed {} pixels lower right and {} upper left", dr, dl));
     // particles: an impact in the yard and the own muzzle flash
     v.fx.push(Fx::Impact { at: Vec3::new(0.0, 0.0, 15.0), normal: Vec3::new(0.0, 1.0, 0.0) });
-    v.fx.push(Fx::MuzzleOwn);
+    v.fx.push(Fx::MuzzleOwn { weapon: W_SPARK });
     g.time += 0.05;
     let px = shot(&mut v, g.clone(), c);
     let dp = diff(&vm, &px, w, [0, 0, w, h]);
     c.check(dp > 20, || format!("the particles changed {} pixels", dp));
     c.note(&format!("{} x {}: figures {} px, weapon {} px, particles {} px, instances {}", w, h, d, dr, dp, v.stats.instances));
-    // the weapon on other shapes of window: 16:9, 4:3, 21:9, narrow
-    for size in [(480, 270), (360, 270), (630, 270), (150, 270)] {
-        weapon_pixels(c, &dev, &mut v, &f, size);
+    // a shell in flight: its model, then its trail; a burst; the figures' weapons differ
+    let mut s = test_frame();
+    s.time = 30.0;
+    let none = shot(&mut v, s.clone(), c);
+    let shell = |z: f64| ShellView { key: 5, pos: Vec3::new(0.0, 4.0, z), dir: Vec3::new(0.6, 0.0, -0.8), muzzle: 0.0, own: false, owner: 2 };
+    s.shells = vec![shell(16.0)];
+    let one = shot(&mut v, s.clone(), c);
+    let ds = diff(&none, &one, w, [0, 0, w, h]);
+    s.shells = vec![ShellView { pos: shell(16.0).pos + shell(16.0).dir * 2.0, ..shell(16.0) }];
+    s.time += 0.08;
+    let trail = shot(&mut v, s.clone(), c);
+    let dt = diff(&none, &trail, w, [0, 0, w, h]);
+    c.check(ds > 20 && dt > ds + 50, || format!("a shell changed {} pixels, with its trail {}", ds, dt));
+    s.shells.clear();
+    s.time += 10.0;
+    let gone = shot(&mut v, s.clone(), c);
+    c.check(diff(&none, &gone, w, [0, 0, w, h]) == 0, || "a shell that is gone left something in the picture".into());
+    v.fx.push(Fx::Burst { at: Vec3::new(0.0, 1.0, 14.0) });
+    s.time += 0.05;
+    let burst = shot(&mut v, s.clone(), c);
+    let db = diff(&none, &burst, w, [0, 0, w, h]);
+    c.check(db > 1000, || format!("a burst changed {} pixels", db));
+    let mut held = Vec::new();
+    for g in 0..WEAPONS as u8 {
+        let mut f = test_frame();
+        f.time = 60.0;
+        f.figures = vec![(1, Pose { weapon: g, ..test_figures(1, 0.0)[0].1 })];
+        held.push(shot(&mut v, f, c));
+    }
+    let same = (0..WEAPONS).flat_map(|a| (a + 1..WEAPONS).map(move |b| (a, b))).filter(|(a, b)| diff(&held[*a], &held[*b], w, [0, 0, w, h]) < 5).count();
+    c.check(same == 0, || format!("{} pairs of weapons look the same in a figure's hand", same));
+    c.note(&format!("a shell {} px, with its trail {} px, a burst {} px", ds, dt, db));
+    // each weapon on other shapes of window: 16:9, 4:3, 21:9, narrow
+    for gun in 0..WEAPONS as u8 {
+        for size in [(480, 270), (360, 270), (630, 270), (150, 270)] {
+            weapon_pixels(c, &dev, &mut v, &f, gun, size);
+        }
     }
 }

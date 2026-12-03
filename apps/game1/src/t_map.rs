@@ -58,6 +58,21 @@ pub fn run(c: &mut Ctx) {
         c.check(f.marker("muendung").is_some(), || "the figure has no muzzle".into());
         c.check(f.materials.iter().any(|m| m.name == "jacke"), || "the figure has no jacket".into());
     }
+    // the weapons and the shell: byte for byte back, a body, a muzzle, what is in the figure's right hand there
+    for (k, file) in crate::look::GUN_FILES.iter().chain([&crate::look::SHELL_FILE]).enumerate() {
+        let name = ["streuer", "werfer", "praezision", "geschoss"][k];
+        let m = ModelData::decode(file);
+        c.check(m.as_ref().is_ok_and(|m| m.encode() == *file), || format!("{}.g1m does not read back", name));
+        let Ok(m) = m else { continue };
+        let box_of = game1_core::map::bounds_of(&m.parts.iter().flat_map(|p| p.positions.iter().copied()).collect::<Vec<_>>());
+        if k < 3 {
+            let grip = box_of.0[0] < -0.11 && box_of.1[0] > -0.13 && box_of.0[1] < 1.1 && box_of.0[2] < 0.4 && box_of.1[2] > 0.6;
+            let muzzle = m.marker("muendung").map(|k| k.centre().z).unwrap_or(0.0);
+            c.check(m.part("waffe").is_some() && grip && (muzzle - box_of.1[2] as f64).abs() < 0.06, || format!("{}: box {:?}, muzzle at {:.2}", name, box_of, muzzle));
+        } else {
+            c.check((0..3).all(|k| box_of.0[k] < -0.05 && box_of.1[k] > 0.05), || format!("{} is not around the origin: {:?}", name, box_of));
+        }
+    }
     let map = match Map::new(data) {
         Ok(m) => m,
         Err(e) => {

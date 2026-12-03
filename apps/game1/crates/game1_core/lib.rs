@@ -1,12 +1,14 @@
 // game1_core -- game 1's logic without a GPU, shared by the client (apps/game1) and the server (apps/game1-server):
 // the rules, the baked map, the movement behind game::net's Movement (lib/physics' CharacterController and the
-// weapon's timing), the room (game::net's RoomSim: free-for-all, one hitscan weapon, lag compensation), the bots,
-// and on the desktop the server's loop on real sockets.  It never names render3d or gpu: the server stays a static
-// Linux program without libc (docs/GAME1.md, "Crates").
+// weapons' timing), the room (game::net's RoomSim: free-for-all, four weapons, hitscan with lag compensation, flying
+// shells), the bots, and on the desktop the server's loop on real sockets.  It never names render3d or gpu: the server
+// stays a static Linux program without libc (docs/GAME1.md, "Crates").
 //
-//   rules      the numbers: tick, buttons, weapon, health, the replicated entities, the protocol id
+//   rules      the numbers: tick, buttons, weapons, damage, health, the replicated entities, the protocol id
 //   map        the .g1m format (models and maps baked from JFScript by modeltool), Map with its physics world
+//   guns       Guns: the four weapons as a part of the predicted state; the Streuer's pellets
 //   movement   MoveState, Mover (Movement)
+//   shell      Shell: the Werfer's shells, their way through a tick, the burst's damage
 //   sim        Match (RoomSim), Figure, Event
 //   bot        Brain: a server-side player
 //   host       the server on a netchan::Server (Windows, Linux, Apple)
@@ -17,6 +19,8 @@ extern crate alloc;
 
 /// server-side bots
 pub mod bot;
+/// the weapons of a figure
+pub mod guns;
 /// the server on real sockets
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
 pub mod host;
@@ -26,5 +30,7 @@ pub mod map;
 pub mod movement;
 /// game 1's numbers
 pub mod rules;
-/// a room: free-for-all with one weapon
+/// the Werfer's shells
+pub mod shell;
+/// a room: free-for-all with four weapons
 pub mod sim;

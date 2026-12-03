@@ -1,7 +1,7 @@
 // bench -- game 1's measurements (`game1 --bench`, release build; docs/GAME1.md, "Messwerte")
 //
 //   frame      the client's scene offscreen at 1920 x 1080 with 16 figures walking, turning, shooting (muzzle flashes,
-//              tracers, impacts), the weapon in front of the camera: the time of a frame waited for (CPU and GPU one
+//              tracers, impacts), eight shells in flight and bursts, the weapon in front of the camera: the time of a frame waited for (CPU and GPU one
 //              after the other), the frames a second with two in flight, the GPU's time from its timestamps
 //   server     a room with 16 bots and nobody connected: the time of a tick (bots thinking, moving, shooting); and a
 //              server with 16 clients over the simulated network (typical weather): the time of NetServer::step
@@ -19,6 +19,7 @@ use game1_core::sim::{Match, MatchConfig};
 use crate::local::Local;
 use crate::out;
 use crate::scene::{Fx, View};
+use crate::shells::ShellView;
 use crate::t_render::{device, test_figures, test_frame, Off};
 
 fn stats(v: &mut [f64]) -> (f64, f64, f64, f64) {
@@ -28,6 +29,11 @@ fn stats(v: &mut [f64]) -> (f64, f64, f64, f64) {
     v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
     let mean = v.iter().sum::<f64>() / v.len() as f64;
     (mean, v[v.len() / 2], v[(v.len() * 99 / 100).min(v.len() - 1)], v[v.len() - 1])
+}
+
+/// the weapon in hand in a frame of the measurement: another every second
+fn f_gun(k: usize) -> u8 {
+    (k / 60 % game1_core::rules::WEAPONS) as u8
 }
 
 fn frames(quick: bool) {
@@ -63,18 +69,29 @@ fn frames(quick: bool) {
         f.pitch = -0.05;
         f.figures = test_figures(16, t);
         f.show_vm = true;
+        f.gun = f_gun(k);
+        // eight shells in flight with their trails, a burst every half second
+        f.shells = (0..8)
+            .map(|j| {
+                let (way, n) = { let x = t * 25.0 + j as f64 * 3.7; (x - (x / 24.0) as u32 as f64 * 24.0, (x / 24.0) as u32) };
+                ShellView { key: j + n * 8, pos: game::Vec3::new(-7.0 + j as f64 * 2.0, 1.2, 14.0 - way), dir: game::Vec3::new(0.0, 0.0, -1.0), muzzle: 0.0, own: false, owner: 0 }
+            })
+            .collect();
+        if k % 30 == 0 {
+            v.fx.push(Fx::Burst { at: game::Vec3::new(-6.0 + (k / 30 % 7) as f64 * 2.0, 0.2, 6.0) });
+        }
         f.vm.bob = t * 9.0;
         f.vm.bob_amount = 1.0;
         f.time = t;
         v.frame = f;
         if k % 7 == 0 {
-            v.fx.push(Fx::MuzzleOwn);
+            v.fx.push(Fx::MuzzleOwn { weapon: f_gun(k) });
             let to = game::Vec3::new(-6.0 + (k % 13) as f64, 0.0, 2.0);
-            v.fx.push(Fx::TracerOwn { to });
+            v.fx.push(Fx::TracerOwn { to, weapon: f_gun(k) });
             v.fx.push(Fx::Impact { at: to, normal: game::Vec3::new(0.0, 1.0, 0.0) });
         }
         if k % 5 == 0 {
-            v.fx.push(Fx::Muzzle { at: game::Vec3::new(-5.0 + (k % 11) as f64, 1.2, 10.0), dir: game::Vec3::new(0.0, 0.0, 1.0) });
+            v.fx.push(Fx::Muzzle { at: game::Vec3::new(-5.0 + (k % 11) as f64, 1.2, 10.0), dir: game::Vec3::new(0.0, 0.0, 1.0), weapon: f_gun(k) });
         }
     };
     // waited for: every frame alone

@@ -1,12 +1,16 @@
 // play -- a client of game 1 while it plays: the connection (the practice mode in this process, or a server over
 // UDP or WebSocket), the controls, the ticks (game::Input's tick -> NetInput -> NetClient::step: prediction), what
 // the frame shows (the own figure predicted and blended by the clock's alpha, the others interpolated) and what the
-// HUD needs (health, ammo, the hit marker, the kill feed, the scores); effects for the scene (muzzle flashes, tracers,
-// impacts, puffs) from the own predicted shots and the others' shot counters.  The kill feed and the hit marker come
+// HUD needs (health, the weapon and its rounds, the hit marker, the kill feed, the scores); effects for the scene (muzzle
+// flashes, tracers, impacts, bursts, puffs) from the own predicted shots, the others' shot counters and the shells
+// (shells.rs).  For a shot comes one Fx::MuzzleOwn or Fx::Muzzle with the weapon (at most one a figure and frame), for a
+// burst one Fx::Burst: where sounds hook in.  The kill feed and the hit marker come
 // from the room's events (game::net's reliable events: each once); the own figure is drawn with the decaying rest of
 // a correction (NetClient::smoothing); leaving sends LEAVE (the server lets the figure go at once)
 //
-//   Controls        the actions (ActionMap) and their defaults: WASD by place, Space, Ctrl, Shift, the mouse, R, Tab
+//   Controls        the actions (ActionMap) and their defaults: WASD by place, Space, Ctrl, Shift, the mouse, R, Tab,
+//                   1 to 4 and the wheel for the weapons, the right button for the Praezisionsgewehr's zoom (the
+//                   client's alone: a smaller field of view and slower turning; the server knows nothing of it)
 //   Conn            Local (practice: a server with bots on the simulated network) or Online (NetLink)
 //   Play::frame     one frame: the ticks due with the input, the scene's Frame and effects, the HUD's state
 
@@ -16,7 +20,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use game::input::{ActionId, ActionKind, ActionMap, Bind, Input, Source, MOUSE_LEFT};
+use game::input::{ActionId, ActionKind, ActionMap, Bind, Input, Source, MOUSE_LEFT, MOUSE_RIGHT};
 use game::net::client::{lerp_angle_field, lerp_field, NetClient, Phase, Remote};
 use game::net::input::NetInput;
 use game::net::link::NetLink;
@@ -24,16 +28,19 @@ use game::net::quant::{angle_f, angle_q, axis_q, pitch_f, pitch_q, POS_STEPS};
 use game::net::server::ServerOptions;
 use game::net::RoomCode;
 use game::Vec3;
+use game1_core::guns::{pellet_dir, Guns};
 use game1_core::map::Map;
 use game1_core::movement::{MoveState, Mover, F_CROUCH, F_DEAD, F_GROUND};
 use game1_core::rules::*;
+use game1_core::shell::Shell;
 use game1_core::sim::MatchConfig;
 use physics::Filter;
-use plat::{KC_A, KC_C, KC_CONTROL_LEFT, KC_D, KC_R, KC_S, KC_SHIFT_LEFT, KC_SPACE, KC_TAB, KC_W};
+use plat::{KC_1, KC_2, KC_3, KC_4, KC_A, KC_C, KC_CONTROL_LEFT, KC_D, KC_R, KC_S, KC_SHIFT_LEFT, KC_SPACE, KC_TAB, KC_W};
 
 use crate::local::{Local, LOCAL};
-use crate::look::{self, Group, Pose, VmState, PALETTE};
+use crate::look::{self, GunView, Group, Models, Pose, VmState, KICK_DECAY, PALETTE};
 use crate::scene::{Frame, Fx};
+use crate::shells::Shells;
 
 /// the actions of game 1
 #[derive(Clone, Copy, Debug)]
@@ -45,6 +52,11 @@ pub struct Controls {
     pub walk: ActionId,
     pub fire: ActionId,
     pub reload: ActionId,
+    /// the weapons 0 ..= 3, the next one and the one before
+    pub weapon: [ActionId; WEAPONS],
+    pub next_weapon: ActionId,
+    pub prev_weapon: ActionId,
+    pub zoom: ActionId,
     pub scores: ActionId,
     pub look_x: ActionId,
     pub look_y: ActionId,
@@ -61,15 +73,30 @@ impl Controls {
         let walk = m.add("walk", ActionKind::Button, &[Bind::key(KC_SHIFT_LEFT)]);
         let fire = m.add("fire", ActionKind::Button, &[Bind::new(Source::Mouse(MOUSE_LEFT))]);
         let reload = m.add("reload", ActionKind::Button, &[Bind::key(KC_R)]);
+        let weapon = [("weapon1", KC_1), ("weapon2", KC_2), ("weapon3", KC_3), ("weapon4", KC_4)].map(|(n, k)| m.add(n, ActionKind::Button, &[Bind::key(k)]));
+        let next_weapon = m.add("next_weapon", ActionKind::Button, &[Bind::new(Source::WheelDown)]);
+        let prev_weapon = m.add("prev_weapon", ActionKind::Button, &[Bind::new(Source::WheelUp)]);
+        let zoom = m.add("zoom", ActionKind::Button, &[Bind::new(Source::Mouse(MOUSE_RIGHT))]);
         let scores = m.add("scores", ActionKind::Button, &[Bind::key(KC_TAB)]);
         let look_x = m.add("look_x", ActionKind::Motion, &[Bind::new(Source::MouseX)]);
         let look_y = m.add("look_y", ActionKind::Motion, &[Bind::new(Source::MouseY)]);
-        (m, Controls { fwd, side, jump, crouch, walk, fire, reload, scores, look_x, look_y })
+        (m, Controls { fwd, side, jump, crouch, walk, fire, reload, weapon, next_weapon, prev_weapon, zoom, scores, look_x, look_y })
     }
 
-    /// the NetInput of a tick from the input's tick and the view
-    pub fn net_input(&self, t: &game::TickInput, yaw: f64, pitch: f64) -> NetInput {
-        let mut b = 0u16;
+    /// the weapon wanted after a tick's presses, `want` before them
+    pub fn weapon_wanted(&self, t: &game::TickInput, want: u8) -> u8 {
+        let n = WEAPONS as u8;
+        let w = match (t.pressed(self.next_weapon), t.pressed(self.prev_weapon)) {
+            (true, false) => (want + 1) % n,
+            (false, true) => (want + n - 1) % n,
+            _ => want,
+        };
+        self.weapon.iter().position(|a| t.pressed(*a)).map_or(w, |k| k as u8)
+    }
+
+    /// the NetInput of a tick from the input's tick, the view and the weapon wanted
+    pub fn net_input(&self, t: &game::TickInput, yaw: f64, pitch: f64, want: u8) -> NetInput {
+        let mut b = want_weapon(want);
         for (a, bit) in [(self.jump, BTN_JUMP), (self.crouch, BTN_CROUCH), (self.walk, BTN_WALK), (self.fire, BTN_FIRE), (self.reload, BTN_RELOAD)] {
             if t.down(a) {
                 b |= bit;
@@ -93,6 +120,8 @@ pub struct FeedLine {
     pub at: f64,
     pub killer: String,
     pub victim: String,
+    /// the weapon (W_NONE: none, a fall)
+    pub weapon: u8,
     pub head: bool,
     pub mine: bool,
     /// a line that is no kill (a player came or went): shown as it is
@@ -112,8 +141,11 @@ pub struct Score {
 /// what the HUD shows
 #[derive(Clone, Debug, Default)]
 pub struct Hud {
+    /// in whole points (rules::health_points)
     pub health: i32,
-    pub ammo: u32,
+    /// the weapon asked for, and the rounds of the four
+    pub weapon: u8,
+    pub rounds: [u32; WEAPONS],
     pub reloading: bool,
     pub dead: bool,
     pub killer: String,
@@ -149,6 +181,15 @@ pub struct Play {
     last_health: i32,
     feed: VecDeque<FeedLine>,
     vm: VmState,
+    /// the weapon in front of the camera (while switching: first the one put away), the one wanted
+    vm_gun: u8,
+    want: u8,
+    guns: [GunView; WEAPONS],
+    shells: Shells,
+    /// the last tick predicted
+    last_tick: Option<u32>,
+    /// the zoom under way (0 ..= 1)
+    zoom: f64,
     own_phase: f64,
     time: f64,
     last_ns: u64,
@@ -195,6 +236,12 @@ impl Play {
             last_health: HEALTH,
             feed: VecDeque::new(),
             vm: VmState::default(),
+            vm_gun: W_SPARK,
+            want: W_SPARK,
+            guns: Models::load().views(),
+            shells: Shells::default(),
+            last_tick: None,
+            zoom: 0.0,
             own_phase: 0.0,
             time: 0.0,
             last_ns: 0,
@@ -231,10 +278,17 @@ impl Play {
         }
     }
 
-    /// turn the view by mouse motion (radians; the frame's, not the tick's: the camera turns every frame)
+    /// how much larger the picture is now (1: no zoom)
+    pub fn magnification(&self) -> f64 {
+        1.0 + (ZOOM - 1.0) * self.zoom
+    }
+
+    /// turn the view by mouse motion (radians; the frame's, not the tick's: the camera turns every frame); zoomed in, as
+    /// much slower as the picture is larger
     pub fn look(&mut self, dx: f64, dy: f64) {
-        self.yaw = game::camera::wrap_angle(self.yaw - dx);
-        self.pitch = (self.pitch - dy).clamp(-game::camera::PITCH_LIMIT, game::camera::PITCH_LIMIT);
+        let k = 1.0 / self.magnification();
+        self.yaw = game::camera::wrap_angle(self.yaw - dx * k);
+        self.pitch = (self.pitch - dy * k).clamp(-game::camera::PITCH_LIMIT, game::camera::PITCH_LIMIT);
     }
 
     /// one frame at now_ns: the ticks due (each takes input.tick()), then the scene's frame
@@ -243,10 +297,18 @@ impl Play {
         self.last_ns = now_ns;
         self.time += dt.min(0.25);
         let (yaw, pitch, ctl) = (self.yaw, self.pitch, self.controls);
-        let mut fired_ticks = 0u32;
+        let zoom_held = playing && input.down(ctl.zoom);
+        // the ticks in which the own figure fired: the tick, the state after it
+        let mut fired: Vec<(u32, MoveState)> = Vec::new();
+        let want = core::cell::Cell::new(self.want);
         let make = |input: &mut Input| -> NetInput {
             let t = input.tick();
-            if playing { ctl.net_input(&t, yaw, pitch) } else { NetInput { yaw: angle_q(yaw), pitch: pitch_q(pitch), ..NetInput::default() } }
+            if playing {
+                want.set(ctl.weapon_wanted(&t, want.get()));
+                ctl.net_input(&t, yaw, pitch, want.get())
+            } else {
+                NetInput { buttons: want_weapon(want.get()), yaw: angle_q(yaw), pitch: pitch_q(pitch), ..NetInput::default() }
+            }
         };
         match &mut self.conn {
             Conn::Local(l) => {
@@ -255,12 +317,11 @@ impl Play {
                 self.carry_us -= ms * 1000;
                 for _ in 0..ms {
                     let stepped = l.step_ms(&mut |k, _c| if k == 0 { make(input) } else { NetInput::default() });
-                    for (k, _) in stepped {
+                    for (k, t) in stepped {
                         if k == 0 {
                             self.ticks += 1;
-                            if l.clients[0].client.predicted().is_some_and(|s| s.fired()) {
-                                fired_ticks += 1;
-                            }
+                            self.last_tick = Some(t);
+                            fired.extend(l.clients[0].client.predicted().filter(|s| s.fired()).map(|s| (t, s)));
                         }
                     }
                 }
@@ -270,17 +331,22 @@ impl Play {
                 let n = link.game.advance(now_ns);
                 for _ in 0..n {
                     let i = make(input);
-                    link.game.step(&self.map.world, i);
+                    let t = link.game.step(&self.map.world, i);
                     self.ticks += 1;
-                    if link.game.predicted().is_some_and(|s| s.fired()) {
-                        fired_ticks += 1;
-                    }
+                    self.last_tick = Some(t);
+                    fired.extend(link.game.predicted().filter(|s| s.fired()).map(|s| (t, s)));
                 }
                 link.flush();
                 self.hud.ping_ms = Some(link.channel().rtt_ms() as f64);
             }
         }
-        self.after_ticks(fired_ticks, dt, fov)
+        self.want = want.get();
+        // the zoom: the Praezisionsgewehr in hand and ready
+        let ready = self.client().predicted().is_some_and(|s| !s.dead() && s.guns().held == W_RIFLE && s.guns().busy == 0);
+        let way = dt * 10.0;
+        self.zoom = if zoom_held && ready { (self.zoom + way).min(1.0) } else { (self.zoom - way).max(0.0) };
+        let fov = look::zoomed(fov, self.magnification());
+        self.after_ticks(&fired, dt, fov)
     }
 
     fn own(&self) -> Option<(MoveState, MoveState, f64)> {
@@ -294,7 +360,7 @@ impl Play {
         self.names.get(&id).cloned().unwrap_or_else(|| alloc::format!("#{}", id))
     }
 
-    fn after_ticks(&mut self, fired: u32, dt: f64, fov: f64) -> Frame {
+    fn after_ticks(&mut self, fired: &[(u32, MoveState)], dt: f64, fov: f64) -> Frame {
         let mover = Mover::default();
         let own_id = self.client().own_id();
         // the others, interpolated, and the names
@@ -322,16 +388,17 @@ impl Play {
             let (ph, _) = self.phases.entry(r.id).or_insert((0.0, feet));
             let speed = vel.length();
             *ph += speed * dt * 2.2;
-            let pose = Pose { feet, yaw, pitch, crouched: flags & F_CROUCH != 0, grounded: flags & F_GROUND != 0, phase: *ph, swing: (speed / 6.0).min(1.0) };
-            // shots: the counter in the weapon field went up
-            let shots = (near.fields[7] as u32 >> 24) as u8;
+            let guns = Guns::of(&<Mover as game::net::predict::Movement>::from_fields(&near.fields));
+            let pose = Pose { feet, yaw, pitch, crouched: flags & F_CROUCH != 0, grounded: flags & F_GROUND != 0, phase: *ph, swing: (speed / 6.0).min(1.0), weapon: guns.held };
+            // shots: the counter went up
+            let shots = guns.shots;
             let last = *self.shots.entry(r.id).or_insert(shots);
             if shots != last && flags & F_DEAD == 0 {
-                let muzzle = look::model_point(Group::Arms, &pose, self.muzzle_model());
+                let muzzle = look::model_point(Group::Arms, &pose, self.guns[guns.held as usize & 3].muzzle);
                 let (dir, _, _) = game::camera::basis(yaw, pitch);
-                self.fx.push(Fx::Muzzle { at: muzzle, dir });
+                self.fx.push(Fx::Muzzle { at: muzzle, dir, weapon: guns.held });
                 let eye = feet + Vec3::new(0.0, mover.height(pose.crouched) - EYE_BELOW_TOP, 0.0);
-                self.shot_fx(Some(muzzle), eye, dir);
+                self.shot_fx(Some(muzzle), eye, yaw, pitch, guns.held, shots);
             }
             self.shots.insert(r.id, shots);
             // deaths: the counter went up -> a puff where the figure is seen (the feed's line is the event's)
@@ -351,12 +418,27 @@ impl Play {
                 figures.push((r.id, pose));
             }
         }
+        // the shells: the others' at the render time, the own ones from the predicted shots on
+        let alpha = self.client().alpha();
+        for (t, s) in fired.iter().filter(|(_, s)| s.guns().held == W_LAUNCHER) {
+            self.shells.shot(&self.map.world, Shell::launch(own_id, *t, mover.eye(s), angle_q(self.yaw), pitch_q(self.pitch)));
+        }
+        let mut shells = Vec::new();
+        let now = self.last_tick.map(|t| (t.wrapping_sub(1), alpha));
+        self.shells.frame(&rem, own_id, self.client().render_time(), now, &mut shells, &mut self.fx);
+        for s in shells.iter_mut().filter(|s| !s.own && s.muzzle > 0.0) {
+            // (another's comes from its weapon)
+            if let Some((_, p)) = figures.iter().find(|f| f.0 == s.owner) {
+                let eye = p.feet + Vec3::new(0.0, mover.height(p.crouched) - EYE_BELOW_TOP, 0.0);
+                s.pos = s.pos + (look::model_point(Group::Arms, p, self.guns[W_LAUNCHER as usize].muzzle) - eye) * s.muzzle;
+            }
+        }
         self.rem = rem;
         // the room's events: the kill feed, the hit marker, players coming and going
         while let Some(e) = self.client_mut().take_event() {
             match GameEvent::decode(e.channel, &e.data) {
-                Some(GameEvent::Kill { killer, victim, head }) => {
-                    self.push_feed(killer, victim, head, own_id);
+                Some(GameEvent::Kill { killer, victim, weapon, head }) => {
+                    self.push_feed(killer, victim, weapon, head, own_id);
                     if victim == own_id {
                         self.hud.killer = if killer == victim { String::new() } else { self.name_of(killer) };
                     }
@@ -385,7 +467,7 @@ impl Play {
         let eye = feet + Vec3::new(0.0, prev_h + (eye_h - prev_h) * alpha, 0.0);
         if let Some(st) = newest {
             let f = &st.fields;
-            self.hud.health = f[F_HEALTH];
+            self.hud.health = health_points(f[F_HEALTH]);
             if f[F_HEALTH] < self.last_health && f[F_HEALTH] > 0 {
                 self.hud.hurt = 0.35;
             }
@@ -399,25 +481,39 @@ impl Play {
                 self.pitch = 0.0;
             }
         }
-        self.hud.ammo = cur.ammo();
-        self.hud.reloading = cur.reload() > 0;
+        let guns = cur.guns();
+        self.hud.weapon = guns.held;
+        self.hud.rounds = guns.rounds;
+        self.hud.reloading = guns.reload() > 0;
         self.hud.dead = cur.dead();
         // the own shots: muzzle flash in front of the camera, a tracer from the muzzle there (the scene knows where the
         // screen shows it) and an impact; the hit is the server's, along the view from the eye
-        if fired > 0 && !cur.dead() {
+        if let Some((_, s)) = fired.last().filter(|_| !cur.dead()) {
+            let g = s.guns();
             self.vm.kick = 1.0;
-            self.fx.push(Fx::MuzzleOwn);
-            let (dir, _, _) = game::camera::basis(self.yaw, self.pitch);
-            self.shot_fx(None, eye, dir);
+            self.fx.push(Fx::MuzzleOwn { weapon: g.held });
+            self.shot_fx(None, eye, self.yaw, self.pitch, g.held, g.shots);
         }
         // the viewmodel
         let speed = Vec3::new(cur.vel[0] as f64, 0.0, cur.vel[2] as f64).length() / POS_STEPS;
         self.own_phase += speed * dt * 1.6;
         self.vm.bob = self.own_phase;
         self.vm.bob_amount = if cur.grounded() { (speed / 9.0).min(1.0) } else { 0.2 };
-        self.vm.kick = (self.vm.kick - dt * 9.0).max(0.0);
-        let want = if cur.reload() > 0 { 1.0 } else { 0.0 };
+        self.vm.kick = (self.vm.kick - dt * KICK_DECAY[self.vm_gun as usize & 3]).max(0.0);
+        let want = if guns.reload() > 0 { 1.0 } else { 0.0 };
         self.vm.reload += (want - self.vm.reload) * (dt * 10.0).min(1.0);
+        // a switch: the old weapon goes down in its first half, the new one comes up in its second
+        let left = guns.drawing() as f64 / SWITCH_TICKS as f64;
+        let down = if left > 0.5 && self.vm_gun != guns.held {
+            (1.0 - left) * 2.0
+        } else {
+            if self.vm_gun != guns.held {
+                self.vm_gun = guns.held;
+                self.vm.kick = 0.0;
+            }
+            (left * 2.0).min(1.0)
+        };
+        self.vm.draw += (down - self.vm.draw).clamp(-dt * 8.0, dt * 8.0);
         // timers
         self.hud.hit = (self.hud.hit - dt).max(0.0);
         self.hud.hurt = (self.hud.hurt - dt).max(0.0);
@@ -427,36 +523,42 @@ impl Play {
         self.hud.feed = self.feed.iter().cloned().collect();
         self.hud.room = self.room().map(|r| String::from(r.as_str())).unwrap_or_default();
         self.hud.phase = Some(self.client().phase());
-        Frame { eye, yaw: self.yaw, pitch: self.pitch, fov, figures, vm: self.vm, show_vm: !cur.dead() && self.client().predictor().known(), time: self.time }
+        // (zoomed in, the weapon would only be in the way)
+        let show_vm = !cur.dead() && self.client().predictor().known() && self.zoom < 0.5;
+        Frame { eye, yaw: self.yaw, pitch: self.pitch, fov, figures, shells, vm: self.vm, gun: self.vm_gun, show_vm, time: self.time }
     }
 
-    fn muzzle_model(&self) -> Vec3 {
-        Vec3::new(-0.12, 1.23, 0.96)
-    }
-
-    /// a tracer from `from` (None: the own muzzle in front of the camera) along the shot from `eye` in `dir` to where
-    /// it meets the map, and the impact there
-    fn shot_fx(&mut self, from: Option<Vec3>, eye: Vec3, dir: Vec3) {
-        let (to, impact) = match self.map.world.ray_cast(eye, dir, RANGE, &Filter::ALL) {
-            Some((_, hit)) => (eye + dir * hit.t, Some(hit.normal)),
-            None => (eye + dir * RANGE, None),
+    /// what a shot of `weapon` from `eye` along a view shows: for each ray a tracer from `from` (None: the own muzzle in
+    /// front of the camera) to where it meets the map, and the impact there (a shell shows itself)
+    fn shot_fx(&mut self, from: Option<Vec3>, eye: Vec3, yaw: f64, pitch: f64, weapon: u8, shots: u8) {
+        let rays = match weapon {
+            W_LAUNCHER => 0,
+            W_SCATTER => PELLETS,
+            _ => 1,
         };
-        self.fx.push(match from {
-            Some(from) => Fx::Tracer { from, to },
-            None => Fx::TracerOwn { to },
-        });
-        if let Some(normal) = impact {
-            self.fx.push(Fx::Impact { at: to, normal });
+        for k in 0..rays {
+            let dir = if weapon == W_SCATTER { pellet_dir(yaw, pitch, shots, k) } else { game::camera::basis(yaw, pitch).0 };
+            let (to, impact) = match self.map.world.ray_cast(eye, dir, RANGE, &Filter::ALL) {
+                Some((_, hit)) => (eye + dir * hit.t, Some(hit.normal)),
+                None => (eye + dir * RANGE, None),
+            };
+            self.fx.push(match from {
+                Some(from) => Fx::Tracer { from, to, weapon },
+                None => Fx::TracerOwn { to, weapon },
+            });
+            if let Some(normal) = impact {
+                self.fx.push(Fx::Impact { at: to, normal });
+            }
         }
     }
 
-    fn push_feed(&mut self, killer: u16, victim: u16, head: bool, own: u16) {
-        let line = FeedLine { at: self.time, killer: if killer == victim { String::new() } else { self.name_of(killer) }, victim: self.name_of(victim), head, mine: killer == own || victim == own, note: String::new() };
+    fn push_feed(&mut self, killer: u16, victim: u16, weapon: u8, head: bool, own: u16) {
+        let line = FeedLine { at: self.time, killer: if killer == victim { String::new() } else { self.name_of(killer) }, victim: self.name_of(victim), weapon, head, mine: killer == own || victim == own, note: String::new() };
         self.push_line(line);
     }
 
     fn push_note(&mut self, note: String) {
-        self.push_line(FeedLine { at: self.time, killer: String::new(), victim: String::new(), head: false, mine: false, note });
+        self.push_line(FeedLine { at: self.time, killer: String::new(), victim: String::new(), weapon: W_NONE, head: false, mine: false, note });
     }
 
     fn push_line(&mut self, line: FeedLine) {

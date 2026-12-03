@@ -3,22 +3,27 @@
 // deaths are kills plus falls; a player who joins a full room takes a bot's place, and the bot comes back when the
 // player leaves; a shot by hand: body and head damage, the end of a figure after enough hits, its return, the
 // protection after it; lag compensation in the room: a shot at where the target was ten ticks ago hits with that
-// view and misses without it.  Also the determinism line of --sums (map, rays, movement, match, networked session).
+// view and misses without it.  The weapons against second ways to compute them: the Streuer's pellets on a capsule, a
+// bot's hits on a player exactly a tenth of everybody else's, shells through the map (sphere tracing over every
+// triangle) and against moving capsules (small steps), a burst's damage against the formula written out.  Also the
+// determinism line of --sums (map, rays, movement, match, networked session).
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use game::net::input::NetInput;
-use game::net::quant::{angle_q, axis_q, pitch_q};
+use game::net::quant::{angle_q, axis_q, pitch_q, vec_f};
 use game::net::server::RoomSim;
+use game1_core::guns::{pellet_dir, Guns};
 use game1_core::map::{fnv, Map, FNV0};
 use game1_core::movement::{MoveState, Mover};
 use game1_core::rules::*;
+use game1_core::shell::{burst_points, first_hit, Shell, Target};
 use game1_core::sim::{Event, Match, MatchConfig};
 use physics::{Filter, Iso, Vec3};
 
-use crate::Ctx;
+use crate::{Ctx, Rng};
 
 const DT: f64 = 1.0 / RATE as f64;
 
@@ -66,6 +71,19 @@ pub fn sums(quick: bool) -> String {
     )
 }
 
+/// figure `id` at `at` with full health, unprotected, weapon w in hand and ready
+fn place_with(r: &mut Match, id: u16, at: Vec3, w: u8) {
+    if let Some(f) = r.figures_mut().get_mut(&id) {
+        f.state = MoveState::with(at, w);
+        f.safe_until = 0;
+        f.health = HEALTH;
+    }
+}
+
+fn place(r: &mut Match, id: u16, at: Vec3) {
+    place_with(r, id, at, W_SPARK)
+}
+
 fn input_at(yaw: f64, pitch: f64, buttons: u16) -> NetInput {
     NetInput { buttons, yaw: angle_q(yaw), pitch: pitch_q(pitch), ..NetInput::default() }
 }
@@ -81,21 +99,26 @@ pub fn run(c: &mut Ctx) {
     c.check(h2 == h3, || "the same match twice gave other bits".into());
     let st = m.stats();
     c.note(&format!(
-        "16 bots, {} s: {} shots, {} hits ({} heads), {} kills, {} falls, {} spawns, match={:016x}",
+        "16 bots, {} s: {} shots {:?}, {} hits ({} heads), {} kills {:?}, {} falls, {} by their own burst, {} bursts, {} spawns, match={:016x}",
         ticks / RATE,
         st.shots,
+        st.shots_by,
         st.hits,
         st.heads,
         st.kills,
+        st.kills_by,
         st.falls,
+        st.own,
+        st.bursts,
         st.spawns,
         h
     ));
+    c.check(st.shots_by.iter().all(|n| *n > 0) && st.own * 10 <= st.kills, || format!("the bots' weapons: {:?} shots, {:?} kills, {} ended by their own burst", st.shots_by, st.kills_by, st.own));
     c.check(m.figures().len() == 16, || format!("{} figures", m.figures().len()));
     c.check(st.shots > 100 && st.hits > 20 && st.kills > 3, || format!("too little fighting: {:?}", st));
     let deaths: i32 = m.figures().values().map(|f| f.deaths).sum();
     let kills: i32 = m.figures().values().map(|f| f.kills).sum();
-    c.check(deaths as u64 == st.kills + st.falls && kills as u64 == st.kills, || format!("deaths {} kills {} against {:?}", deaths, kills, st));
+    c.check(deaths as u64 == st.kills + st.falls + st.own && kills as u64 == st.kills, || format!("deaths {} kills {} against {:?}", deaths, kills, st));
     // every bot moved and shot
     let mut moved = alloc::collections::BTreeMap::new();
     let mut fired = alloc::collections::BTreeMap::new();
@@ -149,13 +172,6 @@ pub fn run(c: &mut Ctx) {
     let mut r = Match::new(MatchConfig::default(), map.clone());
     let a = r.join_player("A").unwrap_or(0);
     let b = r.join_player("B").unwrap_or(0);
-    let place = |r: &mut Match, id: u16, at: Vec3| {
-        if let Some(f) = r.figures_mut().get_mut(&id) {
-            f.state = MoveState::at(at);
-            f.safe_until = 0;
-            f.health = HEALTH;
-        }
-    };
     let pa = Vec3::new(-10.5, 0.0, 8.0);
     let pb = Vec3::new(-10.5, 0.0, 17.0);
     place(&mut r, a, pa);
@@ -176,13 +192,13 @@ pub fn run(c: &mut Ctx) {
     let (y1, p1) = aim(chest);
     tick += 1;
     r.step(tick, DT, &[(a, input_at(y1, p1, BTN_FIRE), true), (b, still, true)]);
-    c.check(r.figures()[&b].health == HEALTH - DAMAGE, || format!("a body hit left {} health", r.figures()[&b].health));
+    c.check(r.figures()[&b].health == HEALTH - 180, || format!("a body hit left {} health", r.figures()[&b].health));
     let (y2, p2) = aim(head);
-    for _ in 0..FIRE_TICKS {
+    for _ in 0..GUNS[0].fire_ticks {
         tick += 1;
         r.step(tick, DT, &[(a, input_at(y2, p2, BTN_FIRE), true), (b, still, true)]);
     }
-    c.check(r.figures()[&b].health == HEALTH - DAMAGE - HEAD_DAMAGE, || format!("a head shot left {} health", r.figures()[&b].health));
+    c.check(r.figures()[&b].health == HEALTH - 180 - 360, || format!("a head shot left {} health", r.figures()[&b].health));
     c.check(rules_hits(&r, a) == 2, || "the shooter's hit counter".into());
     // shoot until B is down
     let mut down_at = None;
@@ -207,7 +223,7 @@ pub fn run(c: &mut Ctx) {
         }
         let f = &r.figures()[&b];
         c.check(back == Some(RESPAWN_TICKS), || format!("back after {:?} ticks", back));
-        c.check(f.health == HEALTH && f.state.ammo() == MAGAZINE && (f.safe_until.wrapping_sub(tick) as i32) > 0, || "after coming back: health, magazine, protection".into());
+        c.check(f.health == HEALTH && f.state.guns() == Guns::full(W_SPARK) && (f.safe_until.wrapping_sub(tick) as i32) > 0, || "after coming back: health, magazine, protection".into());
     }
 
     // lag compensation: B runs along x; A shoots at where B was 10 ticks ago with that view (hit) and without (miss)
@@ -238,6 +254,359 @@ pub fn run(c: &mut Ctx) {
         }
     }
     c.check(results == [(2560, true), (0, false)], || format!("lag compensated shots (view, hit): {:?}", results));
+
+    weapons(c, &map);
+    shells(c, &map);
+    bursts(c, &map);
+}
+
+/// the distance from a point to an upright capsule's axis (half: from its centre to the middle of a cap)
+fn axis_distance(p: Vec3, centre: Vec3, half: f64) -> f64 {
+    let y = (p.y - centre.y).clamp(-half, half);
+    Vec3::new(p.x - centre.x, p.y - centre.y - y, p.z - centre.z).length()
+}
+
+/// does a ray come within r of a capsule's axis: the distance is convex along the ray, so a search by thirds finds its
+/// least value
+fn ray_meets(from: Vec3, dir: Vec3, centre: Vec3, half: f64, r: f64) -> bool {
+    let (mut a, mut b) = (0.0, RANGE);
+    for _ in 0..200 {
+        let (x, y) = (a + (b - a) / 3.0, b - (b - a) / 3.0);
+        if axis_distance(from + dir * x, centre, half) < axis_distance(from + dir * y, centre, half) { b = y } else { a = x }
+    }
+    axis_distance(from + dir * a, centre, half) <= r
+}
+
+/// one shot of weapon w by `a` (9 m north of `b`) at b's chest -> the health b lost, the Streuer's pellets that a second
+/// computation sees on its capsule, the ticks the shot took to reach it
+fn duel(r: &mut Match, tick: &mut u32, a: u16, b: u16, w: u8) -> (i32, i32, u32) {
+    let mover = Mover::default();
+    let others: Vec<u16> = r.figures().keys().copied().collect();
+    let still: Vec<(u16, NetInput, bool)> = others.iter().map(|id| (*id, NetInput::default(), true)).collect();
+    for (k, id) in others.iter().enumerate() {
+        place(r, *id, Vec3::new(20.0, 0.0, -15.0 + 3.0 * k as f64));
+    }
+    place_with(r, a, Vec3::new(-10.5, 0.0, 8.0), w);
+    place(r, b, Vec3::new(-10.5, 0.0, 17.0));
+    for _ in 0..20 {
+        *tick += 1;
+        r.step(*tick, DT, &still);
+    }
+    for id in [a, b] {
+        if let Some(f) = r.figures_mut().get_mut(&id) {
+            f.safe_until = 0;
+            f.health = HEALTH;
+        }
+    }
+    let eye = mover.eye(&r.figures()[&a].state);
+    let centre = mover.centre(&r.figures()[&b].state);
+    let d = centre - eye;
+    let i = input_at(crate::look_yaw(d.x, d.z), physics::math::atan2(d.y, Vec3::new(d.x, 0.0, d.z).length()), BTN_FIRE | want_weapon(w));
+    let with = |i: NetInput| -> Vec<(u16, NetInput, bool)> { still.iter().map(|s| if s.0 == a { (a, i, true) } else { *s }).collect() };
+    *tick += 1;
+    // (a bot's own thoughts are not asked: an input given for it comes first)
+    r.step(*tick, DT, &with(i));
+    let t0 = *tick;
+    let shots = r.figures()[&a].state.shots();
+    let half = 0.5 * mover.height(false) - mover.ctrl.params().radius;
+    let (yaw, pitch) = (game::net::quant::angle_f(i.yaw), game::net::quant::pitch_f(i.pitch));
+    let pellets = (0..PELLETS).filter(|k| ray_meets(eye, pellet_dir(yaw, pitch, shots, *k), centre, half, mover.ctrl.params().radius)).count() as i32;
+    for _ in 0..60 {
+        if r.figures()[&b].health != HEALTH {
+            break;
+        }
+        *tick += 1;
+        r.step(*tick, DT, &with(NetInput { buttons: want_weapon(w), ..i }));
+    }
+    (HEALTH - r.figures()[&b].health, pellets, *tick - t0)
+}
+
+/// every weapon's damage, from a bot or a player to a bot or a player
+fn weapons(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
+    let mut r = Match::new(MatchConfig { bots: 2, bot_fire: false, ..MatchConfig::default() }, map.clone());
+    let bots: Vec<u16> = r.figures().keys().copied().collect();
+    let p = [r.join_player("P").unwrap_or(0), r.join_player("Q").unwrap_or(0)];
+    c.check(bots.len() == 2 && p[0] != 0 && p[1] != 0, || "two bots and two players".into());
+    let mut tick = 100;
+    let mut line = String::new();
+    for w in 0..WEAPONS as u8 {
+        let (full, n, ticks) = duel(&mut r, &mut tick, p[0], p[1], w);
+        // tenths of a point, the numbers of docs/GAME1.md
+        let want = [180, 90 * n, 700, 700][w as usize];
+        c.check(full == want && n > 0, || format!("{}: a player took {} from a player, expected {} ({} pellets)", GUNS[w as usize].name, full, want, n));
+        let (bot, n2, _) = duel(&mut r, &mut tick, p[0], bots[0], w);
+        c.check(bot * n == full * n2 || w != W_SCATTER && bot == full, || format!("{}: a bot took {} from a player, a player {}", GUNS[w as usize].name, bot, full));
+        let (among, n3, _) = duel(&mut r, &mut tick, bots[0], bots[1], w);
+        c.check(if w == W_SCATTER { among == 90 * n3 } else { among == want }, || format!("{}: a bot took {} from a bot, expected all of it ({})", GUNS[w as usize].name, among, want));
+        let (tenth, n4, _) = duel(&mut r, &mut tick, bots[0], p[0], w);
+        c.check(if w == W_SCATTER { tenth == 9 * n4 } else { tenth * 10 == want } && tenth > 0, || format!("{}: a player took {} from a bot, expected a tenth of {}", GUNS[w as usize].name, tenth, want));
+        line += &format!(" {} {} ({} from a bot);", GUNS[w as usize].name, full, tenth);
+        if w == W_LAUNCHER {
+            // 9 m from eye to axis less the capsule's and the ball's radius at 25 m/s
+            let way = (9.0 - Mover::default().ctrl.params().radius - SHELL_RADIUS) / SHELL_SPEED * RATE as f64;
+            c.check((ticks as f64 - way).abs() <= 1.5, || format!("the shell took {} ticks, expected {:.1}", ticks, way));
+        } else {
+            c.check(ticks == 0, || format!("{}: the hit came {} ticks after the shot", GUNS[w as usize].name, ticks));
+        }
+    }
+    c.note(&format!("damage in tenths of a point, player to player and to bot, bot to bot alike:{}", line));
+    // the head: 36 and 140, the Streuer and the Werfer know none
+    for (w, g) in GUNS.iter().enumerate() {
+        let (body, head) = ([18, 9, 70, 70][w], [36, 9, 70, 140][w]);
+        c.check((g.damage, g.head) == (body, head), || format!("{}: {:?}", g.name, g));
+    }
+    let eye_to_head = {
+        let (a, b) = (p[0], p[1]);
+        duel(&mut r, &mut tick, a, b, W_RIFLE);
+        for _ in 0..GUNS[W_RIFLE as usize].fire_ticks {
+            tick += 1;
+            r.step(tick, DT, &[(a, NetInput::default(), true)]);
+        }
+        let mover = Mover::default();
+        let eye = mover.eye(&r.figures()[&a].state);
+        place(&mut r, b, Vec3::new(-10.5, 0.0, 17.0));
+        let d = r.figures()[&b].state.feet() + Vec3::new(0.0, 1.62, 0.0) - eye;
+        tick += 1;
+        let i = input_at(crate::look_yaw(d.x, d.z), physics::math::atan2(d.y, Vec3::new(d.x, 0.0, d.z).length()), BTN_FIRE);
+        r.step(tick, DT, &[(a, i, true), (b, NetInput::default(), true)]);
+        r.figures()[&b].state.dead() && r.figures()[&b].killed_by_head && r.figures()[&b].killer == a
+    };
+    c.check(eye_to_head, || "a head shot with the Praezisionsgewehr does not end a figure".into());
+    // the one that came back holds the weapon it held, full, and its counter of shots went on
+    let shots = r.figures()[&p[0]].state.shots();
+    let at = r.figures()[&p[0]].state.feet();
+    place_with(&mut r, p[0], at - Vec3::new(0.0, 100.0, 0.0), W_RIFLE);
+    if let Some(f) = r.figures_mut().get_mut(&p[0]) {
+        let mut g = f.state.guns();
+        g.shots = shots;
+        g.put(&mut f.state);
+    }
+    r.set_record(true);
+    for _ in 0..RESPAWN_TICKS + 2 {
+        tick += 1;
+        r.step(tick, DT, &[(p[0], NetInput::default(), true)]);
+    }
+    let g = r.figures()[&p[0]].state.guns();
+    c.check(g == Guns { shots, ..Guns::full(W_RIFLE) }, || format!("after coming back: {:?}", g));
+    let fell = r.take_events().iter().any(|e| matches!(e, Event::Kill { killer, victim, weapon: W_NONE, .. } if killer == victim && *victim == p[0]));
+    c.check(fell, || "a fall is no kill without a weapon".into());
+    // a burst at one's own feet: half of it, no hit for the shooter
+    let hits = r.stats().hits;
+    place_with(&mut r, p[0], Vec3::new(-10.5, 0.0, 8.0), W_LAUNCHER);
+    let mut burst = None;
+    for k in 0..40 {
+        tick += 1;
+        let b = if k == 20 { BTN_FIRE } else { 0 };
+        r.step(tick, DT, &[(p[0], input_at(0.0, -1.5, b), true)]);
+        for e in r.take_events() {
+            if let Event::Burst { at, .. } = e {
+                burst = Some(at);
+            }
+        }
+    }
+    let f = &r.figures()[&p[0]];
+    let mover = Mover::default();
+    let half = 0.5 * mover.height(false) - mover.ctrl.params().radius;
+    let want = burst.map(|at| 5 * ((60.0 * (1.0 - (axis_distance(at, mover.centre(&f.state), half) - mover.ctrl.params().radius).max(0.0) / 3.0) + 0.5) as i32));
+    c.check(Some(HEALTH - f.health) == want && f.health < HEALTH && r.stats().hits == hits, || format!("a burst at one's own feet took {}, expected {:?}; hits {} -> {}", HEALTH - f.health, want, hits, r.stats().hits));
+}
+
+/// the squared distance from p to a triangle (Ericson's regions written as the nearest of face, edges and corners)
+fn triangle_distance(p: Vec3, t: &[Vec3; 3]) -> f64 {
+    let (u, v) = (t[1] - t[0], t[2] - t[0]);
+    let n = u.cross(v);
+    let nn = n.length_sq();
+    let mut best = f64::INFINITY;
+    if nn > 0.0 {
+        let w = p - t[0];
+        let (a, b) = (w.cross(v).dot(n) / nn, u.cross(w).dot(n) / nn);
+        if a >= 0.0 && b >= 0.0 && a + b <= 1.0 {
+            let h = w.dot(n);
+            best = h * h / nn;
+        }
+    }
+    for k in 0..3 {
+        let (a, e) = (t[k], t[(k + 1) % 3] - t[k]);
+        let s = if e.length_sq() > 0.0 { ((p - a).dot(e) / e.length_sq()).clamp(0.0, 1.0) } else { 0.0 };
+        best = best.min((p - a - e * s).length_sq());
+    }
+    best
+}
+
+/// every triangle the map collides with
+fn soup(map: &Map) -> Vec<[Vec3; 3]> {
+    let (p, i) = map.data.collision_soup();
+    let v = |k: u32| Vec3::new(p[k as usize][0] as f64, p[k as usize][1] as f64, p[k as usize][2] as f64);
+    i.chunks(3).map(|t| [v(t[0]), v(t[1]), v(t[2])]).collect()
+}
+
+/// shells against references without lib/physics: through the map, and against capsules that move through the tick
+fn shells(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
+    let tris = soup(map);
+    let mut rng = Rng::new(91);
+    let mover = Mover::default();
+    let (mut worst, mut met, mut free) = (0.0f64, 0, 0);
+    // through the map: sphere tracing, a step as long as the nearest triangle is away
+    for k in 0..c.n(300).max(60) {
+        let s = &map.spawns[rng.below(map.spawns.len())];
+        let eye = s.feet + Vec3::new(rng.range(-0.3, 0.3), 1.65, rng.range(-0.3, 0.3));
+        let (yaw, pitch) = (angle_q(rng.range(-3.1, 3.1)), pitch_q(rng.range(-0.5, 0.35)));
+        let mut sh = Shell::launch(1, 7, eye, yaw, pitch);
+        if k % 4 == 3 {
+            // (ten times as fast: 4 m a tick, the walls are thinner)
+            sh.vel = sh.vel.map(|v| v * 10);
+        }
+        let start = vec_f(sh.pos);
+        let vel = vec_f(sh.vel);
+        let dir = vel * (1.0 / vel.length());
+        let ticks = 80;
+        let reach = vel.length() * ticks as f64 * DT;
+        let mut t = 0.0;
+        let mut want = None;
+        while t < reach {
+            let d = tris.iter().map(|x| triangle_distance(start + dir * t, x)).fold(f64::INFINITY, f64::min);
+            let gap = physics::math::sqrt(d) - SHELL_RADIUS;
+            if gap < 1e-5 {
+                want = Some(t);
+                break;
+            }
+            t += gap;
+        }
+        let mut got = None;
+        for age in 1..=ticks {
+            let (a, b) = (vec_f(sh.place(age - 1)), vec_f(sh.place(age)));
+            if let Some((f, None)) = first_hit(&map.world, a, b, 1, &[]) {
+                got = Some((a + (b - a) * f - start).length());
+                break;
+            }
+        }
+        // (the grid bends the way by half a millimetre at each tick: along a wall at a glancing angle that is centimetres)
+        match (got, want) {
+            (Some(g), Some(w)) => {
+                met += 1;
+                worst = worst.max((g - w).abs());
+                c.check((g - w).abs() < 0.12, || format!("a shell from {:?} along {:?} met the map after {:.4} m, the reference {:.4}", start, dir, g, w));
+            }
+            (None, None) => free += 1,
+            (g, w) => {
+                let end = g.or(w).unwrap_or(0.0);
+                c.check(end > reach - 0.3, || format!("a shell from {:?} along {:?}: {:?} against {:?} of {:.1} m", start, dir, g, w, reach));
+            }
+        }
+    }
+    c.note(&format!("shells through the map: {} met it where sphere tracing over {} triangles does (within {:.1} mm), {} flew free", met, tris.len(), worst * 1000.0, free));
+    // against capsules moving through a tick: 2000 small steps of both
+    let empty = physics::World::new();
+    let (r, half) = (mover.ctrl.params().radius, 0.5 * mover.height(false) - mover.ctrl.params().radius);
+    let (mut hits, mut misses, mut worst) = (0, 0, 0.0f64);
+    for _ in 0..c.n(4000) {
+        let a = Vec3::new(rng.range(-5.0, 5.0), rng.range(0.0, 2.0), rng.range(-5.0, 5.0));
+        let way = Vec3::new(rng.range(-1.0, 1.0), rng.range(-0.4, 0.4), rng.range(-1.0, 1.0)).normalize_or_zero() * rng.range(0.2, 3.0);
+        let targets: Vec<Target> = (1..=3u16)
+            .map(|id| {
+                let from = a + way * rng.range(0.0, 1.0) + Vec3::new(rng.range(-0.9, 0.9), rng.range(-1.2, 1.2), rng.range(-0.9, 0.9));
+                Target { id, shape: mover.shape(false), from, to: from + Vec3::new(rng.range(-0.3, 0.3), rng.range(-0.2, 0.2), rng.range(-0.3, 0.3)) }
+            })
+            .collect();
+        let gap = |t: f64, x: &Target| axis_distance(a + way * t, x.from + (x.to - x.from) * t, half) - r - SHELL_RADIUS;
+        // (a figure already around the shell at the tick's start: only its way inwards counts, not this test's)
+        if targets.iter().any(|x| gap(0.0, x) < 0.01) {
+            continue;
+        }
+        const N: usize = 2000;
+        let mut want = None;
+        'steps: for k in 1..=N {
+            for x in &targets {
+                if gap(k as f64 / N as f64, x) <= 0.0 {
+                    want = Some((k as f64 / N as f64, x.id));
+                    break 'steps;
+                }
+            }
+        }
+        let got = first_hit(&empty, a, a + way, 9, &targets);
+        let closest = targets.iter().map(|x| (0..=N).map(|k| gap(k as f64 / N as f64, x)).fold(f64::INFINITY, f64::min)).fold(f64::INFINITY, f64::min);
+        match (got, want) {
+            (Some((t, Some(id))), Some((w, wid))) => {
+                hits += 1;
+                worst = worst.max((t - w).abs());
+                // (two met within a step: either; a glancing touch lasts some steps)
+                c.check((t - w).abs() < 0.02 && (id == wid || (t - w).abs() < 0.001), || format!("a shell met {} at {:.5}, the reference {} at {:.5}", id, t, wid, w));
+            }
+            (None, None) => misses += 1,
+            (g, w) => {
+                c.check(closest.abs() < 1e-4, || format!("a shell against moving capsules: {:?}, the reference {:?} (the nearest pass {:.6} m)", g, w, closest));
+            }
+        }
+        // its own shooter is never in its way
+        if let Some((_, Some(id))) = got {
+            let without = first_hit(&empty, a, a + way, id, &targets);
+            c.check(without.is_none_or(|x| x.1 != Some(id)), || "a shell met its own shooter".into());
+        }
+    }
+    c.check(hits > 100 && misses > 100, || format!("{} hits and {} misses of moving capsules", hits, misses));
+    c.note(&format!("shells against three moving capsules: {} hits and {} misses as in 2000 small steps (within {:.5} of the tick)", hits, misses, worst));
+    // the entity there and back, and a place in whole numbers: the same as the exact one rounded
+    for _ in 0..c.n(2000) {
+        let s = Shell { owner: 1 + rng.below(255) as u16, born: rng.next_u64() as u32, pos: [0; 3].map(|_| rng.below(80_000) as i32 - 40_000), vel: [0; 3].map(|_| rng.below(51_201) as i32 - 25_600), burst: rng.f() < 0.5 };
+        let age = rng.below(241) as u32;
+        let p = s.place(age);
+        let near = (0..3).all(|k| (p[k] as f64 - s.pos[k] as f64 - s.vel[k] as f64 * age as f64 / 60.0).abs() <= 0.5 + 1e-9);
+        if !c.check(Shell::of(&s.state()) == Some(s) && near && (s.at(age as f64) - vec_f(p)).length() < 1e-3, || format!("{:?}: {:?} after {} ticks, {:?}", s, p, age, Shell::of(&s.state()))) {
+            break;
+        }
+    }
+}
+
+/// a burst's points against the formula written out, with lines of sight over every triangle
+fn bursts(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
+    let tris = soup(map);
+    let mover = Mover::default();
+    let mut rng = Rng::new(92);
+    // Moeller and Trumbore's test of a segment against a triangle
+    let blocked = |a: Vec3, b: Vec3| {
+        let d = b - a;
+        tris.iter().any(|t| {
+            let (e1, e2) = (t[1] - t[0], t[2] - t[0]);
+            let p = d.cross(e2);
+            let det = e1.dot(p);
+            if det.abs() < 1e-12 {
+                return false;
+            }
+            let s = a - t[0];
+            let u = s.dot(p) / det;
+            let q = s.cross(e1);
+            let v = d.dot(q) / det;
+            let w = e2.dot(q) / det;
+            u >= 0.0 && v >= 0.0 && u + v <= 1.0 && w > 0.0 && w < 1.0
+        })
+    };
+    let (mut hurt, mut far, mut hidden, mut most) = (0, 0, 0, 0);
+    for _ in 0..c.n(4000) {
+        let p = map.points[rng.below(map.points.len())];
+        let crouched = rng.f() < 0.3;
+        let centre = p + Vec3::new(0.0, 0.5 * mover.height(crouched), 0.0);
+        let at = centre + Vec3::new(rng.range(-3.6, 3.6), rng.range(-0.8, 2.4), rng.range(-3.6, 3.6));
+        let (r, half) = (mover.ctrl.params().radius, 0.5 * mover.height(crouched) - mover.ctrl.params().radius);
+        let d = (axis_distance(at, centre, half) - r).max(0.0);
+        let points = if d >= 3.0 { 0 } else { (60.0 * (1.0 - d / 3.0) + 0.5) as i32 };
+        let seen = [0.0, half, -half].iter().any(|y| !blocked(at, centre + Vec3::new(0.0, *y, 0.0)));
+        let want = if seen { points } else { 0 };
+        let got = burst_points(map, &mover, at, crouched, centre);
+        // (the rounding of exactly half a point may go either way)
+        let exact = 60.0 * (1.0 - d / 3.0);
+        let edge = (exact - exact as i32 as f64 - 0.5).abs() < 1e-9;
+        c.check(got == want || (edge && (got - want).abs() <= 1), || format!("a burst {:.3} m from a capsule (seen {}): {} points, expected {}", d, seen, got, want));
+        most = most.max(got);
+        if points == 0 {
+            far += 1;
+        } else if !seen {
+            hidden += 1;
+        } else {
+            hurt += 1;
+        }
+    }
+    c.check(hurt > 100 && far > 100 && hidden > 20 && most <= 60 && most > 50, || format!("bursts: {} hurt, {} too far, {} behind the map, {} points at most", hurt, far, hidden, most));
+    c.note(&format!("bursts against the formula: {} hurt, {} too far, {} behind the map", hurt, far, hidden));
 }
 
 fn rules_hits(r: &Match, id: u16) -> u8 {

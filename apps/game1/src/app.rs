@@ -20,7 +20,7 @@ use game::input::{Input, MouseSettings};
 use game::net::client::Phase;
 use game::Vec3;
 use game1_core::map::Map;
-use game1_core::rules::{GAME_NAME, HEALTH, MAGAZINE, WS_PATH};
+use game1_core::rules::{gun_of, GAME_NAME, HEALTH, HEALTH_UNIT, WEAPONS, WS_PATH, W_NONE};
 use ui::*;
 
 use crate::play::{Controls, Play};
@@ -327,6 +327,22 @@ fn text_w(s: &str, px: i32) -> i32 {
 }
 
 impl Game1 {
+    /// over the ammunition: the weapon's name, above it the four by their keys (the one in hand bright, an empty one red)
+    fn hud_weapons(ui: &mut Ui, hud: &crate::play::Hud, right: i32, bottom: i32, k: f64) {
+        let s = |v: f64| (v * k) as i32;
+        let name = gun_of(hud.weapon).name;
+        text(ui, right - text_w(name, s(14.0)), bottom, name, s(14.0), true, 0xFFFF_E080);
+        for i in 0..WEAPONS {
+            let held = i == hud.weapon as usize;
+            let (x, y, a) = (right - s(26.0) * (WEAPONS - i) as i32 + s(4.0), bottom - s(44.0), s(22.0));
+            ui.draw_color(if held { 0xC0FF_E080 } else { 0x7010_1418 });
+            ui.draw_rrect(x, y, a, a, s(5.0));
+            let c = if hud.rounds[i] == 0 { 0xFFFF_5040 } else if held { 0xFF10_1418 } else { 0xC0FF_FFFF };
+            ui.draw_color(c);
+            ui.draw_text(x + s(7.0), y + s(17.0), &format!("{}", i + 1), ((s(15.0) as u32) << 16) | FONT_BOLD);
+        }
+    }
+
     fn hud(&self, ui: &mut Ui, w: i32, h: i32, scores: bool) {
         let Some(p) = &self.play else { return };
         let k = (h as f64 / 900.0).clamp(0.7, 2.0);
@@ -382,16 +398,19 @@ impl Game1 {
         }
         // health (bottom left) and ammo (bottom right)
         let pad = s(28.0);
-        let hp = hud.health.clamp(0, HEALTH);
+        let full = HEALTH / HEALTH_UNIT;
+        let hp = hud.health.clamp(0, full);
         let bar_w = s(220.0);
         ui.draw_color(0x8010_1418);
         ui.draw_rrect(pad, h - pad - s(20.0), bar_w, s(20.0), s(6.0));
         ui.draw_color(if hp > 30 { 0xFF4C_D964 } else { 0xFFFF_5040 });
-        ui.draw_rrect(pad, h - pad - s(20.0), bar_w * hp / HEALTH, s(20.0), s(6.0));
+        ui.draw_rrect(pad, h - pad - s(20.0), bar_w * hp / full, s(20.0), s(6.0));
         text(ui, pad, h - pad - s(30.0), &format!("{}", hp), s(34.0), true, 0xFFFF_FFFF);
-        let ammo = if hud.reloading { String::from("lädt …") } else { format!("{} / {}", hud.ammo, MAGAZINE) };
-        let col = if hud.ammo <= 4 && !hud.reloading { 0xFFFF_7050 } else { 0xFFFF_FFFF };
+        let (gun, rounds) = (gun_of(hud.weapon), hud.rounds[hud.weapon as usize & 3]);
+        let ammo = if hud.reloading { String::from("lädt …") } else { format!("{} / {}", rounds, gun.magazine) };
+        let col = if rounds * 5 <= gun.magazine && !hud.reloading { 0xFFFF_7050 } else { 0xFFFF_FFFF };
         text(ui, w - pad - text_w(&ammo, s(34.0)), h - pad, &ammo, s(34.0), true, col);
+        Game1::hud_weapons(ui, hud, w - pad, h - pad - s(40.0), k);
         if hud.protected {
             text(ui, cx - s(70.0), h - pad, "geschützt", s(18.0), false, 0xFFA0_E0FF);
         }
@@ -404,7 +423,8 @@ impl Game1 {
         }
         let mut y = pad + s(10.0);
         for l in &hud.feed {
-            let line = if !l.note.is_empty() { l.note.clone() } else if l.killer.is_empty() { format!("{} ist abgestürzt", l.victim) } else if l.head { format!("{}  ⊗ Kopf  {}", l.killer, l.victim) } else { format!("{}  ⊗  {}", l.killer, l.victim) };
+            let gun = gun_of(l.weapon).name;
+            let line = if !l.note.is_empty() { l.note.clone() } else if l.killer.is_empty() && l.weapon == W_NONE { format!("{} ist abgestürzt", l.victim) } else if l.killer.is_empty() { format!("{} hat sich selbst erwischt ({})", l.victim, gun) } else if l.head { format!("{}  ⊗ {}, Kopf  {}", l.killer, gun, l.victim) } else { format!("{}  ⊗ {}  {}", l.killer, gun, l.victim) };
             let px = s(16.0);
             let tw = text_w(&line, px);
             ui.draw_color(if l.mine { 0x90A0_3010 } else { 0x7010_1418 });
@@ -455,6 +475,7 @@ impl App for Game1 {
         }
         if in_room && !menu {
             self.input.buttons(inp.pressed, inp.released);
+            self.input.wheel(inp.wheel_y as f64 / 120.0);
         }
         let (dx, dy) = ui.pointer_motion();
         self.input.motion(dx, dy);
