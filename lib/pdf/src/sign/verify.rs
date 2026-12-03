@@ -22,15 +22,19 @@
 //                signature and ESS, its chain to the anchors (Usage::TimeStamp); a time after
 //                the check's time (and CLOCK_SKEW) is not trusted, nor one of a TSA whose
 //                certificate or a CA on its path was revoked by then (with
-//                Trust::require_revocation: without a Good answer about each)
+//                Trust::require_revocation: without an answer about each for that time).  One
+//                not trusted (Timestamp::trust an Err) gives no time: the signature is checked
+//                at Trust::now and may still be Valid; who needs the time proven checks
+//                Timestamp::trust
 //   chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
 //                else at Trust::now; no path to an anchor: Unknown
 //   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
 //                Trust::ocsp about the signer, its issuer that of the path, checked with
 //                x509::ocsp::check: revoked (the earliest time any says) before that time:
-//                Invalid; none: reported (Unknown with Trust::require_revocation); CRLs are
+//                Invalid; none: reported (Unknown with Trust::require_revocation, which
+//                takes a Good answer or a revocation after that time as one); CRLs are
 //                reported, not checked.  The CAs between it and the anchor alike (revoked:
-//                Invalid, whatever the signer's answer; Trust::require_revocation wants a Good
+//                Invalid, whatever the signer's answer; Trust::require_revocation wants an
 //                answer for each).  A document time stamp's TSA and its CAs alike
 //   changes      the revision it signs against the document now (diff.rs); a change above what
 //                the document's certification allows (approval signatures without one: 3,
@@ -136,8 +140,11 @@ pub struct Timestamp {
     /// Unix seconds
     pub time: i64,
     pub tsa: Cert,
-    /// whether the TSA's chain reaches an anchor, and the time lies at most CLOCK_SKEW after
-    /// the time of the check
+    /// whether the time is proven: the TSA's chain reaches an anchor, the time lies at most
+    /// CLOCK_SKEW after the time of the check, and (a signature time stamp's) the TSA and the
+    /// CAs on its path were not revoked by then (Trust::require_revocation: an answer about
+    /// each).  An Err leaves the signature checked at Trust::now, which may still be Valid:
+    /// who needs a proven time checks this
     pub trust: Result<(), String>,
 }
 
@@ -492,16 +499,25 @@ fn revocation_of(cert: &Cert, issuer: &Cert, ocsps: &[Vec<u8>], now: i64, at: i6
     }
 }
 
+/// whether what was learned says a certificate was not revoked at `at`: a Good answer, or a
+/// revocation after `at` (an answer about that time too, whatever Good answers there are)
+fn answered(r: Revocation, at: i64) -> bool {
+    match r {
+        Revocation::Good(_) => true,
+        Revocation::Revoked(t) => t > at,
+        _ => false,
+    }
+}
+
 /// the CAs of a path below its anchor (path[1..], not the last), each against its issuer on
 /// the path: why one was revoked at `at` or before (None: none was), and whether every one has
-/// a Good answer
+/// an answer about `at` (answered)
 fn path_revocation(path: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64) -> (Option<String>, bool) {
     let mut all_good = true;
     for w in path.windows(2).skip(1) {
         match revocation_of(&w[0], &w[1], ocsps, now, at) {
             Revocation::Revoked(t) if t <= at => return (Some(format!("the certificate of the CA {} on its path was revoked by then", w[0].subject_cn)), false),
-            Revocation::Good(_) => {}
-            _ => all_good = false,
+            r => all_good &= answered(r, at),
         }
     }
     (None, all_good)
@@ -509,7 +525,7 @@ fn path_revocation(path: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64) -> (Opti
 
 /// whether a signature time stamp's TSA may give its time, as far as revocation goes: its
 /// certificate and the CAs on its path not revoked by `at` (its time), and with
-/// `require` (Trust::require_revocation) a Good answer about each of them
+/// `require` (Trust::require_revocation) an answer about each of them for that time (answered)
 fn tsa_revocation(path: &[Cert], tsa: &Cert, known: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64, require: bool) -> Result<(), String> {
     let r = issuer_of(path, tsa, known).map_or(Revocation::Unknown, |i| revocation_of(tsa, &i, ocsps, now, at));
     if matches!(r, Revocation::Revoked(t) if t <= at) {
@@ -519,7 +535,7 @@ fn tsa_revocation(path: &[Cert], tsa: &Cert, known: &[Cert], ocsps: &[Vec<u8>], 
     if let Some(why) = ca_revoked {
         return Err(why);
     }
-    if require && !(matches!(r, Revocation::Good(_)) && cas_good) {
+    if require && !(answered(r, at) && cas_good) {
         return Err(String::from("no revocation information about its TSA's certificate or a CA on its path"));
     }
     Ok(())
@@ -740,7 +756,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
     if let Err(e) = &check.chain {
         return Status::Unknown(format!("its certificate: {e}"));
     }
-    if trust.require_revocation && !(matches!(check.revocation, Revocation::Good(_)) && cas_good) {
+    if trust.require_revocation && !(answered(check.revocation, at) && cas_good) {
         return Status::Unknown(String::from("no revocation information about its certificate or a CA on its path"));
     }
     Status::Valid
@@ -786,7 +802,7 @@ fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust
     if let Err(e) = trusted {
         return Status::Unknown(format!("its TSA: {e}"));
     }
-    if trust.require_revocation && !(matches!(check.revocation, Revocation::Good(_)) && cas_good) {
+    if trust.require_revocation && !(answered(check.revocation, at) && cas_good) {
         return Status::Unknown(String::from("no revocation information about its TSA's certificate or a CA on its path"));
     }
     Status::Valid

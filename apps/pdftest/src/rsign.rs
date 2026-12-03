@@ -1095,17 +1095,39 @@ fn review4(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
     t.check("review 4: a nonce answered as a negative INTEGER of its bytes: refused", flipped.get() && refused);
 
     // a signer expired since, a time stamp of a TSA revoked before it stamped: its time is no
-    // proof, the signature is judged now; revoked after it stamped, the time holds
+    // proof, the signature is judged now; revoked after it stamped, the time holds (with
+    // revocation information required too: a revocation after it is an answer about then)
     let k = ec(40);
     let short = cert(&k, "short-lived 4", 40, Some((&p.ca, &p.ca_key)), false, &[eku(DOC_SIGNING, false)], NOW - 3600, NOW + 3600);
     let tsa = p.tsa_at(NOW + 30);
     let o = SignOptions { timestamp: Some(&tsa), ..opts("sig") };
-    let signed = KeySigner::new(k, short, vec![p.ca.clone()]).map_err(|e| format!("{e}")).and_then(|sk| sign_bytes(form, &sk, &o, |_| Ok(())));
-    if let Some(b) = t.ok("review 4: a short-lived signer with a time stamp", signed) {
+    let signed = KeySigner::new(k, short.clone(), vec![p.ca.clone()]).map_err(|e| format!("{e}")).and_then(|sk| sign_bytes(form, &sk, &o, |_| Ok(())));
+    let checked_at = NOW + 30 * 86_400;
+    // an OCSP answer of the CA about `c`, current at the time of the check, its thisUpdate not
+    // before what it says; only one that ocsp::check takes as it says
+    let answer = |c: &Cert, status: OcspStatus| -> Option<Vec<u8>> {
+        let since = match status {
+            OcspStatus::Revoked { time, .. } => time.max(NOW),
+            _ => NOW,
+        } + 20;
+        let o = ResponseBuilder { status, this_update: since, produced_at: since, next_update: Some(NOW + 60 * 86_400), ..ResponseBuilder::good(NOW) }.sign(c, &p.ca, None, &p.ca_key)?;
+        (x509::ocsp::check(&o, c, &p.ca, checked_at).ok()?.status == status).then_some(o)
+    };
+    let before = answer(&p.tsa, OcspStatus::Revoked { time: NOW - 100, reason: None });
+    let after = answer(&p.tsa, OcspStatus::Revoked { time: NOW + 1000, reason: None });
+    let signer_good = answer(&short, OcspStatus::Good);
+    t.check("review 4: the OCSP answers (the TSA revoked before and after it stamped, the signer good) taken as they say", before.is_some() && after.is_some() && signer_good.is_some());
+    if let (Some(b), Some(before), Some(after), Some(signer_good)) = (t.ok("review 4: a short-lived signer with a time stamp", signed), before, after, signer_good) {
         let anchors = p.trust();
-        let tsa_revoked = |at: i64| ResponseBuilder { status: OcspStatus::Revoked { time: at, reason: None }, ..ResponseBuilder::good(NOW + 20) }.sign(&p.tsa, &p.ca, None, &p.ca_key).unwrap_or_default();
-        for (name, ocsps, want, ts_ok) in [("revoked before it stamped", vec![tsa_revoked(NOW - 100)], "unknown", false), ("revoked after it stamped", vec![tsa_revoked(NOW + 1000)], "valid", true), ("no answer", Vec::new(), "valid", true)] {
-            let r = open(&b).map(|d| sign::verify(&d, &Trust { anchors: &anchors, ocsp: &ocsps, now: Some(NOW + 30 * 86_400), ..Trust::default() }).signatures.into_iter().next()).ok().flatten();
+        let cases = [
+            ("revoked before it stamped", vec![before], false, "unknown", false),
+            ("revoked after it stamped", vec![after.clone()], false, "valid", true),
+            ("no answer", Vec::new(), false, "valid", true),
+            ("revoked after it stamped, required", vec![after, signer_good.clone()], true, "valid", true),
+            ("no answer, required", vec![signer_good], true, "unknown", false),
+        ];
+        for (name, ocsps, require, want, ts_ok) in cases {
+            let r = open(&b).map(|d| sign::verify(&d, &Trust { anchors: &anchors, ocsp: &ocsps, now: Some(checked_at), require_revocation: require, ..Trust::default() }).signatures.into_iter().next()).ok().flatten();
             t.eq(&format!("review 4: an expired signer, its TSA {name}"), r.as_ref().map(verdict), Some(want));
             t.eq(&format!("review 4: an expired signer, its TSA {name}: the time stamp trusted"), r.as_ref().and_then(|s| s.timestamp.as_ref()).map(|ts| ts.trust.is_ok()), Some(ts_ok));
         }
@@ -1123,6 +1145,63 @@ fn review4(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
             t.eq(&format!("review 4: required, {name} an answer about the TSA: the signature"), r.as_ref().map(verdict), Some("valid"));
         }
     }
+
+    // a document time stamp whose widget is a field of /T alone, its /FT and /V from its parent:
+    // a DSS update (allowed under DocMDP 1), not a signature widget
+    let sig_of = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().find(|s| s.field == "sig"));
+    let certified = sign_bytes(form, s, &SignOptions { certify: Some(Mdp::NoChanges), ..opts("sig") }, |_| Ok(()));
+    let stamped = certified.and_then(|x| {
+        update(&x, |u| {
+            let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+            let mut v = Dict::new();
+            v.insert("Type", Object::name("DocTimeStamp"));
+            v.insert("SubFilter", Object::name("ETSI.RFC3161"));
+            let vr = u.add(Object::Dict(v))?;
+            let mut parent = Dict::new();
+            parent.insert("FT", Object::name("Sig"));
+            parent.insert("T", Object::String(b"stempel".to_vec()));
+            parent.insert("V", Object::Ref(vr));
+            let pr = u.add(Object::Dict(parent.clone()))?;
+            let mut w = Dict::new();
+            w.insert("Type", Object::name("Annot"));
+            w.insert("Subtype", Object::name("Widget"));
+            w.insert("T", Object::String(b"w".to_vec()));
+            w.insert("Rect", Object::Array(vec![Object::Int(0); 4]));
+            w.insert("P", Object::Ref(page));
+            w.insert("Parent", Object::Ref(pr));
+            let wr = u.add(Object::Dict(w))?;
+            parent.insert("Kids", Object::Array(vec![Object::Ref(wr)]));
+            u.set(pr, Object::Dict(parent))?;
+            add_field_first(u, pr)?;
+            let mut pd = dict_of(u, page);
+            let mut annots = match pd.get("Annots").map(|o| u.resolve(o)) {
+                Some(Object::Array(a)) => a,
+                _ => Vec::new(),
+            };
+            annots.push(Object::Ref(wr));
+            pd.insert("Annots", Object::Array(annots));
+            u.set(page, Object::Dict(pd))
+        })
+    });
+    let r = stamped.and_then(|x| sig_of(&x)).ok().flatten();
+    t.eq(&format!("review 4: a document time stamp whose widget inherits /FT and /V, under DocMDP 1 ({:?})", r.as_ref().map(|s| &s.changes)), r.as_ref().map(verdict), Some("valid"));
+
+    // a new text field whose value is a /DocTimeStamp dictionary: a new field, not a DSS update
+    let fake = sign_bytes(form, s, &opts("sig"), |_| Ok(())).and_then(|x| {
+        update(&x, |u| {
+            let mut v = Dict::new();
+            v.insert("Type", Object::name("DocTimeStamp"));
+            let vr = u.add(Object::Dict(v))?;
+            let mut f = Dict::new();
+            f.insert("FT", Object::name("Tx"));
+            f.insert("T", Object::String(b"falsch".to_vec()));
+            f.insert("V", Object::Ref(vr));
+            let fr = u.add(Object::Dict(f))?;
+            add_field_first(u, fr)
+        })
+    });
+    let r = fake.and_then(|x| sig_of(&x)).ok().flatten();
+    t.check(&format!("review 4: a text field of a /DocTimeStamp value added: invalid, a new field ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Invalid(w) if w.contains("a new field falsch"))));
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make

@@ -45251,9 +45251,10 @@ its certificate are paired by localKeyId, else by the public key.  The old schem
 itself (3DES, RC2: `openssl pkcs12 -legacy`, older Windows exports) are refused with an error
 that says so; `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`
 converts such a file.  At most 2 000 000 iterations are taken, 8 000 000 for all the key
-derivations of a file together (a file asking for more would keep a program busy; what its
-encrypted contents ask is counted before the first), 16 MiB, 256 bags, 4 private keys (the
-first with a certificate is taken; a kind not supported is passed over).  A file without a
+derivations of a file together (a file asking for more would keep a program busy): the
+MAC's first, then what its encrypted contents ask, all counted before the first of them is
+derived, then the shrouded keys'; 16 MiB, 256 bags, 4 private keys (the first with a
+certificate is taken; a kind not supported is passed over).  A file without a
 MAC is read, and says so (`authenticated` false): nothing protects its certificates then.
 
 Written: the key in a shrouded key bag (PBES2: PBKDF2-HMAC-SHA-256, AES-256-CBC), the
@@ -71655,15 +71656,19 @@ signature, in this order (the first failure decides):
                signature and ESS, its chain to the anchors (Usage::TimeStamp); a time after
                the check's time (and CLOCK_SKEW) is not trusted, nor one of a TSA whose
                certificate or a CA on its path was revoked by then (with
-               Trust::require_revocation: without a Good answer about each)
+               Trust::require_revocation: without an answer about each for that time).  One
+               not trusted (Timestamp::trust an Err) gives no time: the signature is checked
+               at Trust::now and may still be Valid; who needs the time proven checks
+               Timestamp::trust
   chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
                else at Trust::now; no path to an anchor: Unknown
   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
                Trust::ocsp about the signer, its issuer that of the path, checked with
                x509::ocsp::check: revoked (the earliest time any says) before that time:
-               Invalid; none: reported (Unknown with Trust::require_revocation); CRLs are
+               Invalid; none: reported (Unknown with Trust::require_revocation, which
+               takes a Good answer or a revocation after that time as one); CRLs are
                reported, not checked.  The CAs between it and the anchor alike (revoked:
-               Invalid, whatever the signer's answer; Trust::require_revocation wants a Good
+               Invalid, whatever the signer's answer; Trust::require_revocation wants an
                answer for each).  A document time stamp's TSA and its CAs alike
   changes      the revision it signs against the document now (diff.rs); a change above what
                the document's certification allows (approval signatures without one: 3,
@@ -71724,8 +71729,11 @@ CLOCK_SKEW: i64 = 300
   a time stamp checked
   - `time: i64` -- Unix seconds
   - `tsa: Cert`
-  - `trust: Result<(), String>` -- whether the TSA's chain reaches an anchor, and the time lies at most CLOCK_SKEW after
-    the time of the check
+  - `trust: Result<(), String>` -- whether the time is proven: the TSA's chain reaches an anchor, the time lies at most
+    CLOCK_SKEW after the time of the check, and (a signature time stamp's) the TSA and the
+    CAs on its path were not revoked by then (Trust::require_revocation: an answer about
+    each).  An Err leaves the signature checked at Trust::now, which may still be Valid:
+    who needs a proven time checks this
 
 - **`struct SignatureCheck`**
   - `field: String`

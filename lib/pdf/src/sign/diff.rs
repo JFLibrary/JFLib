@@ -167,10 +167,11 @@ fn dict_of(doc: &Document, o: Option<&Object>) -> Dict {
     }
 }
 
-/// a terminal field or a field node by full name: its dictionary, its inherited /FT, its value
-/// (its own /V, else the nearest parent's: what a terminal field holds), its widgets that are
-/// no fields (direct or by reference)
+/// a terminal field or a field node by full name: its reference (None: a direct one), its
+/// dictionary, its inherited /FT, its value (its own /V, else the nearest parent's: what a
+/// terminal field holds), its widgets that are no fields (direct or by reference)
 struct FieldNode {
+    r: Option<Ref>,
     dict: Dict,
     ft: Option<Rc<[u8]>>,
     v: Option<Rc<Object>>,
@@ -202,7 +203,8 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
             complete = false;
             continue;
         }
-        if let Object::Ref(r) = o {
+        let r = Object::as_ref(&o);
+        if let Some(r) = r {
             if !seen.insert(r) {
                 continue;
             }
@@ -237,7 +239,7 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
         }
         // a second field of a name already taken (a clone appended after the signature): the
         // comparison cannot tell which one is the field
-        if out.insert(String::from(&*name), FieldNode { dict: d, ft, v, widgets }).is_some() {
+        if out.insert(String::from(&*name), FieldNode { r, dict: d, ft, v, widgets }).is_some() {
             complete = false;
         }
     }
@@ -318,7 +320,8 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
     if old.page_count() != new.page_count() {
         out.push(&c, Change::Other(String::from("the pages (their number)")));
     }
-    let sig_names: BTreeSet<String> = new_fields.iter().filter(|(_, f)| f.ft.as_deref() == Some(b"Sig")).map(|(n, _)| n.clone()).collect();
+    // the fields by reference: a new widget's field as the form has it
+    let by_ref: BTreeMap<Ref, &FieldNode> = new_fields.values().filter_map(|f| f.r.map(|r| (r, f))).collect();
     for i in 0..old.page_count().min(new.page_count()) {
         let (op, np) = (&old.pages()[i], &new.pages()[i]);
         for (k, proven) in c.differing(&op.dict, &np.dict, &["Annots", "Parent"]) {
@@ -341,12 +344,21 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
             let widget = d.is("Subtype", "Widget");
             match old_refs.get(r) {
                 None if widget => {
-                    // a signature field's widget, or a document time stamp's
-                    let field = if d.contains("FT") || d.contains("T") { d.clone() } else { dict_of(new, d.get("Parent")) };
-                    let sig = field.is("FT", "Sig") || sig_names.iter().any(|n| new_fields.get(n).is_some_and(|f| f.dict == field));
-                    let change = match (sig, is_doc_timestamp(new, &field)) {
-                        (_, true) => Change::Dss,
-                        (true, _) => Change::Signature(format!("a signature widget on page {}", i + 1)),
+                    // a signature field's widget, or a document time stamp's: its field (the
+                    // widget when it has /T or /FT, else its /Parent) with the /FT and /V it
+                    // holds, inherited too; one the form does not have by its own dictionary
+                    let merged = d.contains("FT") || d.contains("T");
+                    let field_ref = if merged { Some(*r) } else { d.get("Parent").and_then(Object::as_ref) };
+                    let (sig, stamp) = match field_ref.and_then(|f| by_ref.get(&f)) {
+                        Some(f) => (f.ft.as_deref() == Some(b"Sig"), is_doc_timestamp_value(new, f.v.as_deref())),
+                        None => {
+                            let field = if merged { d.clone() } else { dict_of(new, d.get("Parent")) };
+                            (field.is("FT", "Sig"), is_doc_timestamp(new, &field))
+                        }
+                    };
+                    let change = match (sig, stamp) {
+                        (true, true) => Change::Dss,
+                        (true, false) => Change::Signature(format!("a signature widget on page {}", i + 1)),
                         _ => Change::Other(format!("a new widget on page {}", i + 1)),
                     };
                     out.push(&c, change);
@@ -390,7 +402,9 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
     for (name, nf) in &new_fields {
         let sig = nf.ft.as_deref() == Some(b"Sig");
         let Some(of) = old_fields.get(name) else {
-            if is_doc_timestamp_value(new, nf.v.as_deref()) {
+            // a document time stamp: a signature field (a /DocTimeStamp value in another is no
+            // time stamp verify would check)
+            if sig && is_doc_timestamp_value(new, nf.v.as_deref()) {
                 out.push(&c, Change::Dss);
             } else if sig {
                 out.push(&c, Change::Signature(format!("the signature field {name} added")));

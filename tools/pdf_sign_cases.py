@@ -124,17 +124,18 @@ def pdfsig(f, pw=None):
 
 
 def ours(exe, f, anchor=None, pw=None):
-    """our verify: [(field, kind, status)] (its columns escaped: unescape); an exit code other
-    than 0 (2: the search for the signature fields stopped early, a partial report) is one row
-    whose status says so, with what it printed: no check that wants a status takes it"""
+    """our verify: [(field, kind, status, time stamp)] (its columns escaped: unescape; the time
+    stamp "-", its time, or its time and " (untrusted)"); an exit code other than 0 (2: the
+    search for the signature fields stopped early, a partial report) is one row whose status
+    says so, with what it printed: no check that wants a status takes it"""
     r = run(exe, "--verify", f, *(["--anchor", anchor] if anchor else []), *(["--password", pw] if pw else []))
     if r.returncode != 0:
-        return [("-", "-", f"exit {r.returncode}: {(r.stdout + r.stderr).strip()[-300:]}")]
+        return [("-", "-", f"exit {r.returncode}: {(r.stdout + r.stderr).strip()[-300:]}", "-")]
     rows = []
     for line in r.stdout.split("\n"):
         parts = [unescape(x) for x in line.split("\t")]
-        if len(parts) >= 4:
-            rows.append((parts[0], parts[1], parts[3]))
+        if len(parts) >= 7:
+            rows.append((parts[0], parts[1], parts[3], parts[6]))
     return rows
 
 
@@ -224,8 +225,9 @@ def cases(a, d, check, chosen, q):
         rows = ours(a.exe, out, ca_der, pw)
         check(f"sign {name}: our verify: valid", rows and rows[0][2] == "valid", str(rows))
         if name == "tsa":
-            line = run(a.exe, "--verify", out, "--anchor", ca_der).stdout
-            check("sign tsa: our verify sees the time stamp, trusted", "\t-\t" not in line and "untrusted" not in line, line)
+            # one signature, its time stamp a time and trusted (not "-", not "(untrusted)")
+            rows = ours(a.exe, out, ca_der)
+            check("sign tsa: our verify sees the time stamp, trusted", len(rows) == 1 and rows[0][3].isdigit(), str(rows))
         if pw:
             good, msgs = q.check(out, pw)
             check(f"sign {name}: qpdf finds no errors", good, "; ".join(msgs[:3]))

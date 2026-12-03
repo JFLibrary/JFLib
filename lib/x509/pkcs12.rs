@@ -12,9 +12,10 @@
 // itself (3DES, RC2: `openssl pkcs12 -legacy`, older Windows exports) are refused with an error
 // that says so; `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`
 // converts such a file.  At most 2 000 000 iterations are taken, 8 000 000 for all the key
-// derivations of a file together (a file asking for more would keep a program busy; what its
-// encrypted contents ask is counted before the first), 16 MiB, 256 bags, 4 private keys (the
-// first with a certificate is taken; a kind not supported is passed over).  A file without a
+// derivations of a file together (a file asking for more would keep a program busy): the
+// MAC's first, then what its encrypted contents ask, all counted before the first of them is
+// derived, then the shrouded keys'; 16 MiB, 256 bags, 4 private keys (the first with a
+// certificate is taken; a kind not supported is passed over).  A file without a
 // MAC is read, and says so (`authenticated` false): nothing protects its certificates then.
 //
 // Written: the key in a shrouded key bag (PBES2: PBKDF2-HMAC-SHA-256, AES-256-CBC), the
