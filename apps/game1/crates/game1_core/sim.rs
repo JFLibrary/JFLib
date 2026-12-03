@@ -907,7 +907,8 @@ impl Match {
             self.events.push(Event::Burst { tick, owner, born, at, met });
         }
         let mut points: Vec<(u16, i32)> = Vec::new();
-        for (fid, f) in self.figs.iter().filter(|(id, f)| !f.state.dead() && !self.mates(owner, **id)) {
+        // (a team mate is in the list too: hurt spares it)
+        for (fid, f) in self.figs.iter().filter(|(_, f)| !f.state.dead()) {
             let p = if met == Some(*fid) { gun_of(W_LAUNCHER).damage } else { burst_points(&self.map, &self.mover, at, f.state.crouched(), self.mover.centre(&f.state)) };
             if p > 0 {
                 points.push((*fid, p));

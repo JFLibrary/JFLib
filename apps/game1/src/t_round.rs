@@ -70,10 +70,19 @@ pub fn run(c: &mut Ctx) {
     sizes(c, &werft);
 }
 
-/// the Werft changed: mirrored (x -> -x) or not, each spawn point's team by the side of the yard it stands on (`side` of
-/// its x: "rot", "blau" or "")
-pub fn variant(map: &Map, mirror: bool, side: impl Fn(f64) -> &'static str) -> Option<Arc<Map>> {
+/// the Werft changed: mirrored (x -> -x) or not, lifted by `lift` metres, each spawn point's team by the side of the yard it
+/// stands on (`side` of its x: "rot", "blau" or "")
+pub fn variant(map: &Map, mirror: bool, lift: f32, side: impl Fn(f64) -> &'static str) -> Option<Arc<Map>> {
     let mut d = map.data.clone();
+    for p in d.parts.iter_mut() {
+        for v in p.positions.iter_mut() {
+            v[1] += lift;
+        }
+    }
+    for m in d.markers.iter_mut() {
+        m.min[1] += lift;
+        m.max[1] += lift;
+    }
     if mirror {
         for p in d.parts.iter_mut() {
             for v in p.positions.iter_mut() {
@@ -329,9 +338,12 @@ fn balance(c: &mut Ctx, werft: &Arc<Map>) {
                     let t = r.team_of(id) as usize;
                     let after = counts(&r);
                     if full {
-                        // a bot of the player's team made room: that team has as many figures as before
+                        // a bot made room, of the team with fewer players (then the one with more figures, then red), and
+                        // the player took its place: that team has as many figures as before
                         swaps += 1;
-                        bad += (after[t].0 != before[t].0 || after[t].1 + 1 != before[t].1) as u32;
+                        let players = |k: usize| before[k].0 - before[k].1;
+                        let want = [1usize, 2].into_iter().filter(|k| before[*k].1 > 0).min_by_key(|k| (players(*k), usize::MAX - before[*k].0, *k));
+                        bad += (Some(t) != want || after[t].0 != before[t].0 || after[t].1 + 1 != before[t].1) as u32;
                     } else {
                         // the smaller team (both counted), else the one with fewer players, else red
                         let (r_, b_) = (before[1], before[2]);
@@ -500,8 +512,8 @@ fn bots(c: &mut Ctx, werft: &Arc<Map>) {
 }
 
 fn spawns(c: &mut Ctx, werft: &Arc<Map>) {
-    let sided = variant(werft, false, |x| if x < -1.0 { "rot" } else if x > 1.0 { "blau" } else { "" });
-    let red_only = variant(werft, false, |x| if x < -1.0 { "rot" } else { "" });
+    let sided = variant(werft, false, 0.0, |x| if x < -1.0 { "rot" } else if x > 1.0 { "blau" } else { "" });
+    let red_only = variant(werft, false, 0.0, |x| if x < -1.0 { "rot" } else { "" });
     let (Some(sided), Some(red_only)) = (sided, red_only) else {
         c.check(false, || "the Werft with team spawn points did not build".into());
         return;
@@ -534,7 +546,8 @@ fn spawns(c: &mut Ctx, werft: &Arc<Map>) {
         c.check(wrong == 0 && spawned > 30 && used[2].iter().sum::<u32>() > 10, || format!("{}: {} of {} spawns not on the team's points, by team and side {:?}", name, wrong, spawned, used));
         c.note(&format!("{}: {} spawns, by team (none, red, blue) and the point's side (any, red, blue): {:?}", name, spawned, used));
     }
-    // the one farthest from the enemies, not where a team mate stands (a reference loop over the red points)
+    // the one farthest from the enemies, not where a team mate stands: R2 stands on the farthest (a reference loop over the
+    // red points), so R1 must take the next one
     let mut r = Match::new(MatchConfig { mode: MODE_TEAM, ..MatchConfig::default() }, sided.clone());
     let ids: Vec<u16> = ["R1", "B1", "R2", "B2"].iter().map(|n| r.join_player(n).unwrap_or(0)).collect();
     let mut tick = 0;
@@ -548,15 +561,16 @@ fn spawns(c: &mut Ctx, werft: &Arc<Map>) {
         let mut rng = Rng::new(70 + case);
         let b1 = Vec3::new(rng.range(-20.0, 20.0), 0.0, rng.range(-14.0, 14.0));
         let b2 = Vec3::new(rng.range(-20.0, 20.0), 0.0, rng.range(-14.0, 14.0));
-        let mate = reds[rng.below(reds.len())];
-        place(&mut r, ids[1], b1);
-        place(&mut r, ids[3], b2);
-        place(&mut r, ids[2], sided.spawns[mate].feet);
         let far = |k: usize| {
             let p = sided.spawns[k].feet;
             (b1 - p).length_sq().min((b2 - p).length_sq())
         };
-        let want = reds.iter().copied().filter(|k| *k != mate).fold(None, |best: Option<usize>, k| if best.is_none_or(|b| far(k) > far(b)) { Some(k) } else { best });
+        let farthest = |skip: Option<usize>| reds.iter().copied().filter(|k| Some(*k) != skip).fold(None, |best: Option<usize>, k| if best.is_none_or(|b| far(k) > far(b)) { Some(k) } else { best });
+        let mate = farthest(None).unwrap_or(reds[0]);
+        place(&mut r, ids[1], b1);
+        place(&mut r, ids[3], b2);
+        place(&mut r, ids[2], sided.spawns[mate].feet);
+        let want = farthest(Some(mate));
         if let Some(f) = r.figures_mut().get_mut(&ids[0]) {
             f.state = f.state.killed();
             f.back_at = tick + 1;
@@ -570,7 +584,7 @@ fn spawns(c: &mut Ctx, werft: &Arc<Map>) {
 }
 
 fn choice(c: &mut Ctx, werft: &Arc<Map>) {
-    let Some(other) = variant(werft, true, |_| "") else {
+    let Some(other) = variant(werft, true, 0.0, |_| "") else {
         c.check(false, || "the mirrored Werft did not build".into());
         return;
     };
@@ -635,7 +649,8 @@ fn record(l: &Local, stepped: &[(usize, u32)], first: &mut BTreeMap<(usize, u32)
 }
 
 fn network(c: &mut Ctx, werft: &Arc<Map>) {
-    let Some(other) = variant(werft, true, |_| "") else {
+    // (mirrored and a metre higher: a tick predicted on the wrong map is wrong at once, also where the figures are placed)
+    let Some(other) = variant(werft, true, 1.0, |_| "") else {
         c.check(false, || "the mirrored Werft did not build".into());
         return;
     };

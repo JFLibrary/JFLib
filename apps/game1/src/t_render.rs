@@ -431,7 +431,7 @@ pub fn run(c: &mut Ctx) {
     let first = v.map.clone();
     t.figures.clear();
     let before = shot(&mut v, t.clone(), c);
-    match crate::t_round::variant(&first, true, |_| "") {
+    match crate::t_round::variant(&first, true, 0.0, |_| "") {
         Some(other) => {
             v.set_map(&other);
             let mirrored = shot(&mut v, t.clone(), c);
