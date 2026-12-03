@@ -228,12 +228,12 @@ fn shape_and_custom_fields() {
 #[test]
 fn the_general_format_has_a_picture() {
     let mut f = fx(None);
-    let gen = |formula: &'static str, unit: Option<Unit>, kind: Kind| Spec { formula, format: "", unit, kind };
+    let plain_fmt = |formula: &'static str, unit: Option<Unit>, kind: Kind| Spec { formula, format: "", unit, kind };
     f.doc.fields = Env { now: ole_days(2026, 12, 3, 10, 0, 0), ..de() };
-    f.add(None, &gen("PAGENUMBER()", None, Kind::Number));
-    f.add(None, &gen("25.4 mm", Some(Unit::Millimeters), Kind::Number));
-    f.add(None, &gen("NOW()", Some(Unit::Date), Kind::Date));
-    f.add(None, &gen("PAGENAME()", None, Kind::Text));
+    f.add(None, &plain_fmt("PAGENUMBER()", None, Kind::Number));
+    f.add(None, &plain_fmt("25.4 mm", Some(Unit::Millimeters), Kind::Number));
+    f.add(None, &plain_fmt("NOW()", Some(Unit::Date), Kind::Date));
+    f.add(None, &plain_fmt("PAGENAME()", None, Kind::Text));
     assert_eq!(f.text(), "1
 25,4 mm
 03.12.2026
