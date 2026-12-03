@@ -1,6 +1,6 @@
-// game1 -- Spiel 1 (working name), part 1 of stage G7h (docs/GAME.md, docs/GAME1.md): a fast cartoon shooter, free for
-// all with four weapons, against people over the network (a server: apps/game1-server) or against bots in this
-// process; Windows, Linux, macOS and the browser
+// game1 -- Spiel 1 (working name), stage G7h (docs/GAME.md, docs/GAME1.md): a fast cartoon shooter, free for all or
+// in two teams, in rounds, with four weapons, against people over the network (a server: apps/game1-server) or against
+// bots in this process; Windows, Linux, macOS and the browser
 //
 //   game1                          the window: start menu, practice, rooms by code, settings (src/app.rs)
 //   game1 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
@@ -237,8 +237,8 @@ fn run() -> i32 {
     if args.iter().any(|a| a == "--check") {
         return run_groups(ALL, quick);
     }
-    let map = game1_core::map::werft();
-    ui::launch(&DESC, app::Game1::new(map), &style::STYLE)
+    let maps = alloc::sync::Arc::new(game1_core::round::MapSet::all());
+    ui::launch(&DESC, app::Game1::new(maps), &style::STYLE)
 }
 
 ui::main!(run());

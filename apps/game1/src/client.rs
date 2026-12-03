@@ -5,8 +5,10 @@
 // the WebSocket (tests/browser.mjs starts it with these arguments)
 //
 //   game1 --client SERVER [--clients N] [--secs S] [--ws] [--room CODE] [--fire] [--leave] [--margin T] [--interp MS]
+//                         [--map ID] [--mode ffa|team]
 //       SERVER     host:port (UDP; --ws: ws://host:port/game1), ws://..., or /game1 (the page's own server)
 //       --clients  how many (2); the first makes a room (or joins --room), the others join it 150 ms apart
+//       --map, --mode   the first client's choice for the room it makes (without: the server's defaults)
 //       --fire     the minds shoot (corrections then also count deaths and returns); without it they only walk
 //       --leave    at the end every client leaves with LEAVE (the server lets the figures go at once)
 //       --margin   the input margin the clock aims for (ticks; the server's 2 unless set), --interp the buffer of the
@@ -31,9 +33,9 @@ use alloc::vec::Vec;
 use game::net::client::{ClientOptions, NetClient, Phase};
 use game::net::link::NetLink;
 use game::net::RoomCode;
-use game1_core::map::Map;
 use game1_core::movement::Mover;
-use game1_core::rules::{schema, GameEvent, PROTOCOL, RATE, WS_PATH};
+use game1_core::round::{Follow, MapSet, Setup};
+use game1_core::rules::{schema, GameEvent, EV_SETUP, MODE_KEYS, PROTOCOL, RATE, WS_PATH};
 use game1_core::sim::Match;
 use netchan::{ClientConfig, Endpoint};
 
@@ -69,7 +71,10 @@ pub struct Run {
     links: Vec<Option<NetLink<Mover>>>,
     probes: Vec<Probe>,
     d: Drivers,
-    map: Arc<Map>,
+    /// what each client follows of its room (the map of each tick, standing still)
+    follows: Vec<Follow>,
+    /// the first client's choice, until it is sent
+    choice: Option<Setup>,
     ep: Endpoint,
     room: Option<RoomCode>,
     clients: usize,
@@ -119,11 +124,27 @@ impl Run {
         let fire = args.iter().any(|a| a == "--fire");
         let t0 = plat::time_us();
         let secs = num("--secs", 20);
+        let maps = Arc::new(MapSet::all());
+        let choice = match (arg(args, "--map"), arg(args, "--mode")) {
+            (None, None) => None,
+            (map, mode) => {
+                let map = match map {
+                    Some(m) => m.parse::<u8>().ok().filter(|id| maps.get(*id).is_some()).ok_or_else(|| format!("{} ist keine Karte", m))?,
+                    None => maps.first().0,
+                };
+                let mode = match mode {
+                    Some(m) => MODE_KEYS.iter().position(|k| k == m).ok_or_else(|| format!("{} ist keine Spielart (ffa, team)", m))? as u8,
+                    None => 0,
+                };
+                Some(Setup { map, mode })
+            }
+        };
         Ok(Run {
             links: (0..clients).map(|_| None).collect(),
             probes: (0..clients).map(|_| Probe::default()).collect(),
             d: Drivers::new(clients, t0 ^ 0x51, fire),
-            map: game1_core::map::werft(),
+            follows: (0..clients).map(|_| Follow::new(maps.clone())).collect(),
+            choice: if room.is_some() { None } else { choice },
             ep,
             room,
             clients,
@@ -167,13 +188,24 @@ impl Run {
         }
         for k in 0..self.clients {
             let Some(l) = self.links[k].as_mut() else { continue };
-            l.pump(&self.map.world, now);
+            let fw = &mut self.follows[k];
+            l.pump(&fw.map.world, now);
+            fw.update(&l.game);
             if self.room.is_none() && l.game.phase() == Phase::Playing {
                 self.room = l.game.welcome().map(|w| w.room);
             }
+            if k == 0 {
+                if let Some(s) = self.choice {
+                    if l.game.send_event(EV_SETUP, &s.encode()) {
+                        self.choice = None;
+                    }
+                }
+            }
             for _ in 0..l.game.advance(now) {
-                let i = self.d.input(&self.map, k, &l.game);
-                l.game.step(&self.map.world, i);
+                let t = l.game.tick();
+                let map = fw.at(t).clone();
+                let i = fw.input(t, self.d.input(&map, k, &l.game));
+                l.game.step(&map.world, i);
             }
             l.flush();
             let p = &mut self.probes[k];
