@@ -1,13 +1,15 @@
 # Spiel 1 -- der spielbare Kern (G7h)
 
 Spiel 1 ist das erste Spiel der Spiel-Engine ([GAME.md](GAME.md), Stufe G7h): ein schneller Mehrspieler-Shooter in
-Cartoon-Grafik, jeder gegen jeden, im Browser und auf dem Desktop. „Spiel 1“ und `game1` sind Arbeitsnamen; den Namen
+Cartoon-Grafik, jeder gegen jeden oder in zwei Teams, in Runden, im Browser und auf dem Desktop. „Spiel 1“ und `game1` sind Arbeitsnamen; den Namen
 wählt der Nutzer vor der ersten Veröffentlichung (entschieden am 24.11.2026; ohne fremde Marken). Name, Figuren, Karte und Waffe sind eigen, nichts ist nachgebaut, nichts
 heruntergeladen: Karte und Figur sind JFScript für [`apps/modeltool`](../apps/modeltool/README.md), alles andere ist
 Code.
 
-Stand: Teil 1 und von Teil 2 die Welle 1 (2026-12-03: Waffen, Klang, Einstellungen). Spielbar sind eine Karte, vier Waffen (eine davon mit
-fliegenden Geschossen), Räume per Code, Bots auf dem Server, das Üben gegen
+Stand: Teil 1 und von Teil 2 die Welle 1 (2026-12-03: Waffen, Klang, Einstellungen) und die Welle 2 (2026-12-03: drei
+[Karten](#karte), [Spielarten und Runden](#spielarten-und-runden): Teams, Runden, die Wahl von Karte und Spielart beim
+Erstellen eines Raums). Spielbar sind drei Karten, vier Waffen (eine davon mit
+fliegenden Geschossen), jeder gegen jeden oder Rot gegen Blau, Runden, Räume per Code, Bots auf dem Server, das Üben gegen
 Bots ohne Server, HUD, Start-, Pausen- und Einstellungsmenü, im Fenster unter Windows, Linux und macOS und im Browser.
 Was Teil 2 noch bringt, steht unter [Für Teil 2](#für-teil-2). Seit G7e Teil 2 (Netcode): Abschussliste und Treffermarke als
 zuverlässige Ereignisse, Raum verlassen mit LEAVE, die eigene Figur mit geglätteten Korrekturen, die Räume des Servers auf
@@ -22,7 +24,8 @@ und Ton.
 | Bewegung und Waffen hinter `Movement` | [`movement.rs`](../apps/game1/crates/game1_core/movement.rs) |
 | Die vier Waffen einer Figur, das Muster des Streuers | [`guns.rs`](../apps/game1/crates/game1_core/guns.rs) |
 | Geschosse und Explosionen | [`shell.rs`](../apps/game1/crates/game1_core/shell.rs), im Bild [`shells.rs`](../apps/game1/src/shells.rs) |
-| Der Raum (`RoomSim`): Treffer, Tod, Rückkehr | [`sim.rs`](../apps/game1/crates/game1_core/sim.rs) |
+| Der Raum (`RoomSim`): Treffer, Tod, Rückkehr, Teams, Runden | [`sim.rs`](../apps/game1/crates/game1_core/sim.rs) |
+| Der Zustand des Raums als Entität, die Wahl des Erstellers, die Karten eines Raums, was ein Client davon nachführt | [`round.rs`](../apps/game1/crates/game1_core/round.rs) |
 | Bots auf dem Server | [`bot.rs`](../apps/game1/crates/game1_core/bot.rs) |
 | Der Server auf echten Sockets | [`host.rs`](../apps/game1/crates/game1_core/host.rs), [`apps/game1-server`](../apps/game1-server/README.md) |
 | Der Client: Verbindung, Vorhersage, Effekte, HUD-Zustand | [`play.rs`](../apps/game1/src/play.rs), [`local.rs`](../apps/game1/src/local.rs) |
@@ -32,16 +35,18 @@ und Ton.
 | Die kleinere 3D-Ansicht, gestreckt | [`upscale.rs`](../apps/game1/src/upscale.rs), [`upscale.wgsl`](../apps/game1/src/upscale.wgsl), [`tools/shaders.py`](../apps/game1/tools/shaders.py) |
 | Karten, Figur, Waffen und Geschoss in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
 | Bilder der Waffen zur Wahl (`--pictures`), der Karten (`--map-pictures`) | [`pictures.rs`](../apps/game1/src/pictures.rs) |
-| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
+| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_round.rs`](../apps/game1/src/t_round.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
 
 ## Spielen
 
 ```sh
 python build_rs.py run game1                        # Fenster: „Üben gegen Bots“ oder einem Server beitreten
 build/win/game1-server.exe --bots 4                 # Server auf 127.0.0.1:27960, Räume mit vier Bots
+build/win/game1-server.exe --bots 6 --mode team --map 0   # Räume ohne Wahl ihres Erstellers: Team auf der Werft
 build/win/game1-server.exe --bind 0.0.0.0 --web build/web/game1   # im LAN, dazu die Browser-Ausgabe auf http://…:27960/
 build/linux/game1-server --bind 192.0.2.10 --port 47320 --log     # mit Zählern je Spieler alle 10 s (Messungen)
 build/win/game1.exe --client 192.0.2.10:47320 --clients 3 --secs 60   # Clients ohne Fenster: Umlauf, Schwankung, Verlust, Korrekturen
+build/win/game1.exe --client 127.0.0.1 --mode team --map 0 --fire   # der erste Client wählt für seinen Raum Team auf der Werft
 build/win/game1.exe --pictures ORDNER               # die Waffen, ein Geschoss, eine Explosion als PNG (ohne Fenster)
 build/win/game1.exe --map-pictures ORDNER          # jede Karte im Look des Spiels als PNG (ohne Fenster; ORDNER/werft/ …)
 build/win/game1.exe --bench-maps                   # Dreiecke und Zeit eines Bildes je Karte
@@ -49,12 +54,17 @@ build/win/game1.exe --mute                          # das Fenster ohne Klang
 build/win/game1.exe --sounds ORDNER                 # jeder Klang als WAV, dazu ein Gefecht und liste.txt (zum Anhören)
 ```
 
-Im Startmenü: Name, Server (Adresse:Port; im Browser spielt man auf dem Server, von dem die Seite kam), Raumcode.
-„Raum erstellen“ macht einen Raum, sein Code steht oben links und im Pausenmenü; „Raum beitreten“ nimmt den Code (auch
-als Link: `#CODE`, `?room=CODE`). Steuerung: ein Klick in die Ansicht fängt den Zeiger (der Klick schießt nicht), WASD
+Im Startmenü: Name, Server (Adresse:Port; im Browser spielt man auf dem Server, von dem die Seite kam), Raumcode, Karte
+(die Namen aus `map::MAPS`: neue Karten stehen von selbst darin) und Spielart („Jeder gegen jeden“, „Team (Rot gegen
+Blau)“). „Raum erstellen“ macht einen Raum mit Karte und Spielart, sein Code steht oben links und im Pausenmenü; „Raum
+beitreten“ nimmt den Code (auch als Link: `#CODE`, `?room=CODE`) und spielt Karte und Spielart des Raums; „Üben gegen
+Bots“ spielt die gewählten. Die Wahl steht in `settings.ini` (`map`, `mode`), sobald sie sich ändert. Ein Raum, dessen
+Ersteller nichts wählt, spielt die Vorgaben des Servers (`--map ID`, `--mode ffa|team`; ohne: Karte 0, jeder gegen
+jeden; eine unbekannte Karte oder Spielart beendet den Server mit Code 2, `--help` nennt sie). Steuerung: ein Klick in die Ansicht fängt den Zeiger (der Klick schießt nicht), WASD
 nach der Lage der Tasten, die Maus schaut, linke Taste schießt, 1 bis 4 oder das Mausrad wechseln die Waffe, die rechte
 Taste hält den Zoom des Präzisionsgewehrs, R lädt nach, Leertaste springt (gehalten bei jeder
-Landung), Strg oder C duckt, Umschalt geht leise, Tab hält die Punktetafel, Esc pausiert (der Lock endet: Pausenmenü).
+Landung), Strg oder C duckt, Umschalt geht leise, Tab hält die Punktetafel (am Ende einer Runde ist sie offen), Esc
+pausiert (der Lock endet: Pausenmenü).
 Alles sind Aktionen der `ActionMap` (`weapon1` … `weapon4`, `next_weapon`, `prev_weapon`, `zoom`, …); das sind die Vorgaben,
 jede Taste lässt sich in den Einstellungen ändern. Die Menüs gehen auch ohne Maus (Tab, Pfeile, Enter, Esc geht aus den
 Einstellungen zurück).
@@ -182,7 +192,7 @@ Ecken teilt darum durch `2.0`, sonst sitzt er 0,5 m daneben.
 Skelett: Beine, Rumpf, Kopf mit Mütze und Augen, Arme, Hände, die Waffe (ein „Funkenwerfer“ mit leuchtendem Tank). Das
 Spiel bewegt die Teile: die Beine um die Hüfte (Gehen, in der Luft angezogen), Arme, Hände und Waffe um die Schulter
 mit dem Nicken, der Kopf mit 40 % davon; geduckt werden die Beine gestaucht und der Rest sinkt um 0,6 m. Die Jacke
-bekommt je Spieler eine von acht Farben.
+bekommt je Spieler eine von acht Farben, im Team die Farbe des Teams.
 
 **Die Waffen** ([`streuer.jfs`](../apps/game1/content/streuer.jfs), [`werfer.jfs`](../apps/game1/content/werfer.jfs),
 [`praezision.jfs`](../apps/game1/content/praezision.jfs)): eigene Entwürfe in den Koordinaten der Figur (die rechte Hand am
@@ -332,6 +342,98 @@ genau, bevor er schießt. Mit dem Werfer zielt er auf die Beine dorthin, wo der 
 nicht, wenn die Karte in seiner Blickrichtung näher als 4,5 m ist. Sieht er eine Sekunde niemanden, füllt er die Magazine, die
 unter der Hälfte sind, und nimmt wieder den Funkenwerfer.
 
+## Spielarten und Runden
+
+Welle 2b (2026-12-03). Alle Zahlen in [`rules.rs`](../apps/game1/crates/game1_core/rules.rs) (Startwerte, der Nutzer
+stimmt sie von Hand), der Zustand des Raums in [`round.rs`](../apps/game1/crates/game1_core/round.rs), der Raum selbst
+in [`sim.rs`](../apps/game1/crates/game1_core/sim.rs).
+
+| Wert | Start | |
+| --- | --- | --- |
+| Spielarten | „Jeder gegen jeden“, „Team (Rot gegen Blau)“ | `MODE_FFA`, `MODE_TEAM` |
+| Abschüsse, die eine Runde beenden | 20 einer Figur (jeder gegen jeden), 40 eines Teams | `KILL_LIMIT` |
+| eine Runde höchstens | 6 min, dann gewinnt, wer vorn liegt; gleich viele: unentschieden | `ROUND_TICKS` |
+| Ende einer Runde | 8 s: der Sieger, die Punktetafel offen, kein Schaden, niemand bewegt sich oder schießt | `END_TICKS` |
+| Vorlauf einer Entscheidung | 0,5 s vom entscheidenden Abschuss (oder der Wahl des Erstellers) bis zum Stillstand (oder Runde 1) | `ROUND_LEAD` |
+| Warten auf die Wahl des Erstellers | 2 s, danach Runde 1 mit den Vorgaben des Servers | `SETUP_TICKS` |
+
+**Eine Runde** endet, wenn eine Figur (jeder gegen jeden) oder ein Team die Grenze erreicht oder die Zeit abläuft. Ab
+dann zählt kein Treffer mehr; 0,5 s nach dem entscheidenden Abschuss (bei abgelaufener Zeit sofort) steht jede Figur
+still: Ihre Eingabe ist die neutrale (keine Knöpfe, keine Achsen; die Ansicht dreht sich weiter), sie läuft aus und
+schießt nicht; ein Geschoss, das schon fliegt, fliegt weiter und explodiert ohne Schaden. Wer tot ist, bleibt es bis zur
+nächsten Runde. Nach 8 s beginnt die nächste: Punkte und Tode auf 0, jede
+Figur an einem Startplatz mit vollem Leben und vollen Magazinen (die Waffe in der Hand bleibt), die Geschosse weg.
+
+**Teams.** Wer beitritt, kommt ins kleinere Team (Spieler und Bots gezählt; gleich groß: das mit weniger Spielern, dann
+Rot). In einem vollen Raum macht ein Bot Platz, und zwar einer des Teams mit weniger Spielern; er kommt zurück, wenn der
+Spieler geht. Liegt ein Team danach zwei Figuren vorn und hat es einen Bot, wechselt der Bot (an einen Startplatz seines
+neuen Teams); so füllen die Bots beide Teams gleich. Ein Abschuss zählt für das Team des Schützen, das eigene Ende
+(eigene Explosion, Absturz) für niemanden. Bots sehen einen Teamkameraden nie als Ziel (`Brain::enemy`).
+
+**Kein Schaden unter Teamkameraden** (entschieden in dieser Welle, eine [Frage an den Nutzer](#fragen-an-den-nutzer)):
+Für die Schüsse, die Kugeln des Streuers und die Geschosse eines Schützen sind seine Teamkameraden nicht da: Sie gehen
+hindurch und treffen den Gegner dahinter. Eine Explosion schont die Teamkameraden; die eigene trifft den Schützen weiter
+zur Hälfte. Keine Treffermarke für einen Teamkameraden. Warum durchlässig und nicht „hält auf, ohne Schaden“: Ein
+Teamkamerad vor dem Gegner fängt keinen Schuss ab, und ein Geschoss explodiert nicht an einem Teamkameraden direkt vor
+dem Schützen, dessen eigene Hälfte ihn sonst träfe.
+
+**Startplätze.** Im Team einer seines Teams (`@spawn 90 rot`, `@spawn 90 blau`; `map::Spawn::side`), der mit dem größten
+Abstand zu den lebenden Gegnern, wo es geht nicht dort, wo ein Teamkamerad steht (2 m); hat die Karte keinen für das
+Team, alle. Jeder gegen jeden wie bisher: alle, der weiteste von jeder lebenden Figur. Zum Beginn einer Runde werden die
+Figuren nach ihrer Id gesetzt; die noch nicht gesetzten zählen dabei nicht. Jede der drei Karten hat je sieben Startplätze
+für Rot und Blau ([Karte](#karte)); die Gruppe `map` lässt auf jeder acht Bots im Team spielen, und jede Rückkehr liegt
+auf einem Platz des eigenen Teams.
+
+**Aussehen.** Die Jacken in den Farben der Teams, rot-orange und blau (linear 0,85 / 0,12 / 0,02 und 0,02 / 0,12 /
+0,78; `look::TEAM_JACKETS`), verschieden im Farbton und in der Helligkeit (relative Leuchtdichte 0,27 gegen 0,15), also auch bei einer
+Rot-Grün-Schwäche zu unterscheiden; die Ärmel vor der Kamera in der eigenen. Über jeder Figur in Sicht (Sichtlinie zum
+Kopf, bis 60 m) ihr Name in der Farbe ihres Teams; jeder gegen jeden ohne Namen wie bisher. Oben in der Mitte die Zeit
+der Runde und die Grenze, im Team beide Punktestände („Rot 12 · 4:59 · 9 Blau“), jeder gegen jeden die eigenen
+Abschüsse und der Bestwert. Am Ende einer Runde „Rot gewinnt die Runde!“, „Du gewinnst die Runde!“ oder
+„Unentschieden“, „Nächste Runde in 7 s“ und die Punktetafel, im Team nach Teams mit ihren Punkten.
+
+### Der Raum als Entität
+
+Der Zustand des Raums ist eine vierte Art replizierter Entität (`round::Room`, Id 1000, 13 Felder): Spielart, Karte,
+Phase (Einrichten, Runde, Ende), Nummer und Beginn der Runde, Ende der Phase, Stillstand von / bis, die Punkte von Rot
+und Blau, der Sieger der letzten Runde (eine Figur oder ein Team, 0 unentschieden), Karte und Spielart der nächsten
+Runde, die Grenze. Ein Nachzügler kennt mit seinem ersten Schnappschuss alles; ein verlorenes Paket verliert nichts, das
+nächste Delta trägt es. Sie kostet im vollen Stand 16 Bytes, danach nur, wenn sich etwas ändert (im Team die Punkte bei
+jedem Abschuss). Das Team einer Figur steht in den Bits 24–25 von `F_INFO` (jeder gegen jeden: 0, dort ändert sich
+nichts). **Kein zuverlässiges Ereignis „Runde vorbei“**: Phase und Sieger stehen im Zustand, ein Ereignis käme mit
+demselben Schnappschuss und wäre eine zweite Quelle für dasselbe; die HUD liest den Zustand.
+
+### Stillstand ohne Korrektur
+
+Was der Server allein entscheidet (das Ende einer Runde, die Wahl des Erstellers), erreicht einen Client einen Umlauf
+später, als er seine Figur schon weitergerechnet hat: Ein Flag „steht still“ im Zustand der Bewegung kostete jeden
+Client eine Korrektur. Der Raum entscheidet darum 0,5 s im Voraus und sagt es als **Zeitplan**: Von `still_from` bis
+`start_at` ist jede Eingabe die neutrale (`round::neutral`). Der Server wendet ihn auf jede Figur an, der Client auf
+seine eigene Eingabe, sobald er ihn aus einem Schnappschuss kennt (`round::Follow::input`); die Zeitgrenze kennt jeder
+vom Beginn der Runde an. Solange der Vorsprung eines Clients (Umlauf und Marge) kürzer ist als 0,5 s, also bis rund
+400 ms Umlauf, rechnet er dasselbe wie der Server. Was er nicht wissen kann, bleibt eine Korrektur wie die Rückkehr nach
+einem Tod: wohin der Server ihn zum Beginn der nächsten Runde setzt (über 1 m, also nicht geglättet). Gemessen (Gruppe
+`round`): drei Beginne einer Runde, je Client genau drei Korrekturen, keine im Ende einer Runde.
+
+**Der Wechsel der Karte**: Der Client rechnet jeden Tick auf der Karte, die `Room::map_at(tick)` nennt; er nimmt die neue
+also mit dem ersten Tick der neuen Runde, bevor deren Schnappschuss kommt, und dessen Abgleich rechnet schon auf ihr.
+`NetClient` nimmt die Karte bei jedem Aufruf, `lib/` blieb unverändert. Das Bild zeigt die Karte des neuesten
+Schnappschusses (sie wechselt mit dem, der die eigene Figur neu setzt) und die anderen erst, wenn ihre Zeit der
+Interpolation den Beginn der Runde erreicht hat; eine neu gesetzte Figur springt, statt über die Karte zu gleiten. Ein
+Nachzügler in einen Raum auf einer anderen Karte als der ersten rechnet bis zu seinem ersten Schnappschuss auf der
+ersten; das kann ihn eine Korrektur kosten.
+
+### Die Wahl beim Erstellen
+
+`lib/game` macht einen Raum aus einem HELLO ohne Code über eine `RoomFactory`, die nur den Code bekommt. Der Client des
+Erstellers schickt seine Wahl deshalb als zuverlässiges Ereignis (`EV_SETUP`: Karte und Spielart, zwei Bytes), sobald er
+im Raum ist. Ein Raum des Servers beginnt in der Phase **Einrichten** (`MatchConfig::setup`, 2 s, alle stehen still):
+Angenommen wird nur die erste Wahl seines Erstellers (des ersten Spielers), nur in dieser Phase, nur mit einer Karte des
+Servers und einer Spielart des Spiels; Runde 1 beginnt 0,5 s danach mit ihr. Alles andere wird abgelehnt und gezählt
+(`MatchStats::refused`), der Raum behält seine. Ohne Wahl beginnt Runde 1 nach 2 s mit den Vorgaben des Servers. Die
+Wahl kommt einen Umlauf nach dem Erstellen; der Ersteller sieht dafür rund 0,5 s „Raum wird eingerichtet …“. Beim
+Üben gibt es diese Phase nicht: Der Raum im selben Prozess beginnt mit der gewählten Karte und Spielart.
+
 ## Client
 
 - **Bild**: `render3d` in einer `ui.gpu_view` über das ganze Fenster (der Weg von `apps/gamedemo`), HUD und Menüs mit
@@ -354,18 +456,20 @@ unter der Hälfte sind, und nimmt wieder den Funkenwerfer.
   darüber (die in der Hand hell, eine leere rot), Fadenkreuz, Treffermarke (weiß, gelb für Kopf,
   rot für einen Abschuss), roter Rand bei Schaden (blasser bei weniger als 10 Punkten), Abschussliste oben rechts (mit der Waffe; 6 s; auch „X ist dabei“, „X hat den Raum
   verlassen“), Raumcode und Umlauf oben links, „X hat dich erwischt“, Punktetafel mit Tab. Treffermarke und Abschussliste
-  kommen aus den Ereignissen des Raums.
+  kommen aus den Ereignissen des Raums. Oben in der Mitte die Runde, im Team Namen über den Figuren, am Ende der Sieger
+  ([Spielarten und Runden](#spielarten-und-runden)).
 - **Die eigene Figur** zeigt das Bild zwischen den letzten zwei vorhergesagten Ticks und mit dem abklingenden Rest einer
   Korrektur (`NetClient::smoothing`, 60 ms, über 1 m springt es: die Rückkehr nach dem Tod); die Vorhersage selbst bleibt
   Bit für Bit die des Servers.
 - **Raum verlassen** (Pausenmenü) schickt LEAVE: Der Server nimmt die Figur sofort heraus, die anderen lesen es in der
   Abschussliste.
-- **Menüs**: Start (Name, Server, Code; erstellen, beitreten, üben, Einstellungen, beenden), Pause (weiter,
+- **Menüs**: Start (Name, Server, Code, Karte, Spielart; erstellen, beitreten, üben, Einstellungen, beenden), Pause (weiter,
   Einstellungen, Raum verlassen), [Einstellungen](#einstellungen). Jedes nimmt beim Öffnen den Fokus der Tastatur, misst in
   DIP (Skalierung des Bildschirms) und rollt in einem zu kleinen Fenster. Das Fenster ist immer dunkel (`AF_DARK`): Mit dem
   hellen Thema des Systems standen die Texte schwarz auf den dunklen Platten.
-- **Üben**: ein Server mit sieben Bots im selben Prozess über die simulierte Leitung (1 ms je Richtung) – derselbe
-  Weg wie online (Vorhersage, Schnappschüsse), überall, auch im Browser.
+- **Üben**: ein Server mit sieben Bots im selben Prozess über die simulierte Leitung (1 ms je Richtung), auf der
+  gewählten Karte in der gewählten Spielart – derselbe Weg wie online (Vorhersage, Schnappschüsse), überall, auch im
+  Browser.
 - **Browser**: der Client baut für den Browser und spricht dort über den WebSocket `/game1` des Servers, von dem die
   Seite kam (`game1-server --web build/web/game1` liefert sie aus), auf dem Desktop über UDP (E8). Über einen WebSocket
   läuft seine Uhr einen Tick weiter vor (3 statt 2: TCP hält zurück, was einem verlorenen Segment folgt; NETCODE.md).
@@ -506,23 +610,27 @@ liegen außerhalb des Repositorys. In einem Fenster schmaler als 4:3 steht die M
 
 ## Tests
 
-`python build_rs.py test game1` führt `tests/check.uis` (`--check`: acht Gruppen), `tests/loopback.uis` (echte Sockets
-auf 127.0.0.1), `tests/shot.uis` (das Fenster ohne Bildschirm: Startmenü, Üben, gehen, schießen, Pause, zurück) und
+`python build_rs.py test game1` führt `tests/check.uis` (`--check`: neun Gruppen), `tests/loopback.uis` (echte Sockets
+auf 127.0.0.1), `tests/rounds.uis` (Karte und Spielart im Startmenü nur mit der Tastatur, aus der Datei zurückgelesen,
+das Üben im Team, seine Punktetafel, das Ende einer Runde mit `cmd 3`), `tests/shot.uis` (das Fenster ohne Bildschirm:
+Startmenü, Üben, gehen, schießen, Pause, zurück) und
 `tests/settings.uis` (die Einstellungen: Tasten neu belegen mit Taste, Maustaste und Mausrad, abbrechen, leeren, doppelt belegt,
 zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) aus;
-`python build_rs.py test game1-server` dessen `--check`. Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
+`python build_rs.py test game1-server` dessen `--check` (16 Bots eine Minute; ein Client über UDP macht einen Raum,
+wählt Team und sieht Runde 1 im Team). Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
 Fenster und stumm: Der Pegel wird in der Seite gemessen).
 
 | Gruppe | Prüft |
 | --- | --- |
-| `map` | Figur, Waffen und Geschoss Byte für Byte zurück, ihre Teile, jede Waffe in der rechten Hand mit der Mündung vorn; die Liste der Karten (die erste die Werft mit Id 0, jede Id einmal, jede lädt). **Jede Karte von `map::MAPS`**: Byte für Byte zurück, etwas Gezeichnetes und etwas zum Anstoßen, nur Marker bekannter Art (`spawn`, `weg`, `bild`); jeder Startplatz frei (stehende Kapsel), auf dem Boden, je 4 m auseinander, ein Wegpunkt in Sicht in 15 m; die Teams: je mindestens sechs, jeder näher an der Mitte der eigenen als der anderen, fair (der mittlere Abstand zum nächsten Startplatz des Gegners für beide Teams gleich auf 5 %, nie näher als 18 m); jeder Wegpunkt auf dem Boden mit einem Nachbarn, der Graph zusammenhängend; **geschlossen**: von jedem Startplatz und Wegpunkt treffen Strahlen in 24 Richtungen in 0,5, 1,5, 2,5 und 3,5 m über den Füßen die Karte; Prüfsumme des Kollisionsnetzes gegen den festen Wert ihrer Id; 20 000 Strahlen als Prüfsumme (aus ihrem eigenen Kasten); 1500 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik; **8 Bots 30 s** (`sim::Match` mit den Vorgaben): mindestens 7 kommen 6 m von einem Startplatz weg, mindestens 30 Schüsse und 2 Abschüsse, alle halbe Sekunde keiner in der Karte und keiner ohne Boden unter sich, keiner fällt hinaus, zweimal gleich |
+| `map` | Figur, Waffen und Geschoss Byte für Byte zurück, ihre Teile, jede Waffe in der rechten Hand mit der Mündung vorn; die Liste der Karten (die erste die Werft mit Id 0, jede Id einmal, jede lädt). **Jede Karte von `map::MAPS`**: Byte für Byte zurück, etwas Gezeichnetes und etwas zum Anstoßen, nur Marker bekannter Art (`spawn`, `weg`, `bild`); jeder Startplatz frei (stehende Kapsel), auf dem Boden, je 4 m auseinander, ein Wegpunkt in Sicht in 15 m; die Teams: je mindestens sechs, jeder näher an der Mitte der eigenen als der anderen, fair (der mittlere Abstand zum nächsten Startplatz des Gegners für beide Teams gleich auf 5 %, nie näher als 18 m); jeder Wegpunkt auf dem Boden mit einem Nachbarn, der Graph zusammenhängend; **geschlossen**: von jedem Startplatz und Wegpunkt treffen Strahlen in 24 Richtungen in 0,5, 1,5, 2,5 und 3,5 m über den Füßen die Karte; Prüfsumme des Kollisionsnetzes gegen den festen Wert ihrer Id; 20 000 Strahlen als Prüfsumme (aus ihrem eigenen Kasten); 1500 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik; **8 Bots 30 s** (`sim::Match` mit den Vorgaben): mindestens 7 kommen 6 m von einem Startplatz weg, mindestens 30 Schüsse und 2 Abschüsse, alle halbe Sekunde keiner in der Karte und keiner ohne Boden unter sich, keiner fällt hinaus, zweimal gleich; **8 Bots 30 s im Team**: jede Platzierung (auch die erste) auf einem Platz des eigenen Teams, beide Teams kommen vor, Abschüsse und keiner eines Teamkameraden, keiner in der Karte oder ohne Boden |
 | `move` | 20 000 Zustände durch die Felder und zurück; 16 zufällige Figuren über 1200 Ticks zweimal gleich, und ab den Feldern der Mitte weitergerechnet wieder gleich (was ein Client nach einem Abgleich tut); im Hof und über dem Boden; laufen 9 und gehen 5 m/s (10⁻²); ein Sprung landet nach 38–45 Ticks; ducken senkt das Auge um 0,6 m; eine tote Figur steht, schießt und wechselt nicht. Die Waffen: 20 000 gepackte Stände zurück, der Rest der Flags bleibt; jede schießt genau in ihrem Takt, lädt nach dem letzten Schuss nach und schießt genau einen Tick danach; R lädt nach; der Wechsel dauert 24 Ticks, gibt ein Nachladen auf und verkürzt kein Abklingen; 120 000 Ticks zufälliger Knöpfe gegen ein **Buch in absoluten Ticks** (eine zweite Schreibweise der Regeln): jeder Schuss, jede Patrone, jede Waffe in der Hand gleich; das Muster des Streuers über alle 256 Zähler: im Kegel, verteilt, jeder Schuss anders |
-| `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze, keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; die Bots benutzen alle vier Waffen nach dem Abstand, wechseln bei leerem Magazin, schießen den Werfer nie gegen etwas Nahes; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazinen, Waffe und Schutz; **jede Waffe von Spieler und Bot auf Spieler und Bot**: ein Bot nimmt einem Spieler genau ein Zehntel (18, 9 je Kugel, 70, 70 Zehntel), alle anderen das Ganze, die Kugeln des Streuers gegen eine zweite Rechnung an der Kapsel; die eigene Explosion halb; **Geschosse gegen Referenzen ohne `lib/physics`**: 300 Flüge durch die Karte gegen Kugelverfolgung über alle 1472 Dreiecke (auch mit 250 m/s), 4000 gegen drei bewegte Kapseln gegen 2000 kleine Schritte; 4000 **Explosionen gegen die Formel** mit Sichtlinien über alle Dreiecke; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht |
+| `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze (die Zähler jeder Figur gegen die Abschüsse seit dem Beginn ihrer Runde), keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; die Bots benutzen alle vier Waffen nach dem Abstand, wechseln bei leerem Magazin, schießen den Werfer nie gegen etwas Nahes; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazinen, Waffe und Schutz; **jede Waffe von Spieler und Bot auf Spieler und Bot**: ein Bot nimmt einem Spieler genau ein Zehntel (18, 9 je Kugel, 70, 70 Zehntel), alle anderen das Ganze, die Kugeln des Streuers gegen eine zweite Rechnung an der Kapsel; die eigene Explosion halb; **Geschosse gegen Referenzen ohne `lib/physics`**: 300 Flüge durch die Karte gegen Kugelverfolgung über alle 1472 Dreiecke (auch mit 250 m/s), 4000 gegen drei bewegte Kapseln gegen 2000 kleine Schritte; 4000 **Explosionen gegen die Formel** mit Sichtlinien über alle Dreiecke; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht |
+| `round` | Welle 2b, gegen Referenzen in [`t_round.rs`](../apps/game1/src/t_round.rs): die Entität des Raums hin und zurück, der Zeitplan an seinen Kanten (auch über den Umlauf von u32), die zwei Bytes der Wahl, die neutrale Eingabe; jeder gegen jeden endet eine Runde mit dem 20. Abschuss (gezählt aus den Ereignissen), im Team mit dem 40. des Teams, und bei abgelaufener Zeit in beiden (unentschieden, wer vorn liegt); das eigene Ende zählt für niemanden; im Ende einer Runde tut ein Schuss nichts, ab dem Stillstand ist jede Eingabe die neutrale (gegen `Mover::step` mit ihr; die Ansicht dreht sich), kein Schuss; die nächste Runde: Punkte 0, Leben und Magazine voll, jeder an einem Startplatz, auch die Toten; die Teams in 600 Schritten aus Beitritten und Abgängen mit sieben Bots: ins kleinere Team, in einem vollen Raum macht ein Bot des Teams mit weniger Spielern Platz, immer gleich groß; kein Schaden unter Teamkameraden mit jeder Waffe, auch mit allen acht Kugeln und einer Explosion zwischen Teamkamerad und Gegner, Schüsse und Geschosse gehen durch den Teamkameraden und treffen den Gegner dahinter, der Schaden am anderen Team wie jeder gegen jeden, keine Treffermarke, die eigene Explosion halb; 16 Bots im Team eine Minute: kein Ziel eines Bots ist ein Teamkamerad (je Bot und Tick), kein Schuss geht nur auf einen; die Startplätze des Teams, der weiteste von den Gegnern gegen eine eigene Schleife und nicht der eines Teamkameraden, auf einer Karte ohne die des Teams alle; die Wahl: nur vom Ersteller, nur beim Einrichten, einmal, eine unbekannte Karte oder Spielart abgelehnt, ohne Wahl die Vorgaben, Runde 1 auf der gewählten Karte mit verteilten Teams; **über die simulierte Leitung** (klar, 4 Clients, einer über WebSocket): der Ersteller wählt eine gespiegelte, 1 m höhere Werft und Team (ein zweiter Lauf: die Gassen), drei Beginne einer Runde (die Wahl, der Weg der Abschussgrenze, die Zeit) – jede erste Vorhersage außerhalb der 30 Ticks nach einem Beginn gleich der des Servers, je Client genau eine Korrektur je Beginn (die Platzierung), keine im Ende einer Runde; ein Nachzügler (typisches Wetter) kennt Spielart, Karte, Phase, Zeitplan, Punkte, Sieger und sein Team; das Üben im Team: HUD, Punktetafel nach Teams, beide Jacken im Bild, das Ende mit dem Sieger; die Größe der Schnappschüsse mit 16 Figuren gegen dieselbe Partie ohne Entität des Raums und Teambits, eine Sitzung unter 1200 Bytes |
 | `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur; typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, mit seiner Waffe, jeder Treffer bei seinem Schützen (gegen das Buch des Raums). **Alle Waffen auf klarer Leitung**: 4 Clients schießen dauernd, wechseln und laden zufällig nach, Geschosse fliegen (Treffer tun nicht weh) – jede erste Vorhersage gleich dem Server, keine Korrektur, jedes Geschoss des Servers Feld für Feld, wie sein Client es vorhersagte. Im Üben ohne Bild: Taste 3, ein Schuss, das eigene Geschoss ist im selben Bild da, springt nie, ein Mündungsfeuer, eine Explosion am Ort des Servers; das Mausrad; der Zoom |
 | `lagcomp` | ein Client schießt auf einen anderen, der mit 9 m/s hin und her läuft, und zielt dorthin, wo er ihn sieht: Umlauf 50, 100, 150, 200, 250 ms, mit und ohne Lag-Ausgleich |
 | `sound` | ohne Gerät, über `plat::audio::MixTest` (den Mischer der Lautsprecher): jeder Klang in seiner Länge, nicht still, lautester Wert 1, beginnt und endet bei 0 ohne Knack, kein Versatz, feste Prüfsumme aller Proben; je zwei klingen verschieden (40 Scheiben von 10 ms in 20 Bändern, Abstand mindestens 0,45; das engste Paar 0,53); 16 Figuren um den Hörer, auch alle innerhalb von 6 m: unter 0,95, höchstens 24 + 8 Stimmen, ohne die Grenze wäre es mehr als 1; von links lauter links, rechts das Spiegelbild, fern leiser; acht Kugeln ein Einschlag; stumm (gesamt, Effekte, Menü, ohne Ausgabe) sind Nullen und keine Stimme; ein Mischer, der ablehnt, und einer, der steht; ein Client, dessen Server ihm ständig widerspricht, während er schießt (315 Schüsse, 105 Korrekturen): jeder Schuss einmal; Schritte nach Tempo; die vier Waffen im Üben: je ein Wechsel, ein Schuss der richtigen Waffe, Einschläge, beim Werfer eine Explosion, und unter Bots hat jedes Mündungsfeuer und jede Explosion des Bildes genau ihren Klang am selben Ort |
-| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück, Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
-| `render` | ohne GPU: jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe |
+| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück (auch Karte und Spielart), Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
+| `render` | ohne GPU: jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe; eine Figur des roten Teams ist röter als eine des blauen (die Jacke wechselt an denselben Instanzen); eine andere Karte ändert das Bild, die erste wieder gibt ihre Pixel |
 
 Ergebnisse der Karten (Welle 2a, 2026-12-03, Windows): Die drei Karten bestehen alle Prüfungen der Gruppe `map` (850). Der
 nächste Startplatz des Gegners liegt im Mittel 31,63 m (Werft), 41,88 m (Gassen) und 67,98 m (Steinbruch) entfernt, für Rot
@@ -551,6 +659,25 @@ mit dem Streuer, 11,5 m mit dem Funkenwerfer, 20,1 m mit dem Präzisionsgewehr. 
 ihrer Regel gestellt** (23 Brüche, einer nach dem anderen gebaut: zwei Zehntel statt einem, ein Wechsel, der das Abklingen löscht,
 kein Abfahren des Wegs, eine Explosion durch Wände, sieben Kugeln, ein Takt mehr Abklingen beim Server, der Rückstoß nach unten, …):
 Alle werden gefunden; „sieben Kugeln“ erst, seit der Streuer auch auf 2,5 m geprüft wird.
+
+Ergebnisse der Teams und Runden (2026-12-03, Windows): Über die Leitung 5381 erste Vorhersagen verglichen, 0 verschieden,
+12 Korrekturen bei 4 Clients und 3 Beginnen einer Runde (je Client eine je Beginn), keine im Ende einer Runde. 16 Bots
+im Team eine Minute: 49 290 Ziele (Bot und Tick), keines ein Teamkamerad; 580 Schüsse, 577 davon innerhalb von 12° eines
+Gegners, keiner nur auf einen Teamkameraden. Die Teams durch 272 Beitritte (223 in einen vollen Raum) und 260 Abgänge immer gleich
+groß. Schaden in Zehnteln am anderen Team 180, 450 (fünf Kugeln), 700, 700, am Teamkameraden 0. Startplätze: 38 Rückkehrer von
+Rot alle auf roten, 33 von Blau auf blauen; ohne blaue Startplätze kam Blau 46-mal auf einem ohne Team und 2-mal auf einem
+roten zurück. **Jede neue Prüfung wurde einmal gegen einen Bruch ihrer Regel gestellt** (29 Brüche, einer nach dem
+anderen gebaut: die 20 als 21, die 40 als 41, Punkte nur für Rot, das Zeitende einen Tick später, kein Stillstand bei
+gedrückten Knöpfen, Schaden im Ende einer Runde, die Tode nicht auf 0, niemand neu gesetzt, ins Team mit weniger Figuren
+ohne den Blick auf die Spieler, der Bot des Teams mit mehr Spielern macht Platz, kein Wechsel eines Bots, Schüsse nicht
+durch Teamkameraden, Schaden an Teamkameraden, Geschosse nicht durch Teamkameraden, Bots zielen auf Teamkameraden,
+Startplätze des anderen Teams, auf dem eines Teamkameraden, die Wahl von jedem, eine unbekannte Karte, die Wahl nach dem
+Einrichten, keine Entität des Raums beim Client, kein Kartenwechsel beim Client, kein Stillstand beim Client, der
+Stillstand einen Tick später, das Team nicht im Feld, die Wahl nicht aus der Datei, keine Jacke des Teams, kein
+Kartenwechsel im Bild, das blaue Team in der HUD als keins): Alle werden gefunden; drei erst, seit ihre Prüfung
+strenger ist (der Bot des Teams mit weniger Spielern, der Startplatz eines Teamkameraden, der Wechsel der Karte beim
+Client: die zweite Karte liegt dafür 1 m höher), und der Schaden an Teamkameraden in einer Explosion erst, seit ihn nur
+noch eine Stelle verhindert (`hurt`).
 
 Ergebnisse nach G7e Teil 2 (auf Windows, Linux, macOS und in Node dieselben Zahlen): Klar: 1423 erste Vorhersagen
 verglichen, 0 verschieden, 0 Korrekturen. Typisch 10 s: 9 Korrekturen (13,5 je Minute und Client), größter Fehler 4 mm, alle
@@ -583,7 +710,7 @@ die fünf Schlüssel der ersten Zeile blieben.
 
 | Ziel | Build | map | rays | move | match | net |
 | --- | --- | --- | --- | --- | --- | --- |
-| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `2eead625e3b8f4d5` | `8e9fd596fc6aed37` | `eb96b2bbd70b92ad` | `8c2e7848128d48cf` | `db16395f3f0011d3` |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `2eead625e3b8f4d5` | `8e9fd596fc6aed37` | `eb96b2bbd70b92ad` | `34196c76851c90fb` | `e643c6c3e4bdd389` |
 | Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
 | macOS ARM64 (Mac mini M2) | | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen |
 | WebAssembly in Node 22.17: einfach, SIMD, Threads (`tests/web.mjs`) | Entwicklung | gleich (alle drei) | gleich | gleich | gleich | gleich |
@@ -596,15 +723,23 @@ die fünf Schlüssel der ersten Zeile blieben.
 Die Summen der Partie: 1062 Schüsse, 834 Treffer, 171 Abschüsse; die Sitzung faltet 6927 Werte (seit G7e Teil 2 auch jedes
 Ereignis, das ein Client bekam).
 
-**Die neue Werft (Welle 2a, 2026-12-03) änderte alle fünf Summen**, weil alle fünf auf ihr spielen:
+**Welle 2 (2026-12-03) änderte alle fünf Summen**: die neue Werft (Welle 2a) alle fünf, weil alle fünf auf ihr spielen;
+Teams und Runden (Welle 2b) dazu `match` und `net`:
 
 | Summe | vorher (vier Waffen) | jetzt | warum |
 | --- | --- | --- | --- |
 | `map` | `296751e538edff1f` | `2eead625e3b8f4d5` | ein anderes Kollisionsnetz: die Container mit Schnitten, die Stützen mit Bögen statt der Pfeiler, die Sperre über den Mauern (1472 → 1960 Dreiecke) |
 | `rays` | `864f3a7a354afce4` | `8e9fd596fc6aed37` | das neue Netz; dazu starten die Strahlen jetzt im Kasten der jeweiligen Karte (bis zu 160 m weit) statt auf dem festen Gitter der Werft, damit dieselbe Prüfsumme für jede Karte taugt |
 | `move` | `8a89df95a0fa7684` | `eb96b2bbd70b92ad` | die zufälligen Figuren starten an den Startplätzen der Werft (jetzt 14 an anderen Orten und mit anderem Blick) und laufen gegen das neue Netz |
-| `match` | `fb5bc56e7317b2fa` | `8c2e7848128d48cf` | eine andere Partie: andere Startplätze, 48 statt 33 Wegpunkte, die Bots laufen durch Container und unter dem Steg |
-| `net` | `3b932e55374c317b` | `db16395f3f0011d3` | dasselbe über die Leitung (Bots auf dem Server und die Clients mit dem Verstand der Bots) |
+| `match` | `fb5bc56e7317b2fa` | `34196c76851c90fb` | eine andere Partie: andere Startplätze, 48 statt 33 Wegpunkte, die Bots laufen durch Container und unter dem Steg (1062 / 834 / 171, in der Minute endet keine Runde); dazu in jedem Schnappschuss die Entität des Raums |
+| `net` | `3b932e55374c317b` | `e643c6c3e4bdd389` | dasselbe über die Leitung (Bots auf dem Server und die Clients mit dem Verstand der Bots); dazu die Entität des Raums in den Schnappschüssen und Protokoll 4 |
+
+Jede Hälfte für sich: die Karten allein gaben `match` `8c2e7848128d48cf` und `net` `db16395f3f0011d3`; Teams und Runden
+allein, noch auf der alten Werft, `58db12fff8a09a9e` und `7b8f7be948952f95`. Dort war es dieselbe Partie wie mit den vier
+Waffen (992 / 768 / 168): ohne die Entität des Raums gefaltet gab sie die alte Summe `fb5bc56e7317b2fa` (einmal
+nachgerechnet), und die Gruppe `netsim` zählte dieselben Vorhersagen, Korrekturen, Schüsse und Abschüsse wie vorher (nur
+die Schnappschüsse waren bis zu 17 Bytes größer: 407 statt 390). `map`, `rays` und `move` ändern Teams und Runden nicht:
+Der Stillstand ist ein Zeitplan der Eingaben, kein neuer Zustand der Bewegung.
 
 **Die vier Waffen (2026-12-03) änderten drei Summen**, aus echten Gründen; `map` und `rays` blieben (an Karte und `lib/physics` hat
 sich nichts geändert):
@@ -623,11 +758,11 @@ und in Node (drei Bündel).
 
 | Ziel | `--check` | Skripte |
 | --- | --- | --- |
-| Windows x86-64 | `check.uis` bestanden (55 443 von 55 443 mit den drei Karten, Welle 2a; vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `settings`, `shot` bestanden; `game1-server --check` bestanden |
-| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe; mit den drei Karten) | `check`, `loopback`, `settings`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
-| macOS ARM64 (M2) | mit den vier Waffen nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
-| Node (drei Bündel) | `--test map,move,match,netsim,lagcomp`: 52 541 von 52 541 (alle drei; G7e Teil 2: 20 248); mit den drei Karten (Welle 2a) nur `--test map`: 850 von 850 (alle drei) | – |
-| Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit den vier Waffen nicht gemessen (G7e Teil 2: bestanden) | – |
+| Windows x86-64 | `check.uis` bestanden (56 142 von 56 142 mit Welle 2: drei Karten, die Gruppe `round`; die vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; `game1-server --check` bestanden (sein Client wählt Team) |
+| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
+| macOS ARM64 (M2) | mit Welle 2 nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
+| Node (drei Bündel) | `--test map,move,match,round,netsim,lagcomp`: 53 880 von 53 880 (alle drei, mit Welle 2; die vier Waffen: 52 541) | – |
+| Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit Welle 2 nicht gemessen (G7e Teil 2: bestanden) | – |
 
 Ein echtes Fenster lief einmal (Windows, `gpu on` ohne Aktivierung, das Skript startet das Üben, geht, schießt,
 pausiert): die Ansicht über die Swapchain, 13 dargestellte Bilder zurückgelesen, keins anders als der Framebuffer.
@@ -678,6 +813,20 @@ Partie: weniger Abschüsse, also mehr Figuren, die sich bewegen, und mehr Wechse
 Jede bleibt unter 6000 gezeichneten Dreiecken (die Grenze für schwache GPUs wie HD 610 und UHD 615); Gassen kostet auf der
 RTX 2070 SUPER ein Drittel mehr GPU-Zeit als die Werft (mehr Wände im Bild). Auf der HD 610 und der UHD 615 ist nichts
 gemessen.
+**Teams und Runden** (2026-12-03, Gruppe `round`; die Bytes hängen nicht am Rechner): 16 Bots eine Minute, ein Schnappschuss alle 2
+Ticks, nur die Entitäten, gegen den vorigen; „vorher“ ist dieselbe Partie ohne die Entität des Raums und ohne das Team im
+Feld der Figur, also das, was die Schnappschüsse vor den Runden trugen:
+
+| | im Mittel | höchstens | voller Stand (ein Beitritt) |
+| --- | ---: | ---: | ---: |
+| jeder gegen jeden, vorher | 128,2 Bytes | 255 | 924 |
+| jeder gegen jeden | 128,2 | 255 | 940 |
+| Team, vorher | 119,9 | 546 | 897 |
+| Team | 120,1 | 565 | 924 |
+
+Eine Sitzung mit 12 Bots und 4 Clients (typisches Wetter, sie schießen, 10 s): Schnappschüsse bis 809 Bytes (jeder gegen jeden)
+und 816 (Team), im Mittel 207 und 217. Die Entität des Raums kostet im vollen Stand 16 Bytes und danach fast
+nichts; das Team im Feld der Figur kostet nur im vollen Stand (es ändert sich nicht).
 
 Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 
@@ -706,6 +855,17 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 - **Zwei Formen im Lag-Ausgleich**: `HitHistory` kennt eine Form; der Raum führt eine für stehende und eine für
   geduckte Kapseln und nimmt den näheren Treffer. Keine Änderung an `lib/game`.
 - **Namen als Entitäten**: kein neues Protokoll, sie kosten nach dem ersten Schnappschuss nichts.
+- **Der Raum als Entität** (Welle 2b): Spielart, Karte, Phase, Zeitplan, Punkte und Sieger als eine replizierte Entität
+  statt Ereignissen: Ein Nachzügler kennt sie mit dem ersten Schnappschuss, ein verlorenes Paket verliert nichts. Kein
+  Ereignis „Runde vorbei“ dazu (eine zweite Quelle für dasselbe).
+- **Stillstand als Zeitplan der Eingaben** (Welle 2b) statt eines Flags im Zustand der Bewegung: Der Raum entscheidet
+  0,5 s im Voraus, Client und Server machen dieselben Eingaben neutral, die Vorhersage bleibt exakt; der Preis ist, dass
+  man nach dem entscheidenden Abschuss noch 0,5 s läuft und schießt (ohne Schaden). Gegenweg: sofort einfrieren, dann je
+  Client eine Korrektur.
+- **Teamkameraden durchlässig** (Welle 2b): Schüsse, Kugeln und Geschosse gehen durch sie hindurch, eine Explosion schont
+  sie, die eigene trifft halb ([oben](#spielarten-und-runden)).
+- **Die Wahl als Ereignis des Clients** (Welle 2b): `lib/game` gibt der `RoomFactory` nur den Code; der Raum wartet darum
+  kurz in der Phase „Einrichten“. Ohne Änderung in `lib/`.
 - **Keine Änderung in `lib/`**: Alles, was Spiel 1 brauchte, gaben `lib/game` (Netcode, Eingabe, Kameras),
   `lib/physics` (Controller), `render3d` (Look, Waffe, Partikel) und `lib/game_render3d` (Kamera, Transformation) schon
   her.
@@ -718,10 +878,21 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
   aus einer Karte kommt, prüfen Strahlen bis 3,5 m über Startplätzen und Wegpunkten und eine Rechnung zum Sprung (vom
   Geländer der Werft); Sprünge über Kisten oder Kanten anderswo (etwa die 4 m hohen Mauern der Hofhäuser in den Gassen,
   die man von einem Dach aus erreicht) sind nicht durchprobiert, nur so gebaut, dass man von dort wieder herunterkommt.
-- **Teams auf den Karten**: Die Startplätze tragen ihr Team, gespielt nach Teams wurde auf keiner Karte (die Spielart
-  kommt mit Welle 2b); fair ist nur die Geometrie (gespiegelt oder gedreht), nicht das Spiel.
+- **Teams auf den Karten**: Auf jeder Karte spielen in der Gruppe `map` acht Bots eine halbe Minute im Team (jede Rückkehr
+  auf einem Platz des eigenen Teams, kein Abschuss eines Teamkameraden); von Hand gespielt hat Teams niemand, fair ist nur
+  die Geometrie (gespiegelt oder gedreht), nicht das Spiel.
 - **Die Bots auf den neuen Karten** folgen den Wegpunkten wie bisher, auch über Treppen, Brücken und Dächer der Gassen;
   wer festhängt, springt. Sie nehmen keine Deckung und gehen nicht gezielt auf die Terrassen; das ist Welle 3.
+- **Teams und Runden von Hand** (Welle 2b): Niemand hat sie gespielt. Grenzen, Zeiten, Farben und die Namen über den
+  Figuren sind Startwerte; geprüft ist alles nur ohne Fenster (Gruppe `round`, `rounds.uis`, die Bilder für den Nutzer).
+- **Die Wahl über ein echtes Netz**: nur über 127.0.0.1 (`game1-server --check`) und die simulierte Leitung. Über rund 400 ms
+  Umlauf kommt der Zeitplan zu spät (dann je eine Korrektur beim Stillstand und beim Wechsel der Karte), nicht gemessen.
+- **Der Wechsel der Karte** über die Leitung von der Werft zu ihrem Spiegelbild (1 m höher) und zu den Gassen (Gruppe
+  `round`); zum Steinbruch und zwischen Gassen und Steinbruch nicht eigens.
+- **Ein Nachzügler in einen Raum auf einer anderen Karte als der ersten**: Er rechnet bis zu seinem ersten Schnappschuss auf
+  der ersten; die mögliche Korrektur beim Beitritt ist nicht gemessen.
+- **Teams im Browser** nicht gespielt (gebaut); macOS mit Teams nicht gemessen.
+
 - **Die vier Waffen von Hand**: Niemand hat sie gespielt. Alle Werte sind Startwerte; ob der Streuer nah genug ist, der
   Werfer zu langsam, der Zoom zu stark, das Zehntel zu wenig, sagt das Spielen. Das eigene Geschoss, der Wechsel und der Zoom
   liefen nur ohne Fenster (Skript, Bilder, Gruppe `netsim`), der Browser nur in Node.
@@ -788,7 +959,7 @@ den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
 | Welle | Inhalt | Wartet auf |
 | --- | --- | --- |
 | 1 | **gebaut** (2026-12-03). a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen; ein Zehntel Schaden von Bots (oben). b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
-| 2 | a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen. b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums | Welle 1 und das Anspielen |
+| 2 | **gebaut** (2026-12-03). a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen ([Karte](#karte)). b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums ([Spielarten und Runden](#spielarten-und-runden)) | Welle 1 und das Anspielen |
 | 3 | Figuren, die einander blockieren; Bots mit Schwierigkeit, die Rampen und Treppen nehmen; Messungen auf Iris Xe, HD 610 und dem Mac; der Browser im echten Fenster gegen den Server | Welle 2 |
 | Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 3 |
 
@@ -812,6 +983,17 @@ die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients
   Farben, Größe vor der Kamera.
 - **Bots untereinander**: Sie machen den ganzen Schaden (sonst beenden sie einander kaum). Bleibt es dabei?
 - **„5° Kegel“ des Streuers** ist als halber Winkel gebaut (bis 5° neben der Mitte); gemeint sein könnte auch der ganze.
+- **Runden** (Welle 2b): 20 Abschüsse (jeder gegen jeden), 40 (Team), 6 min, 8 s Ende, 2 s Warten auf die Wahl des
+  Erstellers. Passen sie nach dem Spielen?
+- **Teamkameraden**: durchlässig und ohne Schaden gebaut. Oder sollen sie Schüsse aufhalten (ohne Schaden), oder ein Teil
+  des Schadens zählen (Teambeschuss)? Die eigene Explosion trifft weiter halb.
+- **Die 0,5 s nach dem entscheidenden Abschuss**, in denen man noch läuft und schießt (ohne Schaden), damit die Vorhersage
+  exakt bleibt. Oder sofort einfrieren (dann je Client eine Korrektur am Ende einer Runde)?
+- **Die Farben der Teams** (rot-orange, blau) und die **Namen über den Figuren** an den Bildern: auch über Gegnern in Sicht
+  (heute ja), im Jeder-gegen-jeden keine (wie bisher)?
+- **Ausgleich**: Ein Bot wechselt das Team, wenn eines zwei Figuren vorn liegt; Spieler wechseln nie. Ein Spieler kommt ins
+  Team mit weniger Figuren (Bots mitgezählt), bei Gleichstand ins Team mit weniger Spielern. So lassen?
+- **Ein Klang zum Ende einer Runde** (heute keiner; die Klänge sind am Ohr des Nutzers noch offen).
 
 ## Name
 

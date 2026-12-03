@@ -72,7 +72,7 @@ pub fn sums(quick: bool) -> String {
 }
 
 /// figure `id` at `at` with full health, unprotected, weapon w in hand and ready
-fn place_with(r: &mut Match, id: u16, at: Vec3, w: u8) {
+pub fn place_with(r: &mut Match, id: u16, at: Vec3, w: u8) {
     if let Some(f) = r.figures_mut().get_mut(&id) {
         f.state = MoveState::with(at, w);
         f.safe_until = 0;
@@ -80,11 +80,11 @@ fn place_with(r: &mut Match, id: u16, at: Vec3, w: u8) {
     }
 }
 
-fn place(r: &mut Match, id: u16, at: Vec3) {
+pub fn place(r: &mut Match, id: u16, at: Vec3) {
     place_with(r, id, at, W_SPARK)
 }
 
-fn input_at(yaw: f64, pitch: f64, buttons: u16) -> NetInput {
+pub fn input_at(yaw: f64, pitch: f64, buttons: u16) -> NetInput {
     NetInput { buttons, yaw: angle_q(yaw), pitch: pitch_q(pitch), ..NetInput::default() }
 }
 
@@ -118,7 +118,17 @@ pub fn run(c: &mut Ctx) {
     c.check(st.shots > 100 && st.hits > 20 && st.kills > 3, || format!("too little fighting: {:?}", st));
     let deaths: i32 = m.figures().values().map(|f| f.deaths).sum();
     let kills: i32 = m.figures().values().map(|f| f.kills).sum();
-    c.check(deaths as u64 == st.kills + st.falls + st.own && kills as u64 == st.kills, || format!("deaths {} kills {} against {:?}", deaths, kills, st));
+    c.check(deaths as u64 == st.kills + st.falls + st.own && kills as u64 == st.kills || st.rounds > 0, || format!("deaths {} kills {} against {:?}", deaths, kills, st));
+    // (the figures count this round's: against the kills since it began)
+    let since = events.iter().filter_map(|e| if let Event::Begin { tick, .. } = e { Some(*tick) } else { None }).last().unwrap_or(0);
+    let mut wrong = 0;
+    for (id, f) in m.figures() {
+        let ended = |e: &&Event| matches!(e, Event::Kill { tick, .. } if *tick >= since);
+        let k = events.iter().filter(ended).filter(|e| matches!(e, Event::Kill { killer, victim, .. } if killer == id && victim != id)).count() as i32;
+        let d = events.iter().filter(ended).filter(|e| matches!(e, Event::Kill { victim, .. } if victim == id)).count() as i32;
+        wrong += (f.kills != k || f.deaths != d) as u32;
+    }
+    c.check(wrong == 0, || format!("{} figures whose kills or deaths are not those of the kill events since tick {}", wrong, since));
     // every bot moved and shot
     let mut moved = alloc::collections::BTreeMap::new();
     let mut fired = alloc::collections::BTreeMap::new();
@@ -263,14 +273,14 @@ pub fn run(c: &mut Ctx) {
 }
 
 /// the distance from a point to an upright capsule's axis (half: from its centre to the middle of a cap)
-fn axis_distance(p: Vec3, centre: Vec3, half: f64) -> f64 {
+pub fn axis_distance(p: Vec3, centre: Vec3, half: f64) -> f64 {
     let y = (p.y - centre.y).clamp(-half, half);
     Vec3::new(p.x - centre.x, p.y - centre.y - y, p.z - centre.z).length()
 }
 
 /// does a ray come within r of a capsule's axis: the distance is convex along the ray, so a search by thirds finds its
 /// least value
-fn ray_meets(from: Vec3, dir: Vec3, centre: Vec3, half: f64, r: f64) -> bool {
+pub fn ray_meets(from: Vec3, dir: Vec3, centre: Vec3, half: f64, r: f64) -> bool {
     let (mut a, mut b) = (0.0, RANGE);
     for _ in 0..200 {
         let (x, y) = (a + (b - a) / 3.0, b - (b - a) / 3.0);
@@ -281,7 +291,7 @@ fn ray_meets(from: Vec3, dir: Vec3, centre: Vec3, half: f64, r: f64) -> bool {
 
 /// one shot of weapon w by `a` (`gap` metres north of `b`) at b's chest -> the health b lost, the Streuer's pellets that a second
 /// computation sees on its capsule, the ticks the shot took to reach it
-fn duel(r: &mut Match, tick: &mut u32, a: u16, b: u16, w: u8, gap: f64) -> (i32, i32, u32) {
+pub fn duel(r: &mut Match, tick: &mut u32, a: u16, b: u16, w: u8, gap: f64) -> (i32, i32, u32) {
     let mover = Mover::default();
     let others: Vec<u16> = r.figures().keys().copied().collect();
     let still: Vec<(u16, NetInput, bool)> = others.iter().map(|id| (*id, NetInput::default(), true)).collect();

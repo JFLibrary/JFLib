@@ -1,12 +1,19 @@
 // play -- a client of game 1 while it plays: the connection (the practice mode in this process, or a server over
 // UDP or WebSocket), the controls, the ticks (game::Input's tick -> NetInput -> NetClient::step: prediction), what
 // the frame shows (the own figure predicted and blended by the clock's alpha, the others interpolated) and what the
-// HUD needs (health, the weapon and its rounds, the hit marker, the kill feed, the scores); effects for the scene (muzzle
+// HUD needs (health, the weapon and its rounds, the hit marker, the kill feed, the scores, the round: mode, time, limit,
+// team scores, the winner; name tags over the figures in sight in Team); effects for the scene (muzzle
 // flashes, tracers, impacts, bursts, puffs) from the own predicted shots, the others' shot counters and the shells
 // (shells.rs).  For a shot comes one Fx::MuzzleOwn or Fx::Muzzle with the weapon (at most one a figure and frame), for a
 // burst one Fx::Burst, each with its sound.  The kill feed and the hit marker come
 // from the room's events (game::net's reliable events: each once); the own figure is drawn with the decaying rest of
 // a correction (NetClient::smoothing); leaving sends LEAVE (the server lets the figure go at once)
+//
+// The room (round.rs: Follow): every tick is predicted on the map the room plays then and with a neutral input while
+// the room stands still (the end of a round), so the prediction stays the server's; the picture shows the map of the
+// newest snapshot (it changes with the snapshot that places the own figure anew) and none of the others until their
+// interpolated time has reached the round's start.  A client that makes a room sends its creator's choice of map and
+// mode once it is in it (EV_SETUP).
 //
 //   Controls        the actions (ActionMap) and their defaults: WASD by place, Space, Ctrl, Shift, the mouse, R, Tab,
 //                   1 to 4 and the wheel for the weapons, the right button for the Praezisionsgewehr's zoom (the
@@ -28,11 +35,12 @@ use game::net::link::NetLink;
 use game::net::predict::Movement;
 use game::net::quant::{angle_f, angle_q, axis_q, pitch_f, pitch_q, POS_STEPS};
 use game::net::server::ServerOptions;
-use game::net::RoomCode;
+use game::net::{tick_diff, RoomCode};
 use game::Vec3;
 use game1_core::guns::{pellet_dir, Guns};
 use game1_core::map::Map;
 use game1_core::movement::{MoveState, Mover, F_CROUCH, F_DEAD, F_GROUND};
+use game1_core::round::{Follow, MapSet, Room, Setup};
 use game1_core::rules::*;
 use game1_core::shell::Shell;
 use game1_core::sim::MatchConfig;
@@ -41,7 +49,7 @@ use plat::{KC_1, KC_2, KC_3, KC_4, KC_A, KC_C, KC_CONTROL_LEFT, KC_D, KC_R, KC_S
 
 use crate::ears::Ears;
 use crate::local::{Local, LOCAL};
-use crate::look::{self, GunView, Group, Models, Pose, VmState, KICK_DECAY, PALETTE};
+use crate::look::{self, GunView, Group, Models, Pose, VmState, KICK_DECAY, PALETTE, TEAM_JACKETS};
 use crate::scene::{Frame, Fx};
 use crate::shells::Shells;
 use crate::sound::Cue;
@@ -140,6 +148,16 @@ pub struct Score {
     pub kills: i32,
     pub deaths: i32,
     pub me: bool,
+    /// its team (TEAM_NONE in free-for-all)
+    pub team: u8,
+}
+
+/// a name over a figure in sight (Team): where its head is, its name, its team
+#[derive(Clone, Debug)]
+pub struct Tag {
+    pub at: Vec3,
+    pub name: String,
+    pub team: u8,
 }
 
 /// what the HUD shows
@@ -164,12 +182,29 @@ pub struct Hud {
     pub room: String,
     pub phase: Option<Phase>,
     pub ping_ms: Option<f64>,
+    /// the room's round (mode, map, phase, schedule, team scores, winner) and the own team
+    pub round: Option<Room>,
+    pub team: u8,
+    /// seconds left of the phase (a round: the time limit; its end, the setup: the next round's start)
+    pub secs: f64,
+    /// the own kills and the most of anybody's this round
+    pub kills: i32,
+    pub best: i32,
+    /// who won the round that ended: a name (free-for-all; "" for a team or a draw), and whether it was the own figure or
+    /// team
+    pub winner: String,
+    pub won: bool,
+    /// the names over the figures in sight (Team)
+    pub tags: Vec<Tag>,
 }
 
 /// a client playing (see the module header)
 pub struct Play {
     pub conn: Conn,
-    pub map: Arc<Map>,
+    /// what an online client follows of its room (the practice's is the Local's: follow())
+    follow: Follow,
+    /// the creator's choice, until it is sent
+    choice: Option<Setup>,
     pub controls: Controls,
     pub yaw: f64,
     pub pitch: f64,
@@ -200,34 +235,43 @@ pub struct Play {
     time: f64,
     last_ns: u64,
     pub ticks: u64,
-    /// the yaw the server gave the figure when it came back (applied once)
-    spawned: Option<i32>,
+    /// the yaw the server gave the figure when it came back (applied once a life: the round and the deaths)
+    spawned: Option<(u32, i32)>,
     /// the practice mode's time not yet run (us)
     carry_us: u64,
 }
 
 impl Play {
-    /// the practice mode: a server with `bots` bots in this process, the player over a millisecond of network
+    /// the practice mode on `map` in free-for-all (see practice_with)
     pub fn practice(name: &str, bots: usize, map: Arc<Map>, seed: u64) -> Play {
-        let mut l = Local::new(seed, ServerOptions::default(), MatchConfig { bots, seed, ..MatchConfig::default() }, map.clone());
-        l.add_client(name, false, LOCAL, 0);
-        Play::with(Conn::Local(Box::new(l)), map)
+        Play::practice_with(name, bots, Setup { map: 0, mode: MODE_FFA }, Arc::new(MapSet::one(0, map)), seed)
     }
 
-    /// a server over the network: UDP (desktop) or a WebSocket ("ws://host:port/game1", in the browser "/game1")
-    pub fn online(ep: netchan::Endpoint, name: &str, room: Option<RoomCode>, map: Arc<Map>) -> Result<Play, String> {
+    /// the practice mode: a server with `bots` bots in this process (its room plays the map and the mode chosen, from
+    /// the first tick), the player over a millisecond of network
+    pub fn practice_with(name: &str, bots: usize, setup: Setup, maps: Arc<MapSet>, seed: u64) -> Play {
+        let cfg = MatchConfig { bots, seed, mode: setup.mode, map: setup.map, ..MatchConfig::default() };
+        let mut l = Local::with_maps(seed, ServerOptions::default(), cfg, maps.clone());
+        l.add_client(name, false, LOCAL, 0);
+        Play::with(Conn::Local(Box::new(l)), maps, None)
+    }
+
+    /// a server over the network: UDP (desktop) or a WebSocket ("ws://host:port/game1", in the browser "/game1"); with
+    /// no room code it makes one and sends `choice` (the creator's map and mode), else it joins and plays the room's
+    pub fn online(ep: netchan::Endpoint, name: &str, room: Option<RoomCode>, choice: Option<Setup>, maps: Arc<MapSet>) -> Result<Play, String> {
         let opts = game::net::client::ClientOptions { name: String::from(name), room, ..Default::default() };
         let nc = NetClient::new(opts, Mover::default(), schema(), game1_core::sim::Match::empty_baseline());
         let cfg = netchan::ClientConfig { protocol: PROTOCOL, ..netchan::ClientConfig::default() };
         let link = NetLink::connect(ep, cfg, nc, WS_PATH).map_err(|e| alloc::format!("{}", e))?;
-        Ok(Play::with(Conn::Online(Box::new(link)), map))
+        Ok(Play::with(Conn::Online(Box::new(link)), maps, if room.is_none() { choice } else { None }))
     }
 
-    fn with(conn: Conn, map: Arc<Map>) -> Play {
+    fn with(conn: Conn, maps: Arc<MapSet>, choice: Option<Setup>) -> Play {
         let (_, controls) = Controls::map();
         Play {
             conn,
-            map,
+            follow: Follow::new(maps),
+            choice,
             controls,
             yaw: 0.0,
             pitch: 0.0,
@@ -276,6 +320,32 @@ impl Play {
     /// the room's code (once in a room)
     pub fn room(&self) -> Option<RoomCode> {
         self.client().welcome().map(|w| w.room)
+    }
+
+    /// what the client follows of its room: the map it predicts with, the room's state
+    pub fn follow(&self) -> &Follow {
+        match &self.conn {
+            Conn::Local(l) => &l.clients[0].follow,
+            Conn::Online(_) => &self.follow,
+        }
+    }
+
+    /// the map the client predicts with
+    pub fn map(&self) -> Arc<Map> {
+        self.follow().map.clone()
+    }
+
+    /// the map the picture shows: the newest snapshot's room's
+    pub fn shown_map(&self) -> Arc<Map> {
+        self.follow().shown().clone()
+    }
+
+    /// (practice) the server's room
+    pub fn local_match_mut(&mut self) -> Option<&mut game1_core::sim::Match> {
+        match &mut self.conn {
+            Conn::Local(l) => l.room_match_mut(),
+            Conn::Online(_) => None,
+        }
     }
 
     /// leave: LEAVE and the end of the connection (the server lets the figure go at once)
@@ -339,11 +409,19 @@ impl Play {
                 }
             }
             Conn::Online(link) => {
-                link.pump(&self.map.world, now_ns);
+                link.pump(&self.follow.map.world, now_ns);
+                self.follow.update(&link.game);
+                if let Some(s) = self.choice {
+                    if link.game.send_event(EV_SETUP, &s.encode()) {
+                        self.choice = None;
+                    }
+                }
                 let n = link.game.advance(now_ns);
                 for _ in 0..n {
-                    let i = make(input);
-                    let t = link.game.step(&self.map.world, i);
+                    let t = link.game.tick();
+                    let map = self.follow.at(t).clone();
+                    let i = self.follow.input(t, make(input));
+                    let t = link.game.step(&map.world, i);
                     self.ticks += 1;
                     self.last_tick = Some(t);
                     if let Some(s) = link.game.predicted() {
@@ -380,10 +458,20 @@ impl Play {
     fn after_ticks(&mut self, fired: &[(u32, MoveState)], dt: f64, fov: f64) -> Frame {
         let mover = Mover::default();
         let own_id = self.client().own_id();
+        let (map, shown) = (self.map(), self.shown_map());
+        let room = self.follow().room;
+        let teams = room.is_some_and(|r| r.mode == MODE_TEAM);
+        // (the others are not drawn until their interpolated time reached the round's start: before it they stood on
+        // the round before, maybe on another map)
+        let before = match (room.filter(|r| r.phase != PHASE_SETUP), self.client().render_time()) {
+            (Some(r), Some((rt, frac))) => (tick_diff(rt, r.began) as f64 + frac) < 0.0,
+            _ => false,
+        };
         // the others, interpolated, and the names
         let mut rem = core::mem::take(&mut self.rem);
         self.client().remotes(&mut rem);
         let mut figures = Vec::new();
+        let mut sides = Vec::new();
         for r in &rem {
             if r.a.kind == KIND_TAG {
                 let id = r.a.fields[0] as u16;
@@ -396,8 +484,11 @@ impl Play {
                 continue;
             }
             let f = |i: usize| lerp_field(r.a.fields[i], r.b.fields[i], r.t);
-            let feet = Vec3::new(f(0) / POS_STEPS, f(1) / POS_STEPS, f(2) / POS_STEPS);
             let near = if r.t < 0.5 { &r.a } else { &r.b };
+            // (a figure placed anew is not drawn on the way between: it pops)
+            let jump = (0..3).map(|i| (r.b.fields[i] - r.a.fields[i]) as f64 / POS_STEPS).map(|d| d * d).sum::<f64>() > 9.0;
+            let feet = if jump { Vec3::new(near.fields[0] as f64, near.fields[1] as f64, near.fields[2] as f64) * (1.0 / POS_STEPS) } else { Vec3::new(f(0) / POS_STEPS, f(1) / POS_STEPS, f(2) / POS_STEPS) };
+            let side = if teams { info_team(near.fields[F_INFO]) } else { TEAM_NONE };
             let flags = near.fields[6] as u32;
             let yaw = angle_f(0) + lerp_angle_field(r.a.fields[F_YAW], r.b.fields[F_YAW], r.t) * core::f64::consts::TAU / 65536.0;
             let pitch = pitch_f(lerp_field(r.a.fields[F_PITCH], r.b.fields[F_PITCH], r.t) as i16);
@@ -426,7 +517,8 @@ impl Play {
             let last = *self.deaths.entry(r.id).or_insert(deaths);
             if deaths > last {
                 self.ears.at(Cue::Death, feet + Vec3::new(0.0, 1.0, 0.0));
-                self.fx.push(Fx::Poof { at: feet + Vec3::new(0.0, 0.9, 0.0), color: PALETTE[r.id as usize % PALETTE.len()] });
+                let color = if side != TEAM_NONE { TEAM_JACKETS[side as usize - 1] } else { PALETTE[r.id as usize % PALETTE.len()] };
+                self.fx.push(Fx::Poof { at: feet + Vec3::new(0.0, 0.9, 0.0), color });
             }
             self.deaths.insert(r.id, deaths);
             // a hit: the health went down
@@ -435,15 +527,18 @@ impl Play {
                 self.fx.push(Fx::Hit { at: feet + Vec3::new(0.0, if pose.crouched { 0.7 } else { 1.1 }, 0.0) });
             }
             self.healths.insert(r.id, health);
-            if flags & F_DEAD == 0 {
+            if flags & F_DEAD == 0 && !before {
                 figures.push((r.id, pose));
+                if teams {
+                    sides.push((r.id, side));
+                }
             }
         }
         self.ears.keep(|id| rem.iter().any(|r| r.id == id));
         // the shells: the others' at the render time, the own ones from the predicted shots on
         let alpha = self.client().alpha();
         for (t, s) in fired.iter().filter(|(_, s)| s.held() == W_LAUNCHER) {
-            self.shells.shot(&self.map.world, Shell::launch(own_id, *t, mover.eye(s), angle_q(self.yaw), pitch_q(self.pitch)));
+            self.shells.shot(&map.world, Shell::launch(own_id, *t, mover.eye(s), angle_q(self.yaw), pitch_q(self.pitch)));
         }
         let mut shells = Vec::new();
         let now = self.last_tick.map(|t| (t.wrapping_sub(1), alpha));
@@ -494,8 +589,11 @@ impl Play {
         let eye_h = mover.height(cur.crouched()) - EYE_BELOW_TOP;
         let prev_h = mover.height(prev.crouched()) - EYE_BELOW_TOP;
         let eye = feet + Vec3::new(0.0, prev_h + (eye_h - prev_h) * alpha, 0.0);
+        let round = room.map_or(0, |r| r.round);
         if let Some(st) = newest {
             let f = &st.fields;
+            self.hud.team = info_team(f[F_INFO]);
+            self.hud.kills = f[F_KILLS];
             self.hud.health = health_points(f[F_HEALTH]);
             if f[F_HEALTH] < self.last_health && f[F_HEALTH] > 0 {
                 // (10 points and more the whole frame and the whole sound, a bot's tenth of a hit a faint one)
@@ -507,8 +605,8 @@ impl Play {
             self.last_health = f[F_HEALTH];
             self.hud.protected = f[F_INFO] & INFO_PROTECTED != 0;
             // came back: look the way the spawn point looks (once per life)
-            if f[F_HEALTH] == HEALTH && cur.flags & F_DEAD == 0 && self.spawned != Some(deaths) {
-                self.spawned = Some(deaths);
+            if f[F_HEALTH] == HEALTH && cur.flags & F_DEAD == 0 && self.spawned != Some((round, deaths)) {
+                self.spawned = Some((round, deaths));
                 self.yaw = info_spawn_yaw(f[F_INFO]);
                 self.pitch = 0.0;
             }
@@ -555,9 +653,40 @@ impl Play {
         self.hud.feed = self.feed.iter().cloned().collect();
         self.hud.room = self.room().map(|r| String::from(r.as_str())).unwrap_or_default();
         self.hud.phase = Some(self.client().phase());
+        self.round_hud(room, own_id);
+        // the names over the figures in sight (Team)
+        self.hud.tags.clear();
+        if teams {
+            for (id, p) in &figures {
+                let head = p.feet + Vec3::new(0.0, if p.crouched { 1.55 } else { 2.15 }, 0.0);
+                let side = sides.iter().find(|x| x.0 == *id).map_or(TEAM_NONE, |x| x.1);
+                if (head - eye).length() < 60.0 && shown.clear(eye, head) {
+                    self.hud.tags.push(Tag { at: head, name: self.name_of(*id), team: side });
+                }
+            }
+        }
         // (zoomed in, the weapon would only be in the way)
         let show_vm = !cur.dead() && self.client().predictor().known() && self.zoom < 0.5;
-        Frame { eye, yaw: self.yaw, pitch: self.pitch, fov, figures, shells, vm: self.vm, gun: self.vm_gun, show_vm, time: self.time }
+        let own_side = if teams { self.hud.team } else { TEAM_NONE };
+        Frame { eye, yaw: self.yaw, pitch: self.pitch, fov, figures, shells, vm: self.vm, gun: self.vm_gun, show_vm, time: self.time, sides, own_side }
+    }
+
+    /// the HUD's round: the time left of the phase (at the tick the client predicts: its own figure stands still when it
+    /// reaches 0), the kills, the winner
+    fn round_hud(&mut self, room: Option<Room>, own_id: u16) {
+        self.hud.round = room;
+        let Some(r) = room else { return };
+        let now = self.client().tick();
+        let end = if r.phase == PHASE_PLAY { r.until } else { r.start_at };
+        self.hud.secs = (tick_diff(end, now).max(0) as f64 / RATE as f64).max(0.0);
+        self.hud.best = self.client().newest().map_or(0, |s| s.ents.iter().filter(|e| e.state.kind == KIND_FIG).map(|e| e.state.fields[F_KILLS]).max().unwrap_or(0));
+        let (name, won) = match (r.mode, r.winner) {
+            (_, 0) => (String::new(), false),
+            (MODE_TEAM, w) => (String::new(), w as u8 == self.hud.team),
+            (_, w) => (self.name_of(w), w == own_id),
+        };
+        self.hud.winner = name;
+        self.hud.won = won;
     }
 
     /// what a shot of `weapon` from `eye` along a view shows: for each ray a tracer from `from` (None: the own muzzle in
@@ -570,7 +699,7 @@ impl Play {
         };
         for k in 0..rays {
             let dir = if weapon == W_SCATTER { pellet_dir(yaw, pitch, shots, k) } else { game::camera::basis(yaw, pitch).0 };
-            let (to, impact) = match self.map.world.ray_cast(eye, dir, RANGE, &Filter::ALL) {
+            let (to, impact) = match self.follow().shown().world.ray_cast(eye, dir, RANGE, &Filter::ALL) {
                 Some((_, hit)) => (eye + dir * hit.t, Some(hit.normal)),
                 None => (eye + dir * RANGE, None),
             };
@@ -612,7 +741,7 @@ impl Play {
                     continue;
                 }
                 let f = &e.state.fields;
-                v.push(Score { id: e.id, name: self.name_of(e.id), kills: f[F_KILLS], deaths: f[F_DEATHS], me: e.id == own });
+                v.push(Score { id: e.id, name: self.name_of(e.id), kills: f[F_KILLS], deaths: f[F_DEATHS], me: e.id == own, team: info_team(f[F_INFO]) });
             }
         }
         v.sort_by(|a, b| b.kills.cmp(&a.kills).then(a.deaths.cmp(&b.deaths)).then(a.id.cmp(&b.id)));

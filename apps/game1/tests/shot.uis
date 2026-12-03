@@ -3,10 +3,10 @@
 # for the mouse, Esc lets it go), the weapons by key 3 (a shot of the Werfer's shell in flight) and by the wheel (the
 # Praezisionsgewehr, its zoom held with the right button), the pause menu, back to the start; shots of the game in
 # between.  The settings of a scripted run live in mem:// (the person's own are never read or written).
-expect text:"Ein schneller Cartoon-Shooter, jeder gegen jeden." exists
+expect text:"Ein schneller Cartoon-Shooter, auch im Team." exists
 expect "Raum erstellen" exists
 click "Üben gegen Bots"
-expect text:"Ein schneller Cartoon-Shooter, jeder gegen jeden." missing
+expect text:"Ein schneller Cartoon-Shooter, auch im Team." missing
 wait 1500
 keydown w code 26
 wait 400
@@ -39,4 +39,4 @@ key esc
 expect "Raum verlassen" exists
 expect "Weiterspielen" exists
 click "Raum verlassen"
-expect text:"Ein schneller Cartoon-Shooter, jeder gegen jeden." exists
+expect text:"Ein schneller Cartoon-Shooter, auch im Team." exists

@@ -1,10 +1,10 @@
-// game1 -- Spiel 1 (working name), part 1 of stage G7h (docs/GAME.md, docs/GAME1.md): a fast cartoon shooter, free for
-// all with four weapons, against people over the network (a server: apps/game1-server) or against bots in this
-// process; Windows, Linux, macOS and the browser
+// game1 -- Spiel 1 (working name), stage G7h (docs/GAME.md, docs/GAME1.md): a fast cartoon shooter, free for all or
+// in two teams, in rounds, with four weapons, against people over the network (a server: apps/game1-server) or against
+// bots in this process; Windows, Linux, macOS and the browser
 //
 //   game1                          the window: start menu, practice, rooms by code, settings (src/app.rs)
 //   game1 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
-//   game1 --test NAME[,NAME]       groups: map move match netsim lagcomp sound menu render
+//   game1 --test NAME[,NAME]       groups: map move match round netsim lagcomp sound menu render
 //   game1 --sums                   the determinism checksums: one line "game1 sums map=.. rays=.. move=.. match=..
 //                                  net=..", then map and rays of every other map a line each; the same on every
 //                                  target (the browser: tests/web.mjs in Node)
@@ -51,6 +51,7 @@ mod t_match;
 mod t_move;
 mod t_net;
 mod t_render;
+mod t_round;
 mod t_sound;
 mod upscale;
 
@@ -155,7 +156,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["map", "move", "match", "netsim", "lagcomp", "sound", "menu", "render"];
+pub const ALL: &[&str] = &["map", "move", "match", "round", "netsim", "lagcomp", "sound", "menu", "render"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -170,6 +171,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "map" => t_map::run(&mut c),
             "move" => t_move::run(&mut c),
             "match" => t_match::run(&mut c),
+            "round" => t_round::run(&mut c),
             "netsim" => t_net::netsim(&mut c),
             "lagcomp" => t_net::lagcomp(&mut c),
             "sound" => t_sound::run(&mut c),
@@ -251,8 +253,8 @@ fn run() -> i32 {
     if args.iter().any(|a| a == "--check") {
         return run_groups(ALL, quick);
     }
-    let map = game1_core::map::werft();
-    ui::launch(&DESC, app::Game1::new(map), &style::STYLE)
+    let maps = alloc::sync::Arc::new(game1_core::round::MapSet::all());
+    ui::launch(&DESC, app::Game1::new(maps), &style::STYLE)
 }
 
 ui::main!(run());

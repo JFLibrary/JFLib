@@ -4,6 +4,7 @@
 //
 //   Options        the picture (scene.rs: Gfx), the frames a second, the volumes (sound.rs); load / store in section
 //                  "game1" of the settings file beside the name and the server
+//   choice_load    the start menu's map and mode (choice_store), in the same section
 //   Pace           the frame limit: whether a frame is due, how long to wait for the next one
 //   rows           the list of the keys, built from the ActionMap: an Axis is two rows (forward / back), a Button one;
 //                  what an action is called: action_label (an action without a German name shows its own)
@@ -19,6 +20,9 @@ use alloc::vec::Vec;
 
 use base::Ini;
 use game::input::{ActionId, ActionKind, ActionMap, Bind, Source};
+use game1_core::map::MAPS;
+use game1_core::round::Setup;
+use game1_core::rules::{MODE_FFA, MODE_KEYS};
 use plat::{KC_ALT_LEFT, KC_ALT_RIGHT, KC_DOWN, KC_LEFT, KC_RIGHT, KC_UP, KC_CONTROL_LEFT, KC_CONTROL_RIGHT, KC_ENTER, KC_SHIFT_LEFT, KC_SHIFT_RIGHT, KC_SPACE, KC_TAB};
 use ui::*;
 
@@ -90,6 +94,21 @@ impl Options {
         ini.set_int(section, "volume_effects", self.vol.effects as i64);
         ini.set_int(section, "volume_menu", self.vol.menu as i64);
     }
+}
+
+/// the start menu's choice of map and mode in section `section` ("map": an id of map::MAPS, "mode": a word of
+/// rules::MODE_KEYS); what is missing or unknown: the first map, free-for-all
+pub fn choice_load(ini: &Ini, section: &str) -> Setup {
+    let id = ini.get_int(section, "map", MAPS[0].id as i64);
+    let map = MAPS.iter().find(|m| m.id as i64 == id).map_or(MAPS[0].id, |m| m.id);
+    let mode = ini.get(section, "mode").and_then(|k| MODE_KEYS.iter().position(|x| *x == k)).map_or(MODE_FFA, |k| k as u8);
+    Setup { map, mode }
+}
+
+/// the start menu's choice into section `section`
+pub fn choice_store(ini: &mut Ini, section: &str, s: Setup) {
+    ini.set_int(section, "map", s.map as i64);
+    ini.set(section, "mode", MODE_KEYS.get(s.mode as usize).copied().unwrap_or(MODE_KEYS[0]));
 }
 
 /// the frame limit (see the module header): frames due at even times, whatever wakes the window in between (the mouse)

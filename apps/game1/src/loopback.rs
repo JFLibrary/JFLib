@@ -10,6 +10,7 @@ use game::net::client::{ClientOptions, NetClient, Phase};
 use game::net::link::NetLink;
 use game1_core::host::{Host, HostOptions};
 use game1_core::movement::Mover;
+use game1_core::round::{Follow, MapSet};
 use game1_core::rules::{schema, PROTOCOL, WS_PATH};
 use game1_core::sim::{Match, MatchConfig};
 use netchan::{ClientConfig, Endpoint, Server, ServerConfig};
@@ -42,6 +43,8 @@ pub fn run(secs: u64) -> i32 {
     out(&format!("loopback: UDP {}, WebSocket ws://{}{}\n", udp, ws, WS_PATH));
     let ccfg = ClientConfig { protocol: PROTOCOL, ..ClientConfig::default() };
     let mut links: Vec<NetLink<Mover>> = Vec::new();
+    let maps = alloc::sync::Arc::new(MapSet::one(0, map.clone()));
+    let mut follows: Vec<Follow> = Vec::new();
     let mut d = Drivers::new(4, 41, true);
     let mut room = None;
     let t0 = plat::time_us();
@@ -54,20 +57,26 @@ pub fn run(secs: u64) -> i32 {
             let nc = NetClient::new(ClientOptions { name: format!("Echt {}", next + 1), room, ..ClientOptions::default() }, Mover::default(), schema(), Match::empty_baseline());
             let ep = if is_ws { Endpoint::WebSocket(format!("ws://{}{}", ws, WS_PATH)) } else { Endpoint::Udp(udp) };
             match NetLink::connect(ep, ccfg, nc, WS_PATH) {
-                Ok(l) => links.push(l),
+                Ok(l) => {
+                    links.push(l);
+                    follows.push(Follow::new(maps.clone()));
+                }
                 Err(e) => out(&format!("loopback: client {} did not connect: {}\n", next, e)),
             }
             next += 1;
         }
         host.round(now);
-        for (k, l) in links.iter_mut().enumerate() {
-            l.pump(&map.world, now);
+        for ((k, l), fw) in links.iter_mut().enumerate().zip(follows.iter_mut()) {
+            l.pump(&fw.map.world, now);
+            fw.update(&l.game);
             if room.is_none() && l.game.phase() == Phase::Playing {
                 room = l.game.welcome().map(|w| w.room);
             }
             for _ in 0..l.game.advance(now) {
-                let i = d.input(&map, k, &l.game);
-                l.game.step(&map.world, i);
+                let t = l.game.tick();
+                let m = fw.at(t).clone();
+                let i = fw.input(t, d.input(&m, k, &l.game));
+                l.game.step(&m.world, i);
             }
             l.flush();
         }
