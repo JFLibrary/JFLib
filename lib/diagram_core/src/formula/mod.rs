@@ -63,3 +63,5 @@ pub use xml::{Elem, Tree};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod theme_tests;

@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 First release on crates.io.
 
 ### Added
@@ -20,7 +22,8 @@ First release on crates.io.
 
 - Simulation::add refuses a static or kinematic body whose sphere or capsule radius, capsule half height or box half size is not finite or not positive (BodyError::Shape, Shape::sizes_ok): one NaN size broke the tree of the bodies near it. A convex against a mesh makes at most 16 manifolds, the deepest (a box on 2 cm bumps of 5 cm made 34, each new point matched against all of them).
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 - The kinematic character controller (G7c part 2): `CharacterController::new(CharacterParams)` and `step(&state, &world, &filter, &input, dt) -> (CharacterState, StepEvents)`, an upright capsule that walks, runs, jumps and crouches (standing up only with room), takes steps up to `step_height` (an edge carries when the surface beyond it is walkable), ramps up to `max_slope_deg` (steeper surfaces are walls it slides down), slides along walls and into corners with Quake 3's clip planes (no jitter), snaps down ramps and stairs, steers in the air (Quake's air acceleration, `air_control`) and pushes itself out of overlaps by casts. On the ground the velocity approaches the wish velocity (`accel`), without input Quake's friction brakes; gravity uses the tick's mean velocity (free flight is exact). The same bits on every target; a step reads only position, velocity and crouched. `CharacterInput`, `StepEvents` (landed, impact speed, jumped, left ground, ceiling, walls, stepped up, snapped down, stand blocked, pushed out, casts), `Touch`, `MAX_WALL_TOUCHES`; defaults for a fast cartoon arena shooter. docs/PHYSICS.md section Der Character-Controller
 
 ### Changed

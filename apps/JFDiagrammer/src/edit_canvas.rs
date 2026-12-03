@@ -333,13 +333,15 @@ pub(crate) fn model(app: &mut Diagrammer) {
         // that have some: the causes of a fishbone glue to the bones of its categories
         // (JD21 groups) also those of members of a group that lets shapes snap to them
         if parent == 0 || crate::groups_view::snaps(doc, r) {
-            for c in glue::connection_points(doc, r) {
+            // the Prompts by the rows' keys (a row has IX or a name)
+            let rows = glue::connection_rows(doc, r);
+            for (c, (_, row)) in glue::connection_points(doc, r).into_iter().zip(rows) {
                 let dir = c.dir.map_or([0.0, 0.0], |d| [d[0] as f32, -(d[1] as f32)]);
                 // (JD15, SS-29) Type 1 points outward only: no target for ends; the Prompt is
                 // the point's QuickInfo
                 let flags = if c.kind == 1 { SPF_OUTWARD } else { 0 };
                 m.points.push(SePoint { at: geo.world(c.at), kind: SP_CONN, tag: c.row, dir, flags });
-                if let Some(p) = conn_prompt(doc, r, c.row) {
+                if let Some(p) = conn_prompt(doc, r, row) {
                     m.prompts.push((key_of(r), c.row, p));
                 }
             }
@@ -390,11 +392,11 @@ pub(crate) fn model(app: &mut Diagrammer) {
     app.model = m;
 }
 
-// (JD15, SS-29) the Prompt of connection point row `ix` (None: none or empty)
-fn conn_prompt(doc: &Document, s: ShapeRef, ix: u32) -> Option<String> {
+// (JD15, SS-29) the Prompt of a connection point's row (None: none or empty)
+fn conn_prompt(doc: &Document, s: ShapeRef, row: RowKey) -> Option<String> {
     let sk = SecKey::one(doc.sym("Connection")?);
     let c = doc.sym("Prompt")?;
-    let v = doc.resolve(SheetRef::Shape(s), &CellAddr::row(sk, RowKey::Index(ix), c)).value().text()?;
+    let v = doc.resolve(SheetRef::Shape(s), &CellAddr::row(sk, row, c)).value().text()?;
     let t = doc.str(v).trim();
     (!t.is_empty()).then(|| String::from(t))
 }

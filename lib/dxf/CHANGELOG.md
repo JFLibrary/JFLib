@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 First release on crates.io.
 
 ### Added
@@ -23,4 +25,5 @@ First release on crates.io.
 
 - Strings of a multi-byte code page (ANSI_932, 936, 949, 950) go through the page first and are taken as UTF-8 only where the page finds them malformed: short runs of such bytes are valid UTF-8 too (a layer "墙" in GBK, C7 BD, read as "ǽ"; "창" in EUC-KR, C3 A2, as "â").
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2

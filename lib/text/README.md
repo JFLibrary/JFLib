@@ -92,11 +92,11 @@ its windows and leaves them off in headless runs, so screenshots match on every 
 Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib::text`. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Two fixes against slow input: line breaking with many soft hyphens no longer measures each of them
-from the line's start, and the CFF charstring operator `roll` rotates in one pass, so such a font
-loads at once instead of in about 35 seconds. Everything is in the
+`Cff::outline_seac` and `Cff::matrix` for callers that know the glyph names, and Android's system
+fonts. Lines with Hebrew or Arabic are laid out by the bidi algorithm also without shaping, and long
+paragraphs wrap without measuring all of them. Everything is in the
 [changelog](https://docs.rs/crate/jflib-text/latest/source/CHANGELOG.md).
 
 ## Documentation

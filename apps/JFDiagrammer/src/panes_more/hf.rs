@@ -135,7 +135,7 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let fonts = crate::format_menus::font_list(app);
     let st = &mut app.more.panes.hf;
     let unit = if st.metric { "mm" } else { "in" };
-    let range = if st.metric { RangeF::new(0.0, 100.0, 0.5, 2, 0) } else { RangeF::new(0.0, 4.0, 0.05, 2, 0) };
+    let range = if st.metric { RangeF::new(0.0, 100.0, 0.5, 2, RG_FREE) } else { RangeF::new(0.0, 4.0, 0.05, 2, RG_FREE) };
     ui.next_size(440, 0);
     ui.box_begin(ID + 1, BOX_V, 6);
     for (half, title) in [(0usize, t("Kopfzeile")), (1, t("Fußzeile"))] {

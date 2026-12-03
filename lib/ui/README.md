@@ -62,17 +62,14 @@ Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib:
 `cargo install cargo-jflib` and `cargo jflib new hello` set up an app that runs at once. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-`FD_BUILTIN` picks the library's own file dialog for one call, a test script line can run on some
-systems only (`only windows linux: key ctrl+q`), and the app's own drags wait for `drop_defer` and
-`drop_finish` like other programs' drops; a drag that names no effects allows every effect. Fixes:
-widgets of the same id in two windows keep their own state, `type` in test scripts takes the whole
-string, a phone's page rolls sideways only when its content is laid out wider, the syntax
-highlighter and the terminal have limits against crafted input, and `cargo test --lib` builds the
-unit tests of an app with std and `ui::main!`. The file dialog no longer cuts a path that is too
-long, and the permission dialog ignores input for half a second after a question appears. Everything
-is in the [changelog](https://docs.rs/crate/jflib-ui/latest/source/CHANGELOG.md).
+The parts of an editor for diagrams: shapes edited on a canvas (`ui.shape_edit`), a ruler, a Shapes
+window, and the parts around a ribbon. Touchpads scroll by pixels and the wheel by the system's
+lines, `KeyEvent` tells the key's character and position, `ui.gamepads` lists game pads, and Hebrew
+and Arabic in labels and lists read the right way round. The permission dialog shows its whole text,
+and `TB_MULTI | TB_PASSWORD` is a password box of one line instead of showing the password.
+Everything is in the [changelog](https://docs.rs/crate/jflib-ui/latest/source/CHANGELOG.md).
 
 ## Documentation
 

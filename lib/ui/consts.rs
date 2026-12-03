@@ -461,6 +461,10 @@ pub const RG_TIP: u32 = 4; // value tooltip while dragging
 /// Logarithmic pointer/paint mapping for integer sliders with positive bounds.
 /// Keyboard increments, semantic values and range endpoints retain their units.
 pub const RG_LOG: u32 = 8;
+/// RangeF: the step is for the keys and for dragging a slider's thumb only; a typed number (and
+/// one the app sets) is clamped and rounded to the decimals, not snapped to the step.
+/// `number_box` (i32) never snaps a typed number.
+pub const RG_FREE: u32 = 16;
 pub const LF_REORDER: u32 = 0x10000; // list_begin: rows can be dragged to a new place
 
 // decimal values, colour tracks, angle, pan, colour wheel (ui_value.s, ui_wheel.s)

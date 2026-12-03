@@ -69,11 +69,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::crypto`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-`eappwd::pwe` always runs at least 40 hunting-and-pecking rounds and picks the point without
-branching, so its time no longer shows how many rounds a password needs (Dragonblood,
-CVE-2019-9494); the element it computes is unchanged. Everything is in the
+New are Ed448, SHA-224, SHA-3 and SHAKE, AES-192, ML-KEM, Diffie-Hellman on P-384 and signing with
+ECDSA and RSA-PSS. Selects that depend on secrets pass an optimization barrier, Base64, hex and
+EAP-PWD no longer branch on secret values, and `argon2::verify` bounds the work a PHC string can ask
+for (`VERIFY_WORK`). Everything is in the
 [changelog](https://docs.rs/crate/jflib-crypto/latest/source/CHANGELOG.md).
 
 ## Documentation

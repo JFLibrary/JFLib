@@ -208,7 +208,9 @@ Masters gemischt:
 Ein Text kann Felder enthalten, die einen berechneten Wert zeigen (TX-06), etwa die Länge einer
 Bemaßung. Im Text (`text.<sprache>`) steht dafür die Marke `{fld N}`; sie zeigt Zeile N (ab 0) des
 Abschnitts `[Field]` (in VSDX `N="Field"`, Visios Textfelder). Jede andere `{`-Folge bleibt Text. Eine
-Marke ohne ihre Zeile ist ein Baufehler. Die Zeilen beginnen wie bei `[Connection]` mit `Row`:
+Marke ohne ihre Zeile ist ein Baufehler. (JD28) Die Marken zählen in der Reihenfolge des Texts 0, 1, 2 …:
+Visio 16 zählt sie und liest ihre Nummer nicht (`{fld 1}` allein zeigt dort Zeile 0). Auch das prüft das
+Werkzeug; die Zeilen stehen deshalb in der Reihenfolge des Texts. Die Zeilen beginnen wie bei `[Connection]` mit `Row`:
 
 ```
 text.de: {fld 0}
@@ -343,8 +345,8 @@ Ergänzt mit dem JD26-Probeblatt (vom Nutzer abgenommen, 2026-11-23):
 - **Designs ohne Shape-Linien** (Kontrast): Was nur Linien zeichnet, verschwindet dort. Trennungen
   zwischen Flächen sind deshalb Fugen (1 mm) statt Innenlinien, kleine Innenformen (Augen, Mund)
   Löcher. Reine Linien-Shapes (Achsen, Gräten) nehmen `style: Connector` mit
-  `QuickStyleType = 3` (ausdrücklich: Visio wählt die Verbinder-Liste des Designs sonst nach der
-  Art des Shapes, JFDiagrammer nach dem Namen der Formatvorlage) und `BeginArrow`/`EndArrow 0`,
+  `QuickStyleType = 3` (ausdrücklich: 0 nimmt die Verbinder-Listen des Designs nur bei 1D-Shapes,
+  gleich welche Formatvorlage, in Visio und in JFDiagrammer) und `BeginArrow`/`EndArrow 0`,
   wenn das Shape eigene Spitzen zeichnet. Linien und Flächen in einem Shape: `line_style:
   Connector`, `fill_style`/`text_style: Normal`, `QuickStyleType = 3`, `QuickStyleFillMatrix` und
   `QuickStyleFontMatrix` 100; oder eine Gruppe mit einem Linien- und einem Flächen-Teil.
@@ -356,11 +358,14 @@ Ergänzt mit dem JD26-Probeblatt (vom Nutzer abgenommen, 2026-11-23):
   Flächen wie Normal `100`, und dazu `QuickStyleLineColor = 100` (Variantenfarbe 1): Die
   Formatvorlage `Connector` zeichnet in Variantenfarbe 7 (`QuickStyleLineColor 106`), damit
   Visio die NetLab-Verbinder schiefergrau zeigt. Linie 1 der Verbinder-Liste von NetLab ist
-  `dk2`; aus den Listen eines Themes nimmt Visio aber nur dk1, lt1, die Akzente und den
-  Platzhalter, alles andere (dk2, eine feste Farbe, Transformationen auf dk1) zeichnet es in der
-  Schnellformatfarbe des Shapes. Variantenfarbe 7 ist in NetLab-Variante 1–3 dieses Schiefergrau
-  (Variante 4: Grau). Linie 2 und Schrift 2 der Shape-Liste (`dk2`) zeigt Visio deshalb in der
-  Schnellformatfarbe; kein Master nimmt sie.
+  `dk2`; in den Listen eines Themes kennt Visio aber nur dk1, lt1, die Akzente, feste Farben und
+  den Platzhalter, jeden anderen Namen (dk2, lt2, tx1, bg1 …) zeichnet es in der
+  Schnellformatfarbe des Shapes, JFDiagrammer ebenso (`formula/theme.rs`). Variantenfarbe 7 ist in
+  NetLab-Variante 1–3 dieses Schiefergrau (Variante 4: Grau). Linie 2 und Schrift 2 der
+  Shape-Liste (`dk2`) zeigen deshalb die Schnellformatfarbe; kein Master nimmt sie.
+- **Beschriftungen in `Text Only`** sagen ihre Ausrichtung und ihre Ränder selbst
+  (`VerticalAlign`, vier Ränder, `[Paragraph] HorzAlign`): Die Formatvorlage setzt den Text wie in
+  Visio links oben ohne Ränder.
   Die Pfeilspitze des Designs (`EndArrow` aus Connector) steht am Ende des *letzten* Pfads:
   eine Linie mit Kasten zeichnet den Kasten zuerst (Kategorie-Gräten).
 - **Textblock ganz oder gar nicht:** Visio liest eine fehlende Zelle eines Textblocks, von dem
@@ -510,7 +515,7 @@ Fünf Schablonen: `bpmn` (SH-015, BPMN-Grundelemente) und die drei Arbeitsfluss-
   weiter innen (`User.Bare`), sonst verschmölzen sie mit der Seite. Gestrichelte Ränder sind
   Geometrie (16 Bogenstücke), damit sie in jedem Design gestrichelt sind.
 - **Text unter dem Shape** (Ereignisse, Gateways, Daten, Konnektoren, Arbeitsfluss-Symbole):
-  `line_style: Connector` (JFDiagrammer wählt die Liste nach dem Namen) und `QuickStyleType 3`,
+  `line_style: Connector` (Farbe und Pfeile der Verbinder) und `QuickStyleType 3`,
   `QuickStyleFontMatrix 100` (Visio): dunkle Schrift auf der Seite auch in Kontrast.
 - **Flüsse:** dynamische Verbinder (`ObjType 2`) mit festen Linienenden, weil sie die Norm
   ausmachen, Nummern wie in Visio 16 (gemessen 2026-11-28): Sequenzfluss 13, bedingt 22 (hohle
@@ -543,10 +548,15 @@ Linien, Teamrahmen, zwei Marken, zwei Titel.
   Master-Shape zeichnet die Karte neutral (`QuickStyleFillColor`/`LineColor` 106, Variantenfarbe 7),
   trägt Text, Shape-Daten und die Zellen der App (`DisplayMode 1`, `ObjType 1`: Linien weichen aus);
   das Teil `Accent` zeichnet den Rand in der Farbe der Art (100–106, `FillForegnd =
-  THEMEGUARD(THEMEVAL("FillColor2"))`: die Variantenfarbe selbst, auch in Kontrast), das Teil
+  THEMEGUARD(THEMEVAL(QuickStyleFillColor))`: die Variantenfarbe selbst, auch in Kontrast), das Teil
   `Photo` Rahmen und Platzhalter des Fotos. Die freie Stelle ist gestrichelt (begründete Ausnahme).
+- **Warum nicht `FillColor2`:** In Visio 16 gemessen (3.12.2026, Formel dort neu gesetzt, NetLab, Kontur, Kontrast und ein
+  Design von Visio): `THEMEVAL(QuickStyleFillColor)` ist genau die Variantenfarbe und folgt der Zelle;
+  `THEMEVAL("FillColor2")` ist bei unseren Designs heller (NetLab 100: `7AACE6` statt `1F5FA8`),
+  `THEMEVAL("FillColor")` ist die Füllvorlage (`D8E7F8`). Beim Öffnen zeigt Visio den gespeicherten
+  Wert der Datei: Ein Bild einer frisch geöffneten Datei belegt die Formel nicht.
 - **Text = Felder:** `{fld 0}\n{cp 1}{fld 1}` zeigt `Prop.Name` (fett, 9 pt) über `Prop.Title`
-  (8 pt); Mitarbeitende: der Titel über einer Zeile je Person (Text). Shape-Daten `Name`, `Title`,
+  (8 pt); Mitarbeitende: der Titel (hier Feldzeile 0) über einer Zeile je Person (Text). Shape-Daten `Name`, `Title`,
   `Department`, `Telephone`, `Email` mit Bezeichnung, QuickInfo und Vorgabe in fünf Sprachen.
   Tippt der Nutzer auf der Karte, schreibt die App die Zeilen zurück in die Shape-Daten
   (`orgchart::text_edited`).

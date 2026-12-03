@@ -354,6 +354,13 @@ fn stencil_text_fields() {
     assert!(e.message.contains("{fld 1}"), "{e}");
     let e = build(master("{fld 0}", "Width")).expect_err("no unit");
     assert!(e.message.contains("Unit"), "{e}");
+    // (JD28) ... and marks that do not count 0, 1, 2 ... in the text (Visio counts them)
+    let two = |text: &str| master(text, "mm").replace("\n\n[Geometry]", "\nRow  Value = Height; Unit = mm; Format = \"0 u\"; Type = 2\n\n[Geometry]");
+    build(two("{fld 0} x {fld 1}")).expect("marks in order");
+    for t in ["{fld 1}", "{fld 1} x {fld 0}", "{fld 0} x {fld 0}"] {
+        let e = build(two(t)).expect_err("marks out of order");
+        assert!(e.message.contains("an Stelle"), "{t}: {e}");
+    }
 }
 
 // ---------------------------------------------------------------- (JD22 designs) design parts
@@ -574,4 +581,24 @@ fn design_embellishment() {
     parts::set_embellishment(&mut tx, &mut eng, Scope::All, 0).expect("auto");
     tx.commit();
     assert_eq!(prop(&d), 2.0);
+}
+
+// the style "Text Only" of a new document sets its text where Visio 16 sets it: top left,
+// without margins (blank.rs); the styles beside it keep the centre
+#[test]
+fn text_only_is_top_left() {
+    use diagram_core::{CellAddr, DocKind, RowKey, SecKey, SheetRef};
+    let doc = crate::blank::new_document(DocKind::Drawing, crate::blank::Measure::Metric);
+    let get = |style: &str| -> [f64; 6] {
+        let sheet = SheetRef::Style(doc.style_by_name_u(style).unwrap());
+        let n = |a: &CellAddr| doc.resolve(sheet, a).num().unwrap();
+        let single = |c: &str| n(&CellAddr::single(doc.sym(c).unwrap()));
+        let align = n(&CellAddr::row(SecKey::one(doc.sym("Paragraph").unwrap()), RowKey::Index(0), doc.sym("HorzAlign").unwrap()));
+        [align, single("VerticalAlign"), single("LeftMargin"), single("RightMargin"), single("TopMargin"), single("BottomMargin")]
+    };
+    assert_eq!(get("Text Only"), [0.0; 6]);
+    let m = 4.0 / 72.0;
+    for other in ["Normal", "None", "Connector"] {
+        assert_eq!(get(other), [1.0, 1.0, m, m, m, m], "{other}");
+    }
 }

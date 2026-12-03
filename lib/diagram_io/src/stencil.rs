@@ -65,7 +65,8 @@
 //
 // (JD15) Text fields: a [Field] section (Value, Format, Type ...; `Unit = mm` gives Value the unit
 // the field shows) and "{fld N}" marks in a master's text (diagram_core::field::marked); a mark
-// without its row is a build error.
+// without its row is a build error; (JD28) so are marks that do not count 0, 1, 2 ... in the text:
+// Visio 16 gives the n-th mark Field row n, whatever its IX says.
 // (JD22, JD28) NOW() and the document's dates in a field compute with the fixed date BUILD_CLOCK (a
 // master keeps a value; the drawing's engine computes the field with its own clock).
 //
@@ -1114,6 +1115,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
         text_xform_whole(tx, &mut sink, ss, &p.shape, p.line)?;
         emit_sections(tx, &mut sink, ss, &p.sections, false)?;
         if let Some(t) = &p.text {
+            in_order(file, p.line, t)?;
             tx.set_text(sub, Some(field::marked(&t[lang]))).map_err(|e| sink.fail(p.line, &format!("der Text von [Part {}]", p.name), e))?;
             let v = tx.intern(&join_fields(&[&t[0], &t[1], &t[2], &t[3], &t[4]]));
             tx.set_user(ss, instance::JFD_TEXT, Value::Text(v), Some(Unit::Str)).map_err(|e| sink.fail(p.line, instance::JFD_TEXT, e))?;
@@ -1127,6 +1129,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                 return Err(err(file, line, format!("text: die Feldmarke {}{ix}{} hat keine Zeile {ix} in [Field]", field::MARK_OPEN, field::MARK_CLOSE)));
             }
         }
+        in_order(file, line, t)?;
         // (JD28) every run mark "{cp N}" names a [Character] row
         let ck = SecKey::one(tx.intern("Character"));
         for s in t.iter() {
@@ -1210,6 +1213,25 @@ const TEXT_XFORM: &[(&str, &str)] = &[
     ("TxtLocPinX", "TxtWidth*0.5"),
     ("TxtLocPinY", "TxtHeight*0.5"),
 ];
+
+// (JD28) the field marks of a text count 0, 1, 2 ... in every language: Visio 16 counts the marks
+// and does not read their IX (a text with {fld 1} alone shows row 0 there)
+fn in_order(file: &str, line: u32, texts: &[String; 5]) -> Result<(), SourceError> {
+    for s in texts {
+        if let Some((n, ix)) = field::marks(&field::marked(s)).into_iter().enumerate().find(|&(n, ix)| ix as usize != n) {
+            return Err(err(
+                file,
+                line,
+                format!(
+                    "text: die Feldmarke {}{ix}{} steht an Stelle {n}: die Marken zählen in der Reihenfolge des Texts 0, 1, 2 … (Visio zählt sie, statt ihre Nummer zu lesen); die Zeilen von [Field] entsprechend ordnen",
+                    field::MARK_OPEN,
+                    field::MARK_CLOSE
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
 
 fn text_xform_whole(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, cells: &[Cell0], line: u32) -> Result<(), SourceError> {
     let own = |n: &str| cells.iter().any(|c| c.name == n);

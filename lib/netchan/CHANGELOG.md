@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 First release on crates.io.
 
 ### Added
@@ -25,4 +27,5 @@ First release on crates.io.
 - The UDP channel is encrypted and authenticated (packet format version 2): the handshake exchanges ephemeral X25519 keys (RESPONSE carries the client's, ACCEPT the server's and a confirm of the derived keys), then every DATA and DISCONNECT is sealed with ChaCha20-Poly1305 under keys of this connection alone, the header authenticated, the nonce the packet's full 64-bit number (`netchan::seal`). A changed, forged or replayed packet is dropped before anything else is done with it (`Stats::forged`); keep-alives and their acks are sealed too. Optionally the server has a static key the client pins (`Server::set_static_key`, `public_key`, `ClientConfig::server_key`, as in Noise's NK): then nobody on the path can take the server's place, and a wrong or missing key ends with `Reason::ServerKey` (`DENY_KEY`). Forward secure: the server's ephemeral keys come from a ratcheting generator, `ServerCore` keeps no seed, keys are zeroed when dropped. Handshake packets are padded to 96 bytes, and every answer before a connection stays smaller. Over a WebSocket nothing changes (`wss://` is its encryption). `ClientCore::new` takes 32 random bytes instead of a nonce.
 - A RESPONSE from an address with a live connection no longer replaces it, only one quiet for a second (ServerStats::kept): someone on the path who saw a CHALLENGE could end it. challenges_per_s counts only the key work, after the cookie and the connection limits, for all addresses and a sixteenth for each prefix (IPv4 /24, IPv6 /48); CONNECTs are answered without it (a flood of forged CONNECTs throttled new players).
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2

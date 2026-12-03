@@ -243,7 +243,7 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
             ui.next_size(220, 0);
             ui.combobox(ID + 10, &mut v.font, &names);
             ui.box_end();
-            number(ui, ID + 11, t("Schriftgrad"), &mut v.size, &RangeF::new(1.0, 1638.0, 1.0, 1, 0), "pt");
+            number(ui, ID + 11, t("Schriftgrad"), &mut v.size, &RangeF::new(1.0, 1638.0, 1.0, 1, RG_FREE), "pt");
             ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
             label(ui, t("Schriftschnitt"));
             ui.checkbox(ID + 12, crate::commands::label(crate::commands::BOLD), &mut v.bold);
@@ -271,8 +271,8 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
             ui.next_size(160, 0);
             ui.combobox(ID + 41, &mut v.case, &[t("Normal"), t("Großbuchstaben"), t("Erster Buchstabe groß")]);
             ui.box_end();
-            number(ui, ID + 42, t("Skalierung"), &mut v.scale, &RangeF::new(1.0, 600.0, 10.0, 0, 0), "%");
-            number(ui, ID + 43, t("Zeichenabstand"), &mut v.letterspace, &RangeF::new(-100.0, 1000.0, 0.5, 1, 0), "pt");
+            number(ui, ID + 42, t("Skalierung"), &mut v.scale, &RangeF::new(1.0, 600.0, 10.0, 0, RG_FREE), "%");
+            number(ui, ID + 43, t("Zeichenabstand"), &mut v.letterspace, &RangeF::new(-100.0, 1000.0, 0.5, 1, RG_FREE), "pt");
         }
         2 => {
             ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
@@ -280,16 +280,16 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
             ui.next_size(160, 0);
             ui.combobox(ID + 20, &mut v.halign, &[t("Linksbündig"), t("Zentriert"), t("Rechtsbündig"), t("Blocksatz")]);
             ui.box_end();
-            let rl = RangeF::new(-100.0, 1000.0, if app.txt.text.metric { 1.0 } else { 0.1 }, 2, 0);
+            let rl = RangeF::new(-100.0, 1000.0, if app.txt.text.metric { 1.0 } else { 0.1 }, 2, RG_FREE);
             ui.text(TS_BODY_STRONG, t("Einzug"));
             number(ui, ID + 21, crate::tc("Links|Rand"), &mut v.indent[0], &rl, unit);
             number(ui, ID + 22, t("Rechts"), &mut v.indent[1], &rl, unit);
             number(ui, ID + 23, t("Erste Zeile"), &mut v.indent[2], &rl, unit);
             ui.text(TS_BODY_STRONG, t("Abstand"));
-            let rs = RangeF::new(0.0, 1000.0, 1.0, 1, 0);
+            let rs = RangeF::new(0.0, 1000.0, 1.0, 1, RG_FREE);
             number(ui, ID + 24, t("Vor"), &mut v.space[0], &rs, "pt");
             number(ui, ID + 25, t("Nach"), &mut v.space[1], &rs, "pt");
-            number(ui, ID + 26, t("Zeilenabstand"), &mut v.line, &RangeF::new(10.0, 1000.0, 10.0, 0, 0), "%");
+            number(ui, ID + 26, t("Zeilenabstand"), &mut v.line, &RangeF::new(10.0, 1000.0, 10.0, 0, RG_FREE), "%");
         }
         // (JD22 format) the tab stops
         4 => crate::format_more::tabs_page(app, ui),
@@ -300,7 +300,7 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
             ui.combobox(ID + 30, &mut v.valign, &[t("Oben"), t("Mitte"), t("Unten")]);
             ui.box_end();
             ui.text(TS_BODY_STRONG, t("Ränder"));
-            let rm = RangeF::new(0.0, 1000.0, 1.0, 1, 0);
+            let rm = RangeF::new(0.0, 1000.0, 1.0, 1, RG_FREE);
             number(ui, ID + 31, t("Oben"), &mut v.margins[0], &rm, "pt");
             number(ui, ID + 32, t("Unten"), &mut v.margins[1], &rm, "pt");
             number(ui, ID + 33, crate::tc("Links|Rand"), &mut v.margins[2], &rm, "pt");
@@ -315,7 +315,7 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
                     app.txt.text.bk_color = Some(f);
                     v.bk_color = c;
                 }
-                number(ui, ID + 37, t("Transparenz"), &mut v.bk_trans, &RangeF::new(0.0, 100.0, 5.0, 0, 0), "%");
+                number(ui, ID + 37, t("Transparenz"), &mut v.bk_trans, &RangeF::new(0.0, 100.0, 5.0, 0, RG_FREE), "%");
             }
         }
     }

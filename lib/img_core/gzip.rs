@@ -1,6 +1,6 @@
 // gzip -- gzip (RFC 1952) members with img_core's error codes
 //
-// gzip lives in jflib-compress since 0.3 (compress::gzip); these are the calls of before, with
+// gzip lives in jflib-compress since 0.2.2 (compress::gzip); these are the calls of before, with
 // the same bytes and codes.  New code calls compress directly.
 //
 //   gzip_decode(src, dst) -> Ok((bytes, consumed)) / Err(ERR_*)   ONE member; consumed =

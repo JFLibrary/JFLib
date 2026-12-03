@@ -76,11 +76,11 @@ Like all of JFLib, the crate comes through the one dependency
 version and are released together. File names may be paths of the operating system or the
 names with a scheme that JFLib's platform layer knows, such as `documents://`.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-One fix: the HTML clipboard import looks for the end of a character reference in its first 32 bytes
-only, so a long run of bare ampersands no longer takes quadratic time. Everything is in the
-[changelog](https://docs.rs/crate/jflib-doc-io/latest/source/CHANGELOG.md).
+RTF from the clipboard is read in the double-byte code pages 932, 936, 949 and 950 as well. DOCX
+packages go through `jflib-archive`'s `opc`, XML and encodings through `jflib-formats`. Everything
+is in the [changelog](https://docs.rs/crate/jflib-doc-io/latest/source/CHANGELOG.md).
 
 ## Documentation
 

@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (JD20) Proofing options and AutoCorrect: `Opts` (an office suite's exceptions: words in UPPER CASE, words with digits, Internet and file addresses; repeated words), `tokens_with`, `repeated`, `Speller::set_options` / `options` / `tokens` / `errors` -> `Mark { start, end, repeated }`; `AutoCorrect` (corrections while typing: a replacement list with small start lists of the crate's own for de, en, es, it, fr, the first letter of a sentence, two initial capitals, the names of the days; `correct(text before the caret) -> Fix`, `to_text` / `from_text`); unit tests (`cargo test -p jflib-spell --lib`)
 
+## [0.2.2] - 2026-12-02
+
 ### Changed
 
 - A dictionary's SET is decoded with jflib-formats' character sets (`formats::encoding::Charset`) instead of tables of its own: Hunspell's spellings as before (ISO8859-1 stays each byte its code point), and every label of the WHATWG Encoding Standard besides. Changed bytes: in microsoft-cp1251 and -cp1252 an unassigned byte of 0x80..0x9F is the C1 control of the same number instead of U+FFFD; ISO8859-9 / latin5 is windows-1254 and TIS-620 windows-874 (their punctuation in 0x80..0x9F); KOI8-U 0xAE and 0xBE are ў and Ў.
@@ -47,7 +49,8 @@ No changes in this crate. It was released with the others because all of JFLib's
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

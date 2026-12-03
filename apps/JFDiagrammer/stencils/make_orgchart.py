@@ -193,7 +193,8 @@ def card(k):
     out.append(tr(k["keywords"], "keywords"))
     # (the master files write a line break as \n)
     if staff:
-        text = {l: "{fld 1}\\n{cp 1}" + "\\n".join([NAME[l]] * 3) for l in LANGS}
+        # (Visio counts a text's field marks, it does not read their number: the title's row is 0)
+        text = {l: "{fld 0}\\n{cp 1}" + "\\n".join([NAME[l]] * 3) for l in LANGS}
     else:
         text = {l: "{fld 0}\\n{cp 1}{fld 1}" for l in LANGS}
     out.append(tr(text, "text"))
@@ -254,11 +255,10 @@ TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
             out.append(cells5("Value", k["title"]))
         else:
             out.append('        Value = ""\n')
+    out.append("\n[Field]\n")
+    for row in ("Title", "Name") if staff else ("Name", "Title"):
+        out.append(f'Row  Value = Prop.{row}; Type = 0; Format = "@"\n')
     out.append("""
-[Field]
-Row  Value = Prop.Name; Type = 0; Format = "@"
-Row  Value = Prop.Title; Type = 0; Format = "@"
-
 [Character]
 Row  Style = 1; Size = 9 pt
 Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
@@ -287,8 +287,8 @@ LineTo  X = 0; Y = 0
 QuickStyleFillColor = {k['color']}
 QuickStyleLineColor = {k['color']}
 # die Variantenfarbe selbst, ohne die Abwandlung der Füllvorlage (die Nummern der Listen
-# bedeuten in jedem Design etwas anderes)
-FillForegnd = THEMEGUARD(THEMEVAL("FillColor2"))
+# bedeuten in jedem Design etwas anderes); FillColor2 ist in Visio 16 heller (README.md)
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
@@ -491,7 +491,7 @@ def edge_part(name, color):
     return (f"[Part {name}]\n\n[Shape]\n"
             f"QuickStyleFillColor = {color}\n"
             f"QuickStyleLineColor = {color}\n"
-            "FillForegnd = THEMEGUARD(THEMEVAL(\"FillColor2\"))\n"
+            "FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))\n"
             "FillBkgnd = FillForegnd\n"
             "FillPattern = 1\n\n")
 

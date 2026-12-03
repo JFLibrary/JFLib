@@ -210,8 +210,9 @@ fn checks(h: &mut H, name: &str, doc: &Document, page: PageRef, v: &PageView) {
         "fills" => {
             h.check("render/fills/hidden-layer", n(16).is_empty(), format!("a shape on a hidden layer is not drawn: {} items", n(16).len()));
             h.check("render/fills/two-layers", !n(18).is_empty(), String::from("a shape on a visible and a hidden layer is drawn"));
-            let red = fill_color(&n(17));
-            h.check("render/fills/layer-colour", red == Some(0xFFFF_0000), format!("the layer's colour: {red:08x?}"));
+            // as Visio 16: the line and the text in the layer's colour, the fill white
+            let look = (fill_color(&n(17)), stroke_of(&n(17)).map(|s| s.color));
+            h.check("render/fills/layer-colour", look == (Some(0xFFFF_FFFF), Some(0xFFFF_0000)), format!("a red layer's fill and line: {look:08x?}"));
             let grads: Vec<bool> = v.drawing().items.iter().filter_map(|i| if let ItemKind::Fill { paint: Paint::Gradient(g), .. } = &i.kind { Some(g.radial) } else { None }).collect();
             h.check("render/fills/gradients", grads.len() == 5 && grads.iter().filter(|r| **r).count() == 2, format!("three old and two new gradients, two radial: {grads:?}"));
             let hatched = (3..=8).filter(|&id| n(id).iter().any(|i| matches!(&i.kind, ItemKind::Fill { paint: Paint::Hatch { .. }, .. }))).count();

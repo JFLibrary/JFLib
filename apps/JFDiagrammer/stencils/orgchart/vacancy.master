@@ -164,8 +164,8 @@ LineTo  X = 0; Y = 0
 QuickStyleFillColor = 103
 QuickStyleLineColor = 103
 # die Variantenfarbe selbst, ohne die Abwandlung der Füllvorlage (die Nummern der Listen
-# bedeuten in jedem Design etwas anderes)
-FillForegnd = THEMEGUARD(THEMEVAL("FillColor2"))
+# bedeuten in jedem Design etwas anderes); FillColor2 ist in Visio 16 heller (README.md)
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 

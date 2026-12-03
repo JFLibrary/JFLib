@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - `write_document(&Document)`: a document as a .glb (meshes with positions, normals, one uv set and u16 or u32 indices; materials by their factors, alpha mode, cutoff and double-sided; nodes with their local matrices; scenes) that `load` reads back as the same document. Textures, images and lights are refused (`Error::Unsupported`) rather than left out.
@@ -55,6 +57,7 @@ First release on crates.io.
   refused, and any other required extension is `Error::Unsupported`.
 - `write_glb`, `base64_encode` and `base64_decode`.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
