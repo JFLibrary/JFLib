@@ -1,0 +1,39 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Hocker (SH-171): runder Sitz im Fußring (Ring mit Loch, Fuge dazwischen).
+master: Stool
+name.de: Hocker
+name.en: Stool
+name.es: Taburete
+name.it: Sgabello
+name.fr: Tabouret
+prompt.de: Drehhocker mit Fußring in Draufsicht, maßstäblich (Ø 45 cm).
+prompt.en: Swivel stool with a foot ring in top view, to scale (Ø 45 cm).
+prompt.es: Taburete giratorio con aro reposapiés en planta, a escala (Ø 45 cm).
+prompt.it: Sgabello girevole con poggiapiedi ad anello in pianta, in scala (Ø 45 cm).
+prompt.fr: Tabouret pivotant avec repose-pieds circulaire vu de dessus, à l'échelle (Ø 45 cm).
+keywords.de: Hocker, Drehhocker, Bürohocker, Sitz, Büro, Möbel
+keywords.en: stool, swivel stool, office stool, seat, office, furniture
+keywords.es: taburete, taburete giratorio, asiento, oficina, mueble
+keywords.it: sgabello, sgabello girevole, seduta, ufficio, mobile
+keywords.fr: tabouret, tabouret pivotant, siège, bureau, mobilier
+scale: 1:50
+
+[Shape]
+Width = 450 mm
+Width.us = 17.71654 in
+Height = 450 mm
+Height.us = 17.71654 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Fußring
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.42; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.42
+
+# Sitz
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.42-User.J; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.42-User.J

@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
 # Büromöbel (SH-171, JD31): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furniture.py.
+# Die ersten vier sind die Schnell-Shapes, danach die Tabelle von FEATURES.md in ihrer Reihenfolge.
 stencil: Office Furniture
 file: office_furniture
 name.de: Büromöbel
@@ -8,5 +9,5 @@ name.es: Mobiliario de oficina
 name.it: Arredamento per ufficio
 name.fr: Mobilier de bureau
 category: maps
-masters: desk, office_chair, conference_table, round_table
+masters: desk, office_chair, conference_table, round_table, drawer_unit, file_cabinet, boat_table, oval_table, private_office_chair, round_conference_table, oval_conference_table, boat_conference_table, trapezoid_conference_table, stool, side_table, executive_desk, sideboard, armchair, corner_desk, corner_connector, rounded_corner_connector, trapezoid_table, modular_trapezoid_tables, modular_round_tables, reception_desk, executive_chair, sofa_corner, visitor_chair, sofa
 quick: 4

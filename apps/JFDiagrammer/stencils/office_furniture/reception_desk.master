@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Empfangstheke (SH-171): vorn (unten) die Arbeitsplatte der Empfangskraft, hinten und rechts der erhöhte
+# Tresen für die Besucher als ein L (eine Fuge dazwischen).
+master: Reception desk
+name.de: Empfangstheke
+name.en: Reception desk
+name.es: Mostrador de recepción
+name.it: Bancone reception
+name.fr: Banque d'accueil
+prompt.de: Empfangstheke mit Arbeitsplatte und erhöhtem Tresen (L-förmig) in Draufsicht, maßstäblich (240 x 110 cm).
+prompt.en: Reception desk with a work top and a raised L-shaped counter in top view, to scale (240 x 110 cm).
+prompt.es: Mostrador de recepción con encimera de trabajo y barra elevada en L en planta, a escala (240 x 110 cm).
+prompt.it: Bancone reception con piano di lavoro e banco rialzato a L in pianta, in scala (240 x 110 cm).
+prompt.fr: Banque d'accueil avec plan de travail et comptoir surélevé en L vue de dessus, à l'échelle (240 x 110 cm).
+keywords.de: Empfangstheke, Empfang, Theke, Tresen, Rezeption, Büro, Möbel
+keywords.en: reception desk, reception, counter, front desk, lobby, office, furniture
+keywords.es: mostrador de recepción, recepción, mostrador, oficina, mueble
+keywords.it: bancone reception, reception, bancone, accoglienza, ufficio, mobile
+keywords.fr: banque d'accueil, accueil, comptoir, réception, bureau, mobilier
+scale: 1:50
+
+[Shape]
+Width = 2400 mm
+Width.us = 94.48819 in
+Height = 1100 mm
+Height.us = 43.30709 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Tresen
+[Geometry]
+MoveTo  X = 0; Y = Height*0.72+User.J*0.5
+LineTo  X = Width*0.86+User.J*0.5; Y = Height*0.72+User.J*0.5
+LineTo  X = Width*0.86+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.72+User.J*0.5
+
+# Arbeitsplatte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.86-User.J*0.5; Y = 0
+LineTo  X = Width*0.86-User.J*0.5; Y = Height*0.72-User.J*0.5
+LineTo  X = 0; Y = Height*0.72-User.J*0.5
+LineTo  X = 0; Y = 0

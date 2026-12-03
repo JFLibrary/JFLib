@@ -1,0 +1,28 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Ovaler Tisch (SH-171): eine Ellipse im Kasten.
+master: Oval table
+name.de: Ovaler Tisch
+name.en: Oval table
+name.es: Mesa ovalada
+name.it: Tavolo ovale
+name.fr: Table ovale
+prompt.de: Ovaler Tisch in Draufsicht, maßstäblich (200 x 100 cm).
+prompt.en: Oval table in top view, to scale (200 x 100 cm).
+prompt.es: Mesa ovalada en planta, a escala (200 x 100 cm).
+prompt.it: Tavolo ovale in pianta, in scala (200 x 100 cm).
+prompt.fr: Table ovale vue de dessus, à l'échelle (200 x 100 cm).
+keywords.de: ovaler Tisch, Oval, Tisch, Besprechungstisch, Büro, Möbel
+keywords.en: oval table, oval, table, meeting table, office, furniture
+keywords.es: mesa ovalada, óvalo, mesa, oficina, mueble
+keywords.it: tavolo ovale, ovale, tavolo, ufficio, mobile
+keywords.fr: table ovale, ovale, table, bureau, mobilier
+scale: 1:50
+
+[Shape]
+Width = 2000 mm
+Width.us = 78.74016 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

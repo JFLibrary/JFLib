@@ -1,0 +1,126 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Trapez-Modultische (SH-171, Modulare trapezförmige Tische): Prop.Tables 1 bis 8 Trapeztische (160/80 x 69 cm),
+# abwechselnd mit der langen Seite unten und oben; jeder rückt um 1,5 x 80 cm weiter.  Die Breite ist
+# Tische x 1,5 + 0,5 Raster (User.P); zieht man sie selbst, schickt SETATREF das neue Raster nach User.P.
+# Die Schrägen bekommen die Fuge waagrecht (0,577 J: senkrecht gemessen eine halbe Fuge).
+master: Modular trapezoidal tables
+name.de: Trapez-Modultische
+name.en: Modular trapezoidal tables
+name.es: Mesas trapezoidales modulares
+name.it: Tavoli trapezoidali modulari
+name.fr: Tables trapézoïdales modulaires
+prompt.de: Reihe von Trapeztischen, abwechselnd gedreht; die Zahl der Tische steht in den Shape-Daten.
+prompt.en: Row of trapezoidal tables, alternately turned; the number of tables is in the shape data.
+prompt.es: Fila de mesas trapezoidales, giradas alternadamente; el número de mesas está en los datos de la forma.
+prompt.it: Fila di tavoli trapezoidali, girati alternativamente; il numero di tavoli è nei dati della forma.
+prompt.fr: Rangée de tables trapézoïdales, tournées en alternance ; le nombre de tables est dans les données de la forme.
+keywords.de: Modulare trapezförmige Tische, Trapeztisch, Modultisch, Tischreihe, Schulung, Büro
+keywords.en: modular trapezoidal tables, trapezoid table, modular table, row of tables, training, office
+keywords.es: mesas trapezoidales modulares, mesa modular, fila de mesas, formación, oficina
+keywords.it: tavoli trapezoidali modulari, tavolo modulare, fila di tavoli, formazione, ufficio
+keywords.fr: tables trapézoïdales modulaires, table modulaire, rangée de tables, formation, bureau
+scale: 1:50
+
+[Shape]
+Height = 693 mm
+Height.us = 27.28346 in
+Width = SETATREF(User.P,SETATREFEVAL(SETATREFEXPR()/User.K))*User.K
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# Tische 1 bis 8
+N: Value = INT(MAX(1,MIN(8,Prop.Tables)))
+# die Breite in Rastern (halbe lange Seite)
+K: Value = User.N*1.5+0.5
+# das Raster, wie Ziehen es setzt
+P: Value = 800 mm
+   Value.us = 31.49606 in
+
+[Property]
+Tables: Type = 2
+        Label.de = "Tische"
+        Label.en = "Tables"
+        Label.es = "Mesas"
+        Label.it = "Tavoli"
+        Label.fr = "Tables"
+        Prompt.de = "Anzahl der Tische (1 bis 8)"
+        Prompt.en = "Number of tables (1 to 8)"
+        Prompt.es = "Número de mesas (de 1 a 8)"
+        Prompt.it = "Numero di tavoli (da 1 a 8)"
+        Prompt.fr = "Nombre de tables (de 1 à 8)"
+        Format = "0"
+        Value = 3
+
+# Tisch 1 (lange Seite unten)
+[Geometry]
+NoShow = User.N<1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*2/User.K-IF(User.N>1,User.J*0.57735,0); Y = 0
+LineTo  X = Width*1.5/User.K-IF(User.N>1,User.J*0.57735,0); Y = Height
+LineTo  X = Width*0.5/User.K; Y = Height
+LineTo  X = 0; Y = 0
+
+# Tisch 2 (lange Seite oben)
+[Geometry]
+NoShow = User.N<2
+MoveTo  X = Width*2/User.K+User.J*0.57735; Y = 0
+LineTo  X = Width*3/User.K-IF(User.N>2,User.J*0.57735,0); Y = 0
+LineTo  X = Width*3.5/User.K-IF(User.N>2,User.J*0.57735,0); Y = Height
+LineTo  X = Width*1.5/User.K+User.J*0.57735; Y = Height
+LineTo  X = Width*2/User.K+User.J*0.57735; Y = 0
+
+# Tisch 3
+[Geometry]
+NoShow = User.N<3
+MoveTo  X = Width*3/User.K+User.J*0.57735; Y = 0
+LineTo  X = Width*5/User.K-IF(User.N>3,User.J*0.57735,0); Y = 0
+LineTo  X = Width*4.5/User.K-IF(User.N>3,User.J*0.57735,0); Y = Height
+LineTo  X = Width*3.5/User.K+User.J*0.57735; Y = Height
+LineTo  X = Width*3/User.K+User.J*0.57735; Y = 0
+
+# Tisch 4
+[Geometry]
+NoShow = User.N<4
+MoveTo  X = Width*5/User.K+User.J*0.57735; Y = 0
+LineTo  X = Width*6/User.K-IF(User.N>4,User.J*0.57735,0); Y = 0
+LineTo  X = Width*6.5/User.K-IF(User.N>4,User.J*0.57735,0); Y = Height
+LineTo  X = Width*4.5/User.K+User.J*0.57735; Y = Height
+LineTo  X = Width*5/User.K+User.J*0.57735; Y = 0
+
+# Tisch 5
+[Geometry]
+NoShow = User.N<5
+MoveTo  X = Width*6/User.K+User.J*0.57735; Y = 0
+LineTo  X = Width*8/User.K-IF(User.N>5,User.J*0.57735,0); Y = 0
+LineTo  X = Width*7.5/User.K-IF(User.N>5,User.J*0.57735,0); Y = Height
+LineTo  X = Width*6.5/User.K+User.J*0.57735; Y = Height
+LineTo  X = Width*6/User.K+User.J*0.57735; Y = 0
+
+# Tisch 6
+[Geometry]
+NoShow = User.N<6
+MoveTo  X = Width*8/User.K+User.J*0.57735; Y = 0
+LineTo  X = Width*9/User.K-IF(User.N>6,User.J*0.57735,0); Y = 0
+LineTo  X = Width*9.5/User.K-IF(User.N>6,User.J*0.57735,0); Y = Height
+LineTo  X = Width*7.5/User.K+User.J*0.57735; Y = Height
+LineTo  X = Width*8/User.K+User.J*0.57735; Y = 0
+
+# Tisch 7
+[Geometry]
+NoShow = User.N<7
+MoveTo  X = Width*9/User.K+User.J*0.57735; Y = 0
+LineTo  X = Width*11/User.K-IF(User.N>7,User.J*0.57735,0); Y = 0
+LineTo  X = Width*10.5/User.K-IF(User.N>7,User.J*0.57735,0); Y = Height
+LineTo  X = Width*9.5/User.K+User.J*0.57735; Y = Height
+LineTo  X = Width*9/User.K+User.J*0.57735; Y = 0
+
+# Tisch 8
+[Geometry]
+NoShow = User.N<8
+MoveTo  X = Width*11/User.K+User.J*0.57735; Y = 0
+LineTo  X = Width*12/User.K-IF(User.N>8,User.J*0.57735,0); Y = 0
+LineTo  X = Width*12.5/User.K-IF(User.N>8,User.J*0.57735,0); Y = Height
+LineTo  X = Width*10.5/User.K+User.J*0.57735; Y = Height
+LineTo  X = Width*11/User.K+User.J*0.57735; Y = 0

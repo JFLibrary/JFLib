@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
 # Möbel (SH-192, JD31): Wohnmöbel in Draufsicht, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furniture.py.
+# Die ersten vier sind die Schnell-Shapes, danach die Liste aus SH-188 und die neuen von SH-192 in der
+# Reihenfolge von FEATURES.md („Wohnzimm…“ als Wohnzimmerschrank und als Sessel).
 stencil: Furniture
 file: furniture
 name.de: Möbel
@@ -8,5 +10,5 @@ name.es: Muebles
 name.it: Mobili
 name.fr: Meubles
 category: maps
-masters: sofa, double_bed, dining_table, palm
+masters: sofa, double_bed, dining_table, palm, chair, oval_dining_table, bunk_bed, single_bed, wide_bed, french_bed, dresser, loveseat, footstool, recliner, round_dining_table, leafy_plant, table_tennis_table, grand_piano, upright_piano, bookcase, nightstand, dresser_2_drawers, dresser_3_drawers, television, living_room_cabinet, armchair, flowering_plant, cactus, table, rectangular_table, minibar, elliptical_trainer, treadmill, exercise_bike
 quick: 4

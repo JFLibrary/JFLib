@@ -1,0 +1,32 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Runde Eckplatte (SH-171, Ecke abgerundet): Viertelkreis um die Ecke rechts unten (dort sitzt man),
+# die Tische schließen an der unteren und der rechten Kante an.
+master: Rounded corner connector
+name.de: Runde Eckplatte
+name.en: Rounded corner connector
+name.es: Unión de esquina redondeada
+name.it: Raccordo angolare tondo
+name.fr: Liaison d'angle arrondie
+prompt.de: Viertelkreisplatte (Radius 80 cm) für zwei Tische im rechten Winkel, außen gerundet, in Draufsicht, maßstäblich.
+prompt.en: Quarter-circle top (radius 80 cm) for two tables at a right angle, rounded outside, in top view, to scale.
+prompt.es: Tablero de un cuarto de círculo (radio 80 cm) para dos mesas en ángulo recto, redondeado por fuera, en planta, a escala.
+prompt.it: Piano a quarto di cerchio (raggio 80 cm) per due tavoli ad angolo retto, arrotondato all'esterno, in pianta, in scala.
+prompt.fr: Plateau en quart de cercle (rayon 80 cm) pour deux tables à angle droit, arrondi à l'extérieur, vu de dessus, à l'échelle.
+keywords.de: Ecke abgerundet, runde Eckplatte, Viertelkreis, Verkettungsplatte, Tisch, Büro
+keywords.en: rounded corner connector, quarter circle, corner top, linking top, table, office
+keywords.es: unión de esquina redondeada, cuarto de círculo, esquinero, mesa, oficina
+keywords.it: raccordo angolare tondo, quarto di cerchio, angolare, tavolo, ufficio
+keywords.fr: liaison d'angle arrondie, quart de cercle, plateau d'angle, table, bureau
+scale: 1:50
+
+[Shape]
+Width = 800 mm
+Width.us = 31.49606 in
+Height = 800 mm
+Height.us = 31.49606 in
+
+[Geometry]
+MoveTo  X = Width; Y = 0
+LineTo  X = 0; Y = 0
+EllipticalArcTo  X = Width; Y = Height; A = Width*0.29289; B = Height*0.70711; C = 0 deg; D = 1
+LineTo  X = Width; Y = 0
