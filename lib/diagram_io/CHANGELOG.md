@@ -109,6 +109,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The VSDX parts are read with jflib-formats' strict `formats::xml::Reader` instead of a reader of the crate's own (namespaces, positions and `skip` came along from it; the rules are the same). Every file diagramiotest writes is the same as before.
 
 - (JD27) The subshapes the stencil tool makes from an SVG drawing take the style Normal, whatever styles the master's head names: a line style Connector for the text under a symbol gave their open paths the design's arrowheads
+- The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already
 
 ### Fixed
 

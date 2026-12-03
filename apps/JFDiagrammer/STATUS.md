@@ -325,7 +325,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | TX-03 | Textblock | P1 | teilweise | text_dialog.uis (9 Ausrichtungen, Ränder, Hintergrund), text_vertical.uis, core ops::tests::text_block_frame_moves_and_sizes | Textblock auf der Zeichenfläche verschieben, Größe ändern, drehen (kein Werkzeug) |
 | TX-04 | Textausrichtung beim Drehen | P1 | fertig | dit render/transform/text-flipx, text-flipy, text-angle, render/text/txtangle | – |
 | TX-05 | Textfelder | P1 | fertig | edit_text.uis (Textwerkzeug), text_vertical.uis | – |
-| TX-06 | Felder im Text | P1 | fertig | fields.uis, text_pages.uis, network_rack_dimension.uis; core field::tests; io tests::stencil_text_fields (Felder in Schablonen) | – |
+| TX-06 | Felder im Text | P1 | fertig | fields.uis (auch Feld davor, erstes Feld gelöscht, Feld ohne Text), text_pages.uis, network_rack_dimension.uis; core field::tests; dit fields (Feldzeilen in der Reihenfolge, in der Visio zählt; in Visio 16 geprüft); io tests::stencil_text_fields (Felder in Schablonen) | – |
 | TX-07 | Rechtschreibprüfung | P2 | fertig | spell_editor.uis (Wellenlinien, Vorschläge, AutoKorrektur), spell_lang.uis; spelltest rich.uis (RT_SPELL); spell tests::autocorrect_list, autocorrect_caps | – |
 | TX-08 | Suchen und Ersetzen | P1 | fertig | find.uis, text_pages.uis | – |
 | TX-09 | Schriftersatz | P1 | fertig | dit render/text/substitution; Hinweisleiste (Probe); Designschriften über THEMEVAL (core formula::tests::themed_values) | – (Auffälligkeit 5) |

@@ -905,6 +905,15 @@ impl<'d> Transaction<'d> {
         })
     }
 
+    /// take what the sheet itself has of a section out (own rows, overrides, Del="1" marks): an
+    /// inherited one is as the parent has it again
+    pub(crate) fn drop_section(&mut self, sheet: SheetRef, sk: SecKey) -> Result<(), EditError> {
+        match self.doc.sheet(sheet).ok_or(EditError::NoSheet)?.section_pos(sk) {
+            Some(p) => self.run(Op::SecRemove { sheet, pos: p as u32 }),
+            None => Ok(()),
+        }
+    }
+
     /// remove the Del="1" mark of an inherited section: it is inherited again
     pub fn restore_section(&mut self, sheet: SheetRef, sk: SecKey) -> Result<(), EditError> {
         let sh = self.doc.sheet(sheet).ok_or(EditError::NoSheet)?;
@@ -1872,6 +1881,79 @@ impl Transaction<'_> {
         })
     }
 
+    /// put the rows of a shape's indexed section that counts from 0 (Field) into the order `order`
+    /// names them by IX: they get IX 0, 1, 2 ...; a row named twice is copied, one not named is
+    /// taken out.  As with insert_row an inherited section is made the sheet's own and the
+    /// sheet's formulas follow; so do the own formulas of the other shapes of its page or master
+    /// and of the page (Sheet.5!Fields.Value[2]), as in Visio 16.  Formulas of other shapes that
+    /// are inherited stay (Visio leaves them too)
+    pub(crate) fn arrange_rows(&mut self, sheet: SheetRef, sk: SecKey, order: &[u32]) -> Result<(), EditError> {
+        self.doc.sheet(sheet).ok_or(EditError::NoSheet)?;
+        let (rows, parent_keys) = self.full_rows(sheet, sk);
+        let map = |x: u32| order.iter().position(|&o| o == x).map(|p| p as u32);
+        // the formulas of the rows themselves go with the rows (a copied row has them twice)
+        let mut texts = self.renumbered(sheet, sk, &map);
+        texts.retain(|(a, _)| a.section != Some(sk));
+        let outside = self.renumbered_outside(sheet, sk, &map);
+        let inside: Vec<Vec<(usize, String)>> = rows.iter().map(|r| self.renumbered_cells(sheet, sk, &r.cells, &map)).collect();
+        let mut new_rows = Vec::with_capacity(order.len());
+        for (n, ix) in order.iter().enumerate() {
+            let p = rows.iter().position(|r| r.key == RowKey::Index(*ix)).ok_or(EditError::NoRow)?;
+            let mut row = rows[p].clone();
+            row.key = RowKey::Index(n as u32);
+            for (c, text) in &inside[p] {
+                row.cells[*c].formula = Formula::Expr(self.intern(text));
+                row.cells[*c].stale = true;
+            }
+            new_rows.push(row);
+        }
+        self.atomic(|tx| {
+            tx.replace_rows(sheet, sk, new_rows, &parent_keys)?;
+            for (addr, text) in &texts {
+                tx.force_formula(sheet, addr, text)?;
+            }
+            for (s, addr, text) in &outside {
+                tx.force_formula(*s, addr, text)?;
+            }
+            Ok(())
+        })
+    }
+
+    /// the rows section `sk` really has for `from`, with every cell as that sheet sees it, as the
+    /// rows of the sheet `to` instead of those it has
+    pub(crate) fn take_rows(&mut self, from: SheetRef, to: SheetRef, sk: SecKey) -> Result<(), EditError> {
+        self.doc.sheet(to).ok_or(EditError::NoSheet)?;
+        let (rows, _) = self.full_rows(from, sk);
+        let (_, parent_keys) = self.full_rows(to, sk);
+        self.atomic(|tx| tx.replace_rows(to, sk, rows, &parent_keys))
+    }
+
+    /// the rows of an indexed section that formulas name: the sheet's own formulas (`inherited`:
+    /// also those it inherits), and the own formulas of the other shapes of its page or master
+    /// and of the page
+    pub(crate) fn rows_read(&self, sheet: SheetRef, sk: SecKey, inherited: bool) -> BTreeSet<u32> {
+        let doc = &*self.doc;
+        let out = core::cell::RefCell::new(BTreeSet::new());
+        let note = |x: u32| {
+            out.borrow_mut().insert(x);
+            Some(x)
+        };
+        if let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) {
+            let look = |f: &str, own: Option<u32>, outside: bool| {
+                crate::ops::text::renumber_rows(f, own, outside, &prefix, form, &note, &mut |_, _| String::new());
+            };
+            let own = own_id(doc, sheet);
+            for key in crate::formula::sheet_formula_cells(doc, sheet) {
+                let r = doc.resolve(sheet, &key.addr());
+                if let (Formula::Expr(f), true) = (r.formula(), inherited || r.source == Some(sheet)) {
+                    look(doc.str(f), own, false);
+                }
+            }
+            each_outside(doc, sheet, &prefix, |_, _, f| look(f, own, true));
+        }
+        out.into_inner()
+    }
+
     /// change the type (T) of a row the sheet has (Geometry: "MoveTo", "LineTo" ...); an
     /// inherited row gets an entry of the sheet's own that names the type
     pub fn set_row_kind(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey, kind: &str) -> Result<(), EditError> {
@@ -1954,6 +2036,18 @@ impl Transaction<'_> {
         }
         let keys: BTreeSet<RowKey> = rows.iter().map(|r| r.key).collect();
         let mut all = rows;
+        // a Field row that lies over another one of the parent's: the cells it lacks are not the
+        // parent row's (its Calendar, what Visio's field dialog shows for it) but Visio's defaults
+        if sk.name == names::FIELD {
+            for row in all.iter_mut().filter(|r| parent_keys.contains(&r.key)) {
+                for (name, v) in FIELD_DEFAULTS {
+                    let Some(n) = self.doc.sym(name) else { continue };
+                    if row.cell(n).is_none() && self.doc.resolve(sheet, &CellAddr::row(sk, row.key, n)).exists() {
+                        row.cells.push(Cell { name: n, value: Value::Num(*v), formula: Formula::Absent, unit: None, error: None, stale: false });
+                    }
+                }
+            }
+        }
         for &k in parent_keys {
             if !keys.contains(&k) {
                 let mut mark = Row::new(k);
@@ -1974,23 +2068,13 @@ impl Transaction<'_> {
     fn renumbered(&self, sheet: SheetRef, sk: SecKey, map: &dyn Fn(u32) -> Option<u32>) -> Vec<(CellAddr, String)> {
         let doc = &*self.doc;
         let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
-        let own = match sheet {
-            SheetRef::Shape(r) => doc.shape(r).map(|s| s.id()),
-            _ => None,
-        };
+        let own = own_id(doc, sheet);
         let mut out = Vec::new();
         for key in crate::formula::sheet_formula_cells(doc, sheet) {
             let addr = key.addr();
             let Formula::Expr(f) = doc.resolve(sheet, &addr).formula() else { continue };
             let text = doc.str(f);
-            let mut gone = |cell: &str, ix: u32| -> String {
-                let v = doc.sym(cell).and_then(|c| doc.resolve(sheet, &CellAddr::row(sk, RowKey::Index(ix), c)).num());
-                match v {
-                    Some(x) => crate::ops::text::num(x),
-                    None => String::from("#REF!"),
-                }
-            };
-            let new = crate::ops::text::renumber_rows(text, own, &prefix, form, map, &mut gone);
+            let new = crate::ops::text::renumber_rows(text, own, false, &prefix, form, map, &mut |c, ix| gone_value(doc, sheet, sk, c, ix));
             if new == text {
                 continue;
             }
@@ -2004,5 +2088,81 @@ impl Transaction<'_> {
             out.push((new_addr, new));
         }
         out
+    }
+
+    // the same for the own formulas of the other shapes of the sheet's page or master and of the
+    // page itself, which name the rows by Sheet.<ID>!
+    fn renumbered_outside(&self, sheet: SheetRef, sk: SecKey, map: &dyn Fn(u32) -> Option<u32>) -> Vec<(SheetRef, CellAddr, String)> {
+        let doc = &*self.doc;
+        let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
+        let own = own_id(doc, sheet);
+        let mut out = Vec::new();
+        each_outside(doc, sheet, &prefix, |s, a, f| {
+            let new = crate::ops::text::renumber_rows(f, own, true, &prefix, form, map, &mut |c, ix| gone_value(doc, sheet, sk, c, ix));
+            if new != f {
+                out.push((s, a, new));
+            }
+        });
+        out
+    }
+
+    // the same for a row's own cells: their positions and new texts
+    fn renumbered_cells(&self, sheet: SheetRef, sk: SecKey, cells: &[Cell], map: &dyn Fn(u32) -> Option<u32>) -> Vec<(usize, String)> {
+        let doc = &*self.doc;
+        let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
+        let own = own_id(doc, sheet);
+        let mut out = Vec::new();
+        for (i, c) in cells.iter().enumerate() {
+            let Formula::Expr(f) = c.formula else { continue };
+            let f = doc.str(f);
+            let new = crate::ops::text::renumber_rows(f, own, false, &prefix, form, map, &mut |c, ix| gone_value(doc, sheet, sk, c, ix));
+            if new != f {
+                out.push((i, new));
+            }
+        }
+        out
+    }
+}
+
+// Visio's values of the Field cells the app does not write (a custom formula's)
+const FIELD_DEFAULTS: &[(&str, f64)] = &[("Calendar", 0.0), ("ObjectKind", 0.0), ("UICat", 0.0), ("UICod", 255.0), ("UIFmt", 0.0)];
+
+// the ID formulas name a shape by (Sheet.<ID>!)
+fn own_id(doc: &Document, sheet: SheetRef) -> Option<u32> {
+    match sheet {
+        SheetRef::Shape(r) => doc.shape(r).map(|s| s.id()),
+        _ => None,
+    }
+}
+
+// what a reference to a row that is gone becomes: the cell's value (a text in quotes)
+fn gone_value(doc: &Document, sheet: SheetRef, sk: SecKey, cell: &str, ix: u32) -> String {
+    match doc.sym(cell).map(|c| doc.resolve(sheet, &CellAddr::row(sk, RowKey::Index(ix), c)).value()) {
+        Some(Value::Text(t)) => alloc::format!("\"{}\"", doc.str(t).replace('"', "\"\"")),
+        Some(v) => v.num().map_or_else(|| String::from("#REF!"), crate::ops::text::num),
+        None => String::from("#REF!"),
+    }
+}
+
+// the own formulas outside shape `sheet` that may name its rows of the section formulas call
+// `prefix`: those of the other shapes of its page or master, and of the page
+fn each_outside(doc: &Document, sheet: SheetRef, prefix: &str, mut f: impl FnMut(SheetRef, CellAddr, &str)) {
+    let (SheetRef::Shape(me), Some(id)) = (sheet, own_id(doc, sheet)) else { return };
+    let want = alloc::format!("Sheet.{id}!{prefix}.");
+    let page = match me.owner {
+        Owner::Page(p) => SheetRef::Page(p),
+        Owner::Master(m) => SheetRef::Master(m),
+    };
+    let others = doc.all_shapes(me.owner).filter(|&s| s != me).map(SheetRef::Shape);
+    for s in others.chain(core::iter::once(page)) {
+        let Some(sh) = doc.sheet(s) else { continue };
+        crate::formula::walk_cells(sh, |a, c| {
+            if let Formula::Expr(t) = c.formula {
+                let t = doc.str(t);
+                if t.contains(want.as_str()) {
+                    f(s, a, t);
+                }
+            }
+        });
     }
 }

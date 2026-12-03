@@ -1300,12 +1300,14 @@ pub fn new_shape(tx: &mut Transaction, eng: &mut Engine, owner: Owner, kind: Bas
 }
 
 /// give a shape its own text (TX-01) and recompute what depends on it (TEXTWIDTH,
-/// TEXTHEIGHT: a text box's Height, TxtHeight ...); LockTextEdit refuses (Invalid)
+/// TEXTHEIGHT: a text box's Height, TxtHeight ...); LockTextEdit refuses (Invalid).  Its Field rows
+/// get the order of the text's field marks, which then count 0, 1, 2 ... (field.rs)
 pub fn set_text(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, text: Text) -> Result<(), EditError> {
     tx.doc().shape(shape).ok_or(EditError::NoShape)?;
     if locked(eng, tx.doc(), shape, "LockTextEdit") {
         return Err(EditError::Invalid);
     }
+    let text = crate::field::order_rows(tx, shape, text)?;
     tx.set_text(shape, Some(text))?;
     let sheet = SheetRef::Shape(shape);
     let the_text = tx.intern("TheText");

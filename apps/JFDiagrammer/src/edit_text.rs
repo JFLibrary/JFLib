@@ -375,12 +375,12 @@ fn rebuild(before: &[Atom], new: &str) -> Vec<TextItem> {
     }
     // the change
     push(&mut out, &nw[p..nw.len() - s]);
-    // the part after it
+    // the part after it (a field without text where the text was put in stands before it already)
     let mut a = 0;
     for at in before {
         let n = at.text().chars().count();
         let b = a + n;
-        if a >= tail {
+        if a >= tail && b > p {
             match at {
                 Atom::Field(item, _) => out.push(item.clone()),
                 Atom::Chars(_) => push(&mut out, &old[a..b]),

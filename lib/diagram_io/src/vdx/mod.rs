@@ -139,7 +139,9 @@ pub fn read(bytes: &[u8], kind: DocKind, limits: &Limits) -> Result<Loaded, Erro
     };
     vx.document()?;
     vx.finish()?;
-    let Vx { doc, mut warnings, mut more, .. } = vx;
+    let Vx { mut doc, mut warnings, mut more, .. } = vx;
+    // the text's field marks name the Field rows Visio shows for them
+    diagram_core::field::count_marks(&mut doc);
     crate::vsdx::check_doc(&doc, PART, &mut warnings, &mut more, limits.warnings)?;
     let format = Format { kind, macros: doc.macros };
     Ok(Loaded { doc, format, warnings, more_warnings: more })

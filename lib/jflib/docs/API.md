@@ -62974,6 +62974,8 @@ shape, the value of its Value cell in the format picture of its Format cell
   Kind / Spec / insert(tx, eng, shape, at, &spec) -> ix   a new field: its Field row (Value
                                              formula, Format, Type) and its mark in the text,
                                              computed at once
+  count_marks(doc)                           the marks of a drawing just read as Visio counts
+                                             them (diagram_io's readers call it)
   Props / props(doc)                         the document's properties (docProps/core.xml and
                                              app.xml): title, creator, keywords, dates ...
   ole_days(y, m, d, h, min, s) / civil(days) dates as Visio keeps them: days since 30 December
@@ -62991,6 +62993,21 @@ custom formula (Annahme).  A field the file wrote with its text inside
 shows that text (JD4); a field without text inside (ours, TextItem::Field) shows its value,
 which the formula engine computes when what it reads changes.
 
+The order of the rows (measured in Visio 16, .vsdx and .vdx): Visio does not read the IX of a
+<fld> mark.  The n-th mark of a text shows the n-th Field row the shape really has (inherited and
+own rows by rising IX, without the deleted ones), also when the mark has its text inside; a mark
+without a row is a box "OBJ".  So the marks of a text count 0, 1, 2 ... and the rows follow the
+text: ops::set_text puts them into the order of the marks (order_rows), as Visio does when a field
+is put in or taken out.  A row named twice is copied; the row of a field taken out goes, unless a
+formula reads it (Visio writes the value into the formula; here the row stays behind the others and
+the formula keeps following it).  Formulas with Fields.Value[n] follow, also those of other shapes;
+the Field rows of an instance become its own as in Visio.  A text without any field left drops the
+shape's own rows: an instance has its master's again (Visio deletes them there; no mark counts them,
+and the organization chart's cards put their fields back).  The readers give the marks of a file
+the rows Visio shows for them (count_marks).  Transaction::set_text only sets the text: its marks
+must be in order already.  Not followed: instances that hold own Field rows when the text of
+their master's shape is changed (nothing in the app does).
+
 Format pictures (Visio's FORMAT; Annahmen as far as Visio's own documentation was not at hand):
   numbers   0 a digit or 0, # a digit or nothing, . the decimal sign, , groups of three in the
             integer part, % times 100, u / U the unit's abbreviation (uu / UU the same), "..."
@@ -63007,7 +63024,9 @@ Format pictures (Visio's FORMAT; Annahmen as far as Visio's own documentation wa
             "M/d/y" for FIELDPICTURE);
             (JD28) {<n>}, Visio's own codes of its date pictures (FIELDPICTURE(200) gives
             "{<200>}"): the general format.  Visio 16 shows nothing for a date whose Format is
-            the empty text, so a date of ours in the general format is written "{<200>}"
+            the empty text, so a date of ours in the general format is written "{<200>}"; the
+            same for every other value (measured): insert writes "esc(1)", Visio's general
+            picture with the unit, and "@" for a text
   texts     @ the text, @+ in capitals, @- in small letters
   empty     the general format: a number with up to four decimals (a length with its unit),
             a date in Env::date, a text as it is
@@ -63112,7 +63131,7 @@ DAYS_EN: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", ..
 - **`struct Spec<'a>`**
   a new field
   - `formula: &'a str` -- the Value cell's formula (Width, PAGENAME(), NOW(), Prop.Cost ...)
-  - `format: &'a str` -- the format picture ("" the general format)
+  - `format: &'a str` -- the format picture ("" the general format, written as Visio has it: "esc(1)", "{&lt;200>}", "@")
   - `unit: Option<Unit>` -- the unit the value shows in (MM, DEG, DATE ...; None: a plain number; a text: STR)
   - `kind: Kind` -- what it holds
 
@@ -63141,10 +63160,16 @@ CP_OPEN: &str = "{cp "
   a text with `item` put in at a shown position (fields count with the text they show; a
   position inside a field goes behind it; None: at the end, in front of the last line break)
 
+- **`fn count_marks(doc: &mut Document)`**
+  (file header: the order of the rows) the marks of a drawing just read name the rows Visio 16
+  shows there: the n-th mark of a text the n-th Field row its shape really has (inherited and own
+  rows by rising IX, without the deleted ones).  Files of Visio and of this crate are in that order
+  already; a mark past the last row stays as it is
+
 - **`fn insert(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: Option<usize>, spec: &Spec) -> Result<u32, EditError>`**
   a new field in a shape's text at the shown position `at` (None: at its end, on a line of
   its own when the text has words): a Field row with the formula, the format and the type,
-  computed at once, and its mark in the text -> the row's IX
+  computed at once, and its mark in the text -> the row's IX (the number of fields before it)
 
 - **`struct Props`**
   the document's properties (docProps/core.xml, docProps/app.xml); dates as days since
@@ -65559,7 +65584,8 @@ vertical flip toggles FlipY and makes it 2φ - a.
 
 - **`fn set_text(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, text: Text) -> Result<(), EditError>`**
   give a shape its own text (TX-01) and recompute what depends on it (TEXTWIDTH,
-  TEXTHEIGHT: a text box's Height, TxtHeight ...); LockTextEdit refuses (Invalid)
+  TEXTHEIGHT: a text box's Height, TxtHeight ...); LockTextEdit refuses (Invalid).  Its Field rows
+  get the order of the text's field marks, which then count 0, 1, 2 ... (field.rs)
 
 - **`fn text_frame(doc: &Document, shape: ShapeRef) -> Frame`**
   where a shape's text block is (TX-03): the text transform (TxtPinX/Y, TxtLocPinX/Y,
@@ -67505,9 +67531,11 @@ shape has a point with that index, else they glue to the whole shape (dynamic) o
 plain line); the new shape takes the old one's place in the z-order and in its group, its
 container and list memberships, callouts and boundary edges (the Relationships of both sides);
 a container keeps its members; the text's Character/Paragraph/Tabs/Field rows come with the
-text; Text Transform does not move; a group's own styles move when they differ from its
-master's (or it has no master).  (JD28) The comments (JD20; those on the old shape's subshapes
-too) and the bound data rows (JD18) are the new shape's: deleting the old one would take them.
+text (all Field rows the old shape has, also inherited ones: its marks count them; a shape
+without a text of its own keeps the new master's); Text Transform does not move; a group's own
+styles move when they differ from its master's (or it has no master).  (JD28) The comments (JD20;
+those on the old shape's subshapes too) and the bound data rows (JD18) are the new shape's:
+deleting the old one would take them.
 ```
 
 - **`struct Behavior`**
