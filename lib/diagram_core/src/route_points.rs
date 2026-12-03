@@ -46,18 +46,19 @@
 use alloc::vec::Vec;
 
 use crate::route::{self, Opts, Port};
+use crate::route_walk;
 use crate::route_styles::{blocked, others, routed, Kind, RouteStyle, Routed, Shape};
 
 type P = [f64; 2];
 type B = [f64; 4];
 
 // the directions: +x, -x, +y, -y (d ^ 1 the opposite, d / 2 the axis)
-const RIGHT: usize = 0;
-const LEFT: usize = 1;
-const UP: usize = 2;
-const DOWN: usize = 3;
+pub(crate) const RIGHT: usize = 0;
+pub(crate) const LEFT: usize = 1;
+pub(crate) const UP: usize = 2;
+pub(crate) const DOWN: usize = 3;
 
-fn vec_of(d: usize) -> P {
+pub(crate) fn vec_of(d: usize) -> P {
     [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]][d]
 }
 
@@ -71,7 +72,7 @@ fn dir(k: usize, s: f64) -> usize {
 }
 
 // the nearest of the four; a diagonal belongs to the side going round clockwise, as a corner (side_of)
-fn dir_of(v: P) -> usize {
+pub(crate) fn dir_of(v: P) -> usize {
     let d = v[0].abs() - v[1].abs();
     if d > 1e-9 || (d >= -1e-9 && v[1] >= 0.0) { dir(0, v[0]) } else { dir(1, v[1]) }
 }
@@ -136,6 +137,25 @@ fn side_of(p: P, b: &B, t: f64) -> Result<usize, Lies> {
     let part = |d: usize| if size[d / 2] > t { gap[d].max(0.0) / size[d / 2] } else { 0.5 };
     let near = [DOWN, RIGHT, LEFT, UP].into_iter().fold(DOWN, |m, d| if part(d) < part(m) - 1e-6 { d } else { m });
     if part(near) < RIM - 1e-6 { Ok(near) } else { Err(Lies::Inside) }
+}
+
+/// whether a dynamic end coming to side d may walk to this connection point (route_walk): it lies on the
+/// side, or in one of its corners (not those of the top)
+pub(crate) fn at_side(p: P, b: &B, d: usize, t: f64) -> bool {
+    let gap = [b[2] - p[0], p[0] - b[0], b[3] - p[1], p[1] - b[1]];
+    if gap.iter().any(|g| *g < -t) {
+        return false;
+    }
+    if gap[d] <= t && gap.iter().filter(|g| **g <= t).count() > 1 {
+        return d != UP;
+    }
+    side_of(p, b, t) == Ok(d)
+}
+
+/// the ways between two points with their sides (and the boxes of their shapes), the best first
+pub(crate) fn between(style: RouteStyle, a: (P, usize, B), b: (P, usize, B), stub: f64) -> Vec<Vec<P>> {
+    let plug = |(at, d, bx): (P, usize, B)| Plug { at, dirs: alloc::vec![d], bx, lies: Lies::On };
+    lanes(style, &plug(a), &plug(b), stub)
 }
 
 /// the direction a way leaves a connection point in: its own (outward), else the side of the box of
@@ -723,6 +743,34 @@ fn to_whole(style: RouteStyle, p: &Plug, b: Goal, begin: bool, stub: f64) -> Opt
     Some((way?, router))
 }
 
+// the way between a point end and a whole shape whose end walks to a connection point on the side it comes
+// to (route_walk); the point first
+fn walked(style: RouteStyle, p: &Plug, s: &Shape, begin: bool, stub: f64) -> Option<(Vec<P>, bool)> {
+    let (w, router) = to_whole(style, p, Goal::Whole(s), begin, stub)?;
+    if s.pts.is_empty() {
+        return Some((w, router));
+    }
+    let d = route_walk::arrival(&w)?;
+    let Some(q) = route_walk::one(s, d, p.at) else { return Some((w, router)) };
+    let t = tol(&p.bx, &s.bx);
+    let e = w[w.len() - 1];
+    let w = if (e[0] - q[0]).abs() <= t && (e[1] - q[1]).abs() <= t {
+        w
+    } else {
+        let e = Plug { at: q, dirs: alloc::vec![d], bx: s.bx, lies: Lies::On };
+        if begin {
+            let mut w = lanes(style, &e, p, stub).into_iter().next()?;
+            w.reverse();
+            w
+        } else {
+            lanes(style, p, &e, stub).into_iter().next()?
+        }
+    };
+    let bends = route::bends(&w);
+    let right = matches!(style.kind, Kind::RightAngle | Kind::Network);
+    Some((w, router && (bends == 0 || (right && bends <= 1))))
+}
+
 // the side a way leaves a point inside its shape by, on its way to side `e` of the box b: diagonally up or
 // down, unless it comes into the top or bottom facing it; beside each other by the side it comes into
 fn leave(style: RouteStyle, a: &B, b: &B, e: usize, free: bool) -> usize {
@@ -860,9 +908,9 @@ pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &
                 None => (lanes(style, &sa, &sb, stub).into_iter().find(clear)?, false),
             }
         }
-        [None, Some(s)] => to_whole(style, &sa, Goal::Whole(s), false, stub)?,
+        [None, Some(s)] => walked(style, &sa, s, false, stub)?,
         [Some(s), None] => {
-            let (mut w, r) = to_whole(style, &sb, Goal::Whole(s), true, stub)?;
+            let (mut w, r) = walked(style, &sb, s, true, stub)?;
             w.reverse();
             (w, r)
         }

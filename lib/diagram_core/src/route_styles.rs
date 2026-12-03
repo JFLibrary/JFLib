@@ -279,6 +279,8 @@ pub fn dynamics_off(doc: &Document, owner: Owner) -> bool {
 pub(crate) struct Shape {
     pub(crate) bx: [f64; 4],
     pub(crate) mid: [f64; 2],
+    /// its connection points a dynamic end may walk to (not the outward ones)
+    pub(crate) pts: Vec<[f64; 2]>,
     segs: Vec<[[f64; 2]; 2]>,
 }
 
@@ -299,7 +301,7 @@ impl Shape {
 /// (JD21v) the shape of an end glued to a whole shape (None: glued to a point, or free)
 pub(crate) fn shape(doc: &Document, t: Target) -> Option<Shape> {
     match t {
-        Target::Shape(s) => Some(Shape { bx: glue::page_box(doc, s)?, mid: glue::centre(doc, s), segs: glue::outline(doc, s) }),
+        Target::Shape(s) => Some(Shape { bx: glue::page_box(doc, s)?, mid: glue::centre(doc, s), pts: glue::connection_points(doc, s).iter().filter(|p| p.kind != 1).map(|p| p.at).collect(), segs: glue::outline(doc, s) }),
         _ => None,
     }
 }
@@ -342,7 +344,7 @@ fn tol(v: f64) -> f64 {
 }
 
 // the unit vector along axis k with sign s
-fn unit(k: usize, s: f64) -> [f64; 2] {
+pub(crate) fn unit(k: usize, s: f64) -> [f64; 2] {
     if k == 0 { [s, 0.0] } else { [0.0, s] }
 }
 
@@ -351,23 +353,23 @@ fn neg(d: [f64; 2]) -> [f64; 2] {
 }
 
 // the side of box b facing direction s along axis k
-fn edge(b: &[f64; 4], k: usize, s: f64) -> f64 {
+pub(crate) fn edge(b: &[f64; 4], k: usize, s: f64) -> f64 {
     if s > 0.0 { b[k + 2] } else { b[k] }
 }
 
 // the stretch two boxes share along axis k (None: none of positive length)
-fn overlap(a: &[f64; 4], b: &[f64; 4], k: usize) -> Option<(f64, f64)> {
+pub(crate) fn overlap(a: &[f64; 4], b: &[f64; 4], k: usize) -> Option<(f64, f64)> {
     let (l, h) = (a[k].max(b[k]), a[k + 2].min(b[k + 2]));
     (h - l > tol(h)).then_some((l, h))
 }
 
 // +1 when b's middle lies further along axis k than a's, else -1
-fn toward(a: &Shape, b: &Shape, k: usize) -> f64 {
+pub(crate) fn toward(a: &Shape, b: &Shape, k: usize) -> f64 {
     if b.mid[k] < a.mid[k] { -1.0 } else { 1.0 }
 }
 
 // a box from a stretch on axis k and one on the other axis
-fn rect(k: usize, on: (f64, f64), across: (f64, f64)) -> [f64; 4] {
+pub(crate) fn rect(k: usize, on: (f64, f64), across: (f64, f64)) -> [f64; 4] {
     let (l0, h0) = (on.0.min(on.1), on.0.max(on.1));
     let (l1, h1) = (across.0.min(across.1), across.0.max(across.1));
     if k == 0 { [l0, l1, h0, h1] } else { [l1, l0, h1, h0] }
@@ -394,7 +396,7 @@ pub(crate) fn others(a: &[f64; 4], b: &[f64; 4], boxes: &[[f64; 4]], pass: &[u8]
 // obstacle with the flag `through` lets the way cross it (PASS_Y for a vertical way).  (JD21v)
 // The pieces of related connectors that run along the way (across k) split the band where they
 // lie in it (Visio spreads connectors leaving one side so)
-fn free(band: (f64, f64), k: usize, region: [f64; 4], ob: &[[f64; 4]], op: &[u8], through: u8, lines: &[[[f64; 2]; 2]]) -> Vec<(f64, f64)> {
+pub(crate) fn free(band: (f64, f64), k: usize, region: [f64; 4], ob: &[[f64; 4]], op: &[u8], through: u8, lines: &[[[f64; 2]; 2]]) -> Vec<(f64, f64)> {
     let mut parts = alloc::vec![band];
     let along = lines.iter().filter(|l| (l[0][k] - l[1][k]).abs() <= tol(l[0][k])).map(|l| rect(k, (l[0][k], l[1][k]), (l[0][1 - k], l[1][1 - k])));
     let cover: Vec<([f64; 4], u8)> = ob.iter().enumerate().map(|(n, o)| (*o, op.get(n).copied().unwrap_or(0))).chain(along.map(|b| (b, 0))).collect();
@@ -423,7 +425,7 @@ fn free(band: (f64, f64), k: usize, region: [f64; 4], ob: &[[f64; 4]], op: &[u8]
 }
 
 // the middle of the free part nearest to `def`, then nearest to `other`, then the higher one
-fn pick(parts: &[(f64, f64)], def: f64, other: f64) -> Option<f64> {
+pub(crate) fn pick(parts: &[(f64, f64)], def: f64, other: f64) -> Option<f64> {
     let dist = |p: &(f64, f64), x: f64| if x < p.0 { p.0 - x } else if x > p.1 { x - p.1 } else { 0.0 };
     let key = |p: &(f64, f64)| [dist(p, def), ((p.0 + p.1) * 0.5 - other).abs(), -(p.0 + p.1)];
     // distances the same but for rounding count as the same
@@ -610,9 +612,17 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
         return routed(route::best_through(ca, cb, boxes, pass, opts).2, true);
     }
     let (ob, op) = others(&a.bx, &b.bx, boxes, pass);
+    let base = outlines(style, a, b, &ob, &op, lines, ca, cb, boxes, pass, opts);
+    // where the shapes have connection points the ends walk to them
+    crate::route_walk::both(style, a, b, &base, &ob, &op, lines, boxes, pass, opts).unwrap_or(base)
+}
+
+// the way between two whole shapes from outline to outline
+#[allow(clippy::too_many_arguments)]
+fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8], lines: &[[[f64; 2]; 2]], ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Routed {
     let stub = opts.clearance;
     match style.kind {
-        Kind::RightAngle | Kind::Network => right_angle(a, b, &ob, &op, lines, ca, cb, boxes, pass, opts, false),
+        Kind::RightAngle | Kind::Network => right_angle(a, b, ob, op, lines, ca, cb, boxes, pass, opts, false),
         Kind::CentreToCentre => routed(alloc::vec![a.toward(b.mid), b.toward(a.mid)], true),
         Kind::Straight => {
             for k in 0..2 {
@@ -628,7 +638,7 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
         Kind::OrgChart | Kind::Flowchart => {
             let k = style.axis();
             if overlap(&a.bx, &b.bx, k).is_some() {
-                return right_angle(a, b, &ob, &op, lines, ca, cb, boxes, pass, opts, true);
+                return right_angle(a, b, ob, op, lines, ca, cb, boxes, pass, opts, true);
             }
             let (j, s) = (1 - k, toward(a, b, k));
             let d = unit(k, s);
@@ -637,7 +647,7 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
             let order = if style.kind == Kind::OrgChart { [near_b, near_a] } else { [near_a, near_b] };
             for t in order {
                 let w = zed(p0, p3, k, t);
-                if !blocked(&w, &ob, &op) {
+                if !blocked(&w, ob, op) {
                     return routed(w, false);
                 }
             }
