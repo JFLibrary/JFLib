@@ -154,7 +154,7 @@ for w in wege {
 }
 
 // Blickpunkte für die Bilder (game1 --map-pictures): "@bild GRAD NICKEN", das Auge in der Mitte des Markers
-let bilder = [[-24.5, 1.65, 0, -90, 0], [-1, hd + 1.65, 7.2, 0, -24], [-8.0, 1.65, -5.5, 0, 3], [3, 1.65, -0.5, 180, 0], [-18.5, hd + 1.65, 12.5, -60, -8]]
+let bilder = [[-24.5, 1.65, 0, -90, 0], [-1, hd + 1.65, 6.75, 0, -12], [-8.0, 1.65, -5.5, 0, 3], [3, 1.65, -0.5, 180, 0], [-18.5, hd + 1.65, 12.5, -60, -8]]
 for b in bilder {
   model.add(mk.move(b[0], b[1] - 0.05, b[2]), "markierung", "@bild ${b[3]} ${b[4]}")
 }
