@@ -6,7 +6,8 @@
 //   game1 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game1 --test NAME[,NAME]       groups: map move match netsim lagcomp sound menu render
 //   game1 --sums                   the determinism checksums: one line "game1 sums map=.. rays=.. move=.. match=..
-//                                  net=.."; the same on every target (the browser: tests/web.mjs in Node)
+//                                  net=..", then map and rays of every other map a line each; the same on every
+//                                  target (the browser: tests/web.mjs in Node)
 //   game1 --bench                  the measurements: frame time offscreen at 1080p with 16 figures, the server's time
 //                                  per tick with 16 bots, the bandwidth per player (release build)
 //   game1 --pictures DIR           the weapons, a shell and a burst as PNG files to look at (src/pictures.rs)
@@ -212,6 +213,8 @@ fn run() -> i32 {
     if args.iter().any(|a| a == "--sums") {
         let s = t_match::sums(quick);
         out(&format!("game1 sums {}\n", s));
+        // (the maps after the first: map and rays, a line each)
+        out(&t_map::sums_lines());
         return 0;
     }
     if args.iter().any(|a| a == "--bench") {
