@@ -660,6 +660,20 @@ fn network(c: &mut Ctx, werft: &Arc<Map>) {
         c.check(false, || "the mirrored Werft did not build".into());
         return;
     };
+    network_to(c, werft, &other, "a mirrored Werft");
+    // and to the game's second map (map::MAPS), with its own team spawn points
+    if let Some(info) = game1_core::map::MAPS.get(1) {
+        match game1_core::map::load(info.id) {
+            Some(second) => network_to(c, werft, &second, info.name),
+            None => {
+                c.check(false, || format!("map {} does not load", info.id));
+            }
+        }
+    }
+}
+
+/// the network's rounds with a switch from the Werft to `other` (as id 1 of the room's maps)
+fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     let maps = Arc::new(MapSet::new(vec![(0, werft.clone()), (1, other.clone())]).unwrap_or_else(|| MapSet::one(0, werft.clone())));
     // a server's room: it waits for its creator's choice; three bots that do not shoot, four clients that walk
     let cfg = MatchConfig { bots: 3, bot_fire: false, setup: SETUP_TICKS, seed: 61, ..MatchConfig::default() };
@@ -698,7 +712,7 @@ fn network(c: &mut Ctx, werft: &Arc<Map>) {
     run(&mut l, 3000, &mut first);
     let room = l.room_match().map(|m| *m.room()).unwrap_or_default();
     let follows: Vec<(u8, u32)> = l.clients.iter().map(|c| (c.follow.id, c.follow.switches)).collect();
-    c.check(room.round == 1 && room.map == 1 && room.mode == MODE_TEAM && follows.iter().all(|f| *f == (1, 1)), || format!("the switch: {:?}, the clients' maps (id, switches) {:?}", room, follows));
+    c.check(room.round == 1 && room.map == 1 && room.mode == MODE_TEAM && follows.iter().all(|f| *f == (1, 1)), || format!("{}: the switch: {:?}, the clients' maps (id, switches) {:?}", name, room, follows));
     // round 1 ends as at the kill limit (red ahead), a late joiner comes in the end phase
     if let Some(m) = l.room_match_mut() {
         m.room_mut().red = 7;
@@ -713,7 +727,7 @@ fn network(c: &mut Ctx, werft: &Arc<Map>) {
     let own = l.clients[late].client.own_id();
     let team = l.clients[late].client.newest().and_then(|s| s.get(own)).map_or(0, |e| info_team(e.state.fields[F_INFO]));
     let want_team = l.room_match().map_or(9, |m| m.team_of(own));
-    c.check(server.is_some() && knows == server && knows.is_some_and(|r| r.phase == PHASE_END && r.winner == TEAM_RED as u16 && (r.red, r.blue) == (7, 5) && r.map == 1 && r.mode == MODE_TEAM) && l.clients[late].follow.id == 1 && team == want_team && team != 0, || format!("the late joiner knows {:?}, the server {:?}; its map {}, its team {} of {}", knows, server, l.clients[late].follow.id, team, want_team));
+    c.check(server.is_some() && knows == server && knows.is_some_and(|r| r.phase == PHASE_END && r.winner == TEAM_RED as u16 && (r.red, r.blue) == (7, 5) && r.map == 1 && r.mode == MODE_TEAM) && l.clients[late].follow.id == 1 && team == want_team && team != 0, || format!("{}: the late joiner knows {:?}, the server {:?}; its map {}, its team {} of {}", name, knows, server, l.clients[late].follow.id, team, want_team));
     let start = server.map_or(0, |r| r.start_at);
     // the rest of the end phase (until a second before round 2), round 2; its time runs out three seconds on (the
     // clients learn it in time), round 3
@@ -752,11 +766,11 @@ fn network(c: &mut Ctx, werft: &Arc<Map>) {
     }
     let diff = |a: &[u64], b: &[u64]| -> Vec<u64> { a.iter().zip(b).map(|(x, y)| x - y).collect() };
     let (setup_r1, r1_end, end_r2, r2_end3, rest) = (diff(&ended, &m0), diff(&before_start, &ended), diff(&end_phase, &before_start), diff(&last, &end_phase), last.iter().sum::<u64>());
-    c.check(starts.len() == 3 && rounds.len() == 2 && rounds[1].1, || format!("round starts {:?}, ends {:?}", starts, rounds));
-    c.check(n > 3000 && bad == 0, || format!("across the rounds: {} first predictions compared, {} different", n, bad));
+    c.check(starts.len() == 3 && rounds.len() == 2 && rounds[1].1, || format!("{}: round starts {:?}, ends {:?}", name, starts, rounds));
+    c.check(n > 3000 && bad == 0, || format!("{}: across the rounds: {} first predictions compared, {} different", name, n, bad));
     // each client: one correction at each round start (its placement), none in the end phases
-    c.check(setup_r1 == [1; 4] && r1_end == [0; 4] && end_r2 == [1; 4] && r2_end3 == [1; 4], || format!("corrections per client: setup and round 1 {:?}, the end phase {:?}, round 2 and the time running out {:?}, the end phase and round 3 {:?}", setup_r1, r1_end, end_r2, r2_end3));
-    c.note(&format!("rounds on a clean line (the switch to a mirrored Werft, the kill limit's way, the time limit): {} first predictions compared, {} different; corrections only at the {} round starts ({} over 4 clients)", n, bad, starts.len(), rest - m0.iter().sum::<u64>()));
+    c.check(setup_r1 == [1; 4] && r1_end == [0; 4] && end_r2 == [1; 4] && r2_end3 == [1; 4], || format!("{}: corrections per client: setup and round 1 {:?}, the end phase {:?}, round 2 and the time running out {:?}, the end phase and round 3 {:?}", name, setup_r1, r1_end, end_r2, r2_end3));
+    c.note(&format!("rounds on a clean line (the switch to {}, the kill limit's way, the time limit): {} first predictions compared, {} different; corrections only at the {} round starts ({} over 4 clients)", name, n, bad, starts.len(), rest - m0.iter().sum::<u64>()));
 }
 
 /// the practice in Team: the HUD, the scoreboard by team, the jackets of both teams in the picture

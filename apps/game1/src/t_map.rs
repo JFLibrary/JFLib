@@ -14,7 +14,9 @@
 //   sums        the collision mesh's checksum against the fixed value of its id, a checksum of 20 000 rays (the same
 //               numbers on every target; --sums prints both for every map)
 //   bots        8 bots for 30 s (sim::Match with the default settings): they leave their start, end each other,
-//               nobody inside the map or below its floor, nobody falls out, twice the same
+//               nobody inside the map or below its floor, nobody falls out, twice the same; then 8 bots for 30 s in
+//               Team: every placement on a point of the figure's own team (the first ones too), four on each side,
+//               they end each other and never a team mate, nobody inside the map or below its floor
 //
 // Every check of a map was once run against a map broken on purpose (docs/GAME1.md, "Tests").
 
@@ -28,7 +30,7 @@ use game::net::predict::Movement;
 use game::net::server::RoomSim;
 use game1_core::map::{fnv, load, Map, MapInfo, ModelData, FNV0, MAPS, PART_COLLIDE, PART_DRAW, SIDE_ANY, SIDE_BLUE, SIDE_RED};
 use game1_core::movement::Mover;
-use game1_core::rules::RATE;
+use game1_core::rules::{MODE_FFA, MODE_TEAM, RATE, TEAM_BLUE, TEAM_RED};
 use game1_core::sim::{Event, Match, MatchConfig};
 use physics::{Filter, Iso, Shape, Vec3};
 
@@ -282,9 +284,9 @@ pub fn map_checks(c: &mut Ctx, info: &MapInfo, bytes: &[u8]) {
     c.note(&format!("{}: broken files: {} of {} still read (flipped bits in floats), none panicked", who, ok, c.n(1500)));
     // eight bots
     let ticks = if c.quick { 600 } else { 30 * RATE };
-    let a = bot_run(&map, 8, ticks, 11 + info.id as u64);
-    let b = bot_run(&map, 8, ticks.min(900), 11 + info.id as u64);
-    let b2 = bot_run(&map, 8, ticks.min(900), 11 + info.id as u64);
+    let a = bot_run(&map, 8, ticks, 11 + info.id as u64, MODE_FFA);
+    let b = bot_run(&map, 8, ticks.min(900), 11 + info.id as u64, MODE_FFA);
+    let b2 = bot_run(&map, 8, ticks.min(900), 11 + info.id as u64, MODE_FFA);
     c.check(b.hash == b2.hash, || format!("{}: the same bots twice gave other bits", who));
     let far = a.reach.values().filter(|d| **d >= 6.0).count();
     let least = a.reach.values().copied().fold(f64::INFINITY, f64::min);
@@ -305,6 +307,23 @@ pub fn map_checks(c: &mut Ctx, info: &MapInfo, bytes: &[u8]) {
     c.check(a.kills >= 2 && a.shots >= 30, || format!("{}: the bots hardly fought: {} shots, {} kills", who, a.shots, a.kills));
     c.check(a.inside == 0, || format!("{}: {} times a figure inside the map", who, a.inside));
     c.check(a.below == 0 && a.falls == 0, || format!("{}: {} times a figure below the floor, {} fell out", who, a.below, a.falls));
+    // eight bots in Team: the map's team spawn points as the room uses them
+    let t = bot_run(&map, 8, ticks, 21 + info.id as u64, MODE_TEAM);
+    c.note(&format!(
+        "{}: 8 bots in Team, {} s: {} shots, {} kills, {} placements ({} red, {} blue), {} on another team's point, {} kills of a team mate",
+        who,
+        ticks / RATE,
+        t.shots,
+        t.kills,
+        t.placed[0] + t.placed[1],
+        t.placed[0],
+        t.placed[1],
+        t.wrong_side,
+        t.team_kills
+    ));
+    c.check(t.wrong_side == 0 && t.placed[0] >= 4 && t.placed[1] >= 4, || format!("{}: Team: {} of {:?} placements on another team's point", who, t.wrong_side, t.placed));
+    c.check(t.team_kills == 0 && t.kills >= 2, || format!("{}: Team: {} kills, {} of them of a team mate", who, t.kills, t.team_kills));
+    c.check(t.inside == 0 && t.below == 0, || format!("{}: Team: {} times a figure inside the map, {} below its floor", who, t.inside, t.below));
 }
 
 /// what a short match of bots showed
@@ -319,25 +338,49 @@ struct BotRun {
     /// figures found inside the map or with no floor under them (every half second)
     inside: u32,
     below: u32,
+    /// Team: the placements of red and blue figures (the first ones and every return), those on a point of the other
+    /// team, the kills of a team mate
+    placed: [u32; 2],
+    wrong_side: u32,
+    team_kills: u32,
 }
 
-/// `bots` bots on `map` for `ticks` ticks
-fn bot_run(map: &Arc<Map>, bots: usize, ticks: u32, seed: u64) -> BotRun {
-    let mut m = Match::new(MatchConfig { bots, seed, ..MatchConfig::default() }, map.clone());
+/// `bots` bots on `map` for `ticks` ticks in `mode`
+fn bot_run(map: &Arc<Map>, bots: usize, ticks: u32, seed: u64, mode: u8) -> BotRun {
+    let mut m = Match::new(MatchConfig { bots, seed, mode, ..MatchConfig::default() }, map.clone());
     m.set_record(true);
     let mover = Mover::default();
     let dt = 1.0 / RATE as f64;
-    let mut run = BotRun { hash: FNV0, shots: 0, hits: 0, kills: 0, falls: 0, reach: BTreeMap::new(), inside: 0, below: 0 };
+    let mut run = BotRun { hash: FNV0, shots: 0, hits: 0, kills: 0, falls: 0, reach: BTreeMap::new(), inside: 0, below: 0, placed: [0; 2], wrong_side: 0, team_kills: 0 };
     // (where each bot came first: the room placed them before the events were kept)
     let mut from: BTreeMap<u16, Vec3> = m.figures().iter().map(|(id, f)| (*id, f.state.feet())).collect();
+    let place = |run: &mut BotRun, team: u8, side: u8| {
+        if team == TEAM_RED || team == TEAM_BLUE {
+            run.placed[(team == TEAM_BLUE) as usize] += 1;
+            run.wrong_side += (side != team) as u32;
+        }
+    };
+    for (id, feet) in &from {
+        // (the point under a first placement: the nearest, within the grid's rounding)
+        let k = (0..map.spawns.len()).min_by(|a, b| (map.spawns[*a].feet - *feet).length().total_cmp(&(map.spawns[*b].feet - *feet).length()));
+        match k {
+            Some(k) if (map.spawns[k].feet - *feet).length() < 0.01 => place(&mut run, m.team_of(*id), map.spawns[k].side),
+            _ => run.wrong_side += (mode == MODE_TEAM) as u32,
+        }
+    }
     let mut fields = [0i32; Mover::FIELDS];
     let mut hits = Vec::new();
     let r = mover.ctrl.params().radius - 0.002;
     for t in 1..=ticks {
         m.step(t, dt, &[]);
         for e in m.take_events() {
-            if let Event::Spawn { id, spawn, .. } = e {
-                from.insert(id, map.spawns[spawn].feet);
+            match e {
+                Event::Spawn { id, spawn, .. } => {
+                    from.insert(id, map.spawns[spawn].feet);
+                    place(&mut run, m.team_of(id), map.spawns[spawn].side);
+                }
+                Event::Kill { killer, victim, .. } if killer != victim && mode == MODE_TEAM && m.team_of(killer) == m.team_of(victim) => run.team_kills += 1,
+                _ => {}
             }
         }
         for (id, f) in m.figures() {
