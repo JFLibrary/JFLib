@@ -1,0 +1,449 @@
+# Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
+# Ordinaten (SH-268): Gruppe, Ursprung am Rand, je Punkt eine Bezugslinie und ein Wert (Teile).
+master: Ordinates horizontal
+name.de: Ordinaten horizontal
+name.en: Ordinates horizontal
+name.es: Ordenadas horizontales
+name.it: Ordinate orizzontali
+name.fr: Ordonnées horizontales
+prompt.de: Koordinatenmaße in Reihe: bis zu fünf Punkte (gelbe Punkte) vom Ursprung am Rand; die Anzahl steht in den Shape-Daten.
+prompt.en: Ordinate dimensions in a row: up to five points (yellow handles) from the origin at the edge; the number is in the shape data.
+prompt.es: Cotas por coordenadas en serie: hasta cinco puntos (puntos amarillos) desde el origen; el número está en los datos de la forma.
+prompt.it: Quote per coordinate in serie: fino a cinque punti (punti gialli) dall'origine; il numero è nei dati della forma.
+prompt.fr: Cotes par coordonnées en série : jusqu'à cinq points (poignées jaunes) depuis l'origine ; le nombre est dans les données.
+keywords.de: Bemaßung, Maß, Maßlinie, Maßzahl, ISO 129, DIN 406, Ordinate, Koordinatenbemaßung, Ursprung
+keywords.en: dimension, measure, dimension line, ISO 129, ordinate, coordinate dimensioning, origin
+keywords.es: cota, acotación, medida, línea de cota, ISO 129, ordenada, acotación por coordenadas, origen
+keywords.it: quota, quotatura, misura, linea di quota, ISO 129, ordinata, quotatura per coordinate, origine
+keywords.fr: cote, cotation, mesure, ligne de cote, ISO 129, ordonnée, cotation par coordonnées, origine
+style: Connector
+scale: 1:50
+
+[Shape]
+Width = 4000 mm
+Width.us = 160 in
+Height = 1500 mm
+Height.us = 60 in
+SelectMode = 0
+DisplayMode = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = LineColor
+FillPattern = 1
+ShdwPattern = 0
+VerticalAlign = 2
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+LeftMargin = 0 pt
+RightMargin = 0 pt
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleFontColor = 100
+
+[User]
+# Zeichnungs- zu Papiermaß (1 auf einer Seite 1:1, 50 bei 1:50)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Länge und halbe Breite der Pfeilspitzen (30°), Überstand der Hilfslinien
+L: Value = 3 mm*User.S
+   Value.us = 0.12 in*User.S
+Aw: Value = 0.8 mm*User.S
+    Value.us = 0.032 in*User.S
+Ov: Value = 2 mm*User.S
+    Value.us = 0.08 in*User.S
+# halbe Länge des Schrägstrichs, Radius des Punkts
+St: Value = 1.5 mm*User.S
+    Value.us = 0.06 in*User.S
+Dt: Value = 0.5 mm*User.S
+    Value.us = 0.02 in*User.S
+# 0 Pfeil gefüllt, 1 offen, 2 Schrägstrich, 3 Punkt
+Term: Value = MAX(0,LOOKUP(Prop.Terminator,Prop.Terminator.Format))
+P: Value = MAX(0,LOOKUP(Prop.Precision,Prop.Precision.Format))
+# die Einheit: mm, cm, m, in, ft
+U: Value = MAX(0,LOOKUP(Prop.Unit,Prop.Unit.Format))
+# mm je Einheit: eine Zahl, keine Länge (Visio liest den gespeicherten Wert einer Zelle ohne Einheit als Zahl)
+F: Value = IF(User.U=1,10,IF(User.U=2,1000,IF(User.U=3,25.4,IF(User.U=4,304.8,1))))
+# die Zahl der Punkte (1 bis 5)
+N: Value = INT(MAX(1,MIN(5,Prop.Count)))
+# Abstand der Maßlinien voneinander
+Step: Value = 6 mm*User.S
+      Value.us = 0.24 in*User.S
+
+[Property]
+Terminator: Type = 1
+            Label.de = "Begrenzung"
+            Label.en = "Terminator"
+            Label.es = "Terminación"
+            Label.it = "Terminazione"
+            Label.fr = "Extrémité"
+            Prompt.de = "Wie die Maßlinie endet (ISO 129-1)"
+            Prompt.en = "How the dimension line ends (ISO 129-1)"
+            Prompt.es = "Cómo termina la línea de cota (ISO 129-1)"
+            Prompt.it = "Come termina la linea di quota (ISO 129-1)"
+            Prompt.fr = "Comment se termine la ligne de cote (ISO 129-1)"
+            Format.de = "Pfeil gefüllt;Pfeil offen;Schrägstrich;Punkt"
+            Format.en = "Filled arrow;Open arrow;Oblique stroke;Dot"
+            Format.es = "Flecha rellena;Flecha abierta;Trazo oblicuo;Punto"
+            Format.it = "Freccia piena;Freccia aperta;Tratto obliquo;Punto"
+            Format.fr = "Flèche pleine;Flèche ouverte;Trait oblique;Point"
+            Value = INDEX(0,Prop.Terminator.Format)
+Unit: Type = 1
+      Label.de = "Einheit"
+      Label.en = "Unit"
+      Label.es = "Unidad"
+      Label.it = "Unità"
+      Label.fr = "Unité"
+      Prompt.de = "Einheit, in der das Maß steht"
+      Prompt.en = "Unit the value is shown in"
+      Prompt.es = "Unidad en la que se muestra la cota"
+      Prompt.it = "Unità in cui è mostrata la quota"
+      Prompt.fr = "Unité dans laquelle la cote est affichée"
+      Format = "mm;cm;m;in;ft"
+      Value = INDEX(0,Prop.Unit.Format)
+      Value.us = INDEX(3,Prop.Unit.Format)
+Precision: Type = 1
+           Label.de = "Nachkommastellen"
+           Label.en = "Decimal places"
+           Label.es = "Decimales"
+           Label.it = "Decimali"
+           Label.fr = "Décimales"
+           Prompt.de = "Stellen nach dem Komma"
+           Prompt.en = "Digits after the decimal sign"
+           Prompt.es = "Dígitos tras el separador decimal"
+           Prompt.it = "Cifre dopo il separatore decimale"
+           Prompt.fr = "Chiffres après le séparateur décimal"
+           Format = "0;1;2;3"
+           Value = INDEX(0,Prop.Precision.Format)
+           Value.us = INDEX(2,Prop.Precision.Format)
+ShowUnit: Type = 3
+          Label.de = "Einheit anzeigen"
+          Label.en = "Show unit"
+          Label.es = "Mostrar unidad"
+          Label.it = "Mostra unità"
+          Label.fr = "Afficher l'unité"
+          Prompt.de = "Ja: hinter dem Maß steht seine Einheit"
+          Prompt.en = "Yes: the unit follows the value"
+          Prompt.es = "Sí: la unidad sigue a la cota"
+          Prompt.it = "Sì: l'unità segue la quota"
+          Prompt.fr = "Oui : l'unité suit la cote"
+          Value = FALSE
+          Value.us = TRUE
+Count: Type = 2
+       Label.de = "Punkte"
+       Label.en = "Points"
+       Label.es = "Puntos"
+       Label.it = "Punti"
+       Label.fr = "Points"
+       Prompt.de = "Anzahl der gemessenen Punkte (1 bis 5)"
+       Prompt.en = "Number of measured points (1 to 5)"
+       Prompt.es = "Número de puntos medidos (1 a 5)"
+       Prompt.it = "Numero di punti misurati (da 1 a 5)"
+       Prompt.fr = "Nombre de points mesurés (1 à 5)"
+       Format = "0"
+       Value = 3
+
+[Actions]
+Terminator: Action = 0
+            Menu.de = "Begrenzung"
+            Menu.en = "Terminator"
+            Menu.es = "Terminación"
+            Menu.it = "Terminazione"
+            Menu.fr = "Extrémité"
+Terminator0: Action = SETF(GETREF(Prop.Terminator),"INDEX(0,Prop.Terminator.Format)")
+             Checked = User.Term=0; FlyoutChild = TRUE
+             Menu.de = "Pfeil gefüllt"
+             Menu.en = "Filled arrow"
+             Menu.es = "Flecha rellena"
+             Menu.it = "Freccia piena"
+             Menu.fr = "Flèche pleine"
+Terminator1: Action = SETF(GETREF(Prop.Terminator),"INDEX(1,Prop.Terminator.Format)")
+             Checked = User.Term=1; FlyoutChild = TRUE
+             Menu.de = "Pfeil offen"
+             Menu.en = "Open arrow"
+             Menu.es = "Flecha abierta"
+             Menu.it = "Freccia aperta"
+             Menu.fr = "Flèche ouverte"
+Terminator2: Action = SETF(GETREF(Prop.Terminator),"INDEX(2,Prop.Terminator.Format)")
+             Checked = User.Term=2; FlyoutChild = TRUE
+             Menu.de = "Schrägstrich"
+             Menu.en = "Oblique stroke"
+             Menu.es = "Trazo oblicuo"
+             Menu.it = "Tratto obliquo"
+             Menu.fr = "Trait oblique"
+Terminator3: Action = SETF(GETREF(Prop.Terminator),"INDEX(3,Prop.Terminator.Format)")
+             Checked = User.Term=3; FlyoutChild = TRUE
+             Menu.de = "Punkt"
+             Menu.en = "Dot"
+             Menu.es = "Punto"
+             Menu.it = "Punto"
+             Menu.fr = "Point"
+
+[Controls]
+P1: X = Width*0.2; Y = 0 mm
+    XDyn = Controls.P1; YDyn = Controls.P1.Y
+    XCon = 0; YCon = 1; CanGlue = FALSE
+    Tip.de = "Punkt 1"
+    Tip.en = "Point 1"
+    Tip.es = "Punto 1"
+    Tip.it = "Punto 1"
+    Tip.fr = "Point 1"
+P2: X = Width*0.4; Y = 0 mm
+    XDyn = Controls.P2; YDyn = Controls.P2.Y
+    XCon = 0; YCon = 1; CanGlue = FALSE
+    Tip.de = "Punkt 2"
+    Tip.en = "Point 2"
+    Tip.es = "Punto 2"
+    Tip.it = "Punto 2"
+    Tip.fr = "Point 2"
+P3: X = Width*0.6; Y = 0 mm
+    XDyn = Controls.P3; YDyn = Controls.P3.Y
+    XCon = 0; YCon = 1; CanGlue = FALSE
+    Tip.de = "Punkt 3"
+    Tip.en = "Point 3"
+    Tip.es = "Punto 3"
+    Tip.it = "Punto 3"
+    Tip.fr = "Point 3"
+P4: X = Width*0.8; Y = 0 mm
+    XDyn = Controls.P4; YDyn = Controls.P4.Y
+    XCon = 0; YCon = 1; CanGlue = FALSE
+    Tip.de = "Punkt 4"
+    Tip.en = "Point 4"
+    Tip.es = "Punto 4"
+    Tip.it = "Punto 4"
+    Tip.fr = "Point 4"
+P5: X = Width*1; Y = 0 mm
+    XDyn = Controls.P5; YDyn = Controls.P5.Y
+    XCon = 0; YCon = 1; CanGlue = FALSE
+    Tip.de = "Punkt 5"
+    Tip.en = "Point 5"
+    Tip.es = "Punto 5"
+    Tip.it = "Punto 5"
+    Tip.fr = "Point 5"
+
+# Bezugslinie am Ursprung
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+
+# Bezugslinie 1
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<1
+MoveTo  X = Controls.P1; Y = 0
+LineTo  X = Controls.P1; Y = Height
+
+# Bezugslinie 2
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<2
+MoveTo  X = Controls.P2; Y = 0
+LineTo  X = Controls.P2; Y = Height
+
+# Bezugslinie 3
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<3
+MoveTo  X = Controls.P3; Y = 0
+LineTo  X = Controls.P3; Y = Height
+
+# Bezugslinie 4
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<4
+MoveTo  X = Controls.P4; Y = 0
+LineTo  X = Controls.P4; Y = Height
+
+# Bezugslinie 5
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<5
+MoveTo  X = Controls.P5; Y = 0
+LineTo  X = Controls.P5; Y = Height
+
+[Part Value1]
+text.de: {fld 0}{fld 1}
+text.en: {fld 0}{fld 1}
+text.es: {fld 0}{fld 1}
+text.it: {fld 0}{fld 1}
+text.fr: {fld 0}{fld 1}
+
+[Shape]
+Width = GUARD(25 mm*Sheet.1!User.S)
+Width.us = GUARD(1 in*Sheet.1!User.S)
+Height = GUARD(5 mm*Sheet.1!User.S)
+Height.us = GUARD(0.2 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Controls.P1)
+PinY = GUARD(Sheet.1!Height)
+Angle = GUARD(90 deg)
+LocPinX = GUARD(0 mm)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+FillPattern = 0
+LinePattern = 0
+HideText = Sheet.1!User.N<1
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = ABS(Sheet.1!Controls.P1)/(1 mm)/Sheet.1!User.F; Format = INDEX(Sheet.1!User.P,"0;0.0;0.00;0.000"); Type = 2
+Row  Value = IF(Sheet.1!Prop.ShowUnit," "&Sheet.1!Prop.Unit,""); Format = "@"; Type = 0
+
+[Part Value2]
+text.de: {fld 0}{fld 1}
+text.en: {fld 0}{fld 1}
+text.es: {fld 0}{fld 1}
+text.it: {fld 0}{fld 1}
+text.fr: {fld 0}{fld 1}
+
+[Shape]
+Width = GUARD(25 mm*Sheet.1!User.S)
+Width.us = GUARD(1 in*Sheet.1!User.S)
+Height = GUARD(5 mm*Sheet.1!User.S)
+Height.us = GUARD(0.2 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Controls.P2)
+PinY = GUARD(Sheet.1!Height)
+Angle = GUARD(90 deg)
+LocPinX = GUARD(0 mm)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+FillPattern = 0
+LinePattern = 0
+HideText = Sheet.1!User.N<2
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = ABS(Sheet.1!Controls.P2)/(1 mm)/Sheet.1!User.F; Format = INDEX(Sheet.1!User.P,"0;0.0;0.00;0.000"); Type = 2
+Row  Value = IF(Sheet.1!Prop.ShowUnit," "&Sheet.1!Prop.Unit,""); Format = "@"; Type = 0
+
+[Part Value3]
+text.de: {fld 0}{fld 1}
+text.en: {fld 0}{fld 1}
+text.es: {fld 0}{fld 1}
+text.it: {fld 0}{fld 1}
+text.fr: {fld 0}{fld 1}
+
+[Shape]
+Width = GUARD(25 mm*Sheet.1!User.S)
+Width.us = GUARD(1 in*Sheet.1!User.S)
+Height = GUARD(5 mm*Sheet.1!User.S)
+Height.us = GUARD(0.2 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Controls.P3)
+PinY = GUARD(Sheet.1!Height)
+Angle = GUARD(90 deg)
+LocPinX = GUARD(0 mm)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+FillPattern = 0
+LinePattern = 0
+HideText = Sheet.1!User.N<3
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = ABS(Sheet.1!Controls.P3)/(1 mm)/Sheet.1!User.F; Format = INDEX(Sheet.1!User.P,"0;0.0;0.00;0.000"); Type = 2
+Row  Value = IF(Sheet.1!Prop.ShowUnit," "&Sheet.1!Prop.Unit,""); Format = "@"; Type = 0
+
+[Part Value4]
+text.de: {fld 0}{fld 1}
+text.en: {fld 0}{fld 1}
+text.es: {fld 0}{fld 1}
+text.it: {fld 0}{fld 1}
+text.fr: {fld 0}{fld 1}
+
+[Shape]
+Width = GUARD(25 mm*Sheet.1!User.S)
+Width.us = GUARD(1 in*Sheet.1!User.S)
+Height = GUARD(5 mm*Sheet.1!User.S)
+Height.us = GUARD(0.2 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Controls.P4)
+PinY = GUARD(Sheet.1!Height)
+Angle = GUARD(90 deg)
+LocPinX = GUARD(0 mm)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+FillPattern = 0
+LinePattern = 0
+HideText = Sheet.1!User.N<4
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = ABS(Sheet.1!Controls.P4)/(1 mm)/Sheet.1!User.F; Format = INDEX(Sheet.1!User.P,"0;0.0;0.00;0.000"); Type = 2
+Row  Value = IF(Sheet.1!Prop.ShowUnit," "&Sheet.1!Prop.Unit,""); Format = "@"; Type = 0
+
+[Part Value5]
+text.de: {fld 0}{fld 1}
+text.en: {fld 0}{fld 1}
+text.es: {fld 0}{fld 1}
+text.it: {fld 0}{fld 1}
+text.fr: {fld 0}{fld 1}
+
+[Shape]
+Width = GUARD(25 mm*Sheet.1!User.S)
+Width.us = GUARD(1 in*Sheet.1!User.S)
+Height = GUARD(5 mm*Sheet.1!User.S)
+Height.us = GUARD(0.2 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Controls.P5)
+PinY = GUARD(Sheet.1!Height)
+Angle = GUARD(90 deg)
+LocPinX = GUARD(0 mm)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+FillPattern = 0
+LinePattern = 0
+HideText = Sheet.1!User.N<5
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = ABS(Sheet.1!Controls.P5)/(1 mm)/Sheet.1!User.F; Format = INDEX(Sheet.1!User.P,"0;0.0;0.00;0.000"); Type = 2
+Row  Value = IF(Sheet.1!Prop.ShowUnit," "&Sheet.1!Prop.Unit,""); Format = "@"; Type = 0

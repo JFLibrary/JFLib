@@ -26,7 +26,7 @@
 # - Sizes in drawing units at 1:50 (the master pages' scale; metric mm, US inches at the same
 #   scale): a page of another scale within Visio's range of eight takes them in real size.
 
-from plans_common import (Master, write_stencil, LANGS, q, n, moveto, lineto, earcto, rect, seg, poly,
+from plans_common import (Master, write_stencil, LANGS, q, n, moveto, lineto, earcto, arcto, rect, seg, poly,
                           DARK, LIGHT)
 
 GEN = "make_walls.py"
@@ -378,12 +378,201 @@ def us_area_fix(m, expr_metric, expr_us):
             m.sections[i] = "\n".join(lines) + "\n"
 
 
+def offset_rooms(kind):
+    """the L and the T room: the axis polygon from Width, Height and a yellow handle; the walls half
+    their thickness out and in (two polygons in one section); the area inside the walls"""
+    h = "Prop.Thickness*0.5"
+    if kind == "L":
+        m = Master("room_l", "L-shaped room",
+                   {"de": "„L“-Raum", "en": "L-shaped room", "es": "Habitación en L", "it": "Stanza a L", "fr": "Pièce en L"},
+                   {"de": "Raum in L-Form; der gelbe Punkt setzt die innere Ecke, der Text zeigt die Fläche innerhalb der Wände.",
+                    "en": "L-shaped room; the yellow handle sets the inner corner, the text shows the floor area inside the walls.",
+                    "es": "Habitación en L; el punto amarillo fija la esquina interior, el texto muestra la superficie interior.",
+                    "it": "Stanza a L; il punto giallo fissa l'angolo interno, il testo mostra la superficie interna.",
+                    "fr": "Pièce en L ; la poignée jaune fixe l'angle intérieur, le texte montre la surface intérieure."},
+                   {"de": "L-Raum, Raum, Zimmer, Wände, Fläche, Grundriss", "en": "L-shaped room, room, walls, area, floor plan",
+                    "es": "habitación en L, habitación, muros, superficie, plano", "it": "stanza a L, stanza, muri, superficie, pianta",
+                    "fr": "pièce en L, pièce, murs, surface, plan"},
+                   text={"de": "Raum\\n{fld 0}", "en": "Room\\n{fld 0}", "es": "Habitación\\n{fld 0}", "it": "Stanza\\n{fld 0}",
+                         "fr": "Pièce\\n{fld 0}"},
+                   comment="„L“-Raum (SH-213): Achspolygon (0,0) (W,0) (W,Cy) (Cx,Cy) (Cx,H) (0,H), die innere Ecke am gelben\n"
+                           "Punkt (begrenzt, eine Wanddicke Abstand zu den Rändern); die Fläche rechnet aus den Steuerpunkten\n"
+                           "selbst (Visio liest gespeicherte User-Längen als Zahl).",
+                   scale="1:50")
+        m.cells(Width=("5000 mm", "200 in"), Height=("4000 mm", "160 in"))
+        cx = "MIN(MAX(Controls.Notch,Prop.Thickness),Width-Prop.Thickness)"
+        cy = "MIN(MAX(Controls.Notch.Y,Prop.Thickness),Height-Prop.Thickness)"
+        axis = [("0", "0"), ("Width", "0"), ("Width", "User.Cy"), ("User.Cx", "User.Cy"), ("User.Cx", "Height"), ("0", "Height")]
+        outer = [(f"-{h}", f"-{h}"), (f"Width+{h}", f"-{h}"), (f"Width+{h}", f"User.Cy+{h}"), (f"User.Cx+{h}", f"User.Cy+{h}"),
+                 (f"User.Cx+{h}", f"Height+{h}"), (f"-{h}", f"Height+{h}")]
+        inner = [(h, h), (f"Width-{h}", h), (f"Width-{h}", f"User.Cy-{h}"), (f"User.Cx-{h}", f"User.Cy-{h}"), (f"User.Cx-{h}", f"Height-{h}"),
+                 (h, f"Height-{h}")]
+        area = (f"(Width-Prop.Thickness)/(1000 mm)*(({cy})-Prop.Thickness)/(1000 mm)"
+                f"+(({cx})-Prop.Thickness)/(1000 mm)*(Height-({cy}))/(1000 mm)")
+        area_us = area.replace("(1000 mm)", "(12 in)")
+        ctl = {"name": "Notch", "x": "Width*0.5", "y": "Height*0.5", "xcon": 0, "ycon": 0,
+               "tip": {"de": "Innere Ecke verschieben", "en": "Move the inner corner", "es": "Mover la esquina interior",
+                       "it": "Sposta l'angolo interno", "fr": "Déplacer l'angle intérieur"}}
+        users = [("Cx", cx), ("Cy", cy)]
+        txt = ("User.Cx*0.5", "Height*0.5")
+    else:
+        m = Master("room_t", "T-shaped room",
+                   {"de": "„T“-Raum", "en": "T-shaped room", "es": "Habitación en T", "it": "Stanza a T", "fr": "Pièce en T"},
+                   {"de": "Raum in T-Form; der gelbe Punkt setzt Breite und Länge des Stiels, der Text zeigt die Fläche innerhalb der Wände.",
+                    "en": "T-shaped room; the yellow handle sets the stem's width and length, the text shows the floor area inside the walls.",
+                    "es": "Habitación en T; el punto amarillo fija la anchura y la longitud del pie, el texto muestra la superficie interior.",
+                    "it": "Stanza a T; il punto giallo fissa larghezza e lunghezza del gambo, il testo mostra la superficie interna.",
+                    "fr": "Pièce en T ; la poignée jaune fixe la largeur et la longueur du pied, le texte montre la surface intérieure."},
+                   {"de": "T-Raum, Raum, Zimmer, Wände, Fläche, Grundriss", "en": "T-shaped room, room, walls, area, floor plan",
+                    "es": "habitación en T, habitación, muros, superficie, plano", "it": "stanza a T, stanza, muri, superficie, pianta",
+                    "fr": "pièce en T, pièce, murs, surface, plan"},
+                   text={"de": "Raum\\n{fld 0}", "en": "Room\\n{fld 0}", "es": "Habitación\\n{fld 0}", "it": "Stanza\\n{fld 0}",
+                         "fr": "Pièce\\n{fld 0}"},
+                   comment="„T“-Raum (SH-213): ein Balken oben über die ganze Breite und ein Stiel in der Mitte nach unten; der\n"
+                           "gelbe Punkt ist die rechte obere Ecke des Stiels (halbe Stielbreite S, Stiellänge Cy).",
+                   scale="1:50")
+        m.cells(Width=("6000 mm", "240 in"), Height=("5000 mm", "200 in"))
+        s_ = "MIN(MAX(Controls.Stem-Width*0.5,Prop.Thickness),Width*0.5-Prop.Thickness)"
+        cy = "MIN(MAX(Controls.Stem.Y,Prop.Thickness),Height-Prop.Thickness)"
+        axis = [("Width*0.5-User.S", "0"), ("Width*0.5+User.S", "0"), ("Width*0.5+User.S", "User.Cy"), ("Width", "User.Cy"), ("Width", "Height"),
+                ("0", "Height"), ("0", "User.Cy"), ("Width*0.5-User.S", "User.Cy")]
+        outer = [(f"Width*0.5-User.S-{h}", f"-{h}"), (f"Width*0.5+User.S+{h}", f"-{h}"), (f"Width*0.5+User.S+{h}", f"User.Cy-{h}"),
+                 (f"Width+{h}", f"User.Cy-{h}"), (f"Width+{h}", f"Height+{h}"), (f"-{h}", f"Height+{h}"), (f"-{h}", f"User.Cy-{h}"),
+                 (f"Width*0.5-User.S-{h}", f"User.Cy-{h}")]
+        inner = [(f"Width*0.5-User.S+{h}", h), (f"Width*0.5+User.S-{h}", h), (f"Width*0.5+User.S-{h}", f"User.Cy+{h}"),
+                 (f"Width-{h}", f"User.Cy+{h}"), (f"Width-{h}", f"Height-{h}"), (h, f"Height-{h}"), (h, f"User.Cy+{h}"),
+                 (f"Width*0.5-User.S+{h}", f"User.Cy+{h}")]
+        area = (f"(({s_})*2-Prop.Thickness)/(1000 mm)*({cy})/(1000 mm)"
+                f"+(Width-Prop.Thickness)/(1000 mm)*(Height-({cy})-Prop.Thickness)/(1000 mm)")
+        area_us = area.replace("(1000 mm)", "(12 in)")
+        ctl = {"name": "Stem", "x": "Width*0.7", "y": "Height*0.5", "xcon": 0, "ycon": 0,
+               "tip": {"de": "Stiel des T ändern", "en": "Change the stem of the T", "es": "Cambiar el pie de la T",
+                       "it": "Modifica il gambo della T", "fr": "Modifier le pied du T"}}
+        users = [("S", s_), ("Cy", cy)]
+        txt = ("Width*0.5", "(User.Cy+Height)*0.5")
+    wall_cells(m)
+    m.cells(TxtWidth=("3000 mm", "120 in"), TxtHeight=("1000 mm", "40 in"), TxtPinX=txt[0], TxtPinY=txt[1],
+            TxtLocPinX="TxtWidth*0.5", TxtLocPinY="TxtHeight*0.5", QuickStyleFontMatrix="1", QuickStyleVariation="2")
+    m.user([("JFD_WallThickness", "Prop.Thickness"), ("JFD_WallAxis", "2", None, "Geometry2 ist die Achse"), mode_user()] + users)
+    display_props(m)
+    m.fields([{"value": area, "type": 2, "format": q('0.00 "m²"')}])
+    us_area_fix(m, None, area_us)
+    m.controls([ctl])
+    m.connections(axis)
+    m.geom(poly(outer) + poly(inner), noline="User.Mode=0", comment="die Wände: außen und innen, gefüllt dazwischen")
+    m.geom(poly(axis), nofill=True, noshow=True, comment="die Achse")
+    return m
+
+
+def curved_wall():
+    m = Master("curved_wall", "Curved wall",
+               {"de": "Gekrümmte Wand", "en": "Curved wall", "es": "Muro curvo", "it": "Muro curvo", "fr": "Mur courbe"},
+               {"de": "Gebogene Wand auf ihrer Achse; der gelbe Punkt setzt die Krümmung. Die Enden kleben an andere Wände.",
+                "en": "Curved wall on its axis; the yellow handle sets the bend. The ends glue to other walls.",
+                "es": "Muro curvo sobre su eje; el punto amarillo fija la curvatura. Los extremos se pegan a otros muros.",
+                "it": "Muro curvo sul suo asse; il punto giallo fissa la curvatura. Le estremità si incollano ad altri muri.",
+                "fr": "Mur courbe sur son axe ; la poignée jaune fixe la courbure. Les extrémités se collent à d'autres murs."},
+               {"de": "gekrümmte Wand, Bogenwand, Rundung, Wand, Grundriss", "en": "curved wall, arc wall, bend, wall, floor plan",
+                "es": "muro curvo, pared curva, arco, muro, plano", "it": "muro curvo, parete curva, arco, muro, pianta",
+                "fr": "mur courbe, mur en arc, courbure, mur, plan"},
+               comment="Gekrümmte Wand (SH-213): 1D auf der Achse (Kreisbogen durch Anfang, Ende und die Pfeilhöhe am gelben\n"
+                       "Punkt), die Flächen außen und innen konzentrisch: Radius R +- Dicke/2, Pfeilhöhe s*(R+-t)/R.\n"
+                       "Türen rasten nur in gerade Wände ein (die Achse hat keine Strecke); die Enden kleben wie bei der Wand.",
+               scale="1:50")
+    m.cells(BeginX=("120 mm", "6 in"), BeginY=("1200 mm", "48 in"), EndX=("3120 mm", "126 in"), EndY=("1200 mm", "48 in"))
+    m.cell("Height", T)
+    wall_cells(m)
+    m.user([("JFD_WallThickness", "Prop.Thickness", None, "die Dicke"),
+            ("JFD_WallAxis", "2", None, "Geometry2 ist die Achse (ein Bogen: keine Strecke zum Einrasten)"),
+            mode_user(),
+            ("Sg", "Controls.Bulge.Y-Height*0.5", None, "die Pfeilhöhe der Achse (vorzeichenbehaftet)"),
+            ("Sa", "IF(ABS(User.Sg)<1 mm,IF(User.Sg<0,-1 mm,1 mm),User.Sg)", "IF(ABS(User.Sg)<0.04 in,IF(User.Sg<0,-0.04 in,0.04 in),User.Sg)",
+             "nie null (Radius endlich)"),
+            ("R", "(Width*Width*0.25+User.Sa*User.Sa)/(2*User.Sa)", None, "der Radius, mit dem Vorzeichen der Pfeilhöhe"),
+            ("Ko", "(User.R+Height*0.5*SIGN(User.Sa))/User.R", None, "Faktor außen (Seite der Pfeilhöhe)"),
+            ("Ki", "(User.R-Height*0.5*SIGN(User.Sa))/User.R", None, "Faktor innen")])
+    display_props(m)
+    m.controls([{"name": "Bulge", "x": "Width*0.5", "y": "Height*0.5+Width*0.2", "xcon": 1, "ycon": 0,
+                 "tip": {"de": "Krümmung ändern", "en": "Change the bend", "es": "Cambiar la curvatura", "it": "Modifica la curvatura",
+                         "fr": "Modifier la courbure"}}])
+    m.connections([("0", "Height*0.5"), ("Width", "Height*0.5")])
+    # the arc's centre (W/2, H/2+Sa-R); a point of the axis at u from the centre scaled by k: centre + u*k
+    cyc = "(Height*0.5+User.Sa-User.R)"
+
+    def at(k, x_end):
+        """the end of the arc scaled by k: x_end 0 (begin) or 1 (end)"""
+        x = f"Width*0.5+({'-' if x_end == 0 else ''}Width*0.5)*{k}"
+        y = f"{cyc}+(Height*0.5-{cyc})*{k}"
+        return x, y
+    o0, o1 = at("User.Ko", 0), at("User.Ko", 1)
+    i0, i1 = at("User.Ki", 0), at("User.Ki", 1)
+    rows = [moveto(*o0), arcto(*o1, "-User.Sa*User.Ko"), lineto(*i1), arcto(*i0, "User.Sa*User.Ki"), lineto(*o0)]
+    m.geom(rows, noline="User.Mode=0", comment="die Wand zwischen den beiden Bögen")
+    m.geom([moveto("0", "Height*0.5"), arcto("Width", "Height*0.5", "-User.Sa")], nofill=True, noshow=True, comment="die Achse")
+    return m
+
+
+def corner_pillar():
+    m = Master("corner_pillar", "Corner pillar",
+               {"de": "Eckpfeiler", "en": "Corner pillar", "es": "Pilar de esquina", "it": "Pilastro d'angolo", "fr": "Pilier d'angle"},
+               {"de": "Pfeiler um eine Wandecke in L-Form; der gelbe Punkt setzt die Dicke der Schenkel.",
+                "en": "L-shaped pillar around a wall corner; the yellow handle sets the thickness of the legs.",
+                "es": "Pilar en L alrededor de una esquina; el punto amarillo fija el espesor de los brazos.",
+                "it": "Pilastro a L attorno a un angolo; il punto giallo fissa lo spessore dei bracci.",
+                "fr": "Pilier en L autour d'un angle ; la poignée jaune fixe l'épaisseur des branches."},
+               {"de": "Eckpfeiler, Pfeiler, Ecke, Stütze, Grundriss", "en": "corner pillar, pillar, corner, column, floor plan",
+                "es": "pilar de esquina, pilar, esquina, columna", "it": "pilastro d'angolo, pilastro, angolo, colonna",
+                "fr": "pilier d'angle, pilier, angle, poteau"},
+               comment="Eckpfeiler (SH-213): L-förmiger Pfeiler, die Schenkel bis zum gelben Punkt dick (Ecke unten links).",
+               scale="1:50")
+    m.cells(Width=("615 mm", "24 in"), Height=("615 mm", "24 in"))
+    wall_cells(m)
+    m.user([mode_user(), ("A", "MIN(MAX(Controls.Leg,Width*0.1),Width*0.9)"), ("B", "MIN(MAX(Controls.Leg.Y,Height*0.1),Height*0.9)")])
+    display_props(m)
+    m.controls([{"name": "Leg", "x": "Width*0.4", "y": "Height*0.4", "xcon": 0, "ycon": 0,
+                 "tip": {"de": "Dicke der Schenkel", "en": "Thickness of the legs", "es": "Espesor de los brazos",
+                         "it": "Spessore dei bracci", "fr": "Épaisseur des branches"}}])
+    m.connections([("0", "0"), ("Width", "0"), ("0", "Height"), ("User.A", "User.B")])
+    m.geom(poly([("0", "0"), ("Width", "0"), ("Width", "User.B"), ("User.A", "User.B"), ("User.A", "Height"), ("0", "Height")]),
+           noline="User.Mode=0")
+    return m
+
+
 def masters():
+    import make_dimensions as dims
+    import make_annotations as notes
     r = room()
     us_area_fix(r, None, "MAX(Width-Prop.Thickness,0 in)/(12 in)*(MAX(Height-Prop.Thickness,0 in)/(12 in))")
     a = area()
     us_area_fix(a, None, "Width/(12 in)*(Height/(12 in))")
-    return [wall(), r, door(), double_door(), window(), opening(), pillar(), a]
+    # copies with the same look from the dimensioning and annotations stencils
+    dim = dims.aligned("dimension", "Dimension",
+                       {"de": "Steuerung: Bemaßung", "en": "Controller dimension", "es": "Cota de control", "it": "Quota di controllo",
+                        "fr": "Cote de contrôle"},
+                       {"de": "Maß zwischen zwei Punkten, parallel zur Strecke; die Enden an Wandecken kleben, der Wert folgt.",
+                        "en": "Dimension between two points, parallel to the line; glue the ends to wall corners, the value follows.",
+                        "es": "Cota entre dos puntos, paralela al segmento; pegue los extremos a esquinas de muros, el valor sigue.",
+                        "it": "Quota tra due punti, parallela al segmento; incolla le estremità agli angoli dei muri, il valore segue.",
+                        "fr": "Cote entre deux points, parallèle au segment ; collez les extrémités aux angles des murs, la valeur suit."},
+                       dims.kw({"de": "Bemaßung, Wandmaß, Steuerung", "en": "dimension, wall dimension, controller",
+                                "es": "cota, medida de muro", "it": "quota, misura del muro", "fr": "cote, mesure de mur"}),
+                       False, "Steuerung: Bemaßung (SH-213): das ausgerichtete Maß aus make_dimensions.py unter eigenem Namen.")
+    rd = dims.room_measure("room_dimensions", "Room dimensions",
+                           {"de": "Raumabmessungen", "en": "Room dimensions", "es": "Dimensiones de habitación", "it": "Dimensioni del locale",
+                            "fr": "Dimensions de pièce"},
+                           {"de": "Breite und Tiefe eines Raums als Maßlinien; über den Raum legen und auf seine lichten Maße ziehen.",
+                            "en": "Width and depth of a room as dimension lines; lay it over the room and size it to its inner size.",
+                            "es": "Anchura y profundidad de una habitación como líneas de cota; colóquela sobre la habitación.",
+                            "it": "Larghezza e profondità di un locale come linee di quota; posizionarla sul locale.",
+                            "fr": "Largeur et profondeur d'une pièce en lignes de cote ; placez-la sur la pièce."},
+                           dims.kw({"de": "Raumabmessungen, Raummaß, Breite, Tiefe", "en": "room dimensions, room size, width, depth",
+                                    "es": "dimensiones de habitación, anchura, profundidad", "it": "dimensioni del locale, larghezza, profondità",
+                                    "fr": "dimensions de pièce, largeur, profondeur"}),
+                           "Raumabmessungen (SH-213): das Raummaß aus make_dimensions.py unter eigenem Namen.")
+    callout = notes.callout_straight()
+    # the most used first (quick shapes), then as FEATURES.md lists them
+    return [wall(), r, door(), window(), double_door(), opening(), offset_rooms("L"), offset_rooms("T"), curved_wall(), pillar(),
+            corner_pillar(), dim, rd, a, callout]
 
 
 HEAD = {
@@ -392,7 +581,7 @@ HEAD = {
     "name": {"de": "Wände, Türen und Fenster", "en": "Walls, Doors and Windows", "es": "Muros, puertas y ventanas",
              "it": "Muri, porte e finestre", "fr": "Murs, portes et fenêtres"},
     "category": "maps",
-    "quick": 5,
+    "quick": 4,
     "comment": "Wände, Türen und Fenster (SH-213, JD31): Grundteile für Grundrisse nach DIN 1356-1 / ISO 7519.\n"
                "Erzeugt von make_walls.py; Modell im Kopf dort und in stencils/README.md (Pläne und Grundrisse).",
 }

@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
-# Horizontal (SH-268): waagerechtes Maß innen, Pfeile innen nach außen.
+# Horizontal (SH-268): waagerechtes Maß, Pfeile innen nach außen.
 master: Horizontal
 name.de: Horizontal
 name.en: Horizontal

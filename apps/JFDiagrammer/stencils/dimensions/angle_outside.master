@@ -1,0 +1,239 @@
+# Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
+# Winkel außen (SH-268): der Bogen läuft über die Schenkel hinaus, Pfeile außen.
+master: Angle outside
+name.de: Winkel außen
+name.en: Angle outside
+name.es: Ángulo exterior
+name.it: Angolo esterno
+name.fr: Angle extérieur
+prompt.de: Winkelmaß: Anfang auf den Scheitel, Ende auf den ersten Schenkel, den gelben Punkt auf den zweiten. Pfeile außen, für kleine Maße.
+prompt.en: Angle dimension: begin on the vertex, end on the first leg, the yellow handle on the second. Arrows outside, for small distances.
+prompt.es: Cota angular: inicio en el vértice, final en el primer lado, el punto amarillo en el segundo. Flechas exteriores, para cotas pequeñas.
+prompt.it: Quota angolare: inizio sul vertice, fine sul primo lato, il punto giallo sul secondo. Frecce esterne, per quote piccole.
+prompt.fr: Cote angulaire : début au sommet, fin sur le premier côté, la poignée jaune sur le second. Flèches à l'extérieur, pour les petites cotes.
+keywords.de: Bemaßung, Maß, Maßlinie, Maßzahl, ISO 129, DIN 406, Winkel, Grad, Schenkel
+keywords.en: dimension, measure, dimension line, ISO 129, angle, degrees, leg
+keywords.es: cota, acotación, medida, línea de cota, ISO 129, ángulo, grados, lado
+keywords.it: quota, quotatura, misura, linea di quota, ISO 129, angolo, gradi, lato
+keywords.fr: cote, cotation, mesure, ligne de cote, ISO 129, angle, degrés, côté
+text.de: {fld 0}°
+text.en: {fld 0}°
+text.es: {fld 0}°
+text.it: {fld 0}°
+text.fr: {fld 0}°
+style: Connector
+scale: 1:50
+
+[Shape]
+BeginX = 100 mm
+BeginX.us = 4 in
+BeginY = 100 mm
+BeginY.us = 4 in
+EndX = 900 mm
+EndX.us = 36 in
+EndY = 100 mm
+EndY.us = 4 in
+Height = 0 mm
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = LineColor
+FillPattern = 1
+ShdwPattern = 0
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+LeftMargin = 0 pt
+RightMargin = 0 pt
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleFontColor = 100
+TxtPinX = User.R*1.15*COS(User.A*0.5)
+TxtPinY = User.R*1.15*SIN(User.A*0.5)
+TxtWidth = MAX(12 mm*User.S,TEXTWIDTH(TheText)+2 mm*User.S)
+TxtWidth.us = MAX(0.5 in*User.S,TEXTWIDTH(TheText)+0.08 in*User.S)
+TxtHeight = 5 mm*User.S
+TxtHeight.us = 0.2 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = -Angle
+VerticalAlign = 1
+
+[User]
+# Zeichnungs- zu Papiermaß (1 auf einer Seite 1:1, 50 bei 1:50)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Länge und halbe Breite der Pfeilspitzen (30°), Überstand der Hilfslinien
+L: Value = 3 mm*User.S
+   Value.us = 0.12 in*User.S
+Aw: Value = 0.8 mm*User.S
+    Value.us = 0.032 in*User.S
+Ov: Value = 2 mm*User.S
+    Value.us = 0.08 in*User.S
+# halbe Länge des Schrägstrichs, Radius des Punkts
+St: Value = 1.5 mm*User.S
+    Value.us = 0.06 in*User.S
+Dt: Value = 0.5 mm*User.S
+    Value.us = 0.02 in*User.S
+# 0 Pfeil gefüllt, 1 offen, 2 Schrägstrich, 3 Punkt
+Term: Value = MAX(0,LOOKUP(Prop.Terminator,Prop.Terminator.Format))
+P: Value = MAX(0,LOOKUP(Prop.Precision,Prop.Precision.Format))
+# der Winkel vom ersten Schenkel (Anfang zum Ende) zum zweiten (gelber Punkt)
+A: Value = ATAN2(Controls.Leg.Y,Controls.Leg)
+# der Radius des Maßbogens
+R: Value = MAX(ABS(Controls.Radius),User.L*2)
+G: Value = IF(User.A<0,-1,1)
+K: Value = IF(User.G*User.A>0,1,-1)
+# die Länge des zweiten Schenkels
+L2: Value = SQRT(Controls.Leg^2+Controls.Leg.Y^2)
+
+[Property]
+Terminator: Type = 1
+            Label.de = "Begrenzung"
+            Label.en = "Terminator"
+            Label.es = "Terminación"
+            Label.it = "Terminazione"
+            Label.fr = "Extrémité"
+            Prompt.de = "Wie die Maßlinie endet (ISO 129-1)"
+            Prompt.en = "How the dimension line ends (ISO 129-1)"
+            Prompt.es = "Cómo termina la línea de cota (ISO 129-1)"
+            Prompt.it = "Come termina la linea di quota (ISO 129-1)"
+            Prompt.fr = "Comment se termine la ligne de cote (ISO 129-1)"
+            Format.de = "Pfeil gefüllt;Pfeil offen;Schrägstrich;Punkt"
+            Format.en = "Filled arrow;Open arrow;Oblique stroke;Dot"
+            Format.es = "Flecha rellena;Flecha abierta;Trazo oblicuo;Punto"
+            Format.it = "Freccia piena;Freccia aperta;Tratto obliquo;Punto"
+            Format.fr = "Flèche pleine;Flèche ouverte;Trait oblique;Point"
+            Value = INDEX(0,Prop.Terminator.Format)
+Precision: Type = 1
+           Label.de = "Nachkommastellen"
+           Label.en = "Decimal places"
+           Label.es = "Decimales"
+           Label.it = "Decimali"
+           Label.fr = "Décimales"
+           Prompt.de = "Stellen nach dem Komma"
+           Prompt.en = "Digits after the decimal sign"
+           Prompt.es = "Dígitos tras el separador decimal"
+           Prompt.it = "Cifre dopo il separatore decimale"
+           Prompt.fr = "Chiffres après le séparateur décimal"
+           Format = "0;1;2;3"
+           Value = INDEX(0,Prop.Precision.Format)
+           Value.us = INDEX(2,Prop.Precision.Format)
+
+[Actions]
+Terminator: Action = 0
+            Menu.de = "Begrenzung"
+            Menu.en = "Terminator"
+            Menu.es = "Terminación"
+            Menu.it = "Terminazione"
+            Menu.fr = "Extrémité"
+Terminator0: Action = SETF(GETREF(Prop.Terminator),"INDEX(0,Prop.Terminator.Format)")
+             Checked = User.Term=0; FlyoutChild = TRUE
+             Menu.de = "Pfeil gefüllt"
+             Menu.en = "Filled arrow"
+             Menu.es = "Flecha rellena"
+             Menu.it = "Freccia piena"
+             Menu.fr = "Flèche pleine"
+Terminator1: Action = SETF(GETREF(Prop.Terminator),"INDEX(1,Prop.Terminator.Format)")
+             Checked = User.Term=1; FlyoutChild = TRUE
+             Menu.de = "Pfeil offen"
+             Menu.en = "Open arrow"
+             Menu.es = "Flecha abierta"
+             Menu.it = "Freccia aperta"
+             Menu.fr = "Flèche ouverte"
+Terminator2: Action = SETF(GETREF(Prop.Terminator),"INDEX(2,Prop.Terminator.Format)")
+             Checked = User.Term=2; FlyoutChild = TRUE
+             Menu.de = "Schrägstrich"
+             Menu.en = "Oblique stroke"
+             Menu.es = "Trazo oblicuo"
+             Menu.it = "Tratto obliquo"
+             Menu.fr = "Trait oblique"
+Terminator3: Action = SETF(GETREF(Prop.Terminator),"INDEX(3,Prop.Terminator.Format)")
+             Checked = User.Term=3; FlyoutChild = TRUE
+             Menu.de = "Punkt"
+             Menu.en = "Dot"
+             Menu.es = "Punto"
+             Menu.it = "Punto"
+             Menu.fr = "Point"
+
+[Field]
+Row  Value = User.A; Unit = deg; Format = INDEX(User.P,"0;0.0;0.00;0.000"); Type = 2
+
+[Controls]
+Leg: X = 400 mm; Y = 600 mm
+     X.us = 16 in
+     Y.us = 24 in
+     XDyn = Controls.Leg; YDyn = Controls.Leg.Y
+     XCon = 0; YCon = 0; CanGlue = FALSE
+     Tip.de = "Zweiten Schenkel ziehen"
+     Tip.en = "Drag the second leg"
+     Tip.es = "Arrastrar el segundo lado"
+     Tip.it = "Trascina il secondo lato"
+     Tip.fr = "Faire glisser le second côté"
+Radius: X = 500 mm; Y = 0 mm
+        X.us = 20 in
+        XDyn = Controls.Radius; YDyn = Controls.Radius.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Radius des Maßbogens"
+        Tip.en = "Radius of the dimension arc"
+        Tip.es = "Radio del arco de cota"
+        Tip.it = "Raggio dell'arco di quota"
+        Tip.fr = "Rayon de l'arc de cote"
+
+# Schenkel (Hilfslinien) und Maßbogen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = 0
+LineTo  X = User.L2*COS(User.A); Y = User.L2*SIN(User.A)
+MoveTo  X = User.R; Y = 0
+EllipticalArcTo  X = User.R*COS(User.A); Y = User.R*SIN(User.A); A = User.R*COS(User.A*0.5); B = User.R*SIN(User.A*0.5); C = 0 deg; D = 1
+MoveTo  X = User.R*COS(-User.G*User.L*2/User.R); Y = User.R*SIN(-User.G*User.L*2/User.R)
+EllipticalArcTo  X = User.R; Y = 0; A = User.R*COS(-User.G*User.L/User.R); B = User.R*SIN(-User.G*User.L/User.R); C = 0 deg; D = 1
+MoveTo  X = User.R*COS(User.A); Y = User.R*SIN(User.A)
+EllipticalArcTo  X = User.R*COS(User.A+User.G*User.L*2/User.R); Y = User.R*SIN(User.A+User.G*User.L*2/User.R); A = User.R*COS(User.A+User.G*User.L/User.R); B = User.R*SIN(User.A+User.G*User.L/User.R); C = 0 deg; D = 1
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.Term<>0
+MoveTo  X = User.R; Y = 0
+LineTo  X = User.R-(0)*User.L-(1*User.G)*User.Aw; Y = 0-(1*User.G)*User.L+(0)*User.Aw
+LineTo  X = User.R-(0)*User.L-(1*User.G)*-User.Aw; Y = 0-(1*User.G)*User.L+(0)*-User.Aw
+LineTo  X = User.R; Y = 0
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.Term<>0
+MoveTo  X = User.R*COS(User.A); Y = User.R*SIN(User.A)
+LineTo  X = User.R*COS(User.A)-(1*User.G*SIN(User.A))*User.L-(1*-User.G*COS(User.A))*User.Aw; Y = User.R*SIN(User.A)-(1*-User.G*COS(User.A))*User.L+(1*User.G*SIN(User.A))*User.Aw
+LineTo  X = User.R*COS(User.A)-(1*User.G*SIN(User.A))*User.L-(1*-User.G*COS(User.A))*-User.Aw; Y = User.R*SIN(User.A)-(1*-User.G*COS(User.A))*User.L+(1*User.G*SIN(User.A))*-User.Aw
+LineTo  X = User.R*COS(User.A); Y = User.R*SIN(User.A)
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.Term<>1
+MoveTo  X = User.R-(0)*User.L-(1*User.G)*User.Aw; Y = 0-(1*User.G)*User.L+(0)*User.Aw
+LineTo  X = User.R; Y = 0
+LineTo  X = User.R-(0)*User.L-(1*User.G)*-User.Aw; Y = 0-(1*User.G)*User.L+(0)*-User.Aw
+MoveTo  X = User.R*COS(User.A)-(1*User.G*SIN(User.A))*User.L-(1*-User.G*COS(User.A))*User.Aw; Y = User.R*SIN(User.A)-(1*-User.G*COS(User.A))*User.L+(1*User.G*SIN(User.A))*User.Aw
+LineTo  X = User.R*COS(User.A); Y = User.R*SIN(User.A)
+LineTo  X = User.R*COS(User.A)-(1*User.G*SIN(User.A))*User.L-(1*-User.G*COS(User.A))*-User.Aw; Y = User.R*SIN(User.A)-(1*-User.G*COS(User.A))*User.L+(1*User.G*SIN(User.A))*-User.Aw
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.Term<>2
+MoveTo  X = User.R-IF((0)+(1*User.G)<0,-1,1)*((0)-(1*User.G))*0.70711*User.St; Y = 0-IF((0)+(1*User.G)<0,-1,1)*((1*User.G)+(0))*0.70711*User.St
+LineTo  X = User.R+IF((0)+(1*User.G)<0,-1,1)*((0)-(1*User.G))*0.70711*User.St; Y = 0+IF((0)+(1*User.G)<0,-1,1)*((1*User.G)+(0))*0.70711*User.St
+MoveTo  X = User.R*COS(User.A)-IF((1*User.G*SIN(User.A))+(1*-User.G*COS(User.A))<0,-1,1)*((1*User.G*SIN(User.A))-(1*-User.G*COS(User.A)))*0.70711*User.St; Y = User.R*SIN(User.A)-IF((1*User.G*SIN(User.A))+(1*-User.G*COS(User.A))<0,-1,1)*((1*-User.G*COS(User.A))+(1*User.G*SIN(User.A)))*0.70711*User.St
+LineTo  X = User.R*COS(User.A)+IF((1*User.G*SIN(User.A))+(1*-User.G*COS(User.A))<0,-1,1)*((1*User.G*SIN(User.A))-(1*-User.G*COS(User.A)))*0.70711*User.St; Y = User.R*SIN(User.A)+IF((1*User.G*SIN(User.A))+(1*-User.G*COS(User.A))<0,-1,1)*((1*-User.G*COS(User.A))+(1*User.G*SIN(User.A)))*0.70711*User.St
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.Term<>3
+Ellipse  X = User.R; Y = 0; A = User.R+User.Dt; B = 0; C = User.R; D = 0+User.Dt
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.Term<>3
+Ellipse  X = User.R*COS(User.A); Y = User.R*SIN(User.A); A = User.R*COS(User.A)+User.Dt; B = User.R*SIN(User.A); C = User.R*COS(User.A); D = User.R*SIN(User.A)+User.Dt

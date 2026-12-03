@@ -184,7 +184,7 @@ fn probe_doc() -> Option<Document> {
             crate::stencil_business::set_ctl(&mut tx, a, "Line", None, Some(8.0));
             recalc(&mut tx, eng, a);
         }
-        if let Some(a) = line(&mut tx, eng, d, p1, "Angle", (385.0, y - 12.0), (410.0, y - 12.0)) {
+        if let Some(a) = line(&mut tx, eng, d, p1, "Angle uneven", (385.0, y - 12.0), (410.0, y - 12.0)) {
             crate::stencil_business::set_ctl(&mut tx, a, "Leg", Some(12.0), Some(20.0));
             crate::stencil_business::set_ctl(&mut tx, a, "Radius", Some(14.0), None);
             recalc(&mut tx, eng, a);

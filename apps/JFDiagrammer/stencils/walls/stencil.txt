@@ -9,5 +9,5 @@ name.es: Muros, puertas y ventanas
 name.it: Muri, porte e finestre
 name.fr: Murs, portes et fenêtres
 category: maps
-masters: wall, room, door, double_door, window, opening, pillar, area
-quick: 5
+masters: wall, room, door, window, double_door, opening, room_l, room_t, curved_wall, pillar, corner_pillar, dimension, room_dimensions, area, callout_straight
+quick: 4

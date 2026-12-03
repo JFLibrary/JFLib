@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
-# Radius (SH-268): vom Mittelpunkt (Anfang, kleines Kreuz) zum Kreis (Ende, Pfeil), Text R...
+# Radius (SH-268): vom Mittelpunkt (Anfang, Kreuz) zum Kreis (Ende, Pfeil), Text R...
 master: Radius
 name.de: Radius
 name.en: Radius

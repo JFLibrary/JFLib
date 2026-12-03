@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
-# Durchmesser (SH-268): quer durch den Kreis, Pfeile an beiden Enden, Text Ø... (⌀ fehlt in den Schriften)
+# Durchmesser (SH-268): quer durch den Kreis, Pfeile an beiden Enden, Text Ø... (⌀ fehlt in den Schriften).
 master: Diameter
 name.de: Durchmesser
 name.en: Diameter

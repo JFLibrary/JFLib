@@ -1,16 +1,16 @@
 # Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
-# Winkel (SH-268): Schenkel ungleich lang, Bogen mit Pfeilen innen.
-master: Angle
-name.de: Winkel
-name.en: Angle
-name.es: Ángulo
-name.it: Angolo
-name.fr: Angle
-prompt.de: Winkelmaß: Anfang auf den Scheitel, Ende auf den ersten Schenkel, den gelben Punkt auf den zweiten.
-prompt.en: Angle dimension: begin on the vertex, end on the first leg, the yellow handle on the second.
-prompt.es: Cota angular: inicio en el vértice, final en el primer lado, el punto amarillo en el segundo.
-prompt.it: Quota angolare: inizio sul vertice, fine sul primo lato, il punto giallo sul secondo.
-prompt.fr: Cote angulaire : début au sommet, fin sur le premier côté, la poignée jaune sur le second.
+# Winkel von Mitte (SH-268): gleich lange Schenkel, Mittelkreuz am Scheitel.
+master: Angle from centre
+name.de: Winkel von Mitte
+name.en: Angle from centre
+name.es: Ángulo desde el centro
+name.it: Angolo dal centro
+name.fr: Angle depuis le centre
+prompt.de: Winkelmaß: Anfang auf den Scheitel, Ende auf den ersten Schenkel, den gelben Punkt auf den zweiten. Der Scheitel ist als Mittelpunkt markiert.
+prompt.en: Angle dimension: begin on the vertex, end on the first leg, the yellow handle on the second. The vertex is marked as a centre.
+prompt.es: Cota angular: inicio en el vértice, final en el primer lado, el punto amarillo en el segundo. El vértice se marca como centro.
+prompt.it: Quota angolare: inizio sul vertice, fine sul primo lato, il punto giallo sul secondo. Il vertice è segnato come centro.
+prompt.fr: Cote angulaire : début au sommet, fin sur le premier côté, la poignée jaune sur le second. Le sommet est marqué comme centre.
 keywords.de: Bemaßung, Maß, Maßlinie, Maßzahl, ISO 129, DIN 406, Winkel, Grad, Schenkel
 keywords.en: dimension, measure, dimension line, ISO 129, angle, degrees, leg
 keywords.es: cota, acotación, medida, línea de cota, ISO 129, ángulo, grados, lado
@@ -85,7 +85,7 @@ R: Value = MAX(ABS(Controls.Radius),User.L*2)
 G: Value = IF(User.A<0,-1,1)
 K: Value = IF(User.G*User.A>0,1,-1)
 # die Länge des zweiten Schenkels
-L2: Value = SQRT(Controls.Leg^2+Controls.Leg.Y^2)
+L2: Value = Width
 
 [Property]
 Terminator: Type = 1
@@ -187,6 +187,10 @@ MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = 0
 MoveTo  X = 0; Y = 0
 LineTo  X = User.L2*COS(User.A); Y = User.L2*SIN(User.A)
+MoveTo  X = -User.St*2; Y = 0
+LineTo  X = User.St*2; Y = 0
+MoveTo  X = 0; Y = -User.St*2
+LineTo  X = 0; Y = User.St*2
 MoveTo  X = User.R; Y = 0
 EllipticalArcTo  X = User.R*COS(User.A); Y = User.R*SIN(User.A); A = User.R*COS(User.A*0.5); B = User.R*SIN(User.A*0.5); C = 0 deg; D = 1
 

@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
-# Ausgerichtet (SH-268): Maßlinie parallel zur gemessenen Strecke, Pfeile innen.
+# Ausgerichtet (SH-268, Visio: Ausgerichtet gleich): Maßlinie parallel zur Strecke, Pfeile innen.
 master: Aligned
 name.de: Ausgerichtet
 name.en: Aligned

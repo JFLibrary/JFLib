@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
-# Vertikal (SH-268): senkrechtes Maß innen, Text links der Linie (von rechts lesbar).
+# Vertikal (SH-268): senkrechtes Maß, Text links der Linie (von rechts lesbar).
 master: Vertical
 name.de: Vertikal
 name.en: Vertical
