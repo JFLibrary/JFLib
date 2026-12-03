@@ -153,7 +153,8 @@ struct Line {
 
 struct Search {
     raw: [B; 2],
-    grown: [B; 2],
+    // the boxes a piece on a lane keeps out of
+    near: [B; 2],
     lines: [Vec<Line>; 2],
     goal: P,
     goal_dir: usize,
@@ -167,10 +168,10 @@ struct Search {
 const PIECES: usize = 7;
 
 impl Search {
-    // whether a piece of the way stays clear: on a lane of the shapes grown by the stub, on the line of
-    // an end of the shapes themselves; the first piece may run inside the begin's box, the last in the end's
+    // whether a piece of the way stays clear: on a lane by NEAR of the stub, on the line of an end of the shapes
+    // themselves; the first piece may run inside the begin's box, the last in the end's
     fn clear(&self, p: P, q: P, port: bool, first: bool, last: bool) -> bool {
-        let bs = if port { &self.raw } else { &self.grown };
+        let bs = if port { &self.raw } else { &self.near };
         !(hits(p, q, &bs[0], port, self.t) && !first) && !(hits(p, q, &bs[1], port, self.t) && !last)
     }
 
@@ -211,19 +212,35 @@ impl Search {
 // the cheapest ways (length and a small cost per bend: twice the stub; Visio's measured ways allow
 // 0.05 .. 0.35 in) from a to b on the lanes, equal ones in Visio's order
 fn lanes(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
+    // too little room between the shapes: half the stub, a quarter, an eighth
+    [1.0, 0.5, 0.25, 0.125].iter().map(|f| lanes_at(style, a, b, stub * f)).find(|w| !w.is_empty()).unwrap_or_default()
+}
+
+// how close a piece on one shape's lane may come to the other shape, of the stub (Visio took 0.9, not 0.58)
+const NEAR: f64 = 0.75;
+
+fn lanes_at(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
     let t = tol(&a.bx, &b.bx);
-    let around = |p: &Plug| if p.lies == Lies::Free { p.bx } else { grow(&p.bx, stub) };
-    let (ga, gb) = (around(a), around(b));
+    let around = |p: &Plug, c: f64| if p.lies == Lies::Free { p.bx } else { grow(&p.bx, c) };
+    let (ga, gb) = (around(a, stub), around(b, stub));
+    let near = [around(a, stub * NEAR), around(b, stub * NEAR)];
     let lines = [0, 1].map(|k| {
-        let mut l: Vec<Line> = [a.at[k], b.at[k]].iter().map(|&v| Line { v, port: true }).collect();
-        for v in [ga[k], ga[k + 2], gb[k], gb[k + 2]] {
+        let mut l: Vec<Line> = [a, b].into_iter().filter(|p| p.dirs.iter().any(|d| d / 2 != k)).map(|p| Line { v: p.at[k], port: true }).collect();
+        let mut lanes = [ga[k], ga[k + 2], gb[k], gb[k + 2]];
+        // simple: halfway between the two
+        if style.kind == Kind::Simple && !overlap(&a.bx, &b.bx, k, t) {
+            let (x, y) = if a.bx[k] < b.bx[k] { (k + 2, k) } else { (k, k + 2) };
+            let v = (a.bx[x] + b.bx[y]) * 0.5;
+            lanes = if a.bx[k] < b.bx[k] { [ga[k], v, v, gb[k + 2]] } else { [v, ga[k + 2], gb[k], v] };
+        }
+        for v in lanes {
             if l.iter().all(|x| x.port || (x.v - v).abs() > t) {
                 l.push(Line { v, port: false });
             }
         }
         l
     });
-    let mut s = Search { raw: [a.bx, b.bx], grown: [ga, gb], lines, goal: b.at, goal_dir: 0, bend: 2.0 * stub, t, best: f64::INFINITY, found: Vec::new() };
+    let mut s = Search { raw: [a.bx, b.bx], near, lines, goal: b.at, goal_dir: 0, bend: 2.0 * stub, t, best: f64::INFINITY, found: Vec::new() };
     let mut way = alloc::vec![a.at];
     for &db in &b.dirs {
         s.goal_dir = db ^ 1;
@@ -260,6 +277,10 @@ fn rank(style: RouteStyle, w: &[P], a: &B, b: &B, ga: &B, gb: &B, t: f64) -> (us
         beside: yo && !xo,
         left: mb[0] < ma[0],
         into: w[0][0] >= b[0] - t && w[0][0] <= b[2] + t,
+        up: ds == UP,
+        higher: b[1] > a[1] + t && b[3] > a[3] + t,
+        much: a[3].min(b[3]) - a[1].max(b[1]) > 2.0 * (b[1] - gb[1]),
+        equal: (a[1] - b[1]).abs() <= t && (a[3] - b[3]).abs() <= t,
         same: ds == de ^ 1,
         away: (mb[ds / 2] - ma[ds / 2]) * sign(ds) < 0.0,
     };
@@ -287,8 +308,15 @@ struct Gap {
     above: bool,
     beside: bool,
     left: bool,
-    // an upright first piece runs at B
+    // an upright first piece runs at B; the first piece goes up
     into: bool,
+    up: bool,
+    // B is shifted up against A
+    higher: bool,
+    // the two share more than two stubs of y
+    much: bool,
+    // the same top and bottom
+    equal: bool,
     // both ends at the same sides; the begin's side faces away from B
     same: bool,
     away: bool,
@@ -300,8 +328,12 @@ impl Gap {
         if self.pieces == 5 && self.same {
             return self.away;
         }
+        if matches!(style.kind, Kind::SimpleHV | Kind::SimpleVH) {
+            let turn = self.up_first && !self.up_last;
+            return if k == 0 { self.beside && turn } else { !(self.above && turn) };
+        }
         if !matches!(style.kind, Kind::OrgChart | Kind::Flowchart) {
-            return if k == 0 { self.beside && self.up_last && (!self.up_first || self.left) } else { !(self.up_last && ((self.above && !self.up_first) || self.pieces == 3)) };
+            return if k == 0 { self.beside && self.up_last && if self.up_first { self.left && self.equal } else { self.much } } else { !(self.up_last && ((self.above && !self.up_first) || self.pieces == 3)) };
         }
         // a Z in the style's direction bends by the child (organization chart) or by the parent (flowchart)
         let org = style.kind == Kind::OrgChart;
@@ -312,7 +344,7 @@ impl Gap {
                 _ => self.beside && self.up_first,
             };
         }
-        if k == 0 { self.beside && self.up_first && (!self.up_last || self.left) } else { !(self.up_first && !self.up_last && self.into) }
+        if k == 0 { self.beside && self.up_first && if self.up_last { self.left && (self.up || self.equal) } else { self.up || !self.higher || (style.kind == Kind::Flowchart && style.axis() == 1) } } else { !(self.up_first && !self.up_last && self.into) }
     }
 }
 
@@ -421,9 +453,14 @@ impl ToWhole<'_> {
         let dirs = &self.p.dirs;
         let (above, beside) = (self.share[0] && !self.share[1], self.share[1] && !self.share[0]);
         let (level, upright) = (dir(0, self.to[0]), dir(1, self.to[1]));
-        let styled = matches!(self.style.kind, Kind::OrgChart | Kind::Flowchart);
+        let styled = matches!(self.style.kind, Kind::OrgChart | Kind::Flowchart | Kind::Simple);
         let flow = self.style.kind == Kind::Flowchart;
         let k = self.style.axis();
+        if matches!(self.style.kind, Kind::Simple | Kind::SimpleHV | Kind::SimpleVH) {
+            if let Some(d) = self.simple_side(above, beside, level, upright) {
+                return (self.middle(d), false);
+            }
+        }
         if styled {
             let d = if k == 0 { level } else { upright };
             if !self.share[k] && dirs.contains(&d) {
@@ -437,6 +474,13 @@ impl ToWhole<'_> {
         }
         if let Some(w) = dirs.iter().find_map(|&d| self.straight(d)) {
             return (Some(w), true);
+        }
+        // network: into the middle of B's side facing A above, below and beside it
+        if self.style.kind == Kind::Network {
+            let d = if above { upright } else { level };
+            if (above || beside) && !(dirs.len() == 1 && dirs[0] == d ^ 1) {
+                return (self.middle(d ^ 1), true);
+            }
         }
         // a point inside of B beside or above the line of the way's first piece: a Z
         if matches!(self.b, Goal::Inner(..)) {
@@ -454,16 +498,49 @@ impl ToWhole<'_> {
             }
         }
         // a corner: level first where the shapes share a stretch (or B is the begin), else upright first
-        let first = usize::from(!(self.share[0] || self.share[1] || self.begin));
+        let first = match self.style.kind {
+            Kind::SimpleHV => usize::from(self.begin),
+            Kind::SimpleVH => usize::from(!self.begin),
+            _ => usize::from(!(self.share[0] || self.share[1] || self.begin)),
+        };
         for &d in dirs.iter().filter(|&&d| d / 2 == first).chain(dirs.iter().filter(|&&d| d / 2 != first)) {
-            let off = styled && if d / 2 == 0 { !self.share[0] && (k == 1 || !self.begin) } else { k == 0 && self.share[0] };
+            let sideways = self.style.kind == Kind::SimpleVH && d / 2 == 0;
+            let off = sideways || styled && if d / 2 == 0 { !self.share[0] && (k == 1 || !self.begin) } else { k == 0 && self.share[0] };
             if !off {
                 if let Some(w) = self.corner(d) {
                     return (Some(w), true);
                 }
             }
         }
+        // a point that looks up with B to the right of A, a begin to the lower right of A: B's left side
+        let lower_right = self.begin && !self.share[0] && !self.share[1] && level == RIGHT && upright == DOWN;
+        if lower_right || (styled && beside && *dirs == [UP] && level == RIGHT) {
+            return (self.middle(LEFT), true);
+        }
         (if self.begin { self.from_begin(above, beside, level, upright, styled) } else { self.into_end(beside, level, upright) }, true)
+    }
+
+    // the simple styles come into the middle of B's side facing A where it lies above, below or beside it,
+    // simple also past a corner: the side the point looks to, else the other one
+    fn simple_side(&self, above: bool, beside: bool, level: usize, upright: usize) -> Option<usize> {
+        let dirs = &self.p.dirs;
+        let away = |d: usize| dirs.len() == 1 && dirs[0] == d ^ 1;
+        if above {
+            let in_line = if self.style.kind == Kind::Simple { !away(upright) } else { dirs.contains(&upright) };
+            return in_line.then_some(upright ^ 1);
+        }
+        if beside {
+            return (!away(level) && (dirs.contains(&level) || (dirs[0] == UP && level == RIGHT))).then_some(level ^ 1);
+        }
+        if self.style.kind != Kind::Simple || self.share[0] {
+            return None;
+        }
+        let own = if self.style.axis() == 0 { level } else { upright };
+        let other = if own == level { upright } else { level };
+        if dirs.contains(&own) {
+            return None;
+        }
+        Some(if dirs.contains(&other) { other } else if dirs[0] / 2 == 0 { upright } else { level } ^ 1)
     }
 
     // the style's own way along axis k, out in direction d: into the middle of B's side facing A, bending
@@ -477,7 +554,7 @@ impl ToWhole<'_> {
         let by_b = (self.style.kind == Kind::OrgChart) != self.begin;
         let (from, to) = (edge(&self.p.bx, d), edge(&self.bx, d ^ 1));
         let v = if by_b { to - sign(d) * self.stub } else { from + sign(d) * self.stub };
-        let v = if (v - from) * sign(d) > self.t && (to - v) * sign(d) > self.t { v } else { (from + to) * 0.5 };
+        let v = if self.style.kind != Kind::Simple && (v - from) * sign(d) > self.t && (to - v) * sign(d) > self.t { v } else { (from + to) * 0.5 };
         let (mut m, mut n) = (self.p.at, q);
         m[k] = v;
         n[k] = v;
@@ -569,7 +646,7 @@ fn to_whole(style: RouteStyle, p: &Plug, b: Goal, begin: bool, stub: f64) -> Opt
 
 // the side a way leaves a point inside its shape by, on its way to side `e` of the box b: diagonally up or
 // down, unless it comes into the top or bottom facing it; beside each other by the side it comes into
-fn leave(a: &B, b: &B, e: usize, free: bool) -> usize {
+fn leave(style: RouteStyle, a: &B, b: &B, e: usize, free: bool) -> usize {
     let t = tol(a, b);
     let (ma, mb) = (mid(a), mid(b));
     let (level, upright) = (dir(0, mb[0] - ma[0]), dir(1, mb[1] - ma[1]));
@@ -583,9 +660,16 @@ fn leave(a: &B, b: &B, e: usize, free: bool) -> usize {
         };
     }
     match (overlap(a, b, 0, t), overlap(a, b, 1, t)) {
+        // simple: a Z into the near side, round the corner into the far one
+        (false, false) if style.kind == Kind::Simple => if e == level ^ 1 || e == upright { level } else { upright },
+        (true, false) if style.kind == Kind::Simple => upright,
+        (false, false) if style.kind == Kind::SimpleVH => upright,
+        (false, false) if matches!(style.kind, Kind::OrgChart | Kind::Flowchart) => if style.axis() == 0 && e == level ^ 1 { level } else { upright },
+        (true, false) if e == UP && upright == UP => LEFT,
+        (true, false) if style.kind != Kind::RightAngle => upright,
         (false, false) => if e == upright ^ 1 { level } else { upright },
         (true, false) => if e / 2 == 0 { e } else { upright },
-        (false, true) if e == level ^ 1 => level,
+        (false, true) if e == level ^ 1 || matches!(style.kind, Kind::Flowchart | Kind::Network) => level,
         (false, true) if e / 2 == 1 => e,
         _ => UP,
     }
@@ -605,7 +689,7 @@ fn to_free(style: RouteStyle, p: &Plug, q: P, stub: f64) -> Option<Vec<P>> {
         }
     }
     let within = |k: usize| q[k] >= a[k] - t && q[k] <= a[k + 2] + t;
-    let styled = matches!(style.kind, Kind::OrgChart | Kind::Flowchart);
+    let styled = matches!(style.kind, Kind::OrgChart | Kind::Flowchart | Kind::Simple);
     let k = style.axis();
     let dirs = match (within(0), within(1)) {
         (true, _) => [LEFT, RIGHT],
@@ -624,17 +708,60 @@ fn to_free(style: RouteStyle, p: &Plug, q: P, stub: f64) -> Option<Vec<P>> {
     lanes(style, p, &e, stub).into_iter().next()
 }
 
+// straight and tree: one line between the two ends; into a whole shape in the middle of a side: the one
+// facing the point above or below it, else (tree from top to bottom) where the point looks that way, else
+// the left or right one.  Straight goes level or upright where it can (the second value then true) and to
+// the nearest corner from a point inside
+fn line(style: RouteStyle, p: &Plug, b: Option<&Shape>, q: P) -> (P, bool) {
+    let Some(s) = b else { return (q, false) };
+    let (a, b) = (&p.bx, &s.bx);
+    let t = tol(a, b);
+    let m = mid(a);
+    let (level, upright) = (dir(0, s.mid[0] - m[0]), dir(1, s.mid[1] - m[1]));
+    let share = [0, 1].map(|k| overlap(a, b, k, t));
+    let into = |d: usize, v: f64| s.side(vec_of(d), v);
+    if style.kind == Kind::Straight {
+        for d in [level, upright] {
+            let k = d / 2;
+            let v = p.at[1 - k];
+            if !share[k] && p.dirs.contains(&d) && v >= b[1 - k] - t && v <= b[3 - k] + t {
+                return (into(d ^ 1, v), true);
+            }
+        }
+        if matches!(p.lies, Lies::Inside | Lies::Free) && !share[0] && !share[1] {
+            return ([edge(b, level ^ 1), edge(b, upright ^ 1)], false);
+        }
+    }
+    let tree = style.kind == Kind::Tree && style.axis() == 1 && p.dirs.contains(&upright) && !share[1];
+    let d = if (share[0] && !share[1]) || tree { upright } else { level };
+    (into(d ^ 1, s.mid[1 - d / 2]), false)
+}
+
 /// the way between two ends of which at least one is at a connection point (or free): `shapes` the
 /// whole shapes, `a`, `b` the ports of the ends; None: the style has other rules, or an obstacle is in
 /// the way (the searches of route_styles::by_ports)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &Port, boxes: &[B], pass: &[u8], opts: &Opts) -> Option<Routed> {
-    if !matches!(style.kind, Kind::RightAngle | Kind::Network | Kind::OrgChart | Kind::Flowchart) {
-        return None;
-    }
     let stub = opts.clearance;
     let (pa, pb) = (plug(a), plug(b));
-    let (ob, op) = others(&pa.bx, &pb.bx, boxes, pass);
+    if matches!(style.kind, Kind::Straight | Kind::Tree) {
+        let (p, q, level) = match shapes[0] {
+            Some(_) => {
+                let (p, l) = line(style, &pb, shapes[0], a.at);
+                (p, b.at, l)
+            }
+            None => {
+                let (q, l) = line(style, &pa, shapes[1], b.at);
+                (a.at, q, l)
+            }
+        };
+        return Some(routed(alloc::vec![p, q], level));
+    }
+    if style.kind == Kind::CentreToCentre {
+        return None;
+    }
+    let simple = matches!(style.kind, Kind::Simple | Kind::SimpleHV | Kind::SimpleVH);
+    let (ob, op) = if simple { (Vec::new(), Vec::new()) } else { others(&pa.bx, &pb.bx, boxes, pass) };
     let clear = |w: &Vec<P>| !blocked(w, &ob, &op);
     let (mut sa, sb) = (stand(&pa), stand(&pb));
     let (mut w, router) = match shapes {
@@ -645,7 +772,7 @@ pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &
             let inside = matches!(pa.lies, Lies::Inside | Lies::Free);
             let direct = if inside && matches!(style.kind, Kind::RightAngle | Kind::Network) { lanes(style, &sa, &sb, stub).into_iter().find(|w| w.len() <= 3 && clear(w)) } else { None };
             if inside && sb.dirs.len() == 1 {
-                sa.dirs = alloc::vec![leave(&pa.bx, &pb.bx, sb.dirs[0], pa.lies == Lies::Free)];
+                sa.dirs = alloc::vec![leave(style, &pa.bx, &pb.bx, sb.dirs[0], pa.lies == Lies::Free)];
             }
             match direct {
                 Some(w) => (w, false),
@@ -668,7 +795,7 @@ pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &
         w[n] = pb.at;
     }
     let w = route::simplify(w);
-    clear(&w).then(|| routed(w, router))
+    clear(&w).then(|| routed(w, router && !simple))
 }
 
 #[cfg(test)]
