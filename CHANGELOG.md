@@ -77,6 +77,10 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (JD28 follow-up) Ways at connection points: connectors with an end at a connection point or free leave and reach their shapes as Visio 16 does (measured: 9158 ways, ours are the same in 8752): by the side of the box round the shape the point lies on (up to a sixth inside of it, a corner clockwise), by the direction of the point where it has one (Type 1: outward), not along the edge of the shape. Between two points the Z bends one stub after the begin (organization chart: before the end), not halfway; a point to a whole shape goes to the side Visio takes; ConFixedCode is 5 and 4 with one end at a point. Numbered and named points alike, in every routing style but centre to centre; only ways laid anew change, a file opened stays as it is
 - **diagram_core:** (JD28 follow-up) `route_walk`: dynamic ends walk to the connection points of their shape as Visio 16 does (measured: 2118 cases; two whole shapes 940 of 960 random ones the same): to one on the side they come to, the one nearest to the other end, not to outward points (Type 1) nor to the middle of the shape; a side without points keeps the outline. With right angles a straight line or an L through the points, else a Z between them. The end stays glued to the whole shape. Shapes that are very close or share little of their height: the ways Visio takes instead of one along the edge; in the organization chart and flowchart styles a connector from a point comes to the side of a whole shape Visio takes far more often. Only ways laid anew change
 
+### Deprecated
+
+- **diagram_core:** `render::Note::SimpleShadow`: inner shadows are drawn (`SoftItem::inner`), the note is no longer given
+
 ### Fixed
 
 - **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
@@ -107,6 +111,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (after JD22, Visio check) Without a design the quick style colour 106 and VariantColor7 are black, as in Visio 16 (before: FFC000)
 - **diagram_view:** (after JD22, Visio check) `Paint::Pattern` on the screen, in PNG and JPEG (gfx), in PDF (clipped bands) and SVG (a mask)
 - **JFDiagrammer:** (after JD22, Visio check) A shadow preset gives a group the shadow of all its members (ShapeShdwShow 2, as Visio then draws it; before, Visio showed none), Format übertragen carries ShapeShdwShow; format commands write cells whose name the document had not used yet
+- **diagram_core:** (after JD22, Visio check) Inner shadows as Visio 16 draws them (ShapeShdwType 3, and 0 on a page with ShdwType 3): over all the shape draws, its text too, what casts the shadow where it is not covered by itself moved against the offset, the blur softening that edge; magnification and oblique angle do not count (before: a simple shadow beside the shape). `render::SoftItem::inner` holds the offset; THEMEVAL reads a design's innerShdw (ShapeShdwType 3)
+- **diagram_core:** (after JD22, Visio check) A shape takes the line's gradient (LineGradientDir, LineGradientAngle, LineGradientEnabled, the LineGradient section) and the quick style cells of line and font from its fill style, as Visio 16 does (measured with a style that sets them all and one that sets none); they came from the line and the text style (`Category::of`, `Category::of_section`)
+- **diagram_view:** (after JD22, Visio check) Inner shadows (`SoftItem::inner`) on the screen, in PNG and JPEG, as a picture in PDF and as a filter in SVG (the shape's alpha less itself offset, feComposite out)
 
 ## [0.2.2] - 2026-12-02
 

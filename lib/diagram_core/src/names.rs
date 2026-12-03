@@ -88,10 +88,11 @@ known! {
 /// which style sheet a cell inherits from (the style attributes LineStyle, FillStyle, TextStyle)
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum Category {
-    /// LineStyle: line cells and the LineGradient section
+    /// LineStyle: the line cells except its gradient
     Line,
     /// FillStyle: fill and effect cells (shadow, bevel, glow, reflection, soft edges, sketch,
-    /// 3D rotation) and the FillGradient section
+    /// 3D rotation), all quick style and theme cells, the line's gradient, the FillGradient and
+    /// LineGradient sections
     Fill,
     /// TextStyle: the Character, Paragraph and Tabs sections and the text block cells
     Text,
@@ -99,17 +100,18 @@ pub enum Category {
 
 const LINE_CELLS: &[&str] = &[
     "LineColor", "LinePattern", "LineWeight", "LineCap", "BeginArrow", "EndArrow", "LineColorTrans",
-    "CompoundType", "BeginArrowSize", "EndArrowSize", "Rounding", "LineGradientDir",
-    "LineGradientAngle", "LineGradientEnabled", "QuickStyleLineColor", "QuickStyleLineMatrix",
+    "CompoundType", "BeginArrowSize", "EndArrowSize", "Rounding",
 ];
 const FILL_CELLS: &[&str] = &[
     "FillForegnd", "FillForegndTrans", "FillBkgnd", "FillBkgndTrans", "FillPattern", "FillGradientDir",
     "FillGradientAngle", "FillGradientEnabled", "RotateGradientWithShape", "UseGroupGradient",
     "Perspective", "DistanceFromGround", "KeepTextFlat", "SoftEdgesSize",
-    // the quick style cells of fill and effects, and the theme cells (JD6: shapes take them from
-    // the document's "Theme" style; [MS-VSDX] names no category for them, the files' styles
-    // carry them for line, fill and text alike)
-    "QuickStyleFillColor", "QuickStyleFillMatrix", "QuickStyleShadowColor", "QuickStyleEffectsMatrix",
+    // the line's gradient cells, all the quick style cells (of line and font too) and the theme
+    // cells: Visio 16 takes them from the fill style (measured 2026-12-03; [MS-VSDX] names no
+    // category for them, the files' styles carry them for line, fill and text alike)
+    "LineGradientDir", "LineGradientAngle", "LineGradientEnabled", "QuickStyleLineColor",
+    "QuickStyleLineMatrix", "QuickStyleFontColor", "QuickStyleFontMatrix", "QuickStyleFillColor",
+    "QuickStyleFillMatrix", "QuickStyleShadowColor", "QuickStyleEffectsMatrix",
     "QuickStyleType", "QuickStyleVariation", "ThemeIndex", "ColorSchemeIndex", "EffectSchemeIndex",
     "ConnectorSchemeIndex", "FontSchemeIndex", "VariationColorIndex", "VariationStyleIndex",
     "EmbellishmentIndex",
@@ -119,7 +121,7 @@ const EFFECT_PREFIXES: &[&str] = &["Shdw", "ShapeShdw", "Bevel", "Glow", "Reflec
     "RotationYAngle", "RotationZAngle", "RotationType"];
 const TEXT_CELLS: &[&str] = &[
     "LeftMargin", "RightMargin", "TopMargin", "BottomMargin", "VerticalAlign", "TextBkgnd", "TextBkgndTrans",
-    "DefaultTabStop", "TextDirection", "QuickStyleFontColor", "QuickStyleFontMatrix",
+    "DefaultTabStop", "TextDirection",
 ];
 
 impl Category {
@@ -142,8 +144,8 @@ impl Category {
     /// the category of a whole section (None: rows come only from the master shape)
     pub fn of_section(section: &str) -> Option<Category> {
         match section {
-            "LineGradient" => Some(Category::Line),
-            "FillGradient" => Some(Category::Fill),
+            // (Visio 16 takes the line's gradient from the fill style too, 2026-12-03)
+            "LineGradient" | "FillGradient" => Some(Category::Fill),
             "Character" | "Paragraph" | "Tabs" => Some(Category::Text),
             _ => None,
         }

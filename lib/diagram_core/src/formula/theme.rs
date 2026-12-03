@@ -982,7 +982,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
                 if es.is_none() && cx.connector {
                     return None;
                 }
-                match es.and_then(|es| t.tree.find(es, "outerShdw")) {
+                match es.and_then(|es| t.tree.find(es, "outerShdw").or_else(|| t.tree.find(es, "innerShdw"))) {
                     Some(sh) => {
                         let el = *t.tree.get(sh)?.children.first()?;
                         color_of(&t.tree, el, Some(slice), cx)
@@ -1095,8 +1095,9 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             if es.is_none() && cx.connector {
                 return root;
             }
-            // no shadow there (an innerShdw, type 3 in Visio, is not drawn: taken as none)
-            let Some(s) = es.and_then(|es| tr.find(es, "outerShdw")) else {
+            // no shadow there
+            let inner = es.and_then(|es| tr.find(es, "innerShdw"));
+            let Some(s) = es.and_then(|es| tr.find(es, "outerShdw")).or(inner) else {
                 let number = if cx.connector { cx.connectors } else { cx.effect };
                 return match cell {
                     _ if !(1..=59).contains(&number) => root.or(Some(Val::Num(0.0))),
@@ -1112,7 +1113,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             let sx = attr_num(tr, s, "sx").unwrap_or(100_000.0) / 100_000.0;
             let kx = attr_num(tr, s, "kx").unwrap_or(0.0) / 60_000.0 * core::f64::consts::PI / 180.0;
             match cell {
-                "ShapeShdwType" => Some(Val::Num(if sx == sy && kx == 0.0 { 1.0 } else { 2.0 })),
+                "ShapeShdwType" => Some(Val::Num(if inner == Some(s) { 3.0 } else if sx == sy && kx == 0.0 { 1.0 } else { 2.0 })),
                 "ShdwPattern" => Some(Val::Num(1.0)),
                 "ShapeShdwOffsetX" | "ShapeShdwOffsetY" => {
                     let dist = attr_num(tr, s, "dist").unwrap_or(0.0) / EMU;

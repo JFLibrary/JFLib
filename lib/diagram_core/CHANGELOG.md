@@ -37,6 +37,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD28 follow-up, CN-01, CN-05) `route_points`: connectors with an end at a connection point or free leave and reach their shapes as Visio 16 does (measured: 9158 ways, ours are the same in 8752): by the side of the box round the shape the point lies on (up to a sixth inside of it, a corner clockwise), by the direction of the point where it has one (Type 1: outward), not along the edge of the shape. Between two points the Z bends one stub after the begin (organization chart: before the end), not halfway; a point to a whole shape goes to the side Visio takes; ConFixedCode is 5 and 4 with one end at a point. Numbered and named points alike, in every routing style but centre to centre; only ways laid anew change, a file opened stays as it is (tests `route_points::tests`)
 - (JD28 follow-up, CN-03, CN-05) `route_walk`: dynamic ends walk to the connection points of their shape as Visio 16 does (measured: 2118 cases; two whole shapes 940 of 960 random ones the same): to one on the side they come to, the one nearest to the other end, not to outward points (Type 1) nor to the middle of the shape; a side without points keeps the outline. With right angles a straight line or an L through the points, else a Z between them. The end stays glued to the whole shape. Shapes that are very close or share little of their height: the ways Visio takes instead of one along the edge; in the organization chart and flowchart styles a connector from a point comes to the side of a whole shape Visio takes far more often. Only ways laid anew change (tests `route_points::tests`)
 
+### Deprecated
+
+- `render::Note::SimpleShadow`: inner shadows are drawn (`SoftItem::inner`), the note is no longer given
+
 ### Fixed
 
 - (JD28, with JD20) `replace::replace` (Shape ändern, Positionstyp ändern) carries the review comments of the old shape and its subshapes and its bound data rows over to the new one: deleting the old shape took them along. `orgchart::set_kind` keeps alternative text, QuickInfo and reading order too
@@ -56,6 +60,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (after JD22, Visio check) A text's ground (TextBkgnd) is its lines' box: as wide as the widest line, without the margins and trailing spaces (before: with the margins). DisplayMode 0 hides a group's text with its geometry
 - (after JD22, Visio check) `render::Paint::Pattern`: a hatch with a transparent line colour, whose lines lie beside the ground and not on it; `render::blend` mixes two colours by share and alpha
 - (after JD22, Visio check) Without a design the quick style colour 106 and VariantColor7 are black, as in Visio 16 (before: FFC000)
+- (after JD22, Visio check) Inner shadows as Visio 16 draws them (ShapeShdwType 3, and 0 on a page with ShdwType 3): over all the shape draws, its text too, what casts the shadow where it is not covered by itself moved against the offset, the blur softening that edge; magnification and oblique angle do not count (before: a simple shadow beside the shape). `render::SoftItem::inner` holds the offset; THEMEVAL reads a design's innerShdw (ShapeShdwType 3)
+- (after JD22, Visio check) A shape takes the line's gradient (LineGradientDir, LineGradientAngle, LineGradientEnabled, the LineGradient section) and the quick style cells of line and font from its fill style, as Visio 16 does (measured with a style that sets them all and one that sets none); they came from the line and the text style (`Category::of`, `Category::of_section`)
 
 ## [0.2.2] - 2026-12-02
 
