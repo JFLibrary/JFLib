@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

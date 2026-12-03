@@ -32,6 +32,7 @@ pub fn run(t: &mut T) {
     svcb(t);
     edns(t);
     dname_end(t);
+    nsec_compressed(t);
 }
 
 fn rfc_compression(t: &mut T) {
@@ -484,4 +485,24 @@ fn dname_end(t: &mut T) {
     };
     t.check("DNAME to the root", matches!(Message::parse(&msg(vec![0])), Ok(ref m) if matches!(m.answers[0].data, RData::Dname(_))));
     t.eq("DNAME with a byte after its target", Message::parse(&msg(vec![0, 255])).err(), Some(DnsErr::BadRecord));
+}
+
+/// an NSEC whose next name is a compression pointer, as Apple's mDNSResponder sends it (RFC 6762
+/// 18.14): read, the name expanded; a pointer that leaves the record's data short is refused
+fn nsec_compressed(t: &mut T) {
+    let msg = |rdata: &[u8]| {
+        let mut b = vec![0, 0, 0x84, 0, 0, 0, 0, 2, 0, 0, 0, 0];
+        b.extend_from_slice(b"\x04host\x05local\x00");
+        b.extend_from_slice(&[0, 1, 0, 1, 0, 0, 0, 120, 0, 4, 10, 0, 0, 1]);
+        b.extend_from_slice(&[0xc0, 12, 0, 47, 0, 1, 0, 0, 0, 120, 0, rdata.len() as u8]);
+        b.extend_from_slice(rdata);
+        b
+    };
+    let m = Message::parse(&msg(&[0xc0, 12, 0, 1, 0x40]));
+    t.check("NSEC with a compressed next name (mDNS)", m.as_ref().is_ok_and(|m| m.answers[1].data == RData::Nsec { next: String::from("host.local"), types: vec![dns::TYPE_A] }));
+    t.check("NSEC with a full next name as before", Message::parse(&msg(b"\x04host\x05local\x00\x00\x01\x40")).is_ok_and(|m| matches!(m.answers[1].data, RData::Nsec { ref next, .. } if next == "host.local")));
+    t.check("NSEC whose name runs past its data", Message::parse(&msg(&[0xc0])).is_err());
+    let mut past = msg(&[0xc0]);
+    past.extend_from_slice(&[12, 0, 0]);
+    t.check("NSEC whose pointer takes a byte after its data", Message::parse(&past).is_err());
 }

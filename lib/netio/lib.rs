@@ -5,6 +5,8 @@
 //              HTTPS, DNSSEC validation (Config::dnssec, Lookup::security)
 //   dane       TLSA records (DNSSEC-secure) for a TLS server: lookup, trust -> Trust::Dane
 //              (RFC 6698, 7671)
+//   mdns       Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): .local names,
+//              browsing services, a Responder that registers its own (net.mdns)
 //   url        Url::parse("https://host:9443/api?x=1"), percent_encode / percent_decode,
 //              query_pairs
 //   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
@@ -48,6 +50,7 @@ pub mod client;
 pub mod dane;
 pub mod dns;
 pub mod http;
+pub mod mdns;
 pub mod ocsp;
 pub mod pem;
 pub mod proxy;
