@@ -469,7 +469,9 @@ impl Play {
             let f = &st.fields;
             self.hud.health = health_points(f[F_HEALTH]);
             if f[F_HEALTH] < self.last_health && f[F_HEALTH] > 0 {
-                self.hud.hurt = 0.35;
+                // (10 points and more the whole frame, a bot's tenth of a hit a faint one)
+                let part = (self.last_health - f[F_HEALTH]) as f64 / (10 * HEALTH_UNIT) as f64;
+                self.hud.hurt = self.hud.hurt.max(0.35 * part.clamp(0.3, 1.0));
             }
             let deaths = f[F_DEATHS];
             self.last_health = f[F_HEALTH];

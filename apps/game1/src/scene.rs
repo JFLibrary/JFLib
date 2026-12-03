@@ -76,6 +76,8 @@ const FLASH: [u32; WEAPONS] = [10, 22, 18, 16];
 const FLASH_SIZE: [f64; WEAPONS] = [1.0, 2.6, 2.3, 1.4];
 /// the width of each weapon's tracers against the Funkenwerfer's
 const TRACER: [f32; WEAPONS] = [1.0, 0.7, 1.0, 1.9];
+/// a burst this near to the eye (m) shows thinner and without its flash
+const NEAR_BURST: f64 = 4.0;
 /// a shell's trail: metres between two puffs
 const PUFF_STEP: f64 = 0.17;
 
@@ -173,6 +175,8 @@ struct Gpu {
     shell: Vec<(MeshId, MaterialId)>,
     shells: BTreeMap<u32, ShellInst>,
     em: Emitters,
+    /// the time of the last frame
+    time: f64,
 }
 
 /// what the last frames cost (the HUD's numbers, the measurement)
@@ -248,7 +252,7 @@ impl View {
         s.set_antialias(Antialias::Fxaa);
         s.set_particles(8192)?;
         let em = emitters(&mut s)?;
-        Ok(Gpu { r, s, parts, jackets, figs: BTreeMap::new(), vm, shell, shells: BTreeMap::new(), em })
+        Ok(Gpu { r, s, parts, jackets, figs: BTreeMap::new(), vm, shell, shells: BTreeMap::new(), em, time: 0.0 })
     }
 
     /// the figures, the shells and the viewmodel into the scene, the effects as particles (a window of this width / height)
@@ -291,8 +295,6 @@ impl View {
             let shown = f.show_vm && g.parts[*k].gun.is_none_or(|w| w == f.gun);
             g.s.set_transform(*i, if shown { &t } else { &HIDDEN })?;
         }
-        // the effects
-        g.s.set_time(f.time);
         // the muzzle in front of the camera and where it points; the point of the world the screen shows there (the
         // own tracer's start)
         let muzzle_cam = look::viewmodel_point(&gun, &f.vm, aspect, gun.muzzle);
@@ -307,6 +309,8 @@ impl View {
                 }
             }
         }
+        // (a puff is born when the shell was there: at 60 frames a second or at 5 the same trail)
+        let mut puffs: Vec<(f64, Vec3, Vec3)> = Vec::new();
         for x in &f.shells {
             let pos = if x.own { x.pos + (muzzle_world - f.eye) * x.muzzle } else { x.pos };
             let t = game_render3d::transform(&game::Transform { pos, rot: Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), x.dir), scale: [1.0; 3] });
@@ -319,10 +323,7 @@ impl View {
                     let len = way.length();
                     let mut at = PUFF_STEP - i.left;
                     while at <= len && len < 20.0 {
-                        let p = i.last + way * (at / len) - x.dir * 0.16;
-                        let (p, d) = ([p.x, p.y, p.z], [-x.dir.x, -x.dir.y, -x.dir.z]);
-                        g.s.emit(g.em.trail, p, d, 1)?;
-                        g.s.emit(g.em.glow, p, d, 1)?;
+                        puffs.push((at / len, i.last + way * (at / len) - x.dir * 0.16, x.dir * -1.0));
                         at += PUFF_STEP;
                     }
                     // (the way since the last puff)
@@ -338,6 +339,16 @@ impl View {
                 }
             }
         }
+        puffs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(core::cmp::Ordering::Equal));
+        let from = g.time.min(f.time);
+        for (at, p, d) in puffs {
+            g.s.set_time(from + (f.time - from) * at);
+            g.s.emit(g.em.trail, [p.x, p.y, p.z], [d.x, d.y, d.z], 1)?;
+            g.s.emit(g.em.glow, [p.x, p.y, p.z], [d.x, d.y, d.z], 1)?;
+        }
+        // the effects
+        g.time = f.time;
+        g.s.set_time(f.time);
         for fx in self.fx.drain(..) {
             let v = |p: Vec3| [p.x, p.y, p.z];
             let tracer = match fx {
@@ -369,11 +380,16 @@ impl View {
                 Fx::TracerOwn { to, weapon } => Some((muzzle_world, to, weapon)),
                 Fx::Burst { at } => {
                     let up = [0.0, 1.0, 0.0];
-                    // (the flash is one large disc: a little up and towards the eye, so that the ground does not cut it)
-                    let near = at + (f.eye - at).normalize_or_zero() * 0.8 + Vec3::new(0.0, 1.0, 0.0);
-                    g.s.emit(g.em.flash, v(near), up, 2)?;
-                    g.s.emit(g.em.smoke, v(at), up, 26)?;
-                    g.s.emit(g.em.fire, v(at), up, 46)?;
+                    // (the flash is one large disc: a little up and towards the eye, so that the ground does not cut it;
+                    // a burst next to the eye has none and is thin: it must not turn the whole picture white)
+                    let away = f.eye - at;
+                    let near = away.length_sq() < NEAR_BURST * NEAR_BURST;
+                    if !near {
+                        g.s.emit(g.em.flash, v(at + away.normalize_or_zero() * 0.8 + Vec3::new(0.0, 0.9, 0.0)), up, 1)?;
+                    }
+                    let n = if near { 4 } else { 1 };
+                    g.s.emit(g.em.smoke, v(at), up, 26 / n)?;
+                    g.s.emit(g.em.fire, v(at), up, 46 / n)?;
                     g.s.emit(g.em.shards, v(at), up, 40)?;
                     None
                 }
@@ -511,7 +527,7 @@ fn emitters(s: &mut Scene) -> gpu::Result<Emitters> {
     h.life = [0.07, 0.11];
     h.speed = [0.0, 0.2];
     h.size = [2.5, 1.5];
-    h.color = [[1.1, 0.75, 0.25, 0.8], [0.8, 0.3, 0.05, 0.0]];
+    h.color = [[0.9, 0.55, 0.14, 0.7], [0.6, 0.2, 0.03, 0.0]];
     let flash = s.add_emitter(&h)?;
     let mut b = Emitter::new(20);
     b.blend = ParticleBlend::Alpha;
