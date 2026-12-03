@@ -4,7 +4,9 @@
 // NetServer::set_parallel: the same messages as on one thread).  Room codes and tickets come from the system's
 // cryptographic random numbers (NetServer::secure)
 //
-//   Host::new(chan, ws_port, opts)   the server's state; rooms make their Match from the shared map
+//   Host::new(chan, ws_port, opts, map)        the server's state; rooms make their Match on the shared map
+//   Host::with_maps(chan, ws_port, opts, maps) the same with every map a room may play (the creator's choice;
+//                                              opts.room: the defaults of a room whose creator chose nothing)
 //   Host::round(now_ns)              one round of the loop: netchan's events in, the ticks due, the messages out
 //   Host::wait_ms()                  how long the loop may sleep (chan.wait: never plat::sleep_ms on Windows)
 
@@ -16,6 +18,7 @@ use netchan::ServerEvent;
 use game::net::server::{NetServer, ServerOptions};
 
 use crate::map::Map;
+use crate::round::MapSet;
 use crate::rules::RATE;
 use crate::sim::{Match, MatchConfig};
 
@@ -45,13 +48,19 @@ pub struct Host {
 }
 
 impl Host {
-    /// a host on a bound netchan server (ws_port: its WebSocket's port, 0: none)
+    /// a host on a bound netchan server (ws_port: its WebSocket's port, 0: none) whose rooms play `map` (under the id
+    /// opts.room.map)
     pub fn new(chan: netchan::Server, ws_port: u16, opts: HostOptions, map: Arc<Map>) -> Host {
+        Host::with_maps(chan, ws_port, opts, Arc::new(MapSet::one(opts.room.map, map)))
+    }
+
+    /// a host whose rooms may play these maps (parsed once, shared by every room)
+    pub fn with_maps(chan: netchan::Server, ws_port: u16, opts: HostOptions, maps: Arc<MapSet>) -> Host {
         let room = opts.room;
         let mut n = 0u64;
         let factory: game::net::server::RoomFactory<Match> = Box::new(move |_code| {
             n += 1;
-            Match::new(MatchConfig { seed: room.seed.wrapping_add(n), ..room }, map.clone())
+            Match::with_maps(MatchConfig { seed: room.seed.wrapping_add(n), ..room }, maps.clone())
         });
         let server = ServerOptions { ws_port, rate: RATE, max_rewind_ms: room.max_rewind * 1000 / RATE, ..opts.server };
         let mut game = NetServer::secure(server, factory);
