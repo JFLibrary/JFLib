@@ -156,6 +156,13 @@ pub fn action_label(name: &str, way: f64) -> String {
         ("walk", _) => "Leise gehen",
         ("fire", _) => "Schießen",
         ("reload", _) => "Nachladen",
+        ("weapon1", _) => "Waffe 1",
+        ("weapon2", _) => "Waffe 2",
+        ("weapon3", _) => "Waffe 3",
+        ("weapon4", _) => "Waffe 4",
+        ("next_weapon", _) => "Nächste Waffe",
+        ("prev_weapon", _) => "Vorige Waffe",
+        ("zoom", _) => "Zielfernrohr",
         ("scores", _) => "Punktetafel",
         ("look_x", _) => "Umsehen links/rechts",
         ("look_y", _) => "Umsehen oben/unten",
@@ -452,6 +459,7 @@ impl Game1 {
         let mut fxaa = o.gfx.fxaa as i32;
         ui.checkbox(ID_FXAA, "Kanten glätten (FXAA)", &mut fxaa);
         o.gfx.fxaa = fxaa != 0;
+        ui.text(TS_CAPTION, &format!("Gezeichnet werden gerade {:.0} Bilder/s", self.rate.2));
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Auf einem schwachen Rechner helfen zuerst die Auflösung, dann die Schatten. Die Änderungen gelten sofort.");
     }
 

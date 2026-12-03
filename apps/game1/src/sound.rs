@@ -25,7 +25,9 @@
 // The device.  plat's mixer opens it with the first sound and closes it after 2 s of silence; opening takes tens of
 // milliseconds, so while a room is on (keep) a silent voice holds it open.  Without a device or the permission every
 // start fails: the player then tries again after 5 s, then 10, 20, .. at most 60.  In the browser the page may sound
-// only after a press: the start menu is silent until its first click, and plat resumes the page's audio then.
+// only after a press: the start menu is silent until its first click, and plat resumes the page's audio then.  A device
+// that stands (a suspended page, an unplugged one) does not end the silent voice: then nothing is started and what
+// waits is dropped until it ends (within a second of the device's return), so nothing sounds late or all at once.
 
 use alloc::format;
 use alloc::string::String;
@@ -51,11 +53,15 @@ pub const MAX_WORLD: usize = 24;
 pub const MAX_OWN: usize = 8;
 /// a sound whose gain at the listener is below this is not started (-48 dB)
 const INAUDIBLE: f64 = 0.004;
-/// the same own sound again within this time is the same event (several pellets of one shot)
+/// the same sound again within this time is the same event at the own ear, and at a place closer than NEAR to the first
+/// (the pellets of one shot: one impact, one hit marker)
 const SAME: f64 = 0.03;
+const NEAR: f64 = 1.5;
 /// how long after its start a voice may first be mixed (s; the mixer tops its buffer up every 10 to 20 ms): it counts as
 /// this much younger in the bound
 const LATE: f64 = 0.04;
+/// a silent voice (a second long) still there after this time (s): the device stands
+const STANDS: f64 = 1.5;
 /// the blocks of the bound (samples)
 const BLOCK: usize = 480;
 
@@ -675,7 +681,8 @@ pub struct Player {
     live: Vec<Live>,
     own: Vec<Own>,
     queue: Vec<Heard>,
-    silence: Option<(Voice, f64)>,
+    /// the silent voices that keep the device open, and their age
+    silence: Vec<(Voice, f64)>,
     duck: f64,
     own_duck: f64,
     /// seconds until the next try after a refusal, and the pause after the next one
@@ -696,7 +703,7 @@ impl Player {
             live: Vec::new(),
             own: Vec::new(),
             queue: Vec::new(),
-            silence: None,
+            silence: Vec::new(),
             duck: 1.0,
             own_duck: 1.0,
             wait: 0.0,
@@ -718,6 +725,13 @@ impl Player {
 
     /// everything ends now (the room was left)
     pub fn stop(&mut self) {
+        self.drop_voices();
+        for (v, _) in self.silence.drain(..) {
+            v.stop();
+        }
+    }
+
+    fn drop_voices(&mut self) {
         for l in self.live.drain(..) {
             self.world.despawn(l.e); // (its Emitter stops the voice)
         }
@@ -725,9 +739,6 @@ impl Player {
             if let Some(v) = o.voice {
                 v.stop();
             }
-        }
-        if let Some((v, _)) = self.silence.take() {
-            v.stop();
         }
         self.queue.clear();
         (self.duck, self.own_duck) = (1.0, 1.0);
@@ -742,6 +753,11 @@ impl Player {
             return;
         };
         self.wait = (self.wait - dt).max(0.0);
+        // (a silent voice lasts a second: one older than that did not move)
+        if self.silence.iter().any(|(_, age)| *age > STANDS) {
+            self.drop_voices();
+            return;
+        }
         if self.wait > 0.0 {
             self.queue.clear();
         }
@@ -793,10 +809,9 @@ impl Player {
             o.set = g;
         }
         // the device stays open while a room is on
-        let over = self.silence.as_ref().is_none_or(|(v, age)| *age > 0.8 || !v.playing());
-        if self.keep && fx > 0.0 && refused == 0 && self.wait <= 0.0 && over {
+        if self.keep && fx > 0.0 && refused == 0 && self.wait <= 0.0 && self.silence.iter().all(|(_, age)| *age > 0.8) {
             match mixer.play(&self.bank.silence, 0.0, 0.0) {
-                Ok(v) => self.silence = Some((v, 0.0)),
+                Ok(v) => self.silence.push((v, 0.0)),
                 Err(_) => refused += 1,
             }
         }
@@ -861,9 +876,10 @@ impl Player {
             }
             stay
         });
-        if let Some((_, age)) = &mut self.silence {
+        self.silence.retain_mut(|(v, age)| {
             *age += dt;
-        }
+            v.playing()
+        });
     }
 
     fn start_own(&mut self, h: Heard) {
@@ -894,7 +910,8 @@ impl Player {
         let i = h.cue.index();
         let volume = (s.world * h.volume.min(1.0)) as f64;
         let new = gains(listener, at, volume, &s.att).gain;
-        if !at.is_finite() || new < INAUDIBLE {
+        let twin = self.live.iter().any(|l| l.i == i && l.age < SAME && (l.at - at).length() < NEAR);
+        if !at.is_finite() || new < INAUDIBLE || twin {
             self.stats.left_out += 1;
             return;
         }

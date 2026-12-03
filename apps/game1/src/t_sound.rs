@@ -9,7 +9,8 @@
 //              more voices than allowed, the own shot above every other voice, and without the bound it would clip
 //   places     from the left louder on the left, the mirror image on the right, far quieter than near, own in the middle
 //   muted      volume 0, effects 0, menu 0, no output: zeros, and no voice started; turned down while something plays
-//   device     a mixer that refuses: a few tries a minute, nothing sounds late
+//   device     a mixer that refuses: a few tries a minute, nothing sounds late; one that stands and moves again: not all at
+//              once
 //   replay     a client whose server disagrees with it all the time while it fires: every shot is heard once
 //   feet       steps by speed: running, walking and crouching (silent), standing
 
@@ -51,6 +52,7 @@ pub fn run(c: &mut Ctx) {
     places(c);
     muted(c);
     device(c);
+    stands(c);
     replay(c);
     feet(c);
 }
@@ -201,6 +203,18 @@ fn places(c: &mut Ctx) {
         let own = heard(q, None);
         c.check(own.0 == own.1 && own.0 > 0.0, || format!("{} at the own ear: {:.4} {:.4}", name, own.0, own.1));
     }
+    // the pellets of one shot: one impact, one hit marker; two shots at two places are two
+    let mut p = Player::new();
+    let mut mix = MixTest::new();
+    for k in 0..8 {
+        p.play(Cue::Impact, Some(Vec3::new(0.1 * k as f64, 1.0, -8.0)));
+        p.play(Cue::Hit, None);
+    }
+    p.update(DT, &Fight::new(0).view, Some(&mut mix));
+    c.check(mix.voices() == 2 && p.stats.left_out == 14, || format!("eight pellets: {} voices", mix.voices()));
+    p.play(Cue::Impact, Some(Vec3::new(6.0, 1.0, -8.0)));
+    p.update(DT, &Fight::new(0).view, Some(&mut mix));
+    c.check(mix.voices() == 3, || format!("an impact elsewhere: {} voices", mix.voices()));
     // nobody hears a step from 25 m, and no voice is spent on it
     let mut p = Player::new();
     let mut mix = MixTest::new();
@@ -297,6 +311,51 @@ fn device(c: &mut Ctx) {
     c.check(peak(&out) == 0.0 && p.stats.own == 0, || format!("sounds of two seconds ago: {} in the mix, {} voices", peak(&out), p.stats.own));
 }
 
+// what these tests know of how a state packs its weapon
+/// a standing state after `n` shots, fired in this tick or not
+fn shot_state(fired: bool, n: u32) -> MoveState {
+    MoveState { flags: if fired { F_FIRED } else { 0 }, gun: gun(20 - n, 0, 0, n), ..MoveState::at(Vec3::ZERO) }
+}
+
+/// the state reloads
+fn reload_state(s: MoveState) -> MoveState {
+    MoveState { gun: gun(0, 0, 50, 0), ..s }
+}
+
+/// the weapon's pause `ticks` longer, if it has one now, rounds enough and is not reloading -> its counter of shots
+fn nudge(s: &mut MoveState, ticks: u32) -> Option<u32> {
+    let (ammo, cool, reload, n) = (s.gun & 0xff, (s.gun >> 8) & 0xff, (s.gun >> 16) & 0xff, s.gun >> 24);
+    if reload > 0 || ammo <= 2 || cool == 0 {
+        return None;
+    }
+    s.gun = gun(ammo, cool + ticks, reload, n);
+    Some(n)
+}
+
+/// a device that stands for three seconds in the middle of a fight and moves again
+fn stands(c: &mut Ctx) {
+    let mut p = Player::new();
+    p.vol = crate::sound::Volumes { all: 100, effects: 100, menu: 100 };
+    p.keep = true;
+    let mut mix = MixTest::new();
+    let mut f = Fight::new(16);
+    f.scale = 0.25;
+    let (mut top, mut back) = (0.0f32, None);
+    for k in 0..10 * 60 {
+        f.frame(&mut p);
+        p.update(DT, &f.view, Some(&mut mix));
+        if (180..360).contains(&k) {
+            continue;
+        }
+        let x = peak(&mix.render(800));
+        top = top.max(x);
+        if k >= 360 && x > 0.02 && back.is_none() {
+            back = Some(k - 360);
+        }
+    }
+    c.check(top < CEILING as f32 + 0.002 && back.is_some_and(|b| b <= 75), || format!("a device that stood for 3 s: the loudest sample {}, sound again after {:?} frames", top, back));
+}
+
 /// the own shots among what was heard
 fn own_shots(v: &[Heard]) -> usize {
     v.iter().filter(|h| matches!(h.cue, Cue::Shot(_)) && h.at.is_none()).count()
@@ -305,10 +364,9 @@ fn own_shots(v: &[Heard]) -> usize {
 fn replay(c: &mut Ctx) {
     // by hand: the ears hear a shot by its number
     let mut e = Ears::default();
-    let state = |fired: bool, n: u32| MoveState { flags: if fired { F_FIRED } else { 0 }, gun: gun(20 - n, 0, 0, n), ..MoveState::at(Vec3::ZERO) };
     let feed = |e: &mut Ears, v: &[(bool, u32)]| {
         for (f, n) in v {
-            e.own_tick(&state(*f, *n));
+            e.own_tick(&shot_state(*f, *n));
         }
         let k = own_shots(&e.cues);
         e.cues.clear();
@@ -356,13 +414,12 @@ fn replay(c: &mut Ctx) {
         if k > 60 && k < frames + 40 && rng.f() < 0.08 {
             if let Conn::Local(l) = &mut p.conn {
                 if let Some(f) = l.room_match_mut().and_then(|m| m.figures_mut().values_mut().next()) {
-                    let g = f.state.gun;
-                    let (ammo, cool, reload, n) = (g & 0xff, (g >> 8) & 0xff, (g >> 16) & 0xff, g >> 24);
                     // (each shot at most once: it comes 1 to 3 ticks later than the client thought)
-                    if reload == 0 && ammo > 2 && cool > 0 && n != nudged {
-                        nudged = n;
-                        f.state.gun = gun(ammo, cool + 1 + (rng.below(3) as u32), reload, n);
-                        nudges += 1;
+                    if f.state.shots() as u32 != nudged {
+                        if let Some(n) = nudge(&mut f.state, 1 + rng.below(3) as u32) {
+                            nudged = n;
+                            nudges += 1;
+                        }
                     }
                 }
             }
@@ -434,7 +491,7 @@ fn feet(c: &mut Ctx) {
     c.check(e.cues.is_empty(), || format!("another figure walking: {:?}", e.cues));
     let air = |vy: i32| MoveState { vel: [0, vy * 1024, 0], flags: 0, ..fast };
     let stand = MoveState { vel: [0; 3], flags: 2, ..fast };
-    let empty = MoveState { gun: gun(0, 0, 50, 0), ..stand };
+    let empty = reload_state(stand);
     for s in [stand, air(6), air(-6), stand, empty, stand, stand.killed(), stand] {
         e.other(3, &s, Vec3::ZERO, 0.0);
     }

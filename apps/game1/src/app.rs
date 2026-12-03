@@ -91,6 +91,8 @@ pub struct Game1 {
     pace: Pace,
     /// the menu shown last (0 none, 1 start, 2 pause, 3 settings): one that opens takes the focus
     shown: u8,
+    /// the frames drawn a second, counted twice a second: since when, from which frame, the number
+    rate: (u64, u64, f64),
 }
 
 impl Game1 {
@@ -135,6 +137,7 @@ impl Game1 {
             menu: Menu::default(),
             pace: Pace::default(),
             shown: 0,
+            rate: (0, 0, 0.0),
         };
         g.apply();
         g
@@ -526,6 +529,10 @@ impl App for Game1 {
             self.ver = self.ver.wrapping_add(1);
         }
         self.apply();
+        let drawn = self.view.borrow().stats.frames;
+        if now_us >= self.rate.0 + 500_000 {
+            self.rate = (now_us, drawn, drawn.saturating_sub(self.rate.1) as f64 * 1e6 / now_us.saturating_sub(self.rate.0).max(1) as f64);
+        }
         ui.next_rect_px(0, 0, w, h);
         ui.next_flags(HB_KEYS);
         ui.canvas_label("Spiel");

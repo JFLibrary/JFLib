@@ -56,9 +56,10 @@ pub const APP_VERSION: &str = rt::app_version!();
 
 static CMDS: [Command; 1] = [Command::new(app::CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
+// (dark always: the menus lie on dark plates over the view; with the system's light theme their texts were black on them)
 const DESC: AppDesc = AppDesc {
     title: game1_core::rules::GAME_NAME,
-    flags: AF_RESIZABLE | AF_GPU_3D,
+    flags: AF_RESIZABLE | AF_GPU_3D | AF_DARK,
     w: 1280,
     h: 720,
     min_w: 480,

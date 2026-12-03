@@ -1,10 +1,11 @@
 // ears -- what a client hears: the cues (sound.rs) of what play.rs sees, collected per frame in `cues`
 //
 //   own_tick(state)      once for every tick the client stepped anew, with the predicted state after it: the own shot at
-//                        once, reloading, the trigger without a round, jump, landing, steps, the end and the return
+//                        once, reloading, another weapon, the trigger without a round, jump, landing, steps, the end and
+//                        the return
 //   other(id, state, ..) once a frame for every other figure with its state as the frame shows it: steps, jump, landing,
 //                        reloading and the return, at its place (its shots, its end come with their effects: play.rs)
-//   own(cue), at(cue, place)   everything else: the hit marker, being hurt, impacts, explosions, a switched weapon
+//   own(cue), at(cue, place)   everything else: the hit marker, being hurt, impacts, explosions
 //
 // A correction never repeats a sound.  The client replays ticks inside NetClient, and own_tick sees only ticks stepped
 // anew, so a replay is silent by itself.  But a correction can move a shot from a tick already heard into one still to
@@ -120,8 +121,11 @@ impl Ears {
         if s.flags & F_LANDED != 0 && fall > FALL && due(&mut self.land) {
             self.hear(Cue::Land, None, land_volume(fall));
         }
-        let (now, was) = (s.reload() > 0, p.reload() > 0);
-        if now != was && !p.dead() && due(&mut self.reload) {
+        // (a switch gives a reload up: no end to hear)
+        let (now, was, switched) = (reloading(s), reloading(&p), weapon(s) != weapon(&p));
+        if switched && !p.dead() {
+            self.hear(Cue::Switch, None, 1.0);
+        } else if now != was && !p.dead() && due(&mut self.reload) {
             self.hear(if now { Cue::ReloadStart } else { Cue::ReloadEnd }, None, 1.0);
         }
         // the trigger pulled while there is nothing to fire
@@ -170,8 +174,8 @@ impl Ears {
         if !p.grounded() && s.grounded() && fall > FALL {
             self.hear(Cue::Land, Some(feet), land_volume(fall));
         }
-        if (s.reload() > 0) != (p.reload() > 0) {
-            self.at(if s.reload() > 0 { Cue::ReloadStart } else { Cue::ReloadEnd }, feet + Vec3::new(0.0, 1.2, 0.0));
+        if reloading(s) != reloading(&p) && weapon(s) == weapon(&p) {
+            self.at(if reloading(s) { Cue::ReloadStart } else { Cue::ReloadEnd }, feet + Vec3::new(0.0, 1.2, 0.0));
         }
     }
 
@@ -181,7 +185,12 @@ impl Ears {
     }
 }
 
-/// the weapon a state fires with (one weapon until the other three come: docs/GAME1.md, "Für Teil 2")
+/// the weapon a state holds (one weapon until the other three come: docs/GAME1.md, "Für Teil 2")
 pub fn weapon(_s: &MoveState) -> u8 {
     0
+}
+
+/// a state reloads
+pub fn reloading(s: &MoveState) -> bool {
+    s.reload() > 0
 }
