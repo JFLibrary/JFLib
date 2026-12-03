@@ -388,10 +388,11 @@ fn helpers(t: &mut T) {
 }
 
 /// the link a datagram came by (arrival_link): the interface it came in by when its source is on
-/// that link (overlapping IPv4 subnets told apart), this host's own address by the loopback, and
-/// without an index the subnet that holds the source
+/// that link (overlapping IPv4 subnets told apart), this host's own address by the loopback (and
+/// by no other interface outside the list), and without an index the subnet that holds the source
 fn arrival(t: &mut T) {
-    use netio::mdns::arrival_link;
+    // the loopback is index 1 here
+    let arrival_link = |ifs: &[Interface], from: &SocketAddr, index: Option<u32>| netio::mdns::arrival_link(ifs, from, index, &[1]);
     let mut a = iface([10, 0, 0, 5]);
     a.addrs.push((IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5]), 64));
     let mut b = iface([10, 0, 0, 9]);
@@ -412,7 +413,10 @@ fn arrival(t: &mut T) {
     // by the loopback (an interface not in the list): only this host's own addresses, for the
     // interface that has the address
     t.eq("arrival: by the loopback from this host's own address", arrival_link(&ifs, &v4([10, 0, 0, 9]), Some(1)), Some(IF + 1));
-    t.eq("arrival: by another interface from an address not this host's", arrival_link(&ifs, &from, Some(1)), None);
+    t.eq("arrival: by the loopback from an address not this host's", arrival_link(&ifs, &from, Some(1)), None);
+    // by an interface outside the list that is not the loopback (one that cannot multicast, a
+    // link not joined): dropped, even with this host's address as its source (forged)
+    t.eq("arrival: by another interface, not the loopback, from this host's own address", arrival_link(&ifs, &v4([10, 0, 0, 9]), Some(IF + 7)), None);
     let ll = |scope: u32| SocketAddr::with_scope(IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x33]), PORT, scope);
     t.eq("arrival: link-local by its scope on the interface it came in by", arrival_link(&ifs, &ll(IF), Some(IF)), Some(IF));
     t.eq("arrival: link-local of another scope is dropped", arrival_link(&ifs, &ll(IF + 1), Some(IF)), None);
@@ -794,6 +798,7 @@ fn live(t: &mut T) {
 fn live_arrival(t: &mut T, tag: u64) {
     use plat::net::{UdpSocket, MDNS_PORT, MDNS_V4, MDNS_V6};
     let ifs = netio::mdns::link_interfaces();
+    let loopback = netio::mdns::loopback_indices();
     for v6 in [false, true] {
         let fam = if v6 { "IPv6" } else { "IPv4" };
         let Some(i) = ifs.iter().find(|i| if v6 { i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))) } else { i.ipv4().is_some() }) else { continue };
@@ -825,7 +830,7 @@ fn live_arrival(t: &mut T, tag: u64) {
             }
         }
         t.check(&format!("live arrival {fam}: the query comes with its interface's index ({:?}, sent on {})", got.map(|g| g.1), i.index), got.is_some_and(|(_, x)| x == Some(i.index)));
-        t.check(&format!("live arrival {fam}: arrival_link takes it for that link"), got.is_some_and(|(from, x)| netio::mdns::arrival_link(&ifs, &from, x) == Some(i.index)));
+        t.check(&format!("live arrival {fam}: arrival_link takes it for that link"), got.is_some_and(|(from, x)| netio::mdns::arrival_link(&ifs, &from, x, &loopback) == Some(i.index)));
     }
 }
 

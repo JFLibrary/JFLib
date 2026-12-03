@@ -47438,7 +47438,9 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
   Found { name, instance, service, host, port, txt: [(key, value)], addrs, iface }
   link_interfaces() -> Vec<Interface>   the interfaces it works on: up, able to multicast,
                     not the loopback, with an address
-  arrival_link(ifaces, from, index) -> Option<u32>   the link a datagram came by (below)
+  loopback_indices() -> Vec<u32>   the loopback interfaces (this host's own datagrams)
+  arrival_link(ifaces, from, index, loopback) -> Option<u32>   the link a datagram came by
+                    (below)
   engine: the protocol without I/O (Engine, Out, Event, Service)
 
 The Responder and the Browser share port 5353 with the system's responder and other
@@ -47450,7 +47452,9 @@ addresses is no conflict.  The link a datagram came by is the interface it came 
 (plat::net::UdpSocket::recv_from_on: IP_PKTINFO and IPV6_PKTINFO through recvmsg, WSARecvMsg on
 Windows), and only when its source is on that interface's link (RFC 6762 11): two interfaces
 with overlapping IPv4 subnets are told apart.  This host's own datagrams to its own address come
-by the loopback; they count for the interface that has the source address.  Where the system
+by the loopback; they count for the interface that has the source address.  A datagram that came
+in by any other interface (one that cannot multicast, a link the sockets did not join) is
+dropped, even with this host's address as its source.  Where the system
 does not say, the link is the interface whose subnet holds the source (an IPv6 link-local
 source: its scope), and overlapping subnets cannot be told apart.
 
@@ -47482,13 +47486,18 @@ way, not yet here.
 - **`fn link_interfaces() -> Vec<Interface>`**
   the interfaces mDNS works on: up, multicast, not the loopback, with an address
 
-- **`fn arrival_link(ifaces: &[Interface], from: &SocketAddr, index: Option<u32>) -> Option<u32>`**
+- **`fn loopback_indices() -> Vec<u32>`**
+  the indices of this computer's loopback interfaces: the only interfaces besides the link
+  interfaces that arrival_link takes a datagram by (this host's own)
+
+- **`fn arrival_link(ifaces: &[Interface], from: &SocketAddr, index: Option<u32>, loopback: &[u32]) -> Option<u32>`**
   the link a datagram from `from` came by, given the interface it came in by (`index`, from
   plat::net::UdpSocket::recv_from_on; None where the system did not say): that interface when it
-  is one of `ifaces` and `from` is on its link; when it is another one (this host's own
-  datagrams to its own address come by the loopback) the interface that has `from` as an address;
-  without an index the interface whose link holds `from` (link_of).  None: from no link, dropped
-  (RFC 6762 11)
+  is one of `ifaces` and `from` is on its link; when it is one of the loopbacks (`loopback`,
+  loopback_indices: this host's own datagrams to its own address come by it) the interface that
+  has `from` as an address; any other interface (one that cannot multicast, a link not joined)
+  none, whatever the source says; without an index the interface whose link holds `from`
+  (link_of).  None: from no link, dropped (RFC 6762 11)
 
 - **`fn txt_entries(strings: &[Vec<u8>]) -> Vec<(String, Option<Vec<u8>>)>`**
   the TXT strings as (key, value): "key=value", "key" alone; empty strings and empty keys

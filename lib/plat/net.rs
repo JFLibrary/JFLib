@@ -720,9 +720,12 @@ mod sys {
         st(unsafe { setsockopt(s, level, name, v.as_ptr(), v.len() as i32) })
     }
 
-    /// the adapters that are up: IfIndex (Ipv6IfIndex when it has none), FriendlyName,
-    /// IfType 24 (software loopback), Flags 0x10 (IP_ADAPTER_NO_MULTICAST), the unicast
-    /// addresses with OnLinkPrefixLength
+    /// the adapters that are up: IfIndex (Ipv6IfIndex when it has none, IPv4 being off),
+    /// FriendlyName, IfType 24 (software loopback), Flags 0x10 (IP_ADAPTER_NO_MULTICAST), the
+    /// unicast addresses with OnLinkPrefixLength.  The stack of Vista and later gives an interface
+    /// one index for both families (its NET_IFINDEX; Get-NetIPInterface lists IPv4 and IPv6 under
+    /// one ifIndex), so where both are set they are the same, and the index IPV6_PKTINFO,
+    /// sin6_scope_id and IPV6_JOIN_GROUP use is this one
     pub fn interfaces() -> alloc::vec::Vec<super::Interface> {
         const P: usize = core::mem::size_of::<usize>();
         let mut out = alloc::vec::Vec::new();
