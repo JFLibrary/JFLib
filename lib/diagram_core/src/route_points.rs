@@ -721,7 +721,7 @@ impl ToWhole<'_> {
                 let gap = (edge(&self.bx, d ^ 1) - edge(&self.p.bx, d)) * sign(d);
                 return match d / 2 {
                     1 => self.middle(if d == upright && gap >= 2.0 * self.stub { d ^ 1 } else { d }),
-                    _ if beside => self.middle(if d == LEFT { DOWN } else { upright }),
+                    _ if beside => self.middle(if d == LEFT { DOWN } else if self.style.kind == Kind::Flowchart { upright ^ 1 } else { upright }),
                     _ => self.middle(upright ^ 1),
                 };
             }
