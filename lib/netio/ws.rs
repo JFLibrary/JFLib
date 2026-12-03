@@ -23,15 +23,16 @@
 //
 // permessage-deflate is off unless both sides turn it on (Deflate::enabled).  The client offers
 // it, the Acceptor takes the first offer it can meet; an unknown, repeated or invalid parameter
-// declines an offer (server) or fails the handshake (client).  Windows of 8 to 15 bits and
+// declines an offer (server) or fails the handshake (client), a header that is no extension
+// list is 400.  Windows of 8 to 15 bits and
 // context takeover are negotiated both ways: the encoder (compress::deflate::Encoder::
 // with_window) keeps to the window agreed, the inflater reads any.  RSV1 marks the first frame of
 // a compressed message (on any other frame, or without the extension: 1002); control frames go
 // uncompressed.  max_message counts the inflated bytes (inflating stops there: 1009), max_frame
-// and max_fragments the frames as they come, bytes_per_s also what a message grew by inflating
-// (1008); damaged DEFLATE data is 1007.  Memory per connection: the inflater (about 150 KB) from
-// the first compressed message received, the deflater (about 330 KB and the buffers of the
-// largest message so far) from the first one sent.
+// and max_fragments the frames as they come, bytes_per_s also what each frame grew by when
+// inflated, as it comes (1008); damaged DEFLATE data is 1007.  Memory per connection: the
+// inflater (about 150 KB) from the first compressed message received, the deflater (about 330 KB
+// and buffers that grow with the largest message sent) from the first one sent.
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -113,7 +114,8 @@ pub struct Limits {
     /// messages (and control frames) a second from the peer, on average; bursts of two seconds
     pub messages_per_s: u32,
     /// bytes a second from the peer, on average; bursts of two seconds (with permessage-deflate
-    /// also what its compressed messages grew by inflating)
+    /// also what each compressed frame grew by when inflated, as it comes; that may go past the
+    /// level while the bucket is at least half full, a debt the rate pays off)
     pub bytes_per_s: u32,
     /// nothing received for this long ends the connection (1001)
     pub idle_ms: u32,
@@ -281,10 +283,10 @@ pub fn encode_frame(out: &mut Vec<u8>, op: u8, fin: bool, payload: &[u8], mask: 
 }
 
 /// the frames of untrusted bytes: feed what arrives, take events until next() says it needs
-/// more.  Memory stays below one frame (max_frame) plus one feed (64 KiB) plus one message
-/// (max_message), with permessage-deflate plus the inflater (about 150 KB, from the first
-/// compressed message on); a feed beyond that, or anything malformed, is an error with the
-/// close code
+/// more.  Memory stays below two frames (max_frame: the one buffered and its payload's copy)
+/// plus one feed (64 KiB) plus one message (max_message), with permessage-deflate plus the
+/// inflater (about 150 KB, from the first compressed message on); a feed beyond that, or
+/// anything malformed, is an error with the close code
 pub struct Decoder {
     role: Role,
     lim: Limits,
@@ -299,7 +301,7 @@ pub struct Decoder {
     done: bool,
     // permessage-deflate (None: RSV1 is a protocol error)
     pmd: Option<Inflater>,
-    // what compressed messages grew by inflating, not taken yet (take_inflated)
+    // what inflating grew compressed frames by, not taken yet (take_inflated)
     grown: u64,
 }
 
@@ -309,10 +311,11 @@ struct Inflater {
     reset: bool,
     // made at the first compressed message
     dec: Option<deflate::Decoder>,
-    // a final block came (RFC 7692 7.2.3.4): the rest of the message is not inflated
+    // the data so far ended right after a final block (RFC 7692 7.2.3.4)
     ended: bool,
-    // the compressed bytes of the message so far
+    // the compressed bytes of the message so far, and what its growth was counted at
     wire: usize,
+    counted: usize,
 }
 
 impl Decoder {
@@ -327,12 +330,13 @@ impl Decoder {
     /// 1007
     pub fn with_deflate(role: Role, lim: Limits, p: DeflateParams) -> Decoder {
         let mut d = Decoder::new(role, lim);
-        d.pmd = Some(Inflater { reset: p.peer_no_context_takeover, dec: None, ended: false, wire: 0 });
+        d.pmd = Some(Inflater { reset: p.peer_no_context_takeover, dec: None, ended: false, wire: 0, counted: 0 });
         d
     }
 
-    /// the bytes the compressed messages returned so far grew by when inflated (their inflated
-    /// size less their compressed size), counted once: since the last call
+    /// the bytes compressed messages grew by when inflated (their inflated size less their
+    /// compressed size), frame by frame as they come -- also of a message not complete yet or
+    /// one that failed: the work is done -- counted once, since the last call
     pub fn take_inflated(&mut self) -> u64 {
         core::mem::take(&mut self.grown)
     }
@@ -514,30 +518,32 @@ impl Decoder {
 
     // a frame of a compressed message through the inflater into msg; the last one with the
     // empty stored block put back (RFC 7692 7.2.2), after which the inflater must be between
-    // two blocks (or past a final one)
+    // two blocks.  After a final block (7.2.3.4) the data goes on as a new stream that may reach
+    // back into the window; a message that ends right after a final block needs no empty block
     fn inflate(&mut self, data: &[u8], fin: bool) -> Result<(), u16> {
         let max = self.lim.max_message;
         let Some(inf) = self.pmd.as_mut() else { return Err(CLOSE_PROTOCOL) };
         inf.wire = inf.wire.saturating_add(data.len());
         let d = inf.dec.get_or_insert_with(deflate::Decoder::new);
-        if !inf.ended {
-            inf.ended = pump(d, data, &mut self.msg, max)?;
-            if fin && !inf.ended {
-                inf.ended = pump(d, &TAIL, &mut self.msg, max)?;
-                if !inf.ended && !d.between_blocks() {
-                    return Err(CLOSE_BAD_DATA); // the message ends inside a block
-                }
-            }
+        if !data.is_empty() {
+            inf.ended = streams(d, data, &mut self.msg, max)?;
+        }
+        if fin && !inf.ended && !streams(d, &TAIL, &mut self.msg, max)? && !d.between_blocks() {
+            return Err(CLOSE_BAD_DATA); // the message ends inside a block
+        }
+        // the growth so far, frame by frame (bytes_per_s takes it as it comes)
+        let growth = self.msg.len().saturating_sub(inf.wire);
+        if growth > inf.counted {
+            self.grown = self.grown.saturating_add((growth - inf.counted) as u64);
+            inf.counted = growth;
         }
         if fin {
-            self.grown = self.grown.saturating_add(self.msg.len().saturating_sub(inf.wire) as u64);
             inf.wire = 0;
+            inf.counted = 0;
+            inf.ended = false;
             if inf.reset {
                 d.reset();
-            } else if inf.ended {
-                d.restart(); // a new stream that may reach back into the old one's window
             }
-            inf.ended = false;
         }
         Ok(())
     }
@@ -551,13 +557,32 @@ impl Decoder {
     }
 }
 
-// inflate `input` into msg, at most `max` bytes in all -> whether a final block ended the
-// stream (input after it is not taken)
-fn pump(d: &mut deflate::Decoder, mut input: &[u8], msg: &mut Vec<u8>, max: usize) -> Result<bool, u16> {
+// inflate `input` into msg, at most `max` bytes in all; after a final block a new stream that
+// keeps the window -> whether a final block ended the input
+fn streams(d: &mut deflate::Decoder, mut input: &[u8], msg: &mut Vec<u8>, max: usize) -> Result<bool, u16> {
+    loop {
+        match pump(d, input, msg, max)? {
+            None => return Ok(false),
+            Some(rest) => {
+                d.restart();
+                if rest.is_empty() {
+                    return Ok(true);
+                }
+                input = rest;
+            }
+        }
+    }
+}
+
+// inflate `input` into msg, at most `max` bytes in all -> None when all of it was taken,
+// Some(the input after it) when a final block ended the stream
+fn pump<'a>(d: &mut deflate::Decoder, mut input: &'a [u8], msg: &mut Vec<u8>, max: usize) -> Result<Option<&'a [u8]>, u16> {
+    // the room offered (zeroed first): in step with the input, twice as much each time it fills
+    let mut chunk = input.len().saturating_mul(4).clamp(256, 16 * 1024);
     loop {
         let len = msg.len();
         // one byte past max tells a message that is too big
-        let room = (max - len).min(16 * 1024) + 1;
+        let room = (max - len).min(chunk) + 1;
         msg.resize(len + room, 0);
         let step = d.decode(input, &mut msg[len..]);
         let Ok(s) = step else {
@@ -570,40 +595,57 @@ fn pump(d: &mut deflate::Decoder, mut input: &[u8], msg: &mut Vec<u8>, max: usiz
         }
         input = &input[s.read..];
         match s.status {
-            Status::Input => return Ok(false),
-            Status::End => return Ok(true),
-            Status::Output => {}
+            Status::Input => return Ok(None),
+            Status::End => return Ok(Some(input)),
+            Status::Output => chunk = chunk.saturating_mul(2).min(256 * 1024),
         }
     }
 }
 
 // ------------------------------------------------------------------ rate buckets
 
-/// a token bucket: `rate` a second, at most two seconds' worth saved up
+/// a token bucket: `rate` a second, at most two seconds' worth saved up; owe() may leave a debt
 #[derive(Clone, Copy)]
 struct Bucket {
-    rate: u64,
-    // tokens in millionths
-    level: u64,
+    rate: i64,
+    // tokens in millionths (below 0: a debt)
+    level: i64,
     last_us: u64,
 }
 
 impl Bucket {
     fn new(rate: u32, now: u64) -> Bucket {
-        let rate = rate.max(1) as u64;
+        let rate = rate.max(1) as i64;
         Bucket { rate, level: rate * 2 * 1_000_000, last_us: now }
     }
 
-    fn take(&mut self, n: u64, now: u64) -> bool {
+    // the level now, refilled; (the cap, what n takes)
+    fn fill(&mut self, n: u64, now: u64) -> (i64, i64) {
         let cap = self.rate * 2 * 1_000_000;
-        let dt = now.saturating_sub(self.last_us);
+        let dt = now.saturating_sub(self.last_us).min(i64::MAX as u64) as i64;
         self.last_us = now;
         self.level = self.level.saturating_add(dt.saturating_mul(self.rate)).min(cap);
-        let need = n.saturating_mul(1_000_000);
+        (cap, (n.min(i64::MAX as u64) as i64).saturating_mul(1_000_000))
+    }
+
+    /// n tokens if they are there
+    fn take(&mut self, n: u64, now: u64) -> bool {
+        let (_, need) = self.fill(n, now);
         if self.level < need {
             return false;
         }
         self.level -= need;
+        true
+    }
+
+    /// n tokens, past the level while the bucket is at least half full: a debt the rate pays
+    /// off (what inflating a frame grew by, which may be more than the bucket holds)
+    fn owe(&mut self, n: u64, now: u64) -> bool {
+        let (cap, need) = self.fill(n, now);
+        if self.level < need && self.level < cap / 2 {
+            return false;
+        }
+        self.level = self.level.saturating_sub(need);
         true
     }
 }
@@ -796,8 +838,16 @@ impl WebSocket {
             }
             let now = plat::time_us();
             let next = rd.dec.next();
+            if let Err(code) = next {
+                return Err(self.fail(&mut rd, code));
+            }
+            // what compressed frames grew by counts against bytes_per_s too, frame by frame
+            let grown = rd.dec.take_inflated();
+            if grown > 0 && !rd.bytes.owe(grown, now) {
+                return Err(self.fail(&mut rd, CLOSE_POLICY));
+            }
             match next {
-                Err(code) => return Err(self.fail(&mut rd, code)),
+                Err(_) => {}
                 Ok(Some(frame)) => {
                     if !rd.msgs.take(1, now) {
                         return Err(self.fail(&mut rd, CLOSE_POLICY));
@@ -822,14 +872,7 @@ impl WebSocket {
                             rd.end = Some(e.clone());
                             return Err(e);
                         }
-                        Frame::Message(m) => {
-                            // what a compressed message grew by counts against bytes_per_s too
-                            let grown = rd.dec.take_inflated();
-                            if grown > 0 && !rd.bytes.take(grown, now) {
-                                return Err(self.fail(&mut rd, CLOSE_POLICY));
-                            }
-                            return Ok(Some(m));
-                        }
+                        Frame::Message(m) => return Ok(Some(m)),
                     }
                     continue;
                 }
@@ -1084,8 +1127,9 @@ impl Drop for WebSocket {
 /// permessage-deflate (RFC 7692): messages compressed with DEFLATE.  Off unless `enabled`; a
 /// client offers it with these settings (ClientConfig::deflate), an Acceptor takes the first
 /// offer it can meet (Acceptor::deflate).  Memory per connection while it is on: the inflater
-/// (about 150 KB) from the first compressed message received, the deflater (about 330 KB, and
-/// up to 550 KB more for the largest message so far) from the first one sent
+/// (about 150 KB) from the first compressed message received, the deflater from the first one
+/// sent: about 330 KB, and buffers that grow with the largest message (its input in pieces of
+/// up to 288 KiB, the output of a piece, the compressed message and its frames)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Deflate {
     /// offer it (client) or accept offers (server); false: neither, the default
@@ -1157,17 +1201,22 @@ impl Deflate {
     }
 
     /// (server) the first permessage-deflate offer in a request's Sec-WebSocket-Extensions
-    /// values (several offers, several header lines) that this side takes -> what was agreed
-    /// and the value of the answer's header.  None when it is off or nothing was offered; an
-    /// offer with an unknown, repeated or invalid parameter is declined, a malformed header
-    /// line skipped (RFC 7692 5, 7.1).  Every valid offer is met: the window the client allows
-    /// this side, its server_no_context_takeover, and this side's own settings
-    pub fn accept(&self, values: &[&str]) -> Option<(DeflateParams, String)> {
-        if !self.enabled {
-            return None;
-        }
+    /// values (several offers, several header lines) that this side takes -> Ok(what was agreed
+    /// and the value of the answer's header), Ok(None) when it is off or nothing it can meet
+    /// was offered, Err when a header line is not a valid extension list (RFC 6455 9.1: the
+    /// handshake fails, also while this is off).  An offer with an unknown, repeated or invalid
+    /// parameter is declined and the next one looked at (RFC 7692 5, 7.1).  Every valid offer
+    /// is met: the window the client allows this side, its server_no_context_takeover, and this
+    /// side's own settings
+    pub fn accept(&self, values: &[&str]) -> Result<Option<(DeflateParams, String)>, String> {
+        let mut lists = Vec::new();
         for v in values {
-            let Some(elems) = parse_extensions(v) else { continue };
+            lists.push(parse_extensions(v).ok_or_else(|| String::from("malformed Sec-WebSocket-Extensions"))?);
+        }
+        if !self.enabled {
+            return Ok(None);
+        }
+        for elems in lists {
             for (name, params) in elems {
                 if !name.eq_ignore_ascii_case("permessage-deflate") {
                     continue;
@@ -1195,21 +1244,21 @@ impl Deflate {
                         s.push_str(&format!("; client_max_window_bits={}", rx));
                     }
                 }
-                return Some((DeflateParams { window_bits: tx, no_context_takeover: tx_reset, peer_window_bits: rx, peer_no_context_takeover: rx_reset }, s));
+                return Ok(Some((DeflateParams { window_bits: tx, no_context_takeover: tx_reset, peer_window_bits: rx, peer_no_context_takeover: rx_reset }, s)));
             }
         }
-        None
+        Ok(None)
     }
 
-    /// (client) the server's answer to offer(): its Sec-WebSocket-Extensions values joined
-    /// with commas -> Ok(None) without an extension, Ok(what was agreed), or why the connection
-    /// fails (RFC 7692 7.1): an extension that was not offered (any while this is off), more
+    /// (client) the server's answer to offer(), when it has Sec-WebSocket-Extensions at all:
+    /// its values joined with commas -> what was agreed, or why the connection fails (RFC 7692
+    /// 7.1): an empty list, an extension that was not offered (any while this is off), more
     /// than one, an unknown, repeated or invalid parameter, a window larger than offered, a
     /// server_no_context_takeover that was asked for and is missing
-    pub fn agreed(&self, answer: &str) -> Result<Option<DeflateParams>, String> {
+    pub fn agreed(&self, answer: &str) -> Result<DeflateParams, String> {
         let elems = parse_extensions(answer).ok_or_else(|| String::from("malformed Sec-WebSocket-Extensions"))?;
         let (name, params) = match &elems[..] {
-            [] => return Ok(None),
+            [] => return Err(String::from("an empty Sec-WebSocket-Extensions")),
             [one] => one,
             _ => return Err(String::from("more than one extension")),
         };
@@ -1230,7 +1279,7 @@ impl Deflate {
             Some(Some(b)) => b,
             _ => w,
         };
-        Ok(Some(DeflateParams { window_bits: tx, no_context_takeover: a.cnct || self.no_context_takeover, peer_window_bits: a.smwb.unwrap_or(15), peer_no_context_takeover: a.snct }))
+        Ok(DeflateParams { window_bits: tx, no_context_takeover: a.cnct || self.no_context_takeover, peer_window_bits: a.smwb.unwrap_or(15), peer_no_context_takeover: a.snct })
     }
 }
 
@@ -1409,7 +1458,8 @@ impl Acceptor {
 
     /// answer an upgrade request: 101 with `on_open` running on a thread of the server's own
     /// once the answer is out (the connection ends when it returns), or 400 (not a WebSocket
-    /// request), 403 (an origin not on the list), 426 (another version) or 503 (max_connections)
+    /// request, a malformed Sec-WebSocket-Extensions), 403 (an origin not on the list), 426
+    /// (another version) or 503 (max_connections)
     pub fn accept(&self, req: &Request, on_open: impl FnOnce(WebSocket) + Send + 'static) -> Response {
         let h = &req.headers;
         if req.method != "GET" || !h.has_token("upgrade", "websocket") || !h.has_token("connection", "upgrade") {
@@ -1427,6 +1477,10 @@ impl Acceptor {
         if !self.origins.is_empty() && !h.get("origin").is_some_and(|o| self.origins.iter().any(|a| a.eq_ignore_ascii_case(o.trim()))) {
             return Response::text(403, "origin not allowed");
         }
+        let ext: Vec<&str> = h.0.iter().filter(|(k, _)| k.eq_ignore_ascii_case("sec-websocket-extensions")).map(|(_, v)| v.as_str()).collect();
+        let Ok(pmd) = self.deflate.accept(&ext) else {
+            return Response::text(400, "malformed Sec-WebSocket-Extensions");
+        };
         // a slot first: a burst of requests cannot pass the limit between check and count
         if self.live.fetch_add(1, Ordering::AcqRel) >= self.lim.max_connections {
             self.live.fetch_sub(1, Ordering::AcqRel);
@@ -1435,8 +1489,6 @@ impl Acceptor {
         let slot = Slot(self.live.clone());
         let offered: Vec<&str> = h.0.iter().filter(|(k, _)| k.eq_ignore_ascii_case("sec-websocket-protocol")).flat_map(|(_, v)| v.split(',')).map(str::trim).collect();
         let protocol = self.protocols.iter().find(|p| offered.contains(&p.as_str())).cloned();
-        let ext: Vec<&str> = h.0.iter().filter(|(k, _)| k.eq_ignore_ascii_case("sec-websocket-extensions")).map(|(_, v)| v.as_str()).collect();
-        let pmd = self.deflate.accept(&ext);
         let mut r = Response::new(101);
         r.headers.set("Upgrade", "websocket");
         r.headers.set("Connection", "Upgrade");
@@ -1507,9 +1559,14 @@ pub fn parse_url(url: &str) -> Option<Url> {
 }
 
 /// connect to a WebSocket server: TCP (and TLS for wss:// through `cfg.connector`), the upgrade
-/// request, the server's 101 with the right Sec-WebSocket-Accept, all within handshake_ms
+/// request, the server's 101 with the right Sec-WebSocket-Accept, all within handshake_ms.
+/// Sec-WebSocket-Extensions is cfg.deflate's: in cfg.headers it is refused (Handshake) before
+/// anything is sent
 pub fn connect(url: &str, cfg: &ClientConfig) -> Result<WebSocket, WsError> {
     let u = parse_url(url).ok_or_else(|| WsError::Url(String::from(url)))?;
+    if cfg.headers.0.iter().any(|(k, _)| k.eq_ignore_ascii_case("sec-websocket-extensions")) {
+        return Err(WsError::Handshake(String::from("Sec-WebSocket-Extensions comes from ClientConfig::deflate, not ClientConfig::headers")));
+    }
     let lim = cfg.limits;
     let t0 = plat::time_us();
     let addrs = crate::dns::resolve(&u.host, u.port)?;
@@ -1578,9 +1635,14 @@ pub fn connect(url: &str, cfg: &ClientConfig) -> Result<WebSocket, WsError> {
     if headers.get("sec-websocket-accept").map(str::trim) != Some(accept_key(&key).as_str()) {
         return Err(WsError::Handshake(String::from("wrong Sec-WebSocket-Accept")));
     }
+    // (no field: no extension; a field, even an empty one, must be what was offered)
     let ext: Vec<&str> = headers.0.iter().filter(|(k, _)| k.eq_ignore_ascii_case("sec-websocket-extensions")).map(|(_, v)| v.as_str()).collect();
-    let agreed = cfg.deflate.agreed(&ext.join(",")).map_err(WsError::Handshake)?;
-    let pmd = agreed.map(|agreed| Pmd { agreed, level: cfg.deflate.level, threshold: cfg.deflate.threshold });
+    let pmd = if ext.is_empty() {
+        None
+    } else {
+        let agreed = cfg.deflate.agreed(&ext.join(",")).map_err(WsError::Handshake)?;
+        Some(Pmd { agreed, level: cfg.deflate.level, threshold: cfg.deflate.threshold })
+    };
     let protocol = headers.get("sec-websocket-protocol").map(|p| String::from(p.trim()));
     if let Some(p) = &protocol {
         if !cfg.protocols.iter().any(|o| o == p) {

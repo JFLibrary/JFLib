@@ -50,7 +50,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
 | mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
 | WebSocket against Node's ws and Python's websockets (2026-12-03) | 34 pairs of settings, 68 checks | 68 | 0 | 0 | 3 s |
-| Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 12 + 14 min |
+| Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 10 + 13 min |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -702,9 +702,14 @@ Each pair checks that every message comes back (text with umlauts, empty message
 of zeros, a match 23 KB back, frames of 7 and 1000 bytes, 50 similar JSON messages through the
 shared window, noise repeated in the next message 3000, 600 and 200 bytes back), and that both
 ends saw the same agreement: nettest prints what netio agreed on, the peer what the server
-answered in Sec-WebSocket-Extensions, and netio stayed within what each side asked for.
+answered in Sec-WebSocket-Extensions, netio stayed within what each side asked for, and the
+extension was agreed exactly when both sides had it on (a quiet fall back to uncompressed echoes
+fails). Autobahn's verdicts: a case fails when its behaviour or its close is FAILED, UNCLEAN or
+FAILED BY CLIENT (NON-STRICT, WRONG CODE and INFORMATIONAL do not); each report must hold all 517
+cases (its index lists only the cases that were recorded), and both reports the same ones.
 
-Results here (2026-12-03, Linux x86-64): Node and Python 68 of 68. Autobahn: 517 cases against
+Results here (2026-12-03, Linux x86-64; again after CodeRabbit's review of PR #67, with the stricter
+checks above): Node and Python 68 of 68. Autobahn: 517 cases against
 netio's server and 517 against its client, none failed; on each side 510 OK, 3 informational
 (7.1.6, a 256 KiB message, the close and a ping after it; 7.13.1 and 7.13.2, close codes 5000
 and 65535, which netio refuses with 1002) and 4 non-strict (below). Cases 12 and 13 (216 on each side) all negotiated

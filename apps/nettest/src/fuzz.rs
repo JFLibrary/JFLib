@@ -60,10 +60,10 @@ fn pmd_corpus(rng: &mut Rng) -> Vec<(netio::ws::DeflateParams, Vec<u8>, Vec<u8>)
     use crate::pmd::{frames, params, Pmc};
     use netio::ws;
     let mut v = Vec::new();
-    for i in 0..96 {
-        let bits = [8u8, 9, 12, 15][i % 4];
-        let reset = i / 4 % 2 == 1;
-        let level = [0, 1, 6, 9][i / 8 % 4];
+    for i in 0..128 {
+        let bits = 8 + (i % 8) as u8;
+        let reset = i / 8 % 2 == 1;
+        let level = [0, 1, 6, 9][i / 16 % 4];
         let mut p = Pmc::new(level, bits, reset);
         let (mut srv, mut cli) = (Vec::new(), Vec::new());
         for _ in 0..1 + rng.below(6) {
@@ -149,7 +149,6 @@ fn ws_decoder(c: &mut Ctx, rng: &mut Rng) -> u64 {
             if dec.buffered() > bound {
                 over += 1;
             }
-            grown += dec.take_inflated();
             loop {
                 match dec.next() {
                     Ok(Some(Frame::Message(m))) => {
@@ -177,6 +176,8 @@ fn ws_decoder(c: &mut Ctx, rng: &mut Rng) -> u64 {
                 }
             }
         }
+        // (taken once at the end: what the frames grew by, also those of a message that failed)
+        grown += dec.take_inflated();
         cases += 1;
     }
     c.check(over == 0, || format!("ws decoder: {} cases over a limit or with an unknown close code", over));

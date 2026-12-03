@@ -45,17 +45,21 @@ fn wide() -> Limits {
 pub fn parse_spec(spec: &str) -> Option<Deflate> {
     let mut d = Deflate::on();
     for part in spec.split(',').map(str::trim).filter(|p| !p.is_empty()) {
-        let (k, v) = part.split_once('=').unwrap_or((part, ""));
-        let n = || v.parse::<usize>().ok();
-        match k {
-            "on" => {}
-            "off" => d.enabled = false,
-            "level" => d.level = n()?.min(9) as u8,
-            "window" => d.window_bits = n()?.clamp(8, 15) as u8,
-            "peer_window" => d.peer_window_bits = n()?.clamp(8, 15) as u8,
-            "threshold" => d.threshold = n()?,
-            "nct" => d.no_context_takeover = true,
-            "peer_nct" => d.peer_no_context_takeover = true,
+        // (a flag takes no value: "nct=false" is refused, not taken as nct)
+        let (k, v) = match part.split_once('=') {
+            Some((k, v)) => (k, Some(v)),
+            None => (part, None),
+        };
+        let n = || v.and_then(|v| v.parse::<usize>().ok());
+        match (k, v) {
+            ("on", None) => {}
+            ("off", None) => d.enabled = false,
+            ("nct", None) => d.no_context_takeover = true,
+            ("peer_nct", None) => d.peer_no_context_takeover = true,
+            ("level", Some(_)) => d.level = n()?.min(9) as u8,
+            ("window", Some(_)) => d.window_bits = n()?.clamp(8, 15) as u8,
+            ("peer_window", Some(_)) => d.peer_window_bits = n()?.clamp(8, 15) as u8,
+            ("threshold", Some(_)) => d.threshold = n()?,
             _ => return None,
         }
     }
@@ -226,7 +230,13 @@ pub fn autobahn(base: &str, agent: &str, d: Deflate) -> i32 {
     let cfg = ClientConfig { limits: wide(), deflate: d, ..ClientConfig::default() };
     // (the count comes as a text message the client echoes before the server closes)
     let count = match autobahn_conn(&format!("{}/getCaseCount", base), &cfg) {
-        Ok(t) => t.first().and_then(|s| s.trim().parse::<usize>().ok()).unwrap_or(0),
+        Ok(t) => match t.first().and_then(|s| s.trim().parse::<usize>().ok()).filter(|&n| n > 0) {
+            Some(n) => n,
+            None => {
+                out(&format!("FAIL getCaseCount: no case count in {:?}\n", t));
+                return 1;
+            }
+        },
         Err(e) => {
             out(&format!("FAIL getCaseCount: {}\n", e));
             return 1;

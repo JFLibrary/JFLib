@@ -222,8 +222,13 @@ fn run() -> i32 {
                 let udp = value("--udp").and_then(|v| v.parse::<u16>().ok()).unwrap_or(port);
                 return serve::client(port, udp);
             }
+            let flag = args.iter().any(|a| a == "--deflate");
             let deflate = match value("--deflate") {
-                None => netio::ws::Deflate::default(),
+                None if !flag => netio::ws::Deflate::default(),
+                None => {
+                    plat::write_stderr(b"nettest: --deflate SPEC: on[,level=N][,window=N][,peer_window=N][,nct][,peer_nct][,threshold=N]\n");
+                    return 2;
+                }
                 Some(spec) => match interop::parse_spec(&spec) {
                     Some(d) => d,
                     None => {

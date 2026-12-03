@@ -42,6 +42,11 @@ NODE_PATH = "/usr/share/nodejs"
 # the Autobahn|Testsuite's image (crossbario/autobahn-testsuite, AutobahnTestSuite 25.10.1 of
 # 2025-10-07), pinned by its digest
 AUTOBAHN = "crossbario/autobahn-testsuite@sha256:519915fb568b04c9383f70a1c405ae3ff44ab9e35835b085239c258b6fac3074"
+# its cases (1.1.1 to 13.7.18): a report with fewer is incomplete
+AUTOBAHN_CASES = 517
+# the verdicts that fail a case (behavior or behaviorClose, as autobahntestsuite's case.py has
+# them); NON-STRICT, WRONG CODE, INFORMATIONAL and UNIMPLEMENTED do not
+AUTOBAHN_BAD = ("FAILED", "UNCLEAN", "FAILED BY CLIENT")
 
 
 class Tally:
@@ -256,7 +261,7 @@ def py_client(port, factory):
 # ---------------------------------------------------------------- Node's ws
 
 NODE_SERVER = r"""
-const { WebSocketServer } = require('ws');
+const { WebSocketServer } = require(process.env.WS_MODULE);
 const opts = JSON.parse(process.argv[2]);
 const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, perMessageDeflate: opts, maxPayload: 1 << 30 });
 wss.on('listening', () => console.log('port ' + wss.address().port));
@@ -272,7 +277,7 @@ wss.on('connection', (ws) => {
 """
 
 NODE_CLIENT = r"""
-const WebSocket = require('ws');
+const WebSocket = require(process.env.WS_MODULE);
 const fs = require('fs');
 const [url, optsJson, file] = process.argv.slice(2);
 const opts = JSON.parse(optsJson);
@@ -316,8 +321,8 @@ setTimeout(() => { console.log('FAIL timeout at message ' + i); process.exit(1);
 
 
 class NodeServer:
-    def __init__(self, script, opts):
-        env = dict(os.environ, NODE_PATH=NODE_PATH)
+    def __init__(self, script, opts, ws_module):
+        env = dict(os.environ, NODE_PATH=NODE_PATH, WS_MODULE=ws_module)
         self.p = subprocess.Popen(["node", str(script), json.dumps(opts)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
         first = self.p.stdout.readline().split()
         self.port = int(first[1]) if len(first) == 2 and first[0] == "port" else None
@@ -342,8 +347,8 @@ class NodeServer:
         self.p.wait()
 
 
-def node_client(script, msgfile, port, opts):
-    env = dict(os.environ, NODE_PATH=NODE_PATH)
+def node_client(script, msgfile, port, opts, ws_module):
+    env = dict(os.environ, NODE_PATH=NODE_PATH, WS_MODULE=ws_module)
     r = subprocess.run(["node", str(script), f"ws://127.0.0.1:{port}/", json.dumps(opts), str(msgfile)], capture_output=True, text=True, timeout=120, env=env)
     lines = (r.stdout + r.stderr).strip().splitlines()
     answer = next((json.loads(ln[7:]) for ln in lines if ln.startswith("answer ")), None)
@@ -399,10 +404,15 @@ NODE_CLIENT_CASES = [
 ]
 
 
-def check_case(t, label, got, answer, spec, netio_is_server, fail):
+def check_case(t, label, got, answer, spec, netio_is_server, fail, peer_on):
+    """one pair: the messages back, the same agreement on both ends, within what each asked
+    for, and the extension agreed exactly when both sides have it on"""
     t.check(f"{label}: every message back", fail is None, fail or "")
     want = expect(answer, netio_is_server, spec)
-    t.check(f"{label}: the same agreement ({answer!r})", got == want and within(got, spec, netio_is_server), f"netio {got}, the answer means {want}")
+    both = peer_on and bool(spec)
+    agreed_one = isinstance(got, tuple) and isinstance(want, tuple)
+    t.check(f"{label}: the same agreement ({answer!r})", got == want and within(got, spec, netio_is_server) and agreed_one == both,
+            f"netio {got}, the answer means {want}, " + ("both sides have it on" if both else "one side has it off"))
 
 
 def run_python(t, exe):
@@ -418,7 +428,7 @@ def run_python(t, exe):
             code, lines = peer(exe, f"ws://127.0.0.1:{s.port}/", spec)
             time.sleep(0.05)
             fail = None if code == 0 and any(ln.startswith("ok ") for ln in lines) else " | ".join(lines[-3:])
-            check_case(t, label, agreed(lines), s.answers[0] if s.answers else None, spec, False, fail)
+            check_case(t, label, agreed(lines), s.answers[0] if s.answers else None, spec, False, fail, kw is not None)
         finally:
             s.stop()
     print("python-client: netio's server, websockets' client")
@@ -427,16 +437,21 @@ def run_python(t, exe):
         try:
             before = len(e.lines)
             answer, fail = py_client(e.port, py_factory(False, **kw) if kw is not None else None)
-            check_case(t, label, e.next_agreed(before), answer, spec, True, fail)
+            check_case(t, label, e.next_agreed(before), answer, spec, True, fail, kw is not None)
         finally:
             e.stop()
 
 
 def run_node(t, exe, tmp):
-    if not shutil.which("node") or subprocess.run(["node", "-e", "require('ws')"], env=dict(os.environ, NODE_PATH=NODE_PATH), capture_output=True).returncode != 0:
+    # the ws module the scripts load: resolved once, here, and handed to them by its path (they
+    # run from a temporary folder, where a module beside the repository would not be found)
+    env = dict(os.environ, NODE_PATH=NODE_PATH)
+    r = subprocess.run(["node", "-e", "console.log(require.resolve('ws')); console.log(require(require.resolve('ws/package.json')).version)"],
+                       env=env, capture_output=True, text=True) if shutil.which("node") else None
+    if r is None or r.returncode != 0:
         t.skip("node", "node or its ws module is missing (sudo apt install nodejs node-ws)")
         return
-    ver = subprocess.run(["node", "-e", "console.log(require('ws/package.json').version)"], env=dict(os.environ, NODE_PATH=NODE_PATH), capture_output=True, text=True).stdout.strip()
+    ws_module, ver = r.stdout.split()[:2]
     srv, cli, msgs = tmp / "server.js", tmp / "client.js", tmp / "msgs.json"
     srv.write_text(NODE_SERVER)
     cli.write_text(NODE_CLIENT)
@@ -444,12 +459,12 @@ def run_node(t, exe, tmp):
     print(f"node-server: ws {ver}'s server, netio's client")
     for label, opts, spec in NODE_SERVER_CASES:
         o = dict(opts, threshold=0) if opts is not False else False
-        s = NodeServer(srv, o)
+        s = NodeServer(srv, o, ws_module)
         try:
             code, lines = peer(exe, f"ws://127.0.0.1:{s.port}/", spec)
             fail = None if code == 0 and any(ln.startswith("ok ") for ln in lines) else " | ".join(lines[-3:])
             answer = s.answer(0)
-            check_case(t, label, agreed(lines), answer if isinstance(answer, str) else None, spec, False, fail)
+            check_case(t, label, agreed(lines), answer if isinstance(answer, str) else None, spec, False, fail, opts is not False)
         finally:
             s.stop()
     print(f"node-client: netio's server, ws {ver}'s client")
@@ -457,8 +472,8 @@ def run_node(t, exe, tmp):
         e = Echo(exe, spec)
         try:
             before = len(e.lines)
-            answer, fail = node_client(cli, msgs, e.port, opts)
-            check_case(t, label, e.next_agreed(before), answer, spec, True, fail)
+            answer, fail = node_client(cli, msgs, e.port, opts, ws_module)
+            check_case(t, label, e.next_agreed(before), answer, spec, True, fail, opts is not False)
         finally:
             e.stop()
 
@@ -475,19 +490,21 @@ def docker_ok():
 
 
 def tally_reports(t, index, agent, label):
-    """the verdicts of an Autobahn report index -> counts by behaviour, the failures checked"""
-    data = json.loads(index.read_text())
+    """the verdicts of an Autobahn report index -> its case ids; every failed case checked, the
+    report must hold all AUTOBAHN_CASES (the index lists only the cases that were recorded)"""
+    data = json.loads(index.read_text()) if index.exists() else {}
     cases = data.get(agent, {})
-    counts = {}
+    counts, bad = {}, []
     for case, r in sorted(cases.items(), key=lambda kv: [int(x) for x in kv[0].split(".")]):
         b = (r.get("behavior"), r.get("behaviorClose"))
         counts[b[0]] = counts.get(b[0], 0) + 1
-        if b[0] in ("FAILED",) or b[1] in ("FAILED",):
+        if b[0] in AUTOBAHN_BAD or b[1] in AUTOBAHN_BAD:
+            bad.append(case)
             t.check(f"{label} case {case}", False, f"behavior {b[0]}, close {b[1]}, remote close {r.get('remoteCloseCode')}")
     print(f"  {label}: {len(cases)} cases: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
-    t.check(f"{label}: no case failed ({len(cases)} cases)", len(cases) > 0 and counts.get("FAILED", 0) == 0 and
-            not any(r.get("behaviorClose") == "FAILED" for r in cases.values()))
-    return counts
+    t.check(f"{label}: all {AUTOBAHN_CASES} cases in the report", len(cases) == AUTOBAHN_CASES, f"{len(cases)} recorded")
+    t.check(f"{label}: no case failed ({len(cases)} cases)", len(cases) > 0 and not bad, ", ".join(bad))
+    return set(cases)
 
 
 def run_autobahn(t, exe):
@@ -518,8 +535,9 @@ def run_autobahn(t, exe):
         print(f"  ({time.time() - t0:.0f} s)")
         if r.returncode != 0:
             t.check("autobahn fuzzingclient ran", False, (r.stdout + r.stderr).strip()[-500:])
+            server_ids = None
         else:
-            tally_reports(t, out / "servers" / "index.json", "netio", "netio's server")
+            server_ids = tally_reports(t, out / "servers" / "index.json", "netio", "netio's server")
     finally:
         e.stop()
 
@@ -528,8 +546,10 @@ def run_autobahn(t, exe):
         "url": "ws://127.0.0.1:9001", "outdir": "/reports/clients",
         "cases": ["*"], "exclude-cases": [], "exclude-agent-cases": {}}))
     name = f"jf-autobahn-{os.getpid()}"
-    srv = subprocess.Popen(base[:2] + ["--name", name] + base[3:] + [AUTOBAHN, "wstest", "-m", "fuzzingserver", "-s", "/config/fuzzingserver.json"],
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    # (its output, a line or more per case, into a file: a pipe nobody reads would fill and stop it)
+    log = open(out / "fuzzingserver.log", "w")
+    srv = subprocess.Popen(base[:3] + ["--name", name] + base[3:] + [AUTOBAHN, "wstest", "-m", "fuzzingserver", "-s", "/config/fuzzingserver.json"],
+                           stdout=log, stderr=subprocess.STDOUT)
     try:
         import socket
         end = time.time() + 60
@@ -545,16 +565,24 @@ def run_autobahn(t, exe):
         print(f"  ({time.time() - t0:.0f} s)")
         t.check("nettest --autobahn ran all cases", r.returncode == 0, (r.stdout + r.stderr).strip()[-500:])
         if r.returncode == 0:
-            tally_reports(t, out / "clients" / "index.json", "netio", "netio's client")
+            client_ids = tally_reports(t, out / "clients" / "index.json", "netio", "netio's client")
+            if server_ids is not None:
+                t.check("the same cases on both sides", server_ids == client_ids,
+                        f"only the server's: {sorted(server_ids - client_ids)[:10]}, only the client's: {sorted(client_ids - server_ids)[:10]}")
     finally:
         subprocess.run(["docker", "stop", name], capture_output=True)
         srv.kill()
+        srv.wait()
+        log.close()
     print(f"  the reports: {out / 'servers' / 'index.html'}, {out / 'clients' / 'index.html'}")
 
 
 def main():
     target = sys.argv[sys.argv.index("--target") + 1] if "--target" in sys.argv else "linux"
-    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv[:-1] else None
+    if ("--only" in sys.argv and only is None) or only not in (None, "python", "node", "autobahn"):
+        print("--only python|node|autobahn")
+        return 2
     exe = ROOT / "build" / target / ("nettest.exe" if target == "win" else "nettest")
     if not exe.exists():
         print(f"{exe} is missing: python build_rs.py app nettest --target {target}")

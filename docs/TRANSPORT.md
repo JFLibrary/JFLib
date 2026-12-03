@@ -153,30 +153,38 @@ Fenster kleiner als 15 Bits ist), dazu `server_max_window_bits`, `client_no_cont
 erfüllen kann: sein Fenster höchstens so groß, wie der Client erlaubt, `server_no_context_takeover`, wenn der Client es
 will, dazu die eigenen Wünsche (`client_max_window_bits` nur, wenn das Angebot den Parameter hat). Ein Angebot mit
 unbekanntem, doppeltem oder ungültigem Parameter (Fensterbits außer 8 bis 15, führende Null, Wert an einem
-Schalter) lehnt er ab, eine kaputte Kopfzeile überspringt er (RFC 7692 5, 7.1); die Verbindung kommt dann ohne
-Kompression zustande. Der Client dagegen bricht den Handschlag ab, wenn die Antwort eine nicht angebotene Erweiterung,
-mehr als eine, einen unbekannten, doppelten oder ungültigen Parameter, ein größeres Fenster als angeboten oder ein
-fehlendes, aber erbetenes `server_no_context_takeover` hat. Werte in Anführungszeichen und Namen in jeder Schreibweise
-gehen durch.
+Schalter) lehnt er ab und sieht das nächste an (RFC 7692 5, 7.1); nimmt er keines, kommt die Verbindung ohne
+Kompression zustande. Eine Kopfzeile, die gar keine Liste von Erweiterungen ist, beantwortet er mit 400 (RFC 6455 9.1),
+auch ohne die Erweiterung. Der Client dagegen bricht den Handschlag ab, wenn die Antwort ein leeres Feld, eine nicht
+angebotene Erweiterung, mehr als eine, einen unbekannten, doppelten oder ungültigen Parameter, ein größeres Fenster als
+angeboten oder ein fehlendes, aber erbetenes `server_no_context_takeover` hat; ohne das Feld gibt es keine Kompression.
+Das Feld gehört `ClientConfig::deflate`: steht es in `ClientConfig::headers`, lehnt `connect` ab, bevor etwas geschickt
+wird. Werte in Anführungszeichen und Namen in jeder Schreibweise gehen durch.
 
 **Die Daten.** RSV1 auf dem ersten Rahmen heißt: die Nachricht ist komprimiert. RSV1 ohne die Erweiterung, auf einer
 Fortsetzung oder einem Steuerrahmen ist 1002, RSV2 und RSV3 bleiben es immer. Gesendet wird DEFLATE bis zu einem
 Sync-Flush, ohne die abschließenden `00 00 ff ff`; eine leere Nachricht ist das eine Byte `00` (RFC 7692 7.2.3.6). Beim
 Empfang läuft jeder Rahmen gleich durch den Inflater (die komprimierten Bytes werden nicht gesammelt), am letzten
 kommen `00 00 ff ff` dazu; danach muss der Inflater zwischen zwei Blöcken stehen, sonst endete die Nachricht mitten in
-einem Block (1007). Ein Block mit BFINAL (7.2.3.4) beendet die Nachricht dort, der Rest wird nicht entpackt; die nächste
-Nachricht ist ein neuer Strom, der in das Fenster der alten zurückreichen darf. Mit Kontextübernahme bleibt das Fenster
+einem Block (1007). Nach einem Block mit BFINAL (7.2.3.4) geht es als neuer Strom weiter, der in das Fenster
+zurückreichen darf, im selben Rahmen, im nächsten oder in der nächsten Nachricht; endet eine Nachricht genau nach einem
+solchen Block, braucht sie keinen leeren Block mehr. Mit Kontextübernahme bleibt das Fenster
 von Nachricht zu Nachricht, ohne wird es je Richtung nach jeder Nachricht geleert, wie ausgehandelt. Steuerrahmen gehen
 nie komprimiert, Nachrichten unter `threshold` auch nicht (die Vorgabe 0 komprimiert alle). Kaputte DEFLATE-Daten sind
 1007 wie bei Node; Python nimmt 1002.
 
 **Grenzen gegen Bomben.** `max_message` zählt die entpackten Bytes: Der Inflater schreibt höchstens ein Byte über die
 Grenze, dann ist Schluss (1009), ein MiB Nullen in einem KiB kostet also 4 KiB Speicher, nicht ein MiB. `max_frame` und
-`max_fragments` zählen die Rahmen, wie sie kommen. `bytes_per_s` zählt auch, um wie viel eine Nachricht beim Entpacken
-wuchs (DEFLATE packt bis gut 1000 : 1, ohne das wäre die Byte-Rate gegen Rechenarbeit wirkungslos); wer mehr schickt,
-bekommt 1008. Speicher je Verbindung: der Inflater (128 KiB Fenster, zusammen etwa 150 KB) ab der ersten komprimierten
-Nachricht, die ankommt, der Deflater (etwa 330 KB Zustand, dazu Ein- und Ausgabe der größten Nachricht bis 550 KB) ab
-der ersten, die geht. Ohne die Erweiterung keines von beiden.
+`max_fragments` zählen die Rahmen, wie sie kommen. `bytes_per_s` zählt auch, um wie viel jeder Rahmen beim Entpacken
+wuchs, sobald er entpackt ist (DEFLATE packt bis gut 1000 : 1, ohne das wäre die Byte-Rate gegen Rechenarbeit
+wirkungslos); wer mehr schickt, bekommt 1008. Das Wachstum eines Rahmens darf über den Stand des Eimers gehen, solange
+er mindestens halb voll ist (eine Schuld, die die Rate abträgt): Eine Nachricht, die größer ist als der Eimer, scheitert
+so nicht an sich selbst, und Rahmen, die im Mittel unter der Rate kommen, gehen durch. Bis zum Review galt das Wachstum
+erst am Ende der Nachricht, auf einmal; eine Nachricht, die mehr als zwei Sekunden der Rate wuchs, scheiterte dann
+immer. Speicher je Verbindung: der Inflater (128 KiB Fenster, zusammen etwa 150 KB) ab der ersten komprimierten
+Nachricht, die ankommt, der Deflater (etwa 330 KB Zustand, dazu Puffer, die mit der größten Nachricht wachsen: ihre
+Eingabe in Stücken bis 288 KiB, die Ausgabe eines Stücks, die komprimierte Nachricht und ihre Rahmen) ab der ersten,
+die geht. Ohne die Erweiterung keines von beiden.
 
 **Fenster.** Der Strom-Encoder von `compress` hatte ein festes Fenster von 32 KiB. Er hat jetzt
 `deflate::Encoder::with_window(level, bits)`: kein Treffer weiter als 2^bits Bytes zurück, und nur so viel Eingabe
@@ -416,7 +424,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | --- | ---: | --- |
 | codec | 162 | Längen an ihren Grenzen (0, 125, 126, 65535, 65536), Masken an jedem Versatz gegen die einfache Schleife, Bytes einzeln, Steuerrahmen zwischen Fragmenten, jeder Close-Code 0 bis 5100, die Grenze des Decoders |
 | ws | 63 | Echo (Text, Binär, leer, 1 MiB in 16 Rahmen), Text in Rahmen von 3 Bytes (UTF-8 über Rahmen geteilt), Server → Client in Rahmen von 1000, Ping und Pong (auch zwischen Fragmenten), Close in beide Richtungen, Unterprotokolle; 14 kaputte Rahmen mit ihrem Close-Code (unmaskiert, RSV, Opcodes, fragmentierter Ping, Fortsetzung ohne Anfang, neue Nachricht mitten in einer, UTF-8, Close-Codes, Close mit einem Byte) und 5 kaputte Köpfe (zu langer Ping, Längen nicht in kürzester Form, oberstes Bit, 4 GiB angekündigt); die Grenzen (Rahmen 1009 vor der Nutzlast, Nachricht 1009, Fragmente 1008, Nachrichten- und Byte-Rate 1008, Leerlauf 1001 nach 300 ms, Ping nach 200 ms); Fehler im Handschlag (ohne Schlüssel, kurzer Schlüssel, POST, ohne Upgrade, fremder und fehlender Origin, Version 8 mit 426, `max_connections` mit 503, Pfad ohne WebSocket) und beim Client (falsches Accept, keine Antwort in `handshake_ms`); Stopp des Servers mit offenen Verbindungen (1001); 32 Clients gleichzeitig mit je 200 Echos; Senden von einem zweiten Thread |
-| deflate | 144 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 19, die er ablehnt; 11 Antworten, die der Client nimmt, 12, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 32 Ströme mit je 40 Nachrichten über alle Fenster, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, Bomben gegen `max_message` und `bytes_per_s`, `threshold`) und ein Server von Hand (Antworten, die der Client ablehnt; RSV1 auf einem Ping und ohne Aushandlung) |
+| deflate | 165 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 45 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | udp | 21 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
@@ -458,7 +466,7 @@ Server in der Mitte mit eigenen Schlüsseln wird mit `server_key` abgelehnt und 
 
 Fuzzing (`fuzz`, eigener Korpus aus einem festen Seed, keine fremden Fuzzer): 200 000 Byte-Folgen für den Rahmen-Decoder
 (halb zufällig, halb gültige Ströme mit Mutationen, beide Rollen, in zufälligen Stücken gefüttert; die Hälfte mit
-permessage-deflate: komprimierte Nachrichten in allen Fenstern, mit und ohne Kontextübernahme, neben einfachen und
+permessage-deflate: komprimierte Nachrichten in allen Fenstern von 8 bis 15 Bits, mit und ohne Kontextübernahme, neben einfachen und
 Steuerrahmen; kein Puffer über einen Rahmen und 64 KiB, keine Nachricht über ihre Grenze, auch nicht entpackt, nur die
 vier erlaubten Close-Codes), 1,5 Mio. für den
 Paket-Parser (zufällig, gültig mit Rundreise `parse` ∘ `write`, mutiert), 300 000 Datagramme und Strom-Nachrichten an
@@ -491,8 +499,8 @@ Bestanden (18.11.2026): `--check` mit allen 475 Prüfungen auf Windows 11 (Ryzen
 Programm ohne libc; `python build_rs.py test nettest` auf beiden) und macOS 27.2 (M2); der Browser-Test mit 11 Prüfungen
 in Chrome 157 und Firefox 153 (Playwright, headless), danach der Desktop-Client am selben Server. Mit dem Siegel
 (21.11.2026): `--check` mit 496 Prüfungen und `python build_rs.py test nettest` unter Linux (Ubuntu 26.04, i7-1165G7); Windows,
-macOS und der Browser-Test sind mit Version 2 nicht gelaufen. Mit permessage-deflate (03.12.2026): `--check` mit 696
-Prüfungen unter Linux (Ubuntu 26.04, i7-1165G7), `--test deflate` (144) auch im Windows-Build unter Wine.
+macOS und der Browser-Test sind mit Version 2 nicht gelaufen. Mit permessage-deflate (03.12.2026, nach dem Review): `--check`
+mit 717 Prüfungen unter Linux (Ubuntu 26.04, i7-1165G7), `--test deflate` (165) auch im Windows-Build unter Wine.
 
 ## Messwerte
 

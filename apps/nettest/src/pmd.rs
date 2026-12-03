@@ -111,7 +111,8 @@ fn negotiation(c: &mut Ctx) {
     c.check(all.offer() == want, || format!("offer with every parameter: {}", all.offer()));
 
     // the server: what it agrees to and answers
-    c.check(Deflate::default().accept(&["permessage-deflate"]).is_none(), || String::from("an Acceptor without deflate takes no offer"));
+    c.check(Deflate::default().accept(&["permessage-deflate"]) == Ok(None), || String::from("an Acceptor without deflate takes no offer"));
+    c.check(Deflate::default().accept(&["permessage-deflate;;"]).is_err(), || String::from("a malformed header fails the handshake also without deflate"));
     let srv = Deflate { window_bits: 12, peer_window_bits: 11, no_context_takeover: true, peer_no_context_takeover: true, ..Deflate::on() };
     let ok: &[(&str, Deflate, &[&str], DeflateParams, &str)] = &[
         ("plain", on, &["permessage-deflate"], params(15, false, 15, false), "permessage-deflate"),
@@ -125,14 +126,14 @@ fn negotiation(c: &mut Ctx) {
         ("the second offer when the first is unknown", on, &["permessage-deflate; foo, permessage-deflate; server_max_window_bits=9"], params(9, false, 15, false), "permessage-deflate; server_max_window_bits=9"),
         ("the first of two valid offers", on, &["permessage-deflate; server_max_window_bits=10, permessage-deflate"], params(10, false, 15, false), "permessage-deflate; server_max_window_bits=10"),
         ("after another extension", on, &["x-webkit-deflate-frame; no_context_takeover, permessage-deflate"], params(15, false, 15, false), "permessage-deflate"),
-        ("a quoted value on a second header line", on, &["permessage-deflate;;", "permessage-deflate; client_max_window_bits=\"10\""], params(15, false, 10, false), "permessage-deflate; client_max_window_bits=10"),
+        ("a quoted value on a second header line", on, &["permessage-deflate; foo", "permessage-deflate; client_max_window_bits=\"10\""], params(15, false, 10, false), "permessage-deflate; client_max_window_bits=10"),
         ("names in any case", on, &["PerMessage-Deflate; Server_Max_Window_Bits=10"], params(10, false, 15, false), "permessage-deflate; server_max_window_bits=10"),
         ("white space around the parts", on, &["  permessage-deflate ;\tclient_max_window_bits = 10 "], params(15, false, 10, false), "permessage-deflate; client_max_window_bits=10"),
         ("empty list elements", on, &[" , permessage-deflate ,, "], params(15, false, 15, false), "permessage-deflate"),
     ];
     for (name, cfg, offer, p, answer) in ok {
         let got = cfg.accept(offer);
-        c.check(got.as_ref() == Some(&(*p, String::from(*answer))), || format!("accept {}: {:?}", name, got));
+        c.check(got == Ok(Some((*p, String::from(*answer)))), || format!("accept {}: {:?}", name, got));
     }
     let declined: &[&str] = &[
         "permessage-deflate; foo",
@@ -143,42 +144,52 @@ fn negotiation(c: &mut Ctx) {
         "permessage-deflate; server_max_window_bits=16",
         "permessage-deflate; server_max_window_bits=08",
         "permessage-deflate; server_max_window_bits=1a",
-        "permessage-deflate; server_max_window_bits=",
         "permessage-deflate; server_max_window_bits",
         "permessage-deflate; client_max_window_bits=\"\"",
-        "permessage-deflate; client_max_window_bits=\"10",
         "permessage-deflate; server_no_context_takeover=1",
         "permessage-deflate; client_no_context_takeover=\"\"",
-        "permessage-deflate x",
-        "permessage-deflate;",
-        "permessage-deflate; =10",
         "x-other",
         "",
     ];
     for offer in declined {
         let got = on.accept(&[offer]);
-        c.check(got.is_none(), || format!("declined {:?}: {:?}", offer, got));
+        c.check(got == Ok(None), || format!("declined {:?}: {:?}", offer, got));
+    }
+    // not an extension list at all (RFC 6455 9.1): the handshake fails, whatever else came
+    let malformed: &[&str] = &[
+        "permessage-deflate; server_max_window_bits=",
+        "permessage-deflate; client_max_window_bits=\"10",
+        "permessage-deflate x",
+        "permessage-deflate;",
+        "permessage-deflate;;",
+        "permessage-deflate; =9",
+        "permessage-deflate; client_max_window_bits=1\u{1}",
+    ];
+    for offer in malformed {
+        let got = on.accept(&["permessage-deflate", offer]);
+        c.check(got.is_err(), || format!("malformed {:?}: {:?}", offer, got));
     }
 
     // the client: what the server's answer gives, and the answers that fail the connection
-    let ans: &[(&str, Deflate, &str, Option<DeflateParams>)] = &[
-        ("no extension", on, "", None),
-        ("empty elements only", on, " , ", None),
-        ("plain", on, "permessage-deflate", Some(params(15, false, 15, false))),
-        ("the server resets, the client's window 10", on, "permessage-deflate; server_no_context_takeover; client_max_window_bits=10", Some(params(10, false, 15, true))),
-        ("the client must reset, the server's window 9", on, "permessage-deflate; client_no_context_takeover; server_max_window_bits=9", Some(params(15, true, 9, false))),
-        ("offered window 10, answer 9", Deflate { window_bits: 10, ..on }, "permessage-deflate; client_max_window_bits=9", Some(params(9, false, 15, false))),
-        ("offered window 10, no answer", Deflate { window_bits: 10, ..on }, "permessage-deflate", Some(params(10, false, 15, false))),
-        ("asked the server for 10, it gives 8", Deflate { peer_window_bits: 10, ..on }, "permessage-deflate; server_max_window_bits=8", Some(params(15, false, 8, false))),
-        ("asked the server to reset", Deflate { peer_no_context_takeover: true, ..on }, "permessage-deflate; server_no_context_takeover", Some(params(15, false, 15, true))),
-        ("resets by itself", Deflate { no_context_takeover: true, ..on }, "permessage-deflate", Some(params(15, true, 15, false))),
-        ("off, no extension", Deflate::default(), "", None),
+    let ans: &[(&str, Deflate, &str, DeflateParams)] = &[
+        ("plain", on, "permessage-deflate", params(15, false, 15, false)),
+        ("empty elements beside it", on, " , permessage-deflate ,", params(15, false, 15, false)),
+        ("the server resets, the client's window 10", on, "permessage-deflate; server_no_context_takeover; client_max_window_bits=10", params(10, false, 15, true)),
+        ("the client must reset, the server's window 9", on, "permessage-deflate; client_no_context_takeover; server_max_window_bits=9", params(15, true, 9, false)),
+        ("offered window 10, answer 9", Deflate { window_bits: 10, ..on }, "permessage-deflate; client_max_window_bits=9", params(9, false, 15, false)),
+        ("offered window 10, no answer", Deflate { window_bits: 10, ..on }, "permessage-deflate", params(10, false, 15, false)),
+        ("asked the server for 10, it gives 8", Deflate { peer_window_bits: 10, ..on }, "permessage-deflate; server_max_window_bits=8", params(15, false, 8, false)),
+        ("asked the server to reset", Deflate { peer_no_context_takeover: true, ..on }, "permessage-deflate; server_no_context_takeover", params(15, false, 15, true)),
+        ("resets by itself", Deflate { no_context_takeover: true, ..on }, "permessage-deflate", params(15, true, 15, false)),
     ];
     for (name, cfg, answer, want) in ans {
         let got = cfg.agreed(answer);
         c.check(got == Ok(*want), || format!("answer {}: {:?}", name, got));
     }
     let refused: &[(&str, Deflate, &str)] = &[
+        ("an empty field", on, ""),
+        ("empty elements only", on, " , "),
+        ("an empty field while off", Deflate::default(), ""),
         ("two extensions", on, "permessage-deflate, permessage-deflate"),
         ("one not offered", on, "x-foo"),
         ("an unknown parameter", on, "permessage-deflate; foo"),
@@ -209,11 +220,11 @@ fn negotiation(c: &mut Ctx) {
                         let cl = Deflate { window_bits: cw, peer_window_bits: cp, no_context_takeover: flags & 1 != 0, peer_no_context_takeover: flags & 2 != 0, ..on };
                         let sv = Deflate { window_bits: sw, peer_window_bits: sp, no_context_takeover: flags & 4 != 0, peer_no_context_takeover: flags & 8 != 0, ..on };
                         pairs += 1;
-                        let Some((s, answer)) = sv.accept(&[&cl.offer()]) else {
+                        let Ok(Some((s, answer))) = sv.accept(&[&cl.offer()]) else {
                             bad += 1;
                             continue;
                         };
-                        let Ok(Some(k)) = cl.agreed(&answer) else {
+                        let Ok(k) = cl.agreed(&answer) else {
                             bad += 1;
                             continue;
                         };
@@ -242,6 +253,10 @@ fn codec(c: &mut Ctx, rng: &mut Rng) {
         ("7.2.3.3 a stored block", alloc::vec![0xc1, 0x0b, 0x00, 0x05, 0x00, 0xfa, 0xff, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0x00], alloc::vec![text("Hello")]),
         ("7.2.3.4 BFINAL set", alloc::vec![0xc1, 0x08, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00, 0x00], alloc::vec![text("Hello")]),
         ("7.2.3.4 BFINAL, then a message that reaches back", [&[0xc1, 0x08, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00, 0x00][..], &again[..]].concat(), alloc::vec![text("Hello"), text("Hello")]),
+        ("BFINAL right at the end, no empty block after it", alloc::vec![0xc1, 0x07, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00], alloc::vec![text("Hello")]),
+        ("BFINAL, then a block with data in the same frame", [&[0xc1, 0x0e, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00][..], &hello[2..]].concat(), alloc::vec![text("HelloHello")]),
+        ("BFINAL, then a block with data in the next frame", [&[0x41, 0x07, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00, 0x80, 0x07][..], &hello[2..]].concat(), alloc::vec![text("HelloHello")]),
+        ("BFINAL, then a block that reaches back into the first stream", [&[0xc1, 0x0c, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00][..], &again[2..]].concat(), alloc::vec![text("HelloHello")]),
         ("7.2.3.5 two blocks", alloc::vec![0xc1, 0x0d, 0xf2, 0x48, 0x05, 0x00, 0x00, 0x00, 0xff, 0xff, 0xca, 0xc9, 0xc9, 0x07, 0x00], alloc::vec![text("Hello")]),
         ("7.2.3.6 an empty message", alloc::vec![0xc1, 0x01, 0x00], alloc::vec![text("")]),
         ("7.2.2 in two frames", alloc::vec![0x41, 0x03, 0xf2, 0x48, 0xcd, 0x80, 0x04, 0xc9, 0xc9, 0x07, 0x00], alloc::vec![text("Hello")]),
@@ -290,7 +305,7 @@ fn codec(c: &mut Ctx, rng: &mut Rng) {
     shapes.push([&pattern(2000)[..], &rng.bytes(300)[..], &pattern(2000)[..]].concat());
     let mut bad = 0;
     let mut runs = 0;
-    for bits in [8u8, 9, 12, 15] {
+    for bits in 8u8..=15 {
         for reset in [false, true] {
             for level in [0, 1, 6, 9] {
                 let mut p = Pmc::new(level, bits, reset);
@@ -374,6 +389,43 @@ fn fake_server(answers: Vec<(Option<&'static str>, Vec<u8>)>) -> (SocketAddr, Op
         }
     }));
     (la, t)
+}
+
+/// an upgraded connection by hand with `extra` header lines; a failed upgrade is a failed check
+fn upgraded(c: &mut Ctx, addr: &SocketAddr, extra: &str, what: &str) -> Option<raw::Raw> {
+    match raw::open(addr, &raw::request("/echo", extra)) {
+        Some((101, _, r)) => Some(r),
+        other => {
+            c.check(false, || format!("{}: no upgrade ({:?})", what, other.map(|x| x.0)));
+            None
+        }
+    }
+}
+
+/// one message compressed in pieces, a sync point after each: the payloads of its frames
+fn sync_pieces(parts: &[Vec<u8>]) -> Vec<Vec<u8>> {
+    let mut enc = deflate::Encoder::new(6);
+    let mut buf = alloc::vec![0u8; 4096];
+    let mut out = Vec::new();
+    for part in parts {
+        let mut f = Vec::new();
+        let mut read = 0;
+        loop {
+            let s = enc.encode(&part[read..], &mut buf, Flush::Sync).expect("encode");
+            f.extend_from_slice(&buf[..s.written]);
+            read += s.read;
+            if s.status == Status::Input && read == part.len() {
+                break;
+            }
+        }
+        out.push(f);
+    }
+    if let Some(last) = out.last_mut() {
+        if last.ends_with(&TAIL) {
+            last.truncate(last.len() - 4);
+        }
+    }
+    out
 }
 
 fn sockets(c: &mut Ctx, quick: bool) {
@@ -484,43 +536,68 @@ fn sockets(c: &mut Ctx, quick: bool) {
         ("RSV2", alloc::vec![(0xa1, alloc::vec![0x00])], ws::CLOSE_PROTOCOL),
     ];
     for (name, fs, code) in hand {
-        let Some((101, _, mut r)) = raw::open(&addr, &raw::request("/echo", offer)) else {
-            c.check(false, || format!("{}: no upgrade", name));
-            continue;
-        };
+        let Some(mut r) = upgraded(c, &addr, offer, name) else { continue };
         for (b0, p) in fs {
             r.frame(*b0, p, true);
         }
         let got = r.close_code(3000);
         c.check(got == Some(*code), || format!("{}: close {:?}, want {}", name, got, code));
     }
-    if let Some(mut r) = raw::upgrade(&addr, "/echo") {
+    if let Some(mut r) = upgraded(c, &addr, "", "RSV1 when the client offered nothing") {
         r.frame(0xc1, &[0xf2, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00], true);
         c.check(r.close_code(3000) == Some(ws::CLOSE_PROTOCOL), || String::from("RSV1 when the client offered nothing: 1002"));
     }
+    // not an extension list: 400, with deflate on and off
+    let bad = "Sec-WebSocket-Extensions: permessage-deflate; =9\r\n";
+    let got = raw::open(&addr, &raw::request("/echo", bad)).map(|x| x.0);
+    c.check(got == Some(400), || format!("a malformed Sec-WebSocket-Extensions: {:?}, want 400", got));
+    drop(server);
+    let (server, _, addr) = echo_server(Limits::default(), |a| a, log.clone());
+    let got = raw::open(&addr, &raw::request("/echo", bad)).map(|x| x.0);
+    c.check(got == Some(400), || format!("a malformed Sec-WebSocket-Extensions without deflate: {:?}, want 400", got));
     drop(server);
     // the bombs: max_message counts inflated bytes, bytes_per_s too
     let lim = Limits { max_message: 4096, ..Limits::default() };
     let (server, _, addr) = echo_server(lim, |a| a.deflate(on), log.clone());
-    if let Some((101, _, mut r)) = raw::open(&addr, &raw::request("/echo", offer)) {
+    if let Some(mut r) = upgraded(c, &addr, offer, "the max_message bomb") {
         let z = Pmc::new(9, 15, false).msg(&alloc::vec![0u8; 1 << 20]);
         r.frame(0xc2, &z, true);
         let got = r.close_code(3000);
         c.check(got == Some(ws::CLOSE_TOO_BIG), || format!("1 MiB of zeros in {} bytes against max_message 4096: {:?}", z.len(), got));
     }
     drop(server);
+    // bytes_per_s takes a frame's growth as it comes, past the level while the bucket is at
+    // least half full: one message larger than the bucket passes, a second at once does not;
+    // a message whose frames come within the rate passes although it is larger than the bucket
     let lim = Limits { bytes_per_s: 10_000, ..Limits::default() };
     let (server, _, addr) = echo_server(lim, |a| a.deflate(on), log.clone());
-    if let Some((101, _, mut r)) = raw::open(&addr, &raw::request("/echo", offer)) {
-        let z = Pmc::new(9, 15, false).msg(&alloc::vec![0u8; 60_000]);
-        r.frame(0xc2, &z, true);
+    if let Some(mut r) = upgraded(c, &addr, offer, "the bytes_per_s bomb") {
+        let mut p = Pmc::new(9, 15, false);
+        let (z1, z2) = (p.msg(&alloc::vec![0u8; 60_000]), p.msg(&alloc::vec![0u8; 60_000]));
+        r.frame(0xc2, &z1, true);
+        r.frame(0xc2, &z2, true);
         let got = r.close_code(3000);
-        c.check(got == Some(ws::CLOSE_POLICY), || format!("60 KB inflated from {} bytes against 10 KB a second: {:?}", z.len(), got));
+        c.check(got == Some(ws::CLOSE_POLICY), || format!("twice 60 KB inflated from {} bytes at once against 10 KB a second: {:?}", z1.len() + z2.len(), got));
+    }
+    if let Some(mut r) = upgraded(c, &addr, offer, "frames within the rate") {
+        let parts: Vec<Vec<u8>> = (0..4u8).map(|i| alloc::vec![i; 7000]).collect();
+        let comp = sync_pieces(&parts);
+        let t0 = plat::time_us();
+        for (i, f) in comp.iter().enumerate() {
+            if i > 0 {
+                plat::sleep_ms(700);
+            }
+            let b0 = if i == 0 { 0x42 } else { 0x00 } | if i == comp.len() - 1 { 0x80 } else { 0 };
+            r.frame(b0, f, true);
+        }
+        let back = r.read_frame(3000);
+        let ms = (plat::time_us() - t0) / 1000;
+        c.check(back.as_ref().is_some_and(|f| f.0 & 0x0f == ws::OP_BINARY), || format!("28 KB inflated in four frames 0.7 s apart against 10 KB a second ({} ms): {:?}", ms, back.map(|f| (f.0, f.1.len()))));
     }
     drop(server);
     // threshold: short messages go uncompressed
     let (server, _, addr) = echo_server(Limits::default(), |a| a.deflate(Deflate { threshold: 100, ..on }), log.clone());
-    if let Some((101, _, mut r)) = raw::open(&addr, &raw::request("/echo", offer)) {
+    if let Some(mut r) = upgraded(c, &addr, offer, "threshold") {
         r.frame(0x81, b"hi", true);
         let a = r.read_frame(2000);
         r.frame(0x82, &pattern(2000), true);
@@ -528,9 +605,15 @@ fn sockets(c: &mut Ctx, quick: bool) {
         c.check(a.as_ref().is_some_and(|f| f.0 == 0x81) && b.as_ref().is_some_and(|f| f.0 == 0xc2 && f.1.len() < 2000), || format!("threshold 100: {:?} {:?}", a.map(|f| f.0), b.map(|f| (f.0, f.1.len()))));
     }
     drop(server);
+    // Sec-WebSocket-Extensions is ClientConfig::deflate's
+    let mut cfg = with(on);
+    cfg.headers.set("Sec-WebSocket-Extensions", "x-example");
+    let got = ws::connect("ws://127.0.0.1:9/echo", &cfg);
+    c.check(matches!(got, Err(WsError::Handshake(_))), || format!("Sec-WebSocket-Extensions in ClientConfig::headers: {:?}", got.err()));
 
     // a server by hand against the client: answers it refuses, frames it reads
     let answers = alloc::vec![
+        (Some(""), Vec::new()),
         (Some("x-foo"), Vec::new()),
         (Some("permessage-deflate; client_max_window_bits=12"), Vec::new()),
         (Some("permessage-deflate; server_max_window_bits=7"), Vec::new()),
@@ -540,6 +623,8 @@ fn sockets(c: &mut Ctx, quick: bool) {
     ];
     let (la, t) = fake_server(answers);
     let small = Deflate { window_bits: 10, ..on };
+    let r0 = ws::connect(&url(&la), &with(on));
+    c.check(matches!(r0, Err(WsError::Handshake(_))), || format!("an empty Sec-WebSocket-Extensions: {:?}", r0.as_ref().err()));
     let r1 = ws::connect(&url(&la), &with(on));
     c.check(matches!(r1, Err(WsError::Handshake(_))), || format!("an extension not offered: {:?}", r1.as_ref().err()));
     let r2 = ws::connect(&url(&la), &with(small));

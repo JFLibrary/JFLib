@@ -49454,15 +49454,16 @@ allocation goes past the limits.
 
 permessage-deflate is off unless both sides turn it on (Deflate::enabled).  The client offers
 it, the Acceptor takes the first offer it can meet; an unknown, repeated or invalid parameter
-declines an offer (server) or fails the handshake (client).  Windows of 8 to 15 bits and
+declines an offer (server) or fails the handshake (client), a header that is no extension
+list is 400.  Windows of 8 to 15 bits and
 context takeover are negotiated both ways: the encoder (compress::deflate::Encoder::
 with_window) keeps to the window agreed, the inflater reads any.  RSV1 marks the first frame of
 a compressed message (on any other frame, or without the extension: 1002); control frames go
 uncompressed.  max_message counts the inflated bytes (inflating stops there: 1009), max_frame
-and max_fragments the frames as they come, bytes_per_s also what a message grew by inflating
-(1008); damaged DEFLATE data is 1007.  Memory per connection: the inflater (about 150 KB) from
-the first compressed message received, the deflater (about 330 KB and the buffers of the
-largest message so far) from the first one sent.
+and max_fragments the frames as they come, bytes_per_s also what each frame grew by when
+inflated, as it comes (1008); damaged DEFLATE data is 1007.  Memory per connection: the
+inflater (about 150 KB) from the first compressed message received, the deflater (about 330 KB
+and buffers that grow with the largest message sent) from the first one sent.
 ```
 
 ```rust
@@ -49508,7 +49509,8 @@ CLOSE_INTERNAL: u16 = 1011
   - `send_frame: usize` -- outgoing messages longer than this go as several frames
   - `messages_per_s: u32` -- messages (and control frames) a second from the peer, on average; bursts of two seconds
   - `bytes_per_s: u32` -- bytes a second from the peer, on average; bursts of two seconds (with permessage-deflate
-    also what its compressed messages grew by inflating)
+    also what each compressed frame grew by when inflated, as it comes; that may go past the
+    level while the bucket is at least half full, a debt the rate pays off)
   - `idle_ms: u32` -- nothing received for this long ends the connection (1001)
   - `ping_ms: u32` -- a ping goes out after this long without anything received (0: none)
   - `handshake_ms: u32` -- (client) the connection and the server's answer within this long
@@ -49562,10 +49564,10 @@ CLOSE_INTERNAL: u16 = 1011
 
 - **`struct Decoder`**
   the frames of untrusted bytes: feed what arrives, take events until next() says it needs
-  more.  Memory stays below one frame (max_frame) plus one feed (64 KiB) plus one message
-  (max_message), with permessage-deflate plus the inflater (about 150 KB, from the first
-  compressed message on); a feed beyond that, or anything malformed, is an error with the
-  close code
+  more.  Memory stays below two frames (max_frame: the one buffered and its payload's copy)
+  plus one feed (64 KiB) plus one message (max_message), with permessage-deflate plus the
+  inflater (about 150 KB, from the first compressed message on); a feed beyond that, or
+  anything malformed, is an error with the close code
 
 **`impl Decoder`**
 
@@ -49577,8 +49579,9 @@ CLOSE_INTERNAL: u16 = 1011
   stops there, 1009), max_frame the compressed bytes of a frame; damaged DEFLATE data is
   1007
 - **`fn take_inflated(&mut self) -> u64`**
-  the bytes the compressed messages returned so far grew by when inflated (their inflated
-  size less their compressed size), counted once: since the last call
+  the bytes compressed messages grew by when inflated (their inflated size less their
+  compressed size), frame by frame as they come -- also of a message not complete yet or
+  one that failed: the work is done -- counted once, since the last call
 - **`fn feed(&mut self, data: &[u8]) -> Result<(), u16>`**
   bytes from the peer; Err(1009) when that would buffer more than one frame and a feed
   (the caller fed again before next() asked for more)
@@ -49627,8 +49630,9 @@ CLOSE_INTERNAL: u16 = 1011
   permessage-deflate (RFC 7692): messages compressed with DEFLATE.  Off unless `enabled`; a
   client offers it with these settings (ClientConfig::deflate), an Acceptor takes the first
   offer it can meet (Acceptor::deflate).  Memory per connection while it is on: the inflater
-  (about 150 KB) from the first compressed message received, the deflater (about 330 KB, and
-  up to 550 KB more for the largest message so far) from the first one sent
+  (about 150 KB) from the first compressed message received, the deflater from the first one
+  sent: about 330 KB, and buffers that grow with the largest message (its input in pieces of
+  up to 288 KiB, the output of a piece, the compressed message and its frames)
   - `enabled: bool` -- offer it (client) or accept offers (server); false: neither, the default
   - `level: u8` -- the compression level of what this side sends (0..=9; 0: stored blocks)
   - `threshold: usize` -- messages shorter than this go uncompressed
@@ -49657,17 +49661,19 @@ CLOSE_INTERNAL: u16 = 1011
 - **`fn offer(&self) -> String`**
   (client) the offer: the value of Sec-WebSocket-Extensions.  client_max_window_bits is
   always in it (without a value for 15), so a server may ask for a smaller window
-- **`fn accept(&self, values: &[&str]) -> Option<(DeflateParams, String)>`**
+- **`fn accept(&self, values: &[&str]) -> Result<Option<(DeflateParams, String)>, String>`**
   (server) the first permessage-deflate offer in a request's Sec-WebSocket-Extensions
-  values (several offers, several header lines) that this side takes -> what was agreed
-  and the value of the answer's header.  None when it is off or nothing was offered; an
-  offer with an unknown, repeated or invalid parameter is declined, a malformed header
-  line skipped (RFC 7692 5, 7.1).  Every valid offer is met: the window the client allows
-  this side, its server_no_context_takeover, and this side's own settings
-- **`fn agreed(&self, answer: &str) -> Result<Option<DeflateParams>, String>`**
-  (client) the server's answer to offer(): its Sec-WebSocket-Extensions values joined
-  with commas -> Ok(None) without an extension, Ok(what was agreed), or why the connection
-  fails (RFC 7692 7.1): an extension that was not offered (any while this is off), more
+  values (several offers, several header lines) that this side takes -> Ok(what was agreed
+  and the value of the answer's header), Ok(None) when it is off or nothing it can meet
+  was offered, Err when a header line is not a valid extension list (RFC 6455 9.1: the
+  handshake fails, also while this is off).  An offer with an unknown, repeated or invalid
+  parameter is declined and the next one looked at (RFC 7692 5, 7.1).  Every valid offer
+  is met: the window the client allows this side, its server_no_context_takeover, and this
+  side's own settings
+- **`fn agreed(&self, answer: &str) -> Result<DeflateParams, String>`**
+  (client) the server's answer to offer(), when it has Sec-WebSocket-Extensions at all:
+  its values joined with commas -> what was agreed, or why the connection fails (RFC 7692
+  7.1): an empty list, an extension that was not offered (any while this is off), more
   than one, an unknown, repeated or invalid parameter, a window larger than offered, a
   server_no_context_takeover that was asked for and is missing
 
@@ -49692,7 +49698,8 @@ CLOSE_INTERNAL: u16 = 1011
 - **`fn accept(&self, req: &Request, on_open: impl FnOnce(WebSocket) + Send + 'static) -> Response`**
   answer an upgrade request: 101 with `on_open` running on a thread of the server's own
   once the answer is out (the connection ends when it returns), or 400 (not a WebSocket
-  request), 403 (an origin not on the list), 426 (another version) or 503 (max_connections)
+  request, a malformed Sec-WebSocket-Extensions), 403 (an origin not on the list), 426
+  (another version) or 503 (max_connections)
 
 - **`fn accept_key(key: &str) -> String`**
   Sec-WebSocket-Accept for a key: base64 of SHA-1 over the key and the GUID
@@ -49712,7 +49719,9 @@ CLOSE_INTERNAL: u16 = 1011
 
 - **`fn connect(url: &str, cfg: &ClientConfig) -> Result<WebSocket, WsError>`**
   connect to a WebSocket server: TCP (and TLS for wss:// through `cfg.connector`), the upgrade
-  request, the server's 101 with the right Sec-WebSocket-Accept, all within handshake_ms
+  request, the server's 101 with the right Sec-WebSocket-Accept, all within handshake_ms.
+  Sec-WebSocket-Extensions is cfg.deflate's: in cfg.headers it is refused (Handshake) before
+  anything is sent
 
 ## netpkt
 
