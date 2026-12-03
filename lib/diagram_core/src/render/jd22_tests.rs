@@ -1,12 +1,12 @@
-// jd22_tests -- (JD22 format) shadows as the display list draws them (kinds, the page's
-// default, blur, a group's one shadow) and tab stops in the text layout
+// jd22_tests -- (JD22 format) where shadows lie (kinds, the page's default, blur; what casts
+// them: shadow_tests.rs) and tab stops in the text layout
 //
 //   cargo test -p jflib-diagram-core --lib jd22
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use crate::hit::tests::{add, add_kind, add_rect, draw, new_doc, poly, rect_pts};
+use crate::hit::tests::{add, add_rect, draw, new_doc, poly};
 use crate::render::{Item, ItemKind, Role, TextRun};
 use crate::*;
 
@@ -17,7 +17,10 @@ fn shadows(d: &crate::render::Drawing) -> Vec<&Item> {
 fn hull(it: &Item) -> [f64; 4] {
     match &it.kind {
         ItemKind::Fill { path, .. } | ItemKind::Stroke { path, .. } => path.hull().unwrap(),
-        ItemKind::Soft(s) => s.path.hull().unwrap(),
+        ItemKind::Soft(s) => match &s.parts[0] {
+            ItemKind::Fill { path, .. } | ItemKind::Stroke { path, .. } => path.hull().unwrap(),
+            _ => it.bbox,
+        },
         _ => it.bbox,
     }
 }
@@ -38,8 +41,8 @@ fn jd22_simple_shadow_offset_and_scale() {
     add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0), ("ShapeShdwOffsetX", 0.2), ("ShapeShdwOffsetY", -0.1)], None);
     let d = draw(&doc, page);
     let s = shadows(&d);
-    assert_eq!(s.len(), 1);
-    assert!(matches!(s[0].kind, ItemKind::Fill { .. }), "no blur: a plain fill");
+    assert_eq!(s.len(), 2);
+    assert!(matches!((&s[0].kind, &s[1].kind), (ItemKind::Fill { .. }, ItemKind::Stroke { .. })), "no blur: a plain fill and line");
     assert!(close4(hull(s[0]), [2.2, 2.4, 4.2, 3.4]));
     // magnified 1.5 around the shadowed pin (3.2, 2.9)
     let (mut doc, page) = new_doc();
@@ -69,7 +72,7 @@ fn jd22_page_default_shadow() {
     page_cell(&mut doc, page, "ShdwType", 2.0);
     page_cell(&mut doc, page, "ShdwObliqueAngle", core::f64::consts::FRAC_PI_2);
     page_cell(&mut doc, page, "ShdwScaleFactor", 0.5);
-    add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &[("ShdwPattern", 1.0)], None);
+    add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &[("ShdwPattern", 1.0), ("LinePattern", 0.0)], None);
     let d = draw(&doc, page);
     let h = hull(shadows(&d)[0]);
     // the top edge (1 above the base 2.5) goes 0.5 to the right and lies on the base
@@ -90,48 +93,24 @@ fn jd22_page_default_shadow_is_not_blurred() {
 fn jd22_blurred_shadow_is_soft() {
     let (mut doc, page) = new_doc();
     let blur = 4.0 / 72.0;
-    add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0), ("ShapeShdwOffsetY", -0.1), ("ShapeShdwBlur", blur), ("ShdwForegndTrans", 0.6)], None);
+    add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0), ("ShapeShdwOffsetY", -0.1), ("ShapeShdwBlur", blur), ("ShdwForegndTrans", 0.6), ("LinePattern", 0.0)], None);
     let d = draw(&doc, page);
     let s = shadows(&d);
     let ItemKind::Soft(soft) = &s[0].kind else { panic!("a soft item") };
     assert!((soft.blur - blur).abs() < 1e-12);
-    assert!(soft.stroke.is_none());
+    assert!(matches!(soft.parts[..], [ItemKind::Fill { .. }]));
     assert_eq!(soft.color >> 24, 102, "60 % transparent");
-    // the box reaches 1.5 blur past the shadow
+    // the box reaches three standard deviations past the shadow
     let b = s[0].bbox;
-    assert!((b[0] - (2.0 - 1.5 * blur)).abs() < 1e-9 && (b[1] - (2.4 - 1.5 * blur)).abs() < 1e-9);
+    assert!((soft.sigma() - blur / 3.0).abs() < 1e-12);
+    assert!((b[0] - (2.0 - blur)).abs() < 1e-9 && (b[1] - (2.4 - blur)).abs() < 1e-9);
     // a line without fill casts a soft line
     let (mut doc, page) = new_doc();
     let g = poly(&mut doc, 0, &[[0.0, 0.0], [2.0, 0.0]]);
     add(&mut doc, page, None, 1, [3.0, 3.0], [2.0, 0.0], alloc::vec![g], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0), ("ShapeShdwBlur", blur)], None);
     let d = draw(&doc, page);
     let ItemKind::Soft(soft) = &shadows(&d)[0].kind else { panic!("a soft line") };
-    assert!(soft.stroke.is_some());
-}
-
-#[test]
-fn jd22_group_casts_one_shadow() {
-    let (mut doc, page) = new_doc();
-    let gs = poly(&mut doc, 0, &rect_pts(4.0, 2.0));
-    let group = add_kind(&mut doc, page, None, 1, ShapeKind::Group, [4.0, 4.0], [4.0, 2.0], alloc::vec![gs], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0), ("ShapeShdwOffsetX", 0.1), ("ShapeShdwShow", 0.0)], None);
-    // two members with shadows of their own
-    for (id, x) in [(2u32, 1.0), (3, 3.0)] {
-        let g = poly(&mut doc, 0, &rect_pts(1.0, 1.0));
-        add(&mut doc, page, Some(group), id, [x, 1.0], [1.0, 1.0], alloc::vec![g], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0), ("ShapeShdwOffsetX", 0.5)], None);
-    }
-    let d = draw(&doc, page);
-    let s = shadows(&d);
-    assert_eq!(s.len(), 1, "one shadow for the group");
-    assert_eq!(s[0].shape, group);
-    // without ShapeShdwShow 0 every shape casts its own
-    let (mut doc, page) = new_doc();
-    let gs = poly(&mut doc, 0, &rect_pts(4.0, 2.0));
-    let group = add_kind(&mut doc, page, None, 1, ShapeKind::Group, [4.0, 4.0], [4.0, 2.0], alloc::vec![gs], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0)], None);
-    for (id, x) in [(2u32, 1.0), (3, 3.0)] {
-        let g = poly(&mut doc, 0, &rect_pts(1.0, 1.0));
-        add(&mut doc, page, Some(group), id, [x, 1.0], [1.0, 1.0], alloc::vec![g], &[("ShdwPattern", 1.0), ("ShapeShdwType", 1.0)], None);
-    }
-    assert_eq!(shadows(&draw(&doc, page)).len(), 3);
+    assert!(matches!(soft.parts[..], [ItemKind::Stroke { .. }]));
 }
 
 // ---- tab stops

@@ -141,7 +141,9 @@ pub(crate) fn set_on(app: &mut Diagrammer, ui: &mut Ui, label: &str, shapes: &[S
         for &s in shapes {
             let sheet = SheetRef::Shape(s);
             for (f, formula) in changes {
-                for a in addrs(tx.doc(), sheet, *f) {
+                // (a cell name the document has not used yet is written too)
+                let cells = if let F::Cell(n) = *f { alloc::vec![tx.single(n)] } else { addrs(tx.doc(), sheet, *f) };
+                for a in cells {
                     match eng.user_set(tx, sheet, &a, Input::Formula(formula)) {
                         Ok(_) | Err(EditError::Guarded) => {}
                         Err(e) => return Err(e),

@@ -127,7 +127,7 @@ fn layer_color_text_background_and_shadow() {
     on(&mut doc, s, "0", &[("ShdwForegnd", "#ff00ff")]);
     let d = draw(&doc, page);
     let sh: Vec<&ItemKind> = d.items.iter().filter(|i| i.role == Role::Shadow).map(|i| &i.kind).collect();
-    assert!(matches!(sh[..], [ItemKind::Fill { paint: Paint::Solid(0xFFFF_00FF), .. }]), "{sh:?}");
+    assert!(matches!(sh[..], [ItemKind::Fill { paint: Paint::Solid(0xFFFF_00FF), .. }, ItemKind::Stroke { .. }]), "{sh:?}");
 }
 
 #[test]

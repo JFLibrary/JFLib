@@ -122,7 +122,7 @@ pub fn item_at(it: &Item, p: [f64; 2], tol: f64) -> bool {
         ItemKind::Stroke { path, stroke } => near(path, p, stroke.width.max(0.0) * 0.5 + tol, eps),
         ItemKind::Text(t) => text_quads(t, tol).iter().any(|q| in_poly(q, p)),
         ItemKind::Image(img) => image_at(img, p),
-        // (JD22) a blurred shadow is not hit
+        // (JD22) a shadow is not hit
         ItemKind::Soft(_) => false,
     }
 }

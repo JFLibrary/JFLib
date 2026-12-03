@@ -957,8 +957,11 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             let i = cx.matrix(2);
             let c = cx.scheme_for().and_then(|(t, f)| {
                 let l = t.tree.child(*f, "effectStyleLst")?;
-                let es = t.tree.children(l, "effectStyle").nth(i.checked_sub(1)? as usize)?;
-                match t.tree.find(es, "outerShdw") {
+                let es = t.tree.children(l, "effectStyle").nth(i.checked_sub(1)? as usize);
+                if es.is_none() && cx.connector {
+                    return None;
+                }
+                match es.and_then(|es| t.tree.find(es, "outerShdw")) {
                     Some(sh) => {
                         let el = *t.tree.get(sh)?.children.first()?;
                         color_of(&t.tree, el, Some(slice), cx)
@@ -1058,30 +1061,42 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             }
         }
         Prop::Shadow(cell) => {
+            // the type is 1 in every design
+            let root = (cell == "ShapeShdwType").then_some(Val::Num(1.0));
             let i = cx.matrix(2);
             if i == 0 {
-                return None;
+                return root;
             }
             let (t, f) = cx.scheme_for()?;
             let tr = &t.tree;
             let l = tr.child(*f, "effectStyleLst")?;
-            let es = tr.children(l, "effectStyle").nth(i as usize - 1)?;
-            let sh = tr.find(es, "outerShdw");
-            match (cell, sh) {
-                // the shadow type of a themed shape is 1 (the files), with or without a shadow
-                ("ShapeShdwType", _) => Some(Val::Num(1.0)),
-                ("ShdwPattern", None) => Some(Val::Num(0.0)),
-                ("ShdwPattern", Some(_)) => Some(Val::Num(1.0)),
-                (_, None) => None,
-                ("ShapeShdwOffsetX" | "ShapeShdwOffsetY", Some(s)) => {
+            let es = tr.children(l, "effectStyle").nth(i as usize - 1);
+            if es.is_none() && cx.connector {
+                return root;
+            }
+            // no shadow there: zeros -- the magnification too, so that a shape that only says
+            // ShdwPattern 1 shows none (an innerShdw, type 3 in Visio, is not drawn: taken as none)
+            let Some(s) = es.and_then(|es| tr.find(es, "outerShdw")) else {
+                return root.or(Some(Val::Num(0.0)));
+            };
+            // a map other than a plain magnification is an oblique shadow: its height sy, its
+            // lean kx (taken in radians, not its tangent)
+            let sy = attr_num(tr, s, "sy").unwrap_or(100_000.0) / 100_000.0;
+            let sx = attr_num(tr, s, "sx").unwrap_or(100_000.0) / 100_000.0;
+            let kx = attr_num(tr, s, "kx").unwrap_or(0.0) / 60_000.0 * core::f64::consts::PI / 180.0;
+            match cell {
+                "ShapeShdwType" => Some(Val::Num(if sx == sy && kx == 0.0 { 1.0 } else { 2.0 })),
+                "ShdwPattern" => Some(Val::Num(1.0)),
+                "ShapeShdwOffsetX" | "ShapeShdwOffsetY" => {
                     let dist = attr_num(tr, s, "dist").unwrap_or(0.0) / EMU;
                     let dir = attr_num(tr, s, "dir").unwrap_or(0.0) / 60_000.0 * core::f64::consts::PI / 180.0;
                     let (sn, cs) = math::sincos(dir);
                     Some(Val::Num(if cell == "ShapeShdwOffsetX" { dist * cs } else { -dist * sn }))
                 }
-                ("ShapeShdwBlur", Some(s)) => Some(Val::Num(attr_num(tr, s, "blurRad").unwrap_or(0.0) / EMU)),
-                ("ShapeShdwScaleFactor", Some(s)) => Some(Val::Num(attr_num(tr, s, "sx").unwrap_or(100_000.0) / 100_000.0)),
-                ("ShdwForegndTrans", Some(s)) => {
+                "ShapeShdwBlur" => Some(Val::Num(attr_num(tr, s, "blurRad").unwrap_or(0.0) / EMU)),
+                "ShapeShdwScaleFactor" => Some(Val::Num(if kx == 0.0 { sy } else { math::sqrt(sy * sy + kx * kx) })),
+                "ShapeShdwObliqueAngle" => Some(Val::Num(if kx == 0.0 { 0.0 } else { -math::atan2(kx, sy) })),
+                "ShdwForegndTrans" => {
                     let el = *tr.get(s)?.children.first()?;
                     Some(Val::Num(1.0 - alpha_of(tr, el)))
                 }

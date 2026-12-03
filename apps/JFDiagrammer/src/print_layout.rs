@@ -332,10 +332,8 @@ pub(crate) fn gray_drawing(d: &Drawing) -> Drawing {
         let l = (r * 299 + gg * 587 + b * 114 + 500) / 1000;
         (c & 0xFF00_0000) | l << 16 | l << 8 | l
     }
-    let mut out = d.clone();
-    out.color = g(out.color);
-    for it in out.items.iter_mut() {
-        match &mut it.kind {
+    fn item(k: &mut ItemKind) {
+        match k {
             ItemKind::Fill { paint, .. } => match paint {
                 Paint::Solid(c) => *c = g(*c),
                 Paint::Hatch { color, .. } => *color = g(*color),
@@ -352,10 +350,16 @@ pub(crate) fn gray_drawing(d: &Drawing) -> Drawing {
                 }
             }
             ItemKind::Image(_) => {}
-            // (JD22 format) a blurred shadow
-            ItemKind::Soft(sf) => sf.color = g(sf.color),
+            // (JD22 format) a shadow as one coverage
+            ItemKind::Soft(sf) => {
+                sf.color = g(sf.color);
+                sf.parts.iter_mut().for_each(item);
+            }
         }
     }
+    let mut out = d.clone();
+    out.color = g(out.color);
+    out.items.iter_mut().for_each(|it| item(&mut it.kind));
     out
 }
 

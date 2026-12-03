@@ -5,7 +5,7 @@
 # with its Schrägwinkel; Kein Schatten and back by undo.  Start › Formenarten › Effekte: the same
 # presets (a perspective one on the second box).  Seite einrichten › Schatten: the page's default
 # shadow (kind, offsets, magnification, direction) for a shape of the kind Seitenstandard.
-# Golden image: the two boxes with their soft shadows.
+# A group casts the shadow of its members.  Golden image: the two boxes with their soft shadows.
 theme light
 cmd 4404
 drag 440,330 560,410
@@ -70,4 +70,35 @@ cmd 4871
 click tab:"Schatten"
 expect #50180 value 300
 click button:"Abbrechen"
+# a group: a preset gives it one shadow, that of its members (ShapeShdwShow 2); none between them
+cmd 4404
+drag 440,500 520,560
+drag 600,500 680,560
+cmd 4400
+drag 420,480 700,600
+cmd 4453
+click button:"Voreinstellungen"
+click button:"Versatz unten"
+expect text:"Versatz unten" exists
+click 640,650
+expect pixel 470 552 #B9B9B9
+expect pixel 645 552 #B9B9B9
+expect pixel 550 552 #FFFFFF
+# a box without a fill: the shadow of its line and its text, not an area
+cmd 4404
+drag 760,500 880,560
+cmd 4400
+click 820,530
+type "MMMM"
+click 640,650
+click 820,502
+click tab:"Füllung und Linie"
+click radio:"Keine Füllung"
+click tab:"Effekte"
+click button:"Voreinstellungen"
+click button:"Versatz diagonal unten rechts"
+click 640,650
+expect pixel 780 502 #E7E7E7
+expect pixel 780 515 #FFFFFF
+expect pixel 820 530 #F7F7F7
 shot build/JFDiagrammer-format-shadow.png

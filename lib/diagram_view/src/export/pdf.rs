@@ -19,8 +19,8 @@
 // (lib/pdf's fill_hatch: tiling patterns showed seams in pdfium); lines with
 // width (0: the thinnest line the device draws), dashes, caps, joins, miter limit 4; pictures
 // clipped to the shape's box (JPEG passed through, PNG as pixels with alpha, metafiles as the
-// screen's placeholder); (JD22) blurred shadows as pictures of their masks (soft.rs: 150 DPI,
-// coarser for wide blurs) in the shadow's colour with the mask as alpha -- a raster image in
+// screen's placeholder); (JD22) blurred and transparent shadows as pictures of their masks (soft.rs:
+// 150 DPI, coarser for wide blurs, 300 DPI for a hard edge) in the shadow's colour with the mask as alpha -- a raster image in
 // the vector PDF, as PDF has no blur; texts per run in the face the screen uses (diagram_view's FontSet with
 // its substitution), scaled horizontally so that the run is as wide as the layout measured it,
 // Letterspace as added advance, a synthetic italic slanted like the screen's.  A font whose
@@ -30,6 +30,7 @@
 use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use diagram_core::geometry::{Path, Seg, Xform};
@@ -40,6 +41,8 @@ use pdf::{Canvas, Dest, FillRule, FontId, ImageId, LineCap, LineJoin, Matrix, Or
 use super::{links, page_name, rgba, LinkTarget, HATCH_WIDTH, ITALIC_TAN};
 use crate::fonts::{class_of, Class, Face, FontSet};
 use crate::image::{self as picture, Decoded};
+use crate::measure::FontCache;
+use crate::soft::Ink;
 use crate::PageView;
 
 /// what write puts into the PDF
@@ -113,7 +116,7 @@ pub struct Sheets<'f> {
     by_source: BTreeMap<render::ImageSource, Option<ImageId>>,
     /// text runs left out (no usable font)
     skipped: u32,
-    /// (JD22) the page's blurred shadows: by item, their picture and its place (paper inches)
+    /// (JD22) the page's Soft shadows: by item, their picture and its place (paper inches)
     softs: BTreeMap<usize, (ImageId, [f64; 4])>,
 }
 
@@ -202,10 +205,13 @@ impl<'f> Sheets<'f> {
         self.by_source.clear();
         self.softs.clear();
         let mut ras = gfx::raster::Raster::default();
+        let (mut fonts, mut cache) = (render2d::Fonts::default(), FontCache::default());
+        let picture = |s: &render::ImageSource| picture::bytes(doc, s).map(|b| Arc::new(picture::decode(&b)));
         for (i, it) in d.items.iter().enumerate() {
             match &it.kind {
                 ItemKind::Soft(s) => {
-                    if let Some((im, r)) = soft_picture(&mut ras, s, it.bbox) {
+                    let mut ink = Ink { fonts: &mut fonts, cache: &mut cache, set: Some(self.fonts), picture: &picture };
+                    if let Some((im, r)) = soft_picture(&mut ras, &mut ink, s, it.bbox) {
                         let id = self.pdf.add_image(im);
                         self.softs.insert(i, (id, r));
                     }
@@ -456,17 +462,18 @@ fn text(c: &mut Canvas, runs: &BTreeMap<(String, bool, bool), Option<RunFont>>, 
     }
 }
 
-/// (JD22) a blurred shadow as a picture: its mask at 150 DPI (coarser for a wide blur) in the
-/// shadow's colour, the mask as alpha; and where it lies (x0, y0, x1, y1 in paper inches)
-fn soft_picture(ras: &mut gfx::raster::Raster, s: &SoftItem, bbox: [f64; 4]) -> Option<(pdf::Image, [f64; 4])> {
-    const DPI: f64 = 150.0;
+/// (JD22) a shadow as a picture: its mask at 150 DPI (coarser for a wide blur; 300 DPI without
+/// a blur) in the shadow's colour, the mask as alpha; and where it lies (x0, y0, x1, y1 in
+/// paper inches)
+fn soft_picture(ras: &mut gfx::raster::Raster, ink: &mut Ink, s: &SoftItem, bbox: [f64; 4]) -> Option<(pdf::Image, [f64; 4])> {
+    let dpi: f64 = if s.blur > 0.0 { 150.0 } else { 300.0 };
     if !bbox.iter().all(|v| v.is_finite()) || bbox[2] <= bbox[0] || bbox[3] <= bbox[1] {
         return None;
     }
     // paper inches -> pixels from the box's top left corner, y down
-    let map = Xform { a: DPI, b: 0.0, c: 0.0, d: -DPI, e: -bbox[0] * DPI, f: bbox[3] * DPI };
-    let area = [0.0, 0.0, (bbox[2] - bbox[0]) * DPI, (bbox[3] - bbox[1]) * DPI];
-    let mask = crate::soft::Mask::make(ras, s, &map, area)?;
+    let map = Xform { a: dpi, b: 0.0, c: 0.0, d: -dpi, e: -bbox[0] * dpi, f: bbox[3] * dpi };
+    let area = [0.0, 0.0, (bbox[2] - bbox[0]) * dpi, (bbox[3] - bbox[1]) * dpi];
+    let mask = crate::soft::Mask::make(ras, ink, s, &map, area)?;
     let (w, h, px) = mask.pixels();
     let a = (s.color >> 24) as u32;
     let (r, g, b) = ((s.color >> 16) as u8, (s.color >> 8) as u8, s.color as u8);
@@ -476,7 +483,7 @@ fn soft_picture(ras: &mut gfx::raster::Raster, s: &SoftItem, bbox: [f64; 4]) -> 
     }
     let im = pdf::Image::rgba(w as u32, h as u32, &rgba).ok()?.interpolate(true);
     let q = mask.rect();
-    Some((im, [bbox[0] + q[0] / DPI, bbox[3] - q[3] / DPI, bbox[0] + q[2] / DPI, bbox[3] - q[1] / DPI]))
+    Some((im, [bbox[0] + q[0] / dpi, bbox[3] - q[3] / dpi, bbox[0] + q[2] / dpi, bbox[3] - q[1] / dpi]))
 }
 
 fn image(c: &mut Canvas, pictures: &BTreeMap<render::ImageSource, Option<ImageId>>, img: &ImageItem) {

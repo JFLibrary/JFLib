@@ -300,7 +300,7 @@ pub(crate) fn rasterize(drawing: &Drawing, bx: [f64; 4]) -> Vec<u8> {
                     }
                 }
             }
-            // (JD22) a blurred shadow: too soft for an icon
+            // (JD22) a blurred or transparent shadow: too soft for an icon
             ItemKind::Image(_) | ItemKind::Soft(_) => {}
         }
     }

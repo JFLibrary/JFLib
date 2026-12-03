@@ -1,5 +1,5 @@
 // theme_tests -- THEMEVAL against values measured in Visio 16.0.14334 (2026-12-02; theme.rs,
-// file header): the colours the style lists take and FillColor2
+// file header): the colours the style lists take and FillColor2; the shadow values (2026-12-03)
 //
 //   cargo test -p jflib-diagram-core --lib theme_tests
 
@@ -271,5 +271,43 @@ fn theme_tests_quick_style_type_chooses_the_lists() {
         let end = color(&doc, sh, "IF(THEMEVAL(\"LineEnd\")=13,RGB(1,1,1),IF(THEMEVAL(\"LineEnd\")=0,RGB(0,0,0),RGB(9,9,9)))");
         assert_eq!(end, if arrow { "#010101" } else { "#000000" }, "{t} {one} {obj}");
         assert_eq!(color(&doc, sh, "IF(THEMEVAL(\"TextStyle\")=1,RGB(1,1,1),RGB(2,2,2))"), if conn { "#010101" } else { "#020202" });
+    }
+}
+
+// the shadow values: a design without one gives zeros (type 1), the magnification too
+#[test]
+fn theme_tests_shadow_values() {
+    const CELLS: [&str; 8] = ["ShdwPattern", "ShapeShdwType", "ShapeShdwOffsetX", "ShapeShdwOffsetY", "ShapeShdwScaleFactor", "ShapeShdwBlur", "ShapeShdwObliqueAngle", "ShdwForegndTrans"];
+    let shdw = |a: &str, alpha: &str| format!("<a:effectStyle><a:effectLst><a:outerShdw blurRad=\"0\" dist=\"76200\" dir=\"2700000\" {a}><a:srgbClr val=\"FF00FF\">{alpha}</a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle>");
+    let none = String::from("<a:effectStyle><a:effectLst/></a:effectStyle>");
+    let styles = [none, shdw("", ""), shdw("sx=\"150000\" sy=\"150000\"", ""), shdw("sx=\"150000\"", ""), shdw("sy=\"150000\"", ""), shdw("kx=\"1200000\"", "<a:alpha val=\"50000\"/>")];
+    let xml = with_list(&netlab(), "effectStyleLst", &styles.concat());
+    let (mut doc, sh) = themed(xml, catalog::NETLAB);
+    for (n, v) in [("QuickStyleEffectsMatrix", 1), ("QuickStyleShadowColor", 100)] {
+        let c = Cell::constant(doc.intern(n), Value::Num(v as f64), None);
+        doc.sheet_mut(sh).unwrap().cells.push(c);
+    }
+    let zero = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let (d, f) = (0.05893, 0.5);
+    for (m, want) in [
+        (1, zero),
+        (2, [1.0, 1.0, d, -d, 1.0, 0.0, 0.0, 0.0]),
+        (3, [1.0, 1.0, d, -d, 1.5, 0.0, 0.0, 0.0]),
+        (4, [1.0, 2.0, d, -d, 1.0, 0.0, 0.0, 0.0]),
+        (5, [1.0, 2.0, d, -d, 1.5, 0.0, 0.0, 0.0]),
+        (6, [1.0, 2.0, d, -d, 1.05917, 0.0, -0.33584, f]),
+        // past the list: as a style without a shadow
+        (7, zero),
+    ] {
+        set(&mut doc, sh, &[("QuickStyleEffectsMatrix", m)]);
+        for (n, w) in CELLS.iter().zip(want) {
+            let a = CellAddr::single(doc.intern(n));
+            let got = match Engine::new().evaluate_text(&doc, sh, &a, "THEMEVAL()") {
+                Ok(Outcome::Value(v)) => v.num(crate::formula::Axis::X).ok(),
+                _ => None,
+            };
+            assert!(got.is_some_and(|g| (g - w).abs() < 1e-5), "{m} {n} {got:?} {w}");
+        }
+        assert_eq!(color(&doc, sh, "THEMEVAL(\"ShadowColor\")"), if want == zero { "#000000" } else { "#FF00FF" }, "{m}");
     }
 }

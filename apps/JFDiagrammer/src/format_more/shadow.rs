@@ -22,6 +22,8 @@
 //                         them the same way, formula/theme.rs)
 //   ShapeShdwScaleFactor  THEMEGUARD(n%)       ShapeShdwBlur  THEMEGUARD(n PT)
 //   ShapeShdwObliqueAngle THEMEGUARD(n DEG)    ShdwForegndTrans  THEMEGUARD(n%)
+//   ShapeShdwShow         2 with a preset: a group casts the shadow of all its members (0, what
+//                         it inherits, its own geometry's alone: none after Gruppieren)
 //   ShdwForegnd           THEMEGUARD(RGB(0,0,0)) when a preset turns a shadow on (a colour the
 //                         shape had stays)
 // The presets (assumed after Office's: Visio 16 shows the same gallery; the values are
@@ -29,8 +31,8 @@
 // Außen: distance 3 pt, blur 4 pt, 60 % transparent, in eight directions, and Mitte (no
 // distance, blur 5 pt, 102 %); Perspektive: the oblique kind, blur 6 pt, half as long leaning
 // up left or right, a third long leaning down left or right, a quarter long below (80 / 85 %
-// transparent).  Office's inner shadows have no cells in Visio (ShapeShdwType knows no inner
-// kind) and are not offered.
+// transparent).  Office's inner shadows (ShapeShdwType 3 in Visio) are not drawn yet and not
+// offered.
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -169,6 +171,7 @@ fn changes(p: Option<&Preset>, on: bool) -> Vec<(F, String)> {
     } else {
         v.extend(offsets(p.dir, p.dist));
     }
+    v.push((F::Cell("ShapeShdwShow"), String::from("2")));
     v.push((F::Cell("ShapeShdwScaleFactor"), guard(format!("{}%", num(p.size)))));
     v.push((F::Cell("ShapeShdwBlur"), guard(format!("{}PT", num(p.blur)))));
     v.push((F::Cell("ShdwForegndTrans"), guard(format!("{}%", num(p.trans)))));

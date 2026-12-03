@@ -56,7 +56,7 @@ use crate::direct::{self, Target};
 use crate::fonts::FontSet;
 use crate::image::{self, Decoded};
 use crate::measure::{FontCache, Measurer};
-use crate::soft::Mask;
+use crate::soft::{Ink, Mask};
 
 /// how far a synthetic italic leans (radians)
 pub const SYNTHETIC_ITALIC: f64 = 0.2;
@@ -691,10 +691,14 @@ impl PageView {
                     let frac = [m.e - whole[0], m.f - whole[1]];
                     let key = [m.a, m.b, m.c, m.d, frac[0], frac[1]].map(f64::to_bits);
                     let side = &mut self.side;
+                    // its pictures are decoded: the shape's own items hold them
+                    let pics = &self.pics.map;
+                    let picture = |s: &ImageSource| pics.get(s).cloned();
+                    let mut ink = Ink { fonts: side.scene.fonts(), cache: &mut side.cache, set: None, picture: &picture };
                     if !side.softs.get(&i).is_some_and(|(k, _)| *k == key) {
                         side.softs.remove(&i);
                         let lin = Xform { e: frac[0], f: frac[1], ..m };
-                        if let Some(mask) = Mask::make(&mut side.ras, s, &lin, [-1.0e9, -1.0e9, 1.0e9, 1.0e9]).filter(|k| k.len() <= SOFT_BUDGET / 8) {
+                        if let Some(mask) = Mask::make(&mut side.ras, &mut ink, s, &lin, [-1.0e9, -1.0e9, 1.0e9, 1.0e9]).filter(|k| k.len() <= SOFT_BUDGET / 8) {
                             if side.soft_px + mask.len() > SOFT_BUDGET {
                                 side.softs.clear();
                                 side.soft_px = 0;
@@ -705,7 +709,7 @@ impl PageView {
                     }
                     match side.softs.get(&i) {
                         Some((_, mask)) => direct::soft_mask(&mut t, mask, s.color, whole),
-                        None => direct::soft(&mut t, &mut side.ras, s),
+                        None => direct::soft(&mut t, &mut side.ras, &mut ink, s),
                     }
                 }
                 _ => {}
@@ -760,7 +764,15 @@ impl Side {
                 }
             }
             ItemKind::Text(t) => {
-                let ang = t.xform.angle();
+                // a shadow's text may lean and grow: the map as a turn, a width factor, a slant
+                let x = &t.xform;
+                let ang = x.angle();
+                let sx = crate::sqrt(x.a * x.a + x.b * x.b).max(1e-9);
+                let (sy, lean) = (x.det() / sx, (x.a * x.c + x.b * x.d) / sx);
+                let plain = (sx - 1.0).abs() < 1e-6 && (sy - 1.0).abs() < 1e-6 && lean.abs() < 1e-6;
+                if !plain && !(sy > 1e-9) {
+                    return out;
+                }
                 for run in &t.runs {
                     let r = match self.cache.known(&run.family, run.bold, run.italic) {
                         Some(r) => r,
@@ -780,7 +792,13 @@ impl Side {
                             s
                         }
                     };
-                    out.push((sid, Spec::Text { text: run.text.clone(), style, at: t.xform.apply(run.at), height: run.size * fm.cap_height, rotation: ang, width: run.scale_x * r.width, oblique: r.oblique }));
+                    let (mut height, mut width, mut oblique) = (run.size * fm.cap_height, run.scale_x * r.width, r.oblique);
+                    if !plain {
+                        let (s, c) = diagram_core::formula::math::sincos(oblique);
+                        let tan = (sx * s / c + lean) / sy;
+                        (height, width, oblique) = (height * sy, width * sx / sy, diagram_core::formula::math::atan(tan).clamp(-1.39, 1.39));
+                    }
+                    out.push((sid, Spec::Text { text: run.text.clone(), style, at: t.xform.apply(run.at), height, rotation: ang, width, oblique }));
                 }
             }
             ItemKind::Image(_) | ItemKind::Soft(_) => {}
@@ -876,7 +894,7 @@ fn runs_of(items: &[Item], range: Range<usize>) -> Vec<(bool, usize, usize)> {
     out
 }
 
-/// (JD22) a blurred shadow
+/// (JD22) a shadow as one coverage ("a blurred shadow" here; a transparent one is drawn alike)
 fn is_soft(it: &Item) -> bool {
     matches!(it.kind, ItemKind::Soft(_))
 }
