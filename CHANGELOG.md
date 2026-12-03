@@ -18,6 +18,16 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ## [Unreleased]
 
+### Added
+
+- **render3d:** `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
+- **Tests:** render3dtest `--test blend`: each block of a frame against the CPU (0 to 70 000 blended instances in view, meshes of 6 to 298 374 indices) and their image against the ray caster; `--bench-blend`: a third scene of plates, cubes and balls
+
+### Fixed
+
+- **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
+- **Tests:** tools/setup_check.py: the stand-in programs are valid PE files; Windows 11 saves no shortcut to an .exe that begins with MZ and has no PE header, so five checks failed there (the setup itself was right)
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

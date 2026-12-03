@@ -380,8 +380,9 @@ anfassen:
   vorgesammelt in Arbeitsgruppen-Speicher (der war in drei Varianten langsamer): ohne Verdeckung 0,067 statt 0,145
   ms bei 10 % MASK, 0,067 statt 0,317 ms bei zwei Listen im Wechsel. `render3dtest --test all` bestanden auf der RTX,
   Quadro T500, Iris Xe und dem M2, im Browser; die alten Bilder Byte für Byte gleich. Nicht geprüft: die HD 610.
-  Offen: Teil 2 (Cartoon-Material, Partikel, Waffe vor der Kamera, FXAA/SMAA); dabei beachten, dass jede
-  durchsichtige Instanz mit den Ecken des größten durchsichtigen Meshes läuft.
+  Offen: Teil 2 (Cartoon-Material, Partikel, Waffe vor der Kamera, FXAA/SMAA). Dass jede durchsichtige Instanz mit
+  den Ecken des größten durchsichtigen Meshes lief, ist seit 2026-12-02 behoben (Blöcke,
+  [RENDER3D.md](RENDER3D.md#durchsichtiges-g7f)).
 - **Stand 2026-11-19: Teil 2 fertig** ([RENDER3D.md](RENDER3D.md)). Vom Nutzer am 18.11.2026 dazugenommen: eine
   Kamera ohne Perspektive (`Camera::ortho`; Sichtbarkeit, Verdeckung, Detailstufen, Sortieren und Schatten wie
   perspektivisch) und Umrisse aus dem Tiefenpuffer (Silhouetten und Falten, ein Durchgang über das Bild);
