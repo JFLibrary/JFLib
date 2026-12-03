@@ -5,7 +5,7 @@
 // differs in: equally long ways between which Visio chose without a rule we could see ("L E L" over
 // or under, "B S B"), a way past B where a shorter one was free ("B Snear R"), lanes between shapes
 // that nearly overlap, seven pieces and more, the side an obstacle is passed by (route.rs).  All
-// 9158 measured cases: 8753 the same (JF_POINT_ROUTES, explore_tests.rs there)
+// 9158 measured cases: 8752 the same (JF_POINT_ROUTES, explore_tests.rs there)
 //
 // GRID: A 1.6 x 0.8 in at (8.5, 5.5), B 1.4 x 0.8 in around it, a connector A > B (or B < A), a line
 //   "style > A's point place B's point (w: the whole shape) Visio's way, ConFixedCode"

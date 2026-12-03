@@ -9,7 +9,7 @@
 //
 // Visio's rules -- belegt (the measurements of 2026-12-03 in a real Visio 16.0.14334, in its own
 // drawings: Documents\JFLib-point-route-visio-check p1 .. p6, 9158 ways with boxes, ellipses and
-// diamonds, turned shapes, 1180 random pairs; ours are the same in 8753 of them, a selection and the
+// diamonds, turned shapes, 1180 random pairs; ours are the same in 8752 of them, a selection and the
 // known differences in route_points_tests.rs).  A is the shape of the begin, B of the end, "the stub"
 // half the page's AvenueSize:
 // * The side a way leaves a point by is the side of the box round its shape (on the page: also of a
@@ -48,7 +48,7 @@ use alloc::vec::Vec;
 
 use crate::route::{self, Opts, Port};
 use crate::route_walk;
-use crate::route_styles::{blocked, others, routed, Kind, RouteStyle, Routed, Shape};
+use crate::route_styles::{blocked, others, routed, Kind, RouteStyle, Routed, Shape, ORG_THIN};
 
 type P = [f64; 2];
 type B = [f64; 4];
@@ -622,8 +622,8 @@ impl ToWhole<'_> {
             c[k] = self.mid[k];
             return ((self.mid[k] - edge(&self.p.bx, d)) * sign(d) >= self.stub).then(|| alloc::vec![self.p.at, c, self.dock(across ^ 1, self.mid[k])]);
         }
-        let m = mid(&self.p.bx);
-        ((edge(&self.bx, d ^ 1) - m[k]) * sign(d) >= 2.0 * self.stub).then(|| self.middle(d ^ 1)).flatten()
+        let (a, b) = (&self.p.bx, &self.bx);
+        (-gap <= ORG_THIN * (a[k + 2] - a[k] + b[k + 2] - b[k])).then(|| self.middle(d ^ 1)).flatten()
     }
 
     // the style's own way along axis k, out in direction d: into the middle of B's side facing A, bending

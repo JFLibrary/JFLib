@@ -63034,7 +63034,8 @@ way.  Rows of a master keep their indices where their type fits; else they get a
 and new rows follow.
 
 Dynamic glue docks on the outline of the target (the farthest point of its geometry on a line
-through it).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
+through it), at shapes with connection points on one of those on that side (route_walk.rs); the end
+stays glued to the whole shape (PinX).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
 16 does (route_styles::route, checked against Visio's own ways): right angles straight across
 in the middle of the overlap of two shapes beside each other, else an L leaving the begin's top
 or bottom; around obstacles in the free part of the sides; else the cheapest way over the sides
@@ -66338,6 +66339,10 @@ a stretch along an axis:
   or bottom (22), into B's top or bottom (21) or its side (22), through the middles; B beside A
   (no L): one line when the middles line up, else a Z -- above or below A bending one stub before
   B, to its left or right one stub after A (both styles alike); obstacles do not matter (0).
+* (p6 of 2026-12-03, Documents\JFLib-point-route-visio-check) Shapes that share little of their height
+  (width): under 0.075 of the sum of both an L, out of the side (the top or bottom), not the straight line
+  (thin).  Organization chart and flowchart past a corner with a gap along the axis under the AvenueSize: no
+  Z (crowded).  Shapes with connection points: the ends walk to them (route_walk.rs).
 * After routing Visio writes ConFixedCode 6 where its right-angle router laid the way and 0 where
   a style laid its own (also over 4, 5, 6 and 0 set before); 1, 2 and 3 stay (mark; 5 and 4 with one
   end at a connection point).

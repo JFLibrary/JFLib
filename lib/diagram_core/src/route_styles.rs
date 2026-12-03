@@ -626,8 +626,8 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
 
 // organization chart and flowchart between shapes past each other's corner whose gap along the axis is under
 // the AvenueSize (two stubs; also a little overlap): no room for the Z (p6 in Visio 16: -0.19 .. 0.19 in so,
-// -0.31 and 0.31 in not).  Flowchart: one corner into the middle of B's side; organization chart: over a
-// lane by A, between the two and by B, where B begins far enough past A's middle
+// -0.31 and 0.31 in not).  Flowchart: one corner into the middle of B's side; organization chart and simple: over a
+// lane by A, between the two and by B, unless they share more than ORG_THIN of the sum of their sizes
 fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64) -> Option<Vec<[f64; 2]>> {
     let k = style.axis();
     let j = 1 - k;
@@ -646,7 +646,7 @@ fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64) -> Option<Vec<[f6
         c[k] = b.mid[k];
         return Some(alloc::vec![p, c, b.side(unit(j, -toward(a, b, j)), b.mid[k])]);
     }
-    if (near - a.mid[k]) * s < 2.0 * stub {
+    if (far - near) * s > ORG_THIN * (a.bx[k + 2] - a.bx[k] + b.bx[k + 2] - b.bx[k]) {
         return None;
     }
     let q = b.side(neg(d), b.mid[j]);
@@ -658,6 +658,10 @@ fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64) -> Option<Vec<[f6
 fn thin(a: &Shape, b: &Shape) -> Option<usize> {
     (0..2).find_map(|k| overlap(&a.bx, &b.bx, k).map(|(l, h)| (k, h - l))).filter(|(k, w)| *w < THIN * (a.bx[k + 2] - a.bx[*k] + b.bx[k + 2] - b.bx[*k])).map(|(k, _)| 1 - k)
 }
+
+/// what two shapes past each other's corner may share of the sum of their sizes along the axis of an
+/// organization chart for the way over the lanes (p6, g2 in Visio 16: 0.031 .. 0.042 did, 0.056 not)
+pub(crate) const ORG_THIN: f64 = 0.05;
 
 /// what two shapes must share of the sum of their heights (widths) for a straight line (p6 in Visio 16:
 /// 0.02 .. 0.071 did not, 0.083 and more did)
@@ -704,6 +708,9 @@ fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8],
         }
         Kind::Tree | Kind::Simple => {
             let k0 = style.axis();
+            if let Some(w) = crowded(style, a, b, stub).filter(|_| style.kind == Kind::Simple && overlap(&a.bx, &b.bx, k0).is_some()) {
+                return routed(w, false);
+            }
             let k = if overlap(&a.bx, &b.bx, k0).is_some() { 1 - k0 } else { k0 };
             let (j, s) = (1 - k, toward(a, b, k));
             let d = unit(k, s);
@@ -763,9 +770,9 @@ fn bend_early(way: Vec<[f64; 2]>, d: [f64; 2], begin: &[f64; 4], boxes: &[[f64; 
 }
 
 // an end glued to a connection point or free where route_points finds no way past the obstacles (and
-// centre to centre, which has no other rules): the right-angle search; a style with a direction keeps to the sides of its direction (organization chart and tree always, flowchart
-// where the end's shape lies two clearances further along it), simple around nothing; straight
-// styles one line
+// centre to centre, which has no other rules): the right-angle search; a style with a direction keeps to
+// the sides of its direction (organization chart and tree always, flowchart where the end's shape lies two
+// clearances further along it), simple around nothing; straight styles one line
 fn by_ports(style: RouteStyle, ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Routed {
     let horizontal = |v: [f64; 2]| v[0] != 0.0 && v[1] == 0.0;
     let vertical = |v: [f64; 2]| v[0] == 0.0 && v[1] != 0.0;

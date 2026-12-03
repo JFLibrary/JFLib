@@ -99,10 +99,18 @@ struct Pair<'a> {
 }
 
 impl Pair<'_> {
-    // whether a leg at coordinate v across k may run in `region` (with the other connectors' lines)
-    fn clear(&self, v: f64, k: usize, band: (f64, f64), region: [f64; 4], lines: &[[P; 2]]) -> bool {
-        let through = if k == 1 { PASS_X } else { PASS_Y };
-        free(band, k, region, self.ob, self.op, through, lines).iter().any(|p| if lines.is_empty() { v >= p.0 - self.t && v <= p.1 + self.t } else { v > p.0 + self.t && v < p.1 - self.t })
+    // whether a way misses the obstacles and runs along none of the other connectors' pieces
+    fn clear(&self, w: &[P], lines: &[[P; 2]]) -> bool {
+        let t = self.t;
+        let along = |p: P, q: P| {
+            lines.iter().any(|l| {
+                (0..2).any(|k| {
+                    let j = 1 - k;
+                    [q[k], l[0][k], l[1][k]].iter().all(|v| (v - p[k]).abs() <= t) && p[j].max(q[j]).min(l[0][j].max(l[1][j])) - p[j].min(q[j]).max(l[0][j].min(l[1][j])) > t
+                })
+            })
+        };
+        !blocked(w, self.ob, self.op) && !w.windows(2).any(|s| along(s[0], s[1]))
     }
 
     // one straight line through the points where the shapes share a stretch along k
@@ -126,10 +134,7 @@ impl Pair<'_> {
                     near(&c, k, (l + h) * 0.5, self.t)?[k]
                 }
             };
-            if !self.clear(v, k, (l, h), rect(k, (l, h), (from, to)), &[]) {
-                return None;
-            }
-            return Some(alloc::vec![self.end(self.a, da, v), self.end(self.b, db, v)]);
+            return Some(alloc::vec![self.end(self.a, da, v), self.end(self.b, db, v)]).filter(|w| self.clear(w, &[]));
         }
         None
     }
@@ -166,13 +171,13 @@ impl Pair<'_> {
             None => pick(&free(band_b, v, region_b, self.ob, self.op, flag(h), lines), b.mid[v], a.mid[v])?,
         };
         let long = |leg: f64| leg >= self.stub * LEG - self.t;
-        if !long((y - from) * sv) || !long((to - x) * sh) || !self.clear(x, h, band_a, region_a, lines) || !self.clear(y, v, band_b, region_b, lines) {
+        if !long((y - from) * sv) || !long((to - x) * sh) {
             return None;
         }
         let mut c = [0.0; 2];
         c[h] = x;
         c[v] = y;
-        Some(route::simplify(alloc::vec![self.end(a, da, x), c, self.end(b, db, y)]))
+        Some(route::simplify(alloc::vec![self.end(a, da, x), c, self.end(b, db, y)])).filter(|w| self.clear(w, lines))
     }
 
     // the L of the right-angle router
