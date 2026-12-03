@@ -29,15 +29,16 @@ move 776,413
 wait 800
 expect text:"Oben" exists
 # CN-03 with the connector tool, from the right: dropped on the left point it glues there
-# (static: the route ends at the left side) ...
+# (static: the route ends at the left side; from the free end it goes over the shape, as Visio 16
+# lays it: route_points.rs) ...
 drag 1100,462 703,462
-expect listitem:"Sheet.6" rect 701 462 403 13
+expect listitem:"Sheet.6" rect 692 402 412 73
 # its end dragged with Ctrl and dropped on the same point: now glued to the whole shape
 cmd 4400
 drag button:"Endpunkt" 707,466 ctrl
 expect listitem:"Sheet.6" rect 852 475 252 1
 key ctrl+z
-expect listitem:"Sheet.6" rect 701 462 403 13
+expect listitem:"Sheet.6" rect 692 402 412 73
 key ctrl+z
 cmd 4401
 # ... with Ctrl to the whole shape (dynamic: it ends at the near, right side)
@@ -49,7 +50,7 @@ drag 1100,462 760,440
 expect listitem:"Sheet.8" rect 852 475 252 1
 key ctrl+z
 drag 1100,462 760,440 ctrl
-expect listitem:"Sheet.9" rect 777 412 327 63
+expect listitem:"Sheet.9" rect 777 402 327 73
 key ctrl+z
 # SS-39: on "Kleben" a move snaps to the grid, on "Gesperrt" (InhibitSnap) it goes where the
 # pointer went
