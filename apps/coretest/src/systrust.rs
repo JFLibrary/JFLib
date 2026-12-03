@@ -346,7 +346,11 @@ fn public_root(t: &mut T) {
             continue;
         };
         plat::write_stdout(format!("systrust: {} sends {} certificates, the system's path {:?}\n", host, sent.len(), names).as_bytes());
-        t.check(&format!("{}: the system's path starts at the leaf, ends in a root the server left out ({:?})", host, names), path[0].der == sent[0].der && root.is_ca && root.self_signed());
+        // the root is self-issued; its own signature is not checked (a trust anchor's counts for
+        // nothing, RFC 5280 6.1): Windows may end the path at GlobalSign Root CA through the
+        // cross-certificate of GTS Root R4 the server sends, and that root signed itself with
+        // SHA-1, which x509 refuses
+        t.check(&format!("{}: the system's path starts at the leaf, ends in a root the server left out ({:?})", host, names), path[0].der == sent[0].der && root.is_ca && root.issuer == root.subject);
         #[cfg(any(windows, target_os = "ios"))]
         t.check(&format!("{}: no bundle holds the root here (only the system's store)", host), !roots::system_anchors().iter().any(|c| c.der == root.der));
         let whole = pkix_ta(0, &root.der);
