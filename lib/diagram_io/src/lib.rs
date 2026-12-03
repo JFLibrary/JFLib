@@ -7,8 +7,8 @@
 //                       a .vsdx, .vsdm, .vstx, .vstm, .vssx or .vssm file into a Document:
 //                       styles, the document sheet, colours and fonts, pages with shapes and
 //                       connects, masters, themes (raw), windows.xml, properties, media,
-//                       comments (kept as parts), data connections and recordsets (JD18:
-//                       doc.data, data.rs); unknown items in the Extras where they stood
+//                       comments (JD20: doc.comments, comments.rs), data connections and
+//                       recordsets (JD18: doc.data, data.rs); unknown items in the Extras where they stood
 //                       (DF-03); nothing recomputed or rerouted
 //   vsdx::write(&doc, &vsdx::WriteOptions::DEFAULT) -> Result<Vec<u8>, vsdx::WriteError>
 //                       the model as a file of any of the six formats, with everything it does
@@ -34,11 +34,19 @@
 //                       .vtx template) into the same model: cells with formula and value,
 //                       sections, masters, pages, pictures as parts, fonts by name, document
 //                       properties, windows, the macro project; vdx::kind_of, vdx::sniff
+//   header_footer::read(&doc) / write(tx, Some(&hf)) / expand(text, &fields)
+//                       (JD22, PR-04) the headers and footers of printed sheets: the
+//                       HeaderFooter element typed (texts with escape codes, margins, font,
+//                       colour), unknown items kept, written as one undo step
 //   props::read(&doc) / props::write(&mut doc, &props)
 //                       (JD16) the document properties (docProps core, app and custom)
 //   windows::drawing_window(&doc) / set_drawing_window(&mut doc, &w)
 //                       (JD16) the drawing window of windows.xml: page, zoom, centre, what is
 //                       shown; vsdx::remove_macros takes a macro project out
+//   comments::editable(&doc)
+//                       (JD20) whether doc.comments may change (no comments part the reader
+//                       did not understand is kept as bytes); vsdx::read and write carry the
+//                       comments part ([MS-VSDX] comments.xml) as diagram_core::comments
 //   data::ado(&recordset) -> String
 //                       (JD18) a recordset's rows as an ADO persisted recordset (the recordset
 //                       parts of a .vsdx; Visio's DataAsXML format)
@@ -69,7 +77,10 @@
 extern crate alloc;
 
 mod blank;
+pub mod comments;
 pub mod data;
+// (JD22) the headers and footers of printed sheets (HeaderFooter in document.xml)
+pub mod header_footer;
 mod pack;
 pub mod props;
 // (JD19) shape report definitions: their XML, the document sheet's visPropRptN rows

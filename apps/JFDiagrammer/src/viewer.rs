@@ -243,8 +243,17 @@ pub(crate) fn sync(app: &mut Diagrammer) {
         // the top-level shapes of this page among the changed sheets
         let mut tops: Vec<diagram_core::ShapeRef> = Vec::new();
         let mut page_sheet = false;
+        // (JD22 pages) the background pages under this page: a change there draws it again
+        let mut backs: Vec<diagram_core::PageRef> = Vec::new();
+        let mut cur = o.doc.background_of(tab.page);
+        while let Some(b) = cur.filter(|b| *b != tab.page && !backs.contains(b) && backs.len() < 64) {
+            backs.push(b);
+            cur = o.doc.background_of(b);
+        }
         for s in &changed {
             match *s {
+                diagram_core::SheetRef::Shape(r) if matches!(r.owner, diagram_core::Owner::Page(pg) if backs.contains(&pg)) => page_sheet = true,
+                diagram_core::SheetRef::Page(pg) if backs.contains(&pg) => page_sheet = true,
                 diagram_core::SheetRef::Shape(r) if r.owner == diagram_core::Owner::Page(tab.page) => {
                     let mut top = r;
                     let mut cur = o.doc.shape(r).and_then(|x| x.parent());
@@ -292,9 +301,12 @@ pub(crate) fn metrics(app: &Diagrammer) -> Rc<dyn diagram_core::formula::TextMet
 /// page k of the open drawing, built on first use
 pub(crate) fn paint(app: &mut Diagrammer, k: usize) -> Option<Rc<PagePaint>> {
     sync(app);
+    // (JD22 pages, PG-08) Seitenschatten anzeigen
+    let shadow = crate::backgrounds::page_shadow(app);
     let o = app.opened.as_mut()?;
     let tab = o.tabs.get(k)?;
     if let Some(Some(p)) = o.paints.get(k) {
+        p.shadow.set(shadow);
         return Some(p.clone());
     }
     let view = PageView::new(&o.doc, tab.page, &mut app.fonts, &Options::default());
@@ -311,7 +323,7 @@ pub(crate) fn paint(app: &mut Diagrammer, k: usize) -> Option<Rc<PagePaint>> {
             }
         }
     }
-    let p = Rc::new(PagePaint { view: RefCell::new(view), w, h, color, damage: RefCell::new(Vec::new()) });
+    let p = Rc::new(PagePaint { view: RefCell::new(view), w, h, color, damage: RefCell::new(Vec::new()), shadow: core::cell::Cell::new(shadow) });
     o.paints[k] = Some(p.clone());
     Some(p)
 }
@@ -373,6 +385,8 @@ pub(crate) struct PagePaint {
     color: u32,
     /// (JD7) what each edit changed: the canvas version after it, the world box
     damage: RefCell<Vec<(u32, [f32; 4])>>,
+    /// (JD22 pages, PG-08) the shadow under the sheet is drawn
+    shadow: core::cell::Cell<bool>,
 }
 
 impl PagePaint {
@@ -414,8 +428,10 @@ impl DgPaint for PagePaint {
         let (x, y) = (ri(r[0]), ri(r[1]));
         let (w, h) = (ri(r[0] + r[2]) - x, ri(r[1] + r[3]) - y);
         let sh = ri(f.vp.dpi as f32 / 96.0 * 3.0).max(1);
-        g.dc.set_color(if f.dark { 0x6000_0000 } else { 0x3000_0000 });
-        g.dc.fill(g.sf, x + sh, y + sh, w, h);
+        if self.shadow.get() {
+            g.dc.set_color(if f.dark { 0x6000_0000 } else { 0x3000_0000 });
+            g.dc.fill(g.sf, x + sh, y + sh, w, h);
+        }
         g.dc.set_color(0xFF00_0000 | self.color);
         g.dc.fill(g.sf, x, y, w, h);
     }

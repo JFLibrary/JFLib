@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-11-28, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD19, JD21, JD26 bis JD29. Diese Datei hält für
+Stand 2026-12-03, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22 und JD26 bis JD29. Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -26,58 +26,58 @@ Leseschlüssel:
   ohne eigenen Check (nur bei teilweise); „(Probe)“ ist eine Beobachtung aus JD15 zusätzlich zum Check.
 - Die P2-Zeilen gehören laut PLAN in Phase 2b (JD16–JD25) und Phase 3 (JD26–JD34). JD16 (ältere XML-Formate,
   Makro-Teile, Dokumenteigenschaften, Fensterzustand), JD17 (binäre Schablonen), JD18 (Datenquellen und
-  Verknüpfung), JD19 (Datengrafiken und Berichte), JD26 (Geschäftsgrafiken), JD27 (Prozessnotationen), JD28 (Organigramm) und JD29
-  (Software und Datenbank) sind eingetragen.
+  Verknüpfung), JD19 (Datengrafiken und Berichte), JD20 (Kommentare, Prüfen und Sprache), JD22 (Seiten, Format und Ansicht), JD26 (Geschäftsgrafiken),
+  JD27 (Prozessnotationen), JD28 (Organigramm) und JD29 (Software und Datenbank) sind eingetragen.
 
 ## Zusammenfassung
 
 <!-- summary:begin (check_status.py --write) -->
 | Abschnitt | P1 fertig | P1 teilweise | P1 fehlt | P2 fertig | P2 teilweise | P2 fehlt |
 |---|---:|---:|---:|---:|---:|---:|
-| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 4 | 3 | 0 |
+| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 5 | 2 | 0 |
 | 1.2 Ältere XML-Formate 2003–2010 | 0 | 0 | 0 | 2 | 0 | 0 |
 | 1.3 Binärformate (nur Import) | 0 | 0 | 0 | 0 | 2 | 0 |
 | 1.4 Export („Speichern unter“ und „Exportieren“) | 3 | 3 | 0 | 1 | 2 | 2 |
 | 1.5 Import | 0 | 2 | 0 | 3 | 0 | 1 |
 | 2.1 Dokument | 5 | 1 | 0 | 0 | 0 | 4 |
-| 2.2 Seiten | 6 | 2 | 0 | 0 | 2 | 4 |
+| 2.2 Seiten | 6 | 2 | 0 | 6 | 0 | 0 |
 | 2.3 Ebenen | 4 | 0 | 0 | 1 | 0 | 0 |
 | 2.4 Master, Schablonen und Formatvorlagen | 3 | 2 | 1 | 1 | 1 | 2 |
 | 2.5 Shapes, Geometrie und Gruppen | 8 | 3 | 0 | 3 | 3 | 0 |
-| 2.6 Format: Linie, Füllung, Schatten, Effekte | 3 | 2 | 0 | 0 | 1 | 1 |
-| 2.7 Text und Felder | 6 | 2 | 0 | 0 | 0 | 2 |
+| 2.6 Format: Linie, Füllung, Schatten, Effekte | 3 | 2 | 0 | 2 | 0 | 0 |
+| 2.7 Text und Felder | 6 | 2 | 0 | 1 | 1 | 0 |
 | 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 |
 | 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 |
 | 2.10 Daten | 2 | 0 | 0 | 4 | 3 | 1 |
-| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 0 | 0 | 4 |
-| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 1 | 0 | 1 |
-| 2.13 ShapeSheet: Abschnitte | 13 | 10 | 0 | 7 | 8 | 1 |
+| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 3 | 1 | 0 |
+| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 2 | 0 | 0 |
+| 2.13 ShapeSheet: Abschnitte | 13 | 10 | 0 | 8 | 7 | 1 |
 | 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 2 | 2 | 1 |
-| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 0 | 1 | 3 |
-| 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 0 | 1 | 2 |
+| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 2 | 1 | 1 |
+| 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 1 | 1 | 1 |
 | 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 |
 | 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 |
-| 3.6 Register „Entwurf“ | 7 | 1 | 0 | 1 | 0 | 2 |
+| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 |
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 |
-| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 2 | 1 | 13 |
+| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 1 | 7 |
 | 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 1 | 3 |
 | 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 |
-| 3.12 Zeichenfenster | 6 | 10 | 0 | 0 | 1 | 5 |
-| 3.13 Aufgabenbereiche | 1 | 5 | 0 | 1 | 2 | 4 |
-| 3.14 Statusleiste | 2 | 1 | 0 | 0 | 0 | 1 |
-| 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 0 | 0 | 1 |
-| 3.16 Tastenkürzel | 9 | 6 | 0 | 0 | 1 | 2 |
-| 3.17 Sprachen und Regionen | 7 | 1 | 0 | 1 | 0 | 2 |
+| 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 |
+| 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 |
+| 3.14 Statusleiste | 2 | 1 | 0 | 1 | 0 | 0 |
+| 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 1 | 0 | 0 |
+| 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 |
+| 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 0 | 0 | 2 |
 | 4.2 Übersicht aller Schablonen | 15 | 1 | 0 | 27 | 1 | 37 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 0 | 0 | 6 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 6 | 3 | 4 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 |
-| **zusammen** | **195** | **85** | **1** | **89** | **47** | **121** |
+| **zusammen** | **198** | **82** | **1** | **128** | **43** | **86** |
 
-P2-Zeilen, die schon fertig sind (89): DF-04, DF-05, DF-07, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, LY-05, MS-07, SP-13, SP-15, SP-16, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, TH-06, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, RS-17, RS-28, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-06, RA-09, AB-12, LG-05, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-30, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (128): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, VL-22, VL-30, VL-32, VL-38, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -118,7 +118,7 @@ L = mehr. P2-Teile von P1-Zeilen stehen bei ihrer P2-Etappe.
 
 | Etappe | ID | Was fehlt | Aufwand |
 |---|---|---|---|
-| JD20 | UI-16 | Bearbeitungs- und Korrektursprachen | S |
+| JD20 | UI-16 | mehrere Bearbeitungssprachen mit Reihenfolge (eine Bearbeitungssprache und die Korrektursprache je Text seit JD20) | S |
 | JD20 | ZF-18 | Alternativtext und Lesereihenfolge für Bildschirmleser (RU-03) | S |
 | JD22 | DM-03, RA-07 | Einrast- und Klebeziele, Stärke, Einrastwinkel, im Dokument speichern | S |
 | JD22 | PG-03, ZF-14 | Seitenregister per Ziehen umordnen (`ui.tabs`) | S |
@@ -175,7 +175,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | DF-07 | `.vssm` | P2 | fertig | status_formats.uis (öffnet in der Seitenleiste); dit samples, roundtrip vssm, vdx (Makro-Rundlauf .vssm) | Visio-Gegenprobe von JD16 offen |
 | DF-09 | Dokumenteigenschaften | P2 | teilweise | xml_formats.uis (Datei › Info zeigt und ändert den Titel, gespeichert und wieder geöffnet); dit vdx (props) | benutzerdefinierte Eigenschaften in der Oberfläche, Datum nach Region, „Geändert“/„zuletzt geändert von“ beim Speichern; Visio-Gegenprobe von JD16 offen |
 | DF-10 | Fenster- und Ansichtszustand | P2 | teilweise | xml_formats.uis (Zoom aus der Datei); dit vdx (windows), roundtrip (Zeichenfenster) | „Arbeitsbereich speichern“ abschaltbar, Verbindungspunkte-Anzeige, Schablonen neben der Zeichnung öffnen (fs.user); Visio-Gegenprobe von JD16 offen |
-| DF-11 | Kommentare-Teil | P2 | teilweise | `comments.xml` bleibt unverändert erhalten (dit samples/parts) | Kommentare ins Modell lesen, anzeigen, schreiben (HL-04) |
+| DF-11 | Kommentare-Teil | P2 | fertig | comments.uis (speichern, wieder öffnen), comments_legacy.uis (ältere Anmerkungen jd20-anmerkungen.vsdx), io comments::tests (Rundlauf, wie Visio es schreibt, Nichtverstandenes bleibt Bytes, Grenzen), core comments::tests (annotations), dit samples/comments; Visio-Gegenprobe (Visio 16, 2026-12-02): liest unsere Kommentare mit Ziel, Zeit und Erledigt, speichert unsere Einträge zeichengleich; die Annotation-Zeilen der älteren Versionen verwirft Visio beim Speichern, wir behalten sie | – |
 | DF-12 | Datenverbindungen-Teile | P2 | fertig | dit data (Rundlauf von connections.xml, recordsets.xml und den ADO-Datenteilen, Paket wie Visio es schreibt: Visio_RowID, RefreshConflict, AutoLinkComparison, unbekannte Attribute; Aktualisieren gespeichert; Nichtverstandenes bleibt Bytes; feindliche Teile), io data::tests; die Daten zeigt der Bereich Externe Daten ohne Dateizugriff (data_import_xlsx.uis); Visio-Gegenprobe (Visio 16, 2026-11-27): öffnet ohne Rückfrage, erkennt die Bindungen und Shape-Daten, speichert die Teile wie wir; Visios eigene Datenteile und seine Neuspeicherung lesen wir (dit data/visio-stale) | – |
 | DF-14 | Eingebettete Medien | P1 | teilweise | PNG/JPEG/GIF/BMP lesen, schreiben, zeichnen: pictures.uis, dit render/pictures, roundtrip „new pictures“ | TIFF, EMF, WMF, SVG und OLE-Vorschaubilder nur als Platzhalter gezeichnet (gelesen und geschrieben werden sie) |
 | DF-15 | Robustheit | P1 | fertig | file_broken.uis (beschädigte Datei auf der Kommandozeile meldet sich), file_open_modes.uis (Durchsuchen: Meldung sofort); dit xml, limits, zip, refs, rels (Grenzen, ZIP64, Bomben) | – (der Detailtext aus vsdx::Error ist englisch) |
@@ -243,19 +243,19 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | PG-01 | Vordergrundseiten | P1 | fertig | pages.uis, page_setup_ribbon.uis, viewer.uis (Seiten mit eigener Größe/Maßstab), designs.uis (Design je Seite), core pagesetup::tests::a_new_page_takes_the_settings_of_the_active_one | – |
-| PG-02 | Hintergrundseiten | P1 | fertig | pages.uis („Hintergrund-1“, Zuweisung), viewer.uis, dit render/pages/background, refs/background-cycle | – („VHintergrund-n“ entsteht erst mit PG-09) |
+| PG-02 | Hintergrundseiten | P1 | fertig | pages.uis („Hintergrund-1“, Zuweisung), viewer.uis, dit render/pages/background, refs/background-cycle, page_backgrounds.uis („VHintergrund-n“) | – |
 | PG-03 | Seiten verwalten | P1 | teilweise | pages.uis (einfügen, duplizieren, umbenennen, löschen, Dialog neu anordnen, Zählung) | Umordnen durch Ziehen der Register (`ui.tabs` kann es nicht); „Neue Seite“ hinter der aktuellen (Nutzerentscheidung offen) |
 | PG-04 | Seitengröße | P1 | fertig | page_setup_ribbon.uis, page_formats.uis (34 Formate im Dialog: ISO A/B, JIS B, Umschläge, Executive, Government, ANSI A–E, ARCH A–E) | – |
 | PG-05 | Automatische Größe | P1 | fertig | page_setup_ribbon.uis; core pagesetup::tests::the_page_grows_by_tiles_to_the_right_and_up, the_page_shrinks_back_when_a_tile_is_empty | – |
 | PG-06 | Zeichnungsmaßstab | P1 | fertig | print.uis, network_rack.uis (1:20), page_formats.uis (Architektur, Bauingenieurwesen); dit render/pages/scale | – |
 | PG-07 | Maßeinheiten | P1 | teilweise | panes_edit.uis, page_formats.uis (km, yd, mi, Pica, Cicero, Didot im Dialog und in Größe und Position); core tests::units_codes_and_conversion | Tage und Wochen (Zeitachsen) in Oberfläche und Eingabe |
-| PG-08 | Seitenfarbe und -schatten | P2 | teilweise | Zeichenfläche: Seitenschatten (jede Ansicht, z. B. smoke.uis) | Seitenfarbe (Design/Hintergrund), Schatten abschaltbar (JD22) |
-| PG-09 | Hintergründe (Galerie) | P2 | fehlt | – | alles (JD22) |
-| PG-10 | Rahmen und Titel | P2 | fehlt | – | alles (JD22) |
+| PG-08 | Seitenfarbe und -schatten | P2 | fertig | smoke.uis (Seitenschatten), page_shadow.uis (Option Seiten › Seitenschatten anzeigen), page_backgrounds.uis (Seitenfarbe über Hintergrund und Hintergrundfarbe) | – |
+| PG-09 | Hintergründe (Galerie) | P2 | fertig | page_backgrounds.uis; core background::tests | – (sieben eigene Motive, vom Nutzer abgenommen; Visio 16 ersetzt und entfernt sie, Gegenprobe 2026-12-02; die Zelle hinter Visios „Hintergrundfarbe“: Handprüfung) |
+| PG-10 | Rahmen und Titel | P2 | fertig | page_borders.uis; core background::tests, core field::tests (Seitenzahl auf der Hintergrundseite) | – (sieben eigene Motive, vom Nutzer abgenommen; Visio 16 ersetzt und entfernt sie und zeigt Datum und Seitenzahl, Gegenprobe 2026-12-02; das Datum ist `NOW()` beim Einfügen, unsere Anzeige rechnet es beim Öffnen nicht neu) |
 | PG-11 | Seiten-Layout und Routing | P1 | fertig | structures_layout.uis, page_formats.uis (Platzierungsstil, Richtung, Tiefe, Spiegeln) | – (PlaceFlip-Bits nach Annahme, Visio-Gegenprobe) |
-| PG-12 | Seiten-Shape-Daten und -Zellen | P2 | teilweise | dit samples, roundtrip (Seitenblatt mit Property/User/Hyperlink gelesen, erhalten, Formeln) | Oberfläche (Shape-Daten/Links der Seite ohne Auswahl) |
-| PG-13 | Seiten-Ansichtszustand | P2 | fehlt | ViewScale/ViewCenter bleiben nur erhalten | alles (mit DF-10, JD16) |
-| PG-14 | Seitengröße am Rand ziehen | P2 | fehlt | – | alles (JD22) |
+| PG-12 | Seiten-Shape-Daten und -Zellen | P2 | fertig | dit samples, roundtrip (Seitenblatt mit Property/User/Hyperlink gelesen, erhalten, Formeln), page_shape_data.uis (Shape-Daten und Link der Seite ohne Auswahl) | – (Aktionen der Seite im Kontextmenü nicht eigens) |
+| PG-13 | Seiten-Ansichtszustand | P2 | fertig | page_view_state.uis (gelesen, nur geänderte Seiten geschrieben; unveränderte Datei byteweise gleich) | – (ViewScale −2, Seitenbreite, wird wie −1 als Anpassen gelesen) |
+| PG-14 | Seitengröße am Rand ziehen | P2 | fertig | page_edge.uis; core pagesetup::tests::an_edge_drag_resizes_one_side_and_keeps_ruler_coordinates | – |
 
 ### 2.3 Ebenen
 
@@ -265,7 +265,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | LY-02 | Ebeneneigenschaften | P1 | fertig | layers.uis (Sichtbar, Drucken, Aktiv, Sperren, Einrasten, Kleben, Farbe + Transparenz, Anzahl); core tests::layers_print_and_show | – |
 | LY-03 | Zuordnen und Automatik | P1 | fertig | layers.uis (Ebene zuweisen); core instance::tests::place_brings_the_masters_layers, ops::tests::paste_on_another_page_brings_the_layers | – |
 | LY-04 | Ebene löschen | P1 | fertig | layers.uis (Rückfrage, Shapes anderer Ebenen bleiben) | – |
-| LY-05 | Nach Ebene auswählen | P2 | fertig | select_by_type.uis (nach Ebene, „Keine Ebene“) | – |
+| LY-05 | Nach Ebene auswählen | P2 | fertig | select_by_type.uis (nach Ebene, „Keine Ebene“), panes_layers.uis (aus dem Bereich) | – |
 
 ### 2.4 Master, Schablonen und Formatvorlagen
 
@@ -311,10 +311,10 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | FM-01 | Linie | P1 | teilweise | format.uis (Stärke, Strich), Shape formatieren (Farbe, Transparenz, Abschluss, Eckenrundung), dit render/lines | Ecken-Verbindungstyp, Doppel-/Dreifachlinie (gezeichnet einfach), Verlaufslinie, nur 8 der 23 Strichmuster angeboten |
 | FM-02 | Linienenden | P1 | fertig | status_model.uis (Pfeile-Menü), Shape formatieren (45 Enden × 7 Größen), dit render/lines/arrows, arrow-sizes; core render::style::tests::every_arrow_has_a_shape | – (eigene Enden über Muster-Master = MS-11, P2) |
 | FM-03 | Füllung | P1 (einfarbig), P2 | teilweise | P1-Teil fertig: format.uis (einfarbig, Transparenz, keine); dit render/fills zeichnet Verläufe und Muster | nur P2-Teil: Verläufe und Muster einstellen |
-| FM-04 | Schatten | P2 | teilweise | format.uis (Schatten außen: Farbe, Transparenz, Versatz) | Art schräg, Größe, Winkel, Weichzeichnung (gezeichnet als harter Versatz), Standard-Versatz je Seite |
+| FM-04 | Schatten | P2 | fertig | format.uis, format_shadow.uis; core render::jd22_tests | – (Innenschatten wie ein einfacher; im PDF als Rasterbild; Werte und Bild in Visio 16 geprüft) |
 | FM-07 | Format übertragen | P1 | fertig | format_painter.uis | – |
 | FM-08 | Farbwähler | P1 | fertig | format.uis (Designfarben mit Abstufungen, Variantenfarben, zuletzt verwendet, Weitere Farben, keine Füllung) | – |
-| FM-09 | Format wiederholen | P2 | fehlt | – | alles (JD22) |
+| FM-09 | Format wiederholen | P2 | fertig | format_repeat.uis | – |
 
 ### 2.7 Text und Felder
 
@@ -326,10 +326,10 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | TX-04 | Textausrichtung beim Drehen | P1 | fertig | dit render/transform/text-flipx, text-flipy, text-angle, render/text/txtangle | – |
 | TX-05 | Textfelder | P1 | fertig | edit_text.uis (Textwerkzeug), text_vertical.uis | – |
 | TX-06 | Felder im Text | P1 | fertig | fields.uis, text_pages.uis, network_rack_dimension.uis; core field::tests; io tests::stencil_text_fields (Felder in Schablonen) | – |
-| TX-07 | Rechtschreibprüfung | P2 | fehlt | – | alles (JD20) |
+| TX-07 | Rechtschreibprüfung | P2 | fertig | spell_editor.uis (Wellenlinien, Vorschläge, AutoKorrektur), spell_lang.uis; spelltest rich.uis (RT_SPELL); spell tests::autocorrect_list, autocorrect_caps | – |
 | TX-08 | Suchen und Ersetzen | P1 | fertig | find.uis, text_pages.uis | – |
 | TX-09 | Schriftersatz | P1 | fertig | dit render/text/substitution; Hinweisleiste (Probe); Designschriften über THEMEVAL (core formula::tests::themed_values) | – (Auffälligkeit 5) |
-| TX-10 | Tabstopps und Textlineal | P2 | fehlt | nur Standard-Tabstopps (DefaultTabStop) | alles (JD22) |
+| TX-10 | Tabstopps und Textlineal | P2 | teilweise | format_tabs.uis (Lineal: setzen, Art, verschieben, entfernen; Dialog Text › Tabstopps) | je Absatz verschiedene Tabstopps (Lineal und Dialog bearbeiten die erste Zeile), echte Tab-Abstände im Bearbeitungsfeld |
 
 ### 2.8 Verbinder, Kleben, Routing und Layout
 
@@ -386,10 +386,10 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | HL-01 | Hyperlinks | P1 | fertig | hyperlink.uis, text_pages.uis; dit export/pdf/links, svg/links | – |
-| HL-02 | Hyperlinkbasis | P2 | fehlt | nur als Feld `HYPERLINKBASE()` | alles (JD20) |
-| HL-03 | QuickInfo am Shape | P2 | fehlt | Befehl grau | alles (JD20) |
-| HL-04 | Kommentare | P2 | fehlt | Befehl grau | alles (JD20) |
-| HL-06 | Link-Verlauf | P2 | fehlt | – | alles (JD20) |
+| HL-02 | Hyperlinkbasis | P2 | fertig | link_base.uis (Datei › Info, Relativen Pfad für Hyperlink verwenden, ein relativer Link hinter der Basis), a11y_save.uis; dit a11y/roundtrip | – |
+| HL-03 | QuickInfo am Shape | P2 | fertig | screen_tip.uis (Einfügen › QuickInfo, Zeigen, Rückgängig, Speichern/Öffnen), a11y_save.uis; dit a11y/xml; core a11y::tests::comment_cell | – |
+| HL-04 | Kommentare | P2 | fertig | comments.uis: an Shape (erstes ausgewähltes = Anker) und Seite, Autor aus Optionen › Allgemein, Zeit (UTC in der Datei, Ortszeit in der Anzeige), Antworten (Verlauf je Ziel, bleibt nach dem Speichern), Bearbeiten, Erledigt, einzelne Einträge löschen, je ein Rückgängig-Schritt; Tag am Shape (ein-/ausblendbar, steht in der Datei) öffnet den Bereich, Klick auf das Ziel zeigt das Shape; Löschen und Kopieren des Shapes nehmen die Kommentare mit (wie Visio); Gegenprobe siehe DF-11; wie Visios Oberfläche den Verlauf zeigt, steht in der Handprüfung 6 | – |
+| HL-06 | Link-Verlauf | P2 | teilweise | link_history.uis (Seiten mit Ansicht, Alt+Pfeil, Seitenmenü), link_base.uis (Dokumente) | eine verknüpfte Zeichnung, die die App nicht lesen darf (PERMISSIONS fs.user: nicht vom Nutzer geöffnet), zeigt weiter der Dateimanager statt sie zu öffnen (Entscheidung offen, JD20) |
 
 ### 2.12 Designs (Themes), Varianten und Schnellformatvorlagen
 
@@ -399,7 +399,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | TH-02 | Designs anwenden | P1 | fertig | designs.uis (alle Seiten, Seite, Live-Vorschau, neue Shapes, Undo); dit designs/apply (THEMEGUARD, Sperren) | – |
 | TH-03 | Eigene Designs | P1 | fertig | designs.uis (NetLab, Kontur, Kontrast; vom Nutzer abgenommen) | – |
 | TH-04 | Varianten | P1 | fertig | designs.uis, dit designs/variant | – |
-| TH-05 | Farben, Effekte, Verbinder, Verzierung | P2 | fehlt | fünf Befehle grau | alles (JD22) |
+| TH-05 | Farben, Effekte, Verbinder, Verzierung | P2 | fertig | theme_parts.uis, theme_colors.uis, theme_embellishment.uis; dit designs/parts | – (keine Live-Vorschau in diesen Galerien; eigene Farbsätze als nummeriertes Farbschema, in Visio 16 geprüft, dort nicht unter „Benutzerdefiniert“) |
 | TH-06 | Schnellformatvorlagen | P2 | fertig | format.uis (Variantenstile, Matrix, Golden format_quick), shell_commands.uis | – |
 
 ### 2.13 ShapeSheet: Abschnitte
@@ -413,7 +413,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SS-05 | Verlaufseigenschaften + Verlaufsstopps | P2 | teilweise | dit render/fills/gradients, export/pdf/fills/shadings | rechteckige und Pfad-Verläufe als radial genähert, Linienverläufe genähert, keine Oberfläche |
 | SS-06 | Zeichen (Character) | P1 | teilweise | dit render/text (Läufe, fett/kursiv, Unterstreichung, Durchstreichung, Hoch/Tief, Case, FontScale) | asiatische und komplexe Schrift samt Größe |
 | SS-07 | Absatz (Paragraph) | P1 | teilweise | dit render/text (Einzüge, Abstände, Ausrichtung, Aufzählung) | Blocksatz/verteilt wird linksbündig gezeichnet, Rechts-nach-links, BulletFont/-größe |
-| SS-08 | Tabstopps | P2 | teilweise | dit roundtrip (Abschnitt bleibt erhalten) | nicht ausgewertet (nur DefaultTabStop) |
+| SS-08 | Tabstopps | P2 | fertig | dit roundtrip (Abschnitt bleibt erhalten), format_tabs.uis; core render::jd22_tests | – (in Visio 16 geprüft: fünf Stopps, Zellen ab `Position0`) |
 | SS-09 | Textblockformat | P1 | fertig | dit render/text/valign, background, vertical | – |
 | SS-10 | Texttransformation | P1 | fertig | dit render/text/txtangle; core ops::tests::text_block_frame_moves_and_sizes | – |
 | SS-11 | Textfelder (Field) | P2 | fertig | fields.uis; core field::tests | – |
@@ -482,12 +482,12 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | UI-09 | Drucken (Backstage) | P1 | fertig | tests/print.uis (Einzelheiten 3.15) | – |
 | UI-11 | Exportieren | P1 | fertig | tests/export.uis (PDF, SVG, PNG, JPEG, Seiten, Zwischenablage), tests/file_save_as.uis (Dateityp ändern) | – (Webseite ist P2, EX-09; XPS P3) |
 | UI-12 | Schließen, Info | P1 | fertig | tests/file_ask_save.uis (Rückfrage bei Schließen, Strg+W, Neu, Öffnen, Fenster schließen; Abbrechen), tests/backstage.uis (Info) | – (die AWS-Namensnennung in Info kommt mit den AWS-Icons, JD32) |
-| UI-13 | Optionen – Allgemein | P1 | teilweise | tests/options.uis (Hell/Dunkel), tests/status_ribbon_2.uis (Livevorschau aus), tests/file_options.uis („Keine QuickInfos“ wirkt) | QuickInfos „mit Beschreibung“ (Texte, UI-34), Startbildschirm (UI-03), Benutzername/Initialen (mit Kommentaren, JD20), Option Minisymbolleiste (JD22) |
-| UI-14 | Optionen – Dokumentprüfung | P2 | fehlt | – | keine Seite (JD20) |
+| UI-13 | Optionen – Allgemein | P1 | teilweise | tests/options.uis (Hell/Dunkel), tests/status_ribbon_2.uis (Livevorschau aus), tests/file_options.uis („Keine QuickInfos“ wirkt), view_mini.uis (Option Minisymbolleiste) | QuickInfos „mit Beschreibung“ (Texte, UI-34), Startbildschirm (UI-03), Benutzername/Initialen (mit Kommentaren, JD20) |
+| UI-14 | Optionen – Dokumentprüfung | P2 | fertig | spell_options.uis (Ausnahmen, AutoKorrektur-Optionen, Benutzerwörterbücher, Prüfer je Sprache), spell_editor.uis (Rechtschreibung während der Eingabe aus); spell tests::exceptions | – |
 | UI-15 | Optionen – Speichern | P1 | teilweise | tests/options.uis, tests/templates_own.uis (Ort persönlicher Vorlagen), tests/file_options.uis (Standardspeicherort für Zeichnungen) | AutoWiederherstellen (DM-10, JD25) |
-| UI-16 | Optionen – Sprache | P1 | teilweise | tests/lang_switch.uis (5 Sprachen ohne Neustart), tests/options.uis (Region) | Bearbeitungs-/Korrektursprachen mit Reihenfolge |
-| UI-17 | Optionen – Barrierefreiheit | P2 | fehlt | – | (JD20) |
-| UI-18 | Optionen – Erweitert | P1 | teilweise | tests/options.uis (Verbindungspfeile), tests/file_options.uis (Rückgängig-Tiefe ab der nächsten Zeichnung, Eingabetaste beendet Text) | wirkungslos: Livedynamik, Verbinder teilen, Verbinder mit Shapes löschen, Rad zoomt, Auswahl beim Zoomen zentrieren, Maßeinheit, Entwicklermodus; ganz fehlend: Übergänge, mehr Griffe, Formel-Autovervollständigen, Text-Zoom, Freihand, Seitenansicht drehen, Warnungen, Visio-Daten in SVG, Speicherorte Schablonen |
+| UI-16 | Optionen – Sprache | P1 | teilweise | tests/lang_switch.uis (5 Sprachen ohne Neustart), tests/options.uis (Region); spell_lang.uis (Bearbeitungssprache, Korrektursprache je Text, JD20) | mehrere Bearbeitungssprachen mit Reihenfolge (eine seit JD20) |
+| UI-17 | Optionen – Barrierefreiheit | P2 | fertig | a11y_options.uis (Tastenkombinationen in QuickInfos, QuickInfo-Format wie Allgemein, Prüfung in der Statusleiste) | – |
+| UI-18 | Optionen – Erweitert | P1 | teilweise | tests/options.uis (Verbindungspfeile), tests/file_options.uis (Rückgängig-Tiefe ab der nächsten Zeichnung, Eingabetaste beendet Text), view_text_zoom.uis (Text-Zoom) | wirkungslos: Livedynamik, Verbinder teilen, Verbinder mit Shapes löschen, Rad zoomt, Auswahl beim Zoomen zentrieren, Maßeinheit, Entwicklermodus; ganz fehlend: Übergänge, mehr Griffe, Formel-Autovervollständigen, Freihand, Seitenansicht drehen, Warnungen, Visio-Daten in SVG, Speicherorte Schablonen |
 | UI-19 | Menüband/Schnellzugriff anpassen | P2 | teilweise | tests/qat.uis (beliebige Befehle, Reihenfolge, Zurücksetzen) | unter dem Menüband, Import/Export (Menüband anpassen P3) |
 
 ### 3.2 Titelleiste, Registerzeile und Menüband allgemein
@@ -497,7 +497,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | UI-30 | Schnellzugriff | P1 | fertig | tests/qat.uis, tests/status_ribbon.uis (QuickInfo „Rückgängig: Ausrichtung (Strg+Z)“), tests/status_ribbon_2.uis | – |
 | UI-31 | Registerzeile | P1 | teilweise | tests/smoke.uis | Register Zeichnen, Daten, Prozess, Überprüfen, Entwicklertools (Entwicklermodus), Hilfe |
 | UI-32 | Befehlssuche | P2 | fehlt | – | kein Feld in der Registerzeile (JD25) |
-| UI-33 | Kommentare-Knopf | P2 | fehlt | – | (JD20) |
+| UI-33 | Kommentare-Knopf | P2 | fertig | comments.uis (Knopf Kommentare rechts in der Registerzeile blendet den Bereich ein und aus) | – |
 | UI-34 | Menüband-Verhalten | P1 | teilweise | tests/smoke.uis (DS, groß/klein), tests/status_ribbon_2.uis (schmales Fenster: nur Icons, Gruppen falten zu einem Knopf), tests/keytips.uis | Menüband reduzieren / automatisch ausblenden / nur Register, Touch-Modus, QuickInfos mit Beschreibung (nur Name + Kürzel), Kataloge mit Scrollpfeilen (Designs nur ▾-Menü) |
 | UI-35 | Livevorschau | P2 | teilweise | tests/designs.uis, tests/status_ribbon_2.uis (abschaltbar) | nur Designs und Varianten; Schnellformatvorlagen, Effekte, Ausrichten, Layout, Container, Legenden, Schrift ohne |
 | UI-36 | Kontextregister | P1 | teilweise | tests/structures_container.uis, tests/context.uis (Container, farbiger Kopf), tests/edit_text.uis (Text), tests/structures_cff.uis, tests/templates.uis (CFF), tests/orgchart_register.uis, tests/orgchart_drop.uis (Organigramm, farbiger Kopf, mit Karten oder aus der Vorlage) | Bild (P2), Schablone bearbeiten (P2), Brainstorming/Zeitachse/Kalender/Symbol-Editor (P3); CFF-Register ohne farbigen Kopf (gewöhnliches Register) |
@@ -562,9 +562,9 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RW-03 | Automatisch anpassen | P1 | fertig | tests/page_setup_ribbon.uis | – |
 | RW-04 | DS Seite einrichten | P1 | fertig | tests/page_setup_ribbon.uis, tests/print.uis, tests/panes.uis | – (Inhalt 3.15) |
 | RW-05 | Designkatalog | P1 | fertig | tests/designs.uis, tests/status_ribbon_2.uis (eigenes Design speichern) | – (eigene Designs statt Visios Gruppen, V3) |
-| RW-06 | Varianten | P1 | teilweise | tests/designs.uis | Farben, Effekte, Verbinder, Schriftarten, Verzierung grau (P2-Teil, cmds_later) |
-| RW-07 | Hintergründe | P2 | fehlt | – | (JD22) |
-| RW-08 | Rahmen und Titel | P2 | fehlt | – | (JD22) |
+| RW-06 | Varianten | P1 | fertig | tests/designs.uis, theme_parts.uis, theme_embellishment.uis | – (ob Visio 16 „Schriftarten“ im Menü hat, ist unbestätigt) |
+| RW-07 | Hintergründe | P2 | fertig | page_backgrounds.uis | – |
+| RW-08 | Rahmen und Titel | P2 | fertig | page_borders.uis | – |
 | RW-09 | Seite neu layouten | P2 | fertig | layout_relayout.uis (Menü mit Livevorschau), layout_options.uis (Weitere Layoutoptionen) | – |
 | RW-10 | Verbinder (Layout) | P1 | fertig | tests/status_ribbon_2.uis (Rechtwinklig, Gerade, Gebogen), tests/edit_connect.uis, tests/jumps.uis (Linienübergänge anzeigen; Stil über Seite einrichten wie Visio) | – |
 | RW-11 | DS Layout und Routing | P1 | fertig | tests/structures_layout.uis | – |
@@ -596,15 +596,15 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
-| RU-01 | Rechtschreibung (F7) | P2 | fehlt | – | Register Überprüfen fehlt (JD20) |
-| RU-03 | Barrierefreiheit überprüfen | P2 | fehlt | – | (JD20) |
-| RU-04 | Sprache | P2 | fehlt | – | (JD20) |
-| RU-05 | Kommentare | P2 | fehlt | „Neuer Kommentar“ im Shape-Menü grau | (JD20) |
+| RU-01 | Rechtschreibung (F7) | P2 | fertig | spell_dialog.uis (Ändern, Alle ändern, Ignorieren, Hinzufügen, Löschen, Rückgängig, Auswahl zuerst), spell_lang.uis (Sprache je Lauf) | – |
+| RU-03 | Barrierefreiheit überprüfen | P2 | fertig | a11y_check.uis (Bereich, Befunde, Schnellkorrekturen, Rückgängig), a11y_save.uis, reading_order.uis (Lesereihenfolge festlegen); dit a11y; core a11y::tests | – |
+| RU-04 | Sprache | P2 | fertig | spell_lang.uis (Auswahl im Editor, ganze Shapes, Rückgängig, Speichern/Öffnen), spell_visio.uis; core lang::tests | – |
+| RU-05 | Kommentare | P2 | fertig | comments.uis (Überprüfen › Kommentare: Neuer Kommentar, Kommentarbereich, Tags anzeigen; Neuer Kommentar auch im Shape-Menü) | – |
 | RU-06 | Shape-Berichte | P2 | fertig | reports.uis (Register Überprüfen › Berichte, Dialog Berichte) | – |
-| RA-01 | Präsentationsmodus | P2 | fehlt | – | (JD22) |
+| RA-01 | Präsentationsmodus | P2 | fertig | view_present.uis | – |
 | RA-02 | Lineal, Seitenumbruch, Gitternetz, Führungslinien | P1 | fertig | tests/panes.uis (Gitternetz, Lineal), tests/edit_view.uis, tests/status_ribbon_2.uis, tests/canvas_guides.uis (Führungslinien aus: nicht gezeichnet, kein Einrasten, keine neue aus dem Lineal) | – |
 | RA-03 | Aufgabenbereiche | P1 | teilweise | tests/panes.uis, tests/shell_commands.uis | Zeichnungsexplorer, Ebenen, Kommentare, Probleme (alle P2: JD22/JD20/JD24) |
-| RA-04 | DS Lineal und Gitternetz | P2 | fehlt | – | (JD22) |
+| RA-04 | DS Lineal und Gitternetz | P2 | fertig | view_rulers.uis, view_visio_file.uis; core pagesetup::tests::the_ruler_and_grid_cells_read_with_visios_defaults_and_written_once | – (Zellen in Visio 16 geprüft) |
 | RA-05 | Zoom, An Fenster anpassen, Seitenbreite | P1 | fertig | tests/shell_commands.uis, tests/viewer.uis, tests/status_ribbon_2.uis | – |
 | RA-06 | Dyn. Gitter, Verbindungspfeile, Verbindungspunkte | P1 | fertig | tests/edit_view.uis, tests/structures_arrows.uis, tests/status_ribbon_2.uis, tests/canvas_snap.uis (Verbindungspunkte aller Shapes, Pixelprüfung) | – |
 | RA-07 | DS Ausrichten und Kleben | P1 | teilweise | tests/canvas_snap.uis (Dialogstarter und Alt+F9 öffnen den Dialog; OK übernimmt, Abbrechen nicht) | übrige Ziele (Geometrie, Ziehpunkte, Scheitelpunkte …), Kleben-Ziele, Einraststärke, im Dokument speichern (DM-03; JD22) |
@@ -651,7 +651,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | ZF-01 | Seite und Zeichenfläche | P1 | teilweise | status_ui_print.uis (Seitenumbrüche + Shot), page_setup_ribbon.uis, Probe | Seitenfarbe aus dem Design (Seite immer weiß) |
-| ZF-02 | Lineale | P1 | teilweise | edit_view.uis, Probe (1:10-Seite zählt in Zeichnungseinheiten, Marken der Auswahl) | Nullpunkt verschieben (Strg-Ziehen aus der Ecke wirkungslos, = ZF-21) |
+| ZF-02 | Lineale | P1 | fertig | edit_view.uis, view_rulers.uis (Nullpunkt), Probe (1:10-Seite zählt in Zeichnungseinheiten, Marken der Auswahl) | – |
 | ZF-03 | Raster | P1 | teilweise | panes.uis, edit_shapes.uis (Einrasten) | Rasterstufen fein/normal/grob/fest; Dialog „Lineal und Gitternetz“ |
 | ZF-04 | Führungslinien | P1 | teilweise | edit_view.uis (aus dem Lineal, Einrasten) | Führungslinie auswählen, verschieben, löschen, geklebte Shapes mitnehmen (Probe: Klick wählt nichts, Ziehen/Entf wirkungslos) |
 | ZF-05 | Dynamisches Gitter | P1 | teilweise | edit_view.uis | Abstandspfeile bei gleichem Abstand, Maßgleichheit beim Größenändern |
@@ -660,17 +660,17 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ZF-08 | Zoom und Verschieben | P1 | fertig | status_ui_keys.uis, edit_view.uis, panes.uis, canvas_view.uis (Zoom und Ausschnitt je Seite) | – |
 | ZF-09 | Livedynamik | P1 | teilweise | edit_shapes.uis (Vorschau beim Ziehen) | Option „Livedynamik aktivieren“ ohne Wirkung (nur in options.rs gelesen), kein Umriss-Modus |
 | ZF-10 | AutoVerbinden-Pfeile und Schnell-Shape-Leiste | P1 | fertig | structures_arrows.uis, structures_arrows_overlap.uis, autoconn_quick.uis | – |
-| ZF-11 | Minisymbolleiste | P2 | fehlt | Probe | → JD22 |
+| ZF-11 | Minisymbolleiste | P2 | fertig | view_mini.uis | – (die Menüknöpfe der Leiste öffnen das Menü am Menüband) |
 | ZF-12 | Kontextmenü am Shape | P1 | teilweise | status_ui_panel.uis, hyperlink.uis, my_shapes.uis, actions_menu.uis (Aktionen des Shapes), context_jd15.uis (Shape-Name, Bahn davor/danach), data_drag_row.uis (Daten › Verknüpfung mit Zeile aufheben), data_graphics_edit.uis (Daten › Datengrafik bearbeiten), reports.uis (Bericht aktualisieren an Berichtstabellen) | Daten ▸ verknüpfte Zeile anzeigen, Kommentar grau (JD20) |
 | ZF-13 | Kontextmenüs Seite, Register, Schablone | P1 | fertig | status_ui_panel.uis, pages.uis, panes.uis | – |
 | ZF-14 | Seitenregister | P1 | teilweise | pages.uis, viewer.uis | Ziehen = Umordnen (Probe; nur Dialog „Seiten neu anordnen“) |
 | ZF-15 | Hyperlink-Zeiger | P1 | fertig | hyperlink.uis | – (Link-Cursor nicht skriptbar) |
-| ZF-16 | Text-Zoom | P2 | fehlt | – | → JD22 |
-| ZF-17 | Präsentationsmodus | P2 | fehlt | – | → JD22 |
-| ZF-18 | Barrierefreiheit | P1 | teilweise | edit_shapes.uis (Tab), status_ui_keys.uis | Alternativtext (`visAltText`) und Lesereihenfolge (`visNavOrder`); Shapes heißen nur nach Name/Text |
-| ZF-19 | Stempel-Werkzeug | P2 | teilweise | status_ui_panel.uis | kein eigenes Werkzeug; wiederholtes Ablegen nur mit gehaltener Umschalttaste → JD22 |
-| ZF-20 | Zeichnung zentrieren | P2 | fehlt | – | → JD22 |
-| ZF-21 | Nullpunkt verschieben | P2 | fehlt | Probe | → JD22 |
+| ZF-16 | Text-Zoom | P2 | fertig | view_text_zoom.uis, text_vertical.uis | – (Visios Zielgröße nach Annahme, Handprüfung) |
+| ZF-17 | Präsentationsmodus | P2 | fertig | view_present.uis | – (Klick ohne Link und Hintergrundseiten nach Annahme, Handprüfung) |
+| ZF-18 | Barrierefreiheit | P1 | fertig | edit_shapes.uis (Tab), status_ui_keys.uis, a11y_check.uis (Alternativtext als Name und Beschreibung, Tab in Lesereihenfolge), a11y_save.uis, reading_order.uis (eine Lesereihenfolge in Navigation, Tab-Taste, Bildschirmleser und Prüfung), panes_navigation.uis (`visNavOrder`) | – |
+| ZF-19 | Stempel-Werkzeug | P2 | fertig | view_stamp.uis, status_ui_panel.uis | – |
+| ZF-20 | Zeichnung zentrieren | P2 | fertig | view_center.uis; core pagesetup::tests::center_drawing_moves_the_box_into_the_middle | – (Visio 16 hat den Befehl nicht im Menüband; die App zeigt ihn unter Start › Anordnen › Positionieren) |
+| ZF-21 | Nullpunkt verschieben | P2 | fertig | view_rulers.uis, view_visio_file.uis | – (welche Achse beim Strg-Ziehen aus einem Lineal wandert: Annahme, Handprüfung) |
 | ZF-22 | Lupe | P1 | fertig | edit_view.uis | – |
 
 ### 3.13 Aufgabenbereiche
@@ -683,10 +683,10 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | AB-04 | Größe und Position | P1 | teilweise | panes_edit.uis | Führungslinien-Felder (Art, X, Y, Winkel); 1D-Formen „Anfang+Länge+Winkel“/„Ende+…“ als Wahl (alle Felder auf einmal) |
 | AB-05 | Shape formatieren | P1 | teilweise | format.uis, panes.uis | Effekte Spiegelung, Leuchten, weiche Kanten, 3D grau; Schatten nur aus/außen ohne Voreinstellungen |
 | AB-06 | Verschieben und Zoomen | P1 | fertig | panes_edit.uis, status_ui_panel.uis (Rahmen ziehen schwenkt), canvas_view.uis (Kante oder Ecke ziehen zoomt) | – |
-| AB-07 | Navigation | P2 | fehlt | – | → JD22 |
-| AB-08 | Zeichnungsexplorer | P2 | fehlt | – | → JD22 |
-| AB-09 | Ebenen | P2 | teilweise | layers.uis (Dialog) | als Bereich → JD22 |
-| AB-10 | Kommentare | P2 | fehlt | commands_check.uis (COMMENT_NEW zurückgestellt) | → JD20 |
+| AB-07 | Navigation | P2 | fertig | panes_navigation.uis, reading_order.uis (die Tab-Taste der Zeichenfläche folgt); core navorder::tests | – |
+| AB-08 | Zeichnungsexplorer | P2 | teilweise | panes_explorer.uis | Ordner „Fenster“, ShapeSheet im Kontextmenü, Kontextmenüs für Master, Formatvorlagen und Muster (JD23) |
+| AB-09 | Ebenen | P2 | fertig | panes_layers.uis, layers.uis (Dialog) | – (Transparenz nur im Dialog Ebeneneigenschaften) |
+| AB-10 | Kommentare | P2 | fertig | comments.uis (Bereich Kommentare: Kommentare der Seite als Verläufe, neuer Kommentar, Antworten, Bearbeiten, Erledigt, Löschen), comments_legacy.uis (ältere Anmerkungen nur lesend) | – |
 | AB-11 | Externe Daten | P2 | teilweise | data_import_xlsx.uis, data_import_csv.uis, data_drag_row.uis (Register je Quelle, Kettensymbol, Sortieren, Kontextmenü, Ziehen) | seitliches Scrollen bei vielen Spalten |
 | AB-12 | Datengrafikfelder | P2 | fertig | data_graphics.uis | – |
 | AB-13 | Probleme | P2 | fehlt | – | → JD24 |
@@ -697,8 +697,8 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 |---|---|---|---|---|---|
 | SB-01 | Seite | P1 | fertig | viewer.uis, status_ui_keys.uis | – |
 | SB-02 | Maße der Auswahl | P1 | fertig | panes.uis, status_ui_keys.uis, canvas_keys.uis (1D: „Länge: 89 mm  Winkel: -27°“) | – |
-| SB-03 | Sprache | P2 | fehlt | – | → JD20 |
-| SB-04 | Zoom | P1 | teilweise | panes.uis, shell_commands.uis, canvas_view.uis (Regler mit 100 % in der Mitte) | Präsentationsmodus (ZF-17, JD22), Fenster wechseln (JD25) |
+| SB-03 | Sprache | P2 | fertig | spell_lang.uis (Sprache an der Einfügemarke und der Auswahl, Klick öffnet den Dialog) | – |
+| SB-04 | Zoom | P1 | teilweise | panes.uis, shell_commands.uis, canvas_view.uis (Regler mit 100 % in der Mitte), view_present.uis (Knopf Präsentationsmodus) | Fenster wechseln (JD25) |
 
 ### 3.15 Drucken und Seite einrichten
 
@@ -707,7 +707,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | PR-01 | Druckansicht | P1 | teilweise | print.uis, status_ui_print.uis | Zoom und Verschieben in der Vorschau |
 | PR-02 | Druckbereich | P1 | teilweise | print.uis, status_ui_print.uis | „Aktuelle Ansicht“ und „Auswahl“ (M, JD22), hohe Qualität (Effekte ein/aus); Drucker nur über den Systemdialog |
 | PR-03 | Kacheln | P1 | fertig | print.uis (4 × 2 Blätter), page_setup_ribbon.uis, status_ui_print.uis, layout_position.uis (Von Seitenumbrüchen verschieben, Seitenumbrüche vermeiden) | – |
-| PR-04 | Kopf- und Fußzeile | P2 | fehlt | – | → JD22 |
+| PR-04 | Kopf- und Fußzeile | P2 | fertig | panes_header_footer.uis; io header_footer::tests | – (Texte, Ränder, Farbe und Schrift in Visio 16 geprüft; Platzierung auf dem Blatt: Handprüfung) |
 | PR-05 | Drucken einrichten | P1 | teilweise | print.uis, status_ui_print.uis, page_formats.uis (Gitternetz drucken: Häkchen und Vorschau) | Vorschau im Dialog; PDF-Druck des Gitters unter Linux ungeprüft |
 | PR-06 | Seitengröße | P1 | fertig | print.uis, status_ui_print.uis, page_setup_ribbon.uis (Automatisch anpassen über Entwurf) | – |
 | PR-07 | Zeichnungsmaßstab | P1 | fertig | page_setup_ribbon.uis, status_ui_print.uis, page_formats.uis (vier Gruppen) | – |
@@ -731,11 +731,11 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | KB-11 | Textformat | P1/P2 | teilweise | status_ui_keys.uis (Fett/Kursiv/Unterstrichen) | doppelt unterstrichen, Großbuchstaben, Kapitälchen, tief/hoch, größer/kleiner, ältere Visio-Belegung |
 | KB-12 | Textausrichtung | P1 | fertig | status_ui_keys.uis | – |
 | KB-13 | Links | P1 | fertig | hyperlink.uis | – |
-| KB-14 | Fenster | P2 | teilweise | canvas_snap.uis (Alt+F9 öffnet Ausrichten und Kleben) | F5, Fenster anordnen → JD25 |
+| KB-14 | Fenster | P2 | teilweise | canvas_snap.uis (Alt+F9 öffnet Ausrichten und Kleben), view_present.uis (F5, Esc, Bild auf/ab) | Fenster anordnen → JD25 |
 | KB-15 | Shapes-Seitenleiste | P1 | teilweise | status_ui_panel.uis (Pfeile, Pos1/Ende, Strg+Enter) | Bild↑/↓; Umschalt+Enter wählen (legt ab); Strg+C/V/X, Strg+A, Entf, F2 in bearbeitbarer Schablone |
 | KB-16 | Menüband | P1 | teilweise | keytips.uis, status_ui_keys.uis (Umschalt+F10) | F1 Hilfe (keine Hilfe); F6 wechselt den Fokus (Probe, ohne Skript) |
 | KB-17 | Entwickler | P2 | fehlt | – | → JD23 |
-| KB-18 | Wiederholen | P2 | fehlt | – | → JD22 |
+| KB-18 | Wiederholen | P2 | fertig | format_repeat.uis (F4 in allen Sprachen) | – |
 
 ### 3.17 Sprachen und Regionen
 
@@ -749,7 +749,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | LG-06 | Begriffsglossar | P1 | fertig | lang/glossary.tsv, check_lang.py | – (Begriff „AutoVerbinden“ weiter offen) |
 | LG-07 | Einheiten und Papierformate je Region | P1 | fertig | file_region_us.uis (en-US: Startzeichnung und Datei › Neu in Zoll/Letter); dio stencils (_m/_u), templates.uis (US-Vorlage) | – |
 | LG-08 | Tastenkürzel je Sprache | P1 | fertig | lang/shortcuts.tsv, check_lang.py (Konflikte), lang_switch.uis | – |
-| LG-09 | Rechtschreibung je Sprache | P2 | fehlt | – | → JD20 |
+| LG-09 | Rechtschreibung je Sprache | P2 | fertig | spell_lang.uis, spell_visio.uis (fünf Sprachen, LangID gespeichert und gelesen); core lang::tests; spelltest rich.uis | – |
 | LG-10 | Formelnamen | P2 | fehlt | – | → JD23 |
 | LG-11 | Übersetzungsprüfung | P1 | fertig | check_lang.py (Kataloge), Bauwerkzeug + dio stencils/errors (Namenslisten) | – |
 

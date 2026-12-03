@@ -211,7 +211,8 @@ pub(crate) fn after_gesture(tx: &mut Transaction, eng: &mut Engine) -> Result<Ve
     }
     let mut out = Vec::new();
     for p in pages {
-        if !pagesetup::auto_size(tx.doc(), p) {
+        // (JD22 pages) a page the step deleted (Kein Hintergrund takes the gallery's page along)
+        if tx.doc().page(p).is_none() || !pagesetup::auto_size(tx.doc(), p) {
             continue;
         }
         let t = tiles(tx.doc(), p);

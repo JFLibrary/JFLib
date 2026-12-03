@@ -1,0 +1,130 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Rahmen und Titel „Fußzeile“ (JD22, PG-10):
+# alles in einer Zeile unten, die Seite bleibt frei: eine feine Linie, eine Marke in
+# Variantenfarbe 1, der Titel, rechts Datum und Seitenzahl.
+master: JFD Border - Footer
+name.de: Fußzeile
+name.en: Footer
+name.es: Pie de página
+name.it: Piè di pagina
+name.fr: Pied de page
+prompt.de: Rahmen und Titel: Titel, Datum und Seite in einer Zeile unten. Titel, Datum und Seitenzahl auf der Hintergrundseite.
+prompt.en: Border and title: title, date and page in one line at the bottom. Title, date and page number on the background page.
+prompt.es: Borde y título: título, fecha y página en una línea abajo. Título, fecha y número de página en la página de fondo.
+prompt.it: Bordo e titolo: titolo, data e pagina in una riga in basso. Titolo, data e numero di pagina nella pagina di sfondo.
+prompt.fr: Bordure et titre : titre, date et page sur une ligne en bas. Titre, date et numéro de page sur la page d'arrière-plan.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/border.inc
+
+[User]
+M:   Value = 10*User.JFD_Unit
+F:   Value = 12*User.JFD_Unit
+
+[Part Rule]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("VariantColor7"))
+LineWeight = 0.5 pt
+LinePattern = 1
+LineCap = 1
+ShdwPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.M; Y = Sheet.1!User.M+Sheet.1!User.F
+LineTo  X = Width-Sheet.1!User.M; Y = Sheet.1!User.M+Sheet.1!User.F
+
+[Part Mark]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor1"))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.M; Y = Sheet.1!User.M+3*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M+6*Sheet.1!User.JFD_Unit; Y = Sheet.1!User.M+3*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M+6*Sheet.1!User.JFD_Unit; Y = Sheet.1!User.M+9*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M; Y = Sheet.1!User.M+9*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M; Y = Sheet.1!User.M+3*Sheet.1!User.JFD_Unit
+
+[Part Title]
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.5)
+Height = GUARD(Sheet.1!User.F)
+PinX = GUARD(Sheet.1!User.M+10*Sheet.1!User.JFD_Unit+Width*0.5)
+PinY = GUARD(Sheet.1!User.M+Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 12 pt; Color = THEMEGUARD(THEMEVAL("Dark")); Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Date]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(50*Sheet.1!User.JFD_Unit)
+Height = GUARD(Sheet.1!User.F)
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.M-34*Sheet.1!User.JFD_Unit-Width*0.5)
+PinY = GUARD(Sheet.1!User.M+Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("VariantColor7"))
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = NOW(); Type = 5; Unit = date; Format = "ddddd"
+
+[Part Page]
+text.de: Seite {fld 0}
+text.en: Page {fld 0}
+text.es: Página {fld 0}
+text.it: Pagina {fld 0}
+text.fr: Page {fld 0}
+
+[Shape]
+Width = GUARD(30*Sheet.1!User.JFD_Unit)
+Height = GUARD(Sheet.1!User.F)
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.M-Width*0.5)
+PinY = GUARD(Sheet.1!User.M+Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("VariantColor7"))
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = PAGENUMBER(); Type = 2; Format = "0"

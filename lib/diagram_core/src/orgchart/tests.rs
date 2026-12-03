@@ -896,6 +896,51 @@ fn cards_grow_and_shrink_about_their_middles() {
     assert!(!none);
 }
 
+// (with JD20 and JD22) what a user puts on a card besides its data stays when its kind changes:
+// comments, the bound row, alternative text, QuickInfo, its place in the reading order; a copied
+// card has its comments
+#[test]
+fn a_card_keeps_its_comments_links_and_alt_text() {
+    let mut f = fx();
+    let mgr = card_master(&mut f, Kind::Manager);
+    let pos = card_master(&mut f, Kind::Position);
+    let (owner, page) = (f.owner, f.page);
+    let (m, _) = f.edit(|tx, eng| place_card(tx, eng, page, mgr, [5.0, 6.0], 0));
+    let who = crate::comments::Who { name: "Anna".into(), initials: "A".into() };
+    let id = |f: &Fx, s: ShapeRef| f.doc.shape(s).unwrap().id();
+    let im = id(&f, m);
+    let (rs, _) = f.edit(|tx, _| {
+        crate::comments::add(tx, 0, Some(im), &who, "Bitte prüfen", "2026-12-03T08:00:00")?;
+        crate::a11y::set_alt_text(tx, SheetRef::Shape(m), "Karte", "Leitung Vertrieb")?;
+        crate::a11y::set_comment(tx, m, "Tipp")?;
+        crate::navorder::set_value(tx, m, 3500.0)?;
+        let rows = vec![vec![DataValue::Text("1".into()), DataValue::Text("Anna".into())]];
+        let set = crate::data::Recordset::from_table("T", &["Key".into(), "Name".into()], rows, &["Key".into()]);
+        let rs = crate::data::add_recordset(tx, None, set)?;
+        crate::data::link(tx, m, rs, 1)?;
+        Ok(rs)
+    });
+    // a copy of the card has the comment too
+    let clip = ops::copy(&f.doc, &[m]);
+    let (copies, _) = f.edit(|tx, eng| ops::paste(tx, eng, owner, &clip, [3.0, 0.0]));
+    let ic = id(&f, copies[0]);
+    assert!(is_own_card(&f.doc, copies[0]));
+    assert_eq!(f.doc.comments.thread(0, Some(ic)).len(), 1);
+    let (new, change) = f.edit(|tx, eng| set_kind(tx, eng, &[m], pos, 0));
+    let n = new[0];
+    assert_eq!(kind(&f.doc, n), Some(Kind::Position));
+    assert_eq!(f.doc.comments.thread(0, Some(id(&f, n))).iter().map(|c| c.text.as_str()).collect::<Vec<_>>(), ["Bitte prüfen"]);
+    assert_eq!(f.doc.data_link(n, rs), Some(1));
+    let alt = crate::a11y::alt_text(&f.doc, SheetRef::Shape(n));
+    assert_eq!((alt.title.as_str(), alt.description.as_str()), ("Karte", "Leitung Vertrieb"));
+    assert_eq!(crate::a11y::comment(&f.doc, n), "Tipp");
+    assert_eq!(crate::navorder::value(&f.doc, n), Some(3500.0));
+    // one undo step
+    let mut doc = f.doc.clone();
+    assert!(change.unwrap().undo(&mut doc));
+    assert_eq!((doc.comments.thread(0, Some(im)).len(), doc.data_link(m, rs)), (1, Some(1)));
+}
+
 // ---- 7. Visio's own charts
 
 // a card as Visio's add-on marks it: User.Solsh and User.ShapeType, none of our cells; shape data

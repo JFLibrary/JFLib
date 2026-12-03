@@ -223,10 +223,10 @@ Row  Value = ABS(Width); Unit = mm; Format = "0 u"; Type = 2
   `diagram_core::field`); `Type`: 0 Text, 2 Zahl, 5 Datum oder Uhrzeit, 6 Dauer, 7 Währung.
 - `Unit` ist ein Schlüssel des Werkzeugs, keine Visio-Zelle: die Einheit, in der das Feld den Wert
   zeigt (`U` von `Value`; `mm`, `cm`, `m`, `in`, `ft`, `pt`, `deg` …). Ohne `Unit` zeigt eine Länge
-  in Zoll. (JD28) `Unit = date`: ein Datum (`U="DATE"`), mit `Format = "{<200>}"` im
+  in Zoll. (JD22, JD28) `Unit = date`: ein Datum (`U="DATE"`), mit `Format = "ddddd"` (kurz) oder `"{<200>}"` im
   allgemeinen Datumsformat der Sprache (Visios Code; bei einem leeren Format zeigt Visio 16 gar kein Datum).
 - (JD28) `NOW()` und die Daten des Dokuments (`DOCCREATION()`, `DOCLASTSAVE()` …) rechnet das
-  Werkzeug auf einer festen Uhr (`stencil::BUILD_CLOCK`, 1. Januar 2000), damit gleiche Quellen
+  Werkzeug auf einer festen Uhr (`stencil::BUILD_CLOCK`, 1. Januar 2026), damit gleiche Quellen
   gleiche Bytes ergeben; die Instanz zeigt nach dem Ablegen die Uhr der App.
 - (JD28) **Weitere Zeilen von `[Character]`** vervollständigt das Werkzeug: Visio 16 liest eine fehlende Zelle
   ab der zweiten Zeile als 0 (`FontScale` 0 schiebt die Buchstaben übereinander), nicht aus der Formatvorlage.
@@ -657,6 +657,37 @@ damit er nicht mit Visios Mastern gleichen Namens in einer Datei zusammenfällt.
 - Text-Elemente zeigen ein Textfeld: Bezeichnung und Wert (`FORMAT` im Wertformat) nach
   `LabelPosition`; Rahmen und Füllung nach `Border` und `Fill`.
 - Prüfen: `diagramiotest --check --only datagraphics`, Gegenprobe `diagramiotest --write-dg DIR`.
+
+## Hintergründe und Rahmen (JD22)
+
+Die verborgene Schablone `backgrounds` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)
+liefert die Motive der Galerien Entwurf › Hintergründe (PG-09) und Entwurf › Rahmen und Titel
+(PG-10): sieben Hintergründe (`JFD Background - …`: Ton, Kopfband, Seitenleiste, Sockel, Keil,
+Raster, Passepartout) und sieben Rahmen mit Titel (`JFD Border - …`: Schlicht, Kopfleiste,
+Schriftfeld, Eckmarken, Doppellinie, Reiter, Fußzeile). Die Master schreibt `make_pages.py` (nach
+einer Änderung dort aufrufen und das Ergebnis committen); gemeinsame Abschnitte in `pages_common/`.
+Eigene Motive im NetLab-Stil, keine Kopien oder Nachahmungen von Visios Motiven.
+
+- **Seitengröße:** jeder Master ist eine Gruppe so groß wie die Seite, auf der er liegt
+  (`GUARD(ThePage!PageWidth)` …, gesperrt; `pages_common/page.inc`), seine Teile in den Koordinaten
+  der Gruppe. `size: 297 mm x 210 mm` gibt nur der Masterseite ihre Größe. Längen in Papiermaß
+  (`User.JFD_Unit` = 1 mm bzw. 0.04 in mal Zeichnungsmaßstab), Bänder wachsen mit der Seite in
+  Grenzen (`MIN`/`MAX`).
+- **Farben aus dem Design:** `THEMEGUARD` über `THEMEVAL("VariantColor1")` (Hauptfarbe der
+  Variante), `"VariantColor7"` (Schiefer), `"Light"`, `"Dark"`, Abstufungen mit `MSOTINT`. Design
+  und Variante färben die Motive um; keine festen Farben.
+- **Hintergründe:** der erste Teil (`Base`) füllt die Seite (Hintergrundfarbe färbt ihn), die
+  übrigen Teile liegen darüber.
+- **Rahmen und Titel:** Linien und Flächen in Teilen, ein Titel (Platzhalter in fünf Sprachen),
+  das Datum (`[Field]` `NOW()`, `Unit = date`) und die Seitenzahl (`PAGENUMBER()`). Auf einer
+  Hintergrundseite zeigt die Seitenzahl die Vordergrundseite, unter der sie gezeichnet wird
+  (`diagram_core::field::shown_under`, wie Visio 16). Das Datum braucht ein `Format` (Formatbild): ohne
+  eines zeigt Visio „0“.
+- **Kennung:** `User.Background` 0 (Hintergrund) bzw. 2 (Rahmen und Titel) und `User.msvShapeCategories`
+  `"DoNotContain"`, wie Visio 16 sie an seinen eigenen Motiven hat (`pages_common/background.inc`,
+  `border.inc`; Gegenprobe 2026-12-02).
+- Ansehen: `diagramiotest --write-jd22-pages-probe DIR` (`probeblatt-1.png` Hintergründe,
+  `probeblatt-2.png` Rahmen, je NetLab und Kontrast · Ziegel).
 
 ## Was in der `.vssx` steht
 

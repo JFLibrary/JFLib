@@ -238,7 +238,7 @@ fn stencil_date_field() {
     let ms = ShapeRef { owner: Owner::Master(m), slot };
     let r = doc.resolve(SheetRef::Shape(ms), &diagram_core::CellAddr::row(diagram_core::SecKey::one(doc.sym("Field").unwrap()), diagram_core::RowKey::Index(0), doc.sym("Value").unwrap()));
     assert_eq!((r.num(), r.unit()), (Some(stencil::BUILD_CLOCK), Some(Unit::Date)));
-    assert_eq!(field::plain(doc, ms), "Titel\n1/1/2000");
+    assert_eq!(field::plain(doc, ms), "Titel\n1/1/2026");
     assert!(stencil::build(&files(master("DOCCREATION()")), Measure::Metric).is_ok(), "the document's dates too");
     assert!(stencil::build(&files(master("NOW()").replace("Unit = date", "Unit = data")), Measure::Metric).is_err(), "no unit");
     // an instance in a drawing whose clock says 24 December 2026
@@ -354,4 +354,224 @@ fn stencil_text_fields() {
     assert!(e.message.contains("{fld 1}"), "{e}");
     let e = build(master("{fld 0}", "Width")).expect_err("no unit");
     assert!(e.message.contains("Unit"), "{e}");
+}
+
+// ---------------------------------------------------------------- (JD22 designs) design parts
+
+// a new drawing (NetLab) with a rectangle: the document, its page, the rectangle
+fn themed_drawing() -> (diagram_core::Document, diagram_core::PageRef, diagram_core::ShapeRef) {
+    use diagram_core::formula::Engine;
+    use diagram_core::ops::{self, Basic};
+    use diagram_core::Owner;
+    let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let pg = d.pages().next().expect("a page");
+    let mut tx = d.transaction("box");
+    let s = ops::new_shape(&mut tx, &mut Engine::new(), Owner::Page(pg), Basic::Rectangle, [1.0, 1.0], [2.0, 1.5]).expect("a box");
+    tx.commit();
+    (d, pg, s)
+}
+
+// a THEMEVAL name's colour on a shape (0xRRGGBB; u32::MAX: none)
+fn theme_color(doc: &diagram_core::Document, s: diagram_core::ShapeRef, name: &str) -> u32 {
+    use diagram_core::formula::{Color, Engine, Outcome, Val};
+    use diagram_core::{CellAddr, SheetRef};
+    let a = CellAddr::single(doc.sym("PinX").expect("PinX"));
+    match Engine::new().evaluate_text(doc, SheetRef::Shape(s), &a, &alloc::format!("THEMEVAL(\"{name}\")")) {
+        Ok(Outcome::Value(v)) => match v.plain() {
+            Val::Color(Color::Rgb(r, g, b)) => (*r as u32) << 16 | (*g as u32) << 8 | *b as u32,
+            _ => u32::MAX,
+        },
+        _ => u32::MAX,
+    }
+}
+
+fn round_trip(doc: &diagram_core::Document) -> diagram_core::Document {
+    let bytes = vsdx::write(doc, &vsdx::WriteOptions::DEFAULT).expect("write");
+    vsdx::read(&bytes, &vsdx::Limits::VSDX).expect("read").doc
+}
+
+// colours of Kontur and effects of Kontrast on a NetLab page: one mixed part with exactly the
+// page's numbers (as Visio writes a mix), the colours follow, the file reads back the same; undo
+// takes it back; a design applied afterwards sets all five numbers and drops the mixed part
+#[test]
+fn design_parts_mix_round_trip() {
+    use diagram_core::design::apply::{self, Ids, Scope};
+    use diagram_core::design::catalog::{self, CONTOUR, CONTRAST, NETLAB};
+    use diagram_core::design::parts::{self, Kind};
+    use diagram_core::formula::Engine;
+
+    let (mut d, pg, s) = themed_drawing();
+    let netlab = catalog::netlab();
+    let contour = catalog::contour();
+    let contrast = catalog::contrast();
+    assert_eq!(theme_color(&d, s, "AccentColor2"), netlab.colors[5]);
+    let before = d.themes.clone();
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("colours");
+    parts::apply_part(&mut tx, &mut eng, Kind::Colors, &contour.theme_xml(), Scope::All).expect("colours");
+    parts::apply_part(&mut tx, &mut eng, Kind::Effects, &contrast.theme_xml(), Scope::All).expect("effects");
+    let mut change = tx.commit().expect("a change");
+    let ids = apply::page_ids(&d, pg).expect("a design");
+    assert_eq!(ids.ids, [NETLAB, CONTOUR, CONTRAST, NETLAB, NETLAB]);
+    assert_eq!(d.themes.len(), 1, "one part with exactly the page's numbers");
+    assert!(parts::is_mix(&d.themes[0].data));
+    assert_eq!(Ids::of_part(&d.themes[0].data), Some(ids.clone()));
+    assert_eq!(parts::component_name(&d.themes[0].data, Kind::Colors), "Contour");
+    assert_eq!(theme_color(&d, s, "AccentColor2"), contour.colors[5]);
+    // the file
+    let back = round_trip(&d);
+    let bp = back.pages().next().expect("a page");
+    assert_eq!(apply::page_ids(&back, bp), Some(ids.clone()));
+    let datas = |x: &diagram_core::Document| x.themes.iter().map(|t| t.data.clone()).collect::<alloc::vec::Vec<_>>();
+    assert_eq!(datas(&back), datas(&d));
+    // undo
+    assert!(change.undo(&mut d));
+    assert_eq!(d.themes, before);
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids), Some([NETLAB; 5]));
+    assert!(change.redo(&mut d));
+    // a design afterwards: all five numbers, the mixed part goes
+    let mut tx = d.transaction("design");
+    apply::apply(&mut tx, &mut eng, CONTOUR, &contour.theme_xml(), Scope::All, 0).expect("design");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids), Some([CONTOUR; 5]));
+    assert_eq!(d.themes.len(), 1);
+    assert!(!parts::is_mix(&d.themes[0].data));
+}
+
+// an own colour set: a hidden master with the msvTheme rows, the page's part with a custom
+// colour scheme (65535 and the GUID), ColorSchemeIndex = USE("{GUID}") with 65535; the engine
+// takes the colours from the master ([MS-VSDX] 2.2.7.4.8), the variants from the part; the
+// file reads back with the same set
+#[test]
+fn design_color_set_round_trip() {
+    use diagram_core::design::apply::{self, Scope};
+    use diagram_core::design::parts::{self, ColorSet};
+    use diagram_core::formula::Engine;
+    use diagram_core::{CellAddr, Formula, Owner, SheetRef};
+
+    let (mut d, pg, s) = themed_drawing();
+    let set = ColorSet {
+        name: alloc::string::String::from("Probe"),
+        guid: alloc::string::String::from("{607B9721-4772-4316-8E40-00608CF305B2}"),
+        colors: [0x202020, 0xFAFAFA, 0x8A2BE2, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0],
+    };
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("set");
+    parts::apply_colors(&mut tx, &mut eng, &set, Scope::All).expect("the set");
+    tx.commit();
+    let ps = SheetRef::Page(pg);
+    let csi = CellAddr::single(d.sym("ColorSchemeIndex").expect("cell"));
+    let r = d.resolve(ps, &csi);
+    assert_eq!(r.num(), Some(65535.0));
+    assert!(matches!(r.formula(), Formula::Expr(f) if d.str(f) == alloc::format!("USE(\"{}\")", set.guid)));
+    assert_eq!(parts::page_color_guid(&d, pg).as_deref(), Some(set.guid.as_str()));
+    assert_eq!(parts::file_color_sets(&d), alloc::vec![set.clone()]);
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
+    assert_eq!(theme_color(&d, s, "Dark"), 0x202020);
+    assert_eq!(theme_color(&d, s, "BackgroundColor"), 0xF0F0F0);
+    assert_eq!(theme_color(&d, s, "VariantColor1"), set.variants()[0][0]);
+    let text = core::str::from_utf8(&d.themes[0].data).expect("utf-8");
+    assert!(text.contains(&alloc::format!("schemeEnum=\"65535\" schemeGUID=\"{}\"", set.guid)), "{text}");
+    // the file
+    let mut back = round_trip(&d);
+    let bp = back.pages().next().expect("a page");
+    let bs = back.all_shapes(Owner::Page(bp)).next().expect("the box");
+    assert_eq!(parts::file_color_sets(&back), alloc::vec![set.clone()]);
+    assert_eq!(parts::page_color_guid(&back, bp).as_deref(), Some(set.guid.as_str()));
+    assert_eq!(theme_color(&back, bs, "AccentColor"), 0x8A2BE2);
+    let m = back.masters().next().expect("the master");
+    let h = back.master(m).expect("master").header.clone();
+    assert!(h.unique_id.is_some_and(|u| back.str(u) == set.guid));
+    assert!(h.attrs.iter().any(|(n, v)| back.str(*n) == "Hidden" && back.str(*v) == "1"));
+    // the master's colours win over the part's (Visio's rule for a custom scheme)
+    let ms = SheetRef::Shape(back.all_shapes(Owner::Master(m)).next().expect("its shape"));
+    let mut tx = back.transaction("edit");
+    tx.set_user_formula(ms, "msvThemeAccentColor", "RGB(1,2,3)").expect("row");
+    Engine::new().recalc(&mut tx, &[ms]).expect("recalc");
+    tx.commit();
+    assert_eq!(theme_color(&back, bs, "AccentColor"), 0x010203);
+    // another design: ColorSchemeIndex a number again, the master stays in the file
+    let mut tx = d.transaction("design");
+    let netlab = diagram_core::design::catalog::netlab();
+    apply::apply(&mut tx, &mut eng, netlab.id, &netlab.theme_xml(), Scope::All, 0).expect("design");
+    tx.commit();
+    let r = d.resolve(ps, &csi);
+    assert_eq!(r.num(), Some(netlab.id as f64));
+    assert!(!matches!(r.formula(), Formula::Expr(_)));
+    assert_eq!(parts::file_color_sets(&d).len(), 1);
+    assert_eq!(d.themes.len(), 1);
+}
+
+// an own colour set is a numbered colour scheme in the page's part: no master, the number in
+// ColorSchemeIndex; a set of another name with the same number takes the next one
+#[test]
+fn design_numbered_color_set_round_trip() {
+    use diagram_core::design::apply::{self, Scope};
+    use diagram_core::design::parts::{self, ColorSet};
+    use diagram_core::formula::Engine;
+    use diagram_core::Owner;
+
+    let (mut d, pg, s) = themed_drawing();
+    let name = |n: &str| alloc::string::String::from(n);
+    let colors = [0x202020, 0xFAFAFA, 0x8A2BE2, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0];
+    let set = ColorSet { name: name("Probe"), guid: ColorSet::guid_of(62_010), colors };
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("set");
+    parts::apply_colors(&mut tx, &mut eng, &set, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids[1]), Some(62_010));
+    assert_eq!(d.masters().count(), 0);
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
+    assert_eq!(theme_color(&d, s, "BackgroundColor"), 0xF0F0F0);
+    let back = round_trip(&d);
+    let bp = back.pages().next().expect("a page");
+    let bs = back.all_shapes(Owner::Page(bp)).next().expect("the box");
+    assert_eq!(parts::file_color_sets(&back), alloc::vec![set.clone()]);
+    assert_eq!(parts::page_color_guid(&back, bp).as_deref(), Some(set.guid.as_str()));
+    assert_eq!(theme_color(&back, bs, "AccentColor"), 0x8A2BE2);
+    // edited (the same name): the same number, the new colours
+    let edited = ColorSet { colors: [0x202020, 0xFAFAFA, 0x112233, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0], ..set.clone() };
+    let mut tx = d.transaction("edit");
+    parts::apply_colors(&mut tx, &mut eng, &edited, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!((theme_color(&d, s, "AccentColor"), d.themes.len()), (0x112233, 1));
+    // another one with that number
+    let other = ColorSet { name: name("Andere"), ..set };
+    let mut tx = d.transaction("other");
+    parts::apply_colors(&mut tx, &mut eng, &other, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids[1]), Some(62_011));
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
+}
+
+// Verzierung: the page's EmbellishmentIndex, 0 the variant's own (NetLab: 2)
+#[test]
+fn design_embellishment() {
+    use diagram_core::design::apply::Scope;
+    use diagram_core::design::parts;
+    use diagram_core::formula::{Engine, Outcome, Val};
+    use diagram_core::{CellAddr, SheetRef};
+
+    let (mut d, pg, s) = themed_drawing();
+    let prop = |doc: &diagram_core::Document| {
+        let a = CellAddr::single(doc.sym("PinX").expect("PinX"));
+        match Engine::new().evaluate_text(doc, SheetRef::Shape(s), &a, "THEMEPROP(\"Embellishment\")") {
+            Ok(Outcome::Value(Val::Num(n))) => n,
+            _ => f64::NAN,
+        }
+    };
+    assert_eq!(parts::embellishment(&d, pg), 0);
+    assert_eq!(prop(&d), 2.0);
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("high");
+    parts::set_embellishment(&mut tx, &mut eng, Scope::All, 3).expect("high");
+    tx.commit();
+    assert_eq!(parts::embellishment(&d, pg), 3);
+    assert_eq!(prop(&d), 3.0);
+    let back = round_trip(&d);
+    assert_eq!(parts::embellishment(&back, back.pages().next().expect("page")), 3);
+    let mut tx = d.transaction("auto");
+    parts::set_embellishment(&mut tx, &mut eng, Scope::All, 0).expect("auto");
+    tx.commit();
+    assert_eq!(prop(&d), 2.0);
 }

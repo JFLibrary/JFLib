@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
 # Titel/Datum (SH-045, JD28): die Überschrift eines Organigramms, Text ohne Rahmen (Text Only)
 # mit der Leiste der Karten (Teil Accent, Variantenfarbe 1) links.  Darunter ein Datumsfeld: NOW() im
-# allgemeinen Datumsformat der Sprache (beim Bauen steht dort der Bau-Tag 1.1.2000,
+# allgemeinen Datumsformat der Sprache (beim Bauen steht dort der Bau-Tag 1.1.2026,
 # beim Ablegen das heutige Datum).
 master: Title/Date
 name.de: Titel/Datum

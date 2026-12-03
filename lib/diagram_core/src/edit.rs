@@ -142,6 +142,9 @@ pub(crate) enum Op {
     PartInsert { pos: u32, part: Box<Part> },
     PartRemove { pos: u32 },
     Data { data: Box<crate::data::DataSets> },
+    Comments { comments: Box<crate::comments::Comments> },
+    /// (JD22) the unknown items of the VisioDocument element (HeaderFooter ...)
+    DocExtras { extras: Box<crate::sheet::Extras> },
 }
 
 fn cells_mut(doc: &mut Document, sheet: SheetRef, scope: Scope) -> Option<&mut Vec<Cell>> {
@@ -371,6 +374,8 @@ impl Op {
             Op::Settings { settings } => Op::Settings { settings: Box::new(mem::replace(&mut doc.settings, *settings)) },
             Op::Themes { themes } => Op::Themes { themes: Box::new(mem::replace(&mut doc.themes, *themes)) },
             Op::Data { data } => Op::Data { data: Box::new(mem::replace(&mut doc.data, *data)) },
+            Op::Comments { comments } => Op::Comments { comments: Box::new(mem::replace(&mut doc.comments, *comments)) },
+            Op::DocExtras { extras } => Op::DocExtras { extras: Box::new(mem::replace(&mut doc.extras, *extras)) },
             Op::PartInsert { pos, part } => {
                 if pos as usize > doc.parts.len() {
                     fail!(Op::PartInsert { pos, part })
@@ -430,7 +435,13 @@ impl Op {
             Op::StyleHeader { style, .. } => {
                 out.insert(SheetRef::Style(*style));
             }
-            Op::Settings { .. } | Op::Themes { .. } | Op::PartInsert { .. } | Op::PartRemove { .. } | Op::Data { .. } => {
+            Op::Settings { .. }
+            | Op::Themes { .. }
+            | Op::PartInsert { .. }
+            | Op::PartRemove { .. }
+            | Op::Data { .. }
+            | Op::Comments { .. }
+            | Op::DocExtras { .. } => {
                 out.insert(SheetRef::Document);
             }
         }
@@ -786,6 +797,13 @@ impl<'d> Transaction<'d> {
     /// set_constant also over a GUARD formula
     pub fn force_constant(&mut self, sheet: SheetRef, addr: &CellAddr, value: Value, unit: Option<Unit>) -> Result<(), EditError> {
         self.write_cell(sheet, addr, |_| Cell::constant(addr.cell, value, unit))
+    }
+
+    /// (JD22) a value of the sheet's own without formula (F="No Formula": the Prompt cell Visio
+    /// writes into the User rows it adds itself, visNavOrder, visAltText)
+    pub fn set_no_formula(&mut self, sheet: SheetRef, addr: &CellAddr, value: Value, unit: Option<Unit>) -> Result<(), EditError> {
+        self.check_guard(sheet, addr)?;
+        self.write_cell(sheet, addr, |_| Cell { name: addr.cell, value, formula: Formula::NoFormula, unit, error: None, stale: false })
     }
 
     /// set a length or angle given in `unit` (converted to internal units, shown in `unit`)
@@ -1248,7 +1266,19 @@ impl<'d> Transaction<'d> {
             let sib = t.siblings(parent);
             order.extend(sib.iter().rev().map(|&slot| ShapeRef { owner, slot }).filter(|r| outer_set.contains(r)));
         }
+        // (JD20) the comments of the deleted shapes (and their replies) go with them
+        let mut comments = self.doc.comments.clone();
+        let mut comments_changed = false;
+        for owner in roots.iter().map(|r| r.owner).collect::<BTreeSet<Owner>>() {
+            let Owner::Page(p) = owner else { continue };
+            let Some(page_id) = self.doc.page(p).map(|x| x.header.id) else { continue };
+            let on: BTreeSet<u32> = ids.iter().filter(|(o, _)| *o == owner).map(|(_, id)| *id).collect();
+            comments_changed |= comments.drop_for(page_id, Some(&on));
+        }
         self.atomic(|tx| {
+            if comments_changed {
+                tx.set_comments(comments)?;
+            }
             for (shape, h) in marks {
                 tx.put_header(shape, h)?;
             }
@@ -1426,6 +1456,11 @@ impl<'d> Transaction<'d> {
         self.run(Op::Data { data: Box::new(data) })
     }
 
+    /// (JD20) replace the document's comments (comments.rs builds the new value)
+    pub fn set_comments(&mut self, comments: crate::comments::Comments) -> Result<(), EditError> {
+        self.run(Op::Comments { comments: Box::new(comments) })
+    }
+
     /// set the picture data of a Foreign shape
     pub fn set_foreign(&mut self, shape: ShapeRef, foreign: Option<ForeignData>) -> Result<(), EditError> {
         self.doc.shape(shape).ok_or(EditError::NoShape)?;
@@ -1468,7 +1503,13 @@ impl<'d> Transaction<'d> {
     pub fn delete_page(&mut self, page: PageRef) -> Result<(), EditError> {
         let id = self.doc.page(page).ok_or(EditError::NoPage)?.header.id;
         let users: Vec<PageRef> = self.doc.pages().filter(|&p| p != page && self.doc.page(p).is_some_and(|x| x.header.back_page == Some(id))).collect();
+        // (JD20) the page's comments go with it
+        let mut comments = self.doc.comments.clone();
+        let comments_changed = comments.drop_for(id, None);
         self.atomic(|tx| {
+            if comments_changed {
+                tx.set_comments(comments)?;
+            }
             for p in users {
                 let mut h = tx.doc.page(p).ok_or(EditError::NoPage)?.header.clone();
                 h.back_page = None;
@@ -1593,8 +1634,17 @@ impl<'d> Transaction<'d> {
         copy.header.is_custom_name = None;
         copy.header.is_custom_name_u = None;
         let pos = pos.unwrap_or(at).min(len) as u32;
-        self.run(Op::PageInsert { slot, pos, page: Box::new(copy) })?;
-        Ok(PageRef(slot))
+        // (JD20) the comments of the page and its shapes are copied too, as Visio does
+        let from = self.doc.page(page).map_or(id, |p| p.header.id);
+        let mut comments = self.doc.comments.clone();
+        let commented = comments.insert_copies(id, &self.doc.comments.with_authors(|c| c.page == from), Some);
+        self.atomic(|tx| {
+            tx.run(Op::PageInsert { slot, pos, page: Box::new(copy) })?;
+            if commented {
+                tx.set_comments(comments)?;
+            }
+            Ok(PageRef(slot))
+        })
     }
 
     // ---- masters
@@ -1700,6 +1750,15 @@ impl<'d> Transaction<'d> {
             return Ok(());
         }
         self.run(Op::Settings { settings: Box::new(s) })
+    }
+
+    /// (JD22) replace the unknown items of the VisioDocument element (doc.extras: HeaderFooter,
+    /// EventList, PublishSettings ... as XML; diagram_io::header_footer types HeaderFooter)
+    pub fn set_doc_extras(&mut self, extras: crate::sheet::Extras) -> Result<(), EditError> {
+        if extras == self.doc.extras {
+            return Ok(());
+        }
+        self.run(Op::DocExtras { extras: Box::new(extras) })
     }
 
     /// replace the document's theme parts (JD11: a design applied brings its part); pages

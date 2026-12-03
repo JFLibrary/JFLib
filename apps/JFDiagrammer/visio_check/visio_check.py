@@ -58,7 +58,8 @@ NS_PR = '{http://schemas.openxmlformats.org/package/2006/relationships}'
 
 
 def counts(path):
-    """what an XML Visio file holds -> {'pages': [top-level shapes per page], 'masters': n}, None when it is
+    """what an XML Visio file holds -> {'pages': [top-level shapes per page, in
+    the order of Visio's Pages collection], 'masters': n}, None when it is
     not one this script reads (binary formats, a broken package: Visio's report says what became of it)"""
     try:
         z = zipfile.ZipFile(path)
@@ -71,17 +72,20 @@ def counts(path):
                 return {}
             return {r.get('Id'): posixpath.normpath(posixpath.join(d, r.get('Target')))
                     for r in ET.fromstring(z.read(rp)).iter(NS_PR + 'Relationship')}
-        pages = []
+        pages, backs = [], []
         if 'visio/pages/pages.xml' in names:
             prel = rels('visio/pages/pages.xml')
             for p in ET.fromstring(z.read('visio/pages/pages.xml')).iter(NS_V + 'Page'):
                 rel = p.find(NS_V + 'Rel')
                 part = prel.get(rel.get(NS_R + 'id')) if rel is not None else None
+                # Visio's Pages collection: the foreground pages, then the background pages
+                to = backs if p.get('Background') in ('1', 'true') else pages
                 if part not in names:
-                    pages.append(None)          # the page's part is missing
+                    to.append(None)             # the page's part is missing
                     continue
                 shapes = ET.fromstring(z.read(part)).find(NS_V + 'Shapes')
-                pages.append(0 if shapes is None else len(shapes.findall(NS_V + 'Shape')))
+                to.append(0 if shapes is None else len(shapes.findall(NS_V + 'Shape')))
+        pages += backs
         masters = 0
         if 'visio/masters/masters.xml' in names:
             masters = len(ET.fromstring(z.read('visio/masters/masters.xml')).findall(NS_V + 'Master'))

@@ -331,6 +331,37 @@ commands! {
     SIZE_ENV_MONARCH = 0x180E, "Umschlag Monarch", 0, 0;
     SIZE_GOV_LETTER = 0x180F, "Government Letter", 0, 0;
     SIZE_GOV_LEGAL = 0x1810, "Government Legal", 0, 0;
+    // (JD22) the commands of owned_cmds.rs' modules, ids 0x2200 .. 0x233F: each module has a
+    // block of its own and runs its commands itself (owns / run / checked / available)
+    // (JD22 pages) Entwurf › Hintergründe (backgrounds.rs), ids 0x2200 .. 0x223F
+    BACKGROUNDS = 0x2200, "Hintergründe", 0, JD_BACKGROUNDS_L;
+    BORDERS = 0x2201, "Rahmen und Titel", 0, JD_BORDERS_TITLES_L;
+    BG_COLOR = 0x2202, "Hintergrundfarbe", JD_BACKGROUND_COLOR, 0;
+    BG_NONE = 0x2203, "Kein Hintergrund", 0, 0;
+    BORDER_NONE = 0x2204, "Kein Rahmen und Titel", 0, 0;
+    // (JD22 format) shadows, Format wiederholen, tab stops (format_more.rs), ids 0x2240 .. 0x227F
+    REPEAT_FORMAT = 0x2240, "Format wiederholen", 0, 0;
+    SHAPE_EFFECTS = 0x2241, "Effekte|Formenarten", JD_EFFECTS, 0;
+    TEXT_RULER = 0x2242, "Textlineal", JD_RULER, 0;
+    TAB_STOPS = 0x2243, "Tabstopps", 0, 0;
+    // (JD22 designs) the variants' menus (theme_parts.rs), ids 0x2280 .. 0x22BF
+    THEME_COLORS_NEW = 0x2280, "Neue Designfarben erstellen...", 0, 0;
+    EMB_AUTO = 0x2281, "Automatisch|Verzierung", 0, 0;
+    EMB_LOW = 0x2282, "Niedrig|Verzierung", 0, 0;
+    EMB_MEDIUM = 0x2283, "Mittel|Verzierung", 0, 0;
+    EMB_HIGH = 0x2284, "Hoch|Verzierung", 0, 0;
+    // (JD22 view) Ansicht (view_more.rs), ids 0x22C0 .. 0x22FF
+    PRESENTATION = 0x22C0, "Präsentationsmodus", JD_PRESENTATION, JD_PRESENTATION_L;
+    STAMP_TOOL = 0x22C1, "Stempel", 0, 0;
+    CENTER_DRAWING = 0x22C2, "Zeichnung zentrieren", 0, 0;
+    RULER_GRID = 0x22C3, "Lineal und Gitternetz", 0, 0;
+    // (JD22 panes) task panes, print headers and footers (panes_more.rs), ids 0x2300 .. 0x233F
+    PANE_NAVIGATION = 0x2300, "Navigation", 0, 0;
+    PANE_EXPLORER = 0x2301, "Zeichnungsexplorer", JD_DRAWING_EXPLORER, 0;
+    PANE_LAYERS = 0x2302, "Ebenen|Bereich", JD_LAYER_PROPERTIES, 0;
+    HEADER_FOOTER = 0x2303, "Kopf- und Fußzeile", 0, 0;
+    // the menu of the Zeichnungsexplorer's shapes and pages: the node chosen there deleted
+    EXPLORER_DELETE = 0x2304, "Löschen|Zeichnungsexplorer", 0, 0;
     // (JD18) Daten: Externe Daten, Datengrafiken (JD19), Daten anzeigen, Einblenden/Ausblenden,
     // Erweiterte Datenverknüpfung (FEATURES 3.7); data_cmds.rs says when they can run
     DATA_QUICK_IMPORT = 0x1900, "Schnellimport", 0, JD_QUICK_IMPORT_L;
@@ -512,6 +543,20 @@ commands! {
     ORG_WIDTH_MORE = 0x1D33, "Breite vergrößern", JD_ORG_WIDTH_MORE, 0;
     ORG_WIDTH_LESS = 0x1D34, "Breite verkleinern", JD_ORG_WIDTH_LESS, 0;
     ORG_PHOTOS = 0x1D35, "Mehrere Bilder", JD_ORG_PICTURES_MULTIPLE, 0;
+    // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
+    COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, JD_COMMENTS_L;
+    COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
+    // (JD20 a11y) Überprüfen › Barrierefreiheit, the shape's Alternativtext, the link history
+    // Zurück / Vorwärts (a11y_check.rs, dlg_alt_text.rs, link_nav.rs; QuickInfo is SCREEN_TIP)
+    A11Y_CHECK = 0x1E40, "Barrierefreiheit überprüfen", 0, JD_ACCESSIBILITY_L;
+    ALT_TEXT = 0x1E41, "Alternativtext bearbeiten...", 0, 0;
+    LINK_BACK = 0x1E42, "Zurück|Link", JD_LINK_BACK, 0;
+    LINK_FORWARD = 0x1E43, "Vorwärts|Link", JD_LINK_FORWARD, 0;
+    // (JD20 spell) Überprüfen › Dokumentprüfung and Sprache (dlg_spell.rs, dlg_lang.rs)
+    SPELLING = 0x1E00, "Rechtschreibung", 0, JD_SPELLING_L;
+    LANGUAGE = 0x1E01, "Sprache", 0, JD_LANGUAGE_L;
+    PROOF_LANG = 0x1E02, "Sprache für die Korrekturhilfen festlegen…", JD_PROOF_LANGUAGE, 0;
+    LANG_PREFS = 0x1E03, "Spracheinstellungen", 0, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -843,6 +888,24 @@ static HANDLERS: &[(u32, Handler)] = &[
     (DATA_EXPORT, crate::reports_export::open),
     // (JD28) the organization chart assistant (orgchart_wizard.rs)
     (ORG_IMPORT, |a, ui| crate::orgchart_wizard::open(a, ui)),
+    // (JD20 Kommentare)
+    (COMMENT_NEW, crate::comments_ui::new),
+    (COMMENTS_PANE, crate::comments_ui::toggle_pane),
+    (COMMENT_TAGS, crate::comments_ui::toggle_tags),
+    // (JD20 a11y) Barrierefreiheit überprüfen, Alternativtext, QuickInfo, Zurück / Vorwärts
+    (A11Y_CHECK, crate::a11y_check::toggle),
+    (ALT_TEXT, crate::dlg_alt_text::open),
+    (SCREEN_TIP, crate::dlg_screen_tip::open),
+    (LINK_BACK, crate::link_nav::back),
+    (LINK_FORWARD, crate::link_nav::forward),
+    // (JD20 spell) Rechtschreibung (F7), Sprache ▾ and its two commands
+    (SPELLING, crate::dlg_spell::open),
+    (LANGUAGE, |a, ui| crate::cmds_shell::open_menu(a, ui, LANGUAGE)),
+    (PROOF_LANG, crate::dlg_lang::open),
+    (LANG_PREFS, |a, ui| {
+        a.opt_page = crate::options::PAGE_LANGUAGE;
+        a.open_backstage(ui, crate::backstage::PAGE_OPTIONS);
+    }),
 ];
 
 // toggles: whether the command is on
@@ -945,6 +1008,11 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     (DG_POS_V4, |a| crate::data_graphics::position_on(a, DG_POS_V4)),
     (DG_POS_V5, |a| crate::data_graphics::position_on(a, DG_POS_V5)),
     (DG_POS_V6, |a| crate::data_graphics::position_on(a, DG_POS_V6)),
+    // (JD20 Kommentare) the pane, the tags
+    (COMMENTS_PANE, |a| a.panes.visible(crate::panes::P_COMMENTS)),
+    (COMMENT_TAGS, crate::comments_ui::tags_on),
+    // (JD20 a11y) the pane Barrierefreiheit shows
+    (A11Y_CHECK, |a| a.panes.visible(crate::panes::P_A11Y)),
 ];
 
 /// the handler of a command (None: not available yet)
@@ -954,7 +1022,7 @@ pub(crate) fn handler(id: u32) -> Option<Handler> {
 
 /// the command exists and works
 pub(crate) fn enabled(id: u32) -> bool {
-    handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id)
+    handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id) || crate::owned_cmds::owns(id)
         // (JD28) the register Organigramm
         || crate::orgchart_cmds::owns(id)
 }
@@ -971,6 +1039,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::cmds_paste::available(app, id)
         && crate::layers::available(app, id)
         && crate::cmds_text::available(app, id)
+        // (JD22) pages, formats, design parts, view, panes (owned_cmds.rs)
+        && crate::owned_cmds::available(app, id)
         // (JD18) the data commands
         && crate::data_cmds::available(app, id)
         && crate::data_pane::available(app, id)
@@ -992,6 +1062,12 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::reports::available(app, id)
         // (JD28) the register Organigramm
         && crate::orgchart_cmds::available(app, id)
+        // (JD20 Kommentare)
+        && crate::comments_ui::available(app, id)
+        // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
+        && crate::a11y_check::available(app, id)
+        // (JD20 spell) Rechtschreibung needs a drawing
+        && crate::dlg_spell::available(app, id)
 }
 
 /// the toggle is on
@@ -1002,6 +1078,10 @@ pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
     // (JD28) the register Organigramm
     if crate::orgchart_cmds::owns(id) {
         return crate::orgchart_cmds::checked(app, id);
+    }
+    // (JD22) owned_cmds.rs' modules
+    if crate::owned_cmds::owns(id) {
+        return crate::owned_cmds::checked(app, id);
     }
     CHECKED.iter().find(|c| c.0 == id).is_some_and(|c| (c.1)(app))
 }
@@ -1020,6 +1100,12 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         crate::orgchart_cmds::run(app, ui, id);
         ui.repass();
         return true;
+    }
+    // (JD22) pages, formats, design parts, view, panes
+    if crate::owned_cmds::owns(id) {
+        let done = crate::owned_cmds::run(app, ui, id);
+        ui.repass();
+        return done;
     }
     match handler(id) {
         Some(h) => {
@@ -1050,10 +1136,12 @@ pub(crate) fn label(id: u32) -> &'static str {
     def(id).map_or("", |d| tc(d.label))
 }
 
-/// the QuickInfo of a command: its label, its shortcut, and that it is not there yet
+/// the QuickInfo of a command: its label, its shortcut (JD20: with Optionen › Barrierefreiheit ›
+/// Tastenkombinationen in QuickInfos anzeigen), and that it is not there yet
 pub(crate) fn tip(ui: &Ui, id: u32) -> String {
     let mut s = String::from(label(id));
-    if let Some(c) = ui.desc.cmds.iter().take_while(|c| c.id != 0).find(|c| c.id == id && c.key != 0) {
+    let keys = crate::a11y_check::shortcut_tips();
+    if let Some(c) = ui.desc.cmds.iter().take_while(|c| c.id != 0).find(|c| keys && c.id == id && c.key != 0) {
         s.push_str(" (");
         s.push_str(&ui.key_text(c.key as u32, c.mods as u32));
         s.push(')');

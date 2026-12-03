@@ -21,6 +21,9 @@
 //   diagramiotest --write-design-golden DIR   (JD11) the designs' golden images anew
 //   diagramiotest --design-probe DIR     (JD11) the own designs on the sample drawing as PNG, and
 //                                         one .vsdx a design for the Visio counter-check (designs.rs)
+//   diagramiotest --write-jd22-designs DIR   (JD22) JD22-Designs.vsdx: a mix of designs, an own
+//                                         colour set, the embellishment levels, for the Visio
+//                                         counter-check (designs_parts.rs)
 //   diagramiotest --write-stencil-previews DIR   (JD10) the structure stencils' masters as PNG
 //                                         (containers, cff, callouts; stencil_structs.rs), (JD13)
 //                                         probeblatt.png: the shape stencils (stencil_shapes.rs),
@@ -35,6 +38,12 @@
 //                                         the probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
 //                                         and database stencils (stencil_software.rs)
+//   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
+//                                         backgrounds and the borders of stencils/backgrounds on
+//                                         a background page, NetLab and Kontrast (pages_probe.rs)
+//   diagramiotest --write-jd22-pages-gegenprobe DIR   (JD22 pages) JD22-Seiten.vsdx: a page per
+//                                         motif, combined, shared, page data, view and ruler
+//                                         origin for the Visio counter-check (pages_probe.rs)
 //   diagramiotest --write-jd26-gegenprobe DIR   (JD26) the general and business-graphics
 //                                         stencils, their templates, a drawing from each and
 //                                         every master for the Visio counter-check
@@ -93,6 +102,8 @@
 //   diagramiotest --compare-visio-jumps FILE  (JD21v) a drawing Visio saved after laying every
 //                                         connector anew: the same laying here, the rows against
 //                                         Visio's (jumps.rs)
+//   diagramiotest --write-a11y-fixture DIR  (JD20) jd20-a11y.vsdx, the fixture of JFDiagrammer's
+//                                         accessibility scripts (a11y.rs)
 //   diagramiotest --write-jd21-groups DIR (JD21) jd21-gruppen.vsdx: Shape ändern, a group with its
 //                                         behaviour cells, boundary members (groups.rs)
 //   diagramiotest --write-jd21-route DIR  (JD21) JD21-Gegenprobe-Routing.vsdx (a page per routing
@@ -121,7 +132,8 @@
 //             sizes against the drawn text, the time an edit of one of 1000 shapes takes
 //   designs   (JD11, designs.rs) the own designs: their theme parts, the sample drawing written
 //             and read back, golden images (tests/golden/design-*.png), applying with undo,
-//             foreign parts kept, Visio's mixed scheme numbers, THEMEGUARD and locks
+//             foreign parts kept, Visio's mixed scheme numbers, THEMEGUARD and locks; (JD22,
+//             designs_parts.rs) designs/parts: a mix of designs, own colour sets, embellishment
 //   edit      (JD7, gegenprobe.rs) static and dynamic glue through ops and glue, moved, written
 //             and read back: the Connect entries and glue formulas stay, ends follow again
 //   stencils  (JD9, stencils.rs) the stencil build tool: the start set, the SVG import, faults
@@ -149,6 +161,9 @@
 //   reports   (JD19, reports.rs) shape report definitions in the document sheet (visPropRptN)
 //             written and read back, one as Visio writes it, a broken one kept; the report table
 //             shape's marks and layer; the report run on the read drawing
+//   a11y      (JD20, a11y.rs) alternative text, reading order, QuickInfo, Hyperlinkbasis and a
+//             relative link written and read back as Visio writes them; the accessibility check
+//             on the read drawing
 //   vdx       (JD16, vdx.rs) the XML formats of 2003-2010: the self-written drawing, stencil and
 //             bitmap read into the model and written as .vsdx / .vssx, hostile files and
 //             limits; macro projects passed through unchanged; document properties
@@ -186,6 +201,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+// (JD20) alternative text, reading order, QuickInfo, Hyperlinkbasis
+mod a11y;
 mod build;
 mod cfbkit;
 mod corpus;
@@ -195,6 +212,8 @@ mod data_fixture;
 // (JD19) data graphics
 mod datagraphics;
 mod designs;
+// (JD22 designs) parts of designs, own colour sets, the embellishment level
+mod designs_parts;
 mod drawings;
 mod dump;
 mod edit_view;
@@ -208,6 +227,8 @@ mod jumps;
 // (JD21 glue) control points, connection points, vertices, handles and guides glued
 mod pointglue;
 mod pkg;
+// (JD22 pages)
+mod pages_probe;
 // (JD12) pdftest's independent PDF reader checks the exported PDFs
 #[path = "../../pdftest/src/reader.rs"]
 mod pdfreader;
@@ -381,6 +402,14 @@ fn run() -> i32 {
         // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
         return stencil_software::previews(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd22-pages-gegenprobe") {
+        // (JD22 pages) the backgrounds, borders and page settings for the Visio counter-check
+        return pages_probe::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd22-pages-probe") {
+        // (JD22 pages) the backgrounds and borders on a background page
+        return pages_probe::probe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd26-gegenprobe") {
         // (JD26) the stencils, templates and drawings for the Visio counter-check
         return stencil_business::gegenprobe(&dir);
@@ -394,6 +423,10 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg(&args, "--design-probe") {
         return designs::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd22-designs") {
+        // (JD22 designs) the parts of designs for the Visio counter-check
+        return designs_parts::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-templates") {
         return templates::write(&dir);
@@ -420,6 +453,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-dg") {
         // (JD19) the data graphics for the Visio counter-check and JFDiagrammer's scripts
         return datagraphics::write(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-a11y-fixture") {
+        // (JD20) the drawing of JFDiagrammer's accessibility scripts
+        return a11y::write_fixture(&dir);
     }
     if let Some(dir) = arg(&args, "--write-report-fixture") {
         // (JD19) the drawing of JFDiagrammer's report scripts
@@ -491,6 +528,8 @@ fn run() -> i32 {
         }
         if h.on("designs") {
             designs::check(&mut h);
+            // (JD22 designs) designs/parts/...
+            designs_parts::check(&mut h);
         }
         roundtrip::run(&mut h, corpus_dir.as_deref());
         if h.on("stencils") {
@@ -548,6 +587,8 @@ fn run() -> i32 {
         if h.on("reports") {
             reports::run(&mut h);
         }
+        // (JD20) the accessibility cells (a11y.rs checks `under` itself)
+        a11y::run(&mut h);
         // (JD17) the binary stencils of 2003-2010 (subgroups vss/cfb, vss/stream ...)
         vss::run(&mut h);
         vss_sample::run(&mut h);

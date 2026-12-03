@@ -103,12 +103,26 @@
 //                     (Externe Daten), data_refresh (aktualisieren, Intervall, Konflikte),
 //                     data_link (Daten verknüpfen), data_ask (Abfrage beim Ablegen),
 //                     data_textdraw (Zeichnung aus Text)
+//   src/spell_*.rs, dlg_spell.rs, dlg_lang.rs  (JD20 spell) proofing: spell_setup (the options
+//                     to the library's checkers, the editing language, the AutoCorrect lists,
+//                     --spell-dir), spell_text (the shape text's languages in the editor,
+//                     RT_SPELL, AutoCorrect while typing), dlg_spell (Rechtschreibung, F7),
+//                     dlg_lang (Sprache für die Korrekturhilfen festlegen, the status bar's
+//                     language), spell_opts (Optionen › Dokumentprüfung, AutoKorrektur,
+//                     Benutzerwörterbücher)
 //   src/shapeops_cmds.rs  (JD21) the shape operations and Ausrichtungsfeld aktualisieren
 //                     (Start › Anordnen › Gruppieren › Vorgänge until JD23)
 //   src/groups_cmds.rs, groups_view.rs, change_shape.rs  (JD21) Zu Gruppe hinzufügen, Aus Gruppe
 //                     entfernen, Gruppe öffnen (an isolated view on the canvas), the ungroup
 //                     warning, Verhalten, SelectMode and the other group cells on the canvas;
 //                     Start › Bearbeiten › Shape ändern
+//   src/owned_cmds.rs (JD22) the modules that run commands of their own: backgrounds.rs (Entwurf ›
+//                     Hintergründe, Rahmen und Titel, the page's colour, shadow, size at its edge and
+//                     view state), format_more.rs (shadows, Format wiederholen, tab stops, the text
+//                     ruler), theme_parts.rs (Varianten › Farben, Effekte, Verbinder, Schriftarten,
+//                     Verzierung), view_more.rs (Präsentationsmodus, mini toolbar, text zoom, stamp,
+//                     Zeichnung zentrieren, the rulers' origin, Lineal und Gitternetz), panes_more.rs
+//                     (the panes Navigation, Zeichnungsexplorer, Ebenen; print headers and footers)
 //   src/data_graphics*.rs  (JD19) data graphics (diagram_core::datagraphic, the callout masters of
 //                     stencils/datagraphics): data_graphics (the commands, the shapes and fields
 //                     they work on, changes in one undo step), data_graphics_gallery (Daten ›
@@ -124,6 +138,10 @@
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
 //                     template sources, built into .vstx after the stencils
+//   src/a11y_check.rs, dlg_alt_text.rs, dlg_screen_tip.rs, link_nav.rs   (JD20 a11y) Überprüfen ›
+//                     Barrierefreiheit with its pane and quick fixes (RU-03), Alternativtext
+//                     (ZF-18), Optionen › Barrierefreiheit (UI-17); QuickInfo am Shape (HL-03);
+//                     the Hyperlinkbasis (HL-02) and the link history Zurück / Vorwärts (HL-06)
 //   lang/shortcuts.tsv   the shortcuts of each language (Office conventions, LG-08)
 //   lang/glossary.tsv    the binding terms in five languages (LG-06)
 //   check_lang.py        the language check (LG-11): catalogue, glossary, shortcuts
@@ -147,6 +165,8 @@
 // --check-commands shows which commands still lack a function as the notice (JD8 rest,
 // cmds_later.rs).
 // (JD18) --data-dir DIR is where Benutzerdefinierter Import's file dialog starts (scripts).
+// (JD20 spell) --spell-dir DIR: the dictionaries of DIR are the checkers of their languages
+// (tests/spell: small test dictionaries, never an asset of the app).
 //
 //   python build_rs.py run JFDiagrammer
 //   python build_rs.py test JFDiagrammer          tests/*.uis
@@ -243,6 +263,13 @@ mod orgchart_ui;
 mod orgchart_wizard;
 // (JD28) the assistant's work: the sample table, the problems, the photos, the chart built
 mod orgchart_wizard_build;
+// (JD22) the modules with commands of their own (owned_cmds.rs)
+mod backgrounds;
+mod format_more;
+mod owned_cmds;
+mod panes_more;
+mod theme_parts;
+mod view_more;
 mod pane_data;
 mod pane_panzoom;
 mod pane_sizepos;
@@ -265,6 +292,12 @@ mod select_type;
 // Subtrahieren, Ausrichtungsfeld aktualisieren
 mod shapeops_cmds;
 mod shell;
+// (JD20 spell) proofing: options, the editor's languages, Rechtschreibung, Sprache
+mod dlg_lang;
+mod dlg_spell;
+mod spell_opts;
+mod spell_setup;
+mod spell_text;
 mod stencils;
 mod stencils_drop;
 mod stencils_panel;
@@ -274,6 +307,13 @@ mod structures_cmds;
 mod templates;
 mod templates_ui;
 mod viewer;
+// (JD20) comments
+mod comments_ui;
+// (JD20 a11y) Barrierefreiheit, Alternativtext, QuickInfo am Shape, Hyperlinkbasis, Link-Verlauf
+mod a11y_check;
+mod dlg_alt_text;
+mod dlg_screen_tip;
+mod link_nav;
 
 use base::settings::Settings;
 use ui::i18n::{self, Catalog};
@@ -435,6 +475,15 @@ pub(crate) struct Diagrammer {
     pub dg: data_graphics::DgState,
     /// (JD19) the dialog Berichte, the wizard, running reports, Daten exportieren (reports*.rs)
     pub reports: reports::ReportsState,
+    /// (JD20) the pane Kommentare, the comment tags (comments_ui.rs)
+    pub comments: comments_ui::CommentsState,
+    /// (JD20 a11y) the accessibility check, Alternativtext, Shape-QuickInfo; the link history
+    pub a11y: a11y_check::A11yState,
+    pub links: link_nav::LinkNav,
+    /// (JD20 spell) proofing: AutoCorrect, the editor's languages, the dialogs
+    pub spell: spell_setup::SpellState,
+    /// (JD22) pages, formats, design parts, view, panes (owned_cmds.rs)
+    pub more: owned_cmds::State,
 }
 
 impl Diagrammer {
@@ -519,8 +568,13 @@ impl Diagrammer {
             glue: glue_tools::GlueState::default(),
             dg: data_graphics::DgState::default(),
             reports: reports::ReportsState::default(),
+            comments: comments_ui::CommentsState::default(),
+            spell: spell_setup::SpellState::default(),
+            more: owned_cmds::State::default(),
             page_views: alloc::vec::Vec::new(),
             view_page: None,
+            a11y: a11y_check::A11yState::default(),
+            links: link_nav::LinkNav::default(),
         }
     }
 
@@ -626,6 +680,8 @@ impl App for Diagrammer {
             _ => ribbon::SEL_NONE,
         };
         self.apply_language(ui);
+        // (JD20 spell) the options to the library's checkers, --spell-dir
+        spell_setup::init(self, ui);
         let theme = self.opts.get(&options::THEME);
         if theme != 0 && !ui.headless() {
             ui.theme_set(options::theme_mode(theme));
@@ -725,6 +781,18 @@ impl App for Diagrammer {
         // (JD28) the Organigramm dialogs, the organization chart assistant
         orgchart_ui::dialogs(self, ui);
         orgchart_wizard::dialog(self, ui);
+        // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
+        // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
+        a11y_check::frame(self, ui);
+        link_nav::frame(self, ui);
+        // (JD20 spell) the options applied when they changed; Rechtschreibung, Sprache,
+        // AutoKorrektur, Benutzerwörterbücher
+        spell_setup::init(self, ui);
+        dlg_spell::dialog(self, ui);
+        dlg_lang::dialog(self, ui);
+        spell_opts::dialogs(self, ui);
+        // (JD22) pages, formats, design parts, view, panes: dialogs, overlays
+        owned_cmds::frame(self, ui);
     }
 
     fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {

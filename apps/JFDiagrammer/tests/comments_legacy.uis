@@ -1,0 +1,27 @@
+#!args apps/JFDiagrammer/tests/jd20-anmerkungen.vsdx --no-system-fonts --save-dir build
+# JFDiagrammer, JD20: the annotations of Visio 2003-2010 (DF-11) -- jd20-anmerkungen.vsdx is a
+# drawing of the app with a Reviewer row in the document sheet and an Annotation row in the page
+# sheet (made from a saved drawing by hand, as Visio 2010 kept its markup); the pane Kommentare
+# lists the annotation read only with its reviewer and text, new comments go beside it, and the
+# annotation stays in the file
+cmd 7808
+expect tab:"Kommentare" exists
+expect text:"Anmerkungen aus älteren Visio-Versionen" exists
+expect text:"Anna Berg" exists
+expect text:"Alte Anmerkung aus Visio 2010" exists
+expect text:"Keine Kommentare auf dieser Seite" missing
+# a comment of today beside it, saved, opened again: both are there
+cmd 5640
+type "Neu dazu"
+click button:"Hinzufügen"
+expect text:"Neu dazu" exists
+cmd 4100
+click #28940
+key ctrl+a
+type "jd20-anmerkungen-neu.vsdx"
+click button:"Speichern"
+cmd 4098
+click button:"jd20-anmerkungen-neu.vsdx"
+expect text:"jd20-anmerkungen-neu – JFDiagrammer" exists
+expect text:"Neu dazu" exists
+expect text:"Alte Anmerkung aus Visio 2010" exists

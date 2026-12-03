@@ -1,0 +1,92 @@
+#!args --no-system-fonts --save-dir build --spell-dir apps/JFDiagrammer/tests/spell
+# JFDiagrammer, JD20 (LG-09, RU-04): the file of the Visio check (build/jd20-spell-langs.vsdx,
+# its VBScript lists every shape's Character rows with LangID): six shapes in five languages set
+# with the dialog Sprache, one with Rechtschreibung nicht prüfen (NoProofing), one with a German
+# and an English word (two Character rows); F7 finds nothing; saved and opened again the same
+cmd 4404
+drag 420,300 540,380
+drag 600,300 720,380
+drag 780,300 900,380
+drag 420,480 540,560
+drag 600,480 720,560
+drag 780,480 900,560
+cmd 4400
+click 480,340
+type "Das Haus ist gut."
+click 1000,680
+click 660,340
+type "The house is good."
+click 1000,680
+click 840,340
+type "Le texte est bon."
+click 1000,680
+click 480,520
+type "El texto es bueno."
+click 1000,680
+click 660,520
+type "Il testo è buono."
+click 1000,680
+click 840,520
+type "Haus house"
+click 1000,680
+# the languages of the whole shapes
+click 480,340
+cmd 7682
+click listitem:"Deutsch (Deutschland)"
+click button:"OK"
+click 660,340
+cmd 7682
+click listitem:"Englisch (USA)"
+click button:"OK"
+click 840,340
+cmd 7682
+click listitem:"Französisch (Frankreich)"
+click checkbox:"Rechtschreibung nicht prüfen"
+click button:"OK"
+click 480,520
+cmd 7682
+click listitem:"Spanisch (Spanien)"
+click button:"OK"
+click 660,520
+cmd 7682
+click listitem:"Italienisch (Italien)"
+click button:"OK"
+click 840,520
+cmd 7682
+click listitem:"Deutsch (Deutschland)"
+click button:"OK"
+# the second word of the last shape English
+key f2
+key end
+key ctrl+shift+left
+cmd 7682
+click listitem:"Englisch (USA)"
+click button:"OK"
+click 1000,680
+key f7
+expect text:"Die Rechtschreibprüfung ist abgeschlossen." exists
+click button:"OK"
+shot build/JFDiagrammer-spell-visio.png
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd20-spell-langs.vsdx"
+click button:"Speichern"
+expect text:"jd20-spell-langs – JFDiagrammer" exists
+# opened again: the languages and NoProofing are in the file
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd20-spell-langs.vsdx"
+expect text:"jd20-spell-langs – JFDiagrammer" exists
+key f7
+expect text:"Die Rechtschreibprüfung ist abgeschlossen." exists
+click button:"OK"
+click 840,340
+expect button:"Französisch (Frankreich)" exists
+cmd 7682
+expect checkbox:"Rechtschreibung nicht prüfen" checked
+click button:"Abbrechen"
+click 660,520
+expect button:"Italienisch (Italien)" exists

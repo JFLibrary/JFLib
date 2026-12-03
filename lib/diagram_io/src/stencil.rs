@@ -44,7 +44,7 @@
 //    formula engine computes every formula and its values are stored: a cell the engine keeps
 //    (unknown function, unknown section, cycle) or that comes out as an error is a build error
 //    naming the source line.  No stale value goes into the file.  (JD28) NOW() and the
-//    document's dates read a fixed clock meanwhile (BUILD_CLOCK, 1 January 2000).  A master
+//    document's dates read a fixed clock meanwhile (BUILD_CLOCK, 1 January 2026).  A master
 //    whose Width or Height is a formula gets its master page and pin from the computed size
 //    afterwards.
 // 4. Each master's icon is rendered from an instance on the stencil's page (stencil_icon.rs);
@@ -66,6 +66,8 @@
 // (JD15) Text fields: a [Field] section (Value, Format, Type ...; `Unit = mm` gives Value the unit
 // the field shows) and "{fld N}" marks in a master's text (diagram_core::field::marked); a mark
 // without its row is a build error.
+// (JD22, JD28) NOW() and the document's dates in a field compute with the fixed date BUILD_CLOCK (a
+// master keeps a value; the drawing's engine computes the field with its own clock).
 //
 // Sources are files of the repository, trusted but checked all the same: no panic on any input,
 // counts bounded, no recursion.
@@ -79,6 +81,7 @@ use core::fmt;
 use diagram_core::field;
 use diagram_core::formula::{self, CellPart, Engine, Keep, Outcome, SheetName, LOCKS};
 use diagram_core::instance::{self, join_fields, LANGS};
+use diagram_core::lang;
 use diagram_core::{
     CellAddr, DocKind, Document, EditError, MasterRef, Owner, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, StyleRefs, TextItem,
     Transaction, Unit, Value,
@@ -1250,8 +1253,8 @@ fn emit_sections(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, section
                     if let Some(c) = row.cells.iter().find(|c| c.name == "Unit") {
                         // (JD28) `Unit = date`: a date (U="DATE"; NOW(), DOCLASTSAVE() ...)
                         let unit = match &c.val {
-                            CellVal::Plain(Value0::Formula(u)) if u.trim().eq_ignore_ascii_case("date") => Some(Unit::Date),
-                            CellVal::Plain(Value0::Formula(u)) => formula::unit_code(u.trim()),
+                            // (JD22) `Unit = date`: a date or time (U="DATE", the title blocks' NOW())
+                            CellVal::Plain(Value0::Formula(u)) => formula::unit_code(u.trim()).or_else(|| u.trim().eq_ignore_ascii_case("date").then_some(Unit::Date)),
                             _ => None,
                         };
                         let unit = unit.ok_or_else(|| err(c.file.as_deref().unwrap_or(sink.file), c.line, "Unit: keine Einheit (mm, cm, m, in, ft, pt, deg, date …)"))?;
@@ -1275,32 +1278,20 @@ fn emit_sections(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, section
     Ok(())
 }
 
-// (JD28) a further Character row gets every cell it does not name: a style has row 0 only, and
-// Visio 16 reads a cell missing in a further row as 0, not as the style's -- FontScale 0 puts the
-// letters of the run on top of each other.  Font, Color and Size follow row 0
-const CHARACTER_REST: [(&str, f64, Option<Unit>); 10] = [
-    ("Style", 0.0, None),
-    ("Case", 0.0, None),
-    ("Pos", 0.0, None),
-    ("FontScale", 1.0, Some(Unit::Percent)),
-    ("DblUnderline", 0.0, None),
-    ("Overline", 0.0, None),
-    ("Strikethru", 0.0, None),
-    ("DoubleStrikethrough", 0.0, None),
-    ("Letterspace", 0.0, Some(Unit::Points)),
-    ("ColorTrans", 0.0, Some(Unit::Percent)),
-];
-
+// (JD28) a further Character row gets every cell it does not name (lang::DEFAULTS): a style has row
+// 0 only, and Visio 16 reads a cell missing in a further row as 0, not as the style's -- FontScale 0
+// puts the letters of the run on top of each other.  Font, Color and Size follow row 0
 fn whole_character_row(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, (sk, rk): (SecKey, RowKey), row: &Row0) -> Result<(), SourceError> {
+    const FOLLOW: [(&str, &str); 3] = [("Font", "Char.Font"), ("Color", "Char.Color"), ("Size", "Char.Size")];
     let own = |n: &str| row.cells.iter().any(|c| c.name == n);
-    for (name, f) in [("Font", "Char.Font"), ("Color", "Char.Color"), ("Size", "Char.Size")] {
+    for (name, f) in FOLLOW {
         if !own(name) {
             let a = CellAddr::row(sk, rk, tx.intern(name));
             sink.formula(tx, sheet, &a, f, row.line)?;
         }
     }
-    for (name, v, u) in CHARACTER_REST {
-        if !own(name) {
+    for (name, v, u) in lang::DEFAULTS {
+        if !own(name) && !FOLLOW.iter().any(|f| f.0 == name) {
             let a = CellAddr::row(sk, rk, tx.intern(name));
             sink.constant(tx, sheet, &a, Value::Num(v), u, row.line)?;
         }
@@ -1501,20 +1492,13 @@ fn keep_message(k: &Keep) -> String {
 }
 
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
-/// built: 1 January 2000, 00:00 (days since 30 December 1899), so that the same sources give the
+/// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)
-pub const BUILD_CLOCK: f64 = 36_526.0;
+pub const BUILD_CLOCK: f64 = 46_023.0;
 
-// the formula engine computes every formula; a kept cell or an error value is a build error.
-// (JD28) The clock and the document's dates are BUILD_CLOCK meanwhile
+// the formula engine computes every formula; a kept cell or an error value is a build error
 fn compute(doc: &mut Document, infos: &[MasterInfo], mrefs: &[MasterRef], formulas: &[FormulaAt]) -> Result<(), SourceError> {
-    let env = doc.fields.clone();
-    doc.fields.now = BUILD_CLOCK;
-    doc.fields.created = BUILD_CLOCK;
-    doc.fields.saved = BUILD_CLOCK;
-    doc.fields.edited = BUILD_CLOCK;
     let res = Engine::new().calculate(doc);
-    doc.fields = env;
     let mut worst: Option<(usize, u32, String, Option<String>)> = None;
     let mut note = |s: SheetRef, a: &CellAddr, msg: String| {
         let found = formulas.iter().find(|f| f.sheet == s && f.addr == *a).map(|f| (f.master, f.line, format!("{msg} in „{}“", f.text), f.file.clone()));
@@ -1596,6 +1580,13 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result
         return Err(err("stencil.txt", st.masters_line, "masters: keine Master"));
     }
     let mut doc = vsdx::new_document(DocKind::Stencil, measure);
+    // (JD22, JD28) a date field (NOW(), the title blocks of stencils/backgrounds, Titel/Datum)
+    // computes with a fixed clock, so that the build stays deterministic; a drawing computes it
+    // anew with its own
+    doc.fields.now = BUILD_CLOCK;
+    doc.fields.created = BUILD_CLOCK;
+    doc.fields.saved = BUILD_CLOCK;
+    doc.fields.edited = BUILD_CLOCK;
     let mut formulas: Vec<FormulaAt> = Vec::new();
     let mut mrefs: Vec<MasterRef> = Vec::with_capacity(infos.len());
     {

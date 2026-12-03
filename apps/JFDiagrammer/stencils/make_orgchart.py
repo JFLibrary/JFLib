@@ -639,7 +639,7 @@ def title(k):
     out = [GEN, f"# {k['name']['de']} (SH-045, JD28): die Überschrift eines Organigramms, Text ohne Rahmen (Text Only)\n"
                 "# mit der Leiste der Karten (Teil Accent, Variantenfarbe 1) links."]
     if date:
-        out.append("  Darunter ein Datumsfeld: NOW() im\n# allgemeinen Datumsformat der Sprache (beim Bauen steht dort der Bau-Tag 1.1.2000,\n"
+        out.append("  Darunter ein Datumsfeld: NOW() im\n# allgemeinen Datumsformat der Sprache (beim Bauen steht dort der Bau-Tag 1.1.2026,\n"
                    "# beim Ablegen das heutige Datum).\n")
     else:
         out.append("\n")

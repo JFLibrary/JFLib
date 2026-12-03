@@ -19,7 +19,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [text](#text) -- fonts (SGF1, TrueType, CFF, COLR), glyph cache, text runs
   <br>[lib.rs](#text-crate-root) · [bidi.rs](#textbidirs) · [cff.rs](#textcffrs) · [colr.rs](#textcolrrs) · [fallback.rs](#textfallbackrs) · [font.rs](#textfontrs) · [fontconf.rs](#textfontconfrs) · [fontdb.rs](#textfontdbrs) · [glyphcache.rs](#textglyphcachers) · [lcd.rs](#textlcdrs) · [outline.rs](#textoutliners) · [record.rs](#textrecordrs) · [rendering.rs](#textrenderingrs) · [registry.rs](#textregistryrs) · [segment.rs](#textsegmentrs) · [ttf.rs](#textttfrs) · [shaping.rs](#textshapingrs) · [var.rs](#textvarrs)
 - [spell](#spell) -- spell checking: Hunspell dictionaries, the system's checker, a personal word list
-  <br>[lib.rs](#spell-crate-root) · [hyphen.rs](#spellhyphenrs) · [speller.rs](#spellspellerrs) · [token.rs](#spelltokenrs)
+  <br>[lib.rs](#spell-crate-root) · [autocorrect.rs](#spellautocorrectrs) · [hyphen.rs](#spellhyphenrs) · [speller.rs](#spellspellerrs) · [token.rs](#spelltokenrs)
 - [img_core](#img_core) -- image I/O dispatch, records, metadata, colour, resampling, image operations
   <br>[lib.rs](#img_core-crate-root) · [bits.rs](#img_corebitsrs) · [checksum.rs](#img_corechecksumrs) · [deflate.rs](#img_coredeflaters) · [exif.rs](#img_coreexifrs) · [gzip.rs](#img_coregziprs) · [icc.rs](#img_coreiccrs) · [icc_bi.rs](#img_coreicc_birs) · [icc_cms.rs](#img_coreicc_cmsrs) · [icc_xform.rs](#img_coreicc_xformrs) · [inflate.rs](#img_coreinflaters) · [io.rs](#img_coreiors) · [meta.rs](#img_coremetars) · [mip.rs](#img_coremiprs) · [ops.rs](#img_coreopsrs) · [quantize.rs](#img_corequantizers) · [resample.rs](#img_coreresamplers) · [xform.rs](#img_corexformrs) · [yuv.rs](#img_coreyuvrs)
 - [img_all](#img_all) -- registration of every codec
@@ -109,9 +109,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
-  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
+  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
@@ -197,7 +197,7 @@ hclip_text_* / open_folder / open_url (ui-edit).
 - [Keyboard: Tab order, focus groups, panes and windows (F6), splitters (F8)](#keyboard-tab-order-focus-groups-panes-and-windows-f6-splitters-f8): `focus_group_begin`, `focus_group_end`, `focus_pane_begin`, `focus_pane_end`, `group_arrived`, `splitter_keys`
 - [Widgets](#widgets): `hair`, `focus_ring_draw`, `text`, `heading`, `button`, `label_button`, `link`, `accent_button`, `icon_button`, `toggle_button`, `tool_button`, `checkbox`, `checkbox_wrap`, `radio_wrap`, `radio`, `switch`, `slider`, `progress`, `separator`, `icon`, `image`, `canvas`, `canvas_label`
 - [Popups, menus, command table, tooltips](#popups-menus-command-table-tooltips): `accel_run`, `popup_is_open`, `popup_count`, `popup_open`, `popup_open_at`, `popup_close`, `popup_close_id`, `flyout_begin`, `popup_ext`, `popup_rect`, `flyout_end`, `cmd_find`, `cmd_state`, `cmd_flags`, `cmd_label`, `accel_text`, `accel_order_set`, `cmd_button`, `menu_item`, `menu_item_keys`, `key_text`, `menu_cmd`, `menu_sep`, `menu_list_empty`, `menu_list`, `menu_list_flags`, `menubar`, `menu_popup`, `menu_popup_at`, `context_menu`, `context_target`, `dropdown_button`, `split_button`, `combobox`, `tooltip`, `tooltip_part`, `tooltips_set`, `tooltips_on`
-- [Text boxes and the clipboard](#text-boxes-and-the-clipboard): `textbox_selection`, `textbox_select`, `textbox`, `textbox_icon`, `textbox_presented`, `ime_preedit`, `ime_enable`, `ime_pos`, `clip_set_many`, `clip_set`, `clip_get`, `open_folder`, `open_url`, `number_box`, `number_box_f`, `nb_live`, `nb_live_f`, `spell_enable`, `spell_language`, `spell_sources`, `spell_set`, `spell_suggest_async`, `spell_state`, `speller`, `spell_errors`
+- [Text boxes and the clipboard](#text-boxes-and-the-clipboard): `textbox_selection`, `textbox_select`, `textbox`, `textbox_icon`, `textbox_presented`, `ime_preedit`, `ime_enable`, `ime_pos`, `clip_set_many`, `clip_set`, `clip_get`, `open_folder`, `open_url`, `number_box`, `number_box_f`, `nb_live`, `nb_live_f`, `spell_enable`, `spell_language`, `spell_sources`, `spell_set`, `spell_set_for`, `spell_options`, `spell_suggest_async`, `spell_state`, `spell_state_for`, `speller`, `spell_for`, `spell_errors`
 - [Rich-text and code editors](#rich-text-and-code-editors): `richtext`, `richtext_link`, `richtext_link_dialog`, `richtext_toolbar`, `code_theme`, `code_theme_set`, `code_font_size`, `code_find`, `code_reveal`, `code_status`, `code_diag`, `code_events`, `code_popup_item`, `code_editor`, `code_editor_with`
 - [Lists, scrolling, tabs, expanders](#lists-scrolling-tabs-expanders): `scroll_begin`, `scroll_end`, `scroll_to`, `scroll_pos`, `scroll_extent`, `scrollbar`, `list_begin`, `list_item`, `list_item_begin`, `list_sel`, `list_item_end`, `list_end`, `list_end_full`, `tabs_scrolling`, `tabs`, `expander_begin`, `expander_end`
 - [Data views: grid, tree, badges, meters](#data-views-grid-tree-badges-meters): `grid_begin`, `grid_row`, `grid_cell`, `grid_text`, `grid_text_ts`, `grid_end`, `tree`, `badge`, `status_dot`, `meter`
@@ -1454,7 +1454,8 @@ same; an owner that is never drawn again keeps its old value.
 Source: [`lib/ui/edit_spell.rs`](../lib/ui/edit_spell.rs)
 
 ```text
-edit_spell -- spell checking in text boxes (edit.rs includes it as `spellbox`)
+edit_spell -- spell checking in text boxes and rich-text editors (edit.rs includes it as
+`spellbox`)
 
   TB_SPELL (cap_flags of textbox, TB_MULTI too)   the box checks its words: a red wavy line
        under misspelled ones; a right click on one (or the menu key / Shift+F10 with the
@@ -1467,6 +1468,10 @@ edit_spell -- spell checking in text boxes (edit.rs includes it as `spellbox`)
        at once with "Vorschläge werden gesucht …" and fills when they are there (E_WAKE; a
        menu opened with a key then focuses the first one).  The system's checker answers
        on the UI thread.
+  RT_SPELL (flags of richtext, JD20)   the same in a rich-text editor, each run of the text
+       checked in its language (Fmt::lang; "" the UI's language below): one checker per
+       language side by side, loaded as the UI's own is; the menu's choice is an undo step of
+       the document
   spell_enable(on)            the switch for the whole UI (default on; off: no marks)
   spell_language(tag)         the language, a BCP 47 tag; "" (default) = the user's
                               languages (i18n::user_languages), the first with a checker
@@ -1475,13 +1480,23 @@ edit_spell -- spell checking in text boxes (edit.rs includes it as `spellbox`)
   spell_suggest_async(on)     suggestions on a worker (default: window mode yes, headless
                               no, so scripts stay synchronous; a script that switches it on
                               sees the menu waiting, and its `sync` waits for them)
-  spell_set(speller)          the app's own checker (spell::Speller)
+  spell_set(speller)          the app's own checker (spell::Speller) for the UI's language
+  spell_set_for(tag, speller) (JD20) the app's own checker for a language; a bare language
+                              ("de") serves each of its regions (an app's own dictionaries,
+                              a test's)
+  spell_options(opts)         (JD20) the exceptions of every check (spell::Opts: UPPER
+                              words, words with digits, addresses; repeated words marked,
+                              their menu offers "Wiederholtes Wort löschen")
   speller() -> Option<&mut Speller>   the checker in use (None while loading, or none);
                               loads it when no box asked for it yet
-  spell_state() -> SPELL_*    OFF (switched off / not asked yet), LOADING, READY, NONE
-  spell_errors(id) -> ranges  the misspelled byte ranges of box id as last checked (of the
+  spell_for(tag) -> Option<&mut Speller>   (JD20) the checker of a language ("": the UI's),
+                              loaded the same way (None while it loads, or when there is none)
+  spell_state() -> SPELL_*    OFF (switched off / not asked yet), LOADING, READY, NONE;
+                              spell_state_for(tag) the same for a language
+  spell_errors(id) -> ranges  the marked byte ranges of box id as last checked (of the
                               window being built when it has the box; else the first window's,
-                              the main window first, that checked one)
+                              the main window first, that checked one); of a RT_SPELL
+                              editor: byte ranges into its RichDoc::text()
 
 Checking: a box checks when its text changed (a hash of it) or the checker or its word
 lists did; word results are cached in the Speller, so typing re-checks only new words.  In
@@ -1489,7 +1504,8 @@ window mode at most BUDGET new words and BUDGET_US of checking per frame (one wo
 least; the rest on the timer UIT_SPELL: a long German compound may take milliseconds),
 headless all at once.  The word being typed (the caret at its end while typing) is marked
 only once the caret leaves it.  The results are kept per window (WinParts::spell): a box of the
-same id in two windows is checked by itself, and its menu opens in its own window.
+same id in two windows is checked by itself, and its menu opens in its own window.  An
+editor checks a paragraph again when its version or a checker changed.
 Loading: window mode the system's checker on the UI thread,
 Hunspell files on a worker (plat::Job; no marks until it is read), the personal word list
 in config://spell (spell::personal_path); headless runs read app:// dictionaries at once
@@ -1499,21 +1515,33 @@ and keep the personal list in memory, so scripts never depend on the machine.
 **`impl Ui`**
 
 - **`fn spell_enable(&mut self, on: bool)`**
-  the spell checking switch for every TB_SPELL box (default on)
+  the spell checking switch for every TB_SPELL box and RT_SPELL editor (default on)
 - **`fn spell_language(&mut self, tag: &str)`**
   the language of the checker: a BCP 47 tag ("de-DE"), "" = the user's languages
 - **`fn spell_sources(&mut self, sources: u32)`**
   where checkers come from (spell::SRC_\*; 0 = the default, see the module header)
-- **`fn spell_set(&mut self, sp: Speller)`**
-  use the app's own checker
+- **`fn spell_set(&mut self, mut sp: Speller)`**
+  use the app's own checker for the UI's language
+- **`fn spell_set_for(&mut self, tag: &str, mut sp: Speller)`**
+  (JD20) use the app's own checker for a language tag; a bare language ("de") serves
+  each of its regions
+- **`fn spell_options(&mut self, opts: Opts)`**
+  (JD20) the exceptions of every check (spell::Opts; default Opts::default())
 - **`fn spell_suggest_async(&mut self, on: bool)`**
   suggestions on a worker: on / off (default: on in window mode, off in headless runs)
 - **`fn spell_state(&self) -> u32`**
   SPELL_OFF / SPELL_LOADING / SPELL_READY / SPELL_NONE
+- **`fn spell_state_for(&self, tag: &str) -> u32`**
+  (JD20) the state of the checker of a language ("": the UI's); SPELL_OFF while nothing
+  asked for it
 - **`fn speller(&mut self) -> Option<&mut Speller>`**
   the checker in use (None while it loads or when there is none)
+- **`fn spell_for(&mut self, tag: &str) -> Option<&mut Speller>`**
+  (JD20) the checker of a language ("": the UI's), loaded as the UI's own is (None while
+  it loads or when there is none)
 - **`fn spell_errors(&self, id: u32) -> Vec<(usize, usize)>`**
-  the misspelled byte ranges of text box id, as last checked (none while switched off)
+  the marked byte ranges of text box id, as last checked (none while switched off); of a
+  RT_SPELL editor: ranges into its RichDoc::text()
 
 ### Rich-text and code editors
 
@@ -1595,19 +1623,19 @@ undo history (ui::History); JSON, HTML (rich_html.rs) and plain text
   doc.paras() / para(i) / selection() / set_selection(sel) / revision()
   editing at the selection (each one undoable step): insert_text(s), insert_paras(frag)
   (paste), delete(a, b), split() (Enter), toggle(RF_*), set_color / set_bg / set_size /
-  set_font / set_link / clear_format, set_align(RA_*), toggle_list(LS_*), indent(delta),
+  set_font / set_link / set_lang / clear_format, set_align(RA_*), toggle_list(LS_*), indent(delta),
   set_style(PS_*); with an empty selection the character formats apply to the text typed
   next (current_fmt shows them)
   doc.undo() / redo() / can_undo() / can_redo() / undo_label() / is_dirty() / mark_saved()
 
   Fmt { flags RF_BOLD | RF_ITALIC | RF_UNDER | RF_STRIKE, color, bg, size (1/10 pt),
-        font (family), link }      0 / "" = the editor's default
+        font (family), link, lang (BCP 47, JD20) }      0 / "" = the editor's default
   Para { align RA_*, list LS_*, level 0..8, style PS_* } + its text and runs
 
 JSON ("jfrich" 1):
   {"jfrich":1,"font":"","size":11,"paras":[{"align":"center","list":"bullet","level":1,
    "style":"h1","runs":[{"t":"Hallo ","b":1},{"t":"Welt","i":1,"u":1,"s":1,"color":"#c00000",
-   "bg":"#ffff00","size":14.5,"font":"DejaVu Serif","link":"https://example.org"}],
+   "bg":"#ffff00","size":14.5,"font":"DejaVu Serif","link":"https://example.org","lang":"en-GB"}],
    "mark":{"b":1}}]}
 (attributes at their default are left out; "mark" is the format of an empty paragraph).
 
@@ -1664,6 +1692,8 @@ LEVEL_MAX: u8 = 8
   - `size: u16` -- size in tenths of a point (0: the document's size)
   - `font: String` -- font family ("": the document's font)
   - `link: String` -- link target ("": not a link)
+  - `lang: String` -- (JD20) the language of the text, a BCP 47 tag ("": the editor's; RT_SPELL checks each run
+    in its language)
 
 **`impl Fmt`**
 
@@ -1817,8 +1847,11 @@ LEVEL_MAX: u8 = 8
 - **`fn set_link(&mut self, url: &str) -> bool`**
   a link on the selection (without one: on the link at the caret); "" removes it.  A
   collapsed caret outside a link inserts the url as linked text.
+- **`fn set_lang(&mut self, tag: &str) -> bool`**
+  (JD20) the language of the selection (without one: of what is typed next), a BCP 47
+  tag ("": the editor's)
 - **`fn clear_format(&mut self) -> bool`**
-  back to the default format (links stay)
+  back to the default format (links and the language stay)
 - **`fn set_align(&mut self, align: u8) -> bool`**
   RA_\* for the selected paragraphs
 - **`fn toggle_list(&mut self, kind: u8) -> bool`**
@@ -1928,7 +1961,11 @@ rich_edit -- ui.richtext: a rich-text editor over a RichDoc (rich_doc.rs), and i
        RT_OPEN_LINKS: the editor opens an activated http, https or mailto link with open_url
        itself (other links only reach the app); RT_TAB: Tab
        outside a list inserts a tab (else Tab moves the focus on); RT_PLAIN_PASTE: paste
-       only text.
+       only text; (JD20) RT_SPELL: misspelled words get a red wavy line, each run checked in
+       its language (Fmt::lang, "" the UI's spell_language), the menu key or a right click on
+       one offers suggestions, "Zum Wörterbuch hinzufügen", "Ignorieren" (edit_spell.rs; the
+       word being typed is marked once the caret leaves it; spell_errors(id) gives the marks
+       as byte ranges into doc.text()).
   ui.richtext_toolbar(id, editor, &mut doc, RTB_*) -> EV_ACT when it changed doc
        undo / redo, paragraph style, font family (registered families: font_register),
        size, bold / italic / underline / strike, text and highlight colour, link, alignment,
@@ -1974,6 +2011,8 @@ RT_OPEN_LINKS: u32 = 4
 RT_TAB: u32 = 8
 /// a paste takes only the text
 RT_PLAIN_PASTE: u32 = 16
+/// (JD20) spell checking as TB_SPELL, each run in its language (Fmt::lang)
+RT_SPELL: u32 = 32
 /// richtext_toolbar groups: undo / redo
 RTB_HISTORY: u32 = 1
 /// paragraph style, font family, size
@@ -7495,6 +7534,11 @@ did as DEv events.
                                   walk them after the nodes, st.name names the canvas
   Viewport::{scale, to_screen, to_world, world_rect, rect_to_screen, zoom_at, step, fit}
   dg_paint_grid(g, vp, step, minor, major)   grid lines inside the clip (render time)
+  dg_paint_grid_xy(g, vp, [sx, sy], origin, minor, major)   (JD22) steps of their own across
+                                  and down, the lines through a world point
+  DiagramState::grid_y, grid_origin   (JD22, opt-in) the vertical step (0: grid's) and a
+                                  point the grid runs through: drawing and snapping follow;
+                                  grid_steps() / grid_snap(p)
   dg_edge_points(m, i, &mut out)  the route of edge i (world polyline) without a state
   dg_stroke_edge(g, vp, pts, width, argb, cap0, cap1, dash)   stroke a route (gfx::dash
                                   caps LCAP_* and patterns DASH_*), culled by the clip
@@ -7747,6 +7791,8 @@ DPT_USED: u32 = 2  // shown filled (connected)
   - `sel: BTreeSet<u64>`
   - `focus: u64` -- the node with the keyboard focus (0 = none): Tab walks, Enter activates it
   - `grid: f32` -- grid step in world units (0 = no grid)
+  - `grid_y: f32` -- (JD22, opt-in) the vertical grid step in world units (0: the same as `grid`)
+  - `grid_origin: [f32; 2]` -- (JD22, opt-in) a world point the grid lines run through (0, 0 by default)
   - `snap: bool` -- moves, waypoints and DG_PLACE clicks snap to the grid (Alt held: free)
   - `grid_lines: bool` -- the grid's lines are drawn (false: the grid only snaps, Visio's hidden grid)
   - `hover: DHit` -- what the pointer is over (after the last diagram call)
@@ -7765,6 +7811,8 @@ DPT_USED: u32 = 2  // shown filled (connected)
   grid 16, snapping on, edges 2 units wide; the first diagram call fits the content
 - **`fn request_fit(&mut self)`**
   fit the whole content into the view with the next diagram call
+- **`fn fit_pending(&self) -> bool`**
+  a fit asked for with request_fit is still to come (the view is not settled yet)
 - **`fn busy(&self) -> bool`**
   a gesture (drag, marquee, connection, pan) is in progress
 - **`fn route(&self, key: u64) -> Option<&DgRoute>`**
@@ -7775,6 +7823,11 @@ DPT_USED: u32 = 2  // shown filled (connected)
   the bounding box x0, y0, x1, y1 of nodes and routes (None: empty)
 - **`fn visible(&self) -> &[u32]`**
   the indices of the nodes the canvas showed in the last diagram call
+- **`fn grid_steps(&self) -> [f32; 2]`**
+  (JD22) the grid's steps across and down (grid_y 0: the same as grid)
+- **`fn grid_snap(&self, p: [f32; 2]) -> [f32; 2]`**
+  (JD22) a world point on the nearest grid crossing (its steps and origin), whatever
+  `snap` says (a grid of 0 leaves it)
 
 **`impl DgGeo`**
 
@@ -7800,6 +7853,10 @@ DPT_USED: u32 = 2  // shown filled (connected)
 - **`fn dg_paint_grid(g: &mut Gfx, vp: &Viewport, step: f32, minor: u32, major: u32)`**
   grid lines every `step` world units (every fifth in `major`) inside the clip and the
   canvas; steps closer than 8 px are widened five times
+
+- **`fn dg_paint_grid_xy(g: &mut Gfx, vp: &Viewport, step: [f32; 2], origin: [f32; 2], minor: u32, major: u32)`**
+  (JD22) dg_paint_grid with steps of their own across and down and the lines running through
+  the world point `origin` (every fifth line from it in `major`)
 
 - **`fn dg_stroke_edge(g: &mut Gfx, vp: &Viewport, pts: &[[f32; 2]], width: f32, argb: u32, cap0: u32, cap1: u32, dash: u32)`**
   stroke a route (world points) `width` world units wide (at least 1 px) in argb, with
@@ -7851,7 +7908,8 @@ shapes to SeShape frames (diagram_core for JFDiagrammer).
                                   button, the keys while the canvas has the focus, the cursor,
                                   the overlays (selection, handles, glue, guides, rubber bands)
   ui.shape_edit_sems(id, &mut st, &dg, &model, &label)   one K_LISTITEM record per visible
-                                  top-level shape (label(key)) and one K_BUTTON record per
+                                  top-level shape (label(key): its name and description; JD20:
+                                  in reading order, SeModel::order) and one K_BUTTON record per
                                   handle of a single selection ("Größengriff unten rechts",
                                   "Drehgriff", "Anfangspunkt", "Steuerpunkt 1" ...), per
                                   connection arrow while they show ("Verbindungspfeil rechts",
@@ -8125,6 +8183,16 @@ SPF_FREE: u32 = 4
   - `marks: &'a [SeMark]` -- insertion marks (lists: between two items)
   - `ver: u32` -- changes whenever shapes are added, removed or reordered
   - `hit: &'a dyn Fn([f32; 2], f32, u64) -> u64` -- the topmost shape at a world point (see the file header)
+  - `order: &'a [u64]` -- (JD20) the keys of the top-level shapes in reading order: Tab and Shift+Tab go through
+    them in this order, screen readers get their records so (shape_edit_sems), each group's
+    subshapes after it; shapes it does not name follow in their order of `shapes`; empty: the
+    order of `shapes`
+
+**`impl SeModel<'_>`**
+
+- **`fn reading(&self) -> Vec<usize>`**
+  (JD20) the indices of `shapes` in reading order (SeModel::order first, the rest after them;
+  a shape's subshapes right after it)
 
 - **`struct SeQuick`**
   (JD21) a tile of the quick shapes bar at a hot connection arrow (SeState::quick)
@@ -8229,9 +8297,10 @@ SPF_FREE: u32 = 4
 - **`fn shape_edit(&mut self, id: u32, st: &mut SeState, dg: &mut DiagramState, m: &SeModel, tool: u32) -> Vec<SeEv>`**
   ui_shape_edit(id, st, dg, m, tool) -> what the user did: the edit layer of the canvas
   `id`, called right after ui.diagram(id, dg, .., DG_EDIT, ..) (see the file header)
-- **`fn shape_edit_sems(&mut self, id: u32, st: &mut SeState, dg: &DiagramState, m: &SeModel, label: &dyn Fn(u64) -> String)`**
+- **`fn shape_edit_sems(&mut self, id: u32, st: &mut SeState, dg: &DiagramState, m: &SeModel, label: &dyn Fn(u64) -> (String, String))`**
   ui_shape_edit_sems(id, st, dg, m, label): one K_LISTITEM record per visible top-level
-  shape (label(key); value = its index in the model; selected / focused states) and one
+  shape (label(key) = its name and a description, "" for none; value = its place in the
+  reading order; selected / focused states), in reading order (SeModel::order, JD20), and one
   K_BUTTON record per handle of a single selection; a screen reader's click on a shape
   selects it
 
@@ -8254,11 +8323,26 @@ guide (SP-10)
                                   one from the left ruler) while the button is held, done when
                                   released over the canvas (Esc: none)
 
+  (JD22, opt-in) ui.ruler_ex(id, &vp, &RulerSpec, &RulerOpts) -> RulerEv   the same with
+                                  RulerOpts { minor_dip, origin_drag }: the least distance of
+                                  the small ticks (Visio's subdivisions fine / normal / coarse:
+                                  5 / 10 / 20 DIP) and Ctrl + drag moving the zero point
+  (JD22, opt-in) ui.ruler_corner(id, &vp, &RulerOpts) -> RulerEv   the square where the two
+                                  rulers meet (size it with next_size): Ctrl + drag moves the
+                                  zero point of both, a double click puts it back
+  RulerEv::Origin { at, done }    (origin_drag) the zero point dragged: the world point under
+                                  the pointer while the button is held, done when released over
+                                  the canvas (a ruler: its own axis counts, the corner: both)
+  RulerEv::OriginCancel           the drag ended outside the canvas or with Esc
+  RulerEv::OriginReset            the corner double-clicked
+
 Units: a world coordinate c (the canvas', y down) shows as (c - origin) * per_world; a vertical
 ruler whose numbers grow upwards (a page with its origin at the bottom) has per_world < 0.  The
 step between numbered ticks is 1, 2 or 5 times a power of ten, at least 48 DIP apart; between
 them 10, 5 or 2 smaller ticks as there is room.  The ruler has a semantic record (K_SLIDER-like
-K_BOX "Lineal") so scripts drag from it.
+K_BOX "Lineal") so scripts drag from it; the corner one of its own (K_BOX "Linealecke").  Ctrl
+held when the drag starts decides between a guide and the zero point (Visio's: Ctrl + drag);
+ui.ruler and rulers without origin_drag make a guide either way.
 ```
 
 - **`struct RulerSpec<'a>`**
@@ -8276,12 +8360,88 @@ K_BOX "Lineal") so scripts drag from it.
   - `Guide { at: f32, done: bool }` -- a guide is dragged out of the ruler: its world coordinate across the ruler; done =
     released over the canvas
   - `GuideCancel` -- the drag of a guide ended outside the canvas or with Esc
+  - `Origin { at: [f32; 2], done: bool }` -- (JD22, RulerOpts::origin_drag) Ctrl + drag moves the zero point: the world point under the
+    pointer; done = released over the canvas
+  - `OriginCancel` -- (JD22) the drag of the zero point ended outside the canvas or with Esc
+  - `OriginReset` -- (JD22) the corner of the rulers double-clicked: the zero point back where it was at first
+
+- **`struct RulerOpts`**
+  (JD22) the options of ui.ruler_ex and ui.ruler_corner
+  - `minor_dip: i32` -- the least distance of the small ticks in DIP (5: ui.ruler's; Visio's subdivisions fine,
+    normal, coarse: 5, 10, 20)
+  - `origin_drag: bool` -- Ctrl + drag moves the zero point (RulerEv::Origin) instead of making a guide
 
 **`impl Ui`**
 
 - **`fn ruler(&mut self, id: u32, vp: &Viewport, spec: &RulerSpec) -> RulerEv`**
   ui_ruler(id, vp, spec) -> what the user did: a ruler for the view vp of a canvas (see the
   file header)
+- **`fn ruler_ex(&mut self, id: u32, vp: &Viewport, spec: &RulerSpec, opts: &RulerOpts) -> RulerEv`**
+  (JD22) ruler_ex(id, vp, spec, opts): ui.ruler with the subdivisions and the zero point
+  of RulerOpts (see the file header)
+- **`fn ruler_corner(&mut self, id: u32, vp: &Viewport, opts: &RulerOpts) -> RulerEv`**
+  (JD22) ruler_corner(id, vp, opts) -> what the user did with the square where the two
+  rulers meet (next layout slot): Ctrl + drag moves the zero point of both rulers
+  (RulerEv::Origin, with opts.origin_drag), a double click puts it back
+  (RulerEv::OriginReset); without origin_drag it is an empty square
+
+#### `ui/tab_ruler.rs`
+
+Source: [`lib/ui/tab_ruler.rs`](../lib/ui/tab_ruler.rs)
+
+```text
+tab_ruler -- (JFDiagrammer JD22, TX-10) a text ruler with tab stops over a text being edited:
+a selector of the kind a click sets at its left, then the text block's width with ticks,
+numbers and the tab stops of the paragraph.  Opt-in: no other widget uses it.
+
+  ui.tab_ruler(id, &mut TabRulerState, &TabRulerSpec) -> TabRulerEv   in the next layout slot
+                                  (place it with next_rect_px or next_size: as wide as the
+                                  selector plus the block, about 20 DIP high)
+  TabRulerSpec { px_per_unit, length, zero, shown_per_unit, tabs, kind, snap, max }
+  TabRulerEv::None | Kind(k) | Add { pos, kind } | Move { index, pos, done } | Remove { index }
+             | Zero { pos, done }
+
+Units are the caller's (JFDiagrammer: paper inches); position 0 is the block's edge, where the
+strip starts right of the selector (a square as high as the ruler).  Gestures (as Word's and
+Visio's text rulers): a click on the selector steps the kind (left, centre, right, decimal); a
+click on the strip adds a stop of that kind (snapped, at most `max`); dragging a stop moves it,
+dragging it off the ruler (above or below) removes it; Ctrl + drag from the block's edge moves
+the zero of the numbers (`zero`: the numbers show (pos - zero) * shown_per_unit).  The kinds are
+drawn as Office draws them: └ left, ┴ centre, ┘ right, ┴ with a dot decimal, ┴ with a comma (4,
+set elsewhere).  The ruler has a semantic record (K_BOX "Textlineal") so scripts find it.
+```
+
+- **`struct TabRulerSpec<'a>`**
+  what a text ruler shows
+  - `px_per_unit: f32` -- pixels per unit along the ruler
+  - `length: f32` -- the text block's width (units): the lighter part of the strip
+  - `zero: f32` -- where the numbers count from (units from the block's edge)
+  - `shown_per_unit: f64` -- what a unit shows as (25.4: millimetres for inches)
+  - `tabs: &'a [(f32, u8)]` -- the stops: (position in units from the block's edge, kind: 0 left, 1 centre, 2 right,
+    3 decimal, 4 comma)
+  - `kind: u8` -- the kind a click sets (the selector shows it)
+  - `snap: f32` -- positions snap to multiples of this (units; 0: no snapping)
+  - `max: usize` -- the most stops (a click past it adds none)
+
+- **`enum TabRulerEv`**
+  what the user did with a text ruler
+  - `None`
+  - `Kind(u8)` -- the selector was clicked: the next kind
+  - `Add { pos: f32, kind: u8 }` -- a click on the strip: a new stop
+  - `Move { index: usize, pos: f32, done: bool }` -- a stop dragged along (done: released)
+  - `Remove { index: usize }` -- a stop dragged off the ruler and released
+  - `Zero { pos: f32, done: bool }` -- Ctrl + drag from the block's edge: the numbers' zero (done: released)
+
+- **`struct TabRulerState`**
+  what a text ruler keeps between passes (the caller holds it)
+
+- **`fn tab_kind_name(kind: u8) -> &'static str`**
+  the name of a kind (the selector's tooltip)
+
+**`impl Ui`**
+
+- **`fn tab_ruler(&mut self, id: u32, st: &mut TabRulerState, spec: &TabRulerSpec) -> TabRulerEv`**
+  ui_tab_ruler(id, state, spec) -> what the user did (see the file header)
 
 #### `ui/md_doc.rs`
 
@@ -10513,6 +10673,62 @@ inspect editor "C"|none, inspect open [dry], inspect expect source|sources|opene
 - **`fn inspect_keys(&mut self, keys: &[u32])`**
   the inspector's hot keys: VK | MOD_\* &lt;&lt; 16 each (MOD_SHIFT / MOD_CTRL / MOD_ALT);
   default Ctrl+Shift+I and F12, none: only the API and `--inspect` open it
+
+#### `ui/minibar.rs`
+
+Source: [`lib/ui/minibar.rs`](../lib/ui/minibar.rs)
+
+```text
+minibar -- (JD22) a mini toolbar: a small bar of formatting commands floating over the content
+(Office's and Visio's Minisymbolleiste: at a right click above the context menu, at a text
+selection), drawn on the tooltip layer so that it stays usable while a context menu is open
+
+  ui.minibar_begin(id, at, MB_*) -> MB_SHOWN | MB_HOVER | MB_FAR
+       the bar with its bottom left corner at `at` (window px; it stays inside the window and
+       hangs below `at` when there is no room above it); its content -- a vertical box, the app
+       puts rows of BOX_H boxes with its buttons into it -- follows until minibar_end, which is
+       called in any case.  MB_SHOWN: drawn (the content follows), MB_HOVER: the pointer is
+       over the bar, MB_FAR: the pointer is more than 200 DIP away from it (with MB_FADE the
+       bar is not drawn then: the app lets it go)
+  ui.minibar_end()
+  MB_FADE    translucent while the pointer is away (Office's look on a text selection):
+             opaque within 8 DIP of the bar, 25 % from 120 DIP on
+  MB_BELOW   hang below `at` (a text selection's bar under the line) instead of above it
+Where an open context menu lies (one that opened upwards for want of room; menu_popup and
+context_menu, not the app's own flyouts) the bar goes to the other side of `at`, else beside the
+menu; where it would cover the menu anyway it is not drawn (MB_SHOWN missing) until it closes.
+Once it stands it stays there as long as it is drawn for the same `at` and covers no menu: a
+button that closes the menu does not make the bar jump away from under the pointer.
+
+The bar blocks the pointer under its widgets; its layer lies above the popups' (and above the
+catcher that closes them on a press elsewhere), so a click on the bar reaches its widget while
+a context menu is open -- the app closes the menu (popup_close) when a button acted.  A popup a
+widget of the bar opens (a combo box's list) lies on the popup layer, under the bar: keep such
+widgets in the bar's last row.  The bar's size comes from the previous pass (its box' slot);
+the first pass places it with no size and draws it, the next one where it belongs.  Record:
+K_BOX "Minisymbolleiste".  One bar at a time per window.
+```
+
+```rust
+/// minibar_begin: translucent while the pointer is away
+MB_FADE: u32 = 1
+/// minibar_begin: below the point instead of above it
+MB_BELOW: u32 = 2
+/// minibar_begin's answer: drawn, its content follows
+MB_SHOWN: u32 = 1
+/// minibar_begin's answer: the pointer is over the bar
+MB_HOVER: u32 = 2
+/// minibar_begin's answer: the pointer is far away
+MB_FAR: u32 = 4
+```
+
+**`impl Ui`**
+
+- **`fn minibar_begin(&mut self, id: u32, at: [i32; 2], flags: u32) -> u32`**
+  (JD22) minibar_begin(id, at, MB_\*) -> MB_SHOWN | MB_HOVER | MB_FAR: a mini toolbar with
+  its corner at `at` (see the file header); always paired with minibar_end
+- **`fn minibar_end(&mut self)`**
+  (JD22) minibar_end: close the content of minibar_begin (also when it drew nothing)
 
 #### `ui/office_gallery.rs`
 
@@ -15250,6 +15466,13 @@ checker (Windows ISpellChecker), a personal word list
        language(), backend(), revision() (changes when the word lists change);
        suggester() -> Suggester: suggest(word, max) on another thread (Hunspell only)
   tokens(text, wordchars) -> Token   the words of a text worth checking (token.rs)
+  (JD20) Opts { ignore_upper, ignore_digits, ignore_addresses, repeated }   the exceptions of
+       an office suite's proofing options: tokens_with(text, wordchars, &opts),
+       repeated(text, &tokens) (a word written twice), Speller::set_options(opts) /
+       tokens(text) / errors(text) -> Mark { start, end, repeated }
+  (JD20) AutoCorrect::new(lang)   corrections while typing (autocorrect.rs): a replacement
+       list (small start lists of our own for de, en, es, it, fr), sentence starts, two
+       initial capitals, the names of the days; correct(text before the caret) -> Fix
   personal_path(lang)                "config://spell/<language>.dic"
   Hyphenator::from_dic(bytes) / from_tex(text) / load(path), hyphenate(word)   hyphenation
        (Liang's patterns: libhyphen's hyph_xx_YY.dic, TeX's \patterns; hyphen.rs);
@@ -15321,6 +15544,77 @@ checker never learns them (Windows' own word list stays untouched).
   the word is correct (case variants, a trailing abbreviation dot, numbers, break points)
 - **`fn suggest(&self, word: &str) -> Vec<String>`**
   corrections for a misspelled word, best first (at most 8)
+
+### `spell/autocorrect.rs`
+
+Source: [`lib/spell/autocorrect.rs`](../lib/spell/autocorrect.rs)
+
+```text
+autocorrect -- (JD20) corrections while typing, as an office suite's AutoCorrect makes them: a
+list of replacements, the first letter of a sentence in upper case, two initial capitals made
+one ("ZWei" -> "Zwei"), the names of the days capitalised where the language writes them so
+
+  AutoCorrect::new(lang)            the start list of the language and every switch on;
+                                    AutoCorrect::empty(lang) without a list
+  ac.correct(before) -> Option<Fix> after a word ended (a blank, punctuation, a line break
+                                    typed): `before` is the text up to and with that
+                                    character; the fix replaces before[start..end] by `with`
+  ac.entries() / add(from, to) / remove(from) / lookup(word) / set_entries(v)
+  ac.to_text() / AutoCorrect::from_text(lang, text)   the list as lines "from<TAB>to"
+  ac.language()
+  switches: replace (the list), sentence_caps, two_initials, weekdays
+
+The start lists are this crate's own and small: a few frequent typing errors per language
+(de, en, es, it, fr; other languages start empty) and the three marks (c), (r), (tm).  A list
+entry matches the word as typed, its lower-case form for a Capitalised or UPPER word (the
+replacement then takes that case), or the whole chunk since the last blank ("(c)").  The day
+names are capitalised in German and English only: Spanish, Italian and French write them in
+lower case.  A sentence starts at the beginning of the text, after a line break, and after
+'.', '!' or '?' with a blank -- except after an abbreviation of the language's short list, a
+word with a dot inside ("z.B."), a single letter ("J.") or a number ("1. Mai").  Two initial
+capitals are corrected in words of three letters or more whose other letters are all lower
+case, except the plural of an abbreviation ("PCs").
+```
+
+- **`struct Fix`**
+  a correction: before[start..end] becomes `with`
+  - `start: usize`
+  - `end: usize`
+  - `with: String`
+
+- **`struct AutoCorrect`**
+  corrections while typing for one language (see the module header)
+  - `replace: bool` -- replace text while typing (the list)
+  - `sentence_caps: bool` -- the first letter of a sentence in upper case
+  - `two_initials: bool` -- TWo INitial CApitals corrected
+  - `weekdays: bool` -- the names of the days capitalised (where the language does)
+
+**`impl AutoCorrect`**
+
+- **`fn new(lang: &str) -> AutoCorrect`**
+  the start list of the language (see the module header), every switch on
+- **`fn empty(lang: &str) -> AutoCorrect`**
+  no list, every switch on
+- **`fn language(&self) -> &str`**
+  the language it was made for
+- **`fn entries(&self) -> &[(String, String)]`**
+  the list: (from, to), sorted by from
+- **`fn add(&mut self, from: &str, to: &str) -> bool`**
+  add or change an entry (an empty or blank from is refused) -> it was taken
+- **`fn remove(&mut self, from: &str) -> bool`**
+  take an entry off the list -> it was there
+- **`fn set_entries(&mut self, v: &[(String, String)])`**
+  replace the list
+- **`fn lookup(&self, word: &str) -> Option<String>`**
+  the replacement of a word: the entry as typed, else of its lower-case form in the
+  word's case (Capitalised, UPPER)
+- **`fn to_text(&self) -> String`**
+  the list as text: a line "from&lt;TAB>to" per entry
+- **`fn from_text(lang: &str, text: &str) -> AutoCorrect`**
+  a list from to_text()'s form (every switch on); lines without a tab are skipped
+- **`fn correct(&self, before: &str) -> Option<Fix>`**
+  the correction after a word ended (see the module header): `before` ends with the
+  character that ended it
 
 ### `spell/hyphen.rs`
 
@@ -15423,6 +15717,12 @@ Source: [`lib/spell/speller.rs`](../lib/spell/speller.rs)
 speller -- finding a language's checker and the Speller the UI uses (see lib.rs)
 ```
 
+- **`struct Mark`**
+  (JD20) a place a check marks: a misspelled word, or the second of a word written twice
+  - `start: usize` -- byte range in the text
+  - `end: usize`
+  - `repeated: bool` -- a repeated word (Opts::repeated), not a misspelled one
+
 ```rust
 /// the system: Windows ISpellChecker, the Hunspell folders of Linux, DICPATH
 SRC_SYSTEM: u32 = 1
@@ -15453,6 +15753,15 @@ SRC_ALL: u32 = 7
 
 **`impl Speller`**
 
+- **`fn set_options(&mut self, opts: Opts)`**
+  (JD20) the exceptions of misspelled() / errors() / tokens() (the revision changes)
+- **`fn options(&self) -> Opts`**
+  the exceptions in use
+- **`fn tokens(&self, text: &str) -> Vec<Token>`**
+  the words of a text to check with this checker's WORDCHARS and exceptions
+- **`fn errors(&mut self, text: &str) -> Vec<Mark>`**
+  (JD20) the marks of a text: misspelled words, and (Opts::repeated) the second of a word
+  written twice, in text order
 - **`fn with_dictionary(mut dict: Dictionary, lang: &str) -> Speller`**
   a checker for a Hunspell dictionary
 - **`fn from_source(s: &Source) -> Option<Speller>`**
@@ -15525,7 +15834,26 @@ when WORDCHARS has them ("z.B").  Skipped: words with a digit ("3D", "MP3", "1st
 blank-separated chunk that looks like a URL, an e-mail address or a path (contains "://",
 '@' or '\\', starts with "www.", '/' or "~/", or a drive "C:").  A token records whether a
 '.' follows it, so an abbreviation ("usw.") can be checked with its dot.
+
+(JD20) Opts are the exceptions of an office suite's proofing options: words with digits and
+addresses skipped (the default, as tokens() always did) or checked, words in UPPER CASE (two
+letters at least, no lower-case one) skipped; repeated() marks the second of a word written
+twice ("der der", "the the": the same word without regard to case, only blanks between them).
 ```
+
+- **`struct Opts`**
+  what a check skips and marks besides misspelled words (an office suite's proofing options);
+  the default is what tokens() does: digits and addresses skipped, UPPER words checked, no
+  repeated words
+  - `ignore_upper: bool` -- words in UPPER CASE (two letters at least) are not checked
+  - `ignore_digits: bool` -- words with a digit ("MP3") are not checked
+  - `ignore_addresses: bool` -- URLs, e-mail addresses and paths are not checked
+  - `repeated: bool` -- a word written twice in a row is marked (repeated())
+
+**`impl Opts`**
+
+- **`fn office() -> Opts`**
+  an office suite's defaults: every exception on, repeated words marked
 
 - **`struct Token`**
   a word of a text: its byte range, and whether a '.' follows it
@@ -15536,6 +15864,13 @@ blank-separated chunk that looks like a URL, an e-mail address or a path (contai
 - **`fn tokens(text: &str, wordchars: &[char]) -> Vec<Token>`**
   the words of `text` to check (see the module header); `wordchars`: the dictionary's
   WORDCHARS
+
+- **`fn tokens_with(text: &str, wordchars: &[char], opts: &Opts) -> Vec<Token>`**
+  tokens() with the exceptions of `opts`
+
+- **`fn repeated(text: &str, toks: &[Token]) -> Vec<(usize, usize)>`**
+  the second word of each pair written twice in a row (`toks`: the tokens of `text`): the
+  same word without regard to case, only blanks between them (no line break) -> byte ranges
 
 ## img_core
 
@@ -59877,7 +60212,9 @@ a file loses nothing, and the behaviour Visio files carry works without translat
                                 transforms (pin, local pin, angle, flips, groups)
   render::build(..) -> Drawing  (JD4) a page as a display list: fills, lines, line ends,
                                 texts laid out, pictures, in painter's order with a grid;
-                                render::rebuild (JD7) builds some top-level shapes again
+                                render::rebuild (JD7) builds some top-level shapes again;
+                                (JD22) shadows (render::Shadow, blurred ones as Soft items)
+                                and tab stops (render::tab_stops)
   ops::*                        (JD7) gestures as cell writes: move, resize, rotate, flip,
                                 pin, control points, vertices, groups, z-order, new shapes,
                                 text, the clipboard inside an app
@@ -59894,7 +60231,8 @@ a file loses nothing, and the behaviour Visio files carry works without translat
   pagesetup::*                  (JD8) a page's size against its drawing and its paper:
                                 orientation, sizes, fit to the drawing, automatic size in
                                 tiles of the printed sheet; Transaction::add_page_like and
-                                duplicate_page insert pages with settings or content
+                                duplicate_page insert pages with settings or content; (JD22)
+                                Zeichnung zentrieren, the Ruler & Grid section (RulerGrid)
   data::*                       (JD18) external data: connections, recordsets with their
                                 cached rows, rows bound to shapes (Prop rows, DataLinked),
                                 refresh with conflicts, automatic linking (DA-04, DA-05)
@@ -59936,6 +60274,18 @@ a file loses nothing, and the behaviour Visio files carry works without translat
                                 colour by value from a shape's data as Visio keeps them (a
                                 hidden master per graphic, callout instances as subshapes),
                                 the legend of lists and containers (DA-07, DA-08, ST-08)
+  a11y::*                       (JD20) accessibility: a shape's alternative text
+                                (User.visAltText, visAltDescription), its QuickInfo (Comment), the checks of Überprüfen › Barrierefreiheit
+                                (missing alternative text, low text contrast after WCAG,
+                                default page names, the reading order; RU-03, ZF-18, HL-03)
+  lang::*                       (JD20) the language of a shape's text: LangID per run of
+                                characters (inherited, a Windows number read too), set for
+                                the whole text or a part (a row of its own as Visio writes
+                                one, cp marks), NoProofing
+  background::*                 (JD22) backgrounds and borders with titles on a page's
+                                background page as Visio's galleries make them: applied,
+                                replaced, removed, coloured, the background page as large as
+                                the largest page using it (PG-09, PG-10)
   report::*                     (JD19) shape reports: Visio's report definitions as a model
                                 (their XML and the document sheet's visPropRptN rows are
                                 diagram_io::report), run into a table with groups and
@@ -59945,11 +60295,171 @@ a file loses nothing, and the behaviour Visio files carry works without translat
                                 tree, the arrangements of subordinates, a card dropped on its
                                 superior, the persons' data from a table and back (DA-11,
                                 RK-04, AS-01)
+  comments::*                   (JD20) review comments on pages and shapes with authors,
+                                time stamps, replies and done marks as Visio keeps them
+                                (comments part: diagram_io::comments; HL-04, DF-11); deleting
+                                a shape or a page takes its comments along
+  navorder::*                   (JD22) the reading order of a page's shapes as Visio keeps it
+                                (User.visNavOrder): the order, a shape moved in it, all
+                                numbered; the one rule for the Navigation pane, Tab, screen
+                                readers and a11y::check (AB-07, ZF-18, RU-03)
 
 Rules that hold from the start: no std (only alloc), no unsafe code, nothing recalculated on
 opening a file (connectors, layout and containers move only when something moves), and a
 formula with an unknown function keeps its cached value instead of failing.
 ```
+
+### `diagram_core/src/a11y.rs`
+
+Source: [`lib/diagram_core/src/a11y.rs`](../lib/diagram_core/src/a11y.rs)
+
+```text
+a11y -- (JD20) accessibility of a drawing: a shape's alternative text, its reading order and its
+QuickInfo as Visio keeps them, and the checks that list what makes a drawing hard to follow with
+a screen reader or hard to read (FEATURES RU-03, ZF-18, HL-03)
+
+  alt_text(doc, sheet) -> AltText          title and description: User.visAltText and
+                                           User.visAltDescription (inherited from the master)
+  set_alt_text(tx, sheet, title, desc)     both rows as Visio writes them: Value a string
+                                           (U='STR'), an empty Prompt; an empty field drops an
+                                           own row (or overrides an inherited text with "")
+  (the reading order is navorder's: order, value, number)
+  comment(doc, shape) / set_comment        (HL-03) the Comment cell (Miscellaneous): the text
+                                           Visio shows when the pointer rests on the shape
+  needs_alt_text(doc, shape)               a top-level shape that a screen reader cannot name
+  is_default_page_name(name)               "Seite-1", "Page-3", "Zeichenblatt-2" ... (5 languages)
+  contrast(a, b) / luminance(rgb)          the WCAG 2 contrast ratio of two colours (1 .. 21)
+  text_contrast(drawing) -> Vec<Contrast>  per shape with text, its run that reads worst against
+                                           what is drawn under it
+  check(doc, measure) -> Vec<Finding>      every rule over the drawing, errors first
+
+The rules are JFLib's own, after WCAG 2.2 (1.1.1 non-text content, 1.4.3 contrast, 1.3.2
+meaningful sequence, 2.4.2 / 2.4.6 titles and labels); they are not Visio's checker:
+
+  MissingAltText (error)    a top-level shape of a foreground page with neither alternative
+                            text nor text of its own: pictures (Foreign) always, groups without
+                            own text, shapes that draw geometry but say nothing.  Left out as
+                            meaningless for a screen reader: 1-D shapes (connectors, lines,
+                            dimension lines -- they relate shapes that carry the names; their
+                            text is read as text), guides, shapes that draw nothing (no
+                            geometry, no text), and every shape of a background page (borders,
+                            titles and backgrounds: decoration repeated under each page).
+  LowContrast (warning)     a run of text against what lies under its middle (the page's colour,
+                            the fills drawn before it, blended by their alpha; gradients by
+                            their middle colour): below 4.5 : 1, or 3 : 1 for large text (18 pt,
+                            or 14 pt bold, at the printed size).  Text over a picture is not
+                            judged (its colours are unknown here).  The colours come from the
+                            display list (render::build), so themes, variants and formulas are
+                            resolved as the page draws them.
+  DefaultPageName (tip)     a foreground page that kept the name it was made with: a screen
+                            reader announces pages by name.
+  ReadingOrderDuplicate / ReadingOrderIncomplete (tip)   two top-level shapes of a page with the
+                            same visNavOrder, or a page where some shapes have one and others
+                            not (shapes added by programs that do not write it; they count with
+                            their place in z-order, navorder): the order is then a guess.  A page
+                            without any visNavOrder reads in z-order.
+
+A finding names its page and, where it is about one, its shape; the app words it.
+```
+
+```rust
+/// the User row of a shape's alternative text (the title a screen reader says)
+ALT_TEXT: &str = "visAltText"
+/// the User row of the longer description
+ALT_DESCRIPTION: &str = "visAltDescription"
+/// the cell of a shape's QuickInfo (section Miscellaneous)
+COMMENT: &str = "Comment"
+/// WCAG's minimum contrast of normal text
+MIN_CONTRAST: f64 = 4.5
+/// WCAG's minimum contrast of large text
+MIN_CONTRAST_LARGE: f64 = 3.0
+```
+
+- **`struct AltText`**
+  a shape's alternative text
+  - `title: String` -- visAltText: the short name
+  - `description: String` -- visAltDescription: what the shape shows
+
+**`impl AltText`**
+
+- **`fn is_empty(&self) -> bool`**
+  neither a title nor a description (blanks count as nothing)
+
+- **`fn alt_text(doc: &Document, sheet: SheetRef) -> AltText`**
+  the alternative text of a sheet (a shape, also a page sheet), inherited from the master
+
+- **`fn set_alt_text(tx: &mut Transaction, sheet: SheetRef, title: &str, description: &str) -> Result<(), EditError>`**
+  give a sheet its alternative text (one step of the transaction; blanks at the ends go)
+
+- **`fn comment(doc: &Document, shape: ShapeRef) -> String`**
+  a shape's QuickInfo: its Comment cell (inherited from the master), "" when there is none
+
+- **`fn set_comment(tx: &mut Transaction, shape: ShapeRef, text: &str) -> Result<(), EditError>`**
+  give a shape its QuickInfo: a string constant as Visio's masters keep it (V='…'; U='STR' only
+  when the text would read as a number); "" removes the shape's own cell, or overrides a
+  master's text with ""
+
+- **`fn needs_alt_text(doc: &Document, shape: ShapeRef) -> bool`**
+  whether a top-level shape of a page needs an alternative text it does not have (see the
+  file header: pictures, groups without own text, shapes that draw but say nothing)
+
+- **`fn is_default_page_name(name: &str) -> bool`**
+  whether a page name is one a page gets when it is made ("Seite-1", "Page-3", "Página-2" ...)
+
+- **`fn luminance(rgb: u32) -> f64`**
+  the relative luminance of 0xRRGGBB (WCAG 2: sRGB linearised, 0 black .. 1 white)
+
+- **`fn contrast(a: u32, b: u32) -> f64`**
+  the WCAG 2 contrast ratio of two colours (0xRRGGBB): 1 (the same) .. 21 (black on white)
+
+- **`struct Contrast`**
+  how the text of one shape reads: its worst run
+  - `shape: ShapeRef` -- the shape whose text it is (a subshape too)
+  - `ratio: f64` -- the ratio of that run against what lies under it
+  - `needed: f64` -- the ratio it needs (4.5, or 3 for large text)
+  - `text: u32` -- the run's colour (blended over what lies under it), 0xRRGGBB
+  - `back: u32` -- the colour under it, 0xRRGGBB
+  - `large: bool` -- the run is large text
+
+**`impl Contrast`**
+
+- **`fn too_low(&self) -> bool`**
+  below what WCAG asks
+
+- **`fn text_contrast(d: &Drawing) -> Vec<Contrast>`**
+  per shape with text on the drawing, its run that reads worst (smallest ratio against the
+  ratio it needs), in the drawing's order
+
+- **`enum Severity`**
+  how much a finding matters (the groups of Office's checker)
+  - `Error`
+  - `Warning`
+  - `Tip`
+
+- **`enum Rule`**
+  what a finding is about
+  - `MissingAltText` -- the shape has no alternative text and nothing else names it
+  - `LowContrast(Contrast)` -- the shape's text is hard to read against what lies under it
+  - `DefaultPageName` -- the page has the name it was made with
+  - `ReadingOrderDuplicate { shapes: u32 }` -- `shapes` top-level shapes of the page share their visNavOrder with another
+  - `ReadingOrderIncomplete { shapes: u32 }` -- `shapes` top-level shapes of the page have no visNavOrder while others have
+
+**`impl Rule`**
+
+- **`fn severity(&self) -> Severity`**
+  the group it is listed in
+
+- **`struct Finding`**
+  one thing the check found
+  - `rule: Rule`
+  - `severity: Severity`
+  - `page: PageRef` -- the page it is on (a shape of a background page: that page)
+  - `shape: Option<ShapeRef>` -- the shape it is about (a page's rule: the first shape concerned, or None)
+
+- **`fn check(doc: &Document, measure: &mut dyn Measure) -> Vec<Finding>`**
+  every rule over the drawing's foreground pages (see the file header): errors, then warnings,
+  then tips, each in page order and the shapes in z-order; `measure` lays the texts out as the
+  page draws them (render::ApproxMeasure is enough for the colours and sizes)
 
 ### `diagram_core/src/autoconn.rs`
 
@@ -60097,6 +60607,121 @@ Angenommen (the user's check in Visio may correct it):
   after (the flow heals).  Glues the survivors anew; the caller deletes `gone` with the shapes,
   detaches what stays and routes `joined` after the deletion
 
+### `diagram_core/src/background.rs`
+
+Source: [`lib/diagram_core/src/background.rs`](../lib/diagram_core/src/background.rs)
+
+```text
+background -- (JD22, PG-09, PG-10) backgrounds and borders with titles on a page's background
+page, as Visio's galleries Design › Backgrounds and Borders & Titles make them
+
+  Kind::{Background, Border}, Kind::mark()   what a motif is; its User.Background (0, 2)
+  is_motif(doc, shape, kind) whether a shape is one
+  shapes(doc, page, kind)    the top-level shapes of that kind on a page
+  is_gallery_page(doc, page) a background page the galleries made (User.msvVisioCreated)
+  target(doc, page)          the gallery's background page whose motifs `page` shows: `page`
+                             itself when it is one, else the one at the end of its chain of
+                             background pages (None: none yet)
+  users(doc, back)           the pages whose background page `back` is
+  attach(tx, page, back)     gallery page `back` behind `page` (behind the background pages made
+                             by hand it has)
+  free_name(doc, prefix)     "VHintergrund-1": the first number no page has
+  apply(tx, eng, page, src, master, kind, prefix, lang, all) -> ShapeRef   a motif of stencil
+                             `src` for `page`: onto its gallery page (see the rules below),
+                             replacing the shapes of that kind there, its pin and size on the
+                             master's formulas again (the motif follows the page), backgrounds
+                             under borders under the rest, the background page as large as
+                             the largest page using it; all: other pages using the gallery
+                             page get the motif too
+  remove(tx, eng, page, kind, prefix) -> removed   the shapes of that kind off the page's
+                             gallery page, which goes when it is left empty
+  base(doc, shape)           the part Hintergrundfarbe colours: the first subshape, else the
+                             shape itself
+  set_color(tx, eng, page, formula) -> coloured   that part of the background, FillForegnd
+  fit(tx, eng, back) / follow(tx, eng, pages)   a background page with a motif takes the size
+                             of the largest page using it ("the background page takes the
+                             size of the largest drawing page using it", Microsoft support,
+                             "Add a page border or title"); follow: for the background pages
+                             of the foreground pages an edit touched
+  reset_scale(tx, shape)     the instance's transform cells back on its masters' formulas
+                             (instance::place adjusts a master far off the page's scale with
+                             constants; a motif follows the page instead)
+
+Visio's rules (Visio 16 itself, its Make Background add-on driven by a script, 2026-12-02):
+  - a motif is marked by User.Background (0 a background, 2 a border with title; 1 and 3 are the
+    masters "None" of the two stencils) and by msvShapeCategories "DoNotContain" (containers do
+    not take it); the shape and the gallery's page get User.msvVisioCreated = 0
+  - the page is named in Visio's language, Name and NameU alike ("VHintergrund-1"); only the page
+    shown gets it
+  - a motif replaces the one of its kind, both kinds share the page, the background lies under
+    the border; a page left empty goes
+  - a page with a background page made by hand keeps it: the gallery's page goes behind that one
+    (also when the page made by hand is the one shown)
+  - a gallery's page other pages use too: the page shown gets a copy of its own with the new
+    motif, "None" only takes the page off it (that a copy stays when it holds a motif of the
+    other kind follows from the copy; not seen)
+  - a design for the page shown reaches its gallery page (design::apply, Scope::Page)
+```
+
+- **`enum Kind`**
+  what a motif is
+  - `Background` -- a background (Hintergründe)
+  - `Border` -- a border with title (Rahmen und Titel)
+
+**`impl Kind`**
+
+- **`fn mark(self) -> f64`**
+  its User.Background
+
+- **`fn is_motif(doc: &Document, shape: ShapeRef, kind: Kind) -> bool`**
+  a motif of that kind (its User.Background), on a page or as a master's shape
+
+- **`fn shapes(doc: &Document, page: PageRef, kind: Kind) -> Vec<ShapeRef>`**
+  the top-level shapes of that kind on a page
+
+- **`fn is_gallery_page(doc: &Document, page: PageRef) -> bool`**
+  a background page the galleries made (Visio's or ours)
+
+- **`fn target(doc: &Document, page: PageRef) -> Option<PageRef>`**
+  the gallery's background page whose motifs `page` shows (see the file header)
+
+- **`fn attach(tx: &mut Transaction, page: PageRef, back: PageRef) -> Result<(), EditError>`**
+  gallery page `back` behind `page` (see the file header)
+
+- **`fn free_name(doc: &Document, prefix: &str) -> alloc::string::String`**
+  `prefix` and the first number from 1 that makes a name no page has
+
+- **`fn users(doc: &Document, back: PageRef) -> Vec<PageRef>`**
+  the pages whose background page `back` is
+
+- **`fn reset_scale(tx: &mut Transaction, shape: ShapeRef) -> Result<(), EditError>`**
+  the instance's transform cells (and those of its subshapes) back on its masters' formulas
+
+- **`fn fit(tx: &mut Transaction, eng: &mut Engine, back: PageRef) -> Result<bool, EditError>`**
+  a background page with a motif takes the size of the largest page using it (by area) ->
+  whether it changed
+
+- **`fn follow(tx: &mut Transaction, eng: &mut Engine, touched: &[SheetRef]) -> Result<(), EditError>`**
+  the background pages of the foreground pages among `touched` fitted (an edit changed their
+  size, or anything else of their sheets)
+
+- **`fn apply(tx: &mut Transaction, eng: &mut Engine, page: PageRef, src: &Document, master: MasterRef, kind: Kind, prefix: &str, lang: usize, all: bool) -> Result<ShapeRef, EditError>`**
+  a motif (master `master` of stencil `src`) for `page` -> the new shape (see the file header);
+  `prefix`: the name of a background page made for it without its number
+
+- **`fn remove(tx: &mut Transaction, eng: &mut Engine, page: PageRef, kind: Kind, prefix: &str) -> Result<usize, EditError>`**
+  the shapes of that kind off the gallery's background page of `page` -> how many went
+
+- **`fn base(doc: &Document, shape: ShapeRef) -> ShapeRef`**
+  the part Hintergrundfarbe colours: the first subshape, else the shape itself
+
+- **`fn set_color(tx: &mut Transaction, eng: &mut Engine, page: PageRef, formula: &str) -> Result<bool, EditError>`**
+  the background's colour part of the page's background page gets FillForegnd = `formula`
+  (THEMEGUARD(...)) -> whether there was a background
+
+- **`fn color_formula(doc: &Document, page: PageRef) -> Option<alloc::string::String>`**
+  the FillForegnd formula of the background's colour part (None: no background)
+
 ### `diagram_core/src/cell.rs`
 
 Source: [`lib/diagram_core/src/cell.rs`](../lib/diagram_core/src/cell.rs)
@@ -60135,7 +60760,8 @@ strings, NURBS(...) and POLYLINE(...) results, "1.#INF".
 - **`fn parse(text: &str, unit: Option<Unit>, strings: &mut Strings) -> Value`**
   V as the file writes it with its unit U: a finite number parses to Num, everything else
   stays text -- also every value of a STR or GUID cell and of an unknown unit ("007" is a
-  serial number there, not 7)
+  serial number there, not 7); (JD22) a DATE cell's "2026-12-02T20:19:56" is the number of
+  days it stands for (field::iso_date; any other spelling stays text and is written as it was)
 - **`fn num(self) -> Option<f64>`**
   the number, if the value is one
 - **`fn text(self) -> Option<Sym>`**
@@ -60197,6 +60823,141 @@ strings, NURBS(...) and POLYLINE(...) results, "1.#INF".
   a constant: the value is the formula
 - **`fn has_own_formula(&self) -> bool`**
   whether the cell keeps its own formula (not F="Inh")
+
+### `diagram_core/src/comments.rs`
+
+Source: [`lib/diagram_core/src/comments.rs`](../lib/diagram_core/src/comments.rs)
+
+```text
+comments -- (JD20) the review comments of a document (HL-04, DF-11): on a page or on a shape,
+with their author, time and whether they are done, as Visio keeps them in its comments part
+(diagram_io::comments reads and writes /visio/comments.xml)
+
+  doc.comments: Comments          the authors and the comments in the order of the file
+  Comments::of_page(page)         the comments of a page (its shapes' included), in order
+  Comments::thread(page, shape)   the comments on one target (a shape, or the page itself) by
+                                  their IDs: the first one and its replies
+  Comments::targets(page)         the targets of a page that carry comments, in the order of
+                                  their first comments
+  Comments::get(key), author(id)  a comment (key: page ID, CommentID), an author entry
+  Who { name, initials }          who writes (the app's options Benutzername, Initialen)
+  annotations(doc) -> Vec<Note>   DF-11: the markup comments of Visio 2003-2010 (the page
+                                  sheets' Annotation rows, their reviewers in the document
+                                  sheet's Reviewer rows), read only; they stay in the sheets
+
+  Transactions (one undo step each, like every edit; `now` is the time as the file keeps it,
+  an xs:dateTime in UTC without a zone, e.g. "2026-12-01T10:20:30"):
+  add(tx, page, shape, who, text, now) -> key   a new comment on a page or a shape (on a target
+                                  that has some: a reply); the author entry is found by name
+                                  and initials or added
+  edit(tx, key, text, now)        new text, EditDate = now
+  remove(tx, key)                 this one entry, the others of its thread stay
+  set_done(tx, key, done)         marked done or open again
+  set_show_tags(tx, on)           whether the comment tags show on the shapes
+  Transaction::delete_shapes and delete_page take the comments of what they delete along,
+  ops::copy / paste and duplicate_page copy them, as Visio does
+
+What Visio 16 does (the check of 2026-12-02): a CommentID names one comment of a page (a second
+entry with the same ID is dropped when the file opens); new comments count on over all pages,
+authors and comments from 1; times are UTC; EditDate and AutoCommentType (0) are always there,
+Done only as 1.  The file has nothing that ties a reply to the comment it answers and Visio
+writes the entries by ID, so a thread is what stands on the same target in the order of the IDs.
+Visio makes no comments of the old annotations and drops their rows when it saves.
+
+The file's values stay as they are: IDs, the time stamps as text, attributes the model does not
+know (written back in place).  A comment names its page by the page's ID and its shape by the
+shape's ID on that page, as the file does.
+```
+
+- **`type Key = (u32, u32)`**
+  a comment's name: the page's ID and the CommentID (unique on a page)
+
+- **`struct Comments`**
+  the comments of a document
+  - `authors: Vec<Author>` -- the authors (AuthorList), in file order
+  - `list: Vec<Comment>` -- the comments (CommentList), in file order
+  - `show_tags: Option<bool>` -- whether the comment tags show on the shapes, when the file says so
+  - `attrs: Vec<(String, String)>` -- the other attributes of the part's root element, as read
+  - `extra: Vec<String>` -- elements of the root the model does not know, as their XML (written back after the lists)
+
+- **`struct Author`**
+  an author of comments
+  - `id: u32` -- ID (comments name their author by it)
+  - `name: String`
+  - `initials: String`
+  - `resolution_id: Option<String>` -- ResolutionID, when the file has one (an account the author was resolved to)
+  - `attrs: Vec<(String, String)>` -- the other attributes, as read (Visio 16: SMTP, the author's mail address)
+
+- **`struct Comment`**
+  a comment
+  - `id: u32` -- CommentID
+  - `author: u32` -- the author's ID (Author::id)
+  - `page: u32` -- the page's ID
+  - `shape: Option<u32>` -- the shape's ID on that page; None: a comment on the page
+  - `date: String` -- when it was written (xs:dateTime as in the file: UTC)
+  - `edit_date: Option<String>` -- when it was last changed
+  - `done: Option<bool>` -- marked done
+  - `auto_type: Option<u32>` -- AutoCommentType, as read (Visio 16 writes 0)
+  - `text: String` -- the text (lines joined by LF)
+  - `attrs: Vec<(String, String)>` -- the other attributes, as read
+
+**`impl Comment`**
+
+- **`fn key(&self) -> Key`**
+  its name in the document
+
+- **`struct Who`**
+  who writes a comment
+  - `name: String`
+  - `initials: String`
+
+**`impl Comments`**
+
+- **`fn is_empty(&self) -> bool`**
+  no comments and nothing else of the part
+- **`fn get(&self, key: Key) -> Option<&Comment>`**
+  a comment by its key
+- **`fn author(&self, id: u32) -> Option<&Author>`**
+  an author by ID
+- **`fn of_page(&self, page: u32) -> impl Iterator<Item = &Comment>`**
+  the comments of a page, its shapes' included, in order
+- **`fn thread(&self, page: u32, shape: Option<u32>) -> Vec<&Comment>`**
+  the comments on a shape of a page, or on the page itself (None), by their IDs
+- **`fn targets(&self, page: u32) -> Vec<Option<u32>>`**
+  the targets of a page that carry comments (None: the page itself), each once, in the order
+  of their first comments
+- **`fn next_id(&self) -> u32`**
+  the next CommentID: after the largest of the document, as Visio counts
+
+- **`struct Note`**
+  an annotation of Visio 2003-2010 (a row of a page sheet's Annotation section)
+  - `page: u32` -- the page's ID
+  - `reviewer: String` -- the reviewer's name and initials (the Reviewer row its ReviewerID names; empty when none)
+  - `initials: String`
+  - `date: Option<f64>` -- when it was written / changed (days since 30 Dec 1899, as Visio's dates)
+  - `edit_date: Option<f64>`
+  - `text: String` -- the text
+  - `x: f64` -- where it sits on the page (inches)
+  - `y: f64`
+
+- **`fn annotations(doc: &Document) -> Vec<Note>`**
+  the annotations of the older Visio versions on every page, in page order
+
+- **`fn add(tx: &mut Transaction, page: u32, shape: Option<u32>, who: &Who, text: &str, now: &str) -> Result<Key, EditError>`**
+  a new comment on page `page` (its ID), on the shape `shape` (its ID on the page) or on the
+  page itself -> its key
+
+- **`fn edit(tx: &mut Transaction, key: Key, text: &str, now: &str) -> Result<(), EditError>`**
+  new text for a comment; its EditDate becomes `now`
+
+- **`fn remove(tx: &mut Transaction, key: Key) -> Result<(), EditError>`**
+  one comment goes, the others on its target stay
+
+- **`fn set_done(tx: &mut Transaction, key: Key, done: bool) -> Result<(), EditError>`**
+  a comment marked done, or open again (Visio writes Done only as 1)
+
+- **`fn set_show_tags(tx: &mut Transaction, on: bool) -> Result<(), EditError>`**
+  whether the comment tags show on the shapes
 
 ### `diagram_core/src/data.rs`
 
@@ -60987,6 +61748,9 @@ fonts, widths, line ends, which style a variant uses -- is JFLib's own (catalog.
   catalog::all()              -> JFDiagrammer's own designs, NetLab first
   catalog::by_id(id)
   apply::*                    -> a design or a variant on a page or the document (apply.rs)
+  parts::*                    -> (JD22) one component of another design (colours, effects,
+                                 connectors, fonts), an own colour set (custom colour scheme
+                                 65535 + USE("{GUID}")), the embellishment level (parts.rs)
 
 How a shape uses a design (formula/theme.rs evaluates it): its QuickStyle colour cells pick
 a colour (0 dark 1, 1 light 1, 2..7 accent 1..6, 8 the background, 100..106 the colours of
@@ -60995,7 +61759,7 @@ the fill, line, effect and font style the page's variant names for its style 1..
 style's colour placeholder (Clr::ph) is the colour picked.
 
 Scheme numbers: [MS-VSDX] CT_SchemeID calls schemeEnum the one-based index of a built-in
-component, 65535 a custom colour scheme found by GUID.  Visio's own designs use small
+component, 65535 a custom colour scheme found by GUID (parts.rs).  Visio's own designs use small
 numbers; JFLib's designs use numbers from FIRST_ID on, so that no page of ours names one of
 Visio's designs by mistake.
 ```
@@ -61210,6 +61974,9 @@ apply -- a design or a variant on a page or on every page (TH-02, TH-04)
   remove(tx, eng, scope)                     no design ("Kein Design": the index cells 0)
   page_design(doc, page) -> Some((id, variant))
   part_id(bytes) / find_part(doc, id)        the scheme number of a theme part, and back
+  Ids::of_part(bytes) / page_ids(doc, page)  (JD22) the five numbers of a part or a page
+  page_part(doc, page)                       (JD22) the part a page shows
+  set_color_use(tx, sheet, guid)             (JD22) ColorSchemeIndex = USE("{GUID}"), 65535
 
 What applying does, in one transaction (one undo step; a live preview is that transaction
 taken back):
@@ -61230,11 +61997,48 @@ taken back):
    the QuickStyle cells (they choose within any design).  Removing a cell lets the shape
    inherit again -- from its master or its style.
 4. The engine forgets the parsed theme parts and recalculates the pages and their shapes.
+
+(JD22 designs) Parts are told apart by their five scheme numbers (Ids: the theme, colours,
+effects, connectors, fonts, and a custom colour scheme's GUID), not by the theme's number
+alone: a page that mixes components (design::parts) has a part of its own with exactly its
+numbers, as Visio writes it.  Installing replaces the part with the same five numbers, else
+adds one.  Pruning drops a part of JFLib's (a theme number from FIRST_ID on, or a mixed part
+JFDiagrammer made, marked by design::parts::MIX_MARK) when no sheet names its five numbers and
+no sheet needs one of its components that no kept part has; parts read from a file stay.  A
+design whose colour scheme is a custom one (65535 and a GUID) gives ColorSchemeIndex the
+formula USE("{GUID}") with the value 65535, as Visio stores it.
 ```
+
+- **`struct Ids`**
+  (JD22 designs) the five scheme numbers of a theme part or a sheet, in the order of
+  INDEX_CELLS (0: none), and the GUID of a custom colour scheme (colours 65535)
+  - `ids: [u32; 5]`
+  - `guid: Option<String>`
+
+**`impl Ids`**
+
+- **`fn of_part(data: &[u8]) -> Option<Ids>`**
+  the numbers of a theme part (None: no theme part, no scheme numbers)
+- **`fn same(&self, o: &Ids) -> bool`**
+  the same five numbers (and the same custom colour scheme)
+- **`fn provides(&self, k: usize, want: &Ids) -> bool`**
+  component k (0 .. 4, INDEX_CELLS) has the number `want` names
+- **`fn mixed(&self) -> bool`**
+  the components come from more than one design
+
+- **`fn page_ids(doc: &Document, page: PageRef) -> Option<Ids>`**
+  (JD22 designs) the numbers a page names (None: no design, ThemeIndex 0)
+
+- **`fn page_part(doc: &Document, page: PageRef) -> Option<usize>`**
+  (JD22 designs) the index into Document::themes of the part a page shows: the one with
+  exactly its numbers, else the one of its ThemeIndex (find_part)
+
+- **`fn set_color_use(tx: &mut Transaction, sheet: SheetRef, guid: &str) -> Result<(), EditError>`**
+  (JD22 designs) ColorSchemeIndex = USE("{GUID}") with Visio's value 65535
 
 - **`enum Scope`**
   which pages a design goes to
-  - `Page(PageRef)` -- one page
+  - `Page(PageRef)` -- one page (with the galleries' background page behind it, background::target)
   - `All` -- every page, foreground and background
 
 ```rust
@@ -61248,7 +62052,8 @@ VARIANT_CELLS: [&str; 2] = ["VariationColorIndex", "VariationStyleIndex"]
   the scheme number of a theme part (its vt:themeScheme), None without one
 
 - **`fn find_part(doc: &Document, id: u32) -> Option<usize>`**
-  the index into Document::themes of the part with this scheme number
+  the index into Document::themes of the part with this scheme number (a part whose
+  components all have it first: a mixed part names the theme too)
 
 - **`fn page_design(doc: &Document, page: PageRef) -> Option<(u32, u32)>`**
   the design a page shows: its ThemeIndex and VariationColorIndex (None: no design)
@@ -61322,6 +62127,148 @@ CONTRAST: u32 = FIRST_ID + 2
 
 - **`fn by_id(id: u32) -> Option<Design>`**
   the own design with this scheme number
+
+### `diagram_core/src/design/parts.rs`
+
+Source: [`lib/diagram_core/src/design/parts.rs`](../lib/diagram_core/src/design/parts.rs)
+
+```text
+parts -- (JD22 designs) one component of another design on the pages, an own colour set,
+the embellishment level (TH-05, RW-06)
+
+  Kind::{Colors, Effects, Connectors, Fonts}   a component and its index cell
+  component_id(part, kind) / component_name(part, kind)
+  splice(base, src, kind) -> Option<bytes>     theme part `base` with src's component
+  apply_part(tx, eng, kind, part, scope)       the component of theme part `part` on the pages
+  ColorSet { name, guid, colors }              an own colour set: dark, light, accent 1 .. 6,
+                                               background; ColorSet::variants(), guid_for(..)
+  apply_colors(tx, eng, set, scope)            an own colour set on the pages
+  color_set_part(base, set)                    theme part `base` with the set's colours
+  file_color_sets(doc) / page_color_guid(doc, page)
+  set_embellishment(tx, eng, scope, level) / embellishment(doc, page)
+
+How Visio keeps a mix (the user's Visio 16 drawings, [MS-VSDX] 2.2.7.4): a page that mixes
+components names a theme part of its own that holds exactly its five components -- the theme
+"Linear" (34) with the colours "Sequenz" (41), the format scheme "Einfach" (37), the connector
+scheme "Parallel" (40) and the fonts of 34 in one part.  Applying a component therefore makes,
+for each page, the part the page shows (apply::page_part) with that component replaced:
+  Colors      a:clrScheme (with vt:schemeID, vt:bkgnd, vt:variationClrSchemeLst)
+  Effects     a:fmtScheme, vt:fmtSchemeEx, vt:fillStyles, vt:fmtSchemeLineStyles, vt:fontStyles
+  Connectors  vt:fmtConnectorScheme, vt:fmtConnectorSchemeEx, vt:fmtConnectorSchemeLineStyles,
+              vt:connectorFontStyles
+  Fonts       a:fontScheme
+The theme itself (its name, vt:themeScheme, vt:variationStyleSchemeLst) stays the page's
+(assumed: which design a mixed page's variant styles come from is not documented).  Such a
+part carries MIX_MARK (an XML comment) so that apply::prune may drop it once no page needs
+it.  The component's index cell gets its number; the shapes' own formatting of that kind gives
+way as for a design (colours; line, fill and shadow; a connector's line; typefaces), the other
+index cells, the variant and the embellishment stay.  A design applied afterwards sets all
+five numbers again (Visio's Page.SetTheme with one argument does the same).
+
+An own colour set is a colour scheme with a number of its own (SET_FIRST .. SET_LAST) in the
+page's part: a clrScheme with the set's name, colours and vt:schemeID schemeEnum=number (dk2,
+lt2, hlink, folHlink of the page's scheme kept; the four variants' colours made from the set,
+an own rule: the accents in order and turned by one and two, then a dark variant);
+ColorSchemeIndex is that number.  Visio 16 shows such a page in the set's colours and keeps
+number, name and colours when it saves (2026-12-02), so the number is what a set is known by
+(ColorSet::guid carries it).  Visio's own custom colour scheme ([MS-VSDX] 2.2.7.4.8, 2.4.4.58,
+2.5.3.172: ColorSchemeIndex 65535 = USE("{GUID}"), a master with that UniqueID and the User
+rows msvThemeDarkColor, msvThemeLightColor, msvThemeAccentColor, ..2 .. 6,
+msvThemeBackgroundColor) is read, shown and applied to further pages; written by us Visio 16
+took it for no theme (nine variants of the master tried), so a new set is never one.
+
+Embellishment ([MS-VSDX] 2.2.7.4.10 and EmbellishmentIndex; Visio's Page.SetThemeVariant
+takes 1 low .. 3 high): the page's EmbellishmentIndex, 0 the variant's own
+(vt:variationStyleScheme@embellishment).
+```
+
+```rust
+/// the numbers of colour schemes that are own colour sets
+SET_FIRST: u32 = 62_000
+/// the last of them
+SET_LAST: u32 = 64_999
+```
+
+- **`fn is_set_number(id: u32) -> bool`**
+  whether a colour scheme's number is an own colour set's
+
+```rust
+/// the mark of a mixed theme part JFDiagrammer made (after the XML declaration)
+MIX_MARK: &str = "<!--JFDiagrammer: mixed design-->"
+```
+
+- **`fn is_mix(data: &[u8]) -> bool`**
+  whether a theme part is a mixed one JFDiagrammer made
+
+- **`enum Kind`**
+  a component of a design
+  - `Colors` -- the colour scheme (ColorSchemeIndex)
+  - `Effects` -- the format scheme of shapes (EffectSchemeIndex)
+  - `Connectors` -- the format scheme of connectors (ConnectorSchemeIndex)
+  - `Fonts` -- the font scheme (FontSchemeIndex)
+
+**`impl Kind`**
+
+- **`const ALL: [Kind; 4] = [Kind::Colors, Kind::Effects, Kind::Connectors, Kind::Fonts]`**
+  all four
+- **`fn index(self) -> usize`**
+  its place in apply::INDEX_CELLS and Ids::ids
+
+- **`fn component_id(part: &[u8], kind: Kind) -> Option<u32>`**
+  the scheme number of a part's component (None: it has none)
+
+- **`fn component_name(part: &[u8], kind: Kind) -> String`**
+  the name of a part's component (its element's name attribute; "" without one)
+
+- **`fn splice(base: &[u8], src: &[u8], kind: Kind) -> Option<Vec<u8>>`**
+  the theme part `base` with the component `kind` of theme part `src`, marked as mixed
+  (None: not a theme part, or base lacks one of the component's elements)
+
+- **`fn apply_part(tx: &mut Transaction, eng: &mut Engine, kind: Kind, part: &[u8], scope: Scope) -> Result<Vec<SheetRef>, EditError>`**
+  the component `kind` of theme part `part` on the pages of `scope` that show a design (the
+  others stay) -> the sheets recalculated; Invalid when `part` has no such component
+
+- **`struct ColorSet`**
+  an own colour set: the colours the dialog "Neue Designfarben erstellen" names, 0xRRGGBB
+  - `name: String` -- the name shown (the master's name, the clrScheme's name)
+  - `guid: String` -- what the set is known by: "{4A464443-NNNN-...}" with its colour scheme's number, or the
+    master's UniqueID of a custom colour scheme of Visio's
+  - `colors: [u32; 9]` -- dark (text), light, accent 1 .. 6, background
+
+**`impl ColorSet`**
+
+- **`fn guid_for(parts: &[&str]) -> String`**
+  the GUID of a set of one's own made from text (the same text, the same number)
+- **`fn guid_of(number: u32) -> String`**
+  the GUID that carries colour scheme `number`
+- **`fn number(&self) -> Option<u32>`**
+  the colour scheme's number (None: a custom colour scheme of Visio's)
+- **`fn variants(&self) -> [[u32; 7]; 4]`**
+  the colours of the four variants (varColor1 .. 7 each): the accents in order, turned by
+  one, turned by two, then a dark one; the seventh a grey made from dark and light (an own
+  rule: Visio's dialog sets nine colours only)
+
+- **`fn color_set_part(base: &[u8], set: &ColorSet) -> Option<Vec<u8>>`**
+  theme part `base` with the colours of `set` (its number, or the custom colour scheme 65535
+  and its GUID), marked as mixed (None: not a theme part)
+
+- **`fn apply_colors(tx: &mut Transaction, eng: &mut Engine, set: &ColorSet, scope: Scope) -> Result<Vec<SheetRef>, EditError>`**
+  the own colour set on the pages of `scope` that show a design (one undo step with the
+  caller's transaction) -> the sheets recalculated
+
+- **`fn file_color_sets(doc: &Document) -> Vec<ColorSet>`**
+  the colour sets the file carries: the numbered ones of its theme parts, the custom colour
+  schemes of Visio's masters
+
+- **`fn page_color_guid(doc: &Document, page: PageRef) -> Option<String>`**
+  the GUID of the own colour set a page shows (None: a design's colours)
+
+- **`fn embellishment(doc: &Document, page: PageRef) -> u32`**
+  the embellishment level of a page: 0 the variant's own, 1 low, 2 medium, 3 high
+
+- **`fn set_embellishment(tx: &mut Transaction, eng: &mut Engine, scope: Scope, level: u32) -> Result<Vec<SheetRef>, EditError>`**
+  the embellishment level (0 .. 3) on the pages of `scope` that show a design -> the sheets
+  recalculated
 
 ### `diagram_core/src/dock.rs`
 
@@ -61504,6 +62451,7 @@ instance "<master's NameU>.<ID>"; without Name it shows its NameU.
   - `parts: Vec<Part>` -- the other package parts, as bytes
   - `data: crate::data::DataSets` -- (JD18) external data: connections, recordsets, rows bound to shapes (data.rs; changed
     through data::\* in transactions)
+  - `comments: crate::comments::Comments` -- (JD20) the review comments (comments.rs; changed through comments::\* in transactions)
   - `rels: Vec<Relationship>` -- every relationship of the package as read (see Relationship)
   - `attrs: Vec<(Sym, Sym)>` -- the attributes of the VisioDocument element
   - `extras: Extras` -- unknown items of the VisioDocument element (EventList, HeaderFooter, PublishSettings ...
@@ -61783,6 +62731,9 @@ a Del="1" mark; restore_row and restore_section remove it again.
   set the cell to a constant: the value (internal units) is its formula, shown in `unit`
 - **`fn force_constant(&mut self, sheet: SheetRef, addr: &CellAddr, value: Value, unit: Option<Unit>) -> Result<(), EditError>`**
   set_constant also over a GUARD formula
+- **`fn set_no_formula(&mut self, sheet: SheetRef, addr: &CellAddr, value: Value, unit: Option<Unit>) -> Result<(), EditError>`**
+  (JD22) a value of the sheet's own without formula (F="No Formula": the Prompt cell Visio
+  writes into the User rows it adds itself, visNavOrder, visAltText)
 - **`fn set_length(&mut self, sheet: SheetRef, addr: &CellAddr, value: f64, unit: Unit) -> Result<(), EditError>`**
   set a length or angle given in `unit` (converted to internal units, shown in `unit`)
 - **`fn set_string(&mut self, sheet: SheetRef, addr: &CellAddr, value: &str) -> Result<(), EditError>`**
@@ -61874,6 +62825,8 @@ a Del="1" mark; restore_row and restore_section remove it again.
 - **`fn set_data(&mut self, data: crate::data::DataSets) -> Result<(), EditError>`**
   (JD18) replace the document's external data (data.rs builds the new value; one step
   keeps the old value for undo, the cached rows are shared, not copied)
+- **`fn set_comments(&mut self, comments: crate::comments::Comments) -> Result<(), EditError>`**
+  (JD20) replace the document's comments (comments.rs builds the new value)
 - **`fn set_foreign(&mut self, shape: ShapeRef, foreign: Option<ForeignData>) -> Result<(), EditError>`**
   set the picture data of a Foreign shape
 - **`fn add_connect(&mut self, owner: Owner, connect: Connect) -> Result<(), EditError>`**
@@ -61931,6 +62884,9 @@ a Del="1" mark; restore_row and restore_section remove it again.
   set the styles a style is based on (Cycle when a chain would lead back to it)
 - **`fn update_settings(&mut self, f: impl FnOnce(&mut DocSettings)) -> Result<(), EditError>`**
   change the document settings (snap, glue, protection, default styles ...)
+- **`fn set_doc_extras(&mut self, extras: crate::sheet::Extras) -> Result<(), EditError>`**
+  (JD22) replace the unknown items of the VisioDocument element (doc.extras: HeaderFooter,
+  EventList, PublishSettings ... as XML; diagram_io::header_footer types HeaderFooter)
 - **`fn set_themes(&mut self, themes: Vec<Theme>) -> Result<(), EditError>`**
   replace the document's theme parts (JD11: a design applied brings its part); pages
   keep their Page::theme indices, so a caller that removes a part fixes those first
@@ -61967,6 +62923,8 @@ shape, the value of its Value cell in the format picture of its Format cell
                              FILENAME), the zone's offset (the properties' times are UTC)
   Shown / format(&v, picture, &env) -> String   a value in a picture of Visio's FORMAT
   shown(doc, sheet, ix) -> String           the text Field row ix of a sheet shows
+  shown_under(doc, sheet, ix, page)         (JD22) a page field of a background page's shape as
+                                             it shows under the foreground page `page`
   cached(xml) -> Option<String>             the text a field kept as XML (Visio's own
                                              <fld IX='n'>text</fld>) has cached
   Seg / segments(doc, shape)                the shape's text as runs of characters and fields,
@@ -62003,9 +62961,14 @@ Format pictures (Visio's FORMAT; Annahmen as far as Visio's own documentation wa
             and \c literal text, anything else literal; "a;b;c": a for positive, b for
             negative (without its sign), c for zero; a length, angle or duration shows in the
             unit of its cell (25.4 mm for an inch in a cell with U="MM")
-  dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, M MM month,
+  dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, ddddd the short
+            date of Env::date, dddddd the long one ((JD22) Visio's FIELDPICTURE(20) and (21);
+            Visio 16 takes these two only as a whole picture without the braces),
+            M MM month,
             MMM MMMM its name, yy yyyy year, H HH hours (24), h hh hours (12), m mm minutes,
-            s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal
+            s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal;
+            (JD22) a date's picture without braces is one as a whole (Visio stores "ddddd" and
+            "M/d/y" for FIELDPICTURE);
             (JD28) {<n>}, Visio's own codes of its date pictures (FIELDPICTURE(200) gives
             "{<200>}"): the general format.  Visio 16 shows nothing for a date whose Format is
             the empty text, so a date of ours in the general format is written "{<200>}"
@@ -62051,11 +63014,26 @@ DAYS_EN: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", ..
 - **`fn ole_days(year: i64, month: u32, day: u32, hour: u32, min: u32, sec: u32) -> f64`**
   the days since 30 December 1899 of a date and time (Visio's date values)
 
+- **`fn date_iso(days: f64) -> Option<String>`**
+  (JD22) a date and time as Visio writes it into V of a cell with U="DATE", to the second:
+  "2026-12-02T20:19:56" (None outside the years 1 .. 9999).  Visio 16 takes a plain number there
+  for 0, 30 December 1899
+
+- **`fn iso_date(text: &str) -> Option<f64>`**
+  (JD22) the days of a date in exactly that spelling (None: any other, so that a value read and
+  written again is the same text)
+
 - **`fn civil(days: f64) -> (i64, u32, u32, u32, u32, u32, u32)`**
   a date value as (year, month, day, hour, minute, second, weekday with Sunday 0)
 
 - **`fn shown(doc: &Document, sheet: SheetRef, ix: u32) -> String`**
   the text Field row ix of a sheet shows: its value in its format ("" for an error)
+
+- **`fn shown_under(doc: &Document, sheet: SheetRef, ix: u32, page: PageRef) -> Option<String>`**
+  (JD22 pages) the text Field row ix of a sheet on a background page shows where the background
+  is drawn under the foreground page `page`: a page field (`PAGENUMBER()`, `PAGENAME()`,
+  `PAGENAME(1)`) shows that page, so that one page number on a background page numbers every
+  page that uses it (as Visio does, Annahme); None for any other field (it shows as `shown` says)
 
 - **`fn picture(doc: &Document, sheet: SheetRef, ix: u32) -> &str`**
   the format picture of Field row ix ("" for none)
@@ -62638,11 +63616,33 @@ scheme as the "Line..." ones do; cap rnd 0, flat 1, sq 2, a missing cap is flat;
 sng 0, dbl 1, thickThin 2, thinThick 3, tri 4; colour transforms chain in floating point and
 round once.  Still estimated: text takes the minor font (the major one when the minor is
 empty; Visio's own themes have both equal).  design::apply applies themes.
+
+(JD22 designs) A page that mixes components (design::parts) names a theme part that holds
+exactly its five numbers, as Visio writes it: the part whose five scheme numbers are the
+sheet's is taken first, else each component from any part.  A custom colour scheme
+([MS-VSDX] 2.2.7.4.8, 2.4.4.58): ColorSchemeIndex 65535 with the formula USE("{GUID}") (the
+page's, for a shape with 65534); the colours dk1, lt1, accent1 .. 6 and the background come
+from the User rows msvThemeDarkColor, msvThemeLightColor, msvThemeAccentColor,
+msvThemeAccentColor2 .. 6, msvThemeBackgroundColor of the master whose UniqueID is the GUID,
+everything else of the colour scheme (dk2, lt2, the variant colours) from the clrScheme whose
+vt:schemeID has schemeEnum 65535 and that schemeGUID; without the master that clrScheme
+gives all colours.  USE() in ColorSchemeIndex is 65535, as Visio stores it (funcs.rs).
 ```
 
 - **`struct Theme`**
   a theme part read for formulas: its element tree and the components it carries
   - `tree: Tree` -- the element tree
+
+```rust
+/// (JD22 designs) the ColorSchemeIndex of a custom colour scheme ([MS-VSDX] 2.4.4.58)
+CUSTOM: u32 = 65535
+```
+
+- **`fn same_guid(a: Option<&str>, b: Option<&str>) -> bool`**
+  (JD22 designs) two GUIDs are the same (braces and case aside)
+
+- **`fn use_argument(formula: &str) -> Option<String>`**
+  (JD22 designs) the master name or GUID of a formula USE("...") (None: no USE at the top)
 
 **`impl Theme`**
 
@@ -62653,6 +63653,14 @@ empty; Visio's own themes have both equal).  design::apply applies themes.
   format scheme (vt:fmtSchemeEx), the connector scheme, the fonts -- in the order of the
   cells ThemeIndex, ColorSchemeIndex, EffectSchemeIndex, ConnectorSchemeIndex,
   FontSchemeIndex
+- **`fn custom_guid(&self) -> Option<&str>`**
+  (JD22 designs) the schemeGUID of its custom colour scheme (schemeEnum 65535)
+
+```rust
+/// (JD22 designs) the User rows of a custom colour scheme's master, in the order dk1, lt1,
+/// accent1 .. 6, background ([MS-VSDX] 2.2.7.4.8)
+MASTER_ROWS: [&str; 9] = [ "msvThemeDarkColor", "msvThemeLightColor", "msvThemeAcc ...
+```
 
 ### `diagram_core/src/formula/val.rs`
 
@@ -63586,7 +64594,8 @@ JFD_TR: &str = "JFD_Tr"
   (JD26) the subshapes of instance `shape` in language `lang` (an index into LANGS): a subshape
   whose master subshape has User.JFD_Text (its text in five languages: the parts of a group
   master, stencils/README.md) gets the text of `lang` where it shows one of the five or none
-  -> the subshapes whose text changed
+  ((JD22) a text with field marks, "Seite {fld 0}", with its fields) -> the subshapes whose
+  text changed
 
 - **`fn scale_factor(doc: &Document, page: PageRef, master: MasterRef) -> f64`**
   (JD15, MS-10) Visio's range of eight (User's Guide, chapter 18: "Visio adjusts an instance of
@@ -63783,6 +64792,109 @@ side of its crossings than on the other (a merged jump that lost one), is laid a
 - **`fn forget(tx: &mut Transaction, eng: &mut Engine, deleted: &[ShapeRef]) -> Result<(), EditError>`**
   before shapes are deleted: the connectors that cross their connectors (theirs and those in
   them) get their jumps anew without them
+
+### `diagram_core/src/lang.rs`
+
+Source: [`lib/diagram_core/src/lang.rs`](../lib/diagram_core/src/lang.rs)
+
+```text
+lang -- (JD20) the language of a shape's text and whether it is proofed: LangID per run of
+characters (the Character section; Visio writes a culture name, V='de-DE', older binary files
+a Windows language number, 1031), NoProofing (a single cell: the text is not checked)
+
+  runs(doc, shape) -> Vec<Run>          the runs of the text as it shows (field::plain's
+                                        characters: a field counts as the text it shows),
+                                        each with its Character row and that row's language
+  row_lang(doc, sheet, cp) -> Option<String>   LangID of Character row cp as it resolves (the
+                                        shape's row, its master's, its text style's)
+  no_proofing(doc, shape) -> bool       NoProofing
+  set_lang(tx, shape, range, tag)       LangID for the whole text (range None: every
+                                        Character row the shape has, row 0 at least) or for the
+                                        shown characters a..b: they get rows of their own and
+                                        cp marks around them; a field inside stays whole
+  row_with_lang(tx, shape, cp, tag) -> u32   a Character row like cp with LangID tag: one the
+                                        shape has (the same cells), else a new copy of cp
+                                        with every cell, formula and value, as Visio writes a
+                                        row it adds (CHAR_CELLS, the 17 cells of its rows)
+  mark_runs(items, cps, len) -> Vec<TextItem>   text items with cp marks where the row
+                                        changes (cps: one per shown character; len: an item's
+                                        shown length; a field takes the row of its first
+                                        character)
+  own_rows(tx, shape, items) -> Vec<TextItem>   the text's runs on the Character rows 0, 1, 2 ...
+                                        in its order, each row used once (see below)
+  set_no_proofing(tx, shape, on)
+  item_len(doc, sheet, item) -> usize   an item's shown length (a field: the text it shows)
+  lcid_tag(n) -> Option<&str>           a Windows language number as a culture name
+
+Visio keeps LangID in its documents' text styles (every Character row of document.xml's
+styles has one) and in the rows it adds to a shape when a part of a text gets another format
+(seen in Visio 16's own files: such a row has all 17 cells); a shape's row 0 mostly inherits
+it.  JFDiagrammer's own styles have none: a text without LangID is in the app's editing
+language, and nothing is written for it until the user sets a language.
+
+For Visio 16 a Character row is a run: it reads one length per row and lays the rows out in their
+order.  A text whose marks go 0, 1, 0 opens there with its first run as long as its last one (the
+check of 2026-12-02: "Haus house" + end mark became "H" and "aus house").  So a text whose runs
+change gets one row per run (own_rows), and the end mark belongs to the last run.  Such a text
+begins with <cp IX='0'/>, and a row after row 0 has all 17 cells: Visio reads a missing one as 0,
+not from the style (a FontScale of 0 puts the letters on top of each other; both measured in
+JD28).  A cell no style gives gets Visio's default (DEFAULTS).
+```
+
+```rust
+/// the cells of a Character row as Visio 16 writes a row it adds (LangID last)
+CHAR_CELLS: [&str; 17] = [ "Font", "Color", "Style", "Case", "Pos", "FontScale", " ...
+/// what a Character row without a value of its own or of a style has in Visio: the cells a style of a
+/// foreign or an own file may leave out (the Font always comes from a style); the stencil tool of
+/// diagram_io fills the further rows of a master with them
+DEFAULTS: [(&str, f64, Option<crate::Unit>); 15] = [ ("Style", 0.0, None), ("Case", 0.0, None), ("Pos", 0.0, ...
+```
+
+- **`struct Run`**
+  a run of a shape's text: shown characters start..end, their Character row and its language
+  - `start: usize`
+  - `end: usize`
+  - `cp: u32`
+  - `lang: Option<String>` -- LangID as it resolves (None: the text has none)
+  - `field: bool` -- a field (its shown text)
+
+- **`fn lcid_tag(n: u32) -> Option<&'static str>`**
+  a Windows language number (LCID) as a culture name: the languages of JFLib's UI and their
+  neighbours
+
+- **`fn row_lang(doc: &Document, sheet: SheetRef, cp: u32) -> Option<String>`**
+  LangID of Character row cp of a sheet as it resolves (a number: its culture name)
+
+- **`fn no_proofing(doc: &Document, shape: ShapeRef) -> bool`**
+  NoProofing: the shape's text is not checked
+
+- **`fn item_len(doc: &Document, sheet: SheetRef, it: &TextItem) -> usize`**
+  the shown length of a text item: its characters, a field's text, 0 for a mark
+
+- **`fn runs(doc: &Document, shape: ShapeRef) -> Vec<Run>`**
+  the runs of a shape's text (see the module header)
+
+- **`fn cps(doc: &Document, shape: ShapeRef) -> Vec<u32>`**
+  the Character row of every shown character of a shape's text
+
+- **`fn own_rows(tx: &mut Transaction, shape: ShapeRef, items: Vec<TextItem>) -> Result<Vec<TextItem>, EditError>`**
+  text items whose runs use the Character rows 0, 1, 2 ... in the order of the text, each once
+  (see the module header); rows that are missing or in another place are written, the shape's own
+  rows after the last run go
+
+- **`fn row_with_lang(tx: &mut Transaction, shape: ShapeRef, cp: u32, tag: &str) -> Result<u32, EditError>`**
+  a Character row like cp with LangID `tag` (see the module header) -> its index
+
+- **`fn mark_runs(items: Vec<TextItem>, cps: &[u32], len: &dyn Fn(&TextItem) -> usize) -> Vec<TextItem>`**
+  text items with cp marks where the Character row changes (see the module header); marks
+  already in `items` are dropped (pp and tp marks stay)
+
+- **`fn set_lang(tx: &mut Transaction, shape: ShapeRef, range: Option<(usize, usize)>, tag: &str) -> Result<bool, EditError>`**
+  LangID `tag` for a shape's whole text (range None) or its shown characters a..b (see the
+  module header) -> whether anything changed
+
+- **`fn set_no_proofing(tx: &mut Transaction, shape: ShapeRef, on: bool) -> Result<(), EditError>`**
+  NoProofing of a shape (on: its text is not checked)
 
 ### `diagram_core/src/layout.rs`
 
@@ -64124,6 +65236,72 @@ test, since every style in them names one style for all three (JD6).
 - **`fn named_rows(section: &str) -> bool`**
   whether rows of this section are named (N) rather than indexed (IX), after [MS-VSDX] Row_Type
 
+### `diagram_core/src/navorder.rs`
+
+Source: [`lib/diagram_core/src/navorder.rs`](../lib/diagram_core/src/navorder.rs)
+
+```text
+navorder -- (JD22) the reading order of a page's shapes: the order a screen reader and the
+Navigation pane go through them (AB-07, ZF-18), kept as Visio keeps it.  The only place that knows
+the order: the Navigation pane, the canvas' Tab key and screen reader records and the
+accessibility check (a11y::check) all ask here
+
+  order(doc, owner) -> Vec<ShapeRef>     the top-level shapes in reading order
+  listed(doc, owner) -> Vec<ShapeRef>    the same shapes in z-order
+  value(doc, shape) -> Option<f64>       the shape's User.visNavOrder (with inheritance)
+  set_value(tx, shape, n)                the row as Visio writes it
+  number(tx, owner) -> usize             (JD20, RU-03) 1000, 2000 ... in the order they have now
+                                         (equal and missing numbers get theirs) -> how many
+                                         shapes changed
+  move_to(tx, owner, shape, to)          the shape to place `to` of the reading order
+  set_order(tx, owner, &shapes)          the whole order at once (each shape that moves gets
+                                         its number the way move_to gives it)
+
+Visio's way (belegt: Visio's own drawings of the local corpus): every top-level shape of a page
+whose order was changed has a User row visNavOrder, a number without unit and formula
+(<Cell N='Value' V='1000'/>), its Prompt empty and "No Formula"
+(<Cell N='Prompt' V='' F='No Formula'/>); subshapes have none.  The numbers are the shapes'
+places in z-order times 1000 (the 11th shape 11000) until a shape is moved: it then gets the
+whole-number middle of its new neighbours (between 625 and 750: 687, before 1000: 500).
+The order is the numbers ascending.
+
+Annahmen (not seen in Visio's files): a shape without the row counts with its place in z-order
+times 1000, so a page without any row reads in z-order and a new shape comes last; a move
+writes the rows of the shapes that lack one first (all shapes then have one, as in Visio's
+files); a shape moved to the end gets the last number plus 1000; when two neighbours leave no
+whole number between them, every shape is numbered anew in steps of 1000; equal numbers keep
+z-order.  Guides are left out (they are no content).  Subshapes have no place of their own: they
+read with their group (ui's SeModel::reading).
+```
+
+```rust
+/// the User row Visio keeps the reading order in
+ROW: &str = "visNavOrder"
+```
+
+- **`fn value(doc: &Document, shape: ShapeRef) -> Option<f64>`**
+  a shape's User.visNavOrder (None: it has none, or it is no number)
+
+- **`fn listed(doc: &Document, owner: Owner) -> Vec<ShapeRef>`**
+  the top-level shapes that have a place in the reading order (no guides, none deleted), in z-order
+
+- **`fn order(doc: &Document, owner: Owner) -> Vec<ShapeRef>`**
+  the top-level shapes of a page (or master) in reading order
+
+- **`fn set_value(tx: &mut Transaction, shape: ShapeRef, n: f64) -> Result<(), EditError>`**
+  write a shape's number as Visio does: the row's Value as a plain number, its Prompt empty
+
+- **`fn move_to(tx: &mut Transaction, owner: Owner, shape: ShapeRef, to: usize) -> Result<(), EditError>`**
+  move a top-level shape to place `to` (0: first) of the reading order; the rows it writes
+  are part of the caller's transaction (one undo step)
+
+- **`fn number(tx: &mut Transaction, owner: Owner) -> Result<usize, EditError>`**
+  number the top-level shapes 1000, 2000 ... in their reading order -> how many changed
+
+- **`fn set_order(tx: &mut Transaction, owner: Owner, shapes: &[ShapeRef]) -> Result<(), EditError>`**
+  give the top-level shapes the reading order `shapes` (shapes of the page not named keep
+  their order after the named ones): the shapes are moved one after another, front to back
+
 ### `diagram_core/src/ops.rs`
 
 Source: [`lib/diagram_core/src/ops.rs`](../lib/diagram_core/src/ops.rs)
@@ -64426,8 +65604,9 @@ along with the new IDs.  Glue to a shape outside the copy is let go: the glued c
 their values as constants, the Connect entry stays behind.  (JD8 rest, LY-03) The layers of
 the page the shapes were copied from come along by name: on another page the missing ones are
 added (with their Visible, Print, Lock, Snap, Glue, Color, ColorTrans) and the copies' own
-LayerMember cells name the target page's indices.  A Clip holds the document's
-string handles and refers to its masters and styles by ID: it pastes into the document it
+LayerMember cells name the target page's indices.  (JD20) The comments on the copied shapes
+come along as comments of the copies, with their authors and times, as Visio copies them.
+A Clip holds the document's string handles and refers to its masters and styles by ID: it pastes into the document it
 was copied from (an app with several documents copies across them through a file format).
 ```
 
@@ -65415,6 +66594,20 @@ tiles of the printed sheet
                                          gesture: whole tiles added or taken away
   shift(tx, eng, page, d)                (JD21) the drawing moved with the page's origin,
                                          dynamically glued connector ends along
+  center_drawing(tx, eng, page)          (JD22) Zeichnung zentrieren: the drawing moved so
+                                         that its box lies in the middle of the page
+  ruler_grid(doc, page) -> RulerGrid     (JD22) the page's Ruler & Grid section: subdivisions
+                                         and zero point of the rulers, the grid's kind,
+                                         spacing and origin (Visio's stored defaults where a
+                                         cell is missing)
+  set_ruler_grid(tx, page, &RulerGrid, unit)   (JD22) the cells that differ written
+                                         (lengths shown in `unit`)
+  Edge, resize_edge(tx, eng, page, edge, d)   (JD22) a page edge dragged with Ctrl (PG-14):
+                                         that page alone grows or shrinks by d; at the left or
+                                         bottom edge the drawing moves with the origin and the
+                                         rulers' and grid's origins move along, so every shape
+                                         keeps its ruler coordinates (Annahme: Visio's Ctrl+drag
+                                         at a page edge, User's Guide chapter 3)
 
 The cells (Visio's ShapeSheet reference, Page Properties and Print Properties sections):
 * DrawingSizeType: 0 same as printer (visPrintSetup), 1 fit page to drawing contents
@@ -65438,6 +66631,17 @@ gesture the page gains a tile on each side where a shape juts out and loses an e
 an edge, never below the first one; a page that grows to the left or down moves its drawing
 (the origin stays at the bottom left corner, as every coordinate of the file says).  Nothing
 happens on opening a file (PLAN.md, "Fallen"): only the app's gesture asks.
+
+(JD22) The Ruler & Grid section (Visio's ShapeSheet reference, "Ruler & Grid Section"):
+XRulerDensity / YRulerDensity 0 fixed, 8 coarse, 16 normal, 32 fine (visRuler*);
+XGridDensity / YGridDensity 0 fixed, 2 coarse, 4 normal, 8 fine (visGrid*); XGridSpacing /
+YGridSpacing the minimum spacing of a variable grid, the spacing of a fixed one; XRulerOrigin /
+YRulerOrigin the rulers' zero point, XGridOrigin / YGridOrigin a point the grid runs through
+(page coordinates, drawing units).  The reference calls 16 and 4 the defaults; the files Visio
+16 writes carry 32 and 8 in the "No Style" sheet the page sheet inherits from, so a missing
+cell counts as fine here.  Zeichnung zentrieren moves every top-level shape as shift() does
+(guides with them; locks are not asked, as when the page's origin moves); Visio's own
+command was not checked for locked shapes (Annahme).
 ```
 
 - **`fn size(doc: &Document, page: PageRef) -> [f64; 2]`**
@@ -65498,6 +66702,60 @@ happens on opening a file (PLAN.md, "Fallen"): only the app's gesture asks.
   \_WALKGLUE has no value of the engine's, so the stored point moves by `d` too (the formula
   stays); static glue follows its formula by itself.  Before, a page that grew to the left or
   down left such connectors behind
+
+- **`fn center_drawing(tx: &mut Transaction, eng: &mut Engine, page: PageRef) -> Result<bool, EditError>`**
+  (JD22) Zeichnung zentrieren: the drawing (the box of the page's top-level shapes, guides left
+  out) moved so that its middle is the page's, glued connector ends along (shift) -> changed
+  (false for a page without shapes or a drawing in the middle already)
+
+```rust
+/// (JD22) XRulerDensity / YRulerDensity: fine, normal, coarse (visRulerFine ...), fixed
+RULER_FINE: u32 = 32
+RULER_NORMAL: u32 = 16
+RULER_COARSE: u32 = 8
+RULER_FIXED: u32 = 0
+/// (JD22) XGridDensity / YGridDensity: fine, normal, coarse (visGridFine ...), fixed
+GRID_FINE: u32 = 8
+GRID_NORMAL: u32 = 4
+GRID_COARSE: u32 = 2
+GRID_FIXED: u32 = 0
+```
+
+- **`struct RulerGrid`**
+  (JD22) a page's Ruler & Grid section, x then y; lengths in drawing units (inches)
+  - `ruler_density: [u32; 2]` -- XRulerDensity, YRulerDensity (RULER_\*)
+  - `ruler_origin: [f64; 2]` -- XRulerOrigin, YRulerOrigin: the rulers' zero point on the page
+  - `grid_density: [u32; 2]` -- XGridDensity, YGridDensity (GRID_\*)
+  - `grid_spacing: [f64; 2]` -- XGridSpacing, YGridSpacing: the least spacing of a variable grid, the spacing of a fixed
+    one (0: as the grid's kind says)
+  - `grid_origin: [f64; 2]` -- XGridOrigin, YGridOrigin: a point the grid lines run through
+
+- **`fn ruler_grid(doc: &Document, page: PageRef) -> RulerGrid`**
+  (JD22) the page's Ruler & Grid section (a missing or unknown cell: RulerGrid::default's)
+
+- **`fn set_ruler_grid(tx: &mut Transaction, eng: &mut Engine, page: PageRef, to: &RulerGrid, unit: Unit) -> Result<bool, EditError>`**
+  (JD22) write the Ruler & Grid cells of `to` that differ from the page's (the lengths shown
+  in `unit`, the kinds plain numbers), then what depends on the page computed again ->
+  changed.  A cell with a formula gets the constant (Visio's dialog does the same)
+
+- **`enum Edge`**
+  (JD22) a page edge
+  - `Left`
+  - `Right`
+  - `Bottom`
+  - `Top`
+
+```rust
+/// the smallest page an edge drag leaves (drawing inches)
+MIN_SIZE: f64 = 0.1
+```
+
+- **`fn resize_edge(tx: &mut Transaction, eng: &mut Engine, page: PageRef, edge: Edge, d: f64) -> Result<bool, EditError>`**
+  (JD22, PG-14) `page`'s edge moved outwards by `d` drawing units (inwards when negative): the
+  page grows or shrinks on that side alone; at the left or bottom edge every top-level shape
+  moves by `d` with the origin (shift) and XRulerOrigin / YRulerOrigin and XGridOrigin /
+  YGridOrigin by the same, so the shapes keep their ruler coordinates; a custom size
+  (DrawingSizeType 3), the automatic size off -> changed
 
 ### `diagram_core/src/pointglue.rs`
 
@@ -65655,7 +66913,10 @@ gfx, later the exports of diagram_io)
                                   page: culling and hit tests without looking at every item)
   drawing.range_of(top) / tops()  the items of a top-level shape: they lie together
   Item { shape, top, bbox, role, kind }   role: Shape | Arrow | Shadow | Text; kind: Fill { path, paint } | Stroke { path, stroke } |
-                                  Text(TextItem) | Image(ImageItem)
+                                  Text(TextItem) | Image(ImageItem) | Soft(SoftItem) (JD22: a
+                                  blurred shadow)
+  Shadow, PageShadow              (JD22, shadow.rs) a shadow's kind, offset, scale, oblique
+                                  angle and blur, the page's default
   Paint::Solid | Hatch | Gradient, Stroke { color, width, dash, cap, join }
   Measure / Face / ApproxMeasure  (text.rs) what the text layout asks of fonts
   measure_text(&mut measure, &face, size, text, max_width)   (text.rs) a text's size as the
@@ -65667,7 +66928,9 @@ Everything comes from the cached values (decision: the viewer shows what the fil
 the formula engine of JD6 is not needed).  Per page: its background page first (and theirs),
 then its shapes in z-order; a group draws its children and its own geometry and text behind
 them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry).  Per
-shape: the shadow (ShdwPattern above 0, offset by ShapeShdwOffsetX/Y), the fill of all
+shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
+shadow.rs; a blurred one is a Soft item, the drawing side blurs it; a group with
+ShapeShdwShow 0 casts one shadow of all its members, theirs are not drawn), the fill of all
 closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign shape's
 picture, the lines of the sections without NoLine with their line ends, the text.  Not
 drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
@@ -65724,7 +66987,7 @@ inches (geometry times PageScale / DrawingScale).
   - `Effects` -- 3D, bevel, glow, reflection, soft edges, sketch: left out
   - `CustomLinePattern` -- a line pattern of a master (LinePattern above 23): drawn solid
   - `Guide` -- a guide: not drawn
-  - `SimpleShadow` -- a shadow drawn without blur, oblique type or scale
+  - `SimpleShadow` -- (JD22) an inner shadow (the page's ShdwType 3): drawn as a simple one
 
 - **`struct Item`**
   one thing to draw
@@ -65746,6 +67009,16 @@ inches (geometry times PageScale / DrawingScale).
   - `Stroke { path: Path, stroke: Stroke }`
   - `Text(Box<TextItem>)`
   - `Image(Box<ImageItem>)`
+  - `Soft(Box<SoftItem>)` -- (JD22) a soft shadow: a fill or a line in one colour, blurred
+
+- **`struct SoftItem`**
+  (JD22) a blurred shadow: the area (even-odd) of `path`, or its line when `stroke` is set,
+  in `color`, blurred by a Gaussian of standard deviation `blur / 2` (Shadow::blur); the
+  item's box reaches 1.5 \* blur past the path
+  - `path: Path`
+  - `stroke: Option<Stroke>` -- None: filled even-odd; Some: the line's look (its colour is `color`)
+  - `color: u32` -- 0xAARRGGBB
+  - `blur: f64` -- the blur's size (paper inches, above 0)
 
 - **`enum Paint`**
   how an area is filled
@@ -65870,6 +67143,68 @@ the connectors' Geometry: a connector whose jumps changed is a changed shape lik
 - **`fn rebuild(doc: &Document, d: &mut Drawing, measure: &mut dyn Measure, opts: &Options, shapes: &[ShapeRef]) -> bool`**
   the items of the top-level shapes of `shapes` made anew in `d` -> false: build anew
 
+### `diagram_core/src/render/shadow.rs`
+
+Source: [`lib/diagram_core/src/render/shadow.rs`](../lib/diagram_core/src/render/shadow.rs)
+
+```text
+shadow -- (JD22, FM-04) where a shape's shadow lies and how soft it is
+
+  Shadow { kind, offset, scale, angle, blur }   a shadow as the cells give it: simple (1),
+                                  oblique (2), inner (3, drawn as a simple one); the offset
+                                  and the blur in paper inches, the angle in radians
+  PageShadow::default()            the page's default shadow (Page Properties: ShdwOffsetX/Y,
+                                  ShdwType, ShdwObliqueAngle, ShdwScaleFactor) when the page
+                                  names none: simple, 1/8 inch right and down
+  shadow.place(pin, hull) -> Xform  the shape's drawing (paper inches) to its shadow's place
+
+Visio's cells (Fill Format section; Page Properties for the page's default):
+  ShapeShdwType       0 the page's default (ShdwType of the page: 1 simple, 2 oblique,
+                      3 inner), 1 simple, 2 oblique.  With 0 the page's offset, scale and
+                      angle count, the shape's own are passed over (the cells' remarks:
+                      "the shadow type described in this cell is used whenever
+                      ShapeShdwType is set to Page Default")
+  ShapeShdwOffsetX/Y  the offset (page units: paper inches)
+  ShapeShdwScaleFactor  the magnification: of a simple shadow around the shadowed pin (the
+                      shape's pin plus the offset); of an oblique one along the oblique
+                      direction
+  ShapeShdwObliqueAngle the oblique direction: 0 straight up, clockwise
+  ShapeShdwBlur       the blur's size in points (0 .. 100 pt; the value is in inches); the
+                      page's default shadow (type 0) has a hard edge in Visio 16 whatever it says.
+                      Drawn as a Gaussian blur whose standard deviation is half the size
+                      (as CSS takes a blur radius; assumed, Visio's own falloff is to be
+                      compared in the Visio check)
+
+An oblique shadow (assumed, to be compared in the Visio check): the shape cast onto a plane
+standing upright behind it from its lowest point: a point h above the shape's lowest point
+goes to h * scale along the oblique direction from there, then the offset.  The inner
+shadow of the page's ShdwType 3 has no shape cell; it is drawn as a simple shadow (Note::
+SimpleShadow).
+```
+
+- **`struct Shadow`**
+  a shadow's geometry and softness
+  - `kind: u32` -- 1 simple, 2 oblique, 3 inner (drawn as simple)
+  - `offset: [f64; 2]` -- paper inches, y up
+  - `scale: f64` -- the magnification (1: as large as the shape)
+  - `angle: f64` -- the oblique direction (radians, 0 straight up, clockwise)
+  - `blur: f64` -- the blur's size (paper inches; 0: a hard edge)
+
+- **`struct PageShadow`**
+  the page's default shadow
+  - `offset: [f64; 2]`
+  - `kind: u32` -- ShdwType: 1 simple, 2 oblique, 3 inner (0 and others: simple)
+  - `scale: f64`
+  - `angle: f64`
+
+**`impl Shadow`**
+
+- **`fn place(&self, pin: [f64; 2], hull: [f64; 4]) -> Xform`**
+  the shape's drawing (paper inches) to its shadow: `pin` the shape's pin on the paper,
+  `hull` the box of what casts the shadow
+- **`fn reach(&self) -> f64`**
+  how far the blur reaches past the shadow's edge (three standard deviations)
+
 ### `diagram_core/src/render/style.rs`
 
 Source: [`lib/diagram_core/src/render/style.rs`](../lib/diagram_core/src/render/style.rs)
@@ -65963,9 +67298,11 @@ wrapping, alignment, the text block's transform and margins
                                   through diagram_view's Metrics)
 
 The text comes as the file keeps it (Text: characters between cp, pp, tp and fld marks,
-JD3): a cp mark selects the Character row for what follows, a pp mark the Paragraph row; a
+JD3): a cp mark selects the Character row for what follows, a pp mark the Paragraph row, a
+tp mark (JD22) the Tabs row (a paragraph takes the row in force where it starts; none: row 0); a
 field Visio wrote with its text inside shows that text, one without text inside (a field of
-JFDiagrammer) its Field row's value in its format (field.rs); LF ends a paragraph,
+JFDiagrammer) its Field row's value in its format (field.rs; (JD22) a page field of a
+background page's shape shows the foreground page it is drawn under); LF ends a paragraph,
 U+2028 breaks a line inside one, the last LF of a text is Visio's end mark and makes no empty
 paragraph.  Character cells: Font, Size, Color, ColorTrans, Style (1 bold, 2 italic,
 4 underline, 8 small caps), Case (1 all caps, 2 initial caps), Pos (1 superscript,
@@ -65977,6 +67314,19 @@ VerticalAlign (0 top, 1 middle, 2 bottom), TextBkgnd (0 none, else a colour; a n
 colour index plus one), TextDirection (1: vertical), DefaultTabStop.  Lines wrap at spaces
 (a word wider than the line at characters); text that does not fit overflows the block
 the way VerticalAlign says.
+
+(JD22, SS-08, TX-10) Tab stops: a Tabs row holds pairs of cells Position<n> and
+Alignment<n> ([MS-VSDX] 2.2.8.3: "Position#" and "Alignment#"; read whatever n, in the
+order of n; Visio 16 counts from 0: it takes a row that starts at 1 for one with a stop at 0
+before it).  Position counts from the block's inner edge, inside its left margin, in page
+units (Visio 16's drawing to 0.01 mm; [MS-VSDX] 2.4.4.262 says the edge of the text block),
+Alignment 0 left, 1 centre, 2 right, 3 decimal (on the place's decimal sign, doc.fields), 4
+comma (on ',').  A tab goes to the first stop past the pen: a left stop starts the text after the
+tab there, a centre stop centres it there, a right stop ends it there, a decimal / comma stop
+puts its first one there (none: as a right stop); the text after the tab is what
+follows up to the next tab or the line's end.  Past the last stop the default stops
+(DefaultTabStop, 0.5 in) go on, also counted from there (assumed).  A run ends at a
+tab (the drawing side draws a run's text in one piece).
 ```
 
 - **`struct Face<'a>`**
@@ -66021,6 +67371,15 @@ the way VerticalAlign says.
   U+2028 breaks a line, lines wrap at `max_width` the way the layout wraps them (at spaces and
   after hyphens, a word wider than the line at characters), tabs go to stops 0.5 in apart;
   a line is 120 % of the size high (SpLine's default).  An empty text is one empty line.
+
+```rust
+/// (JD22) the most tab stops a Tabs row is read with ([MS-VSDX]: index up to 59)
+MAX_TABS: usize = 60
+```
+
+- **`fn tab_stops(doc: &crate::document::Document, sheet: SheetRef, tp: u32) -> Vec<(f64, u32)>`**
+  (JD22) the tab stops of Tabs row `tp` of a sheet: Position&lt;n> / Alignment&lt;n> pairs in the
+  order of n, then by position (rows and cells inherited as any other)
 
 ### `diagram_core/src/render/theme.rs`
 
@@ -66111,8 +67470,8 @@ plain line); the new shape takes the old one's place in the z-order and in its g
 container and list memberships, callouts and boundary edges (the Relationships of both sides);
 a container keeps its members; the text's Character/Paragraph/Tabs/Field rows come with the
 text; Text Transform does not move; a group's own styles move when they differ from its
-master's (or it has no master); comments (kept as a raw part, HL-04) and data links (JD18)
-stay with the old ID -- not yet carried over.
+master's (or it has no master).  (JD28) The comments (JD20; those on the old shape's subshapes
+too) and the bound data rows (JD18) are the new shape's: deleting the old one would take them.
 ```
 
 - **`struct Behavior`**
@@ -68505,8 +69864,8 @@ format follows the public specification [MS-VSDX]; no code of other implementati
                       a .vsdx, .vsdm, .vstx, .vstm, .vssx or .vssm file into a Document:
                       styles, the document sheet, colours and fonts, pages with shapes and
                       connects, masters, themes (raw), windows.xml, properties, media,
-                      comments (kept as parts), data connections and recordsets (JD18:
-                      doc.data, data.rs); unknown items in the Extras where they stood
+                      comments (JD20: doc.comments, comments.rs), data connections and
+                      recordsets (JD18: doc.data, data.rs); unknown items in the Extras where they stood
                       (DF-03); nothing recomputed or rerouted
   vsdx::write(&doc, &vsdx::WriteOptions::DEFAULT) -> Result<Vec<u8>, vsdx::WriteError>
                       the model as a file of any of the six formats, with everything it does
@@ -68532,11 +69891,19 @@ format follows the public specification [MS-VSDX]; no code of other implementati
                       .vtx template) into the same model: cells with formula and value,
                       sections, masters, pages, pictures as parts, fonts by name, document
                       properties, windows, the macro project; vdx::kind_of, vdx::sniff
+  header_footer::read(&doc) / write(tx, Some(&hf)) / expand(text, &fields)
+                      (JD22, PR-04) the headers and footers of printed sheets: the
+                      HeaderFooter element typed (texts with escape codes, margins, font,
+                      colour), unknown items kept, written as one undo step
   props::read(&doc) / props::write(&mut doc, &props)
                       (JD16) the document properties (docProps core, app and custom)
   windows::drawing_window(&doc) / set_drawing_window(&mut doc, &w)
                       (JD16) the drawing window of windows.xml: page, zoom, centre, what is
                       shown; vsdx::remove_macros takes a macro project out
+  comments::editable(&doc)
+                      (JD20) whether doc.comments may change (no comments part the reader
+                      did not understand is kept as bytes); vsdx::read and write carry the
+                      comments part ([MS-VSDX] comments.xml) as diagram_core::comments
   data::ado(&recordset) -> String
                       (JD18) a recordset's rows as an ADO persisted recordset (the recordset
                       parts of a .vsdx; Visio's DataAsXML format)
@@ -68621,6 +69988,45 @@ and shows the design NetLab, variant 1 (design::catalog).
   a new document of this kind with JFLib's own defaults (see the module comment); a stencil
   has no masters yet, a drawing and a template one empty page
 
+### `diagram_io/src/comments.rs`
+
+Source: [`lib/diagram_io/src/comments.rs`](../lib/diagram_io/src/comments.rs)
+
+```text
+comments -- (JD20) the comments part of a VSDX package and diagram_core's comments::Comments
+(DF-11, HL-04)
+
+  load(doc, limits)        after reading (vsdx::read): /visio/comments.xml becomes doc.comments
+                           and leaves doc.parts (its relationship from the main part stays in
+                           doc.rels, so it is written in its place again).  When the part is
+                           not understood it stays a part, kept as bytes and written back
+                           unchanged, and editable(doc) says no.
+  with_part(doc)           for writing (vsdx::write): a copy of the document with
+                           doc.comments as a part again (None when there are none: nothing to
+                           add); a new part hangs on the main part (pack.rs: Visio's own kinds)
+  editable(doc)            whether the document's comments can be changed: false while a
+                           comments part the reader did not understand is kept as bytes
+
+The part ([MS-VSDX] 2.3.4.2.x; content type application/vnd.ms-visio.comments+xml, named by the
+main part with …/visio/2010/relationships/comments):
+  Comments (ShowCommentTags) > AuthorList > AuthorEntry (Name, Initials, ResolutionID, ID),
+                               CommentList > CommentEntry (AuthorID, PageID, ShapeID, Date,
+                               EditDate, Done, CommentID, AutoCommentType) with the text
+As Visio 16 writes it (the check of 2026-12-02): ShowCommentTags, xmlns, xmlns:r, xml:space on the
+root; SMTP on an author (kept as an unknown attribute); times in UTC without a zone; the entries
+by CommentID, one such ID per page (two of them: the part is not understood, Visio drops the
+second one).
+Attributes the model does not name stay with their element; elements of the root the model
+does not know stay as their XML after the two lists.  Anything else unknown (an element in a
+list or in an entry) keeps the whole part as bytes.
+
+Everything is untrusted: the part is bounded by the ZIP limits, the XML by the reader's depth
+and attribute limits and `items` entries; nothing recurses.
+```
+
+- **`fn editable(doc: &Document) -> bool`**
+  whether the document's comments can be changed (no comments part is kept as bytes)
+
 ### `diagram_io/src/data.rs`
 
 Source: [`lib/diagram_io/src/data.rs`](../lib/diagram_io/src/data.rs)
@@ -68673,6 +70079,115 @@ are looked up in maps (no search through all of them for each one).
   a recordset's rows as an ADO persisted recordset (ADO classic XML): one AttributeType per
   column (c1, c2 ... with rs:name = the column's source name; types from DataType: string,
   float, boolean, dateTime, currency), rs:data with one z:row per row, empty values left out
+
+### `diagram_io/src/header_footer.rs`
+
+Source: [`lib/diagram_io/src/header_footer.rs`](../lib/diagram_io/src/header_footer.rs)
+
+```text
+header_footer -- (JD22, PR-04) the headers and footers of printed sheets: the HeaderFooter
+element of document.xml (VSDX) and of the VisioDocument element (.vdx), typed
+
+  HeaderFooter { header, footer, header_margin, footer_margin, color, font, ... }
+  HeaderFooter::parse(xml) -> Option<HeaderFooter>   the element as the model keeps it (an
+                                    item of doc.extras, the file's XML)
+  hf.to_xml() -> String             the element again: everything it did not know kept
+  read(&doc) -> Option<HeaderFooter>   the document's (None: it has none, or one that does
+                                    not parse)
+  write(tx, Some(&hf) | None)       the document's element replaced, added or removed, in the
+                                    caller's transaction (Transaction::set_doc_extras: one undo
+                                    step with the rest); unchanged values keep the element's
+                                    XML byte for byte
+  Fields { page, pages, page_name, file, extension, date_short, date_long, time }
+  expand(text, &fields) -> String   the escape codes replaced by what they stand for
+
+The element ([MS-VSDX] HeaderFooter_Type, Visio's XML reference): the attribute
+HeaderFooterColor ("#RRGGBB"), the children HeaderMargin and FooterMargin (the distance of the
+text from the paper's edge in inches, the unit it is shown in as Unit='MM'), HeaderLeft,
+HeaderCenter, HeaderRight, FooterLeft, FooterCenter, FooterRight (texts with escape codes) and
+HeaderFooterFont (a GDI LOGFONT: Height, Width, Escapement, Orientation, Weight, Italic,
+Underline, StrikeOut, CharSet, OutPrecision, ClipPrecision, Quality, PitchAndFamily,
+FaceName).  [MS-VSDX] calls it unused for its readers; desktop Visio prints it (Datei ›
+Drucken, Document.HeaderLeft ...).  The children are written in that order, every one of them,
+as Visio's .vdx files have them; unknown attributes and children stay where they were
+(attributes after the known ones, children after the known ones).
+
+The font's size: Height is lfHeight, negative for the character height in logical units of
+96 per inch (Annahme: -13 is Visio's default Arial at 10 pt); points = -Height * 72 / 96.
+Escape codes (Visio's documentation of Document.FooterLeft): &p the page number, &P the
+number of printed pages, &n the page's name, &f the file's name, &e its extension (&f&e the
+name with it), &d the date short, &D long, &t or &T the time, && an ampersand.  Any other
+code stays as written (Annahme).
+```
+
+```rust
+/// the default distance of the header and the footer from the paper's edge: a quarter inch
+/// (Visio's default, as its .vdx files show)
+DEFAULT_MARGIN: f64 = 0.25
+```
+
+- **`struct HfFont`**
+  the font of headers and footers (LOGFONT fields)
+  - `face: String` -- FaceName
+  - `height: i32` -- lfHeight: negative, the character height in 96ths of an inch
+  - `weight: i32` -- lfWeight: 400 regular, 700 bold
+  - `italic: bool`
+  - `underline: bool`
+  - `strike: bool`
+  - `other: Vec<(String, String)>` -- the other attributes in file order (Width, Escapement, Orientation, CharSet ...)
+
+**`impl HfFont`**
+
+- **`fn points(&self) -> f64`**
+  the size in points
+- **`fn set_points(&mut self, pt: f64)`**
+  the size given in points
+- **`fn bold(&self) -> bool`**
+  bold (Weight 600 and more)
+
+- **`struct HeaderFooter`**
+  a document's headers and footers
+  - `header: [String; 3]` -- left, centre, right
+  - `footer: [String; 3]`
+  - `header_margin: f64` -- the distance of the header and the footer from the paper's edge (inches)
+  - `footer_margin: f64`
+  - `header_unit: Option<String>` -- the unit the margins are shown in (their Unit attribute: "MM", "IN" ...)
+  - `footer_unit: Option<String>`
+  - `color: u32` -- 0xRRGGBB
+  - `font: HfFont`
+  - `attrs: Vec<(String, String)>` -- the element's other attributes, its other children (XML as written)
+  - `children: Vec<String>`
+
+**`impl HeaderFooter`**
+
+- **`fn parse(xml: &str) -> Option<HeaderFooter>`**
+  the element from its XML (None: not a HeaderFooter element, or broken)
+- **`fn to_xml(&self) -> String`**
+  the element as XML (Visio's order of the children, unknown items after the known ones)
+- **`fn is_empty(&self) -> bool`**
+  whether it prints anything
+
+- **`fn read(doc: &Document) -> Option<HeaderFooter>`**
+  the document's headers and footers (None: it has none, or its element does not parse)
+
+- **`fn write(tx: &mut Transaction, hf: Option<&HeaderFooter>) -> Result<(), EditError>`**
+  the document's element replaced by `hf` (None: removed), added where Visio has it (after
+  DocumentSheet and EventList, before PublishSettings) when there is none; an element whose
+  values do not change keeps its XML
+
+- **`struct Fields`**
+  what the escape codes stand for on one printed sheet
+  - `page: String` -- &p: the number of the printed sheet
+  - `pages: String` -- &P: how many sheets print
+  - `page_name: String` -- &n
+  - `file: String` -- &f: the file's name without its extension
+  - `extension: String` -- &e: the extension with its dot (".vsdx")
+  - `date_short: String` -- &d, &D: the date short and long; &t: the time
+  - `date_long: String`
+  - `time: String`
+
+- **`fn expand(text: &str, f: &Fields) -> String`**
+  the text with its escape codes replaced
 
 ### `diagram_io/src/props.rs`
 
@@ -68886,7 +70401,7 @@ How a stencil is built, in this order:
    formula engine computes every formula and its values are stored: a cell the engine keeps
    (unknown function, unknown section, cycle) or that comes out as an error is a build error
    naming the source line.  No stale value goes into the file.  (JD28) NOW() and the
-   document's dates read a fixed clock meanwhile (BUILD_CLOCK, 1 January 2000).  A master
+   document's dates read a fixed clock meanwhile (BUILD_CLOCK, 1 January 2026).  A master
    whose Width or Height is a formula gets its master page and pin from the computed size
    afterwards.
 4. Each master's icon is rendered from an instance on the stencil's page (stencil_icon.rs);
@@ -68908,6 +70423,8 @@ source's Tip of a control point is the VSDX cell Prompt, JD21).
 (JD15) Text fields: a [Field] section (Value, Format, Type ...; `Unit = mm` gives Value the unit
 the field shows) and "{fld N}" marks in a master's text (diagram_core::field::marked); a mark
 without its row is a build error.
+(JD22, JD28) NOW() and the document's dates in a field compute with the fixed date BUILD_CLOCK (a
+master keeps a value; the drawing's engine computes the field with its own clock).
 
 Sources are files of the repository, trusted but checked all the same: no panic on any input,
 counts bounded, no recursion.
@@ -68952,9 +70469,9 @@ FILE_PREFIX: &str = "jfd_"
 /// the categories of "Weitere Shapes" a stencil may name
 CATEGORIES: [&str; 9] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
-/// built: 1 January 2000, 00:00 (days since 30 December 1899), so that the same sources give the
+/// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)
-BUILD_CLOCK: f64 = 36_526.0
+BUILD_CLOCK: f64 = 46_023.0
 ```
 
 - **`fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result<Built, SourceError>`**
@@ -71813,8 +73330,8 @@ list; drawing it needs render2d (and through it the GPU layer), gfx and the imag
 which neither the model nor the file formats should pull in.  ui knows nothing of diagrams:
 the app connects a PageView to its canvas (ui.diagram's DgPaint, or a ui.gpu_view later).
 
-What render2d's scene cannot hold -- gradient fills and pictures -- is drawn by gfx between
-two of the scene's layers on the CPU path; a scene attached to a GPU (Scene::attach) shows
+What render2d's scene cannot hold -- gradient fills, pictures and (JD22, soft.rs) blurred
+shadows -- is drawn by gfx between two of the scene's layers on the CPU path; a scene attached to a GPU (Scene::attach) shows
 everything else.  Coordinates: paper inches, y up, the origin at the page's bottom left
 corner (render2d's camera has y up too).
 ```
@@ -71903,6 +73420,8 @@ pdf -- pages as a vector PDF through lib/pdf (EX-01), and drawings placed on she
   Sheets::new(fonts)                drawings on sheets of any size (printing: paper, margins,
                                     scale, tiles)
     sheets.add(doc, drawing, (w, h), place, clip, links) -> pdf::PageId
+    sheets.overlay(doc, id, drawing, place)   (JD22) another drawing over a sheet, unclipped
+                                   (print headers and footers)
     sheets.pdf() -> &mut pdf::Document   outlines, information, language
     sheets.finish() -> Result<bytes, pdf::Error>
 
@@ -71913,7 +73432,9 @@ lines through the page's origin (a pixel at 96 DPI wide) stroked inside the clip
 (lib/pdf's fill_hatch: tiling patterns showed seams in pdfium); lines with
 width (0: the thinnest line the device draws), dashes, caps, joins, miter limit 4; pictures
 clipped to the shape's box (JPEG passed through, PNG as pixels with alpha, metafiles as the
-screen's placeholder); texts per run in the face the screen uses (diagram_view's FontSet with
+screen's placeholder); (JD22) blurred shadows as pictures of their masks (soft.rs: 150 DPI,
+coarser for wide blurs) in the shadow's colour with the mask as alpha -- a raster image in
+the vector PDF, as PDF has no blur; texts per run in the face the screen uses (diagram_view's FontSet with
 its substitution), scaled horizontally so that the run is as wide as the layout measured it,
 Letterspace as added advance, a synthetic italic slanted like the screen's.  A font whose
 licence forbids embedding (or that lib/pdf refuses) is replaced by the set's face of its class.
@@ -71948,6 +73469,10 @@ Pages larger than PDF allows (200 inches a side) are scaled down to fit.
   sheet points (y up from the bottom left corner), `clip` (x0, y0, x1, y1 in sheet points)
   cuts it (None: the sheet); `targets` names the PDF pages of the pages links may go to;
   `with_links` writes the shapes' hyperlinks
+- **`fn overlay(&mut self, doc: &Document, page: PageId, d: &Drawing, place: Xform)`**
+  (JD22) a second drawing on a sheet added before, over what is there and not clipped
+  (print headers and footers in the margins): `place` maps its paper inches to the
+  sheet's points as in add
 - **`fn finish(self) -> Result<Vec<u8>, pdf::Error>`**
   the PDF's bytes
 
@@ -72030,7 +73555,9 @@ with width, dashes, caps and joins (a hairline stays one pixel: non-scaling-stro
 as <text> per run with its font family (and a generic family after it), size, weight, style,
 colour and the measured width as textLength (lengthAdjust spacingAndGlyphs, so a reader with
 another font keeps the layout), pictures as <image> with the file's own PNG / JPEG / GIF /
-BMP bytes (data: URI) cut at the shape's box, metafiles as the screen's placeholder.
+BMP bytes (data: URI) cut at the shape's box, metafiles as the screen's placeholder; (JD22)
+blurred shadows as their fill or line in a group with a feGaussianBlur filter (standard
+deviation blur / 2, the filter's region the item's box).
 ```
 
 - **`struct SvgOptions`**
@@ -72169,6 +73696,8 @@ page view, and Metrics, the formula engine's TextMetrics (TEXTWIDTH, TEXTHEIGHT;
                                    the set finds later count too); Engine::with_metrics(Rc::new(m))
   metrics.measure(text, font, size, max_width) -> (w, h)   inches, through
                                    render::measure_text: lines wrapped as a shape's text wraps
+  metrics.line(text, &face, size) -> (advance, ascent, descent)   (JD22) one line in a face
+                                   with bold and italic (an app's own texts: print headers)
 
 Both measure alike: a family resolves through FontSet::pick (its own face, else the face of
 its class), a substitute is stretched by the sample line's width factor (fonts.rs), the
@@ -72186,6 +73715,9 @@ faces resolved and the widths measured are kept (at most WIDTHS_MAX widths).
 
 - **`fn new(fonts: &FontSet) -> Metrics`**
   measuring with the fonts of `fonts` (a handle on the same set)
+- **`fn line(&self, text: &str, face: &Face, size: f64) -> (f64, f64, f64)`**
+  (JD22) one line in a face of its own: its advance and the face's ascent and descent,
+  inches at a font size of `size` inches (print headers and footers laid out by an app)
 - **`fn substitutions(&self) -> Vec<String>`**
   the families measured with a substitute so far
 
@@ -72208,6 +73740,8 @@ view -- a page of a diagram as a render2d scene plus what the scene cannot hold
   view.draw(dc, sf, r, &cam)       the page on the CPU into the rectangle r of a surface
                                    (render2d's CPU path; gradients and pictures in between)
   view.render(w, h) -> Surface     the page fitted into w x h pixels on its colour (XRGB)
+  PageView::from_drawing(&doc, drawing, &mut fonts)   (JD22) a display list made elsewhere
+                                   (an app's texts over a printed sheet), drawn the same way
   view.fit(size, margin_px) -> Camera   the camera showing the whole page
   view.drawing() / substitutions() / refused() / scene()
 
@@ -72216,8 +73750,11 @@ hatched fills, lines with dashes, caps and joins, texts) lies on layers of at mo
 LAYER_ITEMS items each; a gradient fill or a picture ends the run and is drawn by gfx between
 two layers (direct.rs).  On the CPU the layers between two such items are drawn in one go
 (render2d keeps the painter's order across layers) while the others are hidden, so the order
-holds; without such items every layer stays shown.  On a GPU (Scene::attach, the app's
-choice) the same scene shows everything but those items.
+holds; without such items every layer stays shown.  (JD22) A blurred shadow (gfx draws it
+too, soft.rs) stays in its run when it touches none of the run's items before it and is drawn
+before the run's pass, under them; one that does starts a run, and a pass, of its own.  Its
+mask is kept per zoom (panning by whole pixels reuses it).  On a GPU (Scene::attach, the
+app's choice) the same scene shows everything but those items.
 
 An update (JD7): render::rebuild replaces the items of the named top-level shapes, then the
 scene follows, the cheapest way that keeps the order: (1) each item keeps its kind and its
@@ -72245,6 +73782,9 @@ PIC_BUDGET: u64 = 1 << 26
 
 - **`fn new(doc: &Document, page: PageRef, fonts: &mut FontSet, opts: &Options) -> PageView`**
   the page as a scene without a device
+- **`fn from_drawing(doc: &Document, drawing: Drawing, fonts: &mut FontSet) -> PageView`**
+  (JD22) a view of a display list made elsewhere (an app's texts and lines over a sheet:
+  print headers and footers); its items name shapes of `doc` only for pictures
 - **`fn drawing(&self) -> &Drawing`**
 - **`fn scene(&mut self) -> &mut Scene`**
 - **`fn substitutions(&self) -> &[String]`**

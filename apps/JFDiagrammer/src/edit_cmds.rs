@@ -139,10 +139,16 @@ pub(crate) fn paste(app: &mut Diagrammer, ui: &mut Ui) {
 pub(crate) fn duplicate(app: &mut Diagrammer, ui: &mut Ui) {
     let keep = app.clip.take();
     let keep_off = app.clip_offset;
+    // (JD22 format) F4 copies the copy as far on as it lies from its original
+    let from = selected(app);
     copy(app, ui);
     paste(app, ui);
     app.clip = keep;
     app.clip_offset = keep_off;
+    let to = selected(app);
+    if to != from {
+        crate::format_more::note_copy(app, &from, &to);
+    }
 }
 
 /// Alles markieren

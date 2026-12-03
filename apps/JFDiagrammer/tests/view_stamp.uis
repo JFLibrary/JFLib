@@ -1,0 +1,38 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 view: the stamp tool (ZF-19) -- a master marked in the Shapes panel, Ctrl+Shift+S:
+# every click on the page drops one with its pin there (one undo step each), the tile stays marked;
+# Esc ends it, the pointer tool too (no further shape at the next click)
+click button:"Weitere Shapes"
+click "Allgemein"
+click "Standard-Shapes"
+click button:"Ellipse"
+expect button:"Ellipse" checked
+key ctrl+shift+s
+click 500,600
+click 650,600
+click 800,600
+expect button:"Ellipse" checked
+expect listitem:"Ellipse" exists
+expect listitem:"Ellipse.5" exists
+expect listitem:"Ellipse.6" exists
+# its pin at the click: the third one's middle
+expect listitem:"Ellipse.6" rect 764 575 76 50
+# one undo step per click
+key ctrl+z
+expect listitem:"Ellipse.6" missing
+expect listitem:"Ellipse.5" exists
+# Esc ends it: the tile is free again, a click on the page drops nothing
+key esc
+expect button:"Ellipse" unchecked
+click 900,600
+expect listitem:"Ellipse.6" missing
+# again, ended by the pointer tool
+click button:"Ellipse"
+key ctrl+shift+s
+click 900,500
+expect button:"Ellipse" checked
+cmd 4400
+expect button:"Ellipse" unchecked
+click 1000,500
+expect listitem:"Ellipse.7" exists
+expect listitem:"Ellipse.8" missing

@@ -1568,6 +1568,10 @@ pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: M
         // the photos out of the card while it is replaced (replace leaves subshapes behind)
         let pics = photos(tx.doc(), c);
         let pics = if pics.is_empty() { pics } else { crate::groups::remove_from_group(tx, eng, &pics)? };
+        // what JD20 and JD22 keep on a shape: alternative text, QuickInfo, reading order (the
+        // comments and bound rows come with replace)
+        let alt = crate::a11y::alt_text(tx.doc(), SheetRef::Shape(c));
+        let (tip, nav) = (crate::a11y::comment(tx.doc(), c), crate::navorder::value(tx.doc(), c));
         let new = crate::replace::replace(tx, eng, &[c], m, lang)?;
         let Some(&n) = new.first() else {
             if !pics.is_empty() {
@@ -1581,6 +1585,15 @@ pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: M
             }
             continue;
         };
+        if crate::a11y::alt_text(tx.doc(), SheetRef::Shape(n)) != alt {
+            crate::a11y::set_alt_text(tx, SheetRef::Shape(n), &alt.title, &alt.description)?;
+        }
+        if crate::a11y::comment(tx.doc(), n) != tip {
+            crate::a11y::set_comment(tx, n, &tip)?;
+        }
+        if let Some(v) = nav.filter(|v| crate::navorder::value(tx.doc(), n) != Some(*v)) {
+            crate::navorder::set_value(tx, n, v)?;
+        }
         for (name, v) in keep {
             if user_value(tx.doc(), n, name) != Some(v) {
                 let unit = match name {

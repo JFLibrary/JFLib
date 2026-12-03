@@ -12,6 +12,8 @@
 //   palette(app) -> Palette         the colour menu of the page's design (FM-08): white,
 //                                   black, light, dark, accents 1-6 with shades, the variant's
 //                                   colours, JFLib's fixed colours, the last used
+//   (JD22 format) set_on, restyle and inherit tell format_more what they wrote: Format
+//                                   wiederholen (F4) writes it again on another selection
 //   color_formula(pick)             what a pick writes: a design colour follows the design
 //                                   (THEMEVAL with MSOTINT for a shade), a fixed one does not
 //                                   (RGB); both inside THEMEGUARD, so that a design applied
@@ -150,6 +152,10 @@ pub(crate) fn set_on(app: &mut Diagrammer, ui: &mut Ui, label: &str, shapes: &[S
         Ok(())
     });
     ui.repass();
+    // (JD22 format) F4 repeats it
+    if r.is_ok() {
+        crate::format_more::note_format(app, crate::format_more::FormatAct::Set { label: String::from(label), changes: changes.to_vec() });
+    }
     r.is_ok()
 }
 
@@ -189,6 +195,10 @@ pub(crate) fn restyle(app: &mut Diagrammer, ui: &mut Ui, label: &str, clear: &[F
         Ok(())
     });
     ui.repass();
+    // (JD22 format) F4 repeats it
+    if r.is_ok() {
+        crate::format_more::note_format(app, crate::format_more::FormatAct::Restyle { label: String::from(label), clear: clear.to_vec(), changes: changes.to_vec() });
+    }
     r.is_ok()
 }
 
@@ -216,6 +226,10 @@ pub(crate) fn inherit(app: &mut Diagrammer, ui: &mut Ui, label: &str, cells: &[F
         Ok(())
     });
     ui.repass();
+    // (JD22 format) F4 repeats it
+    if r.is_ok() {
+        crate::format_more::note_format(app, crate::format_more::FormatAct::Inherit { label: String::from(label), cells: cells.to_vec() });
+    }
     r.is_ok()
 }
 
@@ -234,8 +248,10 @@ pub(crate) struct Palette {
 /// the design of the page shown (its theme part read for the menu)
 fn page_theme(app: &Diagrammer) -> Option<(ThemeInfo, u32)> {
     let o = app.opened.as_ref()?;
-    let (id, var) = apply::page_design(&o.doc, crate::design_gallery::page_shown(app)?)?;
-    let k = apply::find_part(&o.doc, id)?;
+    let page = crate::design_gallery::page_shown(app)?;
+    let (_, var) = apply::page_design(&o.doc, page)?;
+    // (JD22 designs) the part the page shows: a mix of designs has one of its own
+    let k = apply::page_part(&o.doc, page)?;
     Some((ThemeInfo::parse(&o.doc.themes.get(k)?.data)?, var))
 }
 

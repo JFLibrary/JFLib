@@ -8,6 +8,7 @@
 //                               and "Keine Ebene"), nach Formatvorlage (the document's styles);
 //                               OK selects every matching top-level shape that can be selected
 //   matches(doc, s, ...)        the rule per shape
+//   select_layers(app, ui, ..)  (JD22 panes) the same by layer from the pane Ebenen (LY-05)
 //
 // The kinds as Visio's Select by Type names them: groups (Type Group), pictures (Type Foreign:
 // bitmaps, metafiles, OLE objects), connectors (1-D shapes: dynamic connectors and lines),
@@ -184,8 +185,22 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
 
 // select the matching top-level shapes the canvas lets select
 fn select(app: &mut Diagrammer, ui: &mut Ui) {
+    let st = core::mem::take(&mut app.select);
+    select_with(app, ui, &st);
+    app.select = st;
+}
+
+/// (JD22 panes) Nach Ebene auswählen from the pane Ebenen (LY-05): the shapes on these layers of
+/// the page shown, with `none_layer` those on no layer too
+pub(crate) fn select_layers(app: &mut Diagrammer, ui: &mut Ui, layers: &[u32], none_layer: bool) {
+    let st = SelectState { mode: 1, layers: layers.iter().map(|&ix| (ix, String::new(), 1)).collect(), none_layer: none_layer as i32, page: app.model.page, ..SelectState::default() };
+    select_with(app, ui, &st);
+}
+
+// the shapes matching `st` selected
+fn select_with(app: &mut Diagrammer, ui: &mut Ui, st: &SelectState) {
     let (Some(o), Some(page)) = (app.opened.as_ref(), app.model.page) else { return };
-    if app.select.page != Some(page) {
+    if st.page != Some(page) {
         return;
     }
     let doc = &o.doc;
@@ -196,12 +211,12 @@ fn select(app: &mut Diagrammer, ui: &mut Ui) {
         .filter(|s| s.parent == 0 && s.flags & SEF_NOSELECT == 0)
         .filter(|s| {
             let r = shape_of(page, s.key);
-            r.owner == Owner::Page(page) && matches(doc, r, &app.select)
+            r.owner == Owner::Page(page) && matches(doc, r, st)
         })
         .map(|s| s.key)
         .collect();
     // (JD15) the guides shown, by kind only (edit_canvas.rs keeps a selected guide selectable)
-    if app.select.mode == 0 && app.select.kinds[K_GUIDES] != 0 && app.view_guides {
+    if st.mode == 0 && st.kinds[K_GUIDES] != 0 && app.view_guides {
         let guides: Vec<u64> = app.model.guides.iter().map(|g| g.key).filter(|k| !keys.contains(k)).collect();
         keys.extend(guides);
     }
