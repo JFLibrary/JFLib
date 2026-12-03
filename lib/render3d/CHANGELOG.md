@@ -10,6 +10,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
+
+### Fixed
+
+- Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - Removing meshes, materials and textures (G7f): `Renderer::remove_mesh`, `remove_material`, `remove_texture`; their places, vertex and index ranges and texture layers are used again, the ids of removed ones stay invalid (ids carry a generation in their high 8 bits; a renderer that removes nothing numbers 0, 1, 2 as before); refused while a scene's instances, a material or another mesh's detail levels use them, and a scene prepared before a removal does not record; `mesh_count`, `material_count`, `pool_use`. docs/RENDER3D.md section Entfernen
 - Double-sided materials and glTF's BLEND (G7f): `MaterialDesc` (`#[non_exhaustive]`: `blend`, `double_sided`) with `Renderer::add_material_desc`, `set_material_desc`, `double_sided`; `AlphaClass::Blend`. Double-sided lists are drawn without culling, back faces lit with the shading normal turned round (`Scene::list_kinds`, `ListKind`); blended instances go into one list per frame, sorted back to front per instance on the GPU (sort.wgsl) and drawn by one indirect draw after the rest with premultiplied alpha, the depth tested and not written, without shadows and outside the occlusion test's pyramid (`Scene::blend_buffer`, `blend_drawn`). `gltf::upload` draws BLEND and doubleSided as the file says. docs/RENDER3D.md sections Doppelseitige Materialien, Durchsichtiges
 - An orthographic camera (G7f part 2): `Camera::ortho` (`Some(h)`: the view h high) and `Camera::ortho_at`; culling, the occlusion test, detail levels (by size alone), blended instances (by depth) and the sun's cascades (the view's box split uniformly) work for it. docs/RENDER3D.md section Orthografische Kamera
@@ -18,7 +28,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The viewmodel (G7f part 2): `Scene::set_viewmodel` (`Viewmodel { fov_y, near, far }`) and `Scene::add_viewmodel`: instances in the camera's space drawn with their own lens in front of the world (the world's depth takes 0 to 0.5, the viewmodel's 0.5 to 1), lit by the scene's sun, shadows, lights and environment; lists apart from the world's, no shadows cast. docs/RENDER3D.md section Waffe vor der Kamera
 - Particles (G7f part 2): `Scene::set_particles`, `add_emitter` (`Emitter`: seed, additive or alpha, discs or streaks, life, speed, cone, size and colour over life, gravity, drag, the viewmodel's space), `emit`, `set_time`, `clear_particles`: born on the CPU from the emitter's seed (the same on every device), moved in closed form in a compute shader, sorted back to front on the GPU, one indirect draw; no read-back. docs/RENDER3D.md section Partikel
 - Renderer::has_material
-- `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
 
 ### Changed
 
@@ -32,7 +41,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - A scene whose draw records grew without its list_first (once detail levels had made that grow first) drew nothing: the culling counted into the old records
 - `FrameStats::visible` and `late` of a scene without blended instances added what the read-back's place of the blended draw happened to hold (G7f part 1; on llvmpipe garbage, elsewhere usually 0): it is cleared now
 - Particles: the places of records older than the longest life (particles::LIFE_MAX, 4000 s) are zeroed before their age in 32-bit microseconds wraps (4295 s): a lasting emitter keeps the clock's epoch, and records the ring never overwrote woke 71.6 min after their birth for their life again (10 alive instead of 4 in render3dtest's particles check).
-- Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 
 ## [0.2.1] - 2026-11-16
 
@@ -75,6 +83,7 @@ First release on crates.io.
 - The same WGSL on Vulkan, Metal and WebGPU (`CULL_WGSL`, `DRAW_WGSL` and the others, compiled
   ahead as `*_SPV`); `FrameStats`, `UploadInfo` and `ListInfo` for measuring.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

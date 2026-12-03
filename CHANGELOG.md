@@ -20,6 +20,18 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Added
 
+- **render3d:** `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
+- **Tests:** render3dtest `--test blend`: each block of a frame against the CPU (0 to 70 000 blended instances in view, meshes of 6 to 298 374 indices) and their image against the ray caster; `--bench-blend`: a third scene of plates, cubes and balls
+
+### Fixed
+
+- **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
+- **Tests:** tools/setup_check.py: the stand-in programs are valid PE files; Windows 11 saves no shortcut to an .exe that begins with MZ and has no PE header, so five checks failed there (the setup itself was right)
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - (JD21) jflib-diagram-core: `groups` (Visio's group behaviour: SelectMode, drops into groups, Zu Gruppe
   hinzufügen / Aus Gruppe entfernen, the ungroup warning), `replace` (Shape ändern), `instance::detach`,
   `structure::edge` (boundary members of containers); jflib-ui: `SEF_UP` for "members first" groups
@@ -454,6 +466,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **netio:** `Url::parse` checks the host: a name of letters, digits and - . _ ~ (an IDN as its A-label), a dotted IPv4 address, or an IPv6 literal in brackets (with a zone as RFC 6874 writes it). A name that ends in a number must be a dotted IPv4 address, so "0x7f.1", "2130706433" and "127.1", which resolvers in the manner of inet_aton read as 127.0.0.1, are refused. Bytes beyond ASCII and " < > ` { } in the target are percent-encoded, "host:" is the default port, port 0 is refused
 - **netio:** The HTTP client offers gzip and br and decodes them by default (`Client::decode`); `Session` takes its client's proxy, cookies and decoding; headers whose name is not a token or whose value holds a control character (NUL among them; a tab is fine) are not written. netio depends on jflib-compress and jflib-netpkt; a Proxy-Authorization header of the caller's goes to a proxy only, never to the server. `http::Reader::set_deadline`: a read waits for bytes only until the deadline, not the stream's whole timeout (the server's limit for a request head too). `tls`: a read with a timeout waits for the next bytes only as long as that timeout has left, and gives the stream below that much as its read timeout (a stream whose `wait_readable` does not wait), so a record that comes in pieces no longer stretches it
 - **netpkt:** cookies: a Domain attribute that is a public suffix by the list ("co.uk", "github.io") makes a host-only cookie when it is the host's own name and is refused otherwise (6265bis 5.6); `site_of` is the registrable domain by the list instead of the last two labels. The crate's licence is "(MIT OR Apache-2.0) AND MPL-2.0" for the list's table
+- **jflib:** 0.2.2 has incompatible changes although its number does not say so (docs/VERSIONING.md would ask for 0.3.0): `netio::tls::Identity::key` is an `x509::PrivateKey` and `netio::tls::keysched` takes the hash; `netio::roots::verify_system` and `plat::certs::verify_tls_server` take more arguments and answer `Refused`; `netpkt::x509` is the crate `jflib-x509` (`CertSpec` is `CertBuilder`, `Cert::key` a `PubKey`, `Cert::fingerprint` a text); `netpkt::dns::RData` is `#[non_exhaustive]`; the tables of `img_core::inflate` are gone; `plat::gpu_thread_spawn` takes a boxed closure. `jflib = "=0.2.1"` stays on the release before
 
 ### Deprecated
 

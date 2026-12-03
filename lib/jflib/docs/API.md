@@ -15972,7 +15972,7 @@ Source: [`lib/img_core/checksum.rs`](../lib/img_core/checksum.rs)
 ```text
 checksum -- CRC-32 (zlib / PNG polynomial) and Adler-32
 
-Both live in jflib-compress since 0.3 (compress::crc32, compress::adler32); img_core keeps
+Both live in jflib-compress since 0.2.2 (compress::crc32, compress::adler32); img_core keeps
 the names of before.
 
   crc32(crc, data) -> u32        start with crc = 0 (like zlib's crc32())
@@ -15988,7 +15988,7 @@ Source: [`lib/img_core/deflate.rs`](../lib/img_core/deflate.rs)
 ```text
 deflate -- DEFLATE (RFC 1951) / zlib (RFC 1950) compression with img_core's error codes
 
-The encoder lives in jflib-compress since 0.3 (compress::deflate, compress::zlib); these are
+The encoder lives in jflib-compress since 0.2.2 (compress::deflate, compress::zlib); these are
 the calls of before, with the same bytes.  New code calls compress directly.
 
   zlib_deflate(src, level) -> Vec          zlib stream (level 0..9, < 0 = 6, > 9 = 9)
@@ -16150,7 +16150,7 @@ Source: [`lib/img_core/gzip.rs`](../lib/img_core/gzip.rs)
 ```text
 gzip -- gzip (RFC 1952) members with img_core's error codes
 
-gzip lives in jflib-compress since 0.3 (compress::gzip); these are the calls of before, with
+gzip lives in jflib-compress since 0.2.2 (compress::gzip); these are the calls of before, with
 the same bytes and codes.  New code calls compress directly.
 
   gzip_decode(src, dst) -> Ok((bytes, consumed)) / Err(ERR_*)   ONE member; consumed =
@@ -16455,7 +16455,7 @@ Source: [`lib/img_core/inflate.rs`](../lib/img_core/inflate.rs)
 ```text
 inflate -- DEFLATE (RFC 1951) and zlib (RFC 1950) decompression with img_core's error codes
 
-The decoder lives in jflib-compress since 0.3 (compress::deflate, compress::zlib); these are
+The decoder lives in jflib-compress since 0.2.2 (compress::deflate, compress::zlib); these are
 the calls of before, for the codecs and for code written against them.  New code calls
 compress directly.
 
@@ -41027,7 +41027,7 @@ job as a one-page PDF  [src/plat/print.s, src/img/pdfwrite.s; docs/modules/PRINT
        jfgui_PRINT_PRINTER; elsewhere our PDF into FILE); else ERR_UNSUPPORTED
 
 Deviation (plat-shared): plat must not depend on the image crates, so pdfwrite.s is ported
-here.  The one thing it took from img -- zlib_deflate -- is compress::zlib since 0.3, the
+here.  The one thing it took from img -- zlib_deflate -- is compress::zlib since 0.2.2, the
 same encoder, so the PDF is byte-identical to the assembly's.  set_print_deflate, the hook
 of before, still replaces it (deprecated).  The source is a PrintSrc (rows of B, G, R, A
 bytes; the gfx::Surface fields) instead of a SURFACE pointer.
@@ -41177,7 +41177,7 @@ PRW_OPAQUE: u32 = 8  // alpha ignored (XRGB)
 - **`fn set_print_deflate(f: Option<DeflateFn>)`**
   another compressor of the PDF streams (None: compress::zlib, the default).  Not needed any
   more: without a hook the streams are compressed with compress::zlib, the encoder the hook
-  was set to until 0.2.
+  was set to until 0.2.1.
 
 - **`fn pdf_write_image(src: &PrintSrc, opt: &PdfOpt) -> Result<Vec<u8>, i32>`**
   one image on one PDF 1.4 page: objects 1 Catalog, 2 Pages, 3 Page, 4 Contents, 5 Image

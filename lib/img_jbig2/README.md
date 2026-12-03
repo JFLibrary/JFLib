@@ -64,10 +64,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_jbig2`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-This crate is new and not part of 0.2.1: it comes with the next release. The
-[changelog](https://docs.rs/crate/jflib-img-jbig2/latest/source/CHANGELOG.md) will say so.
+The crate is new: a JBIG2 decoder written from ITU-T T.88, for PDF's embedded form and for JBIG2
+files. Everything is in the
+[changelog](https://docs.rs/crate/jflib-img-jbig2/latest/source/CHANGELOG.md).
 
 ## Documentation
 

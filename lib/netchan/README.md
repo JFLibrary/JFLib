@@ -123,10 +123,12 @@ version and are released together. Its sockets go through the platform layer, so
 of an app's `PERMISSIONS` file apply (`net.connect` for the server's address, `net.listen` for a
 server's sockets; in the browser `net.connect` on the WebSocket URL's host and port).
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-This crate is new and not part of 0.2.1: it comes with a later release (G7d of JFLib's game engine
-plan). The [changelog](https://docs.rs/crate/jflib-netchan/latest/source/CHANGELOG.md) will say so.
+The crate is new: message channels for games over UDP and over a WebSocket, with a reliable, ordered
+channel beside the packets. The UDP channel is encrypted and authenticated. The crate grows with the
+game engine, so later 0.x releases may change its API. Everything is in the
+[changelog](https://docs.rs/crate/jflib-netchan/latest/source/CHANGELOG.md).
 
 ## Documentation
 

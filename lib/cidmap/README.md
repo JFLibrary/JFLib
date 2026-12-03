@@ -59,10 +59,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::cidmap`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-This crate is new and not part of 0.2.1: it comes with the next release. The
-[changelog](https://docs.rs/crate/jflib-cidmap/latest/source/CHANGELOG.md) will say so.
+The crate is new: the 59 predefined CMaps of ISO 32000-1 for Adobe-GB1, -CNS1, -Japan1 and -Korea1,
+with which `jflib-pdf` reads and draws East Asian text. Everything is in the
+[changelog](https://docs.rs/crate/jflib-cidmap/latest/source/CHANGELOG.md).
 
 ## Documentation
 

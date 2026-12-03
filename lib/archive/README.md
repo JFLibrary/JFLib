@@ -66,11 +66,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::archive`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-archive/latest/source/CHANGELOG.md) says the
-same.
+Archives are written with DEFLATE (`write_with`), ZIP64 is read, `Limits::ratio` refuses ZIP bombs,
+`opc` reads and writes the packages DOCX and VSDX are built on, and `cfb` reads compound files. The
+checks for duplicate names and overlapping records are no longer quadratic. Everything is in the
+[changelog](https://docs.rs/crate/jflib-archive/latest/source/CHANGELOG.md).
 
 ## Documentation
 

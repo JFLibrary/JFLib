@@ -50,10 +50,9 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_jpeg`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-One fix: the scans of an image go over at most 64 times its blocks, so a small file with thousands
-of empty scans no longer keeps the decoder busy for minutes. Everything is in the
+`JDF_RAW_CMYK` gives a 4-component JPEG's samples as stored. Everything is in the
 [changelog](https://docs.rs/crate/jflib-img-jpeg/latest/source/CHANGELOG.md).
 
 ## Documentation

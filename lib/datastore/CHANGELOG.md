@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - Secondary indexes (lib/datastore/index.rs): Store::add_index(coll, name, Index) builds one from the records and every commit keeps it up to date; Index::field("owner.id") takes the value at a path of members (an array there gives a key for each element), Index::by(|id, value| keys) computes them, .unique() refuses every transaction that would give two records one key before anything is written, and an index over records that already share one (StoreError::Conflict). Key (Bool < Int < Str; Key::of: strings, booleans and integral numbers, exactly), find, find_one, range (any RangeBounds of keys, Order::Asc or Desc, a limit) and count_key read through them, drop_index and index_names manage them; an index that was not added is StoreError::NoIndex. Indexes are not stored: they are added after each open
@@ -36,7 +38,8 @@ No changes in this crate. It was released with the others because all of JFLib's
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

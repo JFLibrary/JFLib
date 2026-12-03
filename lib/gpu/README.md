@@ -129,12 +129,12 @@ version and are released together. To show a scene of your own inside a window b
 [`jflib-ui`](https://crates.io/crates/jflib-ui) has `ui.gpu_view`, which hands your content the
 UI's own device.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Metal runs on Intel Macs (`x86_64-apple-darwin`). There an Intel or AMD GPU reports subgroup sizes
-from 8 to 64 and `Device::create_compute_pipeline_sized` takes only 0; built and run under Rosetta
-2, not yet checked on such a GPU. On Linux the build script picks the build against glibc itself, so
-`cargo run` needs no flags. Everything is in the
+Vulkan needs less memory for uploads and empty blocks, and a buffer dropped while another thread
+submits is destroyed only afterwards. A render pass without a draw keeps its clear colour on Intel's
+Windows driver, the browser's `write_texture` checks the data behind the offset, and Metal keeps the
+contents of `Bindless` tables alive and counts its frames for each swapchain. Everything is in the
 [changelog](https://docs.rs/crate/jflib-gpu/latest/source/CHANGELOG.md).
 
 ## Documentation

@@ -45,11 +45,12 @@ ui.set_style("netlab");
 the person installing it choose. Of this crate `jflib` promises only `STYLE`. All of JFLib's
 crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-style-netlab/latest/source/CHANGELOG.md) says
-the same.
+The style's name and description come in English, French, Spanish, Italian, Dutch, Polish, Arabic
+and Hebrew too, for the pages of the setup. The style draws ribbons as a band in the panel colour.
+Everything is in the
+[changelog](https://docs.rs/crate/jflib-style-netlab/latest/source/CHANGELOG.md).
 
 ## Documentation
 

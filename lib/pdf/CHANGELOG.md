@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - The crate: a vector PDF writer (decision V5 of
@@ -66,7 +68,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Drawing a hostile page takes bounded time and memory: the bytes of content streams, forms, CharProcs, patterns and font programs count as operators each time they are read or decoded, and so does every glyph shown, an invisible one too; a CharProc, a pattern (by reference and the matrix of its space) and a font program (by its stream; a substitute by its file, whatever name found it) are decoded once and shared, within byte limits (4096 fonts on one FontFile2 held 4096 copies of it; each `scn` parsed the pattern and drew its tile again, so ordinary pages ran out of work); soft masks and clips that are no rectangle count their pixels as work and what they hold as memory (at most 64 bytes for each pixel of the page; 256 masks on each of 12 levels were tens of GB)
 - Drawing: functions are parsed once for each reference, with 4 million samples and 4096 functions together, and one call does at most 10 000 steps through all of them (a stitching function named one sampled function 1024 times; arrays of arrays of programs ran 1024 programs for each pixel); Type 1 subroutines are decrypted once (a long one called thousands of times was copied and decrypted for each call); a mesh shading is no longer copied for each `sh`, each of its triangles counts as work, a width of 0 bits is refused; an image counts its pixels when it is loaded, a JPEG's own size counts against max_pixels, the decoded images of a page are kept within 256 MB and shrinking one takes half the memory; a glyph larger than 4096 pixels or far from its origin is filled as a path (it was not drawn, and the rasterizer of the glyph cache grew to its width, 512 MB for a glyph of 2 million pixels)
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 
 ### Changed
 

@@ -52,13 +52,12 @@ running, and `rt::panic_take()` tells what it said. The guide explains it under
 Windows (x86-64 and ARM64), Linux (x86-64 and ARM64), macOS and iOS on Apple silicon, Android,
 and the browser (wasm32).
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Intel Macs (`x86_64-apple-darwin`): `cpu` detects the processor by CPUID and `x87` computes on the
-x87 unit, as on Windows and Linux; under Rosetta 2 the decimal conversions give the same bits as on
-Windows. `cargo test --lib` builds the unit tests of a library crate with std and `rt::main!`. On
-Linux the build script picks the build against glibc itself, so `cargo run` needs no flags.
-Everything is in the [changelog](https://docs.rs/crate/jflib-rt/latest/source/CHANGELOG.md).
+`rt::kernel` and `rt::os` are there on Android, with more system calls; `outline_lse` tells how
+atomics on Linux ARM64 run, and `fx::sqrt_portable` is the one correctly rounded portable square
+root. `pow(1.0, y)` is 1 for every finite y. Everything is in the
+[changelog](https://docs.rs/crate/jflib-rt/latest/source/CHANGELOG.md).
 
 ## Documentation
 
