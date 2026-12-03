@@ -1528,3 +1528,171 @@ fn script_families(lang: Option<&str>) -> Vec<&'static str> {
     v.extend_from_slice(&["Noto Sans", "DejaVu Sans", "Arial Unicode MS", "Segoe UI"]);
     v
 }
+
+// ---------------------------------------------------------------------- signature fields (sign/)
+
+/// the widget of a signature field that shows: the page (from 0), the rectangle in its space,
+/// the text drawn in it
+pub(crate) struct SigLook {
+    pub page: usize,
+    pub rect: [f64; 4],
+    pub text: String,
+}
+
+impl Update<'_> {
+    /// field `name` gets the signature dictionary `sig`: the empty signature field of that name,
+    /// or a new one (a widget of no size on the first page, or `look`'s); `lock` becomes its
+    /// /Lock (FieldMDP); the AcroForm (made when there is none) gets /SigFlags 3
+    pub(crate) fn sig_field(&mut self, name: &str, sig: Ref, look: Option<&SigLook>, lock: Option<Dict>) -> Result<(), Error> {
+        let found = self.walk().into_iter().find(|f| f.name == name);
+        let form_loc = match self.acroform() {
+            Some((l, _)) => l,
+            None => {
+                let mut d = Dict::new();
+                d.insert("Fields", Object::Array(Vec::new()));
+                let r = self.add(Object::Dict(d))?;
+                let root = self.root()?;
+                let mut cat = self.dict(&Object::Ref(root));
+                cat.insert("AcroForm", Object::Ref(r));
+                self.set(root, Object::Dict(cat))?;
+                Loc::of(r)
+            }
+        };
+        match found {
+            Some(f) => {
+                if f.kind != Kind::Sig {
+                    return Err(Error::Invalid("a field of that name that is no signature field"));
+                }
+                if !self.resolve(&f.v).is_null() {
+                    return Err(Error::Invalid("a signature field that is signed already"));
+                }
+                let mut d = self.dict_at(&f.loc);
+                d.insert("V", Object::Ref(sig));
+                // a lock is an indirect object (ISO 32000-1, Table 232)
+                if let Some(l) = lock {
+                    d.insert("Lock", Object::Ref(self.add(Object::Dict(l))?));
+                }
+                // an appearance for each widget with a size
+                let mut widgets = Vec::new();
+                if let Some(look) = look {
+                    for (loc, wd) in &f.widgets {
+                        let r = self.rect_of(wd);
+                        let (w, h) = ((r[2] - r[0]).abs(), (r[3] - r[1]).abs());
+                        if w < 1.0 || h < 1.0 {
+                            continue;
+                        }
+                        let ap = self.sig_ap(w, h, &look.text)?;
+                        let mut aps = Dict::new();
+                        aps.insert("N", Object::Ref(ap));
+                        widgets.push((loc.clone(), aps));
+                    }
+                }
+                // the field first: a widget directly in its /Kids is stored into it after
+                let mut stores = Vec::new();
+                for (loc, aps) in widgets {
+                    if loc == f.loc {
+                        d.insert("AP", Object::Dict(aps));
+                    } else {
+                        let mut wd = self.dict_at(&loc);
+                        wd.insert("AP", Object::Dict(aps));
+                        stores.push((loc, Object::Dict(wd)));
+                    }
+                }
+                stores.insert(0, (f.loc.clone(), Object::Dict(d)));
+                self.store_all(stores)?;
+            }
+            None => {
+                // a new field at the top of the form: its name is its partial name, which has no
+                // period (a field below others is made by the writer, or exists already)
+                if name.is_empty() || name.contains('.') {
+                    return Err(Error::Invalid("a new signature field's name empty or with a period (only an existing field may sit below others)"));
+                }
+                let page_no = look.map_or(0, |l| l.page);
+                let page = self.doc.pages().get(page_no).and_then(|p| p.obj).ok_or(Error::Invalid("a page the document does not have"))?;
+                let rect = look.map_or([0.0; 4], |l| l.rect);
+                let mut w = Dict::new();
+                w.insert("FT", Object::name("Sig"));
+                w.insert("T", text_obj(name));
+                w.insert("Type", Object::name("Annot"));
+                w.insert("Subtype", Object::name("Widget"));
+                w.insert("Rect", nums(&rect));
+                // printed; one that does not show is locked too, as Acrobat makes them
+                w.insert("F", Object::Int(if look.is_some() { 4 } else { 132 }));
+                w.insert("P", Object::Ref(page));
+                w.insert("V", Object::Ref(sig));
+                if let Some(look) = look {
+                    let ap = self.sig_ap((rect[2] - rect[0]).abs().max(1.0), (rect[3] - rect[1]).abs().max(1.0), &look.text)?;
+                    let mut aps = Dict::new();
+                    aps.insert("N", Object::Ref(ap));
+                    w.insert("AP", Object::Dict(aps));
+                }
+                if let Some(l) = lock {
+                    w.insert("Lock", Object::Ref(self.add(Object::Dict(l))?));
+                }
+                let wr = self.add(Object::Dict(w))?;
+                self.push_to(&form_loc, "Fields", Object::Ref(wr))?;
+                self.push_to(&Loc::of(page), "Annots", Object::Ref(wr))?;
+            }
+        }
+        let mut form = self.dict_at(&form_loc);
+        form.insert("SigFlags", Object::Int(3));
+        self.store(&form_loc, Object::Dict(form))
+    }
+
+    /// a widget's /Rect (zeros when it has none)
+    fn rect_of(&self, wd: &Dict) -> [f64; 4] {
+        match self.resolve(wd.get("Rect").unwrap_or(&Object::Null)) {
+            Object::Array(a) if a.len() == 4 => {
+                let v: Vec<f64> = a.iter().map(|o| self.resolve(o).as_f64().unwrap_or(0.0)).collect();
+                [v[0], v[1], v[2], v[3]]
+            }
+            _ => [0.0; 4],
+        }
+    }
+
+    /// `v` added to the array under `key` of the dictionary at `loc` (none: a new one).  An
+    /// indirect array may be another dictionary's too (two pages' /Annots): this one gets a new
+    /// indirect array, the old stays as it is.  Error::Invalid when the key holds no array
+    fn push_to(&mut self, loc: &Loc, key: &str, v: Object) -> Result<(), Error> {
+        let mut d = self.dict_at(loc);
+        let entry = d.get(key).cloned();
+        let mut a = match entry.as_ref().map(|o| self.resolve(o)) {
+            None | Some(Object::Null) => Vec::new(),
+            Some(Object::Array(a)) => a,
+            Some(_) => return Err(Error::Invalid("an /Annots or /Fields that is no array")),
+        };
+        a.push(v);
+        let value = match entry {
+            Some(Object::Ref(_)) => Object::Ref(self.add(Object::Array(a))?),
+            _ => Object::Array(a),
+        };
+        d.insert(key, value);
+        self.store(loc, Object::Dict(d))
+    }
+
+    /// the appearance of a signature's widget: its text, several lines, in Helvetica or (for
+    /// what Helvetica lacks) the fallback fonts
+    fn sig_ap(&mut self, w: f64, h: f64, text: &str) -> Result<Ref, Error> {
+        let frame = Frame::new(w, h);
+        let da = appear::parse_da(b"/Helv 0 Tf 0 g");
+        let t = Text { value: text, q: 0, multiline: true, password: false, comb: None };
+        let mut fonts_res = Dict::new();
+        let ap = if text.chars().filter(|c| !matches!(c, '\n' | '\r')).all(|c| appear::helvetica(c).is_some()) {
+            fonts_res.insert("Helv", Object::Dict(standard_font(b"Helvetica")));
+            let map = appear::helvetica;
+            let mut face = Face::Simple { name: b"Helv", map: &map };
+            appear::text_field(&frame, &da, &mut face, &t)
+        } else {
+            let pick = self.fallbacks(text, "Helvetica")?;
+            let names: Vec<Vec<u8>> = (0..self.fallback_fonts.len()).map(|i| format!("JF{i}").into_bytes()).collect();
+            for &i in &pick {
+                fonts_res.insert_bytes(&names[i], Object::Ref(self.fallback_meta[i].1[0]));
+            }
+            let mut face = Face::Shaped { names: &names, fonts: &mut self.fallback_fonts, pick: &pick };
+            appear::text_field(&frame, &da, &mut face, &t)
+        };
+        let mut resources = Dict::new();
+        resources.insert("Font", Object::Dict(fonts_res));
+        self.add_form(&ap, resources)
+    }
+}

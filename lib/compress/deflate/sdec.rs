@@ -420,6 +420,22 @@ impl Decoder {
         self.stage.buf.clear();
         self.stage.bit0 = 0;
     }
+
+    /// whether the input so far ends between two blocks, nothing of a next one taken and all
+    /// output given back: where a sync flush (00 00 FF FF) leaves a stream, and where RFC 7692's
+    /// messages end
+    pub fn between_blocks(&self) -> bool {
+        self.core.phase == Phase::Head && self.stage.buf.is_empty() && !self.core.waiting()
+    }
+
+    /// after the last block (Status::End): a new stream whose back references may reach into
+    /// the output of the one before (its last 32 KiB stay the window; RFC 7692 7.2.3.4)
+    pub fn restart(&mut self) {
+        self.core.fin = false;
+        self.core.phase = Phase::Head;
+        self.stage.buf.clear();
+        self.stage.bit0 = 0;
+    }
 }
 
 impl Default for Decoder {

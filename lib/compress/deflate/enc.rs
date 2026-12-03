@@ -316,6 +316,7 @@ pub struct DeflateState {
     base: u64,   // global position of input byte 0
     limit: usize, // no block may end after this index
     ovf: bool,
+    max_dist: u32, // the farthest a match reaches (MAX_DIST; deflate::Encoder::with_window less)
 }
 
 impl DeflateState {
@@ -355,6 +356,7 @@ impl DeflateState {
             base: 0,
             limit: 0,
             ovf: false,
+            max_dist: MAX_DIST,
         })
     }
 
@@ -652,7 +654,7 @@ impl DeflateState {
     #[inline(never)]
     fn greedy_run(&mut self, src: &[u8], end: u64, z: &mut Lz) -> bool {
         let base = self.base;
-        let (chain, lazy, nice) = (self.chain, self.lazy, self.nice);
+        let (chain, lazy, nice, far) = (self.chain, self.lazy, self.nice, self.max_dist);
         let mut nsym = self.nsym;
         let mut bbytes = self.bbytes;
         let head = &mut *self.head;
@@ -692,7 +694,7 @@ impl DeflateState {
             head[h] = p as u32;
             prev[(p as u32 & WMASK) as usize] = cand;
             let maxl = (end - p).min(258) as usize;
-            let (l, d) = longest(prev, src, i, maxl, p as u32, cand, 2, chain, nice);
+            let (l, d) = longest(prev, src, i, maxl, p as u32, cand, 2, chain, nice, far);
             if d == 0 {
                 lit(syms, lfreq, &mut nsym, &mut bbytes, src[i]);
                 pre = next.map(|(h1, c1)| (h1, if h1 == h { p as u32 } else { c1 }));
@@ -731,7 +733,7 @@ impl DeflateState {
     #[inline(never)]
     fn lazy_run(&mut self, src: &[u8], end: u64, z: &mut Lz) -> bool {
         let base = self.base;
-        let (chain, lazy, nice, good) = (self.chain, self.lazy, self.nice, self.good);
+        let (chain, lazy, nice, good, far) = (self.chain, self.lazy, self.nice, self.good, self.max_dist);
         let mut nsym = self.nsym;
         let mut bbytes = self.bbytes;
         let head = &mut *self.head;
@@ -775,7 +777,7 @@ impl DeflateState {
                     budget >>= 2;
                 }
                 let maxl = (end - p).min(258) as usize;
-                let (l, d) = longest(prev, src, i, maxl, p as u32, cand, plen, budget, nice);
+                let (l, d) = longest(prev, src, i, maxl, p as u32, cand, plen, budget, nice, far);
                 if d != 0 && !(l == 3 && d > TOO_FAR) {
                     mlen = l;
                     mdist = d;
@@ -829,6 +831,7 @@ impl DeflateState {
         self.ovf = false;
         self.lfreq = [0; 288];
         self.dfreq = [0; 32];
+        self.max_dist = MAX_DIST;
         if self.out > self.limit {
             return Err(Error::Overflow);
         }
@@ -903,6 +906,12 @@ impl DeflateState {
         self.bitcnt = 0;
     }
 
+    /// matches reach at most 2^bits bytes back (8..=15; 15 is the format's 32 KiB): a decoder
+    /// with that window reads the stream (RFC 7692's max_window_bits, zlib's windowBits)
+    pub(super) fn set_window(&mut self, bits: u32) {
+        self.max_dist = 1 << bits.clamp(8, 15);
+    }
+
     pub(super) fn sync_mark(&mut self, o: &mut [u8]) -> usize {
         self.out = 0;
         self.stored(o, &[], false);
@@ -958,13 +967,17 @@ fn ins(head: &mut [u32; 32768], prev: &mut [u32; 32768], src: &[u8], i: usize, p
 }
 
 // .dc_lm: longest match at input byte cur (global position pp, maxl = min(bytes left, 258))
-// starting with candidate cand; best = length so far (>= 2), budget = chain depth -> (best
-// length, its distance or 0)
+// starting with candidate cand; best = length so far (>= 2), budget = chain depth, far = the
+// farthest distance (MAX_DIST or a smaller window; never more than cur) -> (best length, its
+// distance or 0)
 #[inline(always)]
 #[allow(clippy::too_many_arguments)]
-fn longest(prev: &[u32; 32768], src: &[u8], cur: usize, maxl: usize, pp: u32, mut cand: u32, mut best: u32, mut budget: u32, nice: u32) -> (u32, u32) {
+fn longest(prev: &[u32; 32768], src: &[u8], cur: usize, maxl: usize, pp: u32, mut cand: u32, mut best: u32, mut budget: u32, nice: u32, far: u32) -> (u32, u32) {
     let mut dist = 0u32;
-    if best as usize >= maxl {
+    // no farther than the window, and not before the input: after the positions were rebased
+    // (slid) a stale chain entry can be near in position but before src[0]
+    let reach = far.min(cur.min(u32::MAX as usize) as u32);
+    if best as usize >= maxl || reach == 0 {
         return (best, 0);
     }
     let curw = &src[cur..cur + maxl];
@@ -973,10 +986,10 @@ fn longest(prev: &[u32; 32768], src: &[u8], cur: usize, maxl: usize, pp: u32, mu
     let mut cb = cur + best as usize - 1; // a longer match has wc at cb - d too
     loop {
         let d = pp.wrapping_sub(cand);
-        if d.wrapping_sub(1) > MAX_DIST - 1 {
-            break;
+        if d.wrapping_sub(1) > reach - 1 {
+            break; // the chain goes back in position: every later candidate is farther
         }
-        // the candidate lies in this input (an older one fails the window check)
+        // the candidate lies in this input
         if rd16(src, cb - d as usize) == wc {
             let c = cur - d as usize;
             let l = match_len(&src[c..c + maxl], curw) as u32;

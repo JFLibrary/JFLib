@@ -26,6 +26,9 @@ img_core.workspace = true
 img_jpeg.workspace = true
 text_shape.workspace = true
 pdf.workspace = true
+# signing tests: certificates, keys, time stamps and OCSP of a private CA
+x509.workspace = true
+crypto.workspace = true
 compress.workspace = true
 cidmap.workspace = true
 

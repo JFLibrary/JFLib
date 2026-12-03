@@ -22,6 +22,8 @@ workspace = true
 rt.workspace = true
 plat.workspace = true
 netchan.workspace = true
+# permessage-deflate's checks compress frames themselves
+compress.workspace = true
 
 # the server side, netio's WebSocket and the loopback tests (netio is not built for the browser and
 # Android)

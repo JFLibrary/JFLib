@@ -1,7 +1,7 @@
 // What a document holds besides its pages' content (ISO 32000-1, 12): the outline
 // (bookmarks), destinations (explicit and named, through the /Dests dictionary or the name
 // tree), actions, annotations with links, the fields of an interactive form with their values
-// and signatures (read, not verified), embedded files and page labels.  Trees and lists are
+// and signatures (read here; pdf::sign::verify checks them), embedded files and page labels.  Trees and lists are
 // walked with a set of the objects seen and a budget, so a loop or a huge tree ends.
 
 use super::object::{text_string, Dict, Object, Ref, Stream};
@@ -545,7 +545,7 @@ impl Document {
         m
     }
 
-    fn signature(&self, d: &Dict) -> Signature {
+    pub(crate) fn signature(&self, d: &Dict) -> Signature {
         let name = |k: &str| d.name(k).map(|n| String::from_utf8_lossy(n).into_owned()).unwrap_or_default();
         let br: Vec<i64> = match self.key(d, "ByteRange") {
             Object::Array(a) => a.iter().filter_map(Object::as_int).collect(),

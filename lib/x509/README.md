@@ -36,6 +36,20 @@ It has no I/O and no clock; the caller passes the time.
   the public key and its SubjectPublicKeyInfo and signs; netio's TLS signs its handshakes with it.
 - **Dialogs and tools:** fingerprints (`fingerprint`, `fingerprint_bytes`, `fingerprint_text`),
   `name_list`, the subject's and issuer's names, `self_signed`.
+- **Signatures of documents (CMS, RFC 5652):** `cms::SignedDataBuilder` signs a digest (detached
+  content, as PDF signatures have it) or attached content, with the signed attributes CAdES and
+  PAdES want (contentType, messageDigest, the ESS signingCertificateV2 of RFC 5035), in two steps
+  for a signer elsewhere (a smartcard, an HSM); `cms::SignedData::parse` reads DER and BER and
+  `SignerInfo::verify` checks contentType, messageDigest, the ESS attribute and the signature
+  (RSA PKCS #1 v1.5 and PSS, ECDSA, Ed25519; SHA-256 to SHA-512).
+- **Time stamps (RFC 3161):** requests, responses, TSTInfo, `cms::verify_timestamp` (the
+  imprint, the TSA's signature and ESS, its chain), and `cms::TimeStampBuilder` for a private TSA.
+- **PKCS #12:** `pkcs12::parse` reads .p12 / .pfx files with PBES2 (PBKDF2, AES-CBC) and the MAC
+  of RFC 7292 or PBMAC1 (RFC 9579), as OpenSSL 3, Windows and Python's cryptography write them;
+  the old 3DES / RC2 ones are refused with how to convert them. `pkcs12::build` writes one.
+- **Usages:** `Usage::Document` (document signing, e-mail protection, Adobe's and Microsoft's
+  purposes; non-repudiation is enough) and `Usage::TimeStamp` (exactly timeStamping, critical)
+  next to TLS servers and clients.
 - **DER:** the bounded reader and the writer certificates need (`x509::der`).
 
 Checked against x509-limbo and Wycheproof's ECDSA DER cases
@@ -53,7 +67,8 @@ ECDSA signatures. New are `PrivateKey` (Ed25519, ECDSA and RSA), `ocsp`, `check_
 ## Not here
 
 CRLs, certificate policies, fetching missing intermediates (AIA); fetching OCSP responses is
-netio's (`netio::ocsp`).
+netio's (`netio::ocsp`). In CMS: other content types than data and TSTInfo, several signers in
+one SignedData built, SHA-1 digests (read, refused), attribute certificates.
 
 ## How to get it
 

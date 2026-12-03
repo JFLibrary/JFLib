@@ -38,7 +38,7 @@
 // An existing stream is written again only as set_stream / set gives it: its data as it is in
 // the file when it stays the same object (its key is its number), else decrypted first.
 
-mod form;
+pub(crate) mod form;
 mod full;
 pub(crate) mod ser;
 
@@ -95,7 +95,27 @@ pub struct Update<'a> {
     pub(crate) fallback_meta: Vec<(String, [Ref; 5])>,
     /// the transactions under way (set_field, flatten): all or nothing
     journals: Vec<Journal>,
+    /// the signature dictionary to sign (sign.rs) and the bytes /Contents keeps for it: save
+    /// writes /ByteRange and /Contents of it as placeholders
+    pub(crate) sig: Option<(Ref, usize)>,
 }
+
+/// where save put the placeholders of a signature: the offset and length of /ByteRange's array
+/// and of /Contents's hex string (with its brackets)
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Slot {
+    pub range_at: usize,
+    pub range_len: usize,
+    pub contents_at: usize,
+    pub contents_len: usize,
+}
+
+/// the placeholder of /ByteRange: four numbers of ten digits fit
+const RANGE_PLACEHOLDER: &[u8] = b"[0 0000000000 0000000000 0000000000]";
+/// the most bytes a signature's /Contents may keep (its hex twice as many)
+pub(crate) const MAX_RESERVE: usize = 64 << 20;
+/// what stream_data decodes at most
+const MAX_STREAM_DATA: usize = 256 << 20;
 
 impl<'a> Update<'a> {
     /// no changes yet
@@ -104,7 +124,7 @@ impl<'a> Update<'a> {
         let last = doc.xref_entries().keys().next_back().map_or(0, |&n| n.saturating_add(1));
         let size = doc.trailer().int("Size").and_then(|s| u32::try_from(s).ok()).unwrap_or(0).min(MAX_NUM + 1);
         let last = last.min(MAX_NUM + 1);
-        Update { doc, objs: BTreeMap::new(), next: last.max(size).max(1), fonts: None, lang: None, filled: false, fallback_fonts: Vec::new(), fallback_meta: Vec::new(), journals: Vec::new() }
+        Update { doc, objs: BTreeMap::new(), next: last.max(size).max(1), fonts: None, lang: None, filled: false, fallback_fonts: Vec::new(), fallback_meta: Vec::new(), journals: Vec::new(), sig: None }
     }
 
     /// the document the update changes
@@ -307,6 +327,24 @@ impl<'a> Update<'a> {
         }
     }
 
+    /// a stream's data as the update has it, decoded: one it adds, else the file's (None: no
+    /// stream, or one that does not decode)
+    pub(crate) fn stream_data(&self, r: Ref) -> Option<Vec<u8>> {
+        let file = || match self.doc.get(r) {
+            Object::Stream(s) => self.doc.decode(&s).ok(),
+            _ => None,
+        };
+        match self.objs.get(&r.num) {
+            Some((g, Item::Stream(d, data))) if *g == r.generation => match crate::read::filter::apply(&crate::read::filter::chain(d), data.clone(), MAX_STREAM_DATA) {
+                Ok((out, None)) => Some(out),
+                _ => None,
+            },
+            Some((g, Item::Raw(..))) if *g == r.generation => file(),
+            Some(_) => None,
+            None => file(),
+        }
+    }
+
     /// the objects of the fallback fonts, subset to the glyphs their appearances drew
     fn font_items(&self) -> Result<Vec<(Ref, Item)>, Error> {
         let mut out = Vec::new();
@@ -359,10 +397,19 @@ impl<'a> Update<'a> {
 
     /// the file with the update after it (the file as it was when nothing changed)
     pub fn save(&self) -> Result<Vec<u8>, Error> {
+        if self.sig.is_some() {
+            return Err(Error::Invalid("a signature is prepared: sign() saves it"));
+        }
+        Ok(self.save_slot()?.0)
+    }
+
+    /// the file and the update, and where the signature's placeholders are (sign.rs)
+    pub(crate) fn save_slot(&self) -> Result<(Vec<u8>, Option<Slot>), Error> {
         let doc = self.doc;
         let mut out = doc.data().to_vec();
+        let mut slot = None;
         if self.objs.is_empty() {
-            return Ok(out);
+            return Ok((out, None));
         }
         let base = out.len();
         if !matches!(out.last(), Some(b'\n' | b'\r')) {
@@ -388,10 +435,39 @@ impl<'a> Update<'a> {
                     written.insert(num, (Some(out.len()), *generation));
                     let _ = write!(crate::obj::Fmt(&mut out), "{num} {generation} obj\n");
                     let mut o = o.clone();
+                    let sig = self.sig.filter(|s| s.0 == r);
+                    if let (Some(_), Object::Dict(d)) = (sig, &mut o) {
+                        // a signature: /ByteRange and /Contents last, as placeholders of a
+                        // width that does not change when they are filled in
+                        d.remove("ByteRange");
+                        d.remove("Contents");
+                    }
                     if let Some(c) = crypt {
                         c.seal_strings(r, &mut o);
                     }
-                    ser::object(&mut out, &o)?;
+                    if let Some((_, reserve)) = sig {
+                        if reserve > MAX_RESERVE {
+                            return Err(Error::Limit("more bytes kept for a signature than 64 MiB"));
+                        }
+                        let mut body = Vec::new();
+                        ser::object(&mut body, &o)?;
+                        if !body.ends_with(b">>") {
+                            return Err(Error::Invalid("a signature that is no dictionary"));
+                        }
+                        out.extend_from_slice(&body[..body.len() - 2]);
+                        out.extend_from_slice(b"/ByteRange ");
+                        let range_at = out.len();
+                        out.extend_from_slice(RANGE_PLACEHOLDER);
+                        out.extend_from_slice(b"/Contents ");
+                        let contents_at = out.len();
+                        out.push(b'<');
+                        out.resize(out.len() + 2 * reserve, b'0');
+                        out.push(b'>');
+                        out.extend_from_slice(b">>");
+                        slot = Some(Slot { range_at, range_len: RANGE_PLACEHOLDER.len(), contents_at, contents_len: 2 * reserve + 2 });
+                    } else {
+                        ser::object(&mut out, &o)?;
+                    }
                 }
                 Item::Stream(d, data) => {
                     written.insert(num, (Some(out.len()), *generation));
@@ -424,7 +500,7 @@ impl<'a> Update<'a> {
             out.extend_from_slice(b"\nendobj\n");
         }
         self.xref(&mut out, base, written)?;
-        Ok(out)
+        Ok((out, slot))
     }
 
     /// the cross-reference section and trailer after the objects
