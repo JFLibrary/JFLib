@@ -531,11 +531,11 @@ für die Tasten, Grafik und Lautstärke, Klang (die drei weiteren Waffen sind da
 **Nach dem ersten Anspielen (der Nutzer, 2026-12-03), gebaut mit Welle 1a** (`rules::BOT_ON_PLAYER_TENTHS`; Bots untereinander machen
 den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
 
-- **Gegner machen nur ein Zehntel des Schadens**: Gegen die Bots ist man heute nach 1 bis 10 Sekunden raus. Ein Treffer eines
-  Bots zählt also 1,8 statt 18 am Körper und 3,6 statt 36 am Kopf; das Leben ist ganzzahlig, es braucht eine feinere
-  Einheit oder eine Rundung (2 und 4). Der Faktor gehört als eine Zahl nach `rules.rs`, damit er sich leicht ändern lässt,
-  und wird später ein Teil der Schwierigkeit der Bots. Offen: Gilt er auch für Bots untereinander? Vorschlag: nein, sonst
-  beenden sie einander kaum noch. Treffer von Spielern bleiben, wie sie sind.
+- **Gegner machen nur ein Zehntel des Schadens**: Gegen die Bots war man in Teil 1 nach 1 bis 10 Sekunden raus. Ein Treffer eines
+  Bots zählt also 1,8 statt 18 am Körper und 3,6 statt 36 am Kopf; das Leben zählt dafür in Zehnteln
+  ([oben](#waffen-und-raum)). Der Faktor ist die eine Zahl in `rules.rs`, damit er sich leicht ändern lässt,
+  und wird später ein Teil der Schwierigkeit der Bots. Für Bots untereinander gilt er nicht, sonst
+  beendeten sie einander kaum noch. Treffer von Spielern bleiben, wie sie sind.
 
 **Aufteilung** (Vorschlag, jede Welle beginnt mit einem Ja des Nutzers; Opus 5.5 auf xhigh, höchstens drei auf einmal):
 
