@@ -109,7 +109,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
@@ -63728,6 +63728,13 @@ CP_OPEN: &str = "{cp "
 - **`fn props(doc: &Document) -> Props`**
   the document's properties (see Props)
 
+- **`fn document_fields(doc: &Document) -> Vec<(SheetRef, CellAddr)>`**
+  (JD31) the Value cells of the Field rows on the drawing's pages whose formula reads the
+  document's properties, the file or the page count (TITLE(), CREATOR(), DOCLASTSAVE(),
+  FILENAME(), PAGECOUNT() ...): nothing in the cells tells the engine when these change, so
+  whoever changes them (Datei › Eigenschaften, the title blocks of stencils/title_blocks)
+  recalculates these cells (Engine::recalc_cells)
+
 ### `diagram_core/src/formula/cellkind.rs`
 
 Source: [`lib/diagram_core/src/formula/cellkind.rs`](../lib/diagram_core/src/formula/cellkind.rs)
@@ -67493,6 +67500,112 @@ MIN_SIZE: f64 = 0.1
   YGridOrigin by the same, so the shapes keep their ruler coordinates; a custom size
   (DrawingSizeType 3), the automatic size off -> changed
 
+### `diagram_core/src/plan.rs`
+
+Source: [`lib/diagram_core/src/plan.rs`](../lib/diagram_core/src/plan.rs)
+
+```text
+plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213, FEATURES 4.12
+"Andocken und Einrasten: Türen/Fenster in Wände, Wände untereinander")
+
+  axis_section(doc, s) / thickness(doc, s)   a wall's or room's axis (the number of a Geometry
+                                   section, User.JFD_WallAxis) and its thickness
+                                   (User.JFD_WallThickness)
+  opening_kind(doc, s) -> Option<u8>         User.JFD_Opening: 1 door, 2 window, 3 opening
+  Axis / axes(doc, s)              the straight pieces of a wall's axis on the page
+  Fit / fit(doc, owner, s, reach)  where an opening would sit: the nearest piece of an axis its
+                                   middle lies on (within half the thickness and `reach`), its
+                                   ends there at its present width
+  dock(tx, eng, owner, s, reach)   ... and put it there: a connection point on the axis under each
+                                   end (made, or one there is), both ends glued to them, Height =
+                                   GUARD(Sheet.N!User.JFD_WallThickness); not over a wall: the
+                                   opening lets go of the old one (its Height a constant)
+  join(tx, eng, owner, s, reach)   a wall's free ends that lie on another wall: glued to a point
+                                   there (one it has within `reach`, else a new one on its axis)
+  loosen(tx, eng, &moving)         before a move: openings and walls let go of what does not
+                                   move along (Visio's unglue when a glued 1-D shape is dragged)
+  docked(tx, eng, owner, shapes, reach)   after a drop or a move: dock the openings, join the
+                                   walls (the app's hook, plan_ui.rs)
+  tidy(tx, eng, wall)              the axis points nothing is glued to any more go
+  forget(tx, eng, owner, &deleted) (glue::detach) before walls are deleted: the openings in them
+                                   keep their thickness as a constant
+
+The masters are stencils/walls (make_walls.py; stencils/README.md "Pläne und Grundrisse"): a
+wall is a 1-D shape on its axis, a room a 2-D shape whose axis is a rectangle; the axis is a
+Geometry section that is not shown, so the app finds it in any shape that names it.  An opening
+is a 1-D shape across the opening, its Height the wall's thickness.
+
+What the file records is Visio's own (glue.rs): the ends of an opening are glued statically to
+connection points of the wall (PAR(PNT(Sheet.N!Connections.Xk,...)), a Connect each), so Visio
+moves and turns the opening with the wall without any code.  A point on the axis keeps its
+distance from the start of its piece: X = Geometry<n>.X<a> + d*(X<b>-X<a>)/|b-a| (Y alike), so a
+door stays where it is when the wall grows at its end, and a room's door moves with its wall
+when the room is resized.  The opening's Height reads the wall's thickness by a formula
+(Sheet.N!User.JFD_WallThickness): a thicker wall takes its openings along, in Visio too.
+
+Glue never runs in a circle: a wall's end does not glue to a wall that is glued to it (directly
+or over others).
+```
+
+- **`struct Axis`**
+  a straight piece of a wall's axis on the page
+  - `a: [f64; 2]` -- its start and end (page)
+  - `b: [f64; 2]`
+  - `section: u32` -- the Geometry section (1 for Geometry1) and the rows (IX) of its start and end
+  - `row_a: u32`
+  - `row_b: u32`
+
+- **`struct Fit`**
+  where an opening sits in a wall
+  - `wall: ShapeRef`
+  - `axis: Axis`
+  - `d: [f64; 2]` -- the distances along the axis piece of Begin and End
+
+- **`fn axis_section(doc: &Document, s: ShapeRef) -> Option<u32>`**
+  the number of a wall's axis section (Geometry&lt;n>), None: no wall
+
+- **`fn thickness(doc: &Document, s: ShapeRef) -> Option<f64>`**
+  a wall's thickness (drawing units)
+
+- **`fn opening_kind(doc: &Document, s: ShapeRef) -> Option<u8>`**
+  an opening's kind: 1 door, 2 window, 3 opening (None: no opening)
+
+- **`fn axes(doc: &Document, s: ShapeRef) -> Vec<Axis>`**
+  the straight pieces of a wall's axis on the page (none for an arc)
+
+- **`fn fit(doc: &Document, owner: Owner, s: ShapeRef, reach: f64) -> Option<Fit>`**
+  where opening `s` would sit: the nearest axis piece of a wall that its middle lies on (within
+  half the wall's thickness and `reach`, drawing units), its width kept and the opening kept
+  inside the piece; Begin towards the piece's start when the opening points that way
+
+- **`fn dock(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, reach: f64) -> Result<Option<Fit>, EditError>`**
+  put opening `s` into the wall it lies on (fit): both ends glued to points on the axis, its
+  Height the wall's thickness by formula; over no wall it lets go of the wall it had (Height a
+  constant).  The wall it left keeps no points nothing is glued to (tidy).
+
+- **`fn tidy(tx: &mut Transaction, eng: &mut Engine, wall: ShapeRef) -> Result<(), EditError>`**
+  the axis points of `wall` that nothing is glued to any more are taken out (last first, so the
+  numbers of the others hold while it works)
+
+- **`fn join(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, reach: f64) -> Result<u32, EditError>`**
+  the free ends of wall `s` (a 1-D wall) that lie on another wall: glued to a connection point
+  of it within `reach`, else to a new point on its axis -> how many ends it glued
+
+- **`fn loosen(tx: &mut Transaction, eng: &mut Engine, moving: &[ShapeRef]) -> Result<Vec<ShapeRef>, EditError>`**
+  before a move of `moving` (all that moves, structure::carried): an opening or 1-D wall among
+  them lets go of what it is glued to that does not move along, as Visio does when a glued 1-D
+  shape is dragged (ends at their places, constants) -> the shapes that let go; docked() puts them
+  in again where the move ends
+
+- **`fn forget(tx: &mut Transaction, eng: &mut Engine, owner: Owner, deleted: &[ShapeRef]) -> Result<(), EditError>`**
+  (glue::detach) before `deleted` go: an opening whose Height reads one of them keeps the
+  thickness as a constant (its ends become constants in glue::detach)
+
+- **`fn docked(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef], reach: f64) -> Result<Vec<ShapeRef>, EditError>`**
+  after a drop or a move of `shapes`: openings dock into the walls they lie on, walls join the
+  walls their free ends lie on -> the shapes that changed (connectors and glued shapes follow in
+  the app)
+
 ### `diagram_core/src/pointglue.rs`
 
 Source: [`lib/diagram_core/src/pointglue.rs`](../lib/diagram_core/src/pointglue.rs)
@@ -67621,6 +67734,10 @@ target (SPF_OUTWARD).
   X = Width\*k, Y = Height\*k (a value where the side is 0), DirX, DirY, Type 0 -> its number; in a
   section of named rows it is called Row_&lt;n>.  Invalid: a shape that cannot be turned back (no
   local point)
+
+- **`fn add_point_formulas(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, x: &str, y: &str) -> Result<u32, EditError>`**
+  (JD31) a new connection point of `shape` whose X and Y are the formulas `x` and `y` (local
+  coordinates; DirX, DirY and Type 0, inward) -> its number (plan.rs: points on a wall's axis)
 
 - **`fn move_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row: u32, at: [f64; 2]) -> Result<(), EditError>`**
   move connection point `row` to the page point `at`: X and Y keep the form of their formulas
