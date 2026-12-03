@@ -34,6 +34,7 @@ From then on the rules can only grow by files the user hands over.
 | Checked global shortcuts and pictures of the screen | [`lib/plat/hotkey.rs`](../lib/plat/hotkey.rs), [`lib/plat/screen.rs`](../lib/plat/screen.rs) |
 | Checked game pads (`pad_watch`; `ui.gamepads` starts once an ask line is answered yes) | [`lib/plat/pad.rs`](../lib/plat/pad.rs), [`lib/ui/pads.rs`](../lib/ui/pads.rs) |
 | UDP answers without `net.connect` (`AnswerSet`) | [`lib/plat/net.rs`](../lib/plat/net.rs) |
+| mDNS (`net.mdns`): datagrams to the mDNS groups, sockets on port 5353 | [`lib/plat/net.rs`](../lib/plat/net.rs) (`UdpSocket::send_to`, `bind_shared`), [`lib/netio/mdns/mod.rs`](../lib/netio/mdns/mod.rs) |
 | Install at start-up, the command line's paths | [`lib/plat/boot.rs`](../lib/plat/boot.rs) (console programs reach it through [`rt::boot`](../lib/rt/boot.rs) and `rt::main!`) |
 | OS sandbox from the manifest (`sandbox` line) | [`lib/plat/sandbox.rs`](../lib/plat/sandbox.rs), [`lib/plat/linux_sandbox.rs`](../lib/plat/linux_sandbox.rs) (Landlock + seccomp), [`lib/plat/win_sandbox.rs`](../lib/plat/win_sandbox.rs) (mitigation policies) |
 | Grants for the user's files, trusted library code, the question dialog, `ui.permissions_page` | [`lib/ui/perm.rs`](../lib/ui/perm.rs) |
@@ -97,6 +98,7 @@ sandbox                               # let the OS enforce the manifest too (OS 
 | `gamepad` | – | `plat::pad_watch` / `ui.gamepads`: game pads (XInput on Windows, evdev on Linux, GameController on macOS, the browser's Gamepad API); without it `pad_watch` gives `false` and nothing is opened. Pads speak only to the app with the focus, like the keyboard, but on Linux reading them means opening `/dev/input` nodes, and a Flatpak gets them only with `--device=input`, which shows the nodes of every input device, keyboards and mice too: hence a rule of its own ([Flatpak](#flatpak)). The pads of a test script (`pad ...` in a headless run) need nothing |
 | `net.connect` | `HOST:PORT` | TCP connections and UDP datagrams (`TcpStream::connect`, `UdpSocket::send_to`, and everything built on them: `netio` HTTP, TLS, SMTP, SSH, WebSocket, `netchan`); in the browser the page's WebSocket (`plat::net::WebSocket`, `netchan`). A UDP socket that `net.listen` allows answers without it ([Network rules](#network-rules)) |
 | `net.listen` | `ADDR:PORT` | `TcpListener::bind` and UDP sockets with a fixed port; such a UDP socket may answer the addresses that send to it. Android: either rule (or no PERMISSIONS) puts `android.permission.INTERNET` in the manifest `cargo jflib android` writes, and the build refuses an own manifest without it; without it every socket is refused (`NetError::no_internet`) |
+| `net.mdns` | `query` / `announce` | mDNS on the local link ([mDNS](#mdns)): `query` sends queries to the mDNS groups and may share port 5353 to hear the answers (`netio::mdns`: `resolve`, `query`, `browse`, `services`, `Browser`; on Linux `.local` names in `netio::dns`); `announce` answers for the host and its services as well (`netio::mdns::Responder`), `query` included. Neither needs `net.connect` or `net.listen` for that traffic |
 | `ask KEY ...` | a rule of any key but `fs.user`, then an optional `"reason"` | the same access after the user agreed ([Asking the user](#asking-the-user)) |
 | `agent.confirm` | action names (`*`, `?`) | external control runs these actions after the user's confirmation |
 | `agent.deny` | action names (`*`, `?`) | external control may not run these actions |
@@ -142,14 +144,45 @@ sandbox                               # let the OS enforce the manifest too (OS 
   answers whoever writes, but cannot grow the table; a flood of forged senders pushes older
   ones out, and their peers are answered again after their next datagram. Inside a plugin's
   scope the plugin's own `net.listen` must cover the socket as well. Without a manifest nothing
-  changes (every datagram may go, no table is kept). Windows, Linux, macOS and iOS share this
-  code; Android has no sockets in `plat` yet, the browser no UDP ([TRANSPORT.md](TRANSPORT.md)).
+  changes (every datagram may go, no table is kept). Windows, Linux, macOS, iOS and Android
+  share this code (Android's sockets are the Linux ones; without `INTERNET` it gets none,
+  [ANDROID.md](ANDROID.md)); the browser has no UDP ([TRANSPORT.md](TRANSPORT.md)).
 - Names are checked when they are looked up: `netio::dns::resolve` on Linux and
   `plat::net::resolve` on Windows. A name that no `net.connect` rule covers fails with
   `NetErrorKind::Denied` before any DNS query is sent. Lookups of names that are not allowed
   therefore cannot carry data out. The addresses of a permitted name are remembered with the ports
   of its rules, so the following `TcpStream::connect` to such an address is allowed.
 - As soon as a rule names a host (or `*`), port 53 is open for the DNS queries of `netio`.
+
+### mDNS
+
+`net.mdns query` and `net.mdns announce` govern Multicast DNS (RFC 6762) and DNS-SD
+(RFC 6763), which `net.connect` and `net.listen` describe badly: the destination is a
+multicast group, the port is shared with the system's responder (Avahi, mDNSResponder) and other
+programs, and seeing the devices and services of the local network is a right of its own (Apple
+asks the user for it as "local network").
+
+- `plat::net::UdpSocket::send_to` looks at a datagram to 224.0.0.251:5353 or [ff02::fb]:5353:
+  a query (QR bit clear) needs `query`, a response (QR set) `announce`. A response from a socket
+  on port 5353 to an address it heard from in the last 60 s (a unicast answer to a querier, RFC
+  6762 6.7) needs `announce` as well. `net.connect` does not cover this traffic, and `net.mdns`
+  covers no other.
+- `UdpSocket::bind_shared` on port 5353 needs `query` (or a `net.listen` rule that covers it).
+  Such a socket keeps the addresses it hears from, but answers them only with mDNS responses:
+  other UDP answers (the `AnswerSet` rule of `net.listen`) need `net.listen` itself. Without a
+  manifest no addresses are kept, and a unicast response goes by `net.connect` (which allows it
+  there, and decides it in a plugin's scope).
+- 224.0.0.251 written as an IPv4-mapped IPv6 address (`[::ffff:224.0.0.251]:5353`, which a
+  dual-stack socket sends to the IPv4 group) is the mDNS group too.
+- `announce` grants `query` too: a responder probes its names with queries.
+- `netio::mdns::Browser::new` checks `query` and `Responder::register` checks `announce` on the
+  calling thread: their own threads send later, outside a plugin's scope (`policy::on_behalf`),
+  so a plugin without the right is refused there.
+- A name under `.local` that `netio::dns` resolves by mDNS (Linux) still needs a `net.connect`
+  rule for the name, as every name does; the connection to its address follows that rule.
+- The packages (tools/ and `cargo jflib`): Flatpak `--share=network`, MSIX
+  `privateNetworkClientServer`, the macOS App Sandbox `network.client` and `network.server`,
+  `NSLocalNetworkUsageDescription` in the Info.plist of macOS and iOS, Android `INTERNET`.
 - In the browser the page resolves names itself: a WebSocket (`plat::net::WebSocket::connect`)
   is checked on its URL's host as written and its port (`policy::net_host_allowed`), before the
   page is asked to connect. The page's own server (a URL `/path`, or the host and port of the

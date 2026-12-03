@@ -73,19 +73,7 @@ impl App<'_> {
     fn appx_manifest(&self) -> Result<String, String> {
         let perms = pkgmeta::permissions(&self.p.package.dir);
         let keys: Vec<&str> = perms.iter().flatten().map(|(k, _)| k.as_str()).collect();
-        let caps: Vec<&str> = match &perms {
-            None => vec!["internetClient", "internetClientServer", "privateNetworkClientServer"],
-            Some(_) => {
-                let mut c = Vec::new();
-                if keys.contains(&"net.connect") {
-                    c.push("internetClient");
-                }
-                if keys.contains(&"net.listen") {
-                    c.extend(["internetClientServer", "privateNetworkClientServer"]);
-                }
-                c
-            }
-        };
+        let caps = capabilities(perms.as_deref());
         let (display, desc) = (xml(&self.display), xml(self.summary()));
         let exe = format!("{}.exe", self.name);
         let mut ext = String::new();
@@ -217,9 +205,39 @@ impl App<'_> {
     }
 }
 
+/// the network capabilities of PERMISSIONS (tools/pkg_msix.py has the same rules): all three
+/// without PERMISSIONS, internetClient for net.connect, internetClientServer and
+/// privateNetworkClientServer for net.listen, privateNetworkClientServer for net.mdns (multicast on
+/// the home or work network)
+fn capabilities(perms: Option<&[(String, Vec<String>)]>) -> Vec<&'static str> {
+    let Some(perms) = perms else { return vec!["internetClient", "internetClientServer", "privateNetworkClientServer"] };
+    let has = |k: &str| perms.iter().any(|(x, _)| x == k);
+    let mut c = Vec::new();
+    if has("net.connect") {
+        c.push("internetClient");
+    }
+    if has("net.listen") {
+        c.extend(["internetClientServer", "privateNetworkClientServer"]);
+    }
+    if has("net.mdns") && !c.contains(&"privateNetworkClientServer") {
+        c.push("privateNetworkClientServer");
+    }
+    c
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_capabilities() {
+        let p = |keys: &[&str]| keys.iter().map(|k| (k.to_string(), Vec::new())).collect::<Vec<_>>();
+        assert_eq!(capabilities(None), ["internetClient", "internetClientServer", "privateNetworkClientServer"]);
+        assert_eq!(capabilities(Some(&p(&["net.mdns"]))), ["privateNetworkClientServer"]);
+        assert_eq!(capabilities(Some(&p(&["net.connect", "net.mdns"]))), ["internetClient", "privateNetworkClientServer"]);
+        assert_eq!(capabilities(Some(&p(&["net.listen", "net.mdns"]))), ["internetClientServer", "privateNetworkClientServer"]);
+        assert!(capabilities(Some(&p(&["fs.user"]))).is_empty());
+    }
 
     #[test]
     fn versions() {

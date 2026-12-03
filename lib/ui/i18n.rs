@@ -487,6 +487,7 @@ static LIB_TEXTS: &[[&str; 9]] = &[
     ["Den Standort abfragen", "Get your location", "Connaître votre position", "Consultar su ubicación", "Rilevare la posizione", "Uw locatie opvragen", "Odczytać lokalizację", "معرفة موقعك", "קבלת המיקום שלך"],
     ["Die Bewegungssensoren lesen", "Read the motion sensors", "Lire les capteurs de mouvement", "Leer los sensores de movimiento", "Leggere i sensori di movimento", "De bewegingssensoren lezen", "Odczytać czujniki ruchu", "قراءة مستشعرات الحركة", "קריאת חיישני התנועה"],
     ["Gamepads lesen", "Read game controllers", "Lire les manettes de jeu", "Leer los mandos de juego", "Leggere i controller di gioco", "Gamecontrollers lezen", "Odczytać kontrolery gier", "قراءة وحدات تحكم الألعاب", "קריאת בקרי משחק"],
+    ["Geräte und Dienste im lokalen Netz finden oder anbieten", "Find or offer devices and services on the local network", "Trouver ou proposer des appareils et des services sur le réseau local", "Encontrar u ofrecer dispositivos y servicios en la red local", "Trovare od offrire dispositivi e servizi sulla rete locale", "Apparaten en diensten op het lokale netwerk vinden of aanbieden", "Znajdować lub udostępniać urządzenia i usługi w sieci lokalnej", "العثور على الأجهزة والخدمات في الشبكة المحلية أو عرضها", "למצוא או להציע מכשירים ושירותים ברשת המקומית"],
     [
         "Eine Netzwerkverbindung aufbauen",
         "Connect to the network",

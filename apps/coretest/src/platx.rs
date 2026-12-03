@@ -250,6 +250,31 @@ fn udp(t: &mut T) {
     let r = b.recv_from(&mut buf, 2000);
     t.check("udp receive", r.is_ok_and(|(n, from)| &buf[..n] == b"ping" && from == a.local_addr().unwrap_or(from)));
     t.check("udp timeout", b.recv_from(&mut buf, 30).is_err_and(|e| e.kind == NetErrorKind::TimedOut));
+    udp_iface(t, IpAddr::LOCALHOST_V4);
+    udp_iface(t, IpAddr::LOCALHOST_V6);
+}
+
+/// recv_from_on: a datagram over the loopback comes with the loopback's index once
+/// set_recv_interface(true) is on, without an index before and after
+fn udp_iface(t: &mut T, ip: IpAddr) {
+    let fam = if matches!(ip, IpAddr::V4(_)) { "IPv4" } else { "IPv6" };
+    let (Ok(a), Ok(b)) = (UdpSocket::bind(&SocketAddr::new(ip, 0)), UdpSocket::bind(&SocketAddr::new(ip, 0))) else {
+        t.check(&format!("udp interface {fam}: bind"), false);
+        return;
+    };
+    let lo = plat::net::interfaces().into_iter().find(|i| i.loopback && i.addrs.iter().any(|(x, _)| *x == ip)).map(|i| i.index);
+    let ba = b.local_addr().unwrap_or(SocketAddr::new(ip, 0));
+    let mut buf = [0u8; 64];
+    let mut round = |tag: &[u8]| {
+        let _ = a.send_to(tag, &ba);
+        b.recv_from_on(&mut buf, 2000).ok().filter(|(n, from, _)| &buf[..*n] == tag && Some(*from) == a.local_addr().ok()).map(|(_, _, i)| i)
+    };
+    t.check(&format!("udp interface {fam}: none before set_recv_interface"), round(b"before") == Some(None));
+    t.check(&format!("udp interface {fam}: set_recv_interface"), b.set_recv_interface(true).is_ok());
+    let got = round(b"on");
+    t.check(&format!("udp interface {fam}: the loopback's index ({got:?}, the loopback {lo:?})"), lo.is_some() && got == Some(lo));
+    t.check(&format!("udp interface {fam}: set_recv_interface(false)"), b.set_recv_interface(false).is_ok() && round(b"off") == Some(None));
+    t.check(&format!("udp interface {fam}: timeout"), b.recv_from_on(&mut buf, 30).is_err_and(|e| e.kind == NetErrorKind::TimedOut));
 }
 
 /// Unix domain sockets: bind, connect, echo both ways, timeouts, the socket file goes with the

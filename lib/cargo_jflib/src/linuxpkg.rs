@@ -523,7 +523,7 @@ pub(crate) fn finish_args(perms: Option<&[(String, Vec<String>)]>, extra: Vec<St
                     }
                 }
             }
-            "net.connect" | "net.listen" => push(&mut args, "--share=network"),
+            "net.connect" | "net.listen" | "net.mdns" => push(&mut args, "--share=network"),
             "secrets" => push(&mut args, "--talk-name=org.freedesktop.secrets"),
             "audio.output" => {
                 push(&mut args, "--socket=pulseaudio");

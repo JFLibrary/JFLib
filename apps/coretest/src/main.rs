@@ -38,6 +38,7 @@ mod dhcpt;
 mod dnsmsgt;
 mod dnsrt;
 mod dnssecrt;
+mod mdnst;
 mod dnssect;
 mod dnst;
 mod dt;
@@ -200,6 +201,7 @@ fn run() -> i32 {
         ("dnsres", Some(dnsrt::run)),
         ("dnssec", Some(dnssect::run)),
         ("dnsval", Some(dnssecrt::run)),
+        ("mdns", Some(mdnst::run)),
         ("ntp", Some(ntpt::run)),
         ("metrics", Some(metricst::run)),
         ("cmdtree", Some(cmdtreet::run)),
@@ -266,6 +268,9 @@ fn server_modes(args: &[String]) -> Option<i32> {
     }
     if args.iter().any(|a| a == "--dane-tool") {
         return Some(dnsrt::dane_tool(args));
+    }
+    if args.iter().any(|a| a == "--mdns-tool") {
+        return Some(mdnst::tool(args));
     }
     if args.iter().any(|a| a == "--dns-tool") {
         return Some(dnsrt::tool(args));
