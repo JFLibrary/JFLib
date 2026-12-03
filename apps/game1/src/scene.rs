@@ -368,7 +368,8 @@ impl View {
                     None
                 }
                 Fx::Muzzle { at, dir, weapon } => {
-                    let k = FLASH_SIZE[weapon as usize & 3] as f32;
+                    // (in the world it grows less: a figure's flash must not hide the figure)
+                    let k = 1.0 + (FLASH_SIZE[weapon as usize & 3] as f32 - 1.0) * 0.4;
                     let mut e = g.em.muzzle_e;
                     e.size = [e.size[0] * k, e.size[1] * k];
                     e.speed = [e.speed[0] * k, e.speed[1] * k];
