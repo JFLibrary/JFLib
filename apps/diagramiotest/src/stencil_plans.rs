@@ -58,7 +58,8 @@ fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
 /// diagramiotest --write-jd31-overview DIR
 pub fn overview(dir: &str) -> i32 {
     let mut ok = true;
-    for f in FOLDERS {
+    // (JD31) and the callouts: their three configurable ones are JD31's
+    for f in FOLDERS.iter().copied().chain(["callouts"]) {
         ok &= crate::stencil_overview::write(dir, f);
     }
     if ok { 0 } else { 1 }

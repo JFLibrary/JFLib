@@ -1,0 +1,262 @@
+# Erzeugt von stencils/make_custom_callouts.py (JD31) -- nicht von Hand ändern.
+# Benutzerdefinierte Beschriftung 3 (SH-272, JD31): Rahmen, Zeigerlinie und Linienende in den
+# Shape-Daten und im Kontextmenü (Untermenüs); die drei Master unterscheiden sich nur in den Vorgaben.
+master: Custom callout 3
+name.de: Benutzerdefinierte Beschriftung 3
+name.en: Custom callout 3
+name.es: Llamada personalizada 3
+name.it: Richiamo personalizzato 3
+name.fr: Bulle personnalisée 3
+prompt.de: Beschriftung, deren Rahmen, Zeigerlinie und Linienende Sie im Kontextmenü wählen. Ziehen Sie den gelben Punkt auf das Ziel.
+prompt.en: Callout whose frame, leader and leader end you choose in the context menu. Drag the yellow handle onto the target.
+prompt.es: Llamada cuyo marco, línea guía y extremo se eligen en el menú contextual. Arrastre el punto amarillo hasta el destino.
+prompt.it: Richiamo di cui si scelgono cornice, linea guida ed estremità nel menu contestuale. Trascina il punto giallo sulla destinazione.
+prompt.fr: Bulle dont le cadre, la ligne de repère et l'extrémité se choisissent dans le menu contextuel. Faites glisser la poignée jaune sur la cible.
+keywords.de: Beschriftung, benutzerdefiniert, einstellbar, Zeiger, Hinweis, Benutzerdef. Beschriftung
+keywords.en: callout, custom, configurable, pointer, note, annotation
+keywords.es: llamada, personalizada, configurable, puntero, nota
+keywords.it: richiamo, personalizzato, configurabile, puntatore, nota
+keywords.fr: bulle, personnalisée, configurable, pointeur, note
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 12 mm
+Height.us = 0.5 in
+FillPattern = IF(User.F=0,1,0)
+QuickStyleFontMatrix = IF(User.F=0,100,1)
+QuickStyleVariation = IF(User.F=0,0,2)
+VerticalAlign = IF(User.F=1,2,1)
+
+[User]
+msvStructureType: Value = "Callout"
+msvShapeCategories: Value = "Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+# 0 Rahmen, 1 Unterstrich, 2 ohne
+F: Value = MAX(0,LOOKUP(Prop.Frame,Prop.Frame.Format))
+# 0 gerade, 1 gewinkelt, 2 gebogen
+L: Value = MAX(0,LOOKUP(Prop.Leader,Prop.Leader.Format))
+# 0 Pfeil, 1 Punkt, 2 ohne
+E: Value = MAX(0,LOOKUP(Prop.LeaderEnd,Prop.LeaderEnd.Format))
+Ax: Value = Controls.Association
+Ay: Value = Controls.Association.Y
+Out: Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+Left: Value = User.Ax<Width*0.5
+# wo die Linie beginnt: Mitte der näheren Seite, beim Unterstrich dessen Ende
+Sx: Value = IF(User.Left,0,Width)
+Sy: Value = IF(User.F=1,0,Height*0.5)
+# das waagerechte Stück der gewinkelten Linie
+K: Value = IF(User.Left,-1,1)*4 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = IF(User.Left,-1,1)*0.16 in*ThePage!DrawingScale/ThePage!PageScale
+# der Punkt vor der Spitze (Knick)
+Bx: Value = IF(User.L=1,User.Sx+User.K,User.Sx)
+By: Value = User.Sy
+D: Value = SQRT((User.Ax-User.Bx)^2+(User.Ay-User.By)^2)
+Ux: Value = IF(User.D>0,(User.Ax-User.Bx)/User.D,1)
+Uy: Value = IF(User.D>0,(User.Ay-User.By)/User.D,0)
+A: Value = 2.5 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.1 in*ThePage!DrawingScale/ThePage!PageScale
+Aw: Value = 0.8 mm*ThePage!DrawingScale/ThePage!PageScale
+    Value.us = 0.03 in*ThePage!DrawingScale/ThePage!PageScale
+Dot: Value = 0.8 mm*ThePage!DrawingScale/ThePage!PageScale
+     Value.us = 0.03 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Frame: Type = 1
+       Label.de = "Rahmen"
+       Label.en = "Frame"
+       Label.es = "Marco"
+       Label.it = "Cornice"
+       Label.fr = "Cadre"
+       Prompt.de = "Wie der Text eingefasst ist"
+       Prompt.en = "How the text is framed"
+       Prompt.es = "Cómo se enmarca el texto"
+       Prompt.it = "Come è incorniciato il testo"
+       Prompt.fr = "Comment le texte est encadré"
+       Format.de = "Rahmen;Unterstrich;Ohne"
+       Format.en = "Box;Underline;None"
+       Format.es = "Marco;Subrayado;Ninguno"
+       Format.it = "Riquadro;Sottolineatura;Nessuno"
+       Format.fr = "Cadre;Soulignement;Aucun"
+       Value = INDEX(2,Prop.Frame.Format)
+Leader: Type = 1
+        Label.de = "Zeigerlinie"
+        Label.en = "Leader"
+        Label.es = "Línea guía"
+        Label.it = "Linea guida"
+        Label.fr = "Ligne de repère"
+        Prompt.de = "Form der Linie zum Ziel"
+        Prompt.en = "Shape of the line to the target"
+        Prompt.es = "Forma de la línea hacia el destino"
+        Prompt.it = "Forma della linea verso la destinazione"
+        Prompt.fr = "Forme de la ligne vers la cible"
+        Format.de = "Gerade;Gewinkelt;Gebogen"
+        Format.en = "Straight;Angled;Curved"
+        Format.es = "Recta;Angulada;Curva"
+        Format.it = "Diritta;Angolata;Curva"
+        Format.fr = "Droite;Coudée;Courbe"
+        Value = INDEX(2,Prop.Leader.Format)
+LeaderEnd: Type = 1
+           Label.de = "Linienende"
+           Label.en = "Leader end"
+           Label.es = "Extremo"
+           Label.it = "Estremità"
+           Label.fr = "Extrémité"
+           Prompt.de = "Was an der Spitze steht"
+           Prompt.en = "What sits at the tip"
+           Prompt.es = "Qué hay en la punta"
+           Prompt.it = "Cosa c'è sulla punta"
+           Prompt.fr = "Ce qui se trouve à la pointe"
+           Format.de = "Pfeil;Punkt;Ohne"
+           Format.en = "Arrow;Dot;None"
+           Format.es = "Flecha;Punto;Ninguno"
+           Format.it = "Freccia;Punto;Nessuno"
+           Format.fr = "Flèche;Point;Aucune"
+           Value = INDEX(2,Prop.LeaderEnd.Format)
+
+[Actions]
+Frame: Action = 0
+       Menu.de = "Rahmen"
+       Menu.en = "Frame"
+       Menu.es = "Marco"
+       Menu.it = "Cornice"
+       Menu.fr = "Cadre"
+Frame0: Action = SETF(GETREF(Prop.Frame),"INDEX(0,Prop.Frame.Format)")
+        Checked = User.F=0; FlyoutChild = TRUE
+        Menu.de = "Rahmen"
+        Menu.en = "Box"
+        Menu.es = "Marco"
+        Menu.it = "Riquadro"
+        Menu.fr = "Cadre"
+Frame1: Action = SETF(GETREF(Prop.Frame),"INDEX(1,Prop.Frame.Format)")
+        Checked = User.F=1; FlyoutChild = TRUE
+        Menu.de = "Unterstrich"
+        Menu.en = "Underline"
+        Menu.es = "Subrayado"
+        Menu.it = "Sottolineatura"
+        Menu.fr = "Soulignement"
+Frame2: Action = SETF(GETREF(Prop.Frame),"INDEX(2,Prop.Frame.Format)")
+        Checked = User.F=2; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Leader: Action = 0
+        Menu.de = "Zeigerlinie"
+        Menu.en = "Leader"
+        Menu.es = "Línea guía"
+        Menu.it = "Linea guida"
+        Menu.fr = "Ligne de repère"
+Leader0: Action = SETF(GETREF(Prop.Leader),"INDEX(0,Prop.Leader.Format)")
+         Checked = User.L=0; FlyoutChild = TRUE
+         Menu.de = "Gerade"
+         Menu.en = "Straight"
+         Menu.es = "Recta"
+         Menu.it = "Diritta"
+         Menu.fr = "Droite"
+Leader1: Action = SETF(GETREF(Prop.Leader),"INDEX(1,Prop.Leader.Format)")
+         Checked = User.L=1; FlyoutChild = TRUE
+         Menu.de = "Gewinkelt"
+         Menu.en = "Angled"
+         Menu.es = "Angulada"
+         Menu.it = "Angolata"
+         Menu.fr = "Coudée"
+Leader2: Action = SETF(GETREF(Prop.Leader),"INDEX(2,Prop.Leader.Format)")
+         Checked = User.L=2; FlyoutChild = TRUE
+         Menu.de = "Gebogen"
+         Menu.en = "Curved"
+         Menu.es = "Curva"
+         Menu.it = "Curva"
+         Menu.fr = "Courbe"
+LeaderEnd: Action = 0
+           Menu.de = "Linienende"
+           Menu.en = "Leader end"
+           Menu.es = "Extremo"
+           Menu.it = "Estremità"
+           Menu.fr = "Extrémité"
+LeaderEnd0: Action = SETF(GETREF(Prop.LeaderEnd),"INDEX(0,Prop.LeaderEnd.Format)")
+            Checked = User.E=0; FlyoutChild = TRUE
+            Menu.de = "Pfeil"
+            Menu.en = "Arrow"
+            Menu.es = "Flecha"
+            Menu.it = "Freccia"
+            Menu.fr = "Flèche"
+LeaderEnd1: Action = SETF(GETREF(Prop.LeaderEnd),"INDEX(1,Prop.LeaderEnd.Format)")
+            Checked = User.E=1; FlyoutChild = TRUE
+            Menu.de = "Punkt"
+            Menu.en = "Dot"
+            Menu.es = "Punto"
+            Menu.it = "Punto"
+            Menu.fr = "Point"
+LeaderEnd2: Action = SETF(GETREF(Prop.LeaderEnd),"INDEX(2,Prop.LeaderEnd.Format)")
+            Checked = User.E=2; FlyoutChild = TRUE
+            Menu.de = "Ohne"
+            Menu.en = "None"
+            Menu.es = "Ninguno"
+            Menu.it = "Nessuno"
+            Menu.fr = "Aucune"
+
+[Paragraph]
+Row  HorzAlign = IF(User.F=1,IF(User.Left,0,2),1)
+
+# der Rahmen
+[Geometry]
+NoShow = User.F<>0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Unterstrich
+[Geometry]
+NoFill = TRUE
+NoShow = User.F<>1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# gerade oder gewinkelte Zeigerlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(NOT(User.Out),User.L=2)
+MoveTo  X = User.Sx; Y = User.Sy
+LineTo  X = User.Bx; Y = User.By
+LineTo  X = User.Ax; Y = User.Ay
+
+# gebogene Zeigerlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(NOT(User.Out),User.L<>2)
+MoveTo  X = User.Sx; Y = User.Sy
+ArcTo  X = User.Ax; Y = User.Ay; A = User.D*0.2*IF(User.Left,1,-1)
+
+# Pfeil (offen, in der Linienfarbe)
+[Geometry]
+NoFill = TRUE
+NoShow = OR(NOT(User.Out),User.E<>0)
+MoveTo  X = User.Ax-User.Ux*User.A-User.Uy*User.Aw; Y = User.Ay-User.Uy*User.A+User.Ux*User.Aw
+LineTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-User.Ux*User.A+User.Uy*User.Aw; Y = User.Ay-User.Uy*User.A-User.Ux*User.Aw
+
+# Punkt
+[Geometry]
+NoShow = OR(NOT(User.Out),User.E<>1)
+Ellipse  X = User.Ax; Y = User.Ay; A = User.Ax+User.Dot; B = User.Ay; C = User.Ax; D = User.Ay+User.Dot
+
+[Controls]
+Association: X = -12 mm; Y = -10 mm
+             X.us = -0.5 in
+             Y.us = -0.4 in
+             XDyn = User.Sx; YDyn = User.Sy
+             XCon = 2; YCon = 2; CanGlue = FALSE
+             Tip.de = "Zeiger auf das Ziel ziehen"
+             Tip.en = "Drag the pointer onto the target"
+             Tip.es = "Arrastre el puntero hasta el destino"
+             Tip.it = "Trascina il puntatore sulla destinazione"
+             Tip.fr = "Faites glisser le pointeur sur la cible"
