@@ -926,7 +926,6 @@ fn review2(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner, b: &[u8]) {
 /// the review's third round
 fn review3(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
     let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
-    let word = |r: Result<Option<sign::SignatureCheck>, String>| r.ok().flatten().map(|s| verdict(&s));
     // the catalog: /Lang changed (proven), then /ZZ, unchanged but nested past what is
     // compared: the comparison runs out after the proof, so the change still decides
     let mut nested = Object::Int(1);
@@ -950,16 +949,25 @@ fn review3(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
     });
     let r = deep.and_then(|x| first(&x)).ok().flatten();
     t.check(&format!("review 3: /Lang changed before a comparison that runs out: invalid ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Invalid(w) if w.contains("Lang"))));
-    // a document time stamp into a signature field the first signature locked
+    // a document time stamp into a signature field the first signature locked: invalid for
+    // that lock (the reason names zwei); without the lock the same step leaves it valid
     if let Some(two) = t.ok("review 3: two empty signature fields", two_sig_fields()) {
         let tsa = p.tsa_at(NOW + 10);
         let names = ["zwei"];
-        let o = SignOptions { lock: Some(Lock::Include(&names)), ..opts("eins") };
-        let stamped = sign_bytes(&two, s, &o, |_| Ok(())).and_then(|x| {
-            let doc = open(&x)?;
-            Update::new(&doc).timestamp(&tsa, &TimestampOptions { field: "zwei", ..TimestampOptions::default() }).map_err(|e| format!("{e}"))
-        });
-        t.eq("review 3: a document time stamp in the locked field zwei: invalid", word(stamped.and_then(|x| first(&x))), Some("invalid"));
+        for locked in [true, false] {
+            let o = SignOptions { lock: locked.then_some(Lock::Include(&names)), ..opts("eins") };
+            let stamped = sign_bytes(&two, s, &o, |_| Ok(())).and_then(|x| {
+                let doc = open(&x)?;
+                Update::new(&doc).timestamp(&tsa, &TimestampOptions { field: "zwei", ..TimestampOptions::default() }).map_err(|e| format!("{e}"))
+            });
+            let r = stamped.and_then(|x| first(&x)).ok().flatten();
+            let status = r.as_ref().map(|s| &s.status);
+            if locked {
+                t.check(&format!("review 3: a document time stamp in the locked field zwei: invalid, naming it ({status:?})"), matches!(status, Some(Status::Invalid(w)) if w.contains("locked signature field zwei")));
+            } else {
+                t.eq("review 3: a document time stamp in zwei without a lock: valid", r.as_ref().map(verdict), Some("valid"));
+            }
+        }
     }
     // a /Lock only on the field, behind more than 100 000 entries of /Fields in the signed
     // revision (the field moved to the front later): its lock is not known, a change of the
