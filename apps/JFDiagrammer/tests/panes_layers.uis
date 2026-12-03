@@ -53,13 +53,14 @@ type "Netzwerk"
 click button:"Umbenennen"
 expect radio:"Netzwerk" checked
 expect radio:"Netz" missing
-# its colour: blue over the shapes' own
+# its colour: blue lines and a white fill over the shapes' own (558, 275 is on the right line)
 click button:"Netzwerk: Farbe"
 click combo:"Rot"
 click "Blau"
 expect combo:"Blau" exists
 click 900,700
-expect pixel 500 275 #0000FF
+expect pixel 500 275 #FFFFFF
+expect pixel 558 275 #2828FF
 shot build/JFDiagrammer-panes-layers.png
 key ctrl+z
 expect combo:"Rot" exists

@@ -36,7 +36,18 @@
 // closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign shape's
 // picture, the lines of the sections without NoLine with their line ends, the text.  Not
 // drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
-// shapes whose layers are all hidden.  A layer's colour (Color not 255) colours its members.
+// shapes whose layers are all hidden.
+//
+// A layer's colour (Color not 255) shows its members as Visio 16 draws them (checked in its PNG
+// and SVG, 2026-12-02): lines, line ends and text in the layer's colour; the fill in the
+// opposite colour -- white, black only on a layer that is exactly white -- also for a gradient
+// (FillGradientEnabled) and a transparent or 100 % transparent fill; a fill pattern (hatches and
+// the old gradients) in the layer's colour on the opposite one; a text background in the
+// opposite colour; FillPattern 0 stays empty.  Own transparencies do not count, the layer's
+// ColorTrans applies to all of it.  Shadows, pictures and effects keep their own colours.  A
+// shape on several layers shows a layer colour only when all of them have the same one
+// (a layer without a colour counts as another).
+//
 // (JD21) Line jumps are rows of the connectors' Geometry (crate::jumps writes them when
 // connectors are laid): drawn as the rest of the geometry.
 //
@@ -415,7 +426,24 @@ fn page_scale(doc: &Document, ps: SheetRef) -> f64 {
 struct Layer {
     visible: bool,
     print: bool,
-    color: Option<u32>,
+    color: Option<LayerColor>,
+}
+
+/// what a layer's colour makes of its shapes (see the file header), 0xAARRGGBB with the
+/// layer's transparency
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+struct LayerColor {
+    /// lines, text, the foreground of a fill pattern
+    ink: u32,
+    /// fills and text backgrounds: white, on a white layer black
+    paper: u32,
+}
+
+impl LayerColor {
+    fn new(rgb: u32, trans: f64) -> LayerColor {
+        let rgb = rgb & 0xFF_FFFF;
+        LayerColor { ink: with_alpha(rgb, trans), paper: with_alpha(if rgb == 0xFF_FFFF { 0 } else { 0xFF_FFFF }, trans) }
+    }
 }
 
 pub(crate) struct Builder<'d, 'm> {
@@ -641,7 +669,7 @@ impl<'d, 'm> Builder<'d, 'm> {
                     Value::Text(s) => parse_color(doc.str(s)),
                     _ => None,
                 }
-                .map(|c| with_alpha(c, l.num("ColorTrans").unwrap_or(0.0)));
+                .map(|c| LayerColor::new(c, l.num("ColorTrans").unwrap_or(0.0)));
                 Some((ix, Layer { visible, print, color }))
             })
             .collect();
@@ -670,11 +698,11 @@ impl<'d, 'm> Builder<'d, 'm> {
         Some(t)
     }
 
-    /// whether a shape is shown by its layers, and the colour a layer gives it; printing
+    /// whether a shape is shown by its layers, and the colour its layers give it; printing
     /// (Options::print), shapes with NonPrinting and shapes only on layers that do not print
     /// are left out (a shape on several layers prints when one of them prints, as it shows
     /// when one of them is visible)
-    fn layer_state(&self, r: ShapeRef) -> (bool, Option<u32>) {
+    fn layer_state(&self, r: ShapeRef) -> (bool, Option<LayerColor>) {
         if self.opts.print && self.num(SheetRef::Shape(r), "NonPrinting").is_some_and(|v| v != 0.0) {
             return (false, None);
         }
@@ -685,16 +713,18 @@ impl<'d, 'm> Builder<'d, 'm> {
         let mut visible = false;
         let mut printed = false;
         let mut known = false;
-        let mut color = None;
+        // the one colour of all its layers (None inside: no colour, or different ones)
+        let mut color: Option<Option<LayerColor>> = None;
         for m in members {
             match self.layers.iter().find(|(ix, _)| *ix == m) {
                 Some((_, l)) => {
                     known = true;
                     visible |= l.visible;
                     printed |= l.print;
-                    if color.is_none() {
-                        color = l.color;
-                    }
+                    color = Some(match color {
+                        None => l.color,
+                        Some(c) => c.filter(|c| l.color.is_some_and(|o| o.ink & 0xFF_FFFF == c.ink & 0xFF_FFFF)),
+                    });
                 }
                 None => {
                     visible = true;
@@ -702,6 +732,7 @@ impl<'d, 'm> Builder<'d, 'm> {
                 }
             }
         }
+        let color = color.flatten();
         if self.opts.print && known && !printed {
             return (false, color);
         }
@@ -756,7 +787,7 @@ impl<'d, 'm> Builder<'d, 'm> {
     }
 
     /// a shape's own drawing: shadow, fill, picture, lines, line ends, text
-    fn own(&mut self, r: ShapeRef, m: &Xform, layer_color: Option<u32>, geometry: bool) {
+    fn own(&mut self, r: ShapeRef, m: &Xform, layer_color: Option<LayerColor>, geometry: bool) {
         let doc = self.doc;
         let sheet = SheetRef::Shape(r);
         let w = self.num_sym(sheet, names::WIDTH).unwrap_or(0.0);
@@ -899,19 +930,28 @@ impl<'d, 'm> Builder<'d, 'm> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn fill(&mut self, r: ShapeRef, sheet: SheetRef, fill: &Path, m: &Xform, w: f64, h: f64, layer_color: Option<u32>) {
+    fn fill(&mut self, r: ShapeRef, sheet: SheetRef, fill: &Path, m: &Xform, w: f64, h: f64, layer_color: Option<LayerColor>) {
         let pattern = self.num(sheet, "FillPattern").unwrap_or(1.0) as u32;
-        let mut fg = self.color_cell(sheet, None, "FillForegnd", 100, 0xFFFFFF);
-        let mut bg = self.color_cell(sheet, None, "FillBkgnd", 100, 0xFFFFFF);
-        if let Some(c) = layer_color {
-            fg = c & 0xFF_FFFF;
-            bg = c & 0xFF_FFFF;
-        }
-        let fg = with_alpha(fg, self.num(sheet, "FillForegndTrans").unwrap_or(0.0));
-        let bg = with_alpha(bg, self.num(sheet, "FillBkgndTrans").unwrap_or(0.0));
+        let gradient = self.num(sheet, "FillGradientEnabled").is_some_and(|v| v != 0.0) && pattern != 0;
+        let (fg, bg) = match layer_color {
+            // (see the file header) a plain fill or a gradient: the opposite colour; a pattern:
+            // the layer's colour on it
+            Some(c) if gradient || matches!(style::fill_pattern(pattern), style::FillKind::Solid) => {
+                if c.paper >> 24 != 0 {
+                    self.push_fill(r, Role::Shape, fill.clone(), Paint::Solid(c.paper));
+                }
+                return;
+            }
+            Some(c) => (c.ink, c.paper),
+            None => {
+                let fg = self.color_cell(sheet, None, "FillForegnd", 100, 0xFFFFFF);
+                let bg = self.color_cell(sheet, None, "FillBkgnd", 100, 0xFFFFFF);
+                (with_alpha(fg, self.num(sheet, "FillForegndTrans").unwrap_or(0.0)), with_alpha(bg, self.num(sheet, "FillBkgndTrans").unwrap_or(0.0)))
+            }
+        };
         // the shape's box on the paper, for gradients
         let local_box = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
-        if self.num(sheet, "FillGradientEnabled").is_some_and(|v| v != 0.0) && pattern != 0 {
+        if gradient {
             if let Some(g) = self.gradient(sheet, m, &local_box, fill) {
                 self.push_fill(r, Role::Shape, fill.clone(), Paint::Gradient(Box::new(g)));
                 return;
@@ -1055,7 +1095,7 @@ impl<'d, 'm> Builder<'d, 'm> {
     }
 
     /// LinePattern, LineWeight, LineColor (+Trans), LineCap; None: no line
-    fn line_style(&mut self, sheet: SheetRef, layer_color: Option<u32>) -> Option<Stroke> {
+    fn line_style(&mut self, sheet: SheetRef, layer_color: Option<LayerColor>) -> Option<Stroke> {
         let pattern = self.num(sheet, "LinePattern").unwrap_or(1.0) as u32;
         if pattern == 0 {
             return None;
@@ -1068,11 +1108,10 @@ impl<'d, 'm> Builder<'d, 'm> {
             }
             None => 0.75 / 72.0,
         };
-        let mut color = self.color_cell(sheet, None, "LineColor", 100, 0x000000);
-        if let Some(c) = layer_color {
-            color = c & 0xFF_FFFF;
-        }
-        let color = with_alpha(color, self.num(sheet, "LineColorTrans").unwrap_or(0.0));
+        let color = match layer_color {
+            Some(c) => c.ink,
+            None => with_alpha(self.color_cell(sheet, None, "LineColor", 100, 0x000000), self.num(sheet, "LineColorTrans").unwrap_or(0.0)),
+        };
         let cap = match self.num(sheet, "LineCap").unwrap_or(0.0) as u32 {
             1 => Cap::Butt,
             2 => Cap::Square,
@@ -1100,7 +1139,7 @@ impl<'d, 'm> Builder<'d, 'm> {
         Some(Stroke { color, width: weight, dash, cap, join })
     }
 
-    fn lines(&mut self, r: ShapeRef, sheet: SheetRef, mut line: Path, layer_color: Option<u32>) {
+    fn lines(&mut self, r: ShapeRef, sheet: SheetRef, mut line: Path, layer_color: Option<LayerColor>) {
         let Some(st) = self.line_style(sheet, layer_color) else { return };
         // line ends on the first sub-path's start and the last one's end, if they are open
         let size = |b: &Self, c: &str| b.num(sheet, c).unwrap_or(2.0).clamp(0.0, 6.0) as u32;
@@ -1337,6 +1376,10 @@ pub(crate) fn union(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
 #[cfg(test)]
 #[path = "jd22_tests.rs"]
 mod jd22_tests;
+
+#[cfg(test)]
+#[path = "layer_tests.rs"]
+mod layer_tests;
 
 fn intersect(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
     [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]).max(a[0].max(b[0])), a[3].min(b[3]).max(a[1].max(b[1]))]

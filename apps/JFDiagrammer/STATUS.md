@@ -230,7 +230,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | DM-01 | Dokument als Ganzes | P1 | fertig | core tests::pages_backgrounds_masters_styles; dit samples (EventList, Teile für Kommentare/Daten, Einstellungen, Farben, Schriften); edit_save.uis („Zeichnung2“) | – |
 | DM-02 | Rückgängig/Wiederholen | P1 | fertig | edit_shapes.uis (je Geste ein Schritt), qat.uis (Name des Schritts), core tests::transaction_undo_redo_cells, merge_drag_steps, glue_tests::undo_takes_a_whole_gesture_back | – (fest 500 Stufen; die Option „Rückgängig-Stufen“ wirkt nicht) |
 | DM-03 | Einstellungen im Dokument | P1 | teilweise | canvas_snap.uis (Dialog Ausrichten und Kleben: Ausrichten, Kleben, dynamisches Gitter, an Raster / Führungslinien), edit_view.uis | Speichern im Dokument (DocumentSettings Snap/Glue werden nur erhalten), übrige Einrast- und Klebeziele (Geometrie, Ziehpunkte, Scheitelpunkte), Stärke, Einrastwinkel, Schutz (DM-11) |
-| DM-04 | Standard-Formatvorlagen | P1 | fertig | core ops::tests::new_shapes_take_the_documents_default_styles; file_open_modes.uis (TopPage beim Öffnen); dit roundtrip/new (Default*Style, TopPage geschrieben) | – |
+| DM-04 | Standard-Formatvorlagen | P1 | fertig | core ops::tests::new_shapes_take_the_documents_default_styles; file_open_modes.uis (TopPage beim Öffnen); dit roundtrip/new (Default*Style, TopPage geschrieben); io tests::text_only_is_top_left | – |
 | DM-05 | Schriften und Farben | P1 | fertig | dit render/text/substitution, render/fills/colour-index; Hinweisleiste „Ersetzte Schriften“ (Probe) | – |
 | DM-06 | Dateigröße verringern | P2 | fehlt | – | alles (JD25) |
 | DM-07 | Persönliche Informationen entfernen | P2 | fehlt | – | alles (JD25) |
@@ -262,7 +262,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | LY-01 | Ebenen je Seite | P1 | fertig | layers.uis; core tests::layers | – |
-| LY-02 | Ebeneneigenschaften | P1 | fertig | layers.uis (Sichtbar, Drucken, Aktiv, Sperren, Einrasten, Kleben, Farbe + Transparenz, Anzahl); core tests::layers_print_and_show | – |
+| LY-02 | Ebeneneigenschaften | P1 | fertig | layers.uis (Sichtbar, Drucken, Aktiv, Sperren, Einrasten, Kleben, Farbe + Transparenz, Anzahl); core tests::layers_print_and_show, render::layer_tests (Darstellung der Ebenenfarbe, in Visio 16 geprüft) | – |
 | LY-03 | Zuordnen und Automatik | P1 | fertig | layers.uis (Ebene zuweisen); core instance::tests::place_brings_the_masters_layers, ops::tests::paste_on_another_page_brings_the_layers | – |
 | LY-04 | Ebene löschen | P1 | fertig | layers.uis (Rückfrage, Shapes anderer Ebenen bleiben) | – |
 | LY-05 | Nach Ebene auswählen | P2 | fertig | select_by_type.uis (nach Ebene, „Keine Ebene“), panes_layers.uis (aus dem Bereich) | – |
@@ -395,7 +395,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
-| TH-01 | Theme-Modell | P1 | fertig | dit designs (Teile, Rundlauf, Golden), core design-Tests | – |
+| TH-01 | Theme-Modell | P1 | fertig | dit designs (Teile, Rundlauf, Golden), core design-Tests, formula::theme_tests (Messwerte aus Visio 16: Farben der Stillisten, FillColor2, tint/shade, Verläufe, Muster, monotone Varianten, QuickStyleType) | – |
 | TH-02 | Designs anwenden | P1 | fertig | designs.uis (alle Seiten, Seite, Live-Vorschau, neue Shapes, Undo); dit designs/apply (THEMEGUARD, Sperren) | – |
 | TH-03 | Eigene Designs | P1 | fertig | designs.uis (NetLab, Kontur, Kontrast; vom Nutzer abgenommen) | – |
 | TH-04 | Varianten | P1 | fertig | designs.uis, dit designs/variant | – |

@@ -62137,7 +62137,11 @@ subtle (1) to intense (6), as the matrix of Visio's quick styles shows them; the
 styles use numbers 1 .. 5 only -- Visio's own designs never name 6 there, and Visio drew a
 variant style that named 6 as style 1.  Fill and line colours are the placeholder (the
 shape's colour) with transforms, also the neutral ones (white, light grey, dark: the colour's
-luminance set, its saturation lowered), as in Visio's own designs.
+luminance set, its saturation lowered), as in Visio's own designs.  The lists know the scheme
+colours dk1, lt1 and the accents, not dk2 and lt2: Slot::Dk2 in a list is the placeholder in
+Visio and, since 2026-12-02, in the formula engine (formula/theme.rs).  A fixed colour or dk1
+with transforms would give the slate meant there; that needs a new scheme number, because
+Visio keeps a design by its number across the documents of a session.
 
 Conventions every own design keeps, so the style sheets of a new document fit all of them:
 font style 1 is dark text for light ground (the style "Text Only" uses it), connector line
@@ -63654,13 +63658,39 @@ VariationStyleIndex; 0 the root style sheet).  A DrawingML style colours its pla
   THEMEPROP("MultiFormat" | "Embellishment"), ISTHEMED(), CELLISTHEMED(b), THEMERESTORE(x)
 
 Settled in JD11 (jd11-research-estimates.md: [MS-VSDX], Office's notes, a Visio 16 file
-with computed theme values): FillColor2 is the fill colour slice itself, without the fill
-style's transforms (also for gradients); Visio's vt:lineStyles lists lead with an entry for
+with computed theme values): Visio's vt:lineStyles lists lead with an entry for
 matrix 0 (the root style's), so matrix i reads entry i; the "Connector..." names choose the
 scheme as the "Line..." ones do; cap rnd 0, flat 1, sq 2, a missing cap is flat; compound
 sng 0, dbl 1, thickThin 2, thinThick 3, tri 4; colour transforms chain in floating point and
 round once.  Still estimated: text takes the minor font (the major one when the minor is
 empty; Visio's own themes have both equal).  design::apply applies themes.
+
+Measured in Visio 16.0.14334 (2026-12-02, every file with a scheme number of its own: Visio
+keeps a design by its number across the documents of a session and ignores a later part with
+the same number):
+  - The style lists (line, fill, effect, font) know the scheme colours dk1, lt1, accent1 .. 6
+    and the placeholder phClr.  Every other name -- dk2, lt2, tx1, tx2, bg1, bg2, hlink,
+    folHlink -- is the placeholder there too, with the transforms it carries.  srgbClr and
+    transforms on any of them work.
+  - FillColor2 (FillBkgnd) is a theme part's only for a pattFill: its bgClr (FillForegnd the
+    fgClr).  Else, for a scheme number Visio does not know
+    (all designs but its own, 1 .. 59), it is the fill colour slice with 30 % of luminance
+    added, whatever the fill style, the variant, the background.  For its own numbers it has
+    values of its own, see fill_color2.
+  - tint and shade work in linear sRGB (each step; 240 measured colours, chains among them,
+    agree within 1), the lum, sat and hue transforms in HLS of the sRGB values.
+  - A gradFill in the fill or line list: FillForegnd, LineColor and their transparencies are
+    the plain slice, opaque; the stops are the FillGradient rows' (Visio enables no line
+    gradient from a theme).
+  - A variant with monotone="1" makes the quick style colours 100 .. 106 all its colour 1
+    (cells and THEMEVAL(102)); the names VariantColor1 .. 7 keep their colours.
+  - QuickStyleType chooses the lists for line, fill and font alike: 0 the connectors' for a
+    1-D shape and the shapes' for a 2-D one, 1 and 3 the connectors', 2 the shapes'; neither
+    the style "Connector" nor ObjType changes that.  A matrix past the connectors' three
+    entries gives the plain slice and the root style's values.  The connector scheme's line
+    ends come only with type 3, or 0 on a 1-D shape with ObjType 2 (a dynamic connector).
+  - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
+    accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 
 (JD22 designs) A page that mixes components (design::parts) names a theme part that holds
 exactly its five numbers, as Visio writes it: the part whose five scheme numbers are the
@@ -67018,7 +67048,18 @@ ShapeShdwShow 0 casts one shadow of all its members, theirs are not drawn), the 
 closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign shape's
 picture, the lines of the sections without NoLine with their line ends, the text.  Not
 drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
-shapes whose layers are all hidden.  A layer's colour (Color not 255) colours its members.
+shapes whose layers are all hidden.
+
+A layer's colour (Color not 255) shows its members as Visio 16 draws them (checked in its PNG
+and SVG, 2026-12-02): lines, line ends and text in the layer's colour; the fill in the
+opposite colour -- white, black only on a layer that is exactly white -- also for a gradient
+(FillGradientEnabled) and a transparent or 100 % transparent fill; a fill pattern (hatches and
+the old gradients) in the layer's colour on the opposite one; a text background in the
+opposite colour; FillPattern 0 stays empty.  Own transparencies do not count, the layer's
+ColorTrans applies to all of it.  Shadows, pictures and effects keep their own colours.  A
+shape on several layers shows a layer colour only when all of them have the same one
+(a layer without a colour counts as another).
+
 (JD21) Line jumps are rows of the connectors' Geometry (crate::jumps writes them when
 connectors are laid): drawn as the rest of the geometry.
 
@@ -70050,14 +70091,20 @@ there is a Connector already (JD26 Visio check, 2026-11-27: with Connector at 2 
   7 Connector  based on Normal: the connector scheme's style 1 (line with its arrow, text),
                no fill, the background colour behind the text; the line in the variant's
                colour 7 (QuickStyleLineColor 106): NetLab's connector line is dk2 (slate),
-               which Visio 16 does not take from a theme's style lists -- there it draws the
-               shape's quick style colour instead (as for phClr; also a fixed srgbClr, and
-               transforms on dk1 it drops), and colour 7 is that slate in NetLab's variants
-               1 .. 3 (JD26 Visio check, 2026-11-27).  JFDiagrammer reads dk2 as dk2; the
-               designs whose connector line is dk1 look the same with any colour
+               which Visio 16 does not know in a theme's style lists -- there it is the
+               shape's quick style colour, as phClr -- and colour 7 is that slate in NetLab's
+               variants 1 .. 3 (JD26 Visio check, 2026-11-27).  The formula engine reads the
+               lists as Visio does (formula/theme.rs; a fixed srgbClr and transforms on dk1
+               work in Visio, what JD26 took for the contrary was Visio's memory of the
+               design 60001); the designs whose connector line is dk1 look the same with any
+               colour
   4 Guide      based on No Style: thin light blue dashed line, no fill
   1 Text Only  based on Normal: no line, no fill, the dark text of font style 1, with
-               Visio's contrast rule for text (QuickStyleVariation 2)
+               Visio's contrast rule for text (QuickStyleVariation 2); the text at the top
+               left without margins, said here because Visio 16 fills in just that
+               (HorzAlign, VerticalAlign, the four margins 0) in the style with the ID 1 of a
+               file that does not say otherwise (checked 2026-12-02: cells the file has win,
+               a "Text Only" with another ID inherits)
 DocumentSettings name Normal as the default text, line and fill style and Guide as the
 default guide style.  The page is A4 (metric, millimetres) or Letter (US, inches), landscape,
 and shows the design NetLab, variant 1 (design::catalog).
