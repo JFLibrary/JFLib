@@ -63157,6 +63157,9 @@ the same number):
     the style "Connector" nor ObjType changes that.  A matrix past the connectors' three
     entries gives the plain slice and the root style's values.  The connector scheme's line
     ends come only with type 3, or 0 on a 1-D shape with ObjType 2 (a dynamic connector).
+  - A style without a shadow gives zeros for the shadow cells (type 1), the magnification too,
+    so that a shape that only says ShdwPattern 1 shows none; Visio's own designs (1 .. 59) give
+    the root style's values, some of them the magnification 0 (fn flat).
   - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
     accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 

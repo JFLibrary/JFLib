@@ -53,6 +53,9 @@
 //     the style "Connector" nor ObjType changes that.  A matrix past the connectors' three
 //     entries gives the plain slice and the root style's values.  The connector scheme's line
 //     ends come only with type 3, or 0 on a 1-D shape with ObjType 2 (a dynamic connector).
+//   - A style without a shadow gives zeros for the shadow cells (type 1), the magnification too,
+//     so that a shape that only says ShdwPattern 1 shows none; Visio's own designs (1 .. 59) give
+//     the root style's values, some of them the magnification 0 (fn flat).
 //   - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
 //     accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 //
@@ -248,8 +251,9 @@ struct Ctx {
     font: Option<(Rc<Theme>, u32)>,
     fmt: Option<(Rc<Theme>, u32)>,
     conn: Option<(Rc<Theme>, u32)>,
-    // the number of the effect scheme (EffectSchemeIndex)
+    // the numbers of the effect and the connector scheme (EffectSchemeIndex, ConnectorSchemeIndex)
     effect: u32,
+    connectors: u32,
     var_color: u32,
     var_style: u32,
     embellishment: u32,
@@ -371,6 +375,7 @@ fn make_ctx_with(ev: &mut Ev, quick: bool) -> Ctx {
         fmt: of(|t| t.fmt).or_else(|| pick(&parts, ids[2], |t| (t.fmt, t.fmt_id))),
         conn: of(|t| t.conn).or_else(|| pick(&parts, ids[3], |t| (t.conn, t.conn_id))),
         effect: ids[2],
+        connectors: ids[3],
         var_color,
         var_style,
         embellishment,
@@ -572,6 +577,21 @@ fn fill_color2(cx: &Ctx) -> Option<Rgb> {
         56 | 57 => cx.slice(1),
         24..=28 | 30 | 31 | 35 | 38 | 44 | 45 | 51..=54 | 58 => slice,
         _ => slice.map(|c| lighter(c, 0.3)),
+    }
+}
+
+// whether one of Visio's own designs gives ShapeShdwScaleFactor 0 in the style `i` without a
+// shadow (measured for every number; its part does not say)
+fn flat(number: u32, connector: bool, i: u32) -> bool {
+    match number {
+        24 | 31 | 35 | 38 => true,
+        44 if connector => i < 3,
+        45 => connector && i == 2,
+        _ if connector => false,
+        25 | 27..=29 | 43 | 46 | 50 | 52 | 53 => true,
+        44 => i >= 3,
+        26 | 51 => i >= 5,
+        _ => false,
     }
 }
 
@@ -1074,10 +1094,16 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             if es.is_none() && cx.connector {
                 return root;
             }
-            // no shadow there: zeros -- the magnification too, so that a shape that only says
-            // ShdwPattern 1 shows none (an innerShdw, type 3 in Visio, is not drawn: taken as none)
+            // no shadow there (an innerShdw, type 3 in Visio, is not drawn: taken as none)
             let Some(s) = es.and_then(|es| tr.find(es, "outerShdw")) else {
-                return root.or(Some(Val::Num(0.0)));
+                let number = if cx.connector { cx.connectors } else { cx.effect };
+                return match cell {
+                    _ if !(1..=59).contains(&number) => root.or(Some(Val::Num(0.0))),
+                    "ShdwPattern" => Some(Val::Num(0.0)),
+                    "ShapeShdwScaleFactor" if flat(number, cx.connector, i) => Some(Val::Num(0.0)),
+                    "ShapeShdwType" if cx.connector => None,
+                    _ => root,
+                };
             };
             // a map other than a plain magnification is an oblique shadow: its height sy, its
             // lean kx (taken in radians, not its tangent)

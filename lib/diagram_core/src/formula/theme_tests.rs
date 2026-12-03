@@ -311,3 +311,28 @@ fn theme_tests_shadow_values() {
         assert_eq!(color(&doc, sh, "THEMEVAL(\"ShadowColor\")"), if want == zero { "#000000" } else { "#FF00FF" }, "{m}");
     }
 }
+
+// Visio's own designs without a shadow: the root style's values, some with a magnification of 0
+#[test]
+fn theme_tests_shadow_values_of_visios_designs() {
+    let none = "<a:effectStyle><a:effectLst/></a:effectStyle>".repeat(6);
+    for (number, scale) in [(37u32, 1.5), (38, 0.0), (44, 1.5)] {
+        let xml = with_list(&netlab(), "effectStyleLst", &none).replace("schemeEnum=\"60001\"", &format!("schemeEnum=\"{number}\""));
+        let (mut doc, sh) = themed(xml, number);
+        let root = doc.insert_style(crate::Style::default()).unwrap();
+        for (n, v) in [("ShapeShdwScaleFactor", 1.5), ("ShapeShdwOffsetX", 0.25)] {
+            let c = Cell::constant(doc.intern(n), Value::Num(v), None);
+            doc.sheet_mut(SheetRef::Style(root)).unwrap().cells.push(c);
+        }
+        let c = Cell::constant(doc.intern("QuickStyleEffectsMatrix"), Value::Num(1.0), None);
+        doc.sheet_mut(sh).unwrap().cells.push(c);
+        for (n, w) in [("ShapeShdwScaleFactor", scale), ("ShapeShdwOffsetX", 0.25), ("ShapeShdwType", 1.0), ("ShdwPattern", 0.0)] {
+            let a = CellAddr::single(doc.intern(n));
+            let got = match Engine::new().evaluate_text(&doc, sh, &a, "THEMEVAL()") {
+                Ok(Outcome::Value(v)) => v.num(crate::formula::Axis::X).ok(),
+                _ => None,
+            };
+            assert_eq!(got, Some(w), "{number} {n}");
+        }
+    }
+}
