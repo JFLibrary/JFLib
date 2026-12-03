@@ -439,7 +439,7 @@ fn tick_checks(h: &mut H, tl: &Document) {
     h.check(name, n == 4, format!("January in weeks from Monday: 4 ticks, got {n}"));
     // the dates changed by the shape data only (Visio's way): the ticks follow by formula and those
     // outside hide
-    let _ = tx.set_user(SheetRef::Shape(t), "visEndDate", Value::Num(d(2026, 1, 20)), Some(Unit::Date));
+    let _ = tx.set_user(SheetRef::Shape(t), "visEndDate", Value::Num(d(2026, 1, 15)), Some(Unit::Date));
     let all: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
     let _ = eng.recalc(&mut tx, &all);
     let hidden = timeline::tick_shapes(tx.doc(), t)
