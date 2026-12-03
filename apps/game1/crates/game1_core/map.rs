@@ -420,6 +420,8 @@ impl Map {
 
 /// the map of part 1 (apps/game1/content/werft.jfs, baked by tools/content.py)
 pub const WERFT: &[u8] = include_bytes!("../../content/werft.g1m");
+/// a quarter of houses, alleys and roofs (apps/game1/content/gassen.jfs)
+pub const GASSEN: &[u8] = include_bytes!("../../content/gassen.g1m");
 
 /// a map the game offers
 #[derive(Clone, Copy, Debug)]
@@ -433,7 +435,7 @@ pub struct MapInfo {
 }
 
 /// every map the game offers, in the menus' order (the first one is the default)
-pub const MAPS: &[MapInfo] = &[MapInfo { id: 0, name: "Werft", data: WERFT }];
+pub const MAPS: &[MapInfo] = &[MapInfo { id: 0, name: "Werft", data: WERFT }, MapInfo { id: 1, name: "Gassen", data: GASSEN }];
 
 /// the map with this id (None: no such map), parsed once per call (a server parses each once and shares it)
 pub fn load(id: u8) -> Option<Arc<Map>> {
