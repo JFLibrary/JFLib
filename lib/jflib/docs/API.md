@@ -35061,6 +35061,8 @@ and poke our own windows only (no input is injected into the system)
     WT_DARK       window w's frame as DWM holds it (set_frame_dark): dark -> 1, light -> 0, -1
                   where DWM does not say (DWMWA_USE_IMMERSIVE_DARK_MODE, 19 before Windows 10
                   20H1; older systems)
+    WT_OS_BUILD   (no window) the build number of Windows (RtlGetVersion: the real one, whatever
+                  the manifest says; 0 unknown), what a test expects of the system by
   win_test_image(w) -> (w, h, px)   the client area as the window shows it (BitBlt from its DC)
   win_test_composed(w) -> (w, h, px)  the client area as the system composes it, without what
                   lies on top (PrintWindow, PW_RENDERFULLCONTENT: the GPU child's swapchain too)
@@ -35092,6 +35094,7 @@ WT_NOANIM: u32 = 16
 WT_FROM_POINT: u32 = 17
 WT_SHOW: u32 = 18
 WT_DARK: u32 = 19
+WT_OS_BUILD: u32 = 20
 ```
 
 - **`fn win_test(op: u32, w: i32, a: [i32; 4]) -> i64`**

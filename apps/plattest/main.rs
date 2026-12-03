@@ -51,9 +51,10 @@
 //                                          before and after it is ended; Child::id
 //   plattest --test window                (Rust only, t_window.rs, Windows) a real-window smoke
 //                                          test of the platform layer; the window closes itself
-//   plattest --test frame                  (t_frame.rs, Windows) the frames DWM draws dark or light
-//                                          (set_frame_dark): windows that exist and windows made
-//                                          later, read back from DWM; hidden windows only
+//   plattest --test frame                  (Rust only, t_frame.rs, Windows) the frames DWM draws dark
+//                                          or light (set_frame_dark): windows that exist and windows
+//                                          made later, read back from DWM, hidden; then a ui window
+//                                          (shown without activation) whose theme_set switches it
 //   plattest --test present-bench [--frames N] [--size WxH]   (t_present.rs) what presenting a
 //                                          W x H frame (default 3840 x 2160) costs in a real window:
 //                                          the whole frame, damage only (not in "all": timings)

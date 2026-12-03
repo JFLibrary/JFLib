@@ -2,8 +2,11 @@
 // (plat::set_frame_dark).  Windows: DWM's own record of each window (DWMWA_USE_IMMERSIVE_DARK_MODE
 // through win_test WT_DARK) for windows that exist when it changes and for windows made later,
 // before they are shown -- a second top-level window, an owned tool window with the system's
-// frame.  The windows are never shown: nothing appears on the screen.  The other systems: the
-// call does nothing.
+// frame; these windows are never shown.  Windows 11 must say what a frame is (a WT_DARK that never
+// answers would pass everything); Windows 10 may not, and before 1809 has no dark frames.  Then
+// the UI: a window of ui::run (shown without activation) gets its frame from the app's theme
+// before it is shown, and theme_set switches it (ui's theme_build -> set_frame_dark).  The other
+// systems: the call does nothing.
 
 #[cfg(windows)]
 pub use win::t_frame;
@@ -18,10 +21,15 @@ pub fn t_frame(t: &mut crate::T) {
 #[cfg(windows)]
 mod win {
     use alloc::format;
+    use alloc::vec::Vec;
 
     use plat::*;
+    use ui::{App, AppDesc, Ui};
 
     use crate::T;
+
+    /// Windows 11's first build: DWM reads the frame back there (DwmGetWindowAttribute)
+    const WIN11: i64 = 22_000;
 
     /// what DWM holds for window w: 1 dark, 0 light, -1 nothing
     fn dark(w: i32) -> i64 {
@@ -37,7 +45,10 @@ mod win {
             return;
         }
         if dark(w) < 0 {
-            // before Windows 10 1809: no dark frames; the calls must leave the windows alone
+            // Windows 11 says what a frame is: a readback that never answers is a failure there
+            let build = win_test(WT_OS_BUILD, -1, [0; 4]);
+            t.check(build < WIN11, &format!("frame: DWM says nothing about the frame only before Windows 11 (build {build})"));
+            // Windows 10 (before 1809: no dark frames at all): the calls must leave the windows alone
             set_frame_dark(true);
             set_frame_dark(false);
             t.check(win_get_rect(w).is_some(), "frame: no dark frames here (DWM does not say), the window stays");
@@ -70,6 +81,52 @@ mod win {
             win_destroy(k);
         }
         set_frame_dark(false);
+        evq_clear();
+        ui_frame(t);
+    }
+
+    const DESC: AppDesc = AppDesc { title: "plattest frame ui", w: 320, h: 200, flags: ui::AF_DARK, ..AppDesc::NONE };
+
+    /// the UI's part: what DWM holds for the main window (window 0: the plat windows above are
+    /// gone) at App::init and after each theme_set
+    struct Themer {
+        seen: Vec<(bool, &'static str)>,
+        done: bool,
+    }
+
+    impl App for Themer {
+        fn init(&mut self, _ui: &mut Ui) -> bool {
+            // AF_DARK: known before the window is made, so it was shown dark
+            self.seen.push((dark(0) == 1, "frame ui: a dark app's main window is dark when App::init runs (shown)"));
+            true
+        }
+
+        fn frame(&mut self, ui: &mut Ui) {
+            ui.text(ui::TS_BODY, "Rahmen");
+            if self.done {
+                return;
+            }
+            self.done = true;
+            ui.theme_set(0);
+            self.seen.push((dark(0) == 0, "frame ui: theme_set(0) -> the main window's frame light"));
+            ui.theme_set(1);
+            self.seen.push((dark(0) == 1, "frame ui: theme_set(1) -> dark again"));
+            ui.quit();
+        }
+    }
+
+    fn ui_frame(t: &mut T) {
+        // a test's window leaves the keyboard and the other windows alone; no placement kept
+        let noact = env("jfgui_TEST_NOACTIVATE");
+        setenv("jfgui_TEST_NOACTIVATE", Some("1"));
+        let mut app = Themer { seen: Vec::new(), done: false };
+        let code = ui::run(&DESC, &mut app, &style::STYLE);
+        setenv("jfgui_TEST_NOACTIVATE", noact.as_deref());
+        t.check(code == 0, "frame ui: the window ran");
+        t.check(app.seen.len() == 3, "frame ui: App::init and one frame ran");
+        for (ok, what) in app.seen {
+            t.check(ok, what);
+        }
         evq_clear();
     }
 }
