@@ -483,7 +483,7 @@ fn config_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     }
     let s = &app.tl;
     let (Some(b), Some(e)) = (timeline::parse_date(&s.begin), timeline::parse_date(&s.end)) else {
-        app.tl.cfg_err = String::from(t("Bitte Anfang und Ende als Datum eingeben, etwa 3.12.2026."));
+        app.tl.cfg_err = String::from(t("Anfang und Ende bitte als Datum schreiben, etwa 3.12.2026."));
         ui.repass();
         return;
     };
@@ -577,7 +577,7 @@ fn marker_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let b = timeline::parse_date(&s.m_begin);
     let e = if s.mark_iv { timeline::parse_date(&s.m_end) } else { b };
     let (Some(b), Some(e)) = (b, e) else {
-        app.tl.mark_err = String::from(t("Bitte ein Datum eingeben, etwa 3.12.2026."));
+        app.tl.mark_err = String::from(t("Das Datum bitte so schreiben: 3.12.2026."));
         ui.repass();
         return;
     };
@@ -638,7 +638,7 @@ fn expand_dialog(app: &mut Diagrammer, ui: &mut Ui) {
         return;
     }
     let (Some(b), Some(e)) = (timeline::parse_date(&app.tl.ex_begin), timeline::parse_date(&app.tl.ex_end)) else {
-        app.tl.ex_err = String::from(t("Bitte Anfang und Ende als Datum eingeben, etwa 3.12.2026."));
+        app.tl.ex_err = String::from(t("Anfang und Ende bitte als Datum schreiben, etwa 3.12.2026."));
         ui.repass();
         return;
     };

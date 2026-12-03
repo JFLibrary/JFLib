@@ -475,3 +475,31 @@ fn roundtrip(h: &mut H) {
         None => h.check(name, false, String::from("write/read failed")),
     }
 }
+
+/// diagramiotest --write-jd33-gegenprobe DIR: the files of the Visio counter-check of JD33 -- the
+/// stencil in both measures (jfd_timeline_m.vssx, jfd_timeline_u.vssx), the probe sheet
+/// (probeblatt-jd33.vsdx: every visible master, set onto timelines) and the same in the design
+/// Kontrast (probeblatt-jd33-kontrast.vsdx)
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    for m in [Measure::Metric, Measure::Us] {
+        match stencil::build_vssx(&files_of("stencils", "timeline"), m) {
+            Ok((_, bytes)) => {
+                let path = format!("{dir}/{}", stencil::file_name("timeline", m));
+                let w = plat::write_file(&path, &bytes);
+                out(&format!("{} {path}\n", if w { "wrote" } else { "error: cannot write" }));
+                ok &= w;
+            }
+            Err(e) => {
+                out(&format!("error: {e}\n"));
+                ok = false;
+            }
+        }
+    }
+    let Some((doc, _)) = probe_doc() else { return 1 };
+    ok &= crate::stencil_business::save(&doc, &format!("{dir}/probeblatt-jd33.vsdx"));
+    if let Some(k) = in_design(&doc, catalog::CONTRAST) {
+        ok &= crate::stencil_business::save(&k, &format!("{dir}/probeblatt-jd33-kontrast.vsdx"));
+    }
+    if ok { 0 } else { 1 }
+}

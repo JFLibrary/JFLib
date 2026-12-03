@@ -153,6 +153,7 @@ funcs! {
     // (JD33) dates and times (funcs.rs dates()): Visio's timelines keep their dates in cells
     DateTime = "DATETIME", DateValue = "DATEVALUE", TimeValue = "TIMEVALUE", Date = "DATE", Time = "TIME",
     Year = "YEAR", Month = "MONTH", Day = "DAY", Hour = "HOUR", Minute = "MINUTE", Second = "SECOND",
+    Weekday = "WEEKDAY", DayOfYear = "DAYOFYEAR",
     // protection and side effects (FX-04)
     Guard = "GUARD", SetF = "SETF", SetAtRef = "SETATREF", SetAtRefExpr = "SETATREFEXPR",
     SetAtRefEval = "SETATREFEVAL", DependsOn = "DEPENDSON", GetRef = "GETREF", SheetRef = "SHEETREF",

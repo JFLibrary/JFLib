@@ -678,7 +678,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
         | CalloutTargetRef | HasCategory => super::sfuncs::call(ev, f, &a),
         // where walking glue puts a connector end: the routing of JD7 computes it
         WalkGlue => Err(ev.keep(Keep::NotComputed("_WALKGLUE"))),
-        DateTime | DateValue | TimeValue | Date | Time | Year | Month | Day | Hour | Minute | Second => dates(ev, f, &a),
+        DateTime | DateValue | TimeValue | Date | Time | Year | Month | Day | Hour | Minute | Second | Weekday | DayOfYear => dates(ev, f, &a),
         Unknown(i) => {
             let name = String::from(&*ev.p.names[i as usize]);
             Err(ev.keep(Keep::Unknown(name)))
@@ -828,7 +828,10 @@ fn doc_info(ev: &mut Ev, f: Func) -> R {
 // (field::ole_days, civil), as Visio keeps them.  DATETIME(x) a date and time, DATEVALUE(x) its day
 // (the time cut off), TIMEVALUE(x) its time of day; x a number or a text (dates_parse);
 // DATE(year, month, day) and TIME(hour, minute, second) build one (months and days past their end
-// carry over, as in a spreadsheet); YEAR, MONTH, DAY, HOUR, MINUTE, SECOND take one apart
+// carry over, month 0 is the December before; a TIME past 24 hours wraps around: TIME(25,0,0) is
+// 01:00); YEAR, MONTH, DAY, HOUR, MINUTE, SECOND take one apart, WEEKDAY gives 1 Monday .. 7 Sunday
+// (a second argument, Visio's locale, is not read), DAYOFYEAR 1 .. 366.  Measured in Visio 16
+// (2026-12-03, notes jd33-zeitachse.md)
 fn dates(ev: &mut Ev, f: Func, a: &[u32]) -> R {
     use Func::*;
     let n = a.len();
@@ -843,7 +846,8 @@ fn dates(ev: &mut Ev, f: Func, a: &[u32]) -> R {
             need!(n, 3, 3);
             let (x, y, z) = (ev.num(a[0])?, ev.num(a[1])?, ev.num(a[2])?);
             if f == Time {
-                return finite((x * 3600.0 + y * 60.0 + z) / 86_400.0);
+                let t = (x * 3600.0 + y * 60.0 + z) / 86_400.0;
+                return finite(t - math::floor(t));
             }
             // months past December carry into the year, days past the month's end into the next
             let m0 = math::trunc(y) as i64 - 1;
@@ -854,12 +858,12 @@ fn dates(ev: &mut Ev, f: Func, a: &[u32]) -> R {
             finite(crate::field::ole_days(yy, mm, 1, 0, 0, 0) + math::trunc(z) - 1.0)
         }
         _ => {
-            need!(n, 1, 1);
+            need!(n, 1, if f == Weekday { 2 } else { 1 });
             let x = value(ev, a[0])?;
             if !x.is_finite() || !(-693_593.0..2_958_466.0).contains(&x) {
                 return Err(CellError::Num);
             }
-            let (y, mo, d, h, mi, s, _) = crate::field::civil(x);
+            let (y, mo, d, h, mi, s, wd) = crate::field::civil(x);
             Ok(Val::Num(match f {
                 DateTime => x,
                 DateValue => math::floor(x),
@@ -869,6 +873,8 @@ fn dates(ev: &mut Ev, f: Func, a: &[u32]) -> R {
                 Day => d as f64,
                 Hour => h as f64,
                 Minute => mi as f64,
+                Weekday => f64::from((wd + 6) % 7 + 1),
+                DayOfYear => math::floor(x) - crate::field::ole_days(y, 1, 1, 0, 0, 0) + 1.0,
                 _ => s as f64,
             }))
         }

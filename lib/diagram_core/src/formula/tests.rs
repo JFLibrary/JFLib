@@ -2198,3 +2198,40 @@ fn a_point_read_from_a_cell_is_that_cells_coordinate() {
     // a point made in the formula itself stays a point until it is stored
     assert_eq!(eval_in(&doc, sh, "PNTY(PNT(BeginX,BeginY))"), Val::Num(4.0));
 }
+
+// (JD33) the date functions as Visio 16 computes them (measured 2026-12-03 with a user cell's
+// formula; 46023 is Thursday, 1 January 2026)
+#[test]
+fn date_functions_as_visio() {
+    let f = fx();
+    let cases: [(&str, f64); 22] = [
+        ("WEEKDAY(DATETIME(46023))", 4.0),
+        ("WEEKDAY(DATETIME(46026))", 7.0),
+        ("WEEKDAY(DATETIME(46027))", 1.0),
+        ("WEEKDAY(46027)", 1.0),
+        ("DAYOFYEAR(DATETIME(46054))", 32.0),
+        ("DAYOFYEAR(DATETIME(46387))", 365.0),
+        ("DATE(2026,13,1)", 46388.0),
+        ("DATE(2026,2,30)", 46083.0),
+        ("DATE(2026,0,1)", 45992.0),
+        ("DATETIME(\"3.12.2026\")", 46359.0),
+        ("DATETIME(\"2026-12-03\")", 46359.0),
+        ("DATEVALUE(DATETIME(46023.75))", 46023.0),
+        ("TIMEVALUE(DATETIME(46023.75))", 0.75),
+        ("YEAR(DATETIME(46023.5104))", 2026.0),
+        ("HOUR(DATETIME(46023.5104))", 12.0),
+        ("MINUTE(DATETIME(46023.5104))", 14.0),
+        ("SECOND(DATETIME(46023.5104))", 59.0),
+        ("TIME(25,0,0)", 1.0 / 24.0),
+        ("DATEVALUE(\"3.12.2026\")", 46359.0),
+        ("DATETIME(46023)+7", 46030.0),
+        ("DATEVALUE(46023.7)", 46023.0),
+        ("DAY(46027.5)", 5.0),
+    ];
+    for (text, want) in cases {
+        let v = eval_in(&f.doc, SheetRef::Shape(f.a), text).num(crate::formula::Axis::X).unwrap_or(f64::NAN);
+        assert!((v - want).abs() < 1e-6, "{text}: {v} want {want}");
+    }
+    let x = eval_in(&f.doc, SheetRef::Shape(f.a), "DATETIME(\"3.12.2026 14:30\")").num(crate::formula::Axis::X).unwrap_or(f64::NAN);
+    assert!((x - 46359.604167).abs() < 1e-5, "{x}");
+}
