@@ -38,6 +38,8 @@
 //   eappwd    the sums of EAP-PWD on P-256: pwe, commit, shared, confirm, keys  (RFC 5931)
 //   mlkem     ML-KEM-512 / 768 / 1024: keygen from a 64-byte seed, encaps, decaps with implicit
 //             rejection, in constant time                                    (FIPS 203)
+//   blowfish  Blowfish, bcrypt_pbkdf (OpenSSH's encrypted key files only; not constant time:
+//             S-box lookups)                                    (Schneier 1993, OpenBSD 2013)
 //
 // No randomness here: callers pass random bytes in (plat::fill_random on Windows, Linux, Apple
 // and Android; in the browser the page's crypto.getRandomValues), so everything is
@@ -55,6 +57,7 @@ pub mod argon2;
 pub mod b64;
 pub mod blake2b;
 pub mod blake3;
+pub mod blowfish;
 pub mod bn;
 pub mod chacha;
 pub mod ecdsa;

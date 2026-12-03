@@ -302,6 +302,10 @@ fn server_modes(args: &[String]) -> Option<i32> {
         return Some(sshcoret::serve(p));
     }
     #[cfg(not(target_os = "android"))]
+    if let Some(p) = plat::arg_value("--ssh-client").and_then(|p| p.parse().ok()) {
+        return Some(sshd::client_tool(p));
+    }
+    #[cfg(not(target_os = "android"))]
     if let Some(f) = plat::arg_value("--ssh-key") {
         return Some(sshd::key_line(&f));
     }

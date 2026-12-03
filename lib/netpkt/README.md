@@ -88,8 +88,11 @@ Android included. The blocking clients and servers on real sockets (HTTP, TLS, S
 types.
 
 New are `dnssec`, the checks of DNSSEC without I/O, and `psl`, the Public Suffix List, which cookies
-are checked against. `ssh` uses OpenSSH's strict key exchange against the Terrapin attack, and
-`radius` compares in constant time. Everything is in the
+are checked against. `ssh` speaks the post-quantum key exchange mlkem768x25519-sha256 (OpenSSH 10's
+default), ECDSA and RSA (SHA-512) keys, AES-GCM and encrypt-then-MAC, reads and writes OpenSSH's
+encrypted key files and known_hosts, forwards TCP (direct-tcpip), changes keys after 1 GiB, and uses
+OpenSSH's strict key exchange against the Terrapin attack; `radius`
+compares in constant time. Everything is in the
 [changelog](https://docs.rs/crate/jflib-netpkt/latest/source/CHANGELOG.md).
 
 ## Documentation

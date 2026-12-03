@@ -32,15 +32,29 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** coretest `plat`: a datagram over the loopback comes with the loopback's index after `set_recv_interface(true)` (IPv4 and IPv6), with none before and after turning it off; coretest `mdns` (19 more checks): `arrival_link` with overlapping subnets, a source off the link it came in on, this host's own address by the loopback and not by another interface outside the list, link-local scopes, no index; on the real link a query to the group comes back with its interface's index, IPv4 and IPv6
 - **render3d:** `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
 - **Tests:** render3dtest `--test blend`: each block of a frame against the CPU (0 to 70 000 blended instances in view, meshes of 6 to 298 374 indices) and their image against the ray caster; `--bench-blend`: a third scene of plates, cubes and balls
+- **crypto:** Blowfish and OpenBSD's `bcrypt_pbkdf` (`blowfish::Blowfish`, `blowfish::bcrypt_pbkdf(password, salt, rounds, out)`), the key derivation of OpenSSH's encrypted key files; not constant time (S-box lookups), meant for passphrases on this machine; checked against Python's bcrypt 5.0.0 and OpenSSL's Blowfish
+- **netpkt:** SSH (security plan 2g): the key exchange `mlkem768x25519-sha256` (ML-KEM-768 with X25519, OpenSSH 10's default, preferred), ECDSA host and user keys (`ecdsa-sha2-nistp256` / `-nistp384`, `KeyPair::ecdsa`), `rsa-sha2-512` (`KeyPair::algs`, `sign_with`), the ciphers `aes256-gcm@openssh.com` / `aes128-gcm@openssh.com`, the MACs `hmac-sha2-256-etm@openssh.com` / `hmac-sha2-512-etm@openssh.com` (encrypt-then-MAC, preferred) and `hmac-sha2-512`; RFC 8308's ext-info (a client reads `server-sig-algs`, an RSA key logs in with rsa-sha2-512 when named; a server sends it); a new key exchange after `Config::rekey_bytes` (1 GiB) either way or 2^31 packets (RFC 4344); encrypted OpenSSH key files read (`KeyPair::parse_private_with(text, passphrase)`: bcrypt with aes128/192/256-ctr or -cbc, `KeyFileError`) and written (`private_file_encrypted`); `KnownHosts` (patterns, negations, `[host]:port`, hashed names, `@revoked`; `check` -> `HostStatus`, `line`); `open_direct_tcpip` and `channel_target` (ssh -L), `Request::Signal`; `Config::auto_window` false with `consumed(id, n)`: a channel's window opens as the embedder takes the data; `noise()`, `server_sig_algs()`
+- **netio:** SSH (security plan 2g): `ssh::Client` runs on netpkt::ssh's core and gains every key type for logins (`auth_with(user, &KeyPair)`, `key_file(text, passphrase)` for encrypted files), `HostKeyCheck::KnownHosts { hosts, host, port }` with `SshError::UnknownHost(HostKey)`, sessions with a terminal or a streaming command (`session(Some(&Pty), Run::Shell | Run::Exec(..))` -> `Channel`: read, read_stderr, write, eof, resize, signal, exit_status, exit_signal, close), TCP forwarding (`forward(host, port)` -> `Channel`, a `netio::Stream`: HTTP or TLS through the tunnel), `connect_with(.., &Config)`, `algorithms()`, `server_ident()`, `rekey()`; new keys after 1 GiB or an hour; a channel's window opens only as the program reads
+- **Tests:** coretest groups `sshcore` (321 checks: every cipher and MAC with every host key type, ssh-keygen's encrypted key files, known_hosts, direct-tcpip, channels past 64, rekey after rekey_bytes, the window opened as data is taken) and `ssh` (52: the netio client on a server on the core: key types, encrypted files, known_hosts, a terminal and a shell, a signal, forwarding as a Stream, a new key exchange); `coretest --ssh-client`; tools/ssh_check.py (netio's client against OpenSSH's sshd and OpenSSH's ssh against the core: every key exchange, cipher, host key and MAC, ssh-keygen's keys and hashed known_hosts, ssh-audit); fuzz targets ssh_server, ssh_client, ssh_files
 
 ### Changed
 
 - **netio:** `dns::Config` has the field `local_unicast`: a struct literal of it sets it (`local_unicast: true` keeps names under .local going to the name servers, as a network with .local in its unicast DNS needs) or takes `..Config::default()` (false: mDNS); an app without `net.mdns query` keeps sending .local names to the name servers
+- **crypto:** `gcm::AesGcm` is `Clone`
+- **netpkt:** SSH: `ssh::Config`, `Event`, `Request`, `AuthMethod` and `KeyPair` are `#[non_exhaustive]`; `Config` has the fields `kex`, `macs`, `rekey_bytes` and `auto_window` (build it from `Config::default()`); the default key exchange is mlkem768x25519-sha256, the default MAC hmac-sha2-256-etm@openssh.com; `Cipher::AesCtr` carries its MAC's hash and mode (`Cipher::make_mac`)
+
+### Removed
+
+- **netio:** SSH: `ssh::Transport` (the hand-rolled transport, a server side for tests) is gone: a server is netpkt::ssh::Core::server; `W` and `R` are netpkt's (`R::skip` gives the bytes); a later key exchange that shows another host key is refused whatever the rule
 
 ### Fixed
 
 - **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 - **Tests:** tools/setup_check.py: the stand-in programs are valid PE files; Windows 11 saves no shortcut to an .exe that begins with MZ and has no PE header, so five checks failed there (the setup itself was right)
+
+### Security
+
+- **netpkt:** SSH: channel data past the window granted (or larger than our largest packet) ends the connection, a peer may have at most 64 channels open at once (the rest refused, reason 4), `verify` refuses RSA keys under 2048 bits
 
 ## [0.2.2] - 2026-12-02
 

@@ -1,4 +1,5 @@
-// ssh -- SSH version 2 without I/O (RFC 4250 to 4254, RFC 8731, RFC 8332, RFC 8709): the codec and
+// ssh -- SSH version 2 without I/O (RFC 4250 to 4254, 4344, 5647, 5656, 8308, 8332, 8709, 8731,
+// draft-ietf-sshm-mlkem-hybrid-kex): the codec and
 // a core for both sides of a connection: feed it the bytes that came, take the bytes to send and
 // the events; no sockets, no clock.  Random bytes come from a seed the caller passes in, so a
 // connection is the same byte for byte for the same seed
@@ -8,19 +9,29 @@
 //   DISC_*, reason_name(c)   the reason codes of SSH_MSG_DISCONNECT
 //   W, R                     writing and reading the wire types (byte, boolean, uint32, string,
 //                            mpint, name-list)
-//   KeyPair                  Ed25519 or RSA: generate from the caller's random bytes, blob(),
-//                            key_type() ("ssh-ed25519", "ssh-rsa"), alg() ("ssh-ed25519",
-//                            "rsa-sha2-256"), sign(data), bits(), public_line(comment),
-//                            private_file(comment) and parse_private(text) (OpenSSH's unencrypted
-//                            "OPENSSH PRIVATE KEY" format)
-//   verify(alg, blob, data, sig), fingerprint(blob) ("SHA256:..."), blob_type(blob), blob_bits(blob),
+//   KeyPair                  Ed25519, ECDSA (P-256, P-384) or RSA: generate from the caller's
+//                            random bytes, blob(), key_type() ("ssh-ed25519", "ecdsa-sha2-nistp256",
+//                            "ssh-rsa"), alg() / algs() (RSA: rsa-sha2-512, rsa-sha2-256),
+//                            sign(data) / sign_with(alg, data), bits(), public_line(comment),
+//                            private_file(comment), private_file_encrypted(comment, passphrase,
+//                            salt, rounds, check) and parse_private(text) / parse_private_with(text,
+//                            passphrase) (OpenSSH's "OPENSSH PRIVATE KEY" format; encrypted with
+//                            bcrypt_pbkdf and AES-CTR or -CBC as ssh-keygen writes it) -> KeyFileError
+//   KnownHosts::parse(text) / check(host, port, blob) -> HostStatus (Known, Changed, Revoked,
+//                            Unknown) / line(host, port, blob, salt): known_hosts with patterns,
+//                            negations, [host]:port, hashed names (|1|...) and @revoked
+//   verify(alg, blob, data, sig) (RSA keys under 2048 bits refused), fingerprint(blob) ("SHA256:..."),
+//   blob_type(blob), blob_bits(blob),
 //   parse_public(line) -> PublicLine { key_type, blob, comment }  (authorized_keys, known_hosts)
 //   KexInit                  parse / to_payload; negotiate(client, server) -> Algos
-//   exchange_hash(...), derive_key(k, h, letter, session_id, len)   RFC 4253 7.2, RFC 5656 4
-//   Cipher                   one direction's protection: make(name, key, iv, mac), key_len(name),
-//                            padding(n), seal(seq, payload, pad), open(seq, rx, head)
-//   Config                   ident ("SSH-2.0-..."), ciphers, host key algorithms, the methods a
-//                            failed login names
+//   exchange_hash(...), derive_key(k, h, letter, session_id, len)   RFC 4253 7.2, RFC 5656 4;
+//                            exchange_hash_enc / derive_key_enc with K encoded already (a string
+//                            for mlkem768x25519-sha256)
+//   Cipher                   one direction's protection: make(name, key, iv, mac) / make_mac(name,
+//                            mac name, ..), key_len(name), mac_len(mac), padding(n), seal(seq,
+//                            payload, pad), open(seq, rx, head)
+//   Config                   ident ("SSH-2.0-..."), kex, ciphers, MACs, host key algorithms, the
+//                            methods a failed login names, rekey_bytes, auto_window
 //   Core::client(cfg, seed) / Core::server(cfg, keys, seed)
 //     push(bytes)            what the connection brought; take_out() the bytes to send;
 //     take_events()          what happened (Event); dead(): nothing more will come or go
@@ -28,12 +39,18 @@
 //     auth_none / auth_password / auth_key(user, ..)   the client's logins (after Event::AuthReady)
 //     auth_accept / auth_reject / auth_pk_ok(alg, blob) / banner(text)   the server's answers to
 //                            Event::AuthRequest (they may come later: a RADIUS server may be asked)
-//     open_session() -> id, accept_channel(id) / refuse_channel(id, reason, text),
-//     request(id, Request, want_reply), reply(id, ok), send(id, bytes), send_ext(id, 1, bytes),
-//     eof(id), close(id)     channels, with windows both ways (what the window does not take waits)
-//     rekey()                a new key exchange, as either side may start one
+//     open_session() -> id, open_direct_tcpip(host, port, from, from_port) -> id,
+//     accept_channel(id) / refuse_channel(id, reason, text), channel_target(id) (a direct-tcpip
+//     request's), request(id, Request, want_reply), reply(id, ok), send(id, bytes),
+//     send_ext(id, 1, bytes), eof(id), close(id), consumed(id, n) (auto_window false: the window
+//     opens as the embedder takes the data)
+//                            channels, with windows both ways (what the window does not take
+//                            waits; data past ours ends the connection); at most 64 a peer opens
+//     rekey()                a new key exchange, as either side may start one (it starts by
+//                            itself after rekey_bytes either way or 2^31 packets)
 //     disconnect(reason, text)
-//     algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint()
+//     algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint() /
+//     noise() (messages skipped in a row) / server_sig_algs()
 //   Event                    PeerIdent, Algos, HostKey, Encrypted, AuthReady, Banner, AuthSuccess,
 //                            AuthFailure, AuthRequest, ChannelOpen, ChannelOpened, ChannelRefused,
 //                            ChannelRequest, ChannelReply, Data, Eof, Closed, Debug, Unimplemented,
@@ -42,11 +59,15 @@
 //                            packets in the clear with their fields, or bytes that are no packet
 //                            in the clear (encrypted, or the rest of one)
 //
-// Algorithms: curve25519-sha256 (also under the name @libssh.org), host and user keys ssh-ed25519
-// and rsa-sha2-256 (host keys; user keys too), ciphers chacha20-poly1305@openssh.com, aes128-ctr
-// and aes256-ctr with hmac-sha2-256, compression none.  Not here: encrypted key files, the older
-// ssh-rsa with SHA-1, port forwarding (a channel of another type is the embedder's to refuse),
-// the extension negotiation of RFC 8308 (SSH_MSG_EXT_INFO is tolerated, none is sent).
+// Algorithms: key exchange mlkem768x25519-sha256 (ML-KEM-768 with X25519, OpenSSH 10's default)
+// and curve25519-sha256 (also under the name @libssh.org); host and user keys ssh-ed25519,
+// ecdsa-sha2-nistp256 / -nistp384, rsa-sha2-512 and rsa-sha2-256; ciphers
+// chacha20-poly1305@openssh.com, aes256-gcm@openssh.com, aes128-gcm@openssh.com, aes256-ctr and
+// aes128-ctr with hmac-sha2-256-etm@openssh.com, hmac-sha2-512-etm@openssh.com (encrypt-then-MAC,
+// preferred), hmac-sha2-256 or hmac-sha2-512; compression none.  RFC 8308: a client offers
+// ext-info-c and reads the server's server-sig-algs (an RSA key logs in with rsa-sha2-512 when it
+// is named), a server sends its server-sig-algs.  Not here: the older ssh-rsa with SHA-1, DSA,
+// certificates, remote forwarding (a channel of another type is the embedder's to refuse).
 // OpenSSH's strict key exchange (kex-strict-c/s-v00@openssh.com, against the Terrapin prefix
 // truncation, CVE-2023-48795) is offered in the first KEXINIT and kept when the peer offers it
 // too: the peer's KEXINIT must be its first packet, nothing but key exchange messages may come
@@ -65,8 +86,11 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crypto::aes::Aes;
+use crypto::gcm::AesGcm;
+use crypto::ecdsa::{self, Curve};
 use crypto::ed25519;
 use crypto::rsa;
+use crypto::mlkem::{self, Params as Kem};
 use crypto::{chacha, poly1305, x25519, HashAlg};
 
 /// the well-known port
@@ -181,17 +205,44 @@ const WINDOW: u32 = 2 << 20;
 const CHUNK: u32 = 32 * 1024;
 
 const CHACHA: &str = "chacha20-poly1305@openssh.com";
+const GCM128: &str = "aes128-gcm@openssh.com";
+const GCM256: &str = "aes256-gcm@openssh.com";
 const AES128: &str = "aes128-ctr";
 const AES256: &str = "aes256-ctr";
 const HMAC256: &str = "hmac-sha2-256";
+/// encrypt-then-MAC (OpenSSH's PROTOCOL 1.7): the length in the clear, the MAC over the
+/// ciphertext, checked before anything is decrypted
+const HMAC256_ETM: &str = "hmac-sha2-256-etm@openssh.com";
+const HMAC512_ETM: &str = "hmac-sha2-512-etm@openssh.com";
+const HMAC512: &str = "hmac-sha2-512";
+
+/// the length of a MAC's key and tag (32 for SHA-256, 64 for SHA-512)
+pub fn mac_len(mac: &str) -> usize {
+    if mac == HMAC512 || mac == HMAC512_ETM { 64 } else { 32 }
+}
 const KEX: &str = "curve25519-sha256";
 const KEX_OLD: &str = "curve25519-sha256@libssh.org";
+/// ML-KEM-768 with X25519, SHA-256 (draft-ietf-sshm-mlkem-hybrid-kex; OpenSSH 10's default)
+const KEX_MLKEM: &str = "mlkem768x25519-sha256";
+/// RFC 8308's markers: the client takes SSH_MSG_EXT_INFO (server-sig-algs)
+const EXT_INFO_C: &str = "ext-info-c";
+/// how many channels a peer may have open at once
+const MAX_CHANNELS: usize = 64;
+/// the bytes either way after which a new key exchange starts (RFC 4344 3; OpenSSH's 1 GiB
+/// for ChaCha20, AES's limit is far higher), and the packets (the 32-bit sequence numbers)
+const REKEY_BYTES: u64 = 1 << 30;
+const REKEY_PACKETS: u64 = 1 << 31;
 /// the strict key exchange's markers in the kex lists (OpenSSH's PROTOCOL 1.10)
 const KEX_STRICT_C: &str = "kex-strict-c-v00@openssh.com";
 const KEX_STRICT_S: &str = "kex-strict-s-v00@openssh.com";
 const ED25519: &str = "ssh-ed25519";
 const RSA_SHA2: &str = "rsa-sha2-256";
+const RSA_SHA512: &str = "rsa-sha2-512";
 const RSA_TYPE: &str = "ssh-rsa";
+const ECDSA256: &str = "ecdsa-sha2-nistp256";
+const ECDSA384: &str = "ecdsa-sha2-nistp384";
+/// the signature algorithms a login or a host key may use, in order of preference
+const SIG_ALGS: [&str; 5] = [ED25519, ECDSA256, ECDSA384, RSA_SHA512, RSA_SHA2];
 
 // ---------------------------------------------------------------- the wire types
 
@@ -295,9 +346,51 @@ impl<'a> R<'a> {
 
 /// a key pair of a host or a user
 #[derive(Clone)]
+#[non_exhaustive]
 pub enum KeyPair {
     Ed25519(ed25519::Keypair),
     Rsa(Box<rsa::PrivateKey>),
+    /// ecdsa-sha2-nistp256 / -nistp384: the curve, the secret scalar, the public point 04 || x || y
+    Ecdsa { curve: Curve, secret: Vec<u8>, public: Vec<u8> },
+}
+
+impl Drop for KeyPair {
+    fn drop(&mut self) {
+        if let KeyPair::Ecdsa { secret, .. } = self {
+            crypto::zeroize(secret);
+        }
+    }
+}
+
+/// the curve's name in blobs ("nistp256") and the key type of a curve
+fn curve_names(c: Curve) -> (&'static str, &'static str) {
+    if c == Curve::P256 { ("nistp256", ECDSA256) } else { ("nistp384", ECDSA384) }
+}
+
+/// the curve of an ECDSA key type
+fn curve_of(key_type: &str) -> Option<Curve> {
+    match key_type {
+        ECDSA256 => Some(Curve::P256),
+        ECDSA384 => Some(Curve::P384),
+        _ => None,
+    }
+}
+
+/// the hash an ECDSA curve signs with (RFC 5656 6.2.1)
+fn curve_hash(c: Curve) -> HashAlg {
+    if c == Curve::P256 { HashAlg::Sha256 } else { HashAlg::Sha384 }
+}
+
+/// a number of a key file or a signature as `n` bytes, big-endian (an mpint's leading zero
+/// gone, short ones padded) -> None when it does not fit
+fn fixed(x: &[u8], n: usize) -> Option<Vec<u8>> {
+    let x = &x[x.iter().position(|&b| b != 0).unwrap_or(x.len())..];
+    if x.len() > n {
+        return None;
+    }
+    let mut v = alloc::vec![0u8; n - x.len()];
+    v.extend_from_slice(x);
+    Some(v)
 }
 
 impl fmt::Debug for KeyPair {
@@ -315,18 +408,38 @@ impl KeyPair {
     pub fn rsa(bits: usize, rand: &mut dyn FnMut(&mut [u8])) -> Option<KeyPair> {
         rsa::PrivateKey::generate(bits, rand).map(|k| KeyPair::Rsa(Box::new(k)))
     }
+    /// a new ECDSA key from curve.bytes() random bytes (None: they are no scalar, draw again)
+    pub fn ecdsa(curve: Curve, random: &[u8]) -> Option<KeyPair> {
+        if curve != Curve::P256 && curve != Curve::P384 {
+            return None;
+        }
+        let secret = ecdsa::secret_from(curve, random)?;
+        let public = ecdsa::public_key(curve, &secret)?;
+        Some(KeyPair::Ecdsa { curve, secret, public })
+    }
     /// the type of the key in blobs and files
     pub fn key_type(&self) -> &'static str {
         match self {
             KeyPair::Ed25519(_) => ED25519,
             KeyPair::Rsa(_) => RSA_TYPE,
+            KeyPair::Ecdsa { curve, .. } => curve_names(*curve).1,
         }
     }
-    /// the algorithm it signs with
+    /// the algorithm it signs with by default (RSA: rsa-sha2-256)
     pub fn alg(&self) -> &'static str {
         match self {
             KeyPair::Ed25519(_) => ED25519,
             KeyPair::Rsa(_) => RSA_SHA2,
+            KeyPair::Ecdsa { curve, .. } => curve_names(*curve).1,
+        }
+    }
+    /// every algorithm it can sign with, preferred first (RSA: rsa-sha2-512, rsa-sha2-256)
+    pub fn algs(&self) -> &'static [&'static str] {
+        match self {
+            KeyPair::Ed25519(_) => &[ED25519],
+            KeyPair::Rsa(_) => &[RSA_SHA512, RSA_SHA2],
+            KeyPair::Ecdsa { curve, .. } if *curve == Curve::P256 => &[ECDSA256],
+            KeyPair::Ecdsa { .. } => &[ECDSA384],
         }
     }
     /// the public key as the protocol carries it
@@ -334,21 +447,39 @@ impl KeyPair {
         match self {
             KeyPair::Ed25519(k) => W::default().str(ED25519).bytes(&k.public).0,
             KeyPair::Rsa(k) => W::default().str(RSA_TYPE).mpint(k.e()).mpint(&k.n()).0,
+            KeyPair::Ecdsa { curve, public, .. } => {
+                let (name, ty) = curve_names(*curve);
+                W::default().str(ty).str(name).bytes(public).0
+            }
         }
     }
     pub fn bits(&self) -> u32 {
         match self {
             KeyPair::Ed25519(_) => 256,
             KeyPair::Rsa(k) => k.bits() as u32,
+            KeyPair::Ecdsa { curve, .. } => curve.bytes() as u32 * 8,
         }
     }
-    /// a signature as the protocol carries it
+    /// a signature as the protocol carries it, by the default algorithm
     pub fn sign(&self, data: &[u8]) -> Vec<u8> {
+        self.sign_with(self.alg(), data)
+    }
+    /// a signature by one of algs() (another: the default algorithm's)
+    pub fn sign_with(&self, alg: &str, data: &[u8]) -> Vec<u8> {
         match self {
             KeyPair::Ed25519(k) => W::default().str(ED25519).bytes(&k.sign(data)).0,
             KeyPair::Rsa(k) => {
-                let sig = k.sign_pkcs1(HashAlg::Sha256, &crypto::sha256(data)).unwrap_or_default();
-                W::default().str(RSA_SHA2).bytes(&sig).0
+                let (hash, name, digest) = if alg == RSA_SHA512 { (HashAlg::Sha512, RSA_SHA512, Vec::from(&crypto::sha512(data)[..])) } else { (HashAlg::Sha256, RSA_SHA2, Vec::from(&crypto::sha256(data)[..])) };
+                let sig = k.sign_pkcs1(hash, &digest).unwrap_or_default();
+                W::default().str(name).bytes(&sig).0
+            }
+            KeyPair::Ecdsa { curve, secret, .. } => {
+                let hash = curve_hash(*curve);
+                let digest = hash.digest(data);
+                let rs = ecdsa::sign(*curve, secret, hash, &digest, &[]).unwrap_or_default();
+                let n = curve.bytes();
+                let inner = W::default().mpint(rs.get(..n).unwrap_or(&[])).mpint(rs.get(n..).unwrap_or(&[])).0;
+                W::default().str(curve_names(*curve).1).bytes(&inner).0
             }
         }
     }
@@ -356,12 +487,9 @@ impl KeyPair {
     pub fn public_line(&self, comment: &str) -> String {
         public_line(self.key_type(), &self.blob(), comment)
     }
-    /// the key file in OpenSSH's format, unencrypted
-    pub fn private_file(&self, comment: &str) -> String {
-        let blob = self.blob();
-        let seed = crypto::sha256(&blob);
-        let check = u32::from_be_bytes([seed[0], seed[1], seed[2], seed[3]]);
-        let mut p = W::default().u32(check).u32(check).str(self.key_type());
+    /// the private part of a key file: its type and numbers (OpenSSH's PROTOCOL.key)
+    fn private_fields(&self, mut p: W) -> W {
+        p = p.str(self.key_type());
         match self {
             KeyPair::Ed25519(k) => {
                 let mut sk = Vec::from(&k.seed()[..]);
@@ -372,70 +500,217 @@ impl KeyPair {
             KeyPair::Rsa(k) => {
                 p = p.mpint(&k.n()).mpint(k.e()).mpint(k.d()).mpint(&k.iqmp()).mpint(k.p()).mpint(k.q());
             }
+            KeyPair::Ecdsa { curve, secret, public } => {
+                p = p.str(curve_names(*curve).0).bytes(public).mpint(secret);
+            }
         }
-        p = p.str(comment);
+        p
+    }
+
+    /// the private section of a key file: the check numbers, the key, its comment, padded to
+    /// whole blocks of `block` bytes
+    fn private_section(&self, comment: &str, check: u32, block: usize) -> Vec<u8> {
+        let mut p = self.private_fields(W::default().u32(check).u32(check)).str(comment);
         let mut i = 1u8;
-        while p.0.len() % 8 != 0 {
+        while p.0.len() % block != 0 {
             p = p.u8(i);
             i += 1;
         }
-        let file = W(Vec::from(&b"openssh-key-v1\0"[..])).str("none").str("none").str("").u32(1).bytes(&blob).bytes(&p.0).0;
-        let b64 = crypto::b64::encode(&file);
-        let mut s = String::from("-----BEGIN OPENSSH PRIVATE KEY-----\n");
-        for line in b64.as_bytes().chunks(70) {
-            s.push_str(core::str::from_utf8(line).unwrap_or(""));
-            s.push('\n');
-        }
-        s.push_str("-----END OPENSSH PRIVATE KEY-----\n");
-        s
+        p.0
     }
+
+    /// the key file in OpenSSH's format, unencrypted
+    pub fn private_file(&self, comment: &str) -> String {
+        let blob = self.blob();
+        let seed = crypto::sha256(&blob);
+        let check = u32::from_be_bytes([seed[0], seed[1], seed[2], seed[3]]);
+        let mut sec = self.private_section(comment, check, 8);
+        let file = W(Vec::from(&b"openssh-key-v1\0"[..])).str("none").str("none").str("").u32(1).bytes(&blob).bytes(&sec).0;
+        crypto::zeroize(&mut sec);
+        armor(&file)
+    }
+
+    /// the key file in OpenSSH's format, encrypted as ssh-keygen does it: aes256-ctr with key
+    /// and IV from bcrypt_pbkdf(passphrase, salt, rounds) (ssh-keygen: 16 rounds, 16 random
+    /// bytes of salt; `check` random too) -> None for an empty passphrase or no rounds
+    pub fn private_file_encrypted(&self, comment: &str, passphrase: &[u8], salt: &[u8; 16], rounds: u32, check: u32) -> Option<String> {
+        let mut kiv = [0u8; 48];
+        if !crypto::blowfish::bcrypt_pbkdf(passphrase, salt, rounds, &mut kiv) {
+            return None;
+        }
+        let blob = self.blob();
+        let mut sec = self.private_section(comment, check, 16);
+        let aes = Aes::new(&kiv[..32])?;
+        let mut ctr = [0u8; 16];
+        ctr.copy_from_slice(&kiv[32..]);
+        crypto::zeroize(&mut kiv);
+        ctr_xor(&aes, &mut ctr, &mut sec);
+        let opts = W::default().bytes(salt).u32(rounds).0;
+        let file = W(Vec::from(&b"openssh-key-v1\0"[..])).str("aes256-ctr").str("bcrypt").bytes(&opts).u32(1).bytes(&blob).bytes(&sec).0;
+        Some(armor(&file))
+    }
+
     /// a key from a file in OpenSSH's format, unencrypted -> the key and its comment
     pub fn parse_private(text: &str) -> Option<(KeyPair, String)> {
+        KeyPair::parse_private_with(text, None).ok()
+    }
+
+    /// a key from a file in OpenSSH's format, encrypted (bcrypt with aes128/192/256-ctr or -cbc,
+    /// as ssh-keygen writes them) or not -> the key and its comment
+    pub fn parse_private_with(text: &str, passphrase: Option<&[u8]>) -> Result<(KeyPair, String), KeyFileError> {
         let body: String = text.lines().filter(|l| !l.starts_with("-----")).map(|l| l.trim()).collect();
-        let b = crypto::b64::decode(&body)?;
-        let mut r = R::new(b.strip_prefix(b"openssh-key-v1\0")?);
-        if r.str()? != "none" || r.str()? != "none" {
-            return None;
+        let b = crypto::b64::decode(&body).ok_or(KeyFileError::Malformed)?;
+        let mut r = R::new(b.strip_prefix(b"openssh-key-v1\0").ok_or(KeyFileError::Malformed)?);
+        let (cipher, kdf, opts) = (r.str().ok_or(KeyFileError::Malformed)?, r.str().ok_or(KeyFileError::Malformed)?, r.bytes().ok_or(KeyFileError::Malformed)?);
+        if r.u32() != Some(1) {
+            return Err(KeyFileError::Unsupported(String::from("more than one key")));
         }
-        r.bytes()?;
-        if r.u32()? != 1 {
-            return None;
+        let blob = r.bytes().ok_or(KeyFileError::Malformed)?;
+        let enc = r.bytes().ok_or(KeyFileError::Malformed)?;
+        let mut sec = Vec::from(enc);
+        match (cipher, kdf) {
+            ("none", "none") => {}
+            (_, "bcrypt") => {
+                let pass = passphrase.filter(|p| !p.is_empty()).ok_or(KeyFileError::Passphrase)?;
+                let mut o = R::new(opts);
+                let (salt, rounds) = (o.bytes().ok_or(KeyFileError::Malformed)?, o.u32().ok_or(KeyFileError::Malformed)?);
+                // ssh-keygen's rounds are 16 by default; more than 10000 is a file that asks too much
+                if rounds == 0 || rounds > 10_000 {
+                    return Err(KeyFileError::Unsupported(format!("bcrypt with {} rounds", rounds)));
+                }
+                let (klen, cbc) = match cipher {
+                    "aes128-ctr" => (16, false),
+                    "aes192-ctr" => (24, false),
+                    "aes256-ctr" => (32, false),
+                    "aes128-cbc" => (16, true),
+                    "aes192-cbc" => (24, true),
+                    "aes256-cbc" => (32, true),
+                    c => return Err(KeyFileError::Unsupported(String::from(c))),
+                };
+                if sec.is_empty() || sec.len() % 16 != 0 {
+                    return Err(KeyFileError::Malformed);
+                }
+                let mut kiv = alloc::vec![0u8; klen + 16];
+                if !crypto::blowfish::bcrypt_pbkdf(pass, salt, rounds, &mut kiv) {
+                    return Err(KeyFileError::Malformed);
+                }
+                let aes = Aes::new(&kiv[..klen]).ok_or(KeyFileError::Malformed)?;
+                let mut iv = [0u8; 16];
+                iv.copy_from_slice(&kiv[klen..]);
+                crypto::zeroize(&mut kiv);
+                if cbc {
+                    for chunk in sec.chunks_mut(16) {
+                        let mut blk = [0u8; 16];
+                        blk.copy_from_slice(chunk);
+                        let next = blk;
+                        aes.decrypt(&mut blk);
+                        for (b, v) in blk.iter_mut().zip(iv) {
+                            *b ^= v;
+                        }
+                        chunk.copy_from_slice(&blk);
+                        iv = next;
+                    }
+                } else {
+                    ctr_xor(&aes, &mut iv, &mut sec);
+                }
+            }
+            (c, k) => return Err(KeyFileError::Unsupported(format!("{} / {}", c, k))),
         }
-        let blob = r.bytes()?;
-        let mut p = R::new(r.bytes()?);
-        if p.u32()? != p.u32()? {
-            return None;
+        let out = KeyPair::read_private(&sec, blob, cipher != "none");
+        crypto::zeroize(&mut sec);
+        out
+    }
+
+    /// the private section (decrypted) -> the key, which must be the file's public one
+    fn read_private(sec: &[u8], blob: &[u8], encrypted: bool) -> Result<(KeyPair, String), KeyFileError> {
+        let mut p = R::new(sec);
+        // the two check numbers differ: the passphrase was wrong (or the file damaged)
+        if p.u32().ok_or(KeyFileError::Malformed)? != p.u32().ok_or(KeyFileError::Malformed)? {
+            return Err(if encrypted { KeyFileError::Passphrase } else { KeyFileError::Malformed });
         }
-        let key = match p.str()? {
+        let key = match p.str().ok_or(KeyFileError::Malformed)? {
             ED25519 => {
-                let public = p.bytes()?;
-                let secret = p.bytes()?;
+                let public = p.bytes().ok_or(KeyFileError::Malformed)?;
+                let secret = p.bytes().ok_or(KeyFileError::Malformed)?;
                 if public.len() != 32 || secret.len() != 64 || &secret[32..] != public {
-                    return None;
+                    return Err(KeyFileError::Malformed);
                 }
                 let mut seed = [0u8; 32];
                 seed.copy_from_slice(&secret[..32]);
+                // a value of its own: the compiler may not read the seed through the file's buffer,
+                // whose place follows from the file's length fields (ct_check, memcheck)
+                let mut seed = core::hint::black_box(seed);
                 let k = ed25519::Keypair::from_seed(&seed);
                 crypto::zeroize(&mut seed);
                 if k.public[..] != *public {
-                    return None;
+                    return Err(KeyFileError::Malformed);
                 }
                 KeyPair::Ed25519(k)
             }
             RSA_TYPE => {
-                let n = p.bytes()?;
-                let e = p.bytes()?;
-                let d = p.bytes()?;
-                p.bytes()?;
-                let pp = p.bytes()?;
-                let q = p.bytes()?;
-                KeyPair::Rsa(Box::new(rsa::PrivateKey::from_parts(n, e, d, pp, q)?))
+                let n = p.bytes().ok_or(KeyFileError::Malformed)?;
+                let e = p.bytes().ok_or(KeyFileError::Malformed)?;
+                let d = p.bytes().ok_or(KeyFileError::Malformed)?;
+                p.bytes().ok_or(KeyFileError::Malformed)?;
+                let pp = p.bytes().ok_or(KeyFileError::Malformed)?;
+                let q = p.bytes().ok_or(KeyFileError::Malformed)?;
+                KeyPair::Rsa(Box::new(rsa::PrivateKey::from_parts(n, e, d, pp, q).ok_or(KeyFileError::Malformed)?))
             }
-            _ => return None,
+            ty @ (ECDSA256 | ECDSA384) => {
+                let curve = curve_of(ty).ok_or(KeyFileError::Malformed)?;
+                if p.str() != Some(curve_names(curve).0) {
+                    return Err(KeyFileError::Malformed);
+                }
+                let public = Vec::from(p.bytes().ok_or(KeyFileError::Malformed)?);
+                let mut secret = fixed(p.bytes().ok_or(KeyFileError::Malformed)?, curve.bytes()).ok_or(KeyFileError::Malformed)?;
+                if ecdsa::public_key(curve, &secret).as_deref() != Some(&public[..]) {
+                    crypto::zeroize(&mut secret);
+                    return Err(KeyFileError::Malformed);
+                }
+                KeyPair::Ecdsa { curve, secret, public }
+            }
+            t => return Err(KeyFileError::Unsupported(String::from(t))),
         };
-        let comment = String::from(p.str()?);
-        (key.blob() == blob).then_some((key, comment))
+        let comment = String::from(p.str().ok_or(KeyFileError::Malformed)?);
+        if key.blob() != blob {
+            return Err(KeyFileError::Malformed);
+        }
+        Ok((key, comment))
     }
+}
+
+/// why a key file could not be read
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum KeyFileError {
+    /// not a key file of OpenSSH's format, or damaged
+    Malformed,
+    /// encrypted: no passphrase was given, or it is not the right one
+    Passphrase,
+    /// a cipher, KDF or key type not read here (its name)
+    Unsupported(String),
+}
+
+impl fmt::Display for KeyFileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            KeyFileError::Malformed => f.write_str("not an OpenSSH key file"),
+            KeyFileError::Passphrase => f.write_str("wrong or missing passphrase"),
+            KeyFileError::Unsupported(w) => write!(f, "unsupported key file: {}", w),
+        }
+    }
+}
+
+/// a key file's bytes in its armor, 70 Base64 characters a line
+fn armor(file: &[u8]) -> String {
+    let b64 = crypto::b64::encode(file);
+    let mut s = String::from("-----BEGIN OPENSSH PRIVATE KEY-----\n");
+    for line in b64.as_bytes().chunks(70) {
+        s.push_str(core::str::from_utf8(line).unwrap_or(""));
+        s.push('\n');
+    }
+    s.push_str("-----END OPENSSH PRIVATE KEY-----\n");
+    s
 }
 
 /// "SHA256:<base64 without padding>" of a public key blob
@@ -453,6 +728,8 @@ pub fn blob_bits(blob: &[u8]) -> u32 {
     let mut r = R::new(blob);
     match r.str() {
         Some(ED25519) => 256,
+        Some(ECDSA256) => 256,
+        Some(ECDSA384) => 384,
         Some(RSA_TYPE) => {
             r.bytes();
             match r.bytes() {
@@ -497,6 +774,14 @@ pub fn parse_public(line: &str) -> Option<PublicLine> {
     Some(PublicLine { key_type, blob, comment: String::from(w.next().unwrap_or("").trim()) })
 }
 
+/// whether a signature algorithm is one for keys of this type
+fn alg_fits(alg: &str, key_type: &str) -> bool {
+    match alg {
+        RSA_SHA2 | RSA_SHA512 => key_type == RSA_TYPE,
+        a => a == key_type,
+    }
+}
+
 /// a signature blob over `data` is good for the public key blob, by the algorithm `alg`
 pub fn verify(alg: &str, blob: &[u8], data: &[u8], sig: &[u8]) -> bool {
     let mut s = R::new(sig);
@@ -521,13 +806,220 @@ pub fn verify(alg: &str, blob: &[u8], data: &[u8], sig: &[u8]) -> bool {
             sg.copy_from_slice(sig);
             ed25519::verify(&pk, data, &sg)
         }
-        (RSA_SHA2, Some(RSA_TYPE)) => {
+        (RSA_SHA2 | RSA_SHA512, Some(RSA_TYPE)) => {
             let (Some(e), Some(n)) = (r.bytes(), r.bytes()) else {
                 return false;
             };
-            rsa::PublicKey::new(n, e).is_some_and(|k| k.verify_pkcs1(HashAlg::Sha256, &crypto::sha256(data), sig))
+            // RSA keys below 2048 bits are refused (OpenSSH's RequiredRSASize; keys of 1024 bits
+            // can be factored by those with the means)
+            if blob_bits(blob) < 2048 {
+                return false;
+            }
+            let ok = |k: rsa::PublicKey| if alg == RSA_SHA512 { k.verify_pkcs1(HashAlg::Sha512, &crypto::sha512(data), sig) } else { k.verify_pkcs1(HashAlg::Sha256, &crypto::sha256(data), sig) };
+            rsa::PublicKey::new(n, e).is_some_and(ok)
+        }
+        (ECDSA256 | ECDSA384, Some(t)) if t == alg => {
+            let Some(curve) = curve_of(alg) else { return false };
+            let (Some(name), Some(q)) = (r.str(), r.bytes()) else {
+                return false;
+            };
+            if name != curve_names(curve).0 {
+                return false;
+            }
+            // the signature: mpint r, mpint s
+            let mut rs = R::new(sig);
+            let (Some(rr), Some(ss)) = (rs.bytes(), rs.bytes()) else {
+                return false;
+            };
+            if !rs.rest().is_empty() {
+                return false;
+            }
+            let hash = curve_hash(curve);
+            ecdsa::verify(curve, q, &hash.digest(data), rr, ss)
         }
         _ => false,
+    }
+}
+
+// ---------------------------------------------------------------- known_hosts
+
+/// what a known_hosts file says about a host's key
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum HostStatus {
+    /// a line for this host has this key
+    Known,
+    /// lines for this host have keys of this type but not this one: the key changed, or someone
+    /// sits in between (OpenSSH: "REMOTE HOST IDENTIFICATION HAS CHANGED")
+    Changed,
+    /// the key is marked @revoked
+    Revoked,
+    /// no line for this host has a key of this type
+    Unknown,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum KnownMarker {
+    None,
+    Revoked,
+    /// a CA for certificates (not used here: certificates are not taken)
+    CertAuthority,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum KnownNames {
+    /// "|1|salt|HMAC-SHA1(salt, name)" (ssh-keygen -H, HashKnownHosts)
+    Hashed { salt: Vec<u8>, hash: Vec<u8> },
+    /// patterns separated by commas: * and ?, ! before one excludes, "[host]:port" for another
+    /// port than 22
+    Patterns(Vec<String>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct KnownLine {
+    marker: KnownMarker,
+    names: KnownNames,
+    key_type: String,
+    blob: Vec<u8>,
+}
+
+/// the lines of a known_hosts file (the format of sshd(8), "SSH_KNOWN_HOSTS FILE FORMAT");
+/// lines that cannot be read are skipped, as OpenSSH skips them
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KnownHosts {
+    lines: Vec<KnownLine>,
+}
+
+/// the name a host has in known_hosts: lower case, "[host]:port" for a port other than 22
+pub fn known_host_name(host: &str, port: u16) -> String {
+    let h = host.trim_start_matches('[').trim_end_matches(']').to_ascii_lowercase();
+    if port == PORT { h } else { format!("[{}]:{}", h, port) }
+}
+
+/// a glob with * and ? against a name (both lower case already)
+fn wildmatch(pat: &[u8], name: &[u8]) -> bool {
+    // the last * and where the name was when it was met (backtracking without recursion)
+    let (mut p, mut n) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None;
+    while n < name.len() {
+        if p < pat.len() && (pat[p] == b'?' || pat[p] == name[n]) {
+            p += 1;
+            n += 1;
+        } else if p < pat.len() && pat[p] == b'*' {
+            star = Some((p, n));
+            p += 1;
+        } else if let Some((sp, sn)) = star {
+            p = sp + 1;
+            n = sn + 1;
+            star = Some((sp, sn + 1));
+        } else {
+            return false;
+        }
+    }
+    while p < pat.len() && pat[p] == b'*' {
+        p += 1;
+    }
+    p == pat.len()
+}
+
+impl KnownNames {
+    fn matches(&self, name: &str) -> bool {
+        match self {
+            KnownNames::Hashed { salt, hash } => crypto::ct_eq(&crypto::hmac_sha1(salt, name.as_bytes()), hash),
+            KnownNames::Patterns(pats) => {
+                let mut hit = false;
+                for p in pats {
+                    match p.strip_prefix('!') {
+                        Some(neg) => {
+                            if wildmatch(neg.as_bytes(), name.as_bytes()) {
+                                return false;
+                            }
+                        }
+                        None => hit |= wildmatch(p.as_bytes(), name.as_bytes()),
+                    }
+                }
+                hit
+            }
+        }
+    }
+}
+
+impl KnownHosts {
+    /// reads the text of a known_hosts file
+    pub fn parse(text: &str) -> KnownHosts {
+        let mut lines = Vec::new();
+        for line in text.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let mut w = line.split_whitespace();
+            let Some(mut first) = w.next() else { continue };
+            let marker = match first {
+                "@revoked" => KnownMarker::Revoked,
+                "@cert-authority" => KnownMarker::CertAuthority,
+                _ => KnownMarker::None,
+            };
+            if marker != KnownMarker::None {
+                let Some(n) = w.next() else { continue };
+                first = n;
+            }
+            let (Some(key_type), Some(b64)) = (w.next(), w.next()) else { continue };
+            let Some(blob) = crypto::b64::decode(b64) else { continue };
+            if blob_type(&blob) != key_type {
+                continue;
+            }
+            let names = if let Some(rest) = first.strip_prefix("|1|") {
+                let mut parts = rest.splitn(2, '|');
+                let (Some(salt), Some(hash)) = (parts.next().and_then(crypto::b64::decode), parts.next().and_then(crypto::b64::decode)) else { continue };
+                if hash.len() != 20 {
+                    continue;
+                }
+                KnownNames::Hashed { salt, hash }
+            } else {
+                KnownNames::Patterns(first.split(',').filter(|p| !p.is_empty()).map(|p| p.to_ascii_lowercase()).collect())
+            };
+            lines.push(KnownLine { marker, names, key_type: String::from(key_type), blob });
+        }
+        KnownHosts { lines }
+    }
+
+    /// how many lines it read
+    pub fn len(&self) -> usize {
+        self.lines.len()
+    }
+
+    /// no lines
+    pub fn is_empty(&self) -> bool {
+        self.lines.is_empty()
+    }
+
+    /// what the file says about this key of host:port
+    pub fn check(&self, host: &str, port: u16, blob: &[u8]) -> HostStatus {
+        if self.lines.iter().any(|l| l.marker == KnownMarker::Revoked && l.blob == blob) {
+            return HostStatus::Revoked;
+        }
+        let name = known_host_name(host, port);
+        let ty = blob_type(blob);
+        let mut same_type = false;
+        for l in self.lines.iter().filter(|l| l.marker == KnownMarker::None && l.names.matches(&name)) {
+            if l.blob == blob {
+                return HostStatus::Known;
+            }
+            same_type |= l.key_type == ty;
+        }
+        if same_type { HostStatus::Changed } else { HostStatus::Unknown }
+    }
+
+    /// a line for this key of host:port to add to the file: the name in the clear, or hashed
+    /// with this salt (20 random bytes) as ssh-keygen -H writes it
+    pub fn line(host: &str, port: u16, blob: &[u8], salt: Option<&[u8; 20]>) -> String {
+        let name = known_host_name(host, port);
+        let names = match salt {
+            Some(salt) => format!("|1|{}|{}", crypto::b64::encode(salt), crypto::b64::encode(&crypto::hmac_sha1(salt, name.as_bytes()))),
+            None => name,
+        };
+        format!("{} {} {}", names, blob_type(blob), crypto::b64::encode(blob))
     }
 }
 
@@ -617,7 +1109,7 @@ fn first_common(client: &[String], server: &[String]) -> Option<String> {
 /// RFC 4253 7.1: the client's preference decides -> None when a list has nothing in common
 pub fn negotiate(c: &KexInit, s: &KexInit) -> Option<Algos> {
     let mac = |enc: &str, cl: &[String], sv: &[String]| -> Option<String> {
-        if enc == CHACHA { Some(String::new()) } else { first_common(cl, sv) }
+        if aead(enc) { Some(String::new()) } else { first_common(cl, sv) }
     };
     let enc_cs = first_common(&c.enc_cs, &s.enc_cs)?;
     let enc_sc = first_common(&c.enc_sc, &s.enc_sc)?;
@@ -639,12 +1131,24 @@ pub fn negotiate(c: &KexInit, s: &KexInit) -> Option<Algos> {
 /// big-endian number
 #[allow(clippy::too_many_arguments)]
 pub fn exchange_hash(v_c: &str, v_s: &str, i_c: &[u8], i_s: &[u8], k_s: &[u8], q_c: &[u8], q_s: &[u8], k: &[u8]) -> [u8; 32] {
-    crypto::sha256(&W::default().str(v_c).str(v_s).bytes(i_c).bytes(i_s).bytes(k_s).bytes(q_c).bytes(q_s).mpint(k).0)
+    exchange_hash_enc(v_c, v_s, i_c, i_s, k_s, q_c, q_s, &W::default().mpint(k).0)
+}
+
+/// the exchange hash with the shared secret encoded already: an mpint for curve25519-sha256, a
+/// string for mlkem768x25519-sha256
+#[allow(clippy::too_many_arguments)]
+pub fn exchange_hash_enc(v_c: &str, v_s: &str, i_c: &[u8], i_s: &[u8], k_s: &[u8], q_c: &[u8], q_s: &[u8], kenc: &[u8]) -> [u8; 32] {
+    crypto::sha256(&W::default().str(v_c).str(v_s).bytes(i_c).bytes(i_s).bytes(k_s).bytes(q_c).bytes(q_s).raw(kenc).0)
 }
 
 /// HASH(K || H || letter || session_id), extended as RFC 4253 7.2 says to `len` bytes
 pub fn derive_key(k: &[u8], h: &[u8], letter: u8, sid: &[u8], len: usize) -> Vec<u8> {
-    let kk = W::default().mpint(k).0;
+    derive_key_enc(&W::default().mpint(k).0, h, letter, sid, len)
+}
+
+/// derive_key with the shared secret encoded already (exchange_hash_enc)
+pub fn derive_key_enc(kenc: &[u8], h: &[u8], letter: u8, sid: &[u8], len: usize) -> Vec<u8> {
+    let kk = Vec::from(kenc);
     let mut first = kk.clone();
     first.extend_from_slice(h);
     first.push(letter);
@@ -669,13 +1173,37 @@ pub enum Cipher {
     None,
     /// chacha20-poly1305@openssh.com: the packet's key and the length's key
     ChaCha { main: [u8; 32], header: [u8; 32] },
-    /// aes128-ctr or aes256-ctr with hmac-sha2-256
-    AesCtr { aes: Box<Aes>, ctr: [u8; 16], mac: [u8; 32] },
+    /// aes128-ctr or aes256-ctr with an HMAC: SHA-256 or SHA-512 (sha512), over the plaintext or
+    /// encrypt-then-MAC over the ciphertext with the length in the clear (etm)
+    AesCtr { aes: Box<Aes>, ctr: [u8; 16], mac: Vec<u8>, sha512: bool, etm: bool },
+    /// aes128-gcm@openssh.com / aes256-gcm@openssh.com (RFC 5647 as OpenSSH has it): the packet
+    /// length in the clear as the additional data, the nonce the IV's 4 fixed bytes and an
+    /// 8-byte counter that goes up by one a packet
+    AesGcm { gcm: Box<AesGcm>, iv: [u8; 12] },
+}
+
+/// the cipher authenticates the packets itself (no MAC is negotiated for it)
+fn aead(enc: &str) -> bool {
+    matches!(enc, CHACHA | GCM128 | GCM256)
+}
+
+/// the next GCM nonce: the counter in the last 8 bytes up by one
+fn gcm_next(iv: &mut [u8; 12]) {
+    let mut c = u64::from_be_bytes([iv[4], iv[5], iv[6], iv[7], iv[8], iv[9], iv[10], iv[11]]);
+    c = c.wrapping_add(1);
+    iv[4..].copy_from_slice(&c.to_be_bytes());
 }
 
 impl Cipher {
-    /// from a cipher's name and the keys derive_key gave (key_len(enc), 16 and 32 bytes)
+    /// from a cipher's name and the keys derive_key gave (key_len(enc), 16 and 32 bytes), with
+    /// hmac-sha2-256 for a cipher that needs a MAC
     pub fn make(enc: &str, key: &[u8], iv: &[u8], mac: &[u8]) -> Cipher {
+        Cipher::make_mac(enc, HMAC256, key, iv, mac)
+    }
+
+    /// the same with the MAC's name (hmac-sha2-256 / -512, their -etm@openssh.com forms; its key
+    /// mac_len(mac_name) bytes)
+    pub fn make_mac(enc: &str, mac_name: &str, key: &[u8], iv: &[u8], mac: &[u8]) -> Cipher {
         match enc {
             CHACHA => {
                 let mut main = [0u8; 32];
@@ -684,13 +1212,21 @@ impl Cipher {
                 header.copy_from_slice(&key[32..64]);
                 Cipher::ChaCha { main, header }
             }
+            GCM128 | GCM256 => {
+                let mut n = [0u8; 12];
+                n.copy_from_slice(&iv[..12]);
+                match AesGcm::new(key) {
+                    Some(gcm) => Cipher::AesGcm { gcm: Box::new(gcm), iv: n },
+                    None => Cipher::None,
+                }
+            }
             _ => {
                 let mut ctr = [0u8; 16];
                 ctr.copy_from_slice(&iv[..16]);
-                let mut m = [0u8; 32];
-                m.copy_from_slice(&mac[..32]);
+                let m = Vec::from(&mac[..mac_len(mac_name).min(mac.len())]);
+                let (sha512, etm) = (mac_name == HMAC512 || mac_name == HMAC512_ETM, mac_name == HMAC256_ETM || mac_name == HMAC512_ETM);
                 match Aes::new(key) {
-                    Some(aes) => Cipher::AesCtr { aes: Box::new(aes), ctr, mac: m },
+                    Some(aes) => Cipher::AesCtr { aes: Box::new(aes), ctr, mac: m, sha512, etm },
                     None => Cipher::None,
                 }
             }
@@ -702,7 +1238,11 @@ impl Cipher {
         let (block, counted) = match self {
             Cipher::None => (8, 5 + payload),
             Cipher::ChaCha { .. } => (8, 1 + payload),
+            // encrypt-then-MAC: the length stays in the clear, so it does not count
+            Cipher::AesCtr { etm: true, .. } => (16, 1 + payload),
             Cipher::AesCtr { .. } => (16, 5 + payload),
+            // the length is not encrypted and not counted
+            Cipher::AesGcm { .. } => (16, 1 + payload),
         };
         let pad = block - counted % block;
         if pad < 4 { pad + block } else { pad }
@@ -728,13 +1268,25 @@ impl Cipher {
                 let tag = poly1305::poly1305(&pk, &pkt);
                 pkt.extend_from_slice(&tag);
             }
-            Cipher::AesCtr { aes, ctr, mac } => {
+            Cipher::AesCtr { aes, ctr, mac, sha512, etm } => {
+                // encrypt-then-MAC: the length in the clear, the MAC over the ciphertext
+                if *etm {
+                    ctr_xor(aes, ctr, &mut pkt[4..]);
+                }
                 let mut m = Vec::with_capacity(4 + pkt.len());
                 m.extend_from_slice(&seq.to_be_bytes());
                 m.extend_from_slice(&pkt);
-                let tag = crypto::hmac_sha256(&mac[..], &m);
-                ctr_xor(aes, ctr, &mut pkt);
+                let tag = hmac(mac, *sha512, &m);
+                if !*etm {
+                    ctr_xor(aes, ctr, &mut pkt);
+                }
                 pkt.extend_from_slice(&tag);
+            }
+            Cipher::AesGcm { gcm, iv } => {
+                let (len, rest) = pkt.split_at_mut(4);
+                let tag = gcm.seal_in_place(iv, len, rest);
+                pkt.extend_from_slice(&tag);
+                gcm_next(iv);
             }
         }
         pkt
@@ -761,7 +1313,17 @@ impl Cipher {
                 let l = u32::from_be_bytes(h) as usize;
                 (l, 4 + l + 16)
             }
-            Cipher::AesCtr { aes, ctr, .. } => {
+            Cipher::AesCtr { etm: true, sha512, .. } => {
+                if rx.len() < 4 {
+                    return Ok(None);
+                }
+                let l = u32::from_be_bytes([rx[0], rx[1], rx[2], rx[3]]) as usize;
+                if l % 16 != 0 {
+                    return Err((DISC_PROTOCOL_ERROR, "bad packet length"));
+                }
+                (l, 4 + l + if *sha512 { 64 } else { 32 })
+            }
+            Cipher::AesCtr { aes, ctr, sha512, .. } => {
                 if head.is_none() {
                     if rx.len() < 16 {
                         return Ok(None);
@@ -776,7 +1338,17 @@ impl Cipher {
                 if (4 + l) % 16 != 0 {
                     return Err((DISC_PROTOCOL_ERROR, "bad packet length"));
                 }
-                (l, 4 + l + 32)
+                (l, 4 + l + if *sha512 { 64 } else { 32 })
+            }
+            Cipher::AesGcm { .. } => {
+                if rx.len() < 4 {
+                    return Ok(None);
+                }
+                let l = u32::from_be_bytes([rx[0], rx[1], rx[2], rx[3]]) as usize;
+                if l % 16 != 0 {
+                    return Err((DISC_PROTOCOL_ERROR, "bad packet length"));
+                }
+                (l, 4 + l + 16)
             }
         };
         if !(5..=MAX_PACKET).contains(&len) {
@@ -800,17 +1372,35 @@ impl Cipher {
                 }
                 chacha::xor(main, 1, &n, &mut body[4..4 + len]);
             }
-            Cipher::AesCtr { aes, ctr, mac } => {
+            Cipher::AesCtr { aes, ctr, mac, sha512, etm: true } => {
+                // the MAC first, over the ciphertext: nothing is decrypted before it is good
+                let mut m = Vec::with_capacity(4 + 4 + len);
+                m.extend_from_slice(&seq.to_be_bytes());
+                m.extend_from_slice(&body[..4 + len]);
+                if !crypto::ct_eq(&hmac(mac, *sha512, &m), &body[4 + len..]) {
+                    return Err((DISC_MAC_ERROR, "packet authentication failed"));
+                }
+                ctr_xor(aes, ctr, &mut body[4..4 + len]);
+            }
+            Cipher::AesCtr { aes, ctr, mac, sha512, .. } => {
                 let h = head.take().unwrap_or([0; 16]);
                 body[..16].copy_from_slice(&h);
                 ctr_xor(aes, ctr, &mut body[16..4 + len]);
                 let mut m = Vec::with_capacity(4 + 4 + len);
                 m.extend_from_slice(&seq.to_be_bytes());
                 m.extend_from_slice(&body[..4 + len]);
-                let tag = crypto::hmac_sha256(&mac[..], &m);
-                if !crypto::ct_eq(&tag, &body[4 + len..]) {
+                if !crypto::ct_eq(&hmac(mac, *sha512, &m), &body[4 + len..]) {
                     return Err((DISC_MAC_ERROR, "packet authentication failed"));
                 }
+            }
+            Cipher::AesGcm { gcm, iv } => {
+                let mut tag = [0u8; 16];
+                tag.copy_from_slice(&body[4 + len..]);
+                let (head, rest) = body.split_at_mut(4);
+                if !gcm.open_in_place(iv, head, &mut rest[..len], &tag) {
+                    return Err((DISC_MAC_ERROR, "packet authentication failed"));
+                }
+                gcm_next(iv);
             }
         }
         let pad = body[4] as usize;
@@ -821,11 +1411,16 @@ impl Cipher {
     }
 }
 
+/// HMAC-SHA-256 or HMAC-SHA-512 of a packet
+fn hmac(key: &[u8], sha512: bool, data: &[u8]) -> Vec<u8> {
+    if sha512 { Vec::from(&crypto::hmac_sha512(key, data)[..]) } else { Vec::from(&crypto::hmac_sha256(key, data)[..]) }
+}
+
 /// the length of the key of a cipher
 pub fn key_len(enc: &str) -> usize {
     match enc {
         CHACHA => 64,
-        AES128 => 16,
+        AES128 | GCM128 => 16,
         _ => 32,
     }
 }
@@ -878,6 +1473,7 @@ impl Drbg {
 
 /// how a login attempt came
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AuthMethod {
     /// "none": a client asks which methods there are
     None,
@@ -889,6 +1485,7 @@ pub enum AuthMethod {
 
 /// a channel request
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Request {
     Pty { term: String, cols: u32, rows: u32 },
     Shell,
@@ -897,12 +1494,15 @@ pub enum Request {
     WindowChange { cols: u32, rows: u32 },
     ExitStatus(u32),
     ExitSignal(String),
+    /// a signal for the process ("INT", "TERM", ... without SIG; RFC 4254 6.9)
+    Signal(String),
     /// any other request by its name
     Other(String),
 }
 
 /// what happened on a connection
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Event {
     /// the peer's identification line came
     PeerIdent(String),
@@ -954,23 +1554,44 @@ pub enum Role {
     Server,
 }
 
-/// the settings of a connection
+/// the settings of a connection (Config::default() and change what differs)
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Config {
     /// the identification line without its line end ("SSH-2.0-...")
     pub ident: String,
+    /// the key exchange methods in order of preference (mlkem768x25519-sha256, curve25519-sha256
+    /// and its @libssh.org name)
+    pub kex: Vec<String>,
     /// in order of preference
     pub ciphers: Vec<String>,
+    /// the MACs of ciphers that need one (AES-CTR), in order of preference
+    pub macs: Vec<String>,
     /// client: the host key algorithms it takes
     pub host_key_algs: Vec<String>,
     /// server: what a failed login names ("publickey,password")
     pub methods: String,
+    /// a new key exchange after this many bytes either way (and after 2^31 packets)
+    pub rekey_bytes: u64,
+    /// true: a channel's window opens again as data comes (the embedder buffers what it is
+    /// given); false: only as the embedder says it took the data (consumed), so a peer cannot
+    /// send faster than it is read
+    pub auto_window: bool,
 }
 
 impl Default for Config {
     fn default() -> Config {
         let v = |l: &[&str]| l.iter().map(|s| String::from(*s)).collect::<Vec<String>>();
-        Config { ident: String::from("SSH-2.0-netpkt"), ciphers: v(&[CHACHA, AES128, AES256]), host_key_algs: v(&[ED25519, RSA_SHA2]), methods: String::from("publickey,password") }
+        Config {
+            ident: String::from("SSH-2.0-netpkt"),
+            kex: v(&[KEX_MLKEM, KEX, KEX_OLD]),
+            ciphers: v(&[CHACHA, GCM256, GCM128, AES256, AES128]),
+            macs: v(&[HMAC256_ETM, HMAC512_ETM, HMAC256, HMAC512]),
+            host_key_algs: v(&SIG_ALGS),
+            methods: String::from("publickey,password"),
+            rekey_bytes: REKEY_BYTES,
+            auto_window: true,
+        }
     }
 }
 
@@ -1010,9 +1631,14 @@ struct Chan {
     remote: u32,
     /// the peer took it (or we took it)
     open: bool,
+    /// direct-tcpip: where the peer wants to connect, and where it came from
+    target: Option<(String, u32, String, u32)>,
     win_out: u64,
     max_out: u32,
+    /// bytes the peer sent since the window last opened (what of our window it used)
     consumed: u32,
+    /// of those, what the embedder took (the window opens by them)
+    freed: u32,
     pending: Vec<u8>,
     eof_want: bool,
     eof_sent: bool,
@@ -1023,7 +1649,7 @@ struct Chan {
 
 impl Chan {
     fn new() -> Chan {
-        Chan { remote: 0, open: false, win_out: 0, max_out: CHUNK, consumed: 0, pending: Vec::new(), eof_want: false, eof_sent: false, close_want: false, close_sent: false, close_got: false }
+        Chan { remote: 0, open: false, target: None, win_out: 0, max_out: CHUNK, consumed: 0, freed: 0, pending: Vec::new(), eof_want: false, eof_sent: false, close_want: false, close_sent: false, close_got: false }
     }
 }
 
@@ -1055,7 +1681,20 @@ pub struct Core {
     skip_guess: bool,
     /// both sides offered the strict key exchange in the first KEXINIT
     strict: bool,
+    /// server: the client takes SSH_MSG_EXT_INFO; client: the server's server-sig-algs
+    peer_ext_info: bool,
+    server_sig_algs: Vec<String>,
     secret: [u8; 32],
+    /// client, mlkem768x25519-sha256: the ML-KEM decapsulation key and the C_INIT it sent
+    kem_dk: Vec<u8>,
+    kem_init: Vec<u8>,
+    /// bytes and packets each way since the last new keys (rekey_bytes, REKEY_PACKETS)
+    bytes_in: u64,
+    bytes_out: u64,
+    packets_in: u64,
+    packets_out: u64,
+    /// messages skipped in a row (ignore, debug, global requests, ...): noise()
+    noise: u32,
     algos: Algos,
     session_id: Vec<u8>,
     /// client: the host key it was told to take
@@ -1084,6 +1723,7 @@ impl Drop for Core {
     fn drop(&mut self) {
         crypto::zeroize(&mut self.secret);
         crypto::zeroize(&mut self.wait_k);
+        crypto::zeroize(&mut self.kem_dk);
         crypto::zeroize(&mut self.rng.key);
     }
 }
@@ -1111,7 +1751,16 @@ impl Core {
             theirs: Vec::new(),
             skip_guess: false,
             strict: false,
+            peer_ext_info: false,
+            server_sig_algs: Vec::new(),
             secret: [0; 32],
+            kem_dk: Vec::new(),
+            kem_init: Vec::new(),
+            bytes_in: 0,
+            bytes_out: 0,
+            packets_in: 0,
+            packets_out: 0,
+            noise: 0,
             algos: Algos::default(),
             session_id: Vec::new(),
             host_blob: Vec::new(),
@@ -1169,6 +1818,16 @@ impl Core {
     pub fn peer_ident(&self) -> &str {
         &self.peer_ident
     }
+    /// messages skipped in a row (ignore, debug, global requests, banners after the login,
+    /// ext-info): an embedder waiting for an answer may end a connection whose peer sends only
+    /// those
+    pub fn noise(&self) -> u32 {
+        self.noise
+    }
+    /// client: the signature algorithms the server named in server-sig-algs (RFC 8308)
+    pub fn server_sig_algs(&self) -> &[String] {
+        &self.server_sig_algs
+    }
     /// the bytes it holds (a simulator's memory budget)
     pub fn footprint(&self) -> usize {
         self.rx.len() + self.tx.len() + self.ours.len() + self.theirs.len() + self.keys.len() * 512 + self.chans.values().map(|c| c.pending.len() + 96).sum::<usize>() + self.held.iter().map(|h| h.len() + 24).sum::<usize>() + 1024
@@ -1194,6 +1853,7 @@ impl Core {
             return;
         }
         self.send_packet(&payload);
+        self.rekey_if_due();
     }
 
     fn send_packet(&mut self, payload: &[u8]) {
@@ -1202,7 +1862,17 @@ impl Core {
         self.rng.fill(&mut padding[..n]);
         let pkt = self.enc.seal(self.seq_out, payload, &padding[..n]);
         self.seq_out = self.seq_out.wrapping_add(1);
+        self.bytes_out += pkt.len() as u64;
+        self.packets_out += 1;
         self.tx.extend_from_slice(&pkt);
+    }
+
+    /// a new key exchange when the keys carried enough either way (RFC 4344 3)
+    fn rekey_if_due(&mut self) {
+        let due = self.bytes_out >= self.cfg.rekey_bytes || self.bytes_in >= self.cfg.rekey_bytes || self.packets_out >= REKEY_PACKETS || self.packets_in >= REKEY_PACKETS;
+        if due {
+            self.rekey();
+        }
     }
 
     /// ends the connection from our side
@@ -1248,7 +1918,10 @@ impl Core {
         // (a client's exchange waits for the verdict: what came meanwhile stays)
         while self.phase != Phase::Dead && self.kex != Kex::Verdict {
             match self.read_packet() {
-                Some(p) => self.on_packet(&p),
+                Some(p) => {
+                    self.on_packet(&p);
+                    self.rekey_if_due();
+                }
                 None => break,
             }
         }
@@ -1286,9 +1959,12 @@ impl Core {
 
     /// the next packet's payload, when it is here whole and good
     fn read_packet(&mut self) -> Option<Vec<u8>> {
+        let before = self.rx.len();
         match self.dec.open(self.seq_in, &mut self.rx, &mut self.rx_head) {
             Ok(Some(p)) => {
                 self.seq_in = self.seq_in.wrapping_add(1);
+                self.bytes_in += (before - self.rx.len()) as u64;
+                self.packets_in += 1;
                 Some(p)
             }
             Ok(None) => None,
@@ -1307,6 +1983,10 @@ impl Core {
             self.fail(DISC_PROTOCOL_ERROR, "strict key exchange: a message that has no place in the first key exchange");
             return;
         }
+        // ignore, debug, unimplemented, ext-info, global requests and banners count as noise
+        // (noise()); anything else ends a run of them
+        let noisy = matches!(t, MSG_IGNORE | MSG_DEBUG | MSG_UNIMPLEMENTED | MSG_EXT_INFO | MSG_GLOBAL_REQUEST | MSG_REQUEST_SUCCESS | MSG_REQUEST_FAILURE) || t == MSG_USERAUTH_BANNER;
+        self.noise = if noisy { self.noise.saturating_add(1) } else { 0 };
         match t {
             MSG_DISCONNECT => {
                 let reason = r.u32().unwrap_or(0);
@@ -1315,7 +1995,20 @@ impl Core {
                 self.phase = Phase::Dead;
                 return;
             }
-            MSG_IGNORE | MSG_EXT_INFO => return,
+            MSG_IGNORE => return,
+            MSG_EXT_INFO => {
+                // RFC 8308: the server's signature algorithms for logins
+                if self.role == Role::Client {
+                    let n = r.u32().unwrap_or(0).min(64);
+                    for _ in 0..n {
+                        let (Some(name), Some(value)) = (r.str(), r.bytes()) else { break };
+                        if name == "server-sig-algs" {
+                            self.server_sig_algs = core::str::from_utf8(value).unwrap_or("").split(',').filter(|a| !a.is_empty()).map(String::from).collect();
+                        }
+                    }
+                }
+                return;
+            }
             MSG_DEBUG => {
                 if r.bool() == Some(true) {
                     self.events.push_back(Event::Debug(String::from(r.str().unwrap_or(""))));
@@ -1360,19 +2053,29 @@ impl Core {
         let v = |l: &[&str]| l.iter().map(|s| String::from(*s)).collect::<Vec<String>>();
         let host_key = match self.role {
             Role::Client => self.cfg.host_key_algs.clone(),
-            Role::Server => self.keys.iter().map(|k| String::from(k.alg())).collect(),
+            Role::Server => self.keys.iter().flat_map(|k| k.algs().iter().map(|a| String::from(*a))).collect(),
         };
-        // the strict key exchange is offered in the first KEXINIT only
-        let strict = if self.role == Role::Client { KEX_STRICT_C } else { KEX_STRICT_S };
-        let kex = if self.session_id.is_empty() { v(&[KEX, KEX_OLD, strict]) } else { v(&[KEX, KEX_OLD]) };
+        // the strict key exchange (and the client's ext-info) are offered in the first KEXINIT only
+        let known = [KEX_MLKEM, KEX, KEX_OLD];
+        let mut kex: Vec<String> = self.cfg.kex.iter().filter(|k| known.contains(&k.as_str())).cloned().collect();
+        if self.session_id.is_empty() {
+            kex.push(String::from(if self.role == Role::Client { KEX_STRICT_C } else { KEX_STRICT_S }));
+            if self.role == Role::Client {
+                kex.push(String::from(EXT_INFO_C));
+            }
+        }
+        // only names this core speaks (a configuration's others are left out)
+        let only = |list: &[String], known: &[&str]| list.iter().filter(|x| known.contains(&x.as_str())).cloned().collect::<Vec<String>>();
+        let ciphers = only(&self.cfg.ciphers, &[CHACHA, GCM256, GCM128, AES256, AES128]);
+        let macs = only(&self.cfg.macs, &[HMAC256_ETM, HMAC512_ETM, HMAC256, HMAC512]);
         KexInit {
             cookie: self.random_cookie(),
             kex,
             host_key,
-            enc_cs: self.cfg.ciphers.clone(),
-            enc_sc: self.cfg.ciphers.clone(),
-            mac_cs: v(&[HMAC256]),
-            mac_sc: v(&[HMAC256]),
+            enc_cs: ciphers.clone(),
+            enc_sc: ciphers,
+            mac_cs: macs.clone(),
+            mac_sc: macs,
             comp_cs: v(&["none"]),
             comp_sc: v(&["none"]),
             lang_cs: Vec::new(),
@@ -1415,6 +2118,7 @@ impl Core {
         self.theirs = Vec::from(p);
         if self.session_id.is_empty() {
             self.strict = peer.kex.iter().any(|k| k == if self.role == Role::Client { KEX_STRICT_S } else { KEX_STRICT_C });
+            self.peer_ext_info = self.role == Role::Server && peer.kex.iter().any(|k| k == EXT_INFO_C);
             // strict: the peer's KEXINIT is its first packet (an IGNORE slipped in before it
             // would shift the sequence numbers: Terrapin)
             if self.strict && self.seq_in != 1 {
@@ -1439,7 +2143,21 @@ impl Core {
         self.kex = Kex::Ecdh;
         if self.role == Role::Client {
             let q = x25519::public_key(&self.secret);
-            self.send_packet(&W::msg(MSG_KEX_ECDH_INIT).bytes(&q).0);
+            if self.algos.kex == KEX_MLKEM {
+                // C_INIT: the ML-KEM-768 encapsulation key, then the X25519 public key
+                let mut seed = [0u8; 64];
+                self.rng.fill(&mut seed);
+                let (ek, dk) = mlkem::keygen(Kem::MlKem768, &seed);
+                crypto::zeroize(&mut seed);
+                crypto::zeroize(&mut self.kem_dk);
+                self.kem_dk = dk;
+                let mut init = ek;
+                init.extend_from_slice(&q);
+                self.send_packet(&W::msg(MSG_KEX_ECDH_INIT).bytes(&init).0);
+                self.kem_init = init;
+            } else {
+                self.send_packet(&W::msg(MSG_KEX_ECDH_INIT).bytes(&q).0);
+            }
         }
     }
 
@@ -1458,44 +2176,94 @@ impl Core {
 
     fn on_ecdh_init(&mut self, p: &[u8]) {
         let mut r = R::new(&p[1..]);
-        let Some(q_c) = r.bytes().filter(|q| q.len() == 32) else {
+        let hybrid = self.algos.kex == KEX_MLKEM;
+        let want = if hybrid { Kem::MlKem768.ek_len() + 32 } else { 32 };
+        let Some(q_c) = r.bytes().filter(|q| q.len() == want) else {
             self.fail(DISC_KEY_EXCHANGE_FAILED, "a bad ECDH value");
             return;
         };
         let mut q = [0u8; 32];
-        q.copy_from_slice(q_c);
-        let Some(shared) = x25519::shared(&self.secret, &q) else {
+        q.copy_from_slice(&q_c[want - 32..]);
+        let Some(mut shared) = x25519::shared(&self.secret, &q) else {
             self.fail(DISC_KEY_EXCHANGE_FAILED, "a bad ECDH value");
             return;
         };
-        let q_s = x25519::public_key(&self.secret);
+        let x_pub = x25519::public_key(&self.secret);
         crypto::zeroize(&mut self.secret);
-        let Some(key) = self.keys.iter().find(|k| k.alg() == self.algos.host_key).cloned() else {
+        // S_REPLY and K: ML-KEM's ciphertext with the X25519 key, K = SHA-256(K_PQ || K_CL) as
+        // a string; or the X25519 key, K the shared value as an mpint
+        let (q_s, mut kenc) = if hybrid {
+            let mut m = [0u8; 32];
+            self.rng.fill(&mut m);
+            let enc = mlkem::encaps(Kem::MlKem768, &q_c[..want - 32], &m);
+            crypto::zeroize(&mut m);
+            let Some((ct, mut k_pq)) = enc else {
+                crypto::zeroize(&mut shared);
+                self.fail(DISC_KEY_EXCHANGE_FAILED, "a bad ML-KEM key");
+                return;
+            };
+            let mut both = Vec::from(&k_pq[..]);
+            both.extend_from_slice(&shared);
+            let k = crypto::sha256(&both);
+            crypto::zeroize(&mut both);
+            crypto::zeroize(&mut k_pq);
+            let mut reply = ct;
+            reply.extend_from_slice(&x_pub);
+            (reply, W::default().bytes(&k).0)
+        } else {
+            (Vec::from(&x_pub[..]), W::default().mpint(&shared).0)
+        };
+        crypto::zeroize(&mut shared);
+        let alg = self.algos.host_key.clone();
+        let Some(key) = self.keys.iter().find(|k| k.algs().contains(&alg.as_str())).cloned() else {
+            crypto::zeroize(&mut kenc);
             self.fail(DISC_KEY_EXCHANGE_FAILED, "no host key of that algorithm");
             return;
         };
         let k_s = key.blob();
-        let h = exchange_hash(&self.peer_ident, &self.cfg.ident, &self.theirs, &self.ours, &k_s, q_c, &q_s, &shared);
-        let sig = key.sign(&h);
+        let h = exchange_hash_enc(&self.peer_ident, &self.cfg.ident, &self.theirs, &self.ours, &k_s, q_c, &q_s, &kenc);
+        let sig = key.sign_with(&alg, &h);
         self.send_packet(&W::msg(MSG_KEX_ECDH_REPLY).bytes(&k_s).bytes(&q_s).bytes(&sig).0);
-        self.send_newkeys(&shared, &h);
+        self.send_newkeys(&kenc, &h);
+        crypto::zeroize(&mut kenc);
     }
 
     fn on_ecdh_reply(&mut self, p: &[u8]) {
         let mut r = R::new(&p[1..]);
-        let (Some(blob), Some(q_s), Some(sig)) = (r.bytes(), r.bytes().filter(|q| q.len() == 32), r.bytes()) else {
+        let hybrid = self.algos.kex == KEX_MLKEM;
+        let want = if hybrid { Kem::MlKem768.ct_len() + 32 } else { 32 };
+        let (Some(blob), Some(q_s), Some(sig)) = (r.bytes(), r.bytes().filter(|q| q.len() == want), r.bytes()) else {
             self.fail(DISC_KEY_EXCHANGE_FAILED, "an ECDH reply that cannot be read");
             return;
         };
         let mut q = [0u8; 32];
-        q.copy_from_slice(q_s);
-        let Some(shared) = x25519::shared(&self.secret, &q) else {
+        q.copy_from_slice(&q_s[want - 32..]);
+        let Some(mut shared) = x25519::shared(&self.secret, &q) else {
             self.fail(DISC_KEY_EXCHANGE_FAILED, "a bad ECDH value");
             return;
         };
-        let q_c = x25519::public_key(&self.secret);
+        let x_pub = x25519::public_key(&self.secret);
         crypto::zeroize(&mut self.secret);
-        let h = exchange_hash(&self.cfg.ident, &self.peer_ident, &self.ours, &self.theirs, blob, &q_c, q_s, &shared);
+        let (q_c, mut kenc) = if hybrid {
+            let dec = mlkem::decaps(Kem::MlKem768, &self.kem_dk, &q_s[..want - 32]);
+            crypto::zeroize(&mut self.kem_dk);
+            self.kem_dk = Vec::new();
+            let Some(mut k_pq) = dec else {
+                crypto::zeroize(&mut shared);
+                self.fail(DISC_KEY_EXCHANGE_FAILED, "a bad ML-KEM ciphertext");
+                return;
+            };
+            let mut both = Vec::from(&k_pq[..]);
+            both.extend_from_slice(&shared);
+            let k = crypto::sha256(&both);
+            crypto::zeroize(&mut both);
+            crypto::zeroize(&mut k_pq);
+            (core::mem::take(&mut self.kem_init), W::default().bytes(&k).0)
+        } else {
+            (Vec::from(&x_pub[..]), W::default().mpint(&shared).0)
+        };
+        crypto::zeroize(&mut shared);
+        let h = exchange_hash_enc(&self.cfg.ident, &self.peer_ident, &self.ours, &self.theirs, blob, &q_c, q_s, &kenc);
         let alg = self.algos.host_key.clone();
         if !verify(&alg, blob, &h, sig) {
             self.fail(DISC_KEY_EXCHANGE_FAILED, "the host key did not sign the exchange");
@@ -1503,12 +2271,13 @@ impl Core {
         }
         // a later exchange with the key of the first needs no second verdict
         if self.host_blob == blob {
-            self.send_newkeys(&shared, &h);
+            self.send_newkeys(&kenc, &h);
+            crypto::zeroize(&mut kenc);
             return;
         }
         self.host_blob = Vec::from(blob);
         self.wait_h = Vec::from(&h[..]);
-        self.wait_k = Vec::from(&shared[..]);
+        self.wait_k = kenc;
         self.kex = Kex::Verdict;
         self.events.push_back(Event::HostKey { alg, blob: Vec::from(blob) });
     }
@@ -1538,12 +2307,13 @@ impl Core {
         }
         let sid = self.session_id.clone();
         let a = self.algos.clone();
-        let (ci, si) = (derive_key(k, h, b'A', &sid, 16), derive_key(k, h, b'B', &sid, 16));
-        let (ce, se) = (derive_key(k, h, b'C', &sid, key_len(&a.enc_cs)), derive_key(k, h, b'D', &sid, key_len(&a.enc_sc)));
-        let (cm, sm) = (derive_key(k, h, b'E', &sid, 32), derive_key(k, h, b'F', &sid, 32));
-        let cs = Cipher::make(&a.enc_cs, &ce, &ci, &cm);
-        let sc = Cipher::make(&a.enc_sc, &se, &si, &sm);
+        let (ci, si) = (derive_key_enc(k, h, b'A', &sid, 16), derive_key_enc(k, h, b'B', &sid, 16));
+        let (ce, se) = (derive_key_enc(k, h, b'C', &sid, key_len(&a.enc_cs)), derive_key_enc(k, h, b'D', &sid, key_len(&a.enc_sc)));
+        let (cm, sm) = (derive_key_enc(k, h, b'E', &sid, mac_len(&a.mac_cs)), derive_key_enc(k, h, b'F', &sid, mac_len(&a.mac_sc)));
+        let cs = Cipher::make_mac(&a.enc_cs, &a.mac_cs, &ce, &ci, &cm);
+        let sc = Cipher::make_mac(&a.enc_sc, &a.mac_sc, &se, &si, &sm);
         let (mine, peer) = if self.role == Role::Client { (cs, sc) } else { (sc, cs) };
+        let first = self.phase == Phase::Kex;
         self.send_packet(&[MSG_NEWKEYS]);
         if self.strict {
             self.seq_out = 0;
@@ -1551,12 +2321,21 @@ impl Core {
         self.enc = mine;
         self.next_dec = Some(peer);
         self.kex = Kex::NewKeys;
+        self.bytes_out = 0;
+        self.packets_out = 0;
+        // RFC 8308 2.4: the server's EXT_INFO is the next packet after its first NEWKEYS
+        if first && self.role == Role::Server && self.peer_ext_info {
+            let algs = SIG_ALGS.join(",");
+            self.send_packet(&W::msg(MSG_EXT_INFO).u32(1).str("server-sig-algs").str(&algs).0);
+        }
     }
 
     fn on_newkeys(&mut self) {
         if let Some(d) = self.next_dec.take() {
             self.dec = d;
         }
+        self.bytes_in = 0;
+        self.packets_in = 0;
         if self.strict {
             self.seq_in = 0;
         }
@@ -1655,7 +2434,8 @@ impl Core {
             "publickey" => {
                 let signed = r.bool().unwrap_or(false);
                 let (alg, blob) = (String::from(r.str().unwrap_or("")), Vec::from(r.bytes().unwrap_or(&[])));
-                if alg != ED25519 && alg != RSA_SHA2 {
+                // a signature algorithm we speak, for a key of its type
+                if !SIG_ALGS.contains(&alg.as_str()) || !alg_fits(&alg, blob_type(&blob)) {
                     self.auth_reject();
                     return;
                 }
@@ -1721,11 +2501,18 @@ impl Core {
         self.auth_user = String::from(user);
         self.send_key_auth(user, key, false);
     }
+    /// the algorithm a key logs in with: an RSA key rsa-sha2-512 when the server names it in
+    /// server-sig-algs, else rsa-sha2-256
+    fn login_alg(&self, key: &KeyPair) -> &'static str {
+        key.algs().iter().copied().find(|a| self.server_sig_algs.iter().any(|s| s == a)).unwrap_or(key.alg())
+    }
+
     fn send_key_auth(&mut self, user: &str, key: &KeyPair, sign: bool) {
-        let m = W::msg(MSG_USERAUTH_REQUEST).str(user).str("ssh-connection").str("publickey").bool(sign).str(key.alg()).bytes(&key.blob());
+        let alg = self.login_alg(key);
+        let m = W::msg(MSG_USERAUTH_REQUEST).str(user).str("ssh-connection").str("publickey").bool(sign).str(alg).bytes(&key.blob());
         if sign {
             let data = W::default().bytes(&self.session_id).raw(&m.0).0;
-            let sig = key.sign(&data);
+            let sig = key.sign_with(alg, &data);
             self.send_msg(m.bytes(&sig).0);
         } else {
             self.send_msg(m.0);
@@ -1754,10 +2541,26 @@ impl Core {
                     return;
                 };
                 let kind = String::from(kind);
+                // a peer that opens channels without end: refused past MAX_CHANNELS (reason 4,
+                // resource shortage)
+                if self.chans.len() >= MAX_CHANNELS {
+                    self.send_msg(W::msg(MSG_CHANNEL_OPEN_FAILURE).u32(remote).u32(4).str("too many channels").str("").0);
+                    return;
+                }
+                let target = if kind == "direct-tcpip" {
+                    let (Some(h), Some(pt), Some(fh), Some(fp)) = (r.str(), r.u32(), r.str(), r.u32()) else {
+                        self.fail(DISC_PROTOCOL_ERROR, "a channel request that cannot be read");
+                        return;
+                    };
+                    Some((String::from(h), pt, String::from(fh), fp))
+                } else {
+                    None
+                };
                 let id = self.next_chan;
                 self.next_chan += 1;
                 let mut c = Chan::new();
                 c.remote = remote;
+                c.target = target;
                 c.win_out = win as u64;
                 c.max_out = max.clamp(1, CHUNK);
                 self.chans.insert(id, c);
@@ -1803,14 +2606,20 @@ impl Core {
                     return;
                 };
                 let n = d.len() as u32;
+                // past the window we granted, or larger than our largest packet: the peer broke
+                // the flow control (RFC 4254 5.2), which would let it fill our memory
+                if n > CHUNK || self.chans.get(&local).is_some_and(|c| c.consumed as u64 + n as u64 > WINDOW as u64) {
+                    self.fail(DISC_PROTOCOL_ERROR, "channel data past the window");
+                    return;
+                }
+                let auto = self.cfg.auto_window;
                 if let Some(c) = self.chans.get_mut(&local) {
                     c.consumed = c.consumed.saturating_add(n);
-                    let (remote, adjust) = (c.remote, c.consumed);
-                    if adjust >= WINDOW / 2 {
-                        c.consumed = 0;
-                        self.send_msg(W::msg(MSG_CHANNEL_WINDOW_ADJUST).u32(remote).u32(adjust).0);
+                    if auto {
+                        c.freed = c.freed.saturating_add(n);
                     }
                     self.events.push_back(Event::Data { channel: local, ext, data: Vec::from(d) });
+                    self.open_window(local);
                 }
             }
             MSG_CHANNEL_EOF => {
@@ -1856,9 +2665,30 @@ impl Core {
             "window-change" => Request::WindowChange { cols: r.u32().unwrap_or(80), rows: r.u32().unwrap_or(24) },
             "exit-status" => Request::ExitStatus(r.u32().unwrap_or(0)),
             "exit-signal" => Request::ExitSignal(String::from(r.str().unwrap_or(""))),
+            "signal" => Request::Signal(String::from(r.str().unwrap_or(""))),
             other => Request::Other(String::from(other)),
         };
         self.events.push_back(Event::ChannelRequest { channel: local, request, want_reply: want });
+    }
+
+    /// the peer's window on a channel opens by what the embedder took, once that is half of it
+    fn open_window(&mut self, id: u32) {
+        let Some(c) = self.chans.get_mut(&id) else { return };
+        if c.freed >= WINDOW / 2 && !c.close_sent {
+            let (remote, n) = (c.remote, c.freed);
+            c.consumed -= n;
+            c.freed = 0;
+            self.send_msg(W::msg(MSG_CHANNEL_WINDOW_ADJUST).u32(remote).u32(n).0);
+        }
+    }
+
+    /// with auto_window false: the embedder took n bytes of a channel's data, the peer may send
+    /// that much more (at most what it sent)
+    pub fn consumed(&mut self, id: u32, n: usize) {
+        if let Some(c) = self.chans.get_mut(&id) {
+            c.freed = c.freed.saturating_add(n.min(u32::MAX as usize) as u32).min(c.consumed);
+        }
+        self.open_window(id);
     }
 
     /// what the window allows goes out, then EOF and CLOSE when they are due
@@ -1904,6 +2734,20 @@ impl Core {
         self.send_msg(W::msg(MSG_CHANNEL_OPEN).str("session").u32(id).u32(WINDOW).u32(CHUNK).0);
         id
     }
+    /// client: asks for a TCP connection from the server to host:port (direct-tcpip, RFC 4254
+    /// 7.2; from: the address the connection came from on this side) -> its id
+    pub fn open_direct_tcpip(&mut self, host: &str, port: u32, from_host: &str, from_port: u32) -> u32 {
+        let id = self.next_chan;
+        self.next_chan += 1;
+        self.chans.insert(id, Chan::new());
+        self.send_msg(W::msg(MSG_CHANNEL_OPEN).str("direct-tcpip").u32(id).u32(WINDOW).u32(CHUNK).str(host).u32(port).str(from_host).u32(from_port).0);
+        id
+    }
+    /// server: where a direct-tcpip channel the peer asked for wants to connect: (host, port,
+    /// from host, from port)
+    pub fn channel_target(&self, id: u32) -> Option<(&str, u32, &str, u32)> {
+        self.chans.get(&id).and_then(|c| c.target.as_ref()).map(|(h, p, fh, fp)| (h.as_str(), *p, fh.as_str(), *fp))
+    }
     /// takes a channel the peer asked for
     pub fn accept_channel(&mut self, id: u32) {
         let Some(c) = self.chans.get_mut(&id) else {
@@ -1935,6 +2779,7 @@ impl Core {
             Request::WindowChange { cols, rows } => m.str("window-change").bool(false).u32(*cols).u32(*rows).u32(0).u32(0),
             Request::ExitStatus(n) => m.str("exit-status").bool(false).u32(*n),
             Request::ExitSignal(s) => m.str("exit-signal").bool(false).str(s).bool(false).str("").str(""),
+            Request::Signal(s) => m.str("signal").bool(false).str(s),
             Request::Other(n) => m.str(n).bool(want_reply),
         };
         self.send_msg(m.0);

@@ -1,78 +1,66 @@
-// ssh -- SSH-2 for running commands on a machine (RFC 4253 / 4252 / 4254)
+// ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 8308, 8709, 8731,
+// 5656, 5647 as OpenSSH has it, draft-ietf-sshm-mlkem-hybrid-kex)
 //
-//   Client::connect(stream, HostKeyCheck) -> Client      version, key exchange, host key check
-//   client.host_key()                                    type, blob, "SHA256:..." fingerprint
-//   client.auth_password(user, pw) / auth_key(user, &Keypair)
+//   Client::connect(stream, HostKeyCheck) / connect_with(stream, HostKeyCheck, &Config)
+//                                         version, key exchange, host key check
+//   client.host_key()                     type, blob, "SHA256:..." fingerprint
+//   client.auth_password(user, pw) / auth_key(user, &Keypair) (Ed25519) /
+//          auth_with(user, &KeyPair)      any key netpkt::ssh reads (Ed25519, ECDSA, RSA)
 //   client.exec(command, stdin, max_out) -> Exec { status, stdout, stderr }
-//   client.set_time_limit(Some(ms))                       auth_* and exec end with TimedOut after
-//                                                        ms in all (a server that keeps sending
-//                                                        held them forever); None: no limit
-//   Transport::accept(stream, &host_key)                 the server side of the transport
-//                                                        (tests drive it with OpenSSH's client)
-//   private_key(text) -> Keypair      an unencrypted Ed25519 key ("OPENSSH PRIVATE KEY")
+//   client.session(pty, Run::Shell | Run::Exec(command)) -> Channel   an interactive shell or a
+//                                         command whose input and output stream
+//   client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
+//   Channel: read / read_stderr / write / eof / resize / signal / wait_exit / exit_status / close;
+//            it is a
+//            netio::Stream too (HTTP through a tunnel); &self everywhere, threads may share it
+//   client.set_time_limit(Some(ms))       auth_*, exec and the opening of channels end with
+//                                         TimedOut after ms in all; None: no limit
+//   client.rekey(), client.close()
+//   HostKeyCheck::Pinned("SHA256:...") / KnownHosts { hosts, host, port } / Any
+//   key_file(text, passphrase) -> KeyPair   an OpenSSH key file of any type, encrypted (bcrypt)
+//                                         or not
+//   private_key(text) -> Keypair          an unencrypted Ed25519 key
 //   public_key_line(&Keypair, comment) -> "ssh-ed25519 AAAA... comment" (authorized_keys)
 //   fingerprint(blob) -> "SHA256:..." the way ssh-keygen -l shows it
 //
-// Algorithms: curve25519-sha256 (also @libssh.org) with OpenSSH's strict key exchange (against
-// the Terrapin prefix truncation), ssh-ed25519 host and user keys, chacha20-poly1305@openssh.com.
-// The host key is checked by the caller's rule: HostKeyCheck::Pinned(fingerprint) or Any (only
-// to learn the fingerprint).  Not here: RSA / ECDSA keys, compression, port forwarding, PTYs,
-// rekeying (a peer that starts a new key exchange ends the session; commands here are short).
-// A peer that sends only messages to skip (ignore, debug, banners, global requests) while an
-// answer is due ends the session after MAX_SKIPPED of them in a row; data past the window the
-// client granted is a protocol error.
+// The protocol is netpkt::ssh::Core's (key exchanges mlkem768x25519-sha256 and curve25519-sha256
+// with OpenSSH's strict key exchange against Terrapin; host keys ssh-ed25519, ecdsa-sha2-nistp256
+// / 384, rsa-sha2-512 / 256; ciphers chacha20-poly1305@openssh.com, aes256-gcm / aes128-gcm
+// @openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256; a new key exchange after 1 GiB or
+// an hour).  This file feeds it the socket: one thread at a time reads (the others wait for it
+// and find their data in their channel's buffer), writes go out under the core's lock in the
+// order the core made them.  A channel's window opens only as its data is read, so a server
+// cannot fill memory faster than the program reads.  While an answer is due (a login, a channel
+// opening, exec's command), a server that sends only messages to skip (ignore, debug, global
+// requests) ends the session after MAX_SKIPPED of them in a row.  Not here: certificates, agent
+// forwarding, X11, remote forwarding (ssh -R), compression, keyboard-interactive logins.
 
 use alloc::boxed::Box;
+use alloc::collections::{BTreeMap, VecDeque};
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crypto::ed25519::{self, Keypair};
-use crypto::{chacha, poly1305, x25519};
-use plat::net::NetError;
+use crypto::ed25519::Keypair;
+use netpkt::ssh::{Core, Event, Request};
+use plat::net::{NetError, NetErrorKind, NetResult};
+use plat::sync::Mutex;
 
 use crate::Stream;
 
-pub const MSG_DISCONNECT: u8 = 1;
-pub const MSG_IGNORE: u8 = 2;
-pub const MSG_UNIMPLEMENTED: u8 = 3;
-pub const MSG_DEBUG: u8 = 4;
-pub const MSG_SERVICE_REQUEST: u8 = 5;
-pub const MSG_SERVICE_ACCEPT: u8 = 6;
-pub const MSG_EXT_INFO: u8 = 7;
-pub const MSG_KEXINIT: u8 = 20;
-pub const MSG_NEWKEYS: u8 = 21;
-pub const MSG_KEX_ECDH_INIT: u8 = 30;
-pub const MSG_KEX_ECDH_REPLY: u8 = 31;
-pub const MSG_USERAUTH_REQUEST: u8 = 50;
-pub const MSG_USERAUTH_FAILURE: u8 = 51;
-pub const MSG_USERAUTH_SUCCESS: u8 = 52;
-pub const MSG_USERAUTH_BANNER: u8 = 53;
-pub const MSG_USERAUTH_PK_OK: u8 = 60;
-pub const MSG_GLOBAL_REQUEST: u8 = 80;
-pub const MSG_REQUEST_FAILURE: u8 = 82;
-pub const MSG_CHANNEL_OPEN: u8 = 90;
-pub const MSG_CHANNEL_OPEN_CONFIRMATION: u8 = 91;
-pub const MSG_CHANNEL_OPEN_FAILURE: u8 = 92;
-pub const MSG_CHANNEL_WINDOW_ADJUST: u8 = 93;
-pub const MSG_CHANNEL_DATA: u8 = 94;
-pub const MSG_CHANNEL_EXTENDED_DATA: u8 = 95;
-pub const MSG_CHANNEL_EOF: u8 = 96;
-pub const MSG_CHANNEL_CLOSE: u8 = 97;
-pub const MSG_CHANNEL_REQUEST: u8 = 98;
-pub const MSG_CHANNEL_SUCCESS: u8 = 99;
-pub const MSG_CHANNEL_FAILURE: u8 = 100;
+pub use netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileError, KeyPair, KnownHosts, R, W};
 
-const VERSION: &str = "SSH-2.0-JFLib_netio";
-const MAX_PACKET: usize = 256 * 1024;
-const CIPHER: &str = "chacha20-poly1305@openssh.com";
-const HOST_KEY_ALG: &str = "ssh-ed25519";
-/// our receive window and largest packet
-const WINDOW: u32 = 2 << 20;
-const CHUNK: u32 = 32 * 1024;
-/// messages to skip in a row while an answer is due (login, opening a channel; ignore / debug
-/// anywhere): a server that sends only those held the client forever
+/// messages to skip in a row while an answer is due (login, opening a channel, exec): a server
+/// that sends only those held the client forever
 const MAX_SKIPPED: u32 = 1024;
+/// a new key exchange after this long (OpenSSH's RekeyLimit time; the core counts the bytes)
+const REKEY_US: u64 = 3_600_000_000;
+/// how long one read of the socket waits before the deadline, a stop and the rekey time are
+/// looked at again
+const SLICE_MS: u32 = 200;
+/// data a channel's write may leave waiting for the peer's window before it blocks
+const WRITE_QUEUE: usize = 256 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -80,8 +68,12 @@ pub enum SshError {
     Net(NetError),
     /// the peer broke the protocol or offers nothing we speak
     Protocol(String),
-    /// the host key is not the expected one (the fingerprint it showed)
+    /// the host key is not the expected one (the fingerprint it showed); for KnownHosts: a
+    /// different key of a type the file has for the host, or one marked @revoked
     HostKey(String),
+    /// KnownHosts: the file has no key of this type for the host (the key, to ask the user and
+    /// add it with KnownHosts::line)
+    UnknownHost(HostKey),
     /// the user name / password / key was refused
     Auth,
     /// the peer ended the session (its reason)
@@ -94,6 +86,7 @@ impl core::fmt::Display for SshError {
             SshError::Net(e) => write!(f, "{}", e),
             SshError::Protocol(s) => write!(f, "SSH: {}", s),
             SshError::HostKey(fp) => write!(f, "SSH: unexpected host key {}", fp),
+            SshError::UnknownHost(k) => write!(f, "SSH: unknown host key {} {}", k.key_type, k.fingerprint),
             SshError::Auth => f.write_str("SSH: authentication refused"),
             SshError::Disconnected(s) => write!(f, "SSH: disconnected: {}", s),
         }
@@ -110,162 +103,23 @@ fn proto<T>(s: &str) -> Result<T, SshError> {
     Err(SshError::Protocol(String::from(s)))
 }
 
-// ------------------------------------------------------------------ wire format
-
-/// an SSH message under construction
-#[derive(Default)]
-pub struct W(pub Vec<u8>);
-
-impl W {
-    pub fn msg(t: u8) -> W {
-        W(alloc::vec![t])
-    }
-    pub fn u8(mut self, v: u8) -> W {
-        self.0.push(v);
-        self
-    }
-    pub fn u32(mut self, v: u32) -> W {
-        self.0.extend_from_slice(&v.to_be_bytes());
-        self
-    }
-    pub fn bool(self, v: bool) -> W {
-        self.u8(v as u8)
-    }
-    pub fn bytes(mut self, v: &[u8]) -> W {
-        self.0.extend_from_slice(&(v.len() as u32).to_be_bytes());
-        self.0.extend_from_slice(v);
-        self
-    }
-    pub fn str(self, v: &str) -> W {
-        self.bytes(v.as_bytes())
-    }
-    /// an unsigned big-endian integer as mpint
-    pub fn mpint(self, v: &[u8]) -> W {
-        let mut i = 0;
-        while i < v.len() && v[i] == 0 {
-            i += 1;
-        }
-        let v = &v[i..];
-        if v.first().is_some_and(|b| b & 0x80 != 0) {
-            let mut t = alloc::vec![0u8];
-            t.extend_from_slice(v);
-            self.bytes(&t)
-        } else {
-            self.bytes(v)
-        }
-    }
-    pub fn raw(mut self, v: &[u8]) -> W {
-        self.0.extend_from_slice(v);
-        self
-    }
-}
-
-/// reading an SSH message
-pub struct R<'a> {
-    b: &'a [u8],
-    p: usize,
-}
-
-impl<'a> R<'a> {
-    pub fn new(b: &'a [u8]) -> R<'a> {
-        R { b, p: 0 }
-    }
-    pub fn u8(&mut self) -> Option<u8> {
-        let v = *self.b.get(self.p)?;
-        self.p += 1;
-        Some(v)
-    }
-    pub fn u32(&mut self) -> Option<u32> {
-        let s = self.b.get(self.p..self.p + 4)?;
-        self.p += 4;
-        Some(u32::from_be_bytes([s[0], s[1], s[2], s[3]]))
-    }
-    pub fn bool(&mut self) -> Option<bool> {
-        self.u8().map(|v| v != 0)
-    }
-    pub fn bytes(&mut self) -> Option<&'a [u8]> {
-        let n = self.u32()? as usize;
-        let s = self.b.get(self.p..self.p.checked_add(n)?)?;
-        self.p += n;
-        Some(s)
-    }
-    pub fn str(&mut self) -> Option<&'a str> {
-        core::str::from_utf8(self.bytes()?).ok()
-    }
-    pub fn skip(&mut self, n: usize) -> Option<()> {
-        self.b.get(self.p..self.p.checked_add(n)?)?;
-        self.p += n;
-        Some(())
-    }
-    pub fn rest(&self) -> &'a [u8] {
-        &self.b[self.p.min(self.b.len())..]
-    }
-}
-
-// ------------------------------------------------------------------ keys
-
-/// "SHA256:<base64 without padding>" of a public key blob
-pub fn fingerprint(blob: &[u8]) -> String {
-    format!("SHA256:{}", crypto::b64::encode_nopad(&crypto::sha256(blob)))
-}
-
-fn ed25519_blob(public: &[u8; 32]) -> Vec<u8> {
-    W::default().str(HOST_KEY_ALG).bytes(public).0
-}
-
-fn ed25519_sig(sig: &[u8; 64]) -> Vec<u8> {
-    W::default().str(HOST_KEY_ALG).bytes(sig).0
-}
-
 /// "ssh-ed25519 AAAA... comment"
 pub fn public_key_line(k: &Keypair, comment: &str) -> String {
-    let mut s = format!("{} {}", HOST_KEY_ALG, crypto::b64::encode(&ed25519_blob(&k.public)));
-    if !comment.is_empty() {
-        s.push(' ');
-        s.push_str(comment);
-    }
-    s
+    KeyPair::Ed25519(k.clone()).public_line(comment)
 }
 
-/// an unencrypted Ed25519 key in OpenSSH's format ("-----BEGIN OPENSSH PRIVATE KEY-----")
+/// an unencrypted Ed25519 key ("OPENSSH PRIVATE KEY"); key_file reads every type
 pub fn private_key(text: &str) -> Option<Keypair> {
-    let body: String = text.lines().filter(|l| !l.starts_with("-----")).map(|l| l.trim()).collect();
-    let b = crypto::b64::decode(&body);
-    // the file's text and bytes hold the secret: overwritten, not just freed
-    let mut body = body.into_bytes();
-    crypto::zeroize(&mut body);
-    let mut b = b?;
-    let k = key_of(&b);
-    crypto::zeroize(&mut b);
-    k
+    match &KeyPair::parse_private(text)?.0 {
+        KeyPair::Ed25519(k) => Some(k.clone()),
+        _ => None,
+    }
 }
 
-// the key of a decoded OpenSSH key file
-fn key_of(b: &[u8]) -> Option<Keypair> {
-    let rest = b.strip_prefix(b"openssh-key-v1\0")?;
-    let mut r = R::new(rest);
-    if r.str()? != "none" || r.str()? != "none" {
-        return None; // encrypted keys are not read here
-    }
-    r.bytes()?; // kdf options
-    if r.u32()? != 1 {
-        return None;
-    }
-    r.bytes()?; // public key
-    let mut p = R::new(r.bytes()?);
-    if p.u32()? != p.u32()? || p.str()? != HOST_KEY_ALG {
-        return None;
-    }
-    let public = p.bytes()?;
-    let secret = p.bytes()?;
-    if public.len() != 32 || secret.len() != 64 || &secret[32..] != public {
-        return None;
-    }
-    let mut seed = [0u8; 32];
-    seed.copy_from_slice(&secret[..32]);
-    let k = Keypair::from_seed(&seed);
-    crypto::zeroize(&mut seed);
-    (k.public[..] == *public).then_some(k)
+/// an OpenSSH key file of any type netpkt::ssh reads, encrypted with a passphrase (bcrypt and
+/// AES, as ssh-keygen writes them) or not
+pub fn key_file(text: &str, passphrase: Option<&str>) -> Result<KeyPair, KeyFileError> {
+    KeyPair::parse_private_with(text, passphrase.map(str::as_bytes)).map(|(k, _)| k)
 }
 
 /// the host key a server showed
@@ -281,448 +135,35 @@ pub struct HostKey {
 pub enum HostKeyCheck {
     /// exactly this key ("SHA256:...")
     Pinned(String),
+    /// the lines of a known_hosts file for this host and port: Known goes on, Changed and Revoked
+    /// are SshError::HostKey, Unknown is SshError::UnknownHost
+    KnownHosts { hosts: KnownHosts, host: String, port: u16 },
     /// any key (to read its fingerprint for a decision)
     Any,
 }
 
-// ------------------------------------------------------------------ transport
-
-struct ChaPoly {
-    main: [u8; 32],
-    header: [u8; 32],
+/// the settings of a client (Config::default() and change what differs)
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct Config {
+    /// the core's settings: key exchanges, ciphers, host key algorithms in order of preference,
+    /// the bytes after which keys change
+    pub ssh: netpkt::ssh::Config,
+    /// how long connect waits for the key exchange (ms)
+    pub connect_ms: u32,
 }
 
-impl ChaPoly {
-    fn new(k: &[u8; 64]) -> ChaPoly {
-        let mut main = [0u8; 32];
-        let mut header = [0u8; 32];
-        main.copy_from_slice(&k[..32]);
-        header.copy_from_slice(&k[32..]);
-        ChaPoly { main, header }
-    }
-}
-
-impl Drop for ChaPoly {
-    fn drop(&mut self) {
-        crypto::zeroize(&mut self.main);
-        crypto::zeroize(&mut self.header);
+impl Default for Config {
+    fn default() -> Config {
+        let mut ssh = netpkt::ssh::Config::default();
+        ssh.ident = String::from("SSH-2.0-JFLib_netio");
+        ssh.auto_window = false;
+        Config { ssh, connect_ms: 30_000 }
     }
 }
 
-/// the 64-bit big-endian sequence number as the cipher's nonce (the original ChaCha20 with a
-/// 64-bit counter equals the IETF variant whose first nonce word is zero)
-fn nonce(seq: u32) -> [u8; 12] {
-    let mut n = [0u8; 12];
-    n[8..].copy_from_slice(&seq.to_be_bytes());
-    n
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Role {
-    Client,
-    Server,
-}
-
-/// the encrypted packet stream of one connection
-pub struct Transport {
-    s: Box<dyn Stream>,
-    buf: Vec<u8>,
-    seq_out: u32,
-    seq_in: u32,
-    enc: Option<ChaPoly>,
-    dec: Option<ChaPoly>,
-    pub session_id: Vec<u8>,
-    /// the peer's version line
-    pub peer_version: String,
-    kex_done: bool,
-    /// reads fail with TimedOut once plat::time_us() is past this (Client::set_time_limit)
-    deadline_us: Option<u64>,
-}
-
-/// the other side's KEXINIT, as far as we need it
-struct KexInit {
-    kex: Vec<String>,
-    host_key: Vec<String>,
-    enc_cs: Vec<String>,
-    enc_sc: Vec<String>,
-    comp_cs: Vec<String>,
-    comp_sc: Vec<String>,
-    follows: bool,
-}
-
-fn names(s: &str) -> Vec<String> {
-    s.split(',').filter(|x| !x.is_empty()).map(String::from).collect()
-}
-
-fn parse_kexinit(p: &[u8]) -> Option<KexInit> {
-    let mut r = R::new(p);
-    if r.u8()? != MSG_KEXINIT {
-        return None;
-    }
-    r.skip(16)?;
-    let kex = names(r.str()?);
-    let host_key = names(r.str()?);
-    let enc_cs = names(r.str()?);
-    let enc_sc = names(r.str()?);
-    r.str()?;
-    r.str()?;
-    let comp_cs = names(r.str()?);
-    let comp_sc = names(r.str()?);
-    r.str()?;
-    r.str()?;
-    let follows = r.bool()?;
-    Some(KexInit { kex, host_key, enc_cs, enc_sc, comp_cs, comp_sc, follows })
-}
-
-fn kexinit(role: Role) -> Vec<u8> {
-    let cookie: [u8; 16] = plat::random_bytes();
-    let strict = if role == Role::Client { "kex-strict-c-v00@openssh.com" } else { "kex-strict-s-v00@openssh.com" };
-    let kex = format!("curve25519-sha256,curve25519-sha256@libssh.org,{}", strict);
-    W::msg(MSG_KEXINIT)
-        .raw(&cookie)
-        .str(&kex)
-        .str(HOST_KEY_ALG)
-        .str(CIPHER)
-        .str(CIPHER)
-        .str("hmac-sha2-256")
-        .str("hmac-sha2-256")
-        .str("none")
-        .str("none")
-        .str("")
-        .str("")
-        .bool(false)
-        .u32(0)
-        .0
-}
-
-/// HASH(K || H || letter || session_id), extended to 64 bytes
-fn derive(k: &[u8], h: &[u8], letter: u8, sid: &[u8]) -> [u8; 64] {
-    use crypto::Hash;
-    let kk = W::default().mpint(k).0;
-    let mut a = crypto::Sha256::new();
-    a.update(&kk);
-    a.update(h);
-    a.update(&[letter]);
-    a.update(sid);
-    let mut out = [0u8; 64];
-    a.finish_into(&mut out[..32]);
-    let mut b = crypto::Sha256::new();
-    b.update(&kk);
-    b.update(h);
-    b.update(&out[..32]);
-    let mut second = [0u8; 32];
-    b.finish_into(&mut second);
-    out[32..].copy_from_slice(&second);
-    out
-}
-
-impl Transport {
-    fn new(s: Box<dyn Stream>) -> Transport {
-        Transport { s, buf: Vec::new(), seq_out: 0, seq_in: 0, enc: None, dec: None, session_id: Vec::new(), peer_version: String::new(), kex_done: false, deadline_us: None }
-    }
-
-    fn fill(&mut self, n: usize) -> Result<(), SshError> {
-        let mut tmp = [0u8; 16384];
-        while self.buf.len() < n {
-            if let Some(d) = self.deadline_us {
-                let now = plat::time_us();
-                let left_ms = (d.saturating_sub(now) / 1000).min(u32::MAX as u64) as u32;
-                if now >= d || !self.s.wait_readable(left_ms) {
-                    return Err(SshError::Net(NetError::new(plat::net::NetErrorKind::TimedOut, 0)));
-                }
-            }
-            let k = self.s.read(&mut tmp)?;
-            if k == 0 {
-                return Err(SshError::Disconnected(String::from("connection closed")));
-            }
-            self.buf.extend_from_slice(&tmp[..k]);
-        }
-        Ok(())
-    }
-
-    fn take(&mut self, n: usize) -> Result<Vec<u8>, SshError> {
-        self.fill(n)?;
-        Ok(self.buf.drain(..n).collect())
-    }
-
-    /// the identification lines: ours out, the peer's in (lines before it are skipped)
-    fn versions(&mut self) -> Result<(), SshError> {
-        self.s.write_all(format!("{}\r\n", VERSION).as_bytes())?;
-        for _ in 0..64 {
-            let mut line = Vec::new();
-            loop {
-                self.fill(1)?;
-                let c = self.buf.remove(0);
-                if c == b'\n' {
-                    break;
-                }
-                line.push(c);
-                if line.len() > 255 {
-                    return proto("identification line too long");
-                }
-            }
-            if line.last() == Some(&b'\r') {
-                line.pop();
-            }
-            if line.starts_with(b"SSH-") {
-                let v = String::from_utf8_lossy(&line).into_owned();
-                if !(v.starts_with("SSH-2.0-") || v.starts_with("SSH-1.99-")) {
-                    return proto("not SSH version 2");
-                }
-                self.peer_version = v;
-                return Ok(());
-            }
-        }
-        proto("no SSH identification")
-    }
-
-    /// one packet out
-    pub fn send(&mut self, payload: &[u8]) -> Result<(), SshError> {
-        let aead = self.enc.is_some();
-        let counted = 1 + payload.len() + if aead { 0 } else { 4 };
-        let mut pad = 8 - counted % 8;
-        if pad < 4 {
-            pad += 8;
-        }
-        let plen = 1 + payload.len() + pad;
-        let mut pkt = Vec::with_capacity(4 + plen + 16);
-        pkt.extend_from_slice(&(plen as u32).to_be_bytes());
-        pkt.push(pad as u8);
-        pkt.extend_from_slice(payload);
-        let mut padding = [0u8; 16];
-        plat::fill_random(&mut padding[..pad]);
-        pkt.extend_from_slice(&padding[..pad]);
-        if let Some(c) = &self.enc {
-            let n = nonce(self.seq_out);
-            chacha::xor(&c.header, 0, &n, &mut pkt[..4]);
-            chacha::xor(&c.main, 1, &n, &mut pkt[4..]);
-            let block = chacha::block(&c.main, 0, &n);
-            let mut pk = [0u8; 32];
-            pk.copy_from_slice(&block[..32]);
-            let tag = poly1305::poly1305(&pk, &pkt);
-            pkt.extend_from_slice(&tag);
-        }
-        self.seq_out = self.seq_out.wrapping_add(1);
-        self.s.write_all(&pkt)?;
-        Ok(())
-    }
-
-    /// one packet in (any type)
-    fn recv_raw(&mut self) -> Result<Vec<u8>, SshError> {
-        let head = self.take(4)?;
-        let mut len_b = [head[0], head[1], head[2], head[3]];
-        let n = nonce(self.seq_in);
-        if let Some(c) = &self.dec {
-            chacha::xor(&c.header, 0, &n, &mut len_b);
-        }
-        let len = u32::from_be_bytes(len_b) as usize;
-        if !(5..=MAX_PACKET).contains(&len) {
-            return proto("bad packet length");
-        }
-        let tag_len = if self.dec.is_some() { 16 } else { 0 };
-        let mut body = self.take(len + tag_len)?;
-        if let Some(c) = &self.dec {
-            let block = chacha::block(&c.main, 0, &n);
-            let mut pk = [0u8; 32];
-            pk.copy_from_slice(&block[..32]);
-            let mut p = poly1305::Poly1305::new(&pk);
-            p.update(&head);
-            p.update(&body[..len]);
-            if !crypto::ct_eq(&p.finalize(), &body[len..]) {
-                return proto("packet authentication failed");
-            }
-            body.truncate(len);
-            chacha::xor(&c.main, 1, &n, &mut body);
-        }
-        self.seq_in = self.seq_in.wrapping_add(1);
-        let pad = body[0] as usize;
-        if pad < 4 || pad + 1 >= len {
-            return proto("bad padding");
-        }
-        Ok(body[1..len - pad].to_vec())
-    }
-
-    /// the next message that matters: ignore / debug / extension info are skipped, a disconnect
-    /// ends the session, a new key exchange is not supported
-    pub fn recv(&mut self) -> Result<Vec<u8>, SshError> {
-        for _ in 0..MAX_SKIPPED {
-            let m = self.recv_raw()?;
-            match m.first().copied() {
-                None => return proto("empty message"),
-                Some(MSG_DISCONNECT) => {
-                    let mut r = R::new(&m[1..]);
-                    let _code = r.u32();
-                    return Err(SshError::Disconnected(String::from(r.str().unwrap_or(""))));
-                }
-                Some(MSG_IGNORE | MSG_DEBUG | MSG_EXT_INFO) if self.kex_done => continue,
-                Some(MSG_UNIMPLEMENTED) => return proto("the peer did not understand a message"),
-                Some(MSG_KEXINIT) if self.kex_done => return proto("a new key exchange is not supported"),
-                Some(_) => return Ok(m),
-            }
-        }
-        proto("the peer sends only messages to ignore")
-    }
-
-    /// the message after this one must be of type `t`
-    fn expect(&mut self, t: u8) -> Result<Vec<u8>, SshError> {
-        let m = self.recv()?;
-        if m[0] != t {
-            return Err(SshError::Protocol(format!("expected message {}, got {}", t, m[0])));
-        }
-        Ok(m)
-    }
-
-    /// the key exchange; `host` signs as a server, `check` decides about the key as a client
-    fn kex(&mut self, role: Role, host: Option<&Keypair>, check: &HostKeyCheck) -> Result<Option<HostKey>, SshError> {
-        self.versions()?;
-        let ours = kexinit(role);
-        self.send(&ours)?;
-        // strict key exchange: the peer's KEXINIT is its first packet
-        let theirs = self.recv_raw()?;
-        if theirs.first() != Some(&MSG_KEXINIT) || self.seq_in != 1 {
-            return proto("key exchange must start with KEXINIT");
-        }
-        let k = parse_kexinit(&theirs).ok_or_else(|| SshError::Protocol(String::from("bad KEXINIT")))?;
-        let has = |l: &[String], x: &str| l.iter().any(|s| s == x);
-        let kex_ok = has(&k.kex, "curve25519-sha256") || has(&k.kex, "curve25519-sha256@libssh.org");
-        if !kex_ok || !has(&k.host_key, HOST_KEY_ALG) || !has(&k.enc_cs, CIPHER) || !has(&k.enc_sc, CIPHER) || !has(&k.comp_cs, "none") || !has(&k.comp_sc, "none") {
-            return proto("no common algorithms (needs curve25519-sha256, ssh-ed25519, chacha20-poly1305@openssh.com)");
-        }
-        let strict = has(&k.kex, if role == Role::Client { "kex-strict-s-v00@openssh.com" } else { "kex-strict-c-v00@openssh.com" });
-        if k.follows && !k.kex.first().is_some_and(|f| f.starts_with("curve25519-sha256")) {
-            self.recv_raw()?; // a wrongly guessed first packet
-        }
-        let mut secret: [u8; 32] = plat::random_bytes();
-        let q_ours = x25519::public_key(&secret);
-        let (v_c, v_s, i_c, i_s);
-        let (k_s, q_c, q_s, shared, sig_blob, hk);
-        match role {
-            Role::Client => {
-                self.send(&W::msg(MSG_KEX_ECDH_INIT).bytes(&q_ours).0)?;
-                let m = self.expect_kex(MSG_KEX_ECDH_REPLY, strict)?;
-                let mut r = R::new(&m[1..]);
-                let blob = r.bytes().ok_or(SshError::Protocol(String::from("bad ECDH reply")))?.to_vec();
-                let qs = r.bytes().filter(|q| q.len() == 32).ok_or(SshError::Protocol(String::from("bad ECDH reply")))?;
-                let sig = r.bytes().ok_or(SshError::Protocol(String::from("bad ECDH reply")))?.to_vec();
-                let fp = fingerprint(&blob);
-                let mut kr = R::new(&blob);
-                if kr.str() != Some(HOST_KEY_ALG) || kr.bytes().is_none_or(|p| p.len() != 32) || !kr.rest().is_empty() {
-                    return proto("host key is not ssh-ed25519");
-                }
-                if let HostKeyCheck::Pinned(want) = check {
-                    if *want != fp {
-                        return Err(SshError::HostKey(fp));
-                    }
-                }
-                let mut q = [0u8; 32];
-                q.copy_from_slice(qs);
-                shared = x25519::shared(&secret, &q).ok_or(SshError::Protocol(String::from("bad ECDH value")))?;
-                hk = Some(HostKey { key_type: String::from(HOST_KEY_ALG), blob: blob.clone(), fingerprint: fp });
-                v_c = String::from(VERSION);
-                v_s = self.peer_version.clone();
-                i_c = ours;
-                i_s = theirs;
-                k_s = blob;
-                q_c = q_ours.to_vec();
-                q_s = qs.to_vec();
-                sig_blob = sig;
-            }
-            Role::Server => {
-                let key = host.ok_or(SshError::Protocol(String::from("no host key")))?;
-                let m = self.expect_kex(MSG_KEX_ECDH_INIT, strict)?;
-                let mut r = R::new(&m[1..]);
-                let qc = r.bytes().filter(|q| q.len() == 32).ok_or(SshError::Protocol(String::from("bad ECDH init")))?;
-                let mut q = [0u8; 32];
-                q.copy_from_slice(qc);
-                shared = x25519::shared(&secret, &q).ok_or(SshError::Protocol(String::from("bad ECDH value")))?;
-                hk = None;
-                v_c = self.peer_version.clone();
-                v_s = String::from(VERSION);
-                i_c = theirs;
-                i_s = ours;
-                k_s = ed25519_blob(&key.public);
-                q_c = qc.to_vec();
-                q_s = q_ours.to_vec();
-                sig_blob = Vec::new();
-            }
-        }
-        crypto::zeroize(&mut secret);
-        let h = crypto::sha256(&W::default().str(&v_c).str(&v_s).bytes(&i_c).bytes(&i_s).bytes(&k_s).bytes(&q_c).bytes(&q_s).mpint(&shared).0);
-        match role {
-            Role::Client => {
-                let mut r = R::new(&sig_blob);
-                let ok = r.str() == Some(HOST_KEY_ALG)
-                    && r.bytes().filter(|s| s.len() == 64).is_some_and(|s| {
-                        let mut sig = [0u8; 64];
-                        sig.copy_from_slice(s);
-                        let mut pk = [0u8; 32];
-                        pk.copy_from_slice(&k_s[k_s.len() - 32..]);
-                        ed25519::verify(&pk, &h, &sig)
-                    });
-                if !ok {
-                    return proto("host key signature invalid");
-                }
-            }
-            Role::Server => {
-                let key = host.ok_or(SshError::Protocol(String::from("no host key")))?;
-                let sig = ed25519_sig(&key.sign(&h));
-                self.send(&W::msg(MSG_KEX_ECDH_REPLY).bytes(&k_s).bytes(&q_s).bytes(&sig).0)?;
-            }
-        }
-        if self.session_id.is_empty() {
-            self.session_id = h.to_vec();
-        }
-        let sid = self.session_id.clone();
-        let (out_letter, in_letter) = if role == Role::Client { (b'C', b'D') } else { (b'D', b'C') };
-        let mut ko = derive(&shared, &h, out_letter, &sid);
-        let mut ki = derive(&shared, &h, in_letter, &sid);
-        self.send(&[MSG_NEWKEYS])?;
-        self.enc = Some(ChaPoly::new(&ko));
-        if strict {
-            self.seq_out = 0;
-        }
-        self.expect_kex(MSG_NEWKEYS, strict)?;
-        self.dec = Some(ChaPoly::new(&ki));
-        if strict {
-            self.seq_in = 0;
-        }
-        crypto::zeroize(&mut ko);
-        crypto::zeroize(&mut ki);
-        self.kex_done = true;
-        Ok(hk)
-    }
-
-    /// a key exchange message; with the strict exchange nothing else may come in between
-    fn expect_kex(&mut self, t: u8, strict: bool) -> Result<Vec<u8>, SshError> {
-        for _ in 0..MAX_SKIPPED {
-            let m = self.recv()?;
-            if m[0] == t {
-                return Ok(m);
-            }
-            if strict || !matches!(m[0], MSG_IGNORE | MSG_DEBUG) {
-                return Err(SshError::Protocol(format!("unexpected message {} during the key exchange", m[0])));
-            }
-        }
-        proto("the peer sends only messages to ignore during the key exchange")
-    }
-
-    /// the server side: version, key exchange with this host key
-    pub fn accept(s: Box<dyn Stream>, host: &Keypair) -> Result<Transport, SshError> {
-        let mut t = Transport::new(s);
-        t.kex(Role::Server, Some(host), &HostKeyCheck::Any)?;
-        Ok(t)
-    }
-
-    pub fn disconnect(&mut self, reason: &str) {
-        let _ = self.send(&W::msg(MSG_DISCONNECT).u32(11).str(reason).str("").0);
-        self.s.shutdown();
-    }
-}
-
-// ------------------------------------------------------------------ client
-
-/// what a command did
-#[derive(Clone, Debug, Default)]
+/// what exec gives back
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Exec {
     /// the exit code (None: it ended by a signal or the server did not say)
     pub status: Option<u32>,
@@ -730,219 +171,544 @@ pub struct Exec {
     pub stderr: Vec<u8>,
 }
 
+/// a terminal for a session (pty-req)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Pty {
+    /// TERM ("xterm-256color")
+    pub term: String,
+    pub cols: u32,
+    pub rows: u32,
+}
+
+/// what a session runs
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Run {
+    /// the user's login shell
+    Shell,
+    /// a command
+    Exec(String),
+}
+
+// ------------------------------------------------------------------ the connection
+
+/// a channel's side of what came
+#[derive(Default)]
+struct Buf {
+    /// the peer's answer to the opening: Ok, or its reason
+    opened: Option<Result<(), String>>,
+    out: VecDeque<u8>,
+    err: VecDeque<u8>,
+    eof: bool,
+    closed: bool,
+    status: Option<u32>,
+    signal: Option<String>,
+    /// answers to requests with want_reply, in order
+    replies: VecDeque<bool>,
+}
+
+struct St {
+    core: Core,
+    chans: BTreeMap<u32, Buf>,
+    /// how the connection ended (every call gives it from then on)
+    err: Option<SshError>,
+    check: HostKeyCheck,
+    host_key: Option<HostKey>,
+    auth_ready: bool,
+    auth: Option<bool>,
+    /// when keys last changed (REKEY_US)
+    kex_us: u64,
+}
+
+struct Inner {
+    s: Box<dyn Stream>,
+    st: Mutex<St>,
+    /// one reader of the socket at a time
+    rd: Mutex<()>,
+}
+
+impl Inner {
+    /// what the core made goes out (under the lock: in its order)
+    fn flush(&self, st: &mut St) {
+        let out = st.core.take_out();
+        if !out.is_empty() && st.err.is_none() {
+            if let Err(e) = self.s.write_all(&out) {
+                st.err = Some(SshError::Net(e));
+            }
+        }
+    }
+
+    /// the core's events into the channels' buffers, the host key checked
+    fn events(&self, st: &mut St) {
+        for e in st.core.take_events() {
+            match e {
+                Event::HostKey { alg: _, blob } => {
+                    let key = HostKey { key_type: String::from(netpkt::ssh::blob_type(&blob)), fingerprint: fingerprint(&blob), blob };
+                    // a later key exchange showing another key than the first: refused whatever the rule
+                    let verdict = match (&st.host_key, &st.check) {
+                        (Some(first), _) if first.blob != key.blob => Err(SshError::HostKey(key.fingerprint.clone())),
+                        (_, HostKeyCheck::Pinned(fp)) if *fp != key.fingerprint => Err(SshError::HostKey(key.fingerprint.clone())),
+                        (_, HostKeyCheck::KnownHosts { hosts, host, port }) => match hosts.check(host, *port, &key.blob) {
+                            HostStatus::Known => Ok(()),
+                            HostStatus::Unknown => Err(SshError::UnknownHost(key.clone())),
+                            _ => Err(SshError::HostKey(key.fingerprint.clone())),
+                        },
+                        _ => Ok(()),
+                    };
+                    let ok = verdict.is_ok();
+                    match verdict {
+                        Ok(()) => st.host_key = Some(key),
+                        Err(e) => st.err = Some(e),
+                    }
+                    st.core.host_key_verdict(ok);
+                }
+                Event::Encrypted | Event::Rekeyed => st.kex_us = plat::time_us(),
+                Event::AuthReady => st.auth_ready = true,
+                Event::AuthSuccess => st.auth = Some(true),
+                Event::AuthFailure { .. } => st.auth = Some(false),
+                Event::ChannelOpened { channel } => st.chans.entry(channel).or_default().opened = Some(Ok(())),
+                Event::ChannelRefused { channel, text, .. } => st.chans.entry(channel).or_default().opened = Some(Err(text)),
+                Event::ChannelReply { channel, ok } => st.chans.entry(channel).or_default().replies.push_back(ok),
+                Event::ChannelRequest { channel, request, want_reply } => {
+                    let b = st.chans.entry(channel).or_default();
+                    match request {
+                        Request::ExitStatus(n) => b.status = Some(n),
+                        Request::ExitSignal(s) => b.signal = Some(s),
+                        _ => {}
+                    }
+                    // nothing else a server asks of a client is done here
+                    if want_reply {
+                        st.core.reply(channel, false);
+                    }
+                }
+                Event::ChannelOpen { channel, .. } => st.core.refuse_channel(channel, 1, "not taken by this client"),
+                Event::Data { channel, ext, data } => {
+                    let b = st.chans.entry(channel).or_default();
+                    if ext.is_some() { b.err.extend(data) } else { b.out.extend(data) }
+                }
+                Event::Eof { channel } => st.chans.entry(channel).or_default().eof = true,
+                Event::Closed { channel } => {
+                    let b = st.chans.entry(channel).or_default();
+                    b.closed = true;
+                    b.eof = true;
+                }
+                Event::Disconnected { text, .. } => {
+                    st.err.get_or_insert(SshError::Disconnected(text));
+                }
+                Event::Failed { text, .. } => {
+                    st.err.get_or_insert(SshError::Protocol(text));
+                }
+                _ => {}
+            }
+        }
+        if st.core.dead() && st.err.is_none() {
+            st.err = Some(SshError::Disconnected(String::from("connection ended")));
+        }
+    }
+
+    /// reads the socket until `done` says so (true), the deadline passes, or the connection ends.
+    /// `due`: an answer is due, so a run of messages to skip ends it (MAX_SKIPPED)
+    fn wait(&self, deadline_us: Option<u64>, due: bool, done: &mut dyn FnMut(&mut St) -> bool) -> Result<(), SshError> {
+        let mut buf = alloc::vec![0u8; 32 * 1024];
+        loop {
+            {
+                let mut st = self.st.lock();
+                if done(&mut st) {
+                    return Ok(());
+                }
+                if let Some(e) = &st.err {
+                    return Err(e.clone());
+                }
+            }
+            if deadline_us.is_some_and(|d| plat::time_us() >= d) {
+                return Err(SshError::Net(NetError::new(NetErrorKind::TimedOut, 0)));
+            }
+            let _reader = self.rd.lock();
+            // another reader may have brought what we wait for meanwhile
+            {
+                let mut st = self.st.lock();
+                if done(&mut st) {
+                    return Ok(());
+                }
+                if let Some(e) = &st.err {
+                    return Err(e.clone());
+                }
+            }
+            let left_ms = deadline_us.map(|d| (d.saturating_sub(plat::time_us()) / 1000) as u32);
+            let slice = left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS));
+            self.s.set_timeouts(Some(slice), None);
+            let got = self.s.read(&mut buf);
+            let mut st = self.st.lock();
+            match got {
+                Ok(0) => {
+                    st.err.get_or_insert(SshError::Disconnected(String::from("connection closed")));
+                }
+                Ok(n) => {
+                    st.core.push(&buf[..n]);
+                    self.events(&mut st);
+                    if due && st.core.noise() > MAX_SKIPPED && st.err.is_none() {
+                        st.err = Some(SshError::Protocol(String::from("the server sends only messages to skip")));
+                    }
+                }
+                Err(e) if e.kind == NetErrorKind::TimedOut => {}
+                Err(e) => {
+                    st.err.get_or_insert(SshError::Net(e));
+                }
+            }
+            // keys older than an hour change (the bytes are the core's to count)
+            if st.err.is_none() && st.kex_us != 0 && plat::time_us().saturating_sub(st.kex_us) >= REKEY_US {
+                st.kex_us = plat::time_us();
+                st.core.rekey();
+            }
+            self.flush(&mut st);
+        }
+    }
+
+    /// f on the core, then what it made goes out
+    fn with<X>(&self, f: impl FnOnce(&mut St) -> X) -> X {
+        let mut st = self.st.lock();
+        let x = f(&mut st);
+        self.flush(&mut st);
+        x
+    }
+}
+
+/// an SSH connection to a server
 pub struct Client {
-    t: Transport,
+    inner: Arc<Inner>,
+    /// the server's key (a later key exchange with another one is refused)
     host_key: HostKey,
-    service: bool,
-    next_channel: u32,
-    /// ms for each auth_* / exec call in all (set_time_limit)
+    /// ms for each auth_* / exec / channel opening in all (set_time_limit)
     limit_ms: Option<u32>,
 }
 
 impl Client {
     pub fn connect(s: Box<dyn Stream>, check: HostKeyCheck) -> Result<Client, SshError> {
-        let mut t = Transport::new(s);
-        let host_key = t.kex(Role::Client, None, &check)?.ok_or(SshError::Protocol(String::from("no host key")))?;
-        Ok(Client { t, host_key, service: false, next_channel: 0, limit_ms: None })
+        Client::connect_with(s, check, &Config::default())
     }
 
-    /// Each following `auth_password`, `auth_key` and `exec` ends with `SshError::Net` (TimedOut)
-    /// when it takes longer than `ms` in all; `None` (the default): no limit.  The stream's read
-    /// timeout only limits each wait: a server that keeps sending (banners, endless output)
-    /// held these calls forever.  After a TimedOut the session is in an unknown state: close it.
+    pub fn connect_with(s: Box<dyn Stream>, check: HostKeyCheck, cfg: &Config) -> Result<Client, SshError> {
+        let seed: [u8; 32] = plat::random_bytes();
+        let core = Core::client(cfg.ssh.clone(), &seed);
+        let st = St { core, chans: BTreeMap::new(), err: None, check, host_key: None, auth_ready: false, auth: None, kex_us: 0 };
+        let inner = Arc::new(Inner { s, st: Mutex::new(st), rd: Mutex::new(()) });
+        inner.with(|_| ());
+        let deadline = plat::time_us().saturating_add(cfg.connect_ms as u64 * 1000);
+        inner.wait(Some(deadline), true, &mut |st| st.auth_ready && st.host_key.is_some())?;
+        let host_key = inner.st.lock().host_key.clone().ok_or(SshError::Protocol(String::from("no host key")))?;
+        Ok(Client { inner, host_key, limit_ms: None })
+    }
+
+    /// Each following `auth_*`, `exec`, `session` and `forward` ends with `SshError::Net`
+    /// (TimedOut) when it takes longer than `ms` in all; `None` (the default): no limit.  The
+    /// stream's read timeout does not bound these calls (the socket is read in slices): a server
+    /// that keeps sending held them forever.  After a TimedOut the session is in an unknown
+    /// state: close it.
     pub fn set_time_limit(&mut self, ms: Option<u32>) {
         self.limit_ms = ms;
     }
 
-    // run f with the deadline of the time limit (none afterwards)
-    fn limited<X>(&mut self, f: impl FnOnce(&mut Client) -> Result<X, SshError>) -> Result<X, SshError> {
-        self.t.deadline_us = self.limit_ms.map(|ms| plat::time_us().saturating_add(ms as u64 * 1000));
-        let r = f(self);
-        self.t.deadline_us = None;
-        r
+    fn deadline(&self) -> Option<u64> {
+        self.limit_ms.map(|ms| plat::time_us().saturating_add(ms as u64 * 1000))
     }
 
     pub fn host_key(&self) -> &HostKey {
         &self.host_key
     }
 
-    fn userauth_service(&mut self) -> Result<(), SshError> {
-        if !self.service {
-            self.t.send(&W::msg(MSG_SERVICE_REQUEST).str("ssh-userauth").0)?;
-            self.t.expect(MSG_SERVICE_ACCEPT)?;
-            self.service = true;
-        }
-        Ok(())
+    /// the server's identification line ("SSH-2.0-OpenSSH_10.2")
+    pub fn server_ident(&self) -> String {
+        String::from(self.inner.st.lock().core.peer_ident())
     }
 
-    fn auth_answer(&mut self) -> Result<(), SshError> {
-        for _ in 0..MAX_SKIPPED {
-            let m = self.t.recv()?;
-            match m[0] {
-                MSG_USERAUTH_SUCCESS => return Ok(()),
-                MSG_USERAUTH_FAILURE => return Err(SshError::Auth),
-                MSG_USERAUTH_BANNER | MSG_GLOBAL_REQUEST => {}
-                t => return Err(SshError::Protocol(format!("unexpected message {} during authentication", t))),
-            }
-        }
-        proto("the server sends banners without answering the login")
+    /// the algorithms the last key exchange agreed on
+    pub fn algorithms(&self) -> netpkt::ssh::Algos {
+        self.inner.st.lock().core.algos().clone()
+    }
+
+    fn login(&self, start: impl FnOnce(&mut Core)) -> Result<(), SshError> {
+        let d = self.deadline();
+        self.inner.wait(d, true, &mut |st| st.auth_ready)?;
+        self.inner.with(|st| {
+            st.auth = None;
+            start(&mut st.core);
+        });
+        self.inner.wait(d, true, &mut |st| st.auth.is_some())?;
+        if self.inner.st.lock().auth == Some(true) { Ok(()) } else { Err(SshError::Auth) }
     }
 
     pub fn auth_password(&mut self, user: &str, password: &str) -> Result<(), SshError> {
-        self.limited(|c| c.auth_password_now(user, password))
+        self.login(|c| c.auth_password(user, password))
     }
 
-    fn auth_password_now(&mut self, user: &str, password: &str) -> Result<(), SshError> {
-        self.userauth_service()?;
-        // the message holds the password: overwritten once sent
-        let mut m = W::msg(MSG_USERAUTH_REQUEST).str(user).str("ssh-connection").str("password").bool(false).str(password).0;
-        let r = self.t.send(&m);
-        crypto::zeroize(&mut m);
-        r?;
-        self.auth_answer()
-    }
-
+    /// a login with an Ed25519 key (auth_with takes every type)
     pub fn auth_key(&mut self, user: &str, key: &Keypair) -> Result<(), SshError> {
-        self.limited(|c| c.auth_key_now(user, key))
+        self.auth_with(user, &KeyPair::Ed25519(key.clone()))
     }
 
-    fn auth_key_now(&mut self, user: &str, key: &Keypair) -> Result<(), SshError> {
-        self.userauth_service()?;
-        let blob = ed25519_blob(&key.public);
-        let signed = W::default().bytes(&self.t.session_id).u8(MSG_USERAUTH_REQUEST).str(user).str("ssh-connection").str("publickey").bool(true).str(HOST_KEY_ALG).bytes(&blob).0;
-        let sig = ed25519_sig(&key.sign(&signed));
-        self.t.send(&W::msg(MSG_USERAUTH_REQUEST).str(user).str("ssh-connection").str("publickey").bool(true).str(HOST_KEY_ALG).bytes(&blob).bytes(&sig).0)?;
-        self.auth_answer()
+    /// a login with a key of any type (an RSA key signs with rsa-sha2-512 when the server
+    /// names it in server-sig-algs)
+    pub fn auth_with(&mut self, user: &str, key: &KeyPair) -> Result<(), SshError> {
+        self.login(|c| c.auth_key(user, key))
+    }
+
+    /// opens a channel (start: its opening on the core) and waits for the server's answer
+    fn open(&self, start: impl FnOnce(&mut Core) -> u32) -> Result<Channel, SshError> {
+        let d = self.deadline();
+        let id = self.inner.with(|st| {
+            let id = start(&mut st.core);
+            st.chans.insert(id, Buf::default());
+            id
+        });
+        self.inner.wait(d, true, &mut |st| st.chans.get(&id).is_none_or(|b| b.opened.is_some()))?;
+        let opened = self.inner.st.lock().chans.get(&id).and_then(|b| b.opened.clone());
+        match opened {
+            Some(Ok(())) => Ok(Channel { inner: self.inner.clone(), id, read_ms: Mutex::new(None) }),
+            Some(Err(text)) => {
+                self.inner.st.lock().chans.remove(&id);
+                Err(SshError::Protocol(format!("channel refused: {}", text)))
+            }
+            None => proto("the channel went away"),
+        }
+    }
+
+    /// a request on a channel, waiting for its answer -> whether the server did it
+    fn ask(&self, ch: &Channel, req: Request) -> Result<bool, SshError> {
+        let d = self.deadline();
+        let id = ch.id;
+        self.inner.with(|st| st.core.request(id, &req, true));
+        self.inner.wait(d, true, &mut |st| st.chans.get(&id).is_none_or(|b| !b.replies.is_empty() || b.closed))?;
+        let mut st = self.inner.st.lock();
+        Ok(st.chans.get_mut(&id).and_then(|b| b.replies.pop_front()).unwrap_or(false))
     }
 
     /// run a command, feed it `stdin`, collect at most `max_out` bytes of each output (the rest
     /// is read and dropped until the command ends: set_time_limit bounds a command that does not)
     pub fn exec(&mut self, command: &str, stdin: &[u8], max_out: usize) -> Result<Exec, SshError> {
-        self.limited(|c| c.exec_now(command, stdin, max_out))
-    }
-
-    fn exec_now(&mut self, command: &str, stdin: &[u8], max_out: usize) -> Result<Exec, SshError> {
-        let local = self.next_channel;
-        self.next_channel += 1;
-        self.t.send(&W::msg(MSG_CHANNEL_OPEN).str("session").u32(local).u32(WINDOW).u32(CHUNK).0)?;
-        let mut skipped = 0u32;
-        let (remote, mut rwin, rmax) = loop {
-            skipped += 1;
-            if skipped > MAX_SKIPPED {
-                return proto("the server does not answer the channel request");
-            }
-            let m = self.t.recv()?;
-            let mut r = R::new(&m[1..]);
-            match m[0] {
-                MSG_CHANNEL_OPEN_CONFIRMATION => {
-                    let bad = || SshError::Protocol(String::from("bad channel confirmation"));
-                    if r.u32().ok_or_else(bad)? != local {
-                        return proto("confirmation for another channel");
-                    }
-                    break (r.u32().ok_or_else(bad)?, r.u32().ok_or_else(bad)? as u64, r.u32().ok_or_else(bad)?.max(1));
-                }
-                MSG_CHANNEL_OPEN_FAILURE => {
-                    r.u32();
-                    r.u32();
-                    return Err(SshError::Protocol(format!("channel refused: {}", r.str().unwrap_or(""))));
-                }
-                MSG_GLOBAL_REQUEST => self.global_request(&m)?,
-                _ => {}
-            }
-        };
-        self.t.send(&W::msg(MSG_CHANNEL_REQUEST).u32(remote).str("exec").bool(true).str(command).0)?;
-        let mut out = Exec::default();
-        let (mut started, mut sent, mut eof_sent) = (false, 0usize, false);
-        let mut consumed = 0u32;
-        // what the server may still send (our window): data past it breaks the protocol
-        let mut lwin = WINDOW as u64;
-        loop {
-            if started && !eof_sent {
-                while sent < stdin.len() && rwin > 0 {
-                    let n = (stdin.len() - sent).min(rwin as usize).min(rmax as usize).min(CHUNK as usize);
-                    self.t.send(&W::msg(MSG_CHANNEL_DATA).u32(remote).bytes(&stdin[sent..sent + n]).0)?;
-                    sent += n;
-                    rwin -= n as u64;
-                }
-                if sent == stdin.len() {
-                    self.t.send(&W::msg(MSG_CHANNEL_EOF).u32(remote).0)?;
-                    eof_sent = true;
-                }
-            }
-            let m = self.t.recv()?;
-            let mut r = R::new(&m[1..]);
-            let bad = || SshError::Protocol(String::from("bad channel message"));
-            match m[0] {
-                MSG_CHANNEL_SUCCESS => started = true,
-                MSG_CHANNEL_FAILURE if !started => return proto("the server refused to run the command"),
-                MSG_CHANNEL_WINDOW_ADJUST => {
-                    r.u32();
-                    rwin += r.u32().ok_or_else(bad)? as u64;
-                }
-                MSG_CHANNEL_DATA | MSG_CHANNEL_EXTENDED_DATA => {
-                    r.u32();
-                    let ext = m[0] == MSG_CHANNEL_EXTENDED_DATA;
-                    if ext {
-                        r.u32();
-                    }
-                    let d = r.bytes().ok_or_else(bad)?;
-                    if d.len() as u64 > lwin {
-                        return proto("the server sent past the channel window");
-                    }
-                    lwin -= d.len() as u64;
-                    let dst = if ext { &mut out.stderr } else { &mut out.stdout };
-                    let room = max_out.saturating_sub(dst.len());
-                    dst.extend_from_slice(&d[..d.len().min(room)]);
-                    consumed += d.len() as u32;
-                    if consumed >= WINDOW / 2 {
-                        self.t.send(&W::msg(MSG_CHANNEL_WINDOW_ADJUST).u32(remote).u32(consumed).0)?;
-                        lwin += consumed as u64;
-                        consumed = 0;
-                    }
-                }
-                MSG_CHANNEL_REQUEST => {
-                    r.u32();
-                    let name = r.str().unwrap_or("");
-                    let want = r.bool().unwrap_or(false);
-                    match name {
-                        "exit-status" => out.status = r.u32(),
-                        "exit-signal" => {
-                            out.status = None;
-                            let sig = r.str().unwrap_or("");
-                            // within max_out as the output: a server may send any number of them
-                            let note = format!("\n(signal {})", sig);
-                            let room = max_out.saturating_sub(out.stderr.len());
-                            out.stderr.extend_from_slice(&note.as_bytes()[..note.len().min(room)]);
-                        }
-                        _ => {}
-                    }
-                    if want {
-                        self.t.send(&W::msg(MSG_CHANNEL_FAILURE).u32(remote).0)?;
-                    }
-                }
-                MSG_CHANNEL_EOF => {}
-                MSG_CHANNEL_CLOSE => {
-                    // the server closed the channel: close our side too
-                    self.t.send(&W::msg(MSG_CHANNEL_CLOSE).u32(remote).0)?;
-                    break;
-                }
-                MSG_GLOBAL_REQUEST => self.global_request(&m)?,
-                _ => {}
-            }
+        let d = self.deadline();
+        let ch = self.open(|c| c.open_session())?;
+        if !self.ask(&ch, Request::Exec(String::from(command)))? {
+            return proto("the server refused to run the command");
         }
+        let id = ch.id;
+        self.inner.with(|st| {
+            st.core.send(id, stdin);
+            st.core.eof(id);
+        });
+        let mut out = Exec::default();
+        loop {
+            // what came goes into out (within max_out), the window opens by all of it
+            let closed = self.inner.with(|st| {
+                let Some(b) = st.chans.get_mut(&id) else { return true };
+                let n = b.out.len() + b.err.len();
+                for (src, dst) in [(&mut b.out, &mut out.stdout), (&mut b.err, &mut out.stderr)] {
+                    let room = max_out.saturating_sub(dst.len());
+                    dst.extend(src.drain(..).take(room));
+                    src.clear();
+                }
+                let closed = b.closed;
+                if closed {
+                    out.status = b.status;
+                    if let Some(sig) = &b.signal {
+                        out.status = None;
+                        let note = format!("\n(signal {})", sig);
+                        let room = max_out.saturating_sub(out.stderr.len());
+                        out.stderr.extend_from_slice(&note.as_bytes()[..note.len().min(room)]);
+                    }
+                    st.chans.remove(&id);
+                }
+                st.core.consumed(id, n);
+                closed
+            });
+            if closed {
+                break;
+            }
+            self.inner.wait(d, false, &mut |st| st.chans.get(&id).is_none_or(|b| b.closed || !b.out.is_empty() || !b.err.is_empty()))?;
+        }
+        drop(ch);
         Ok(out)
     }
 
-    fn global_request(&mut self, m: &[u8]) -> Result<(), SshError> {
-        let mut r = R::new(&m[1..]);
-        r.str();
-        if r.bool() == Some(true) {
-            self.t.send(&[MSG_REQUEST_FAILURE])?;
+    /// a session: a terminal when `pty` is given (interactive programs), then the shell or a
+    /// command; its input and output stream through the Channel
+    pub fn session(&self, pty: Option<&Pty>, run: Run) -> Result<Channel, SshError> {
+        let ch = self.open(|c| c.open_session())?;
+        if let Some(p) = pty {
+            if !self.ask(&ch, Request::Pty { term: p.term.clone(), cols: p.cols, rows: p.rows })? {
+                return proto("the server refused the terminal");
+            }
         }
-        Ok(())
+        let req = match run {
+            Run::Shell => Request::Shell,
+            Run::Exec(c) => Request::Exec(c),
+        };
+        if !self.ask(&ch, req)? {
+            return proto("the server refused to start the session");
+        }
+        Ok(ch)
     }
 
-    pub fn close(mut self) {
-        self.t.disconnect("bye");
+    /// a TCP connection from the server to host:port (direct-tcpip, as ssh -L): its bytes go
+    /// through the Channel
+    pub fn forward(&self, host: &str, port: u16) -> Result<Channel, SshError> {
+        self.open(|c| c.open_direct_tcpip(host, port as u32, "127.0.0.1", 0))
+    }
+
+    /// a new key exchange now (they come by themselves after 1 GiB and after an hour)
+    pub fn rekey(&self) {
+        self.inner.with(|st| st.core.rekey());
+    }
+
+    pub fn close(self) {
+        self.inner.with(|st| st.core.disconnect(netpkt::ssh::DISC_BY_APPLICATION, "bye"));
+    }
+}
+
+// ------------------------------------------------------------------ channels
+
+/// a channel of a Client: a session or a forwarded connection
+pub struct Channel {
+    inner: Arc<Inner>,
+    id: u32,
+    /// Stream::set_timeouts: how long a read waits (None: until data or the end)
+    read_ms: Mutex<Option<u32>>,
+}
+
+impl Channel {
+    /// reads from one of the channel's streams (stderr: the extended data); Ok(0) at its end
+    fn read_from(&self, buf: &mut [u8], stderr: bool, ms: Option<u32>) -> Result<usize, SshError> {
+        let id = self.id;
+        let deadline = ms.map(|m| plat::time_us().saturating_add(m as u64 * 1000));
+        let pick = |b: &Buf| if stderr { b.err.len() } else { b.out.len() };
+        self.inner.wait(deadline, false, &mut |st| st.chans.get(&id).is_none_or(|b| pick(b) > 0 || b.eof))?;
+        Ok(self.inner.with(|st| {
+            let Some(b) = st.chans.get_mut(&id) else { return 0 };
+            let src = if stderr { &mut b.err } else { &mut b.out };
+            let n = buf.len().min(src.len());
+            for (d, s) in buf.iter_mut().zip(src.drain(..n)) {
+                *d = s;
+            }
+            st.core.consumed(id, n);
+            n
+        }))
+    }
+
+    /// the program's output (or the forwarded connection's bytes); Ok(0) at the end
+    pub fn read(&self, buf: &mut [u8]) -> Result<usize, SshError> {
+        let ms = *self.read_ms.lock();
+        self.read_from(buf, false, ms)
+    }
+
+    /// within ms (None: until data or the end) -> Err TimedOut when nothing came
+    pub fn read_timeout(&self, buf: &mut [u8], ms: Option<u32>) -> Result<usize, SshError> {
+        self.read_from(buf, false, ms)
+    }
+
+    /// the program's error output; Ok(0) at the end
+    pub fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError> {
+        let ms = *self.read_ms.lock();
+        self.read_from(buf, true, ms)
+    }
+
+    /// sends data; blocks while more than WRITE_QUEUE waits for the server's window
+    pub fn write(&self, data: &[u8]) -> Result<(), SshError> {
+        let id = self.id;
+        self.inner.with(|st| st.core.send(id, data));
+        self.inner.wait(None, false, &mut |st| !st.core.channel_open(id) || st.core.channel_pending(id) <= WRITE_QUEUE || st.chans.get(&id).is_none_or(|b| b.closed))
+    }
+
+    /// no more input from this side (the program sees the end of its input)
+    pub fn eof(&self) {
+        let id = self.id;
+        self.inner.with(|st| st.core.eof(id));
+    }
+
+    /// the terminal's new size (window-change)
+    pub fn resize(&self, cols: u32, rows: u32) {
+        let id = self.id;
+        self.inner.with(|st| st.core.request(id, &Request::WindowChange { cols, rows }, false));
+    }
+
+    /// a signal for the program ("INT", "TERM", "KILL", ...: the name without SIG); OpenSSH's
+    /// server acts on it since 8.9
+    pub fn signal(&self, name: &str) {
+        let id = self.id;
+        self.inner.with(|st| st.core.request(id, &Request::Signal(String::from(name)), false));
+    }
+
+    /// waits until the program ended (its exit status or signal came, or the channel closed;
+    /// servers send them after the end of the output, so a read's Ok(0) comes first) or ms passed
+    /// (None: no limit) -> the exit status (None: it ended by a signal, see exit_signal, or the
+    /// server did not say)
+    pub fn wait_exit(&self, ms: Option<u32>) -> Result<Option<u32>, SshError> {
+        let id = self.id;
+        let deadline = ms.map(|m| plat::time_us().saturating_add(m as u64 * 1000));
+        self.inner.wait(deadline, false, &mut |st| st.chans.get(&id).is_none_or(|b| b.status.is_some() || b.signal.is_some() || b.closed))?;
+        Ok(self.exit_status())
+    }
+
+    /// the program's exit code once the server told it (None before, or after a signal)
+    pub fn exit_status(&self) -> Option<u32> {
+        self.inner.st.lock().chans.get(&self.id).and_then(|b| b.status)
+    }
+
+    /// the signal that ended the program, once the server told it
+    pub fn exit_signal(&self) -> Option<String> {
+        self.inner.st.lock().chans.get(&self.id).and_then(|b| b.signal.clone())
+    }
+
+    /// whether both sides closed the channel
+    pub fn is_closed(&self) -> bool {
+        self.inner.st.lock().chans.get(&self.id).is_none_or(|b| b.closed)
+    }
+
+    /// closes the channel and waits (at most 5 s) for the server to close it too
+    pub fn close(self) {
+        let id = self.id;
+        self.inner.with(|st| st.core.close(id));
+        let d = plat::time_us().saturating_add(5_000_000);
+        let _ = self.inner.wait(Some(d), false, &mut |st| st.chans.get(&id).is_none_or(|b| b.closed));
+    }
+}
+
+impl Drop for Channel {
+    fn drop(&mut self) {
+        let id = self.id;
+        self.inner.with(|st| {
+            st.core.close(id);
+            if st.chans.get(&id).is_some_and(|b| b.closed) {
+                st.chans.remove(&id);
+            }
+        });
+    }
+}
+
+fn net(e: SshError) -> NetError {
+    match e {
+        SshError::Net(n) => n,
+        SshError::Disconnected(_) => NetError::new(NetErrorKind::Reset, 0),
+        _ => NetError::new(NetErrorKind::Other, 0),
+    }
+}
+
+/// a forwarded connection (or a session) as a stream: HTTP, TLS and the rest of netio go
+/// through the tunnel
+impl Stream for Channel {
+    fn read(&self, buf: &mut [u8]) -> NetResult<usize> {
+        Channel::read(self, buf).map_err(net)
+    }
+    fn write_all(&self, buf: &[u8]) -> NetResult<()> {
+        Channel::write(self, buf).map_err(net)
+    }
+    fn set_timeouts(&self, read_ms: Option<u32>, _write_ms: Option<u32>) {
+        *self.read_ms.lock() = read_ms;
+    }
+    fn shutdown(&self) {
+        self.eof();
+    }
+    fn wait_readable(&self, ms: u32) -> bool {
+        let id = self.id;
+        let d = plat::time_us().saturating_add(ms as u64 * 1000);
+        self.inner.wait(Some(d), false, &mut |st| st.chans.get(&id).is_none_or(|b| !b.out.is_empty() || b.eof)).is_ok()
     }
 }
