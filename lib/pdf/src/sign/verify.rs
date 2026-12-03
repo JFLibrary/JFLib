@@ -30,7 +30,7 @@
 //                else at Trust::now; no path to an anchor: Unknown
 //   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
 //                Trust::ocsp about the signer, its issuer that of the path, checked with
-//                x509::ocsp::check: revoked (the earliest time any says) before that time:
+//                x509::ocsp::check: revoked (the earliest time any says) at or before that time:
 //                Invalid; none: reported (Unknown with Trust::require_revocation, which
 //                takes a Good answer or a revocation after that time as one); CRLs are
 //                reported, not checked.  The CAs between it and the anchor alike (revoked:
@@ -47,7 +47,9 @@
 //                comparison too large to finish without such a change: Unknown
 //
 // Valid: all of that holds.  The claimed time (/M) is reported, not trusted.  What the DSS holds
-// is read up to DSS_BUDGET bytes decoded; past it a signature that would be Valid is Unknown.
+// is read up to DSS_BUDGET bytes decoded, the DSS of the revisions document time stamps sign up
+// to DSS_BUDGET more in all (a stream read before is not read again); past it a signature that
+// would be Valid is Unknown.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
@@ -145,10 +147,13 @@ pub struct Timestamp {
     pub time: i64,
     pub tsa: Cert,
     /// whether the time is proven: the TSA's chain reaches an anchor, the time lies at most
-    /// CLOCK_SKEW after the time of the check, and (a signature time stamp's) the TSA and the
-    /// CAs on its path were not revoked by then (Trust::require_revocation: an answer about
-    /// each).  An Err leaves the signature checked at Trust::now, which may still be Valid:
-    /// who needs a proven time checks this
+    /// CLOCK_SKEW after the time of the check, and the TSA and the CAs on its path were not
+    /// revoked by then.  A signature time stamp's: also an answer about each with
+    /// Trust::require_revocation; an Err leaves the signature checked at Trust::now instead,
+    /// which may still be Valid, so who needs a proven time checks this.  A document time
+    /// stamp's: no fallback (an Err makes it Unknown, or Invalid when revoked), and its time is
+    /// proven only when SignatureCheck::status is Valid (which also wants the answers
+    /// Trust::require_revocation asks for)
     pub trust: Result<(), String>,
 }
 
@@ -426,32 +431,35 @@ fn sig_fields(doc: &Document) -> (Vec<SigField>, bool) {
     (out, complete)
 }
 
+/// the DSS streams decoded, by where their bytes lie in the file (a revision is a prefix of it:
+/// the same place, the same bytes; only for a file that is not encrypted, whose bytes need no
+/// key of a revision's own)
+type DssCache = BTreeMap<(usize, usize), Rc<Vec<u8>>>;
+
 /// the streams of the DSS under a key, decoded, within `left` bytes in all; a stream once in a
-/// list, and decoded once for all the lists (`decoded`: what the lists before had, by
-/// reference; counted once); false when it did not all fit
-fn dss_items(doc: &Document, dss: &Dict, key: &str, left: &mut usize, decoded: &mut BTreeMap<Ref, Rc<Vec<u8>>>) -> (Vec<Rc<Vec<u8>>>, bool) {
+/// list, and decoded once (`decoded`: what was decoded before, the lists before and in an
+/// unencrypted file the DSS of other revisions; counted once); false when it did not all fit
+fn dss_items(doc: &Document, dss: &Dict, key: &str, left: &mut usize, decoded: &mut DssCache) -> (Vec<Rc<Vec<u8>>>, bool) {
     let Some(Object::Array(a)) = dss.get(key).map(|k| doc.resolve(k)) else { return (Vec::new(), true) };
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for o in a.iter().take(10_000) {
-        let r = o.as_ref();
-        if let Some(r) = r {
+        if let Some(r) = o.as_ref() {
             if !seen.insert(r) {
-                continue;
-            }
-            if let Some(d) = decoded.get(&r) {
-                out.push(d.clone());
                 continue;
             }
         }
         let Some(s) = doc.resolve(o).as_stream().cloned() else { continue };
+        let at = (s.start, s.end);
+        if let Some(d) = decoded.get(&at) {
+            out.push(d.clone());
+            continue;
+        }
         match doc.decode_max(&s, *left) {
             Ok(d) => {
                 *left -= d.len().min(*left);
                 let d = Rc::new(d);
-                if let Some(r) = r {
-                    decoded.insert(r, d.clone());
-                }
+                decoded.insert(at, d.clone());
                 out.push(d);
             }
             Err(crate::read::Error::Limit(_)) => return (out, false),
@@ -467,33 +475,38 @@ type Poe = BTreeMap<Vec<u8>, Vec<i64>>;
 
 /// what the DSS holds: its certificates and OCSP responses, whether it has CRLs (not decoded:
 /// they are not checked), whether it was read whole; and what document time stamps prove of
-/// its responses (filled in by verify, the latest time stamp first)
+/// its responses (filled in by verify, the latest time stamp first), whether the DSS of the
+/// revisions they sign were read whole (a response missing there may lack its proof)
 struct DssEvidence {
     certs: Vec<Cert>,
     ocsps: Vec<Vec<u8>>,
     crls: bool,
     complete: bool,
     poe: Poe,
+    poe_complete: bool,
 }
 
-/// the OCSP responses of a revision's DSS, within `left` bytes decoded
-fn dss_ocsps(doc: &Document, left: &mut usize) -> Vec<Vec<u8>> {
-    let Some(Object::Dict(d)) = doc.catalog().get("DSS").map(|d| doc.resolve(d)) else { return Vec::new() };
-    dss_items(doc, &d, "OCSPs", left, &mut BTreeMap::new()).0.iter().map(|o| o.to_vec()).collect()
+/// the OCSP responses of a revision's DSS, within `left` bytes decoded, and whether they were
+/// all read
+fn dss_ocsps(doc: &Document, left: &mut usize, decoded: &mut DssCache) -> (Vec<Vec<u8>>, bool) {
+    let Some(Object::Dict(d)) = doc.catalog().get("DSS").map(|d| doc.resolve(d)) else { return (Vec::new(), true) };
+    let (list, whole) = if doc.is_encrypted() { dss_items(doc, &d, "OCSPs", left, &mut DssCache::new()) } else { dss_items(doc, &d, "OCSPs", left, decoded) };
+    (list.iter().map(|o| o.to_vec()).collect(), whole)
 }
 
-fn dss(doc: &Document) -> DssEvidence {
+fn dss(doc: &Document, cache: &mut DssCache) -> DssEvidence {
     let d = match doc.catalog().get("DSS").map(|d| doc.resolve(d)) {
         Some(Object::Dict(d)) => d,
-        _ => return DssEvidence { certs: Vec::new(), ocsps: Vec::new(), crls: false, complete: true, poe: Poe::new() },
+        _ => return DssEvidence { certs: Vec::new(), ocsps: Vec::new(), crls: false, complete: true, poe: Poe::new(), poe_complete: true },
     };
     let mut left = DSS_BUDGET;
-    let mut decoded = BTreeMap::new();
-    let (certs, c1) = dss_items(doc, &d, "Certs", &mut left, &mut decoded);
-    let (ocsps, c2) = dss_items(doc, &d, "OCSPs", &mut left, &mut decoded);
+    let mut own = DssCache::new();
+    let decoded = if doc.is_encrypted() { &mut own } else { cache };
+    let (certs, c1) = dss_items(doc, &d, "Certs", &mut left, decoded);
+    let (ocsps, c2) = dss_items(doc, &d, "OCSPs", &mut left, decoded);
     let ocsps: Vec<Vec<u8>> = ocsps.iter().map(|o| o.to_vec()).collect();
     let crls = matches!(d.get("CRLs").map(|c| doc.resolve(c)), Some(Object::Array(a)) if a.iter().any(|o| doc.resolve(o).as_stream().is_some()));
-    DssEvidence { certs: certs.iter().filter_map(|c| Cert::parse(c)).collect(), ocsps, crls, complete: c1 && c2, poe: Poe::new() }
+    DssEvidence { certs: certs.iter().filter_map(|c| Cert::parse(c)).collect(), ocsps, crls, complete: c1 && c2, poe: Poe::new(), poe_complete: true }
 }
 
 /// the OCSP responses a check has and when each may be judged: at the time of the check, at the
@@ -582,7 +595,8 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
     let now = trust.now.unwrap_or_else(super::now);
     let data = doc.data();
     let ends = doc.revision_spans();
-    let mut evidence = dss(doc);
+    let mut cache = DssCache::new();
+    let mut evidence = dss(doc, &mut cache);
     let cert_mdp = certification(doc);
     let mut out = Vec::new();
     let (fields, complete) = sig_fields(doc);
@@ -642,6 +656,8 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
     let mut poe_left = DSS_BUDGET;
     for (f, info, doc_ts, mut check, r) in todo {
         let kind = check.kind;
+        // what proofs of existence the ones before gave (not the one this one gives below)
+        let poe_whole = evidence.poe_complete;
         let end = r[1].0 + r[1].1;
         let status = if doc_ts { doc_timestamp(doc, &info.contents, &r, trust, now, &evidence, &mut check) } else { signature(doc, &info.contents, &info.sub_filter, &r, trust, now, &evidence, &mut check) };
         check.status = status;
@@ -650,7 +666,11 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
         if let (true, Status::Valid, Some(ts)) = (doc_ts, &check.status, &check.timestamp) {
             let held = match &signed {
                 None => evidence.ocsps.clone(),
-                Some(Ok(old)) => dss_ocsps(old, &mut poe_left),
+                Some(Ok(old)) => {
+                    let (list, whole) = dss_ocsps(old, &mut poe_left, &mut cache);
+                    evidence.poe_complete &= whole;
+                    list
+                }
                 Some(Err(_)) => Vec::new(),
             };
             for o in held {
@@ -716,6 +736,9 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
         }
         if !evidence.complete && check.status == Status::Valid {
             check.status = Status::Unknown(String::from("the DSS holds more than is read"));
+        } else if !poe_whole && check.status == Status::Valid {
+            // a response the DSS of an earlier revision held may lack its proof of existence
+            check.status = Status::Unknown(String::from("the DSS of a revision a document time stamp signs holds more than is read"));
         }
         out.push(check);
     }
@@ -742,7 +765,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
     certs.extend(trust.extra.iter().cloned());
     let Some(cert) = certs.iter().find(|c| si.is_for(c)).cloned() else { return Status::Unknown(String::from("the signer's certificate is not in the signature")) };
     check.signer = Some(cert.clone());
-    let digest = super::digest_ranges(hash, doc.data(), r);
+    let Some(digest) = super::digest_ranges(hash, doc.data(), r) else { return Status::Unknown(String::from("a digest algorithm not supported")) };
     let data: Option<Vec<u8>> = si.signed_der.is_none().then(|| r.iter().flat_map(|&(s, l)| doc.data()[s..s + l].iter().copied()).collect());
     match si.verify(&cert, OID_DATA, &digest, data.as_deref()) {
         Ok(Ess::None) if sub_filter == "ETSI.CAdES.detached" => return Status::Invalid(String::from("a CAdES signature without an ESS signing certificate")),
@@ -819,7 +842,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
 fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust: &Trust, now: i64, evidence: &DssEvidence, check: &mut SignatureCheck) -> Status {
     let Some(sd) = SignedData::parse(contents) else { return Status::Invalid(String::from("/Contents is no time stamp token")) };
     let Some(info) = sd.econtent.as_deref().and_then(cms::TstInfo::parse) else { return Status::Invalid(String::from("/Contents is no time stamp token")) };
-    let digest = super::digest_ranges(info.hash, doc.data(), r);
+    let Some(digest) = super::digest_ranges(info.hash, doc.data(), r) else { return Status::Unknown(String::from("a digest algorithm not supported")) };
     let mut certs = evidence.certs.clone();
     certs.extend(trust.extra.iter().cloned());
     let v = match cms::verify_timestamp(contents, info.hash, &digest, &certs, trust.anchors) {
@@ -844,13 +867,16 @@ fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust
     if check.revocation == Revocation::Unknown && evidence.crls {
         check.revocation = Revocation::CrlsOnly;
     }
-    if let Revocation::Revoked(t) = check.revocation {
-        if t <= at {
-            return Status::Invalid(String::from("the TSA's certificate was revoked when it stamped"));
-        }
-    }
+    // revoked when it stamped: its time is not proven either (Timestamp::trust says why)
     let (ca_revoked, cas_good) = path_revocation(&v.path, &ans, at);
-    if let Some(why) = ca_revoked {
+    let revoked = match check.revocation {
+        Revocation::Revoked(t) if t <= at => Some(String::from("the TSA's certificate was revoked when it stamped")),
+        _ => ca_revoked,
+    };
+    if let Some(why) = revoked {
+        if let Some(ts) = &mut check.timestamp {
+            ts.trust = Err(why.clone());
+        }
         return Status::Invalid(why);
     }
     if let Err(e) = trusted {

@@ -198,9 +198,11 @@ pub struct SignOptions<'a> {
     pub name: Option<&'a str>,
     /// Unix seconds (None: now)
     pub time: Option<i64>,
-    /// the digest; None: the signer's algorithm's (sign), else that of the certificate's key
-    /// (prepare: SHA-384 for P-384, SHA-256 otherwise).  With an Ed25519 key always SHA-512, as
-    /// RFC 8419 wants
+    /// the digest: SHA-256, SHA-384 or SHA-512 (another is Error::Invalid); None: the signer's
+    /// algorithm's (sign), else that of the certificate's key (prepare: SHA-384 for P-384,
+    /// SHA-256 otherwise).  One named must be the digest of the signer's algorithm (ECDSA with
+    /// SHA-256 and Some(Sha384): sign is Error::Invalid without calling the signer).  With an
+    /// Ed25519 key always SHA-512, as RFC 8419 wants (one named is not used)
     pub hash: Option<HashAlg>,
     pub format: Format,
     pub certify: Option<Mdp>,
@@ -222,6 +224,7 @@ impl Default for SignOptions<'_> {
 pub struct TimestampOptions<'a> {
     /// a new signature field of this name
     pub field: &'a str,
+    /// SHA-256, SHA-384 or SHA-512 (another is Error::Invalid)
     pub hash: HashAlg,
     /// bytes kept for the token (0: 16 KiB; at most 64 MiB)
     pub reserve: usize,
@@ -295,9 +298,15 @@ fn ranges(slot: &Slot, total: usize) -> [(usize, usize); 2] {
     [(0, slot.contents_at), (b, total - b)]
 }
 
-/// the digest of byte ranges
-pub(crate) fn digest_ranges(h: HashAlg, bytes: &[u8], ranges: &[(usize, usize)]) -> Vec<u8> {
-    match h {
+/// the digest of byte ranges: SHA-256, SHA-384 or SHA-512 (None for another, which a CMS here
+/// does not name)
+pub(crate) fn digest_ranges(h: HashAlg, bytes: &[u8], ranges: &[(usize, usize)]) -> Option<Vec<u8>> {
+    Some(match h {
+        HashAlg::Sha256 => {
+            let mut x = crypto::Sha256::new();
+            ranges.iter().for_each(|&(s, l)| x.update(&bytes[s..s + l]));
+            x.finalize().to_vec()
+        }
         HashAlg::Sha384 => {
             let mut x = crypto::Sha384::new();
             ranges.iter().for_each(|&(s, l)| x.update(&bytes[s..s + l]));
@@ -308,11 +317,15 @@ pub(crate) fn digest_ranges(h: HashAlg, bytes: &[u8], ranges: &[(usize, usize)])
             ranges.iter().for_each(|&(s, l)| x.update(&bytes[s..s + l]));
             x.finalize().to_vec()
         }
-        _ => {
-            let mut x = crypto::Sha256::new();
-            ranges.iter().for_each(|&(s, l)| x.update(&bytes[s..s + l]));
-            x.finalize().to_vec()
-        }
+        _ => return None,
+    })
+}
+
+/// a digest the byte ranges can be signed with
+fn supported(h: HashAlg) -> Result<HashAlg, Error> {
+    match h {
+        HashAlg::Sha256 | HashAlg::Sha384 | HashAlg::Sha512 => Ok(h),
+        _ => Err(Error::Invalid("a digest other than SHA-256, SHA-384 and SHA-512")),
     }
 }
 
@@ -487,6 +500,13 @@ impl Update<'_> {
         if opts.reserve > MAX_RESERVE {
             return Err(Error::Limit("more bytes kept for a signature than 64 MiB"));
         }
+        // the digest, before anything is written: one the ranges can be signed with
+        let hash = supported(match (&signer.key, opts.hash) {
+            (x509::PubKey::Ed25519(_), _) => HashAlg::Sha512,
+            (_, Some(h)) => h,
+            (x509::PubKey::Ec { curve: crypto::ecdsa::Curve::P384, .. }, None) => HashAlg::Sha384,
+            _ => HashAlg::Sha256,
+        })?;
         let time = opts.time.unwrap_or_else(now);
         let date = pdf_date(time)?;
         let mut d = Dict::new();
@@ -570,13 +590,7 @@ impl Update<'_> {
         let (mut bytes, slot) = self.save_slot()?;
         let slot = slot.ok_or(Error::Invalid("the signature was not written"))?;
         let r = patch_ranges(&mut bytes, &slot)?;
-        let hash = match (&signer.key, opts.hash) {
-            (x509::PubKey::Ed25519(_), _) => HashAlg::Sha512,
-            (_, Some(h)) => h,
-            (x509::PubKey::Ec { curve: crypto::ecdsa::Curve::P384, .. }, None) => HashAlg::Sha384,
-            _ => HashAlg::Sha256,
-        };
-        let digest = digest_ranges(hash, &bytes, &r);
+        let digest = digest_ranges(hash, &bytes, &r).ok_or(Error::Invalid("a digest other than SHA-256, SHA-384 and SHA-512"))?;
         let mut builder = SignedDataBuilder::new(hash, &digest, &signer);
         builder.certs = certs.iter().map(|c| c.der.clone()).collect();
         if opts.format == Format::Pkcs7 {
@@ -624,6 +638,7 @@ impl Update<'_> {
         if opts.reserve > MAX_RESERVE {
             return Err(Error::Limit("more bytes kept for a time stamp than 64 MiB"));
         }
+        supported(opts.hash)?;
         let mut d = Dict::new();
         d.insert("Type", Object::name("DocTimeStamp"));
         d.insert("Filter", Object::name("Adobe.PPKLite"));
@@ -638,7 +653,7 @@ impl Update<'_> {
         let (mut bytes, slot) = self.save_slot()?;
         let slot = slot.ok_or(Error::Invalid("the time stamp was not written"))?;
         let r = patch_ranges(&mut bytes, &slot)?;
-        let digest = digest_ranges(opts.hash, &bytes, &r);
+        let digest = digest_ranges(opts.hash, &bytes, &r).ok_or(Error::Invalid("a digest other than SHA-256, SHA-384 and SHA-512"))?;
         let token = token_for(tsa, opts.hash, &digest)?;
         embed(&mut bytes, &slot, &token)?;
         Ok(bytes)

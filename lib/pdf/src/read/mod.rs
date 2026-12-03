@@ -362,7 +362,18 @@ impl Document {
         // a section that the chain of /Prev reached counts
         let starts: BTreeSet<usize> = self.xref.sections_at.iter().map(|&(o, _)| o).collect();
         for &(_, after) in &self.xref.sections_at {
-            let Some(p) = lex::find(d, b"startxref", after) else { continue };
+            // the keyword, not the word in a comment ("% ... startxref") before it
+            let mut from = after;
+            let p = loop {
+                let Some(p) = lex::find(d, b"startxref", from) else { break None };
+                let line = &d[p.saturating_sub(4096)..p];
+                let line = line.iter().rposition(|&c| c == b'\r' || c == b'\n').map_or(line, |i| &line[i + 1..]);
+                if !line.contains(&b'%') {
+                    break Some(p);
+                }
+                from = p + 9;
+            };
+            let Some(p) = p else { continue };
             let mut lx = lex::Lexer::new(d, p + 9);
             let lex::Tok::Int(n) = lx.next() else { continue };
             if !usize::try_from(n).is_ok_and(|n| starts.contains(&n)) {
@@ -609,7 +620,7 @@ impl Document {
     }
 
     /// decode with at most `max` bytes (and at most Options::max_stream): Error::Limit past it,
-    /// whatever the filters (a stream without one, or ASCIIHexDecode, too)
+    /// whatever the filters (each filter stops there; a stream without one is measured after)
     pub(crate) fn decode_max(&self, s: &Stream, max: usize) -> Result<Vec<u8>, Error> {
         let max = max.min(self.max_stream);
         match self.decode_d(s, 0, max)? {
@@ -635,7 +646,19 @@ impl Document {
         }
     }
 
+    /// a stream's data as the file has it, decrypted, before its filters (Error::Damaged when it
+    /// lies outside the file)
+    pub(crate) fn encoded(&self, s: &Stream) -> Result<Vec<u8>, Error> {
+        self.decrypted(s, 0).map(|(_, d)| d)
+    }
+
     fn decode_d(&self, s: &Stream, depth: u32, max: usize) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
+        let (chain, data) = self.decrypted(s, depth)?;
+        filter::apply(&chain, data, max)
+    }
+
+    /// the filters of a stream and its data decrypted
+    fn decrypted(&self, s: &Stream, depth: u32) -> Result<(Vec<(Name, Dict)>, Vec<u8>), Error> {
         let raw = self.data.get(s.start..s.end).ok_or(Error::Damaged("a stream outside the file"))?;
         // the filters and their parameters may be references
         let mut fd = Dict::new();
@@ -660,7 +683,7 @@ impl Document {
                 data = c.stream(r, &data, cf, s.dict.is("Type", "EmbeddedFile"));
             }
         }
-        filter::apply(&chain, data, max)
+        Ok((chain, data))
     }
 
     fn resolve_d(&self, o: &Object, depth: u32) -> Object {

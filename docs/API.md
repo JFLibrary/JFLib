@@ -71571,9 +71571,11 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
   - `contact: Option<&'a str>`
   - `name: Option<&'a str>` -- /Name (None: the certificate's common name)
   - `time: Option<i64>` -- Unix seconds (None: now)
-  - `hash: Option<HashAlg>` -- the digest; None: the signer's algorithm's (sign), else that of the certificate's key
-    (prepare: SHA-384 for P-384, SHA-256 otherwise).  With an Ed25519 key always SHA-512, as
-    RFC 8419 wants
+  - `hash: Option<HashAlg>` -- the digest: SHA-256, SHA-384 or SHA-512 (another is Error::Invalid); None: the signer's
+    algorithm's (sign), else that of the certificate's key (prepare: SHA-384 for P-384,
+    SHA-256 otherwise).  One named must be the digest of the signer's algorithm (ECDSA with
+    SHA-256 and Some(Sha384): sign is Error::Invalid without calling the signer).  With an
+    Ed25519 key always SHA-512, as RFC 8419 wants (one named is not used)
   - `format: Format`
   - `certify: Option<Mdp>`
   - `lock: Option<Lock<'a>>`
@@ -71584,7 +71586,7 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
 - **`struct TimestampOptions<'a>`**
   a document time stamp
   - `field: &'a str` -- a new signature field of this name
-  - `hash: HashAlg`
+  - `hash: HashAlg` -- SHA-256, SHA-384 or SHA-512 (another is Error::Invalid)
   - `reserve: usize` -- bytes kept for the token (0: 16 KiB; at most 64 MiB)
 
 - **`struct Dss`**
@@ -71668,7 +71670,7 @@ signature, in this order (the first failure decides):
                else at Trust::now; no path to an anchor: Unknown
   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
                Trust::ocsp about the signer, its issuer that of the path, checked with
-               x509::ocsp::check: revoked (the earliest time any says) before that time:
+               x509::ocsp::check: revoked (the earliest time any says) at or before that time:
                Invalid; none: reported (Unknown with Trust::require_revocation, which
                takes a Good answer or a revocation after that time as one); CRLs are
                reported, not checked.  The CAs between it and the anchor alike (revoked:
@@ -71685,7 +71687,9 @@ signature, in this order (the first failure decides):
                comparison too large to finish without such a change: Unknown
 
 Valid: all of that holds.  The claimed time (/M) is reported, not trusted.  What the DSS holds
-is read up to DSS_BUDGET bytes decoded; past it a signature that would be Valid is Unknown.
+is read up to DSS_BUDGET bytes decoded, the DSS of the revisions document time stamps sign up
+to DSS_BUDGET more in all (a stream read before is not read again); past it a signature that
+would be Valid is Unknown.
 ```
 
 ```rust
@@ -71738,10 +71742,13 @@ CLOCK_SKEW: i64 = 300
   - `time: i64` -- Unix seconds
   - `tsa: Cert`
   - `trust: Result<(), String>` -- whether the time is proven: the TSA's chain reaches an anchor, the time lies at most
-    CLOCK_SKEW after the time of the check, and (a signature time stamp's) the TSA and the
-    CAs on its path were not revoked by then (Trust::require_revocation: an answer about
-    each).  An Err leaves the signature checked at Trust::now, which may still be Valid:
-    who needs a proven time checks this
+    CLOCK_SKEW after the time of the check, and the TSA and the CAs on its path were not
+    revoked by then.  A signature time stamp's: also an answer about each with
+    Trust::require_revocation; an Err leaves the signature checked at Trust::now instead,
+    which may still be Valid, so who needs a proven time checks this.  A document time
+    stamp's: no fallback (an Err makes it Unknown, or Invalid when revoked), and its time is
+    proven only when SignatureCheck::status is Valid (which also wants the answers
+    Trust::require_revocation asks for)
 
 - **`struct SignatureCheck`**
   - `field: String`

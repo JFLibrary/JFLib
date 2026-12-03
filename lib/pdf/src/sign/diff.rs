@@ -126,8 +126,21 @@ impl Cmp<'_> {
                 }
                 self.budget -= n;
                 let (old, new) = (self.old, self.new);
-                match (self.decoded(old, x), self.decoded(new, y)) {
-                    (Some(p), Some(q)) => p == q,
+                let (p, q) = (self.decoded(old, x), self.decoded(new, y));
+                match (p, q) {
+                    (Some(Ok(p)), Some(Ok(q))) => p == q,
+                    // neither decodes (a filter not supported, damage): the same encoded bytes
+                    // under the same dictionary are the same stream; other bytes may still
+                    // decode alike (not proven)
+                    (Some(Err(p)), Some(Err(q))) => {
+                        if p != q {
+                            self.exhausted = true;
+                        }
+                        p == q
+                    }
+                    // one decodes, the other does not: they differ
+                    (Some(_), Some(_)) => false,
+                    // past what may be decoded: the comparison has run out
                     _ => false,
                 }
             }
@@ -135,20 +148,21 @@ impl Cmp<'_> {
         }
     }
 
-    /// a stream's data (up to an image filter) within what is left to decode: None when it
-    /// cannot be decoded (it differs) or goes past that (the comparison has run out)
-    fn decoded(&mut self, doc: &Document, s: &Stream) -> Option<Vec<u8>> {
+    /// a stream's data (up to an image filter) within what is left to decode: Err with its
+    /// encoded bytes (decrypted) when it cannot be decoded (none when not even those can be
+    /// read), None when it goes past what is left (the comparison has run out)
+    fn decoded(&mut self, doc: &Document, s: &Stream) -> Option<Result<Vec<u8>, Vec<u8>>> {
         match doc.decode_until_image_max(s, self.decoded_left) {
             Ok((d, _)) => {
                 self.decoded_left -= d.len();
-                Some(d)
+                Some(Ok(d))
             }
             Err(Error::Limit(_)) => {
                 self.budget = 0;
                 self.exhausted = true;
                 None
             }
-            Err(_) => None,
+            Err(_) => Some(Err(doc.encoded(s).unwrap_or_default())),
         }
     }
 
@@ -346,6 +360,43 @@ fn widget_differs(c: &mut Cmp, od: &Dict, nd: &Dict) -> Vec<(String, bool)> {
     keys
 }
 
+/// an entry of a page's /Annots in both revisions: by reference, or a direct widget or other
+/// direct annotation by its place among those
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Entry {
+    At(Ref),
+    Widget(usize),
+    Annot(usize),
+}
+
+/// whether a widget's place among the entries changed from `was` to `now` (each entry with
+/// whether it is a widget there): an entry drawn below it before is above it now, or the other
+/// way.  Entries not in both, or twice: as moved
+fn moved_widget(was: &[(Entry, bool)], now: &[(Entry, bool)]) -> bool {
+    let pos: BTreeMap<Entry, usize> = now.iter().enumerate().map(|(i, e)| (e.0, i)).collect();
+    let unique: BTreeSet<Entry> = was.iter().map(|e| e.0).collect();
+    if pos.len() != now.len() || unique.len() != was.len() || was.len() != now.len() || !was.iter().all(|e| pos.contains_key(&e.0)) {
+        return true;
+    }
+    let widget: BTreeSet<Entry> = was.iter().chain(now).filter(|e| e.1).map(|e| e.0).collect();
+    // each entry's place now, in the order before: a widget with a later place before it, or an
+    // earlier one after it, changed places with that one
+    let seq: Vec<usize> = was.iter().map(|e| pos[&e.0]).collect();
+    let mut before = Vec::with_capacity(seq.len());
+    let mut most: Option<usize> = None;
+    for &s in &seq {
+        before.push(most);
+        most = Some(most.map_or(s, |m| m.max(s)));
+    }
+    let mut after = alloc::vec![None; seq.len()];
+    let mut least: Option<usize> = None;
+    for i in (0..seq.len()).rev() {
+        after[i] = least;
+        least = Some(least.map_or(seq[i], |m| m.min(seq[i])));
+    }
+    (0..seq.len()).any(|i| widget.contains(&was[i].0) && (before[i].is_some_and(|m| m > seq[i]) || after[i].is_some_and(|m| m < seq[i])))
+}
+
 /// whether a value is a document time stamp
 fn is_doc_timestamp_value(doc: &Document, v: Option<&Object>) -> bool {
     dict_of(doc, v).is("Type", "DocTimeStamp")
@@ -496,22 +547,36 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         if od.len() != nd.len() || !od.iter().zip(&nd).all(|(p, q)| c.dicts(p, q, &[], 0)) {
             out.push(&c, Change::Annotation(format!("a direct annotation of page {}", i + 1)));
         }
-        // the order they are drawn in (a later one on top): of those in both lists, the direct
-        // ones in their places among them.  A widget (or a direct annotation) in another place
-        // than before: Other; annotations alone: Annotation
-        let order = |list: &[Object], other: &BTreeMap<Ref, Object>| -> Vec<Option<Ref>> {
+        // the order they are drawn in (a later one on top), of the entries in both lists: by
+        // reference those in both, the direct ones by their place among the direct widgets (or
+        // the other direct annotations) when there are as many as before (else they were added
+        // or taken out, a change above).  A widget whose place among them changed (one drawn
+        // below it before is above it now, or the other way): Other; annotations alone:
+        // Annotation
+        let (same_w, same_a) = (ow.len() == nw.len(), od.len() == nd.len());
+        let entries = |doc: &Document, list: &[Object], other: &BTreeMap<Ref, Object>| -> Vec<(Entry, bool)> {
+            let (mut w, mut a) = (0, 0);
             list.iter()
-                .filter_map(|o| match o.as_ref() {
-                    Some(r) => other.contains_key(&r).then_some(Some(r)),
-                    None => Some(None),
+                .filter_map(|o| {
+                    let widget = dict_of(doc, Some(o)).is("Subtype", "Widget");
+                    match o.as_ref() {
+                        Some(r) => other.contains_key(&r).then_some((Entry::At(r), widget)),
+                        None if widget => {
+                            w += 1;
+                            same_w.then_some((Entry::Widget(w - 1), true))
+                        }
+                        None => {
+                            a += 1;
+                            same_a.then_some((Entry::Annot(a - 1), false))
+                        }
+                    }
                 })
                 .collect()
         };
-        let (was, now) = (order(&oa, &new_refs), order(&na, &old_refs));
-        if was != now {
-            let is_widget = |x: &Option<Ref>| x.is_none_or(|r| dict_of(new, new_refs.get(&r)).is("Subtype", "Widget"));
-            let moved_widget = was.len() != now.len() || was.iter().zip(&now).any(|(p, q)| p != q && (is_widget(p) || is_widget(q)));
-            out.push(&c, if moved_widget { Change::Other(format!("the order of the widgets of page {}", i + 1)) } else { Change::Annotation(format!("the order of the annotations of page {}", i + 1)) });
+        let (was, now) = (entries(old, &oa, &new_refs), entries(new, &na, &old_refs));
+        if was.iter().map(|e| e.0).ne(now.iter().map(|e| e.0)) {
+            let change = if moved_widget(&was, &now) { Change::Other(format!("the order of the widgets of page {}", i + 1)) } else { Change::Annotation(format!("the order of the annotations of page {}", i + 1)) };
+            out.push(&c, change);
         }
     }
     // the AcroForm

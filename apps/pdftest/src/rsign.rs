@@ -1639,6 +1639,197 @@ fn review6(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
         let r = changed.and_then(|x| open(&x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().find(|s| s.field == "getrennt"))).ok().flatten();
         t.eq(&format!("review 6: a signed field of a widget of its own, {name}, DocMDP 2 ({})", say(&r)), r.as_ref().map(verdict), Some(want));
     }
+    review7(t, p, form, s);
+}
+
+/// a Signer that counts the signatures it was asked for
+struct Counting<'a> {
+    inner: &'a KeySigner,
+    calls: core::cell::Cell<u32>,
+}
+
+impl Signer for Counting<'_> {
+    fn certs(&self) -> &[Cert] {
+        self.inner.certs()
+    }
+
+    fn alg(&self) -> SigAlg {
+        self.inner.alg()
+    }
+
+    fn sign(&self, data: &[u8]) -> Option<Vec<u8>> {
+        self.calls.set(self.calls.get() + 1);
+        self.inner.sign(data)
+    }
+}
+
+/// the catalog changed by `f`
+fn change_catalog(u: &mut Update, f: impl FnOnce(&mut Update, &mut Dict) -> Result<(), pdf::read::Error>) -> Result<(), pdf::read::Error> {
+    let root = u.document().trailer().get("Root").and_then(Object::as_ref).ok_or(damaged("root"))?;
+    let mut cat = dict_of(u, root);
+    f(u, &mut cat)?;
+    u.set(root, Object::Dict(cat))
+}
+
+fn review7(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    let sig_of = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().find(|s| s.field == "sig"));
+    let certified = |mdp: Mdp| SignOptions { certify: Some(mdp), ..opts("sig") };
+    let say = |r: &Option<sign::SignatureCheck>| format!("{:?}", r.as_ref().map(|s| (&s.status, &s.changes)));
+    let unknown_filter = |u: &mut Update, bytes: &[u8]| {
+        let mut d = Dict::new();
+        d.insert("Filter", Object::name("JFLibUnbekannt"));
+        u.add_stream_raw(d, bytes.to_vec())
+    };
+
+    // a stream of a filter not supported, there when it was signed: as it was, the same (its
+    // encoded bytes); other bytes may still decode alike: unknown
+    let with = update(form, |u| change_catalog(u, |u, cat| unknown_filter(u, b"abc").map(|r| cat.insert("Fremd", Object::Ref(r)))));
+    for (name, replace, want) in [("as it was", false, "valid"), ("other bytes", true, "unknown")] {
+        let r = with
+            .clone()
+            .and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(())))
+            .and_then(|x| {
+                update(&x, |u| {
+                    u.set_field("person.city", FieldValue::Text("Graz"))?;
+                    if replace {
+                        change_catalog(u, |u, cat| unknown_filter(u, b"xyz").map(|r| cat.insert("Fremd", Object::Ref(r))))?;
+                    }
+                    Ok(())
+                })
+            })
+            .and_then(|x| first(&x))
+            .ok()
+            .flatten();
+        t.eq(&format!("review 7: a stream of a filter not supported, {name}, a field filled ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
+
+    // the order of direct annotations: one added under DocMDP 3 moves no widget; a direct widget
+    // and a direct text annotation swapped, a widget's; two annotations around the widgets
+    // swapped (one below them is above them now), a widget's
+    let direct = |u: &mut Update, subtype: &str, nm: &[u8]| -> Result<Object, pdf::read::Error> {
+        let mut a = annot(subtype, [300, 300, 320, 320]);
+        a.insert("NM", Object::String(nm.to_vec()));
+        a.insert("AP", appearance(u, b"0 0 1 rg 0 0 20 20 re f")?);
+        Ok(Object::Dict(a))
+    };
+    let one = update(form, |u| {
+        let a = direct(u, "Text", b"eins")?;
+        page_annots(u, |_, list| list.push(a))
+    });
+    let r = one
+        .and_then(|x| sign_bytes(&x, s, &certified(Mdp::Annotate), |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                let a = direct(u, "Text", b"zwei")?;
+                page_annots(u, |_, list| list.push(a))
+            })
+        })
+        .and_then(|x| sig_of(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 7: a direct text annotation added, DocMDP 3 ({})", say(&r)), r.as_ref().map(verdict), Some("valid"));
+    let pair = update(form, |u| {
+        let (w, a) = (direct(u, "Widget", b"w")?, direct(u, "Text", b"a")?);
+        page_annots(u, |_, list| {
+            list.push(w);
+            list.push(a);
+        })
+    });
+    let r = pair
+        .and_then(|x| sign_bytes(&x, s, &certified(Mdp::Annotate), |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                page_annots(u, |_, list| {
+                    let n = list.len();
+                    list.swap(n - 2, n - 1);
+                })
+            })
+        })
+        .and_then(|x| sig_of(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 7: a direct widget and a direct text annotation swapped, DocMDP 3 ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+    let around = update(form, |u| {
+        let (a, b) = (u.add(Object::Dict(annot("Text", [5, 5, 25, 25])))?, u.add(Object::Dict(annot("Text", [10, 10, 30, 30])))?);
+        page_annots(u, |_, list| {
+            list.insert(0, Object::Ref(a));
+            list.push(Object::Ref(b));
+        })
+    });
+    let r = around
+        .and_then(|x| sign_bytes(&x, s, &certified(Mdp::Annotate), |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                page_annots(u, |_, list| {
+                    let n = list.len();
+                    list.swap(0, n - 1);
+                })
+            })
+        })
+        .and_then(|x| sig_of(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 7: two annotations around the widgets swapped, DocMDP 3 ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+
+    // a comment with the word startxref before the keyword, in the signature's own revision
+    let commented = sign_bytes(form, s, &opts("sig"), |_| Ok(())).and_then(|mut b| {
+        let at = b.windows(9).rposition(|w| w == b"startxref").ok_or("no startxref")?;
+        b.splice(at..at, b"% a comment: startxref\n".iter().copied());
+        resign(b, p, |l0, s1, l1| format!("[0 {l0} {s1} {l1}]"))
+    });
+    let r = commented.and_then(|x| first(&x)).ok().flatten();
+    t.eq(&format!("review 7: a startxref in a comment before the keyword ({})", say(&r)), r.as_ref().map(verdict), Some("valid"));
+
+    // a digest the byte ranges cannot be signed with (SHA-224): refused before the signer signs
+    let rsa = crypto::rsa::PrivateKey::generate(2048, &mut rand(11)).and_then(PrivateKey::rsa);
+    if let Some(k) = rsa {
+        let c = cert(&k, "signer sha224", 22, Some((&p.ca, &p.ca_key)), false, &[eku(DOC_SIGNING, false)], NOW - 86_400, NOW + 86_400);
+        if let Ok(rs) = KeySigner::new(k, c, vec![p.ca.clone()]).map(|s| s.with_seed([1; 32]).with_alg(SigAlg::RsaPkcs1(crypto::HashAlg::Sha224))) {
+            let counting = Counting { inner: &rs, calls: core::cell::Cell::new(0) };
+            let o = SignOptions { hash: Some(crypto::HashAlg::Sha224), ..opts("sig") };
+            let refused = sign_bytes(form, &counting, &o, |_| Ok(()));
+            t.check(&format!("review 7: SHA-224 refused before signing ({refused:?}, {} signatures asked)", counting.calls.get()), refused.is_err_and(|e| e.contains("SHA-256, SHA-384")) && counting.calls.get() == 0);
+            let prepared = open(form).and_then(|doc| Update::new(&doc).prepare(&o, rs.certs()).map(|_| ()).map_err(|e| format!("{e}")));
+            t.check(&format!("review 7: SHA-224 refused by prepare ({prepared:?})"), prepared.is_err());
+        }
+    }
+
+    // a document time stamp whose TSA was revoked before it stamped: Invalid, and its time not
+    // proven either
+    let tsa = p.tsa_at(NOW + 100);
+    let stamped = open(form).and_then(|doc| Update::new(&doc).timestamp(&tsa, &TimestampOptions::default()).map_err(|e| format!("{e}")));
+    let revoked = ResponseBuilder { status: OcspStatus::Revoked { time: NOW + 50, reason: None }, ..ResponseBuilder::good(NOW + 60) }.sign(&p.tsa, &p.ca, None, &p.ca_key).unwrap_or_default();
+    let anchors = p.trust();
+    let ocsps = [revoked];
+    let r = stamped.and_then(|x| open(&x)).map(|d| sign::verify(&d, &Trust { anchors: &anchors, ocsp: &ocsps, now: Some(NOW + 120), ..Trust::default() }).signatures.into_iter().next()).ok().flatten();
+    t.check(&format!("review 7: a document time stamp of a revoked TSA: invalid, its time not trusted ({:?})", r.as_ref().map(|s| (&s.status, s.timestamp.as_ref().map(|ts| &ts.trust)))), r.is_some_and(|s| matches!(s.status, Status::Invalid(_)) && s.timestamp.is_some_and(|ts| ts.trust.is_err())));
+
+    // the DSS of the revision a document time stamp signs, larger than may be read (taken out
+    // of the DSS later): a response there may lack its proof, the signature before is unknown
+    let dts = p.tsa_at(NOW + 30);
+    let big = sign_bytes(form, s, &opts("sig"), |_| Ok(()))
+        .and_then(|x| {
+            open(&x).and_then(|doc| {
+                let mut up = Update::new(&doc);
+                up.add_dss(&Dss { certs: Vec::new(), ocsps: vec![vec![0u8; 33 << 20]], crls: Vec::new() }).map_err(|e| format!("{e}"))?;
+                up.timestamp(&dts, &TimestampOptions::default()).map_err(|e| format!("{e}"))
+            })
+        })
+        .and_then(|x| {
+            update(&x, |u| {
+                change_catalog(u, |_, cat| {
+                    let mut d = Dict::new();
+                    d.insert("Type", Object::name("DSS"));
+                    cat.insert("DSS", Object::Dict(d));
+                    Ok(())
+                })
+            })
+        });
+    let r = big.and_then(|x| open(&x)).map(|d| check_at(&d, p, NOW + 60).signatures).ok();
+    let (sig, ts) = (r.as_ref().and_then(|l| l.iter().find(|s| s.field == "sig")), r.as_ref().and_then(|l| l.iter().find(|s| s.kind == SigKind::DocTimeStamp)));
+    t.check(&format!("review 7: the DSS a document time stamp signs read in part: the signature before unknown ({:?})", sig.map(|s| &s.status)), sig.is_some_and(|s| matches!(&s.status, Status::Unknown(w) if w.contains("a revision a document time stamp signs"))));
+    t.check(&format!("review 7: the document time stamp itself valid ({:?})", ts.map(|s| &s.status)), ts.is_some_and(valid));
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make
