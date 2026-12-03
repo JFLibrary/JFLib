@@ -33,8 +33,8 @@
 //   - a unique record of ours heard with other data after probing is a conflict too (9): it is
 //     probed again; an address of this host counts as ours (Avahi or mDNSResponder of the same
 //     host announce its name with the same addresses)
-//   - unregister: the records with TTL 0 (goodbye, 10.1), not one another registration still
-//     answers with (the type's PTR of the service enumeration)
+//   - unregister: the records with TTL 0 (goodbye, 10.1) on each link it held, not one another
+//     registration still answers with there (the type's PTR of the service enumeration)
 // Querier (5.2, 7, 10):
 //   - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
 //     records of the cache that answer it and have more than half their TTL left (known
@@ -247,6 +247,9 @@ pub struct Engine {
     /// the names (0: the host) the latest poll counted announced: not so when its datagrams
     /// could go out on no link (send_failed)
     just_ready: Vec<u64>,
+    /// the refreshes the latest poll counted: (record key, interface, the count before), taken
+    /// back when no link of that interface could send
+    just_refreshed: Vec<(Vec<u8>, u32, u8)>,
     regs: Vec<Reg>,
     asks: Vec<Ask>,
     cache: Vec<Heard>,
@@ -352,6 +355,7 @@ impl Engine {
             down: Vec::new(),
             clock: 0,
             just_ready: Vec::new(),
+            just_refreshed: Vec::new(),
             regs: Vec::new(),
             asks: Vec::new(),
             cache: Vec::new(),
@@ -453,12 +457,22 @@ impl Engine {
     }
 
     /// what the owner could not send on these links (the interface went, the socket refused),
-    /// told before the next poll: they count as gone for a minute (or until set_interfaces),
-    /// probed anew when they come back; with no link left no probe or announcement of that
-    /// poll counted (probed again from the first; one it made ready is not)
+    /// told before the next poll and before it takes the events: they count as gone for a
+    /// minute (or until set_interfaces), probed anew when they come back; a refresh whose
+    /// interface could send on none of its links is due again; with no link left no probe or
+    /// announcement of that poll counted (probed again from the first; one it made ready is
+    /// not, its Event::Ready taken back)
     pub fn send_failed(&mut self, failed: &[(u32, bool)], now: u64) {
         self.clock = now;
         let links = self.links();
+        // a refresh whose interface could send on none of its links: due again
+        for (k, iface, before) in core::mem::take(&mut self.just_refreshed) {
+            if links.iter().filter(|l| l.0 == iface).all(|l| failed.contains(l)) {
+                if let Some(h) = self.cache.iter_mut().find(|h| h.iface == iface && h.key == k) {
+                    h.refreshed = before;
+                }
+            }
+        }
         let mut any = false;
         for l in failed {
             if links.contains(l) && !self.down.iter().any(|(d, _)| d == l) {
@@ -477,6 +491,8 @@ impl Engine {
         if left.is_empty() {
             // a name the last poll counted announced is not: its last announcement went nowhere
             let ready = core::mem::take(&mut self.just_ready);
+            // and its Event::Ready taken back (the owner takes the events after the sends)
+            self.events.retain(|ev| !matches!(ev, Event::Ready { id, .. } if ready.contains(id)));
             if ready.contains(&0) {
                 self.host_announced = false;
                 self.host_state = State::Probing { sent: 0, next: now };
@@ -577,22 +593,25 @@ impl Engine {
         id
     }
 
-    /// withdraw a service: its records go out with TTL 0 (goodbye), but not one another
-    /// registration still answers with (the type's PTR of the service enumeration)
+    /// withdraw a service: its records go out with TTL 0 (goodbye) on each link it held, but not
+    /// one another registration still answers with on that link (the type's PTR of the service
+    /// enumeration)
     pub fn unregister(&mut self, id: u64, now: u64) {
         self.clock = now;
         let Some(i) = self.regs.iter().position(|r| r.id == id) else { return };
         let r = self.regs.remove(i);
-        let out = |r: &Reg| matches!(r.state, State::Ready | State::Announcing { .. }) || !r.probed.is_empty();
-        if out(&r) {
-            let kept: Vec<Vec<u8>> = self.regs.iter().filter(|o| out(o)).flat_map(|o| self.reg_records(o)).map(|(x, _)| key(&x)).collect();
-            let mut recs: Vec<Rr> = self.reg_records(&r).into_iter().map(|(rr, _)| rr).filter(|x| !kept.contains(&key(x))).collect();
-            for x in recs.iter_mut() {
-                x.ttl = 0;
+        let mine: Vec<Rr> = self.reg_records(&r).into_iter().map(|(mut rr, _)| {
+            rr.ttl = 0;
+            rr
+        }).collect();
+        // per link: where it was ours, what no other registration still answers with there
+        for (iface, v6) in self.links() {
+            if !Engine::reg_on(&r, (iface, v6)) {
+                continue;
             }
-            for (iface, v6) in self.links() {
-                self.send_records(&recs, To::Group { iface, v6 }, now);
-            }
+            let kept: Vec<Vec<u8>> = self.regs.iter().filter(|o| Engine::reg_on(o, (iface, v6))).flat_map(|o| self.reg_records(o)).map(|(x, _)| key(&x)).collect();
+            let recs: Vec<Rr> = mine.iter().filter(|x| !kept.contains(&key(x))).cloned().collect();
+            self.send_records(&recs, To::Group { iface, v6 }, now);
         }
     }
 
@@ -1124,6 +1143,7 @@ impl Engine {
     pub fn poll(&mut self, now: u64) -> Vec<Out> {
         self.clock = now;
         self.just_ready.clear();
+        self.just_refreshed.clear();
         // links whose sends failed a while ago: tried again, the names probed there first
         let before = self.down.len();
         self.down.retain(|(_, until)| *until > now);
@@ -1288,18 +1308,19 @@ impl Engine {
         // 95 % while no new answer came (5.2); without a link nothing can go out, so they stay
         // due until one comes
         let mut again: Vec<(String, u16)> = Vec::new();
-        let linked = !self.links().is_empty();
-        for h in self.cache.iter_mut().filter(|_| linked) {
+        // a refresh goes out on its record's interface: it waits for a link there
+        let ifs: Vec<u32> = self.links().iter().map(|l| l.0).collect();
+        for h in self.cache.iter_mut().filter(|h| ifs.contains(&h.iface)) {
             if !self.asks.iter().any(|a| answers(&h.rr, &a.name, a.qtype)) {
                 continue;
             }
             // one query for the steps passed (a late poll does not send them one after another)
-            let mut due = false;
+            let before = h.refreshed;
             while refresh_at(h).is_some_and(|at| now >= at) {
                 h.refreshed += 1;
-                due = true;
             }
-            if due {
+            if h.refreshed != before {
+                self.just_refreshed.push((h.key.clone(), h.iface, before));
                 again.push((h.rr.name.clone(), h.rr.rtype));
             }
         }
@@ -1394,12 +1415,12 @@ impl Engine {
         for a in &self.asks {
             at(a.next);
         }
-        // a refresh that is due waits for a link: no wake for it without one, nor for a record
-        // no ask matches (it is not asked for again)
-        let linked = !self.links_at(now).is_empty();
+        // a refresh that is due waits for a link of its record's interface: no wake for it
+        // without one, nor for a record no ask matches (it is not asked for again)
+        let ifs: Vec<u32> = self.links_at(now).iter().map(|l| l.0).collect();
         for h in &self.cache {
             at(h.expires);
-            if linked && self.asked(&h.rr) {
+            if ifs.contains(&h.iface) && self.asked(&h.rr) {
                 if let Some(x) = refresh_at(h) {
                     at(x);
                 }

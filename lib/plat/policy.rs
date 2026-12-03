@@ -519,16 +519,16 @@ fn granted(req: &Req) -> bool {
     if !active() {
         return true;
     }
-    let rule = {
+    let (rule, also) = {
         let g = POLICY.lock();
         let Some(p) = g.as_ref() else { return true };
         match p.grant(req, &p.granted, &p.resolved, true) {
             Grant::Allow => return true,
             Grant::No => return false,
-            Grant::Ask(k) => p.asks.get(k as usize - 1).map(|a| a.0.clone()),
+            Grant::Ask(k) => (p.asks.get(k as usize - 1).map(|a| a.0.clone()), p.also_rule(req)),
         }
     };
-    rule.is_some_and(|r| decided(&r) == Some(true))
+    rule.is_some_and(|r| decided(&r) == Some(true)) || also.is_some_and(|r| decided(&r) == Some(true))
 }
 
 /// whether plat::hotkey_register may register global shortcuts (`input.global`)
@@ -947,6 +947,18 @@ fn fs_match(r: &Rule, segs: &[String], mode: u32) -> bool {
 }
 
 impl Policy {
+    // another ask line whose yes allows req too, besides the one grant asks: the announce line
+    // for an mDNS query (announce grants query) when a query line comes first
+    fn also_rule(&self, req: &Req) -> Option<String> {
+        match req {
+            Req::Mdns(w) if *w & MDNS_ANNOUNCE == 0 => match (self.mdns_announce, self.mdns_query) {
+                (Some(a), Some(q)) if a != 0 && a != q => self.asks.get(a as usize - 1).map(|x| x.0.clone()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     // granted: the user's files this policy may use; resolved: the app's resolved names
     // (own: their rules' ports; a plugin's: checked against its own name rules)
     #[cfg_attr(not(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android")), allow(unused_variables))]
@@ -1030,15 +1042,20 @@ fn decide(kind: &'static str, target: &str, req: &Req, fs: bool) -> Verdict {
     if !active() {
         return Verdict::Allow;
     }
-    let ask = {
+    let (ask, also) = {
         let g = POLICY.lock();
         let Some(p) = g.as_ref() else { return Verdict::Allow };
         match p.grant(req, &p.granted, &p.resolved, true) {
             Grant::Allow => return Verdict::Allow,
-            Grant::No => None,
-            Grant::Ask(k) => p.asks.get(k as usize - 1).cloned(),
+            Grant::No => (None, None),
+            Grant::Ask(k) => (p.asks.get(k as usize - 1).cloned(), p.also_rule(req)),
         }
     };
+    // announce grants query: an `ask net.mdns announce` line answered with yes allows a query,
+    // also when an `ask net.mdns query` line comes first (and was refused)
+    if also.is_some_and(|r| decided(&r) == Some(true)) {
+        return Verdict::Allow;
+    }
     match ask {
         Some((rule, reason)) => ask_user(kind, target, &rule, &reason, &plugin),
         None => {

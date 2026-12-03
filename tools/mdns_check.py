@@ -243,9 +243,9 @@ def main():
         print("conflict: a name avahi-publish holds")
         held = subprocess.Popen(["avahi-publish", "-s", f"JF Conflict {tag}", "_jftest._tcp", "1111"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(2.5)
         p = None
         try:
+            time.sleep(2.5)
             p, line = publish(exe, f"jfconf{tag}", f"JF Conflict {tag}", "_jftest._tcp", 2222, [], 1000)
             t.check("coretest's Responder takes NAME (2)", line.startswith(f"READY JF Conflict {tag} (2)."), line or "no line in time")
             finish(p)

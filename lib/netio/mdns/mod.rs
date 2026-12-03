@@ -196,6 +196,7 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
     // the time counts from here: reading the interfaces, opening the sockets and sending are part
     // of it (a caller that shares a budget, browse, keeps its next round)
     let start = plat::time_us() / 1000;
+    let deadline = start + timeout_ms.max(1) as u64;
     let ifaces = link_interfaces();
     if ifaces.is_empty() {
         return Err(NetError::new(NetErrorKind::NotFound, 0));
@@ -236,6 +237,10 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
                 }
                 let _ = s.set_multicast_hops(255);
                 for d in if *shared { &from_5353 } else { &own } {
+                    // the time is up: nothing more goes out (what came stays)
+                    if plat::time_us() / 1000 >= deadline {
+                        return Ok(any);
+                    }
                     match s.send_to(d, &SocketAddr::new(group, MDNS_PORT)) {
                         Ok(_) => any = true,
                         Err(e) if e.kind == NetErrorKind::Denied => return Err(e),
@@ -247,9 +252,12 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
         Ok(any)
     };
     if !send()? {
+        // setting up took the time: nothing asked, nothing found
+        if plat::time_us() / 1000 >= deadline {
+            return Ok(());
+        }
         return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
-    let deadline = start + timeout_ms.max(1) as u64;
     let mut again = start + (timeout_ms as u64 / 3).max(100);
     let mut settle: Option<u64> = None;
     let mut buf = alloc::vec![0u8; 9000];
@@ -352,6 +360,8 @@ pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Cha
     let mut heard: Vec<Heard> = Vec::new();
     // the links the chain holds on (None: any): an alias on one link leads to its target there
     let mut links: Option<Vec<u32>> = None;
+    // the CNAMEs followed (alias, target)
+    let mut edges: Vec<(String, String)> = Vec::new();
     loop {
         let at = name.clone();
         let on = |h: &Heard| links.as_ref().is_none_or(|l| l.contains(&h.iface));
@@ -389,14 +399,33 @@ pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Cha
                     .collect();
                 links = Some(here);
                 ttl = ttl.min(t);
+                edges.push((at.clone(), target.clone()));
                 aliases.push(core::mem::replace(&mut name, target));
                 continue;
             }
         }
-        let records: Vec<Heard> = heard.iter().filter(|h| on(h) && wanted(&h.rr, &at)).cloned().collect();
+        // the links that still hold every CNAME of the chain (a goodbye in a later round took one
+        // away): only their records count; none left is NotFound
+        let mut live: Option<Vec<u32>> = None;
+        for (a, tg) in &edges {
+            let here: Vec<u32> = heard
+                .iter()
+                .filter(|h| h.rr.rtype == wire::TYPE_CNAME && engine::same_name(&h.rr.name, a) && matches!(&h.rr.data, RData::Cname(x) if engine::same_name(x, tg)))
+                .map(|h| h.iface)
+                .collect();
+            live = Some(match live {
+                None => here,
+                Some(prev) => prev.into_iter().filter(|i| here.contains(i)).collect(),
+            });
+        }
+        if live.as_ref().is_some_and(|l| l.is_empty()) {
+            return Err(not_found());
+        }
+        let held = |h: &Heard| on(h) && live.as_ref().is_none_or(|l| l.contains(&h.iface));
+        let records: Vec<Heard> = heard.iter().filter(|h| held(h) && wanted(&h.rr, &at)).cloned().collect();
         let low = if records.is_empty() {
             // NODATA: the name told of itself without the types; else nobody has it
-            heard.iter().filter(|h| on(h) && engine::same_name(&h.rr.name, &at) && !claims(&h.rr)).map(|h| h.rr.ttl).min().ok_or_else(not_found)?
+            heard.iter().filter(|h| held(h) && engine::same_name(&h.rr.name, &at) && !claims(&h.rr)).map(|h| h.rr.ttl).min().ok_or_else(not_found)?
         } else {
             records.iter().map(|h| h.rr.ttl).min().unwrap_or(0)
         };

@@ -47586,8 +47586,8 @@ Responder (section 8, 9, 10):
   - a unique record of ours heard with other data after probing is a conflict too (9): it is
     probed again; an address of this host counts as ours (Avahi or mDNSResponder of the same
     host announce its name with the same addresses)
-  - unregister: the records with TTL 0 (goodbye, 10.1), not one another registration still
-    answers with (the type's PTR of the service enumeration)
+  - unregister: the records with TTL 0 (goodbye, 10.1) on each link it held, not one another
+    registration still answers with there (the type's PTR of the service enumeration)
 Querier (5.2, 7, 10):
   - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
     records of the cache that answer it and have more than half their TTL left (known
@@ -47683,9 +47683,11 @@ SERVICES: &str = "_services._dns-sd._udp.local"
   family not joined is no link (its answers could not be heard)
 - **`fn send_failed(&mut self, failed: &[(u32, bool)], now: u64)`**
   what the owner could not send on these links (the interface went, the socket refused),
-  told before the next poll: they count as gone for a minute (or until set_interfaces),
-  probed anew when they come back; with no link left no probe or announcement of that
-  poll counted (probed again from the first; one it made ready is not)
+  told before the next poll and before it takes the events: they count as gone for a
+  minute (or until set_interfaces), probed anew when they come back; a refresh whose
+  interface could send on none of its links is due again; with no link left no probe or
+  announcement of that poll counted (probed again from the first; one it made ready is
+  not, its Event::Ready taken back)
 - **`fn fits(&self, s: &Service) -> bool`**
   whether a service's records fit what the engine sends: its probe (the question and the
   proposed SRV and TXT) and each of its answers in a datagram of MAX_PACKET
@@ -47693,8 +47695,9 @@ SERVICES: &str = "_services._dns-sd._udp.local"
   announce a service (its host: this engine's) -> its id; Event::Ready when it is
   announced, Event::Renamed when its name was taken
 - **`fn unregister(&mut self, id: u64, now: u64)`**
-  withdraw a service: its records go out with TTL 0 (goodbye), but not one another
-  registration still answers with (the type's PTR of the service enumeration)
+  withdraw a service: its records go out with TTL 0 (goodbye) on each link it held, but not
+  one another registration still answers with on that link (the type's PTR of the service
+  enumeration)
 - **`fn name(&self, id: u64) -> Option<String>`**
   what a registration is called now (it changes after a conflict); id 0: the host
 - **`fn ready(&self, id: u64) -> bool`**
@@ -47771,6 +47774,13 @@ one thread per family that receives and runs the timers (see mod.rs)
 - **`fn new(service: &str) -> NetResult<Browser>`**
   "\_http.\_tcp" (or "\_printer.\_sub.\_ipp.\_tcp": a subtype).  Denied without net.mdns query
   where it is called (a plugin's scope too): its threads send the queries outside that scope
+- **`fn offline(service: &str, ifaces: Vec<Interface>) -> Browser`**
+  a Browser without sockets or threads on these interfaces, fed by hand (feed, push_event;
+  tests): what it would send fails, as a link that cannot send
+- **`fn feed(&self, data: &[u8], from: SocketAddr, iface: u32)`**
+  a datagram as if it came in on an interface (offline Browsers; tests)
+- **`fn push_event(&self, ev: Event)`**
+  an event into the queue, as the engine's would come (tests: one taken before an overflow)
 - **`fn next(&self, ms: u32) -> Option<Browse>`**
   the next thing seen within ms (0: what is there now) -> None when nothing came
 - **`fn drop_events(&self)`**

@@ -278,6 +278,23 @@ fn relinks(t: &mut T) {
     let out = parsed(&drive(&mut e, &mut now, 10));
     t.check("the last one withdrawn: the type's goodbye too", inst_bye(&out, "Two._ipp._tcp.local") && type_bye(&out));
 
+    // the type's PTR per link: an instance withdrawn says goodbye for it on a link where the other
+    // instance does not hold its name yet (it probes there again after losing a simultaneous
+    // probe), not on the link both hold
+    let mut e = Engine::new(Some("pl"), vec![iface([10, 0, 0, 1])], 102);
+    now = 1_000_000;
+    let p1 = e.register(&Service::new("One", "_ipp._tcp", 1), now);
+    e.register(&Service::new("Two", "_ipp._tcp", 2), now);
+    let _ = drive(&mut e, &mut now, 4000);
+    e.set_interfaces(vec![iface([10, 0, 0, 1]), wlan([192, 168, 1, 7])], now);
+    let txt = Rr::new("Two._ipp._tcp.local", 120, RData::Txt(vec![b"zz".to_vec()]));
+    e.handle(&query(0, &[("Two._ipp._tcp.local", TYPE_ANY, CLASS_IN)], Vec::new(), vec![txt]).to_bytes(), from([192, 168, 1, 9]), 3, now);
+    let _ = drive(&mut e, &mut now, 1100);
+    e.unregister(p1, now);
+    let out = parsed(&drive(&mut e, &mut now, 10));
+    let type_bye = |i: u32| on_link(&out, i).iter().any(|(_, m)| m.answers.iter().any(|r| r.ttl == 0 && r.name == netio::mdns::engine::SERVICES));
+    t.check("the type's PTR per link: goodbye where the other instance is not held, not where it is", type_bye(3) && !type_bye(IF));
+
     // a refresh nobody answers: again at 85, 90 and 95 % of the TTL (5.2)
     let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 96);
     now = 1_000_000;
@@ -290,6 +307,39 @@ fn relinks(t: &mut T) {
     let out = parsed(&drive(&mut e, &mut now, 99_000));
     let asked_in = |x: u64| out.iter().any(|(at, _, m)| *at >= got + x && *at < got + x + 200 && !m.header.qr && m.questions.iter().any(|q| q.name == "r.local"));
     t.check("a refresh unanswered: asked at 80, 85, 90 and 95 % of the TTL", [80_000u64, 85_000, 90_000, 95_000].iter().all(|&x| asked_in(x)));
+    // a refresh whose sends failed is due again once its link is back (not counted as sent)
+    let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 103);
+    now = 1_000_000;
+    e.ask("rb.local", TYPE_A, now);
+    let _ = drive(&mut e, &mut now, 300);
+    let mut rr = Rr::new("rb.local", 100, RData::A(netpkt::Ipv4([10, 0, 0, 4])));
+    rr.class |= 0x8000;
+    e.handle(&resp_of(vec![rr]).to_bytes(), from([10, 0, 0, 4]), IF, now);
+    let got = now;
+    let _ = drive(&mut e, &mut now, 80_000);
+    let asks_rb = |outs: &[Out]| outs.iter().any(|o| Message::parse(&o.data).is_ok_and(|m| !m.header.qr && m.questions.iter().any(|q| q.name == "rb.local")));
+    let first = e.poll(got + 80_000);
+    e.send_failed(&[(IF, false)], got + 80_000);
+    let mut back = iface([10, 0, 0, 2]);
+    back.addrs.push((IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]), 64));
+    e.set_interfaces(vec![back], got + 81_000);
+    let again = e.poll(got + 81_000);
+    t.check("a refresh whose send failed: asked again once the link is back", asks_rb(&first) && asks_rb(&again));
+
+    // a Browser: an Added taken before an overflow, whose PTR is no longer in the cache (its
+    // Removed dropped), gives no Found though the SRV, TXT and address are still there
+    let b = netio::mdns::Browser::offline("_race._tcp", vec![iface([10, 0, 0, 2])]);
+    let ptr = Rr::new("_race._tcp.local", 4500, RData::Ptr(String::from("Gone._race._tcp.local")));
+    let srv = Rr::new("Gone._race._tcp.local", 120, RData::Srv { priority: 0, weight: 0, port: 9, target: String::from("gone.local") });
+    let txtr = Rr::new("Gone._race._tcp.local", 4500, RData::Txt(vec![Vec::new()]));
+    let addr = Rr::new("gone.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 3])));
+    b.feed(&resp_of(vec![srv, txtr, addr]).to_bytes(), from([10, 0, 0, 3]), IF);
+    b.push_event(Event::Added { rr: ptr.clone(), iface: IF });
+    let stale = b.next(0);
+    t.check(&format!("Browser: a stale Added (its PTR not cached) gives no Found ({:?})", stale), !matches!(stale, Some(netio::mdns::Browse::Found(_))));
+    b.feed(&resp_of(vec![ptr]).to_bytes(), from([10, 0, 0, 3]), IF);
+    let found = b.next(0);
+    t.check("Browser: with its PTR it is found", matches!(&found, Some(netio::mdns::Browse::Found(f)) if f.name == "Gone._race._tcp.local" && f.port == 9));
     // a record no ask matches: not asked for again, so no wake for it
     let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 97);
     now = 1_000_000;
@@ -324,6 +374,7 @@ fn relinks(t: &mut T) {
         now += 10;
     }
     t.check("the announcement that made it ready went nowhere: not ready", caught && !e.ready(id));
+    t.check("... and no Event::Ready for it", !e.events().iter().any(|x| matches!(x, Event::Ready { id: i, .. } if *i == id)));
     let _ = drive(&mut e, &mut now, 65_000);
     t.check("... ready once the link took its announcements", e.ready(id));
     // the same interface on another network (Wi-Fi that joined another one keeps its index):

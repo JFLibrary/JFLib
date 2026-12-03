@@ -137,23 +137,9 @@ impl Shared {
         }
     }
 
-    /// what the engine has due: sent; its events kept for the owner (in the order the engine gave
-    /// them: queued before the send lock is let go, so a later poll's come after)
+    /// what the engine has due: sent; its events kept for the owner (with_engine)
     fn flush(&self) {
-        self.with_engine(|e, now| {
-            let o = e.poll(now);
-            let events = e.events();
-            if !events.is_empty() {
-                let mut q = self.events.lock();
-                q.extend(events);
-                let over = q.len().saturating_sub(MAX_EVENTS);
-                if over > 0 {
-                    q.drain(..over);
-                    self.overflow.store(true, Ordering::Release);
-                }
-            }
-            (o, ())
-        });
+        self.with_engine(|e, now| (e.poll(now), ()));
     }
 
     /// f on the engine -> the datagrams it gave, sent before anything another call gives (the send
@@ -166,9 +152,24 @@ impl Shared {
             (outs, r, e.interfaces().to_vec())
         };
         let failed = self.send_all(&outs, &ifaces);
-        // what did not go out counts as not sent (no probe or announcement there)
-        if !failed.is_empty() {
-            self.engine.lock().send_failed(&failed, now_ms());
+        // what did not go out counts as not sent (no probe, announcement or refresh there), then
+        // the events are taken (an announcement that went nowhere gives no Ready) and queued in
+        // the engine's order before the send lock is let go (a later poll's come after)
+        let events = {
+            let mut e = self.engine.lock();
+            if !failed.is_empty() {
+                e.send_failed(&failed, now_ms());
+            }
+            e.events()
+        };
+        if !events.is_empty() {
+            let mut q = self.events.lock();
+            q.extend(events);
+            let over = q.len().saturating_sub(MAX_EVENTS);
+            if over > 0 {
+                q.drain(..over);
+                self.overflow.store(true, Ordering::Release);
+            }
         }
         r
     }
@@ -380,6 +381,37 @@ impl Browser {
         Ok(Browser { s, threads, service, ask, state: Mutex::new(State { insts: Vec::new(), asked: Vec::new(), out: Vec::new() }) })
     }
 
+    /// a Browser without sockets or threads on these interfaces, fed by hand (feed, push_event;
+    /// tests): what it would send fails, as a link that cannot send
+    #[doc(hidden)]
+    pub fn offline(service: &str, ifaces: Vec<Interface>) -> Browser {
+        let service = engine::local(service);
+        let s = Arc::new(Shared {
+            engine: Mutex::new(Engine::new(None, ifaces, 1)),
+            v4: None,
+            v6: None,
+            send: Mutex::new(()),
+            stop: AtomicBool::new(false),
+            events: Mutex::new(Vec::new()),
+            overflow: AtomicBool::new(false),
+            joined: Mutex::new(Vec::new()),
+        });
+        let ask = s.engine.lock().ask(&service, TYPE_PTR, now_ms());
+        Browser { s, threads: Vec::new(), service, ask, state: Mutex::new(State { insts: Vec::new(), asked: Vec::new(), out: Vec::new() }) }
+    }
+
+    /// a datagram as if it came in on an interface (offline Browsers; tests)
+    #[doc(hidden)]
+    pub fn feed(&self, data: &[u8], from: SocketAddr, iface: u32) {
+        self.s.engine.lock().handle(data, from, iface, now_ms());
+    }
+
+    /// an event into the queue, as the engine's would come (tests: one taken before an overflow)
+    #[doc(hidden)]
+    pub fn push_event(&self, ev: Event) {
+        self.s.events.lock().push(ev);
+    }
+
     /// the next thing seen within ms (0: what is there now) -> None when nothing came
     pub fn next(&self, ms: u32) -> Option<Browse> {
         let end = now_ms() + ms as u64;
@@ -579,12 +611,20 @@ impl Browser {
         // the target's addresses asked for (the lock let go meanwhile): the SRV read again with
         // them, so port and addresses come from what the cache holds together
         let mut tries = 0;
-        let (e, port) = loop {
+        let (e, port, now) = loop {
             self.ask_for(asked, &target, &[TYPE_A, TYPE_AAAA]);
             let e = self.s.engine.lock();
+            // the time read again with the lock: a record that ran out meanwhile does not count
+            let now = now_ms();
+            let srv = |e: &Engine| {
+                e.cached(name, TYPE_SRV, now).into_iter().filter(|(_, i)| *i == iface).find_map(|(r, _)| match r.data {
+                    RData::Srv { target, port, .. } => Some((target, port)),
+                    _ => None,
+                })
+            };
             let (t, port) = srv(&e)?;
             if engine::same_name(&t, &target) {
-                break (e, port);
+                break (e, port, now);
             }
             tries += 1;
             if tries >= 3 {
