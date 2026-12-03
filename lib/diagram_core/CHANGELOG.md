@@ -60,6 +60,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (after JD22, Visio check) Without a design the quick style colour 106 and VariantColor7 are black, as in Visio 16 (before: FFC000)
 - (JD31) `FILENAME()` and `DIRECTORY()` of a drawing not saved yet are empty, as in Visio (before: not computed, a field kept its old text)
 - (JD31) The Format cell of a Field row keeps a formula's text result as a string (written U='STR'): a picture such as "0.00" chosen by INDEX() was read back as the number 0
+- (JD31, Visio check) Numbers in text fields are rounded as Visio rounds them: at 15 significant digits, halves away from zero (`field::format`). A dimension of 3682.5 mm (a 365 mm wall's axis lies 182.5 mm in) showed 3682 and in Visio 3683; 0.125 with two decimals is 0.13
 
 ## [0.2.2] - 2026-12-02
 

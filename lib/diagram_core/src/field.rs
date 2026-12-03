@@ -348,14 +348,49 @@ fn digits(x: f64, min: usize, max: usize, group: bool, env: &Env) -> String {
     out
 }
 
-// |x| rounded to n decimals: the integer digits and n decimal digits
+// |x| rounded to n decimals: the integer digits and n decimal digits. (JD31) As Visio rounds: the
+// value taken at 15 significant digits, a half rounded away from zero -- 3682.5 mm, which the way
+// through inches makes 3682.4999999999995, shows 3683 as in Visio (the exact binary value rounded,
+// halves to even, gave 3682)
 fn round_split(x: f64, n: usize) -> (String, String) {
     let n = n.min(15);
-    let s = alloc::format!("{:.*}", n, x);
-    match s.split_once('.') {
-        Some((i, f)) => (String::from(i), String::from(f)),
-        None => (s, String::new()),
+    if !x.is_finite() {
+        return (alloc::format!("{x}"), String::new());
     }
+    // d.dddddddddddddde±X: the 15 significant digits d and the place of the first one
+    let e = alloc::format!("{:.14e}", x.abs());
+    let (mant, exp) = e.split_once('e').unwrap_or((e.as_str(), "0"));
+    let sig: Vec<u8> = mant.bytes().filter(u8::is_ascii_digit).map(|b| b - b'0').collect();
+    // digits before the point: sig[i] has the place 10^(point - 1 - i)
+    let point = exp.parse::<i64>().unwrap_or(0) + 1;
+    let at = |i: i64| if i >= 0 && (i as usize) < sig.len() { sig[i as usize] } else { 0 };
+    // the places 10^top .. 10^-n, top at least 10^0
+    let top = (point - 1).max(0);
+    let mut d: Vec<u8> = (-(n as i64)..=top).rev().map(|p| at(point - 1 - p)).collect();
+    if at(point + n as i64) >= 5 {
+        let mut k = d.len();
+        loop {
+            if k == 0 {
+                d.insert(0, 1);
+                break;
+            }
+            k -= 1;
+            if d[k] == 9 {
+                d[k] = 0;
+            } else {
+                d[k] += 1;
+                break;
+            }
+        }
+    }
+    let cut = d.len() - n;
+    let int: String = d[..cut].iter().map(|&b| (b'0' + b) as char).collect();
+    let frac: String = d[cut..].iter().map(|&b| (b'0' + b) as char).collect();
+    let int = match int.trim_start_matches('0') {
+        "" => String::from("0"),
+        t => String::from(t),
+    };
+    (int, frac)
 }
 
 fn grouped(int: &str, sep: char) -> String {
