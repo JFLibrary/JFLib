@@ -156,6 +156,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Diagram editing: Enter on the selection edits its text again (behave took it as a click of the canvas: only F2 worked); a zoom rectangle drawn with Ctrl+Shift zooms in up to the highest zoom (Viewport::zoom_to; Viewport::fit stops at 100 %, so a rectangle at 400 % zoomed out); the arrow keys that pan the view without a selection draw the pass again (canvas and overlays showed two views); a shape nothing glues to (SEF_NOGLUE) gets no connection arrows (dragging one glued a connector to it); a dashed frame is drawn where it is in the window (at most 400 dashes counted from its start: a long edge zoomed far in had none in view).
 - Ruler: Esc while a guide comes out of the ruler is used up (it ended the guide and the drawing's selection too). GPU output: the veils' texture goes LINGER after the last veil, as an empty layer's does (it stayed until the GPU output ended: up to some 33 MB).
 - `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
+- `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
 
 ### Security
 
