@@ -395,7 +395,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
-| TH-01 | Theme-Modell | P1 | fertig | dit designs (Teile, Rundlauf, Golden), core design-Tests, formula::theme_tests (Messwerte aus Visio 16: Farben der Stillisten, FillColor2) | – |
+| TH-01 | Theme-Modell | P1 | fertig | dit designs (Teile, Rundlauf, Golden), core design-Tests, formula::theme_tests (Messwerte aus Visio 16: Farben der Stillisten, FillColor2, tint/shade, Verläufe, Muster, monotone Varianten, QuickStyleType) | – |
 | TH-02 | Designs anwenden | P1 | fertig | designs.uis (alle Seiten, Seite, Live-Vorschau, neue Shapes, Undo); dit designs/apply (THEMEGUARD, Sperren) | – |
 | TH-03 | Eigene Designs | P1 | fertig | designs.uis (NetLab, Kontur, Kontrast; vom Nutzer abgenommen) | – |
 | TH-04 | Varianten | P1 | fertig | designs.uis, dit designs/variant | – |

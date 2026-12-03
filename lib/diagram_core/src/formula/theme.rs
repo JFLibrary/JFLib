@@ -929,8 +929,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
         Prop::Variant(k) => cx.variant_color(k).map(rgb),
         Prop::LineColor(_) => {
             let slice = cx.slice(cx.q[0])?;
-            // "ConnectorColor" chooses the scheme as "LineColor" does (QuickStyleType, the
-            // style "Connector"): the files' connector names follow the effect scheme there
+            // "ConnectorColor" chooses the scheme as "LineColor" does (QuickStyleType)
             let scheme = cx.scheme_for();
             let i = cx.matrix(0);
             let c = scheme.and_then(|(t, f)| {

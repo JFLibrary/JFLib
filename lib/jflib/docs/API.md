@@ -63140,10 +63140,25 @@ the same number):
     and the placeholder phClr.  Every other name -- dk2, lt2, tx1, tx2, bg1, bg2, hlink,
     folHlink -- is the placeholder there too, with the transforms it carries.  srgbClr and
     transforms on any of them work.
-  - FillColor2 (FillBkgnd) is not in a theme part.  For a scheme number Visio does not know
-    (all designs but its own, 1 .. 59) it is the fill colour slice with 30 % of luminance
+  - FillColor2 (FillBkgnd) is a theme part's only for a pattFill: its bgClr (FillForegnd the
+    fgClr).  Else, for a scheme number Visio does not know
+    (all designs but its own, 1 .. 59), it is the fill colour slice with 30 % of luminance
     added, whatever the fill style, the variant, the background.  For its own numbers it has
     values of its own, see fill_color2.
+  - tint and shade work in linear sRGB (each step; 240 measured colours, chains among them,
+    agree within 1), the lum, sat and hue transforms in HLS of the sRGB values.
+  - A gradFill in the fill or line list: FillForegnd, LineColor and their transparencies are
+    the plain slice, opaque; the stops are the FillGradient rows' (Visio enables no line
+    gradient from a theme).
+  - A variant with monotone="1" makes the quick style colours 100 .. 106 all its colour 1
+    (cells and THEMEVAL(102)); the names VariantColor1 .. 7 keep their colours.
+  - QuickStyleType chooses the lists for line, fill and font alike: 0 the connectors' for a
+    1-D shape and the shapes' for a 2-D one, 1 and 3 the connectors', 2 the shapes'; neither
+    the style "Connector" nor ObjType changes that.  A matrix past the connectors' three
+    entries gives the plain slice and the root style's values.  The connector scheme's line
+    ends come only with type 3, or 0 on a 1-D shape with ObjType 2 (a dynamic connector).
+  - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
+    accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 
 (JD22 designs) A page that mixes components (design::parts) names a theme part that holds
 exactly its five numbers, as Visio writes it: the part whose five scheme numbers are the

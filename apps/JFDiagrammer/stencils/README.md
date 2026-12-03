@@ -333,8 +333,8 @@ Ergänzt mit dem JD26-Probeblatt (vom Nutzer abgenommen, 2026-11-23):
 - **Designs ohne Shape-Linien** (Kontrast): Was nur Linien zeichnet, verschwindet dort. Trennungen
   zwischen Flächen sind deshalb Fugen (1 mm) statt Innenlinien, kleine Innenformen (Augen, Mund)
   Löcher. Reine Linien-Shapes (Achsen, Gräten) nehmen `style: Connector` mit
-  `QuickStyleType = 3` (ausdrücklich: Visio wählt die Verbinder-Liste des Designs sonst nach der
-  Art des Shapes, JFDiagrammer nach dem Namen der Formatvorlage) und `BeginArrow`/`EndArrow 0`,
+  `QuickStyleType = 3` (ausdrücklich: 0 nimmt die Verbinder-Listen des Designs nur bei 1D-Shapes,
+  gleich welche Formatvorlage, in Visio und in JFDiagrammer) und `BeginArrow`/`EndArrow 0`,
   wenn das Shape eigene Spitzen zeichnet. Linien und Flächen in einem Shape: `line_style:
   Connector`, `fill_style`/`text_style: Normal`, `QuickStyleType = 3`, `QuickStyleFillMatrix` und
   `QuickStyleFontMatrix` 100; oder eine Gruppe mit einem Linien- und einem Flächen-Teil.
@@ -503,7 +503,7 @@ Fünf Schablonen: `bpmn` (SH-015, BPMN-Grundelemente) und die drei Arbeitsfluss-
   weiter innen (`User.Bare`), sonst verschmölzen sie mit der Seite. Gestrichelte Ränder sind
   Geometrie (16 Bogenstücke), damit sie in jedem Design gestrichelt sind.
 - **Text unter dem Shape** (Ereignisse, Gateways, Daten, Konnektoren, Arbeitsfluss-Symbole):
-  `line_style: Connector` (JFDiagrammer wählt die Liste nach dem Namen) und `QuickStyleType 3`,
+  `line_style: Connector` (Farbe und Pfeile der Verbinder) und `QuickStyleType 3`,
   `QuickStyleFontMatrix 100` (Visio): dunkle Schrift auf der Seite auch in Kontrast.
 - **Flüsse:** dynamische Verbinder (`ObjType 2`) mit festen Linienenden, weil sie die Norm
   ausmachen, Nummern wie in Visio 16 (gemessen 2026-11-28): Sequenzfluss 13, bedingt 22 (hohle
