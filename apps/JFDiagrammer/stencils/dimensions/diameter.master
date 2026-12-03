@@ -181,7 +181,7 @@ Terminator3: Action = SETF(GETREF(Prop.Terminator),"INDEX(3,Prop.Terminator.Form
 
 [Field]
 Row  Value = Width/(1 mm)/User.F; Format = INDEX(User.P,"0;0.0;0.00;0.000"); Type = 2
-Row  Value = IF(Prop.ShowUnit," "&Prop.Unit,""); Format = "@"; Type = 0
+Row  Value = IF(Prop.ShowUnit," "&Prop.Unit,""); Format = "@"; Type = 0
 
 # Maßlinie
 [Geometry]

@@ -15,9 +15,13 @@
 //                                    opening lets go of the old one (its Height a constant)
 //   join(tx, eng, owner, s, reach)   a wall's free ends that lie on another wall: glued to a point
 //                                    there (one it has within `reach`, else a new one on its axis)
+//   loosen(tx, eng, &moving)         before a move: openings and walls let go of what does not
+//                                    move along (Visio's unglue when a glued 1-D shape is dragged)
 //   docked(tx, eng, owner, shapes, reach)   after a drop or a move: dock the openings, join the
 //                                    walls (the app's hook, plan_ui.rs)
 //   tidy(tx, eng, wall)              the axis points nothing is glued to any more go
+//   forget(tx, eng, owner, &deleted) (glue::detach) before walls are deleted: the openings in them
+//                                    keep their thickness as a constant
 //
 // The masters are stencils/walls (make_walls.py; stencils/README.md "Pläne und Grundrisse"): a
 // wall is a 1-D shape on its axis, a room a 2-D shape whose axis is a rectangle; the axis is a
@@ -244,12 +248,15 @@ pub fn dock(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, r
             let (pb, pe) = (f.axis.at(f.d[0]), f.axis.at(f.d[1]));
             glue::glue(tx, eng, s, End::Begin, pb, Target::Point { shape: f.wall, row: rb })?;
             glue::glue(tx, eng, s, End::End, pe, Target::Point { shape: f.wall, row: re })?;
+            // the opening's own guarded Height (an earlier wall's) goes first: a guard refuses to be set
+            tx.inherit_cell(sheet, &height)?;
             tx.set_formula(sheet, &height, &format!("GUARD(Sheet.{wid}!User.{THICK_CELL})"))?;
             eng.recalc(tx, &[sheet])?;
         }
         None => {
             if old.is_some() {
                 let h = tx.doc().resolve(sheet, &height).num().unwrap_or(0.0);
+                tx.inherit_cell(sheet, &height)?;
                 tx.set_constant(sheet, &height, Value::Num(h), None)?;
                 eng.recalc(tx, &[sheet])?;
             }
@@ -369,6 +376,57 @@ pub fn join(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, r
         n += 1;
     }
     Ok(n)
+}
+
+/// before a move of `moving` (all that moves, structure::carried): an opening or 1-D wall among
+/// them lets go of what it is glued to that does not move along, as Visio does when a glued 1-D
+/// shape is dragged (ends at their places, constants) -> the shapes that let go; docked() puts them
+/// in again where the move ends
+pub fn loosen(tx: &mut Transaction, eng: &mut Engine, moving: &[ShapeRef]) -> Result<Vec<ShapeRef>, EditError> {
+    let mut out = Vec::new();
+    for &s in moving {
+        let doc = tx.doc();
+        let ours = opening_kind(doc, s).is_some() || (axis_section(doc, s).is_some() && glue::is_one_d(doc, s));
+        if !ours {
+            continue;
+        }
+        let Some((b, e)) = glue::ends(doc, s) else { continue };
+        let g = glue::glued(doc, s);
+        let mut let_go = false;
+        for (end, p, t) in [(End::Begin, b, g[0]), (End::End, e, g[1])] {
+            let target = match t {
+                Target::Point { shape, .. } | Target::Shape(shape) => shape,
+                Target::None => continue,
+            };
+            if moving.contains(&target) {
+                continue;
+            }
+            glue::glue(tx, eng, s, end, p, Target::None)?;
+            let_go = true;
+        }
+        if let_go {
+            out.push(s);
+        }
+    }
+    Ok(out)
+}
+
+/// (glue::detach) before `deleted` go: an opening whose Height reads one of them keeps the
+/// thickness as a constant (its ends become constants in glue::detach)
+pub fn forget(tx: &mut Transaction, eng: &mut Engine, owner: Owner, deleted: &[ShapeRef]) -> Result<(), EditError> {
+    let open: Vec<ShapeRef> = {
+        let doc = tx.doc();
+        doc.all_shapes(owner).filter(|&s| !deleted.contains(&s) && opening_kind(doc, s).is_some() && wall_of(doc, s).is_some_and(|w| deleted.contains(&w))).collect()
+    };
+    let height = CellAddr::single(names::HEIGHT);
+    for s in open {
+        let sheet = SheetRef::Shape(s);
+        let h = tx.doc().resolve(sheet, &height).num().unwrap_or(0.0);
+        tx.inherit_cell(sheet, &height)?;
+        tx.set_constant(sheet, &height, Value::Num(h), None)?;
+        eng.recalc(tx, &[sheet])?;
+    }
+    Ok(())
 }
 
 /// after a drop or a move of `shapes`: openings dock into the walls they lie on, walls join the

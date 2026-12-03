@@ -427,3 +427,251 @@ pub fn probe(dir: &str) -> i32 {
     }
     if ok { 0 } else { 1 }
 }
+
+// ---------------------------------------------------------------- the checks (stencils/plans)
+
+/// the categories the stencils carry
+fn category_of(folder: &str) -> &'static str {
+    match folder {
+        "annotations" | "dimensions" | "signs" | "title_blocks" => "extras",
+        _ => "maps",
+    }
+}
+
+/// diagramiotest --check --only stencils/plans
+pub fn run(h: &mut crate::H) {
+    use diagram_core::instance::StencilTexts;
+    let mut docs: Vec<(&'static str, Document)> = Vec::new();
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            let tag = format!("stencils/plans/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
+            let bytes = match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((_, b)) => b,
+                Err(e) => {
+                    h.check(&tag, false, format!("{e}"));
+                    continue;
+                }
+            };
+            let Some(doc) = crate::stencils::read_back(h, &format!("{tag}/roundtrip"), &bytes) else { continue };
+            let n = doc.masters().count();
+            let five = doc.masters().all(|mr| {
+                let t = MasterTexts::of(&doc, mr);
+                t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
+            });
+            let st = StencilTexts::of(&doc);
+            let want = category_of(folder);
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == want && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {} (want {want})", st.category));
+            let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            let bad: Vec<String> = bad.into_iter().filter(|b| !env_dependent(b)).collect();
+            h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
+            if m == Measure::Metric {
+                docs.push((folder, doc));
+            }
+        }
+    }
+    if docs.len() != FOLDERS.len() {
+        return;
+    }
+    drop_all(h, &docs);
+    dock_check(h, &docs);
+    join_check(h, &docs);
+    values_check(h, &docs);
+}
+
+// every master dropped in French on a page of 1:50 and recalculated: no error values
+fn drop_all(h: &mut crate::H, docs: &[(&str, Document)]) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "1:50", 420.0, 297.0, 50.0) else { return };
+    let fr = instance_lang("fr");
+    let mut tx = doc.transaction("drop");
+    let mut eng = Engine::new();
+    let (mut placed, mut kept, mut fail) = (0usize, 0usize, String::new());
+    for (k, (_, src)) in docs.iter().enumerate() {
+        for (i, m) in src.masters().enumerate() {
+            let nu = MasterTexts::of(src, m).name_u;
+            match diagram_core::instance::import_master(&mut tx, src, m).and_then(|local| diagram_core::instance::place(&mut tx, page, local, (1000.0 + 1500.0 * i as f64) * MM, (1000.0 + 2000.0 * k as f64) * MM, fr)) {
+                Ok(s) => {
+                    let mut sheets = alloc::vec![SheetRef::Shape(s)];
+                    let mut stack = alloc::vec![s];
+                    while let Some(c) = stack.pop() {
+                        if let Some(sh) = tx.doc().shape(c) {
+                            for x in sh.children() {
+                                sheets.push(SheetRef::Shape(x));
+                                stack.push(x);
+                            }
+                        }
+                    }
+                    kept += eng.recalc(&mut tx, &sheets).map_or(usize::MAX / 2, |r| r.kept.len());
+                    placed += 1;
+                }
+                Err(e) => fail.push_str(&format!(" {nu}: {e:?}")),
+            }
+        }
+    }
+    let _ = tx.commit();
+    let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+    let env = bad.iter().filter(|b| env_dependent(b)).count();
+    let bad: Vec<String> = bad.into_iter().filter(|b| !env_dependent(b)).collect();
+    let kept = kept.saturating_sub(env);
+    let want: usize = docs.iter().map(|(_, d)| d.masters().count()).sum();
+    h.check("stencils/plans/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+}
+
+// a value the engine keeps because the test has no clock and no saved file (the title blocks'
+// DOCLASTSAVE(); the app and the stencil build tool have them)
+fn env_dependent(b: &str) -> bool {
+    ["DOCLASTSAVE", "DOCCREATION", "NOW", "DOCLASTEDIT"].iter().any(|f| b.contains(&format!("NotComputed(\"{f}\")")))
+}
+
+fn instance_lang(code: &str) -> usize {
+    diagram_core::instance::lang_index(code).unwrap_or(0)
+}
+
+// a page of A3 at 1:50 with the walls stencil, for the plan checks
+fn plan_page() -> Option<(Document, PageRef)> {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let page = add_page(&mut doc, true, "1:50", 420.0, 297.0, 50.0)?;
+    Some((doc, page))
+}
+
+fn near(a: [f64; 2], b: (f64, f64)) -> bool {
+    (a[0] / MM - b.0).abs() < 0.5 && (a[1] / MM - b.1).abs() < 0.5
+}
+
+fn num_of(doc: &Document, s: ShapeRef, cell: &str) -> f64 {
+    doc.sym(cell).and_then(|c| doc.resolve(SheetRef::Shape(s), &diagram_core::CellAddr::single(c)).num()).unwrap_or(f64::NAN)
+}
+
+fn formula_of(doc: &Document, s: ShapeRef, cell: &str) -> String {
+    let Some(c) = doc.sym(cell) else { return String::new() };
+    match doc.resolve(SheetRef::Shape(s), &diagram_core::CellAddr::single(c)).cell.map(|c| c.formula) {
+        Some(diagram_core::Formula::Expr(f)) => String::from(doc.str(f)),
+        _ => String::new(),
+    }
+}
+
+// a door dropped beside a wall's axis goes into the wall (both ends glued to points on the axis,
+// its width kept, Height from the wall); the door follows when the wall moves and when it gets
+// thicker; when the wall is deleted the door keeps its thickness as a constant
+fn dock_check(h: &mut crate::H, docs: &[(&str, Document)]) {
+    let Some(w) = find(docs, "walls") else { return };
+    let Some((mut doc, page)) = plan_page() else { return };
+    let owner = Owner::Page(page);
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("dock");
+    let (Some(wall), Some(door)) = (line(&mut tx, &mut eng, w, page, "Wall", (2000.0, 3000.0), (6000.0, 3000.0)), line(&mut tx, &mut eng, w, page, "Door", (3000.0, 3080.0), (3885.0, 3080.0))) else {
+        h.check("stencils/plans/dock", false, String::from("wall or door does not drop"));
+        return;
+    };
+    let fit = plan::dock(&mut tx, &mut eng, owner, door, 100.0 * MM).ok().flatten();
+    let g = glue::glued(tx.doc(), door);
+    let ends = glue::ends(tx.doc(), door);
+    let ok = fit.is_some_and(|f| f.wall == wall)
+        && matches!(g, [Target::Point { shape: a, .. }, Target::Point { shape: b, .. }] if a == wall && b == wall)
+        && ends.is_some_and(|(b, e)| near(b, (3000.0, 3000.0)) && near(e, (3885.0, 3000.0)))
+        && formula_of(tx.doc(), door, "Height").contains("User.JFD_WallThickness")
+        && (num_of(tx.doc(), door, "Height") / MM - 240.0).abs() < 0.01;
+    h.check("stencils/plans/dock/into", ok, format!("fit {fit:?}, glue {g:?}, ends {ends:?}, Height {} = {}", formula_of(tx.doc(), door, "Height"), num_of(tx.doc(), door, "Height") / MM));
+    // the wall moves up 1 m and gets 365 mm thick: the door goes along
+    let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[wall], [0.0, 1000.0 * MM]);
+    let deps = glue::dependents(tx.doc(), owner, &[wall]);
+    let _ = glue::update(&mut tx, &mut eng, &deps);
+    crate::stencil_business::set_prop(&mut tx, wall, "Thickness", 365.0 * MM);
+    recalc(&mut tx, &mut eng, wall);
+    let _ = eng.recalc(&mut tx, &[SheetRef::Shape(door)]);
+    let ends = glue::ends(tx.doc(), door);
+    let hh = num_of(tx.doc(), door, "Height") / MM;
+    h.check("stencils/plans/dock/follows", ends.is_some_and(|(b, e)| near(b, (3000.0, 4000.0)) && near(e, (3885.0, 4000.0))) && (hh - 365.0).abs() < 0.01, format!("ends {ends:?}, Height {hh}"));
+    // the door dragged off the wall lets go of it; the wall keeps no points nothing uses
+    let points_before = glue::connection_points(tx.doc(), wall).len();
+    let loose = plan::loosen(&mut tx, &mut eng, &[door]);
+    let moved = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[door], [0.0, 3000.0 * MM]);
+    let at = glue::ends(tx.doc(), door);
+    let docked = plan::dock(&mut tx, &mut eng, owner, door, 100.0 * MM);
+    let f = formula_of(tx.doc(), door, "Height");
+    let points_after = glue::connection_points(tx.doc(), wall).len();
+    h.check("stencils/plans/dock/off", f.is_empty() && points_after + 2 == points_before && points_after == 6, format!("Height formula {f:?}, points {points_before} -> {points_after}, loosen {loose:?}, move {moved:?}, ends {at:?}, dock {docked:?}"));
+    // in again, then the wall deleted: the door's Height becomes a constant
+    let _ = plan::loosen(&mut tx, &mut eng, &[door]);
+    let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[door], [0.0, -3000.0 * MM]);
+    let _ = plan::dock(&mut tx, &mut eng, owner, door, 100.0 * MM);
+    let _ = glue::detach(&mut tx, &mut eng, owner, &[wall]);
+    let _ = tx.delete_shapes(&[wall]);
+    let f = formula_of(tx.doc(), door, "Height");
+    let hh = num_of(tx.doc(), door, "Height") / MM;
+    h.check("stencils/plans/dock/delete", f.is_empty() && (hh - 365.0).abs() < 0.01 && glue::glued(tx.doc(), door) == [Target::None, Target::None], format!("Height {f:?} = {hh}"));
+    let _ = tx.commit();
+}
+
+// a wall whose begin lies on another wall's axis is glued there (T joint) and follows it; a wall
+// whose begin lies on another's end point is glued to that point (corner); no glue in a circle
+fn join_check(h: &mut crate::H, docs: &[(&str, Document)]) {
+    let Some(w) = find(docs, "walls") else { return };
+    let Some((mut doc, page)) = plan_page() else { return };
+    let owner = Owner::Page(page);
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("join");
+    let a = line(&mut tx, &mut eng, w, page, "Wall", (2000.0, 3000.0), (6000.0, 3000.0));
+    let t = line(&mut tx, &mut eng, w, page, "Wall", (3500.0, 3050.0), (3500.0, 6000.0));
+    let c = line(&mut tx, &mut eng, w, page, "Wall", (6000.0, 3000.0), (6000.0, 6000.0));
+    let (Some(a), Some(t), Some(c)) = (a, t, c) else {
+        h.check("stencils/plans/join", false, String::from("walls do not drop"));
+        return;
+    };
+    let nt = plan::join(&mut tx, &mut eng, owner, t, 100.0 * MM).unwrap_or(0);
+    let nc = plan::join(&mut tx, &mut eng, owner, c, 100.0 * MM).unwrap_or(0);
+    let na = plan::join(&mut tx, &mut eng, owner, a, 100.0 * MM).unwrap_or(0);
+    let gt = glue::glued(tx.doc(), t);
+    let gc = glue::glued(tx.doc(), c);
+    let ok = nt == 1 && nc == 1 && na == 0 && matches!(gt[0], Target::Point { shape, .. } if shape == a) && gc[0] == Target::Point { shape: a, row: 1 } && glue::ends(tx.doc(), t).is_some_and(|(b, _)| near(b, (3500.0, 3000.0)));
+    h.check("stencils/plans/join/glue", ok, format!("joined {nt} {nc} {na}, T {gt:?}, corner {gc:?}"));
+    let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[a], [0.0, -500.0 * MM]);
+    let deps = glue::dependents(tx.doc(), owner, &[a]);
+    let _ = glue::update(&mut tx, &mut eng, &deps);
+    let tb = glue::ends(tx.doc(), t).map(|(b, _)| b);
+    let cb = glue::ends(tx.doc(), c).map(|(b, _)| b);
+    h.check("stencils/plans/join/follows", tb.is_some_and(|b| near(b, (3500.0, 2500.0))) && cb.is_some_and(|b| near(b, (6000.0, 2500.0))), format!("T begin {tb:?}, corner begin {cb:?}"));
+    let _ = tx.commit();
+}
+
+// the values the shapes show: a horizontal dimension over 3.65 m in mm and in m with two
+// decimals, a room's floor area, the drawing scale, a title block's title from the properties
+fn values_check(h: &mut crate::H, docs: &[(&str, Document)]) {
+    let (Some(w), Some(d), Some(a), Some(tb)) = (find(docs, "walls"), find(docs, "dimensions"), find(docs, "annotations"), find(docs, "title_blocks")) else { return };
+    let Some((mut doc, page)) = plan_page() else { return };
+    let mut props = diagram_io::props::read(&doc);
+    props.title = String::from("Grundriss EG");
+    diagram_io::props::write(&mut doc, &props);
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("values");
+    let shown = |tx: &Transaction, s: ShapeRef| -> String { diagram_core::field::plain(tx.doc(), s) };
+    if let Some(dim) = line(&mut tx, &mut eng, d, page, "Horizontal", (1000.0, 1000.0), (4650.0, 1000.0)) {
+        let mm = shown(&tx, dim);
+        let a = diagram_core::CellAddr::row(diagram_core::SecKey::one(tx.intern("Property")), diagram_core::RowKey::Named(tx.intern("Unit")), tx.intern("Value"));
+        let m = tx.intern("m");
+        let _ = tx.set_constant(SheetRef::Shape(dim), &a, diagram_core::Value::Text(m), Some(Unit::Str));
+        let p = diagram_core::CellAddr::row(diagram_core::SecKey::one(tx.intern("Property")), diagram_core::RowKey::Named(tx.intern("Precision")), tx.intern("Value"));
+        let two = tx.intern("2");
+        let _ = tx.set_constant(SheetRef::Shape(dim), &p, diagram_core::Value::Text(two), Some(Unit::Str));
+        crate::stencil_business::set_prop(&mut tx, dim, "ShowUnit", 1.0);
+        recalc(&mut tx, &mut eng, dim);
+        let m = shown(&tx, dim);
+        h.check("stencils/plans/values/dimension", mm == "3650" && m == "3.65\u{a0}m", format!("mm {mm:?}, m {m:?}"));
+    }
+    if let Some(room) = at(&mut tx, &mut eng, w, page, "Room", (8000.0, 8000.0), (4000.0, 3000.0), None) {
+        let t = shown(&tx, room);
+        h.check("stencils/plans/values/room", t.ends_with("10.38 m²"), format!("{t:?}"));
+    }
+    if let Some(s) = at(&mut tx, &mut eng, a, page, "Drawing scale", (8000.0, 2000.0), (0.0, 0.0), None) {
+        let t = shown(&tx, s);
+        h.check("stencils/plans/values/scale", t == "Maßstab 1:50", format!("{t:?}"));
+    }
+    if let Some(s) = at(&mut tx, &mut eng, tb, page, "Title block small", (14000.0, 2000.0), (0.0, 0.0), None) {
+        let cells = diagram_core::field::document_fields(tx.doc());
+        let _ = eng.recalc_cells(&mut tx, &cells);
+        let texts: Vec<String> = tx.doc().shape(s).map(|x| x.children().collect::<Vec<_>>()).unwrap_or_default().into_iter().map(|c| shown(&tx, c)).collect();
+        let ok = texts.iter().any(|t| t == "Titel\nGrundriss EG") && texts.iter().any(|t| t == "Maßstab\n1:50") && texts.iter().any(|t| t == "Blatt\n1/1");
+        h.check("stencils/plans/values/title_block", ok, format!("{texts:?}"));
+    }
+    let _ = tx.commit();
+}

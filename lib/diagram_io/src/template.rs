@@ -90,6 +90,7 @@ use diagram_core::formula::{self, Engine};
 use diagram_core::glue::{self, Target};
 use diagram_core::instance::{self, join_fields, split_fields, MasterTexts, LANGS};
 use diagram_core::orgchart;
+use diagram_core::plan;
 use diagram_core::structure::{self, cff};
 use diagram_core::{
     CellAddr, Dimension, DocKind, Document, EditError, Owner, PageRef, Part, RowKey, SecKey, ShapeRef, SheetRef, StyleRefs, Text,
@@ -1311,6 +1312,16 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
             }
         };
         made.push(shape);
+    }
+    // (JD31) as a drop in the app does (diagram_core::plan, plan_ui.rs): a wall whose free end lies
+    // on another wall is glued there, a door or window lying on a wall goes into it (walls first;
+    // reach 1 mm on paper)
+    {
+        let doc = tx.doc();
+        let mut order: Vec<ShapeRef> = made.iter().copied().filter(|&s| plan::opening_kind(doc, s).is_none()).collect();
+        order.extend(made.iter().copied().filter(|&s| plan::opening_kind(doc, s).is_some()));
+        let reach = diagram_core::dock::reach(doc, owner, 1.0 / 25.4);
+        plan::docked(&mut tx, &mut eng, owner, &order, reach).map_err(|e| fail(file, 0, "Wände, Türen und Fenster", e))?;
     }
     // (JD28) `layout: orgchart`: each organization chart of the page laid out under its root, as
     // Organigramm > Neu layouten does (the roots stay where the file puts them; the reporting

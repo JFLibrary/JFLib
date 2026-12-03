@@ -117,7 +117,9 @@ pub(crate) fn kind(section: Option<&str>, cell: &str) -> Kind {
         return LISTS.iter().find(|(l, _)| l.contains(&cell)).map_or(Kind::Other, |&(_, k)| k);
     };
     match (sec, cell) {
-        (_, "Value") | ("Scratch", "A" | "B" | "C" | "D") => Kind::Any,
+        // (JD31) a text field's format picture from a formula (INDEX(User.P,"0;0.0;0.00")): marked as a
+        // string like a Value cell, else "0.00" comes back from the file as the number 0
+        (_, "Value") | ("Scratch", "A" | "B" | "C" | "D") | ("Field", "Format") => Kind::Any,
         // the lengths of a row carry their unit; which geometry cells do depends on the row's type
         ("Geometry", "X" | "Y" | "A" | "B" | "C" | "D") => Kind::Number,
         ("Geometry", "NoFill" | "NoLine" | "NoShow" | "NoSnap" | "NoQuickDrag") => Kind::Truth,

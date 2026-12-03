@@ -101,7 +101,8 @@ def common(m, angle=False):
         m.fields([{"value": "User.A", "unit": "deg", "type": 2, "format": 'INDEX(User.P,"0;0.0;0.00;0.000")'}])
     else:
         m.fields([{"value": f"{m.measure}/(1 mm)/User.F", "type": 2, "format": 'INDEX(User.P,"0;0.0;0.00;0.000")'},
-                  {"value": 'IF(Prop.ShowUnit," "&Prop.Unit,"")', "type": 0, "format": q("@")}])
+                  # a no-break space before the unit: a value's leading space does not survive reading
+                  {"value": 'IF(Prop.ShowUnit," "&Prop.Unit,"")', "type": 0, "format": q("@")}])
 
 
 def term_at(m, tips):

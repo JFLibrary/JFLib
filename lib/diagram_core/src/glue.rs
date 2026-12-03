@@ -649,6 +649,8 @@ pub fn dependents(doc: &Document, owner: Owner, moved: &[ShapeRef]) -> Vec<Shape
 pub fn detach(tx: &mut Transaction, eng: &mut Engine, owner: Owner, deleted: &[ShapeRef]) -> Result<(), EditError> {
     // (JD21 jumps) the line jumps over their connectors go
     crate::jumps::forget(tx, eng, deleted)?;
+    // (JD31) doors and windows in deleted walls keep their thickness
+    crate::plan::forget(tx, eng, owner, deleted)?;
     let ids = subtree_ids(tx.doc(), owner, deleted);
     let list: Vec<(usize, Connect)> = connects(tx.doc(), owner)
         .iter()

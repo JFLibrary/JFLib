@@ -599,6 +599,10 @@ fn run() -> i32 {
         if h.on("stencils/software") {
             stencil_software::run(&mut h);
         }
+        // (JD31) the plan stencils: walls, doors and windows, furniture, dimensions, title blocks
+        if h.on("stencils/plans") {
+            stencil_plans::run(&mut h);
+        }
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {
             stencil_orgchart::run(&mut h);
