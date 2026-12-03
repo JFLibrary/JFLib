@@ -138,7 +138,7 @@ LANGUAGES = {"de": "German"}
 # the coloured tiles of the start page, the way in for most readers
 TILES = [("docs/GUIDE.md", "b-indigo"), ("docs/API.md", "b-blue"), ("CHANGELOG.md", "b-orange"), ("docs/ROADMAP.md", "b-green")]
 # the website, one folder above the output: the only files that pages and style sheet reach there
-WEBSITE_PAGES = ("index.html", "features.html", "examples.html", "apps.html", "compare.html", "roadmap.html", "legal.html",
+WEBSITE_PAGES = ("index.html", "features.html", "examples.html", "apps.html", "compare.html", "news.html", "legal.html",
                  "privacy.html")
 FONTS = (("Atkinson Hyperlegible Next", "400 700", "atkinson"), ("Bricolage Grotesque", "700 800", "bricolage"),
          ("JetBrains Mono", "400 600", "jetbrains"))
@@ -1259,7 +1259,7 @@ PAGE = """<!doctype html>
       <a href="{root}../examples.html">Examples</a>
       <a href="{root}../apps.html">Apps</a>
       <a href="{root}../compare.html">Compare</a>
-      <a href="{root}../roadmap.html">Roadmap</a>
+      <a href="{root}../news.html">News</a>
       <a href="{root}index.html" aria-current="{current}">Docs</a>
       <a href="{repo}">GitHub</a>
     </nav>
