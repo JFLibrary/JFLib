@@ -556,6 +556,9 @@ fn right_angle(a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8], lines: &[[[f64;
     if tangled(a, b) {
         return routed(route::best_through(ca, cb, boxes, pass, opts).2, true);
     }
+    if let Some(w) = thin(a, b).filter(|_| !both).and_then(|v| l_channel(a, b, v, ob, op, lines)) {
+        return routed(w, true);
+    }
     if let Some(w) = straight_channel(a, b, ob, op, lines).or_else(|| l_channel(a, b, 1, ob, op, lines)).or_else(|| l_channel(a, b, 0, ob, op, lines)) {
         return routed(w, true);
     }
@@ -617,6 +620,45 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
     crate::route_walk::both(style, a, b, &base, &ob, &op, lines, boxes, pass, opts).unwrap_or(base)
 }
 
+// organization chart and flowchart between shapes past each other's corner whose gap along the axis is under
+// the AvenueSize (two stubs; also a little overlap): no room for the Z (p6 in Visio 16: -0.19 .. 0.19 in so,
+// -0.31 and 0.31 in not).  Flowchart: one corner into the middle of B's side; organization chart: over a
+// lane by A, between the two and by B, where B begins far enough past A's middle
+fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64) -> Option<Vec<[f64; 2]>> {
+    let k = style.axis();
+    let j = 1 - k;
+    let s = toward(a, b, k);
+    let (far, near) = (edge(&a.bx, k, s), edge(&b.bx, k, -s));
+    if overlap(&a.bx, &b.bx, j).is_some() || (near - far).abs() >= 2.0 * stub {
+        return None;
+    }
+    let d = unit(k, s);
+    let p = a.side(d, a.mid[j]);
+    if style.kind == Kind::Flowchart {
+        if (b.mid[k] - far) * s < stub {
+            return None;
+        }
+        let mut c = a.mid;
+        c[k] = b.mid[k];
+        return Some(alloc::vec![p, c, b.side(unit(j, -toward(a, b, j)), b.mid[k])]);
+    }
+    if (near - a.mid[k]) * s < 2.0 * stub {
+        return None;
+    }
+    let q = b.side(neg(d), b.mid[j]);
+    crate::route_points::between(style, (p, crate::route_points::dir_of(d), a.bx), (q, crate::route_points::dir_of(neg(d)), b.bx), stub).into_iter().next()
+}
+
+// whether the right-angle router lays an L though the shapes share a little of their height or width: out of
+// the side where it is the height, out of the top or bottom where it is the width -> the axis of A's leg
+fn thin(a: &Shape, b: &Shape) -> Option<usize> {
+    (0..2).find_map(|k| overlap(&a.bx, &b.bx, k).map(|(l, h)| (k, h - l))).filter(|(k, w)| *w < THIN * (a.bx[k + 2] - a.bx[*k] + b.bx[k + 2] - b.bx[*k])).map(|(k, _)| 1 - k)
+}
+
+/// what two shapes must share of the sum of their heights (widths) for a straight line (p6 in Visio 16:
+/// 0.02 .. 0.071 did not, 0.083 and more did)
+pub(crate) const THIN: f64 = 0.075;
+
 // the way between two whole shapes from outline to outline
 #[allow(clippy::too_many_arguments)]
 fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8], lines: &[[[f64; 2]; 2]], ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Routed {
@@ -637,6 +679,9 @@ fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8],
         }
         Kind::OrgChart | Kind::Flowchart => {
             let k = style.axis();
+            if let Some(w) = crowded(style, a, b, stub).filter(|w| !blocked(w, ob, op)) {
+                return routed(w, false);
+            }
             if overlap(&a.bx, &b.bx, k).is_some() {
                 return right_angle(a, b, ob, op, lines, ca, cb, boxes, pass, opts, true);
             }

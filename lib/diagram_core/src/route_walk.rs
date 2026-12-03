@@ -36,7 +36,7 @@ use alloc::vec::Vec;
 
 use crate::route::{self, Opts, Port, PASS_X, PASS_Y};
 use crate::route_points;
-use crate::route_styles::{blocked, edge, free, overlap, pick, rect, routed, toward, unit, Kind, RouteStyle, Routed, Shape};
+use crate::route_styles::{blocked, edge, free, overlap, pick, rect, routed, toward, unit, Kind, RouteStyle, Routed, Shape, THIN};
 
 type P = [f64; 2];
 
@@ -183,7 +183,7 @@ impl Pair<'_> {
                 let (k, o) = if x.is_some() { (0, x) } else { (1, y) };
                 let shared = o.map_or(0.0, |(l, h)| h - l);
                 let sum = a.bx[k + 2] - a.bx[k] + b.bx[k + 2] - b.bx[k];
-                if shared < 0.075 * sum {
+                if shared < THIN * sum {
                     1 - k
                 } else {
                     usize::from(b.mid[0] < a.mid[0] && b.mid[1] > a.mid[1])
@@ -219,7 +219,7 @@ pub(crate) fn both(style: RouteStyle, a: &Shape, b: &Shape, base: &Routed, ob: &
         }
     }
     let share = [0, 1].map(|k| overlap(&a.bx, &b.bx, k).is_some());
-    let (da, db) = if share[0] != share[1] && !matches!(style.kind, Kind::Straight | Kind::CentreToCentre) {
+    let (da, db) = if share[0] != share[1] && (right || base.router || style.kind == Kind::Tree) && style.kind != Kind::Straight {
         // the facing sides
         let k = usize::from(share[0]);
         let s = toward(a, b, k);
