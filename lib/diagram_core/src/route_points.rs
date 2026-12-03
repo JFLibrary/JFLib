@@ -85,21 +85,20 @@ enum Lies {
     Outside,
 }
 
-// the one side of the box the point lies on; a corner belongs to the side going round clockwise
-// (top right: right, bottom right: bottom, bottom left: bottom, top left: left)
+// how far inside of the box a point still counts as on a side of it, of the box's width (height)
+const RIM: f64 = 0.15;
+
+// the one side of the box the point lies on (or just inside of); a corner belongs to the side going
+// round clockwise (top right: right, bottom right: bottom, bottom left: bottom, top left: left)
 fn side_of(p: P, b: &B, t: f64) -> Result<usize, Lies> {
     let gap = [b[2] - p[0], p[0] - b[0], b[3] - p[1], p[1] - b[1]];
     if gap.iter().any(|g| *g < -t) {
         return Err(Lies::Outside);
     }
-    let on = |d: usize| gap[d] <= t;
-    match (on(RIGHT), on(LEFT), on(UP), on(DOWN)) {
-        (_, _, _, true) => Ok(DOWN),
-        (true, _, _, _) => Ok(RIGHT),
-        (_, true, _, _) => Ok(LEFT),
-        (_, _, true, _) => Ok(UP),
-        _ => Err(Lies::Inside),
-    }
+    let size = [b[2] - b[0], b[3] - b[1]];
+    let part = |d: usize| if size[d / 2] > t { gap[d].max(0.0) / size[d / 2] } else { 0.5 };
+    let near = [DOWN, RIGHT, LEFT, UP].into_iter().fold(DOWN, |m, d| if part(d) < part(m) - 1e-6 { d } else { m });
+    if part(near) <= RIM { Ok(near) } else { Err(Lies::Inside) }
 }
 
 /// the direction a way leaves a connection point in: its own (outward), else the side of the box of
