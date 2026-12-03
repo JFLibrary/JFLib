@@ -96,13 +96,36 @@ def app_id(name):
     return f"org.jflib.{name}"
 
 
-def ios_location(name):
-    """the app may ask for the location: its PERMISSIONS name `location`, or it has none (the library's
-    demos and tests show everything)"""
+def permission_keys(name):
+    """the keys of the app's PERMISSIONS lines ("ask KEY .." counts as KEY); None: it has none"""
     f = ROOT / "apps" / name / "PERMISSIONS"
     if not f.exists():
-        return (ROOT / "apps" / name).is_dir()
-    return any(ln.split("#")[0].split()[:1] == ["location"] for ln in f.read_text(encoding="utf-8").splitlines())
+        return None
+    keys = set()
+    for ln in f.read_text(encoding="utf-8").splitlines():
+        w = ln.split("#")[0].split('"')[0].split()
+        if w[:1] == ["ask"]:
+            w = w[1:]
+        if w:
+            keys.add(w[0])
+    return keys
+
+
+def ios_location(name):
+    """the app may ask for the location: its PERMISSIONS name `location` (or ask for it), or it has
+    none (the library's demos and tests show everything)"""
+    keys = permission_keys(name)
+    return (ROOT / "apps" / name).is_dir() if keys is None else "location" in keys
+
+
+def local_network(name):
+    """the app may use mDNS (the local network): its PERMISSIONS name `net.mdns` (or ask for it), or
+    it has none"""
+    keys = permission_keys(name)
+    return (ROOT / "apps" / name).is_dir() if keys is None else "net.mdns" in keys
+
+
+LOCAL_NETWORK_TEXT = "Die App findet Geräte und Dienste im lokalen Netz und bietet ihre eigenen dort an."
 
 
 def languages(name):
@@ -157,6 +180,8 @@ def bundle(exe, sim=False):
     }
     if ios_location(exe.name):          # without the text iOS never asks (plat::sensors::location_watch)
         plist["NSLocationWhenInUseUsageDescription"] = "Die App zeigt den Standort, solange er in ihr eingeschaltet ist."
+    if local_network(exe.name):         # the text of iOS's local network question (net.mdns)
+        plist["NSLocalNetworkUsageDescription"] = LOCAL_NETWORK_TEXT
     (app / "Info.plist").write_bytes(plistlib.dumps(plist, fmt=plistlib.FMT_XML))
     if sim:
         run(["codesign", "-f", "-s", "-", "--timestamp=none", app])
@@ -203,6 +228,10 @@ def mac_entitlements(perms):
         if key == "net.connect":
             e["com.apple.security.network.client"] = True
         elif key == "net.listen":
+            e["com.apple.security.network.server"] = True
+        elif key == "net.mdns":
+            # queries go out, answers and announcements come in on port 5353
+            e["com.apple.security.network.client"] = True
             e["com.apple.security.network.server"] = True
         elif key == "fs.user":
             e["com.apple.security.files.user-selected.read-write"] = True
@@ -292,6 +321,8 @@ def mac_bundle(exe, app=None):
     shutil.copy2(exe, contents / "MacOS" / name)
     (contents / "MacOS" / name).chmod(0o755)    # whatever copy it came from: macOS starts no program without it
     plist = mac_plist(name, app)
+    if local_network(app):                 # macOS 15's local network question (net.mdns)
+        plist["NSLocalNetworkUsageDescription"] = LOCAL_NETWORK_TEXT
     icns = mac_icns(app)
     if icns:
         (contents / "Resources").mkdir()

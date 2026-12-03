@@ -8,7 +8,8 @@
 //           cube, a mirrored one, a texture's alpha, over the clear colour, behind the wall), the sorted list read back,
 //           with and without the occlusion test, the depth buffer as without them, no shadows, a switch to opaque and back;
 //           600 instances (the sort over two tiles) against the ray caster, 3000 (four tiles and the steps between them)
-//           sorted; detail levels of blended balls
+//           sorted; detail levels of blended balls; (third review) the blocks the draw is cut into (blocks.wgsl), each
+//           against the CPU, for 0 to 70 000 instances of meshes from 6 to 298 374 indices, and their image
 //   remove  meshes, materials and textures removed: ids invalid after, places and ranges used again, what is refused (a
 //           scene's instances, a dropped scene, detail levels, a material's texture), a removal between prepare and record,
 //           a slot's generations spent; churn against the same contents in a fresh renderer; a random sequence of 400 steps
@@ -149,6 +150,7 @@ pub fn blend(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         let _ = blend_on(t, dev, level);
         let _ = blend_many_on(t, dev, level);
+        let _ = blend_blocks_on(t, dev, level);
         let _ = blend_lods_on(t, dev, level);
         let _ = gltf_on(t, dev, level);
     });
@@ -206,7 +208,7 @@ fn gltf_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     Some(())
 }
 
-/// the blended instances' list after a frame: (vertices per instance, instances, the entries)
+/// the blended instances' list after a frame: (vertices per block, instances, the entries)
 fn read_blend(t: &mut T, dev: &Device, s: &Scene) -> Option<(u32, u32, Vec<[u32; 4]>)> {
     let b = s.blend_buffer();
     let mut w = vec![0u32; b.size() as usize / 4];
@@ -262,8 +264,8 @@ fn blend_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let want: Vec<u32> = all.iter().copied().filter(|&s| s != hidden).collect();
     let (k, n, items) = read_blend(t, dev, &b.s)?;
     let got: Vec<u32> = items.iter().map(|e| e[1]).collect();
-    t.ok(k == 36 && got == want && sorted(&items) && doubt == 0 && all.contains(&hidden),
-         &format!("{level}: the blended list with the occlusion test: {n} instances, {k} vertices each (the cube's 36), back to front {got:?}, expected {want:?} \
+    t.ok(k > 0 && k % 3 == 0 && k <= 36 && got == want && sorted(&items) && doubt == 0 && all.contains(&hidden),
+         &format!("{level}: the blended list with the occlusion test: {n} instances, blocks of {k} vertices (the cube has 36), back to front {got:?}, expected {want:?} \
                    (the plate behind the wall left out)"));
     let flags: Vec<u32> = items.iter().map(|e| e[3]).collect();
     let mirrored_double = items.iter().any(|e| e[3] & 4 != 0) && items.iter().any(|e| e[3] & 2 != 0);
@@ -373,6 +375,163 @@ fn blend_many_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     Some(())
 }
 
+/// a flat grid of side x side vertices
+fn grid(side: u32) -> Geo {
+    let mut g = Geo { pos: Vec::new(), nrm: Vec::new(), uv: Vec::new(), idx: Vec::new() };
+    for y in 0..side {
+        for x in 0..side {
+            let (u, v) = (x as f32 / (side - 1) as f32, y as f32 / (side - 1) as f32);
+            g.pos.push([u - 0.5, v - 0.5, 0.0]);
+            g.nrm.push([0.0, 0.0, 1.0]);
+            g.uv.push([u, v]);
+        }
+    }
+    for y in 0..side - 1 {
+        for x in 0..side - 1 {
+            let (a, b, c, d) = (y * side + x, y * side + x + 1, (y + 1) * side + x, (y + 1) * side + x + 1);
+            g.idx.extend_from_slice(&[a, b, d, a, d, c]);
+        }
+    }
+    g
+}
+
+/// (third review) the blocks after a frame against the CPU: each instance of the sorted list one after the other, cut into
+/// parts of k indices; (what, vertices per block, blocks, vertices if every instance took the largest mesh's, the indices of
+/// the instances in view)
+fn check_blocks(t: &mut T, dev: &Device, r: &Renderer, s: &Scene, what: &str) -> Option<(u32, u32, u64, u64)> {
+    let (_, n, items) = read_blend(t, dev, s)?;
+    let Some([args, blocks]) = s.blend_blocks() else {
+        t.ok(false, &format!("{what}: blocks"));
+        return None;
+    };
+    let mut a = vec![0u32; 8];
+    t.res(dev.queue().read_buffer(args, 0, &mut a), "read the arguments")?;
+    let mut w = vec![0u32; blocks.size() as usize / 4];
+    t.res(dev.queue().read_buffer(blocks, 0, &mut w), "read the blocks")?;
+    let (k, got) = (a[4], a[5]);
+    let lists = s.lists();
+    let info: Vec<Option<render3d::MeshInfo>> = lists.iter().map(|l| r.mesh_info(l.mesh)).collect();
+    let (mut want, mut largest, mut indices) = (Vec::new(), 0u64, 0u64);
+    for l in lists.iter().zip(&info).filter(|x| x.0.class == AlphaClass::Blend && x.0.count > 0) {
+        largest = largest.max(l.1.map_or(0, |m| m.indices as u64));
+    }
+    if k == 0 || k % 3 != 0 {
+        t.ok(false, &format!("{what}: {k} vertices per block"));
+        return None;
+    }
+    for e in &items {
+        let Some(m) = lists.iter().position(|l| l.record == e[2]).and_then(|i| info[i]) else {
+            t.ok(false, &format!("{what}: an entry's draw record {} is no list's", e[2]));
+            return None;
+        };
+        indices += m.indices as u64;
+        let mut at = 0;
+        while at < m.indices {
+            let part = k.min(m.indices - at);
+            want.push([e[1], m.first_index + at, m.base_vertex, part | e[3] << 29]);
+            at += part;
+        }
+    }
+    let wrong = want.iter().enumerate().filter(|(i, b)| w.get(i * 4..i * 4 + 4) != Some(&b[..])).count();
+    let groups = (want.len() as u32).div_ceil(256);
+    t.ok(got as usize == want.len() && wrong == 0 && a[0] == groups && a[1..3] == [1, 1] && a[6..8] == [0, 0],
+         &format!("{what}: {n} instances in {got} blocks of {k} vertices (CPU {}), {wrong} wrong, {} groups", want.len(), a[0]));
+    Some((k, got, largest * n as u64, indices))
+}
+
+/// (third review) blocks: a block is an instance of the blended draw, of a number of vertices that fits the scene's meshes; with
+/// one large mesh among many small ones each small one ran through the large one's vertices
+fn blend_blocks_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    let (w, h) = (GALLERY_W, GALLERY_H);
+    let aspect = w as f64 / h as f64;
+    let glass = |r: &mut Rng, double: bool| {
+        let mut m = MaterialDesc::new(Material { base_color: [r.range(0.1, 1.0) as f32, r.range(0.1, 1.0) as f32, r.range(0.1, 1.0) as f32, r.range(0.25, 0.75) as f32],
+                                                 roughness: 0.6, ..Material::color(1.0, 1.0, 1.0) });
+        m.blend = true;
+        m.double_sided = double;
+        m
+    };
+    // the image: plates, cubes, balls of both index widths (mirrored, double-sided: their far sides in the order of their
+    // indices, across the blocks) and a grid of 4 802 triangles, against the ray caster
+    let mut rng = Rng(8151);
+    let q = |r: &mut Rng, a: f64, b: f64| (r.range(a, b) * 1024.0) as i64 as f64 / 1024.0;
+    let mut items = vec![(Spec { mesh: 0, material: 0, pos: [0.0, 0.0, -12.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [14.0, 8.0, 1.0] }, MaterialDesc::new(Material::color(0.6, 0.6, 0.65)))];
+    for i in 0..60u32 {
+        let mesh = [0u32, 0, 1, 2, 3][(i % 5) as usize];
+        let s = rng.range(0.3, 0.9) as f32;
+        let sx = if i % 4 == 1 { -s } else { s };
+        let axis = cpu::norm([rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), rng.range(-1.0, 1.0) + 0.01]);
+        let m = glass(&mut rng, i % 3 == 0);
+        items.push((Spec { mesh, material: 0, pos: [q(&mut rng, -7.0, 7.0), q(&mut rng, -4.0, 4.0), q(&mut rng, -9.0, 3.0)], rot: quat(axis, rng.range(0.0, 6.0)), scale: [sx, s, s] }, m));
+    }
+    items.push((Spec { mesh: 4, material: 0, pos: [0.5, 0.0, -10.5], rot: [0.0, 0.0, 0.0, 1.0], scale: [16.0, 9.0, 1.0] }, glass(&mut rng, false)));
+    let cam = Camera::look_at([0.0, 0.0, 14.0], [0.0, 0.0, 0.0], [0.0, 1.0, 0.0], 1.0, aspect, 0.1, f64::INFINITY);
+    let d: Described = (vec![plate(), cube(), ball(10, 14), beyond_16_bits(ball(7, 9)), grid(50)], Vec::new(), items);
+    let mut b = build_desc(t, dev, &Sun::DEFAULT, &d, &cam)?;
+    let mut off = t.res(Off::new(dev, w, h, Format::Rgba8Unorm), "target")?;
+    let img = shot(t, dev, &mut off, &mut b.r, &mut b.s, "blended meshes of five sizes")?;
+    let c = cpu::compare_tol(&b.rs, &ref_camera(&cam), w, h, CLEAR8, &img, None, 3);
+    t.ok(c.fine(), &format!("{level}: 61 blended instances of meshes of 6 to 14 406 indices against the ray caster (within 3): {}", c.text()));
+    let (k, got, before, indices) = check_blocks(t, dev, &b.r, &b.s, &format!("{level}: their blocks"))?;
+    let run = k as u64 * got as u64;
+    t.ok(run <= indices * 2 && run * 10 < before, &format!("{level}: the draw runs through {run} vertices for {indices} indices (with the largest mesh's for each: {before})"));
+    b.s.set_occlusion(false);
+    let flat = shot(t, dev, &mut off, &mut b.r, &mut b.s, "without the occlusion test")?;
+    let (n, m) = diff(&img, &flat);
+    check_blocks(t, dev, &b.r, &b.s, &format!("{level}: their blocks without the occlusion test"))?;
+    t.ok(n == 0, &format!("{level}: without the occlusion test: {n} pixels differ (largest {m})"));
+    // many: in view 1, 256, 257, 3000 and 70 000 (the sums of three levels), and none
+    let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new")?;
+    for g in [plate(), cube(), beyond_16_bits(ball(4, 6)), grid(224)] {
+        t.res(r.add_mesh(&g.data()), "add_mesh")?;
+    }
+    let mat = t.res(r.add_material_desc(&glass(&mut rng, false)), "add_material_desc")?;
+    for n in [1u32, 256, 257, 3000, 70_000] {
+        let mut s = t.res(Scene::new(&r), "Scene::new")?;
+        s.set_occlusion(false);
+        for i in 0..n {
+            // (one ball in 50; the grid once, as the last but one of 3000)
+            let mesh = if n == 3000 && i == n - 2 { 3 } else if i % 50 == 49 { 2 } else { i % 2 };
+            let p = [q(&mut rng, -8.0, 8.0), q(&mut rng, -4.0, 4.0), q(&mut rng, -9.0, 3.0)];
+            t.res(s.add(Instance { mesh: MeshId(mesh), material: mat, transform: Transform { pos: p, rot: [0.0, 0.0, 0.0, 1.0], scale: [0.02; 3] } }), "add")?;
+        }
+        s.set_camera(&cam);
+        shot(t, dev, &mut off, &mut r, &mut s, "many blended")?;
+        check_blocks(t, dev, &r, &s, &format!("{level}: {n} in view"))?;
+        if n == 3000 {
+            s.set_camera(&Camera::look_at([0.0, 0.0, 14.0], [0.0, 0.0, 40.0], [0.0, 1.0, 0.0], 1.0, aspect, 0.1, f64::INFINITY));
+            let img = shot(t, dev, &mut off, &mut r, &mut s, "none in view")?;
+            check_blocks(t, dev, &r, &s, &format!("{level}: none of 3000 in view"))?;
+            t.ok(img.chunks_exact(4).all(|p| p == &img[..4]), &format!("{level}: none in view: nothing drawn"));
+        }
+    }
+    // one size: a block per instance, as many vertices as it has indices (cubes: 36)
+    let mut s = t.res(Scene::new(&r), "Scene::new")?;
+    for i in 0..700u32 {
+        let p = [q(&mut rng, -8.0, 8.0), q(&mut rng, -4.0, 4.0), q(&mut rng, -9.0, 3.0) + (i / 700) as f64];
+        t.res(s.add(Instance { mesh: MeshId(1), material: mat, transform: Transform { pos: p, rot: [0.0, 0.0, 0.0, 1.0], scale: [0.05; 3] } }), "add")?;
+    }
+    s.set_camera(&cam);
+    shot(t, dev, &mut off, &mut r, &mut s, "one size")?;
+    let (k, got, ..) = check_blocks(t, dev, &r, &s, &format!("{level}: 700 cubes"))?;
+    t.ok(k == 36 && got == 700, &format!("{level}: 700 cubes: a block of 36 vertices each ({got} of {k})"));
+    // 2000 grids of 298 374 indices (outside the view: not drawn): more blocks than there is room for at the cheapest size, so
+    // larger ones
+    let mut s = t.res(Scene::new(&r), "Scene::new")?;
+    for _ in 0..2000 {
+        t.res(s.add(Instance { mesh: MeshId(3), material: mat, transform: Transform { pos: [0.0, 0.0, 60.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] } }), "add")?;
+    }
+    t.res(s.add(Instance { mesh: MeshId(0), material: mat, transform: Transform { pos: [0.0, 0.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] } }), "add")?;
+    s.set_camera(&cam);
+    shot(t, dev, &mut off, &mut r, &mut s, "2000 grids behind the camera")?;
+    let (k, got, ..) = check_blocks(t, dev, &r, &s, &format!("{level}: a plate, 2000 grids behind the camera"))?;
+    let room = s.blend_blocks().map_or(0, |b| b[1].size() / 16);
+    let need = 2000 * 298_374u64.div_ceil(k as u64) + 1;
+    // (and the plate does not run through a grid's vertices)
+    t.ok(got == 1 && need <= room && room <= 1 << 20 && k < 1000, &format!("{level}: {k} vertices per block: {need} blocks for all of them, room for {room}"));
+    Some(())
+}
+
 /// blended balls with detail levels: each entry's draw record is the list of the mesh the CPU picks (and nothing of
 /// those it leaves out)
 fn blend_lods_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
@@ -428,6 +587,7 @@ fn blend_lods_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     }
     t.ok(wrong == 0 && seen.iter().all(|&n| n > 0) && sorted(&items),
          &format!("{level}: 1500 blended balls with detail levels: the pick (mesh, side) per entry against the CPU: {right} right, {wrong} wrong; per mesh {seen:?}"));
+    check_blocks(t, dev, &r, &s, &format!("{level}: their blocks"))?;
     Some(())
 }
 

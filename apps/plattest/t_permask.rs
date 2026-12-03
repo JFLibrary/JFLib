@@ -77,6 +77,7 @@ fn installed(t: &mut T) {
          ask fs.read {base}/both/**\nfs.read {base}/both/**   # the plain line wins\n\
          ask url mailto \"Mails schreiben\"\nask print\nask audio.output \"Klänge\"\n\
          ask net.connect *.ask.test:443\n\
+         ask net.mdns query \"Geräte finden\"\nask net.mdns announce \"Geräte anbieten\"\n\
          agent.confirm doc.* ui.type\nagent.deny *.wipe\n"
     );
     let key = match policy::install(&manifest) {
@@ -99,7 +100,7 @@ fn installed(t: &mut T) {
     t.check(plat::read_file(&p("both/x.txt")).is_some(), "permask: a plain line wins over an ask line");
     t.check(plat::write_file(&p("plain/y.txt"), b"y"), "permask: plain lines are not asked");
     let d = policy::decisions();
-    t.check(d.len() == 7 && d.iter().all(|x| x.answer.is_none()), "permask: decisions() lists every ask line");
+    t.check(d.len() == 9 && d.iter().all(|x| x.answer.is_none()), "permask: decisions() lists every ask line");
     t.check(d.iter().any(|x| x.rule == "url mailto" && x.kind == "url" && x.reason == "Mails schreiben"), "permask: ... with its kind and reason");
 
     // fixed answers (jfgui_PERM_ANSWER, the scripts' perm answer)
@@ -113,6 +114,15 @@ fn installed(t: &mut T) {
     t.check(!policy::url_allowed("mailto:c@d.example"), "permask: deny holds until the end");
     t.check(policy::forget("url mailto") && answer_of("url mailto").is_none(), "permask: forget");
     t.check(!policy::forget("url mailto"), "permask: forget without a decision");
+
+    // net.mdns: announce grants query, also when the query line comes first and was refused
+    key.set_answer(Some(Answer::Deny));
+    t.check(!policy::net_mdns_allowed(policy::MDNS_QUERY), "permask: net.mdns query refused");
+    key.set_answer(Some(Answer::Once));
+    t.check(policy::net_mdns_allowed(policy::MDNS_ANNOUNCE), "permask: net.mdns announce allowed");
+    key.set_answer(None);
+    t.check(policy::net_mdns_allowed(policy::MDNS_QUERY), "permask: ... which allows queries, the query line refused or not");
+    t.check(policy::forget("net.mdns query") && policy::forget("net.mdns announce"), "permask: net.mdns answers forgotten");
 
     // the asking thread: refused while the question is open, then the answer decides
     key.ask_here(true);

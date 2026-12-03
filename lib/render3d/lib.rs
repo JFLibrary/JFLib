@@ -90,19 +90,24 @@ pub(crate) const LIGHTS_AT: u64 = 256;
 /// (G5c) where the cascades' views lie in it, and how far apart
 pub(crate) const CASCADE_AT: u64 = 736;
 pub(crate) const CASCADE_STRIDE: u64 = 256;
-/// (G7f) where the blended instances' draw lies in it (VkDrawIndirectCommand: vertices per instance, instances 0, 0, 0)
+/// (G7f) where the blended instances' list's head lies in it (a block's vertices, instances 0, 0, 0), behind it their
+/// blocks' arguments (blocks.wgsl Args: the dispatch 0, 1, 1, then the draw: a block's vertices, blocks 0, 0, 0)
 pub(crate) const BLEND_AT: u64 = CASCADE_AT + CASCADE_STRIDE * CASCADES_MAX as u64;
 /// (G7f) where the viewmodel's view lies in it, the particles' frame (particles.wgsl Frame) and their list's head, the
 /// outline's uniform block (post.wgsl Outline); the stage's size
-pub(crate) const VM_AT: u64 = BLEND_AT + 32;
+pub(crate) const VM_AT: u64 = BLEND_AT + BLEND_HEAD + BLEND_ARGS;
 pub(crate) const PFRAME_AT: u64 = VM_AT + 256;
 pub(crate) const PFRAME_BYTES: u64 = 80;
 pub(crate) const PHEAD_AT: u64 = PFRAME_AT + PFRAME_BYTES;
 pub(crate) const POST_AT: u64 = PHEAD_AT + 16;
 pub(crate) const STAGE_BYTES: u64 = POST_AT + post::OUTLINE_BYTES;
-/// (G7f) the blended instances' list: that draw, then 16 bytes per instance (key, slot, draw record, flags)
+/// (G7f) the blended instances' list: that head, then 16 bytes per instance (key, slot, draw record, flags)
 pub(crate) const BLEND_HEAD: u64 = 16;
 pub(crate) const BLEND_ITEM: u64 = 16;
+/// (third review) their blocks' arguments (the dispatch and the draw), a block's bytes, the tile of blocks.wgsl's sums
+pub(crate) const BLEND_ARGS: u64 = 32;
+pub(crate) const BLOCK_BYTES: u64 = 16;
+pub(crate) const BLOCK_TILE: u32 = 256;
 /// (G7f) a tile of sort.wgsl's local sort: the list holds a multiple of it, a power of two
 pub(crate) const SORT_TILE: u32 = 512;
 /// timestamps per frame: start, uploads, the camera's culling (phase 1), 4 cascades' culling, 4 depth passes, the
@@ -131,6 +136,8 @@ pub const DRAW_WGSL: &str = include_str!("draw.wgsl");
 pub const HIZ_WGSL: &str = include_str!("hiz.wgsl");
 /// (G7f) the blended instances sorted back to front
 pub const SORT_WGSL: &str = include_str!("sort.wgsl");
+/// (third review) the sorted blended instances cut into blocks of one number of vertices
+pub const BLOCKS_WGSL: &str = include_str!("blocks.wgsl");
 /// (G7f) outlines and FXAA; the particles
 pub const POST_WGSL: &str = include_str!("post.wgsl");
 pub const PARTICLES_WGSL: &str = include_str!("particles.wgsl");
@@ -152,6 +159,19 @@ pub const FS_PARTICLE_SPV: &[u32] = spv::FS_PARTICLE;
 pub const SORT_LOCAL_SPV: &[u32] = spv::SORT_LOCAL;
 #[cfg(not(target_arch = "wasm32"))]
 pub const SORT_GLOBAL_SPV: &[u32] = spv::SORT_GLOBAL;
+/// (third review) the entry points of blocks.wgsl
+#[cfg(not(target_arch = "wasm32"))]
+pub const BLOCKS_COUNT_SPV: &[u32] = spv::BLOCKS_COUNT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const BLOCKS_UP_SPV: &[u32] = spv::BLOCKS_UP;
+#[cfg(not(target_arch = "wasm32"))]
+pub const BLOCKS_TOP_SPV: &[u32] = spv::BLOCKS_TOP;
+#[cfg(not(target_arch = "wasm32"))]
+pub const BLOCKS_DOWN_SPV: &[u32] = spv::BLOCKS_DOWN;
+#[cfg(not(target_arch = "wasm32"))]
+pub const BLOCKS_ONE_SPV: &[u32] = spv::BLOCKS_ONE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const BLOCKS_EXPAND_SPV: &[u32] = spv::BLOCKS_EXPAND;
 /// (G7f) the blended instances' vertex and fragment shaders
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_BLEND_SPV: &[u32] = spv::VS_BLEND;
@@ -493,6 +513,9 @@ pub struct Renderer {
     /// level Voll: one multi-draw for all lists; else one indirect draw per list
     pub(crate) multi: bool,
     pub(crate) max_instances: u32,
+    /// (third review) the most blocks of blended instances when more than one per instance (16 MiB, or what a binding and a
+    /// dispatch reach)
+    pub(crate) max_blocks: u64,
     cull: ComputePipeline,
     /// (G7f) the camera's without the occlusion test when there are blended instances (it collects them)
     cull_blend: ComputePipeline,
@@ -522,6 +545,11 @@ pub struct Renderer {
     sort_local: ComputePipeline,
     sort_global: ComputePipeline,
     pub(crate) sort_layout: BindGroupLayout,
+    /// (third review) their blocks (blocks.wgsl: count, up, top, down, one; expand) and the layouts of their groups
+    blocks: [ComputePipeline; 5],
+    blocks_expand: ComputePipeline,
+    pub(crate) blocks_layout: BindGroupLayout,
+    pub(crate) expand_layout: BindGroupLayout,
     /// the shader modules, for the pipelines made later
     md: Modules,
     /// (G5c) the shadow passes: depth only (opaque casters; MASK casters without set_shadow_mask, full shadows), or with
@@ -605,6 +633,8 @@ struct Modules {
     fs_blend: ShaderModule,
     sort_local: ShaderModule,
     sort_global: ShaderModule,
+    /// blocks.wgsl: count, up, top, down, one, expand
+    blocks: [ShaderModule; 6],
     cull_vm: ShaderModule,
     post: post::PostModules,
 }
@@ -617,7 +647,7 @@ fn modules(dev: &Device) -> Result<Modules> {
     Ok(Modules { cull: m(CULL_SPV)?, cull_blend: m(CULL_BLEND_SPV)?, cull_early: m(CULL_EARLY_SPV)?, cull_late: m(CULL_LATE_SPV)?, hiz_depth: m(HIZ_DEPTH_SPV)?, hiz_down: m(HIZ_DOWN_SPV)?,
                  scatter: m(SCATTER_SPV)?, vs: m(VS_SPV)?, fs: m(FS_SPV)?, fs_mask: m(FS_MASK_SPV)?, vs_depth: m(VS_DEPTH_SPV)?, vs_shadow: m(VS_SHADOW_SPV)?,
                  fs_shadow: m(FS_SHADOW_SPV)?, vs_blend: m(VS_BLEND_SPV)?, fs_blend: m(FS_BLEND_SPV)?, sort_local: m(SORT_LOCAL_SPV)?, sort_global: m(SORT_GLOBAL_SPV)?,
-                 cull_vm: m(CULL_VM_SPV)?, post })
+                 blocks: [m(BLOCKS_COUNT_SPV)?, m(BLOCKS_UP_SPV)?, m(BLOCKS_TOP_SPV)?, m(BLOCKS_DOWN_SPV)?, m(BLOCKS_ONE_SPV)?, m(BLOCKS_EXPAND_SPV)?], cull_vm: m(CULL_VM_SPV)?, post })
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -626,12 +656,13 @@ fn modules(dev: &Device) -> Result<Modules> {
     let c = ShaderModule::from_wgsl(dev, CULL_WGSL)?;
     let h = ShaderModule::from_wgsl(dev, HIZ_WGSL)?;
     let s = ShaderModule::from_wgsl(dev, SORT_WGSL)?;
+    let b = ShaderModule::from_wgsl(dev, BLOCKS_WGSL)?;
     let p = ShaderModule::from_wgsl(dev, POST_WGSL)?;
     let q = ShaderModule::from_wgsl(dev, PARTICLES_WGSL)?;
     let post = post::PostModules { vs_full: p.clone(), fs_outline: p.clone(), fs_fxaa: p, cs_particles: q.clone(), vs_particle: q.clone(), fs_particle: q };
     Ok(Modules { cull: c.clone(), cull_blend: c.clone(), cull_early: c.clone(), cull_late: c.clone(), cull_vm: c, hiz_depth: h.clone(), hiz_down: h, scatter: ShaderModule::from_wgsl(dev, SCATTER_WGSL)?,
                  vs: d.clone(), fs: d.clone(), fs_mask: d.clone(), vs_depth: d.clone(), vs_shadow: d.clone(), fs_shadow: d.clone(), vs_blend: d.clone(), fs_blend: d,
-                 sort_local: s.clone(), sort_global: s, post })
+                 sort_local: s.clone(), sort_global: s, blocks: [b.clone(), b.clone(), b.clone(), b.clone(), b.clone(), b], post })
 }
 
 /// (G7f) the main pass's pipelines of one side for a listed class: back faces culled, or (double) none, the shading
@@ -699,8 +730,8 @@ impl Renderer {
             // (G5c) the point and spot lights
             b(6, BindingKind::StorageBufferRead, Stages::FRAGMENT),
         ])?;
-        // (G7f) the blended instances' draw: the same without the visible list, with the sorted list, the lists' draw
-        // records and both index pools (its vertex shader pulls the indices itself)
+        // (G7f) the blended instances' draw: the same without the visible list, with their blocks and both index pools (its
+        // vertex shader pulls the indices itself)
         let blend_layout = dev.create_bind_group_layout(&[
             b(0, BindingKind::UniformBuffer, vf | Stages::FRAGMENT),
             b(1, BindingKind::StorageBufferRead, vf),
@@ -709,11 +740,16 @@ impl Renderer {
             b(5, BindingKind::StorageBufferRead, vf),
             b(6, BindingKind::StorageBufferRead, Stages::FRAGMENT),
             b(7, BindingKind::StorageBufferRead, vf),
-            b(8, BindingKind::StorageBufferRead, vf),
             b(9, BindingKind::StorageBufferRead, vf),
             b(10, BindingKind::StorageBufferRead, vf),
         ])?;
         let sort_layout = dev.create_bind_group_layout(&[b(0, BindingKind::StorageBuffer, cs)])?;
+        // (third review) their blocks: the sorted list, the lists' draw records, the sums, the arguments; `expand` (its
+        // dispatch reads the arguments: not bound) the blocks and the finished sums
+        let blocks_layout = dev.create_bind_group_layout(&[b(0, BindingKind::StorageBufferRead, cs), b(1, BindingKind::StorageBufferRead, cs),
+                                                           b(2, BindingKind::StorageBuffer, cs), b(3, BindingKind::StorageBuffer, cs)])?;
+        let expand_layout = dev.create_bind_group_layout(&[b(0, BindingKind::StorageBufferRead, cs), b(1, BindingKind::StorageBufferRead, cs),
+                                                           b(4, BindingKind::StorageBuffer, cs), b(5, BindingKind::StorageBufferRead, cs)])?;
         let hiz_maker = hiz::Maker::new(dev, &md.hiz_depth, &md.hiz_down)?;
         let cull_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&cull_layout], push_constants: 20 })?;
         let late_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&cull_layout, &hiz_maker.read], push_constants: 20 })?;
@@ -738,6 +774,11 @@ impl Renderer {
         let sort_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&sort_layout], push_constants: 12 })?;
         let sort_local = dev.create_compute_pipeline(&ComputePipelineDesc { layout: &sort_pl, shader: ShaderStage::new(&md.sort_local, "sort_local") })?;
         let sort_global = dev.create_compute_pipeline(&ComputePipelineDesc { layout: &sort_pl, shader: ShaderStage::new(&md.sort_global, "sort_global") })?;
+        let blocks_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&blocks_layout], push_constants: 20 })?;
+        let expand_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&expand_layout], push_constants: 20 })?;
+        let blocks = |k: usize, entry| dev.create_compute_pipeline(&ComputePipelineDesc { layout: &blocks_pl, shader: ShaderStage::new(&md.blocks[k], entry) });
+        let blocks = [blocks(0, "count")?, blocks(1, "up")?, blocks(2, "top")?, blocks(3, "down")?, blocks(4, "one")?];
+        let blocks_expand = dev.create_compute_pipeline(&ComputePipelineDesc { layout: &expand_pl, shader: ShaderStage::new(&md.blocks[5], "expand") })?;
         // both sides of every triangle cast (glTF's single-sided plates too)
         let depth_only = |vertex: ShaderStage, fragment: Option<ShaderStage>| dev.create_render_pipeline(&RenderPipelineDesc {
             layout: &shadow_pl,
@@ -758,6 +799,7 @@ impl Renderer {
         let by_binding = (l.max_storage_binding / INSTANCE_WORDS as u32 / 4) as u64;
         let by_dispatch = l.max_compute_workgroups[0] as u64 * WG_CULL as u64;
         let max_instances = by_binding.min(by_dispatch).min(u32::MAX as u64) as u32;
+        let max_blocks = (l.max_storage_binding as u64 / BLOCK_BYTES).min(l.max_compute_workgroups[0] as u64 * BLOCK_TILE as u64).min(1 << 20);
         let vertex = BufferUsage::STORAGE;
         // (G7f) the indices are read as storage too (vs_blend)
         let index = BufferUsage::INDEX | BufferUsage::STORAGE;
@@ -795,6 +837,7 @@ impl Renderer {
             desc: *desc,
             multi,
             max_instances,
+            max_blocks,
             cull,
             cull_blend,
             cull_early,
@@ -814,6 +857,10 @@ impl Renderer {
             sort_local,
             sort_global,
             sort_layout,
+            blocks,
+            blocks_expand,
+            blocks_layout,
+            expand_layout,
             md,
             shadow_depth,
             shadow_mask,
@@ -1472,9 +1519,10 @@ impl Renderer {
                 e.copy_buffer(up, 0, &self.material_buf, *at, *size);
             }
         }
-        // (G7f) the blended instances' draw: vertices per instance, no instances yet
-        if s.blend_on {
+        // (G7f) the blended instances' list: no instances yet; their blocks' arguments: none yet
+        if let (true, Some(b)) = (s.blend_on, &s.blocks) {
             e.copy_buffer(&f.stage, BLEND_AT, &s.blend.buf, 0, BLEND_HEAD);
+            e.copy_buffer(&f.stage, BLEND_AT + BLEND_HEAD, &b.args, 0, BLEND_ARGS);
         }
         // (G7f) the viewmodel's view; the outline's uniform block; the particles: a new ring cleared, those born for this frame
         // into it, the frame, the list's head (6 vertices per particle, none counted yet)
@@ -1860,24 +1908,64 @@ impl Renderer {
         e.draw_indirect(&p.list.buf, 0);
     }
 
-    /// (G7f) the blended instances into the running pass: one draw of the sorted list for all of them (sorted back to
-    /// front, each instance with the vertices of the largest blended mesh, vs_blend leaves out what its mesh does not
-    /// have), blended over what is there, the depth tested and not written
+    /// (G7f) the blended instances into the running pass: one draw of their blocks for all of them (the instances sorted
+    /// back to front, each one's blocks in the order of its mesh's indices), blended over what is there, the depth tested
+    /// and not written
     fn draw_blend<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
-        let (true, Some(pipe), Some(group)) = (s.blend_on, &self.blend, &s.blend.render) else { return };
+        let (true, Some(pipe), Some(group), Some(b)) = (s.blend_on, &self.blend, &s.blend.render, &s.blocks) else { return };
         e.set_render_pipeline(pipe);
         e.set_bind_group(0, group);
         e.set_bind_group(1, &self.textures.group);
         e.set_bind_group(2, &self.shadow.group);
-        e.draw_indirect(&s.blend.buf, 0);
+        e.draw_indirect(&b.args, 16);
     }
 
-    /// (G7f) the blended instances back to front (sort.wgsl): the tiles of SORT_TILE sorted in workgroup memory, then the
-    /// stages of a bitonic sort over the whole list (a power of two of them), the distances of SORT_TILE and more in
-    /// steps over the list, the shorter ones in the tiles.  Between the steps: their writes before the next one's reads
+    /// (G7f) the blended instances back to front (sort.wgsl), then cut into blocks.  The sort: the tiles of SORT_TILE sorted
+    /// in workgroup memory, then the stages of a bitonic sort over the whole list (a power of two of them), the distances of
+    /// SORT_TILE and more in steps over the list, the shorter ones in the tiles.  Between the steps: their writes before the
+    /// next one's reads
     fn sort<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
         let Some(group) = &s.blend.sort else { return };
         self.sort_list(e, group, s.blend.cap);
+        self.cut_blocks(e, s);
+    }
+
+    /// (third review) the sorted list cut into blocks (blocks.wgsl): the blocks before each place of it, by sums over tiles
+    /// of BLOCK_TILE (a second level of them beyond BLOCK_TILE^2 places), then a dispatch over the blocks themselves; when
+    /// every mesh fits into a block, without the sums.
+    /// Between the steps: their writes before the next one's reads (and before the indirect dispatch's)
+    fn cut_blocks<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
+        let Some(b) = &s.blocks else { return };
+        let (n, k, room) = (s.blend.cap, s.blend_k, b.cap);
+        // (where the sums of the tiles lie in `sums`, how many: scene.rs make_blocks)
+        let (at1, n1) = (n, n.div_ceil(BLOCK_TILE));
+        let (at2, n2) = (n + n1, n1.div_ceil(BLOCK_TILE));
+        let step = |e: &mut CommandEncoder<'a>, pipe: usize, at: u32, len: u32, up: u32| {
+            e.barrier(Access::COMPUTE_WRITE, Access::COMPUTE_READ | Access::COMPUTE_WRITE);
+            e.set_compute_pipeline(&self.blocks[pipe]);
+            e.set_bind_group(0, &b.sums_group);
+            e.push_constants(0, &[k, at, len, up, room]);
+            e.dispatch(len.div_ceil(BLOCK_TILE), 1, 1);
+        };
+        let [count, up, top, down, one] = [0, 1, 2, 3, 4];
+        if s.blocks_one {
+            step(e, one, 0, 1, 0);
+        } else {
+            step(e, count, 0, n, at1);
+            if n1 > BLOCK_TILE {
+                step(e, up, at1, n1, at2);
+                step(e, top, at2, n2, 0);
+                step(e, down, at1, n1, at2);
+            } else {
+                step(e, top, at1, n1, 0);
+            }
+            step(e, down, 0, n, at1);
+        }
+        e.barrier(Access::COMPUTE_WRITE, Access::COMPUTE_READ | Access::INDIRECT);
+        e.set_compute_pipeline(&self.blocks_expand);
+        e.set_bind_group(0, &b.expand_group);
+        e.push_constants(0, &[k, 0, if s.blocks_one { 0 } else { n }, 0, room]);
+        e.dispatch_indirect(&b.args, 0);
     }
 
     /// (G7f) a list laid out as the blended instances' (the particles' too) sorted by key: its group of the sort's layout, its

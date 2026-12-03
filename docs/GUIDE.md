@@ -2895,6 +2895,23 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   let tcp = plat::net::TcpStream::connect(&r.resolve("www.example.org", 443)?[0], 5000)?;
   let tls = netio::tls::connect(Box::new(tcp), netio::tls::ClientConfig::new(trust, "www.example.org"));
   ```
+* `netio::mdns` -- Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): `mdns::resolve`
+  for names under `.local`, `mdns::browse` for the instances of a service type with host, port,
+  TXT and addresses, `mdns::Browser` to watch them come and go, `mdns::Responder` to announce
+  services of one's own (probed, renamed to "Name (2)" when another holds the name, withdrawn
+  with a goodbye when the `Registration` is dropped). Port 5353 is shared with the system's
+  responder. The manifest needs `net.mdns query` (asking) or `net.mdns announce` (a responder);
+  on Linux `dns::resolve` answers `.local` this way too:
+
+  ```rust
+  use netio::mdns;
+  for p in mdns::browse("_ipp._tcp", 1500)? {
+      plat::write_stdout(format!("{} at {}:{}\n", p.instance, p.host, p.port).as_bytes());
+  }
+  let r = mdns::Responder::new()?;
+  let reg = r.register(&mdns::Service::new("Lab server", "_http._tcp", 8080).txt("path", Some(b"/")))?;
+  let name = reg.wait(5000)?;   // "Lab server._http._tcp.local", or "Lab server (2)..." when taken
+  ```
 * `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
   `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
   or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,
