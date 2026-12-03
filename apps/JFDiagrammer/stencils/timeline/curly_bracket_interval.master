@@ -1,0 +1,218 @@
+# Erzeugt von stencils/make_timeline.py (JD33) -- nicht von Hand ändern.
+# Intervall mit geschweifter Klammer (SH-266, JD33): ein Block über der Zeitachse oder eine Klammer darüber, Text Beschreibung über „Anfang – Ende“.
+master: Curly bracket interval
+name.de: Intervall mit geschweifter Klammer
+name.en: Curly bracket interval
+name.es: Intervalo con llave
+name.it: Intervallo con parentesi graffa
+name.fr: Intervalle avec accolade
+prompt.de: Ein Intervall: ein Zeitraum auf der Zeitachse mit Beschreibung, Anfangs- und Enddatum. Auf eine Zeitachse gelegt, reicht es von seinem Anfang bis zu seinem Ende.
+prompt.en: An interval: a span on the timeline with a description, begin and end date. Dropped onto a timeline it reaches from its begin to its end.
+prompt.es: Un intervalo: un periodo en la escala de tiempo con descripción y fechas de inicio y fin. Colocado en una escala de tiempo va de su inicio a su fin.
+prompt.it: Un intervallo: un periodo sulla sequenza temporale con descrizione, data di inizio e di fine. Rilasciato su una sequenza temporale va dal suo inizio alla sua fine.
+prompt.fr: Un intervalle : une période sur la chronologie avec une description, une date de début et de fin. Déposé sur une chronologie, il va de son début à sa fin.
+keywords.de: Intervall, Zeitraum, Phase, Dauer, Zeitachse, Projekt
+keywords.en: interval, period, phase, duration, timeline, project
+keywords.es: intervalo, periodo, fase, duración, escala de tiempo, proyecto
+keywords.it: intervallo, periodo, fase, durata, sequenza temporale, progetto
+keywords.fr: intervalle, période, phase, durée, chronologie, projet
+text.de: {fld 0}\n{cp 1}{fld 1} – {fld 2}
+text.en: {fld 0}\n{cp 1}{fld 1} – {fld 2}
+text.es: {fld 0}\n{cp 1}{fld 1} – {fld 2}
+text.it: {fld 0}\n{cp 1}{fld 1} – {fld 2}
+text.fr: {fld 0}\n{cp 1}{fld 1} – {fld 2}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 101
+QuickStyleFillColor = 101
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+TxtPinX = Width*0.5
+TxtPinY = IF(User.IT=0,Height*0.5,User.Y1+User.U*1.5)
+TxtWidth = MAX(Width,User.U*30)
+TxtHeight = User.U*9
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = IF(User.IT=0,TxtHeight*0.5,0)
+TxtAngle = -Angle
+VerticalAlign = IF(User.IT=0,1,2)
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[User]
+# die Längeneinheit (1 mm); die Dicke der Zeitachse (attach schreibt Sheet.N!Height) und ihre Art (visTLShape)
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_TLHeight:  Value = 10 mm
+    Value.us = 0.4 in
+solsh:  Value = "{C3EB9826-CDD3-4823-9E1B-0C6D073C3B20}"
+visShapeType:  Value = 11
+visTLShape:  Value = 0
+visMask:  Value.de = "{{d.M.yyyy}}"
+        Value.en = "{{M/d/yyyy}}"
+        Value.es = "{{d/M/yyyy}}"
+        Value.it = "{{d/M/yyyy}}"
+        Value.fr = "{{d/M/yyyy}}"
+visAutoUpdate:  Value = 1
+IT:  Value = MAX(0,LOOKUP(Prop.visType,Prop.visType.Format))
+# die Höhe der Klammer über der Zeitachse
+Y0:  Value = Height*0.5+User.JFD_TLHeight*0.5+User.U*1.5
+Y1:  Value = User.Y0+User.U*3
+JFD_TLSpan:  Value = 0.2
+visIntervalBegin:  Value = DATEVALUE(NOW())
+visIntervalEnd:  Value = DATEVALUE(NOW())+30
+visTLType:  Value = 0
+Ink:  Value = IF(User.IT=0,THEMEGUARD(THEMEVAL("Light")),THEMEGUARD(THEMEVAL("Dark")))
+
+[Property]
+visType:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Block über der Zeitachse oder Klammer darüber"
+        Prompt.en = "A block over the timeline or a bracket above it"
+        Prompt.es = "Un bloque sobre la escala de tiempo o un corchete encima"
+        Prompt.it = "Un blocco sulla sequenza temporale o una parentesi sopra"
+        Prompt.fr = "Un bloc sur la chronologie ou une accolade au-dessus"
+        Format.de = "Block;Eckige Klammer;Geschweifte Klammer"
+        Format.en = "Block;Square bracket;Curly bracket"
+        Format.es = "Bloque;Corchete;Llave"
+        Format.it = "Blocco;Parentesi quadra;Parentesi graffa"
+        Format.fr = "Bloc;Crochet;Accolade"
+        Value = INDEX(2,Prop.visType.Format)
+visName:  Type = 0
+        Label.de = "Beschreibung"
+        Label.en = "Description"
+        Label.es = "Descripción"
+        Label.it = "Descrizione"
+        Label.fr = "Description"
+        Prompt.de = "Was in diesem Zeitraum geschieht"
+        Prompt.en = "What happens in this span"
+        Prompt.es = "Qué ocurre en este periodo"
+        Prompt.it = "Cosa accade in questo periodo"
+        Prompt.fr = "Ce qui se passe pendant cette période"
+        Value.de = "Phase"
+        Value.en = "Phase"
+        Value.es = "Fase"
+        Value.it = "Fase"
+        Value.fr = "Phase"
+visIntervalBegin:  Type = 5; Value = SETATREF(User.visIntervalBegin); Format = User.visMask
+        Label.de = "Anfang"
+        Label.en = "Begin"
+        Label.es = "Inicio"
+        Label.it = "Inizio"
+        Label.fr = "Début"
+        Prompt.de = "Der erste Tag des Intervalls"
+        Prompt.en = "The interval's first date"
+        Prompt.es = "La primera fecha del intervalo"
+        Prompt.it = "La prima data dell'intervallo"
+        Prompt.fr = "La première date de l'intervalle"
+visIntervalEnd:  Type = 5; Value = SETATREF(User.visIntervalEnd); Format = User.visMask
+        Label.de = "Ende"
+        Label.en = "End"
+        Label.es = "Fin"
+        Label.it = "Fine"
+        Label.fr = "Fin"
+        Prompt.de = "Der letzte Tag des Intervalls"
+        Prompt.en = "The interval's last date"
+        Prompt.es = "La última fecha del intervalo"
+        Prompt.it = "L'ultima data dell'intervallo"
+        Prompt.fr = "La dernière date de l'intervalle"
+
+[Field]
+Row  Value = Prop.visName; Type = 0; Format = "@"
+Row  Value = User.visIntervalBegin; Unit = date; Type = 5; Format = User.visMask
+Row  Value = User.visIntervalEnd; Unit = date; Type = 5; Format = User.visMask
+
+[Character]
+Row  Style = 1; Size = 8 pt; Color = User.Ink
+Row  Style = 0; Size = 7 pt; Color = User.Ink; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Actions]
+Form:  Action = 0
+        BeginGroup = TRUE
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.visType),"INDEX(0,Prop.visType.Format)")
+        Checked = User.IT=0; FlyoutChild = TRUE
+        Menu.de = "Block"
+        Menu.en = "Block"
+        Menu.es = "Bloque"
+        Menu.it = "Blocco"
+        Menu.fr = "Bloc"
+Form1:  Action = SETF(GETREF(Prop.visType),"INDEX(1,Prop.visType.Format)")
+        Checked = User.IT=1; FlyoutChild = TRUE
+        Menu.de = "Eckige Klammer"
+        Menu.en = "Square bracket"
+        Menu.es = "Corchete"
+        Menu.it = "Parentesi quadra"
+        Menu.fr = "Crochet"
+Form2:  Action = SETF(GETREF(Prop.visType),"INDEX(2,Prop.visType.Format)")
+        Checked = User.IT=2; FlyoutChild = TRUE
+        Menu.de = "Geschweifte Klammer"
+        Menu.en = "Curly bracket"
+        Menu.es = "Llave"
+        Menu.it = "Parentesi graffa"
+        Menu.fr = "Accolade"
+
+# der Block über der Zeitachse
+[Geometry]
+NoShow = User.IT<>0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Klammern
+[Part Bracket]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 101
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.IT<>1
+MoveTo  X = 0; Y = Sheet.1!User.Y0
+LineTo  X = 0; Y = Sheet.1!User.Y1
+LineTo  X = Width; Y = Sheet.1!User.Y1
+LineTo  X = Width; Y = Sheet.1!User.Y0
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.IT<>2
+MoveTo  X = 0; Y = Sheet.1!User.Y0
+EllipticalArcTo  X = MIN(Sheet.1!User.U*1.5,Width*0.25); Y = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25); A = MIN(Sheet.1!User.U*1.5,Width*0.25)*0.29289; B = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25)*0.70711; C = 0 deg; D = 1
+LineTo  X = Width*0.5-MIN(Sheet.1!User.U*1.5,Width*0.25); Y = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25)
+EllipticalArcTo  X = Width*0.5; Y = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25)*2; A = Width*0.5-MIN(Sheet.1!User.U*1.5,Width*0.25)*0.29289; B = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25)+MIN(Sheet.1!User.U*1.5,Width*0.25)*0.29289; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+MIN(Sheet.1!User.U*1.5,Width*0.25); Y = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25); A = Width*0.5+MIN(Sheet.1!User.U*1.5,Width*0.25)*0.29289; B = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25)+MIN(Sheet.1!User.U*1.5,Width*0.25)*0.29289; C = 0 deg; D = 1
+LineTo  X = Width-MIN(Sheet.1!User.U*1.5,Width*0.25); Y = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25)
+EllipticalArcTo  X = Width; Y = Sheet.1!User.Y0; A = Width-MIN(Sheet.1!User.U*1.5,Width*0.25)*0.29289; B = Sheet.1!User.Y0+MIN(Sheet.1!User.U*1.5,Width*0.25)*0.70711; C = 0 deg; D = 1

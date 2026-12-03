@@ -1,0 +1,64 @@
+# Erzeugt von stencils/make_timeline.py (JD33) -- nicht von Hand ändern.
+# Vergangene Zeit (SH-266, JD33): ein schmaler Balken in der Zeitachse von ihrem Anfang (attach) bis heute.
+master: Elapsed time
+name.de: Vergangene Zeit
+name.en: Elapsed time
+name.es: Tiempo transcurrido
+name.it: Tempo trascorso
+name.fr: Temps écoulé
+prompt.de: Ein schmaler Balken in der Zeitachse von ihrem Anfang bis heute.
+prompt.en: A narrow bar inside the timeline from its begin to today.
+prompt.es: Una barra estrecha dentro de la escala de tiempo desde su inicio hasta hoy.
+prompt.it: Una barra sottile dentro la sequenza temporale dal suo inizio fino a oggi.
+prompt.fr: Une barre étroite dans la chronologie, de son début à aujourd'hui.
+keywords.de: vergangen, Fortschritt, bisher, heute, Zeitachse
+keywords.en: elapsed, progress, so far, today, timeline
+keywords.es: transcurrido, progreso, hasta ahora, hoy, escala de tiempo
+keywords.it: trascorso, avanzamento, finora, oggi, sequenza temporale
+keywords.fr: écoulé, avancement, jusqu'ici, aujourd'hui, chronologie
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 4 mm
+Height.us = 0.16 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineColor = 104
+QuickStyleFillColor = 104
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+
+[User]
+# die Längeneinheit (1 mm); die Dicke der Zeitachse (attach schreibt Sheet.N!Height) und ihre Art (visTLShape)
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_TLHeight:  Value = 10 mm
+    Value.us = 0.4 in
+solsh:  Value = "{C3EB9826-CDD3-4823-9E1B-0C6D073C3B20}"
+visShapeType:  Value = 16
+visTLShape:  Value = 0
+visMask:  Value.de = "{{d.M.yyyy}}"
+        Value.en = "{{M/d/yyyy}}"
+        Value.es = "{{d/M/yyyy}}"
+        Value.it = "{{d/M/yyyy}}"
+        Value.fr = "{{d/M/yyyy}}"
+visAutoUpdate:  Value = 1
+JFD_TLSpan:  Value = 0.2
+visIntervalBegin:  Value = DATEVALUE(NOW())-30
+visIntervalEnd:  Value = DATEVALUE(NOW())
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5-User.JFD_TLHeight*0.18
+LineTo  X = Width; Y = Height*0.5-User.JFD_TLHeight*0.18
+LineTo  X = Width; Y = Height*0.5+User.JFD_TLHeight*0.18
+LineTo  X = 0; Y = Height*0.5+User.JFD_TLHeight*0.18
+LineTo  X = 0; Y = Height*0.5-User.JFD_TLHeight*0.18

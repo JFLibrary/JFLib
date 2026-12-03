@@ -678,6 +678,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
         | CalloutTargetRef | HasCategory => super::sfuncs::call(ev, f, &a),
         // where walking glue puts a connector end: the routing of JD7 computes it
         WalkGlue => Err(ev.keep(Keep::NotComputed("_WALKGLUE"))),
+        DateTime | DateValue | TimeValue | Date | Time | Year | Month | Day | Hour | Minute | Second => dates(ev, f, &a),
         Unknown(i) => {
             let name = String::from(&*ev.p.names[i as usize]);
             Err(ev.keep(Keep::Unknown(name)))
@@ -821,4 +822,105 @@ fn doc_info(ev: &mut Ev, f: Func) -> R {
         Some(v) => Ok(v),
         None => Err(ev.keep(Keep::NotComputed(f.name().unwrap_or("")))),
     }
+}
+
+// (JD33) dates and times: a date is its days since 30 December 1899, the time of day the fraction
+// (field::ole_days, civil), as Visio keeps them.  DATETIME(x) a date and time, DATEVALUE(x) its day
+// (the time cut off), TIMEVALUE(x) its time of day; x a number or a text (dates_parse);
+// DATE(year, month, day) and TIME(hour, minute, second) build one (months and days past their end
+// carry over, as in a spreadsheet); YEAR, MONTH, DAY, HOUR, MINUTE, SECOND take one apart
+fn dates(ev: &mut Ev, f: Func, a: &[u32]) -> R {
+    use Func::*;
+    let n = a.len();
+    let value = |ev: &mut Ev, i: u32| -> Result<f64, CellError> {
+        match ev.eval(i)? {
+            Val::Str(s) => dates_parse(&s).ok_or(CellError::Value),
+            v => v.num(ev.axis),
+        }
+    };
+    match f {
+        Date | Time => {
+            need!(n, 3, 3);
+            let (x, y, z) = (ev.num(a[0])?, ev.num(a[1])?, ev.num(a[2])?);
+            if f == Time {
+                return finite((x * 3600.0 + y * 60.0 + z) / 86_400.0);
+            }
+            // months past December carry into the year, days past the month's end into the next
+            let m0 = math::trunc(y) as i64 - 1;
+            let (yy, mm) = (math::trunc(x) as i64 + m0.div_euclid(12), m0.rem_euclid(12) as u32 + 1);
+            if !(1..=9999).contains(&yy) {
+                return Err(CellError::Num);
+            }
+            finite(crate::field::ole_days(yy, mm, 1, 0, 0, 0) + math::trunc(z) - 1.0)
+        }
+        _ => {
+            need!(n, 1, 1);
+            let x = value(ev, a[0])?;
+            if !x.is_finite() || !(-693_593.0..2_958_466.0).contains(&x) {
+                return Err(CellError::Num);
+            }
+            let (y, mo, d, h, mi, s, _) = crate::field::civil(x);
+            Ok(Val::Num(match f {
+                DateTime => x,
+                DateValue => math::floor(x),
+                TimeValue => x - math::floor(x),
+                Year => y as f64,
+                Month => mo as f64,
+                Day => d as f64,
+                Hour => h as f64,
+                Minute => mi as f64,
+                _ => s as f64,
+            }))
+        }
+    }
+}
+
+/// (JD33) a date and time written as text: "2026-12-03" (ISO), "3.12.2026" (day first, German),
+/// "12/3/2026" (month first, US), each optionally followed by " 14:30" or " 14:30:15"; a
+/// two-digit year is 20yy.  None: anything else
+pub fn dates_parse(t: &str) -> Option<f64> {
+    let t = t.trim();
+    let (date, time) = match t.split_once([' ', 'T']) {
+        Some((d, tm)) => (d, Some(tm.trim())),
+        None => (t, None),
+    };
+    let num = |s: &str| -> Option<u32> { (!s.is_empty() && s.len() <= 4 && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse().ok()).flatten() };
+    let (y, m, d) = if let Some((y, rest)) = date.split_once('-') {
+        let (m, d) = rest.split_once('-')?;
+        (num(y)?, num(m)?, num(d)?)
+    } else if date.contains('.') {
+        let mut it = date.trim_end_matches('.').split('.');
+        let (d, m, y) = (num(it.next()?)?, num(it.next()?)?, num(it.next()?)?);
+        if it.next().is_some() {
+            return None;
+        }
+        (y, m, d)
+    } else {
+        let mut it = date.split('/');
+        let (m, d, y) = (num(it.next()?)?, num(it.next()?)?, num(it.next()?)?);
+        if it.next().is_some() {
+            return None;
+        }
+        (y, m, d)
+    };
+    let y = if y < 100 { 2000 + y } else { y };
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || !(1..=9999).contains(&y) {
+        return None;
+    }
+    let (mut h, mut mi, mut s) = (0, 0, 0);
+    if let Some(tm) = time {
+        let mut it = tm.split(':');
+        h = num(it.next()?)?;
+        mi = num(it.next()?)?;
+        if let Some(x) = it.next() {
+            s = num(x)?;
+        }
+        if h > 23 || mi > 59 || s > 59 || it.next().is_some() {
+            return None;
+        }
+    }
+    let x = crate::field::ole_days(y as i64, m, d, h, mi, s);
+    // 31.2. is no date
+    let (_, m2, _, _, _, _, _) = crate::field::civil(x);
+    (m2 == m).then_some(x)
 }

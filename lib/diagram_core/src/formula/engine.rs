@@ -270,10 +270,19 @@ fn stored_of(doc: &Document, r: &crate::inherit::Resolved, addr: &CellAddr) -> R
             match (Val::from_value(r.value(), None, doc.strings()), e) {
                 // what is behind the mark of a theme value is not known here
                 (Val::Str(s), Some(e)) if &*s == "Themed" => (Val::Err(e), None),
+                // (JD33) a point a Value cell keeps (U='PNT', "PNT(x,y)") is a point again
+                (Val::Str(s), None) if r.unit() == Some(Unit::Point) => (stored_point(&s).map_or(Val::Str(s), |(x, y)| Val::Point(x, y)), None),
                 read => read,
             }
         }
     }
+}
+
+// "PNT(x,y)" as store_result writes it (internal units)
+fn stored_point(s: &str) -> Option<(f64, f64)> {
+    let inner = s.trim().strip_prefix("PNT(")?.strip_suffix(')')?;
+    let (x, y) = inner.split_once(',')?;
+    Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
 }
 
 // what is read from a cell of a sheet as it is stored

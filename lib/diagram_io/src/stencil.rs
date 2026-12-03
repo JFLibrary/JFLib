@@ -614,9 +614,6 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         if svg.is_some() {
             return Err(err(file, p.line, "[Part] und svg: zusammen gibt es nicht: ein Master ist eine Gruppe aus Teilen oder aus einer Grafik"));
         }
-        if one_d {
-            return Err(err(file, p.line, "ein 1D-Master hat keine Teile ([Part])"));
-        }
     }
     Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, scale, width, height, one_d, shape, sections, parts, canon })
 }

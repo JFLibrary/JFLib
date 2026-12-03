@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_timeline.py (JD33) -- nicht von Hand ändern.
+# Teilstrich (SH-266, JD33): ein Datum der Skala; die App legt ihn als Untershape in die Zeitachse und
+# schreibt PinX aus seinem Datum (User.JFD_TickDate) und die Bezüge auf die Zeitachse (timeline::relayout_ticks).
+master: Timeline tick
+name.de: Teilstrich
+name.en: Tick
+name.es: Marca
+name.it: Tacca
+name.fr: Graduation
+prompt.de: Ein Datum der Skala einer Zeitachse.
+prompt.en: A date of a timeline's scale.
+prompt.es: Una fecha de la escala de una escala de tiempo.
+prompt.it: Una data della scala di una sequenza temporale.
+prompt.fr: Une date de l'échelle d'une chronologie.
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+hidden: true
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+QuickStyleFontMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+HideText = OR(NOT(User.JFD_Inside),NOT(User.JFD_ShowTick),NOT(User.JFD_ShowDate))
+TxtPinX = Width*0.5
+TxtPinY = User.Bot-User.U*0.5
+TxtWidth = Width
+TxtHeight = User.U*5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_TickDate:  Value = DATETIME(46054)
+JFD_Inside:  Value = TRUE
+JFD_ShowTick:  Value = 1
+JFD_ShowDate:  Value = 1
+JFD_Mask:  Value = "{{MMM yyyy}}"
+JFD_TLKind:  Value = 0
+JFD_TLHeight:  Value = 10 mm
+    Value.us = 0.4 in
+# die Enden des Strichs (Linie: quer darüber; sonst unter dem Balken)
+Top:  Value = IF(User.JFD_TLKind=1,Height*0.5+User.U*2,Height*0.5-User.JFD_TLHeight*0.5)
+Bot:  Value = IF(User.JFD_TLKind=1,Height*0.5-User.U*2,Height*0.5-User.JFD_TLHeight*0.5-User.U*2)
+
+[Field]
+Row  Value = User.JFD_TickDate; Unit = date; Type = 5; Format = User.JFD_Mask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(NOT(User.JFD_Inside),NOT(User.JFD_ShowTick))
+MoveTo  X = Width*0.5; Y = User.Top
+LineTo  X = Width*0.5; Y = User.Bot
