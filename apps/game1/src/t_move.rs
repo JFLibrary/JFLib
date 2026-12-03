@@ -270,7 +270,7 @@ fn weapons(c: &mut Ctx, map: &Map, start: Vec3) {
         for _ in 0..g.reload_ticks {
             s = step(&s, BTN_RELOAD);
         }
-        c.check(started && s.guns().ammo() == g.magazine && s.guns().reload() == 0, || format!("{}: reload: started {}, then {:?}", g.name, started, s.guns()));
+        c.check(started && s.ammo() == g.magazine && s.reload() == 0, || format!("{}: reload: started {}, then {:?}", g.name, started, s.guns()));
         // the switch to it from another: in hand at once, the first shot SWITCH_TICKS + 1 ticks after the press
         let other = (w + 1) % WEAPONS as u8;
         let mut s = armed(map, start, other);

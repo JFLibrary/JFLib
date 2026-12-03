@@ -309,7 +309,7 @@ fn weapons(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
             let g = s.guns();
             switches += (g.drawing() == SWITCH_TICKS) as u32;
             reloads += (g.reload() > 0 && g.reload() == gun_of(g.held).reload_ticks) as u32;
-            if ms > 2500 && s.fired() && g.held == W_LAUNCHER {
+            if ms > 2500 && s.fired() && s.held() == W_LAUNCHER {
                 let own = l.clients[k].client.own_id();
                 shells.insert((own, t), Shell::launch(own, t, mover.eye(&s), inputs[k].yaw, inputs[k].pitch));
             }

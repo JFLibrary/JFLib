@@ -420,7 +420,7 @@ impl Play {
         }
         // the shells: the others' at the render time, the own ones from the predicted shots on
         let alpha = self.client().alpha();
-        for (t, s) in fired.iter().filter(|(_, s)| s.guns().held == W_LAUNCHER) {
+        for (t, s) in fired.iter().filter(|(_, s)| s.held() == W_LAUNCHER) {
             self.shells.shot(&self.map.world, Shell::launch(own_id, *t, mover.eye(s), angle_q(self.yaw), pitch_q(self.pitch)));
         }
         let mut shells = Vec::new();

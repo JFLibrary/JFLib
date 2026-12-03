@@ -95,6 +95,21 @@ impl MoveState {
         Guns::of(self)
     }
 
+    /// the weapon in hand
+    pub fn held(&self) -> u8 {
+        self.guns().held
+    }
+
+    /// the rounds of the weapon in hand
+    pub fn ammo(&self) -> u32 {
+        self.guns().ammo()
+    }
+
+    /// reload ticks left (0: not reloading; a switch is none)
+    pub fn reload(&self) -> u32 {
+        self.guns().reload()
+    }
+
     /// shots fired (a counter that wraps at 256)
     pub fn shots(&self) -> u8 {
         self.guns().shots
