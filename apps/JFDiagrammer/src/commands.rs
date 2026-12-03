@@ -543,6 +543,13 @@ commands! {
     ORG_WIDTH_MORE = 0x1D33, "Breite vergrößern", JD_ORG_WIDTH_MORE, 0;
     ORG_WIDTH_LESS = 0x1D34, "Breite verkleinern", JD_ORG_WIDTH_LESS, 0;
     ORG_PHOTOS = 0x1D35, "Mehrere Bilder", JD_ORG_PICTURES_MULTIPLE, 0;
+    // (JD33) Zeitachsen-Tools › Zeitachse (timeline_ui.rs): 0x2600..0x260F
+    TL_CONFIGURE = 0x2600, "Zeitachse konfigurieren...", JD_TL_CONFIGURE, 0;
+    TL_MILESTONE = 0x2601, "Meilenstein einfügen", JD_TL_MILESTONE, 0;
+    TL_INTERVAL = 0x2602, "Intervall einfügen", JD_TL_INTERVAL, 0;
+    TL_EXPAND = 0x2603, "Zeitachse erweitern...", JD_TL_EXPAND, 0;
+    TL_SYNC = 0x2604, "Synchronisieren...|Zeitachse", JD_TL_SYNC, 0;
+    TL_MARKER = 0x2605, "Datum und Beschreibung...", 0, 0;
     // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
     COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, JD_COMMENTS_L;
     COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
@@ -1025,6 +1032,8 @@ pub(crate) fn enabled(id: u32) -> bool {
     handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id) || crate::owned_cmds::owns(id)
         // (JD28) the register Organigramm
         || crate::orgchart_cmds::owns(id)
+        // (JD33) the register Zeitachse
+        || crate::timeline_ui::owns(id)
 }
 
 /// (JD7) the command exists and can run now (a selection, something to undo ...)
@@ -1062,6 +1071,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::reports::available(app, id)
         // (JD28) the register Organigramm
         && crate::orgchart_cmds::available(app, id)
+        // (JD33) the register Zeitachse
+        && crate::timeline_ui::available(app, id)
         // (JD20 Kommentare)
         && crate::comments_ui::available(app, id)
         // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
@@ -1099,6 +1110,11 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     if crate::orgchart_cmds::owns(id) {
         crate::orgchart_cmds::run(app, ui, id);
         ui.repass();
+        return true;
+    }
+    // (JD33) the register Zeitachse
+    if crate::timeline_ui::owns(id) {
+        crate::timeline_ui::run(app, ui, id);
         return true;
     }
     // (JD22) pages, formats, design parts, view, panes

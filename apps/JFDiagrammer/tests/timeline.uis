@@ -1,0 +1,85 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD33: timelines (SH-266, UI-36) -- a Blockzeitachse dropped from the stencil
+# Zeitachsen-Shapes opens Zeitachse konfigurieren; the context register Zeitachse shows while the
+# page has a timeline; a milestone dropped onto it takes the date of its place, a new date in
+# Datum und Beschreibung moves it; Meilenstein einfügen and Intervall einfügen put markers in the
+# middle; Zeitachse erweitern puts an expanded timeline below; a milestone moved with the mouse
+# takes the date of its new place (one undo step); Synchronisieren lists the milestones a
+# synchronized milestone may follow
+focus #24577
+type "zeitachse"
+expect tab:"Zeitachse" missing
+drag button:"Blockzeitachse" 640,300
+a11y expect announced "„Blockzeitachse“ abgelegt"
+expect dialog:"Zeitachse konfigurieren" exists
+shot build/JFDiagrammer-timeline-1.png
+focus #2128609282
+key ctrl+a
+type "1.1.2026"
+focus #2128609283
+key ctrl+a
+type "1.7.2026"
+click button:"OK"
+expect dialog:"Zeitachse konfigurieren" missing
+expect tab:"Zeitachse" exists
+expect listitem:"Blockzeitachse" rect 414 287 452 32
+shot build/JFDiagrammer-timeline-2.png
+focus #24577
+key ctrl+a
+type "meilenstein raute"
+drag button:"Meilenstein Raute" 560,300
+a11y expect announced "„Meilenstein Raute“ abgelegt"
+shot build/JFDiagrammer-timeline-3.png
+click tab:"Zeitachse"
+click button:"Datum und Beschreibung..."
+expect dialog:"Meilenstein konfigurieren" exists
+expect textbox:"1.3.2026" exists
+expect listitem:"1.3.2026" rect 554 257 15 38
+focus #2128674818
+key ctrl+a
+type "Abnahme"
+focus #2128674819
+key ctrl+a
+type "1.5.2026"
+click button:"OK"
+expect dialog:"Meilenstein konfigurieren" missing
+expect listitem:"1.3.2026" missing
+expect listitem:"1.5.2026" rect 706 257 15 38
+click button:"Meilenstein einfügen"
+expect dialog:"Meilenstein konfigurieren" exists
+expect textbox:"1.4.2026" exists
+click button:"OK"
+expect listitem:"1.4.2026" rect 631 257 15 38
+click button:"Intervall einfügen"
+expect dialog:"Intervall konfigurieren" exists
+click button:"OK"
+expect listitem:"Phase" rect 601 287 75 26
+click 700,300
+click button:"Zeitachse erweitern..."
+expect dialog:"Zeitachse erweitern" exists
+click button:"OK"
+expect listitem:"Erweiterte Zeitachse" rect 459 313 362 94
+shot build/JFDiagrammer-timeline-4.png
+# Abnahme moved with the mouse to the end of May: the date of its new place
+drag 713,287 790,287
+expect listitem:"1.5.2026" missing
+expect listitem:"29.5.2026" rect 776 257 15 38
+shot build/JFDiagrammer-timeline-6.png
+# one undo step: back to 1 May
+key ctrl+z
+expect listitem:"29.5.2026" missing
+expect listitem:"1.5.2026" rect 706 257 15 38
+key ctrl+y
+expect listitem:"29.5.2026" exists
+# a synchronized milestone on the expanded timeline follows Abnahme
+focus #24577
+key ctrl+a
+type "synchronisierter meilenstein"
+drag button:"Synchronisierter Meilenstein" 640,388
+a11y expect announced "„Synchronisierter Meilenstein“ abgelegt"
+click button:"Synchronisieren..."
+expect dialog:"Synchronisieren" exists
+expect combo:"Abnahme (29.5.2026)" exists
+click button:"OK"
+expect dialog:"Synchronisieren" missing
+shot build/JFDiagrammer-timeline-5.png

@@ -129,6 +129,8 @@ fn place_world(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize, at: [f32; 
         crate::groups_view::adopt(tx, eng, Owner::Page(page), scope, &[shape])?;
         // (JD28) a card dropped on a card reports to it; the markers become cards
         crate::orgchart_ui::dropped(tx, eng, Owner::Page(page), shape, l, &mut app.org)?;
+        // (JD33) a timeline gets its dates and ticks, a marker on a timeline is set onto it
+        crate::timeline_ui::dropped(tx, eng, Owner::Page(page), shape, &mut app.tl)?;
         Ok(shape)
     });
     match placed {

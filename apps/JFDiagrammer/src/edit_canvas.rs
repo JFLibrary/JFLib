@@ -1040,6 +1040,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
                 crate::groups_view::moved(tx, eng, owner, scope, &shapes, done)?;
                 // (JD28) a card released over another card reports to it
                 crate::orgchart_ui::moved(tx, eng, owner, &shapes, done)?;
+                // (JD33) a marker onto the timeline near it, a timeline's markers along
+                crate::timeline_ui::moved(tx, eng, &shapes, done)?;
                 Ok(c)
             });
             r.map(|c| hint = Some(if done { None } else { c }))

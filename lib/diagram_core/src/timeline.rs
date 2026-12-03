@@ -923,3 +923,56 @@ pub fn expand(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef, ex: ShapeRef
 pub fn format_date(doc: &Document, date: f64, picture: &str) -> String {
     field::format(&field::Shown::Num(date, Some(Unit::Date)), picture, &doc.fields)
 }
+
+/// a date typed by the user ("3.12.2026", "12/3/2026", "2026-12-03", optionally " 14:30")
+pub fn parse_date(text: &str) -> Option<f64> {
+    crate::formula::dates_parse(text)
+}
+
+/// the timeline a command acts on: the first selected timeline, else the timeline of the first
+/// selected marker, else the page's first timeline
+pub fn target(doc: &Document, owner: Owner, selected: &[ShapeRef]) -> Option<ShapeRef> {
+    selected
+        .iter()
+        .copied()
+        .find(|&s| is_timeline(doc, s))
+        .or_else(|| selected.iter().find_map(|&s| timeline_of(doc, s)))
+        .or_else(|| doc.top_shapes(owner).find(|&s| is_timeline(doc, s)))
+}
+
+/// the markers of `owner` a marker `m` may follow (Synchronisieren): the same number of dates, not
+/// itself, not one that follows `m`
+pub fn sync_sources(doc: &Document, m: ShapeRef) -> Vec<ShapeRef> {
+    let Some(k) = kind(doc, m).filter(|k| k.is_marker()) else { return Vec::new() };
+    doc.all_shapes(m.owner)
+        .filter(|&s| s != m && kind(doc, s).is_some_and(|ks| ks.is_marker() && ks.is_interval() == k.is_interval() && ks != Kind::Elapsed) && source_of(doc, s) != Some(m))
+        .collect()
+}
+
+/// a new timeline's dates: the first of this month to the first of the month six months on
+pub fn default_span(today: f64) -> (f64, f64) {
+    let (y, m, _, _, _, _, _) = field::civil(today);
+    let b = field::ole_days(y, m, 1, 0, 0, 0);
+    (b, step(b, Scale::Months, 6))
+}
+
+/// the page point of a shape's pin (where a marker sits on its timeline)
+pub fn pin_of(doc: &Document, s: ShapeRef) -> [f64; 2] {
+    pin_point(doc, s)
+}
+
+/// a timeline, its ticks and its markers recalculated (after it moved or its dates changed)
+pub fn follow(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef) -> Result<(), EditError> {
+    let mut v = markers(tx.doc(), tl);
+    v.push(tl);
+    recalc(tx, eng, &v)
+}
+
+/// a timeline's ends set to `a` and `z` (its parent's coordinates; a top-level shape's: the page)
+pub fn set_ends(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef, a: [f64; 2], z: [f64; 2]) -> Result<(), EditError> {
+    for (c, v) in [("BeginX", a[0]), ("BeginY", a[1]), ("EndX", z[0]), ("EndY", z[1])] {
+        let cs = tx.intern(c);
+        tx.set_constant(SheetRef::Shape(tl), &CellAddr::single(cs), Value::Num(v), Some(Unit::Inches))?;
+    }
+    recalc(tx, eng, &[tl])
+}
