@@ -1,0 +1,356 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Überarbeitung groß 1 (SH-276): Revisionsfeld für einen Eintrag, 180 x 9 mm, ohne Spalte Genehmigt;
+# Beschriftung (6 pt) über Platzhaltern (9 pt): Index A, Datum nach ISO 8601, Name N. N.
+master: Revision large 1
+name.de: Überarbeitung groß 1
+name.en: Revision large 1
+name.es: Revisión grande 1
+name.it: Revisione grande 1
+name.fr: Révision grand 1
+prompt.de: Revisionsfeld für einen Eintrag (Index, Änderung, Datum, Name), ohne Genehmigung; die Werte sind Platzhalter zum Überschreiben.
+prompt.en: Revision field for one entry (index, change, date, name), without approval; the values are placeholders to type over.
+prompt.es: Campo de revisión para una entrada (índice, modificación, fecha, nombre), sin aprobación; los valores son marcadores para sobrescribir.
+prompt.it: Campo di revisione per una voce (indice, modifica, data, nome), senza approvazione; i valori sono segnaposto da sovrascrivere.
+prompt.fr: Champ de révision pour une entrée (indice, modification, date, nom), sans approbation ; les valeurs sont à remplacer.
+keywords.de: Überarbeitung groß, Revision, Änderung, Revisionsfeld, Genehmigung, ISO 7200
+keywords.en: revision, change, revision field, approval, ISO 7200
+keywords.es: revisión, modificación, campo de revisión, aprobación
+keywords.it: revisione, modifica, campo di revisione, approvazione
+keywords.fr: révision, modification, champ de révision, approbation
+
+[Shape]
+Width = 180 mm
+Width.us = 7.08661 in
+Height = 9 mm
+Height.us = 0.35433 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.08; Y = Height*0
+LineTo  X = Width*0.08; Y = Height*1
+MoveTo  X = Width*0.66; Y = Height*0
+LineTo  X = Width*0.66; Y = Height*1
+MoveTo  X = Width*0.83; Y = Height*0
+LineTo  X = Width*0.83; Y = Height*1
+
+[User]
+# Höhe des Beschriftungsstreifens über einem Platzhalter
+LH: Value = 3 mm
+    Value.us = 0.12 in
+
+[Part IndexLabel]
+text.de: Index
+text.en: Index
+text.es: Índice
+text.it: Indice
+text.fr: Indice
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.08)
+Height = GUARD(Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.04)
+PinY = GUARD(Sheet.1!Height*1-Sheet.1!User.LH*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Index]
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.08)
+Height = GUARD(Sheet.1!Height*1-Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.04)
+PinY = GUARD(Sheet.1!Height*0+(Sheet.1!Height*1-Sheet.1!User.LH)*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0 mm
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LinePattern = 0
+ShdwPattern = 0
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part ChangeLabel]
+text.de: Änderung
+text.en: Change
+text.es: Modificación
+text.it: Modifica
+text.fr: Modification
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.58)
+Height = GUARD(Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.37)
+PinY = GUARD(Sheet.1!Height*1-Sheet.1!User.LH*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Change]
+text.de: Beschreibung der Änderung
+text.en: Description of the change
+text.es: Descripción de la modificación
+text.it: Descrizione della modifica
+text.fr: Description de la modification
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.58)
+Height = GUARD(Sheet.1!Height*1-Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.37)
+PinY = GUARD(Sheet.1!Height*0+(Sheet.1!Height*1-Sheet.1!User.LH)*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0 mm
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LinePattern = 0
+ShdwPattern = 0
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part RdateLabel]
+text.de: Datum
+text.en: Date
+text.es: Fecha
+text.it: Data
+text.fr: Date
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.17)
+Height = GUARD(Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.745)
+PinY = GUARD(Sheet.1!Height*1-Sheet.1!User.LH*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Rdate]
+text.de: JJJJ-MM-TT
+text.en: YYYY-MM-DD
+text.es: AAAA-MM-DD
+text.it: AAAA-MM-GG
+text.fr: AAAA-MM-JJ
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.17)
+Height = GUARD(Sheet.1!Height*1-Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.745)
+PinY = GUARD(Sheet.1!Height*0+(Sheet.1!Height*1-Sheet.1!User.LH)*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0 mm
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LinePattern = 0
+ShdwPattern = 0
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part NameLabel]
+text.de: Name
+text.en: Name
+text.es: Nombre
+text.it: Nome
+text.fr: Nom
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.17)
+Height = GUARD(Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.915)
+PinY = GUARD(Sheet.1!Height*1-Sheet.1!User.LH*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Name]
+text.de: N. N.
+text.en: N. N.
+text.es: N. N.
+text.it: N. N.
+text.fr: N. N.
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.17)
+Height = GUARD(Sheet.1!Height*1-Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.915)
+PinY = GUARD(Sheet.1!Height*0+(Sheet.1!Height*1-Sheet.1!User.LH)*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0 mm
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LinePattern = 0
+ShdwPattern = 0
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

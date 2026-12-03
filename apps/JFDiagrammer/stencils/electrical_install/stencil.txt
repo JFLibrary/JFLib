@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Elektro-Hausinstallation (SH-E03, JD31, eigene Kategorie): Installationssymbole nach DIN EN 60617-11.
-# Erzeugt von make_install.py.
+# Erzeugt von make_install.py.  Reihenfolge: die vier Schnell-Shapes, dann Steckdosen, Schalter, Leuchten,
+# Verteilung und Schutz, Leitungen, Erdung, Signal und Melder.
 stencil: Electrical House Installation
 file: electrical_install
 name.de: Elektro-Hausinstallation
@@ -9,5 +10,5 @@ name.es: Instalación eléctrica doméstica
 name.it: Impianto elettrico domestico
 name.fr: Installation électrique domestique
 category: maps
-masters: socket, socket_double, switch, switch_two_way, lamp, distribution_board, meter
+masters: socket, socket_double, switch, switch_two_way, socket_plain, socket_triple, socket_switched, socket_three_phase, outlet_tv, outlet_phone, outlet_data, switch_series, switch_intermediate, push_button, dimmer, time_switch, motion_detector, lamp, wall_light, fluorescent, emergency_light, spotlight, distribution_board, main_distribution, meter, service_box, circuit_breaker, rcd, junction_box, wiring, wiring_riser, earth, equipotential, bell, gong, door_opener, smoke_detector
 quick: 4

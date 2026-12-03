@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Klingel (SH-E03): Halbkreis auf seinem Querstrich, zwei Anschlussstriche zur Wand.
+master: Bell
+name.de: Klingel
+name.en: Bell
+name.es: Timbre
+name.it: Campanello
+name.fr: Sonnerie
+prompt.de: Klingel (Wecker) nach DIN EN 60617: Glocke mit zwei Anschlüssen; die Anschlüsse zur Wand.
+prompt.en: Bell after DIN EN 60617: a bell with two leads; the leads towards the wall.
+prompt.es: Timbre según DIN EN 60617: campana con dos conexiones; las conexiones hacia la pared.
+prompt.it: Campanello secondo DIN EN 60617: campana con due collegamenti; i collegamenti verso la parete.
+prompt.fr: Sonnerie selon DIN EN 60617 : cloche à deux raccordements ; les raccordements vers le mur.
+keywords.de: Klingel, Wecker, Türklingel, Glocke, Klingelanlage, Elektro, Installation
+keywords.en: bell, door bell, ringer, door bell system, electrical, installation
+keywords.es: timbre, campana, timbre, instalación
+keywords.it: campanello, suoneria, campanello, impianto
+keywords.fr: sonnerie, sonnette, sonnette, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Glocke (Halbkreis auf dem Querstrich)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.35
+EllipticalArcTo  X = Width*0.85; Y = Height*0.35; A = Width*0.5; B = Height*0.7; C = 0 deg; D = 1
+MoveTo  X = Width*0.15; Y = Height*0.35
+LineTo  X = Width*0.85; Y = Height*0.35
+
+# zwei Anschlüsse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = 0
+MoveTo  X = Width*0.65; Y = Height*0.35
+LineTo  X = Width*0.65; Y = 0

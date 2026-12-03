@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Dateiname (SH-276): Einzelfeld 60 x 9 mm, FILENAME().
+master: File name
+name.de: Dateiname
+name.en: File name
+name.es: Nombre de archivo
+name.it: Nome file
+name.fr: Nom de fichier
+prompt.de: Einzelfeld mit dem Dateinamen der Zeichnung.
+prompt.en: Single field with the drawing's file name.
+prompt.es: Campo con el nombre de archivo del dibujo.
+prompt.it: Campo con il nome file del disegno.
+prompt.fr: Champ avec le nom de fichier du dessin.
+keywords.de: Dateiname, Datei, Feld, Schriftfeld, Titelblock
+keywords.en: file name, file, field, title block
+keywords.es: nombre de archivo, archivo, campo, cajetín
+keywords.it: nome file, file, campo, cartiglio
+keywords.fr: nom de fichier, fichier, champ, cartouche
+
+[Shape]
+Width = 60 mm
+Width.us = 2.3622 in
+Height = 9 mm
+Height.us = 0.35433 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+
+[Part File]
+text.de: Dateiname\n{cp 1}{fld 0}
+text.en: File name\n{cp 1}{fld 0}
+text.es: Nombre de archivo\n{cp 1}{fld 0}
+text.it: Nome file\n{cp 1}{fld 0}
+text.fr: Nom de fichier\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*1)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = FILENAME(); Format = "@"; Type = 0

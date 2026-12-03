@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Wandleuchte (SH-E03): die Leuchte (Kreis mit Kreuz, 8 mm) über einem Anschlussstrich zur Wand.
+master: Wall luminaire
+name.de: Wandleuchte
+name.en: Wall luminaire
+name.es: Aplique de pared
+name.it: Applique
+name.fr: Applique murale
+prompt.de: Wandleuchte nach DIN EN 60617-11: Leuchte mit Anschlussstrich zur Wand.
+prompt.en: Wall luminaire after DIN EN 60617-11: a luminaire with its line to the wall.
+prompt.es: Aplique de pared según DIN EN 60617-11: luminaria con su línea hacia la pared.
+prompt.it: Applique secondo DIN EN 60617-11: lampada con la linea verso la parete.
+prompt.fr: Applique murale selon DIN EN 60617-11 : luminaire avec son trait vers le mur.
+keywords.de: Wandleuchte, Wandauslass, Wandlampe, Leuchte, Licht, Elektro, Installation
+keywords.en: wall luminaire, wall light, wall lamp, luminaire, light, electrical, installation
+keywords.es: aplique, lámpara de pared, luminaria, luz, instalación
+keywords.it: applique, lampada da parete, lampada, luce, impianto
+keywords.fr: applique, lampe murale, luminaire, lumière, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.2
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.6; A = Width*0.5+Width*0.5; B = Height*0.6; C = Width*0.5; D = Height*0.6+Height*0.4
+
+# Kreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.14645; Y = Height*0.31716
+LineTo  X = Width*0.85355; Y = Height*0.88284
+MoveTo  X = Width*0.14645; Y = Height*0.88284
+LineTo  X = Width*0.85355; Y = Height*0.31716
