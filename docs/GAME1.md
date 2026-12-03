@@ -337,7 +337,9 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 
 ## Was nicht getestet ist
 
-- **Von Hand gespielt**: niemand. Gefühl der Bewegung, Empfindlichkeit, Treffermarke, Bots: das prüft der Nutzer.
+- **Von Hand gespielt**: zum ersten Mal am 2026-12-03 (der Nutzer, Release-Build unter Windows, Üben gegen Bots): läuft sehr
+  gut und sehr flüssig; man stirbt zu schnell (unten, „Für Teil 2“). Zu Bewegung, Empfindlichkeit, Treffermarke und
+  Größe der Karte gibt es noch kein eigenes Urteil.
   Ein echtes Fenster lief einmal mit einem Skript (oben); die Punktetafel (Tab) und die Einstellungen sah niemand im
   Bild.
 - **Der Browser als Client gegen den Server** (G7e Teil 2): Chrome und Firefox headless spielten ohne Fenster gegen
@@ -372,11 +374,19 @@ für die Tasten, Grafik und Lautstärke, Klang; dazu aus diesem Lauf:
   Gegenstände auf der Karte.
 - **Klang im Code erzeugt**: Cartoonhafte Geräusche, vom Programm berechnet, kein Download.
 
+**Nach dem ersten Anspielen (der Nutzer, 2026-12-03), noch nicht gebaut:**
+
+- **Gegner machen nur ein Zehntel des Schadens**: Gegen die Bots ist man heute nach 1 bis 10 Sekunden raus. Ein Treffer eines
+  Bots zählt also 1,8 statt 18 am Körper und 3,6 statt 36 am Kopf; das Leben ist ganzzahlig, es braucht eine feinere
+  Einheit oder eine Rundung (2 und 4). Der Faktor gehört als eine Zahl nach `rules.rs`, damit er sich leicht ändern lässt,
+  und wird später ein Teil der Schwierigkeit der Bots. Offen: Gilt er auch für Bots untereinander? Vorschlag: nein, sonst
+  beenden sie einander kaum noch. Treffer von Spielern bleiben, wie sie sind.
+
 **Aufteilung** (Vorschlag, jede Welle beginnt mit einem Ja des Nutzers; Opus 5.5 auf xhigh, höchstens drei auf einmal):
 
 | Welle | Inhalt | Wartet auf |
 | --- | --- | --- |
-| 1 | a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen. b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
+| 1 | a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen; ein Zehntel Schaden von Bots (oben). b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
 | 2 | a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen. b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums | Welle 1 und das Anspielen |
 | 3 | Figuren, die einander blockieren; Bots mit Schwierigkeit, die Rampen und Treppen nehmen; Messungen auf Iris Xe, HD 610 und dem Mac; der Browser im echten Fenster gegen den Server | Welle 2 |
 | Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 3 |

@@ -496,6 +496,8 @@ anfassen:
   sich dabei gewollt).
 - Vom Nutzer entschieden am 03.12.2026 (vor Teil 2): erst von Hand anspielen, dann Karten; alle vier Waffen von Anfang
   an, keine Gegenstände; Klang im Code erzeugt. Die Aufteilung in drei Wellen steht in [GAME1.md](GAME1.md#für-teil-2).
+- Der Nutzer hat Teil 1 am 03.12.2026 von Hand gegen Bots gespielt: sehr gut und sehr flüssig. Für Teil 2 gewünscht: Gegner
+  machen nur ein Zehntel des Schadens, heute ist man nach 1 bis 10 Sekunden raus.
 
 ### Phase 2: Bewegung und große Welten
 
