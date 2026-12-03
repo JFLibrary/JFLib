@@ -216,8 +216,8 @@ fn lanes(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
     [1.0, 0.5, 0.25, 0.125].iter().map(|f| lanes_at(style, a, b, stub * f)).find(|w| !w.is_empty()).unwrap_or_default()
 }
 
-// how close a piece on one shape's lane may come to the other shape, of the stub (Visio took 0.9, not 0.58)
-const NEAR: f64 = 0.75;
+// how close a piece on one shape's lane may come to the other shape, of the stub (Visio took 0.68, not 0.58)
+const NEAR: f64 = 0.63;
 
 fn lanes_at(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
     let t = tol(&a.bx, &b.bx);
@@ -431,7 +431,9 @@ impl ToWhole<'_> {
         let k = d / 2;
         let j = 1 - k;
         let v = self.beyond(k, sign(d))?;
-        if self.within(j) {
+        // (into a whole shape not closer than the stub to A)
+        let close = (v - edge(&self.p.bx, d)) * sign(d) < self.stub - self.t;
+        if self.within(j) || (close && self.p.lies == Lies::On && matches!(self.b, Goal::Whole(_))) {
             return None;
         }
         let into = dir(j, self.p.at[j] - self.mid[j]);
@@ -440,10 +442,10 @@ impl ToWhole<'_> {
         Some(route::simplify(alloc::vec![self.p.at, c, self.dock(into, v)]))
     }
 
-    fn cheapest(&self, ways: Vec<Option<Vec<P>>>) -> Option<Vec<P>> {
-        let cost = |w: &Vec<P>| route::length(w) + 2.0 * self.stub * route::bends(w) as f64;
+    // the shortest, of equal ones the first
+    fn shortest(&self, ways: Vec<Option<Vec<P>>>) -> Option<Vec<P>> {
         ways.into_iter().flatten().fold(None, |m: Option<Vec<P>>, w| match m {
-            Some(m) if cost(&m) <= cost(&w) + 10.0 * self.t => Some(m),
+            Some(m) if route::length(&m) <= route::length(&w) + 10.0 * self.t => Some(m),
             _ => Some(w),
         })
     }
@@ -517,7 +519,7 @@ impl ToWhole<'_> {
         if lower_right || (styled && beside && *dirs == [UP] && level == RIGHT) {
             return (self.middle(LEFT), true);
         }
-        (if self.begin { self.from_begin(above, beside, level, upright, styled) } else { self.into_end(beside, level, upright) }, true)
+        (if self.begin { self.from_begin(above, beside, level, upright, styled) } else { self.into_end(beside, level, upright, styled) }, true)
     }
 
     // the simple styles come into the middle of B's side facing A where it lies above, below or beside it,
@@ -561,9 +563,22 @@ impl ToWhole<'_> {
         alloc::vec![self.p.at, m, n, q]
     }
 
-    // round A or B into the whole shape at the end: from the side where B reaches past A above or below,
-    // else over the top or the bottom
-    fn into_end(&self, beside: bool, level: usize, upright: usize) -> Option<Vec<P>> {
+    // whether B's middle lies beyond A along axis k, by half a stub or more (+-2) or by less (+-1); 0 within
+    // A's stretch
+    fn off(&self, k: usize) -> i32 {
+        let (m, a) = (self.mid[k], &self.p.bx);
+        let far = |g: f64| if g >= self.stub * 0.5 { 2 } else if g > self.t { 1 } else { 0 };
+        if m > a[k + 2] { far(m - a[k + 2]) } else { -far(a[k] - m) }
+    }
+
+    // whether A and B are equally wide, one above the other
+    fn stacked(&self) -> bool {
+        let (a, b) = (&self.p.bx, &self.bx);
+        (a[0] - b[0]).abs() <= self.t && (a[2] - b[2]).abs() <= self.t
+    }
+
+    // round A or B into the whole shape at the end, the point looking away from it
+    fn into_end(&self, beside: bool, level: usize, upright: usize, styled: bool) -> Option<Vec<P>> {
         let out = (self.p.lies == Lies::On).then(|| self.p.dirs[0]);
         let up = out.is_some_and(|d| d / 2 == 1);
         let over = match out {
@@ -571,20 +586,41 @@ impl ToWhole<'_> {
             Some(d) if d / 2 == 1 => d,
             _ => UP,
         };
-        if beside && up {
-            return self.middle(over);
+        let (a, b) = (&self.p.bx, &self.bx);
+        // past a corner of A: B's facing side that is nearer, of equal ones the one across the first piece
+        if !self.share[0] && !self.share[1] {
+            let w = [self.middle(level ^ 1), self.middle(upright ^ 1)];
+            return match (styled, w, up) {
+                (true, [l, _], _) => l,
+                (_, [l, u], t) if t || matches!(self.b, Goal::Inner(..)) => self.shortest(alloc::vec![l, u]),
+                (_, [l, u], _) => self.shortest(alloc::vec![u, l]),
+            };
         }
-        let Some(y) = self.beyond(1, self.to[1]) else { return self.middle(over) };
-        if !self.share[0] {
-            return self.side(level ^ 1, y);
-        }
-        match out {
-            Some(d) if !up => self.side(d, y),
-            _ => {
-                let mut c = alloc::vec![self.side(LEFT, y), self.side(RIGHT, y)];
-                c.push(self.beyond(0, self.to[0]).filter(|x| (x - self.mid[0]).abs() > self.t).and_then(|x| self.side(upright ^ 1, x)));
-                self.cheapest(c)
+        if beside {
+            if up {
+                let past = (edge(b, over) - edge(a, over)) * sign(over);
+                return self.middle(if past > self.t && past < self.stub { level ^ 1 } else { over });
             }
+            return match self.off(1) {
+                2 | -2 => self.side(level ^ 1, self.beyond(1, self.to[1])?),
+                1 => self.middle(UP),
+                -1 => self.middle(DOWN),
+                // round the side B reaches past A less
+                _ => {
+                    let (u, d) = (b[3].max(a[3]) - a[3], a[1] - b[1].min(a[1]));
+                    self.middle(if (u - d).abs() <= self.t { over } else if u < d { UP } else { DOWN })
+                }
+            };
+        }
+        let right = self.p.at[0] - (a[0] + a[2]) * 0.5;
+        match out {
+            Some(d) if !up => self.side(d, self.beyond(1, self.to[1])?),
+            _ if self.off(0).abs() == 2 => self.side(upright ^ 1, self.beyond(0, self.to[0])?),
+            Some(DOWN) if right.abs() <= self.t => self.middle(upright ^ 1),
+            Some(DOWN) => self.middle(if right > 0.0 { RIGHT } else { LEFT }),
+            _ if self.stacked() => self.middle(RIGHT),
+            _ if right > self.t && a[2] > b[2] + self.t => self.middle(upright ^ 1),
+            _ => self.middle(LEFT),
         }
     }
 
@@ -597,16 +633,24 @@ impl ToWhole<'_> {
             Some(d) if d / 2 == 1 => d,
             _ => UP,
         };
-        let _ = level;
         if beside {
-            return self.middle(over);
+            return match out {
+                // over A to B's top (under A to its bottom), where it does not reach that far the side facing A
+                Some(d) if d / 2 == 1 => self.middle(if (edge(&self.p.bx, d) - edge(&self.bx, d)) * sign(d) > self.t { level ^ 1 } else { over }),
+                _ => self.shortest(alloc::vec![self.middle(over), self.middle(over ^ 1)]),
+            };
+        }
+        if above && self.stacked() && !styled {
+            if let Some(d) = out.filter(|&d| d != upright) {
+                return self.middle(if d == LEFT { LEFT } else { RIGHT });
+            }
         }
         match out {
             Some(d) if d / 2 == 0 && styled && above => self.side(d, self.beyond(1, self.to[1]).unwrap_or(self.mid[1])),
             Some(d) if d / 2 == 1 && d != upright => {
                 let x = self.beyond(0, self.to[0]).filter(|x| (x - self.mid[0]).abs() > self.t);
                 match (self.share[0], x) {
-                    (true, None) => self.cheapest(alloc::vec![self.middle(LEFT), self.middle(RIGHT)]),
+                    (true, None) => self.shortest(alloc::vec![self.middle(LEFT), self.middle(RIGHT)]),
                     (true, Some(x)) => self.side(upright ^ 1, x),
                     _ => self.middle(upright ^ 1),
                 }
@@ -639,7 +683,8 @@ fn to_whole(style: RouteStyle, p: &Plug, b: Goal, begin: bool, stub: f64) -> Opt
     };
     let (t, m) = (tol(&p.bx, &bx), mid(&p.bx));
     let to = [0, 1].map(|k| if bm[k] < m[k] - t { -1.0 } else { 1.0 });
-    let share = [0, 1].map(|k| overlap(&p.bx, &bx, k, t));
+    // (a free end has no width: whether it lies within B's)
+    let share = [0, 1].map(|k| overlap(&p.bx, &bx, k, t) || (p.lies == Lies::Free && p.at[k] >= bx[k] - t && p.at[k] <= bx[k + 2] + t));
     let (way, router) = ToWhole { style, p, b, bx, mid: bm, begin, stub, t, share, to }.lay();
     Some((way?, router))
 }
@@ -654,7 +699,9 @@ fn leave(style: RouteStyle, a: &B, b: &B, e: usize, free: bool) -> usize {
         // a free end: towards the shape beside (above) it, sideways where it goes round to the far side
         let within = |k: usize| a[k] >= b[k] - t && a[k] <= b[k + 2] + t;
         return match (within(0), within(1)) {
-            (true, _) => if e == upright { RIGHT } else { upright },
+            (true, _) if e == upright => RIGHT,
+            (true, _) if e / 2 == 0 && matches!(style.kind, Kind::OrgChart | Kind::Flowchart) => e,
+            (true, _) => upright,
             (_, true) => if e == level { UP } else { level },
             _ => if e == upright ^ 1 { level } else { upright },
         };
@@ -765,7 +812,7 @@ pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &
     let clear = |w: &Vec<P>| !blocked(w, &ob, &op);
     let (mut sa, sb) = (stand(&pa), stand(&pb));
     let (mut w, router) = match shapes {
-        [None, None] if pb.lies == Lies::Free && pa.lies != Lies::Free => (to_free(style, &sa, pb.at, stub)?, false),
+        [None, None] if pb.lies == Lies::Free => (to_free(style, &sa, pb.at, stub)?, false),
         [None, None] if pb.lies == Lies::Inside => to_whole(style, &sa, Goal::Inner(pb.at, pb.bx), false, stub)?,
         [None, None] => {
             // from a point inside: straight or with one corner, else by the side of leave()
