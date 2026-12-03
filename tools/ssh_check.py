@@ -229,6 +229,10 @@ def audit_side(t, port):
     env = dict(os.environ, PYTHONPATH=str(target))
     r = subprocess.run([sys.executable, "-m", "ssh_audit", "-n", "-p", str(port), "127.0.0.1"], capture_output=True, text=True, timeout=120, env=env)
     out = r.stdout
+    # a scan that did not run (an error on stderr, no report) is no pass
+    if not t.check("# key exchange algorithms" in out and "# host-key algorithms" in out, "audit: ssh-audit scanned the server",
+                   f"exit {r.returncode}: {(r.stderr or out).strip()[-400:]}"):
+        return
     fails = [l.strip() for l in out.splitlines() if "[fail]" in l]
     warns = [l.strip() for l in out.splitlines() if "[warn]" in l]
     # ssh-audit fails the NIST curves on principle ("suspected as being backdoored"); OpenSSH ships
@@ -237,7 +241,7 @@ def audit_side(t, port):
     print(f"  ssh-audit: {len(fails)} fail ({len(known)} of them its rule against the NIST curves), {len(warns)} warn")
     for w in known + warns:
         print(f"    {w}")
-    t.check(len(fails) == len(known), "audit: ssh-audit fails no algorithm (but the NIST curves)", "; ".join(f for f in fails if f not in known))
+    t.check(len(fails) == len(known), "audit: ssh-audit fails no algorithm (but the NIST curves)", "; ".join(f for f in fails if f not in known) + (f" | stderr: {r.stderr.strip()[-300:]}" if r.stderr.strip() else ""))
 
 
 def main():

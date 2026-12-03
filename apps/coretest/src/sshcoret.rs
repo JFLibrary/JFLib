@@ -813,6 +813,7 @@ pub fn serve_core(s: TcpStream, logins: &crate::sshd::Logins, ciphers: &[&str]) 
 }
 
 /// the host keys of every type the core takes (the RSA one made once, it takes a while)
+#[cfg(not(target_os = "android"))]
 pub fn all_host_keys() -> Vec<KeyPair> {
     let mut r = rand_from(b"sshcore serve rsa host key");
     let mut v = alloc::vec![crate::sshd::host_key_pair()];
@@ -822,6 +823,7 @@ pub fn all_host_keys() -> Vec<KeyPair> {
     v
 }
 
+#[cfg(not(target_os = "android"))]
 pub fn serve_core_keys(s: TcpStream, logins: &crate::sshd::Logins, ciphers: &[&str], keys: Vec<KeyPair>) {
     let mut core = Core::server(cfg(ciphers), keys, &crypto::sha256(b"sshcore server"));
     let mut stdin: Vec<u8> = Vec::new();

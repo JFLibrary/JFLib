@@ -1837,7 +1837,9 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         ("ssh_files", ssh_file_seeds(), Box::new(|d: &[u8]| {
             let text = String::from_utf8_lossy(d);
             if let Ok((k, _)) = netpkt::ssh::KeyPair::parse_private_with(&text, None) {
-                assert!(netpkt::ssh::verify(k.alg(), &k.blob(), b"m", &k.sign(b"m")) || k.bits() < 2048, "a key read from a file does not verify its own signature");
+                // (RSA keys under 2048 bits are read but their signatures refused by design)
+                let small_rsa = k.key_type() == "ssh-rsa" && k.bits() < 2048;
+                assert!(small_rsa || netpkt::ssh::verify(k.alg(), &k.blob(), b"m", &k.sign(b"m")), "a key read from a file does not verify its own signature");
             }
             let kh = netpkt::ssh::KnownHosts::parse(&text);
             let _ = kh.check("host.example", 22, d);
@@ -2195,30 +2197,55 @@ fn mdns_seeds() -> Vec<Vec<u8>> {
     out
 }
 
-/// what one side of an SSH connection sends before NEWKEYS (server: the client's bytes, client:
-/// the server's), with curve25519-sha256 and with mlkem768x25519-sha256
+/// what one side of an SSH connection sends through the key exchange and the first encrypted
+/// messages (server: the client's bytes, client: the server's), with curve25519-sha256 and with
+/// mlkem768x25519-sha256.  The side the target replays into is made exactly as the target makes
+/// it (its seed, Config::default(), the server's key), only its peer restricts the key exchange:
+/// so the recorded signature and the keys derived from the exchange fit the replay, and the
+/// fuzzer starts from an encrypted session (checked here once)
 fn ssh_seeds(server: bool) -> Vec<Vec<u8>> {
-    use netpkt::ssh::{Config, Core, KeyPair};
+    use netpkt::ssh::{Config, Core, Event, KeyPair};
+    let replay_client = || Core::client(Config::default(), &[2u8; 32]);
+    let replay_server = || Core::server(Config::default(), vec![KeyPair::ed25519(&[9u8; 32])], &[1u8; 32]);
     let mut out = Vec::new();
     for kex in ["curve25519-sha256", "mlkem768x25519-sha256"] {
-        let mut cfg = Config::default();
-        cfg.kex = vec![String::from(kex)];
-        let mut c = Core::client(cfg.clone(), &[3u8; 32]);
-        let mut s = Core::server(cfg, vec![KeyPair::ed25519(&[9u8; 32])], &[4u8; 32]);
+        let mut peer = Config::default();
+        peer.kex = vec![String::from(kex)];
+        let (mut c, mut s) = if server {
+            (Core::client(peer, &[3u8; 32]), replay_server())
+        } else {
+            (replay_client(), Core::server(peer, vec![KeyPair::ed25519(&[9u8; 32])], &[4u8; 32]))
+        };
         let (mut from_c, mut from_s) = (Vec::new(), Vec::new());
-        for _ in 0..4 {
+        for _ in 0..6 {
             let a = c.take_out();
             let b = s.take_out();
             from_c.extend_from_slice(&a);
             from_s.extend_from_slice(&b);
             s.push(&a);
             c.push(&b);
-            if c.take_events().iter().any(|e| matches!(e, netpkt::ssh::Event::HostKey { .. })) {
+            if c.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
                 c.host_key_verdict(true);
             }
             let _ = s.take_events();
         }
-        out.push(if server { from_c } else { from_s });
+        let seed = if server { from_c } else { from_s };
+        // the replay reaches the encrypted session (a seed that does not is no help to the fuzzer)
+        let mut events = Vec::new();
+        if server {
+            let mut r = replay_server();
+            r.push(&seed);
+            events = r.take_events();
+        } else {
+            let mut r = replay_client();
+            r.push(&seed);
+            if r.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
+                r.host_key_verdict(true);
+                events = r.take_events();
+            }
+        }
+        assert!(events.iter().any(|e| matches!(e, Event::Encrypted)), "an ssh seed ({kex}) does not replay into an encrypted session: {events:?}");
+        out.push(seed);
     }
     out
 }
