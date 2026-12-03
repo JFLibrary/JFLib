@@ -59,7 +59,7 @@ use super::Ui;
 const ROW_H: u32 = 28;
 const SEARCH_CAP: u32 = 128;
 const SIZES: [f64; 16] = [8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 28.0, 36.0, 48.0, 72.0, 96.0];
-const RANGE_PT: RangeF = RangeF::new(1.0, 1638.0, 1.0, 1, 0);
+const RANGE_PT: RangeF = RangeF::new(1.0, 1638.0, 1.0, 1, RG_FREE); // 10.5 can be typed
 const SAMPLE: &str = "AaBbYyZz 0123456789";
 /// the instances of variable choices font_load keeps loaded
 const VAR_KEEP: usize = 64;

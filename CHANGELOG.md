@@ -380,6 +380,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
 - **Tests:** render3dtest `--test blend`: each block of a frame against the CPU (0 to 70 000 blended instances in view, meshes of 6 to 298 374 indices) and their image against the ray caster; `--bench-blend`: a third scene of plates, cubes and balls
 - **Tests:** (JD28 follow-up) diagram_core's unit tests `glue::named_tests`, diagramiotest group `namedpoints` (inherited, deleted and added named points glued, edited, written and read back; `--write-named-points` writes the fixture and the files of the Visio check), JFDiagrammer tests/glue_named.uis
+- **ui:** `RG_FREE` (a flag of `RangeF`): the step is for the keys and for dragging a slider only; `number_box_f`, `slider_f` and `prop_slider_f` clamp a typed number and round it to the decimals, without snapping it to the step
 
 ### Changed
 
@@ -700,6 +701,10 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 - **Tests:** tools/setup_check.py: the stand-in programs are valid PE files; Windows 11 saves no shortcut to an .exe that begins with MZ and has no PE header, so five checks failed there (the setup itself was right)
 - **diagram_core:** (JD28 follow-up) Connection points with names (`<Row T='Connection' N='Right'>`, as Visio's organization chart cards have them) are connection points: `glue::connection_points` skipped them, so nothing showed and nothing glued there. Gluing, moving, gluing elsewhere and letting go write `Connections.Right.X` in the formulas and in ToCell as Visio 16 does, a Connect entry is read by that name; the connection point tool and anchors work on such shapes (new rows Row_5 ...), Shape ändern keeps glue by name; new `glue::connection_rows`; numbered points are written as before
+- **ui:** `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
+- **JFDiagrammer:** Fields with a lower bound off their step take the typed number: Skalierung (Text), Druckzoom and the own scale (Seite einrichten); the shadow's Größe and Vergrößerung and the Standard-Tabstopp have their lower bound again (1 %, 1 mm or 0.1 in)
+- **JFDiagrammer:** The number fields take the number that was typed (RG_FREE), the step is for the arrow keys: Druckzoom 82 %, Skalierung 95 %, Schriftgrad 10,5, the own scale 2,5, margins and tab stops of 12,7 mm, line weights of 0,1 pt -- they were snapped to 80, 100, 11, 3, 13 and 0
+- **ui:** `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
 
 ### Security
 

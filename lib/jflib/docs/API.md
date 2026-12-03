@@ -1347,8 +1347,8 @@ widgets                                                             [src/ui/ui_e
   number_box_f(id, &mut v, &range_f) -> EV   (U1)
        an f64 in a text box: shown with the range's decimals and decimal_sep; ',' and '.'
        are both accepted; Up / Down = one step (step 0: 1 % of the range), PgUp / PgDn =
-       10 steps; clamped, snapped and rounded like the slider.  Semantic value =
-       v * 10^decimals.
+       10 steps; clamped, snapped to the range's steps (RangeF; RG_FREE: not snapped, the
+       step is for the keys) and rounded like the slider.  Semantic value = v * 10^decimals.
   (U2) both number boxes follow v while they have the focus as long as the user has not
        edited their text; Enter / focus loss only store the text when it was edited.
   nb_live(id, &mut v) / nb_live_f(id, &mut v) -> bool   the number typed so far into box
@@ -3948,7 +3948,7 @@ value -- decimal values, gradient tracks, angle dial and pan control (U1)
   decimal_sep() / set_decimal_sep(c)        separator shown (default ',')
 Shared with the styles and ui_color / ui_wheel: grad_at, px_mix, deg_atan2, deg_sincos,
 Ui::cmd_track (the cmd_custom of a gradient track: track_cb / track_hash of the asm),
-Ui::slider_track_draw; internal: rf_fix, rf_scaled, rf_t16, sld_*, vl_state, f_round.
+Ui::slider_track_draw; internal: rf_fix, rf_from, rf_scaled, rf_t16, sld_*, vl_state, f_round.
 
 No per-window state: everything lives in the app's variables and in state slots.  The
 decimal separator (ui_decimal_sep) and the cache of gradient track drawings are shared.
@@ -3960,7 +3960,10 @@ NO_DEFAULT: i32 = i32::MIN
 ```
 
 - **`struct RangeF`**
-  RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value
+  RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value.  step > 0: the values
+  are the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); a range that
+  is whole steps long counts from its minimum (0.5 .. 10.5 by 1: 0.5, 1.5 ... 10.5).  RG_FREE:
+  any value with these decimals; the step is for the keys and for dragging a slider
   - `min: f64`
   - `max: f64`
   - `step: f64`
@@ -6113,6 +6116,10 @@ RG_TIP: u32 = 4  // value tooltip while dragging
 /// Logarithmic pointer/paint mapping for integer sliders with positive bounds.
 /// Keyboard increments, semantic values and range endpoints retain their units.
 RG_LOG: u32 = 8
+/// RangeF: the step is for the keys and for dragging a slider's thumb only; a typed number (and
+/// one the app sets) is clamped and rounded to the decimals, not snapped to the step.
+/// `number_box` (i32) never snaps a typed number.
+RG_FREE: u32 = 16
 LF_REORDER: u32 = 0x10000  // list_begin: rows can be dragged to a new place
 // decimal values, colour tracks, angle, pan, colour wheel (ui_value.s, ui_wheel.s)
 TK_CHECKER: u32 = 1  // draw the gradient over a checkerboard (alpha tracks)

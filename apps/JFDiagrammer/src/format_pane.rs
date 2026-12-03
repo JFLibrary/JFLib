@@ -132,7 +132,7 @@ fn line(app: &mut Diagrammer, ui: &mut Ui) {
     }
     color_row(app, ui, ID + 0x40, Target::Line, F::Cell("LineColor"));
     trans_row(app, ui, ID + 0x32, "LineColorTrans", t("Transparenz der Linie"));
-    number_row(app, ui, ID + 0x33, t("Stärke"), "LineWeight", ("pt", 72.0), &RangeF::new(0.0, 72.0, 0.25, 2, 0), t("Linienstärke"));
+    number_row(app, ui, ID + 0x33, t("Stärke"), "LineWeight", ("pt", 72.0), &RangeF::new(0.0, 72.0, 0.25, 2, RG_FREE), t("Linienstärke"));
     let dashes: alloc::vec::Vec<u32> = fm::DASHES.iter().map(|d| d.0).collect();
     let pics: alloc::vec::Vec<&str> = fm::DASHES.iter().map(|d| d.1).collect();
     choice_row(app, ui, ID + 0x34, t("Strichtyp"), "LinePattern", &dashes, &pics, t("Strichtyp"));
@@ -146,7 +146,7 @@ fn line(app: &mut Diagrammer, ui: &mut Ui) {
     choice_row(app, ui, ID + 0x38, t("Endpfeil"), "EndArrow", &ends, &names, t("Pfeile"));
     choice_row(app, ui, ID + 0x39, t("Endgröße"), "EndArrowSize", &[0, 1, 2, 3, 4, 5, 6], &sizes, t("Pfeile"));
     let (u, k) = if crate::edit_canvas::metric(app) { ("mm", 25.4) } else { ("in", 1.0) };
-    number_row(app, ui, ID + 0x3A, t("Abrundung"), "Rounding", (u, k), &RangeF::new(0.0, 1000.0, 0.5, 2, 0), t("Abrundung"));
+    number_row(app, ui, ID + 0x3A, t("Abrundung"), "Rounding", (u, k), &RangeF::new(0.0, 1000.0, 0.5, 2, RG_FREE), t("Abrundung"));
 }
 
 /// the pane

@@ -36,4 +36,13 @@ expect "Bold" exists
 click "Standard"
 click "OK"
 expect text:"Auswahl: jfgui Mini 400 normal 14" exists
+# a typed size keeps its decimal (RG_FREE)
+click "Schriftart…"
+focus #157544224
+key ctrl+a
+type "10,5"
+key tab
+expect #157544224 text "10,5"
+click "OK"
+expect text:"Auswahl: jfgui Mini 400 normal 10.5" exists
 expect_nowarn

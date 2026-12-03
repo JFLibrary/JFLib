@@ -85,7 +85,7 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
         return;
     }
     let d = &mut app.addons.array;
-    let (unit, rf) = if d.us { ("in", RangeF::new(0.0, 100.0, 0.1, 2, 0)) } else { ("mm", RangeF::new(0.0, 2500.0, 1.0, 1, 0)) };
+    let (unit, rf) = if d.us { ("in", RangeF::new(0.0, 100.0, 0.1, 2, RG_FREE)) } else { ("mm", RangeF::new(0.0, 2500.0, 1.0, 1, RG_FREE)) };
     ui.next_size(420, 0);
     ui.box_begin(ID + 1, BOX_V, 6);
     ui.text(TS_BODY_STRONG, t("Raster"));
