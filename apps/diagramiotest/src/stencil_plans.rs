@@ -259,9 +259,9 @@ fn probe_doc() -> Option<Document> {
 
 // the corners of the flat's axis (drawing mm): 9.0 x 6.5 m, the inner wall at x = 6.0 m
 const X0: f64 = 2500.0;
-const Y0: f64 = 3000.0;
+const Y0: f64 = 3700.0;
 const X1: f64 = 11500.0;
-const Y1: f64 = 9500.0;
+const Y1: f64 = 10200.0;
 const XI: f64 = 8000.0;
 
 fn floor_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], w: &Document, d: &Document, page: PageRef, electrical: bool) {
@@ -372,7 +372,7 @@ fn floor_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
             glue_near(tx, eng, v, End::Begin, walls[3], (X0 - ext, Y0 - ext));
             glue_near(tx, eng, v, End::End, walls[3], (X0 - ext, Y1 + ext));
         }
-        at(tx, eng, a, page, "North arrow 1", (X1 + 5500.0, Y1), (0.0, 0.0), None);
+        at(tx, eng, a, page, "North arrow 1", (X1 + 5500.0, Y1 - 400.0), (0.0, 0.0), None);
         at(tx, eng, a, page, "Level", (X0 + 4200.0, Y0 + 700.0), (0.0, 0.0), None);
         at(tx, eng, a, page, "Section 1", (X0 + 4500.0, Y1 + 1200.0), (0.0, 0.0), None);
         if let Some(c) = at(tx, eng, a, page, "Callout straight line", (X0 + 2600.0, Y1 + 1600.0), (0.0, 0.0), Some("Fenster 2,01 m")) {
@@ -761,16 +761,17 @@ fn rack_dimension_doc() -> Option<Document> {
     Some(doc)
 }
 
-/// schablonen/: the eight stencils (metric and US); vorlagen/: floor_plan, home_plan, office_plan,
-/// electrical_plan (both measures, blank and with their starters) and a drawing made in German from
-/// each starter; JD31-Probeblatt.vsdx; JD31-Rack-Bemassung.vsdx (SH-146); JD31-Alle-Shapes.vsdx (a
-/// page per stencil); each with <name>-erwartet.tsv (the texts JFDiagrammer shows); plan_page.vsdx (an empty A3 page at 1:50,
-/// the app's tests); a PNG of every page
+/// schablonen/: the eight stencils and callouts (SH-272: Benutzerdefinierte Beschriftung 1-3), metric
+/// and US; vorlagen/: floor_plan, home_plan, office_plan, electrical_plan (both measures, blank and
+/// with their starters) and a drawing made in German from each starter; JD31-Probeblatt.vsdx;
+/// JD31-Rack-Bemassung.vsdx (SH-146); JD31-Alle-Shapes.vsdx (a page per stencil); each with
+/// <name>-erwartet.tsv (the texts JFDiagrammer shows); plan_page.vsdx (an empty A3 page at 1:50, the
+/// app's tests); a PNG of every page
 pub fn gegenprobe(dir: &str) -> i32 {
     let mut ok = true;
     let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
     let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
-    for folder in FOLDERS {
+    for folder in FOLDERS.iter().chain(&["callouts"]) {
         for m in [Measure::Metric, Measure::Us] {
             match stencil::build_vssx(&files_of("stencils", folder), m) {
                 Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),

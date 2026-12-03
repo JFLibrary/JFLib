@@ -22,7 +22,8 @@
 #   (THEMEVAL(QuickStyleFillColor), as the orgchart cards' edge, also solid in Kontrast), the part
 #   "Pictogram" draws the pictogram in the design's light colour.  Plain, angular shapes; every
 #   surface a figure of its own beside the others (gaps, never on top: Visio fills even-odd), small
-#   inner forms (windows, keys) as holes; arcs only for round things (heads, wheels).  "Square field"
+#   inner forms (windows, keys) as holes (two or more: a Geometry section each, split_holes); arcs
+#   only for round things (heads, wheels).  "Square field"
 #   is the empty field.
 # - Weather and the recycling triangle free like Sun and Rain: fill and line from the design (Normal).
 
@@ -153,10 +154,26 @@ def C(cx, cy, r):
     return [ellipse(W(cx), H(cy), W(r), W(r))]
 
 
+def split_holes(rows):
+    """(Visio check) a figure with more than one hole as one Geometry section per sub-path: Visio fills a
+    section's sub-paths as one path whose jumps from one MoveTo to the next are edges, so with two holes or
+    more it drew slivers between them (one hole: the jump there and back cancels); the sections of a shape
+    are filled together even-odd, here and in Visio, so the holes stay holes"""
+    subs = []
+    for r in rows:
+        if r.startswith("MoveTo") or not subs:
+            subs.append([r])
+        else:
+            subs[-1].append(r)
+    return subs if len(subs) > 2 else [rows]
+
+
 def part_text(color, pieces):
     s = PART.format(color)
     for rows, com in pieces:
-        s += (f"\n# {com}\n" if com else "\n") + "[Geometry]\nNoLine = TRUE\n" + "".join(rows)
+        for k, sub in enumerate(split_holes(rows)):
+            note = com if k == 0 else None
+            s += (f"\n# {note}\n" if note else "\n") + "[Geometry]\nNoLine = TRUE\n" + "".join(sub)
     return s
 
 

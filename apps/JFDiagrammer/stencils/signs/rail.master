@@ -57,21 +57,33 @@ LineTo  X = Width*0.88; Y = Height*0.56
 LineTo  X = Width*0.76; Y = Height*0.7
 LineTo  X = Width*0.14; Y = Height*0.7
 LineTo  X = Width*0.14; Y = Height*0.34
+
+[Geometry]
+NoLine = TRUE
 MoveTo  X = Width*0.2; Y = Height*0.5
 LineTo  X = Width*0.32; Y = Height*0.5
 LineTo  X = Width*0.32; Y = Height*0.62
 LineTo  X = Width*0.2; Y = Height*0.62
 LineTo  X = Width*0.2; Y = Height*0.5
+
+[Geometry]
+NoLine = TRUE
 MoveTo  X = Width*0.38; Y = Height*0.5
 LineTo  X = Width*0.5; Y = Height*0.5
 LineTo  X = Width*0.5; Y = Height*0.62
 LineTo  X = Width*0.38; Y = Height*0.62
 LineTo  X = Width*0.38; Y = Height*0.5
+
+[Geometry]
+NoLine = TRUE
 MoveTo  X = Width*0.56; Y = Height*0.5
 LineTo  X = Width*0.68; Y = Height*0.5
 LineTo  X = Width*0.68; Y = Height*0.62
 LineTo  X = Width*0.56; Y = Height*0.62
 LineTo  X = Width*0.56; Y = Height*0.5
+
+[Geometry]
+NoLine = TRUE
 MoveTo  X = Width*0.74; Y = Height*0.5
 LineTo  X = Width*0.84; Y = Height*0.5
 LineTo  X = Width*0.84; Y = Height*0.55

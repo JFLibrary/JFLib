@@ -76,7 +76,7 @@ def template(folder, name_u, names, descs, order, stencils, active, starters, co
 
 # ------------------------------------------------------------------------------- the flat
 
-X0, Y0, X1, Y1, XI = 2500, 3000, 11500, 9500, 8000
+X0, Y0, X1, Y1, XI = 2500, 3700, 11500, 10200, 8000
 EXT, INNER = 365, 115
 H = EXT / 2
 
@@ -136,7 +136,7 @@ def title_block(st):
 
 def tip(st, texts):
     """the starter's note (callouts › Tip): what to do first; the user deletes it"""
-    st.row("tip", 'Stencil = "callouts"; Master = "Tip"; Tip = TRUE', length("PinX", 17000) + "; " + length("PinY", 11000),
+    st.row("tip", 'Stencil = "callouts"; Master = "Tip"; Tip = TRUE', length("PinX", 17000) + "; " + length("PinY", 11700),
            length("Width", 4500) + "; " + length("Height", 1700), *[f'Text.{l} = "{texts[l]}"' for l in LANGS])
 
 
@@ -175,7 +175,7 @@ def floor_starter():
     st.line("dim2", "dimensions", "Horizontal", (XI, y), (X1 + H, y), length("Controls.Line.Y", -700))
     st.line("dimv", "dimensions", "Vertical", (X0 - H, Y1 + H), (X0 - H, Y0 - H), 'BeginOn = "wall4"; BeginPoint = 3; EndOn = "wall4"; EndPoint = 5',
             length("Controls.Line.X", -1000))
-    st.at("north", "annotations", "North arrow 1", (X1 + 5500, Y1))
+    st.at("north", "annotations", "North arrow 1", (X1 + 5500, Y1 - 400))
     st.at("level", "annotations", "Level", (X0 + 4200, Y0 + 700))
     st.at("scalebar", "annotations", "Scale bar", (X1 + 3500, Y0 + 800))
     title_block(st)

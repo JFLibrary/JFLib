@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
 # Bezugshöhe (SH-267, DIN 1356-1): ±0,00 = Höhe über NN; das Dreieck links gefüllt, rechts offen, Spitze auf
-# der Bezugslinie; Feld 0 = Prop.Elevation (m über NN).
+# der Bezugslinie; Feld 0 = die Null (±0,00 im Dezimalzeichen der Sprache), Feld 1 = Prop.Elevation (m über NN).
 master: Datum
 name.de: Bezugshöhe
 name.en: Datum
@@ -17,11 +17,11 @@ keywords.en: datum, zero level, ±0.00, sea level, level, elevation, height
 keywords.es: referencia, cota cero, ±0,00, nivel del mar, cota, nivel, altura
 keywords.it: riferimento, quota zero, ±0,00, livello del mare, quota, livello, altezza
 keywords.fr: référence, niveau zéro, ±0,00, NGF, cote, niveau, hauteur
-text.de: ±0.00 = {fld 0} m ü. NN
-text.en: ±0.00 = {fld 0} m a.s.l.
-text.es: ±0.00 = {fld 0} m s. n. m.
-text.it: ±0.00 = {fld 0} m s.l.m.
-text.fr: ±0.00 = {fld 0} m NGF
+text.de: {fld 0} = {fld 1} m ü. NN
+text.en: {fld 0} = {fld 1} m a.s.l.
+text.es: {fld 0} = {fld 1} m s. n. m.
+text.it: {fld 0} = {fld 1} m s.l.m.
+text.fr: {fld 0} = {fld 1} m NGF
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -72,6 +72,7 @@ Elevation: Type = 2
            Value = 100
 
 [Field]
+Row  Value = 0; Format = """±""0.00"; Type = 2
 Row  Value = Prop.Elevation; Format = "0.00"; Type = 2
 
 # Bezugslinie

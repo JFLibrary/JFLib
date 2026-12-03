@@ -665,7 +665,7 @@ SIGNED = q('"+"0.00;"-"0.00;"±"0.00')
 ABS_TEXT = kw("{fld 0} m ü. NN", "{fld 0} m a.s.l.", "{fld 0} m s. n. m.", "{fld 0} m s.l.m.", "{fld 0} m NGF")
 
 
-def height_mark(file, name_u, names, prompts, keywords, comment, edge, w=24, text=None, elevation=False):
+def height_mark(file, name_u, names, prompts, keywords, comment, edge, w=24, text=None, elevation=False, fields=None):
     """a level mark like Level: the reference line at the bottom (edge "top": the triangle above it, apex down)
     or at the top (edge "bottom": the triangle below it, apex up), the text right of the triangle; the
     triangle 0.64 x 0.5 of the height as Level's"""
@@ -682,7 +682,7 @@ def height_mark(file, name_u, names, prompts, keywords, comment, edge, w=24, tex
         m.cells(TxtPinY="Height*0.55", TxtLocPinY="0 mm", VerticalAlign="2")
     m.paras([{"HorzAlign": "0"}])
     m.props([ELEV_PROP if elevation else LEVEL_PROP])
-    m.fields([{"value": "Prop.Elevation", "type": 2, "format": q("0.00")} if elevation else {"value": "Prop.Level", "type": 2, "format": SIGNED}])
+    m.fields(fields or [{"value": "Prop.Elevation", "type": 2, "format": q("0.00")} if elevation else {"value": "Prop.Level", "type": 2, "format": SIGNED}])
     return m
 
 
@@ -781,8 +781,9 @@ def datum():
                            "referencia, cota cero, ±0,00, nivel del mar", "riferimento, quota zero, ±0,00, livello del mare",
                            "référence, niveau zéro, ±0,00, NGF")),
                     "Bezugshöhe (SH-267, DIN 1356-1): ±0,00 = Höhe über NN; das Dreieck links gefüllt, rechts offen, Spitze auf\n"
-                    "der Bezugslinie; Feld 0 = Prop.Elevation (m über NN).", "top", w=54,
-                    text={l: "±0.00 = " + ABS_TEXT[l] for l in LANGS}, elevation=True)
+                    "der Bezugslinie; Feld 0 = die Null (±0,00 im Dezimalzeichen der Sprache), Feld 1 = Prop.Elevation (m über NN).",
+                    "top", w=54, text={l: "{fld 0} = " + ABS_TEXT[l].replace("{fld 0}", "{fld 1}") for l in LANGS}, elevation=True,
+                    fields=[{"value": "0", "type": 2, "format": q('"±"0.00')}, {"value": "Prop.Elevation", "type": 2, "format": q("0.00")}])
     m.geom(seg("0", "0", "Width", "0"), nofill=True, comment="Bezugslinie")
     m.geom(poly([("Height*0.32", "0"), ("0", "Height*0.5"), ("Height*0.32", "Height*0.5")]), noline=True, comment="linke Hälfte, gefüllt")
     m.geom(triangle("top"), nofill=True, comment="Dreieck")
