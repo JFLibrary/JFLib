@@ -51,7 +51,8 @@ s = CaseSet(c.CaseSetname, c.CaseBasename, c.Cases, c.CaseCategories, c.CaseSubC
 print(' '.join(s.caseClasstoId(k) for k in c.Cases))
 """
 # the verdicts that fail a case (behavior or behaviorClose, as autobahntestsuite's case.py has
-# them); NON-STRICT, WRONG CODE, INFORMATIONAL and UNIMPLEMENTED do not
+# them); NON-STRICT, WRONG CODE, INFORMATIONAL and UNIMPLEMENTED do not, but UNIMPLEMENTED in
+# 12 and 13 (permessage-deflate, on in these runs) does
 AUTOBAHN_BAD = ("FAILED", "UNCLEAN", "FAILED BY CLIENT")
 
 
@@ -511,7 +512,10 @@ def tally_reports(t, index, agent, label, expected):
     for case, r in sorted(cases.items(), key=lambda kv: [int(x) for x in kv[0].split(".")]):
         b = (r.get("behavior"), r.get("behaviorClose"))
         counts[b[0]] = counts.get(b[0], 0) + 1
-        if b[0] in AUTOBAHN_BAD or b[1] in AUTOBAHN_BAD:
+        # (12 and 13 are permessage-deflate's, which these runs turn on: UNIMPLEMENTED there means
+        # it was not agreed and the case did not run)
+        deflate_case = case.split(".")[0] in ("12", "13")
+        if b[0] in AUTOBAHN_BAD or b[1] in AUTOBAHN_BAD or (deflate_case and "UNIMPLEMENTED" in b):
             bad.append(case)
             t.check(f"{label} case {case}", False, f"behavior {b[0]}, close {b[1]}, remote close {r.get('remoteCloseCode')}")
     print(f"  {label}: {len(cases)} cases: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))

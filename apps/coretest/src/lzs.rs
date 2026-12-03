@@ -275,6 +275,24 @@ fn flate(t: &mut T, r: &mut R, shapes: &[(&'static str, Vec<u8>)]) {
         windows &= deflate::decompress(&cs, text.len() + 1).as_deref() == Some(&text[..]);
     }
     t.check("deflate encoder with_window 8..15: matches within 2^bits only, reads back", windows);
+    // reset() after every short message (a WebSocket without context takeover): each reset
+    // moves the positions on by 64 KiB, so past 32 766 of them the hash positions are rebased;
+    // no match may reach before the input then (it panicked)
+    let mut e = deflate::Encoder::new(6);
+    let mut ob = vec![0u8; 256];
+    let mut ok = true;
+    for i in 0..40_000u32 {
+        let msg: &[u8] = if i % 2 == 0 { b"Hello" } else { b"HelloHello" };
+        let Ok(s) = e.encode(msg, &mut ob, Flush::Sync) else {
+            ok = false;
+            break;
+        };
+        if i % 997 == 0 || i > 32_700 && i < 32_900 {
+            ok &= s.status == Status::Input && deflate::Decoder::new().decode(&[&ob[..s.written], &[0x03, 0x00][..]].concat(), &mut [0u8; 64]).is_ok_and(|d| d.written == msg.len());
+        }
+        e.reset();
+    }
+    t.check("deflate encoder: 40 000 resets after short messages, every message reads back", ok);
     // damaged streams fail exactly where the one-shot decoders fail
     let base = zlib::compress(&shapes[8].1, 6);
     let gz = gzip::compress(&shapes[8].1, 6);

@@ -203,23 +203,26 @@ pub fn peer(url: &str, d: Deflate) -> i32 {
     0
 }
 
-/// one connection to the fuzzing server: echo until it ends -> the text messages it sent
-fn autobahn_conn(url: &str, cfg: &ClientConfig) -> Result<Vec<String>, WsError> {
+/// one connection to the fuzzing server: echo until it ends -> the first text message it sent
+/// (/getCaseCount's count; nothing else is kept, a case sends a thousand messages of 128 KiB)
+fn autobahn_conn(url: &str, cfg: &ClientConfig) -> Result<Option<String>, WsError> {
     let w = ws::connect(url, cfg)?;
-    let mut texts = Vec::new();
+    let mut first = None;
     loop {
         let r = match w.recv() {
             Ok(Message::Text(t)) => {
                 let r = w.send_text(&t);
-                texts.push(t);
+                if first.is_none() {
+                    first = Some(t);
+                }
                 r
             }
             Ok(Message::Binary(b)) => w.send_binary(&b),
-            Err(WsError::Closed(..)) => return Ok(texts),
+            Err(WsError::Closed(..)) => return Ok(first),
             Err(e) => return Err(e),
         };
         if r.is_err() {
-            return Ok(texts);
+            return Ok(first);
         }
     }
 }
@@ -230,7 +233,7 @@ pub fn autobahn(base: &str, agent: &str, d: Deflate) -> i32 {
     let cfg = ClientConfig { limits: wide(), deflate: d, ..ClientConfig::default() };
     // (the count comes as a text message the client echoes before the server closes)
     let count = match autobahn_conn(&format!("{}/getCaseCount", base), &cfg) {
-        Ok(t) => match t.first().and_then(|s| s.trim().parse::<usize>().ok()).filter(|&n| n > 0) {
+        Ok(t) => match t.as_deref().and_then(|s| s.trim().parse::<usize>().ok()).filter(|&n| n > 0) {
             Some(n) => n,
             None => {
                 out(&format!("FAIL getCaseCount: no case count in {:?}\n", t));

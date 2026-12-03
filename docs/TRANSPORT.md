@@ -160,7 +160,8 @@ auch ohne die Erweiterung. Der Client dagegen bricht den Handschlag ab, wenn die
 angebotene Erweiterung, mehr als eine, einen unbekannten, doppelten oder ungültigen Parameter, ein größeres Fenster als
 angeboten oder ein fehlendes, aber erbetenes `server_no_context_takeover` hat; ohne das Feld gibt es keine Kompression.
 Das Feld gehört `ClientConfig::deflate`: steht es in `ClientConfig::headers`, lehnt `connect` ab, bevor etwas geschickt
-wird. Werte in Anführungszeichen und Namen in jeder Schreibweise gehen durch.
+wird. Werte in Anführungszeichen und Namen in jeder Schreibweise gehen durch; ein Wert in Anführungszeichen muss ohne
+sie ein Token sein (RFC 6455 9.1: `""` oder `"a b"` sind 400, auch bei fremden Erweiterungen).
 
 **Die Daten.** RSV1 auf dem ersten Rahmen heißt: die Nachricht ist komprimiert. RSV1 ohne die Erweiterung, auf einer
 Fortsetzung oder einem Steuerrahmen ist 1002, RSV2 und RSV3 bleiben es immer. Gesendet wird DEFLATE bis zu einem
@@ -196,6 +197,14 @@ bleibt liegen; so hält `netio` jedes ausgehandelte Fenster von 8 bis 15 Bits ei
 liest mit seinen 32 KiB jedes kleinere Fenster. Die Suche nach Treffern wurde dadurch nicht langsamer (40 MB Text in
 Stufe 1, 6 und 9 gleich schnell, dieselben Bytes), und der Ausgabepuffer des Encoders wächst jetzt mit dem größten
 Stück, statt von Anfang an 256 KiB zu haben.
+
+Gefunden im Review (Copilot): Ohne Kontextübernahme ruft jede Nachricht `Encoder::reset()`, und das schiebt die
+Positionen des Encoders um 64 KiB weiter. Nach gut 32 766 kurzen Nachrichten basiert er die Positionen um; alte
+Einträge der Hash-Ketten stehen dann nahe vor der neuen Eingabe, und ein Treffer dorthin las vor ihren Anfang: ein
+Absturz, den ein Gegenüber mit `server_no_context_takeover` und einem Echo-Server auslösen konnte. Der Fehler steckte
+schon vorher in `reset()`, erst WebSocket machte ihn von außen erreichbar. Jetzt reicht kein Treffer weiter zurück als
+bis zum Anfang der Eingabe (dieselben Bytes, dasselbe Tempo); coretest und `nettest --test deflate` schicken 40 000 und
+33 500 kurze Nachrichten mit Reset.
 
 ### Der Browser: der Worker hält die Sockets
 
@@ -428,7 +437,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | --- | ---: | --- |
 | codec | 162 | Längen an ihren Grenzen (0, 125, 126, 65535, 65536), Masken an jedem Versatz gegen die einfache Schleife, Bytes einzeln, Steuerrahmen zwischen Fragmenten, jeder Close-Code 0 bis 5100, die Grenze des Decoders |
 | ws | 63 | Echo (Text, Binär, leer, 1 MiB in 16 Rahmen), Text in Rahmen von 3 Bytes (UTF-8 über Rahmen geteilt), Server → Client in Rahmen von 1000, Ping und Pong (auch zwischen Fragmenten), Close in beide Richtungen, Unterprotokolle; 14 kaputte Rahmen mit ihrem Close-Code (unmaskiert, RSV, Opcodes, fragmentierter Ping, Fortsetzung ohne Anfang, neue Nachricht mitten in einer, UTF-8, Close-Codes, Close mit einem Byte) und 5 kaputte Köpfe (zu langer Ping, Längen nicht in kürzester Form, oberstes Bit, 4 GiB angekündigt); die Grenzen (Rahmen 1009 vor der Nutzlast, Nachricht 1009, Fragmente 1008, Nachrichten- und Byte-Rate 1008, Leerlauf 1001 nach 300 ms, Ping nach 200 ms); Fehler im Handschlag (ohne Schlüssel, kurzer Schlüssel, POST, ohne Upgrade, fremder und fehlender Origin, Version 8 mit 426, `max_connections` mit 503, Pfad ohne WebSocket) und beim Client (falsches Accept, keine Antwort in `handshake_ms`); Stopp des Servers mit offenen Verbindungen (1001); 32 Clients gleichzeitig mit je 200 Echos; Senden von einem zweiten Thread |
-| deflate | 169 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message` und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
+| deflate | 173 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message`; 33 500 Nachrichten ohne Kontextübernahme (über das Umbasieren der Positionen des Encoders hinaus) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 45 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | udp | 21 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
@@ -504,7 +513,7 @@ Programm ohne libc; `python build_rs.py test nettest` auf beiden) und macOS 27.2
 in Chrome 157 und Firefox 153 (Playwright, headless), danach der Desktop-Client am selben Server. Mit dem Siegel
 (21.11.2026): `--check` mit 496 Prüfungen und `python build_rs.py test nettest` unter Linux (Ubuntu 26.04, i7-1165G7); Windows,
 macOS und der Browser-Test sind mit Version 2 nicht gelaufen. Mit permessage-deflate (03.12.2026, nach dem Review): `--check`
-mit 721 Prüfungen unter Linux (Ubuntu 26.04, i7-1165G7), `--test deflate` (169) auch im Windows-Build unter Wine.
+mit 725 Prüfungen unter Linux (Ubuntu 26.04, i7-1165G7), `--test deflate` (173) auch im Windows-Build unter Wine.
 
 ## Messwerte
 

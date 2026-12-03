@@ -968,12 +968,16 @@ fn ins(head: &mut [u32; 32768], prev: &mut [u32; 32768], src: &[u8], i: usize, p
 
 // .dc_lm: longest match at input byte cur (global position pp, maxl = min(bytes left, 258))
 // starting with candidate cand; best = length so far (>= 2), budget = chain depth, far = the
-// farthest distance (MAX_DIST or a smaller window) -> (best length, its distance or 0)
+// farthest distance (MAX_DIST or a smaller window; never more than cur) -> (best length, its
+// distance or 0)
 #[inline(always)]
 #[allow(clippy::too_many_arguments)]
 fn longest(prev: &[u32; 32768], src: &[u8], cur: usize, maxl: usize, pp: u32, mut cand: u32, mut best: u32, mut budget: u32, nice: u32, far: u32) -> (u32, u32) {
     let mut dist = 0u32;
-    if best as usize >= maxl {
+    // no farther than the window, and not before the input: after the positions were rebased
+    // (slid) a stale chain entry can be near in position but before src[0]
+    let reach = far.min(cur.min(u32::MAX as usize) as u32);
+    if best as usize >= maxl || reach == 0 {
         return (best, 0);
     }
     let curw = &src[cur..cur + maxl];
@@ -982,10 +986,10 @@ fn longest(prev: &[u32; 32768], src: &[u8], cur: usize, maxl: usize, pp: u32, mu
     let mut cb = cur + best as usize - 1; // a longer match has wc at cb - d too
     loop {
         let d = pp.wrapping_sub(cand);
-        if d.wrapping_sub(1) > far - 1 {
+        if d.wrapping_sub(1) > reach - 1 {
             break; // the chain goes back in position: every later candidate is farther
         }
-        // the candidate lies in this input (an older one fails the window check)
+        // the candidate lies in this input
         if rd16(src, cb - d as usize) == wc {
             let c = cur - d as usize;
             let l = match_len(&src[c..c + maxl], curw) as u32;

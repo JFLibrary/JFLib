@@ -1371,8 +1371,8 @@ fn ext_ows(b: &[u8], i: &mut usize) {
 type ExtElem<'a> = (&'a str, Vec<(&'a str, Option<String>)>);
 
 // the elements of a Sec-WebSocket-Extensions value (RFC 6455 9.1: extension *( ";" param
-// [ "=" ( token / quoted-string ) ] ), separated by commas; empty elements are skipped as RFC
-// 9110 5.6.1 says) -> None when it is malformed
+// [ "=" ( token / quoted-string ) ] ), a quoted value a token once unescaped; separated by
+// commas, empty elements are skipped as RFC 9110 5.6.1 says) -> None when it is malformed
 fn parse_extensions(v: &str) -> Option<Vec<ExtElem<'_>>> {
     let b = v.as_bytes();
     let mut i = 0;
@@ -1419,6 +1419,10 @@ fn parse_extensions(v: &str) -> Option<Vec<ExtElem<'_>>> {
                             0..=8 | 10..=31 | 127 => return None,
                             c => q.push(c as char),
                         }
+                    }
+                    // unescaped, a quoted value must be a token as well (RFC 6455 9.1)
+                    if q.is_empty() || !q.bytes().all(is_tchar) {
+                        return None;
                     }
                     val = Some(q);
                 } else {

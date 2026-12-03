@@ -16,6 +16,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - the DEFLATE, zlib and gzip stream encoders: the output buffer grows with the largest piece compressed so far instead of taking 256 KiB at the start (short pieces between Flush::Sync points, as a WebSocket's messages, keep the state at about 330 KB); the bytes they write are the same
 
+### Fixed
+
+- `deflate::Encoder` (and zlib's and gzip's): after `reset()` at every short piece (a WebSocket without context takeover), past about 32 766 resets the positions are rebased and a match could reach before the input: a panic a peer could set off through an echo server. A match now reaches no farther back than the start of the input (the same bytes, the same speed)
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

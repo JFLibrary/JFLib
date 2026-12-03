@@ -145,9 +145,8 @@ fn negotiation(c: &mut Ctx) {
         "permessage-deflate; server_max_window_bits=08",
         "permessage-deflate; server_max_window_bits=1a",
         "permessage-deflate; server_max_window_bits",
-        "permessage-deflate; client_max_window_bits=\"\"",
         "permessage-deflate; server_no_context_takeover=1",
-        "permessage-deflate; client_no_context_takeover=\"\"",
+        "permessage-deflate; client_no_context_takeover=\"x\"",
         "x-other",
         "",
     ];
@@ -164,6 +163,10 @@ fn negotiation(c: &mut Ctx) {
         "permessage-deflate;;",
         "permessage-deflate; =9",
         "permessage-deflate; client_max_window_bits=1\u{1}",
+        "permessage-deflate; client_max_window_bits=\"\"",
+        "permessage-deflate; client_no_context_takeover=\"\"",
+        "x-other; p=\"a b\"",
+        "x-other; p=\"a,b\"",
     ];
     for offer in malformed {
         let got = on.accept(&["permessage-deflate", offer]);
@@ -329,6 +332,20 @@ fn codec(c: &mut Ctx, rng: &mut Rng) {
         }
     }
     c.check(bad == 0, || format!("{} round trips, {} failed", runs, bad));
+    // no context takeover after every short message: past 32 766 resets the encoder's positions
+    // are rebased (a match before its input panicked there); every message still reads back
+    let mut p = Pmc::new(6, 15, true);
+    let mut d = client_dec(lim, true);
+    let mut ok = true;
+    for i in 0..33_500u32 {
+        let comp = p.msg(b"Hello");
+        if i > 32_700 && i < 32_900 {
+            let mut b = Vec::new();
+            frames(&mut b, ws::OP_TEXT, &comp, &[], false);
+            ok &= decode(&mut d, &b, usize::MAX) == Ok(alloc::vec![text("Hello")]);
+        }
+    }
+    c.check(ok, || String::from("33 500 messages without context takeover: the encoder's rebase"));
     // context takeover shares the window, without it every message is alone
     let m = rng.bytes(2000);
     let mut keep = Pmc::new(6, 15, false);

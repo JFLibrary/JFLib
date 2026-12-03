@@ -705,7 +705,8 @@ ends saw the same agreement: nettest prints what netio agreed on, the peer what 
 answered in Sec-WebSocket-Extensions, netio stayed within what each side asked for, and the
 extension was agreed exactly when both sides had it on (a quiet fall back to uncompressed echoes
 fails). Autobahn's verdicts: a case fails when its behaviour or its close is FAILED, UNCLEAN or
-FAILED BY CLIENT (NON-STRICT, WRONG CODE and INFORMATIONAL do not); each report must hold exactly
+FAILED BY CLIENT (NON-STRICT, WRONG CODE and INFORMATIONAL do not), and in 12 and 13 also when
+it is UNIMPLEMENTED (the extension was not agreed, so the case did not run); each report must hold exactly
 the ids of the image's own case set (517, read from it with `pypy -c`: its index lists only the
 cases that were recorded).
 
