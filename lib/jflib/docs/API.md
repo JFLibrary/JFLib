@@ -34884,6 +34884,11 @@ wait, presentation, cursors                                     [src/plat/win/wi
   win_get_rect(w) -> [x, y, w, h]   client origin + client size (None: no window)
   win_work_area(w) -> [x, y, w, h]  work area of the window's monitor
   win_set_title(w, utf8)            win_state(w) -> WST_* (WST_ACTIVE: the app is active)
+  set_frame_dark(dark)              asks DWM for dark or light frames around every window (a
+                                    system caption, Windows 11's border): now and for the
+                                    windows made later, before they are shown
+                                    (DWMWA_USE_IMMERSIVE_DARK_MODE; the border's colour stays the
+                                    system's; nothing where DWM refuses it)
   win_cmd(w, WCMD_*)                win_begin_move(w)  win_begin_resize(w, edges)
                                     (L7) WCMD_FULLSCREEN: without caption and border over the
                                     window's monitor (WS_POPUP; the placement and the styles
@@ -35003,6 +35008,17 @@ callbacks (refresh, hit hook) never hold a reference across a Win32 call.
   work area (without the taskbar) of the monitor the window is on: x, y, w, h (screen px)
 
 - **`fn win_set_title(w: i32, title: &str)`**
+
+- **`fn set_frame_dark(dark: bool)`**
+  asks DWM to draw the frames around the app's windows (the caption of a window with the system
+  frame, Windows 11's border) in a dark theme's colours (true) or a light one's
+  (DWMWA_USE_IMMERSIVE_DARK_MODE, 19 before Windows 10 20H1).  It applies to every window now and
+  to the windows made later before they are shown, so where DWM takes it a window made in a dark
+  theme is shown with a dark frame from the start.  How the frame looks stays DWM's: the border's
+  colour is the system's (an accent colour the user chose for title bars and borders wins), and
+  Windows 10 repaints a visible system caption only at the next activation change.  Where DWM
+  refuses both attributes (before Windows 10 1809) the frames stay as they are.  The other
+  systems: nothing (pwin0.rs).
 
 - **`fn win_state(w: i32) -> u32`**
   WST_\* bits (WST_ACTIVE: one of the app's windows is active)
@@ -35485,6 +35501,12 @@ and poke our own windows only (no input is injected into the system)
                   child -> 2, another window (of any program) -> 0
     WT_SHOW       ShowWindow(w, a[0]) (SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE: a test that leaves the
                   keyboard and the other windows alone) -> 1
+    WT_DARK       the frame attribute DWM holds for window w (set_frame_dark): set (dark) -> 1,
+                  clear (light) -> 0, -1 where DWM does not say (DWMWA_USE_IMMERSIVE_DARK_MODE,
+                  19 before Windows 10 20H1; older systems).  The attribute, not the colour on
+                  the screen (the border's is the system's)
+    WT_OS_BUILD   (no window) the build number of Windows (RtlGetVersion: the real one, whatever
+                  the manifest says; 0 unknown), what a test expects of the system by
   win_test_image(w) -> (w, h, px)   the client area as the window shows it (BitBlt from its DC)
   win_test_composed(w) -> (w, h, px)  the client area as the system composes it, without what
                   lies on top (PrintWindow, PW_RENDERFULLCONTENT: the GPU child's swapchain too)
@@ -35515,6 +35537,8 @@ WT_SCROLL: u32 = 15
 WT_NOANIM: u32 = 16
 WT_FROM_POINT: u32 = 17
 WT_SHOW: u32 = 18
+WT_DARK: u32 = 19
+WT_OS_BUILD: u32 = 20
 ```
 
 - **`fn win_test(op: u32, w: i32, a: [i32; 4]) -> i64`**
@@ -41206,6 +41230,8 @@ pwin0 -- the single-window platform API on top of the window-indexed win_* funct
   set_cursor(shape)  window_state() -> WST_*  window_cmd(cmd)  begin_move()
   begin_resize(edges)              the current window
   present_time() -> (frames, us)   what showing frames cost so far (every window)
+  set_frame_dark(dark)             (Windows, win_api.rs) asks DWM for dark or light frames
+                                   (the border's colour stays the system's); nothing elsewhere
 
 The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* calls.
 ```
@@ -41270,6 +41296,11 @@ The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* c
 - **`fn wait_refresh(deadline_us: u64, _refresh: &mut dyn FnMut()) -> u32`**
   wait(deadline) with a redraw closure for a modal move / size loop (Windows); the Linux
   backends have no modal loop: there it is wait()  [main agent]
+
+- **`fn set_frame_dark(_dark: bool)`**
+  the frames the system draws around the app's windows follow a dark theme (true) or a light
+  one: Windows' DWM frames (win_api.rs); the other systems draw their frames as they are
+  set up, so nothing happens here
 
 ### `plat/plib.rs`
 

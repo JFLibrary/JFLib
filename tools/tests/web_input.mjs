@@ -3,9 +3,9 @@
 //   python build_rs.py app inputtest --target web
 //   node tools/tests/web_input.mjs build [--engine=chromium,firefox]
 // Checks: a press in the field locks the canvas (requestPointerLock from the press), the motion while locked adds up in
-// the app (movementX / movementY -> jfgui_motion), the keys carry KeyboardEvent.code as USB HID usages (KeyEvent::code),
+// the app (movementX / movementY -> jfgui_motion), the presses of all three buttons while locked reach it, the keys carry KeyboardEvent.code as USB HID usages (KeyEvent::code),
 // Esc lets the lock go and is no key of the app; the button "Zeiger fangen" locks at once (the press's activation still
-// holds when the app asks).  What the browser does with a real mouse (unadjustedMovement, the cursor) the user checks by
+// holds when the app asks), and no error of the page in all that.  What the browser does with a real mouse (unadjustedMovement, the cursor) the user checks by
 // hand (docs/GUIDE.md "Pointer lock").
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -55,6 +55,8 @@ for(const engine of engines) {
   try {
     const page=await browser.newPage();
     page.on('console',m=>{if(m.type()==='error')console.log(`[${engine}] console: ${m.text()}`);});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`${base}/inputtest/?agent=1`);
     await page.waitForFunction(()=>window.jfguiAgent && document.body?.dataset?.compute!==undefined,{timeout:45000});
     const widgets=await until(page,has('Zeiger: aus'),'the app is up');
@@ -72,6 +74,15 @@ for(const engine of engines) {
     await page.mouse.move(fx+10,fy+30,{steps:2});
     const moved=await until(page,l=>l.some(s=>s.startsWith('Summe:') && s!=='Summe: 0 0'),'the motion adds up');
     console.log(`[${engine}] ${moved.map(w=>w.label).find(s=>s?.startsWith('Summe:'))} (motion of 10, 30 asked)`);
+    // the buttons while locked (setPointerCapture throws then: until 2026-12-03 no press came through)
+    await until(page,has('Im Feld gedrückt: 1'),'the press that locked');
+    let presses=1;
+    for(const button of ['left','right','middle']) {
+      await page.mouse.down({button});
+      await until(page,has(`Im Feld gedrückt: ${++presses}`),`a press of the ${button} button while locked`);
+      await page.mouse.up({button});
+    }
+    assert.equal(await page.evaluate(()=>document.pointerLockElement?.id),'screen','still locked after the presses');
     // keys by their place
     await page.keyboard.press('KeyW');
     await page.keyboard.press('KeyA');
@@ -92,6 +103,7 @@ for(const engine of engines) {
     await page.mouse.click(rx,ry); // (locked: the click lands where the pointer stands, the button's press)
     await page.evaluate(()=>document.exitPointerLock());
     await until(page,has('Zeiger: aus'),'let go');
+    assert.deepEqual(errors,[],'errors of the page');
     console.log(`[${engine}] ok`);
   } catch(error) {
     failures++;
