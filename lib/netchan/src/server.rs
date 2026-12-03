@@ -243,6 +243,8 @@ impl Server {
         let local = sock.local_addr()?;
         let stop = Arc::new(AtomicBool::new(false));
         let (s, st, sh) = (sock.clone(), stop.clone(), self.sh.clone());
+        // (larger than a packet can be: dropped before the queue, which held up to 512 MiB of them)
+        let max = packet::max_datagram(self.core.config().max_payload);
         let t = plat::thread_spawn(
             128 * 1024,
             alloc::boxed::Box::new(move || {
@@ -250,9 +252,10 @@ impl Server {
                 while !st.load(Ordering::Acquire) {
                     match s.recv_from(&mut buf, 100) {
                         // (the queue full: dropped, as the network would)
-                        Ok((n, from)) => {
+                        Ok((n, from)) if n <= max => {
                             let _ = sh.tx.try_send(Inbound::Datagram(from, buf[..n].to_vec()));
                         }
+                        Ok(_) => {}
                         Err(e) if e.kind == plat::net::NetErrorKind::TimedOut => {}
                         Err(_) => plat::sleep_ms(5),
                     }

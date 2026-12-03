@@ -1070,6 +1070,12 @@ fn reader(t: &mut T) {
     let b5 = cp("AC1015", "BIG5", &[0xA4, 0xA4, 0xA4, 0xE5]);
     let jo = cp("AC1015", "ANSI_1361", &[0x41, 0x88, 0x61]);
     t.ok(sj == "ソフトｱ" && gb == "中文" && kr == "한똠" && b5 == "中文" && jo == "A\u{FFFD}a", &format!("code pages: ANSI_932 {sj:?}, ANSI_936 {gb:?}, ANSI_949 {kr:?}, BIG5 {b5:?}, ANSI_1361 (no table) {jo:?}"));
+    // (third review: a multi-byte page before UTF-8; GBK's C7 BD and EUC-KR's C3 A2 are valid UTF-8 too ("ǽ", "â"); UTF-8
+    // the page finds malformed (three bytes of "中" in a GBK file) stays UTF-8)
+    let wall = cp("AC1015", "ANSI_936", &[0xC7, 0xBD]);
+    let win = cp("AC1015", "ANSI_949", &[0xC3, 0xA2]);
+    let u8_in_gbk = cp("AC1015", "ANSI_936", "中".as_bytes());
+    t.ok(wall == "墙" && win == "창" && u8_in_gbk == "中", &format!("a multi-byte page before UTF-8: ANSI_936 C7 BD {wall:?}, ANSI_949 C3 A2 {win:?}, UTF-8 the page finds malformed {u8_in_gbk:?}"));
     let m = cp("AC1015", "ANSI_1252", b"x\\M+182A0\\M+2A4A4\\M+3C7D1\\M+5D6D0\\M+48861\\M+18120\\M+14142\\M+1B141\\M+28862y");
     let mt = dxf::mtext::parse("\\M+182A0\\M+5CEC4", 1.0);
     let mt_text: String = mt.paragraphs.iter().flat_map(|p| p.items.iter()).filter_map(|i| match i { dxf::mtext::Item::Text(s, _) => Some(s.clone()), _ => None }).collect();

@@ -67,6 +67,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `dns::resolve` and `resolve_with` answer a name under .localhost written absolute (`app.localhost.`, `localhost.`) with the loopback addresses as well: it went to /etc/hosts and the name servers (RFC 6761 6.3). And a net.connect rule of such a name (`app.localhost:8080`) now covers the loopback addresses of the answer, which were not registered with the app's rules, so a connection to them was Denied
 - HTTP server: a connection the client ends (its close_notify over TLS, or a closed socket) is ended with the server's close_notify, as RFC 8446 6.1 asks; before the server only closed the socket (TLS-Anvil AlertProtocol.sendsCloseNotify)
 - TLS: a handshake message longer than a record (a certificate chain of over 16 KiB) goes in several records (RFC 8446 5.1); it went in one record, which the peer refused (record_overflow)
+- TLS 1.3: KeyUpdates are counted since the last application data either way, not over the connection's life (a peer that updated its keys every hour ended the connection after 43 days with unexpected_message); 1025 without data between them still end it.
 
 ### Security
 

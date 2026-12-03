@@ -1100,6 +1100,8 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                                                 ("VS_BLEND", "vs_blend"), ("FS_BLEND", "fs_blend")][..]),
                         (render3d::HIZ_WGSL, &[("HIZ_DEPTH", "from_depth"), ("HIZ_DOWN", "down")][..]),
                         (render3d::SORT_WGSL, &[("SORT_LOCAL", "sort_local"), ("SORT_GLOBAL", "sort_global")][..]),
+                        (render3d::BLOCKS_WGSL, &[("BLOCKS_COUNT", "count"), ("BLOCKS_UP", "up"), ("BLOCKS_TOP", "top"), ("BLOCKS_DOWN", "down"), ("BLOCKS_ONE", "one"),
+                                                  ("BLOCKS_EXPAND", "expand")][..]),
                         (render3d::POST_WGSL, &[("VS_FULL", "vs_full"), ("FS_OUTLINE", "fs_outline"), ("FS_FXAA", "fs_fxaa")][..]),
                         (render3d::PARTICLES_WGSL, &[("CS_PARTICLES", "cs_particles"), ("VS_PARTICLE", "vs_particle"), ("FS_PARTICLE", "fs_particle")][..])] {
         match wgsl::compile(src, &opt) {
@@ -1119,7 +1121,7 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
 
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, post.wgsl, particles.wgsl (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl (shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1146,12 +1148,14 @@ fn shaders(t: &mut T) {
         t.ok(false, "the WGSL compiles");
         return;
     };
-    let table: [(&str, &[u32]); 24] = [("CULL", render3d::CULL_SPV), ("CULL_BLEND", render3d::CULL_BLEND_SPV), ("CULL_EARLY", render3d::CULL_EARLY_SPV), ("CULL_LATE", render3d::CULL_LATE_SPV),
+    let table: [(&str, &[u32]); 30] = [("CULL", render3d::CULL_SPV), ("CULL_BLEND", render3d::CULL_BLEND_SPV), ("CULL_EARLY", render3d::CULL_EARLY_SPV), ("CULL_LATE", render3d::CULL_LATE_SPV),
                                        ("SCATTER", render3d::SCATTER_SPV), ("VS", render3d::VS_SPV), ("FS", render3d::FS_SPV), ("FS_MASK", render3d::FS_MASK_SPV),
                                        ("VS_DEPTH", render3d::VS_DEPTH_SPV),
                                        ("VS_SHADOW", render3d::VS_SHADOW_SPV), ("FS_SHADOW", render3d::FS_SHADOW_SPV), ("HIZ_DEPTH", render3d::HIZ_DEPTH_SPV),
                                        ("HIZ_DOWN", render3d::HIZ_DOWN_SPV), ("VS_BLEND", render3d::VS_BLEND_SPV), ("FS_BLEND", render3d::FS_BLEND_SPV),
                                        ("SORT_LOCAL", render3d::SORT_LOCAL_SPV), ("SORT_GLOBAL", render3d::SORT_GLOBAL_SPV), ("CULL_VM", render3d::CULL_VM_SPV),
+                                       ("BLOCKS_COUNT", render3d::BLOCKS_COUNT_SPV), ("BLOCKS_UP", render3d::BLOCKS_UP_SPV), ("BLOCKS_TOP", render3d::BLOCKS_TOP_SPV),
+                                       ("BLOCKS_DOWN", render3d::BLOCKS_DOWN_SPV), ("BLOCKS_ONE", render3d::BLOCKS_ONE_SPV), ("BLOCKS_EXPAND", render3d::BLOCKS_EXPAND_SPV),
                                        ("VS_FULL", render3d::VS_FULL_SPV), ("FS_OUTLINE", render3d::FS_OUTLINE_SPV), ("FS_FXAA", render3d::FS_FXAA_SPV),
                                        ("CS_PARTICLES", render3d::CS_PARTICLES_SPV), ("VS_PARTICLE", render3d::VS_PARTICLE_SPV), ("FS_PARTICLE", render3d::FS_PARTICLE_SPV)];
     for (name, embedded) in table {
@@ -1390,6 +1394,9 @@ pub fn run() -> i32 {
     }
     if args.iter().any(|a| a == "--bench-upload") {
         return crate::bench::bench_upload();
+    }
+    if args.iter().any(|a| a == "--bench-blend") {
+        return crate::bench::bench_blend();
     }
     if args.iter().any(|a| a == "--bench-gltf") {
         return crate::bench::bench_gltf();

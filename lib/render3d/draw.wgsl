@@ -36,9 +36,9 @@
 // (G7f) Double-sided materials (glTF doubleSided): their lists are drawn without culling by pipelines that set
 // DOUBLE_SIDED; a back face (front_facing false: the pipelines of mirrored lists take clockwise faces as front) is lit
 // with the whole shading normal turned round, as the glTF sample viewer turns the tangent frame.  Blended materials (glTF
-// BLEND): vs_blend draws the sorted list of all blended instances in view in one draw (cull.wgsl, sort.wgsl), each
-// instance with the largest blended mesh's number of vertices; it pulls the indices itself from the pools (beyond its
-// mesh's indices it puts the triangle outside the view) and the mesh from its list's draw record.  fs_blend drops the
+// BLEND): vs_blend draws the sorted list of all blended instances in view in one draw (cull.wgsl, sort.wgsl), cut into
+// blocks of one number of vertices (blocks.wgsl; an instance of the draw is a block); it pulls the indices itself from
+// the pools (beyond the block's indices it puts the triangle outside the view).  fs_blend drops the
 // back faces of single-sided materials (the draw has no culling: it holds mirrored instances and both kinds of faces)
 // and returns premultiplied alpha.
 //
@@ -706,28 +706,10 @@ fn fs_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
 
 // ---------------------------------------------------------------- blended instances (G7f)
 
-// cull.wgsl's BlendList (sorted by sort.wgsl): per instance key, slot, its list's draw record, the list's flags (1: 32-bit
-// indices, 2: double-sided, 4: mirrored)
-struct BlendList {
-    vertex_count: u32,
-    count: u32,
-    first_vertex: u32,
-    first_instance: u32,
-    items: array<vec4u>,
-}
-
-// a list's VkDrawIndexedIndirectCommand: its mesh's indices and base vertex
-struct DrawRecord {
-    index_count: u32,
-    instance_count: u32,
-    first_index: u32,
-    vertex_offset: i32,
-    first_instance: u32,
-}
-
 // (vs_blend's own bindings; group 0 of the blended draw has no `visible`)
-@group(0) @binding(7) var<storage, read> blend: BlendList;
-@group(0) @binding(8) var<storage, read> records: array<DrawRecord>;
+// blocks.wgsl's blocks: per block the instance's slot, its first index in its pool, the mesh's base vertex, its number of
+// indices and from bit 29 the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored)
+@group(0) @binding(7) var<storage, read> blocks: array<vec4u>;
 // the index pools: 16-bit indices two to a word (the first in the low half), 32-bit ones
 @group(0) @binding(9) var<storage, read> indices16: array<u32>;
 @group(0) @binding(10) var<storage, read> indices32: array<u32>;
@@ -742,30 +724,30 @@ struct BlendOut {
     @location(4) @interpolate(flat) flags: u32,
 }
 
-// vertex vi of the instance ii places from the back of the sorted list
+// vertex vi of the block ii, counted from the back
 @vertex
 fn vs_blend(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> BlendOut {
     var out: BlendOut;
-    // (more instances than the list holds cannot be counted: cull.wgsl adds each at most once)
+    // (more blocks than there is room for are not drawn: blocks.wgsl)
     out.position = vec4f(2.0, 2.0, 2.0, 1.0);
-    if ii >= arrayLength(&blend.items) {
+    if ii >= arrayLength(&blocks) {
         return out;
     }
-    let e = blend.items[ii];
-    let r = records[e.z];
-    if vi >= r.index_count {
-        // beyond this mesh's triangles: outside the view (all three corners), nothing drawn
+    let e = blocks[ii];
+    if vi >= (e.w & 0x1fffffffu) {
+        // beyond this block's triangles: outside the view (all three corners), nothing drawn
         return out;
     }
-    let k = r.first_index + vi;
+    let flags = e.w >> 29u;
+    let k = e.y + vi;
     var index = 0u;
-    if (e.w & 1u) != 0u {
+    if (flags & 1u) != 0u {
         index = indices32[k];
     } else {
         index = (indices16[k >> 1u] >> ((k & 1u) * 16u)) & 0xffffu;
     }
-    let inst = instances[e.y];
-    let v = vertices[u32(i32(index) + r.vertex_offset)];
+    let inst = instances[e.x];
+    let v = vertices[u32(i32(index) + bitcast<i32>(e.z))];
     let p = vec4f(v.position_u.xyz, 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
     let n = v.normal_v.xyz * inst.normal_scale;
@@ -774,7 +756,7 @@ fn vs_blend(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
     out.material = inst.material;
     out.uv = vec2f(v.position_u.w, v.normal_v.w);
     out.world = world.xyz;
-    out.flags = e.w;
+    out.flags = flags;
     return out;
 }
 

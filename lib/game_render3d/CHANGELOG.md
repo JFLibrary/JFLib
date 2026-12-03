@@ -18,6 +18,7 @@ First release on crates.io.
 
 - Models and Textures: what the renderer refuses to remove (the bridge's instances still use it until sync_models runs after the update, a material of the app names a texture) comes off with the next update (waiting()); the ids were dropped and the meshes, materials and textures stayed on the GPU for good, with every model unloaded or reloaded while an entity showed it
 - Bridge::sync and sync_models: an entity render3d refuses (a removed mesh, a pose that is not finite) is left out and counted (SyncStats::failed), the others go on and the next sync tries it again; the error ended the sync and every later sync ran into the same entity, so nothing after it was added or moved any more. A model whose parts fail half way takes the instances it added off again
+- Textures::update: an image the renderer refuses no longer stops the later ones of the update; it gives the first such error after the others went up and is tried again by the next update.
 
 [Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
 - (G7b part 2) glTF models and images as lib/game assets: `Model` (lib/gltf) and `Image` (PNG, JPEG); `Models` and `Textures` put what became ready on a renderer and take off what was unloaded (`Renderer::remove_mesh`, `remove_material`, `remove_texture`); the component `ModelRef` and `Bridge::sync_models`: an entity gets an instance per part of its model once the model is up, at its pose, only changes written. docs/GAMECORE.md

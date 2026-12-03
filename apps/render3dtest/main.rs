@@ -72,6 +72,7 @@
 //                [--moved K] [--meshes M] [--textures T [--tex-size S]] [--mask P] [--verify]    the scene of gputest
 //                --bench over the engine (bench.rs); T textures of S texels on the cubes' materials, P % of them MASK
 //   render3dtest --bench-upload              texture upload and mip levels per size class (bench.rs)
+//   render3dtest --bench-blend               the blended draw with and without one large blended mesh (bench.rs)
 //   render3dtest --bench-gltf [--nodes N | --vertices V]   a generated glTF: load time, memory (bench.rs)
 //   render3dtest --gen-shaders FILE          lib/render3d/shaders_spv.rs from lib/render3d/*.wgsl
 //   render3dtest --gen-dfg FILE              lib/render3d/dfg_table.rs: the split-sum's table (render3d::dfg_table)
