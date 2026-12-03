@@ -3,7 +3,8 @@
     python tools/ssh_check.py [--quick] [--no-audit]
 
 Needs build/linux/coretest (python build_rs.py app coretest --target linux), OpenSSH's ssh,
-sshd and ssh-keygen.  Nothing is installed and no system setting changes: sshd runs as this user
+sshd and ssh-keygen of OpenSSH 9.9 or newer (mlkem768x25519-sha256; checked before the start;
+tested with 10.2).  Nothing is installed and no system setting changes: sshd runs as this user
 on a free port of 127.0.0.1 with its own configuration and host keys in a temporary folder.
 
   client   netio::ssh's client (coretest --ssh-client) against sshd: every key exchange
@@ -69,15 +70,34 @@ def keygen(path, kind, bits=None, passphrase=""):
     subprocess.run(args, check=True, stdin=subprocess.DEVNULL)
 
 
-def wait_port(port, secs=10):
+def wait_listening(proc, log, port, secs=10):
+    """sshd says it listens on the port (not another program that took it after free_port), or
+    it ended"""
     end = time.time() + secs
-    while time.time() < end:
-        try:
-            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
-                return True
-        except OSError:
-            time.sleep(0.1)
+    while time.time() < end and proc.poll() is None:
+        if f"Server listening on 127.0.0.1 port {port}." in log.read_text(errors="replace"):
+            return True
+        time.sleep(0.1)
     return False
+
+
+def core_server(extra, stderr=subprocess.PIPE):
+    """the core as a server (coretest --ssh-core-serve) on a free port; another port when that one
+    was taken meanwhile (it says "ready" once it listens) -> (process, port) or (None, None)"""
+    for _ in range(3):
+        port = free_port()
+        p = subprocess.Popen([str(CORETEST), "--ssh-core-serve", str(port)] + extra, stdout=subprocess.PIPE, stderr=stderr, text=True)
+        if p.stdout.readline().strip() == "ready":
+            return p, port
+        p.kill()
+        p.wait()
+    return None, None
+
+
+def ssh_args(known, port):
+    """ssh's options for the core server on this port with this known_hosts file"""
+    return ["ssh", "-n", "-F", "none", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "IdentityAgent=none",
+            "-o", f"UserKnownHostsFile={known}", "-p", str(port)]
 
 
 def echo_server():
@@ -113,18 +133,26 @@ def client_side(t, tmp, combos):
     for name, kind, bits, pw in users:
         keygen(tmp / f"user_{name}", kind, bits, pw)
     (tmp / "authorized_keys").write_text("".join((tmp / f"user_{n}.pub").read_text() for n, *_ in users))
-    port = free_port()
     cfg = tmp / "sshd_config"
-    cfg.write_text("\n".join([f"Port {port}", "ListenAddress 127.0.0.1"] + [f"HostKey {tmp / f'host_{n}'}" for n in hosts] + [
-        f"AuthorizedKeysFile {tmp / 'authorized_keys'}", "PasswordAuthentication no", "KbdInteractiveAuthentication no",
-        "UsePAM no", "StrictModes no", f"PidFile {tmp / 'sshd.pid'}", "AllowTcpForwarding yes", "PermitTTY yes",
-        # every algorithm the matrix asks for (OpenSSH 10 offers them all by default but rsa-sha2-256 last)
-        "KexAlgorithms " + ",".join(KEX), "Ciphers " + ",".join(CIPHERS),
-        "HostKeyAlgorithms " + ",".join(HOSTKEYS), "MACs " + ",".join(MACS), "LogLevel VERBOSE", ""]))
-    log = open(tmp / "sshd.log", "w")
-    sshd = subprocess.Popen([shutil.which("sshd") or "/usr/sbin/sshd", "-D", "-e", "-f", str(cfg)], stdout=log, stderr=log)
+    # a free port; another one when a program took it before sshd could
+    for _ in range(3):
+        port = free_port()
+        cfg.write_text("\n".join([f"Port {port}", "ListenAddress 127.0.0.1"] + [f"HostKey {tmp / f'host_{n}'}" for n in hosts] + [
+            f"AuthorizedKeysFile {tmp / 'authorized_keys'}", "PasswordAuthentication no", "KbdInteractiveAuthentication no",
+            "UsePAM no", "StrictModes no", f"PidFile {tmp / 'sshd.pid'}", "AllowTcpForwarding yes", "PermitTTY yes",
+            # every algorithm the matrix asks for (OpenSSH 10 offers them all by default but rsa-sha2-256 last)
+            "KexAlgorithms " + ",".join(KEX), "Ciphers " + ",".join(CIPHERS),
+            "HostKeyAlgorithms " + ",".join(HOSTKEYS), "MACs " + ",".join(MACS), "LogLevel VERBOSE", ""]))
+        log = open(tmp / "sshd.log", "w")
+        sshd = subprocess.Popen([shutil.which("sshd") or "/usr/sbin/sshd", "-D", "-e", "-f", str(cfg)], stdout=log, stderr=log)
+        up = wait_listening(sshd, tmp / "sshd.log", port)
+        if up or "Bind to port" not in (tmp / "sshd.log").read_text(errors="replace"):
+            break
+        sshd.kill()
+        sshd.wait()
+        log.close()
     try:
-        if not t.check(wait_port(port), "sshd up", (tmp / "sshd.log").read_text()[-400:]):
+        if not t.check(up, "sshd up", (tmp / "sshd.log").read_text()[-400:]):
             return
         # known_hosts with every host key, hashed by ssh-keygen -H
         known = tmp / "known_hosts"
@@ -168,16 +196,13 @@ def server_side(t, tmp, combos, audit):
     """OpenSSH's ssh against the core server"""
     print("server: OpenSSH's ssh against netpkt::ssh's core")
     keygen(tmp / "id", "ed25519")
-    port = free_port()
-    srv = subprocess.Popen([str(CORETEST), "--ssh-core-serve", str(port), "--authorized", str(tmp / "id.pub"), "--hostkey-out", str(tmp / "host.pub")],
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    srv, port = core_server(["--authorized", str(tmp / "id.pub"), "--hostkey-out", str(tmp / "host.pub")])
+    if not t.check(srv is not None, "core server up"):
+        return
     try:
-        if not t.check(srv.stdout.readline().strip() == "ready", "core server up"):
-            return
         lines = (tmp / "host.pub").read_text().splitlines()
         (tmp / "known").write_text("".join(f"[127.0.0.1]:{port} " + " ".join(l.split()[:2]) + "\n" for l in lines))
-        base = ["ssh", "-n", "-F", "none", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "IdentityAgent=none",
-                "-o", f"UserKnownHostsFile={tmp / 'known'}", "-p", str(port)]
+        base = ssh_args(tmp / "known", port)
         data = os.urandom(200_000)
         want = f"{hashlib.sha256(data).hexdigest()} {len(data)}\n".encode()
         for kex, cipher, hk in combos:
@@ -199,15 +224,13 @@ def server_side(t, tmp, combos, audit):
         for kind, bits in (("rsa", 3072), ("ecdsa", 256), ("ecdsa", 384)):
             u = tmp / f"u_{kind}{bits}"
             keygen(u, kind, bits)
-            port2 = free_port()
-            s2 = subprocess.Popen([str(CORETEST), "--ssh-core-serve", str(port2), "--authorized", f"{u}.pub", "--hostkey-out", str(tmp / "h2.pub")],
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            s2, port2 = core_server(["--authorized", f"{u}.pub", "--hostkey-out", str(tmp / "h2.pub")], stderr=subprocess.DEVNULL)
+            if not t.check(s2 is not None, f"server: a {kind}-{bits} user key: core server up"):
+                continue
             try:
-                s2.stdout.readline()
                 k2 = tmp / "known2"
                 k2.write_text("".join(f"[127.0.0.1]:{port2} " + " ".join(l.split()[:2]) + "\n" for l in (tmp / "h2.pub").read_text().splitlines()))
-                args = [a.replace(str(tmp / "known"), str(k2)).replace(str(port), str(port2)) for a in base]
-                r = subprocess.run(args + ["-i", str(u), "bc@127.0.0.1", "echo user key"], capture_output=True, text=True, timeout=60)
+                r = subprocess.run(ssh_args(k2, port2) + ["-i", str(u), "bc@127.0.0.1", "echo user key"], capture_output=True, text=True, timeout=60)
                 t.check(r.returncode == 0 and r.stdout == "user key\n", f"server: a {kind}-{bits} user key", r.stderr[-300:])
             finally:
                 s2.kill()
@@ -229,8 +252,14 @@ def audit_side(t, port):
     env = dict(os.environ, PYTHONPATH=str(target))
     r = subprocess.run([sys.executable, "-m", "ssh_audit", "-n", "-p", str(port), "127.0.0.1"], capture_output=True, text=True, timeout=120, env=env)
     out = r.stdout
-    # a scan that did not run (an error on stderr, no report) is no pass
-    if not t.check("# key exchange algorithms" in out and "# host-key algorithms" in out, "audit: ssh-audit scanned the server",
+    # a scan that did not run is no pass: ssh-audit's exit code for a connection error or another
+    # error (read from its module: 3.9.0 has 1 and -1, failures 3, warnings 2), or no report (an
+    # error on stderr)
+    codes = subprocess.run([sys.executable, "-c", "from ssh_audit import exitcodes as e; print(e.CONNECTION_ERROR, e.UNKNOWN_ERROR)"],
+                           capture_output=True, text=True, env=env).stdout.split()
+    broken = {int(c) % 256 for c in codes}
+    if not t.check(len(codes) == 2 and r.returncode % 256 not in broken and "# key exchange algorithms" in out and "# host-key algorithms" in out,
+                   "audit: ssh-audit scanned the server",
                    f"exit {r.returncode}: {(r.stderr or out).strip()[-400:]}"):
         return
     fails = [l.strip() for l in out.splitlines() if "[fail]" in l]
@@ -257,6 +286,13 @@ def main():
             print(f"{tool} is missing (OpenSSH)")
             return 2
     print(subprocess.run(["ssh", "-V"], capture_output=True, text=True).stderr.strip())
+    # every key exchange of the matrix (mlkem768x25519-sha256 came with OpenSSH 9.9; sshd is of the
+    # same OpenSSH, and fails to start on a name it does not know)
+    have = subprocess.run(["ssh", "-Q", "kex"], capture_output=True, text=True).stdout.split()
+    missing = [k for k in KEX if k not in have]
+    if missing:
+        print(f"this OpenSSH lacks {', '.join(missing)} (OpenSSH 9.9 or newer)")
+        return 2
     kexes = KEX[:1] if a.quick else KEX
     combos = [(k, c, h) for k in kexes for c in CIPHERS for h in HOSTKEYS]
     t = Tally()

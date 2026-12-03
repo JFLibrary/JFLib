@@ -11,10 +11,10 @@
 //                                         command whose input and output stream
 //   client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
 //   Channel: read / read_stderr / write / eof / resize / signal / wait_exit / exit_status / close;
-//            it is a
-//            netio::Stream too (HTTP through a tunnel); &self everywhere, threads may share it
-//   client.set_time_limit(Some(ms))       auth_*, exec and the opening of channels end with
-//                                         TimedOut after ms in all; None: no limit
+//            it is a netio::Stream too (HTTP through a tunnel; set_timeouts bounds its reads and
+//            its writes' wait for the window); &self everywhere, threads may share it
+//   client.set_time_limit(Some(ms))       auth_*, exec, session and forward end with TimedOut
+//                                         after ms in all; None: no limit
 //   client.rekey(), client.close()
 //   HostKeyCheck::Pinned("SHA256:...") / KnownHosts { hosts, host, port } / Any
 //   key_file(text, passphrase) -> KeyPair   an OpenSSH key file of any type, encrypted (bcrypt)
@@ -26,14 +26,17 @@
 // The protocol is netpkt::ssh::Core's (key exchanges mlkem768x25519-sha256 and curve25519-sha256
 // with OpenSSH's strict key exchange against Terrapin; host keys ssh-ed25519, ecdsa-sha2-nistp256
 // / 384, rsa-sha2-512 / 256; ciphers chacha20-poly1305@openssh.com, aes256-gcm / aes128-gcm
-// @openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256; a new key exchange after 1 GiB or
-// an hour).  This file feeds it the socket: one thread at a time reads (the others wait for it
-// and find their data in their channel's buffer), writes go out under the core's lock in the
-// order the core made them.  A channel's window opens only as its data is read, so a server
-// cannot fill memory faster than the program reads.  While an answer is due (a login, a channel
-// opening, exec's command), a server that sends only messages to skip (ignore, debug, global
-// requests) ends the session after MAX_SKIPPED of them in a row.  Not here: certificates, agent
-// forwarding, X11, remote forwarding (ssh -R), compression, keyboard-interactive logins.
+// @openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256-etm@openssh.com /
+// hmac-sha2-512-etm@openssh.com / hmac-sha2-256 / hmac-sha2-512; a new key exchange after 1 GiB
+// or an hour).  This file feeds it the socket: one thread at a time reads (the others wait for
+// it, within their deadline, and find their data in their channel's buffer), writes go out under
+// the core's lock in the order the core made them.  A channel's window opens only as its data is
+// read (Config's auto_window is always off here), so a server cannot fill memory faster than the
+// program reads; a dropped Channel's buffer goes once the server closed it too.  While an answer
+// is due (a login, a channel opening, exec's command), a server that sends only messages to skip
+// (ignore, debug, global requests) ends the session after MAX_SKIPPED of them in a row.  Not
+// here: certificates, agent forwarding, X11, remote forwarding (ssh -R), compression,
+// keyboard-interactive logins.
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -45,7 +48,7 @@ use alloc::vec::Vec;
 use crypto::ed25519::Keypair;
 use netpkt::ssh::{Core, Event, Request};
 use plat::net::{NetError, NetErrorKind, NetResult};
-use plat::sync::Mutex;
+use plat::sync::{Condvar, Mutex};
 
 use crate::Stream;
 
@@ -103,6 +106,14 @@ fn proto<T>(s: &str) -> Result<T, SshError> {
     Err(SshError::Protocol(String::from(s)))
 }
 
+fn timed_out() -> SshError {
+    SshError::Net(NetError::new(NetErrorKind::TimedOut, 0))
+}
+
+fn passed(deadline_us: Option<u64>) -> bool {
+    deadline_us.is_some_and(|d| plat::time_us() >= d)
+}
+
 /// "ssh-ed25519 AAAA... comment"
 pub fn public_key_line(k: &Keypair, comment: &str) -> String {
     KeyPair::Ed25519(k.clone()).public_line(comment)
@@ -147,7 +158,8 @@ pub enum HostKeyCheck {
 #[non_exhaustive]
 pub struct Config {
     /// the core's settings: key exchanges, ciphers, host key algorithms in order of preference,
-    /// the bytes after which keys change
+    /// the bytes after which keys change (auto_window is turned off whatever it says: the window
+    /// opens as the program reads)
     pub ssh: netpkt::ssh::Config,
     /// how long connect waits for the key exchange (ms)
     pub connect_ms: u32,
@@ -205,6 +217,9 @@ struct Buf {
     signal: Option<String>,
     /// answers to requests with want_reply, in order
     replies: VecDeque<bool>,
+    /// no Channel holds it any more (dropped, or its opening given up): what comes is dropped,
+    /// the channel closed once open, the buffer gone once the server closed it too
+    dropped: bool,
 }
 
 struct St {
@@ -218,13 +233,55 @@ struct St {
     auth: Option<bool>,
     /// when keys last changed (REKEY_US)
     kex_us: u64,
+    /// a thread reads the socket (one at a time; the others wait on Inner::cv)
+    reading: bool,
+}
+
+/// keys older than an hour change (the bytes are the core's to count)
+fn rekey_by_time(st: &mut St) {
+    if st.err.is_none() && st.kex_us != 0 && plat::time_us().saturating_sub(st.kex_us) >= REKEY_US {
+        st.kex_us = plat::time_us();
+        st.core.rekey();
+    }
+}
+
+/// a channel nobody holds any more: closed once open, its buffer gone once the server closed it
+/// too (or refused it)
+fn abandon(st: &mut St, id: u32) {
+    let Some(b) = st.chans.get_mut(&id) else { return };
+    let (gone, open) = match b.opened {
+        None => (false, false),
+        Some(Err(_)) => (true, false),
+        Some(Ok(())) => (b.closed, !b.closed),
+    };
+    if gone {
+        st.chans.remove(&id);
+        return;
+    }
+    b.dropped = true;
+    b.out = VecDeque::new();
+    b.err = VecDeque::new();
+    if open {
+        st.core.close(id);
+    }
 }
 
 struct Inner {
     s: Box<dyn Stream>,
     st: Mutex<St>,
-    /// one reader of the socket at a time
-    rd: Mutex<()>,
+    /// the reader's turn ended (St::reading): the others look at their buffers again
+    cv: Condvar,
+}
+
+/// a thread's turn at reading the socket: given back (and the others woken) when it ends, a
+/// panic included
+struct Turn<'a>(&'a Inner);
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        self.0.st.lock().reading = false;
+        self.0.cv.notify_all();
+    }
 }
 
 impl Inner {
@@ -266,8 +323,21 @@ impl Inner {
                 Event::AuthReady => st.auth_ready = true,
                 Event::AuthSuccess => st.auth = Some(true),
                 Event::AuthFailure { .. } => st.auth = Some(false),
-                Event::ChannelOpened { channel } => st.chans.entry(channel).or_default().opened = Some(Ok(())),
-                Event::ChannelRefused { channel, text, .. } => st.chans.entry(channel).or_default().opened = Some(Err(text)),
+                Event::ChannelOpened { channel } => {
+                    let b = st.chans.entry(channel).or_default();
+                    b.opened = Some(Ok(()));
+                    if b.dropped {
+                        st.core.close(channel);
+                    }
+                }
+                Event::ChannelRefused { channel, text, .. } => {
+                    let b = st.chans.entry(channel).or_default();
+                    if b.dropped {
+                        st.chans.remove(&channel);
+                    } else {
+                        b.opened = Some(Err(text));
+                    }
+                }
                 Event::ChannelReply { channel, ok } => st.chans.entry(channel).or_default().replies.push_back(ok),
                 Event::ChannelRequest { channel, request, want_reply } => {
                     let b = st.chans.entry(channel).or_default();
@@ -284,13 +354,23 @@ impl Inner {
                 Event::ChannelOpen { channel, .. } => st.core.refuse_channel(channel, 1, "not taken by this client"),
                 Event::Data { channel, ext, data } => {
                     let b = st.chans.entry(channel).or_default();
-                    if ext.is_some() { b.err.extend(data) } else { b.out.extend(data) }
+                    if b.dropped {
+                        // nobody reads it
+                    } else if ext.is_some() {
+                        b.err.extend(data)
+                    } else {
+                        b.out.extend(data)
+                    }
                 }
                 Event::Eof { channel } => st.chans.entry(channel).or_default().eof = true,
                 Event::Closed { channel } => {
                     let b = st.chans.entry(channel).or_default();
-                    b.closed = true;
-                    b.eof = true;
+                    if b.dropped {
+                        st.chans.remove(&channel);
+                    } else {
+                        b.closed = true;
+                        b.eof = true;
+                    }
                 }
                 Event::Disconnected { text, .. } => {
                     st.err.get_or_insert(SshError::Disconnected(text));
@@ -307,36 +387,39 @@ impl Inner {
     }
 
     /// reads the socket until `done` says so (true), the deadline passes, or the connection ends.
-    /// `due`: an answer is due, so a run of messages to skip ends it (MAX_SKIPPED)
+    /// `due`: an answer is due, so a run of messages to skip ends it (MAX_SKIPPED).  While another
+    /// thread reads, this one waits for that read's end (it may bring what we wait for), within
+    /// the deadline too.
     fn wait(&self, deadline_us: Option<u64>, due: bool, done: &mut dyn FnMut(&mut St) -> bool) -> Result<(), SshError> {
         let mut buf = alloc::vec![0u8; 32 * 1024];
         loop {
-            {
-                let mut st = self.st.lock();
+            let mut st = self.st.lock();
+            let left_ms = loop {
                 if done(&mut st) {
                     return Ok(());
                 }
                 if let Some(e) = &st.err {
                     return Err(e.clone());
                 }
-            }
-            if deadline_us.is_some_and(|d| plat::time_us() >= d) {
-                return Err(SshError::Net(NetError::new(NetErrorKind::TimedOut, 0)));
-            }
-            let _reader = self.rd.lock();
-            // another reader may have brought what we wait for meanwhile
-            {
-                let mut st = self.st.lock();
-                if done(&mut st) {
-                    return Ok(());
+                let left_ms = match deadline_us {
+                    Some(d) => {
+                        let now = plat::time_us();
+                        if now >= d {
+                            return Err(timed_out());
+                        }
+                        Some(((d - now) / 1000) as u32)
+                    }
+                    None => None,
+                };
+                if !st.reading {
+                    break left_ms;
                 }
-                if let Some(e) = &st.err {
-                    return Err(e.clone());
-                }
-            }
-            let left_ms = deadline_us.map(|d| (d.saturating_sub(plat::time_us()) / 1000) as u32);
-            let slice = left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS));
-            self.s.set_timeouts(Some(slice), None);
+                st = self.cv.wait_timeout(st, Some(left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS)))).0;
+            };
+            st.reading = true;
+            drop(st);
+            let turn = Turn(self);
+            self.s.set_timeouts(Some(left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS))), None);
             let got = self.s.read(&mut buf);
             let mut st = self.st.lock();
             match got {
@@ -355,18 +438,18 @@ impl Inner {
                     st.err.get_or_insert(SshError::Net(e));
                 }
             }
-            // keys older than an hour change (the bytes are the core's to count)
-            if st.err.is_none() && st.kex_us != 0 && plat::time_us().saturating_sub(st.kex_us) >= REKEY_US {
-                st.kex_us = plat::time_us();
-                st.core.rekey();
-            }
+            rekey_by_time(&mut st);
             self.flush(&mut st);
+            drop(st);
+            drop(turn);
         }
     }
 
     /// f on the core, then what it made goes out
     fn with<X>(&self, f: impl FnOnce(&mut St) -> X) -> X {
         let mut st = self.st.lock();
+        // a connection that only sends changes keys after an hour too (before what f sends)
+        rekey_by_time(&mut st);
         let x = f(&mut st);
         self.flush(&mut st);
         x
@@ -389,9 +472,12 @@ impl Client {
 
     pub fn connect_with(s: Box<dyn Stream>, check: HostKeyCheck, cfg: &Config) -> Result<Client, SshError> {
         let seed: [u8; 32] = plat::random_bytes();
-        let core = Core::client(cfg.ssh.clone(), &seed);
-        let st = St { core, chans: BTreeMap::new(), err: None, check, host_key: None, auth_ready: false, auth: None, kex_us: 0 };
-        let inner = Arc::new(Inner { s, st: Mutex::new(st), rd: Mutex::new(()) });
+        let mut ssh = cfg.ssh.clone();
+        // the window opens as the program reads (with it on, a server would fill the buffers)
+        ssh.auto_window = false;
+        let core = Core::client(ssh, &seed);
+        let st = St { core, chans: BTreeMap::new(), err: None, check, host_key: None, auth_ready: false, auth: None, kex_us: 0, reading: false };
+        let inner = Arc::new(Inner { s, st: Mutex::new(st), cv: Condvar::new() });
         inner.with(|_| ());
         let deadline = plat::time_us().saturating_add(cfg.connect_ms as u64 * 1000);
         inner.wait(Some(deadline), true, &mut |st| st.auth_ready && st.host_key.is_some())?;
@@ -452,18 +538,25 @@ impl Client {
         self.login(|c| c.auth_key(user, key))
     }
 
-    /// opens a channel (start: its opening on the core) and waits for the server's answer
-    fn open(&self, start: impl FnOnce(&mut Core) -> u32) -> Result<Channel, SshError> {
-        let d = self.deadline();
+    /// opens a channel (start: its opening on the core) and waits for the server's answer until
+    /// the deadline `d`
+    fn open(&self, d: Option<u64>, start: impl FnOnce(&mut Core) -> u32) -> Result<Channel, SshError> {
+        if passed(d) {
+            return Err(timed_out());
+        }
         let id = self.inner.with(|st| {
             let id = start(&mut st.core);
             st.chans.insert(id, Buf::default());
             id
         });
-        self.inner.wait(d, true, &mut |st| st.chans.get(&id).is_none_or(|b| b.opened.is_some()))?;
+        if let Err(e) = self.inner.wait(d, true, &mut |st| st.chans.get(&id).is_none_or(|b| b.opened.is_some())) {
+            // given up: closed should the server open it still
+            self.inner.with(|st| abandon(st, id));
+            return Err(e);
+        }
         let opened = self.inner.st.lock().chans.get(&id).and_then(|b| b.opened.clone());
         match opened {
-            Some(Ok(())) => Ok(Channel { inner: self.inner.clone(), id, read_ms: Mutex::new(None) }),
+            Some(Ok(())) => Ok(Channel { inner: self.inner.clone(), id, read_ms: Mutex::new(None), write_ms: Mutex::new(None) }),
             Some(Err(text)) => {
                 self.inner.st.lock().chans.remove(&id);
                 Err(SshError::Protocol(format!("channel refused: {}", text)))
@@ -472,9 +565,12 @@ impl Client {
         }
     }
 
-    /// a request on a channel, waiting for its answer -> whether the server did it
-    fn ask(&self, ch: &Channel, req: Request) -> Result<bool, SshError> {
-        let d = self.deadline();
+    /// a request on a channel, waiting for its answer until the deadline `d` -> whether the
+    /// server did it
+    fn ask(&self, d: Option<u64>, ch: &Channel, req: Request) -> Result<bool, SshError> {
+        if passed(d) {
+            return Err(timed_out());
+        }
         let id = ch.id;
         self.inner.with(|st| st.core.request(id, &req, true));
         self.inner.wait(d, true, &mut |st| st.chans.get(&id).is_none_or(|b| !b.replies.is_empty() || b.closed))?;
@@ -485,10 +581,14 @@ impl Client {
     /// run a command, feed it `stdin`, collect at most `max_out` bytes of each output (the rest
     /// is read and dropped until the command ends: set_time_limit bounds a command that does not)
     pub fn exec(&mut self, command: &str, stdin: &[u8], max_out: usize) -> Result<Exec, SshError> {
+        // one deadline for all of it: the opening, the request, the output
         let d = self.deadline();
-        let ch = self.open(|c| c.open_session())?;
-        if !self.ask(&ch, Request::Exec(String::from(command)))? {
+        let ch = self.open(d, |c| c.open_session())?;
+        if !self.ask(d, &ch, Request::Exec(String::from(command)))? {
             return proto("the server refused to run the command");
+        }
+        if passed(d) {
+            return Err(timed_out());
         }
         let id = ch.id;
         self.inner.with(|st| {
@@ -532,9 +632,10 @@ impl Client {
     /// a session: a terminal when `pty` is given (interactive programs), then the shell or a
     /// command; its input and output stream through the Channel
     pub fn session(&self, pty: Option<&Pty>, run: Run) -> Result<Channel, SshError> {
-        let ch = self.open(|c| c.open_session())?;
+        let d = self.deadline();
+        let ch = self.open(d, |c| c.open_session())?;
         if let Some(p) = pty {
-            if !self.ask(&ch, Request::Pty { term: p.term.clone(), cols: p.cols, rows: p.rows })? {
+            if !self.ask(d, &ch, Request::Pty { term: p.term.clone(), cols: p.cols, rows: p.rows })? {
                 return proto("the server refused the terminal");
             }
         }
@@ -542,7 +643,7 @@ impl Client {
             Run::Shell => Request::Shell,
             Run::Exec(c) => Request::Exec(c),
         };
-        if !self.ask(&ch, req)? {
+        if !self.ask(d, &ch, req)? {
             return proto("the server refused to start the session");
         }
         Ok(ch)
@@ -551,7 +652,7 @@ impl Client {
     /// a TCP connection from the server to host:port (direct-tcpip, as ssh -L): its bytes go
     /// through the Channel
     pub fn forward(&self, host: &str, port: u16) -> Result<Channel, SshError> {
-        self.open(|c| c.open_direct_tcpip(host, port as u32, "127.0.0.1", 0))
+        self.open(self.deadline(), |c| c.open_direct_tcpip(host, port as u32, "127.0.0.1", 0))
     }
 
     /// a new key exchange now (they come by themselves after 1 GiB and after an hour)
@@ -572,6 +673,8 @@ pub struct Channel {
     id: u32,
     /// Stream::set_timeouts: how long a read waits (None: until data or the end)
     read_ms: Mutex<Option<u32>>,
+    /// Stream::set_timeouts: how long a write waits for the window (None: until it opens)
+    write_ms: Mutex<Option<u32>>,
 }
 
 impl Channel {
@@ -610,11 +713,18 @@ impl Channel {
         self.read_from(buf, true, ms)
     }
 
-    /// sends data; blocks while more than WRITE_QUEUE waits for the server's window
+    /// sends data; blocks while more than WRITE_QUEUE waits for the server's window, at most
+    /// set_timeouts' write time (TimedOut: the data stays queued)
     pub fn write(&self, data: &[u8]) -> Result<(), SshError> {
         let id = self.id;
+        let deadline = self.write_ms.lock().map(|m| plat::time_us().saturating_add(m as u64 * 1000));
         self.inner.with(|st| st.core.send(id, data));
-        self.inner.wait(None, false, &mut |st| !st.core.channel_open(id) || st.core.channel_pending(id) <= WRITE_QUEUE || st.chans.get(&id).is_none_or(|b| b.closed))
+        // a socket write that failed is the error, though the core took the data
+        self.inner.wait(deadline, false, &mut |st| st.err.is_some() || !st.core.channel_open(id) || st.core.channel_pending(id) <= WRITE_QUEUE || st.chans.get(&id).is_none_or(|b| b.closed))?;
+        match &self.inner.st.lock().err {
+            Some(e) => Err(e.clone()),
+            None => Ok(()),
+        }
     }
 
     /// no more input from this side (the program sees the end of its input)
@@ -636,10 +746,10 @@ impl Channel {
         self.inner.with(|st| st.core.request(id, &Request::Signal(String::from(name)), false));
     }
 
-    /// waits until the program ended (its exit status or signal came, or the channel closed;
-    /// servers send them after the end of the output, so a read's Ok(0) comes first) or ms passed
-    /// (None: no limit) -> the exit status (None: it ended by a signal, see exit_signal, or the
-    /// server did not say)
+    /// waits until the program ended (its exit status or signal came, or the channel closed) or
+    /// ms passed (None: no limit) -> the exit status (None: it ended by a signal, see
+    /// exit_signal, or the server did not say).  The status and the end of the output (a read's
+    /// Ok(0)) are separate: either may be seen first.
     pub fn wait_exit(&self, ms: Option<u32>) -> Result<Option<u32>, SshError> {
         let id = self.id;
         let deadline = ms.map(|m| plat::time_us().saturating_add(m as u64 * 1000));
@@ -674,12 +784,7 @@ impl Channel {
 impl Drop for Channel {
     fn drop(&mut self) {
         let id = self.id;
-        self.inner.with(|st| {
-            st.core.close(id);
-            if st.chans.get(&id).is_some_and(|b| b.closed) {
-                st.chans.remove(&id);
-            }
-        });
+        self.inner.with(|st| abandon(st, id));
     }
 }
 
@@ -700,8 +805,9 @@ impl Stream for Channel {
     fn write_all(&self, buf: &[u8]) -> NetResult<()> {
         Channel::write(self, buf).map_err(net)
     }
-    fn set_timeouts(&self, read_ms: Option<u32>, _write_ms: Option<u32>) {
+    fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
         *self.read_ms.lock() = read_ms;
+        *self.write_ms.lock() = write_ms;
     }
     fn shutdown(&self) {
         self.eof();

@@ -48559,10 +48559,10 @@ ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 830
                                         command whose input and output stream
   client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
   Channel: read / read_stderr / write / eof / resize / signal / wait_exit / exit_status / close;
-           it is a
-           netio::Stream too (HTTP through a tunnel); &self everywhere, threads may share it
-  client.set_time_limit(Some(ms))       auth_*, exec and the opening of channels end with
-                                        TimedOut after ms in all; None: no limit
+           it is a netio::Stream too (HTTP through a tunnel; set_timeouts bounds its reads and
+           its writes' wait for the window); &self everywhere, threads may share it
+  client.set_time_limit(Some(ms))       auth_*, exec, session and forward end with TimedOut
+                                        after ms in all; None: no limit
   client.rekey(), client.close()
   HostKeyCheck::Pinned("SHA256:...") / KnownHosts { hosts, host, port } / Any
   key_file(text, passphrase) -> KeyPair   an OpenSSH key file of any type, encrypted (bcrypt)
@@ -48574,14 +48574,17 @@ ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 830
 The protocol is netpkt::ssh::Core's (key exchanges mlkem768x25519-sha256 and curve25519-sha256
 with OpenSSH's strict key exchange against Terrapin; host keys ssh-ed25519, ecdsa-sha2-nistp256
 / 384, rsa-sha2-512 / 256; ciphers chacha20-poly1305@openssh.com, aes256-gcm / aes128-gcm
-@openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256; a new key exchange after 1 GiB or
-an hour).  This file feeds it the socket: one thread at a time reads (the others wait for it
-and find their data in their channel's buffer), writes go out under the core's lock in the
-order the core made them.  A channel's window opens only as its data is read, so a server
-cannot fill memory faster than the program reads.  While an answer is due (a login, a channel
-opening, exec's command), a server that sends only messages to skip (ignore, debug, global
-requests) ends the session after MAX_SKIPPED of them in a row.  Not here: certificates, agent
-forwarding, X11, remote forwarding (ssh -R), compression, keyboard-interactive logins.
+@openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256-etm@openssh.com /
+hmac-sha2-512-etm@openssh.com / hmac-sha2-256 / hmac-sha2-512; a new key exchange after 1 GiB
+or an hour).  This file feeds it the socket: one thread at a time reads (the others wait for
+it, within their deadline, and find their data in their channel's buffer), writes go out under
+the core's lock in the order the core made them.  A channel's window opens only as its data is
+read (Config's auto_window is always off here), so a server cannot fill memory faster than the
+program reads; a dropped Channel's buffer goes once the server closed it too.  While an answer
+is due (a login, a channel opening, exec's command), a server that sends only messages to skip
+(ignore, debug, global requests) ends the session after MAX_SKIPPED of them in a row.  Not
+here: certificates, agent forwarding, X11, remote forwarding (ssh -R), compression,
+keyboard-interactive logins.
 ```
 
 Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileError, KeyPair, KnownHosts, R, W}`
@@ -48621,7 +48624,8 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
 - **`struct Config`**
   the settings of a client (Config::default() and change what differs)
   - `ssh: netpkt::ssh::Config` -- the core's settings: key exchanges, ciphers, host key algorithms in order of preference,
-    the bytes after which keys change
+    the bytes after which keys change (auto_window is turned off whatever it says: the window
+    opens as the program reads)
   - `connect_ms: u32` -- how long connect waits for the key exchange (ms)
 
 - **`struct Exec`**
@@ -48690,7 +48694,8 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
 - **`fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
   the program's error output; Ok(0) at the end
 - **`fn write(&self, data: &[u8]) -> Result<(), SshError>`**
-  sends data; blocks while more than WRITE_QUEUE waits for the server's window
+  sends data; blocks while more than WRITE_QUEUE waits for the server's window, at most
+  set_timeouts' write time (TimedOut: the data stays queued)
 - **`fn eof(&self)`**
   no more input from this side (the program sees the end of its input)
 - **`fn resize(&self, cols: u32, rows: u32)`**
@@ -48699,10 +48704,10 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
   a signal for the program ("INT", "TERM", "KILL", ...: the name without SIG); OpenSSH's
   server acts on it since 8.9
 - **`fn wait_exit(&self, ms: Option<u32>) -> Result<Option<u32>, SshError>`**
-  waits until the program ended (its exit status or signal came, or the channel closed;
-  servers send them after the end of the output, so a read's Ok(0) comes first) or ms passed
-  (None: no limit) -> the exit status (None: it ended by a signal, see exit_signal, or the
-  server did not say)
+  waits until the program ended (its exit status or signal came, or the channel closed) or
+  ms passed (None: no limit) -> the exit status (None: it ended by a signal, see
+  exit_signal, or the server did not say).  The status and the end of the output (a read's
+  Ok(0)) are separate: either may be seen first.
 - **`fn exit_status(&self) -> Option<u32>`**
   the program's exit code once the server told it (None before, or after a signal)
 - **`fn exit_signal(&self) -> Option<String>`**
@@ -55827,7 +55832,7 @@ connection is the same byte for byte for the same seed
                            channels, with windows both ways (what the window does not take
                            waits; data past ours ends the connection); at most 64 a peer opens
     rekey()                a new key exchange, as either side may start one (it starts by
-                           itself after rekey_bytes either way or 2^31 packets)
+                           itself after rekey_bytes either way (0: not by bytes) or 2^31 packets)
     disconnect(reason, text)
     algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint() /
     noise() (messages skipped in a row) / server_sig_algs()
@@ -55918,6 +55923,12 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 - **`fn mac_len(mac: &str) -> usize`**
   the length of a MAC's key and tag (32 for SHA-256, 64 for SHA-512)
 
+```rust
+/// the most bcrypt rounds a key file may ask for (ssh-keygen writes 16; private_file_encrypted
+/// writes no more, parse_private_with reads no more)
+MAX_BCRYPT_ROUNDS: u32 = 10_000
+```
+
 - **`struct W(pub Vec<u8>)`**
   a message under construction
 
@@ -55985,7 +55996,8 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 - **`fn private_file_encrypted(&self, comment: &str, passphrase: &[u8], salt: &[u8; 16], rounds: u32, check: u32) -> Option<String>`**
   the key file in OpenSSH's format, encrypted as ssh-keygen does it: aes256-ctr with key
   and IV from bcrypt_pbkdf(passphrase, salt, rounds) (ssh-keygen: 16 rounds, 16 random
-  bytes of salt; `check` random too) -> None for an empty passphrase or no rounds
+  bytes of salt; `check` random too) -> None for an empty passphrase, no rounds or more than
+  MAX_BCRYPT_ROUNDS (a file parse_private_with would refuse)
 - **`fn parse_private(text: &str) -> Option<(KeyPair, String)>`**
   a key from a file in OpenSSH's format, unencrypted -> the key and its comment
 - **`fn parse_private_with(text: &str, passphrase: Option<&[u8]>) -> Result<(KeyPair, String), KeyFileError>`**
@@ -56190,7 +56202,8 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   - `macs: Vec<String>` -- the MACs of ciphers that need one (AES-CTR), in order of preference
   - `host_key_algs: Vec<String>` -- client: the host key algorithms it takes
   - `methods: String` -- server: what a failed login names ("publickey,password")
-  - `rekey_bytes: u64` -- a new key exchange after this many bytes either way (and after 2^31 packets)
+  - `rekey_bytes: u64` -- a new key exchange after this many bytes either way (and after 2^31 packets); 0: none by
+    bytes (the packets' limit stays)
   - `auto_window: bool` -- true: a channel's window opens again as data comes (the embedder buffers what it is
     given); false: only as the embedder says it took the data (consumed), so a peer cannot
     send faster than it is read

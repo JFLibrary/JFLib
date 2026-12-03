@@ -210,7 +210,11 @@ pub fn serve_conn(s: Box<dyn Stream>, host: &Keypair, logins: &Logins) -> Result
                 }
                 Event::Data { channel, data, .. } => {
                     if let Some(r) = relays.get(&channel) {
-                        let _ = r.write_all(&data);
+                        // the target gone: the channel ends (no byte lost in silence)
+                        if r.write_all(&data).is_err() {
+                            relays.remove(&channel);
+                            core.close(channel);
+                        }
                     } else if let Some(c) = chans.get_mut(&channel) {
                         if c.shell {
                             // echo, and a line "exit" ends the shell
@@ -340,7 +344,7 @@ pub fn run(t: &mut T) {
     };
     let rsa = ssh::KeyPair::rsa(2048, &mut rnd).expect("rsa");
     let logins = Arc::new(Logins { keys: alloc::vec![blob_of(KEY_PUB).unwrap_or_default(), e256.blob(), rsa.blob()] });
-    let port = spawn(16, logins);
+    let port = spawn(18, logins);
     t.check("test server", port != 0);
     let host_fp = ssh::fingerprint(&W::default().str("ssh-ed25519").bytes(&host_key().public).0);
 
@@ -473,7 +477,7 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
     t.check("known_hosts: no line: UnknownHost with the key", matches!(connect(port, kh("")), Err(SshError::UnknownHost(k)) if k.fingerprint == host_fp && k.blob == host_blob));
     t.check("known_hosts: a revoked key is refused", matches!(connect(port, kh(&revoked)), Err(SshError::HostKey(_))));
     // one connection: terminal and shell, a signal, forwarding, a new key exchange
-    let mut c = match connect(port, HostKeyCheck::Pinned(host_fp)) {
+    let mut c = match connect(port, HostKeyCheck::Pinned(host_fp.clone())) {
         Ok(c) => c,
         Err(e) => return t.check(&format!("session: {}", e), false),
     };
@@ -489,6 +493,11 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
             let _ = ch.write(b"exit\n");
             let _ = read_until(&ch, b"\x00never");
             t.eq("shell: exit status 0", ch.wait_exit(Some(5000)), Ok(Some(0)));
+            // the close may come in a later read than the status and the end of the output
+            let deadline = plat::time_us() + 5_000_000;
+            while !ch.is_closed() && plat::time_us() < deadline {
+                let _ = ch.read_timeout(&mut [0u8; 64], Some(50));
+            }
             t.check("shell: closed", ch.is_closed());
         }
         Err(e) => t.check(&format!("shell: {}", e), false),
@@ -501,6 +510,33 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
             t.eq("a signal ends the program (exit-signal)", ch.exit_signal(), Some(String::from("TERM")));
         }
         Err(e) => t.check(&format!("signal: {}", e), false),
+    }
+    // a short read is not held behind another thread's read of the socket: its deadline counts
+    match (c.session(None, Run::Shell), c.session(None, Run::Shell)) {
+        (Ok(a), Ok(b)) => {
+            let _ = read_until(&a, b"sshd> ");
+            let _ = read_until(&b, b"sshd> ");
+            let a = Arc::new(a);
+            let done = Arc::new(AtomicBool::new(false));
+            let (a2, done2) = (a.clone(), done.clone());
+            let _ = plat::thread_spawn(64 * 1024, Box::new(move || {
+                let _ = a2.read_timeout(&mut [0u8; 64], Some(3000));
+                done2.store(true, Ordering::Relaxed);
+            }));
+            plat::sleep_ms(50);
+            let t0 = plat::time_us();
+            let r = b.read_timeout(&mut [0u8; 64], Some(20));
+            let took = (plat::time_us() - t0) / 1000;
+            let timed_out = matches!(r, Err(SshError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
+            t.check(&format!("a 20 ms read while another thread reads: TimedOut after {} ms", took), timed_out && took < 120);
+            let _ = a.write(b"y\n");
+            let end = plat::time_us() + 5_000_000;
+            while !done.load(Ordering::Relaxed) && plat::time_us() < end {
+                plat::sleep_ms(10);
+            }
+            t.check("... and the other thread's read ends with its data", done.load(Ordering::Relaxed));
+        }
+        _ => t.check("two shells at once", false),
     }
     // direct-tcpip to an echo server on this computer, the second as a netio::Stream
     let echo = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)).ok();
@@ -548,6 +584,45 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
     c.rekey();
     t.eq("after a new key exchange", c.exec("echo neu", b"", 64).map(|x| x.stdout).unwrap_or_default(), b"neu\n".to_vec());
     c.close();
+    // a socket write that fails is the write's error (not Ok because the core took the bytes)
+    let broken = Arc::new(AtomicBool::new(false));
+    let flaky = TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), 3000).map(|s| Flaky { s, broken: broken.clone() });
+    match flaky.map_err(SshError::from).and_then(|f| Client::connect(Box::new(f), HostKeyCheck::Pinned(host_fp.clone()))) {
+        Ok(mut c) => {
+            t.check("a socket that breaks: login", c.auth_password(USER, PASSWORD).is_ok());
+            match c.session(None, Run::Shell) {
+                Ok(ch) => {
+                    let _ = read_until(&ch, b"sshd> ");
+                    broken.store(true, Ordering::Relaxed);
+                    t.check("a write whose socket write failed is an error", matches!(ch.write(b"x\n"), Err(SshError::Net(_))));
+                    t.check("... and so is the next", ch.write(b"y\n").is_err());
+                }
+                Err(e) => t.check(&format!("a socket that breaks: {}", e), false),
+            }
+        }
+        Err(e) => t.check(&format!("a socket that breaks: {}", e), false),
+    }
+}
+
+/// a socket whose writes fail once `broken` is set
+struct Flaky {
+    s: TcpStream,
+    broken: Arc<AtomicBool>,
+}
+
+impl Stream for Flaky {
+    fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
+        self.s.read(buf)
+    }
+    fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
+        if self.broken.load(Ordering::Relaxed) {
+            return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));
+        }
+        self.s.write_all(buf)
+    }
+    fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
+        Stream::set_timeouts(&self.s, read_ms, write_ms)
+    }
 }
 
 /// --ssh-serve PORT [--authorized FILE] [--hostkey-out FILE] [--shell]: the test server for
@@ -680,7 +755,12 @@ pub fn client_tool(port: u16) -> i32 {
         }
         Err(e) => check(false, &format!("signal: {}", e)),
     }
-    if let Some(fp) = plat::arg_value("--forward").and_then(|p| p.parse::<u16>().ok()) {
+    // no --forward: no tunnel to try; one that is not a port is a failure
+    let forward = plat::arg_value("--forward").map(|p| p.parse::<u16>().map_err(|_| p));
+    if let Some(Err(p)) = &forward {
+        check(false, &format!("--forward {:?}: not a port", p));
+    }
+    if let Some(Ok(fp)) = forward {
         match c.forward("127.0.0.1", fp) {
             Ok(ch) => {
                 let _ = ch.write(b"durch den Tunnel");

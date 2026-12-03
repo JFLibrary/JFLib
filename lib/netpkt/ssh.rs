@@ -47,7 +47,7 @@
 //                            channels, with windows both ways (what the window does not take
 //                            waits; data past ours ends the connection); at most 64 a peer opens
 //     rekey()                a new key exchange, as either side may start one (it starts by
-//                            itself after rekey_bytes either way or 2^31 packets)
+//                            itself after rekey_bytes either way (0: not by bytes) or 2^31 packets)
 //     disconnect(reason, text)
 //     algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint() /
 //     noise() (messages skipped in a row) / server_sig_algs()
@@ -232,6 +232,9 @@ const MAX_CHANNELS: usize = 64;
 /// for ChaCha20, AES's limit is far higher), and the packets (the 32-bit sequence numbers)
 const REKEY_BYTES: u64 = 1 << 30;
 const REKEY_PACKETS: u64 = 1 << 31;
+/// the most bcrypt rounds a key file may ask for (ssh-keygen writes 16; private_file_encrypted
+/// writes no more, parse_private_with reads no more)
+pub const MAX_BCRYPT_ROUNDS: u32 = 10_000;
 /// the strict key exchange's markers in the kex lists (OpenSSH's PROTOCOL 1.10)
 const KEX_STRICT_C: &str = "kex-strict-c-v00@openssh.com";
 const KEX_STRICT_S: &str = "kex-strict-s-v00@openssh.com";
@@ -532,10 +535,11 @@ impl KeyPair {
 
     /// the key file in OpenSSH's format, encrypted as ssh-keygen does it: aes256-ctr with key
     /// and IV from bcrypt_pbkdf(passphrase, salt, rounds) (ssh-keygen: 16 rounds, 16 random
-    /// bytes of salt; `check` random too) -> None for an empty passphrase or no rounds
+    /// bytes of salt; `check` random too) -> None for an empty passphrase, no rounds or more than
+    /// MAX_BCRYPT_ROUNDS (a file parse_private_with would refuse)
     pub fn private_file_encrypted(&self, comment: &str, passphrase: &[u8], salt: &[u8; 16], rounds: u32, check: u32) -> Option<String> {
         let mut kiv = [0u8; 48];
-        if !crypto::blowfish::bcrypt_pbkdf(passphrase, salt, rounds, &mut kiv) {
+        if rounds > MAX_BCRYPT_ROUNDS || !crypto::blowfish::bcrypt_pbkdf(passphrase, salt, rounds, &mut kiv) {
             return None;
         }
         let blob = self.blob();
@@ -574,8 +578,8 @@ impl KeyPair {
                 let pass = passphrase.filter(|p| !p.is_empty()).ok_or(KeyFileError::Passphrase)?;
                 let mut o = R::new(opts);
                 let (salt, rounds) = (o.bytes().ok_or(KeyFileError::Malformed)?, o.u32().ok_or(KeyFileError::Malformed)?);
-                // ssh-keygen's rounds are 16 by default; more than 10000 is a file that asks too much
-                if rounds == 0 || rounds > 10_000 {
+                // ssh-keygen's rounds are 16 by default; more is a file that asks too much
+                if rounds == 0 || rounds > MAX_BCRYPT_ROUNDS {
                     return Err(KeyFileError::Unsupported(format!("bcrypt with {} rounds", rounds)));
                 }
                 let (klen, cbc) = match cipher {
@@ -1571,7 +1575,8 @@ pub struct Config {
     pub host_key_algs: Vec<String>,
     /// server: what a failed login names ("publickey,password")
     pub methods: String,
-    /// a new key exchange after this many bytes either way (and after 2^31 packets)
+    /// a new key exchange after this many bytes either way (and after 2^31 packets); 0: none by
+    /// bytes (the packets' limit stays)
     pub rekey_bytes: u64,
     /// true: a channel's window opens again as data comes (the embedder buffers what it is
     /// given); false: only as the embedder says it took the data (consumed), so a peer cannot
@@ -1869,7 +1874,8 @@ impl Core {
 
     /// a new key exchange when the keys carried enough either way (RFC 4344 3)
     fn rekey_if_due(&mut self) {
-        let due = self.bytes_out >= self.cfg.rekey_bytes || self.bytes_in >= self.cfg.rekey_bytes || self.packets_out >= REKEY_PACKETS || self.packets_in >= REKEY_PACKETS;
+        let by_bytes = self.cfg.rekey_bytes != 0 && (self.bytes_out >= self.cfg.rekey_bytes || self.bytes_in >= self.cfg.rekey_bytes);
+        let due = by_bytes || self.packets_out >= REKEY_PACKETS || self.packets_in >= REKEY_PACKETS;
         if due {
             self.rekey();
         }

@@ -353,6 +353,7 @@ fn phase2g(t: &mut T) {
     let e384 = KeyPair::ecdsa(crypto::ecdsa::Curve::P384, &[0x33; 48]).expect("p384");
     let file = e384.private_file_encrypted("x", b"pw", &[1u8; 16], 2, 7).unwrap_or_default();
     t.check("ECDSA P-384: written encrypted, read back", KeyPair::parse_private_with(&file, Some(b"pw")).is_ok_and(|(k, _)| k.blob() == e384.blob()));
+    t.check("no key file with more bcrypt rounds than it reads back", e384.private_file_encrypted("x", b"pw", &[1u8; 16], ssh::MAX_BCRYPT_ROUNDS + 1, 7).is_none());
     let mut r = rand_from(b"sshcore rsa");
     let rk = KeyPair::rsa(2048, &mut r).expect("rsa");
     let sig = rk.sign_with("rsa-sha2-512", b"x");
@@ -429,6 +430,17 @@ fn phase2g(t: &mut T) {
     t.check(&format!("320 KiB with rekey_bytes 64 KiB: new keys ({} / {})", rekeyed(&ce), rekeyed(&se)), rekeyed(&ce) >= 3 && rekeyed(&se) >= 3);
     let got: usize = se.iter().map(|e| if let Event::Data { data, .. } = e { data.len() } else { 0 }).sum();
     t.eq("... and every byte arrived through them", got, 320 * 1024);
+    // rekey_bytes 0: no new keys by bytes (not one after every packet)
+    let mut off = cfg(&["aes256-gcm@openssh.com"]);
+    off.rekey_bytes = 0;
+    let (mut c, mut s) = pair_with(off.clone(), off, host_ed());
+    let (id, _) = session(&mut c, &mut s);
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    for _ in 0..8 {
+        c.send(id, &[7u8; 16 * 1024]);
+        pump(&mut c, &mut s, &mut ce, &mut se);
+    }
+    t.eq("rekey_bytes 0: no new keys by bytes", (rekeyed(&ce), rekeyed(&se)), (0, 0));
     // auto_window false: the window opens only as the embedder takes the data
     let mut manual = cfg(&["chacha20-poly1305@openssh.com"]);
     manual.auto_window = false;

@@ -1806,31 +1806,33 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         // netpkt::ssh's core before a login, what an attacker reaches without a key: a server fed
         // a client's bytes (identification, KEXINIT, the key exchange of curve25519 and
         // mlkem768x25519) and a client fed a server's (its host key taken); it never panics and
-        // keeps its memory bounded
+        // what it reports holding (footprint, with the bytes still to send; not the peak of its
+        // allocations) stays bounded after every step
         ("ssh_server", ssh_seeds(true), Box::new(|d: &[u8]| {
             use netpkt::ssh::{Config, Core, KeyPair};
             let key = KeyPair::ed25519(&[9u8; 32]);
             let mut s = Core::server(Config::default(), vec![key], &[1u8; 32]);
             for part in d.chunks(997) {
                 s.push(part);
+                assert!(s.footprint() < 4 << 20, "the core holds {} bytes", s.footprint());
                 let _ = s.take_out();
                 let _ = s.take_events();
             }
-            assert!(s.footprint() < 4 << 20, "the core holds {} bytes", s.footprint());
         })),
         ("ssh_client", ssh_seeds(false), Box::new(|d: &[u8]| {
             use netpkt::ssh::{Config, Core, Event};
             let mut c = Core::client(Config::default(), &[2u8; 32]);
             for part in d.chunks(997) {
                 c.push(part);
+                assert!(c.footprint() < 4 << 20, "the core holds {} bytes", c.footprint());
                 let _ = c.take_out();
                 if c.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
                     c.host_key_verdict(true);
+                    assert!(c.footprint() < 4 << 20, "the core holds {} bytes", c.footprint());
                     let _ = c.take_out();
                     let _ = c.take_events();
                 }
             }
-            assert!(c.footprint() < 4 << 20, "the core holds {} bytes", c.footprint());
         })),
         // OpenSSH key files (unencrypted: an encrypted one asks bcrypt for up to 10000 rounds)
         // and known_hosts files: refused or read, never a panic
