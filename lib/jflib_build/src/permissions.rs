@@ -1,7 +1,7 @@
 // The syntax of PERMISSIONS: the rules of parse in lib/plat/policy.rs, as perm_check in
 // build_rs.py checks them, with the same messages (PERM_CASES there are the tests below).
 
-const KEYS_ARGS: [&str; 7] = ["fs.read", "fs.write", "process", "plugins", "url", "net.connect", "net.listen"];
+const KEYS_ARGS: [&str; 8] = ["fs.read", "fs.write", "process", "plugins", "url", "net.connect", "net.listen", "net.mdns"];
 const KEYS_FLAG: [&str; 10] =
     ["fs.user", "print", "secrets", "autostart", "audio.output", "input.global", "screen.capture", "location", "sensors", "gamepad"];
 const KEYS_AGENT: [&str; 2] = ["agent.confirm", "agent.deny"];
@@ -165,6 +165,7 @@ fn line(ln: &str) -> Result<(), String> {
                 "url" => (*a != "*" && !(!a.is_empty() && a.bytes().all(|c| c.is_ascii_alphanumeric() || b"+.-".contains(&c))))
                     .then(|| format!("{a} is not a URL scheme (https, mailto, ... or *)")),
                 "net.connect" | "net.listen" => net_error(a, key == "net.listen"),
+                "net.mdns" => (!matches!(*a, "query" | "announce")).then(|| String::from("net.mdns takes query and/or announce")),
                 "process" if !a.contains(['/', '\\', '$']) => None, // a program name looked up in PATH
                 _ => pattern_error(a),
             };
@@ -216,6 +217,9 @@ mod tests {
         ("ask audio.input", Some("audio.input cannot be asked for")),
         ("gamepad\nask gamepad \"Mit dem Pad spielen\"", None),
         ("gamepad 0", Some("gamepad takes no arguments")),
+        ("net.mdns query\nask net.mdns announce \"Dienste im Netz anbieten\"", None),
+        ("net.mdns", Some("net.mdns needs at least one argument")),
+        ("net.mdns respond", Some("net.mdns takes query and/or announce")),
     ];
 
     #[test]

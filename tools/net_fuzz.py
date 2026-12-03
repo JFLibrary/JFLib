@@ -38,6 +38,8 @@ build/net_fuzz and runs every target on its own thread for N seconds (default 60
                                 EDNS, the CNAME chain, only the records of the name it leads to
   dnssec                        netpkt::dnssec on any message: canonical records, RRSIGs with the
                                 message's own keys (the budget holds), the NSEC / NSEC3 / DS proofs
+  mdns                          netio::mdns's engine (a responder with a service, a querier) on
+                                any datagram: what it sends parses, fits, unicast only to the asker
   http_netio, http_netpkt       netio's request reader over a stream in pieces, netpkt's heads
   http_client                   netio's client on a response stream: status lines, interim
                                 answers, framing, Content-Encoding decoded, Set-Cookie into a jar

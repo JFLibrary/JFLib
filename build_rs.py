@@ -420,7 +420,7 @@ def app_targets(name):
 # program of BINS may have its own apps/NAME/PERMISSIONS.<bin>.  Without the file the app may
 # do everything (as before).  "ask KEY ARGS [\"reason\"]" asks the user at the first access;
 # agent.confirm / agent.deny name agent actions (patterns) the user confirms / an agent may not run.
-PERM_KEYS_ARGS = ("fs.read", "fs.write", "process", "plugins", "url", "net.connect", "net.listen")
+PERM_KEYS_ARGS = ("fs.read", "fs.write", "process", "plugins", "url", "net.connect", "net.listen", "net.mdns")
 PERM_KEYS_FLAG = ("fs.user", "print", "secrets", "autostart", "audio.output", "input.global", "screen.capture",
                   "location", "sensors", "gamepad")
 PERM_KEYS_AGENT = ("agent.confirm", "agent.deny")                  # agent actions: confirmed / refused
@@ -555,6 +555,9 @@ def perm_check(text, where):
                 elif key in ("net.connect", "net.listen"):
                     if (err := perm_net_error(a, key == "net.listen")):
                         raise BuildError(f"{where}:{i}: {err}")
+                elif key == "net.mdns":
+                    if a not in ("query", "announce"):
+                        raise BuildError(f"{where}:{i}: net.mdns takes query and/or announce")
                 elif key == "process" and not re.search(r"[/\\$]", a):
                     continue                                    # a program name looked up in PATH
                 elif (err := perm_pattern_error(a)):
@@ -589,6 +592,9 @@ PERM_CASES = [
     ("ask audio.input", "audio.input cannot be asked for"),
     ('gamepad\nask gamepad "Mit dem Pad spielen"', None),
     ("gamepad 0", "gamepad takes no arguments"),
+    ('net.mdns query\nask net.mdns announce "Dienste im Netz anbieten"', None),
+    ("net.mdns", "net.mdns needs at least one argument"),
+    ("net.mdns respond", "net.mdns takes query and/or announce"),
 ]
 
 

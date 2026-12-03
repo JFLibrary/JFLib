@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `dns::Message::parse` reads an NSEC whose next name is compressed, as Multicast DNS allows (RFC 6762 18.14) and Apple's mDNSResponder sends it; every response of an Apple device that carried such an NSEC was refused as a whole
+- `dns::rdata_wire(&Rr)`: a record's data with its names in full (what mDNS compares, RFC 6762 8.2)
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

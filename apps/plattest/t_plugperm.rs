@@ -3,7 +3,7 @@
 //   1. a plugin's manifest "<stem>.permissions" beside the library: unrestricted without one
 //      while the app has no manifest; no ask / agent lines; $PLUGIN = its folder
 //   2. with the app's manifest installed: calls on behalf of a plugin (policy::on_behalf) need
-//      the plugin's rules AND the app's -- files, the network, processes, URLs; the refusal
+//      the plugin's rules AND the app's -- files, the network (mDNS too), processes, URLs; the refusal
 //      names the plugin; a plugin without a manifest gets nothing; nested scopes intersect;
 //      jobs on the pool (spawn_blocking, parallel_for) keep the scope; outside it the app's
 //      rules alone; a document the user chose (user_doc_allowed) needs every plugin's fs.user
@@ -28,6 +28,7 @@ pub fn t_plugperm(t: &mut T) {
                      fs.write {base}/elsewhere/**\nnet.connect 127.0.0.1:7\nprocess plattest-helper\n").as_bytes())
         && plat::write_file(&p("plugins/other.permissions"), b"fs.write $PLUGIN/data/**\n")
         && plat::write_file(&p("plugins/user.permissions"), b"fs.user\n")
+        && plat::write_file(&p("plugins/mdnsq.permissions"), b"net.mdns query\n")
         && plat::write_file(&p("plugins/bad.permissions"), b"fs.read /x\nask fs.read /y\n")
         && plat::write_file(&p("plugins/agent.permissions"), b"agent.deny doc.x\n");
     t.check(ok, "plugperm: scratch tree");
@@ -42,7 +43,7 @@ pub fn t_plugperm(t: &mut T) {
 
     let manifest = format!(
         "# plattest --test plugperm\nfs.write {base}/plugins/**\nfs.read {base}/app/**\n\
-         net.connect 127.0.0.1:7-8\nprocess plattest-helper plattest-other\nurl https\nfs.user\n"
+         net.connect 127.0.0.1:7-8\nprocess plattest-helper plattest-other\nurl https\nfs.user\nnet.mdns announce\n"
     );
     let key = match policy::install(&manifest) {
         Ok(k) => k,
@@ -93,6 +94,18 @@ pub fn t_plugperm(t: &mut T) {
             policy::on_behalf(&good, || policy::on_behalf(&user, || t.check(!policy::user_doc_allowed(doc), "plugperm: ... nested: every plugin needs fs.user")));
         }
         Err(_) => t.check(false, "plugperm: user.permissions parses"),
+    }
+
+    // net.mdns (the mDNS Browser and Responder::register check it where they are
+    // called: their threads send outside the plugin's scope)
+    let mdns = |what| policy::net_mdns_allowed(what);
+    t.check(mdns(policy::MDNS_QUERY) && mdns(policy::MDNS_ANNOUNCE), "plugperm: net.mdns announce in the app's rules: both");
+    policy::on_behalf(&good, || t.check(!mdns(policy::MDNS_QUERY) && !mdns(policy::MDNS_ANNOUNCE), "plugperm: net.mdns: not for a plugin without it"));
+    match policy::plugin_rights(&p("plugins/mdnsq.dll")) {
+        Ok(q) => policy::on_behalf(&q, || {
+            t.check(mdns(policy::MDNS_QUERY) && !mdns(policy::MDNS_ANNOUNCE), "plugperm: net.mdns query in the plugin: queries, no announcements")
+        }),
+        Err(_) => t.check(false, "plugperm: mdnsq.permissions parses"),
     }
 
     if let Ok(none) = &none {

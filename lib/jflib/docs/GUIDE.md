@@ -2898,6 +2898,23 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   let tcp = plat::net::TcpStream::connect(&r.resolve("www.example.org", 443)?[0], 5000)?;
   let tls = netio::tls::connect(Box::new(tcp), netio::tls::ClientConfig::new(trust, "www.example.org"));
   ```
+* `netio::mdns` -- Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): `mdns::resolve`
+  for names under `.local`, `mdns::browse` for the instances of a service type with host, port,
+  TXT and addresses, `mdns::Browser` to watch them come and go, `mdns::Responder` to announce
+  services of one's own (probed, renamed to "Name (2)" when another holds the name, withdrawn
+  with a goodbye when the `Registration` is dropped). Port 5353 is shared with the system's
+  responder. The manifest needs `net.mdns query` (asking) or `net.mdns announce` (a responder);
+  on Linux `dns::resolve` answers `.local` this way too:
+
+  ```rust
+  use netio::mdns;
+  for p in mdns::browse("_ipp._tcp", 1500)? {
+      plat::write_stdout(format!("{} at {}:{}\n", p.instance, p.host, p.port).as_bytes());
+  }
+  let r = mdns::Responder::new()?;
+  let reg = r.register(&mdns::Service::new("Lab server", "_http._tcp", 8080).txt("path", Some(b"/")))?;
+  let name = reg.wait(5000)?;   // "Lab server._http._tcp.local", or "Lab server (2)..." when taken
+  ```
 * `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
   `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
   or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,
@@ -4148,6 +4165,32 @@ it writes stays where it put it, the rectangle is ignored). Browser and Android:
 headless runs too. `plat::screen::capture_start` is the same without the UI (the picture as
 B, G, R, x rows or, from the portal, the PNG file's bytes).
 
+**The share sheet.** `plat::share(&Share)` opens the system's sheet that hands a text, a link or
+files to another app (Windows, macOS, iOS, Android and the browser; Linux has none:
+`plat::capabilities().supports(plat::CAP_SHARE)` says whether it is there). `SHARE_PENDING` means it is open; the answer comes
+once from `plat::share_poll()` and wakes the UI. Call it while handling input, the browser asks
+for that.
+
+```rust
+if ui.button(ID_SHARE, "Share") & EV_ACT != 0 {
+    let s = plat::Share { title: "Report".into(), anchor: ui.last_rect(), ..plat::Share::files(&["data://report.pdf"]) };
+    if plat::share(&s) == plat::SHARE_NONE {
+        self.note = "No share sheet here";
+    }
+}
+if let Some(r) = plat::share_poll() {
+    self.shared = r == plat::SHARE_DONE; // or SHARE_CANCELLED, SHARE_FAILED
+}
+```
+
+`anchor` is what the sheet points at where it is a popover (macOS, an iPad). "Done" says that a
+target took the items, not that it delivered them.
+
+**Pictures from a scanner.** `plat::scan::scan_start(title)` opens the system's scan dialog and
+`plat::scan::scan_poll()` answers once with `Scanned { name, data }` (the file as the scanner wrote
+it) or a `ScanError`. So far only macOS has it; elsewhere `scan_available()` is false and the start
+answers `Unavailable`.
+
 Testing: `plattest --test screen` (Windows: the monitors against `GetSystemMetrics`, a pattern
 window captured and picked, `RegisterHotKey` pressed through `SendInput`, a chord another
 process holds; Linux: the same on WSLg's X server with RandR, GetImage, XTEST and `XGrabKey`),
@@ -4260,6 +4303,37 @@ for ev in evs {
   repaint of the store. `apps/diagramtest --frames` shows all of it (a frame around four nodes
   that collapses into one, an area that resizes; `tests/frames.uis`), JFNetworker's groups and
   background picture use it (`src/workspace/canvas/groups.rs`, `backdrop.rs`).
+
+### Editing shapes: `ui.shape_edit` and `ui.ruler`
+
+For drawings made of shapes instead of nodes and ports, `DG_EDIT` makes `ui.diagram` the view only
+(the paint, zoom and pan), and `ui.shape_edit`, called right after it with the same id, takes the
+left button, the keys and the overlays: selection, the eight handles and the rotation handle,
+connection points with glue, guides, and the tools `SE_POINTER`, `SE_CONNECT`, `SE_LINE`, `SE_RECT`,
+`SE_ELLIPSE`, `SE_TEXT`, `SE_PLACE`, `SE_FREEFORM`, `SE_ARC` and `SE_CPOINT`. The app owns the model
+and applies what the user did:
+
+```rust
+ui.next_size(-1, -1);
+ui.diagram(ID_CANVAS, &mut self.dg, &m, DG_EDIT, Some(self.painter.clone()), self.ver);
+for ev in ui.shape_edit(ID_CANVAS, &mut self.se, &mut self.dg, &shapes, self.tool) {
+    match ev {
+        SeEv::Move { keys, total, done } => self.preview_move(&keys, total, done),
+        SeEv::Resize { keys, from, to, done } => self.preview_resize(&keys, from, to, done),
+        SeEv::Connect { a, ga, b, gb, .. } => self.add_connector(a, ga, b, gb),
+        SeEv::Draw { tool, a, b } => self.add_shape(tool, a, b),
+        SeEv::Cancel => self.drop_preview(),
+        _ => {}
+    }
+}
+```
+
+A live gesture reports the whole change from the start of the drag with every step
+(`done = false`) and once more when it ends (`done = true`), so the app replaces its preview each
+time and keeps the last one as the undo step. `ui.shape_edit_sems` names the shapes and handles for
+screen readers and scripts. `ui.ruler(id, &vp, &spec)` is a ruler along the canvas in the
+document's units; dragging out of it makes a guide (`RulerEv::Guide`). The headers of
+`lib/ui/shape_edit.rs` and `lib/ui/ruler.rs` describe every gesture, JFDiagrammer uses both.
 
 ## 23. Consoles: `ui.terminal`
 
@@ -6134,3 +6208,27 @@ platform's scan code for it); `pad connect N xbox NAME`, `pad press N a`, `pad a
 and the pads; its `README.md` has the check list for trying it by hand on each platform, and
 `plattest --test input` and `--test pad` check the tables, the decoding of the raw records and each
 platform's pad backend without real input.
+
+## 40. PDF, tables, drawings and other files
+
+These crates come with `jflib` like the rest, need no window and no GPU to read and write, and
+bound what a crafted file can cost. Each README has examples and lists what is supported.
+
+| Crate | What it does | README |
+| --- | --- | --- |
+| `jflib::pdf` | Vector PDFs page by page (`Document`, `Canvas`), reading, showing, filling in forms, changing and encrypting existing files | [pdf](../lib/pdf/README.md) |
+| `jflib::sheet_io` | Excel workbooks and CSV files, in and out as typed tables; formulas are not evaluated | [sheet_io](../lib/sheet_io/README.md) |
+| `jflib::dxf` | DXF drawings in ASCII, R12 to 2018; `render2d::dxf` puts one into a scene | [dxf](../lib/dxf/README.md) |
+| `jflib::diagram_core`, `diagram_io`, `diagram_view` | Diagrams of the Visio kind: the model with its formulas, the VSDX family in and out, the drawing | [diagram_core](../lib/diagram_core/README.md), [diagram_io](../lib/diagram_io/README.md), [diagram_view](../lib/diagram_view/README.md) |
+| `jflib::formats` | JSON, typed JSON records, a bounded part of XML, the text encodings of the web and of old files | [formats](../lib/formats/README.md) |
+
+```rust
+use jflib::{pdf, plat};
+
+let mut doc = pdf::Document::new();
+let page = doc.add_page(pdf::A4.0, pdf::A4.1); // points, 1/72 inch
+let font = doc.add_font(font_bytes, 0)?;       // a .ttf, .otf or a collection's face
+doc.canvas(page, pdf::Origin::TopLeft).text(font, 12.0, 50.0, 60.0, "Hello");
+let bytes = doc.write()?;
+plat::write_file("documents://hello.pdf", &bytes);
+```

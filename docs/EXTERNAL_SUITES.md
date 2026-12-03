@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -22,6 +22,7 @@ python tools/brotli_check.py --vectors   # google/brotli @ 717514a67b3f: tests/t
 python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 cookie tests (28 KB) through netio's client
 python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
 python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
+python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
 ```
@@ -46,6 +47,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
+| mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -633,6 +635,51 @@ Found with it:
   `test.` is one of RFC 6761's names.
 - **A pipe nobody reads:** Unbound stops in a write to a full one, then gives no answers and
   takes no `unbound-control stop`. The script reads its log as it comes.
+
+## mDNS against Avahi
+
+`python tools/mdns_check.py` runs `coretest --mdns-tool` (netio::mdns: one-shot queries, a
+Responder of its own) beside the system's Avahi on the same computer and link, and checks what
+Avahi makes of it:
+
+| Part | Cases |
+| --- | --- |
+| host | coretest resolves this computer's name under .local as `getent ahostsv4` (nss-mdns through Avahi) does |
+| responder | coretest's Responder (a host name and a service of its own): `getent` resolves its name to this computer through Avahi; [avahi-utils] `avahi-browse -r` finds the service with its port, TXT and host |
+| goodbye | once the Responder stops, Avahi no longer resolves its name |
+| services, browse | [avahi-utils] the service types and, per type, the instances `avahi-browse` finds |
+| conflict | [avahi-utils] a service name `avahi-publish` holds: coretest's Responder takes "NAME (2)" |
+
+Result here (2026-12-02, Avahi 0.8, Ubuntu, a network with a Mac, an iPhone and a Google Cast
+device): 16 of 16 the same. Avahi answers from its cache as well: an instance of a host that
+answers neither dig's legacy query nor ping (an iPhone or a Mac asleep) counts as known when
+coretest does not find it; in the last runs there was none.  Again on 2026-12-03, once mDNS read
+the interface each datagram came in by (`UdpSocket::recv_from_on`): 16 of 16 and 15 of 15 the
+same in two runs (the number follows the service types on the network), with three instances of
+hosts asleep counted as known in the first.
+
+Found with it:
+
+- **Apple compresses NSEC.** Apple's mDNSResponder writes the next name of the NSEC records it
+  adds to every answer as a compression pointer, which RFC 6762 18.14 allows for mDNS. netpkt
+  read NSEC names only in full (RFC 3597 4) and refused those answers as a whole: no service of
+  a Mac was found. netpkt now reads a compressed NSEC name; DNSSEC is not affected (it takes
+  NSEC's data as the bytes it was signed as, so a compressed one still fails its signature).
+- **iOS leaves legacy queries unanswered.** An iPhone answered no query from a port other than
+  5353 (dig's either) in these runs, although RFC 6762 6.7 asks a responder to answer a legacy
+  query by unicast to its port, whenever it last multicast the record (the rule of the last
+  multicast, 5.4, is QU's: a QU question gets a unicast answer when the record went by
+  multicast within a quarter of its TTL, else a multicast one). The one-shot queries now go from port 5353 too (shared, the group
+  joined: the answers come by multicast) besides the port of their own.
+- **avahi-browse names types by its database** ("SSH-Fernzugriff" for _ssh._tcp) unless `-k`.
+
+Found while building it: a Responder's answer to a shared question waits 20-120 ms (RFC 6762 6);
+one that was waiting when its service was withdrawn went out after the goodbye and announced the
+service again for 75 minutes. A waiting answer now carries only what is still the Responder's.
+coretest's `mdns` group checks that on the simulated link (the service withdrawn between the
+question and its delayed answer); on the real link it checks that a Browser that found the
+service sees it go after the goodbye (Lost), which shows the goodbye taken, not a waiting answer
+held back.
 
 ## SerenityOS's JPEG 2000 images
 

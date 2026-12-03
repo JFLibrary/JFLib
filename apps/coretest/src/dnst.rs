@@ -43,6 +43,11 @@ fn answer(q: &[u8], tcp: bool) -> Vec<u8> {
             rr(&mut m, 1, &[10, 1, 2, 3]);
             count = 1;
         }
+        // a network with .local in its unicast DNS (mdns: what an app without net.mdns asks)
+        ("printer.local", 1) => {
+            rr(&mut m, 1, &[10, 1, 2, 9]);
+            count = 1;
+        }
         ("fake.test", 28) => {
             rr(&mut m, 28, &[0xfd, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7]);
             count = 1;
@@ -204,6 +209,17 @@ pub fn run(t: &mut T) {
     t.eq("name without addresses", dns::resolve_with("nodata.test", 1, &cfg).map_err(|e| e.kind), Err(NetErrorKind::NotFound));
     t.eq("numeric", ips(dns::resolve_with("[::1]", 1, &cfg)), Ok(alloc::vec![IpAddr::LOCALHOST_V6]));
     t.check("invalid characters refused", dns::resolve_with("a b", 1, &cfg).is_err());
+    // a name under .local without net.mdns query (a plugin's scope): the name servers are asked,
+    // as before mDNS (no multicast); JFLib's own resolver is Linux's
+    #[cfg(target_os = "linux")]
+    match plat::policy::PluginRights::parse("nomdns", "net.connect printer.local:631 localhost:*\n", "/") {
+        Ok(rights) => {
+            let unicast = Config { nameservers: alloc::vec![ns], ..Config::default() };
+            let got = plat::policy::on_behalf(&rights, || ips(dns::resolve_with("printer.local", 631, &unicast)));
+            t.eq(".local without net.mdns query: the name servers", got, Ok(alloc::vec![IpAddr::V4([10, 1, 2, 9])]));
+        }
+        Err(e) => t.check(&alloc::format!("plugin rights ({})", e), false),
+    }
     let silent = Config { nameservers: alloc::vec![SocketAddr::new(IpAddr::LOCALHOST_V4, 9)], ..cfg.clone() };
     let t0 = plat::time_us();
     t.eq("no server answers -> timeout", dns::resolve_with("fake.test", 1, &silent).map_err(|e| e.kind), Err(NetErrorKind::TimedOut));
