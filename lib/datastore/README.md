@@ -128,11 +128,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::datastore`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-datastore/latest/source/CHANGELOG.md) says the
-same.
+Secondary indexes (`Store::add_index`), encryption at rest (`Store::open_encrypted`, `rekey`) and
+Android. Fixes: a second `compact()` on Windows, a torn last log frame that holds a frame mark, and
+a `rekey` that let go of the lock too early. Everything is in the
+[changelog](https://docs.rs/crate/jflib-datastore/latest/source/CHANGELOG.md).
 
 ## Documentation
 

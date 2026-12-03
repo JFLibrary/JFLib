@@ -10,10 +10,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - Flatpak: the permission key `gamepad` becomes `--device=input` (every input device in `/dev/input`, keyboards too; Flatpak 1.15.6 and newer, an older one refuses to build it), with a note.
 - The setup manifest carries the styles' names and descriptions in other languages: styles/S/INFO's further lines name.<lang>= and desc.<lang>= become label_<style>.<lang>= and desc_<style>.<lang>= (cargo jflib package, tools/package.py)
 - `cargo jflib android`: the manifest it writes has `android.permission.INTERNET` when the app has no PERMISSIONS or names `net.connect` or `net.listen` there; an own `android/AndroidManifest.xml` without it is refused with those rules (without it Android refuses every socket)
-- The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
 - The Android host prints (android/GalleryPrint.java, copied into the package as for the other host files)
 
 ### Changed
@@ -128,7 +133,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

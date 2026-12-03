@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - (JD21) `ui.shape_edit`: `SP_SEGMENT`, the midpoint of a piece of a connector's way (Visio's midpoint handle): a small diamond, dragged like a vertex (`SeEv::Point`), hidden while the piece is shorter than 24 DIP on the screen, the pointer shows the move across the piece unless `SPF_FREE`; one `K_BUTTON` per shown midpoint ("Mittelpunkt n", counted per connector); Ctrl + click with the line tool also adds a vertex to a shape that lists midpoints; LIB_TEXTS "Mittelpunkt" (9 languages); nothing changes for apps that list none
@@ -449,7 +451,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

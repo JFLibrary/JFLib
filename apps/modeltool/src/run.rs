@@ -680,11 +680,12 @@ pub fn report(run: &Run, a: Option<&Analysis>, outputs: Option<&Outputs>, timing
     J::obj(f)
 }
 
-/// the report's lines without those that change between runs and options ("files", "views", "timing"),
-/// trailing commas dropped: what selftest compares
+/// the report's lines without those that change between runs and options ("files", "views", "timing") and
+/// without "key" (JFLib's version is in it: every release changes it), trailing commas dropped: what selftest
+/// compares
 pub fn stable_lines(text: &str) -> Vec<String> {
     text.lines()
-        .filter(|l| !(l.starts_with("  \"files\"") || l.starts_with("  \"views\"") || l.starts_with("  \"timing\"")))
+        .filter(|l| !["key", "files", "views", "timing"].iter().any(|k| l.starts_with(&format!("  \"{k}\""))))
         .map(|l| l.trim_end().trim_end_matches(',').to_string())
         .collect()
 }

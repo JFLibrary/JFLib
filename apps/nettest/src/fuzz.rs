@@ -143,9 +143,9 @@ fn any_packet(rng: &mut Rng, payload: &[u8]) -> Vec<u8> {
     let mac = arr::<16>(rng);
     let tag = if rng.chance(0.5) { rng.bytes(packet::TAG) } else { Vec::new() };
     let p = match rng.below(7) {
-        0 => Packet::Connect { protocol: PROTOCOL, nonce: rng.next_u64() },
+        0 => Packet::Connect { protocol: PROTOCOL, nonce: rng.next_u64(), max_payload: rng.next_u64() as u32 },
         1 => Packet::Challenge { nonce: rng.next_u64(), time: rng.next_u64() as u32, mac },
-        2 => Packet::Response { protocol: PROTOCOL, nonce: rng.next_u64(), time: rng.next_u64() as u32, mac, flags: rng.below(3) as u8, key: arr(rng) },
+        2 => Packet::Response { protocol: PROTOCOL, nonce: rng.next_u64(), time: rng.next_u64() as u32, mac, flags: rng.below(3) as u8, key: arr(rng), max_payload: rng.next_u64() as u32 },
         3 => Packet::Accept { nonce: rng.next_u64(), token: rng.next_u64() as u32, max_payload: rng.next_u64() as u16, key: arr(rng), confirm: arr(rng) },
         4 => Packet::Deny { nonce: rng.next_u64(), reason: rng.next_u64() as u8 },
         5 => Packet::Data { token: rng.next_u64() as u32, seq: rng.next_u64() as u16, ack: rng.next_u64() as u16, bits: rng.next_u64() as u32, payload },

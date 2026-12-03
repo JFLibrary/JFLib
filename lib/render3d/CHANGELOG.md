@@ -10,6 +10,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
+
+### Fixed
+
+- Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - Removing meshes, materials and textures (G7f): `Renderer::remove_mesh`, `remove_material`, `remove_texture`; their places, vertex and index ranges and texture layers are used again, the ids of removed ones stay invalid (ids carry a generation in their high 8 bits; a renderer that removes nothing numbers 0, 1, 2 as before); refused while a scene's instances, a material or another mesh's detail levels use them, and a scene prepared before a removal does not record; `mesh_count`, `material_count`, `pool_use`. docs/RENDER3D.md section Entfernen
 - Double-sided materials and glTF's BLEND (G7f): `MaterialDesc` (`#[non_exhaustive]`: `blend`, `double_sided`) with `Renderer::add_material_desc`, `set_material_desc`, `double_sided`; `AlphaClass::Blend`. Double-sided lists are drawn without culling, back faces lit with the shading normal turned round (`Scene::list_kinds`, `ListKind`); blended instances go into one list per frame, sorted back to front per instance on the GPU (sort.wgsl) and drawn by one indirect draw after the rest with premultiplied alpha, the depth tested and not written, without shadows and outside the occlusion test's pyramid (`Scene::blend_buffer`, `blend_drawn`). `gltf::upload` draws BLEND and doubleSided as the file says. docs/RENDER3D.md sections Doppelseitige Materialien, Durchsichtiges
 - An orthographic camera (G7f part 2): `Camera::ortho` (`Some(h)`: the view h high) and `Camera::ortho_at`; culling, the occlusion test, detail levels (by size alone), blended instances (by depth) and the sun's cascades (the view's box split uniformly) work for it. docs/RENDER3D.md section Orthografische Kamera
@@ -73,6 +83,7 @@ First release on crates.io.
 - The same WGSL on Vulkan, Metal and WebGPU (`CULL_WGSL`, `DRAW_WGSL` and the others, compiled
   ahead as `*_SPV`); `FrameStats`, `UploadInfo` and `ListInfo` for measuring.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

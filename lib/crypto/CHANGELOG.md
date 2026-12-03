@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - `ed448` (new): Ed448 signatures (RFC 8032 5.2): `Keypair::from_seed(&[u8; 57])`, `sign`, `sign_ctx` (a context of at most 255 bytes), `verify`, `verify_ctx`, `valid_public_key`; strict verification as ed25519's (canonical points, S below L, [S]B = R + [k]A without the cofactor); the field in 56-bit limbs, 2^448 folded as 2^224 + 1; scalar multiplication with masked selects and scalars modulo L bit by bit (tools/ct_check.py: `ed448_keypair` and `ed448_sign` take one way at every level, memcheck sees no branch or address made from the secret). Checked with RFC 8032 7.4's vectors (a context too) and Wycheproof's ed448_test.json (87 of 87)
@@ -47,7 +49,8 @@ No changes in this crate. It was released with the others because all of JFLib's
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

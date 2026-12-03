@@ -123,7 +123,9 @@ pub fn share(s: &Share) -> i32 {
             release(p);
         }
         let n: usize = msg!(items, c"count"; usize);
-        let ok = !view.is_null() && n > 0 && {
+        // (a window not on screen, minimized or hidden, shows no picker and its delegate never answers:
+        // every later share() was SHARE_NONE)
+        let ok = !view.is_null() && n > 0 && msg!(win, c"isVisible"; bool) && {
             let picker: Id = msg!(class(c"NSSharingServicePicker"), c"alloc"; Id);
             let picker: Id = msg!(picker, c"initWithItems:", items => Id; Id);
             if picker.is_null() {

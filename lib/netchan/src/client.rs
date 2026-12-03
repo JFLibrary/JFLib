@@ -67,11 +67,13 @@ fn now() -> u64 {
 }
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
-fn udp_reader(sock: Arc<plat::net::UdpSocket>, server: plat::net::SocketAddr, inbox: Arc<plat::sync::Mutex<VecDeque<Vec<u8>>>>, stop: Arc<AtomicBool>) {
+fn udp_reader(sock: Arc<plat::net::UdpSocket>, server: plat::net::SocketAddr, inbox: Arc<plat::sync::Mutex<VecDeque<Vec<u8>>>>, stop: Arc<AtomicBool>, max: usize) {
     let mut buf = alloc::vec![0u8; 65536];
     while !stop.load(Ordering::Acquire) {
         match sock.recv_from(&mut buf, 100) {
-            Ok((n, from)) if from == server => {
+            // (larger than a packet of the server can be: dropped before the queue, which held up to
+            // 256 MiB of them)
+            Ok((n, from)) if from == server && n <= max => {
                 let mut q = inbox.lock();
                 if q.len() < UDP_QUEUE {
                     q.push_back(buf[..n].to_vec());
@@ -104,7 +106,8 @@ impl Client {
                     let inbox = Arc::new(plat::sync::Mutex::new(VecDeque::new()));
                     let stop = Arc::new(AtomicBool::new(false));
                     let (s, i, st) = (sock.clone(), inbox.clone(), stop.clone());
-                    if !crate::reap::spawn(128 * 1024, move || udp_reader(s, addr, i, st)) {
+                    let max = crate::packet::max_datagram(cfg.max_payload.clamp(1, crate::packet::MAX_UDP_PAYLOAD));
+                    if !crate::reap::spawn(128 * 1024, move || udp_reader(s, addr, i, st, max)) {
                         return Err(Error::Net(plat::net::NetError::new(plat::net::NetErrorKind::Other, 0)));
                     }
                     let mut core = ClientCore::new(cfg, plat::random_bytes::<32>(), false);

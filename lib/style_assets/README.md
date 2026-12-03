@@ -32,9 +32,9 @@ their own DejaVu text fonts.
 Through the one dependency [`jflib`](https://crates.io/crates/jflib), which brings it along with
 the styles. All of JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-style-assets/latest/source/CHANGELOG.md) says
 the same.
 

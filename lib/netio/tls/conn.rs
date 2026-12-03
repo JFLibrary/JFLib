@@ -401,7 +401,8 @@ pub struct Conn {
     client_random: [u8; 32],
     server_random: [u8; 32],
     ems: bool,
-    /// KeyUpdate messages received (a flood is answered with an alert)
+    /// KeyUpdate messages received since the last application data either way (a flood without data between
+    /// them is answered with an alert; a peer that updates its keys now and then over days is not)
     key_updates: u32,
     /// a client: the protocol names its ClientHello offered (ALPN), the only ones the server may
     /// choose (ClientConfig::alpn leaves some out)
@@ -714,6 +715,9 @@ impl Conn {
         if !self.ready() {
             return Err(TlsError::Closed);
         }
+        if !data.is_empty() {
+            self.key_updates = 0;
+        }
         for chunk in data.chunks(MAX_PLAIN) {
             let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(APPLICATION_DATA, chunk);
             self.out.extend_from_slice(&rec);
@@ -733,6 +737,29 @@ impl Conn {
     pub fn test_server_prefs(&mut self, suites: Vec<u16>, groups: Vec<u16>) {
         self.test_suites = suites;
         self.test_groups = groups;
+    }
+
+    /// (tests) a KeyUpdate of our own (TLS 1.3, established), `request`: the peer is asked to update its keys too
+    #[doc(hidden)]
+    pub fn test_key_update(&mut self, request: bool) -> Result<(), TlsError> {
+        if self.state != State::Established || self.v12 {
+            return Err(TlsError::Closed);
+        }
+        self.send_key_update(request)
+    }
+
+    // a KeyUpdate, sealed under the old write key; the next write secret replaces the old one, which is wiped
+    fn send_key_update(&mut self, request: bool) -> Result<(), TlsError> {
+        let msg = hs_msg(HS_KEY_UPDATE, &[request as u8]);
+        let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(HANDSHAKE, &msg);
+        self.out.extend_from_slice(&rec);
+        let next = keysched::update(self.hash_alg, if self.server { &self.s_ap } else { &self.c_ap });
+        let c = self.cipher13(&next)?;
+        let my_secret = if self.server { &mut self.s_ap } else { &mut self.c_ap };
+        crypto::zeroize(my_secret);
+        *my_secret = next;
+        self.wr = Some(c);
+        Ok(())
     }
 
     /// (tests) an application data record without data
@@ -919,6 +946,9 @@ impl Conn {
                                 return Err(fail(AL_UNEXPECTED_MESSAGE, "data during the handshake"));
                             }
                             self.whole_messages()?;
+                            if !content.is_empty() {
+                                self.key_updates = 0;
+                            }
                             self.plain.extend_from_slice(&content);
                         }
                         _ => return Err(fail(AL_UNEXPECTED_MESSAGE, "inner type")),
@@ -1195,6 +1225,8 @@ impl Conn {
                 if requested > 1 {
                     return Err(fail(AL_ILLEGAL_PARAMETER, "key_update"));
                 }
+                // (counted since the last application data either way: a lifetime count ended a
+                // connection whose peer updates its keys every hour after 43 days)
                 self.key_updates += 1;
                 if self.key_updates > 1024 {
                     return Err(fail(AL_UNEXPECTED_MESSAGE, "too many key updates"));
@@ -1208,16 +1240,7 @@ impl Conn {
                 *peer_secret = next;
                 self.set_rd(Some(c));
                 if requested == 1 {
-                    // our answer still goes under the old write key
-                    let msg = hs_msg(HS_KEY_UPDATE, &[0]);
-                    let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(HANDSHAKE, &msg);
-                    self.out.extend_from_slice(&rec);
-                    let next = keysched::update(h, if self.server { &self.s_ap } else { &self.c_ap });
-                    let c = self.cipher13(&next)?;
-                    let my_secret = if self.server { &mut self.s_ap } else { &mut self.c_ap };
-                    crypto::zeroize(my_secret);
-                    *my_secret = next;
-                    self.wr = Some(c);
+                    self.send_key_update(false)?;
                 }
                 Ok(())
             }

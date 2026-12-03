@@ -22,8 +22,8 @@
 // when it has the first or no longer any of one (and when it goes); lists belong to a mesh's slot, so a removed mesh's
 // lists serve the next mesh in that slot.  Lists per side, class and faces: double-sided materials have lists of their
 // own (drawn without culling).  Blended instances (class Blend) have lists for their mesh like the others, without room in
-// the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, one draw
-// draws it (lib.rs draw_blend).
+// the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, blocks.wgsl
+// cuts it into blocks of one number of vertices (blend_k, block_vertices below), one draw draws them (lib.rs draw_blend).
 
 use alloc::collections::VecDeque;
 use alloc::sync::Arc;
@@ -38,7 +38,7 @@ use crate::particles::{self, Emitter, EmitterId, PARTICLE_BYTES};
 use crate::post::{Antialias, OUTLINE_BYTES, Outline};
 use crate::shadow::{self, CASCADES_MAX, Cascade, Shadows};
 use crate::store::{Use, give, give_all, take};
-use crate::{ALPHA_CLASSES, AlphaClass, BLEND_AT, BLEND_HEAD, BLEND_ITEM, CASCADE_AT, CASCADE_STRIDE, CHANGE_WORDS, Counts, DRAW_BYTES, INSTANCE_WORDS, Kind, MaterialId,
+use crate::{ALPHA_CLASSES, AlphaClass, BLEND_ARGS, BLEND_AT, BLEND_HEAD, BLEND_ITEM, BLOCK_BYTES, BLOCK_TILE, CASCADE_AT, CASCADE_STRIDE, CHANGE_WORDS, Counts, DRAW_BYTES, INSTANCE_WORDS, Kind, MaterialId,
             LIGHTS_AT, MeshId, PFRAME_AT, PFRAME_BYTES, PHEAD_AT, POST_AT, Renderer, SORT_TILE, STAGE_BYTES, STAMPS, VM_AT, slot};
 
 /// where an instance is: position in the world (f64), rotation (quaternion x, y, z, w), scale per axis.
@@ -459,6 +459,48 @@ pub(crate) struct BlendList {
     pub sort: Option<BindGroup>,
 }
 
+/// (third review) the blended instances' blocks (blocks.wgsl): room for cap of them, the arguments of the dispatch that
+/// makes them and of their draw (BLEND_ARGS), the sums (per place of the sorted list and per tile of them), their groups
+pub(crate) struct Blocks {
+    pub buf: Buffer,
+    pub cap: u32,
+    pub args: Buffer,
+    pub sums: Buffer,
+    pub sums_group: BindGroup,
+    pub expand_group: BindGroup,
+}
+
+/// (third review) what a block costs besides its vertices, in vertices (docs/RENDER3D.md "Durchsichtiges")
+const BLOCK_COST: u64 = 16;
+const BLOCK_MIN: u32 = 36;
+
+/// (third review) the vertices per block, and the blocks there must be room for, with at most `room` of them, for blended
+/// instances of these meshes: (instances, indices of their mesh, most indices of it and its detail levels).  Of a ladder (3,
+/// 6, 12 ... and 9, 18, 36 ...) and the largest mesh's indices the smallest that costs at most a quarter more than the
+/// cheapest, by what the draw runs through with every instance in view; not below BLOCK_MIN unless the cheapest is (smaller
+/// blocks measured slower).  The cheapest alone would be a large mesh's indices when there are many of it, and small ones
+/// would run through them again when only they are in view.  The largest mesh's always has room (a block per instance)
+fn block_vertices(meshes: &[(u64, u32, u32)], room: u64) -> (u32, u64) {
+    // (a block's number of indices has 29 bits)
+    const K_MAX: u32 = 3 << 26;
+    let top = meshes.iter().map(|m| m.2).max().unwrap_or(3).min(K_MAX);
+    let need = |k: u32| meshes.iter().fold(0u64, |n, m| n.saturating_add(m.0.saturating_mul(m.2.div_ceil(k) as u64)));
+    let cost = |k: u32| meshes.iter().fold(0u64, |n, m| n.saturating_add(m.0.saturating_mul(m.1.div_ceil(k) as u64))).saturating_mul(k as u64 + BLOCK_COST);
+    let mut all: Vec<(u32, u64)> = vec![(top, cost(top))];
+    for step in [3u32, 9] {
+        let mut k = step;
+        while k < top {
+            if need(k) <= room {
+                all.push((k, cost(k)));
+            }
+            k *= 2;
+        }
+    }
+    let (cheapest, least) = all.iter().copied().min_by_key(|x| (x.1, x.0)).unwrap_or((top, 0));
+    let k = all.iter().filter(|x| x.1 <= least.saturating_add(least / 4) && x.0 >= BLOCK_MIN.min(cheapest)).map(|x| x.0).min().unwrap_or(top);
+    (k, need(k))
+}
+
 /// one view's data of a frame: its uniform block, its lists, its bind groups for culling and drawing.  The
 /// camera's, one per shadow cascade (G5c), phase 2 of the occlusion test (G5d; the camera's uniform block); the
 /// layout of the lists is the scene's
@@ -504,10 +546,17 @@ pub struct Scene {
     /// (G7f) the renderer's removals and new meshes in old slots, as the last prepare saw them
     pub(crate) seen_removals: u32,
     seen_mesh_gen: u32,
-    /// (G7f) the blended instances: their list, it is drawn this frame (a list of them has room), vertices per instance
+    /// (third review) the blended instances' blocks (made with the first ones), how many there must be room for
+    pub(crate) blocks: Option<Blocks>,
+    blocks_need: u64,
+    /// (third review) every blended mesh fits into one block
+    pub(crate) blocks_one: bool,
+    /// the blended lists blend_k, blocks_need and blocks_one are for (block_vertices)
+    blend_meshes: Vec<(u64, u32, u32)>,
+    /// (G7f) the blended instances: their list, it is drawn this frame (a list of them has room), vertices per block
     pub(crate) blend: BlendList,
     pub(crate) blend_on: bool,
-    blend_k: u32,
+    pub(crate) blend_k: u32,
     blend_need: u32,
     lists_dirty: bool,
     /// the renderer's count of materials that changed their class, as the last prepare saw it
@@ -789,6 +838,10 @@ impl Scene {
             seen_removals: r.removals,
             seen_mesh_gen: r.mesh_gen,
             blend,
+            blocks: None,
+            blocks_need: 0,
+            blocks_one: false,
+            blend_meshes: Vec::new(),
             blend_on: false,
             blend_k: 0,
             blend_need: 0,
@@ -953,10 +1006,22 @@ impl Scene {
                 self.lists_dirty = true;
             }
         }
-        // (G7f) the vertices of the largest blended mesh that may be drawn (the draw takes that many per instance)
-        self.blend_k = self.lists.iter().filter(|l| l.class == AlphaClass::Blend && l.room > 0).map(|l| r.meshes[l.mesh as usize].indices).max().unwrap_or(0);
-        self.blend_on = self.blend_k > 0;
+        self.blend_on = blended > 0;
         self.blend_need = blended.min(u32::MAX as u64) as u32;
+        // (third review) a block's vertices, and the blocks if every blended instance is in view, with the detail level
+        // that has the most
+        if self.blend_on {
+            let of = |m: u32| r.meshes[m as usize].indices;
+            let most = |m: u32| r.lods[m as usize].iter().filter_map(|d| d.mesh).map(|t| of(slot(t.0) as u32)).fold(of(m), u32::max);
+            let mut now = self.lists.iter().filter(|l| l.class == AlphaClass::Blend && l.count > 0).map(|l| (l.count as u64, of(l.mesh), most(l.mesh)));
+            // (only when they changed: a ladder of sizes over every list)
+            if !now.clone().eq(self.blend_meshes.iter().copied()) {
+                self.blend_meshes.clear();
+                self.blend_meshes.extend(&mut now);
+                (self.blend_k, self.blocks_need) = block_vertices(&self.blend_meshes, r.max_blocks);
+                self.blocks_one = self.blocks_need == blended;
+            }
+        }
     }
 
     fn mark(&mut self, slot: u32) {
@@ -1221,12 +1286,21 @@ impl Scene {
         self.lists.iter().map(|l| ListKind { double_sided: l.double }).collect()
     }
 
-    /// (G7f; tests, tools) the blended instances' list after a frame: a VkDrawIndirectCommand (vertices per instance, the
-    /// instances), then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of
-    /// its list (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest
-    /// first.  Its draw: blend_drawn()
+    /// (G7f; tests, tools) the blended instances' list after a frame: 4 u32 (the vertices of a block, the instances, 0, 0),
+    /// then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of its list
+    /// (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest first.  Its
+    /// draw: blend_drawn() and blend_blocks()
     pub fn blend_buffer(&self) -> &Buffer {
         &self.blend.buf
+    }
+
+    /// (third review; tests, tools) what the blended instances' draw reads after a frame (None before the first blended
+    /// instance).  Its arguments: at byte 16 a VkDrawIndirectCommand, the vertices of a block and the blocks of all blended
+    /// instances in view (before it the dispatch that made them).  The blocks, 4 u32 each: the instance's slot, the first
+    /// index in its pool, the mesh's base vertex, the number of indices and from bit 29 the list's flags; instance after
+    /// instance in the order of blend_buffer()
+    pub fn blend_blocks(&self) -> Option<[&Buffer; 2]> {
+        self.blocks.as_ref().map(|b| [&b.args, &b.buf])
     }
 
     /// (G7f) the last prepare found blended instances that may be drawn (a list of them has room)
@@ -1541,6 +1615,38 @@ impl Scene {
         res
     }
 
+    /// (third review) the blended instances' blocks with room for blocks_need of them and the sums over the sorted list's
+    /// places; the buffers stay while they are large enough, the groups are new
+    fn make_blocks(&self, r: &Renderer) -> Result<Blocks> {
+        let dev = &self.dev;
+        let cap = self.blocks_need.checked_next_power_of_two().filter(|&c| c <= r.max_blocks).unwrap_or(self.blocks_need).max(BLOCK_TILE as u64);
+        let Ok(cap) = u32::try_from(cap) else { return Err(GpuError::Unsupported("Scene: too many blended instances")) };
+        let (n, n1) = (self.blend.cap as u64, self.blend.cap.div_ceil(BLOCK_TILE));
+        let words = n + n1 as u64 + n1.div_ceil(BLOCK_TILE) as u64;
+        let old = self.blocks.as_ref();
+        let (buf, cap) = match old.filter(|b| b.cap as u64 >= self.blocks_need) {
+            Some(b) => (b.buf.clone(), b.cap),
+            None => (storage(dev, cap as u64 * BLOCK_BYTES, BufferUsage::NONE)?, cap),
+        };
+        let args = match old {
+            Some(b) => b.args.clone(),
+            None => storage(dev, BLEND_ARGS, BufferUsage::INDIRECT)?,
+        };
+        let sums = match old.filter(|b| b.sums.size() >= words * 4) {
+            Some(b) => b.sums.clone(),
+            None => storage(dev, words * 4, BufferUsage::NONE)?,
+        };
+        let sums_group = dev.create_bind_group(&BindGroupDesc {
+            layout: &r.blocks_layout,
+            entries: &[entry(0, &self.blend.buf), entry(1, &self.late.draws), entry(2, &sums), entry(3, &args)],
+        })?;
+        let expand_group = dev.create_bind_group(&BindGroupDesc {
+            layout: &r.expand_layout,
+            entries: &[entry(0, &self.blend.buf), entry(1, &self.late.draws), entry(4, &buf), entry(5, &sums)],
+        })?;
+        Ok(Blocks { buf, cap, args, sums, sums_group, expand_group })
+    }
+
     fn grow_buffers(&mut self, r: &Renderer) -> Result<()> {
         let dev = self.dev.clone();
         let none = BufferUsage::NONE;
@@ -1591,6 +1697,9 @@ impl Scene {
             blend_new = true;
             groups = true;
         }
+        // (third review) room for their blocks (blocks_need is at most the device's, or a block per instance), and for the
+        // sums over the list
+        let blocks_new = blend_new || self.blocks.as_ref().is_none_or(|b| self.blocks_need > b.cap as u64);
         let mut visible_new = false;
         if room as u32 > self.visible_cap {
             self.visible_cap = (room as u32).max(self.visible_cap.saturating_mul(2));
@@ -1634,13 +1743,17 @@ impl Scene {
                 v.render = render_group(&dev, r, &v.ubo, &self.instances, &self.lights, &v.visible, &self.punctual_buf)?;
             }
         }
+        // (third review) the blended instances' blocks and their groups (the list, phase 2's draw records: the meshes)
+        if self.blend_on && (blocks_new || groups || draws_new) {
+            self.blocks = Some(self.make_blocks(r)?);
+        }
         // (G7f) the blended instances' groups: their draw (the camera's uniform block, instances, lights, materials, their
-        // list, vertices, the lists' draw records, both index pools) and their sort, when something in them changed
-        if self.blend_on && (self.blend.render.is_none() || groups || draws_new || punctual_new || self.seen_materials != r.bindings_gen) {
+        // blocks, vertices, both index pools) and their sort, when something in them changed
+        if let (true, Some(b)) = (self.blend_on && (self.blend.render.is_none() || groups || draws_new || blocks_new || punctual_new || self.seen_materials != r.bindings_gen), &self.blocks) {
             self.blend.render = Some(dev.create_bind_group(&BindGroupDesc {
                 layout: &r.blend_layout,
                 entries: &[entry(0, &self.view.ubo), entry(1, &self.instances), entry(2, &self.lights), entry(3, &r.material_buf), entry(5, &r.vertices.buf),
-                           entry(6, &self.punctual_buf), entry(7, &self.blend.buf), entry(8, &self.late.draws), entry(9, &r.indices16.buf), entry(10, &r.indices32.buf)],
+                           entry(6, &self.punctual_buf), entry(7, &b.buf), entry(9, &r.indices16.buf), entry(10, &r.indices32.buf)],
             })?);
         }
         if self.blend_on && (self.blend.sort.is_none() || blend_new) {
@@ -1986,9 +2099,10 @@ impl Scene {
         }
         f.stage.write(0, &view)?;
         f.stage.write(LIGHTS_AT, &lights)?;
-        // (G7f) the blended instances' draw: the largest blended mesh's vertices per instance, none counted yet
+        // (G7f) the blended instances' list: a block's vertices, none counted yet; (third review) their blocks' arguments: the
+        // dispatch that makes them (0, 1, 1), their draw
         if self.blend_on {
-            f.stage.write(BLEND_AT, &[self.blend_k, 0u32, 0, 0])?;
+            f.stage.write(BLEND_AT, &[self.blend_k, 0u32, 0, 0, 0, 1, 1, 0, self.blend_k, 0, 0, 0])?;
         }
         // (G7f) the viewmodel's view: the camera's eye and axes, its lens, its depth 0.5 ..= 1
         let vm_cam = self.viewmodel.map(|v| v.camera(&self.camera));

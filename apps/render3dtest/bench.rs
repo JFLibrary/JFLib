@@ -19,9 +19,9 @@
 //   render3dtest --bench-upload              per class: the CPU's mip levels (render3d::mip_chain), add_texture
 //                                            and the GPU's copies until done, for exact and resampled sizes
 //   render3dtest --bench-blend                2000 small blended plates without and with one blended grid of
-//                                            about 300 000 indices: the frame on the GPU (third review: every
-//                                            blended instance draws the largest blended mesh's vertices; 0.74
-//                                            against 35 ms on an RTX 2070 Super, 2026-11-29)
+//                                            about 300 000 indices, and 21 000 plates, cubes and balls: the
+//                                            frame on the GPU (third review: every blended instance drew the
+//                                            largest blended mesh's vertices; docs/RENDER3D.md)
 //   render3dtest --bench-gltf [--nodes N] [--vertices V]   a .glb made here (N nodes over 4 meshes, or one mesh
 //                                            of V vertices): writing, gltf::load, the process's memory before
 //                                            and after, gltf::upload, Scene::add
@@ -573,11 +573,12 @@ pub fn bench_upload() -> i32 {
     (t.fails > 0) as i32
 }
 
-/// --bench-blend: (third review) the blended draw gives every blended instance as many vertices as the largest blended
-/// mesh has indices: 2000 small blended plates in view, then the same with one blended grid of about 300 000 indices
-/// besides them (in view too).  The frame on the GPU (submit to done, 1280 x 720), the median of 15 after 3
+/// --bench-blend: (third review) the blended draw gave every blended instance as many vertices as the largest blended
+/// mesh has indices, now its own blocks (blocks.wgsl): 2000 small blended plates in view, the same with one blended grid
+/// of about 300 000 indices besides them (in view too), then 21 000 plates, cubes and balls.  The frame on the GPU (submit
+/// to done, 1280 x 720), the median of 15 after 3
 pub fn bench_blend() -> i32 {
-    use crate::common::{Described, Geo, Off, Spec, described_in, plate};
+    use crate::common::{Described, Geo, Off, Spec, ball, cube, described_in, plate};
     let mut t = T { fails: 0, validate: false, inst: None };
     let Some(g) = setup(&mut t) else { return (t.fails > 0) as i32 };
     let Some(dev) = t.res(g.adapter.create_device(&DeviceDesc::DEFAULT), "device") else { return 1 };
@@ -608,10 +609,20 @@ pub fn bench_blend() -> i32 {
         .map(|_| Spec { mesh: 0, material: 0, pos: [rng.range(-9.0, 9.0) as f64, rng.range(-5.0, 5.0) as f64, rng.range(-6.0, 2.0) as f64], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.3, 0.3, 0.3] })
         .collect();
     let mut medians = Vec::new();
-    for with_big in [false, true] {
-        let mut d: Described = (vec![plate(), grid.clone()], Vec::new(), Vec::new());
-        for s in &small {
-            d.2.push((Spec { ..*s }, blend.clone()));
+    for scene in 0..3 {
+        let with_big = scene == 1;
+        let mut d: Described = (vec![plate(), grid.clone(), cube(), ball(24, 16)], Vec::new(), Vec::new());
+        if scene == 2 {
+            // plates, cubes and balls in turn, ten of the plates and cubes each to a ball
+            for i in 0..21_000u32 {
+                let mesh = if i % 21 == 20 { 3 } else { (i % 2) * 2 };
+                d.2.push((Spec { mesh, material: 0, pos: [rng.range(-9.0, 9.0) as f64, rng.range(-5.0, 5.0) as f64, rng.range(-6.0, 2.0) as f64], rot: [0.0, 0.0, 0.0, 1.0],
+                                 scale: [0.06, 0.06, 0.06] }, blend.clone()));
+            }
+        } else {
+            for s in &small {
+                d.2.push((Spec { ..*s }, blend.clone()));
+            }
         }
         if with_big {
             d.2.push((Spec { mesh: 1, material: 0, pos: [0.0, 0.0, -8.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [6.0, 4.0, 1.0] }, blend.clone()));
@@ -633,8 +644,12 @@ pub fn bench_blend() -> i32 {
         }
         ms.sort_by(|a, b| a.total_cmp(b));
         let med = ms[ms.len() / 2];
-        out(&format!("blend: 2000 small plates{}: {med:.2} ms a frame (median of {})",
-                     if with_big { format!(" and a grid of {big_indices} indices") } else { alloc::string::String::new() }, ms.len()));
+        let what = match scene {
+            0 => alloc::string::String::from("2000 small plates"),
+            1 => format!("2000 small plates and a grid of {big_indices} indices"),
+            _ => format!("10000 plates, 10000 cubes and 1000 balls of {} indices", d.0[3].idx.len()),
+        };
+        out(&format!("blend: {what}: {med:.2} ms a frame (median of {})", ms.len()));
         medians.push(med);
     }
     out(&format!("blend: the grid makes the frame {:.1} times as long", medians[1] / medians[0].max(1e-3)));

@@ -1,6 +1,6 @@
 // inflate -- DEFLATE (RFC 1951) and zlib (RFC 1950) decompression with img_core's error codes
 //
-// The decoder lives in jflib-compress since 0.3 (compress::deflate, compress::zlib); these are
+// The decoder lives in jflib-compress since 0.2.2 (compress::deflate, compress::zlib); these are
 // the calls of before, for the codecs and for code written against them.  New code calls
 // compress directly.
 //

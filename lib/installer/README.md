@@ -62,11 +62,12 @@ administrator rights. The reason goes to standard output and into the log. The u
 carries this command as its `QuietUninstallString`. Without `--quiet`, the same options preset the
 pages.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Windows: URL schemes are registered as `"<exe>" -- "%1"`, so a quote in a link can no longer add
-options to the program. Apps registered before keep the old command until they are registered again.
-Everything is in the [changelog](https://docs.rs/crate/jflib-installer/latest/source/CHANGELOG.md).
+The setup speaks German, English, French, Spanish, Italian, Dutch, Polish, Arabic and Hebrew,
+installs for all users, and works without questions (`--quiet`). A folder for all users belongs to
+the administrators, and the uninstaller removes only the shortcuts the setup made. Everything is in
+the [changelog](https://docs.rs/crate/jflib-installer/latest/source/CHANGELOG.md).
 
 ## Documentation
 

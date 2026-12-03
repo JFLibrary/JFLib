@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 First release on crates.io.
 
 ### Added
@@ -18,4 +20,5 @@ First release on crates.io.
 - `formats::xml::Reader`, the strict pull reader: well-formed XML 1.0 with namespaces as events (`Event`: Start, End, Text, CData, Comment, Pi, Eof), `Start` and `Attr` with their namespace URIs, `ReadError` with the byte offset, `skip` for the raw text of an element, the declaration as XML 1.0 defines it, a DOCTYPE refused; bounded nesting, attributes and namespace bindings, no recursion. `formats::xml::Lenient`, the forgiving reader for files from editors: `Token`s, `decode` for references, a DOCTYPE's internal entities within a budget of bytes, broken markup read as far as it goes, `truncated`. `xml::parse` builds its tree on `Reader` without recursion; there an undefined entity is `Syntax`, more than 64 attributes are `Limit`, and names may use letters beyond ASCII. `Error` has `Depth` and `Attributes` for the reader.
 - The multi-byte encodings of the WHATWG Encoding Standard in formats::encoding (ROADMAP section 13, U17): MultiByte with Shift_JIS (Windows' code page 932, with the NEC and IBM extensions and the user-defined rows), EUC-JP (JIS X 0208 and 0212), ISO-2022-JP, GBK, gb18030 (GB18030-2022, all of Unicode but U+E5E5), Big5 (with HKSCS-2008) and EUC-KR (Windows' 949, every Hangul syllable); from_label, from_code_page, name, code_page, decode (malformed input becomes U+FFFD, ASCII after a broken lead byte is kept), encode (Error::Unmappable) and encode_html (character references, as browsers submit forms). Decoder: the standard's decoders for input in pieces, for every label (UTF-8, UTF-16, the single-byte sets, the multi-byte encodings, replacement): a character cut between two pieces is finished by the next, the text is the same as decoding all at once; sniffing for the byte-order mark rule, malformed. encoding::from_code_page(n) for the encodings with a Windows code page (65001, 1200 and 1201 too; None for the others, also for 50222, whose SO and SI the standard's ISO-2022-JP does not read) and Label::name. label() names the multi-byte encodings as Label::Multi(MultiByte), decode_label decodes them. The indexes are the standard's (cjk.rs and cjk.bin, 300 KB, written by tools/gen_encodings.py from Python's codecs and the entries where the standard differs: HKSCS-2008, GB18030-2022), checked pointer by pointer against encoding_rs
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2

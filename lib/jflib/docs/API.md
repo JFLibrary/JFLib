@@ -15972,7 +15972,7 @@ Source: [`lib/img_core/checksum.rs`](../lib/img_core/checksum.rs)
 ```text
 checksum -- CRC-32 (zlib / PNG polynomial) and Adler-32
 
-Both live in jflib-compress since 0.3 (compress::crc32, compress::adler32); img_core keeps
+Both live in jflib-compress since 0.2.2 (compress::crc32, compress::adler32); img_core keeps
 the names of before.
 
   crc32(crc, data) -> u32        start with crc = 0 (like zlib's crc32())
@@ -15988,7 +15988,7 @@ Source: [`lib/img_core/deflate.rs`](../lib/img_core/deflate.rs)
 ```text
 deflate -- DEFLATE (RFC 1951) / zlib (RFC 1950) compression with img_core's error codes
 
-The encoder lives in jflib-compress since 0.3 (compress::deflate, compress::zlib); these are
+The encoder lives in jflib-compress since 0.2.2 (compress::deflate, compress::zlib); these are
 the calls of before, with the same bytes.  New code calls compress directly.
 
   zlib_deflate(src, level) -> Vec          zlib stream (level 0..9, < 0 = 6, > 9 = 9)
@@ -16150,7 +16150,7 @@ Source: [`lib/img_core/gzip.rs`](../lib/img_core/gzip.rs)
 ```text
 gzip -- gzip (RFC 1952) members with img_core's error codes
 
-gzip lives in jflib-compress since 0.3 (compress::gzip); these are the calls of before, with
+gzip lives in jflib-compress since 0.2.2 (compress::gzip); these are the calls of before, with
 the same bytes and codes.  New code calls compress directly.
 
   gzip_decode(src, dst) -> Ok((bytes, consumed)) / Err(ERR_*)   ONE member; consumed =
@@ -16455,7 +16455,7 @@ Source: [`lib/img_core/inflate.rs`](../lib/img_core/inflate.rs)
 ```text
 inflate -- DEFLATE (RFC 1951) and zlib (RFC 1950) decompression with img_core's error codes
 
-The decoder lives in jflib-compress since 0.3 (compress::deflate, compress::zlib); these are
+The decoder lives in jflib-compress since 0.2.2 (compress::deflate, compress::zlib); these are
 the calls of before, for the codecs and for code written against them.  New code calls
 compress directly.
 
@@ -22615,6 +22615,8 @@ DRAW_WGSL: &str = include_str!("draw.wgsl")
 HIZ_WGSL: &str = include_str!("hiz.wgsl")
 /// (G7f) the blended instances sorted back to front
 SORT_WGSL: &str = include_str!("sort.wgsl")
+/// (third review) the sorted blended instances cut into blocks of one number of vertices
+BLOCKS_WGSL: &str = include_str!("blocks.wgsl")
 /// (G7f) outlines and FXAA; the particles
 POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
@@ -22627,6 +22629,13 @@ VS_PARTICLE_SPV: &[u32] = spv::VS_PARTICLE
 FS_PARTICLE_SPV: &[u32] = spv::FS_PARTICLE
 SORT_LOCAL_SPV: &[u32] = spv::SORT_LOCAL
 SORT_GLOBAL_SPV: &[u32] = spv::SORT_GLOBAL
+/// (third review) the entry points of blocks.wgsl
+BLOCKS_COUNT_SPV: &[u32] = spv::BLOCKS_COUNT
+BLOCKS_UP_SPV: &[u32] = spv::BLOCKS_UP
+BLOCKS_TOP_SPV: &[u32] = spv::BLOCKS_TOP
+BLOCKS_DOWN_SPV: &[u32] = spv::BLOCKS_DOWN
+BLOCKS_ONE_SPV: &[u32] = spv::BLOCKS_ONE
+BLOCKS_EXPAND_SPV: &[u32] = spv::BLOCKS_EXPAND
 /// (G7f) the blended instances' vertex and fragment shaders
 VS_BLEND_SPV: &[u32] = spv::VS_BLEND
 FS_BLEND_SPV: &[u32] = spv::FS_BLEND
@@ -23175,8 +23184,8 @@ commands without a barrier against the frames still on the GPU.
 when it has the first or no longer any of one (and when it goes); lists belong to a mesh's slot, so a removed mesh's
 lists serve the next mesh in that slot.  Lists per side, class and faces: double-sided materials have lists of their
 own (drawn without culling).  Blended instances (class Blend) have lists for their mesh like the others, without room in
-the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, one draw
-draws it (lib.rs draw_blend).
+the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, blocks.wgsl
+cuts it into blocks of one number of vertices (blend_k, block_vertices below), one draw draws them (lib.rs draw_blend).
 ```
 
 - **`struct Transform`**
@@ -23383,10 +23392,16 @@ draws it (lib.rs draw_blend).
 - **`fn list_kinds(&self) -> Vec<ListKind>`**
   (G7f) more about the lists, in the order of lists(): double-sided or not
 - **`fn blend_buffer(&self) -> &Buffer`**
-  (G7f; tests, tools) the blended instances' list after a frame: a VkDrawIndirectCommand (vertices per instance, the
-  instances), then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of
-  its list (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest
-  first.  Its draw: blend_drawn()
+  (G7f; tests, tools) the blended instances' list after a frame: 4 u32 (the vertices of a block, the instances, 0, 0),
+  then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of its list
+  (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest first.  Its
+  draw: blend_drawn() and blend_blocks()
+- **`fn blend_blocks(&self) -> Option<[&Buffer; 2]>`**
+  (third review; tests, tools) what the blended instances' draw reads after a frame (None before the first blended
+  instance).  Its arguments: at byte 16 a VkDrawIndirectCommand, the vertices of a block and the blocks of all blended
+  instances in view (before it the dispatch that made them).  The blocks, 4 u32 each: the instance's slot, the first
+  index in its pool, the mesh's base vertex, the number of indices and from bit 29 the list's flags; instance after
+  instance in the order of blend_buffer()
 - **`fn blend_drawn(&self) -> bool`**
   (G7f) the last prepare found blended instances that may be drawn (a list of them has room)
 - **`fn draws_buffer(&self) -> &Buffer`**
@@ -31441,8 +31456,11 @@ scheme (vfs::os_path); a file without one there (mem://) is SHARE_NONE.  `anchor
 popover (macOS, an iPad); empty: the window's middle (macOS, iPad) / its usual place.
 
 What "done" means differs (it says nothing about delivery): iOS and macOS a service was chosen
-and took the items; Windows the target app took them (TargetApplicationChosen); the browser
-navigator.share resolved; Android a target was chosen (the chooser's callback, API 22+).
+and took the items; Windows the target app took them (TargetApplicationChosen), before Windows 10
+2004 the sheet has them (no word of a cancel there); the browser navigator.share resolved; Android a
+target was chosen (the chooser's callback, API 22+).  A sheet that cannot be shown (macOS: the
+window not on screen; iOS: a controller in a transition or whose view is not in the window) is
+SHARE_NONE.
 
 Windows (win_share.rs): DataTransferManager of the active window through
 IDataTransferManagerInterop (Windows 10), the data package filled in DataRequested (text, a web
@@ -31516,7 +31534,9 @@ DataRequested (on the UI thread, while the sheet opens) fills the request's Data
 (the sheet requires one: the title, else the app's id), the text (SetText), the link (SetWebLink
 through Windows.Foundation.Uri), the files (SetStorageItems with an IIterable of our own), and
 registers ShareCompleted (IDataPackage3: SHARE_DONE) and ShareCanceled (IDataPackage4, Windows 10
-2004: SHARE_CANCELLED).  The handlers are small COM objects of ours (IUnknown + Invoke, agile).
+2004: SHARE_CANCELLED).  Before 2004 a sheet closed without a target says nothing: there the answer is
+SHARE_DONE at once, when the sheet has its items (waiting for it held every later share() at
+SHARE_NONE for good).  The handlers are small COM objects of ours (IUnknown + Invoke, agile).
 A failure inside DataRequested answers SHARE_FAILED (the sheet then says it cannot share).
 ```
 
@@ -36558,6 +36578,7 @@ linux_pad -- (G7a part 2) game pads on Linux: evdev (the shared part and the par
                               changed: udev sets them after the node appears); a node that says
                               ENODEV or ends is a pad that went
   evdev_test_attach(..)       (tests) a pad whose node is a pipe the test writes into
+  evdev_test_rescan_due()     (tests) whether the next poll looks at the folder again
 
 A node is a pad when evdev_is_pad says so of its bitmaps (EVIOCGBIT): keys with BTN_SOUTH,
 absolute axes with ABS_X and ABS_Y.  udev's uaccess rule gives the user of the seat its game
@@ -36578,6 +36599,9 @@ Older Flatpak refuses to build with it and ignores it in an installed app (no /d
 
 - **`fn write(&self, data: &[u8]) -> bool`**
   input_event records (EVDEV_EVENT_SIZE bytes each) into the node -> all written
+
+- **`fn evdev_test_rescan_due() -> bool`**
+  (test aid) whether the next poll looks at /dev/input again
 
 - **`fn evdev_test_attach(name: &str, vendor: u16, keys: &[u8], abs: &[AbsInfo]) -> Option<(usize, EvdevTestNode)>`**
   (test aid) a pad with these keys and axes (EvdevPad::new) whose node is a pipe of the test's: it
@@ -41065,7 +41089,7 @@ job as a one-page PDF  [src/plat/print.s, src/img/pdfwrite.s; docs/modules/PRINT
        jfgui_PRINT_PRINTER; elsewhere our PDF into FILE); else ERR_UNSUPPORTED
 
 Deviation (plat-shared): plat must not depend on the image crates, so pdfwrite.s is ported
-here.  The one thing it took from img -- zlib_deflate -- is compress::zlib since 0.3, the
+here.  The one thing it took from img -- zlib_deflate -- is compress::zlib since 0.2.2, the
 same encoder, so the PDF is byte-identical to the assembly's.  set_print_deflate, the hook
 of before, still replaces it (deprecated).  The source is a PrintSrc (rows of B, G, R, A
 bytes; the gfx::Surface fields) instead of a SURFACE pointer.
@@ -41215,7 +41239,7 @@ PRW_OPAQUE: u32 = 8  // alpha ignored (XRGB)
 - **`fn set_print_deflate(f: Option<DeflateFn>)`**
   another compressor of the PDF streams (None: compress::zlib, the default).  Not needed any
   more: without a hook the streams are compressed with compress::zlib, the encoder the hook
-  was set to until 0.2.
+  was set to until 0.2.1.
 
 - **`fn pdf_write_image(src: &PrintSrc, opt: &PdfOpt) -> Result<Vec<u8>, i32>`**
   one image on one PDF 1.4 page: objects 1 Catalog, 2 Pages, 3 Page, 4 Contents, 5 Image
@@ -48493,6 +48517,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn test_server_prefs(&mut self, suites: Vec<u16>, groups: Vec<u16>)`**
   (tests) a server that prefers these suites, in this order, and has only these groups
   (empty: its own): HelloRetryRequests and suites of SHA-384 between two JFLib programs
+- **`fn test_key_update(&mut self, request: bool) -> Result<(), TlsError>`**
+  (tests) a KeyUpdate of our own (TLS 1.3, established), `request`: the peer is asked to update its keys too
 - **`fn write_empty(&mut self) -> Result<(), TlsError>`**
   (tests) an application data record without data
 - **`fn close(&mut self)`**
@@ -78381,6 +78407,8 @@ ACK_DELAY_US: u64 = 10_000
 - **`fn keepalive_due(&self, now: u64) -> bool`**
   whether a keep-alive is due (nothing sent for keepalive_ms; unreliable: or a RELIABLE
   packet waited ACK_DELAY_US for its ack)
+- **`fn quiet_for(&self, now: u64) -> u64`**
+  µs since the last packet of the peer that passed (authentic over UDP)
 - **`fn timed_out(&self, now: u64) -> bool`**
   whether nothing came for timeout_ms
 - **`fn stats(&self) -> Stats`**
@@ -78440,7 +78468,10 @@ its encryption.
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
   - `packets_per_s: u32` -- packets a second from one client (UDP: more are dropped; WebSocket: it is disconnected)
   - `bytes_per_s: u32` -- bytes a second from one client (as packets_per_s)
-  - `challenges_per_s: u32` -- answers to handshakes a second, for all addresses together
+  - `challenges_per_s: u32` -- handshakes a second whose keys the server works out (two or three X25519 each), for all
+    addresses together; one address prefix (IPv4 /24, IPv6 /48) gets a sixteenth of it.  Counted
+    after the cookie checked, so a forged sender costs nothing of it; CONNECTs are answered without
+    it (a HMAC, and less goes back than came: a flood of them throttled new players)
   - `handshake_ms: u32` -- a WebSocket must send its CONNECT within this long
   - `max_message: usize` -- the largest message of the reliable channel, both ways (a client's larger one ends its
     connection)
@@ -78474,6 +78505,9 @@ its encryption.
   - `bad: u64` -- packets that were no packet, a wrong kind, a wrong cookie or token, or a handshake with a
     key that gives no shared secret (forged DATA of a connection: its Stats::forged)
   - `throttled: u64` -- handshakes over challenges_per_s, left without an answer
+  - `kept: u64` -- RESPONSEs with another nonce or key from an address whose connection is still alive, left
+    without an answer (a client that starts again gets in once its old connection was quiet for
+    a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
 
 - **`struct ServerCore`**
@@ -78504,7 +78538,7 @@ its encryption.
   keep-alives, timeouts, streams without a CONNECT
 - **`fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error>`**
   send a message to a client -> its sequence number (Size: empty or over the limit of its
-  transport; NotConnected: no such client)
+  transport, or over the client's smaller one (max_payload); NotConnected: no such client)
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to max_message, cut into
   chunks of a packet each, in order, over UDP sent again until the client has it; it goes
@@ -78524,6 +78558,8 @@ its encryption.
   the ids of the connections
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
+- **`fn max_payload(&self, id: u32) -> Option<usize>`**
+  the largest payload the server sends a connection (its limit, the client's if smaller)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -78534,7 +78570,8 @@ its encryption.
 - **`struct ClientConfig`**
   a client's limits and timing
   - `protocol: u32` -- the app's protocol id (the server's must be the same)
-  - `max_payload: usize` -- the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD)
+  - `max_payload: usize` -- the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD); the
+    handshake tells the server, which sends no more
   - `timeout_ms: u32` -- nothing received for this long ends the connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending
   - `connect_ms: u32` -- the handshake within this long
@@ -78613,10 +78650,12 @@ Source: [`lib/netchan/src/packet.rs`](../lib/netchan/src/packet.rs)
 packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
 
   byte 0: VERSION << 4 | kind; then, little-endian:
-  CONNECT     client -> server  protocol u32, nonce u64              13 bytes (UDP: padded to 96)
+  CONNECT     client -> server  protocol u32, nonce u64,             17 bytes (UDP: padded to 96)
+                                max payload u32
   CHALLENGE   server -> client  nonce u64, time u32, mac [16]        29 bytes (UDP only)
-  RESPONSE    client -> server  protocol u32, nonce u64, time u32,   66 bytes (UDP only, padded
-                                mac [16], flags u8, key [32]                   to 96)
+  RESPONSE    client -> server  protocol u32, nonce u64, time u32,   70 bytes (UDP only, padded
+                                mac [16], flags u8, key [32],                  to 96)
+                                max payload u32
   ACCEPT      server -> client  nonce u64, token u32, max payload    63 bytes
                                 u16, key [32], confirm [16]
   DENY        server -> client  nonce u64, reason u8                 10 bytes
@@ -78638,6 +78677,12 @@ address gets back less than was sent (no amplification).  Over a WebSocket the C
 padded, CHALLENGE / RESPONSE do not occur (TCP has proved the address), ACCEPT's key and
 confirm are zeros and nothing is sealed (wss:// is the encryption there).  parse() reads
 untrusted bytes: exact sizes, no panics, no allocation.
+
+The client's max payload (the largest payload it takes from the server) came with the third
+review: a server sent up to its own limit, and a client with a smaller one dropped what came, so
+reliable chunks went again for ever (a WebSocket closed with 1009).  It sits after the fields of
+before, where a client of before has its padding (zeros) or nothing: 0 there means "not given",
+and the server sends up to its own limit as before.
 ```
 
 ```rust
@@ -78670,6 +78715,13 @@ HANDSHAKE_SIZE: usize = 96
 /// the largest payload of a UDP DATA packet that may be configured (1400 + 13 + 16 + 8 + 40
 /// bytes stay below the 1500 of Ethernet also over IPv6)
 MAX_UDP_PAYLOAD: usize = 1400
+```
+
+- **`fn max_datagram(max_payload: usize) -> usize`**
+  the largest UDP datagram of a side whose payloads are at most `max_payload` (DATA with its tag, at
+  least a padded handshake): the reading threads drop larger ones before they queue them
+
+```rust
 /// RESPONSE flags: the client knows the server's static key (ClientConfig::server_key), and the
 /// keys include a Diffie-Hellman with it
 FLAG_STATIC_KEY: u8 = 1
@@ -78697,9 +78749,11 @@ BYE_SHUTDOWN: u8 = 5
 
 - **`enum Packet<'a>`**
   one packet, borrowed from the bytes it was read from
-  - `Connect { protocol: u32, nonce: u64 }` -- a client asks: the app's protocol id, the nonce of this attempt
+  - `Connect { protocol: u32, nonce: u64, max_payload: u32 }` -- a client asks: the app's protocol id, the nonce of this attempt, the largest payload it takes
+    (0: not given)
   - `Challenge { nonce: u64, time: u32, mac: [u8; 16] }` -- the server's cookie for a UDP client: the time (seconds) and the MAC over address, nonce, time
-  - `Response { protocol: u32, nonce: u64, time: u32, mac: [u8; 16], flags: u8, key: [u8; 32] }` -- the client returns the cookie with FLAG_\* and its ephemeral X25519 public key
+  - `Response { protocol: u32, nonce: u64, time: u32, mac: [u8; 16], flags: u8, key: [u8; 32], max_payload: u32 }` -- the client returns the cookie with FLAG_\*, its ephemeral X25519 public key and the largest
+    payload it takes (0: not given)
   - `Accept { nonce: u64, token: u32, max_payload: u16, key: [u8; 32], confirm: [u8; 16] }` -- the server took the client: the token of its packets, the largest payload it takes, its
     ephemeral X25519 public key and the proof of the keys (over a WebSocket: zeros)
   - `Deny { nonce: u64, reason: u8 }` -- the server refused the client (DENY_\*)

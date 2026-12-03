@@ -114,30 +114,40 @@ pub enum Event {
     Lost(u16),
 }
 
-/// a token bucket: `rate` a second, two seconds' worth saved up at most
+/// a token bucket: `rate` a second, two seconds' worth saved up at most.  A take larger than the bucket goes
+/// when the bucket is full and leaves a debt the rate pays back (a reliable chunk of 64 KiB at 16 KiB/s stood
+/// for good: the bucket never held what it needed); the rate holds on average
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Bucket {
-    rate: u64,
-    level: u64,
+    rate: i64,
+    // in millionths (µs × rate); below 0: a debt
+    level: i64,
     last_us: u64,
 }
 
 impl Bucket {
     pub(crate) fn new(rate: u32, now: u64) -> Bucket {
-        let rate = rate.max(1) as u64;
+        let rate = rate.max(1) as i64;
         Bucket { rate, level: rate * 2_000_000, last_us: now }
     }
 
     pub(crate) fn take(&mut self, n: u64, now: u64) -> bool {
-        let dt = now.saturating_sub(self.last_us);
+        let cap = self.rate * 2_000_000;
+        let dt = now.saturating_sub(self.last_us).min(i64::MAX as u64) as i64;
         self.last_us = now.max(self.last_us);
-        self.level = self.level.saturating_add(dt.saturating_mul(self.rate)).min(self.rate * 2_000_000);
-        let need = n.saturating_mul(1_000_000);
-        if self.level < need {
+        self.level = self.level.saturating_add(dt.saturating_mul(self.rate)).min(cap);
+        let need = (n.min(i64::MAX as u64) as i64).saturating_mul(1_000_000);
+        if self.level < need.min(cap) {
             return false;
         }
-        self.level -= need;
+        self.level = self.level.saturating_sub(need);
         true
+    }
+
+    /// whether the bucket has filled up again (nothing taken lately)
+    pub(crate) fn full(&self, now: u64) -> bool {
+        let dt = now.saturating_sub(self.last_us).min(i64::MAX as u64) as i64;
+        self.level.saturating_add(dt.saturating_mul(self.rate)) >= self.rate * 2_000_000
     }
 }
 
@@ -545,6 +555,11 @@ impl Conn {
     pub fn keepalive_due(&self, now: u64) -> bool {
         now.saturating_sub(self.last_send_us) >= self.set.keepalive_ms as u64 * 1000
             || (!self.reliable && self.unacked_rel > 0 && now.saturating_sub(self.rel_since_us) >= ACK_DELAY_US)
+    }
+
+    /// µs since the last packet of the peer that passed (authentic over UDP)
+    pub fn quiet_for(&self, now: u64) -> u64 {
+        now.saturating_sub(self.last_recv_us)
     }
 
     /// whether nothing came for timeout_ms

@@ -5,12 +5,14 @@ use rt::sync::SpinLock;
 
 struct Editor {
     id: u32, flags: u32, anchor: usize, caret: usize, text: Vec<u8>,
-    /// the part of the text the last snapshot gave (start, end, the text's length then): a text
-    /// longer than MIRROR goes to the IME as a window around the caret
-    win: (usize, usize, usize),
+    /// counts the changes of `text` (publish with another text)
+    changes: u64,
+    /// the part of the text the last snapshot gave (start, end, the text's length then, its changes): a
+    /// text longer than MIRROR goes to the IME as a window around the caret
+    win: (usize, usize, usize, u64),
 }
 static EDITOR: SpinLock<Editor> = SpinLock::new(Editor {
-    id: 0, flags: 0, anchor: 0, caret: 0, text: Vec::new(), win: (0, 0, 0),
+    id: 0, flags: 0, anchor: 0, caret: 0, text: Vec::new(), changes: 0, win: (0, 0, 0, 0),
 });
 /// the most text a snapshot carries (bridge.c and the replacement take 256 KiB); a longer text:
 /// WINDOW bytes around the caret, so the IME never works on a stale copy (a text past 256 KiB
@@ -27,7 +29,11 @@ pub fn android_ime_publish(id: u32, text: &[u8], anchor: usize, caret: usize, fl
     state.flags = flags;
     state.anchor = anchor;
     state.caret = caret;
-    if state.text != text { state.text.clear(); state.text.extend_from_slice(text); }
+    if state.text != text {
+        state.text.clear();
+        state.text.extend_from_slice(text);
+        state.changes = state.changes.wrapping_add(1);
+    }
 }
 /// Close the Android input session when library focus leaves an editor.
 pub fn android_ime_clear() {
@@ -58,7 +64,7 @@ pub extern "C" fn jfgui_editor_snapshot() -> u32 {
         let from = editor.caret.min(len).saturating_sub(WINDOW / 2).min(len - WINDOW);
         (start(from), start(from + WINDOW))
     };
-    editor.win = (ws, we, len);
+    editor.win = (ws, we, len, editor.changes);
     let clip = |i: usize| i.clamp(ws, we) - ws;
     let mut out = SNAPSHOT.lock();
     out.clear();
@@ -81,13 +87,16 @@ pub extern "C" fn jfgui_editor_replace(id: u32, len: u32, anchor: u32, caret: u3
     // the IME's text replaces the window of the last snapshot (the whole text when it was all)
     let (bytes, anchor, caret) = {
         let editor = EDITOR.lock();
-        let (ws, we, len) = editor.win;
+        let (ws, we, len, changes) = editor.win;
         if ws == 0 && we == len {
             (bytes, anchor as usize, caret as usize)
         } else {
             // the text changed since that snapshot: the window no longer fits it (the next
-            // snapshot gives the IME the new one)
-            if editor.text.len() != len || we > len {
+            // snapshot gives the IME the new one).  By its generation, not its length (a change of
+            // the same length was overwritten by the IME's old window), and the window's ends at
+            // character starts (else the text put together is no UTF-8, and the editor drops it all)
+            let starts = |i: usize| i == editor.text.len() || editor.text.get(i).is_some_and(|&b| b & 0xC0 != 0x80);
+            if editor.changes != changes || editor.text.len() != len || we > len || !starts(ws) || !starts(we) {
                 return 0;
             }
             let mut full = Vec::with_capacity(len - (we - ws) + bytes.len());

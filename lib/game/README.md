@@ -86,10 +86,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::game`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-This crate is new and not part of 0.2.1: it comes with a later release. The
-[changelog](https://docs.rs/crate/jflib-game/latest/source/CHANGELOG.md) will say so.
+The crate is new: the core of the game engine, with a `World` of entities and components, input
+actions with game pads, assets that load in the background, and netcode with rooms, prediction and
+reliable events. The engine is still being built, so later 0.x releases may change its API.
+Everything is in the [changelog](https://docs.rs/crate/jflib-game/latest/source/CHANGELOG.md).
 
 ## Documentation
 

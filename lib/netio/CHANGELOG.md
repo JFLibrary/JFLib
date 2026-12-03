@@ -12,6 +12,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - `mdns` (new, security plan 2f, part 3): Multicast DNS and DNS-SD on the local link (RFC 6762, 6763). One-shot queries sent twice on every interface that is up and can multicast, IPv4 and IPv6: from a port of their own, which responders answer by unicast whenever they last multicast the record (6.7), and from port 5353 shared, where the answers come by multicast (iOS answers only those); answers only from an address on an interface's link (11): `mdns::resolve(host, ms)` (link-local IPv6 with the interface's scope), `query(name, rtype, ms)`, `browse(type, ms)` -> `Found { name, instance, service, host, port, txt, addrs, iface }` per link (SRV, TXT and addresses of that link, from the additional records, else asked for in one round each, all within the time given), `services(ms)` (_services._dns-sd._udp). `Responder::new()` / `with_host(name)` and `register(&Service)` -> `Registration` (`name`, `ready`, `wait(ms)`; dropped: the goodbye): its names probed three times 250 ms apart (simultaneous probes settled by comparing the proposed records, 8.2), announced twice, defended; a taken name becomes "Name (2)" (a host "name-2"); the system's responder answering for the same host with the same addresses is no conflict, nor is an NSEC, nor after announcing a record of a type the name does not have there (9); answers with the additional records RFC 6763 12 names, known answers left out (7.1), a record at most once a second on an interface, QU and legacy questions by unicast (legacy: its id and question, TTL at most 10 s, no cache-flush bit). `Browser::new(type)` and `next(ms)` -> `Browse::Found` / `Lost { name, iface }` per link (Lost too when the host's last address there runs out): queries at 1, 2, 4 s ... with known answers, a cache by TTL, the cache-flush bit and goodbyes (10.1, 10.2), asked again at 80 % of a TTL. Port 5353 shared with the system's responder (`plat::net::UdpSocket::bind_shared`), both groups joined on every interface, TTL / hop limit 255, the interfaces read again every 10 s. `Responder::register` refuses a service whose probe or a record does not fit a datagram (`Engine::fits`); a second registration of a name in one Responder takes "Name (2)" at once; nothing counts as probed or announced without a link to send on. `mdns::engine` is the protocol without I/O (`Engine`, `Service`, `Out`, `Event`, `same_name`). Names compare by their labels (a space in an instance name, which the parser writes as \\032, is the same name). A question for a type a name of the Responder lacks is answered with an NSEC of the types it has (6.1); `query` and `resolve` follow CNAMEs within .local (at most 8; one out of .local or in a circle is NotFound), and `query` gives an empty list for a name that answered without the type (NODATA). `Responder::register` and `Browser::new` need net.mdns announce / query where they are called (their threads send outside a plugin's scope); a goodbye goes out after any answer polled before it; a Browser's asks for an instance and its host end with them
 - names under .local are asked by mDNS in `dns::lookup`, `dns::resolve` (Linux: after /etc/hosts, as nss-mdns's mdns4_minimal) and `dns::Resolver` and never sent to the name servers (not on iOS and Android); `Config::local_unicast` sends them to the name servers like any other name; so is a name a search domain puts under .local ("printer" with search local); a CNAME chain within .local in `Lookup::aliases`, NODATA (no records) for a name that answered without the type; `Lookup::security` Insecure for them with DNSSEC on
+
+### Changed
+
+- `dns::Config` has the field `local_unicast`, so a struct literal of it needs `..Config::default()`
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - WebSocket (RFC 6455, G7d): `ws::Acceptor` answers upgrade requests in a `Server`'s handler (`accept(&req, on_open)`: 101 and the connection on a thread of its own, or 400 / 403 for an origin not on `origins` / 426 / 503 past `max_connections`; subprotocols by `protocols`), `ws::connect(url, &ClientConfig)` for clients (ws://, wss:// through a connector; the server's Sec-WebSocket-Accept checked, extensions refused), `ws::WebSocket` with `recv` / `recv_timeout`, `send_text`, `send_binary`, `send_fragmented`, `ping`, `close`; pings answered, pongs taken, the close handshake both ways, a ping after `ping_ms` of quiet, the end after `idle_ms`. `ws::Decoder` reads frames of untrusted bytes without I/O within `ws::Limits` (frame, message, fragments) and names the close code of anything malformed (1002, 1007 for bad UTF-8, 1008, 1009); `ws::encode_frame`, `ws::apply_mask`, `ws::accept_key`, `ws::close_code_valid`, `ws::parse_url`. Messages and bytes a second per connection as token buckets (1008 beyond). docs/TRANSPORT.md
 - `http::Body::Upgrade(http::Upgrade)`: with status 101 the server sends the head as the handler built it and hands the connection (`http::Upgraded`: the stream, the bytes read after the request, the peer, the server's stop flag) to the upgrade on a thread of its own; `Server::stop` waits for those threads, `Server::upgraded()` counts them. `http::write_switch`, `http::Reader::take_buffered`; `http::reason(101)`.
 
@@ -37,7 +46,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Changed
 
-- `dns::Config` has the field `local_unicast`, so a struct literal of it needs `..Config::default()`
 - `dns::Config` has the fields `secure`, `timeout_ms` and `attempts`, so a struct literal of it needs `..Config::default()`. `resolve_with` (and `resolve` on Linux) ask through `Resolver` without a cache: with EDNS(0); an answer over UDP that does not fit is ignored and the wait goes on (before: the next server); after no server answered no other name of the search list is asked (`TimedOut` at once); servers that failed (SERVFAIL, REFUSED) are `Other` instead of `TimedOut`. `dns::parse_answer` makes `read_reply`'s checks
 - `dns::Lookup` has the field `security`; `dns::Resolver::clear_cache` forgets what DNSSEC knows of zones too
 - TLS: a Certificate message may hold 20 certificates (10 before), and an intermediate in it that cannot be read is left out instead of failing the handshake, as browsers do; the peer's own certificate must still be readable
@@ -70,6 +78,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `dns::resolve` and `resolve_with` answer a name under .localhost written absolute (`app.localhost.`, `localhost.`) with the loopback addresses as well: it went to /etc/hosts and the name servers (RFC 6761 6.3). And a net.connect rule of such a name (`app.localhost:8080`) now covers the loopback addresses of the answer, which were not registered with the app's rules, so a connection to them was Denied
 - HTTP server: a connection the client ends (its close_notify over TLS, or a closed socket) is ended with the server's close_notify, as RFC 8446 6.1 asks; before the server only closed the socket (TLS-Anvil AlertProtocol.sendsCloseNotify)
 - TLS: a handshake message longer than a record (a certificate chain of over 16 KiB) goes in several records (RFC 8446 5.1); it went in one record, which the peer refused (record_overflow)
+- TLS 1.3: KeyUpdates are counted since the last application data either way, not over the connection's life (a peer that updated its keys every hour ended the connection after 43 days with unexpected_message); 1025 without data between them still end it.
 
 ### Security
 
@@ -114,7 +123,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

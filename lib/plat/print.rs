@@ -31,7 +31,7 @@
 //        jfgui_PRINT_PRINTER; elsewhere our PDF into FILE); else ERR_UNSUPPORTED
 //
 // Deviation (plat-shared): plat must not depend on the image crates, so pdfwrite.s is ported
-// here.  The one thing it took from img -- zlib_deflate -- is compress::zlib since 0.3, the
+// here.  The one thing it took from img -- zlib_deflate -- is compress::zlib since 0.2.2, the
 // same encoder, so the PDF is byte-identical to the assembly's.  set_print_deflate, the hook
 // of before, still replaces it (deprecated).  The source is a PrintSrc (rows of B, G, R, A
 // bytes; the gfx::Surface fields) instead of a SURFACE pointer.
@@ -295,8 +295,8 @@ static DEFLATE: SpinLock<Option<DeflateFn>> = SpinLock::new(None);
 
 /// another compressor of the PDF streams (None: compress::zlib, the default).  Not needed any
 /// more: without a hook the streams are compressed with compress::zlib, the encoder the hook
-/// was set to until 0.2.
-#[deprecated(since = "0.3.0", note = "the PDF streams are compressed with compress::zlib without a hook")]
+/// was set to until 0.2.1.
+#[deprecated(since = "0.2.2", note = "the PDF streams are compressed with compress::zlib without a hook")]
 pub fn set_print_deflate(f: Option<DeflateFn>) {
     *DEFLATE.lock() = f;
 }

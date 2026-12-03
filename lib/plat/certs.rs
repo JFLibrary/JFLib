@@ -481,7 +481,9 @@ fn verify_win(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, roots: Option<&[
             CertSetCertificateContextProperty(ctx, OCSP_RESPONSE_PROP_ID, SET_PROPERTY_IGNORE_PERSIST_ERROR, &blob as *const Blob as *const c_void);
         }
         let store = store_of(&chain[1..]);
-        // only these roots: an engine of its own, nothing fetched, no revocation
+        // only these roots: an engine of its own, nothing fetched; the leaf's revocation as with the
+        // system's roots (from the cache and the staple: the extra CAs' path dropped it, so a revoked
+        // company leaf that Windows knew as revoked passed)
         let mut engine: *mut c_void = null_mut();
         let mut root_store: *mut c_void = null_mut();
         let mut flags = REVOCATION_END_CERT | REVOCATION_CACHE_ONLY;
@@ -512,7 +514,7 @@ fn verify_win(chain: &[&[u8]], host: &str, ocsp: Option<&[u8]>, roots: Option<&[
                 CertFreeCertificateContext(ctx);
                 return Err(Refused::new(Reason::Other, "no chain engine of these roots (CryptoAPI)"));
             }
-            flags = CACHE_ONLY_URL_RETRIEVAL | DISABLE_AIA;
+            flags |= CACHE_ONLY_URL_RETRIEVAL | DISABLE_AIA;
         }
         let para = ChainPara { size: core::mem::size_of::<ChainPara>() as u32, usage: UsageMatch { ty: 0, usage: CtlUsage { count: 1, ids: ids.as_ptr() } } };
         let mut ch: *const c_void = null();

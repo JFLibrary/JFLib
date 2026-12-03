@@ -108,6 +108,19 @@ unsafe fn top(win: Id) -> Id {
     }
 }
 
+/// whether a controller can present now: none in a transition (being presented or going away) and its view
+/// in the window.  Else UIKit refuses silently: no sheet, and no answer would ever come (every later
+/// share() was SHARE_NONE)
+///
+/// SAFETY: vc is a live controller; the main thread.
+unsafe fn can_present(vc: Id) -> bool {
+    // SAFETY: (caller)
+    unsafe {
+        let v: Id = msg!(vc, c"viewIfLoaded"; Id);
+        !msg!(vc, c"isBeingPresented"; bool) && !msg!(vc, c"isBeingDismissed"; bool) && !v.is_null() && !msg!(v, c"window"; Id).is_null()
+    }
+}
+
 pub fn share(s: &Share) -> i32 {
     let h = host();
     let (win, view) = (h.window.get(), h.view.get());
@@ -157,7 +170,7 @@ pub fn share(s: &Share) -> i32 {
             let avc: Id = msg!(class(c"UIActivityViewController"), c"alloc"; Id);
             let avc: Id = msg!(avc, c"initWithActivityItems:applicationActivities:", items => Id, NIL => Id; Id);
             let vc = top(win);
-            if avc.is_null() || vc.is_null() {
+            if avc.is_null() || vc.is_null() || !can_present(vc) {
                 if !avc.is_null() {
                     release(avc);
                 }

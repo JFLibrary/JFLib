@@ -266,14 +266,17 @@ of JFLib's crates share one version and are released together. Its connections a
 go through the platform layer, so the network rules of an app's `PERMISSIONS` file apply to them:
 a name the rules do not cover fails before any query is sent.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-The server ends a request body that comes slower than `MIN_BODY_RATE` (1 KiB a second) after a first
-`read_ms`, a TLS read ends after its timeout also when only empty records arrive, and X.509 checks
-wildcard certificates against excluded name constraints and the extended key usage of the CAs on the
-path. A response without a length ends only at an orderly end (`Stream::end_is_clean`), and SSH
-`exec` counts `exit-signal` names against `max_out`. New: `x509::CertBuilder::sign_ext` and
-`x509::extension`. Everything is in the
+**Breaking:** `tls::Identity::key` is an `x509::PrivateKey`, `tls::keysched` takes the hash,
+`roots::verify_system` takes extra CAs and an OCSP response and answers `Refused`;
+`tls::ClientConfig`, `tls::ServerConfig` and `dns::Config` have new fields.
+
+TLS resumes sessions, takes 0-RTT where the server allows it, staples OCSP responses, chooses
+certificates by name and knows AES-256 and ECDSA and RSA keys. New are a WebSocket (`ws`), ACME
+(`acme`), DNS records of any type with a cache, DNS over TLS and HTTPS, DNSSEC validation and DANE
+(`dane`), and the HTTP client decodes gzip, br and zstd. Many fixes come from x509-limbo, tlsfuzzer
+and TLS-Anvil. Everything is in the
 [changelog](https://docs.rs/crate/jflib-netio/latest/source/CHANGELOG.md).
 
 ## Documentation

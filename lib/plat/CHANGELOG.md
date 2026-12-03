@@ -12,6 +12,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - `net::interfaces()` -> `Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }` (Windows GetAdaptersAddresses with OnLinkPrefixLength, Linux and Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS and /proc/net/if_inet6, Apple getifaddrs), `Interface::on_link(ip, scope)`, `ipv4()`, `net::in_prefix(ip, net, len)`; `UdpSocket::bind_shared(addr)` (SO_REUSEADDR, on Apple SO_REUSEPORT too: a port other programs hold as well; Windows' plain SO_REUSEADDR, not the SO_EXCLUSIVEADDRUSE of `bind`), `join_multicast` / `leave_multicast(group, &Interface)`, `set_multicast_interface`, `set_multicast_hops`, `set_multicast_loop`; `MDNS_PORT`, `MDNS_V4`, `MDNS_V6`, `is_mdns_group`
 - the permission `net.mdns query|announce` (`policy::net_mdns_allowed(MDNS_QUERY | MDNS_ANNOUNCE)`, docs/PERMISSIONS.md "mDNS"): `UdpSocket::send_to` lets a datagram to an mDNS group go with `query` when its QR bit is clear and `announce` when set (a response from port 5353 to an address the socket heard from too), `bind_shared` on port 5353 needs `query` (or net.listen); a socket net.mdns alone allows answers its senders with mDNS responses only (no other UDP answers without net.listen), and only senders it heard from (a socket of a process without a manifest has no such proof: its datagrams go by net.connect, also in a plugin's scope later); 224.0.0.251 as an IPv4-mapped address counts as the mDNS group; announce grants query. The manifest checks (build_rs.py, jflib-build), the permission page ("Geräte und Dienste im lokalen Netz finden oder anbieten") and the packages: Flatpak --share=network, MSIX privateNetworkClientServer, macOS App Sandbox network.client and network.server, NSLocalNetworkUsageDescription on macOS and iOS, Android INTERNET
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - (G7d) `plat::net` on every target: the addresses (`IpAddr`, `SocketAddr`, `ip_scope_parse`, `if_index`), `NetError`, `NetErrorKind`, `NetResult` and `host_port` also in the browser and on Android; sockets, names and interfaces stay Windows', Linux's and Apple's.
 - (G7d) The browser's WebSocket: `plat::net::WebSocket` (`connect` / `connect_with(url, WsLimits)`, `state`, `send_text`, `send_binary`, `recv` without blocking, `close`, `close_info`, `protocol`, `pending`), `WsState`, `WsMessage`, `WsLimits` (a message and the bytes queued for the app; more close the socket, 1009 in `close_info`), `WS_MAX_SOCKETS`. ws:// and wss:// URLs, and "/path" for the page's own server (`jfgui_PAGE_ORIGIN`, which the worker sets). The page's own server needs no `net.connect` rule (`is_page_server`, `page_origin`: the origin the worker reported at the start; the app's `setenv` does not move it). The worker holds the browser's WebSocket objects (request `REQUEST_WEBSOCKET` 32 with the socket's id, the host's events through `jfgui_ws`), so frames never pass the page; a burst of them wakes the app once (`plat::wake`, E_WAKE).
 - (G7d) `policy::net_host_allowed(host, port)`: a connection to a host as written, name or address, against the `net.connect` rules (the browser's WebSocket asks it before it connects; a refusal is `NetErrorKind::Denied`). IPv6 rules now parse in the browser and on Android too.
@@ -123,6 +128,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `win_test_composed(w)` (test aid): window w's client area as the system composes it, PrintWindow with `PW_RENDERFULLCONTENT` on Windows (the GPU child's swapchain too, nothing of what lies on top: other windows, overlays that take no clicks, shadows; None on the other systems). With it ui's `gpu expect screen` no longer fails where an overlay such as Discord's or the GPU driver's draws over a script's window, which hit tests (`WT_FROM_POINT`) pass through. docs/GPU.md
 - policy on Android: the thread id of the asking thread (`plat_tid`) and other threads waiting for an answer, as on the other systems; with threads since AN1 every thread had id 0 there, so a plugin's scope could have covered other threads
 - Android: `plat::mkdir` over an existing file reported success (docs/ANDROID.md, AN0 finding 2)
+- Linux gamepads: a pad that goes makes the next poll look at /dev/input again (one plugged in again between two polls under the same eventN was not opened until another node came); without inotify every look tries the skipped nodes again (one refused before udev gave the seat its rights stayed ignored). share(): Windows before 10 2004 (no ShareCanceled) answers SHARE_DONE once the sheet has its items, macOS refuses a window not on screen and iOS a controller that does not present (SHARE_NONE): a sheet that never answered held every later share() at SHARE_NONE. Windows: the system's TLS check keeps the leaf's revocation check (cache and staple) on the extra CAs' path too. Windows before 10 1607: win_key_label takes the key's name instead of ToUnicodeEx, which put a dead key into the keyboard state there. Android IME: a long text's window comes back only when the text did not change since its snapshot (a change of the same length was overwritten) and its ends are character starts.
 
 ### Security
 
@@ -441,7 +447,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

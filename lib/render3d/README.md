@@ -93,11 +93,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::render3d`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-render3d/latest/source/CHANGELOG.md) says the
-same.
+Meshes, materials and textures can be removed. New are double-sided and blended materials, an
+orthographic camera (`Camera::ortho`: a `Camera` built with all its fields needs one more), a
+cartoon look, outlines, FXAA, a viewmodel and particles. Everything is in the
+[changelog](https://docs.rs/crate/jflib-render3d/latest/source/CHANGELOG.md).
 
 ## Documentation
 

@@ -70,11 +70,12 @@ let png = raster::render(&mut view, &opts).and_then(|sf| raster::png(&sf, 300.0)
 - PNG and JPEG: any resolution, a part of the page, the page's colour, another colour or a
   transparent background.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-The crate is new: it draws the viewer stage (JD4) of
-[JFDiagrammer](https://github.com/JFLibrary/JFLib/blob/main/apps/JFDiagrammer/PLAN.md) and
-exports pages as PDF, SVG, PNG and JPEG (JD12).
+The crate is new: it draws a page's display list on a `jflib-render2d` scene and exports pages as
+PDF, SVG, PNG and JPEG. The crate grows with JFDiagrammer, so later 0.x releases may change its API.
+Everything is in the
+[changelog](https://docs.rs/crate/jflib-diagram-view/latest/source/CHANGELOG.md).
 
 ## Documentation
 

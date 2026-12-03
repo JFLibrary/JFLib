@@ -430,6 +430,9 @@ fn backend(t: &mut T) {
     drop(node);
     pad_poll_test();
     t.check(pad_events() == [(slot as u32, PADEV_DISCONNECT)] && !pad(slot).connected, "pad linux: the node ends: the pad went");
+    // (third review: the scan of that poll ran before the reads and passed a node of the same number by as
+    // open; a pad plugged in again between two polls was not opened until another node came)
+    t.check(evdev_test_rescan_due(), "pad linux: a pad that went: the next poll looks at /dev/input again");
     pad_watch(false);
     evq_clear();
     t.check(pads().is_empty() && !pad_watching(), "pad linux: stopped");
