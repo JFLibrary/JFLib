@@ -7,7 +7,7 @@ use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::vec::Vec;
 
-use game1_core::map::{fnv, Map, ModelData, FNV0, WERFT};
+use game1_core::map::{fnv, load, Map, ModelData, FNV0, MAPS, SIDE_ANY, SIDE_BLUE, SIDE_RED, WERFT};
 use game1_core::movement::Mover;
 use physics::{Filter, Iso, Vec3};
 
@@ -93,6 +93,27 @@ pub fn run(c: &mut Ctx) {
         c.check(map.collision_sum() == COLLISION_SUM, || format!("collision checksum {:016x}, expected {:016x}", map.collision_sum(), COLLISION_SUM));
     }
     c.check(map.spawns.len() == 12, || format!("{} spawn points", map.spawns.len()));
+    // a spawn point's team is the word after its angle ("@spawn 90 rot"): the same file with its spawns renamed
+    let mut renamed = map.data.clone();
+    for (k, m) in renamed.markers.iter_mut().filter(|m| m.kind() == "spawn").enumerate() {
+        m.name = format!("{} {}", m.name, ["rot", "blau", "gelb"][k % 3]);
+    }
+    match Map::new(renamed) {
+        Ok(t) => {
+            let sides: Vec<u8> = t.spawns.iter().map(|s| s.side).collect();
+            let want: Vec<u8> = (0..t.spawns.len()).map(|k| [SIDE_RED, SIDE_BLUE, SIDE_ANY][k % 3]).collect();
+            c.check(sides == want, || format!("the spawn points' teams {:?}", sides));
+        }
+        Err(e) => {
+            c.check(false, || format!("the map with teams: {}", e));
+        }
+    }
+    // every map of the list loads under its own id, the ids are unique
+    for (k, info) in MAPS.iter().enumerate() {
+        c.check(load(info.id).is_some(), || format!("map {} ({}) does not load", info.id, info.name));
+        c.check(MAPS[..k].iter().all(|o| o.id != info.id), || format!("map id {} twice", info.id));
+    }
+    c.check(load(255).is_none() || MAPS.iter().any(|m| m.id == 255), || "a map for an id nobody gave".into());
     c.check(map.points.len() >= 30, || format!("{} way points", map.points.len()));
     // every spawn point: the standing capsule free, the ground under the feet, at least 4 m from the others
     let mover = Mover::default();
