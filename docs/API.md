@@ -47035,8 +47035,11 @@ URL's host); connections kept (Client's Pool).
 Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, resolve and a
 Resolver ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout or
 1.5 s) and never send them to the name servers, unless Config::local_unicast says the network
-uses .local in its unicast DNS.  Not on iOS and Android, where raw multicast is not the app's
-(crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not signed).
+uses .local in its unicast DNS; so is a name a search domain puts under .local ("printer" with
+search local).  A CNAME is followed within .local (Lookup::aliases), a name that answers without
+the type (an NSEC, RFC 6762 6.1) is NODATA.  Not on iOS and Android, where raw multicast is not
+the app's (crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not
+signed).
 
 DNSSEC (Config::dnssec; validate.rs, netpkt::dnssec): queries carry DO and CD (RFC 4035
 4.9.2: the server's validation off, this side checks), so the server must pass signatures
@@ -47391,7 +47394,11 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
   resolve(host, timeout_ms) -> NetResult<Vec<SocketAddr>>   the addresses of a name under
                     .local (port 0; a link-local IPv6 address with the scope of the
                     interface it came by)
-  query(name, rtype, timeout_ms) -> NetResult<Vec<Rr>>   the records of a type at a name
+  query(name, rtype, timeout_ms) -> NetResult<Vec<Rr>>   the records of a type at a name; an
+                    empty list when the name answered without the type (an NSEC that says
+                    so, RFC 6762 6.1: NODATA)
+                    Both follow CNAMEs within .local (at most 8; one that leads out of .local
+                    or in a circle is NotFound), not when CNAME or ANY is asked for.
   browse(service, timeout_ms) -> NetResult<Vec<Found>>   the instances of a service type
                     ("_http._tcp", "_ipp._tcp.local") with their host, port, TXT and
                     addresses
@@ -47432,7 +47439,9 @@ source (an IPv6 link-local source: its scope); two interfaces with overlapping I
 cannot be told apart that way (the receiving interface itself, IP_PKTINFO, is not read here).
 
 Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
-announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce).
+announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce;
+Browser::new and Responder::register check on the calling thread too, since their threads send
+outside a plugin's scope).
 On Linux, where JFLib resolves names itself, dns::resolve, dns::lookup and dns::Resolver
 answer names under .local with resolve / query, as nss-mdns does (mdns4_minimal): such a name
 does not go to the DNS servers.  Windows, macOS, iOS and Android resolve .local through their
@@ -47483,7 +47492,7 @@ MAX_HEARD: usize = 4096
   the addresses of a name under .local (see the top of this file)
 
 - **`fn query(name: &str, rtype: u16, timeout_ms: u32) -> NetResult<Vec<Rr>>`**
-  the records of a type at a name (one-shot)
+  the records of a type at a name or where its CNAMEs led (see the top of this file)
 
 - **`fn services(timeout_ms: u32) -> NetResult<Vec<String>>`**
   the service types of the link (RFC 6763 9)
@@ -47525,7 +47534,8 @@ Responder (section 8, 9, 10):
     cache-flush bit (6.7); a QU question by unicast; else by multicast, at once when every
     answer is unique, after 20-120 ms otherwise (6); records the query lists as known answers
     with at least half their TTL are left out (7.1); a record goes by multicast on an
-    interface at most once a second (a probe's defence: 250 ms)
+    interface at most once a second (a probe's defence: 250 ms); a question for a type a name of
+    ours lacks is answered with an NSEC of the types it has (6.1, cache-flush bit set)
   - additional records: after a PTR the instance's SRV and TXT and the host's addresses, after
     an SRV the target's addresses (RFC 6763 12)
   - a unique record of ours heard with other data after probing is a conflict too (9): it is
@@ -47669,7 +47679,9 @@ one thread per family that receives and runs the timers (see mod.rs)
 - **`fn host(&self) -> String`**
   the host name it answers for now ("thinkpad.local"; "thinkpad-2.local" when taken)
 - **`fn register(&self, svc: &Service) -> NetResult<Registration>`**
-  announce a service (probed first; its name may change, Registration::name)
+  announce a service (probed first; its name may change, Registration::name).  Denied
+  without net.mdns announce where it is called (a plugin's scope too): the responder's threads
+  announce it later outside that scope
 
 - **`struct Registration`**
   a registered service; dropping it withdraws it (goodbye)
@@ -47696,9 +47708,12 @@ one thread per family that receives and runs the timers (see mod.rs)
 **`impl Browser`**
 
 - **`fn new(service: &str) -> NetResult<Browser>`**
-  "\_http.\_tcp" (or "\_printer.\_sub.\_ipp.\_tcp": a subtype)
+  "\_http.\_tcp" (or "\_printer.\_sub.\_ipp.\_tcp": a subtype).  Denied without net.mdns query
+  where it is called (a plugin's scope too): its threads send the queries outside that scope
 - **`fn next(&self, ms: u32) -> Option<Browse>`**
   the next thing seen within ms (0: what is there now) -> None when nothing came
+- **`fn asked(&self) -> Vec<String>`**
+  the names asked for now (the instances' and their hosts')
 
 ### `netio/ocsp.rs`
 

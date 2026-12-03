@@ -174,11 +174,14 @@ asks the user for it as "local network").
 - 224.0.0.251 written as an IPv4-mapped IPv6 address (`[::ffff:224.0.0.251]:5353`, which a
   dual-stack socket sends to the IPv4 group) is the mDNS group too.
 - `announce` grants `query` too: a responder probes its names with queries.
+- `netio::mdns::Browser::new` checks `query` and `Responder::register` checks `announce` on the
+  calling thread: their own threads send later, outside a plugin's scope (`policy::on_behalf`),
+  so a plugin without the right is refused there.
 - A name under `.local` that `netio::dns` resolves by mDNS (Linux) still needs a `net.connect`
   rule for the name, as every name does; the connection to its address follows that rule.
-- The packages: Flatpak `--share=network`, MSIX `privateNetworkClientServer`, the macOS App
-  Sandbox `network.client` and `network.server`, `NSLocalNetworkUsageDescription` in the
-  Info.plist of macOS and iOS, Android `INTERNET`.
+- The packages (tools/ and `cargo jflib`): Flatpak `--share=network`, MSIX
+  `privateNetworkClientServer`, the macOS App Sandbox `network.client` and `network.server`,
+  `NSLocalNetworkUsageDescription` in the Info.plist of macOS and iOS, Android `INTERNET`.
 - In the browser the page resolves names itself: a WebSocket (`plat::net::WebSocket::connect`)
   is checked on its URL's host as written and its port (`policy::net_host_allowed`), before the
   page is asked to connect. The page's own server (a URL `/path`, or the host and port of the
