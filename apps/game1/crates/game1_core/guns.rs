@@ -10,7 +10,8 @@
 //
 // The packing (a delta of a snapshot is cheap when few and low bits change; docs/NETCODE.md "Schnappschuesse"):
 //   flags  bits 8-15   the counter of shots (wraps)
-//   gun    7 bits each the cooldown of weapon 0, 1, 2, 3 in ticks, then 2 bits the weapon held
+//   gun    7 bits each the cooldowns in ticks, the weapon held first, then the next ones round (so that the one that
+//          mostly counts down sits in the lowest bits), then 2 bits the weapon held
 //   mags   8 bits      busy: ticks left of the reload or the switch, then 5 bits each the rounds of weapon 0 ..= 3
 //
 // A tick (step): every cooldown counts down, also of the weapons put away (switching away and back gains nothing).
@@ -71,7 +72,7 @@ impl Guns {
     pub fn of(s: &MoveState) -> Guns {
         let mut g = Guns { held: (s.gun >> 28) as u8 & 3, draw: s.flags & F_DRAW != 0, busy: s.mags & 255, shots: (s.flags >> SHOTS_SHIFT) as u8, ..Guns::default() };
         for k in 0..WEAPONS {
-            g.cool[k] = (s.gun >> (7 * k)) & 127;
+            g.cool[(g.held as usize + k) % WEAPONS] = (s.gun >> (7 * k)) & 127;
             g.rounds[k] = (s.mags >> (8 + 5 * k)) & 31;
         }
         g
@@ -83,7 +84,7 @@ impl Guns {
         s.gun = (self.held as u32 & 3) << 28;
         s.mags = self.busy & 255;
         for k in 0..WEAPONS {
-            s.gun |= (self.cool[k] & 127) << (7 * k);
+            s.gun |= (self.cool[(self.held as usize + k) % WEAPONS] & 127) << (7 * k);
             s.mags |= (self.rounds[k] & 31) << (8 + 5 * k);
         }
     }

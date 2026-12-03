@@ -241,16 +241,19 @@ pub fn netsim(c: &mut Ctx) {
     }
     run_for(&mut l, &mut d, &map, 1500, &mut first);
     let rec = l.room_match_mut().map(|m| m.take_events()).unwrap_or_default();
+    // (what happened in the last ticks is still on its way)
+    let end = l.server.tick().wrapping_sub(12);
+    let arrived = |t: u32| (end.wrapping_sub(t) as i32) >= 0;
     let (mut kills_seen, mut hits_seen) = (0, 0);
     for k in 0..4 {
         let since = l.clients[k].client.welcome().map_or(0, |w| w.tick);
         let own = l.clients[k].client.own_id();
-        let after = |t: u32| (t.wrapping_sub(since) as i32) >= 0;
+        let after = |t: u32| (t.wrapping_sub(since) as i32) >= 0 && arrived(t);
         let want_kills: Vec<(u32, u16, u16, u8, bool)> = rec.iter().filter_map(|e| if let Event::Kill { tick, killer, victim, weapon, head } = e { after(*tick).then_some((*tick, *killer, *victim, *weapon, *head)) } else { None }).collect();
         let want_hits: Vec<(u32, u16, bool)> = rec.iter().filter_map(|e| if let Event::Hit { tick, shooter, victim, head, .. } = e { (*shooter == own && victim != shooter && after(*tick)).then_some((*tick, *victim, *head)) } else { None }).collect();
         let ev = game_events(&l, k);
-        let got_kills: Vec<(u32, u16, u16, u8, bool)> = ev.iter().filter_map(|(t, g)| if let GameEvent::Kill { killer, victim, weapon, head } = g { Some((*t, *killer, *victim, *weapon, *head)) } else { None }).collect();
-        let got_hits: Vec<(u32, u16, bool)> = ev.iter().filter_map(|(t, g)| if let GameEvent::Hit { victim, head, .. } = g { Some((*t, *victim, *head)) } else { None }).collect();
+        let got_kills: Vec<(u32, u16, u16, u8, bool)> = ev.iter().filter_map(|(t, g)| if let GameEvent::Kill { killer, victim, weapon, head } = g { arrived(*t).then_some((*t, *killer, *victim, *weapon, *head)) } else { None }).collect();
+        let got_hits: Vec<(u32, u16, bool)> = ev.iter().filter_map(|(t, g)| if let GameEvent::Hit { victim, head, .. } = g { arrived(*t).then_some((*t, *victim, *head)) } else { None }).collect();
         c.check(!want_kills.is_empty() && got_kills == want_kills, || format!("kill feed: client {} got {} kills, the room had {} since it joined", k, got_kills.len(), want_kills.len()));
         c.check(got_hits == want_hits, || format!("hit marker: client {} got {} hits, it scored {}", k, got_hits.len(), want_hits.len()));
         c.check(l.clients[k].client.events_in().gaps == 0, || format!("events: client {} {:?}", k, l.clients[k].client.events_in()));
