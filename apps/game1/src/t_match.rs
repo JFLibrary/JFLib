@@ -159,6 +159,8 @@ pub fn run(c: &mut Ctx) {
     }
     c.check(far >= 8, || format!("only {} of 16 bots away from where they started", far));
 
+    bots(c, &map, &events);
+
     // a full room: a player takes a bot's place, and leaving brings it back
     let mut full = Match::new(MatchConfig { bots: 16, ..MatchConfig::default() }, map.clone());
     let p = full.join_player("Anna");
@@ -277,9 +279,9 @@ fn ray_meets(from: Vec3, dir: Vec3, centre: Vec3, half: f64, r: f64) -> bool {
     axis_distance(from + dir * a, centre, half) <= r
 }
 
-/// one shot of weapon w by `a` (9 m north of `b`) at b's chest -> the health b lost, the Streuer's pellets that a second
+/// one shot of weapon w by `a` (`gap` metres north of `b`) at b's chest -> the health b lost, the Streuer's pellets that a second
 /// computation sees on its capsule, the ticks the shot took to reach it
-fn duel(r: &mut Match, tick: &mut u32, a: u16, b: u16, w: u8) -> (i32, i32, u32) {
+fn duel(r: &mut Match, tick: &mut u32, a: u16, b: u16, w: u8, gap: f64) -> (i32, i32, u32) {
     let mover = Mover::default();
     let others: Vec<u16> = r.figures().keys().copied().collect();
     let still: Vec<(u16, NetInput, bool)> = others.iter().map(|id| (*id, NetInput::default(), true)).collect();
@@ -287,7 +289,7 @@ fn duel(r: &mut Match, tick: &mut u32, a: u16, b: u16, w: u8) -> (i32, i32, u32)
         place(r, *id, Vec3::new(20.0, 0.0, -15.0 + 3.0 * k as f64));
     }
     place_with(r, a, Vec3::new(-10.5, 0.0, 8.0), w);
-    place(r, b, Vec3::new(-10.5, 0.0, 17.0));
+    place(r, b, Vec3::new(-10.5, 0.0, 8.0 + gap));
     for _ in 0..20 {
         *tick += 1;
         r.step(*tick, DT, &still);
@@ -321,6 +323,50 @@ fn duel(r: &mut Match, tick: &mut u32, a: u16, b: u16, w: u8) -> (i32, i32, u32)
     (HEALTH - r.figures()[&b].health, pellets, *tick - t0)
 }
 
+/// how the bots used their weapons in a match (its events), and that an empty magazine means another weapon
+fn bots(c: &mut Ctx, map: &alloc::sync::Arc<Map>, events: &[Event]) {
+    // how far away each weapon's victims stood
+    let mut far: [Vec<f64>; WEAPONS] = Default::default();
+    let mut close = f64::INFINITY;
+    for e in events {
+        if let Event::Shot { weapon, from, dir, hit, at, .. } = e {
+            if let (Some(_), Some(at)) = (hit, at) {
+                far[*weapon as usize].push((*at - *from).length());
+            }
+            if *weapon == W_LAUNCHER {
+                close = close.min(map.world.ray_cast(*from, *dir, RANGE, &Filter::ALL).map_or(RANGE, |(_, h)| h.t));
+            }
+        }
+    }
+    let mean = |w: u8| {
+        let v = &far[w as usize];
+        v.iter().sum::<f64>() / v.len().max(1) as f64
+    };
+    let (near, mid, rifle) = (mean(W_SCATTER), mean(W_SPARK), mean(W_RIFLE));
+    c.check(near < mid && mid < rifle && near < 9.0 && rifle > 14.0, || format!("hits at {:.1} m with the Streuer, {:.1} m with the Funkenwerfer, {:.1} m with the Praezisionsgewehr", near, mid, rifle));
+    // (a bot looks along its view at the start of the tick and shoots at its end: a few centimetres on)
+    c.check(close > 4.0, || format!("a bot shot the Werfer at the map {:.2} m away", close));
+    // a room where hits do not hurt, so that they shoot until the magazine is empty: then another weapon with rounds,
+    // not the reload (but where nobody is left in sight)
+    let mut m = Match::new(MatchConfig { bots: 16, seed: 23, damage: false, ..MatchConfig::default() }, map.clone());
+    let (mut empty, mut other) = (0, 0);
+    let mut before: Vec<(u16, Guns)> = Vec::new();
+    for t in 1..=c.n(7200).max(2400) as u32 {
+        m.step(t, DT, &[]);
+        for (id, f) in m.figures() {
+            let Some((_, old)) = before.iter().find(|b| b.0 == *id) else { continue };
+            let g = f.state.guns();
+            // (another one has rounds; the Werfer does not count, the opponent may stand too near for it)
+            let more = (0..WEAPONS as u8).any(|w| w != g.held && w != W_LAUNCHER && g.rounds[w as usize] > 0);
+            empty += (g.held == old.held && g.ammo() == 0 && old.ammo() > 0 && more) as u32;
+            other += (g.held != old.held && old.ammo() == 0 && g.ammo() > 0) as u32;
+        }
+        before = m.figures().iter().map(|(id, f)| (*id, f.state.guns())).collect();
+    }
+    c.check(empty > 30 && other * 10 >= empty * 9, || format!("{} magazines ran out with rounds in another weapon, {} times the bot took another", empty, other));
+    c.note(&format!("the bots hit at {:.1} m with the Streuer, {:.1} m with the Funkenwerfer, {:.1} m with the Praezisionsgewehr on the average; {} magazines ran out with rounds in another weapon, {} times they took another; the Werfer never at the map nearer than {:.1} m", near, mid, rifle, empty, other, close));
+}
+
 /// every weapon's damage, from a bot or a player to a bot or a player
 fn weapons(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
     let mut r = Match::new(MatchConfig { bots: 2, bot_fire: false, ..MatchConfig::default() }, map.clone());
@@ -330,15 +376,15 @@ fn weapons(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
     let mut tick = 100;
     let mut line = String::new();
     for w in 0..WEAPONS as u8 {
-        let (full, n, ticks) = duel(&mut r, &mut tick, p[0], p[1], w);
+        let (full, n, ticks) = duel(&mut r, &mut tick, p[0], p[1], w, 9.0);
         // tenths of a point, the numbers of docs/GAME1.md
         let want = [180, 90 * n, 700, 700][w as usize];
         c.check(full == want && n > 0, || format!("{}: a player took {} from a player, expected {} ({} pellets)", GUNS[w as usize].name, full, want, n));
-        let (bot, n2, _) = duel(&mut r, &mut tick, p[0], bots[0], w);
+        let (bot, n2, _) = duel(&mut r, &mut tick, p[0], bots[0], w, 9.0);
         c.check(bot * n == full * n2 || w != W_SCATTER && bot == full, || format!("{}: a bot took {} from a player, a player {}", GUNS[w as usize].name, bot, full));
-        let (among, n3, _) = duel(&mut r, &mut tick, bots[0], bots[1], w);
+        let (among, n3, _) = duel(&mut r, &mut tick, bots[0], bots[1], w, 9.0);
         c.check(if w == W_SCATTER { among == 90 * n3 } else { among == want }, || format!("{}: a bot took {} from a bot, expected all of it ({})", GUNS[w as usize].name, among, want));
-        let (tenth, n4, _) = duel(&mut r, &mut tick, bots[0], p[0], w);
+        let (tenth, n4, _) = duel(&mut r, &mut tick, bots[0], p[0], w, 9.0);
         c.check(if w == W_SCATTER { tenth == 9 * n4 } else { tenth * 10 == want } && tenth > 0, || format!("{}: a player took {} from a bot, expected a tenth of {}", GUNS[w as usize].name, tenth, want));
         line += &format!(" {} {} ({} from a bot);", GUNS[w as usize].name, full, tenth);
         if w == W_LAUNCHER {
@@ -349,6 +395,10 @@ fn weapons(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
             c.check(ticks == 0, || format!("{}: the hit came {} ticks after the shot", GUNS[w as usize].name, ticks));
         }
     }
+    // the Streuer next to its target: all eight pellets, 72 points
+    let (all, n, _) = duel(&mut r, &mut tick, p[0], p[1], W_SCATTER, 2.5);
+    let (tenth, _, _) = duel(&mut r, &mut tick, bots[0], p[0], W_SCATTER, 2.5);
+    c.check((all, tenth, n) == (720, 72, 8), || format!("the Streuer at 2.5 m: {} from a player, {} from a bot, {} pellets", all, tenth, n));
     c.note(&format!("damage in tenths of a point, player to player and to bot, bot to bot alike:{}", line));
     // the head: 36 and 140, the Streuer and the Werfer know none
     for (w, g) in GUNS.iter().enumerate() {
@@ -357,7 +407,7 @@ fn weapons(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
     }
     let eye_to_head = {
         let (a, b) = (p[0], p[1]);
-        duel(&mut r, &mut tick, a, b, W_RIFLE);
+        duel(&mut r, &mut tick, a, b, W_RIFLE, 9.0);
         for _ in 0..GUNS[W_RIFLE as usize].fire_ticks {
             tick += 1;
             r.step(tick, DT, &[(a, NetInput::default(), true)]);
