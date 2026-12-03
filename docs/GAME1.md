@@ -284,7 +284,8 @@ in [`sim.rs`](../apps/game1/crates/game1_core/sim.rs).
 **Eine Runde** endet, wenn eine Figur (jeder gegen jeden) oder ein Team die Grenze erreicht oder die Zeit abläuft. Ab
 dann zählt kein Treffer mehr; 0,5 s nach dem entscheidenden Abschuss (bei abgelaufener Zeit sofort) steht jede Figur
 still: Ihre Eingabe ist die neutrale (keine Knöpfe, keine Achsen; die Ansicht dreht sich weiter), sie läuft aus und
-schießt nicht. Wer tot ist, bleibt es bis zur nächsten Runde. Nach 8 s beginnt die nächste: Punkte und Tode auf 0, jede
+schießt nicht; ein Geschoss, das schon fliegt, fliegt weiter und explodiert ohne Schaden. Wer tot ist, bleibt es bis zur
+nächsten Runde. Nach 8 s beginnt die nächste: Punkte und Tode auf 0, jede
 Figur an einem Startplatz mit vollem Leben und vollen Magazinen (die Waffe in der Hand bleibt), die Geschosse weg.
 
 **Teams.** Wer beitritt, kommt ins kleinere Team (Spieler und Bots gezählt; gleich groß: das mit weniger Spielern, dann
@@ -628,7 +629,7 @@ Bewegung sind dieselben: der Stillstand ist ein Zeitplan der Eingaben, kein neue
 | Summe | die vier Waffen | jetzt | warum |
 | --- | --- | --- | --- |
 | `match` | `fb5bc56e7317b2fa` | `58db12fff8a09a9e` | dieselbe Partie (992 / 768 / 168; in der Minute endet keine Runde), dazu in jedem Schnappschuss die Entität des Raums: ohne sie gefaltet gibt sie die alte Summe `fb5bc56e7317b2fa` (einmal nachgerechnet) |
-| `net` | `3b932e55374c317b` | `7b8f7be948952f95` | die Entität des Raums in den Schnappschüssen (die Bytes, die jeder Client zählt) und Protokoll 4; gefaltet werden gleich viele Werte (6929), die Vorhersagen und Zustände der Sitzung sind dieselben |
+| `net` | `3b932e55374c317b` | `7b8f7be948952f95` | die Entität des Raums in den Schnappschüssen (die Bytes, die jeder Client zählt) und Protokoll 4; gefaltet werden gleich viele Werte (6929); die Gruppe `netsim` zählt dieselben Vorhersagen, Korrekturen, Schüsse und Abschüsse wie vorher (nur die Schnappschüsse sind bis zu 17 Bytes größer: 407 statt 390) |
 
 Die neuen Werte von Welle 2a (die Werft mit Booleschen Schnitten, zwei neue Karten) ändern alle fünf; sie werden nach dem
 Zusammenführen neu gerechnet.
