@@ -47773,6 +47773,8 @@ one thread per family that receives and runs the timers (see mod.rs)
   where it is called (a plugin's scope too): its threads send the queries outside that scope
 - **`fn next(&self, ms: u32) -> Option<Browse>`**
   the next thing seen within ms (0: what is there now) -> None when nothing came
+- **`fn drop_events(&self)`**
+  drop the events that wait, as an overflow of the queue would (tests)
 - **`fn asked(&self) -> Vec<String>`**
   the names asked for now (the instances' and their hosts')
 

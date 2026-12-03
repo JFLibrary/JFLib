@@ -198,8 +198,12 @@ impl Shared {
         failed
     }
 
-    fn take_events(&self) -> Vec<Event> {
-        core::mem::take(&mut *self.events.lock())
+    /// the events and whether some were dropped before them, taken together (an overflow after
+    /// this is the next take's)
+    fn take_events(&self) -> (Vec<Event>, bool) {
+        let mut q = self.events.lock();
+        let events = core::mem::take(&mut *q);
+        (events, self.overflow.swap(false, Ordering::AcqRel))
     }
 
     fn shut(&self, threads: &mut Vec<plat::Thread>) {
@@ -409,39 +413,12 @@ impl Browser {
 
     /// the engine's events -> instances per link asked for, resolved, lost
     fn digest(&self) {
-        let events = self.s.take_events();
+        let (events, dropped) = self.s.take_events();
         let mut st = self.state.lock();
         let st = &mut *st;
         let mut touched: Vec<(String, u32)> = Vec::new();
         // an instance gone: its asks may end (prune)
         let mut gone_any = false;
-        // events were dropped: what was reported is compared with the cache (instances whose PTR
-        // went are lost, new ones found, the others resolved again)
-        if self.s.overflow.swap(false, Ordering::AcqRel) {
-            let ptrs = self.s.engine.lock().cached(&self.service, TYPE_PTR, now_ms());
-            let has = |name: &str, iface: u32| ptrs.iter().any(|(r, i)| *i == iface && matches!(&r.data, RData::Ptr(t) if engine::same_name(t, name)));
-            let mut k = 0;
-            while k < st.insts.len() {
-                if has(&st.insts[k].name, st.insts[k].iface) {
-                    touched.push((st.insts[k].name.clone(), st.insts[k].iface));
-                    k += 1;
-                } else {
-                    let gone = st.insts.remove(k);
-                    gone_any = true;
-                    if gone.last.is_some() {
-                        st.out.push(Browse::Lost { name: gone.name, iface: gone.iface });
-                    }
-                }
-            }
-            for (r, iface) in ptrs {
-                let RData::Ptr(inst) = r.data else { continue };
-                if !st.insts.iter().any(|i| i.iface == iface && engine::same_name(&i.name, &inst)) {
-                    st.insts.push(Instance { name: inst.clone(), iface, last: None });
-                    self.ask_for(&mut st.asked, &inst, &[TYPE_SRV, TYPE_TXT]);
-                    touched.push((inst, iface));
-                }
-            }
-        }
         for ev in events {
             match ev {
                 Event::Added { rr, iface } if rr.rtype == TYPE_PTR && engine::same_name(&rr.name, &self.service) => {
@@ -484,10 +461,50 @@ impl Browser {
                 _ => {}
             }
         }
+        // events were dropped before these: what was reported is compared with the cache
+        // (instances whose PTR went are lost, new ones found, the others resolved again)
+        if dropped {
+            let ptrs = self.s.engine.lock().cached(&self.service, TYPE_PTR, now_ms());
+            let has = |name: &str, iface: u32| ptrs.iter().any(|(r, i)| *i == iface && matches!(&r.data, RData::Ptr(t) if engine::same_name(t, name)));
+            let mut k = 0;
+            while k < st.insts.len() {
+                if has(&st.insts[k].name, st.insts[k].iface) {
+                    touched.push((st.insts[k].name.clone(), st.insts[k].iface));
+                    k += 1;
+                } else {
+                    let gone = st.insts.remove(k);
+                    gone_any = true;
+                    if gone.last.is_some() {
+                        st.out.push(Browse::Lost { name: gone.name, iface: gone.iface });
+                    }
+                }
+            }
+            for (r, iface) in ptrs {
+                let RData::Ptr(inst) = r.data else { continue };
+                if !st.insts.iter().any(|i| i.iface == iface && engine::same_name(&i.name, &inst)) {
+                    st.insts.push(Instance { name: inst.clone(), iface, last: None });
+                    self.ask_for(&mut st.asked, &inst, &[TYPE_SRV, TYPE_TXT]);
+                    touched.push((inst, iface));
+                }
+            }
+        }
+        touched.sort();
         touched.dedup();
-        let changed = gone_any || !touched.is_empty();
+        let any_touched = !touched.is_empty();
+        // an instance is reported only while its PTR is in the cache: an Added whose Removed came
+        // before it, or was dropped, finds none
+        let ptrs = self.s.engine.lock().cached(&self.service, TYPE_PTR, now_ms());
+        let listed = |name: &str, iface: u32| ptrs.iter().any(|(r, i)| *i == iface && matches!(&r.data, RData::Ptr(t) if engine::same_name(t, name)));
         for (name, iface) in touched {
             let Some(k) = st.insts.iter().position(|i| i.iface == iface && engine::same_name(&i.name, &name)) else { continue };
+            if !listed(&name, iface) {
+                let gone = st.insts.remove(k);
+                gone_any = true;
+                if gone.last.is_some() {
+                    st.out.push(Browse::Lost { name: gone.name, iface });
+                }
+                continue;
+            }
             let found = self.resolve(&mut st.asked, &st.insts[k].name, iface);
             let i = &mut st.insts[k];
             match found {
@@ -504,7 +521,7 @@ impl Browser {
                 }
             }
         }
-        if changed {
+        if gone_any || any_touched {
             self.prune(st);
         }
     }
@@ -532,6 +549,14 @@ impl Browser {
             }
             keep
         });
+    }
+
+    /// drop the events that wait, as an overflow of the queue would (tests)
+    #[doc(hidden)]
+    pub fn drop_events(&self) {
+        let mut q = self.s.events.lock();
+        q.clear();
+        self.s.overflow.store(true, Ordering::Release);
     }
 
     /// the names asked for now (the instances' and their hosts')

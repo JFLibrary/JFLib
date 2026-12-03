@@ -983,6 +983,18 @@ fn live(t: &mut T) {
                 }
             }
             t.check("live: the Browser finds it", seen.as_ref().is_some_and(|f| f.port == 4242 && !f.addrs.is_empty()));
+            // a second Browser that found it too: its events dropped after the goodbye (as an
+            // overflow of its queue would), it compares with the cache and reports Lost all the same
+            let b2 = netio::mdns::Browser::new("_jftest._tcp").ok();
+            let mut seen2 = false;
+            if let Some(b2) = &b2 {
+                let end = plat::time_us() / 1000 + 6000;
+                while plat::time_us() / 1000 < end && !seen2 {
+                    if let Some(netio::mdns::Browse::Found(f)) = b2.next(500) {
+                        seen2 = f.instance == inst;
+                    }
+                }
+            }
             let ours = |b: &netio::mdns::Browser| b.asked().into_iter().filter(|n| n.contains(&format!("{}", tag))).count();
             t.check("live: the Browser asks for the instance and its host", ours(&b) == 2);
             let full = reg.name();
@@ -995,6 +1007,22 @@ fn live(t: &mut T) {
                 }
             }
             t.check("live: the Browser sees the goodbye", lost);
+            match (&b2, seen2) {
+                (Some(b2), true) => {
+                    // the PTR's goodbye ran out of its cache (a second), its Removed waits: dropped
+                    plat::sleep_ms(1500);
+                    b2.drop_events();
+                    let mut lost2 = false;
+                    let end = plat::time_us() / 1000 + 3000;
+                    while plat::time_us() / 1000 < end && !lost2 {
+                        if let Some(netio::mdns::Browse::Lost { name, .. }) = b2.next(300) {
+                            lost2 = netio::mdns::engine::same_name(&name, &full);
+                        }
+                    }
+                    t.check("live: a Browser whose events were dropped (overflow) reports Lost all the same", lost2);
+                }
+                _ => t.check("live: a second Browser finds it", false),
+            }
             // its asks end with the instance (the PTR's goodbye comes a second later)
             let end = plat::time_us() / 1000 + 3000;
             while plat::time_us() / 1000 < end && ours(&b) > 0 {

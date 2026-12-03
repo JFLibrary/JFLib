@@ -19,12 +19,13 @@ avahi-publish) adds the checks marked [avahi-utils]; without it they are skipped
   conflict    [avahi-utils] avahi-publish holds a service name: coretest's Responder takes
               "NAME (2)"
 """
-import select
+import queue
 import shutil
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -100,11 +101,20 @@ def publish(exe, host, inst, ty, port, txt, ms, wait=15):
     line within wait seconds: the process ended, the line empty"""
     p = subprocess.Popen([str(exe), "--mdns-tool", "publish", host, inst, ty, str(port), *txt, "--ms", str(ms)],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    ready, _, _ = select.select([p.stdout], [], [], wait)
-    if not ready:
+    try:
+        # the whole line within wait (a thread reads it: a part of a line would keep readline
+        # waiting); none in time: the process stopped, which ends the reader with EOF
+        lines = queue.Queue()
+        threading.Thread(target=lambda: lines.put(p.stdout.readline()), daemon=True).start()
+        try:
+            line = lines.get(timeout=wait)
+        except queue.Empty:
+            stop(p)
+            return p, ""
+        return p, line.strip()
+    except BaseException:
         stop(p)
-        return p, ""
-    return p, p.stdout.readline().strip()
+        raise
 
 
 def stop(p):
