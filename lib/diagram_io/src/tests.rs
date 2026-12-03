@@ -354,6 +354,13 @@ fn stencil_text_fields() {
     assert!(e.message.contains("{fld 1}"), "{e}");
     let e = build(master("{fld 0}", "Width")).expect_err("no unit");
     assert!(e.message.contains("Unit"), "{e}");
+    // (JD28) ... and marks that do not count 0, 1, 2 ... in the text (Visio counts them)
+    let two = |text: &str| master(text, "mm").replace("\n\n[Geometry]", "\nRow  Value = Height; Unit = mm; Format = \"0 u\"; Type = 2\n\n[Geometry]");
+    build(two("{fld 0} x {fld 1}")).expect("marks in order");
+    for t in ["{fld 1}", "{fld 1} x {fld 0}", "{fld 0} x {fld 0}"] {
+        let e = build(two(t)).expect_err("marks out of order");
+        assert!(e.message.contains("an Stelle"), "{t}: {e}");
+    }
 }
 
 // ---------------------------------------------------------------- (JD22 designs) design parts

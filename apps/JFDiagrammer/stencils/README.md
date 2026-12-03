@@ -208,7 +208,9 @@ Masters gemischt:
 Ein Text kann Felder enthalten, die einen berechneten Wert zeigen (TX-06), etwa die Länge einer
 Bemaßung. Im Text (`text.<sprache>`) steht dafür die Marke `{fld N}`; sie zeigt Zeile N (ab 0) des
 Abschnitts `[Field]` (in VSDX `N="Field"`, Visios Textfelder). Jede andere `{`-Folge bleibt Text. Eine
-Marke ohne ihre Zeile ist ein Baufehler. Die Zeilen beginnen wie bei `[Connection]` mit `Row`:
+Marke ohne ihre Zeile ist ein Baufehler. (JD28) Die Marken zählen in der Reihenfolge des Texts 0, 1, 2 …:
+Visio 16 zählt sie und liest ihre Nummer nicht (`{fld 1}` allein zeigt dort Zeile 0). Auch das prüft das
+Werkzeug; die Zeilen stehen deshalb in der Reihenfolge des Texts. Die Zeilen beginnen wie bei `[Connection]` mit `Row`:
 
 ```
 text.de: {fld 0}
@@ -546,7 +548,7 @@ Linien, Teamrahmen, zwei Marken, zwei Titel.
   THEMEGUARD(THEMEVAL("FillColor2"))`: die Variantenfarbe selbst, auch in Kontrast), das Teil
   `Photo` Rahmen und Platzhalter des Fotos. Die freie Stelle ist gestrichelt (begründete Ausnahme).
 - **Text = Felder:** `{fld 0}\n{cp 1}{fld 1}` zeigt `Prop.Name` (fett, 9 pt) über `Prop.Title`
-  (8 pt); Mitarbeitende: der Titel über einer Zeile je Person (Text). Shape-Daten `Name`, `Title`,
+  (8 pt); Mitarbeitende: der Titel (hier Feldzeile 0) über einer Zeile je Person (Text). Shape-Daten `Name`, `Title`,
   `Department`, `Telephone`, `Email` mit Bezeichnung, QuickInfo und Vorgabe in fünf Sprachen.
   Tippt der Nutzer auf der Karte, schreibt die App die Zeilen zurück in die Shape-Daten
   (`orgchart::text_edited`).

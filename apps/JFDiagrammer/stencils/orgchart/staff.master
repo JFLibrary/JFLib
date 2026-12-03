@@ -17,11 +17,11 @@ keywords.en: staff, team, group, list, people, organization chart
 keywords.es: personal, equipo, grupo, lista, personas, organigrama
 keywords.it: personale, team, gruppo, elenco, persone, organigramma
 keywords.fr: personnel, équipe, groupe, liste, personnes, organigramme
-text.de: {fld 1}\n{cp 1}Name\nName\nName
-text.en: {fld 1}\n{cp 1}Name\nName\nName
-text.es: {fld 1}\n{cp 1}Nombre\nNombre\nNombre
-text.it: {fld 1}\n{cp 1}Nome\nNome\nNome
-text.fr: {fld 1}\n{cp 1}Nom\nNom\nNom
+text.de: {fld 0}\n{cp 1}Name\nName\nName
+text.en: {fld 0}\n{cp 1}Name\nName\nName
+text.es: {fld 0}\n{cp 1}Nombre\nNombre\nNombre
+text.it: {fld 0}\n{cp 1}Nome\nNome\nNome
+text.fr: {fld 0}\n{cp 1}Nom\nNom\nNom
 
 [Shape]
 Width = 50 mm
@@ -133,8 +133,8 @@ Email:  Type = 0
         Value = ""
 
 [Field]
-Row  Value = Prop.Name; Type = 0; Format = "@"
 Row  Value = Prop.Title; Type = 0; Format = "@"
+Row  Value = Prop.Name; Type = 0; Format = "@"
 
 [Character]
 Row  Style = 1; Size = 9 pt

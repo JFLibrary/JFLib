@@ -70422,7 +70422,8 @@ source's Tip of a control point is the VSDX cell Prompt, JD21).
 
 (JD15) Text fields: a [Field] section (Value, Format, Type ...; `Unit = mm` gives Value the unit
 the field shows) and "{fld N}" marks in a master's text (diagram_core::field::marked); a mark
-without its row is a build error.
+without its row is a build error; (JD28) so are marks that do not count 0, 1, 2 ... in the text:
+Visio 16 gives the n-th mark Field row n, whatever its IX says.
 (JD22, JD28) NOW() and the document's dates in a field compute with the fixed date BUILD_CLOCK (a
 master keeps a value; the drawing's engine computes the field with its own clock).
 

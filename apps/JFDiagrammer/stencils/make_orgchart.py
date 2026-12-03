@@ -193,7 +193,8 @@ def card(k):
     out.append(tr(k["keywords"], "keywords"))
     # (the master files write a line break as \n)
     if staff:
-        text = {l: "{fld 1}\\n{cp 1}" + "\\n".join([NAME[l]] * 3) for l in LANGS}
+        # (Visio counts a text's field marks, it does not read their number: the title's row is 0)
+        text = {l: "{fld 0}\\n{cp 1}" + "\\n".join([NAME[l]] * 3) for l in LANGS}
     else:
         text = {l: "{fld 0}\\n{cp 1}{fld 1}" for l in LANGS}
     out.append(tr(text, "text"))
@@ -254,11 +255,10 @@ TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
             out.append(cells5("Value", k["title"]))
         else:
             out.append('        Value = ""\n')
+    out.append("\n[Field]\n")
+    for row in ("Title", "Name") if staff else ("Name", "Title"):
+        out.append(f'Row  Value = Prop.{row}; Type = 0; Format = "@"\n')
     out.append("""
-[Field]
-Row  Value = Prop.Name; Type = 0; Format = "@"
-Row  Value = Prop.Title; Type = 0; Format = "@"
-
 [Character]
 Row  Style = 1; Size = 9 pt
 Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
