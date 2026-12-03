@@ -354,6 +354,27 @@ fn phase2g(t: &mut T) {
     let file = e384.private_file_encrypted("x", b"pw", &[1u8; 16], 2, 7).unwrap_or_default();
     t.check("ECDSA P-384: written encrypted, read back", KeyPair::parse_private_with(&file, Some(b"pw")).is_ok_and(|(k, _)| k.blob() == e384.blob()));
     t.check("no key file with more bcrypt rounds than it reads back", e384.private_file_encrypted("x", b"pw", &[1u8; 16], ssh::MAX_BCRYPT_ROUNDS + 1, 7).is_none());
+    // a key file's count of keys and its padding: a file cut before the count, 0 keys, 2 keys,
+    // the padding damaged
+    let armor = |b: &[u8]| format!("-----BEGIN OPENSSH PRIVATE KEY-----\n{}\n-----END OPENSSH PRIVATE KEY-----\n", crypto::b64::encode(b));
+    let unarmor = |f: &str| crypto::b64::decode(&f.lines().filter(|l| !l.starts_with("-----")).map(str::trim).collect::<String>()).unwrap_or_default();
+    // (a comment that leaves padding: whole blocks of 8)
+    let ed = KeyPair::ed25519(&[4u8; 32]);
+    let file = (0..8).map(|n| ed.private_file(&"t".repeat(n))).find(|f| unarmor(f).last().is_some_and(|&v| (1..8).contains(&v))).unwrap_or_default();
+    let b = unarmor(&file);
+    t.check("key file: read as written", KeyPair::parse_private(&armor(&b)).is_some());
+    t.eq("key file: cut before the count of keys", KeyPair::parse_private_with(&armor(&b[..35]), None).err(), Some(KeyFileError::Malformed));
+    let with = |at: usize, v: u8| {
+        let mut x = b.clone();
+        if let Some(p) = x.get_mut(at) {
+            *p = v;
+        }
+        KeyPair::parse_private_with(&armor(&x), None).err()
+    };
+    t.eq("key file: 0 keys", with(38, 0), Some(KeyFileError::Malformed));
+    t.eq("key file: 2 keys", with(38, 2), Some(KeyFileError::Unsupported(String::from("more than one key"))));
+    let last = b.len() - 1;
+    t.eq("key file: its padding damaged", with(last, b[last].wrapping_add(1)), Some(KeyFileError::Malformed));
     let mut r = rand_from(b"sshcore rsa");
     let rk = KeyPair::rsa(2048, &mut r).expect("rsa");
     let sig = rk.sign_with("rsa-sha2-512", b"x");
@@ -409,6 +430,10 @@ fn phase2g(t: &mut T) {
     c.request(id, &Request::Signal(String::from("INT")), false);
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.check("a signal request", se.iter().any(|e| matches!(e, Event::ChannelRequest { request: Request::Signal(sig), .. } if sig == "INT")));
+    se.clear();
+    c.request(id, &Request::Signal(String::new()), false);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.check("a signal without its name: no event", !se.iter().any(|e| matches!(e, Event::ChannelRequest { request: Request::Signal(_), .. })));
     for _ in 0..70 {
         c.open_session();
     }
@@ -416,6 +441,20 @@ fn phase2g(t: &mut T) {
     pump(&mut c, &mut s, &mut ce, &mut se);
     let refused = ce.iter().filter(|e| matches!(e, Event::ChannelRefused { reason: 4, .. })).count();
     t.eq("past 64 channels at once: the rest refused (resource shortage)", refused, 7);
+    // the limit is for the peer's channels: one the server opens now reaches the client, which
+    // has 64 of its own
+    ce.clear();
+    s.open_session();
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.check("64 channels of its own: the peer's next one still comes", ce.iter().any(|e| matches!(e, Event::ChannelOpen { .. })));
+    // EXT_INFO before the keys (anyone on the path could send it): not taken
+    let mut early = Core::client(Config::default(), &seed(5));
+    let mut plain = Cipher::None;
+    let payload = W::msg(ssh::MSG_EXT_INFO).u32(1).str("server-sig-algs").str("ssh-rsa").0;
+    let pad = alloc::vec![0u8; plain.padding(payload.len())];
+    early.push(b"SSH-2.0-OpenSSH_10.2\r\n");
+    early.push(&plain.seal(0, &payload, &pad));
+    t.check("ext-info before the keys: not taken", early.server_sig_algs().is_empty());
     // a new key exchange after rekey_bytes (64 KiB here)
     let mut small = cfg(&["aes256-gcm@openssh.com"]);
     small.rekey_bytes = 64 * 1024;
@@ -597,7 +636,7 @@ fn memory(t: &mut T) {
     se.clear();
     c.send(id, b"show version\n");
     s.send(0, b"R1#");
-    s.send_ext(0, 1, b"warn");
+    t.eq("send_ext: what went", s.send_ext(0, 1, b"warn"), 4);
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.eq("data to the server", se.pop(), Some(Event::Data { channel: 0, ext: None, data: Vec::from(&b"show version\n"[..]) }));
     t.eq("data to the client", ce.first().cloned(), Some(Event::Data { channel: id, ext: None, data: Vec::from(&b"R1#"[..]) }));

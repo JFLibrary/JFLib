@@ -250,9 +250,11 @@ known_hosts file (hashed names too), logs in with a password or a key of any typ
 ECDSA, RSA; OpenSSH's key files, encrypted with a passphrase or not), and `exec` returns the exit
 status, stdout and stderr. `session` gives an interactive shell or a streaming command with a
 terminal, `forward` a TCP connection through the server (as `ssh -L`) that is a `netio::Stream`,
-so HTTP or TLS can run through the tunnel. Keys change after 1 GiB or an hour; a channel takes
-from the server only as much as the program reads. It is checked against OpenSSH 10.2 in both
-directions (tools/ssh_check.py).
+so HTTP or TLS can run through the tunnel. Keys change after 1 GiB, and after an hour when the
+connection is used. A channel holds at most its window from the server before the program reads
+(2 MiB at first); from then on the server may send only as much more as the program has read. A
+thread of the connection's own writes the socket, so a server that stops reading holds no call
+past its time limit. It is checked against OpenSSH 10.2 in both directions (tools/ssh_check.py).
 
 `smtp::send` delivers a message over STARTTLS, TLS or a plain connection (`Security::None`, to
 any server, such as a relay on port 25 inside a network), logs in with AUTH PLAIN or LOGIN only

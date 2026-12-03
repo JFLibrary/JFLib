@@ -54,7 +54,10 @@ does the same inside the packet an ICMP error quotes.
   versions 1, 2c and 3 with BER and a small built-in MIB, RADIUS and EAP.
 - **Secure protocols without I/O:** SSH-2 and TLS 1.3 as cores for a client or a server that take
   the bytes that arrived and give the bytes to send, with random bytes from a seed, so the same
-  seed gives the same connection; X.509 certificates through the crate `jflib-x509`, which netio uses as well.
+  seed gives the same connection. SSH speaks OpenSSH 10's post-quantum key exchange
+  mlkem768x25519-sha256, Ed25519, ECDSA and RSA (SHA-512) keys, ChaCha20-Poly1305, AES-GCM and
+  encrypt-then-MAC, reads and writes OpenSSH's encrypted key files and known_hosts, and forwards
+  TCP (direct-tcpip); X.509 certificates through the crate `jflib-x509`, which netio uses as well.
 - **For browsers and clients:** URI references with relative resolution (RFC 3986), the form
   encoding of HTML, and cookies with a jar (RFC 6265).
 
@@ -88,11 +91,8 @@ Android included. The blocking clients and servers on real sockets (HTTP, TLS, S
 types.
 
 New are `dnssec`, the checks of DNSSEC without I/O, and `psl`, the Public Suffix List, which cookies
-are checked against. `ssh` speaks the post-quantum key exchange mlkem768x25519-sha256 (OpenSSH 10's
-default), ECDSA and RSA (SHA-512) keys, AES-GCM and encrypt-then-MAC, reads and writes OpenSSH's
-encrypted key files and known_hosts, forwards TCP (direct-tcpip), changes keys after 1 GiB, and uses
-OpenSSH's strict key exchange against the Terrapin attack; `radius`
-compares in constant time. Everything is in the
+are checked against. `ssh` uses OpenSSH's strict key exchange against the Terrapin attack, and
+`radius` compares in constant time. Everything is in the
 [changelog](https://docs.rs/crate/jflib-netpkt/latest/source/CHANGELOG.md).
 
 ## Documentation

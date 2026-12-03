@@ -42,10 +42,11 @@
 //     open_session() -> id, open_direct_tcpip(host, port, from, from_port) -> id,
 //     accept_channel(id) / refuse_channel(id, reason, text), channel_target(id) (a direct-tcpip
 //     request's), request(id, Request, want_reply), reply(id, ok), send(id, bytes),
-//     send_ext(id, 1, bytes), eof(id), close(id), consumed(id, n) (auto_window false: the window
-//     opens as the embedder takes the data)
+//     send_ext(id, 1, bytes) -> what went (it does not wait), eof(id), close(id), consumed(id, n)
+//     (auto_window false: the window opens as the embedder takes the data)
 //                            channels, with windows both ways (what the window does not take
-//                            waits; data past ours ends the connection); at most 64 a peer opens
+//                            waits; data past ours, or before a channel is open, ends the
+//                            connection); at most 64 the peer opens
 //     rekey()                a new key exchange, as either side may start one (it starts by
 //                            itself after rekey_bytes either way (0: not by bytes) or 2^31 packets)
 //     disconnect(reason, text)
@@ -354,14 +355,32 @@ pub enum KeyPair {
     Ed25519(ed25519::Keypair),
     Rsa(Box<rsa::PrivateKey>),
     /// ecdsa-sha2-nistp256 / -nistp384: the curve, the secret scalar, the public point 04 || x || y
-    Ecdsa { curve: Curve, secret: Vec<u8>, public: Vec<u8> },
+    Ecdsa { curve: Curve, secret: EcSecret, public: Vec<u8> },
 }
 
-impl Drop for KeyPair {
+/// an ECDSA key's secret scalar (big-endian, the curve's size), wiped when dropped (KeyPair has no
+/// Drop of its own, so its variants can still be taken apart)
+#[derive(Clone, PartialEq, Eq)]
+pub struct EcSecret(Vec<u8>);
+
+impl EcSecret {
+    pub fn new(scalar: Vec<u8>) -> EcSecret {
+        EcSecret(scalar)
+    }
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl Drop for EcSecret {
     fn drop(&mut self) {
-        if let KeyPair::Ecdsa { secret, .. } = self {
-            crypto::zeroize(secret);
-        }
+        crypto::zeroize(&mut self.0);
+    }
+}
+
+impl core::fmt::Debug for EcSecret {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("EcSecret(..)")
     }
 }
 
@@ -416,8 +435,8 @@ impl KeyPair {
         if curve != Curve::P256 && curve != Curve::P384 {
             return None;
         }
-        let secret = ecdsa::secret_from(curve, random)?;
-        let public = ecdsa::public_key(curve, &secret)?;
+        let secret = EcSecret(ecdsa::secret_from(curve, random)?);
+        let public = ecdsa::public_key(curve, secret.as_bytes())?;
         Some(KeyPair::Ecdsa { curve, secret, public })
     }
     /// the type of the key in blobs and files
@@ -479,7 +498,7 @@ impl KeyPair {
             KeyPair::Ecdsa { curve, secret, .. } => {
                 let hash = curve_hash(*curve);
                 let digest = hash.digest(data);
-                let rs = ecdsa::sign(*curve, secret, hash, &digest, &[]).unwrap_or_default();
+                let rs = ecdsa::sign(*curve, secret.as_bytes(), hash, &digest, &[]).unwrap_or_default();
                 let n = curve.bytes();
                 let inner = W::default().mpint(rs.get(..n).unwrap_or(&[])).mpint(rs.get(n..).unwrap_or(&[])).0;
                 W::default().str(curve_names(*curve).1).bytes(&inner).0
@@ -504,7 +523,7 @@ impl KeyPair {
                 p = p.mpint(&k.n()).mpint(k.e()).mpint(k.d()).mpint(&k.iqmp()).mpint(k.p()).mpint(k.q());
             }
             KeyPair::Ecdsa { curve, secret, public } => {
-                p = p.str(curve_names(*curve).0).bytes(public).mpint(secret);
+                p = p.str(curve_names(*curve).0).bytes(public).mpint(secret.as_bytes());
             }
         }
         p
@@ -566,8 +585,10 @@ impl KeyPair {
         let b = crypto::b64::decode(&body).ok_or(KeyFileError::Malformed)?;
         let mut r = R::new(b.strip_prefix(b"openssh-key-v1\0").ok_or(KeyFileError::Malformed)?);
         let (cipher, kdf, opts) = (r.str().ok_or(KeyFileError::Malformed)?, r.str().ok_or(KeyFileError::Malformed)?, r.bytes().ok_or(KeyFileError::Malformed)?);
-        if r.u32() != Some(1) {
-            return Err(KeyFileError::Unsupported(String::from("more than one key")));
+        match r.u32().ok_or(KeyFileError::Malformed)? {
+            1 => {}
+            0 => return Err(KeyFileError::Malformed),
+            _ => return Err(KeyFileError::Unsupported(String::from("more than one key"))),
         }
         let blob = r.bytes().ok_or(KeyFileError::Malformed)?;
         let enc = r.bytes().ok_or(KeyFileError::Malformed)?;
@@ -666,9 +687,8 @@ impl KeyPair {
                     return Err(KeyFileError::Malformed);
                 }
                 let public = Vec::from(p.bytes().ok_or(KeyFileError::Malformed)?);
-                let mut secret = fixed(p.bytes().ok_or(KeyFileError::Malformed)?, curve.bytes()).ok_or(KeyFileError::Malformed)?;
-                if ecdsa::public_key(curve, &secret).as_deref() != Some(&public[..]) {
-                    crypto::zeroize(&mut secret);
+                let secret = EcSecret(fixed(p.bytes().ok_or(KeyFileError::Malformed)?, curve.bytes()).ok_or(KeyFileError::Malformed)?);
+                if ecdsa::public_key(curve, secret.as_bytes()).as_deref() != Some(&public[..]) {
                     return Err(KeyFileError::Malformed);
                 }
                 KeyPair::Ecdsa { curve, secret, public }
@@ -677,6 +697,13 @@ impl KeyPair {
         };
         let comment = String::from(p.str().ok_or(KeyFileError::Malformed)?);
         if key.blob() != blob {
+            return Err(KeyFileError::Malformed);
+        }
+        // whole blocks (the cipher's, 8 bytes unencrypted), padded with 1, 2, 3 ... as OpenSSH
+        // checks it too
+        let block = if encrypted { 16 } else { 8 };
+        let pad = p.rest();
+        if sec.len() % block != 0 || pad.len() >= block || pad.iter().enumerate().any(|(i, &b)| b as usize != i + 1) {
             return Err(KeyFileError::Malformed);
         }
         Ok((key, comment))
@@ -1300,13 +1327,15 @@ impl Cipher {
     /// when more must come; Err: a reason code and a text.  `head` keeps a first block
     /// decrypted already (AES-CTR) between two calls
     pub fn open(&mut self, seq: u32, rx: &mut Vec<u8>, head: &mut Option<[u8; 16]>) -> Result<Option<Vec<u8>>, (u32, &'static str)> {
-        let (len, total) = match self {
+        // (the length and what follows it beyond the 4 length bytes: the MAC or tag; the sum is
+        // made only after the length is checked, an overflow on 32-bit targets otherwise)
+        let (len, tag) = match self {
             Cipher::None => {
                 if rx.len() < 4 {
                     return Ok(None);
                 }
                 let l = u32::from_be_bytes([rx[0], rx[1], rx[2], rx[3]]) as usize;
-                (l, 4 + l)
+                (l, 0)
             }
             Cipher::ChaCha { header, .. } => {
                 if rx.len() < 4 {
@@ -1315,7 +1344,7 @@ impl Cipher {
                 let mut h = [rx[0], rx[1], rx[2], rx[3]];
                 chacha::xor(header, 0, &cha_nonce(seq), &mut h);
                 let l = u32::from_be_bytes(h) as usize;
-                (l, 4 + l + 16)
+                (l, 16)
             }
             Cipher::AesCtr { etm: true, sha512, .. } => {
                 if rx.len() < 4 {
@@ -1325,7 +1354,7 @@ impl Cipher {
                 if l % 16 != 0 {
                     return Err((DISC_PROTOCOL_ERROR, "bad packet length"));
                 }
-                (l, 4 + l + if *sha512 { 64 } else { 32 })
+                (l, if *sha512 { 64 } else { 32 })
             }
             Cipher::AesCtr { aes, ctr, sha512, .. } => {
                 if head.is_none() {
@@ -1339,10 +1368,11 @@ impl Cipher {
                 }
                 let h = head.unwrap_or([0; 16]);
                 let l = u32::from_be_bytes([h[0], h[1], h[2], h[3]]) as usize;
-                if (4 + l) % 16 != 0 {
+                // (4 + l a multiple of 16)
+                if l % 16 != 12 {
                     return Err((DISC_PROTOCOL_ERROR, "bad packet length"));
                 }
-                (l, 4 + l + if *sha512 { 64 } else { 32 })
+                (l, if *sha512 { 64 } else { 32 })
             }
             Cipher::AesGcm { .. } => {
                 if rx.len() < 4 {
@@ -1352,12 +1382,13 @@ impl Cipher {
                 if l % 16 != 0 {
                     return Err((DISC_PROTOCOL_ERROR, "bad packet length"));
                 }
-                (l, 4 + l + 16)
+                (l, 16)
             }
         };
         if !(5..=MAX_PACKET).contains(&len) {
             return Err((DISC_PROTOCOL_ERROR, "bad packet length"));
         }
+        let total = 4 + len + tag;
         if rx.len() < total {
             return Ok(None);
         }
@@ -1636,6 +1667,8 @@ struct Chan {
     remote: u32,
     /// the peer took it (or we took it)
     open: bool,
+    /// the peer opened it (MAX_CHANNELS counts these)
+    incoming: bool,
     /// direct-tcpip: where the peer wants to connect, and where it came from
     target: Option<(String, u32, String, u32)>,
     win_out: u64,
@@ -1654,7 +1687,7 @@ struct Chan {
 
 impl Chan {
     fn new() -> Chan {
-        Chan { remote: 0, open: false, target: None, win_out: 0, max_out: CHUNK, consumed: 0, freed: 0, pending: Vec::new(), eof_want: false, eof_sent: false, close_want: false, close_sent: false, close_got: false }
+        Chan { remote: 0, open: false, incoming: false, target: None, win_out: 0, max_out: CHUNK, consumed: 0, freed: 0, pending: Vec::new(), eof_want: false, eof_sent: false, close_want: false, close_sent: false, close_got: false }
     }
 }
 
@@ -2003,8 +2036,11 @@ impl Core {
             }
             MSG_IGNORE => return,
             MSG_EXT_INFO => {
-                // RFC 8308: the server's signature algorithms for logins
-                if self.role == Role::Client {
+                // RFC 8308: the server's signature algorithms for logins, only from a message
+                // under keys (after the first NEWKEYS; one before it could come from anyone on
+                // the path) and before the login succeeded; a later one replaces the list whole
+                if self.role == Role::Client && !matches!(self.dec, Cipher::None) && !self.authed {
+                    self.server_sig_algs.clear();
                     let n = r.u32().unwrap_or(0).min(64);
                     for _ in 0..n {
                         let (Some(name), Some(value)) = (r.str(), r.bytes()) else { break };
@@ -2357,8 +2393,10 @@ impl Core {
         } else {
             self.events.push_back(Event::Rekeyed);
         }
+        // in their order, each counted toward the next new keys: when one makes them due, the
+        // rest waits again
         for m in core::mem::take(&mut self.held) {
-            self.send_packet(&m);
+            self.send_msg(m);
         }
     }
 
@@ -2547,9 +2585,9 @@ impl Core {
                     return;
                 };
                 let kind = String::from(kind);
-                // a peer that opens channels without end: refused past MAX_CHANNELS (reason 4,
-                // resource shortage)
-                if self.chans.len() >= MAX_CHANNELS {
+                // a peer that opens channels without end: refused past MAX_CHANNELS of its own,
+                // open or not yet answered (reason 4, resource shortage); ours do not count
+                if self.chans.values().filter(|c| c.incoming).count() >= MAX_CHANNELS {
                     self.send_msg(W::msg(MSG_CHANNEL_OPEN_FAILURE).u32(remote).u32(4).str("too many channels").str("").0);
                     return;
                 }
@@ -2565,6 +2603,7 @@ impl Core {
                 let id = self.next_chan;
                 self.next_chan += 1;
                 let mut c = Chan::new();
+                c.incoming = true;
                 c.remote = remote;
                 c.target = target;
                 c.win_out = win as u64;
@@ -2612,8 +2651,14 @@ impl Core {
                     return;
                 };
                 let n = d.len() as u32;
-                // past the window we granted, or larger than our largest packet: the peer broke
-                // the flow control (RFC 4254 5.2), which would let it fill our memory
+                // on a channel not open yet (the peer's before we took it: its window was not
+                // granted yet), past the window we granted, or larger than our largest packet:
+                // the peer broke the flow control (RFC 4254 5.1, 5.2), which would let it fill
+                // our memory
+                if self.chans.get(&local).is_some_and(|c| !c.open) {
+                    self.fail(DISC_PROTOCOL_ERROR, "channel data before the channel is open");
+                    return;
+                }
                 if n > CHUNK || self.chans.get(&local).is_some_and(|c| c.consumed as u64 + n as u64 > WINDOW as u64) {
                     self.fail(DISC_PROTOCOL_ERROR, "channel data past the window");
                     return;
@@ -2671,7 +2716,16 @@ impl Core {
             "window-change" => Request::WindowChange { cols: r.u32().unwrap_or(80), rows: r.u32().unwrap_or(24) },
             "exit-status" => Request::ExitStatus(r.u32().unwrap_or(0)),
             "exit-signal" => Request::ExitSignal(String::from(r.str().unwrap_or(""))),
-            "signal" => Request::Signal(String::from(r.str().unwrap_or(""))),
+            // a signal without its name (RFC 4254 6.9 asks for one): refused, no event
+            "signal" => match r.str() {
+                Some(sig) if !sig.is_empty() => Request::Signal(String::from(sig)),
+                _ => {
+                    if want {
+                        self.reply(local, false);
+                    }
+                    return;
+                }
+            },
             other => Request::Other(String::from(other)),
         };
         self.events.push_back(Event::ChannelRequest { channel: local, request, want_reply: want });
@@ -2808,18 +2862,24 @@ impl Core {
         c.pending.extend_from_slice(data);
         self.flush_chan(id);
     }
-    /// stderr data on a channel; it goes when nothing waits
-    pub fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) {
+    /// stderr data on a channel, as much as the window and one packet take now -> the bytes that
+    /// went.  Unlike send's data, the rest does not wait: nothing goes while send's data waits
+    /// or the channel is not open (or ends); the embedder sends the rest later or drops it
+    pub fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) -> usize {
         let Some(c) = self.chans.get_mut(&id) else {
-            return;
+            return 0;
         };
         if c.eof_want || c.close_want || !c.pending.is_empty() || !c.open {
-            return;
+            return 0;
         }
         let n = data.len().min(c.win_out as usize).min(c.max_out as usize);
+        if n == 0 {
+            return 0;
+        }
         c.win_out -= n as u64;
         let remote = c.remote;
         self.send_msg(W::msg(MSG_CHANNEL_EXTENDED_DATA).u32(remote).u32(code).bytes(&data[..n]).0);
+        n
     }
     /// no more data from us on this channel
     pub fn eof(&mut self, id: u32) {

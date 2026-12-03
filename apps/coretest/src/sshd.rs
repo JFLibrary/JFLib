@@ -493,12 +493,9 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
             let _ = ch.write(b"exit\n");
             let _ = read_until(&ch, b"\x00never");
             t.eq("shell: exit status 0", ch.wait_exit(Some(5000)), Ok(Some(0)));
-            // the close may come in a later read than the status and the end of the output
-            let deadline = plat::time_us() + 5_000_000;
-            while !ch.is_closed() && plat::time_us() < deadline {
-                let _ = ch.read_timeout(&mut [0u8; 64], Some(50));
-            }
-            t.check("shell: closed", ch.is_closed());
+            // the close may come in a later read than the status and the end of the output:
+            // wait_closed reads on past the end
+            t.check("shell: closed", ch.wait_closed(Some(5000)).is_ok() && ch.is_closed());
         }
         Err(e) => t.check(&format!("shell: {}", e), false),
     }
@@ -517,11 +514,12 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
             let _ = read_until(&a, b"sshd> ");
             let _ = read_until(&b, b"sshd> ");
             let a = Arc::new(a);
-            let done = Arc::new(AtomicBool::new(false));
-            let (a2, done2) = (a.clone(), done.clone());
+            let got: Arc<plat::sync::Mutex<Option<Result<Vec<u8>, SshError>>>> = Arc::new(plat::sync::Mutex::new(None));
+            let (a2, got2) = (a.clone(), got.clone());
             let _ = plat::thread_spawn(64 * 1024, Box::new(move || {
-                let _ = a2.read_timeout(&mut [0u8; 64], Some(3000));
-                done2.store(true, Ordering::Relaxed);
+                let mut b = [0u8; 64];
+                let r = a2.read_timeout(&mut b, Some(3000)).map(|n| b[..n].to_vec());
+                *got2.lock() = Some(r);
             }));
             plat::sleep_ms(50);
             let t0 = plat::time_us();
@@ -531,10 +529,11 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
             t.check(&format!("a 20 ms read while another thread reads: TimedOut after {} ms", took), timed_out && took < 120);
             let _ = a.write(b"y\n");
             let end = plat::time_us() + 5_000_000;
-            while !done.load(Ordering::Relaxed) && plat::time_us() < end {
+            while got.lock().is_none() && plat::time_us() < end {
                 plat::sleep_ms(10);
             }
-            t.check("... and the other thread's read ends with its data", done.load(Ordering::Relaxed));
+            let r = got.lock().clone();
+            t.check(&format!("... and the other thread's read ends with its data ({:?})", r), r == Some(Ok(b"y\n".to_vec())));
         }
         _ => t.check("two shells at once", false),
     }
@@ -639,11 +638,38 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
                 k.trickle.store(false, Ordering::Relaxed);
                 st.set_timeouts(Some(5000), Some(5000));
                 let ok = st.write_all(b"\nweiter\n").is_ok();
-                t.check("... the rest goes out with the next write, the session intact", ok && read_until(&ch, b"weiter\n").ends_with(b"weiter\n"));
+                // the shell's echo: every byte once, in order
+                let mut want = alloc::vec![b'a'; 200_000];
+                want.extend_from_slice(b"\nweiter\n");
+                let back = read_until(&ch, b"weiter\n");
+                t.check(&format!("... the rest goes out in order, the session intact ({} of {} bytes back)", back.len(), want.len()), ok && back == want);
             }
             Err(e) => t.check(&format!("a slow socket: {}", e), false),
         },
         Err(e) => t.check(&format!("a slow socket: {}", e), false),
+    }
+    // shutdown on a channel whose write waits (the socket takes nothing): the write gives up at
+    // once (an SSH connection through the channel ends its writer so)
+    match flaky() {
+        Ok((mut c, k)) => match c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell)) {
+            Ok(ch) => {
+                let _ = read_until(&ch, b"sshd> ");
+                k.stall.store(true, Ordering::Relaxed);
+                let ch = Arc::new(ch);
+                let ch2 = ch.clone();
+                let _ = plat::thread_spawn(64 * 1024, Box::new(move || {
+                    plat::sleep_ms(100);
+                    Stream::shutdown(&*ch2);
+                }));
+                let t0 = plat::time_us();
+                let r = ch.write(b"x\n");
+                let took = (plat::time_us() - t0) / 1000;
+                t.check(&format!("shutdown while a write waits: it gives up after {} ms ({:?})", took, r.as_ref().err()), r.is_err() && took < 1000);
+                t.check("... and a write after it fails", ch.write(b"y").is_err());
+            }
+            Err(e) => t.check(&format!("shutdown during a write: {}", e), false),
+        },
+        Err(e) => t.check(&format!("shutdown during a write: {}", e), false),
     }
     // a socket write that is stuck holds no caller: a short read ends in time
     match flaky() {

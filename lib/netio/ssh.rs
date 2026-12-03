@@ -10,7 +10,8 @@
 //   client.session(pty, Run::Shell | Run::Exec(command)) -> Channel   an interactive shell or a
 //                                         command whose input and output stream
 //   client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
-//   Channel: read / read_stderr / write / eof / resize / signal / wait_exit / exit_status / close;
+//   Channel: read / read_stderr / write / eof / resize / signal / wait_exit / wait_closed /
+//            exit_status / close;
 //            it is a netio::Stream too (HTTP through a tunnel; set_timeouts bounds its reads and
 //            its writes' wait for the window and the socket); &self everywhere, threads may share
 //            it
@@ -46,6 +47,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use crypto::ed25519::Keypair;
 use netpkt::ssh::{Core, Event, Request};
@@ -373,16 +375,17 @@ impl Inner {
         st.queued
     }
 
-    /// waits (without reading the socket) until the writer thread wrote up to `mark`, a write
-    /// failed, or the deadline passed
-    fn wait_written(&self, mark: u64, deadline_us: Option<u64>) -> Result<(), SshError> {
+    /// waits (without reading the socket) until the writer thread wrote up to `mark` (Ok at once
+    /// when it did), the deadline passed, or `stop` says to give up (the connection's error, or
+    /// Reset)
+    fn wait_written(&self, mark: u64, deadline_us: Option<u64>, stop: &dyn Fn(&St) -> bool) -> Result<(), SshError> {
         let mut st = self.st.lock();
         loop {
             if st.written >= mark {
                 return Ok(());
             }
-            if st.write_failed {
-                return Err(st.err.clone().unwrap_or_else(|| SshError::Net(NetError::new(NetErrorKind::Other, 0))));
+            if stop(&st) {
+                return Err(st.err.clone().unwrap_or_else(|| SshError::Net(NetError::new(NetErrorKind::Reset, 0))));
             }
             let left_ms = match deadline_us {
                 Some(d) => {
@@ -686,7 +689,7 @@ impl Client {
         }
         let opened = self.inner.st.lock().chans.get(&id).and_then(|b| b.opened.clone());
         match opened {
-            Some(Ok(())) => Ok(Channel { inner: self.inner.clone(), id, read_ms: Mutex::new(None), write_ms: Mutex::new(None) }),
+            Some(Ok(())) => Ok(Channel { inner: self.inner.clone(), id, read_ms: Mutex::new(None), write_ms: Mutex::new(None), shut: AtomicBool::new(false) }),
             Some(Err(text)) => {
                 self.inner.st.lock().chans.remove(&id);
                 Err(SshError::Protocol(format!("channel refused: {}", text)))
@@ -785,15 +788,18 @@ impl Client {
         self.open(self.deadline(), |c| c.open_direct_tcpip(host, port as u32, "127.0.0.1", 0))
     }
 
-    /// a new key exchange now (they come by themselves after 1 GiB and after an hour)
+    /// a new key exchange now.  They come by themselves after Config::ssh.rekey_bytes either way
+    /// (1 GiB by default; 0: not by bytes) and when a call finds the keys an hour old: the
+    /// time is looked at as the connection is used, so keys of one that rests may be older
     pub fn rekey(&self) {
         self.inner.with(|st| st.core.rekey());
     }
 
     pub fn close(self) {
         let (_, mark) = self.inner.with_mark(|st| st.core.disconnect(netpkt::ssh::DISC_BY_APPLICATION, "bye"));
-        // the goodbye reaches the socket before it closes (at most 2 s)
-        let _ = self.inner.wait_written(mark, Some(plat::time_us().saturating_add(2_000_000)));
+        // the goodbye reaches the socket before it closes (at most 2 s; the connection's end as
+        // the reader saw it does not stop it)
+        let _ = self.inner.wait_written(mark, Some(plat::time_us().saturating_add(2_000_000)), &|st| st.write_failed);
     }
 }
 
@@ -807,6 +813,9 @@ pub struct Channel {
     read_ms: Mutex<Option<u32>>,
     /// Stream::set_timeouts: how long a write waits for the window (None: until it opens)
     write_ms: Mutex<Option<u32>>,
+    /// eof or shutdown came: writes fail, and one that waits gives up (an SSH connection through
+    /// this channel ends its writer so)
+    shut: AtomicBool,
 }
 
 impl Channel {
@@ -815,17 +824,28 @@ impl Channel {
         let id = self.id;
         let deadline = ms.map(|m| plat::time_us().saturating_add(m as u64 * 1000));
         let pick = |b: &Buf| if stderr { b.err.len() } else { b.out.len() };
-        self.inner.wait(deadline, false, &mut |st| st.chans.get(&id).is_none_or(|b| pick(b) > 0 || b.eof))?;
-        Ok(self.inner.with(|st| {
-            let Some(b) = st.chans.get_mut(&id) else { return 0 };
-            let src = if stderr { &mut b.err } else { &mut b.out };
-            let n = buf.len().min(src.len());
-            for (d, s) in buf.iter_mut().zip(src.drain(..n)) {
-                *d = s;
+        loop {
+            self.inner.wait(deadline, false, &mut |st| st.chans.get(&id).is_none_or(|b| pick(b) > 0 || b.eof))?;
+            // Ok(0) only at the end: another thread reading this channel may have taken what
+            // was there, and then this one waits again (within the same deadline)
+            let got = self.inner.with(|st| {
+                let Some(b) = st.chans.get_mut(&id) else { return Some(0) };
+                let eof = b.eof;
+                let src = if stderr { &mut b.err } else { &mut b.out };
+                if src.is_empty() {
+                    return if eof || buf.is_empty() { Some(0) } else { None };
+                }
+                let n = buf.len().min(src.len());
+                for (d, s) in buf.iter_mut().zip(src.drain(..n)) {
+                    *d = s;
+                }
+                st.core.consumed(id, n);
+                Some(n)
+            });
+            if let Some(n) = got {
+                return Ok(n);
             }
-            st.core.consumed(id, n);
-            n
-        }))
+        }
     }
 
     /// the program's output (or the forwarded connection's bytes); Ok(0) at the end
@@ -845,28 +865,40 @@ impl Channel {
         self.read_from(buf, true, ms)
     }
 
-    /// sends data; blocks until the socket took it (the connection's writer thread writes it) and
-    /// while more than WRITE_QUEUE waits for the server's window, at most set_timeouts' write
-    /// time (TimedOut: the data stays queued and goes out in its order)
+    /// sends data.  Ok means taken, not delivered: the connection's writer thread wrote what the
+    /// server's window let the core make of it to the socket, and at most WRITE_QUEUE (256 KiB)
+    /// still waits in the core for the window (it goes in its order as the window opens).  It
+    /// blocks until then, at most set_timeouts' write time (TimedOut: the data stays queued all
+    /// the same).  After eof or shutdown: Err (Reset), and a write waiting then gives up
     pub fn write(&self, data: &[u8]) -> Result<(), SshError> {
         let id = self.id;
+        let reset = || SshError::Net(NetError::new(NetErrorKind::Reset, 0));
+        if self.shut.load(Ordering::Relaxed) {
+            return Err(reset());
+        }
         let deadline = self.write_ms.lock().map(|m| plat::time_us().saturating_add(m as u64 * 1000));
         let (_, mark) = self.inner.with_mark(|st| st.core.send(id, data));
         // what the core made of it reached the socket (the writer thread writes it; a socket
         // write that failed is the error, though the core took the data), then the window takes
         // the rest down to WRITE_QUEUE
-        self.inner.wait_written(mark, deadline)?;
-        self.inner.wait(deadline, false, &mut |st| st.err.is_some() || !st.core.channel_open(id) || st.core.channel_pending(id) <= WRITE_QUEUE || st.chans.get(&id).is_none_or(|b| b.closed))?;
-        match &self.inner.st.lock().err {
-            Some(e) => Err(e.clone()),
-            None => Ok(()),
+        let shut = &self.shut;
+        self.inner.wait_written(mark, deadline, &|st| st.err.is_some() || shut.load(Ordering::Relaxed))?;
+        self.inner.wait(deadline, false, &mut |st| {
+            st.err.is_some() || shut.load(Ordering::Relaxed) || !st.core.channel_open(id) || st.core.channel_pending(id) <= WRITE_QUEUE || st.chans.get(&id).is_none_or(|b| b.closed)
+        })?;
+        if let Some(e) = &self.inner.st.lock().err {
+            return Err(e.clone());
         }
+        if shut.load(Ordering::Relaxed) { Err(reset()) } else { Ok(()) }
     }
 
     /// no more input from this side (the program sees the end of its input)
     pub fn eof(&self) {
         let id = self.id;
+        self.shut.store(true, Ordering::Relaxed);
         self.inner.with(|st| st.core.eof(id));
+        // a write waiting on this channel gives up (Err)
+        self.inner.cv.notify_all();
     }
 
     /// the terminal's new size (window-change)
@@ -901,6 +933,14 @@ impl Channel {
     /// the signal that ended the program, once the server told it
     pub fn exit_signal(&self) -> Option<String> {
         self.inner.st.lock().chans.get(&self.id).and_then(|b| b.signal.clone())
+    }
+
+    /// waits until both sides closed the channel (the server's close came), reading on after the
+    /// end of the output, or ms passed (None: no limit; TimedOut)
+    pub fn wait_closed(&self, ms: Option<u32>) -> Result<(), SshError> {
+        let id = self.id;
+        let deadline = ms.map(|m| plat::time_us().saturating_add(m as u64 * 1000));
+        self.inner.wait(deadline, false, &mut |st| st.chans.get(&id).is_none_or(|b| b.closed))
     }
 
     /// whether both sides closed the channel

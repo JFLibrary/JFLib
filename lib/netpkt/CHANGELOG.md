@@ -16,11 +16,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Changed
 
-- SSH: `ssh::Config`, `Event`, `Request`, `AuthMethod` and `KeyPair` are `#[non_exhaustive]`; `Config` has the fields `kex`, `macs`, `rekey_bytes` and `auto_window` (build it from `Config::default()`); the default key exchange is mlkem768x25519-sha256, the default MAC hmac-sha2-256-etm@openssh.com; `Cipher::AesCtr` carries its MAC's hash and mode (`Cipher::make_mac`)
+- SSH: `ssh::Config`, `Event`, `Request`, `AuthMethod` and `KeyPair` are `#[non_exhaustive]`; `Config` has the fields `kex`, `macs`, `rekey_bytes` and `auto_window` (build it from `Config::default()`); the default key exchange is mlkem768x25519-sha256, the default MAC hmac-sha2-256-etm@openssh.com; `Cipher::AesCtr` carries its MAC's hash and mode (`Cipher::make_mac`); `KeyPair::Ecdsa`'s scalar is an `EcSecret`, wiped when dropped (KeyPair has no Drop, so its variants can be taken apart); `Core::send_ext` returns the bytes that went (stderr data does not wait as `send`'s does)
 
 ### Security
 
-- SSH: channel data past the window granted (or larger than our largest packet) ends the connection, a peer may have at most 64 channels open at once (the rest refused, reason 4), `verify` refuses RSA keys under 2048 bits
+- SSH: channel data past the window granted (or larger than our largest packet) ends the connection, a peer may have at most 64 channels of its own open at once (the rest refused, reason 4; ours do not count), `verify` refuses RSA keys under 2048 bits; a client takes server-sig-algs only from an EXT_INFO under keys and before the login (one before NEWKEYS could come from anyone on the path), a later one replacing the list; channel data before a channel is open ends the connection; a packet length is checked before the MAC or tag is added to it (no overflow on 32-bit targets); messages held during a key exchange count toward the next one as they go; a signal request without its name is refused; a key file's count of keys (missing, 0) and its padding (1, 2, 3 ... to whole blocks) are checked
 
 ## [0.2.2] - 2026-12-02
 

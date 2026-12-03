@@ -48558,7 +48558,8 @@ ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 830
   client.session(pty, Run::Shell | Run::Exec(command)) -> Channel   an interactive shell or a
                                         command whose input and output stream
   client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
-  Channel: read / read_stderr / write / eof / resize / signal / wait_exit / exit_status / close;
+  Channel: read / read_stderr / write / eof / resize / signal / wait_exit / wait_closed /
+           exit_status / close;
            it is a netio::Stream too (HTTP through a tunnel; set_timeouts bounds its reads and
            its writes' wait for the window and the socket); &self everywhere, threads may share
            it
@@ -48681,7 +48682,9 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
   a TCP connection from the server to host:port (direct-tcpip, as ssh -L): its bytes go
   through the Channel
 - **`fn rekey(&self)`**
-  a new key exchange now (they come by themselves after 1 GiB and after an hour)
+  a new key exchange now.  They come by themselves after Config::ssh.rekey_bytes either way
+  (1 GiB by default; 0: not by bytes) and when a call finds the keys an hour old: the
+  time is looked at as the connection is used, so keys of one that rests may be older
 - **`fn close(self)`**
 
 - **`struct Channel`**
@@ -48696,9 +48699,11 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
 - **`fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
   the program's error output; Ok(0) at the end
 - **`fn write(&self, data: &[u8]) -> Result<(), SshError>`**
-  sends data; blocks until the socket took it (the connection's writer thread writes it) and
-  while more than WRITE_QUEUE waits for the server's window, at most set_timeouts' write
-  time (TimedOut: the data stays queued and goes out in its order)
+  sends data.  Ok means taken, not delivered: the connection's writer thread wrote what the
+  server's window let the core make of it to the socket, and at most WRITE_QUEUE (256 KiB)
+  still waits in the core for the window (it goes in its order as the window opens).  It
+  blocks until then, at most set_timeouts' write time (TimedOut: the data stays queued all
+  the same).  After eof or shutdown: Err (Reset), and a write waiting then gives up
 - **`fn eof(&self)`**
   no more input from this side (the program sees the end of its input)
 - **`fn resize(&self, cols: u32, rows: u32)`**
@@ -48715,6 +48720,9 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
   the program's exit code once the server told it (None before, or after a signal)
 - **`fn exit_signal(&self) -> Option<String>`**
   the signal that ended the program, once the server told it
+- **`fn wait_closed(&self, ms: Option<u32>) -> Result<(), SshError>`**
+  waits until both sides closed the channel (the server's close came), reading on after the
+  end of the output, or ms passed (None: no limit; TimedOut)
 - **`fn is_closed(&self) -> bool`**
   whether both sides closed the channel
 - **`fn close(self)`**
@@ -55830,10 +55838,11 @@ connection is the same byte for byte for the same seed
     open_session() -> id, open_direct_tcpip(host, port, from, from_port) -> id,
     accept_channel(id) / refuse_channel(id, reason, text), channel_target(id) (a direct-tcpip
     request's), request(id, Request, want_reply), reply(id, ok), send(id, bytes),
-    send_ext(id, 1, bytes), eof(id), close(id), consumed(id, n) (auto_window false: the window
-    opens as the embedder takes the data)
+    send_ext(id, 1, bytes) -> what went (it does not wait), eof(id), close(id), consumed(id, n)
+    (auto_window false: the window opens as the embedder takes the data)
                            channels, with windows both ways (what the window does not take
-                           waits; data past ours ends the connection); at most 64 a peer opens
+                           waits; data past ours, or before a channel is open, ends the
+                           connection); at most 64 the peer opens
     rekey()                a new key exchange, as either side may start one (it starts by
                            itself after rekey_bytes either way (0: not by bytes) or 2^31 packets)
     disconnect(reason, text)
@@ -55969,7 +55978,16 @@ MAX_BCRYPT_ROUNDS: u32 = 10_000
   a key pair of a host or a user
   - `Ed25519(ed25519::Keypair)`
   - `Rsa(Box<rsa::PrivateKey>)`
-  - `Ecdsa { curve: Curve, secret: Vec<u8>, public: Vec<u8> }` -- ecdsa-sha2-nistp256 / -nistp384: the curve, the secret scalar, the public point 04 || x || y
+  - `Ecdsa { curve: Curve, secret: EcSecret, public: Vec<u8> }` -- ecdsa-sha2-nistp256 / -nistp384: the curve, the secret scalar, the public point 04 || x || y
+
+- **`struct EcSecret(Vec<u8>)`**
+  an ECDSA key's secret scalar (big-endian, the curve's size), wiped when dropped (KeyPair has no
+  Drop of its own, so its variants can still be taken apart)
+
+**`impl EcSecret`**
+
+- **`fn new(scalar: Vec<u8>) -> EcSecret`**
+- **`fn as_bytes(&self) -> &[u8]`**
 
 **`impl KeyPair`**
 
@@ -56291,8 +56309,10 @@ MAX_BCRYPT_ROUNDS: u32 = 10_000
   answers a request with want_reply
 - **`fn send(&mut self, id: u32, data: &[u8])`**
   data on a channel (what its window does not take waits)
-- **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8])`**
-  stderr data on a channel; it goes when nothing waits
+- **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) -> usize`**
+  stderr data on a channel, as much as the window and one packet take now -> the bytes that
+  went.  Unlike send's data, the rest does not wait: nothing goes while send's data waits
+  or the channel is not open (or ends); the embedder sends the rest later or drops it
 - **`fn eof(&mut self, id: u32)`**
   no more data from us on this channel
 - **`fn close(&mut self, id: u32)`**
