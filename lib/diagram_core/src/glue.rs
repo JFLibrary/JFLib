@@ -1180,7 +1180,7 @@ fn route_one(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, force: bool, b
     write_route(tx, eng, c, &targets, &pts, style)?;
     // (JD21v) ConFixedCode 6 / 0 afterwards, as Visio writes it
     match router {
-        Some(r) => crate::route_styles::mark(tx, c, r),
+        Some(r) => crate::route_styles::mark(tx, c, r, targets.map(|t| matches!(t, Target::Shape(_)))),
         None => Ok(()),
     }
 }

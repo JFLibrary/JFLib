@@ -217,7 +217,7 @@ impl RouteStyle {
     }
 
     // the axis of the style's direction: 0 x (left to right, right to left), 1 y
-    fn axis(self) -> usize {
+    pub(crate) fn axis(self) -> usize {
         match self.dir {
             Some(Dir::Right | Dir::Left) => 0,
             _ => 1,
@@ -275,14 +275,14 @@ pub fn dynamics_off(doc: &Document, owner: Owner) -> bool {
 /// (JD21v) the shape of a dynamically glued end: its box and middle on the page, its outline
 /// (where the end docks)
 pub(crate) struct Shape {
-    bx: [f64; 4],
-    mid: [f64; 2],
+    pub(crate) bx: [f64; 4],
+    pub(crate) mid: [f64; 2],
     segs: Vec<[[f64; 2]; 2]>,
 }
 
 impl Shape {
     // where the end docks on side `d` (an axis direction, outward) at coordinate t across it
-    fn side(&self, d: [f64; 2], t: f64) -> [f64; 2] {
+    pub(crate) fn side(&self, d: [f64; 2], t: f64) -> [f64; 2] {
         let mut o = self.mid;
         o[if d[0] != 0.0 { 1 } else { 0 }] = t;
         glue::dock(&self.segs, o, d, Some(self.bx))
@@ -310,16 +310,23 @@ pub(crate) struct Routed {
     pub(crate) router: bool,
 }
 
-fn routed(way: Vec<[f64; 2]>, router: bool) -> Routed {
+pub(crate) fn routed(way: Vec<[f64; 2]>, router: bool) -> Routed {
     Routed { way, router }
 }
 
-/// (JD21v) ConFixedCode after routing, as Visio writes it: 6 where its right-angle router laid the
-/// way, 0 where the style laid its own; 1, 2 (kept ways) and 3 (reroute on crossover) stay
-pub(crate) fn mark(tx: &mut Transaction, c: ShapeRef, router: bool) -> Result<(), EditError> {
+/// (JD21v) ConFixedCode after routing, as Visio writes it: where its right-angle router laid the way 6
+/// between two whole shapes, 5 from a connection point to a whole shape, 4 from a whole shape to a
+/// point; 0 between two points and where the style laid its own; 1, 2 (kept ways) and 3 (reroute on
+/// crossover) stay.  `whole`: whether Begin and End are glued to whole shapes
+pub(crate) fn mark(tx: &mut Transaction, c: ShapeRef, router: bool, whole: [bool; 2]) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(c);
     let now = num(tx.doc(), sheet, "ConFixedCode").map_or(0, |v| v as i64);
-    let want = if router { 6 } else { 0 };
+    let want = match (router, whole) {
+        (true, [true, true]) => 6,
+        (true, [false, true]) => 5,
+        (true, [true, false]) => 4,
+        _ => 0,
+    };
     if matches!(now, 1..=3) || now == want {
         return Ok(());
     }
@@ -375,8 +382,9 @@ fn holds(b: &[f64; 4], p: [f64; 2]) -> bool {
 }
 
 // the obstacles that count between two shapes: not the shapes, not what holds them (a container)
-fn others(a: &Shape, b: &Shape, boxes: &[[f64; 4]], pass: &[u8]) -> (Vec<[f64; 4]>, Vec<u8>) {
-    let keep: Vec<usize> = (0..boxes.len()).filter(|&n| !holds(&boxes[n], a.mid) && !holds(&boxes[n], b.mid)).collect();
+pub(crate) fn others(a: &[f64; 4], b: &[f64; 4], boxes: &[[f64; 4]], pass: &[u8]) -> (Vec<[f64; 4]>, Vec<u8>) {
+    let mid = |b: &[f64; 4]| [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
+    let keep: Vec<usize> = (0..boxes.len()).filter(|&n| !holds(&boxes[n], mid(a)) && !holds(&boxes[n], mid(b))).collect();
     (keep.iter().map(|&n| boxes[n]).collect(), keep.iter().map(|&n| pass.get(n).copied().unwrap_or(0)).collect())
 }
 
@@ -428,7 +436,7 @@ fn pick(parts: &[(f64, f64)], def: f64, other: f64) -> Option<f64> {
 }
 
 // whether a way runs through an obstacle where it may not
-fn blocked(way: &[[f64; 2]], ob: &[[f64; 4]], op: &[u8]) -> bool {
+pub(crate) fn blocked(way: &[[f64; 2]], ob: &[[f64; 4]], op: &[u8]) -> bool {
     way.windows(2).any(|s| ob.iter().enumerate().any(|(n, o)| route::hits_pass(s[0], s[1], o, op.get(n).copied().unwrap_or(0))))
 }
 
@@ -590,11 +598,16 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
     if ca.is_empty() || cb.is_empty() {
         return routed(Vec::new(), true);
     }
-    let [Some(a), Some(b)] = shapes else { return by_ports(style, ca, cb, boxes, pass, opts) };
+    let [Some(a), Some(b)] = shapes else {
+        // an end at a point: out of the side of the shape it lies on, where it has no direction of its own
+        let out = |ports: &[Port]| -> Vec<Port> { ports.iter().map(|p| Port { dir: crate::route_points::out_dir(p.at, p.own, p.dir), ..*p }).collect() };
+        let (ca, cb) = (out(ca), out(cb));
+        return crate::route_points::lay(style, shapes, &ca[0], &cb[0], boxes, pass, opts).unwrap_or_else(|| by_ports(style, &ca, &cb, boxes, pass, opts));
+    };
     if tangled(a, b) {
         return routed(route::best_through(ca, cb, boxes, pass, opts).2, true);
     }
-    let (ob, op) = others(a, b, boxes, pass);
+    let (ob, op) = others(&a.bx, &b.bx, boxes, pass);
     let stub = opts.clearance;
     match style.kind {
         Kind::RightAngle | Kind::Network => right_angle(a, b, &ob, &op, lines, ca, cb, boxes, pass, opts, false),

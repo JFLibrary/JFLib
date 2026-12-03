@@ -1,0 +1,609 @@
+// route_points -- (CN-01, CN-05) the ways of connectors with an end at a connection point, as Visio 16
+// lays them (right angle, network, organization chart, flowchart)
+//
+//   out_dir(at, box, dir)         the direction a way leaves a connection point in: its own, else the
+//                                 side of the shape's box the point lies on (None: inside, outside)
+//   lay(style, shapes, &a, &b, ..) -> Option<Routed>   the way between two ends of which at least one
+//                                 is at a point (None: none without an obstacle: route.rs searches)
+//
+// Visio's rules -- belegt (the measurements of 2026-12-03 in a real Visio 16, its own drawings:
+// Documents\JFLib-point-route-visio-check; the cases are in route_points_tests.rs).
+
+use alloc::vec::Vec;
+
+use crate::route::{self, Opts, Port};
+use crate::route_styles::{blocked, others, routed, Kind, RouteStyle, Routed, Shape};
+
+type P = [f64; 2];
+type B = [f64; 4];
+
+// the directions: +x, -x, +y, -y (d ^ 1 the opposite, d / 2 the axis)
+const RIGHT: usize = 0;
+const LEFT: usize = 1;
+const UP: usize = 2;
+const DOWN: usize = 3;
+
+fn vec_of(d: usize) -> P {
+    [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]][d]
+}
+
+fn sign(d: usize) -> f64 {
+    if d & 1 == 0 { 1.0 } else { -1.0 }
+}
+
+// the direction along axis k with sign s
+fn dir(k: usize, s: f64) -> usize {
+    k * 2 + usize::from(s < 0.0)
+}
+
+fn dir_of(v: P) -> usize {
+    if v[0].abs() >= v[1].abs() { dir(0, v[0]) } else { dir(1, v[1]) }
+}
+
+fn edge(b: &B, d: usize) -> f64 {
+    if d & 1 == 0 { b[d / 2 + 2] } else { b[d / 2] }
+}
+
+fn grow(b: &B, c: f64) -> B {
+    [b[0] - c, b[1] - c, b[2] + c, b[3] + c]
+}
+
+fn mid(b: &B) -> P {
+    [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5]
+}
+
+// a tolerance for coordinates of these two boxes
+fn tol(a: &B, b: &B) -> f64 {
+    1e-7 * (1.0 + a.iter().chain(b).fold(0.0f64, |m, v| m.max(v.abs())))
+}
+
+// whether the two boxes share a stretch along axis k
+fn overlap(a: &B, b: &B, k: usize, t: f64) -> bool {
+    a[k + 2].min(b[k + 2]) - a[k].max(b[k]) > t
+}
+
+// whether an axis-parallel piece runs through the box (touching counts when `touch`)
+fn hits(p: P, q: P, b: &B, touch: bool, t: f64) -> bool {
+    let t = if touch { -t } else { t };
+    p[0].max(q[0]) > b[0] + t && p[0].min(q[0]) < b[2] - t && p[1].max(q[1]) > b[1] + t && p[1].min(q[1]) < b[3] - t
+}
+
+/// a point end: where it is, the directions a way may leave it in, the box of its shape (a free end:
+/// the point itself), how it lies to the box
+#[derive(Clone, Debug)]
+struct Plug {
+    at: P,
+    dirs: Vec<usize>,
+    bx: B,
+    lies: Lies,
+}
+
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+enum Lies {
+    On,
+    Inside,
+    Outside,
+}
+
+// the one side of the box the point lies on; a corner belongs to the side going round clockwise
+// (top right: right, bottom right: bottom, bottom left: bottom, top left: left)
+fn side_of(p: P, b: &B, t: f64) -> Result<usize, Lies> {
+    let gap = [b[2] - p[0], p[0] - b[0], b[3] - p[1], p[1] - b[1]];
+    if gap.iter().any(|g| *g < -t) {
+        return Err(Lies::Outside);
+    }
+    let on = |d: usize| gap[d] <= t;
+    match (on(RIGHT), on(LEFT), on(UP), on(DOWN)) {
+        (_, _, _, true) => Ok(DOWN),
+        (true, _, _, _) => Ok(RIGHT),
+        (_, true, _, _) => Ok(LEFT),
+        (_, _, true, _) => Ok(UP),
+        _ => Err(Lies::Inside),
+    }
+}
+
+/// the direction a way leaves a connection point in: its own (outward), else the side of the box of
+/// its shape it lies on; None inside and outside of the box
+pub(crate) fn out_dir(at: P, bx: Option<B>, own: Option<P>) -> Option<P> {
+    if own.is_some() {
+        return own;
+    }
+    let b = bx?;
+    side_of(at, &b, tol(&b, &b)).ok().map(vec_of)
+}
+
+fn plug(p: &Port) -> Plug {
+    let Some(bx) = p.own else {
+        return Plug { at: p.at, dirs: alloc::vec![UP, DOWN, RIGHT, LEFT], bx: [p.at[0], p.at[1], p.at[0], p.at[1]], lies: Lies::Inside };
+    };
+    if let Some(d) = p.dir {
+        return Plug { at: p.at, dirs: alloc::vec![dir_of(d)], bx, lies: Lies::On };
+    }
+    match side_of(p.at, &bx, tol(&bx, &bx)) {
+        Ok(d) => Plug { at: p.at, dirs: alloc::vec![d], bx, lies: Lies::On },
+        Err(Lies::Outside) => {
+            // the axis of the side it lies beyond (the nearer one past a corner), away first
+            let out = [p.at[0] - bx[2], bx[0] - p.at[0], p.at[1] - bx[3], bx[1] - p.at[1]];
+            let t = tol(&bx, &bx);
+            let d = (0..4).filter(|&d| out[d] > t).min_by(|&a, &b| out[a].total_cmp(&out[b])).unwrap_or(RIGHT);
+            Plug { at: p.at, dirs: alloc::vec![d, d ^ 1], bx, lies: Lies::Outside }
+        }
+        Err(l) => Plug { at: p.at, dirs: alloc::vec![UP, DOWN, RIGHT, LEFT], bx, lies: l },
+    }
+}
+
+// ---------------------------------------------------------------- the lanes
+
+// a line a piece may run on: a lane one stub beside a shape, or the line of one of the two ends
+// (which may pass a shape closer than the stub)
+#[derive(Copy, Clone)]
+struct Line {
+    v: f64,
+    port: bool,
+}
+
+struct Search {
+    raw: [B; 2],
+    grown: [B; 2],
+    lines: [Vec<Line>; 2],
+    goal: P,
+    goal_dir: usize,
+    bend: f64,
+    t: f64,
+    best: f64,
+    found: Vec<(f64, Vec<P>)>,
+}
+
+// the most pieces a way on the lanes has
+const PIECES: usize = 7;
+
+impl Search {
+    // whether a piece of the way stays clear: on a lane of the shapes grown by the stub, on the line of
+    // an end of the shapes themselves; the first piece may run inside the begin's box, the last in the end's
+    fn clear(&self, p: P, q: P, port: bool, first: bool, last: bool) -> bool {
+        let bs = if port { &self.raw } else { &self.grown };
+        !(hits(p, q, &bs[0], port, self.t) && !first) && !(hits(p, q, &bs[1], port, self.t) && !last)
+    }
+
+    fn step(&mut self, d: usize, way: &mut Vec<P>, cost: f64, port: bool) {
+        let p = way[way.len() - 1];
+        let (k, s) = (d / 2, sign(d));
+        let n = way.len();
+        let q = self.goal;
+        if cost + (p[0] - q[0]).abs() + (p[1] - q[1]).abs() > self.best + self.t {
+            return;
+        }
+        if d == self.goal_dir && (p[1 - k] - q[1 - k]).abs() <= self.t && (q[k] - p[k]) * s > self.t && self.clear(p, q, true, n == 1, true) {
+            let c = cost + (q[k] - p[k]).abs();
+            self.best = self.best.min(c);
+            let mut w = way.clone();
+            w.push(q);
+            self.found.push((c, w));
+        }
+        if n >= PIECES {
+            return;
+        }
+        for i in 0..self.lines[k].len() {
+            let l = self.lines[k][i];
+            let mut c = p;
+            c[k] = l.v;
+            if (l.v - p[k]) * s <= self.t || !self.clear(p, c, port, n == 1, false) {
+                continue;
+            }
+            way.push(c);
+            for e in [dir(1 - k, 1.0), dir(1 - k, -1.0)] {
+                self.step(e, way, cost + (l.v - p[k]).abs() + self.bend, l.port);
+            }
+            way.pop();
+        }
+    }
+}
+
+// the cheapest ways (length and a small cost per bend: twice the stub; Visio's measured ways allow
+// 0.05 .. 0.35 in) from a to b on the lanes, equal ones in Visio's order
+fn lanes(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
+    let t = tol(&a.bx, &b.bx);
+    let (ga, gb) = (grow(&a.bx, stub), grow(&b.bx, stub));
+    let lines = [0, 1].map(|k| {
+        let mut l: Vec<Line> = [a.at[k], b.at[k]].iter().map(|&v| Line { v, port: true }).collect();
+        for v in [ga[k], ga[k + 2], gb[k], gb[k + 2]] {
+            if l.iter().all(|x| x.port || (x.v - v).abs() > t) {
+                l.push(Line { v, port: false });
+            }
+        }
+        l
+    });
+    let mut s = Search { raw: [a.bx, b.bx], grown: [ga, gb], lines, goal: b.at, goal_dir: 0, bend: 2.0 * stub, t, best: f64::INFINITY, found: Vec::new() };
+    let mut way = alloc::vec![a.at];
+    for &db in &b.dirs {
+        s.goal_dir = db ^ 1;
+        for &da in &a.dirs {
+            s.step(da, &mut way, 0.0, true);
+        }
+    }
+    let (best, found) = (s.best, s.found);
+    let mut ways: Vec<(usize, Vec<f64>, Vec<P>)> = found
+        .into_iter()
+        .filter(|(c, _)| *c <= best + 10.0 * t)
+        .map(|(_, w)| {
+            let (bad, key) = rank(style, &w, &a.bx, &b.bx, &ga, &gb, t);
+            (bad, key, route::simplify(w))
+        })
+        .collect();
+    ways.sort_by(|x, y| x.0.cmp(&y.0).then_with(|| x.1.partial_cmp(&y.1).unwrap_or(core::cmp::Ordering::Equal)));
+    ways.into_iter().map(|(_, _, w)| w).collect()
+}
+
+// how far a way is from the one Visio takes among equally cheap ones: the pieces on the other
+// shape's lane than Visio's, then the further right and the higher one
+fn rank(style: RouteStyle, w: &[P], a: &B, b: &B, ga: &B, gb: &B, t: f64) -> (usize, Vec<f64>) {
+    let n = w.len() - 1;
+    let way_dir = |p: P, q: P| dir_of([q[0] - p[0], q[1] - p[1]]);
+    let (ds, de) = (way_dir(w[0], w[1]), way_dir(w[n - 1], w[n]));
+    let (ma, mb) = (mid(a), mid(b));
+    let (xo, yo) = (overlap(a, b, 0, t), overlap(a, b, 1, t));
+    let g = Gap {
+        pieces: n,
+        up_first: ds / 2 == 1,
+        up_last: de / 2 == 1,
+        above: xo && !yo,
+        beside: yo && !xo,
+        left: mb[0] < ma[0],
+        into: w[0][0] >= b[0] - t && w[0][0] <= b[2] + t,
+        same: ds == de ^ 1,
+        away: (mb[ds / 2] - ma[ds / 2]) * sign(ds) < 0.0,
+    };
+    let (mut bad, mut key) = (0, Vec::new());
+    for i in 1..n.max(1) - 1 {
+        // an upright piece lies on an x lane (k 0), a level one on a y lane
+        let k = usize::from((w[i][0] - w[i + 1][0]).abs() > t);
+        let v = w[i][k];
+        let on = |g: &B| (v - g[k]).abs() <= 2.0 * t || (v - g[k + 2]).abs() <= 2.0 * t;
+        if !(if g.theirs(style, k) { on(gb) } else { on(ga) }) {
+            bad += 1;
+        }
+        key.push(-v);
+    }
+    (bad, key)
+}
+
+// what decides on whose lane a piece between two shapes runs
+struct Gap {
+    // the pieces of the way; whether the first and the last one are upright
+    pieces: usize,
+    up_first: bool,
+    up_last: bool,
+    // B lies above or below A (they share a stretch of x only), beside it (of y only), to its left
+    above: bool,
+    beside: bool,
+    left: bool,
+    // an upright first piece runs at B
+    into: bool,
+    // both ends at the same sides; the begin's side faces away from B
+    same: bool,
+    away: bool,
+}
+
+impl Gap {
+    // whether an upright (k 0) or level piece runs on B's lane (else on A's), as measured
+    fn theirs(&self, style: RouteStyle, k: usize) -> bool {
+        if self.pieces == 5 && self.same {
+            return self.away;
+        }
+        if !matches!(style.kind, Kind::OrgChart | Kind::Flowchart) {
+            return if k == 0 { self.beside && self.up_last && (!self.up_first || self.left) } else { !(self.up_last && ((self.above && !self.up_first) || self.pieces == 3)) };
+        }
+        // a Z in the style's direction bends by the child (organization chart) or by the parent (flowchart)
+        let org = style.kind == Kind::OrgChart;
+        if self.pieces == 3 {
+            return match (style.axis(), k) {
+                (0, 0) | (1, 1) => org,
+                (0, _) => !self.above,
+                _ => self.beside && self.up_first,
+            };
+        }
+        if k == 0 { self.beside && self.up_first && (!self.up_last || self.left) } else { !(self.up_first && !self.up_last && self.into) }
+    }
+}
+
+// ---------------------------------------------------------------- a point and a whole shape
+
+/// what a way comes into from a side the rules choose: a whole shape (it docks on the outline), or a
+/// point inside of one (the last piece runs on to it)
+#[derive(Copy, Clone)]
+enum Goal<'a> {
+    Whole(&'a Shape),
+    Inner(P, B),
+}
+
+// the way from a point end (at shape A) to a whole shape B; where B is the connector's begin
+// (`begin`) its ways differ, the way still runs from the point
+struct ToWhole<'a> {
+    style: RouteStyle,
+    p: &'a Plug,
+    b: Goal<'a>,
+    bx: B,
+    mid: P,
+    begin: bool,
+    stub: f64,
+    t: f64,
+    // whether A and B share a stretch of x / y, where B's middle lies (+1 right / above)
+    share: [bool; 2],
+    to: [f64; 2],
+}
+
+impl ToWhole<'_> {
+    // the point of B's outline at coordinate v of its side d
+    fn dock(&self, d: usize, v: f64) -> P {
+        match self.b {
+            Goal::Whole(s) => s.side(vec_of(d), v),
+            Goal::Inner(p, _) => p,
+        }
+    }
+
+    // the cheapest way into B's side d at coordinate v
+    fn side(&self, d: usize, v: f64) -> Option<Vec<P>> {
+        let q = Plug { at: self.dock(d, v), dirs: alloc::vec![d], bx: self.bx, lies: Lies::On };
+        let mut w = if self.begin {
+            let mut w = lanes(self.style, &q, self.p, self.stub).into_iter().next()?;
+            w.reverse();
+            w
+        } else {
+            lanes(self.style, self.p, &q, self.stub).into_iter().next()?
+        };
+        w[0] = self.p.at;
+        Some(w)
+    }
+
+    fn middle(&self, d: usize) -> Option<Vec<P>> {
+        self.side(d, self.mid[1 - d / 2])
+    }
+
+    // the stretch of B along axis k beyond A, on the side B lies to: its middle
+    fn beyond(&self, k: usize, s: f64) -> Option<f64> {
+        let (a, b) = (&self.p.bx, &self.bx);
+        if let Goal::Inner(q, _) = self.b {
+            return ((if s > 0.0 { q[k] - a[k + 2] } else { a[k] - q[k] }) > self.t).then_some(q[k]);
+        }
+        let (l, h) = if s > 0.0 { (b[k].max(a[k + 2]), b[k + 2]) } else { (b[k], b[k + 2].min(a[k])) };
+        (h - l > self.t).then_some((l + h) * 0.5)
+    }
+
+    fn within(&self, k: usize) -> bool {
+        if let Goal::Inner(q, _) = self.b {
+            return (self.p.at[k] - q[k]).abs() <= self.t;
+        }
+        let (p, b) = (self.p.at[k], &self.bx);
+        p >= b[k] - self.t && p <= b[k + 2] + self.t
+    }
+
+    // straight out in direction d into B's side facing it
+    fn straight(&self, d: usize) -> Option<Vec<P>> {
+        let k = d / 2;
+        (self.within(1 - k) && (edge(&self.bx, d ^ 1) - self.p.at[k]) * sign(d) > self.t).then(|| alloc::vec![self.p.at, self.dock(d ^ 1, self.p.at[1 - k])])
+    }
+
+    // out in direction d, then into B's side facing the point, in the middle of B's stretch beyond A
+    fn corner(&self, d: usize) -> Option<Vec<P>> {
+        let k = d / 2;
+        let j = 1 - k;
+        let v = self.beyond(k, sign(d))?;
+        if self.within(j) {
+            return None;
+        }
+        let into = dir(j, self.p.at[j] - self.mid[j]);
+        let mut c = self.p.at;
+        c[k] = v;
+        Some(route::simplify(alloc::vec![self.p.at, c, self.dock(into, v)]))
+    }
+
+    fn cheapest(&self, ways: Vec<Option<Vec<P>>>) -> Option<Vec<P>> {
+        let cost = |w: &Vec<P>| route::length(w) + 2.0 * self.stub * route::bends(w) as f64;
+        ways.into_iter().flatten().fold(None, |m: Option<Vec<P>>, w| match m {
+            Some(m) if cost(&m) <= cost(&w) + 10.0 * self.t => Some(m),
+            _ => Some(w),
+        })
+    }
+
+    // (the way, whether the right-angle router lays it)
+    fn lay(&self) -> (Option<Vec<P>>, bool) {
+        let dirs = &self.p.dirs;
+        let (above, beside) = (self.share[0] && !self.share[1], self.share[1] && !self.share[0]);
+        let (level, upright) = (dir(0, self.to[0]), dir(1, self.to[1]));
+        let styled = matches!(self.style.kind, Kind::OrgChart | Kind::Flowchart);
+        let flow = self.style.kind == Kind::Flowchart;
+        let k = self.style.axis();
+        if styled {
+            let d = if k == 0 { level } else { upright };
+            if !self.share[k] && dirs.contains(&d) {
+                return (Some(self.bent(d, k)), false);
+            }
+            // a flowchart also comes into B's side facing A where the point looks along the style's
+            // axis and B lies beside (above) A
+            if flow && self.p.lies == Lies::On && dirs[0] / 2 == k && self.share[k] && !self.share[1 - k] {
+                return (self.middle((if k == 0 { upright } else { level }) ^ 1), false);
+            }
+        }
+        if let Some(w) = dirs.iter().find_map(|&d| self.straight(d)) {
+            return (Some(w), true);
+        }
+        if styled {
+            if k == 1 && beside && dirs.contains(&level) {
+                return (self.middle(level ^ 1), true);
+            }
+            if k == 0 && above && !self.begin && dirs.contains(&upright) {
+                return (self.middle(upright ^ 1), true);
+            }
+        }
+        // a corner: level first where the shapes share a stretch (or B is the begin), else upright first
+        let first = usize::from(!(self.share[0] || self.share[1] || self.begin));
+        for &d in dirs.iter().filter(|&&d| d / 2 == first).chain(dirs.iter().filter(|&&d| d / 2 != first)) {
+            let off = styled && if d / 2 == 0 { !self.share[0] && (k == 1 || !self.begin) } else { k == 0 && self.share[0] };
+            if !off {
+                if let Some(w) = self.corner(d) {
+                    return (Some(w), true);
+                }
+            }
+        }
+        (if self.begin { self.from_begin(above, beside, level, upright, styled) } else { self.into_end(beside, level, upright) }, true)
+    }
+
+    // the style's own way along axis k, out in direction d: into the middle of B's side facing A, bending
+    // one stub before the child (organization chart) or after the parent (flowchart); the parent is the begin
+    fn bent(&self, d: usize, k: usize) -> Vec<P> {
+        let j = 1 - k;
+        let q = self.dock(d ^ 1, self.mid[j]);
+        if (self.p.at[j] - q[j]).abs() <= self.t {
+            return alloc::vec![self.p.at, q];
+        }
+        let by_b = (self.style.kind == Kind::OrgChart) != self.begin;
+        let (from, to) = (edge(&self.p.bx, d), edge(&self.bx, d ^ 1));
+        let v = if by_b { to - sign(d) * self.stub } else { from + sign(d) * self.stub };
+        let v = if (v - from) * sign(d) > self.t && (to - v) * sign(d) > self.t { v } else { (from + to) * 0.5 };
+        let (mut m, mut n) = (self.p.at, q);
+        m[k] = v;
+        n[k] = v;
+        alloc::vec![self.p.at, m, n, q]
+    }
+
+    // round A or B into the whole shape at the end: from the side where B reaches past A above or below,
+    // else over the top or the bottom
+    fn into_end(&self, beside: bool, level: usize, upright: usize) -> Option<Vec<P>> {
+        let out = (self.p.lies == Lies::On).then(|| self.p.dirs[0]);
+        let up = out.is_some_and(|d| d / 2 == 1);
+        let over = match out {
+            Some(LEFT) => DOWN,
+            Some(d) if d / 2 == 1 => d,
+            _ => UP,
+        };
+        if beside && up {
+            return self.middle(over);
+        }
+        let Some(y) = self.beyond(1, self.to[1]) else { return self.middle(over) };
+        if !self.share[0] {
+            return self.side(level ^ 1, y);
+        }
+        match out {
+            Some(d) if !up => self.side(d, y),
+            _ => {
+                let mut c = alloc::vec![self.side(LEFT, y), self.side(RIGHT, y)];
+                c.push(self.beyond(0, self.to[0]).filter(|x| (x - self.mid[0]).abs() > self.t).and_then(|x| self.side(upright ^ 1, x)));
+                self.cheapest(c)
+            }
+        }
+    }
+
+    // out of the whole shape at the begin: its side facing A above or below it, else over the top or
+    // the bottom
+    fn from_begin(&self, above: bool, beside: bool, level: usize, upright: usize, styled: bool) -> Option<Vec<P>> {
+        let out = (self.p.lies == Lies::On).then(|| self.p.dirs[0]);
+        let over = match out {
+            Some(LEFT) => DOWN,
+            Some(d) if d / 2 == 1 => d,
+            _ => UP,
+        };
+        let _ = level;
+        if beside {
+            return self.middle(over);
+        }
+        match out {
+            Some(d) if d / 2 == 0 && styled && above => self.side(d, self.beyond(1, self.to[1]).unwrap_or(self.mid[1])),
+            Some(d) if d / 2 == 1 && d != upright => {
+                let x = self.beyond(0, self.to[0]).filter(|x| (x - self.mid[0]).abs() > self.t);
+                match (self.share[0], x) {
+                    (true, None) => self.cheapest(alloc::vec![self.middle(LEFT), self.middle(RIGHT)]),
+                    (true, Some(x)) => self.side(upright ^ 1, x),
+                    _ => self.middle(upright ^ 1),
+                }
+            }
+            _ => self.middle(upright ^ 1),
+        }
+    }
+}
+
+// a point outside of its shape is taken as on the side it lies beyond (its first piece then comes from the
+// point itself), one past a corner as it is
+fn stand(p: &Plug) -> Plug {
+    let mut q = p.clone();
+    if p.lies == Lies::Outside {
+        let (d, k, t) = (p.dirs[0], p.dirs[0] / 2, tol(&p.bx, &p.bx));
+        if p.at[1 - k] >= p.bx[1 - k] - t && p.at[1 - k] <= p.bx[3 - k] + t {
+            q.dirs = alloc::vec![d];
+            q.at[k] = edge(&p.bx, d);
+            q.lies = Lies::On;
+        }
+    }
+    q
+}
+
+// the way between a point end and a whole shape (or a point inside of one), the point first
+fn to_whole(style: RouteStyle, p: &Plug, b: Goal, begin: bool, stub: f64) -> Option<(Vec<P>, bool)> {
+    let (bx, bm) = match b {
+        Goal::Whole(s) => (s.bx, s.mid),
+        Goal::Inner(q, b) => (b, q),
+    };
+    let (t, m) = (tol(&p.bx, &bx), mid(&p.bx));
+    let to = [0, 1].map(|k| if bm[k] < m[k] - t { -1.0 } else { 1.0 });
+    let share = [0, 1].map(|k| overlap(&p.bx, &bx, k, t));
+    let (way, router) = ToWhole { style, p, b, bx, mid: bm, begin, stub, t, share, to }.lay();
+    Some((way?, router))
+}
+
+// the side a way leaves a point inside its shape by, on its way to side `e` of the box b: diagonally up or
+// down, unless it comes into the top or bottom facing it; beside each other by the side it comes into
+fn leave(a: &B, b: &B, e: usize) -> usize {
+    let t = tol(a, b);
+    let (ma, mb) = (mid(a), mid(b));
+    let (level, upright) = (dir(0, mb[0] - ma[0]), dir(1, mb[1] - ma[1]));
+    match (overlap(a, b, 0, t), overlap(a, b, 1, t)) {
+        (false, false) => if e == upright ^ 1 { level } else { upright },
+        (true, false) => if e / 2 == 0 { e } else { upright },
+        (false, true) if e == level ^ 1 => level,
+        (false, true) if e / 2 == 1 => e,
+        _ => UP,
+    }
+}
+
+/// the way between two ends of which at least one is at a connection point (or free): `shapes` the
+/// whole shapes, `a`, `b` the ports of the ends; None: the style has other rules, or an obstacle is in
+/// the way (the searches of route_styles::by_ports)
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &Port, boxes: &[B], pass: &[u8], opts: &Opts) -> Option<Routed> {
+    if !matches!(style.kind, Kind::RightAngle | Kind::Network | Kind::OrgChart | Kind::Flowchart) {
+        return None;
+    }
+    let stub = opts.clearance;
+    let (pa, pb) = (plug(a), plug(b));
+    let (ob, op) = others(&pa.bx, &pb.bx, boxes, pass);
+    let clear = |w: &Vec<P>| !blocked(w, &ob, &op);
+    let (mut sa, sb) = (stand(&pa), stand(&pb));
+    let (mut w, router) = match shapes {
+        [None, None] if pb.lies == Lies::Inside => to_whole(style, &sa, Goal::Inner(pb.at, pb.bx), false, stub)?,
+        [None, None] => {
+            if pa.lies == Lies::Inside && sb.dirs.len() == 1 {
+                sa.dirs = alloc::vec![leave(&pa.bx, &pb.bx, sb.dirs[0])];
+            }
+            (lanes(style, &sa, &sb, stub).into_iter().find(clear)?, false)
+        }
+        [None, Some(s)] => to_whole(style, &sa, Goal::Whole(s), false, stub)?,
+        [Some(s), None] => {
+            let (mut w, r) = to_whole(style, &sb, Goal::Whole(s), true, stub)?;
+            w.reverse();
+            (w, r)
+        }
+        _ => return None,
+    };
+    let n = w.len() - 1;
+    if sa.at != pa.at && shapes[0].is_none() {
+        w[0] = pa.at;
+    }
+    if sb.at != pb.at && shapes[1].is_none() {
+        w[n] = pb.at;
+    }
+    let w = route::simplify(w);
+    clear(&w).then(|| routed(w, router))
+}
+
+#[cfg(test)]
+#[path = "route_points_tests.rs"]
+mod tests;
