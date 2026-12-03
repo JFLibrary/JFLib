@@ -2657,7 +2657,7 @@ Grundbausteine am falschen Ort oder mehrfach:
 
 Crates, die einer JF-App folgen:
 
-- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22, U23 und U24a) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
+- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22, U23, U24a und U24b) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
   `pdf::read::Document`). PDF 1.0 bis 2.0 mit klassischen Tabellen, Querverweis- und Objektströmen,
   inkrementellen Updates und hybriden Dateien; beschädigte, abgeschnittene und Dateien ohne Tabelle
   werden aus ihren Objekten neu aufgebaut. Verschlüsselung mit dem Standard-Handler (RC4 40 bis
@@ -2850,11 +2850,34 @@ Crates, die einer JF-App folgen:
       verschlüsselt und Ströme nicht, behält ihren Schutz; ein abgeschnittener AES-Strom (auch nur der IV) ist
       beim Entschlüsseln ein Fehler
 
+  Signieren und Prüfen (U24b): [`pdf::sign`](../lib/pdf/src/sign/mod.rs) signiert in einem
+  inkrementellen Update, in ein leeres oder ein neues Signaturfeld (unsichtbar oder sichtbar), als
+  PAdES (`ETSI.CAdES.detached`) oder `adbe.pkcs7.detached`, mit einem Schlüssel des Programms, aus
+  PKCS #12 oder einem `Signer` (Smartcard, HSM, Dienst), auch in zwei Schritten. Ein Zeitstempel
+  (der Aufrufer schickt die Anfrage an den TSA) macht B-T, DSS und Dokument-Zeitstempel B-LT und
+  B-LTA; Zertifizierung (DocMDP) und FieldMDP-Sperren. `sign::verify` prüft Aufbau und Lage der
+  Byte-Bereiche, das CMS, den Zeitstempel, die Kette zu den Ankern des Aufrufers zur Zeit des
+  Zeitstempels, OCSP aus dem DSS und die Änderungen nach der signierten Fassung
+  ([`sign/diff.rs`](../lib/pdf/src/sign/diff.rs)) gegen die Zertifizierung und die Sperren. Dazu in
+  x509: CMS, Zeitstempel (RFC 3161, ein privater TSA), PKCS #12, `Usage::Document` und
+  `Usage::TimeStamp`.
+  - **Geprüft:**
+    - coretest-Gruppe `cms` (110 Prüfungen) mit Testdaten von OpenSSL (DER, BER, CAdES,
+      Zeitstempel; keine privaten Schlüssel im Repository)
+    - pdftest-Gruppe `sign` (88 Prüfungen): alle Schlüsselarten, Zeitstempel, abgelaufene und
+      widerrufene Zertifikate, DocMDP 1 bis 3, FieldMDP, die Angriffe von Mladenov et al. (USF,
+      ISA, SWA) und die Shadow-Angriffe von Mainka et al. (hide, replace, hide-and-replace),
+      B-LTA, 300 veränderte signierte Dateien
+    - `tools/pdf_sign_check.py`, Fall `sign` (101 Prüfungen): pdfsig und `openssl cms -verify`
+      finden unsere Signaturen gültig, jede PKCS-#12-Datei von OpenSSL und cryptography signiert
+      (die alte mit 3DES abgelehnt), `openssl ts -verify` prüft unseren TSA, von OpenSSL und
+      cryptography signierte Dateien prüfen wir als gültig, eine Byte-Änderung als ungültig
+
   Offen: Knockout- und nicht
   isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,
-  PDF/A und Signaturen beim Schreiben, Signaturen prüfen und erzeugen (U24b), JavaScript der
-  Formulare (Format, Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte Formen, die nur
-  das `vert`-Feature einer Ersatzschrift kennt (ー).
+  PDF/A, CRLs beim Prüfen (sie werden gemeldet), SHA-1-Signaturen (`adbe.pkcs7.sha1`), VRI im DSS,
+  JavaScript der Formulare (Format, Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte
+  Formen, die nur das `vert`-Feature einer Ersatzschrift kennt (ー).
 - **P2** · *erledigt* (2026-11-24, U18) · `physics`: Starrkörper mit Kontakten, Gelenken und einem Löser
   ([`physics/src/sim.rs`](../lib/physics/src/sim.rs), [PHYSICS.md](PHYSICS.md) „Starrkörper“). `Simulation` bewegt statische,
   kinematische und dynamische Körper in ihrer `World`, Strahlen, Casts und der Character-Controller sehen sie; Masse aus Form

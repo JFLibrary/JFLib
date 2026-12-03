@@ -194,6 +194,9 @@ impl Update<'_> {
     /// the document written again in full, with the update's changes (see edit::full)
     pub fn save_full(&self, opts: &Full) -> Result<Vec<u8>, Error> {
         let doc = self.doc;
+        if self.sig.is_some() {
+            return Err(Error::Invalid("a signature is prepared: sign() saves it"));
+        }
         let keep = matches!(opts.security, Security::Keep);
         if !keep && doc.is_encrypted() && !doc.opened_as_owner() {
             return Err(Error::Invalid("changing a document's encryption needs its owner password"));
