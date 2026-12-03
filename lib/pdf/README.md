@@ -181,8 +181,8 @@ signature wrapping and forgery), the CMS (digest, ESS, signature), its time stam
 the roots you trust at the time stamp's time, OCSP responses of the DSS, and what changed after
 it, judged by its certification and locks (against the incremental saving and shadow attacks):
 Valid, Invalid with why, or Unknown (no trusted root, SHA-1, a change it could not compare to
-the end, ...). A time stamp later than the time of the check is not trusted. CRLs are reported,
-not checked.
+the end, ...). A time stamp later than the time of the check is not trusted, nor one whose TSA
+was revoked when it stamped. CRLs are reported, not checked.
 
 tools/pdf_form_check.py checks the filled and flattened files of its forms with qpdf (no errors,
 the values set), Poppler (the values it reads, pages drawn alike, forms Poppler filled read back),

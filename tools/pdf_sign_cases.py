@@ -124,8 +124,12 @@ def pdfsig(f, pw=None):
 
 
 def ours(exe, f, anchor=None, pw=None):
-    """our verify: [(field, kind, status)] (its columns escaped: unescape)"""
+    """our verify: [(field, kind, status)] (its columns escaped: unescape); an exit code other
+    than 0 (2: the search for the signature fields stopped early, a partial report) is one row
+    whose status says so, with what it printed: no check that wants a status takes it"""
     r = run(exe, "--verify", f, *(["--anchor", anchor] if anchor else []), *(["--password", pw] if pw else []))
+    if r.returncode != 0:
+        return [("-", "-", f"exit {r.returncode}: {(r.stdout + r.stderr).strip()[-300:]}")]
     rows = []
     for line in r.stdout.split("\n"):
         parts = [unescape(x) for x in line.split("\t")]

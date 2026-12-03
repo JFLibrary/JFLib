@@ -46,6 +46,50 @@ pub fn run(t: &mut T) {
     p12(t);
     hostile(t);
     review(t);
+    review2(t);
+}
+
+/// the review's fourth round: a nonce that is no DER INTEGER refused by the TSA; what all the
+/// key derivations of a PKCS #12 file may ask for together
+fn review2(t: &mut T) {
+    let ca_key = key(Kind::P256, 170);
+    let ca = cert(&ca_key, "Review 2 CA", 170, None, true, &[]);
+    let tsa_key = key(Kind::P256, 171);
+    let tsa = cert(&tsa_key, "review 2 TSA", 171, Some((&ca, &ca_key)), false, &[eku(&[TIME_STAMPING], true)]);
+    let digest = HashAlg::Sha256.digest(b"review 2");
+    let with_nonce = |n: &[u8]| der::seq(&[&der::small_int(1), &der::seq(&[&cms::digest_alg_id(HashAlg::Sha256).unwrap_or_default(), &der::octets(&digest)]), &der::tlv(der::INTEGER, n)]);
+    let cases: [(&str, &[u8], bool); 5] = [("empty", &[], false), ("of a needless zero byte", &[0, 1], false), ("of a needless 0xff", &[0xff, 0x80], false), ("negative", &[0xff, 0x7f], true), ("of a zero before a top bit set", &[0, 0x80], true)];
+    for (name, n, granted) in cases {
+        let resp = TimeStampBuilder::new(NOW, 10).respond(&with_nonce(n), &tsa, &[], &tsa_key, &[]);
+        let r = TimeStampResp::parse(&resp);
+        if granted {
+            let echoed = r.and_then(|r| r.token).and_then(|tk| SignedData::parse(&tk)).and_then(|s| s.econtent).and_then(|e| cms::TstInfo::parse(&e)).and_then(|i| i.nonce);
+            t.eq(&format!("review 2: a nonce {name}: granted, answered as it came"), echoed.as_deref(), Some(n));
+        } else {
+            // PKIFailureInfo badRequest (bit 2)
+            t.check(&format!("review 2: a nonce {name}: rejected, badRequest"), r.is_some_and(|r| r.status == 2) && resp.windows(4).any(|w| w == [0x03, 0x02, 0x05, 0x20]));
+        }
+    }
+    // PKCS #12 without a MAC: encrypted contents (PBES2, PBKDF2-HMAC-SHA-256, AES-128-CBC) of
+    // these iterations
+    let encrypted = |iter: u64| {
+        let prf = der::seq(&[&der::oid(&[1, 2, 840, 113549, 2, 9]), &[der::NULL, 0]]);
+        let kdf = der::seq(&[&der::oid(&[1, 2, 840, 113549, 1, 5, 12]), &der::seq(&[&der::octets(&[7; 8]), &der::small_int(iter), &prf])]);
+        let enc = der::seq(&[&der::oid(&[2, 16, 840, 1, 101, 3, 4, 1, 2]), &der::octets(&[0; 16])]);
+        let alg = der::seq(&[&der::oid(&[1, 2, 840, 113549, 1, 5, 13]), &der::seq(&[&kdf, &enc])]);
+        let eci = der::seq(&[&der::oid(OID_DATA), &alg, &der::tlv(0x80, &[0; 16])]);
+        der::seq(&[&der::oid(&[1, 2, 840, 113549, 1, 7, 6]), &der::tlv(0xa0, &der::seq(&[&der::small_int(0), &eci]))])
+    };
+    let pfx_of = |contents: &[Vec<u8>]| {
+        let refs: Vec<&[u8]> = contents.iter().map(Vec::as_slice).collect();
+        der::seq(&[&der::small_int(3), &der::seq(&[&der::oid(OID_DATA), &der::tlv(0xa0, &der::octets(&der::seq(&refs)))])])
+    };
+    // five of 2 000 000 each: refused before the first key is derived (no "wrong password")
+    let five = pkcs12::parse(&pfx_of(&vec![encrypted(2_000_000); 5]), "pw");
+    t.check(&format!("review 2: PKCS #12 of five contents of 2 000 000 iterations: refused for the work in all ({:?})", five.as_ref().err()), five.is_err_and(|e| e.contains("in all")));
+    // one of a single iteration: decrypted (the wrong password is found), not refused for the work
+    let one = pkcs12::parse(&pfx_of(&[encrypted(1)]), "pw");
+    t.check(&format!("review 2: PKCS #12 of one content of 1 iteration: tried ({:?})", one.as_ref().err()), one.is_err_and(|e| !e.contains("in all")));
 }
 
 /// what the review of the CMS, time stamp and PKCS #12 code asked for

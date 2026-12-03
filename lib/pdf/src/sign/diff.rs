@@ -149,7 +149,12 @@ impl Cmp<'_> {
 
     /// a key of two dictionaries differs, and whether that is proven
     fn key_differs(&mut self, x: &Dict, y: &Dict, k: &str) -> (bool, bool) {
-        let d = !self.same(x.get(k).unwrap_or(&Object::Null), y.get(k).unwrap_or(&Object::Null), 0);
+        self.value_differs(x.get(k), y.get(k))
+    }
+
+    /// two values differ (none: null), and whether that is proven
+    fn value_differs(&mut self, x: Option<&Object>, y: Option<&Object>) -> (bool, bool) {
+        let d = !self.same(x.unwrap_or(&Object::Null), y.unwrap_or(&Object::Null), 0);
         (d, d && !self.exhausted)
     }
 }
@@ -162,11 +167,13 @@ fn dict_of(doc: &Document, o: Option<&Object>) -> Dict {
     }
 }
 
-/// a terminal field or a field node by full name: its dictionary, its inherited /FT, whether it
-/// is a terminal one, its widgets that are no fields (direct or by reference)
+/// a terminal field or a field node by full name: its dictionary, its inherited /FT, its value
+/// (its own /V, else the nearest parent's: what a terminal field holds), its widgets that are
+/// no fields (direct or by reference)
 struct FieldNode {
     dict: Dict,
     ft: Option<Rc<[u8]>>,
+    v: Option<Rc<Object>>,
     widgets: Vec<Dict>,
 }
 
@@ -175,17 +182,18 @@ const NAME_BUDGET: usize = 16 << 20;
 
 /// the fields by full name, and whether all were walked (false: a branch deeper than 32, more
 /// than 200 000 nodes or NAME_BUDGET bytes of names, two fields of one full name: which of
-/// them is the field is not known).  A parent's name and /FT are shared by its kids
+/// them is the field is not known).  A parent's name, /FT and /V are shared by its kids
 fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
     let mut out = BTreeMap::new();
     let form = dict_of(doc, doc.catalog().get("AcroForm"));
     let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return (out, true) };
-    let mut stack: Vec<(Object, Rc<str>, Option<Rc<[u8]>>, u32)> = roots.into_iter().rev().map(|o| (o, Rc::from(""), None, 0)).collect();
+    type Node = (Object, Rc<str>, Option<Rc<[u8]>>, Option<Rc<Object>>, u32);
+    let mut stack: Vec<Node> = roots.into_iter().rev().map(|o| (o, Rc::from(""), None, None, 0)).collect();
     let mut seen: BTreeSet<Ref> = BTreeSet::new();
     let mut work = 0u32;
     let mut names_left = NAME_BUDGET;
     let mut complete = true;
-    while let Some((o, parent, ft, depth)) = stack.pop() {
+    while let Some((o, parent, ft, v, depth)) = stack.pop() {
         work += 1;
         if work > 200_000 {
             return (out, false);
@@ -217,6 +225,7 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
         }
         names_left -= name.len();
         let ft: Option<Rc<[u8]>> = d.name("FT").map(Rc::from).or(ft);
+        let v: Option<Rc<Object>> = d.get("V").map(|x| Rc::new(x.clone())).or(v);
         let kids = match doc.resolve(d.get("Kids").unwrap_or(&Object::Null)) {
             Object::Array(a) => a,
             _ => Vec::new(),
@@ -224,11 +233,11 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
         let (field_kids, widget_kids): (Vec<Object>, Vec<Object>) = kids.into_iter().partition(|k| dict_of(doc, Some(k)).contains("T"));
         let widgets: Vec<Dict> = widget_kids.iter().map(|k| dict_of(doc, Some(k))).collect();
         for k in field_kids.into_iter().rev() {
-            stack.push((k, name.clone(), ft.clone(), depth + 1));
+            stack.push((k, name.clone(), ft.clone(), v.clone(), depth + 1));
         }
         // a second field of a name already taken (a clone appended after the signature): the
         // comparison cannot tell which one is the field
-        if out.insert(String::from(&*name), FieldNode { dict: d, ft, widgets }).is_some() {
+        if out.insert(String::from(&*name), FieldNode { dict: d, ft, v, widgets }).is_some() {
             complete = false;
         }
     }
@@ -237,7 +246,12 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
 
 /// whether a field's value is a document time stamp
 fn is_doc_timestamp(doc: &Document, d: &Dict) -> bool {
-    dict_of(doc, d.get("V")).is("Type", "DocTimeStamp")
+    is_doc_timestamp_value(doc, d.get("V"))
+}
+
+/// whether a value is a document time stamp
+fn is_doc_timestamp_value(doc: &Document, v: Option<&Object>) -> bool {
+    dict_of(doc, v).is("Type", "DocTimeStamp")
 }
 
 /// what changed after a signature
@@ -261,11 +275,17 @@ impl Found {
     fn add(&mut self, change: Change, proven: bool) {
         self.0.push((change, proven));
     }
-}
 
-/// the keys of a differing list joined, and whether one of them is proven
-fn joined(keys: &[(String, bool)]) -> (String, bool) {
-    (keys.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>().join(" /"), keys.iter().any(|(_, p)| *p))
+    /// the keys of a differing list (joined) as changes: the proven ones in one, the others in
+    /// another (what a proven change names is proven, every key of it)
+    fn keys(&mut self, keys: &[(String, bool)], change: impl Fn(&str) -> Change) {
+        for proven in [true, false] {
+            let names: Vec<&str> = keys.iter().filter(|(_, p)| *p == proven).map(|(k, _)| k.as_str()).collect();
+            if !names.is_empty() {
+                self.add(change(&names.join(" /")), proven);
+            }
+        }
+    }
 }
 
 /// the changes after `old` in `new`; `locked` says which fields a FieldMDP lock covers
@@ -336,10 +356,7 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                     let od = dict_of(old, Some(oo));
                     if widget {
                         let other = c.differing(&od, &d, &["AS", "AP", "V", "I", "Lock", "P", "Parent"]);
-                        if !other.is_empty() {
-                            let (keys, proven) = joined(&other);
-                            out.add(Change::Other(format!("a widget on page {}: /{keys}", i + 1)), proven);
-                        }
+                        out.keys(&other, |keys| Change::Other(format!("a widget on page {}: /{keys}", i + 1)));
                     } else if !c.same(oo, o, 0) {
                         out.push(&c, Change::Annotation(format!("an annotation changed on page {}", i + 1)));
                     }
@@ -373,7 +390,7 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
     for (name, nf) in &new_fields {
         let sig = nf.ft.as_deref() == Some(b"Sig");
         let Some(of) = old_fields.get(name) else {
-            if is_doc_timestamp(new, &nf.dict) {
+            if is_doc_timestamp_value(new, nf.v.as_deref()) {
                 out.push(&c, Change::Dss);
             } else if sig {
                 out.push(&c, Change::Signature(format!("the signature field {name} added")));
@@ -386,13 +403,12 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         };
         // a list box's /I (the indices selected) goes with its /V: set_field writes both
         let other = c.differing(&of.dict, &nf.dict, &["V", "I", "AS", "AP", "Kids", "Lock", "P", "Parent"]);
-        if !other.is_empty() {
-            let (keys, proven) = joined(&other);
-            out.add(Change::Other(format!("the field {name}: /{keys}")), proven);
-        }
-        // each comparison with its own proof: a later one that runs out does not undo it
-        let mut value = (false, false);
-        for k in ["V", "I", "AS"] {
+        out.keys(&other, |keys| Change::Other(format!("the field {name}: /{keys}")));
+        // each comparison with its own proof: a later one that runs out does not undo it.  The
+        // value as the field holds it: a parent's /V set later changes its kids' (a lock on a kid
+        // covers that)
+        let mut value = c.value_differs(of.v.as_deref(), nf.v.as_deref());
+        for k in ["I", "AS"] {
             let (d, p) = c.key_differs(&of.dict, &nf.dict, k);
             value = (value.0 || d, value.1 || p);
         }
@@ -402,10 +418,10 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         if sig {
             // a FieldMDP lock covers signature fields too, a document time stamp's as well: one
             // it names stays as it was
-            let was = old.resolve(of.dict.get("V").unwrap_or(&Object::Null));
+            let was = old.resolve(of.v.as_deref().unwrap_or(&Object::Null));
             let change = match (was.is_null(), filled) {
                 (true, true) if locked(name) => Some((Change::Other(format!("the locked signature field {name} signed")), filled_proven)),
-                (true, true) if is_doc_timestamp(new, &nf.dict) => Some((Change::Dss, filled_proven)),
+                (true, true) if is_doc_timestamp_value(new, nf.v.as_deref()) => Some((Change::Dss, filled_proven)),
                 (true, true) => Some((Change::Signature(format!("the signature field {name} signed")), filled_proven)),
                 (false, true) => Some((Change::Other(format!("the signature of {name} replaced")), filled_proven)),
                 _ if ap.0 && locked(name) => Some((Change::Other(format!("the appearance of the locked signature field {name}")), ap.1)),
@@ -427,8 +443,7 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
             for (ow, nw) in of.widgets.iter().zip(&nf.widgets) {
                 let other = c.differing(ow, nw, &["AS", "AP", "P", "Parent"]);
                 if !other.is_empty() {
-                    let (keys, proven) = joined(&other);
-                    out.add(Change::Other(format!("a widget of {name}: /{keys}")), proven);
+                    out.keys(&other, |keys| Change::Other(format!("a widget of {name}: /{keys}")));
                 } else if !c.dicts(ow, nw, &["P", "Parent"], 0) {
                     out.push(&c, if locked(name) { Change::Other(format!("the locked field {name}")) } else { Change::FormFill(name.clone()) });
                 }

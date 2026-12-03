@@ -763,6 +763,17 @@ pub fn revocation_info_archival(v: &[u8]) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
 
 // ---------------------------------------------------------------------- time stamps
 
+/// whether an INTEGER's content is DER: not empty, no first byte that the next makes needless
+/// (0x00 before a byte below 0x80, 0xff before one from 0x80)
+fn int_minimal(c: &[u8]) -> bool {
+    match c {
+        [] => false,
+        [0, b, ..] => b & 0x80 != 0,
+        [0xff, b, ..] => b & 0x80 == 0,
+        _ => true,
+    }
+}
+
 /// a TimeStampReq (RFC 3161 2.4.1) for data of this digest; `nonce` (big-endian bytes) and
 /// `cert_req` (the TSA puts its certificate into the token); None for a digest it cannot name
 pub fn timestamp_request(hash: HashAlg, digest: &[u8], nonce: Option<&[u8]>, cert_req: bool) -> Option<Vec<u8>> {
@@ -1022,6 +1033,11 @@ impl TimeStampBuilder {
         }
         if q.extensions {
             return reject("an extension not taken", UNACCEPTED_EXTENSION);
+        }
+        // a nonce that is no DER INTEGER (no content, a needless first byte) would make a token
+        // a reader cannot read
+        if q.nonce.as_deref().is_some_and(|n| !int_minimal(n)) {
+            return reject("bad request", BAD_REQUEST);
         }
         // the nonce as it came: the same INTEGER, its sign too (RFC 3161 2.4.2)
         let nonce = q.nonce.map(|n| der::tlv(der::INTEGER, &n));

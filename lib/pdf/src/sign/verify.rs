@@ -20,7 +20,9 @@
 //                naming that certificate (CAdES requires one): Invalid when wrong
 //   time stamp   signatureTimeStampToken over the signature's value: its imprint, the TSA's
 //                signature and ESS, its chain to the anchors (Usage::TimeStamp); a time after
-//                the check's time (and CLOCK_SKEW) is not trusted
+//                the check's time (and CLOCK_SKEW) is not trusted, nor one of a TSA whose
+//                certificate or a CA on its path was revoked by then (with
+//                Trust::require_revocation: without a Good answer about each)
 //   chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
 //                else at Trust::now; no path to an anchor: Unknown
 //   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
@@ -505,6 +507,24 @@ fn path_revocation(path: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64) -> (Opti
     (None, all_good)
 }
 
+/// whether a signature time stamp's TSA may give its time, as far as revocation goes: its
+/// certificate and the CAs on its path not revoked by `at` (its time), and with
+/// `require` (Trust::require_revocation) a Good answer about each of them
+fn tsa_revocation(path: &[Cert], tsa: &Cert, known: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64, require: bool) -> Result<(), String> {
+    let r = issuer_of(path, tsa, known).map_or(Revocation::Unknown, |i| revocation_of(tsa, &i, ocsps, now, at));
+    if matches!(r, Revocation::Revoked(t) if t <= at) {
+        return Err(String::from("the TSA's certificate was revoked when it stamped"));
+    }
+    let (ca_revoked, cas_good) = path_revocation(path, ocsps, now, at);
+    if let Some(why) = ca_revoked {
+        return Err(why);
+    }
+    if require && !(matches!(r, Revocation::Good(_)) && cas_good) {
+        return Err(String::from("no revocation information about its TSA's certificate or a CA on its path"));
+    }
+    Ok(())
+}
+
 /// the issuer of `cert` on its path (verify_path), else one among `certs` that signed it
 fn issuer_of(path: &[Cert], cert: &Cert, certs: &[Cert]) -> Option<Cert> {
     match path.get(1) {
@@ -661,13 +681,30 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
         Ok(_) => {}
         Err(e) => return Status::Invalid(String::from(e)),
     }
-    // the time stamp over the signature's value: a time after the check's is not trusted
+    // the OCSP responses: of the DSS, of the signature (adbe-revocationInfoArchival), the caller's
+    let mut ocsps: Vec<Vec<u8>> = evidence.ocsps.clone();
+    let mut crls = evidence.crls;
+    if let Some(v) = si.attr(cms::OID_REVOCATION_INFO_ARCHIVAL) {
+        let (c, o) = cms::revocation_info_archival(v);
+        crls |= !c.is_empty();
+        ocsps.extend(o);
+    }
+    ocsps.extend(trust.ocsp.iter().cloned());
+    // the time stamp over the signature's value: a time after the check's is not trusted, nor
+    // one of a TSA revoked by then (its certificate or a CA on its path)
     let mut at = now;
     if let Some(token) = si.timestamp_token() {
-        let imprint_hash = SignedData::parse(token).and_then(|t| t.econtent).and_then(|e| cms::TstInfo::parse(&e)).map_or(HashAlg::Sha256, |i| i.hash);
+        let tsd = SignedData::parse(token);
+        let imprint_hash = tsd.as_ref().and_then(|t| t.econtent.as_deref()).and_then(cms::TstInfo::parse).map_or(HashAlg::Sha256, |i| i.hash);
         match cms::verify_timestamp(token, imprint_hash, &imprint_hash.digest(&si.signature), &certs, trust.anchors) {
             Ok(v) => {
-                let trusted = if v.info.gen_time > now.saturating_add(CLOCK_SKEW) { Err(String::from("its time lies after the time of the check")) } else { v.trust };
+                let mut trusted = if v.info.gen_time > now.saturating_add(CLOCK_SKEW) { Err(String::from("its time lies after the time of the check")) } else { v.trust };
+                if trusted.is_ok() {
+                    let mut known = tsd.map(|t| t.certificates()).unwrap_or_default();
+                    known.extend(certs.iter().cloned());
+                    known.extend(trust.anchors.iter().cloned());
+                    trusted = tsa_revocation(&v.path, &v.signer, &known, &ocsps, now, v.info.gen_time, trust.require_revocation);
+                }
                 if trusted.is_ok() {
                     at = v.info.gen_time;
                 }
@@ -682,14 +719,6 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
     let path = verify_path(&chain, trust.anchors, at, None, Usage::Document);
     check.chain = path.as_ref().map(|_| ()).map_err(String::clone);
     // revocation: OCSP responses about the signer, from its issuer on the path
-    let mut ocsps: Vec<Vec<u8>> = evidence.ocsps.clone();
-    let mut crls = evidence.crls;
-    if let Some(v) = si.attr(cms::OID_REVOCATION_INFO_ARCHIVAL) {
-        let (c, o) = cms::revocation_info_archival(v);
-        crls |= !c.is_empty();
-        ocsps.extend(o);
-    }
-    ocsps.extend(trust.ocsp.iter().cloned());
     let mut known = chain.clone();
     known.extend(trust.anchors.iter().cloned());
     if let Some(issuer) = issuer_of(path.as_deref().unwrap_or(&[]), &cert, &known) {

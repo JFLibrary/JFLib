@@ -45250,10 +45250,11 @@ with PBKDF2 (HMAC-SHA-1, -224, -256, -384, -512) and AES-128, -192 or -256 in CB
 its certificate are paired by localKeyId, else by the public key.  The old schemes of PKCS #12
 itself (3DES, RC2: `openssl pkcs12 -legacy`, older Windows exports) are refused with an error
 that says so; `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`
-converts such a file.  At most 2 000 000 iterations are taken (a file asking for more would
-keep a program busy), 16 MiB, 256 bags, 4 private keys (the first with a certificate is
-taken; a kind not supported is passed over).  A file without a MAC is read, and says so
-(`authenticated` false): nothing protects its certificates then.
+converts such a file.  At most 2 000 000 iterations are taken, 8 000 000 for all the key
+derivations of a file together (a file asking for more would keep a program busy; what its
+encrypted contents ask is counted before the first), 16 MiB, 256 bags, 4 private keys (the
+first with a certificate is taken; a kind not supported is passed over).  A file without a
+MAC is read, and says so (`authenticated` false): nothing protects its certificates then.
 
 Written: the key in a shrouded key bag (PBES2: PBKDF2-HMAC-SHA-256, AES-256-CBC), the
 certificates in plain bags, localKeyId the SHA-1 of the certificate, the MAC HMAC-SHA-256;
@@ -71652,7 +71653,9 @@ signature, in this order (the first failure decides):
                naming that certificate (CAdES requires one): Invalid when wrong
   time stamp   signatureTimeStampToken over the signature's value: its imprint, the TSA's
                signature and ESS, its chain to the anchors (Usage::TimeStamp); a time after
-               the check's time (and CLOCK_SKEW) is not trusted
+               the check's time (and CLOCK_SKEW) is not trusted, nor one of a TSA whose
+               certificate or a CA on its path was revoked by then (with
+               Trust::require_revocation: without a Good answer about each)
   chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
                else at Trust::now; no path to an anchor: Unknown
   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of

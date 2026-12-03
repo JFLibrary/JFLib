@@ -11,10 +11,11 @@
 // its certificate are paired by localKeyId, else by the public key.  The old schemes of PKCS #12
 // itself (3DES, RC2: `openssl pkcs12 -legacy`, older Windows exports) are refused with an error
 // that says so; `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`
-// converts such a file.  At most 2 000 000 iterations are taken (a file asking for more would
-// keep a program busy), 16 MiB, 256 bags, 4 private keys (the first with a certificate is
-// taken; a kind not supported is passed over).  A file without a MAC is read, and says so
-// (`authenticated` false): nothing protects its certificates then.
+// converts such a file.  At most 2 000 000 iterations are taken, 8 000 000 for all the key
+// derivations of a file together (a file asking for more would keep a program busy; what its
+// encrypted contents ask is counted before the first), 16 MiB, 256 bags, 4 private keys (the
+// first with a certificate is taken; a kind not supported is passed over).  A file without a
+// MAC is read, and says so (`authenticated` false): nothing protects its certificates then.
 //
 // Written: the key in a shrouded key bag (PBES2: PBKDF2-HMAC-SHA-256, AES-256-CBC), the
 // certificates in plain bags, localKeyId the SHA-1 of the certificate, the MAC HMAC-SHA-256;
@@ -247,8 +248,40 @@ fn cbc_encrypt(key: &[u8], iv: &[u8; 16], data: &[u8]) -> Option<Vec<u8>> {
 
 const LEGACY: &str = "the old encryption of PKCS #12 (3DES or RC2, openssl pkcs12 -legacy): convert the file with `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`";
 
-/// decrypt with an AlgorithmIdentifier's content (PBES2) and the password
-fn decrypt(alg: &[u8], data: &[u8], password: &str) -> Result<Vec<u8>, String> {
+/// what one file's key derivations may ask for together (iterations of PBKDF2 and of the MAC's
+/// key): many encrypted contents of MAX_ITERATIONS each would keep a program busy
+const MAX_WORK: u64 = 4 * MAX_ITERATIONS;
+
+/// `iterations` taken from what is `left` of MAX_WORK
+fn spend(left: &mut u64, iterations: u32) -> Result<(), String> {
+    if iterations as u64 > *left {
+        return Err(alloc::format!("more than {MAX_WORK} iterations of key derivation in all"));
+    }
+    *left -= iterations as u64;
+    Ok(())
+}
+
+/// PBES2's parameters: PBKDF2's salt, iterations and PRF, AES-CBC's key length and IV
+struct Pbes2<'a> {
+    salt: &'a [u8],
+    iter: u32,
+    prf: H,
+    key_len: usize,
+    iv: &'a [u8],
+}
+
+impl Pbes2<'_> {
+    /// decrypt with the password, its PBKDF2 taken from what is `left` of MAX_WORK
+    fn decrypt(&self, data: &[u8], password: &str, left: &mut u64) -> Result<Vec<u8>, String> {
+        spend(left, self.iter)?;
+        let mut key = vec![0u8; self.key_len];
+        pbkdf2(self.prf, password.as_bytes(), self.salt, self.iter, &mut key);
+        cbc_decrypt(&key, self.iv, data).ok_or_else(|| String::from("the password is wrong (or the file damaged)"))
+    }
+}
+
+/// the PBES2 parameters of an AlgorithmIdentifier's content
+fn pbes2(alg: &[u8]) -> Result<Pbes2<'_>, String> {
     let mut a = Der::new(alg);
     let o = a.read(der::OID).ok_or("a damaged encryption algorithm")?;
     if o.starts_with(&der::oid_bytes(OID_PKCS12_PBE)) {
@@ -286,13 +319,12 @@ fn decrypt(alg: &[u8], data: &[u8], password: &str) -> Result<Vec<u8>, String> {
         return Err(damaged());
     }
     let iv = enc.read(der::OCTET_STRING).ok_or_else(damaged)?;
-    let mut key = vec![0u8; len];
-    pbkdf2(prf, password.as_bytes(), salt, iter, &mut key);
-    cbc_decrypt(&key, iv, data).ok_or_else(|| String::from("the password is wrong (or the file damaged)"))
+    Ok(Pbes2 { salt, iter, prf, key_len: len, iv })
 }
 
-/// the MAC of the authenticated safe checked
-fn check_mac(mac: &[u8], auth_safe: &[u8], password: &str) -> Result<(), String> {
+/// the MAC of the authenticated safe checked (its key's derivation taken from what is `left`
+/// of MAX_WORK)
+fn check_mac(mac: &[u8], auth_safe: &[u8], password: &str, left: &mut u64) -> Result<(), String> {
     let damaged = || String::from("a damaged MAC");
     let mut m = Der::new(mac);
     let mut digest_info = m.seq().ok_or_else(damaged)?;
@@ -326,6 +358,7 @@ fn check_mac(mac: &[u8], auth_safe: &[u8], password: &str) -> Result<(), String>
             None => H::Sha1,
         };
         let scheme = hmac_of(Der::new(p.read(der::SEQUENCE).ok_or_else(damaged)?).read(der::OID).ok_or_else(damaged)?).ok_or("a MAC not supported")?;
+        spend(left, it)?;
         let mut key = vec![0u8; key_len];
         pbkdf2(prf, password.as_bytes(), salt, it, &mut key);
         return if got_ok(&hmac(scheme, &key, auth_safe)) { Ok(()) } else { Err(String::from("the password is wrong (the MAC does not match)")) };
@@ -338,6 +371,7 @@ fn check_mac(mac: &[u8], auth_safe: &[u8], password: &str) -> Result<(), String>
         tries.push(Vec::new());
     }
     for pw in tries {
+        spend(left, iter)?;
         let key = kdf(h, 3, &pw, salt, iter, out_len(h));
         if got_ok(&hmac(h, &key, auth_safe)) {
             return Ok(());
@@ -416,12 +450,13 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
     // MacData's content: DigestInfo, salt, iterations; anything else there is damage, not a
     // file without a MAC
     let authenticated = !pfx.is_empty();
+    let mut left = MAX_WORK;
     if authenticated {
         let mac = pfx.read(der::SEQUENCE).ok_or_else(damaged)?;
         if !pfx.is_empty() || !top.is_empty() {
             return Err(damaged());
         }
-        check_mac(mac, auth_safe, password)?;
+        check_mac(mac, auth_safe, password, &mut left)?;
     }
     // BER inside the OCTET STRINGs too (RFC 7292 allows it): made DER once the MAC is checked
     let der_of = |b: &[u8]| -> Result<Vec<u8>, String> {
@@ -431,15 +466,17 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
         }
     };
     let auth_safe = der_of(auth_safe)?;
-    // the contents: plain, or encrypted with the password
-    let mut plain: Vec<Vec<u8>> = Vec::new();
+    // the contents: plain, or encrypted with the password.  What the encrypted ones ask of
+    // PBKDF2 is counted against MAX_WORK before any key is derived
+    let mut contents: Vec<(Option<Pbes2<'_>>, Vec<u8>)> = Vec::new();
+    let mut asked = 0u64;
     let mut list = Der::new(&auth_safe).seq().ok_or_else(damaged)?;
     while !list.is_empty() {
         let mut ci = list.seq().ok_or_else(damaged)?;
         let t = ci.read(der::OID).ok_or_else(damaged)?;
         let inner = ci.read(0xa0).ok_or_else(damaged)?;
         if crate::oid_is(t, OID_DATA) {
-            plain.push(der_of(Der::new(inner).read(der::OCTET_STRING).ok_or_else(damaged)?)?);
+            contents.push((None, der_of(Der::new(inner).read(der::OCTET_STRING).ok_or_else(damaged)?)?));
         } else if crate::oid_is(t, OID_ENCRYPTED_DATA) {
             let mut ed = Der::new(inner).seq().ok_or_else(damaged)?;
             ed.u64().ok_or_else(damaged)?;
@@ -459,13 +496,25 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
                 }
                 _ => return Err(damaged()),
             };
-            plain.push(der_of(&decrypt(alg, &data, password)?)?);
+            let p = pbes2(alg)?;
+            asked += p.iter as u64;
+            if asked > left {
+                return Err(alloc::format!("more than {MAX_WORK} iterations of key derivation in all"));
+            }
+            contents.push((Some(p), data));
         } else {
             return Err(String::from("a PKCS #12 content other than data and encrypted data"));
         }
-        if plain.len() > MAX_BAGS {
+        if contents.len() > MAX_BAGS {
             return Err(damaged());
         }
+    }
+    let mut plain: Vec<Vec<u8>> = Vec::new();
+    for (p, data) in contents {
+        plain.push(match p {
+            Some(p) => der_of(&p.decrypt(&data, password, &mut left)?)?,
+            None => data,
+        });
     }
     let mut all = Vec::new();
     let mut count = 0;
@@ -488,7 +537,7 @@ pub fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String> {
                 let mut epki = Der::new(bag.value).seq().ok_or_else(damaged)?;
                 let alg = epki.read(der::SEQUENCE).ok_or_else(damaged)?;
                 let data = epki.read(der::OCTET_STRING).ok_or_else(damaged)?;
-                decrypt(alg, data, password)?
+                pbes2(alg)?.decrypt(data, password, &mut left)?
             } else {
                 Der::new(bag.value).read_raw(der::SEQUENCE).ok_or_else(damaged)?.to_vec()
             };

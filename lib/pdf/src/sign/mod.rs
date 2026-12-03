@@ -369,8 +369,10 @@ fn token_for(tsa: Tsa, hash: HashAlg, digest: &[u8]) -> Result<Vec<u8>, Error> {
     let r = TimeStampResp::parse(&resp).ok_or(Error::Invalid("the time-stamping authority's answer is no TimeStampResp"))?;
     let token = r.token.filter(|_| r.status <= 1).ok_or(Error::Invalid("the time-stamping authority refused"))?;
     let v = cms::verify_timestamp(&token, hash, digest, &[], &[]).map_err(|_| Error::Invalid("a time stamp that is not of this signature"))?;
-    let ours: Vec<u8> = nonce.iter().skip_while(|&&b| b == 0).copied().collect();
-    if v.info.nonce.as_ref().map(|n| n.iter().skip_while(|&&b| b == 0).copied().collect::<Vec<u8>>()) != Some(ours) {
+    // the INTEGER's content as the request has it (a zero byte before a top bit set: a positive
+    // number), not its bytes without zeros: a negative nonce of the same bytes is another one
+    let asked = x509::der::int_u(&nonce);
+    if v.info.nonce.as_deref() != asked.get(2..) {
         return Err(Error::Invalid("a time stamp that does not answer the nonce"));
     }
     Ok(token)

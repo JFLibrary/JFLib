@@ -992,6 +992,129 @@ fn review3(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
     });
     let r = later.and_then(|x| first(&x)).ok().flatten();
     t.check(&format!("review 3: a /Lock behind 100 001 entries, its field changed: unknown ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Unknown(w) if w.contains("/Lock"))));
+    review4(t, p, form, s);
+}
+
+/// the review's fourth round: a reason names proven keys only, a parent's /V set later and a
+/// lock on its kid, the nonce as an INTEGER, a TSA revoked when it stamped
+fn review4(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    // a field of /TU and /ZZ (unchanged, nested past what is compared): /TU changed later is
+    // proven, /ZZ is not and stays out of the reason
+    let mut nested = Object::Int(1);
+    for _ in 0..45 {
+        nested = Object::Array(vec![nested]);
+    }
+    let tu = |v: &[u8]| {
+        let mut d = Dict::new();
+        d.insert("FT", Object::name("Tx"));
+        d.insert("T", Object::String(b"tf".to_vec()));
+        d.insert("TU", Object::String(v.to_vec()));
+        d.insert("ZZ", nested.clone());
+        d
+    };
+    let changed = update(form, |u| {
+        let f = u.add(Object::Dict(tu(b"vorher")))?;
+        add_field_first(u, f)
+    })
+    .and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(())))
+    .and_then(|x| {
+        update(&x, |u| {
+            let f = field_named(u, "tf").ok_or(damaged("no field tf"))?;
+            u.set(f, Object::Dict(tu(b"nachher")))
+        })
+    });
+    let r = changed.and_then(|x| first(&x)).ok().flatten();
+    t.check(&format!("review 4: /TU proven, /ZZ not: the reason names /TU alone ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Invalid(w) if w.contains("/TU") && !w.contains("ZZ"))));
+
+    // a parent field "grp" without /V over a text field "kid" without one; a lock on grp.kid,
+    // then grp's /V set: the value grp.kid holds changed
+    let parent = update(form, |u| {
+        let mut kid = Dict::new();
+        kid.insert("FT", Object::name("Tx"));
+        kid.insert("T", Object::String(b"kid".to_vec()));
+        let k = u.add(Object::Dict(kid))?;
+        let mut grp = Dict::new();
+        grp.insert("T", Object::String(b"grp".to_vec()));
+        grp.insert("Kids", Object::Array(vec![Object::Ref(k)]));
+        let g = u.add(Object::Dict(grp))?;
+        add_field_first(u, g)
+    });
+    if let Some(base) = t.ok("review 4: a parent field over a text field", parent) {
+        for (lock, want) in [("grp.kid", "invalid"), ("person.name", "valid")] {
+            let names = [lock];
+            let o = SignOptions { lock: Some(Lock::Include(&names)), ..opts("sig") };
+            let set = sign_bytes(&base, s, &o, |_| Ok(())).and_then(|x| {
+                update(&x, |u| {
+                    let g = field_named(u, "grp").ok_or(damaged("no field grp"))?;
+                    let mut d = dict_of(u, g);
+                    d.insert("V", Object::String(b"geerbt".to_vec()));
+                    u.set(g, Object::Dict(d))
+                })
+            });
+            let r = set.and_then(|x| first(&x)).ok().flatten();
+            t.eq(&format!("review 4: the parent's /V set, a lock on {lock}"), r.as_ref().map(verdict), Some(want));
+        }
+    }
+
+    // a TSA that answers the nonce's bytes as a negative INTEGER (the zero before a top bit set
+    // taken off) is refused; tried until a nonce has its top bit set
+    let flipped = core::cell::Cell::new(false);
+    let tsa = |req: &[u8]| -> Result<Vec<u8>, String> {
+        let mut top = der::Der::new(req);
+        let mut q = top.seq().ok_or("no request")?;
+        q.u64().ok_or("no version")?;
+        let imprint = q.read_raw(der::SEQUENCE).ok_or("no imprint")?;
+        let nonce = q.read(der::INTEGER).ok_or("no nonce")?;
+        // (0xff after the zero: without it, no DER INTEGER, which the TSA refuses)
+        let req = if nonce.first() == Some(&0) && nonce.get(1) != Some(&0xff) {
+            flipped.set(true);
+            der::seq(&[&der::small_int(1), imprint, &der::tlv(der::INTEGER, &nonce[1..]), &der::boolean(true)])
+        } else {
+            req.to_vec()
+        };
+        Ok(TimeStampBuilder::new(NOW + 10, 11).respond(&req, &p.tsa, &[p.ca.clone()], &p.tsa_key, &[]))
+    };
+    let o = SignOptions { timestamp: Some(&tsa), ..opts("sig") };
+    let mut refused = false;
+    for _ in 0..32 {
+        let r = sign_bytes(form, s, &o, |_| Ok(()));
+        if flipped.get() {
+            refused = r.is_err_and(|e| e.contains("nonce"));
+            break;
+        }
+    }
+    t.check("review 4: a nonce answered as a negative INTEGER of its bytes: refused", flipped.get() && refused);
+
+    // a signer expired since, a time stamp of a TSA revoked before it stamped: its time is no
+    // proof, the signature is judged now; revoked after it stamped, the time holds
+    let k = ec(40);
+    let short = cert(&k, "short-lived 4", 40, Some((&p.ca, &p.ca_key)), false, &[eku(DOC_SIGNING, false)], NOW - 3600, NOW + 3600);
+    let tsa = p.tsa_at(NOW + 30);
+    let o = SignOptions { timestamp: Some(&tsa), ..opts("sig") };
+    let signed = KeySigner::new(k, short, vec![p.ca.clone()]).map_err(|e| format!("{e}")).and_then(|sk| sign_bytes(form, &sk, &o, |_| Ok(())));
+    if let Some(b) = t.ok("review 4: a short-lived signer with a time stamp", signed) {
+        let anchors = p.trust();
+        let tsa_revoked = |at: i64| ResponseBuilder { status: OcspStatus::Revoked { time: at, reason: None }, ..ResponseBuilder::good(NOW + 20) }.sign(&p.tsa, &p.ca, None, &p.ca_key).unwrap_or_default();
+        for (name, ocsps, want, ts_ok) in [("revoked before it stamped", vec![tsa_revoked(NOW - 100)], "unknown", false), ("revoked after it stamped", vec![tsa_revoked(NOW + 1000)], "valid", true), ("no answer", Vec::new(), "valid", true)] {
+            let r = open(&b).map(|d| sign::verify(&d, &Trust { anchors: &anchors, ocsp: &ocsps, now: Some(NOW + 30 * 86_400), ..Trust::default() }).signatures.into_iter().next()).ok().flatten();
+            t.eq(&format!("review 4: an expired signer, its TSA {name}"), r.as_ref().map(verdict), Some(want));
+            t.eq(&format!("review 4: an expired signer, its TSA {name}: the time stamp trusted"), r.as_ref().and_then(|s| s.timestamp.as_ref()).map(|ts| ts.trust.is_ok()), Some(ts_ok));
+        }
+    }
+    // revocation information required: the TSA's too, else its time is no proof
+    let tsa = p.tsa_at(NOW + 10);
+    let o = SignOptions { timestamp: Some(&tsa), ..opts("sig") };
+    if let Some(b) = t.ok("review 4: B-T", sign_bytes(form, s, &o, |_| Ok(()))) {
+        let anchors = p.trust();
+        let signer_ok = ResponseBuilder::good(NOW + 20).sign(&p.signer, &p.ca, None, &p.ca_key).unwrap_or_default();
+        let tsa_ok = ResponseBuilder::good(NOW + 20).sign(&p.tsa, &p.ca, None, &p.ca_key).unwrap_or_default();
+        for (name, ocsps, ts_ok) in [("without", vec![signer_ok.clone()], false), ("with", vec![signer_ok.clone(), tsa_ok], true)] {
+            let r = open(&b).map(|d| sign::verify(&d, &Trust { anchors: &anchors, ocsp: &ocsps, now: Some(NOW + 60), require_revocation: true, ..Trust::default() }).signatures.into_iter().next()).ok().flatten();
+            t.eq(&format!("review 4: required, {name} an answer about the TSA: the time stamp trusted"), r.as_ref().and_then(|s| s.timestamp.as_ref()).map(|ts| ts.trust.is_ok()), Some(ts_ok));
+            t.eq(&format!("review 4: required, {name} an answer about the TSA: the signature"), r.as_ref().map(verdict), Some("valid"));
+        }
+    }
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make
