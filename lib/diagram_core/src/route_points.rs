@@ -517,6 +517,12 @@ impl ToWhole<'_> {
                 return (self.middle(d), false);
             }
         }
+        let axial = matches!(self.style.kind, Kind::OrgChart | Kind::Flowchart) && matches!(self.b, Goal::Whole(_));
+        if axial && self.p.lies == Lies::On {
+            if let Some(w) = self.crowded(if k == 0 { level } else { upright }, if k == 0 { upright } else { level }) {
+                return (Some(w), false);
+            }
+        }
         if styled {
             let d = if k == 0 { level } else { upright };
             if !self.share[k] && dirs.contains(&d) {
@@ -561,7 +567,10 @@ impl ToWhole<'_> {
         };
         for &d in dirs.iter().filter(|&&d| d / 2 == first).chain(dirs.iter().filter(|&&d| d / 2 != first)) {
             let sideways = self.style.kind == Kind::SimpleVH && d / 2 == 0;
-            let off = sideways || styled && if d / 2 == 0 { !self.share[0] && (k == 1 || !self.begin) } else { k == 0 && self.share[0] };
+            // (the styles with an axis: not up or down into a side B's middle lies beside of A at; a begin not at all
+            // in the styles from left to right)
+            let beside_mid = axial && d / 2 == 1 && beside && (self.off(1) != if d == UP { 2 } else { -2 } || (self.begin && k == 0));
+            let off = beside_mid || sideways || styled && if d / 2 == 0 { !self.share[0] && (k == 1 || !self.begin) } else { k == 0 && self.share[0] };
             if !off {
                 if let Some(w) = self.corner(d) {
                     return (Some(w), true);
@@ -570,7 +579,7 @@ impl ToWhole<'_> {
         }
         // a point that looks up with B to the right of A, a begin to the lower right of A: B's left side
         let lower_right = self.begin && !self.share[0] && !self.share[1] && level == RIGHT && upright == DOWN;
-        if lower_right || (styled && beside && *dirs == [UP] && level == RIGHT) {
+        if lower_right || (styled && beside && *dirs == [UP] && level == RIGHT && self.bx[3] >= self.p.bx[3] - self.t) {
             return (self.middle(LEFT), true);
         }
         (if self.begin { self.from_begin(above, beside, level, upright, styled) } else { self.into_end(beside, level, upright, styled) }, true)
@@ -597,6 +606,23 @@ impl ToWhole<'_> {
             return None;
         }
         Some(if dirs.contains(&other) { other } else if dirs[0] / 2 == 0 { upright } else { level } ^ 1)
+    }
+
+    // past A's corner with a gap along the style's axis under the AvenueSize (route_styles::crowded): no room for
+    // the Z.  Flowchart: one corner into the middle of B's side; organization chart: over the lanes
+    fn crowded(&self, d: usize, across: usize) -> Option<Vec<P>> {
+        let (k, dirs) = (d / 2, &self.p.dirs);
+        let gap = (edge(&self.bx, d ^ 1) - edge(&self.p.bx, d)) * sign(d);
+        if self.share[1 - k] || gap.abs() >= 2.0 * self.stub || !dirs.contains(&d) {
+            return None;
+        }
+        if self.style.kind == Kind::Flowchart {
+            let mut c = self.p.at;
+            c[k] = self.mid[k];
+            return ((self.mid[k] - edge(&self.p.bx, d)) * sign(d) >= self.stub).then(|| alloc::vec![self.p.at, c, self.dock(across ^ 1, self.mid[k])]);
+        }
+        let m = mid(&self.p.bx);
+        ((edge(&self.bx, d ^ 1) - m[k]) * sign(d) >= 2.0 * self.stub).then(|| self.middle(d ^ 1)).flatten()
     }
 
     // the style's own way along axis k, out in direction d: into the middle of B's side facing A, bending
@@ -645,7 +671,8 @@ impl ToWhole<'_> {
         if !self.share[0] && !self.share[1] {
             let w = [self.middle(level ^ 1), self.middle(upright ^ 1)];
             return match (styled, w, up) {
-                (true, [l, _], _) => l,
+                // the styles with an axis: a point that looks to the left with B to the upper left goes in from below
+                (true, _, false) if out == Some(LEFT) && level == LEFT && upright == UP => self.corner(LEFT),
                 (_, [l, u], t) if t || matches!(self.b, Goal::Inner(..)) => self.shortest(alloc::vec![l, u]),
                 (_, [l, u], _) => self.shortest(alloc::vec![u, l]),
             };
@@ -657,6 +684,7 @@ impl ToWhole<'_> {
             }
             return match self.off(1) {
                 2 | -2 => self.side(level ^ 1, self.beyond(1, self.to[1])?),
+                _ if styled => self.middle(if out == Some(LEFT) { DOWN } else { upright }),
                 1 => self.middle(UP),
                 -1 => self.middle(DOWN),
                 // round the side B reaches past A less
