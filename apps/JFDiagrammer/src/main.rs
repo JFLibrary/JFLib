@@ -134,6 +134,9 @@
 //                     superior, the markers, typed text into Name and Title, the dialogs),
 //                     orgchart_cmds (the register's commands, a card's menu rows),
 //                     orgchart_wizard (the organization chart assistant)
+//   src/timeline_ui.rs (JD33) timelines (diagram_core::timeline): the register Zeitachsen-Tools ›
+//                     Zeitachse and its dialogs, markers dropped or moved onto a timeline, a dropped
+//                     timeline's dates and ticks
 //   build.rs, build_steps.rs, stencils/   (JD9) the stencil sources and their build into .vssx
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
@@ -260,10 +263,11 @@ mod options;
 // organization chart assistant (diagram_core::orgchart)
 mod orgchart_cmds;
 mod orgchart_ui;
-mod timeline_ui;
 mod orgchart_wizard;
 // (JD28) the assistant's work: the sample table, the problems, the photos, the chart built
 mod orgchart_wizard_build;
+// (JD33) timelines: the register Zeitachse, markers set onto timelines (diagram_core::timeline)
+mod timeline_ui;
 // (JD22) the modules with commands of their own (owned_cmds.rs)
 mod backgrounds;
 mod format_more;
