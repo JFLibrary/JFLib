@@ -48560,7 +48560,8 @@ ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 830
   client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
   Channel: read / read_stderr / write / eof / resize / signal / wait_exit / exit_status / close;
            it is a netio::Stream too (HTTP through a tunnel; set_timeouts bounds its reads and
-           its writes' wait for the window); &self everywhere, threads may share it
+           its writes' wait for the window and the socket); &self everywhere, threads may share
+           it
   client.set_time_limit(Some(ms))       auth_*, exec, session and forward end with TimedOut
                                         after ms in all; None: no limit
   client.rekey(), client.close()
@@ -48577,8 +48578,9 @@ with OpenSSH's strict key exchange against Terrapin; host keys ssh-ed25519, ecds
 @openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256-etm@openssh.com /
 hmac-sha2-512-etm@openssh.com / hmac-sha2-256 / hmac-sha2-512; a new key exchange after 1 GiB
 or an hour).  This file feeds it the socket: one thread at a time reads (the others wait for
-it, within their deadline, and find their data in their channel's buffer), writes go out under
-the core's lock in the order the core made them.  A channel's window opens only as its data is
+it, within their deadline, and find their data in their channel's buffer); what the core
+makes is queued in its order and one thread at a time writes it, without the lock and within
+its caller's deadline (the others' bytes go along).  A channel's window opens only as its data is
 read (Config's auto_window is always off here), so a server cannot fill memory faster than the
 program reads; a dropped Channel's buffer goes once the server closed it too.  While an answer
 is due (a login, a channel opening, exec's command), a server that sends only messages to skip
@@ -48694,8 +48696,9 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
 - **`fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
   the program's error output; Ok(0) at the end
 - **`fn write(&self, data: &[u8]) -> Result<(), SshError>`**
-  sends data; blocks while more than WRITE_QUEUE waits for the server's window, at most
-  set_timeouts' write time (TimedOut: the data stays queued)
+  sends data; blocks while more than WRITE_QUEUE waits for the server's window or the socket
+  takes it, at most set_timeouts' write time (TimedOut: what waited for the window stays
+  queued; a socket write that timed out ended the connection)
 - **`fn eof(&self)`**
   no more input from this side (the program sees the end of its input)
 - **`fn resize(&self, cols: u32, rows: u32)`**

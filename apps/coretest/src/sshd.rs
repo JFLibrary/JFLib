@@ -12,7 +12,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use crypto::ed25519::Keypair;
 use netio::ssh::{self, Client, HostKeyCheck, SshError, W};
@@ -344,7 +344,7 @@ pub fn run(t: &mut T) {
     };
     let rsa = ssh::KeyPair::rsa(2048, &mut rnd).expect("rsa");
     let logins = Arc::new(Logins { keys: alloc::vec![blob_of(KEY_PUB).unwrap_or_default(), e256.blob(), rsa.blob()] });
-    let port = spawn(18, logins);
+    let port = spawn(20, logins);
     t.check("test server", port != 0);
     let host_fp = ssh::fingerprint(&W::default().str("ssh-ed25519").bytes(&host_key().public).0);
 
@@ -585,10 +585,9 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
     t.eq("after a new key exchange", c.exec("echo neu", b"", 64).map(|x| x.stdout).unwrap_or_default(), b"neu\n".to_vec());
     c.close();
     // a socket write that fails is the write's error (not Ok because the core took the bytes)
-    let broken = Arc::new(AtomicBool::new(false));
-    let flaky = TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), 3000).map(|s| Flaky { s, broken: broken.clone() });
-    match flaky.map_err(SshError::from).and_then(|f| Client::connect(Box::new(f), HostKeyCheck::Pinned(host_fp.clone()))) {
-        Ok(mut c) => {
+    let flaky = || Flaky::connect(port).and_then(|(f, broken, stall)| Ok((Client::connect(Box::new(f), HostKeyCheck::Pinned(host_fp.clone()))?, broken, stall)));
+    match flaky() {
+        Ok((mut c, broken, _)) => {
             t.check("a socket that breaks: login", c.auth_password(USER, PASSWORD).is_ok());
             match c.session(None, Run::Shell) {
                 Ok(ch) => {
@@ -602,12 +601,78 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         }
         Err(e) => t.check(&format!("a socket that breaks: {}", e), false),
     }
+    // a socket that takes nothing: the tunnel's write time bounds the socket write too
+    let is_timeout = |r: &Result<(), plat::net::NetError>| matches!(r, Err(e) if e.kind == plat::net::NetErrorKind::TimedOut);
+    match flaky() {
+        Ok((mut c, _, stall)) => {
+            let ch = c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell));
+            match ch {
+                Ok(ch) => {
+                    let _ = read_until(&ch, b"sshd> ");
+                    let st: &dyn Stream = &ch;
+                    st.set_timeouts(None, Some(100));
+                    stall.store(true, Ordering::Relaxed);
+                    let t0 = plat::time_us();
+                    let r = st.write_all(b"x\n");
+                    let took = (plat::time_us() - t0) / 1000;
+                    t.check(&format!("a stalled socket: a write with 100 ms ends TimedOut after {} ms", took), is_timeout(&r) && took < 1000);
+                }
+                Err(e) => t.check(&format!("a stalled socket: {}", e), false),
+            }
+        }
+        Err(e) => t.check(&format!("a stalled socket: {}", e), false),
+    }
+    // a thread stuck writing (no deadline) holds no lock: another's short read ends in time
+    match flaky() {
+        Ok((mut c, _, stall)) => {
+            let chs = c.auth_password(USER, PASSWORD).and_then(|_| Ok((c.session(None, Run::Shell)?, c.session(None, Run::Shell)?)));
+            match chs {
+                Ok((a, b)) => {
+                    let _ = read_until(&a, b"sshd> ");
+                    let _ = read_until(&b, b"sshd> ");
+                    stall.store(true, Ordering::Relaxed);
+                    let a = Arc::new(a);
+                    let done = Arc::new(AtomicBool::new(false));
+                    let (a2, done2) = (a.clone(), done.clone());
+                    let _ = plat::thread_spawn(64 * 1024, Box::new(move || {
+                        a2.eof();
+                        done2.store(true, Ordering::Relaxed);
+                    }));
+                    plat::sleep_ms(50);
+                    let t0 = plat::time_us();
+                    let r = b.read_timeout(&mut [0u8; 64], Some(50));
+                    let took = (plat::time_us() - t0) / 1000;
+                    let timed_out = matches!(r, Err(SshError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
+                    t.check(&format!("a 50 ms read while another thread's write is stuck: TimedOut after {} ms", took), timed_out && took < 300);
+                    let end = plat::time_us() + 5_000_000;
+                    while !done.load(Ordering::Relaxed) && plat::time_us() < end {
+                        plat::sleep_ms(10);
+                    }
+                    t.check("... and the stuck write ends with the socket's error", done.load(Ordering::Relaxed) && b.write(b"z").is_err());
+                }
+                Err(e) => t.check(&format!("a stuck write: {}", e), false),
+            }
+        }
+        Err(e) => t.check(&format!("a stuck write: {}", e), false),
+    }
 }
 
-/// a socket whose writes fail once `broken` is set
+/// a socket whose writes fail once `broken` is set, and take nothing once `stall` is set (they
+/// end TimedOut after the write time, 2 s without one)
 struct Flaky {
     s: TcpStream,
     broken: Arc<AtomicBool>,
+    stall: Arc<AtomicBool>,
+    /// the write time set (u32::MAX: none)
+    write_ms: AtomicU32,
+}
+
+impl Flaky {
+    fn connect(port: u16) -> Result<(Flaky, Arc<AtomicBool>, Arc<AtomicBool>), SshError> {
+        let s = TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), 3000)?;
+        let (broken, stall) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        Ok((Flaky { s, broken: broken.clone(), stall: stall.clone(), write_ms: AtomicU32::new(u32::MAX) }, broken, stall))
+    }
 }
 
 impl Stream for Flaky {
@@ -618,9 +683,15 @@ impl Stream for Flaky {
         if self.broken.load(Ordering::Relaxed) {
             return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));
         }
+        if self.stall.load(Ordering::Relaxed) {
+            let ms = self.write_ms.load(Ordering::Relaxed);
+            plat::sleep_ms(if ms == u32::MAX { 2000 } else { ms });
+            return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+        }
         self.s.write_all(buf)
     }
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
+        self.write_ms.store(write_ms.unwrap_or(u32::MAX), Ordering::Relaxed);
         Stream::set_timeouts(&self.s, read_ms, write_ms)
     }
 }
