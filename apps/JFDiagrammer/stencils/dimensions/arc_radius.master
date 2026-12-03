@@ -1,0 +1,222 @@
+# Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
+# Bogenradius (SH-268): Radius mit dem Bogenstück (±25°) um das Ende.
+master: Arc radius
+name.de: Bogenradius
+name.en: Arc radius
+name.es: Radio de arco
+name.it: Raggio dell'arco
+name.fr: Rayon d'arc
+prompt.de: Radiusmaß mit dem Bogen, dessen Radius es angibt.
+prompt.en: Radius dimension with the arc whose radius it gives.
+prompt.es: Cota de radio con el arco cuyo radio indica.
+prompt.it: Quota di raggio con l'arco di cui indica il raggio.
+prompt.fr: Cote de rayon avec l'arc dont elle donne le rayon.
+keywords.de: Bemaßung, Maß, Maßlinie, Maßzahl, ISO 129, DIN 406, Radius, Kreis, Bogen
+keywords.en: dimension, measure, dimension line, ISO 129, radius, circle, arc
+keywords.es: cota, acotación, medida, línea de cota, ISO 129, radio, círculo, arco
+keywords.it: quota, quotatura, misura, linea di quota, ISO 129, raggio, cerchio, arco
+keywords.fr: cote, cotation, mesure, ligne de cote, ISO 129, rayon, cercle, arc
+text.de: R{fld 0}{fld 1}
+text.en: R{fld 0}{fld 1}
+text.es: R{fld 0}{fld 1}
+text.it: R{fld 0}{fld 1}
+text.fr: R{fld 0}{fld 1}
+style: Connector
+scale: 1:50
+
+[Shape]
+BeginX = 100 mm
+BeginX.us = 4 in
+BeginY = 100 mm
+BeginY.us = 4 in
+EndX = 600 mm
+EndX.us = 24 in
+EndY = 400 mm
+EndY.us = 16 in
+Height = 0 mm
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = LineColor
+FillPattern = 1
+ShdwPattern = 0
+TopMargin = 0 pt
+BottomMargin = 0.8 mm
+BottomMargin.us = 0.03 in
+LeftMargin = 0 pt
+RightMargin = 0 pt
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleFontColor = 100
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtWidth = MAX(20 mm*User.S,TEXTWIDTH(TheText)+2 mm*User.S)
+TxtWidth.us = MAX(0.8 in*User.S,TEXTWIDTH(TheText)+0.08 in*User.S)
+TxtHeight = 5 mm*User.S
+TxtHeight.us = 0.2 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtAngle = IF(ABS(Angle)>90 deg,180 deg,0 deg)
+TxtLocPinY = IF(ABS(Angle)>90 deg,TxtHeight,0 mm)
+VerticalAlign = IF(ABS(Angle)>90 deg,0,2)
+
+[User]
+# Zeichnungs- zu Papiermaß (1 auf einer Seite 1:1, 50 bei 1:50)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Länge und halbe Breite der Pfeilspitzen (30°), Überstand der Hilfslinien
+L: Value = 3 mm*User.S
+   Value.us = 0.12 in*User.S
+Aw: Value = 0.8 mm*User.S
+    Value.us = 0.032 in*User.S
+Ov: Value = 2 mm*User.S
+    Value.us = 0.08 in*User.S
+# halbe Länge des Schrägstrichs, Radius des Punkts
+St: Value = 1.5 mm*User.S
+    Value.us = 0.06 in*User.S
+Dt: Value = 0.5 mm*User.S
+    Value.us = 0.02 in*User.S
+# 0 Pfeil gefüllt, 1 offen, 2 Schrägstrich, 3 Punkt
+Term: Value = MAX(0,LOOKUP(Prop.Terminator,Prop.Terminator.Format))
+P: Value = MAX(0,LOOKUP(Prop.Precision,Prop.Precision.Format))
+# die Einheit: mm, cm, m, in, ft
+U: Value = MAX(0,LOOKUP(Prop.Unit,Prop.Unit.Format))
+# mm je Einheit: eine Zahl, keine Länge (Visio liest den gespeicherten Wert einer Zelle ohne Einheit als Zahl)
+F: Value = IF(User.U=1,10,IF(User.U=2,1000,IF(User.U=3,25.4,IF(User.U=4,304.8,1))))
+
+[Property]
+Terminator: Type = 1
+            Label.de = "Begrenzung"
+            Label.en = "Terminator"
+            Label.es = "Terminación"
+            Label.it = "Terminazione"
+            Label.fr = "Extrémité"
+            Prompt.de = "Wie die Maßlinie endet (ISO 129-1)"
+            Prompt.en = "How the dimension line ends (ISO 129-1)"
+            Prompt.es = "Cómo termina la línea de cota (ISO 129-1)"
+            Prompt.it = "Come termina la linea di quota (ISO 129-1)"
+            Prompt.fr = "Comment se termine la ligne de cote (ISO 129-1)"
+            Format.de = "Pfeil gefüllt;Pfeil offen;Schrägstrich;Punkt"
+            Format.en = "Filled arrow;Open arrow;Oblique stroke;Dot"
+            Format.es = "Flecha rellena;Flecha abierta;Trazo oblicuo;Punto"
+            Format.it = "Freccia piena;Freccia aperta;Tratto obliquo;Punto"
+            Format.fr = "Flèche pleine;Flèche ouverte;Trait oblique;Point"
+            Value = INDEX(0,Prop.Terminator.Format)
+Unit: Type = 1
+      Label.de = "Einheit"
+      Label.en = "Unit"
+      Label.es = "Unidad"
+      Label.it = "Unità"
+      Label.fr = "Unité"
+      Prompt.de = "Einheit, in der das Maß steht"
+      Prompt.en = "Unit the value is shown in"
+      Prompt.es = "Unidad en la que se muestra la cota"
+      Prompt.it = "Unità in cui è mostrata la quota"
+      Prompt.fr = "Unité dans laquelle la cote est affichée"
+      Format = "mm;cm;m;in;ft"
+      Value = INDEX(0,Prop.Unit.Format)
+      Value.us = INDEX(3,Prop.Unit.Format)
+Precision: Type = 1
+           Label.de = "Nachkommastellen"
+           Label.en = "Decimal places"
+           Label.es = "Decimales"
+           Label.it = "Decimali"
+           Label.fr = "Décimales"
+           Prompt.de = "Stellen nach dem Komma"
+           Prompt.en = "Digits after the decimal sign"
+           Prompt.es = "Dígitos tras el separador decimal"
+           Prompt.it = "Cifre dopo il separatore decimale"
+           Prompt.fr = "Chiffres après le séparateur décimal"
+           Format = "0;1;2;3"
+           Value = INDEX(0,Prop.Precision.Format)
+           Value.us = INDEX(2,Prop.Precision.Format)
+ShowUnit: Type = 3
+          Label.de = "Einheit anzeigen"
+          Label.en = "Show unit"
+          Label.es = "Mostrar unidad"
+          Label.it = "Mostra unità"
+          Label.fr = "Afficher l'unité"
+          Prompt.de = "Ja: hinter dem Maß steht seine Einheit"
+          Prompt.en = "Yes: the unit follows the value"
+          Prompt.es = "Sí: la unidad sigue a la cota"
+          Prompt.it = "Sì: l'unità segue la quota"
+          Prompt.fr = "Oui : l'unité suit la cote"
+          Value = FALSE
+          Value.us = TRUE
+
+[Actions]
+Terminator: Action = 0
+            Menu.de = "Begrenzung"
+            Menu.en = "Terminator"
+            Menu.es = "Terminación"
+            Menu.it = "Terminazione"
+            Menu.fr = "Extrémité"
+Terminator0: Action = SETF(GETREF(Prop.Terminator),"INDEX(0,Prop.Terminator.Format)")
+             Checked = User.Term=0; FlyoutChild = TRUE
+             Menu.de = "Pfeil gefüllt"
+             Menu.en = "Filled arrow"
+             Menu.es = "Flecha rellena"
+             Menu.it = "Freccia piena"
+             Menu.fr = "Flèche pleine"
+Terminator1: Action = SETF(GETREF(Prop.Terminator),"INDEX(1,Prop.Terminator.Format)")
+             Checked = User.Term=1; FlyoutChild = TRUE
+             Menu.de = "Pfeil offen"
+             Menu.en = "Open arrow"
+             Menu.es = "Flecha abierta"
+             Menu.it = "Freccia aperta"
+             Menu.fr = "Flèche ouverte"
+Terminator2: Action = SETF(GETREF(Prop.Terminator),"INDEX(2,Prop.Terminator.Format)")
+             Checked = User.Term=2; FlyoutChild = TRUE
+             Menu.de = "Schrägstrich"
+             Menu.en = "Oblique stroke"
+             Menu.es = "Trazo oblicuo"
+             Menu.it = "Tratto obliquo"
+             Menu.fr = "Trait oblique"
+Terminator3: Action = SETF(GETREF(Prop.Terminator),"INDEX(3,Prop.Terminator.Format)")
+             Checked = User.Term=3; FlyoutChild = TRUE
+             Menu.de = "Punkt"
+             Menu.en = "Dot"
+             Menu.es = "Punto"
+             Menu.it = "Punto"
+             Menu.fr = "Point"
+
+[Field]
+Row  Value = Width/(1 mm)/User.F; Format = INDEX(User.P,"0;0.0;0.00;0.000"); Type = 2
+Row  Value = IF(Prop.ShowUnit," "&Prop.Unit,""); Format = "@"; Type = 0
+
+# Maßlinie und Mittelpunkt
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = -User.St; Y = 0
+LineTo  X = User.St; Y = 0
+MoveTo  X = 0; Y = -User.St
+LineTo  X = 0; Y = User.St
+MoveTo  X = Width*COS(-25 deg); Y = Width*SIN(-25 deg)
+EllipticalArcTo  X = Width*COS(25 deg); Y = Width*SIN(25 deg); A = Width; B = 0; C = 0 deg; D = 1
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.Term<>0
+MoveTo  X = Width; Y = 0
+LineTo  X = Width-(1)*User.L-(0)*User.Aw; Y = 0-(0)*User.L+(1)*User.Aw
+LineTo  X = Width-(1)*User.L-(0)*-User.Aw; Y = 0-(0)*User.L+(1)*-User.Aw
+LineTo  X = Width; Y = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.Term<>1
+MoveTo  X = Width-(1)*User.L-(0)*User.Aw; Y = 0-(0)*User.L+(1)*User.Aw
+LineTo  X = Width; Y = 0
+LineTo  X = Width-(1)*User.L-(0)*-User.Aw; Y = 0-(0)*User.L+(1)*-User.Aw
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.Term<>2
+MoveTo  X = Width-IF((1)+(0)<0,-1,1)*((1)-(0))*0.70711*User.St; Y = 0-IF((1)+(0)<0,-1,1)*((0)+(1))*0.70711*User.St
+LineTo  X = Width+IF((1)+(0)<0,-1,1)*((1)-(0))*0.70711*User.St; Y = 0+IF((1)+(0)<0,-1,1)*((0)+(1))*0.70711*User.St
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.Term<>3
+Ellipse  X = Width; Y = 0; A = Width+User.Dt; B = 0; C = Width; D = 0+User.Dt

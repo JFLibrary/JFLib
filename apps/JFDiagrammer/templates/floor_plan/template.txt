@@ -1,0 +1,33 @@
+# Erzeugt von templates/make_plan_templates.py (JD31) -- nicht von Hand ändern.
+# Grundriss (VL-60, JD31): A3 quer im Maßstab 1:50 (US: Tabloid, 1/4" = 1'-0"), die Schablonen Wände, Möbel,
+# Büromöbel, Bemaßung, Anmerkungen und Titelblöcke, ein Startdiagramm mit einer kleinen Wohnung.
+template: Floor Plan
+file: floor_plan
+name.de: Grundriss
+name.en: Floor Plan
+name.es: Plano de planta
+name.it: Pianta
+name.fr: Plan d'étage
+description.de: Grundrisse im Maßstab 1:50 nach DIN 1356: Wände, Türen und Fenster rasten ineinander, Möbel in echter Größe, Bemaßung und Schriftfeld.
+description.en: Floor plans at a scale of 1:50 after DIN 1356: walls, doors and windows snap together, furniture in real size, dimensions and a title block.
+description.es: Planos de planta a escala 1:50 según DIN 1356: muros, puertas y ventanas encajan, muebles a tamaño real, cotas y cajetín.
+description.it: Piante in scala 1:50 secondo DIN 1356: muri, porte e finestre si incastrano, mobili in scala reale, quote e cartiglio.
+description.fr: Plans d'étage à l'échelle 1:50 selon DIN 1356 : murs, portes et fenêtres s'emboîtent, meubles à taille réelle, cotes et cartouche.
+category: maps
+order: 80
+stencils: walls, furniture, office_furniture, dimensions, annotations, title_blocks
+active: walls
+starters: sample
+
+[PageSheet]
+PageWidth = 21000 mm
+PageHeight = 14850 mm
+PageScale = 1 mm
+DrawingScale = 50 mm
+DrawingScaleType = 4
+PageWidth.us = 816 in
+PageHeight.us = 528 in
+PageScale.us = 0.25 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

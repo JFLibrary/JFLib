@@ -682,6 +682,66 @@ von Hand ändern; `make_electrical.py MODUL` schreibt nur die Master eines Modul
   Anschlüsse, aufrechter Text, Leitung); Probeblatt `diagramiotest --write-jd30-probe DIR`, Visio-Gegenprobe
   `diagramiotest --write-jd30-gegenprobe DIR` (Schablonen, Probeblatt, alle Master in NetLab und Kontrast).
 
+## Pläne und Grundrisse (JD31)
+
+Acht Schablonen: `walls` (SH-213 Wände, Türen und Fenster), `office_furniture` (SH-171), `furniture` (SH-192)
+und `electrical_install` (SH-E03 Elektro-Hausinstallation, eigene Kategorie) in der Kategorie `maps`,
+`annotations` (SH-267), `dimensions` (SH-268), `signs` (SH-274) und `title_blocks` (SH-276) in `extras`. Die
+Master schreiben Generatoren (`make_walls.py`, `make_furniture.py`, `make_install.py`, `make_annotations.py`,
+`make_dimensions.py`, `make_signs.py`, `make_title_blocks.py`, gemeinsame Hilfen in `plans_common.py`; nach einer
+Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern).
+
+- **Maßstab:** Maßstäbliche Dinge (Wände, Türen, Möbel, Bemaßung) in echten Maßen auf Masterseiten 1:50
+  (`scale:`); auf einer Seite eines anderen Maßstabs in Visios Achterbereich behalten sie ihre echte Größe. Symbole,
+  Anmerkungen und Titelblöcke sind Papiermaß (Masterseite 1:1): auf einer Seite 1:50 behalten sie per Achterregel ihre
+  Größe auf dem Papier (`instance::place`). Was im Shape auf dem Papier gleich groß bleiben soll (Pfeile, Überstände,
+  Textblöcke), rechnet `User.S = ThePage!DrawingScale/ThePage!PageScale`. **Textränder sind immer Papiermaß**, nie mit
+  `User.S` multiplizieren.
+- **Wände** sind 1D-Shapes auf ihrer Achse (Anfang und Ende auf der Achse, `Height` = Dicke = `Prop.Thickness`),
+  gezeichnet eine halbe Dicke länger an beiden Enden, damit sich Ecken schließen, gefüllt ohne Umriss in der
+  Designfarbe `Dark` (die geschwärzte Schnittfläche nach DIN 1356-1); schraffiert oder als Umriss über Shape-Daten und
+  Kontextmenü. Räume (Raum, „L“-Raum, „T“-Raum) sind 2D: Width und Height sind das Achsmaß, die Wände liegen eine halbe
+  Dicke außen und innen, der Text zeigt die Fläche innerhalb der Wände (`m²`, US `ft²`).
+- **Achse:** Wände und Räume nennen sie in `User.JFD_WallAxis` (die Nummer eines nicht angezeigten
+  Geometrieabschnitts) und ihre Dicke in `User.JFD_WallThickness`. Die App findet die Achse daran
+  (`diagram_core::plan`), nicht am Master.
+- **Türen, Fenster und Öffnungen** sind 1D-Shapes quer über die Öffnung (`User.JFD_Opening` 1, 2, 3). Abgelegt oder
+  verschoben auf eine Wand klebt die App beide Enden an Verbindungspunkte, die sie auf der Achse anlegt (Visios
+  statisches Kleben `PAR(PNT(…))`; der Punkt hält seinen Abstand vom Anfang des Achsstücks:
+  `GeometryN.Xa + d*(Xb-Xa)/|b-a|`), und setzt `Height = GUARD(Sheet.N!User.JFD_WallThickness)`: sie wandern und drehen
+  mit der Wand und nehmen ihre Dicke an, in JFDiagrammer wie in Visio. Weggezogen lösen sie sich (`plan::loosen`), die
+  Wand behält keine Punkte, an denen nichts klebt (`plan::tidy`); wird die Wand gelöscht, bleibt die Dicke als Wert
+  (`plan::forget` aus `glue::detach`). Tür: Flügel senkrecht zur Wand mit Viertelkreis (DIN 1356-1), Anschlag und
+  Aufschlagseite im Kontextmenü; Fenster: Laibungen, Wandflächen und Glas.
+- **Wände untereinander:** Ein freies Wandende auf einer anderen Wand klebt an deren Endpunkt oder an einem neuen
+  Punkt auf ihrer Achse (T-Stoß, `plan::join`); Kleben im Kreis wird vermieden. Die gekrümmte Wand hat eine Bogenachse:
+  Türen rasten nur in gerade Achsstücke ein.
+- **Bemaßung:** 1D-Shapes, deren Enden auf das Gemessene kleben. Der Wert ist ein Textfeld in der Einheit, mit den
+  Nachkommastellen und mit oder ohne Einheit aus den Shape-Daten (`Prop.Unit`, `Prop.Precision`, `Prop.ShowUnit`);
+  Begrenzung (Pfeil gefüllt/offen, Schrägstrich, Punkt) in Shape-Daten und Kontextmenü (ISO 129-1, DIN 406).
+  Grundlinien- und Ordinaten-Reihen sind Gruppen mit bis zu fünf Punkten (gelbe Punkte, `Prop.Count`) und einem Teil
+  je Wert. „Gewichtetes Trapping“ (Bedeutung unklar, FEATURES 4.13) ist nicht gebaut.
+- **Was Visio anders liest** (Visio-Gegenprobe JD31): Eine User-Zelle mit einer Länge speichert ihren Wert ohne
+  Einheit, Visio liest ihn beim späteren Neurechnen als Zahl. Darum teilt keine Feldformel durch eine User-Länge
+  (`Width/(1 mm)/User.F` mit `User.F` als reiner Zahl). Sonderzeichen in Formatbildern in Anführungszeichen
+  (`"+"0.00;"-"0.00;"±"0.00`), Einheiten außerhalb des Felds (`{fld 0}°`); ein Formatbild aus einer Formel bekommt
+  `U='STR'` (`formula/cellkind.rs`). `⌀` fehlt in den Schriften: `Ø`.
+- **Titelblöcke:** Rahmen nach ISO 5457 (seitengroß über `../pages_common/page.inc`, Achsen gesperrt; `instance::place`
+  lässt einen mit GUARD geschützten Pin des Masters stehen), Schriftfelder nach ISO 7200 als Gruppen
+  (`DisplayMode 1`: die Gruppenfläche hinter den Feldern) mit einem Teil je Feld: kleine Beschriftung über dem Wert, der
+  aus den Dokumenteigenschaften kommt (`TITLE()`, `CREATOR()`, `DOCLASTSAVE()` …), dem Seitenmaßstab und der Blattzahl.
+  Nach Datei › Eigenschaften rechnet die App diese Felder neu (`field::document_fields`).
+- **Symbole (SH-274):** eigene Piktogramme (Entscheidung des Nutzers, keine Nachzeichnung der ISO-7000/7001/7010-Grafiken),
+  Sicherheitszeichen nur als Grundformen und Farben nach ISO 3864-1 (feste Farben = Bedeutung, begründete Ausnahme);
+  „Recycling 1“ ist nicht gebaut.
+- **Elektro (SH-E03):** Installationsschaltzeichen nach DIN EN 60617-11 in Papiergröße; die Wandseite ist unten (der
+  Verbindungspunkt „Wand“), gedreht wird mit der Wand.
+- Vorlagen: `templates/floor_plan`, `home_plan`, `office_plan` (VL-60) und `electrical_plan` (VL-61), geschrieben von
+  `templates/make_plan_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/plans`; Ansicht `diagramiotest --write-jd31-overview DIR`
+  (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd31-probe DIR`, Visio-Gegenprobe
+  `--write-jd31-gegenprobe DIR`.
+
 ## Datengrafiken (JD19)
 
 Die verborgene Schablone `datagraphics` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)

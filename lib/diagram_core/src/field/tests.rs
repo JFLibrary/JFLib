@@ -66,6 +66,27 @@ fn numbers() {
     assert_eq!(num(1.0, Some(Unit::Bool), "", &en), "TRUE");
 }
 
+// (JD31, Visio check) rounded as Visio rounds: at 15 significant digits, halves away from zero; a
+// wall 365 mm thick puts its axis 182.5 mm in, and Visio shows a dimension of 3682.5 mm as 3683
+#[test]
+fn numbers_round_halves_away_from_zero() {
+    let en = Env::default();
+    assert_eq!(num(3682.5 / 25.4, Some(Unit::Millimeters), "0", &en), "3683");
+    assert_eq!(num(3682.5, None, "0", &en), "3683");
+    assert_eq!(num(2.5, None, "0", &en), "3");
+    assert_eq!(num(-2.5, None, "0", &en), "-3");
+    assert_eq!(num(0.5, None, "0", &en), "1");
+    assert_eq!(num(0.125, None, "0.00", &en), "0.13");
+    // 9.99499999999999957 in binary, 9.995 at 15 digits
+    assert_eq!(num(9.995, None, "0.00", &en), "10.00");
+    assert_eq!(num(99999.5, None, "#,##0", &en), "100,000");
+    assert_eq!(num(0.0004, None, "0.000", &en), "0.000");
+    assert_eq!(num(0.0005, None, "0.000", &en), "0.001");
+    assert_eq!(num(1e-20, None, "0.00", &en), "0.00");
+    assert_eq!(num(1.5e20, None, "0", &en), "150000000000000000000");
+    assert_eq!(num(0.0, None, "0.0", &en), "0.0");
+}
+
 #[test]
 fn dates() {
     let en = Env::default();
@@ -260,6 +281,10 @@ fn clock_file_and_properties() {
     h.add(None, &Spec { formula: "FILENAME()", format: "", unit: None, kind: Kind::Text });
     h.add(Some(0), &Spec { formula: "DIRECTORY()", format: "", unit: None, kind: Kind::Text });
     assert_eq!(h.text(), "C:\\Pläne\\Netz.vsdx");
+    // (JD31) a drawing not saved yet: empty, not a kept value
+    let mut e = fx(None);
+    e.add(None, &Spec { formula: "\"[\"&DIRECTORY()&FILENAME()&\"]\"", format: "", unit: None, kind: Kind::Text });
+    assert_eq!(e.text(), "[]");
     // the document's properties (UTC, shown in local time)
     let mut p = fx(None);
     let core = "<?xml version='1.0'?><cp:coreProperties xmlns:cp='x' xmlns:dc='y' xmlns:dcterms='z'><dc:title>Netzplan &amp; Räume</dc:title><dc:creator>J. F.</dc:creator><cp:keywords/><dcterms:created xsi:type='dcterms:W3CDTF'>2026-11-01T08:00:00Z</dcterms:created><dcterms:modified>2026-11-02T10:15:00+01:00</dcterms:modified></cp:coreProperties>";

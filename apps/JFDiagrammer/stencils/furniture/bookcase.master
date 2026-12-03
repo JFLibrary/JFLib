@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Bücherregal (SH-192, Bücherschrank): Rückwand und drei Seiten als ein Kamm, in den beiden Fächern die
+# Böden (offen nach vorn), je eine Fuge.
+master: Bookcase
+name.de: Bücherregal
+name.en: Bookcase
+name.es: Librería
+name.it: Libreria
+name.fr: Bibliothèque
+prompt.de: Offenes Bücherregal mit zwei Fächern in Draufsicht, maßstäblich (100 x 35 cm).
+prompt.en: Open bookcase with two bays in top view, to scale (100 x 35 cm).
+prompt.es: Librería abierta con dos huecos en planta, a escala (100 x 35 cm).
+prompt.it: Libreria aperta a due vani in pianta, in scala (100 x 35 cm).
+prompt.fr: Bibliothèque ouverte à deux compartiments vue de dessus, à l'échelle (100 x 35 cm).
+keywords.de: Bücherschrank, Bücherregal, Regal, Bücher, Wohnzimmer, Möbel
+keywords.en: bookcase, bookshelf, shelf, books, living room, furniture
+keywords.es: librería, estantería, estante, libros, salón, mueble
+keywords.it: libreria, scaffale, mensola, libri, soggiorno, mobile
+keywords.fr: bibliothèque, étagère, rayonnage, livres, salon, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 39.37008 in
+Height = 350 mm
+Height.us = 13.77953 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Korpus
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.04; Y = 0
+LineTo  X = Width*0.04; Y = Height*0.84
+LineTo  X = Width*0.48; Y = Height*0.84
+LineTo  X = Width*0.48; Y = 0
+LineTo  X = Width*0.52; Y = 0
+LineTo  X = Width*0.52; Y = Height*0.84
+LineTo  X = Width*0.96; Y = Height*0.84
+LineTo  X = Width*0.96; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Böden
+[Geometry]
+MoveTo  X = Width*0.04+User.J; Y = 0
+LineTo  X = Width*0.48-User.J; Y = 0
+LineTo  X = Width*0.48-User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.04+User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.04+User.J; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.52+User.J; Y = 0
+LineTo  X = Width*0.96-User.J; Y = 0
+LineTo  X = Width*0.96-User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.52+User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.52+User.J; Y = 0

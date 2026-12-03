@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Umbruchlinie (SH-267, ISO 128): 1-D-Linie mit einem Zickzack in der Mitte (4 mm breit, ±3,5 mm hoch,
+# Papiermaß); reine Linie (Connector).
+master: Break line
+name.de: Umbruchlinie
+name.en: Break line
+name.es: Línea de rotura
+name.it: Linea di interruzione
+name.fr: Ligne de rupture
+prompt.de: Bruchlinie mit Zickzack nach ISO 128: begrenzt ein abgebrochen gezeichnetes Bauteil; die Enden lassen sich ziehen.
+prompt.en: Break line with a zigzag after ISO 128: bounds a part drawn broken off; drag its ends.
+prompt.es: Línea de rotura en zigzag según ISO 128: limita una pieza dibujada interrumpida; sus extremos se arrastran.
+prompt.it: Linea di interruzione a zigzag secondo ISO 128: delimita un elemento disegnato interrotto; le estremità si trascinano.
+prompt.fr: Ligne de rupture en zigzag selon ISO 128 : limite un élément dessiné interrompu ; ses extrémités se déplacent.
+keywords.de: Umbruchlinie, Bruchlinie, Zickzack, Abbruch, Unterbrechung, ISO 128
+keywords.en: break line, zigzag, broken view, interruption, ISO 128
+keywords.es: línea de rotura, zigzag, vista interrumpida, interrupción, ISO 128
+keywords.it: linea di interruzione, zigzag, vista interrotta, rottura, ISO 128
+keywords.fr: ligne de rupture, zigzag, vue interrompue, interruption, ISO 128
+style: Connector
+
+[Shape]
+BeginX = 5 mm
+BeginX.us = 0.2 in
+BeginY = 5 mm
+BeginY.us = 0.2 in
+EndX = 45 mm
+EndX.us = 1.8 in
+EndY = 5 mm
+EndY.us = 0.2 in
+Height = 0 mm
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# halbe Breite des Zickzacks
+Z: Value = 2 mm
+   Value.us = 0.08 in
+# Höhe der Zacken
+Hz: Value = 3.5 mm
+    Value.us = 0.14 in
+
+# die Linie mit dem Zickzack
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5-User.Z; Y = Height*0.5
+LineTo  X = Width*0.5-User.Z*0.4; Y = Height*0.5+User.Hz
+LineTo  X = Width*0.5+User.Z*0.4; Y = Height*0.5-User.Hz
+LineTo  X = Width*0.5+User.Z; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

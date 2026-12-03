@@ -1,0 +1,32 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Bootförmiger Tisch (SH-171): gerade Enden (70 % der Tiefe), die Langseiten Kreisbögen.
+master: Boat-shaped table
+name.de: Bootförmiger Tisch
+name.en: Boat-shaped table
+name.es: Mesa en forma de barco
+name.it: Tavolo a barca
+name.fr: Table en forme de bateau
+prompt.de: Tisch in Bootsform (in der Mitte breiter) in Draufsicht, maßstäblich (240 x 110 cm).
+prompt.en: Boat-shaped table (wider in the middle) in top view, to scale (240 x 110 cm).
+prompt.es: Mesa en forma de barco (más ancha en el centro) en planta, a escala (240 x 110 cm).
+prompt.it: Tavolo a barca (più largo al centro) in pianta, in scala (240 x 110 cm).
+prompt.fr: Table en forme de bateau (plus large au milieu) vue de dessus, à l'échelle (240 x 110 cm).
+keywords.de: Bootförmiger Tisch, Bootstisch, Konferenztisch, Tisch, Büro, Möbel
+keywords.en: boat-shaped table, boat table, conference table, table, office, furniture
+keywords.es: mesa en forma de barco, mesa de reuniones, mesa, oficina, mueble
+keywords.it: tavolo a barca, tavolo riunioni, tavolo, ufficio, mobile
+keywords.fr: table bateau, table de conférence, table, bureau, mobilier
+scale: 1:50
+
+[Shape]
+Width = 2400 mm
+Width.us = 94.48819 in
+Height = 1100 mm
+Height.us = 43.30709 in
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.15
+EllipticalArcTo  X = Width; Y = Height*0.15; A = Width*0.5; B = 0; C = 0 deg; D = 1
+LineTo  X = Width; Y = Height-Height*0.15
+EllipticalArcTo  X = 0; Y = Height-Height*0.15; A = Width*0.5; B = Height; C = 0 deg; D = 1
+LineTo  X = 0; Y = Height*0.15

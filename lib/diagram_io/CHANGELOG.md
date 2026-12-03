@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD28) Stencil master texts with run marks `{cp N}` (`diagram_core::field::marked`): the tool refuses a mark without its [Character] row, with file and line; a further [Character] row gets every cell it does not name (Visio 16 reads a missing one as 0, FontScale too, not as the style's); it refuses field marks that do not count 0, 1, 2 ... in the text (Visio 16 counts them and does not read their number)
 - (JD20) `comments`: the comments part `/visio/comments.xml` (`application/vnd.ms-visio.comments+xml`, named by the main part with …/visio/2010/relationships/comments) is read into `Document::comments` and written back from it as Visio 16 writes it (ShowCommentTags, AuthorList, CommentList; a file Visio saved again holds our entries unchanged, the check of 2026-12-02); a part that is not understood stays bytes as before, `comments::editable(&doc)` then says no. Bounded and without recursion as every reader
 - (JD22) `header_footer`: the HeaderFooter element (headers and footers of printed sheets) read and written typed, unknown parts kept; `expand` fills in Visio's escape codes. Stencil sources: `[Field] Unit = date`; `NOW()` is computed with a fixed date while a stencil is built, so that builds stay the same
+- (JD31) Template starters: a shape's control handles (`Controls.<Row>.X`, `Controls.<Row>.Y`); walls, doors and windows of a starter are joined and docked as when they are dropped (`diagram_core::plan::docked`)
 
 ### Changed
 

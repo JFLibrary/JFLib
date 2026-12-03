@@ -1,0 +1,56 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Rahmen (SH-276, ISO 5457): so groß wie die Seite (pages_common/page.inc, gesperrt), Rahmenlinie 0,7 mm,
+# Mittenmarken vom Blattrand bis 5 mm in den Zeichenbereich.
+master: Frame
+name.de: Rahmen
+name.en: Frame
+name.es: Marco
+name.it: Cornice
+name.fr: Cadre
+prompt.de: Zeichnungsrahmen nach ISO 5457: Abstand links 20 mm (Heftrand), sonst 10 mm, Mittenmarken; folgt der Seitengröße.
+prompt.en: Drawing frame after ISO 5457: 20 mm from the left (binding), 10 mm elsewhere, centring marks; follows the page size.
+prompt.es: Marco de dibujo según ISO 5457: 20 mm a la izquierda (encuadernación), 10 mm en los demás lados, marcas de centrado.
+prompt.it: Cornice secondo ISO 5457: 20 mm a sinistra (rilegatura), 10 mm sugli altri lati, segni di centratura.
+prompt.fr: Cadre selon ISO 5457 : 20 mm à gauche (reliure), 10 mm ailleurs, repères de centrage ; suit la taille de la page.
+keywords.de: Rahmen, Zeichnungsrahmen, Blattrand, ISO 5457, Plan
+keywords.en: frame, border, drawing sheet, ISO 5457
+keywords.es: marco, borde, hoja de dibujo, ISO 5457
+keywords.it: cornice, bordo, foglio, ISO 5457
+keywords.fr: cadre, bordure, feuille, ISO 5457
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+FillPattern = 0
+LineWeight = 0.7 mm
+LineWeight.us = 0.028 in
+BeginArrow = 0
+EndArrow = 0
+
+# Rahmenlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 20*User.JFD_Unit; Y = 10*User.JFD_Unit
+LineTo  X = Width-10*User.JFD_Unit; Y = 10*User.JFD_Unit
+LineTo  X = Width-10*User.JFD_Unit; Y = Height-10*User.JFD_Unit
+LineTo  X = 20*User.JFD_Unit; Y = Height-10*User.JFD_Unit
+LineTo  X = 20*User.JFD_Unit; Y = 10*User.JFD_Unit
+
+# Mittenmarken
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = 15*User.JFD_Unit
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height-15*User.JFD_Unit
+MoveTo  X = 5*User.JFD_Unit; Y = Height*0.5
+LineTo  X = 25*User.JFD_Unit; Y = Height*0.5
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width-15*User.JFD_Unit; Y = Height*0.5

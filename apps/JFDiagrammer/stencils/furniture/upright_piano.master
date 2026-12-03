@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Klavier (SH-192, Spinettklavier): Gehäuse mit den Backen links und rechts der Tastatur, die Tastatur, davor die Bank.
+master: Upright piano
+name.de: Klavier
+name.en: Upright piano
+name.es: Piano vertical
+name.it: Pianoforte verticale
+name.fr: Piano droit
+prompt.de: Klavier (Spinett) mit Bank in Draufsicht, maßstäblich (145 x 35 cm).
+prompt.en: Upright piano (spinet) with its bench in top view, to scale (145 x 35 cm).
+prompt.es: Piano vertical (espineta) con banqueta en planta, a escala (145 x 35 cm).
+prompt.it: Pianoforte verticale (spinetta) con panca in pianta, in scala (145 x 35 cm).
+prompt.fr: Piano droit (épinette) avec banquette vu de dessus, à l'échelle (145 x 35 cm).
+keywords.de: Spinettklavier, Klavier, Spinett, Piano, Musik, Möbel
+keywords.en: upright piano, spinet, piano, music, instrument, furniture
+keywords.es: piano vertical, espineta, piano, música, mueble
+keywords.it: pianoforte verticale, spinetta, pianoforte, musica, mobile
+keywords.fr: piano droit, épinette, piano, musique, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1450 mm
+Width.us = 57.08661 in
+Height = 1100 mm
+Height.us = 43.30709 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = Height*0.54545
+LineTo  X = Width*0.05172; Y = Height*0.54545
+LineTo  X = Width*0.05172; Y = Height*0.68182
+LineTo  X = Width*0.94828; Y = Height*0.68182
+LineTo  X = Width*0.94828; Y = Height*0.54545
+LineTo  X = Width; Y = Height*0.54545
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.54545
+
+# Tastatur
+[Geometry]
+MoveTo  X = Width*0.05172+User.J; Y = Height*0.54545
+LineTo  X = Width*0.94828-User.J; Y = Height*0.54545
+LineTo  X = Width*0.94828-User.J; Y = Height*0.68182-User.J
+LineTo  X = Width*0.05172+User.J; Y = Height*0.68182-User.J
+LineTo  X = Width*0.05172+User.J; Y = Height*0.54545
+
+# Bank
+[Geometry]
+MoveTo  X = Width*0.24138; Y = 0
+LineTo  X = Width*0.75862; Y = 0
+LineTo  X = Width*0.75862; Y = Height*0.31818
+LineTo  X = Width*0.24138; Y = Height*0.31818
+LineTo  X = Width*0.24138; Y = 0

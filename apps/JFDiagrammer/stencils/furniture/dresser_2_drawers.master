@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Kommode, 2 Schubladen (SH-192): Deckplatte, vorn zwei Schubladenfronten nebeneinander.
+master: Dresser 2 drawers
+name.de: Kommode, 2 Schubladen
+name.en: Dresser, 2 drawers
+name.es: Cómoda, 2 cajones
+name.it: Comò, 2 cassetti
+name.fr: Commode, 2 tiroirs
+prompt.de: Kommode mit zwei Schubladen nebeneinander in Draufsicht, maßstäblich (100 x 45 cm).
+prompt.en: Dresser with two drawers side by side in top view, to scale (100 x 45 cm).
+prompt.es: Cómoda con dos cajones uno al lado del otro en planta, a escala (100 x 45 cm).
+prompt.it: Comò con due cassetti affiancati in pianta, in scala (100 x 45 cm).
+prompt.fr: Commode à deux tiroirs côte à côte vue de dessus, à l'échelle (100 x 45 cm).
+keywords.de: Kommode 2 Schubl., Kommode, Schubladen, Schlafzimmer, Möbel
+keywords.en: dresser, chest of drawers, two drawers, bedroom, furniture
+keywords.es: cómoda, dos cajones, cajonera, dormitorio, mueble
+keywords.it: comò, due cassetti, cassettiera, camera da letto, mobile
+keywords.fr: commode, deux tiroirs, chambre, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 39.37008 in
+Height = 450 mm
+Height.us = 17.71654 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Korpus (Deckplatte)
+[Geometry]
+MoveTo  X = 0; Y = Height*0.2+User.J*0.5
+LineTo  X = Width; Y = Height*0.2+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.2+User.J*0.5
+
+# Fronten
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.5-User.J*0.5; Y = 0
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.2-User.J*0.5
+LineTo  X = 0; Y = Height*0.2-User.J*0.5
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.5+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.2-User.J*0.5
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.2-User.J*0.5
+LineTo  X = Width*0.5+User.J*0.5; Y = 0

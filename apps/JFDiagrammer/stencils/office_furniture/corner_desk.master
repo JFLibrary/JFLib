@@ -1,0 +1,36 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Ecktisch (SH-171): L-förmige Platte an Wänden oben und links, die Innenecke unter 45° geschlossen
+# (man sitzt rechts unten, vor der Ecke).
+master: Corner desk
+name.de: Ecktisch
+name.en: Corner desk
+name.es: Mesa de esquina
+name.it: Scrivania angolare
+name.fr: Bureau d'angle
+prompt.de: Winkelschreibtisch (160 x 160 cm, 80 cm tief) mit schräger Innenecke in Draufsicht, maßstäblich.
+prompt.en: L-shaped corner desk (160 x 160 cm, 80 cm deep) with a bevelled inner corner in top view, to scale.
+prompt.es: Escritorio en L (160 x 160 cm, 80 cm de fondo) con esquina interior achaflanada en planta, a escala.
+prompt.it: Scrivania ad angolo (160 x 160 cm, profonda 80 cm) con angolo interno smussato in pianta, in scala.
+prompt.fr: Bureau d'angle en L (160 x 160 cm, 80 cm de profondeur) avec angle intérieur biseauté vu de dessus, à l'échelle.
+keywords.de: Ecktisch, Winkelschreibtisch, Eckschreibtisch, Schreibtisch, Büro, Möbel
+keywords.en: corner desk, L-shaped desk, desk, workstation, office, furniture
+keywords.es: mesa de esquina, escritorio en L, escritorio, oficina, mueble
+keywords.it: scrivania angolare, scrivania a L, scrivania, ufficio, mobile
+keywords.fr: bureau d'angle, bureau en L, bureau, poste de travail, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1600 mm
+Width.us = 62.99213 in
+Height = 1600 mm
+Height.us = 62.99213 in
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

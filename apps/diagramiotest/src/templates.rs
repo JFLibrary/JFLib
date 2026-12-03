@@ -196,7 +196,11 @@ fn check_forms(h: &mut H, folder: &'static str, m: Measure, forms: &[(BuiltTempl
             let ps = SheetRef::Page(p);
             let (w, hh) = (num(&doc, ps, "PageWidth").unwrap_or(0.0), num(&doc, ps, "PageHeight").unwrap_or(0.0));
             let unit = doc.sym("PageWidth").and_then(|c| doc.page(p).and_then(|pg| pg.sheet.cell(c)).and_then(|c| c.unit));
-            let (want_w, want_h, want_u) = if m == Measure::Us { (11.0, 8.5, Unit::Inches) } else { (297.0 / 25.4, 210.0 / 25.4, Unit::Millimeters) };
+            let (mut want_w, mut want_h, want_u) = if m == Measure::Us { (11.0, 8.5, Unit::Inches) } else { (297.0 / 25.4, 210.0 / 25.4, Unit::Millimeters) };
+            // (JD31) plans (category maps) are A3 or Tabloid on paper: a plan at 1:50 and its title block
+            if i.category == "maps" {
+                (want_w, want_h) = if m == Measure::Us { (17.0, 11.0) } else { (420.0 / 25.4, 297.0 / 25.4) };
+            }
             let orient = num(&doc, ps, "PrintPageOrientation");
             // (JD13) on paper: a page drawn to scale (the rack, 1:20) is A4 or Letter there
             let paper = num(&doc, ps, "PageScale").zip(num(&doc, ps, "DrawingScale")).filter(|(a, d)| *a > 0.0 && *d > 0.0).map_or(1.0, |(a, d)| a / d);

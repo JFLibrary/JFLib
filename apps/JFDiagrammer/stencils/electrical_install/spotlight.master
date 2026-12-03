@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Strahler (SH-E03): kleine Leuchte (Kreis mit Kreuz) unten, der Lichtkegel nach oben (von der Wand weg).
+master: Spotlight
+name.de: Strahler
+name.en: Spotlight
+name.es: Foco
+name.it: Faretto
+name.fr: Spot
+prompt.de: Strahler (gerichtetes Licht) nach DIN EN 60617-11; der Lichtkegel zeigt die Richtung.
+prompt.en: Spotlight (directed light) after DIN EN 60617-11; the beam shows the direction.
+prompt.es: Foco (luz dirigida) según DIN EN 60617-11; el haz indica la dirección.
+prompt.it: Faretto (luce orientata) secondo DIN EN 60617-11; il fascio indica la direzione.
+prompt.fr: Spot (lumière dirigée) selon DIN EN 60617-11 ; le faisceau indique la direction.
+keywords.de: Strahler, Spot, Scheinwerfer, Einbaustrahler, Leuchte, Licht, Elektro, Installation
+keywords.en: spotlight, spot, floodlight, downlight, luminaire, light, electrical, installation
+keywords.es: foco, proyector, luminaria, luz, instalación
+keywords.it: faretto, proiettore, lampada, luce, impianto
+keywords.fr: spot, projecteur, luminaire, lumière, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.3; A = Width*0.5+Width*0.25; B = Height*0.3; C = Width*0.5; D = Height*0.3+Height*0.25
+
+# Kreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.32322; Y = Height*0.12322
+LineTo  X = Width*0.67678; Y = Height*0.47678
+MoveTo  X = Width*0.32322; Y = Height*0.47678
+LineTo  X = Width*0.67678; Y = Height*0.12322
+
+# Lichtkegel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.32322; Y = Height*0.47678
+LineTo  X = Width*0.12; Y = Height*0.98
+MoveTo  X = Width*0.67678; Y = Height*0.47678
+LineTo  X = Width*0.88; Y = Height*0.98

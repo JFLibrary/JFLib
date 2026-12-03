@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Referenz Dreieck (SH-267): gleichseitiges Dreieck mit Text im unteren Teil; Text auf der Fläche
+# (Schrift aus Normal, hell in Kontrast).
+master: Reference triangle
+name.de: Referenz Dreieck
+name.en: Reference triangle
+name.es: Referencia triángulo
+name.it: Riferimento triangolo
+name.fr: Repère triangle
+prompt.de: Positionsnummer im Dreieck.
+prompt.en: Item number in a triangle.
+prompt.es: Número de posición en un triángulo.
+prompt.it: Numero di posizione in un triangolo.
+prompt.fr: Numéro de repère dans un triangle.
+keywords.de: Referenz, Positionsnummer, Dreieck, Kennzeichen
+keywords.en: reference, item number, triangle, tag
+keywords.es: referencia, número, triángulo
+keywords.it: riferimento, numero, triangolo
+keywords.fr: repère, numéro, triangle
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 8.66 mm
+Height.us = 0.3464 in
+TxtPinY = Height*0.36
+TxtHeight = Height*0.5
+TxtWidth = Width*0.6
+TxtPinX = Width*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = 0

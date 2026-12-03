@@ -1,0 +1,98 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Bezugshöhe (SH-267, DIN 1356-1): ±0,00 = Höhe über NN; das Dreieck links gefüllt, rechts offen, Spitze auf
+# der Bezugslinie; Feld 0 = die Null (±0,00 im Dezimalzeichen der Sprache), Feld 1 = Prop.Elevation (m über NN).
+master: Datum
+name.de: Bezugshöhe
+name.en: Datum
+name.es: Cota de referencia
+name.it: Quota di riferimento
+name.fr: Niveau de référence
+prompt.de: Bezugshöhe ±0,00 mit ihrer Höhe über NN: halb gefülltes Dreieck auf der Bezugslinie; die Höhe in den Shape-Daten.
+prompt.en: Datum ±0.00 with its elevation above sea level: half-filled triangle on the reference line; the elevation in the shape data.
+prompt.es: Cota de referencia ±0,00 con su altitud: triángulo medio relleno sobre la línea de referencia; la altitud en los datos de la forma.
+prompt.it: Quota di riferimento ±0,00 con la sua quota assoluta: triangolo pieno a metà sulla linea di riferimento; la quota nei dati della forma.
+prompt.fr: Niveau de référence ±0,00 avec son altitude : triangle à moitié plein sur la ligne de référence ; l'altitude dans les données de la forme.
+keywords.de: Bezug, Bezugshöhe, ±0,00, Nullpunkt, NN, Normalnull, Höhenbezug, Kote, Höhe, DIN 1356
+keywords.en: datum, zero level, ±0.00, sea level, level, elevation, height
+keywords.es: referencia, cota cero, ±0,00, nivel del mar, cota, nivel, altura
+keywords.it: riferimento, quota zero, ±0,00, livello del mare, quota, livello, altezza
+keywords.fr: référence, niveau zéro, ±0,00, NGF, cote, niveau, hauteur
+text.de: {fld 0} = {fld 1} m ü. NN
+text.en: {fld 0} = {fld 1} m a.s.l.
+text.es: {fld 0} = {fld 1} m s. n. m.
+text.it: {fld 0} = {fld 1} m s.l.m.
+text.fr: {fld 0} = {fld 1} m NGF
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 54 mm
+Width.us = 2.16 in
+Height = 9 mm
+Height.us = 0.36 in
+FillForegnd = LineColor
+QuickStyleFillMatrix = 100
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+TxtPinX = Height*0.64
+TxtWidth = MAX(Width-Height*0.64,TEXTWIDTH(TheText)+2 mm)
+TxtHeight = Height*0.5
+TxtLocPinX = 0 mm
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+TxtPinY = Height*0.55
+TxtLocPinY = 0 mm
+VerticalAlign = 2
+BeginArrow = 0
+EndArrow = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Property]
+Elevation: Type = 2
+           Label.de = "Höhe über NN"
+           Label.en = "Elevation"
+           Label.es = "Altitud"
+           Label.it = "Quota assoluta"
+           Label.fr = "Altitude"
+           Prompt.de = "Höhe über Normalnull in m"
+           Prompt.en = "Elevation above sea level in m"
+           Prompt.es = "Altitud sobre el nivel del mar en m"
+           Prompt.it = "Quota sul livello del mare in m"
+           Prompt.fr = "Altitude au-dessus du niveau de la mer en m"
+           Format = "0.00"
+           Value = 100
+
+[Field]
+Row  Value = 0; Format = """±""0.00"; Type = 2
+Row  Value = Prop.Elevation; Format = "0.00"; Type = 2
+
+# Bezugslinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# linke Hälfte, gefüllt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Height*0.32; Y = 0
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Height*0.32; Y = Height*0.5
+LineTo  X = Height*0.32; Y = 0
+
+# Dreieck
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height*0.32; Y = 0
+LineTo  X = Height*0.32-Height*0.32; Y = 0+Height*0.5
+LineTo  X = Height*0.32+Height*0.32; Y = 0+Height*0.5
+LineTo  X = Height*0.32; Y = 0

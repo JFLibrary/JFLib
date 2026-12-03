@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
+# Bemaßung - Technik (SH-268, JD31): Maße nach ISO 129-1 und DIN 406, die ihren Wert aus der Lage ihrer
+# Enden im Zeichnungsmaßstab zeigen.  „Gewichtetes Trapping“ (Visio-Name, Bedeutung unklar, FEATURES 4.13)
+# ist nicht gebaut.  Erzeugt von make_dimensions.py.
+stencil: Dimensioning - Engineering
+file: dimensions
+name.de: Bemaßung - Technik
+name.en: Dimensioning - Engineering
+name.es: Acotación - Ingeniería
+name.it: Quotatura - Ingegneria
+name.fr: Cotation - Ingénierie
+category: extras
+masters: horizontal, vertical, aligned, radius, baseline_horizontal, baseline_vertical, horizontal_outside, vertical_outside, aligned_uneven, aligned_outside, aligned_uneven_outside, radius_outside, arc_radius, diameter, diameter_outside, angle_center, angle_even, angle_uneven, angle_outside, ordinate_horizontal, ordinate_vertical, ordinates_horizontal, ordinates_vertical, room_measure, special_characters
+quick: 4

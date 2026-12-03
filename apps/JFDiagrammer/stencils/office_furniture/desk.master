@@ -1,0 +1,44 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Schreibtisch (SH-171): Platte mit Kabelkanal an der Rückseite (eine Fuge).
+master: Desk
+name.de: Schreibtisch
+name.en: Desk
+name.es: Escritorio
+name.it: Scrivania
+name.fr: Bureau
+prompt.de: Schreibtisch in Draufsicht, maßstäblich (160 x 80 cm).
+prompt.en: Desk in top view, to scale (160 x 80 cm).
+prompt.es: Escritorio en planta, a escala (160 x 80 cm).
+prompt.it: Scrivania in pianta, in scala (160 x 80 cm).
+prompt.fr: Bureau vu de dessus, à l'échelle (160 x 80 cm).
+keywords.de: Schreibtisch, Tisch, Arbeitsplatz, Büro, Möbel
+keywords.en: desk, table, workplace, office, furniture
+keywords.es: escritorio, mesa, puesto de trabajo, oficina, mueble
+keywords.it: scrivania, tavolo, postazione, ufficio, mobile
+keywords.fr: bureau, table, poste de travail, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1600 mm
+Width.us = 62.99213 in
+Height = 800 mm
+Height.us = 31.49606 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.88-User.J*0.5
+LineTo  X = 0; Y = Height*0.88-User.J*0.5
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.88+User.J*0.5
+LineTo  X = Width; Y = Height*0.88+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.88+User.J*0.5

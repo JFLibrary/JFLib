@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Bewegungsmelder (SH-E03): gefüllte Kuppel (Halbkreis) auf einem Anschlussstrich zur Wand, drei Strahlen
+# (Erfassungsbereich).
+master: Motion detector
+name.de: Bewegungsmelder
+name.en: Motion detector
+name.es: Detector de movimiento
+name.it: Rilevatore di movimento
+name.fr: Détecteur de mouvement
+prompt.de: Bewegungsmelder (Infrarot), schaltet Licht bei Bewegung; die flache Seite zur Wand.
+prompt.en: Motion detector (infrared), switches the light on movement; the flat side towards the wall.
+prompt.es: Detector de movimiento (infrarrojo), enciende la luz al detectar movimiento; el lado plano hacia la pared.
+prompt.it: Rilevatore di movimento (infrarossi), accende la luce al movimento; il lato piatto verso la parete.
+prompt.fr: Détecteur de mouvement (infrarouge), allume la lumière au passage ; le côté plat vers le mur.
+keywords.de: Bewegungsmelder, Präsenzmelder, PIR, Sensor, Schalter, Lichtschalter, Elektro, Installation
+keywords.en: motion detector, presence detector, PIR, sensor, switch, light switch, electrical, installation
+keywords.es: detector de movimiento, sensor, PIR, interruptor, eléctrico, instalación
+keywords.it: rilevatore di movimento, sensore, PIR, interruttore, elettrico, impianto
+keywords.fr: détecteur de mouvement, capteur, PIR, interrupteur, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.2
+
+# Kuppel (gefüllt)
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.2
+EllipticalArcTo  X = Width*0.75; Y = Height*0.2; A = Width*0.5; B = Height*0.45; C = 0 deg; D = 1
+LineTo  X = Width*0.25; Y = Height*0.2
+
+# Strahlen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.78579; Y = Height*0.365
+LineTo  X = Width*0.97631; Y = Height*0.475
+MoveTo  X = Width*0.5; Y = Height*0.53
+LineTo  X = Width*0.5; Y = Height*0.75
+MoveTo  X = Width*0.21421; Y = Height*0.365
+LineTo  X = Width*0.02369; Y = Height*0.475

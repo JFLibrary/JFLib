@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Gong (SH-E03): die Klingel mit einem zweiten, inneren Bogen.
+master: Gong
+name.de: Gong
+name.en: Gong
+name.es: Gong
+name.it: Gong
+name.fr: Carillon
+prompt.de: Gong (Türgong) nach DIN EN 60617: Glocke mit innerem Bogen; die Anschlüsse zur Wand.
+prompt.en: Gong (door chime) after DIN EN 60617: a bell with an inner arc; the leads towards the wall.
+prompt.es: Gong (carillón de puerta) según DIN EN 60617: campana con un arco interior; las conexiones hacia la pared.
+prompt.it: Gong (campanello a gong) secondo DIN EN 60617: campana con un arco interno; i collegamenti verso la parete.
+prompt.fr: Carillon (gong de porte) selon DIN EN 60617 : cloche avec un arc intérieur ; les raccordements vers le mur.
+keywords.de: Gong, Türgong, Klangschale, Glocke, Klingelanlage, Elektro, Installation
+keywords.en: gong, chime, door chime, door bell system, electrical, installation
+keywords.es: gong, carillón, timbre, instalación
+keywords.it: gong, carillon, campanello, impianto
+keywords.fr: carillon, gong, sonnette, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Glocke (Halbkreis auf dem Querstrich)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.35
+EllipticalArcTo  X = Width*0.85; Y = Height*0.35; A = Width*0.5; B = Height*0.7; C = 0 deg; D = 1
+MoveTo  X = Width*0.15; Y = Height*0.35
+LineTo  X = Width*0.85; Y = Height*0.35
+
+# zwei Anschlüsse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = 0
+MoveTo  X = Width*0.65; Y = Height*0.35
+LineTo  X = Width*0.65; Y = 0
+
+# innerer Bogen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.35
+EllipticalArcTo  X = Width*0.7; Y = Height*0.35; A = Width*0.5; B = Height*0.55; C = 0 deg; D = 1

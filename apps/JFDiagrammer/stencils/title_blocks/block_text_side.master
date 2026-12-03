@@ -1,0 +1,121 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Block, Text seitlich (SH-276): 60 x 9 mm, Beschriftung links (6 pt, ein Drittel), Text rechts (9 pt), beide
+# Platzhalter, senkrecht mittig.
+master: Block, side text
+name.de: Block, Text seitlich
+name.en: Block, side text
+name.es: Bloque, texto lateral
+name.it: Blocco, testo laterale
+name.fr: Bloc, texte latéral
+prompt.de: Feld mit einer Beschriftung links; Beschriftung und Text sind Platzhalter zum Überschreiben.
+prompt.en: Field with a label on the left; label and text are placeholders to type over.
+prompt.es: Campo con una etiqueta a la izquierda; etiqueta y texto son marcadores para sobrescribir.
+prompt.it: Campo con un'etichetta a sinistra; etichetta e testo sono segnaposto da sovrascrivere.
+prompt.fr: Champ avec un libellé à gauche ; libellé et texte sont des espaces réservés à remplacer.
+keywords.de: Block, Text seitlich, Feld, Beschriftung, Schriftfeld, Titelblock
+keywords.en: block, field, label, title block
+keywords.es: bloque, campo, etiqueta, cajetín
+keywords.it: blocco, campo, etichetta, cartiglio
+keywords.fr: bloc, champ, libellé, cartouche
+
+[Shape]
+Width = 60 mm
+Width.us = 2.3622 in
+Height = 9 mm
+Height.us = 0.35433 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0
+LineTo  X = Width*0.35; Y = Height*1
+
+[Part LabelLabel]
+text.de: Bezeichnung
+text.en: Label
+text.es: Etiqueta
+text.it: Etichetta
+text.fr: Libellé
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.35)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.175)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0 mm
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Label]
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.65)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.675)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0 mm
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LinePattern = 0
+ShdwPattern = 0
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

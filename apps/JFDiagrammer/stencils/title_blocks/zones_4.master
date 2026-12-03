@@ -1,0 +1,2333 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Zonen - 4 (SH-276, ISO 5457): der Rahmen (wie Rahmen, Seitengröße, gesperrt) und die Feldeinteilung
+# im Rand (Teil Grid, 0,35 mm): Teilstriche zwischen Rahmen und einer Linie 5 mm außerhalb, die Teilung
+# beginnt an den Mittenmarken (gerade Zahl).  Prop.Zones Felder entlang der langen Seite (2 bis 16), die
+# kurze Seite gerade und so, dass die Felder höchstens so lang sind; Ziffern oben und unten von links,
+# Buchstaben links und rechts von oben (ohne I und O), 10 pt.
+master: Zones - 4
+name.de: Zonen - 4
+name.en: Zones - 4
+name.es: Zonas - 4
+name.it: Zone - 4
+name.fr: Zones - 4
+prompt.de: Zeichnungsrahmen nach ISO 5457 mit Feldeinteilung, 4 Felder entlang der langen Seite; die Zahl steht in den Shape-Daten.
+prompt.en: Drawing frame after ISO 5457 with a grid reference system, 4 zones along the long side; the number is in the shape data.
+prompt.es: Marco de dibujo según ISO 5457 con cuadrícula de referencia, 4 zonas en el lado largo; el número está en los datos de la forma.
+prompt.it: Cornice secondo ISO 5457 con griglia di riferimento, 4 zone sul lato lungo; il numero è nei dati della forma.
+prompt.fr: Cadre selon ISO 5457 avec quadrillage de repérage, 4 zones sur le grand côté ; le nombre est dans les données de la forme.
+keywords.de: Zonen - 4, Feldeinteilung, Rahmen, Zeichnungsrahmen, Planquadrat, ISO 5457
+keywords.en: zones, grid reference, frame, border, drawing sheet, ISO 5457
+keywords.es: zonas, cuadrícula de referencia, marco, hoja de dibujo, ISO 5457
+keywords.it: zone, griglia di riferimento, cornice, foglio, ISO 5457
+keywords.fr: zones, quadrillage, cadre, bordure, feuille, ISO 5457
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+FillPattern = 0
+SelectMode = 0
+LineWeight = 0.7 mm
+LineWeight.us = 0.028 in
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Zones: Type = 2
+       Label.de = "Felder (lange Seite)"
+       Label.en = "Zones (long side)"
+       Label.es = "Zonas (lado largo)"
+       Label.it = "Zone (lato lungo)"
+       Label.fr = "Zones (grand côté)"
+       Prompt.de = "Anzahl der Felder entlang der langen Seite (gerade, 2 bis 16)"
+       Prompt.en = "Number of zones along the long side (even, 2 to 16)"
+       Prompt.es = "Número de zonas en el lado largo (par, de 2 a 16)"
+       Prompt.it = "Numero di zone sul lato lungo (pari, da 2 a 16)"
+       Prompt.fr = "Nombre de zones sur le grand côté (pair, de 2 à 16)"
+       Format = "0"
+       Value = 4
+
+[User]
+# Felder entlang der langen Seite, gerade, 2 bis 16
+N: Value = 2*INT(MAX(2,MIN(16,Prop.Zones))/2)
+# kurze zu langer Seite des Zeichenbereichs
+R: Value = MIN(Width-30*User.JFD_Unit,Height-20*User.JFD_Unit)/MAX(Width-30*User.JFD_Unit,Height-20*User.JFD_Unit)
+# Felder entlang der kurzen Seite
+M: Value = MAX(2,MIN(12,2*INTUP(User.N*User.R/2)))
+# Felder waagerecht (Ziffern) und senkrecht (Buchstaben)
+Nc: Value = IF(Width>=Height,User.N,User.M)
+Nr: Value = IF(Width>=Height,User.M,User.N)
+
+# Rahmenlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 20*User.JFD_Unit; Y = 10*User.JFD_Unit
+LineTo  X = Width-10*User.JFD_Unit; Y = 10*User.JFD_Unit
+LineTo  X = Width-10*User.JFD_Unit; Y = Height-10*User.JFD_Unit
+LineTo  X = 20*User.JFD_Unit; Y = Height-10*User.JFD_Unit
+LineTo  X = 20*User.JFD_Unit; Y = 10*User.JFD_Unit
+
+# Mittenmarken
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = 15*User.JFD_Unit
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height-15*User.JFD_Unit
+MoveTo  X = 5*User.JFD_Unit; Y = Height*0.5
+LineTo  X = 25*User.JFD_Unit; Y = Height*0.5
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width-15*User.JFD_Unit; Y = Height*0.5
+
+[Part Grid]
+
+[Shape]
+FillPattern = 0
+LineWeight = 0.35 mm
+LineWeight.us = 0.014 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+
+# Rand der Feldeinteilung, 5 mm außerhalb des Rahmens
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-5*Sheet.1!User.JFD_Unit
+LineTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-5*Sheet.1!User.JFD_Unit
+LineTo  X = 15*Sheet.1!User.JFD_Unit; Y = 5*Sheet.1!User.JFD_Unit
+
+# Teilstriche oben und unten
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=1
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=2
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=3
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=4
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=5
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=6
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=7
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=8
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=9
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=10
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=11
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=12
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=13
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=14
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nc<=15
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nc; Y = Height-10*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nc; Y = Height-5*Sheet.1!User.JFD_Unit
+MoveTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nc; Y = 5*Sheet.1!User.JFD_Unit
+LineTo  X = 20*Sheet.1!User.JFD_Unit+(Width-30*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nc; Y = 10*Sheet.1!User.JFD_Unit
+
+# Teilstriche links und rechts
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=1
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*1/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=2
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*2/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=3
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*3/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=4
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*4/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=5
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*5/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=6
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*6/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=7
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*7/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=8
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*8/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=9
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*9/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=10
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*10/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=11
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*11/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=12
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*12/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=13
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*13/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=14
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*14/Sheet.1!User.Nr
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Nr<=15
+MoveTo  X = 15*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nr
+LineTo  X = 20*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nr
+MoveTo  X = Width-10*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nr
+LineTo  X = Width-5*Sheet.1!User.JFD_Unit; Y = Height-10*Sheet.1!User.JFD_Unit-(Height-20*Sheet.1!User.JFD_Unit)*15/Sheet.1!User.Nr
+
+[Part NumTop1]
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(0,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<1
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom1]
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(0,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<1
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop2]
+text.de: 2
+text.en: 2
+text.es: 2
+text.it: 2
+text.fr: 2
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(1,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<2
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom2]
+text.de: 2
+text.en: 2
+text.es: 2
+text.it: 2
+text.fr: 2
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(1,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<2
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop3]
+text.de: 3
+text.en: 3
+text.es: 3
+text.it: 3
+text.fr: 3
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(2,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<3
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom3]
+text.de: 3
+text.en: 3
+text.es: 3
+text.it: 3
+text.fr: 3
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(2,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<3
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop4]
+text.de: 4
+text.en: 4
+text.es: 4
+text.it: 4
+text.fr: 4
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(3,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<4
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom4]
+text.de: 4
+text.en: 4
+text.es: 4
+text.it: 4
+text.fr: 4
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(3,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<4
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop5]
+text.de: 5
+text.en: 5
+text.es: 5
+text.it: 5
+text.fr: 5
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(4,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<5
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom5]
+text.de: 5
+text.en: 5
+text.es: 5
+text.it: 5
+text.fr: 5
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(4,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<5
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop6]
+text.de: 6
+text.en: 6
+text.es: 6
+text.it: 6
+text.fr: 6
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(5,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<6
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom6]
+text.de: 6
+text.en: 6
+text.es: 6
+text.it: 6
+text.fr: 6
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(5,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<6
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop7]
+text.de: 7
+text.en: 7
+text.es: 7
+text.it: 7
+text.fr: 7
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(6,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<7
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom7]
+text.de: 7
+text.en: 7
+text.es: 7
+text.it: 7
+text.fr: 7
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(6,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<7
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop8]
+text.de: 8
+text.en: 8
+text.es: 8
+text.it: 8
+text.fr: 8
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(7,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<8
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom8]
+text.de: 8
+text.en: 8
+text.es: 8
+text.it: 8
+text.fr: 8
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(7,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<8
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop9]
+text.de: 9
+text.en: 9
+text.es: 9
+text.it: 9
+text.fr: 9
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(8,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<9
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom9]
+text.de: 9
+text.en: 9
+text.es: 9
+text.it: 9
+text.fr: 9
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(8,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<9
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop10]
+text.de: 10
+text.en: 10
+text.es: 10
+text.it: 10
+text.fr: 10
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(9,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<10
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom10]
+text.de: 10
+text.en: 10
+text.es: 10
+text.it: 10
+text.fr: 10
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(9,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<10
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop11]
+text.de: 11
+text.en: 11
+text.es: 11
+text.it: 11
+text.fr: 11
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(10,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<11
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom11]
+text.de: 11
+text.en: 11
+text.es: 11
+text.it: 11
+text.fr: 11
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(10,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<11
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop12]
+text.de: 12
+text.en: 12
+text.es: 12
+text.it: 12
+text.fr: 12
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(11,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<12
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom12]
+text.de: 12
+text.en: 12
+text.es: 12
+text.it: 12
+text.fr: 12
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(11,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<12
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop13]
+text.de: 13
+text.en: 13
+text.es: 13
+text.it: 13
+text.fr: 13
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(12,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<13
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom13]
+text.de: 13
+text.en: 13
+text.es: 13
+text.it: 13
+text.fr: 13
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(12,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<13
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop14]
+text.de: 14
+text.en: 14
+text.es: 14
+text.it: 14
+text.fr: 14
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(13,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<14
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom14]
+text.de: 14
+text.en: 14
+text.es: 14
+text.it: 14
+text.fr: 14
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(13,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<14
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop15]
+text.de: 15
+text.en: 15
+text.es: 15
+text.it: 15
+text.fr: 15
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(14,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<15
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom15]
+text.de: 15
+text.en: 15
+text.es: 15
+text.it: 15
+text.fr: 15
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(14,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<15
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumTop16]
+text.de: 16
+text.en: 16
+text.es: 16
+text.it: 16
+text.fr: 16
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(15,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(Sheet.1!Height-7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<16
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part NumBottom16]
+text.de: 16
+text.en: 16
+text.es: 16
+text.it: 16
+text.fr: 16
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(20*Sheet.1!User.JFD_Unit+(Sheet.1!Width-30*Sheet.1!User.JFD_Unit)*(MIN(15,Sheet.1!User.Nc-1)+0.5)/Sheet.1!User.Nc)
+PinY = GUARD(7.5*Sheet.1!User.JFD_Unit)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nc<16
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft1]
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(0,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<1
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight1]
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(0,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<1
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft2]
+text.de: B
+text.en: B
+text.es: B
+text.it: B
+text.fr: B
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(1,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<2
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight2]
+text.de: B
+text.en: B
+text.es: B
+text.it: B
+text.fr: B
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(1,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<2
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft3]
+text.de: C
+text.en: C
+text.es: C
+text.it: C
+text.fr: C
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(2,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<3
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight3]
+text.de: C
+text.en: C
+text.es: C
+text.it: C
+text.fr: C
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(2,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<3
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft4]
+text.de: D
+text.en: D
+text.es: D
+text.it: D
+text.fr: D
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(3,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<4
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight4]
+text.de: D
+text.en: D
+text.es: D
+text.it: D
+text.fr: D
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(3,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<4
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft5]
+text.de: E
+text.en: E
+text.es: E
+text.it: E
+text.fr: E
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(4,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<5
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight5]
+text.de: E
+text.en: E
+text.es: E
+text.it: E
+text.fr: E
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(4,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<5
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft6]
+text.de: F
+text.en: F
+text.es: F
+text.it: F
+text.fr: F
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(5,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<6
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight6]
+text.de: F
+text.en: F
+text.es: F
+text.it: F
+text.fr: F
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(5,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<6
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft7]
+text.de: G
+text.en: G
+text.es: G
+text.it: G
+text.fr: G
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(6,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<7
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight7]
+text.de: G
+text.en: G
+text.es: G
+text.it: G
+text.fr: G
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(6,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<7
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft8]
+text.de: H
+text.en: H
+text.es: H
+text.it: H
+text.fr: H
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(7,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<8
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight8]
+text.de: H
+text.en: H
+text.es: H
+text.it: H
+text.fr: H
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(7,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<8
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft9]
+text.de: J
+text.en: J
+text.es: J
+text.it: J
+text.fr: J
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(8,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<9
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight9]
+text.de: J
+text.en: J
+text.es: J
+text.it: J
+text.fr: J
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(8,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<9
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft10]
+text.de: K
+text.en: K
+text.es: K
+text.it: K
+text.fr: K
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(9,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<10
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight10]
+text.de: K
+text.en: K
+text.es: K
+text.it: K
+text.fr: K
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(9,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<10
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft11]
+text.de: L
+text.en: L
+text.es: L
+text.it: L
+text.fr: L
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(10,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<11
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight11]
+text.de: L
+text.en: L
+text.es: L
+text.it: L
+text.fr: L
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(10,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<11
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft12]
+text.de: M
+text.en: M
+text.es: M
+text.it: M
+text.fr: M
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(11,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<12
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight12]
+text.de: M
+text.en: M
+text.es: M
+text.it: M
+text.fr: M
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(11,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<12
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft13]
+text.de: N
+text.en: N
+text.es: N
+text.it: N
+text.fr: N
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(12,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<13
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight13]
+text.de: N
+text.en: N
+text.es: N
+text.it: N
+text.fr: N
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(12,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<13
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft14]
+text.de: P
+text.en: P
+text.es: P
+text.it: P
+text.fr: P
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(13,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<14
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight14]
+text.de: P
+text.en: P
+text.es: P
+text.it: P
+text.fr: P
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(13,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<14
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft15]
+text.de: Q
+text.en: Q
+text.es: Q
+text.it: Q
+text.fr: Q
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(14,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<15
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight15]
+text.de: Q
+text.en: Q
+text.es: Q
+text.it: Q
+text.fr: Q
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(14,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<15
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterLeft16]
+text.de: R
+text.en: R
+text.es: R
+text.it: R
+text.fr: R
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(17.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(15,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<16
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part LetterRight16]
+text.de: R
+text.en: R
+text.es: R
+text.it: R
+text.fr: R
+
+[Shape]
+Width = GUARD(8*Sheet.1!User.JFD_Unit)
+Height = GUARD(5*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-7.5*Sheet.1!User.JFD_Unit)
+PinY = GUARD(Sheet.1!Height-10*Sheet.1!User.JFD_Unit-(Sheet.1!Height-20*Sheet.1!User.JFD_Unit)*(MIN(15,Sheet.1!User.Nr-1)+0.5)/Sheet.1!User.Nr)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.Nr<16
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1

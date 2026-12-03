@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
+# Sonderzeichen (SH-268): ein Textfeld mit dem gewählten Zeichen (Prop.Sign); Ø statt ⌀ (fehlt in den Schriften).
+master: Special characters
+name.de: Sonderzeichen
+name.en: Special characters
+name.es: Caracteres especiales
+name.it: Caratteri speciali
+name.fr: Caractères spéciaux
+prompt.de: Zeichen für Maßzahlen (Durchmesser, plus/minus, Grad, Radius, Quadrat); das Zeichen steht in den Shape-Daten.
+prompt.en: Signs for dimension values (diameter, plus/minus, degree, radius, square); the sign is in the shape data.
+prompt.es: Signos para cotas (diámetro, más/menos, grado, radio, cuadrado); el signo está en los datos de la forma.
+prompt.it: Segni per le quote (diametro, più/meno, grado, raggio, quadrato); il segno è nei dati della forma.
+prompt.fr: Signes pour les cotes (diamètre, plus/moins, degré, rayon, carré) ; le signe est dans les données de la forme.
+keywords.de: Bemaßung, Maß, Maßlinie, Maßzahl, ISO 129, DIN 406, Sonderzeichen, Durchmesser, Plusminus, Grad, Quadrat
+keywords.en: dimension, measure, dimension line, ISO 129, special characters, diameter, plus minus, degree, square
+keywords.es: cota, acotación, medida, línea de cota, ISO 129, caracteres especiales, diámetro, más menos, grado
+keywords.it: quota, quotatura, misura, linea di quota, ISO 129, caratteri speciali, diametro, più meno, grado
+keywords.fr: cote, cotation, mesure, ligne de cote, ISO 129, caractères spéciaux, diamètre, plus moins, degré
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+QuickStyleFontMatrix = 1
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Property]
+Sign: Type = 1
+      Label.de = "Zeichen"
+      Label.en = "Sign"
+      Label.es = "Signo"
+      Label.it = "Segno"
+      Label.fr = "Signe"
+      Prompt.de = "Das Zeichen"
+      Prompt.en = "The sign"
+      Prompt.es = "El signo"
+      Prompt.it = "Il segno"
+      Prompt.fr = "Le signe"
+      Format = "Ø;±;°;R;SR;SØ;□;×"
+      Value = INDEX(0,Prop.Sign.Format)
+
+[Field]
+Row  Value = Prop.Sign; Format = "@"; Type = 0

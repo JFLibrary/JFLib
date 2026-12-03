@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Recyclingdreieck (SH-274, „Recycling 2“; das gemeinfreie Zeichen aus drei Pfeilen als eigene, eckige
+# Zeichnung): drei Bänder (Breite 0,1), jedes knickt um eine Ecke eines gleichseitigen Dreiecks und endet mit
+# einer Spitze vor der Mitte der nächsten Seite; Fugen zwischen den Pfeilen.  „Recycling 1“ wird nicht gebaut.
+master: Recycling triangle
+name.de: Recyclingdreieck
+name.en: Recycling triangle
+name.es: Triángulo de reciclaje
+name.it: Triangolo del riciclo
+name.fr: Triangle de recyclage
+prompt.de: Recyclingzeichen: drei Pfeile, die einander im Dreieck folgen.
+prompt.en: Recycling symbol: three arrows chasing each other in a triangle.
+prompt.es: Símbolo de reciclaje: tres flechas que se siguen en un triángulo.
+prompt.it: Simbolo del riciclo: tre frecce che si inseguono in un triangolo.
+prompt.fr: Symbole de recyclage : trois flèches qui se suivent en triangle.
+keywords.de: Recycling, Recycling 2, Wiederverwertung, Kreislauf, Umwelt, Pfeile
+keywords.en: recycling, recycle, reuse, environment, arrows
+keywords.es: reciclaje, reciclar, reutilizar, medio ambiente, flechas
+keywords.it: riciclo, riciclaggio, riutilizzo, ambiente, frecce
+keywords.fr: recyclage, recycler, réutilisation, environnement, flèches
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+
+# Pfeile um je eine Ecke
+[Geometry]
+MoveTo  X = Width*0.2892; Y = Height*0.57574
+LineTo  X = Width*0.5; Y = Height*0.94086
+LineTo  X = Width*0.6458; Y = Height*0.68832
+LineTo  X = Width*0.70209; Y = Height*0.72082
+LineTo  X = Width*0.6675; Y = Height*0.55074
+LineTo  X = Width*0.50291; Y = Height*0.60582
+LineTo  X = Width*0.5592; Y = Height*0.63832
+LineTo  X = Width*0.5; Y = Height*0.74086
+LineTo  X = Width*0.3758; Y = Height*0.52574
+LineTo  X = Width*0.2892; Y = Height*0.57574
+
+[Geometry]
+MoveTo  X = Width*0.7458; Y = Height*0.51512
+LineTo  X = Width*0.9566; Y = Height*0.15
+LineTo  X = Width*0.665; Y = Height*0.15
+LineTo  X = Width*0.665; Y = Height*0.085
+LineTo  X = Width*0.535; Y = Height*0.2
+LineTo  X = Width*0.665; Y = Height*0.315
+LineTo  X = Width*0.665; Y = Height*0.25
+LineTo  X = Width*0.7834; Y = Height*0.25
+LineTo  X = Width*0.6592; Y = Height*0.46512
+LineTo  X = Width*0.7458; Y = Height*0.51512
+
+[Geometry]
+MoveTo  X = Width*0.465; Y = Height*0.15
+LineTo  X = Width*0.0434; Y = Height*0.15
+LineTo  X = Width*0.1892; Y = Height*0.40254
+LineTo  X = Width*0.13291; Y = Height*0.43504
+LineTo  X = Width*0.2975; Y = Height*0.49012
+LineTo  X = Width*0.33209; Y = Height*0.32004
+LineTo  X = Width*0.2758; Y = Height*0.35254
+LineTo  X = Width*0.2166; Y = Height*0.25
+LineTo  X = Width*0.465; Y = Height*0.25
+LineTo  X = Width*0.465; Y = Height*0.15

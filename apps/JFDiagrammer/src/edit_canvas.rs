@@ -1109,7 +1109,14 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
             let p = geo.page(at);
             let e = if end == 0 { glue::End::Begin } else { glue::End::End };
             // (JD21 glue) also onto a vertex, a handle, a control point, a guide
-            edit_doc::edit(o, t("Endpunkt verschieben"), done, |tx, eng| crate::glue_tools::glue_end(tx, eng, page, s, e, p, g))
+            edit_doc::edit(o, t("Endpunkt verschieben"), done, |tx, eng| {
+                crate::glue_tools::glue_end(tx, eng, page, s, e, p, g)?;
+                // (JD31) a wall's end let go on another wall joins it, an opening's end keeps it in its wall
+                if done {
+                    crate::plan_ui::docked(tx, eng, owner, &[s])?;
+                }
+                Ok(())
+            })
         }
         SeEv::Point { key, idx, tag, at, glue: g, done } => {
             let s = shape_of(page, key);

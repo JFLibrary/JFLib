@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Zeichenblatt (SH-276): Einzelfeld 30 x 9 mm, PAGENUMBER()&"/"&PAGECOUNT().
+master: Drawing sheet
+name.de: Zeichenblatt
+name.en: Drawing sheet
+name.es: Hoja de dibujo
+name.it: Foglio di disegno
+name.fr: Feuille de dessin
+prompt.de: Einzelfeld mit der Blattnummer und der Zahl der Blätter.
+prompt.en: Single field with the sheet number and the number of sheets.
+prompt.es: Campo con el número de hoja y el total de hojas.
+prompt.it: Campo con il numero del foglio e il totale dei fogli.
+prompt.fr: Champ avec le numéro de feuille et le nombre de feuilles.
+keywords.de: Zeichenblatt, Blatt, Blattnummer, Seite, Feld, Schriftfeld, Titelblock
+keywords.en: drawing sheet, sheet, sheet number, page, field, title block
+keywords.es: hoja, número de hoja, página, campo, cajetín
+keywords.it: foglio, numero di foglio, pagina, campo, cartiglio
+keywords.fr: feuille, numéro de feuille, page, champ, cartouche
+
+[Shape]
+Width = 30 mm
+Width.us = 1.1811 in
+Height = 9 mm
+Height.us = 0.35433 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+
+[Part Sheet]
+text.de: Blatt\n{cp 1}{fld 0}
+text.en: Sheet\n{cp 1}{fld 0}
+text.es: Hoja\n{cp 1}{fld 0}
+text.it: Foglio\n{cp 1}{fld 0}
+text.fr: Feuille\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*1)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = PAGENUMBER()&"/"&PAGECOUNT(); Format = "@"; Type = 0

@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Doppeltür (SH-213): wie die Tür, zwei Flügel mit je halber Breite.
+master: Double door
+name.de: Doppeltür
+name.en: Double door
+name.es: Puerta doble
+name.it: Porta doppia
+name.fr: Porte double
+prompt.de: Zweiflügelige Tür nach DIN 1356; rastet in eine Wand ein. Aufschlagseite im Kontextmenü.
+prompt.en: Two-leaf door after DIN 1356; snaps into a wall. Swing side in the context menu.
+prompt.es: Puerta de dos hojas según DIN 1356; encaja en un muro. Lado de apertura en el menú contextual.
+prompt.it: Porta a due ante secondo DIN 1356; si inserisce in un muro. Lato di apertura nel menu contestuale.
+prompt.fr: Porte à deux vantaux selon DIN 1356 ; s'insère dans un mur. Côté d'ouverture dans le menu contextuel.
+keywords.de: Doppeltür, zweiflügelig, Tür, Aufschlag, Grundriss
+keywords.en: double door, two-leaf door, door, swing, floor plan
+keywords.es: puerta doble, dos hojas, puerta, apertura, plano
+keywords.it: porta doppia, due ante, porta, apertura, pianta
+keywords.fr: porte double, deux vantaux, porte, ouverture, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1630 mm
+EndX.us = 66 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+F:  Value = IF(Prop.OtherSide,0,Height)
+D:  Value = IF(Prop.OtherSide,-1,1)
+
+[Property]
+OtherSide: Type = 3
+           Label.de = "Aufschlag gegenüber"
+           Label.en = "Opens to the other side"
+           Label.es = "Abre al otro lado"
+           Label.it = "Apre dall'altro lato"
+           Label.fr = "Ouvre de l'autre côté"
+           Prompt.de = "Ja: die Tür schlägt zur anderen Seite der Wand auf"
+           Prompt.en = "Yes: the door swings to the other side of the wall"
+           Prompt.es = "Sí: la puerta abre hacia el otro lado del muro"
+           Prompt.it = "Sì: la porta si apre verso l'altro lato del muro"
+           Prompt.fr = "Oui : la porte s'ouvre vers l'autre côté du mur"
+           Value = FALSE
+
+[Actions]
+OtherSide: Action = SETF(GETREF(Prop.OtherSide),NOT(Prop.OtherSide))
+           Checked = Prop.OtherSide
+           Menu.de = "Aufschlagseite wechseln"
+           Menu.en = "Swing to the other side"
+           Menu.es = "Abrir hacia el otro lado"
+           Menu.it = "Apri dall'altro lato"
+           Menu.fr = "Ouvrir de l'autre côté"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# zwei Flügel und ihr Aufschlag
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = User.F
+LineTo  X = 0; Y = User.F+User.D*Width*0.5
+EllipticalArcTo  X = Width*0.5; Y = User.F; A = Width*0.5*0.70711; B = User.F+User.D*Width*0.5*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width; Y = User.F
+LineTo  X = Width; Y = User.F+User.D*Width*0.5
+EllipticalArcTo  X = Width*0.5; Y = User.F; A = Width-Width*0.5*0.70711; B = User.F+User.D*Width*0.5*0.70711; C = 0 deg; D = 1

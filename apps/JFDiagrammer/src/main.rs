@@ -286,6 +286,8 @@ mod reports_export;
 mod reports_wizard;
 // (JD13) equipment snaps onto the units of a rack
 mod rack;
+// (JD31) walls, doors and windows
+mod plan_ui;
 mod ribbon;
 mod select_type;
 // (JD21) Vorgänge: Gesamtmenge, Kombinieren, In Einzelmengen zerlegen, Schnittmenge bilden,
