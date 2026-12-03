@@ -398,10 +398,15 @@ pub fn replace(tx: &mut Transaction, eng: &mut Engine, shapes: &[ShapeRef], mast
         eng.recalc(tx, &sheets)?;
         move_relations(tx, old.owner, old, new)?;
         // connectors glued to the old shape: to the same point of the new one, else to the whole
-        let rows: Vec<u32> = glue::connection_points(tx.doc(), new).iter().map(|p| p.row).collect();
+        // (a named point: the one of its name, else of its number)
+        let rows = glue::connection_rows(tx.doc(), new);
+        let before = glue::connection_rows(tx.doc(), old);
         for (c, end, t, at) in conns {
             let to = match t {
-                Target::Point { row, .. } if rows.contains(&row) => Target::Point { shape: new, row },
+                Target::Point { row, .. } => {
+                    let named = before.iter().find(|r| r.0 == row).filter(|r| matches!(r.1, RowKey::Named(_))).and_then(|b| rows.iter().find(|r| r.1 == b.1));
+                    named.or_else(|| rows.iter().find(|r| r.0 == row)).map_or(Target::Shape(new), |r| Target::Point { shape: new, row: r.0 })
+                }
                 _ => Target::Shape(new),
             };
             if glue::glue(tx, eng, c, end, at, to).is_err() {

@@ -1,10 +1,12 @@
 // packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
 //
 //   byte 0: VERSION << 4 | kind; then, little-endian:
-//   CONNECT     client -> server  protocol u32, nonce u64              13 bytes (UDP: padded to 96)
+//   CONNECT     client -> server  protocol u32, nonce u64,             17 bytes (UDP: padded to 96)
+//                                 max payload u32
 //   CHALLENGE   server -> client  nonce u64, time u32, mac [16]        29 bytes (UDP only)
-//   RESPONSE    client -> server  protocol u32, nonce u64, time u32,   66 bytes (UDP only, padded
-//                                 mac [16], flags u8, key [32]                   to 96)
+//   RESPONSE    client -> server  protocol u32, nonce u64, time u32,   70 bytes (UDP only, padded
+//                                 mac [16], flags u8, key [32],                  to 96)
+//                                 max payload u32
 //   ACCEPT      server -> client  nonce u64, token u32, max payload    63 bytes
 //                                 u16, key [32], confirm [16]
 //   DENY        server -> client  nonce u64, reason u8                 10 bytes
@@ -26,6 +28,12 @@
 // padded, CHALLENGE / RESPONSE do not occur (TCP has proved the address), ACCEPT's key and
 // confirm are zeros and nothing is sealed (wss:// is the encryption there).  parse() reads
 // untrusted bytes: exact sizes, no panics, no allocation.
+//
+// The client's max payload (the largest payload it takes from the server) came with the third
+// review: a server sent up to its own limit, and a client with a smaller one dropped what came, so
+// reliable chunks went again for ever (a WebSocket closed with 1009).  It sits after the fields of
+// before, where a client of before has its padding (zeros) or nothing: 0 there means "not given",
+// and the server sends up to its own limit as before.
 
 use alloc::vec::Vec;
 
@@ -60,6 +68,12 @@ pub const HANDSHAKE_SIZE: usize = 96;
 /// bytes stay below the 1500 of Ethernet also over IPv6)
 pub const MAX_UDP_PAYLOAD: usize = 1400;
 
+/// the largest UDP datagram of a side whose payloads are at most `max_payload` (DATA with its tag, at
+/// least a padded handshake): the reading threads drop larger ones before they queue them
+pub fn max_datagram(max_payload: usize) -> usize {
+    (DATA_HEADER + max_payload + TAG).max(HANDSHAKE_SIZE)
+}
+
 /// RESPONSE flags: the client knows the server's static key (ClientConfig::server_key), and the
 /// keys include a Diffie-Hellman with it
 pub const FLAG_STATIC_KEY: u8 = 1;
@@ -90,12 +104,14 @@ pub const BYE_SHUTDOWN: u8 = 5;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Packet<'a> {
-    /// a client asks: the app's protocol id, the nonce of this attempt
-    Connect { protocol: u32, nonce: u64 },
+    /// a client asks: the app's protocol id, the nonce of this attempt, the largest payload it takes
+    /// (0: not given)
+    Connect { protocol: u32, nonce: u64, max_payload: u32 },
     /// the server's cookie for a UDP client: the time (seconds) and the MAC over address, nonce, time
     Challenge { nonce: u64, time: u32, mac: [u8; 16] },
-    /// the client returns the cookie with FLAG_* and its ephemeral X25519 public key
-    Response { protocol: u32, nonce: u64, time: u32, mac: [u8; 16], flags: u8, key: [u8; 32] },
+    /// the client returns the cookie with FLAG_*, its ephemeral X25519 public key and the largest
+    /// payload it takes (0: not given)
+    Response { protocol: u32, nonce: u64, time: u32, mac: [u8; 16], flags: u8, key: [u8; 32], max_payload: u32 },
     /// the server took the client: the token of its packets, the largest payload it takes, its
     /// ephemeral X25519 public key and the proof of the keys (over a WebSocket: zeros)
     Accept { nonce: u64, token: u32, max_payload: u16, key: [u8; 32], confirm: [u8; 16] },
@@ -143,7 +159,7 @@ pub fn parse(b: &[u8]) -> Option<Packet<'_>> {
     let n = b.len();
     let sized = |min: usize| n >= min && n <= HANDSHAKE_SIZE;
     match first & 0x0f {
-        KIND_CONNECT if sized(13) => Some(Packet::Connect { protocol: u32_at(b, 1), nonce: u64_at(b, 5) }),
+        KIND_CONNECT if sized(13) => Some(Packet::Connect { protocol: u32_at(b, 1), nonce: u64_at(b, 5), max_payload: if n >= 17 { u32_at(b, 13) } else { 0 } }),
         KIND_CHALLENGE if n == 29 => Some(Packet::Challenge { nonce: u64_at(b, 1), time: u32_at(b, 9), mac: arr(b, 13) }),
         KIND_RESPONSE if sized(66) => Some(Packet::Response {
             protocol: u32_at(b, 1),
@@ -152,6 +168,7 @@ pub fn parse(b: &[u8]) -> Option<Packet<'_>> {
             mac: arr(b, 17),
             flags: b[33],
             key: arr(b, 34),
+            max_payload: if n >= 70 { u32_at(b, 66) } else { 0 },
         }),
         KIND_ACCEPT if n == 63 => Some(Packet::Accept { nonce: u64_at(b, 1), token: u32_at(b, 9), max_payload: u16_at(b, 13), key: arr(b, 15), confirm: arr(b, 47) }),
         KIND_DENY if n == 10 => Some(Packet::Deny { nonce: u64_at(b, 1), reason: b[9] }),
@@ -174,10 +191,11 @@ impl Packet<'_> {
     pub fn write(&self, out: &mut Vec<u8>, pad: bool) {
         let start = out.len();
         match *self {
-            Packet::Connect { protocol, nonce } => {
+            Packet::Connect { protocol, nonce, max_payload } => {
                 out.push(VERSION << 4 | KIND_CONNECT);
                 out.extend_from_slice(&protocol.to_le_bytes());
                 out.extend_from_slice(&nonce.to_le_bytes());
+                out.extend_from_slice(&max_payload.to_le_bytes());
             }
             Packet::Challenge { nonce, time, mac } => {
                 out.push(VERSION << 4 | KIND_CHALLENGE);
@@ -185,7 +203,7 @@ impl Packet<'_> {
                 out.extend_from_slice(&time.to_le_bytes());
                 out.extend_from_slice(&mac);
             }
-            Packet::Response { protocol, nonce, time, mac, flags, key } => {
+            Packet::Response { protocol, nonce, time, mac, flags, key, max_payload } => {
                 out.push(VERSION << 4 | KIND_RESPONSE);
                 out.extend_from_slice(&protocol.to_le_bytes());
                 out.extend_from_slice(&nonce.to_le_bytes());
@@ -193,6 +211,7 @@ impl Packet<'_> {
                 out.extend_from_slice(&mac);
                 out.push(flags);
                 out.extend_from_slice(&key);
+                out.extend_from_slice(&max_payload.to_le_bytes());
             }
             Packet::Accept { nonce, token, max_payload, key, confirm } => {
                 out.push(VERSION << 4 | KIND_ACCEPT);

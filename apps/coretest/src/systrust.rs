@@ -152,6 +152,23 @@ fn roots_check(t: &mut T) {
     let client = chain(&p.leaf(74, NOW - 3600, NOW + 200 * 86_400, false));
     let r = roots::verify_system_roots(&client, "web.lab", ca, NOW);
     t.check(&format!("system roots: a client's certificate for a server is refused ({:?})", r), r.is_err());
+    // (third review) Windows: the extra CAs' path checks the leaf's revocation as the system's does, from
+    // the stapled response (it dropped the flags there: a revoked leaf passed)
+    #[cfg(windows)]
+    {
+        use netio::x509::ocsp::{ResponseBuilder, Status};
+        let at = clock();
+        let q = Pki::new(75, at);
+        let id = q.good(at);
+        let leaf = chain(&id);
+        let revoked = leaf.first().and_then(|c| ResponseBuilder { status: Status::Revoked { time: at - 600, reason: Some(1) }, ..ResponseBuilder::good(at) }.sign(c, &q.ca, None, &q.ca_key)).unwrap_or_default();
+        let good = leaf.first().and_then(|c| ResponseBuilder::good(at).sign(c, &q.ca, None, &q.ca_key)).unwrap_or_default();
+        let qa = core::slice::from_ref(&q.ca);
+        let r = roots::verify_system(&leaf, "web.lab", qa, Some(&good), at);
+        t.check(&format!("system with extra CAs: a good staple ({:?})", r.as_ref().err()), r.is_ok());
+        let r = roots::verify_system(&leaf, "web.lab", qa, Some(&revoked), at);
+        t.check(&format!("system with extra CAs: a revoked staple -> Revoked ({:?})", r), r.as_ref().is_err_and(|e| e.reason == Reason::Revoked));
+    }
 }
 
 /// the path the system trusts (Windows: CryptoAPI's chain, Apple: SecTrustCopyCertificateChain,

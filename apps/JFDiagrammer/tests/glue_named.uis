@@ -1,0 +1,80 @@
+#!args apps/JFDiagrammer/tests/named_points.vsdx --no-system-fonts
+# JFDiagrammer, JD28 follow-up (CN-01, CN-02): connection points with names (Connection rows with N,
+# as Visio's organization chart cards have them) -- named_points.vsdx (diagramiotest
+# --write-named-points): "Eigene" with Top, Left, Right, Bottom, Float of its own, three instances of
+# a card with Top, Left, Right, Bottom ("Ohne Left": that row deleted; "Mehr": two rows more).
+# A line's end dropped on the Right point of "Ohne Left" glues there and follows the card
+cmd 4406
+drag 1000,600 706,381
+expect listitem:"Sheet.15" rect 706 381 297 219
+cmd 4400
+wait 600
+click 1050,700
+wait 600
+drag 630,395 630,470
+expect listitem:"Ohne Left" rect 617 424 89 51
+expect listitem:"Sheet.15" rect 706 450 297 150
+key ctrl+z
+expect listitem:"Sheet.15" rect 706 381 297 219
+# the end dragged onto the Bottom point: glued there now, it follows
+wait 600
+click 1050,700
+wait 600
+click listitem:"Sheet.15"
+expect listitem:"Sheet.15" selected
+drag button:"Endpunkt" 661,407
+expect listitem:"Sheet.15" rect 661 407 342 193
+wait 600
+drag 630,395 630,470
+expect listitem:"Sheet.15" rect 661 475 342 125
+key ctrl+z
+expect listitem:"Sheet.15" rect 661 407 342 193
+# dragged to where Left was: no point there any more, the end is let go and stays
+wait 600
+click listitem:"Sheet.15"
+drag button:"Endpunkt" 617,381
+expect listitem:"Sheet.15" rect 626 374 377 226
+wait 600
+drag 630,395 630,470
+expect listitem:"Ohne Left" rect 617 424 89 51
+expect listitem:"Sheet.15" rect 626 374 377 226
+key ctrl+z
+# the connection point tool on a card: four points, Ctrl + click adds the fifth (Row_5), a line
+# glues to it
+cmd 7360
+wait 600
+click 640,240
+expect button:"Verbindungspunkt 4" exists
+expect button:"Verbindungspunkt 5" missing
+wait 600
+click 640,279 ctrl
+expect button:"Verbindungspunkt 5" rect 636 275 10 10
+cmd 4406
+drag 560,320 641,279
+expect listitem:"Sheet.16" exists
+# Top goes (Del): the others keep their glue, the connectors follow the moved card
+cmd 7360
+wait 600
+click 640,240
+wait 600
+click button:"Verbindungspunkt 1"
+key delete
+expect button:"Verbindungspunkt 5" missing
+expect button:"Verbindungspunkt 4" exists
+cmd 4400
+wait 600
+click 1050,700
+wait 600
+drag 690,240 740,240
+expect listitem:"Karte" rect 661 228 90 51
+shot build/JFDiagrammer-glue-named.png
+expect listitem:"Sheet.9" rect 527 250 134 7
+expect listitem:"Sheet.10" rect 658 279 48 77
+expect listitem:"Sheet.11" rect 751 253 67 106
+expect listitem:"Sheet.16" rect 550 280 135 44
+key ctrl+z
+key ctrl+z
+cmd 7360
+wait 600
+click 640,240
+expect button:"Verbindungspunkt 5" exists

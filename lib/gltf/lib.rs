@@ -455,6 +455,7 @@ pub fn glb_chunks(b: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
 /// a .glb of a JSON text and a binary buffer (tools and tests; write_document builds both from a Document):
 /// chunks padded with spaces and zeros
 pub fn write_glb(json: &[u8], bin: Option<&[u8]>) -> Vec<u8> {
+    // (a file of 4 GiB or more cannot say its length: try_write_glb refuses it, this one does not check)
     let pad = |n: usize| (n + 3) & !3;
     let total = 12 + 8 + pad(json.len()) + bin.map_or(0, |b| 8 + pad(b.len()));
     let mut out = Vec::with_capacity(total);
@@ -472,6 +473,17 @@ pub fn write_glb(json: &[u8], bin: Option<&[u8]>) -> Vec<u8> {
         out.resize(out.len() + pad(b.len()) - b.len(), 0);
     }
     out
+}
+
+/// write_glb, Err(Limit) when the file would be 4 GiB or more (its lengths are 32-bit: write_glb wrote them
+/// cut off, a file no reader takes)
+pub fn try_write_glb(json: &[u8], bin: Option<&[u8]>) -> Result<Vec<u8>> {
+    let pad = |n: usize| (n as u64 + 3) & !3;
+    let total = 12 + 8 + pad(json.len()) + bin.map_or(0, |b| 8 + pad(b.len()));
+    if total > u32::MAX as u64 {
+        return Err(Error::Limit(alloc::format!("a .glb of {total} bytes: at most 4 GiB")));
+    }
+    Ok(write_glb(json, bin))
 }
 
 // ---------------------------------------------------------------- URIs

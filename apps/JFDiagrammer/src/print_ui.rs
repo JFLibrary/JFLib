@@ -668,7 +668,7 @@ fn tab_print(_app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
     ui.radio(ID_DLG + 13, t("Anpassen auf"), &mut e.zoom_mode, 0);
     ui.next_size(90, 0);
-    ui.number_box_f(ID_DLG + 14, &mut e.zoom, &RangeF::new(1.0, 1000.0, 5.0, 0, 0));
+    ui.number_box_f(ID_DLG + 14, &mut e.zoom, &RangeF::new(1.0, 1000.0, 5.0, 0, RG_FREE));
     ui.text(TS_BODY, "%");
     ui.box_end();
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
@@ -686,7 +686,7 @@ fn tab_print(_app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     for (k, label) in [crate::tc("Links|Rand"), t("Oben"), t("Rechts"), t("Unten")].iter().enumerate() {
         ui.text(TS_BODY, label);
         ui.next_size(70, 0);
-        ui.number_box_f(ID_DLG + 18 + k as u32, &mut e.margins_mm[k], &RangeF::new(0.0, 100.0, 1.0, 1, 0));
+        ui.number_box_f(ID_DLG + 18 + k as u32, &mut e.margins_mm[k], &RangeF::new(0.0, 100.0, 1.0, 1, RG_FREE));
         e.setup.margins[k] = e.margins_mm[k] / 25.4;
     }
     ui.box_end();
@@ -716,11 +716,11 @@ fn tab_size(app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     let dis = if e.size_mode == 2 { 0 } else { ST_DISABLED };
     ui.next_size(90, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 34, &mut e.size_mm[0], &RangeF::new(1.0, 100_000.0, 1.0, 1, 0));
+    ui.number_box_f(ID_DLG + 34, &mut e.size_mm[0], &RangeF::new(1.0, 100_000.0, 1.0, 1, RG_FREE));
     ui.text(TS_BODY, "×");
     ui.next_size(90, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 35, &mut e.size_mm[1], &RangeF::new(1.0, 100_000.0, 1.0, 1, 0));
+    ui.number_box_f(ID_DLG + 35, &mut e.size_mm[1], &RangeF::new(1.0, 100_000.0, 1.0, 1, RG_FREE));
     ui.text(TS_BODY, "mm");
     ui.box_end();
     ui.box_begin(0, BOX_H | BOX_XCENTER, 16);
@@ -774,11 +774,11 @@ fn tab_scale(_app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     let dis = if e.scale_mode == 2 { 0 } else { ST_DISABLED };
     ui.next_size(80, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 44, &mut e.scale_own[0], &RangeF::new(0.001, 100_000.0, 1.0, 3, 0));
+    ui.number_box_f(ID_DLG + 44, &mut e.scale_own[0], &RangeF::new(0.001, 100_000.0, 1.0, 3, RG_FREE));
     ui.text(TS_BODY, "=");
     ui.next_size(80, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 45, &mut e.scale_own[1], &RangeF::new(0.001, 100_000.0, 1.0, 3, 0));
+    ui.number_box_f(ID_DLG + 45, &mut e.scale_own[1], &RangeF::new(0.001, 100_000.0, 1.0, 3, RG_FREE));
     ui.box_end();
     let r = scale_ratio(e);
     let (w, h) = page_size_mm(e);

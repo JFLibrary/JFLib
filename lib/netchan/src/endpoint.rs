@@ -48,6 +48,10 @@ use crate::{Error, Reason, Transport};
 const COOKIE_S: u32 = 10;
 /// DISCONNECT over UDP goes out this many times (it is not acknowledged)
 const BYE_COPIES: usize = 3;
+/// the share of challenges_per_s one address prefix (IPv4 /24, IPv6 /48) gets: 1 / PREFIX_SHARE
+const PREFIX_SHARE: u32 = 16;
+/// the prefixes whose key-work budget is kept (more: only the budget of all counts for the new one)
+const PREFIXES_MAX: usize = 4096;
 
 /// a server's limits and timing
 #[derive(Clone, Copy, Debug)]
@@ -70,7 +74,10 @@ pub struct ServerConfig {
     pub packets_per_s: u32,
     /// bytes a second from one client (as packets_per_s)
     pub bytes_per_s: u32,
-    /// answers to handshakes a second, for all addresses together
+    /// handshakes a second whose keys the server works out (two or three X25519 each), for all
+    /// addresses together; one address prefix (IPv4 /24, IPv6 /48) gets a sixteenth of it.  Counted
+    /// after the cookie checked, so a forged sender costs nothing of it; CONNECTs are answered without
+    /// it (a HMAC, and less goes back than came: a flood of them throttled new players)
     pub challenges_per_s: u32,
     /// a WebSocket must send its CONNECT within this long
     pub handshake_ms: u32,
@@ -154,6 +161,10 @@ pub struct ServerStats {
     pub bad: u64,
     /// handshakes over challenges_per_s, left without an answer
     pub throttled: u64,
+    /// RESPONSEs with another nonce or key from an address whose connection is still alive, left
+    /// without an answer (a client that starts again gets in once its old connection was quiet for
+    /// a second; someone on the path who saw a CHALLENGE ended the connection before)
+    pub kept: u64,
     /// DATA from addresses without a connection
     pub unknown: u64,
 }
@@ -166,6 +177,8 @@ struct Peer {
     // UDP: the client's key and the ACCEPT, sent again when its RESPONSE comes again
     client_key: [u8; 32],
     accept: Vec<u8>,
+    // the payload a packet to this peer may have: the server's limit, the client's if smaller
+    room: usize,
 }
 
 /// the server's static X25519 key; zeroed when dropped
@@ -196,7 +209,9 @@ pub struct ServerCore {
     next_id: u32,
     events: VecDeque<ServerEvent>,
     out: VecDeque<Out>,
+    // the key-work budget: of all addresses, of each prefix
     answers: Bucket,
+    prefixes: BTreeMap<[u8; 8], Bucket>,
     stats: ServerStats,
 }
 
@@ -225,6 +240,7 @@ impl ServerCore {
             events: VecDeque::new(),
             out: VecDeque::new(),
             answers: Bucket::new(cfg.challenges_per_s, now),
+            prefixes: BTreeMap::new(),
             stats: ServerStats::default(),
         }
     }
@@ -255,16 +271,44 @@ impl ServerCore {
         reliable::Limits { max_message: self.cfg.max_message, max_queued: self.cfg.max_reliable_queued, bytes_per_s: self.cfg.reliable_bytes_per_s }
     }
 
-    // the payload a packet to this peer may have
-    fn room(&self, route: Route) -> usize {
-        if matches!(route, Route::Udp(_)) { self.cfg.max_payload } else { self.cfg.max_stream_payload }
+    // the payload a packet to a peer on this route may have: the server's limit, the client's if it
+    // gave a smaller one (0: none given, a client of before)
+    fn room(&self, route: Route, client: u32) -> usize {
+        let own = if matches!(route, Route::Udp(_)) { self.cfg.max_payload } else { self.cfg.max_stream_payload };
+        if client == 0 { own } else { own.min((client as usize).max(CHUNK_HEAD + 1)) }
+    }
+
+    // how long a connection must have been quiet before a new handshake from its address replaces it
+    fn quiet_us(&self) -> u64 {
+        (self.cfg.keepalive_ms as u64 * 4).max(1000).min(self.cfg.timeout_ms.max(1) as u64) * 1000
+    }
+
+    // the key work of one handshake from `ip`: within the budget of all and of its prefix
+    fn key_budget(&mut self, ip: &IpAddr, now: u64) -> bool {
+        let pre = prefix(ip);
+        if !self.prefixes.contains_key(&pre) && self.prefixes.len() >= PREFIXES_MAX {
+            // the prefixes whose budget is full again have nothing to remember
+            self.prefixes.retain(|_, b| !b.full(now));
+        }
+        let share = (self.cfg.challenges_per_s / PREFIX_SHARE).max(1);
+        let room = self.prefixes.len() < PREFIXES_MAX;
+        let ok = match self.prefixes.get_mut(&pre) {
+            Some(b) => b.take(1, now),
+            None if room => {
+                let mut b = Bucket::new(share, now);
+                let ok = b.take(1, now);
+                self.prefixes.insert(pre, b);
+                ok
+            }
+            None => true,
+        };
+        ok && self.answers.take(1, now)
     }
 
     // the RELIABLE packets that are due for a peer
     fn flush(&mut self, id: u32, now: u64) {
-        let Some(p) = self.peers.get(&id) else { return };
-        let (route, room) = (p.route, self.room(p.route));
         let Some(p) = self.peers.get_mut(&id) else { return };
+        let (route, room) = (p.route, p.room);
         loop {
             let mut b = Vec::new();
             if p.conn.write_reliable(now, room, &mut b).is_none() {
@@ -362,13 +406,9 @@ impl ServerCore {
             return;
         };
         match p {
-            Packet::Connect { protocol, nonce } => {
+            Packet::Connect { protocol, nonce, .. } => {
                 if data.len() < HANDSHAKE_SIZE {
                     self.stats.bad += 1;
-                    return;
-                }
-                if !self.answers.take(1, now) {
-                    self.stats.throttled += 1;
                     return;
                 }
                 if protocol != self.cfg.protocol {
@@ -381,12 +421,13 @@ impl ServerCore {
                 self.stats.challenges += 1;
                 self.send_raw(Route::Udp(from), Packet::Challenge { nonce, time, mac });
             }
-            Packet::Response { protocol, nonce, time, mac, flags, key } => {
+            Packet::Response { protocol, nonce, time, mac, flags, key, max_payload: client_max } => {
                 if data.len() < HANDSHAKE_SIZE || protocol != self.cfg.protocol || flags & !FLAG_STATIC_KEY != 0 {
                     self.stats.bad += 1;
                     return;
                 }
-                if let Some(&id) = self.by_addr.get(&from) {
+                let old = self.by_addr.get(&from).copied();
+                if let Some(id) = old {
                     if let Some(p) = self.peers.get(&id).filter(|p| p.nonce == nonce && p.client_key == key) {
                         // the ACCEPT was lost: the same bytes once more (no new keys)
                         let b = p.accept.clone();
@@ -394,19 +435,41 @@ impl ServerCore {
                         return;
                     }
                 }
-                if !self.answers.take(1, now) {
-                    self.stats.throttled += 1;
-                    return;
-                }
+                // the cookie first: a forged RESPONSE costs a HMAC and nothing of the budget
                 let now_s = (now / 1_000_000) as u32;
                 if time > now_s || now_s - time > COOKIE_S || !crypto::ct_eq(&mac, &self.cookie(&from, nonce, time)) {
                     self.stats.bad += 1;
                     return;
                 }
+                // a new handshake from an address with a connection replaces it only when it has been
+                // quiet (the client started again); a live one stays
+                if let Some(id) = old {
+                    let quiet = self.quiet_us();
+                    if self.peers.get(&id).is_some_and(|p| p.conn.quiet_for(now) < quiet) {
+                        self.stats.kept += 1;
+                        return;
+                    }
+                }
                 let stat = flags & FLAG_STATIC_KEY != 0;
                 if stat && self.static_key.is_none() {
                     self.stats.denied += 1;
                     self.send_raw(Route::Udp(from), Packet::Deny { nonce, reason: packet::DENY_KEY });
+                    return;
+                }
+                // the limits before the key work (the connection this one replaces does not count)
+                let replaced = old.is_some() as usize;
+                if self.peers.len() - replaced >= self.cfg.max_connections {
+                    self.stats.denied += 1;
+                    self.send_raw(Route::Udp(from), Packet::Deny { nonce, reason: packet::DENY_FULL });
+                    return;
+                }
+                if self.count_ip(&from.ip) - replaced >= self.cfg.max_per_ip {
+                    self.stats.denied += 1;
+                    self.send_raw(Route::Udp(from), Packet::Deny { nonce, reason: packet::DENY_ADDRESS });
+                    return;
+                }
+                if !self.key_budget(&from.ip, now) {
+                    self.stats.throttled += 1;
                     return;
                 }
                 // the keys, before anything changes (a key without a shared secret: nothing happens)
@@ -429,19 +492,9 @@ impl ServerCore {
                 if let Some(d) = dh2.as_mut() {
                     crypto::zeroize(d);
                 }
-                // a new handshake from an address with a connection: the client started again
-                if let Some(&old) = self.by_addr.get(&from) {
+                // the client started again: its old connection goes
+                if let Some(old) = old {
                     self.remove(old, Some(packet::BYE_REPLACED), Reason::Replaced);
-                }
-                if self.peers.len() >= self.cfg.max_connections {
-                    self.stats.denied += 1;
-                    self.send_raw(Route::Udp(from), Packet::Deny { nonce, reason: packet::DENY_FULL });
-                    return;
-                }
-                if self.count_ip(&from.ip) >= self.cfg.max_per_ip {
-                    self.stats.denied += 1;
-                    self.send_raw(Route::Udp(from), Packet::Deny { nonce, reason: packet::DENY_ADDRESS });
-                    return;
                 }
                 let id = self.new_id();
                 let token = self.new_token();
@@ -451,7 +504,8 @@ impl ServerCore {
                 let confirm = seal::confirm_tag(&keys.confirm, &accept[..at]);
                 accept[at..].copy_from_slice(&confirm);
                 let conn = Conn::new(token, false, self.settings(), now).with_keys(Keys::new(keys.s2c, keys.c2s)).with_reliable(self.limits());
-                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone() });
+                let room = self.room(Route::Udp(from), client_max);
+                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room });
                 self.by_addr.insert(from, id);
                 self.stats.accepted += 1;
                 self.out.push_back(Out::Send(Route::Udp(from), accept));
@@ -584,7 +638,7 @@ impl ServerCore {
             return;
         }
         let Some((_, addr)) = self.pending.remove(&stream) else { return };
-        let Some(Packet::Connect { protocol, nonce }) = packet::parse(data) else {
+        let Some(Packet::Connect { protocol, nonce, max_payload: client_max }) = packet::parse(data) else {
             self.stats.bad += 1;
             self.out.push_back(Out::Close(stream));
             return;
@@ -606,7 +660,8 @@ impl ServerCore {
         }
         let id = self.new_id();
         let conn = Conn::new(0, true, self.settings(), now).with_reliable(self.limits());
-        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new() });
+        let room = self.room(Route::Stream(stream), client_max);
+        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new(), room });
         self.by_stream.insert(stream, id);
         self.stats.accepted += 1;
         let max = self.cfg.max_stream_payload.min(u16::MAX as usize) as u16;
@@ -653,12 +708,10 @@ impl ServerCore {
     }
 
     /// send a message to a client -> its sequence number (Size: empty or over the limit of its
-    /// transport; NotConnected: no such client)
+    /// transport, or over the client's smaller one (max_payload); NotConnected: no such client)
     pub fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error> {
-        let (max_udp, max_stream) = (self.cfg.max_payload, self.cfg.max_stream_payload);
         let p = self.peers.get_mut(&id).ok_or(Error::NotConnected)?;
-        let max = if matches!(p.route, Route::Udp(_)) { max_udp } else { max_stream };
-        if payload.is_empty() || payload.len() > max {
+        if payload.is_empty() || payload.len() > p.room {
             return Err(Error::Size);
         }
         let mut b = Vec::with_capacity(DATA_HEADER + payload.len());
@@ -674,9 +727,8 @@ impl ServerCore {
     /// out at reliable_bytes_per_s, so a large one takes a while (Size: empty or over
     /// max_message; Backlog: more than max_reliable_queued would wait; NotConnected)
     pub fn send_reliable(&mut self, id: u32, payload: &[u8], now: u64) -> Result<(), Error> {
-        let route = self.peers.get(&id).ok_or(Error::NotConnected)?.route;
-        let chunk = self.room(route).saturating_sub(CHUNK_HEAD);
         let p = self.peers.get_mut(&id).ok_or(Error::NotConnected)?;
+        let chunk = p.room.saturating_sub(CHUNK_HEAD);
         p.conn.send_reliable(payload, chunk)?;
         self.flush(id, now);
         self.drain(id);
@@ -721,6 +773,11 @@ impl ServerCore {
         self.peers.get(&id).map(|p| p.conn.stats())
     }
 
+    /// the largest payload the server sends a connection (its limit, the client's if smaller)
+    pub fn max_payload(&self, id: u32) -> Option<usize> {
+        self.peers.get(&id).map(|p| p.room)
+    }
+
     /// a connection's transport and address
     pub fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)> {
         self.peers.get(&id).map(|p| (if matches!(p.route, Route::Udp(_)) { Transport::Udp } else { Transport::WebSocket }, p.addr))
@@ -743,6 +800,14 @@ impl Drop for ServerCore {
     }
 }
 
+/// an address's prefix: IPv4 /24, IPv6 /48 (what one site has)
+fn prefix(ip: &IpAddr) -> [u8; 8] {
+    match ip {
+        IpAddr::V4(a) => [4, a[0], a[1], a[2], 0, 0, 0, 0],
+        IpAddr::V6(a) => [6, a[0], a[1], a[2], a[3], a[4], a[5], 0],
+    }
+}
+
 /// an address as 16 bytes (IPv4 mapped)
 fn ip16(ip: &IpAddr) -> [u8; 16] {
     match ip {
@@ -758,7 +823,8 @@ fn ip16(ip: &IpAddr) -> [u8; 16] {
 pub struct ClientConfig {
     /// the app's protocol id (the server's must be the same)
     pub protocol: u32,
-    /// the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD)
+    /// the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD); the
+    /// handshake tells the server, which sends no more
     pub max_payload: usize,
     /// nothing received for this long ends the connection
     pub timeout_ms: u32,
@@ -876,7 +942,7 @@ impl ClientCore {
 
     fn response(&self, time: u32, mac: [u8; 16]) -> Vec<u8> {
         let flags = if self.cfg.server_key.is_some() { FLAG_STATIC_KEY } else { 0 };
-        Packet::Response { protocol: self.cfg.protocol, nonce: self.nonce, time, mac, flags, key: self.eph_pub }.to_vec(true)
+        Packet::Response { protocol: self.cfg.protocol, nonce: self.nonce, time, mac, flags, key: self.eph_pub, max_payload: self.own_max() }.to_vec(true)
     }
 
     // the keys of an ACCEPT that came: None when its confirm does not check
@@ -896,8 +962,13 @@ impl ClientCore {
         crypto::ct_eq(&want, confirm).then(|| Keys::new(keys.c2s, keys.s2c))
     }
 
+    // the largest payload this side takes, as the handshake tells it
+    fn own_max(&self) -> u32 {
+        self.cfg.max_payload.min(u32::MAX as usize) as u32
+    }
+
     fn connect_packet(&self) -> Vec<u8> {
-        Packet::Connect { protocol: self.cfg.protocol, nonce: self.nonce }.to_vec(!self.stream)
+        Packet::Connect { protocol: self.cfg.protocol, nonce: self.nonce, max_payload: self.own_max() }.to_vec(!self.stream)
     }
 
     /// begin the handshake (CONNECT goes out)
@@ -1024,7 +1095,7 @@ impl ClientCore {
                     let cookie = *cookie;
                     let p = match cookie {
                         Some((time, mac)) => self.response(time, mac),
-                        None => Packet::Connect { protocol: self.cfg.protocol, nonce: self.nonce }.to_vec(true),
+                        None => self.connect_packet(),
                     };
                     self.out.push_back(p);
                 }

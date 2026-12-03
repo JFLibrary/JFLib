@@ -20,6 +20,10 @@
 // the search goes on for the formula.  A row or section with Del="1" on the way ends the
 // search: Origin::Deleted.  Rows are matched by IX or N, sections by name and index.  The way
 // is at most 64 sheets long (a cycle of styles or masters in a broken file ends there).
+//
+// A Connection section is numbered or named as a whole: where a sheet has named rows of its own and
+// the way up only numbered ones, those are gone (Visio 16 then writes every row as a named one of
+// the sheet's own, Row_1, Row_2 ..., and reads a file with one named row as having just that one).
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec::Vec;
@@ -216,6 +220,10 @@ impl Document {
         let Some(section) = self.sheet(sheet).and_then(|s| s.section(sec)) else { return rows };
         if section.del {
             return Vec::new();
+        }
+        // named connection points of its own in place of a master's numbered ones (file header)
+        if section.named_points() {
+            rows.retain(|r| matches!(r.key, RowKey::Named(_)));
         }
         // merge the own rows: a map from key to position, removed rows become None
         let mut index: BTreeMap<RowKey, usize> = rows.iter().enumerate().map(|(i, r)| (r.key, i)).collect();

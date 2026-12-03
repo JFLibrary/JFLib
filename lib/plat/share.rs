@@ -19,8 +19,11 @@
 // popover (macOS, an iPad); empty: the window's middle (macOS, iPad) / its usual place.
 //
 // What "done" means differs (it says nothing about delivery): iOS and macOS a service was chosen
-// and took the items; Windows the target app took them (TargetApplicationChosen); the browser
-// navigator.share resolved; Android a target was chosen (the chooser's callback, API 22+).
+// and took the items; Windows the target app took them (TargetApplicationChosen), before Windows 10
+// 2004 the sheet has them (no word of a cancel there); the browser navigator.share resolved; Android a
+// target was chosen (the chooser's callback, API 22+).  A sheet that cannot be shown (macOS: the
+// window not on screen; iOS: a controller in a transition or whose view is not in the window) is
+// SHARE_NONE.
 //
 // Windows (win_share.rs): DataTransferManager of the active window through
 // IDataTransferManagerInterop (Windows 10), the data package filled in DataRequested (text, a web

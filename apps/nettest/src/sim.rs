@@ -564,9 +564,9 @@ pub fn run(quick: bool) -> Ctx {
     sim.settle(1000);
     sim.server_events();
     let bad0 = sim.server.server_stats().bad;
-    let forged = Packet::Response { protocol: PROTOCOL, nonce: 5, time: (sim.now / 1_000_000) as u32, mac: [7; 16], flags: 0, key: BASE_POINT }.to_vec(true);
+    let forged = Packet::Response { protocol: PROTOCOL, nonce: 5, time: (sim.now / 1_000_000) as u32, mac: [7; 16], flags: 0, key: BASE_POINT, max_payload: 0 }.to_vec(true);
     sim.inject(client_addr(50), forged);
-    let unpadded = Packet::Connect { protocol: PROTOCOL, nonce: 6 }.to_vec(false);
+    let unpadded = Packet::Connect { protocol: PROTOCOL, nonce: 6, max_payload: 0 }.to_vec(false);
     sim.inject(client_addr(51), unpadded);
     let token_wrong = Packet::Data { token: 0x1234_5678, seq: 1, ack: 0, bits: 0, payload: b"intruder msg" }.to_vec(false);
     sim.inject(client_addr(0), token_wrong);
@@ -579,7 +579,7 @@ pub fn run(quick: bool) -> Ctx {
     let probe = client_addr(60);
     let mut s2 = Sim::new(13, CLEAR, server_cfg());
     let t = s2.now;
-    s2.server.datagram(probe, &Packet::Connect { protocol: PROTOCOL, nonce: 77 }.to_vec(true), t);
+    s2.server.datagram(probe, &Packet::Connect { protocol: PROTOCOL, nonce: 77, max_payload: 0 }.to_vec(true), t);
     let mut cookie = None;
     while let Some(o) = s2.server.take_out() {
         if let Out::Send(_, b) = o {
@@ -589,7 +589,7 @@ pub fn run(quick: bool) -> Ctx {
         }
     }
     if let Some((time, mac)) = cookie {
-        let resp = Packet::Response { protocol: PROTOCOL, nonce: 77, time, mac, flags: 0, key: BASE_POINT }.to_vec(true);
+        let resp = Packet::Response { protocol: PROTOCOL, nonce: 77, time, mac, flags: 0, key: BASE_POINT, max_payload: 0 }.to_vec(true);
         s2.server.datagram(client_addr(61), &resp, t);
         c.check(s2.server.connections() == 0, || String::from("a cookie used from another address"));
         s2.server.datagram(probe, &resp, t + 11_000_000);
@@ -610,7 +610,8 @@ pub fn run(quick: bool) -> Ctx {
     again.start(sim.now);
     sim.clients[0].1 = again;
     sim.flush();
-    sim.settle(1000);
+    // (its old connection must be quiet for a second before the new one replaces it: third review)
+    sim.settle(3000);
     let ev = sim.server_events();
     let replaced = ev.iter().any(|e| matches!(e, ServerEvent::Disconnected { reason: Reason::Replaced, .. }));
     let connected = ev.iter().any(|e| matches!(e, ServerEvent::Connected { .. }));
@@ -626,7 +627,7 @@ pub fn run(quick: bool) -> Ctx {
     }
     c.check(closed, || String::from("a stream without CONNECT is closed after handshake_ms"));
     s.stream_open(2, None, 1_000_000);
-    s.stream_message(2, &Packet::Connect { protocol: PROTOCOL, nonce: 1 }.to_vec(false), 1_000_000);
+    s.stream_message(2, &Packet::Connect { protocol: PROTOCOL, nonce: 1, max_payload: 0 }.to_vec(false), 1_000_000);
     for k in 0..400u16 {
         s.stream_message(2, &Packet::Data { token: 0, seq: k, ack: 0xffff, bits: 0, payload: b"x" }.to_vec(false), 1_000_000);
     }
@@ -636,7 +637,7 @@ pub fn run(quick: bool) -> Ctx {
     }
     c.check(rate, || String::from("a stream over packets_per_s is disconnected"));
     s.stream_open(3, None, 2_000_000);
-    s.stream_message(3, &Packet::Connect { protocol: PROTOCOL, nonce: 1 }.to_vec(false), 2_000_000);
+    s.stream_message(3, &Packet::Connect { protocol: PROTOCOL, nonce: 1, max_payload: 0 }.to_vec(false), 2_000_000);
     let huge = alloc::vec![1u8; 64 * 1024 + 1];
     s.stream_message(3, &Packet::Data { token: 0, seq: 0, ack: 0xffff, bits: 0, payload: &huge }.to_vec(false), 2_000_000);
     let mut too_big = false;
@@ -645,6 +646,7 @@ pub fn run(quick: bool) -> Ctx {
     }
     c.check(too_big, || String::from("a stream message over max_stream_payload ends the connection"));
     seal(&mut c);
+    review3(&mut c);
     c
 }
 
@@ -754,7 +756,7 @@ fn seal(c: &mut Ctx) {
     let mut s2 = Sim::new(22, CLEAR, server_cfg());
     let probe = client_addr(70);
     let t = s2.now;
-    s2.server.datagram(probe, &Packet::Connect { protocol: PROTOCOL, nonce: 3 }.to_vec(true), t);
+    s2.server.datagram(probe, &Packet::Connect { protocol: PROTOCOL, nonce: 3, max_payload: 0 }.to_vec(true), t);
     let mut cookie = None;
     while let Some(o) = s2.server.take_out() {
         if let Out::Send(_, b) = o {
@@ -765,7 +767,7 @@ fn seal(c: &mut Ctx) {
     }
     let bad0 = s2.server.server_stats().bad;
     if let Some((time, mac)) = cookie {
-        s2.server.datagram(probe, &Packet::Response { protocol: PROTOCOL, nonce: 3, time, mac, flags: 0, key: [0; 32] }.to_vec(true), t);
+        s2.server.datagram(probe, &Packet::Response { protocol: PROTOCOL, nonce: 3, time, mac, flags: 0, key: [0; 32], max_payload: 0 }.to_vec(true), t);
     }
     c.check(s2.server.connections() == 0 && s2.server.server_stats().bad == bad0 + 1, || String::from("seal: a RESPONSE with an all-zero key"));
 
@@ -815,4 +817,120 @@ fn seal(c: &mut Ctx) {
         let want = if pinned { State::Disconnected(Reason::ServerKey) } else { State::Connected };
         c.check(cl.state() == want, || format!("a server in the middle, pinned {}: {:?}", pinned, cl.state()));
     }
+}
+
+// the cookie the server gives `from` for `nonce` (its CHALLENGE, taken from the server's out queue)
+fn cookie_for(s: &mut ServerCore, from: SocketAddr, nonce: u64, now: u64) -> Option<(u32, [u8; 16])> {
+    s.datagram(from, &Packet::Connect { protocol: PROTOCOL, nonce, max_payload: 0 }.to_vec(true), now);
+    let mut got = None;
+    while let Some(o) = s.take_out() {
+        if let Out::Send(Route::Udp(a), b) = o {
+            if let Some(Packet::Challenge { nonce: n, time, mac }) = packet::parse(&b).filter(|_| a == from) {
+                if n == nonce {
+                    got = Some((time, mac));
+                }
+            }
+        }
+    }
+    got
+}
+
+// `n` padded CONNECTs from random addresses of 10.9.0.0/16
+fn forged_connects(sim: &mut Sim, rng: &mut Rng, n: usize) {
+    for _ in 0..n {
+        let x = rng.next_u64();
+        let from = SocketAddr::new(IpAddr::V4([10, 9, (x >> 8) as u8, x as u8]), 1024 + (x >> 16) as u16 % 60000);
+        sim.inject(from, Packet::Connect { protocol: PROTOCOL, nonce: x, max_payload: 0 }.to_vec(true));
+    }
+}
+
+// what the client received on its reliable channel
+fn client_reliable(sim: &mut Sim, i: usize) -> Vec<Vec<u8>> {
+    sim.client_events(i).into_iter().filter_map(|e| if let ClientEvent::Reliable(d) = e { Some(d) } else { None }).collect()
+}
+
+/// the third review's findings on netchan: a reliable chunk larger than the token bucket, a client that takes
+/// less than the server sends, a RESPONSE that replaced a live connection, a flood of CONNECTs that throttled
+/// new players, the key work of one address prefix
+fn review3(c: &mut Ctx) {
+    // reliable_bytes_per_s below half a chunk: the bucket (two seconds) never held a chunk, the channel stood
+    let (mut sim, i, sid) = connected(70, ServerConfig { reliable_bytes_per_s: 400, ..server_cfg() }, client_cfg(), None);
+    let msg: Vec<u8> = (0..3000u32).map(|k| (k * 7) as u8).collect();
+    let sent = sid.map(|id| sim.server.send_reliable(id, &msg, sim.now));
+    let mut got = Vec::new();
+    let mut at = 0;
+    for ms in 0..20_000 {
+        sim.step(1000);
+        got.extend(client_reliable(&mut sim, i));
+        if !got.is_empty() {
+            at = ms;
+            break;
+        }
+    }
+    c.check(sent == Some(Ok(())) && got.len() == 1 && got[0] == msg, || format!("3000 bytes reliably at 400 bytes a second (chunks of 1195): {} messages after {} ms", got.len(), at));
+
+    // a client that takes 600 bytes: the server sends no more (it sent 1195-byte chunks the client dropped, for good)
+    let (mut sim, i, sid) = connected(71, server_cfg(), ClientConfig { max_payload: 600, ..client_cfg() }, None);
+    let big = sid.map(|id| sim.server.send(id, &[3u8; 1000], sim.now));
+    let msg: Vec<u8> = (0..5000u32).map(|k| (k * 13) as u8).collect();
+    let sent = sid.map(|id| sim.server.send_reliable(id, &msg, sim.now));
+    let mut got = Vec::new();
+    for _ in 0..3000 {
+        sim.step(1000);
+        got.extend(client_reliable(&mut sim, i));
+        if !got.is_empty() {
+            break;
+        }
+    }
+    c.check(big == Some(Err(netchan::Error::Size)), || format!("a message over the client's max_payload: {:?}", big));
+    c.check(sent == Some(Ok(())) && got.len() == 1 && got[0] == msg, || format!("5000 bytes reliably to a client of max_payload 600: {} messages", got.len()));
+
+    // someone on the path who saw a CHALLENGE for the client's address: its RESPONSE does not replace the live connection
+    let (mut sim, i, sid) = connected(72, server_cfg(), client_cfg(), None);
+    let now = sim.now;
+    let ck = cookie_for(&mut sim.server, client_addr(0), 991, now);
+    if let Some((time, mac)) = ck {
+        sim.server.datagram(client_addr(0), &Packet::Response { protocol: PROTOCOL, nonce: 991, time, mac, flags: 0, key: BASE_POINT, max_payload: 0 }.to_vec(true), now);
+    }
+    sim.flush();
+    for _ in 0..500 {
+        sim.step(1000);
+    }
+    let ev = sim.server_events();
+    let gone = ev.iter().any(|e| matches!(e, ServerEvent::Disconnected { .. }));
+    c.check(ck.is_some() && sid.is_some() && !gone && sim.clients[i].1.state() == State::Connected && sim.server.connections() == 1, || format!("a RESPONSE with another key for a live connection's address: ended {}, client {:?}", gone, sim.clients[i].1.state()));
+
+    // a flood of forged CONNECTs (10 a millisecond from other addresses, a second before the player and on) against
+    // challenges_per_s 1: a new player gets in (the flood took every answer of the budget they shared)
+    let mut sim = Sim::new(73, CLEAR, ServerConfig { challenges_per_s: 1, ..server_cfg() });
+    let mut rng = Rng::new(73);
+    for _ in 0..1000 {
+        forged_connects(&mut sim, &mut rng, 10);
+        sim.step(1000);
+    }
+    let i = sim.add_client(client_addr(0), client_cfg());
+    for _ in 0..3000 {
+        forged_connects(&mut sim, &mut rng, 10);
+        sim.step(1000);
+        if sim.clients[i].1.state() != State::Connecting {
+            break;
+        }
+    }
+    c.check(sim.clients[i].1.state() == State::Connected, || format!("a new player during a flood of CONNECTs: {:?}", sim.clients[i].1.state()));
+
+    // the key work of one /24 (40 handshakes with good cookies at once) takes at most its share: 2 s of 160 / 16 a second
+    let mut s = ServerCore::new(ServerConfig { challenges_per_s: 160, max_connections: 100, max_per_ip: 100, ..server_cfg() }, [5; 32], 1_000_000_000);
+    let now = 1_000_000_000;
+    for k in 0..40u16 {
+        let from = SocketAddr::new(IpAddr::V4([10, 7, 1, (k % 200) as u8 + 1]), 30000 + k);
+        if let Some((time, mac)) = cookie_for(&mut s, from, 500 + k as u64, now) {
+            s.datagram(from, &Packet::Response { protocol: PROTOCOL, nonce: 500 + k as u64, time, mac, flags: 0, key: BASE_POINT, max_payload: 0 }.to_vec(true), now);
+        }
+    }
+    let one = s.connections();
+    let other = SocketAddr::new(IpAddr::V4([10, 8, 2, 1]), 30000);
+    if let Some((time, mac)) = cookie_for(&mut s, other, 900, now) {
+        s.datagram(other, &Packet::Response { protocol: PROTOCOL, nonce: 900, time, mac, flags: 0, key: BASE_POINT, max_payload: 0 }.to_vec(true), now);
+    }
+    c.check(one == 20 && s.connections() == 21, || format!("40 handshakes of one /24 against a share of 20: {} taken, another /24 then: {}", one, s.connections() - one));
 }

@@ -1924,7 +1924,11 @@ pub(crate) fn win_key_label(sc: u32) -> Option<String> {
     // SAFETY: no memory arguments.
     let vk = unsafe { MapVirtualKeyExW(sc, 3, hkl) };
     let numpad = matches!(crate::key_code_set1(sc), 0x54..=0x63 | crate::KC_NUMPAD_EQUAL | crate::KC_NUMPAD_COMMA);
-    if vk != 0 && !numpad {
+    // (ToUnicodeEx leaves the keyboard state alone only from Windows 10 1607 on (wFlags 4, as layout_char):
+    // before, a dead key's label went into the state and changed the next letter typed ("ê"); there the
+    // key's name below)
+    win_dyn_init();
+    if vk != 0 && !numpad && st().uni_ok.get() {
         let ks = [0u8; 256];
         let (c, _) = to_unicode(vk, sc & 0xFF, hkl, &ks);
         if let Some(s) = crate::keycode::label_of(c) {

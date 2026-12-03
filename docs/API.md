@@ -1347,8 +1347,8 @@ widgets                                                             [src/ui/ui_e
   number_box_f(id, &mut v, &range_f) -> EV   (U1)
        an f64 in a text box: shown with the range's decimals and decimal_sep; ',' and '.'
        are both accepted; Up / Down = one step (step 0: 1 % of the range), PgUp / PgDn =
-       10 steps; clamped, snapped and rounded like the slider.  Semantic value =
-       v * 10^decimals.
+       10 steps; clamped, snapped to the range's steps (RangeF; RG_FREE: not snapped, the
+       step is for the keys) and rounded like the slider.  Semantic value = v * 10^decimals.
   (U2) both number boxes follow v while they have the focus as long as the user has not
        edited their text; Enter / focus loss only store the text when it was edited.
   nb_live(id, &mut v) / nb_live_f(id, &mut v) -> bool   the number typed so far into box
@@ -3948,7 +3948,7 @@ value -- decimal values, gradient tracks, angle dial and pan control (U1)
   decimal_sep() / set_decimal_sep(c)        separator shown (default ',')
 Shared with the styles and ui_color / ui_wheel: grad_at, px_mix, deg_atan2, deg_sincos,
 Ui::cmd_track (the cmd_custom of a gradient track: track_cb / track_hash of the asm),
-Ui::slider_track_draw; internal: rf_fix, rf_scaled, rf_t16, sld_*, vl_state, f_round.
+Ui::slider_track_draw; internal: rf_fix, rf_from, rf_scaled, rf_t16, sld_*, vl_state, f_round.
 
 No per-window state: everything lives in the app's variables and in state slots.  The
 decimal separator (ui_decimal_sep) and the cache of gradient track drawings are shared.
@@ -3960,7 +3960,10 @@ NO_DEFAULT: i32 = i32::MIN
 ```
 
 - **`struct RangeF`**
-  RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value
+  RANGE_F min, max, step, decimals, flags -- descriptor of an f64 value.  step > 0: the values
+  are the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); a range that
+  is whole steps long counts from its minimum (0.5 .. 10.5 by 1: 0.5, 1.5 ... 10.5).  RG_FREE:
+  any value with these decimals; the step is for the keys and for dragging a slider
   - `min: f64`
   - `max: f64`
   - `step: f64`
@@ -6113,6 +6116,10 @@ RG_TIP: u32 = 4  // value tooltip while dragging
 /// Logarithmic pointer/paint mapping for integer sliders with positive bounds.
 /// Keyboard increments, semantic values and range endpoints retain their units.
 RG_LOG: u32 = 8
+/// RangeF: the step is for the keys and for dragging a slider's thumb only; a typed number (and
+/// one the app sets) is clamped and rounded to the decimals, not snapped to the step.
+/// `number_box` (i32) never snaps a typed number.
+RG_FREE: u32 = 16
 LF_REORDER: u32 = 0x10000  // list_begin: rows can be dragged to a new place
 // decimal values, colour tracks, angle, pan, colour wheel (ui_value.s, ui_wheel.s)
 TK_CHECKER: u32 = 1  // draw the gradient over a checkerboard (alpha tracks)
@@ -22950,6 +22957,8 @@ DRAW_WGSL: &str = include_str!("draw.wgsl")
 HIZ_WGSL: &str = include_str!("hiz.wgsl")
 /// (G7f) the blended instances sorted back to front
 SORT_WGSL: &str = include_str!("sort.wgsl")
+/// (third review) the sorted blended instances cut into blocks of one number of vertices
+BLOCKS_WGSL: &str = include_str!("blocks.wgsl")
 /// (G7f) outlines and FXAA; the particles
 POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
@@ -22962,6 +22971,13 @@ VS_PARTICLE_SPV: &[u32] = spv::VS_PARTICLE
 FS_PARTICLE_SPV: &[u32] = spv::FS_PARTICLE
 SORT_LOCAL_SPV: &[u32] = spv::SORT_LOCAL
 SORT_GLOBAL_SPV: &[u32] = spv::SORT_GLOBAL
+/// (third review) the entry points of blocks.wgsl
+BLOCKS_COUNT_SPV: &[u32] = spv::BLOCKS_COUNT
+BLOCKS_UP_SPV: &[u32] = spv::BLOCKS_UP
+BLOCKS_TOP_SPV: &[u32] = spv::BLOCKS_TOP
+BLOCKS_DOWN_SPV: &[u32] = spv::BLOCKS_DOWN
+BLOCKS_ONE_SPV: &[u32] = spv::BLOCKS_ONE
+BLOCKS_EXPAND_SPV: &[u32] = spv::BLOCKS_EXPAND
 /// (G7f) the blended instances' vertex and fragment shaders
 VS_BLEND_SPV: &[u32] = spv::VS_BLEND
 FS_BLEND_SPV: &[u32] = spv::FS_BLEND
@@ -23444,6 +23460,12 @@ vertices per particle draws it.  No read-back, no state on the GPU besides the b
   gravity along -y, drag k: v(t) = a + (v0 - a) e^(-k t) with a = g / k, p(t) = p0 + a t + (v0 - a)(1 - e^(-k t)) / k; without
   drag (k below 1e-4) p0 + v0 t + g t^2 / 2.  In f64 (tests and tools)
 
+```rust
+/// the longest life of a particle (seconds): records older than this are dead (scene.rs zeroes them before their age
+/// in 32-bit microseconds wraps at 4295 s)
+LIFE_MAX: f32 = 4000.0
+```
+
 ### `render3d/post.rs`
 
 Source: [`lib/render3d/post.rs`](../lib/render3d/post.rs)
@@ -23504,8 +23526,8 @@ commands without a barrier against the frames still on the GPU.
 when it has the first or no longer any of one (and when it goes); lists belong to a mesh's slot, so a removed mesh's
 lists serve the next mesh in that slot.  Lists per side, class and faces: double-sided materials have lists of their
 own (drawn without culling).  Blended instances (class Blend) have lists for their mesh like the others, without room in
-the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, one draw
-draws it (lib.rs draw_blend).
+the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, blocks.wgsl
+cuts it into blocks of one number of vertices (blend_k, block_vertices below), one draw draws them (lib.rs draw_blend).
 ```
 
 - **`struct Transform`**
@@ -23712,10 +23734,16 @@ draws it (lib.rs draw_blend).
 - **`fn list_kinds(&self) -> Vec<ListKind>`**
   (G7f) more about the lists, in the order of lists(): double-sided or not
 - **`fn blend_buffer(&self) -> &Buffer`**
-  (G7f; tests, tools) the blended instances' list after a frame: a VkDrawIndirectCommand (vertices per instance, the
-  instances), then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of
-  its list (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest
-  first.  Its draw: blend_drawn()
+  (G7f; tests, tools) the blended instances' list after a frame: 4 u32 (the vertices of a block, the instances, 0, 0),
+  then per instance 4 u32: the bits of !(distance squared from the eye; f32), its slot, the draw record of its list
+  (lists().record), the list's flags (1: 32-bit indices, 2: double-sided, 4: mirrored); sorted, farthest first.  Its
+  draw: blend_drawn() and blend_blocks()
+- **`fn blend_blocks(&self) -> Option<[&Buffer; 2]>`**
+  (third review; tests, tools) what the blended instances' draw reads after a frame (None before the first blended
+  instance).  Its arguments: at byte 16 a VkDrawIndirectCommand, the vertices of a block and the blocks of all blended
+  instances in view (before it the dispatch that made them).  The blocks, 4 u32 each: the instance's slot, the first
+  index in its pool, the mesh's base vertex, the number of indices and from bit 29 the list's flags; instance after
+  instance in the order of blend_buffer()
 - **`fn blend_drawn(&self) -> bool`**
   (G7f) the last prepare found blended instances that may be drawn (a list of them has room)
 - **`fn draws_buffer(&self) -> &Buffer`**
@@ -25624,6 +25652,10 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 - **`fn write_glb(json: &[u8], bin: Option<&[u8]>) -> Vec<u8>`**
   a .glb of a JSON text and a binary buffer (tools and tests; write_document builds both from a Document):
   chunks padded with spaces and zeros
+
+- **`fn try_write_glb(json: &[u8], bin: Option<&[u8]>) -> Result<Vec<u8>>`**
+  write_glb, Err(Limit) when the file would be 4 GiB or more (its lengths are 32-bit: write_glb wrote them
+  cut off, a file no reader takes)
 
 - **`fn base64_decode(s: &[u8]) -> Option<Vec<u8>>`**
   standard base64 (padding optional); None for anything else
@@ -31681,8 +31713,11 @@ scheme (vfs::os_path); a file without one there (mem://) is SHARE_NONE.  `anchor
 popover (macOS, an iPad); empty: the window's middle (macOS, iPad) / its usual place.
 
 What "done" means differs (it says nothing about delivery): iOS and macOS a service was chosen
-and took the items; Windows the target app took them (TargetApplicationChosen); the browser
-navigator.share resolved; Android a target was chosen (the chooser's callback, API 22+).
+and took the items; Windows the target app took them (TargetApplicationChosen), before Windows 10
+2004 the sheet has them (no word of a cancel there); the browser navigator.share resolved; Android a
+target was chosen (the chooser's callback, API 22+).  A sheet that cannot be shown (macOS: the
+window not on screen; iOS: a controller in a transition or whose view is not in the window) is
+SHARE_NONE.
 
 Windows (win_share.rs): DataTransferManager of the active window through
 IDataTransferManagerInterop (Windows 10), the data package filled in DataRequested (text, a web
@@ -31756,7 +31791,9 @@ DataRequested (on the UI thread, while the sheet opens) fills the request's Data
 (the sheet requires one: the title, else the app's id), the text (SetText), the link (SetWebLink
 through Windows.Foundation.Uri), the files (SetStorageItems with an IIterable of our own), and
 registers ShareCompleted (IDataPackage3: SHARE_DONE) and ShareCanceled (IDataPackage4, Windows 10
-2004: SHARE_CANCELLED).  The handlers are small COM objects of ours (IUnknown + Invoke, agile).
+2004: SHARE_CANCELLED).  Before 2004 a sheet closed without a target says nothing: there the answer is
+SHARE_DONE at once, when the sheet has its items (waiting for it held every later share() at
+SHARE_NONE for good).  The handlers are small COM objects of ours (IUnknown + Invoke, agile).
 A failure inside DataRequested answers SHARE_FAILED (the sheet then says it cannot share).
 ```
 
@@ -36798,6 +36835,7 @@ linux_pad -- (G7a part 2) game pads on Linux: evdev (the shared part and the par
                               changed: udev sets them after the node appears); a node that says
                               ENODEV or ends is a pad that went
   evdev_test_attach(..)       (tests) a pad whose node is a pipe the test writes into
+  evdev_test_rescan_due()     (tests) whether the next poll looks at the folder again
 
 A node is a pad when evdev_is_pad says so of its bitmaps (EVIOCGBIT): keys with BTN_SOUTH,
 absolute axes with ABS_X and ABS_Y.  udev's uaccess rule gives the user of the seat its game
@@ -36818,6 +36856,9 @@ Older Flatpak refuses to build with it and ignores it in an installed app (no /d
 
 - **`fn write(&self, data: &[u8]) -> bool`**
   input_event records (EVDEV_EVENT_SIZE bytes each) into the node -> all written
+
+- **`fn evdev_test_rescan_due() -> bool`**
+  (test aid) whether the next poll looks at /dev/input again
 
 - **`fn evdev_test_attach(name: &str, vendor: u16, keys: &[u8], abs: &[AbsInfo]) -> Option<(usize, EvdevTestNode)>`**
   (test aid) a pad with these keys and axes (EvdevPad::new) whose node is a pipe of the test's: it
@@ -48387,6 +48428,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn test_server_prefs(&mut self, suites: Vec<u16>, groups: Vec<u16>)`**
   (tests) a server that prefers these suites, in this order, and has only these groups
   (empty: its own): HelloRetryRequests and suites of SHA-384 between two JFLib programs
+- **`fn test_key_update(&mut self, request: bool) -> Result<(), TlsError>`**
+  (tests) a KeyUpdate of our own (TLS 1.3, established), `request`: the peer is asked to update its keys too
 - **`fn write_empty(&mut self) -> Result<(), TlsError>`**
   (tests) an application data record without data
 - **`fn close(&mut self)`**
@@ -62094,7 +62137,11 @@ subtle (1) to intense (6), as the matrix of Visio's quick styles shows them; the
 styles use numbers 1 .. 5 only -- Visio's own designs never name 6 there, and Visio drew a
 variant style that named 6 as style 1.  Fill and line colours are the placeholder (the
 shape's colour) with transforms, also the neutral ones (white, light grey, dark: the colour's
-luminance set, its saturation lowered), as in Visio's own designs.
+luminance set, its saturation lowered), as in Visio's own designs.  The lists know the scheme
+colours dk1, lt1 and the accents, not dk2 and lt2: Slot::Dk2 in a list is the placeholder in
+Visio and, since 2026-12-02, in the formula engine (formula/theme.rs).  A fixed colour or dk1
+with transforms would give the slate meant there; that needs a new scheme number, because
+Visio keeps a design by its number across the documents of a session.
 
 Conventions every own design keeps, so the style sheets of a new document fit all of them:
 font style 1 is dark text for light ground (the style "Text Only" uses it), connector line
@@ -62300,9 +62347,9 @@ keeps a device with its rack, in JFDiagrammer as in Visio.
 - **`struct Snap`**
   a move that docks a shape
   - `d: [f64; 2]` -- the move (page units)
-  - `shape: ShapeRef` -- the shape whose outward point docks, and the IX of that point's row
+  - `shape: ShapeRef` -- the shape whose outward point docks, and the number of that point (glue::ConnPoint::row)
   - `point: u32`
-  - `target: ShapeRef` -- the shape it docks on, and the IX of the inward point's row
+  - `target: ShapeRef` -- the shape it docks on, and the number of the inward point
   - `target_point: u32`
 
 - **`fn snap(doc: &Document, owner: Owner, shapes: &[ShapeRef], reach: f64) -> Option<Snap>`**
@@ -62902,7 +62949,9 @@ a Del="1" mark; restore_row and restore_section remove it again.
 - **`fn remove_row(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey) -> Result<(), EditError>`**
   take a row out of an indexed section: the rows after it move one up (IX - 1), the
   references to them follow and references to the row itself become its values; an
-  inherited section is made the sheet's own first
+  inherited section is made the sheet's own first.  A named row of such a section (a named
+  connection point) goes as delete_row does it (the others keep their names), references to
+  it become its values too
 - **`fn set_row_kind(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey, kind: &str) -> Result<(), EditError>`**
   change the type (T) of a row the sheet has (Geometry: "MoveTo", "LineTo" ...); an
   inherited row gets an entry of the sheet's own that names the type
@@ -63609,13 +63658,39 @@ VariationStyleIndex; 0 the root style sheet).  A DrawingML style colours its pla
   THEMEPROP("MultiFormat" | "Embellishment"), ISTHEMED(), CELLISTHEMED(b), THEMERESTORE(x)
 
 Settled in JD11 (jd11-research-estimates.md: [MS-VSDX], Office's notes, a Visio 16 file
-with computed theme values): FillColor2 is the fill colour slice itself, without the fill
-style's transforms (also for gradients); Visio's vt:lineStyles lists lead with an entry for
+with computed theme values): Visio's vt:lineStyles lists lead with an entry for
 matrix 0 (the root style's), so matrix i reads entry i; the "Connector..." names choose the
 scheme as the "Line..." ones do; cap rnd 0, flat 1, sq 2, a missing cap is flat; compound
 sng 0, dbl 1, thickThin 2, thinThick 3, tri 4; colour transforms chain in floating point and
 round once.  Still estimated: text takes the minor font (the major one when the minor is
 empty; Visio's own themes have both equal).  design::apply applies themes.
+
+Measured in Visio 16.0.14334 (2026-12-02, every file with a scheme number of its own: Visio
+keeps a design by its number across the documents of a session and ignores a later part with
+the same number):
+  - The style lists (line, fill, effect, font) know the scheme colours dk1, lt1, accent1 .. 6
+    and the placeholder phClr.  Every other name -- dk2, lt2, tx1, tx2, bg1, bg2, hlink,
+    folHlink -- is the placeholder there too, with the transforms it carries.  srgbClr and
+    transforms on any of them work.
+  - FillColor2 (FillBkgnd) is a theme part's only for a pattFill: its bgClr (FillForegnd the
+    fgClr).  Else, for a scheme number Visio does not know
+    (all designs but its own, 1 .. 59), it is the fill colour slice with 30 % of luminance
+    added, whatever the fill style, the variant, the background.  For its own numbers it has
+    values of its own, see fill_color2.
+  - tint and shade work in linear sRGB (each step; 240 measured colours, chains among them,
+    agree within 1), the lum, sat and hue transforms in HLS of the sRGB values.
+  - A gradFill in the fill or line list: FillForegnd, LineColor and their transparencies are
+    the plain slice, opaque; the stops are the FillGradient rows' (Visio enables no line
+    gradient from a theme).
+  - A variant with monotone="1" makes the quick style colours 100 .. 106 all its colour 1
+    (cells and THEMEVAL(102)); the names VariantColor1 .. 7 keep their colours.
+  - QuickStyleType chooses the lists for line, fill and font alike: 0 the connectors' for a
+    1-D shape and the shapes' for a 2-D one, 1 and 3 the connectors', 2 the shapes'; neither
+    the style "Connector" nor ObjType changes that.  A matrix past the connectors' three
+    entries gives the plain slice and the root style's values.  The connector scheme's line
+    ends come only with type 3, or 0 on a 1-D shape with ObjType 2 (a dynamic connector).
+  - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
+    accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 
 (JD22 designs) A page that mixes components (design::parts) names a theme part that holds
 exactly its five numbers, as Visio writes it: the part whose five scheme numbers are the
@@ -64005,6 +64080,7 @@ glue -- connection points, glue and the dynamic connector (CN-01..05, CN-12, CN-
 
   connection_points(doc, shape) -> Vec<ConnPoint>   the Connection rows on the page: point,
                                    direction (into the shape, as DirX/DirY mean it), Type
+  connection_rows(doc, shape) -> [(row, key)]   the same rows by number, with their keys (IX or N)
   glued(doc, shape) -> [Target; 2]  what Begin and End are glued to (the Connect entries; glue
                                    to a guide reads as None: pointglue.rs)
   ends(doc, shape)                 Begin and End on the page
@@ -64030,6 +64106,9 @@ of the 1-D Endpoints, Glue Info and Shape Layout sections; checked against Visio
     Connect FromSheet=<id> FromCell=BeginX FromPart=9 ToSheet=N ToCell=Connections.Xk
             ToPart=100+k-1
   (End: EndX, EndY, EndTrigger, FromCell=EndX, FromPart=12)
+* to a named connection point (a Connection row with N, as Visio's organization chart cards have
+  them: Top, Left, Right, Bottom) the same with its name: PAR(PNT(Sheet.N!Connections.Right.X,
+  Sheet.N!Connections.Right.Y)), ToCell=Connections.Right.X; see "Connection rows" below
 * dynamic glue (to the whole shape): BeginX, BeginY = _WALKGLUE(BegTrigger,EndTrigger,
   WalkPreference), EndX, EndY = _WALKGLUE(EndTrigger,BegTrigger,WalkPreference), the trigger as
   above, Connect ToCell=PinX ToPart=3; the engine cannot compute _WALKGLUE, so the value comes
@@ -64070,12 +64149,30 @@ them for the connectors it routes itself); ShapePermeableX/Y let ways cross a sh
 go into their Geometry (jumps.rs, as Visio writes them); detach takes the jumps over deleted
 connectors away; path() reads a connector's way without them.
 
+Connection rows, as Visio 16 keeps them (checked with sections it built itself and with files
+patched by hand): a section is numbered (IX) or named (N) as a whole.  A row's number here
+(ConnPoint::row, Target::Point) is its place among the rows the shape really has, inherited ones
+first, then its own; ToPart = 100 + that number.
+* Numbered: the place is the IX.  Visio closes the gap when an instance deletes an inherited row:
+  the later rows move up (their cells become the instance's own), the last IX gets Del="1";
+  Transaction::remove_row does the same, so IX is the number.
+* Named: a deleted inherited row stays in the file as <Row N='Left' Del='1'/> and does not count:
+  Right is row 1 then, ToPart 101; formulas and ToCell keep its name.  Where ToCell and ToPart
+  disagree the name counts; a name the section does not have is no glue.
+* A shape with named rows of its own whose master has numbered ones: Visio writes all of them as
+  named rows (Row_1, Row_2 ...) and the master's are gone (Document::rows does the same).
+* A row added to a named section gets the name Row_<n> (pointglue.rs); a name given to a row of a
+  numbered one turns the others into Row_1, Row_2 ... (not done here).
+Rows of both kinds in one sheet are no section Visio writes; here they count by place too, each
+with its own name or number in the formulas.
+
 Nothing happens on its own: opening a file routes nothing, only the shapes handed to update.
 ```
 
 - **`struct ConnPoint`**
   a connection point of a shape on the page
-  - `row: u32` -- IX of its row (Connections.X&lt;row + 1>)
+  - `row: u32` -- the number of its row: IX in a numbered section (Connections.X&lt;row + 1>), the place among
+    the rows the shape has in a named one (connection_rows gives its key); ToPart - 100
   - `at: [f64; 2]` -- where it is on the page
   - `dir: Option<[f64; 2]>` -- DirX/DirY turned onto the page, unit length: the direction the point faces into the
     shape (a connector arrives along it, a route leaves against it); None: 0, 0
@@ -64084,7 +64181,7 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
 - **`enum Target`**
   what an end of a 1-D shape is glued to
   - `None` -- nothing: a free end
-  - `Point { shape: ShapeRef, row: u32, }` -- a connection point (static glue): the shape and the IX of its Connection row
+  - `Point { shape: ShapeRef, row: u32, }` -- a connection point (static glue): the shape and the number of its Connection row
   - `Shape(ShapeRef)` -- the whole shape (dynamic glue)
 
 - **`enum End`**
@@ -64098,8 +64195,13 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
   - `Straight` -- one straight line
   - `Curved` -- a curve over the corners of the right-angle way
 
+- **`fn connection_rows(doc: &Document, shape: ShapeRef) -> Vec<(u32, RowKey)>`**
+  the Connection rows a shape really has (inherited ones, then its own, without deleted ones):
+  each row's number (ConnPoint::row: IX, in a section with named rows the place) and its key
+
 - **`fn connection_points(doc: &Document, shape: ShapeRef) -> Vec<ConnPoint>`**
-  the connection points of a shape (its Connection rows with inheritance) on the page
+  the connection points of a shape (its Connection rows with inheritance, numbered or named) on
+  the page, in the order of connection_rows
 
 - **`fn is_one_d(doc: &Document, shape: ShapeRef) -> bool`**
   whether the shape is 1-D (it has BeginX)
@@ -64403,6 +64505,10 @@ A cell with F="Inh" on the way gives the value (its sheet's own result) but not 
 the search goes on for the formula.  A row or section with Del="1" on the way ends the
 search: Origin::Deleted.  Rows are matched by IX or N, sections by name and index.  The way
 is at most 64 sheets long (a cycle of styles or masters in a broken file ends there).
+
+A Connection section is numbered or named as a whole: where a sheet has named rows of its own and
+the way up only numbered ones, those are gone (Visio 16 then writes every row as a named one of
+the sheet's own, Row_1, Row_2 ..., and reads a file with one named row as having just that one).
 ```
 
 - **`struct Resolved<'d>`**
@@ -66775,8 +66881,8 @@ tool (CN-01, RS-17)
                                                 connectors follow in the app)
   Anchor / anchor_point(tx, eng, target, anchor)  the connection point at a vertex, a handle
                                                 or a control point of `target` (made when it
-                                                has none there yet) -> its IX; glue::glue or
-                                                glue_control glue to it
+                                                has none there yet) -> its number; glue::glue
+                                                or glue_control glue to it
   anchor_at(doc, target, anchor)                where that place is on the page
   glue_guide(tx, eng, shape, end, at, guide)    an end of a 1-D shape on a guide
   is_glue_guide(doc, g) / guide_of(doc, shape)  a guide ends glue to; the guides its ends are on
@@ -66792,6 +66898,8 @@ learn.microsoft.com VisFromParts, VisToParts, Cell.GlueTo; Visio 2002 Developer 
   n of shape N: X and Y = LOC(PNT(Sheet.N!Connections.Xn,Sheet.N!Connections.Yn)) (LOC: a
   control point's X and Y are local), Connect FromCell=Controls.<row name> FromPart=100+k
   ToCell=Connections.Xn ToPart=100+n-1.  No trigger cell: the formula follows the target.
+  To a named point: LOC(PNT(Sheet.N!Connections.Right.X,Sheet.N!Connections.Right.Y)),
+  ToCell=Connections.Right.X, ToPart=100 + its place (glue.rs, "Connection rows").
   Control points glue statically only (Visio: "control-handle connectors ... can only glue to
   a specific point"), to inward points and points of both kinds (Type 0 and 2), not to
   outward ones.
@@ -66817,6 +66925,11 @@ Height*k (proportional, as Visio writes them), DirX and DirY 0, Type 0; a moved 
 the form of its formulas (ops: proportional stays proportional).  Taking a point out lets go
 of what is glued to it (its cells keep their values) and renumbers the rows after it; what is
 glued to them is glued again to the same point under its new number.
+
+A section of named rows takes the tool and the anchors too, as in Visio 16 (checked there): a new
+row gets the name Row_<n>, n = the rows there are + 1 (the next free one; Visio counts the rows
+the section ever had, so its number can be higher after a deletion), and stands last; a row taken
+out leaves the others their names, only their place (ToPart) moves.
 
 Which kinds glue (Visio's Type cell: 0 inward, 1 outward, 2 inward & outward): ends and
 control points glue to points of kind 0 and 2; a 2-D shape's points of kind 1 and 2 dock on
@@ -66851,9 +66964,9 @@ target (SPF_OUTWARD).
   where an anchor of a shape is on the page (None: no such vertex or control point)
 
 - **`fn anchor_point(tx: &mut Transaction, eng: &mut Engine, target: ShapeRef, anchor: Anchor) -> Result<u32, EditError>`**
-  the connection point of `target` at an anchor: an indexed Connection row whose X and Y have
-  the anchor's formulas, else a new one (DirX, DirY, Type 0) -> its IX.  Invalid: a section of
-  named rows, a row without a point (Ellipse, InfiniteLine)
+  the connection point of `target` at an anchor: a Connection row whose X and Y have the anchor's
+  formulas, else a new one (DirX, DirY, Type 0; in a section of named rows Row_&lt;n>) -> its number.
+  Invalid: a row without a point (Ellipse, InfiniteLine)
 
 - **`fn is_glue_guide(doc: &Document, g: ShapeRef) -> bool`**
   whether `g` is a guide an end can glue to (top-level, across or up the page)
@@ -66875,8 +66988,9 @@ target (SPF_OUTWARD).
 
 - **`fn add_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: [f64; 2]) -> Result<u32, EditError>`**
   add a connection point at the page point `at` (the connection point tool's Ctrl+click):
-  X = Width\*k, Y = Height\*k (a value where the side is 0), DirX, DirY, Type 0 -> its IX.
-  Invalid: a section of named rows, a shape that cannot be turned back (no local point)
+  X = Width\*k, Y = Height\*k (a value where the side is 0), DirX, DirY, Type 0 -> its number; in a
+  section of named rows it is called Row_&lt;n>.  Invalid: a shape that cannot be turned back (no
+  local point)
 
 - **`fn move_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row: u32, at: [f64; 2]) -> Result<(), EditError>`**
   move connection point `row` to the page point `at`: X and Y keep the form of their formulas
@@ -66888,8 +67002,8 @@ target (SPF_OUTWARD).
 
 - **`fn delete_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row: u32) -> Result<(), EditError>`**
   take connection point `row` out: what is glued to it is let go where it is, the rows after it
-  move one up (Transaction::remove_row) and what is glued to them is glued again under the
-  new number
+  move one up (Transaction::remove_row; named ones keep their names) and what is glued to them is
+  glued again under the new number
 
 ### `diagram_core/src/render/mod.rs`
 
@@ -66934,7 +67048,18 @@ ShapeShdwShow 0 casts one shadow of all its members, theirs are not drawn), the 
 closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign shape's
 picture, the lines of the sections without NoLine with their line ends, the text.  Not
 drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
-shapes whose layers are all hidden.  A layer's colour (Color not 255) colours its members.
+shapes whose layers are all hidden.
+
+A layer's colour (Color not 255) shows its members as Visio 16 draws them (checked in its PNG
+and SVG, 2026-12-02): lines, line ends and text in the layer's colour; the fill in the
+opposite colour -- white, black only on a layer that is exactly white -- also for a gradient
+(FillGradientEnabled) and a transparent or 100 % transparent fill; a fill pattern (hatches and
+the old gradients) in the layer's colour on the opposite one; a text background in the
+opposite colour; FillPattern 0 stays empty.  Own transparencies do not count, the layer's
+ColorTrans applies to all of it.  Shadows, pictures and effects keep their own colours.  A
+shape on several layers shows a layer colour only when all of them have the same one
+(a layer without a colour counts as another).
+
 (JD21) Line jumps are rows of the connectors' Geometry (crate::jumps writes them when
 connectors are laid): drawn as the rest of the geometry.
 
@@ -69966,14 +70091,20 @@ there is a Connector already (JD26 Visio check, 2026-11-27: with Connector at 2 
   7 Connector  based on Normal: the connector scheme's style 1 (line with its arrow, text),
                no fill, the background colour behind the text; the line in the variant's
                colour 7 (QuickStyleLineColor 106): NetLab's connector line is dk2 (slate),
-               which Visio 16 does not take from a theme's style lists -- there it draws the
-               shape's quick style colour instead (as for phClr; also a fixed srgbClr, and
-               transforms on dk1 it drops), and colour 7 is that slate in NetLab's variants
-               1 .. 3 (JD26 Visio check, 2026-11-27).  JFDiagrammer reads dk2 as dk2; the
-               designs whose connector line is dk1 look the same with any colour
+               which Visio 16 does not know in a theme's style lists -- there it is the
+               shape's quick style colour, as phClr -- and colour 7 is that slate in NetLab's
+               variants 1 .. 3 (JD26 Visio check, 2026-11-27).  The formula engine reads the
+               lists as Visio does (formula/theme.rs; a fixed srgbClr and transforms on dk1
+               work in Visio, what JD26 took for the contrary was Visio's memory of the
+               design 60001); the designs whose connector line is dk1 look the same with any
+               colour
   4 Guide      based on No Style: thin light blue dashed line, no fill
   1 Text Only  based on Normal: no line, no fill, the dark text of font style 1, with
-               Visio's contrast rule for text (QuickStyleVariation 2)
+               Visio's contrast rule for text (QuickStyleVariation 2); the text at the top
+               left without margins, said here because Visio 16 fills in just that
+               (HorzAlign, VerticalAlign, the four margins 0) in the style with the ID 1 of a
+               file that does not say otherwise (checked 2026-12-02: cells the file has win,
+               a "Text Only" with another ID inherits)
 DocumentSettings name Normal as the default text, line and fill style and Guide as the
 default guide style.  The page is A4 (metric, millimetres) or Letter (US, inches), landscape,
 and shows the design NetLab, variant 1 (design::catalog).
@@ -75304,6 +75435,9 @@ mesh (two-sided triangles)
   the convex hull of `points`
 - **`fn mesh(mesh: TriMesh) -> Shape`**
   a triangle mesh (for a static or kinematic body), shared
+- **`fn sizes_ok(&self) -> bool`**
+  whether its sizes can make a body: a radius and a box's half sizes finite and positive, a capsule's
+  half height finite and not negative (hulls and meshes check theirs when they are made)
 - **`fn is_convex(&self) -> bool`**
   everything but a mesh
 - **`fn margin(&self) -> f64`**
@@ -75422,6 +75556,8 @@ target as the queries (checked by physicstest's checksums).
   - `DynamicMesh` -- a mesh can be static or kinematic, not dynamic
   - `Mass` -- no valid mass: the density is not positive, or the given mass properties are not those of a body
   - `NotFinite` -- the pose, a velocity or a parameter is not finite
+  - `Shape` -- a sphere's or capsule's radius, a capsule's half height or a box's half size is not finite or not positive
+    (one NaN size of a static body broke the tree of every body near it)
 
 - **`struct SimParams`**
   How the simulation steps.  The defaults suit bodies from centimetres to tens of metres at 60 steps a
@@ -78890,7 +79026,9 @@ IMAGE_PIXELS: u64 = 1 << 26
 - **`fn new() -> Textures`**
 - **`fn update(&mut self, assets: &Assets<Image>, changes: &[Change], r: &mut Renderer) -> Result<u32>`**
   once a frame after Assets::update: Ready images up, unloaded ones off -> textures put up now.  A texture that
-  a material still names stays on the renderer until the material lets it go; each update tries again
+  a material still names stays on the renderer until the material lets it go; each update tries again.  An image
+  the renderer refuses gives the first such error after the others went up, and is tried again by the next update
+  (one refused image stopped every later one of the frame for good)
 - **`fn texture(&self, id: AssetId) -> Option<TextureId>`**
   the texture of an image once it is up
 - **`fn waiting(&self) -> usize`**
@@ -79130,6 +79268,9 @@ cone, the rings of a sphere) fall together into one point of the output.
 WELD_RATIO: f64 = 1e-9
 /// the most cells a solid may have (a limit against runaway splitting)
 MAX_CELLS: usize = 20_000
+/// the most planes of one cell: a cell costs the square of its planes (a bevel of 64 segments made some 33 000,
+/// a sphere of 256 x 128 faces as many: minutes; a sphere of 64 x 32 has about 2000)
+MAX_PLANES: usize = 4096
 ```
 
 - **`struct Plane`**
@@ -80068,6 +80209,8 @@ ACK_DELAY_US: u64 = 10_000
 - **`fn keepalive_due(&self, now: u64) -> bool`**
   whether a keep-alive is due (nothing sent for keepalive_ms; unreliable: or a RELIABLE
   packet waited ACK_DELAY_US for its ack)
+- **`fn quiet_for(&self, now: u64) -> u64`**
+  µs since the last packet of the peer that passed (authentic over UDP)
 - **`fn timed_out(&self, now: u64) -> bool`**
   whether nothing came for timeout_ms
 - **`fn stats(&self) -> Stats`**
@@ -80127,7 +80270,10 @@ its encryption.
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
   - `packets_per_s: u32` -- packets a second from one client (UDP: more are dropped; WebSocket: it is disconnected)
   - `bytes_per_s: u32` -- bytes a second from one client (as packets_per_s)
-  - `challenges_per_s: u32` -- answers to handshakes a second, for all addresses together
+  - `challenges_per_s: u32` -- handshakes a second whose keys the server works out (two or three X25519 each), for all
+    addresses together; one address prefix (IPv4 /24, IPv6 /48) gets a sixteenth of it.  Counted
+    after the cookie checked, so a forged sender costs nothing of it; CONNECTs are answered without
+    it (a HMAC, and less goes back than came: a flood of them throttled new players)
   - `handshake_ms: u32` -- a WebSocket must send its CONNECT within this long
   - `max_message: usize` -- the largest message of the reliable channel, both ways (a client's larger one ends its
     connection)
@@ -80161,6 +80307,9 @@ its encryption.
   - `bad: u64` -- packets that were no packet, a wrong kind, a wrong cookie or token, or a handshake with a
     key that gives no shared secret (forged DATA of a connection: its Stats::forged)
   - `throttled: u64` -- handshakes over challenges_per_s, left without an answer
+  - `kept: u64` -- RESPONSEs with another nonce or key from an address whose connection is still alive, left
+    without an answer (a client that starts again gets in once its old connection was quiet for
+    a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
 
 - **`struct ServerCore`**
@@ -80191,7 +80340,7 @@ its encryption.
   keep-alives, timeouts, streams without a CONNECT
 - **`fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error>`**
   send a message to a client -> its sequence number (Size: empty or over the limit of its
-  transport; NotConnected: no such client)
+  transport, or over the client's smaller one (max_payload); NotConnected: no such client)
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to max_message, cut into
   chunks of a packet each, in order, over UDP sent again until the client has it; it goes
@@ -80211,6 +80360,8 @@ its encryption.
   the ids of the connections
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
+- **`fn max_payload(&self, id: u32) -> Option<usize>`**
+  the largest payload the server sends a connection (its limit, the client's if smaller)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -80221,7 +80372,8 @@ its encryption.
 - **`struct ClientConfig`**
   a client's limits and timing
   - `protocol: u32` -- the app's protocol id (the server's must be the same)
-  - `max_payload: usize` -- the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD)
+  - `max_payload: usize` -- the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD); the
+    handshake tells the server, which sends no more
   - `timeout_ms: u32` -- nothing received for this long ends the connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending
   - `connect_ms: u32` -- the handshake within this long
@@ -80300,10 +80452,12 @@ Source: [`lib/netchan/src/packet.rs`](../lib/netchan/src/packet.rs)
 packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
 
   byte 0: VERSION << 4 | kind; then, little-endian:
-  CONNECT     client -> server  protocol u32, nonce u64              13 bytes (UDP: padded to 96)
+  CONNECT     client -> server  protocol u32, nonce u64,             17 bytes (UDP: padded to 96)
+                                max payload u32
   CHALLENGE   server -> client  nonce u64, time u32, mac [16]        29 bytes (UDP only)
-  RESPONSE    client -> server  protocol u32, nonce u64, time u32,   66 bytes (UDP only, padded
-                                mac [16], flags u8, key [32]                   to 96)
+  RESPONSE    client -> server  protocol u32, nonce u64, time u32,   70 bytes (UDP only, padded
+                                mac [16], flags u8, key [32],                  to 96)
+                                max payload u32
   ACCEPT      server -> client  nonce u64, token u32, max payload    63 bytes
                                 u16, key [32], confirm [16]
   DENY        server -> client  nonce u64, reason u8                 10 bytes
@@ -80325,6 +80479,12 @@ address gets back less than was sent (no amplification).  Over a WebSocket the C
 padded, CHALLENGE / RESPONSE do not occur (TCP has proved the address), ACCEPT's key and
 confirm are zeros and nothing is sealed (wss:// is the encryption there).  parse() reads
 untrusted bytes: exact sizes, no panics, no allocation.
+
+The client's max payload (the largest payload it takes from the server) came with the third
+review: a server sent up to its own limit, and a client with a smaller one dropped what came, so
+reliable chunks went again for ever (a WebSocket closed with 1009).  It sits after the fields of
+before, where a client of before has its padding (zeros) or nothing: 0 there means "not given",
+and the server sends up to its own limit as before.
 ```
 
 ```rust
@@ -80357,6 +80517,13 @@ HANDSHAKE_SIZE: usize = 96
 /// the largest payload of a UDP DATA packet that may be configured (1400 + 13 + 16 + 8 + 40
 /// bytes stay below the 1500 of Ethernet also over IPv6)
 MAX_UDP_PAYLOAD: usize = 1400
+```
+
+- **`fn max_datagram(max_payload: usize) -> usize`**
+  the largest UDP datagram of a side whose payloads are at most `max_payload` (DATA with its tag, at
+  least a padded handshake): the reading threads drop larger ones before they queue them
+
+```rust
 /// RESPONSE flags: the client knows the server's static key (ClientConfig::server_key), and the
 /// keys include a Diffie-Hellman with it
 FLAG_STATIC_KEY: u8 = 1
@@ -80384,9 +80551,11 @@ BYE_SHUTDOWN: u8 = 5
 
 - **`enum Packet<'a>`**
   one packet, borrowed from the bytes it was read from
-  - `Connect { protocol: u32, nonce: u64 }` -- a client asks: the app's protocol id, the nonce of this attempt
+  - `Connect { protocol: u32, nonce: u64, max_payload: u32 }` -- a client asks: the app's protocol id, the nonce of this attempt, the largest payload it takes
+    (0: not given)
   - `Challenge { nonce: u64, time: u32, mac: [u8; 16] }` -- the server's cookie for a UDP client: the time (seconds) and the MAC over address, nonce, time
-  - `Response { protocol: u32, nonce: u64, time: u32, mac: [u8; 16], flags: u8, key: [u8; 32] }` -- the client returns the cookie with FLAG_\* and its ephemeral X25519 public key
+  - `Response { protocol: u32, nonce: u64, time: u32, mac: [u8; 16], flags: u8, key: [u8; 32], max_payload: u32 }` -- the client returns the cookie with FLAG_\*, its ephemeral X25519 public key and the largest
+    payload it takes (0: not given)
   - `Accept { nonce: u64, token: u32, max_payload: u16, key: [u8; 32], confirm: [u8; 16] }` -- the server took the client: the token of its packets, the largest payload it takes, its
     ephemeral X25519 public key and the proof of the keys (over a WebSocket: zeros)
   - `Deny { nonce: u64, reason: u8 }` -- the server refused the client (DENY_\*)
