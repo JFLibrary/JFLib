@@ -13,6 +13,8 @@
 //              once
 //   replay     a client whose server disagrees with it all the time while it fires: every shot is heard once
 //   feet       steps by speed: running, walking and crouching (silent), standing
+//   weapons    in the practice: each weapon's switch, shot, impact and burst heard once; among bots every muzzle flash
+//              and every burst of the picture has its sound, of the right weapon
 
 use alloc::format;
 use alloc::string::String;
@@ -31,10 +33,11 @@ use game1_core::movement::{MoveState, Mover, F_FIRED};
 use game1_core::rules::*;
 use physics::Vec3;
 use plat::audio::{MixTest, Sound};
-use plat::{KC_A, KC_D};
+use plat::{KC_1, KC_2, KC_3, KC_4, KC_A, KC_D};
 
 use crate::ears::{Ears, SAME_SHOT};
 use crate::play::{Conn, Controls, Play};
+use crate::scene::Fx;
 use crate::sound::{Bank, Cue, Fight, Heard, Player, CEILING, MAX_OWN, MAX_WORLD, RATE as HZ};
 use crate::{Ctx, Rng};
 
@@ -56,6 +59,7 @@ pub fn run(c: &mut Ctx) {
     stands(c);
     replay(c);
     feet(c);
+    weapons(c);
 }
 
 fn peak(s: &[f32]) -> f32 {
@@ -482,6 +486,76 @@ fn steps(buttons: u16, forward: bool) -> (f64, f32) {
         }
     }
     (n as f64 / 3.0, vol)
+}
+
+fn weapons(c: &mut Ctx) {
+    let map = game1_core::map::werft();
+    // alone: each weapon by its key and one shot
+    let mut p = Play::practice("Ohr", 0, map.clone(), 6);
+    let mut input = Input::new(Controls::map().0);
+    input.set_require_lock(false);
+    let mut now = 1_000_000u64;
+    let mut run = |p: &mut Play, input: &mut Input, frames: usize, seen: &mut Vec<Heard>| {
+        for _ in 0..frames {
+            now += 16_666_667;
+            let _ = p.frame(now, input, true, 1.2);
+            input.end_frame();
+            seen.append(&mut p.ears.cues);
+            p.fx.clear();
+        }
+    };
+    let mut seen = Vec::new();
+    run(&mut p, &mut input, 120, &mut seen);
+    for (w, key) in [(W_SCATTER, KC_2), (W_LAUNCHER, KC_3), (W_RIFLE, KC_4), (W_SPARK, KC_1)] {
+        seen.clear();
+        input.key(key, true);
+        run(&mut p, &mut input, 2, &mut seen);
+        input.key(key, false);
+        run(&mut p, &mut input, 40, &mut seen);
+        input.button(MOUSE_LEFT, true);
+        run(&mut p, &mut input, 2, &mut seen);
+        input.button(MOUSE_LEFT, false);
+        run(&mut p, &mut input, 260, &mut seen);
+        let n = |f: &dyn Fn(&Heard) -> bool| seen.iter().filter(|h| f(h)).count();
+        let (switch, shot, other) = (n(&|h| h.cue == Cue::Switch), n(&|h| h.cue == Cue::Shot(w) && h.at.is_none()), n(&|h| matches!(h.cue, Cue::Shot(_))));
+        let (burst, impact) = (n(&|h| h.cue == Cue::Explosion && h.at.is_some()), n(&|h| h.cue == Cue::Impact && h.at.is_some()));
+        let shell = w == W_LAUNCHER;
+        let rays = match w {
+            W_LAUNCHER => 0..=0,
+            W_SCATTER => 1..=PELLETS,
+            _ => 1..=1,
+        };
+        c.check(switch == 1 && shot == 1 && other == 1 && burst == shell as usize && rays.contains(&impact), || {
+            format!("{}: {} switches, {} shots ({} of any weapon), {} bursts, {} impacts", gun_of(w).name, switch, shot, other, burst, impact)
+        });
+    }
+    // among bots: what the picture shows of their weapons is heard, in the same frame, at the same place
+    let mut p = Play::practice("Ohr", 7, map, 7);
+    let mut input = Input::new(Controls::map().0);
+    let (mut shots, mut bursts, mut wrong) = ([0usize; WEAPONS], 0usize, 0usize);
+    let mut now = 1_000_000u64;
+    for _ in 0..c.n(60 * 60) {
+        now += 16_666_667;
+        let _ = p.frame(now, &mut input, false, 1.2);
+        input.end_frame();
+        let cues: Vec<Heard> = p.ears.cues.drain(..).collect();
+        for fx in p.fx.drain(..) {
+            let want = match fx {
+                Fx::Muzzle { at, weapon, .. } => {
+                    shots[weapon as usize & 3] += 1;
+                    (Cue::Shot(weapon), at)
+                }
+                Fx::Burst { at } => {
+                    bursts += 1;
+                    (Cue::Explosion, at)
+                }
+                _ => continue,
+            };
+            wrong += (cues.iter().filter(|h| h.cue == want.0 && h.at == Some(want.1)).count() != 1) as usize;
+        }
+    }
+    c.check(wrong == 0 && shots.iter().all(|n| *n > 0) && bursts > 0, || format!("among bots: {} effects without their one sound, shots {:?}, {} bursts", wrong, shots, bursts));
+    c.note(&format!("among bots: {:?} shots of the four weapons and {} bursts, each with its sound", shots, bursts));
 }
 
 fn feet(c: &mut Ctx) {

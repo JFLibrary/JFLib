@@ -399,8 +399,9 @@ pub fn ammo_base(w: i32, h: i32) -> i32 {
     if fit < 1.0 { edge.min(h - (AMMO_LIFT * fit * h as f64) as i32) } else { edge }
 }
 
-/// how high the ammunition stands on a narrow window, in the weapon's measure (its top at rest lies at 0.28)
-const AMMO_LIFT: f64 = 0.32;
+/// how high the ammunition stands on a narrow window, in the weapon's measure (the tops of the four at rest lie at 0.28 to
+/// 0.32)
+const AMMO_LIFT: f64 = 0.35;
 
 /// an estimate of a text's width (the HUD aligns right)
 fn text_w(s: &str, px: i32) -> i32 {

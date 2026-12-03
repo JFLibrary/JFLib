@@ -426,7 +426,7 @@ in Bildschirmhöhen, 0,62 m vor dem Auge.
 Eine andere Variante ist eine Zeile: `VM_LAYOUT = VM_VARIANTS[i].1` in `look.rs`; die Gruppe `render` hält alle drei.
 Die Bilder zur Wahl (derselbe Moment der Übung: heute, A, B, C; B auf 16:10, 4:3, 21:9 und 540 × 960; Nachladen)
 liegen außerhalb des Repositorys. In einem Fenster schmaler als 4:3 steht die Munitionsanzeige über der kleinen Waffe
-(seit dem 2026-12-03; vorher lag sie auf ihr): `app::ammo_base`, 0,32 ihres Maßes über dem unteren Rand, geprüft in `render`.
+(seit dem 2026-12-03; vorher lag sie auf ihr): `app::ammo_base`, 0,35 ihres Maßes über dem unteren Rand, geprüft in `render`.
 
 ## Tests
 

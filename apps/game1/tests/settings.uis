@@ -15,15 +15,20 @@ expect text:"Vorwärts" exists
 expect text:"Punktetafel" exists
 expect text:"Umsehen links/rechts: Maus waagrecht" exists
 expect button:"Leertaste" exists
+# (the list is longer than the page: a focus rolls to a place before the click)
 # the next weapon on N: the wheel's notch down is free for what follows
+focus button:"Mausrad runter"
+wait 600
 click button:"Mausrad runter"
 wait 600
-keydown n code 49
-keyup n code 49
+keydown n code 17
+keyup n code 17
 wait 600
 expect button:"N" exists
 expect button:"Mausrad runter" missing
 # reload on E instead of R
+focus button:"R"
+wait 600
 click button:"R"
 wait 600
 expect text:"Taste, Maustaste oder Mausrad drücken …" exists
@@ -35,18 +40,24 @@ expect button:"E" exists
 expect button:"E" focused
 expect button:"R" missing
 # ... on the middle mouse button, then on the wheel
+focus button:"E"
+wait 600
 click button:"E"
 wait 600
 down #231 m
 up m
 wait 600
 expect button:"Mittlere Maustaste" exists
+focus button:"Mittlere Maustaste"
+wait 600
 click button:"Mittlere Maustaste"
 wait 600
 wheel #231 -120
 wait 600
 expect button:"Mausrad runter" exists
 # given up: nothing changes
+focus button:"Mausrad runter"
+wait 600
 click button:"Mausrad runter"
 wait 600
 keydown esc code 41
@@ -56,6 +67,8 @@ expect text:"Taste, Maustaste oder Mausrad drücken …" missing
 expect button:"Mausrad runter" exists
 expect text:"Vorwärts" exists
 # the wheel walks nowhere: W stays and the page says so
+focus button:"W"
+wait 600
 click button:"W"
 wait 600
 wheel #231 120
@@ -63,6 +76,8 @@ wait 600
 expect button:"W" exists
 expect text:"Mausrad hoch geht für „Vorwärts“ nicht." exists
 # C is the second place of crouching: bound twice
+focus button:"Mausrad runter"
+wait 600
 click button:"Mausrad runter"
 wait 600
 keydown c code 6
@@ -74,6 +89,8 @@ cmd 2
 wait 600
 expect text:"! C ist doppelt belegt: Ducken und Nachladen" exists
 # a place cleared
+focus button:"Linke Maustaste"
+wait 600
 click button:"Linke Maustaste"
 wait 600
 keydown backspace code 42
@@ -81,6 +98,8 @@ keyup backspace code 42
 wait 600
 expect button:"Linke Maustaste" missing
 # reset, and the file has it
+focus "Alle Tasten auf den Standard zurücksetzen"
+wait 600
 click "Alle Tasten auf den Standard zurücksetzen"
 wait 600
 expect button:"R" exists
