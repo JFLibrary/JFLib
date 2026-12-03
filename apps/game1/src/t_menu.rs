@@ -4,8 +4,8 @@
 //   keys       the list of the keys is the action map's, whatever is in it; a new key, button or notch takes a place,
 //              moves from another place of the same action, is refused where the action cannot take it, a cleared place
 //              is empty; a source bound twice is named with both lines; reset
-//   file       the settings through their file (mem://) and back: keys, picture, limit, volumes; a file with nonsense
-//              gives the defaults
+//   file       the settings through their file (mem://) and back: keys, picture, limit, volumes, the start menu's map and
+//              mode; a file with nonsense gives the defaults
 //   pace       the frame limit: 30 to 240 frames a second whatever wakes the window, no catching up, 0 lets all through
 //   texts      every character of the texts of the game is in the app's fonts (what they lack shows as "?")
 
@@ -19,7 +19,10 @@ use game::input::{ActionKind, ActionMap, Bind, Input, Source, MOUSE_LEFT, MOUSE_
 use plat::{KC_C, KC_E, KC_F, KC_R, KC_S, KC_UP, KC_W};
 use ui::Style;
 
-use crate::app::settings::{action_label, clashes, rows, Options, Pace, Row, LIMITS};
+use crate::app::settings::{action_label, choice_load, choice_store, clashes, rows, Options, Pace, Row, LIMITS};
+use game1_core::map::MAPS;
+use game1_core::round::Setup;
+use game1_core::rules::{MODE_FFA, MODE_TEAM};
 use crate::play::Controls;
 use crate::scene::{Gfx, ShadowMode};
 use crate::sound::Volumes;
@@ -95,12 +98,15 @@ fn file(c: &mut Ctx) {
     let ini = s.ini_mut();
     input.store(ini, "input");
     opts.store(ini, "game1");
+    let team = Setup { map: MAPS[MAPS.len() - 1].id, mode: MODE_TEAM };
+    choice_store(ini, "game1", team);
     c.check(s.save(), || "the settings could not be written".into());
     let s = Settings::open(path, &SCHEMA);
     let mut back = Input::new(Controls::map().0);
     let bad = back.load(s.ini(), "input");
     c.check(bad == 0 && back.map().binds(ctl.walk) == [Bind::new(Source::Mouse(MOUSE_RIGHT))] && back.map().binds(ctl.jump) == back.map().defaults(ctl.jump), || "the keys from the file".into());
     c.check(Options::load(s.ini(), "game1") == opts, || format!("the options from the file: {:?}", Options::load(s.ini(), "game1")));
+    c.check(choice_load(s.ini(), "game1") == team && choice_load(&base::Ini::new(), "game1") == Setup { map: MAPS[0].id, mode: MODE_FFA }, || format!("the map and the mode from the file: {:?}", choice_load(s.ini(), "game1")));
     for m in [ShadowMode::Auto, ShadowMode::Off, ShadowMode::High] {
         let o = Options { gfx: Gfx { shadows: m, ..opts.gfx }, ..opts };
         let mut ini = base::Ini::new();
@@ -110,9 +116,10 @@ fn file(c: &mut Ctx) {
     // nothing there, and nonsense: the defaults
     c.check(Options::load(&base::Ini::new(), "game1") == Options::default(), || "an empty file".into());
     let mut ini = base::Ini::new();
-    for (k, v) in [("shadows", "purple"), ("scale", "3"), ("fps", "-60"), ("volume", "x"), ("volume_effects", "900"), ("volume_menu", "-5")] {
+    for (k, v) in [("shadows", "purple"), ("scale", "3"), ("fps", "-60"), ("volume", "x"), ("volume_effects", "900"), ("volume_menu", "-5"), ("map", "250"), ("mode", "alle")] {
         ini.set("game1", k, v);
     }
+    c.check(choice_load(&ini, "game1") == Setup { map: MAPS[0].id, mode: MODE_FFA }, || format!("a map and a mode that do not exist: {:?}", choice_load(&ini, "game1")));
     let o = Options::load(&ini, "game1");
     let d = Options::default();
     c.check(o.gfx == d.gfx && o.fps == d.fps && o.vol == Volumes { all: d.vol.all, effects: 100, menu: 0 }, || format!("nonsense: {:?}", o));
@@ -184,7 +191,7 @@ fn texts(c: &mut Ctx) {
     let st = &style::STYLE;
     let t = text::Text::new(st.fonts(), st.font_names());
     let mut chars = Vec::new();
-    for src in [include_str!("app.rs"), include_str!("settings.rs"), include_str!("play.rs"), include_str!("../crates/game1_core/rules.rs")] {
+    for src in [include_str!("app.rs"), include_str!("settings.rs"), include_str!("play.rs"), include_str!("../crates/game1_core/rules.rs"), include_str!("../crates/game1_core/round.rs"), include_str!("../crates/game1_core/map.rs")] {
         for ch in literals(src) {
             if !chars.contains(&ch) {
                 chars.push(ch);

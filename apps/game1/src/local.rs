@@ -122,6 +122,13 @@ impl Local {
         self.clients.len() - 1
     }
 
+    /// client k sends this choice of map and mode once it is in its room (the creator's: the first client's)
+    pub fn choose(&mut self, k: usize, s: Setup) {
+        if let Some(c) = self.clients.get_mut(k) {
+            c.choice = Some(s);
+        }
+    }
+
     /// client k leaves: LEAVE goes out with the next millisecond, then its link ends
     pub fn leave(&mut self, k: usize) {
         if let Some(c) = self.clients.get_mut(k) {
