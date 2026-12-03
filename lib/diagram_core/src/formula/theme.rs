@@ -48,6 +48,11 @@
 //     gradient from a theme).
 //   - A variant with monotone="1" makes the quick style colours 100 .. 106 all its colour 1
 //     (cells and THEMEVAL(102)); the names VariantColor1 .. 7 keep their colours.
+//   - QuickStyleType chooses the lists for line, fill and font alike: 0 the connectors' for a
+//     1-D shape and the shapes' for a 2-D one, 1 and 3 the connectors', 2 the shapes'; neither
+//     the style "Connector" nor ObjType changes that.  A matrix past the connectors' three
+//     entries gives the plain slice and the root style's values.  The connector scheme's line
+//     ends come only with type 3, or 0 on a 1-D shape with ObjType 2 (a dynamic connector).
 //   - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
 //     accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 //
@@ -76,7 +81,7 @@ use super::xml::Tree;
 use crate::cell::{CellError, Formula};
 use crate::document::{Document, Owner, ShapeRef, SheetRef};
 use crate::strings::Sym;
-use crate::names::Category;
+use crate::names;
 use crate::sheet::{CellAddr, RowKey, SecKey};
 
 type Rgb = (u8, u8, u8);
@@ -249,7 +254,10 @@ struct Ctx {
     var_style: u32,
     embellishment: u32,
     q: [u32; 10],
+    // the connector scheme's lists and font styles, not the shapes' (QuickStyleType)
     connector: bool,
+    // the connector scheme's line ends show
+    ends: bool,
 }
 
 // quick style cells in the order of Ctx::q
@@ -290,20 +298,9 @@ fn pick(parts: &[Rc<Theme>], id: u32, get: fn(&Theme) -> (Option<u32>, Option<u3
     })
 }
 
-// whether the sheet's line style chain has the style "Connector"
-fn is_connector(doc: &Document, sheet: SheetRef) -> bool {
-    let mut cur = Some(sheet);
-    let mut n = 0;
-    while let (Some(s), true) = (cur, n < 64) {
-        if let SheetRef::Style(st) = s {
-            if doc.style(st).and_then(|x| x.header.name_u).is_some_and(|nm| doc.str(nm) == "Connector") {
-                return true;
-            }
-        }
-        cur = doc.parent_sheet(s, Some(Category::Line));
-        n += 1;
-    }
-    false
+// a 1-D shape has BeginX (as IS1D() sees it)
+fn one_d(doc: &Document, sheet: SheetRef) -> bool {
+    matches!(sheet, SheetRef::Shape(_)) && doc.resolve(sheet, &CellAddr::single(names::BEGIN_X)).exists()
 }
 
 // the theme context of the evaluated sheet, once per sheet and calculation; a cached one
@@ -348,7 +345,13 @@ fn make_ctx_with(ev: &mut Ev, quick: bool) -> Ctx {
     }
     let parts = ev.run.themes.all(ev.doc);
     let themed = ids.iter().all(|&i| i != 0) && !parts.is_empty();
-    let connector = quick && is_connector(ev.doc, ev.sheet);
+    let line = quick && one_d(ev.doc, ev.sheet);
+    let (connector, ends) = match q[8] {
+        1 => (true, false),
+        2 => (false, false),
+        3 => (true, true),
+        _ => (line, line && read_num(ev, ev.sheet, "ObjType") == Some(2.0)),
+    };
     // (JD22 designs) a custom colour scheme names its master by USE("{GUID}")
     let guid = if ids[1] == CUSTOM { custom_guid(ev) } else { None };
     let custom = guid.as_deref().and_then(|g| master_colors(ev, g));
@@ -373,6 +376,7 @@ fn make_ctx_with(ev: &mut Ev, quick: bool) -> Ctx {
         embellishment,
         q,
         connector,
+        ends,
     }
 }
 
@@ -540,15 +544,9 @@ impl Ctx {
         m
     }
 
-    // the format scheme for line, fill and effects (QuickStyleType: 0 by kind, 1-2 effect
-    // scheme, 3 connector scheme)
+    // the format scheme for line, fill and effects (QuickStyleType, see the file header)
     fn scheme_for(&self) -> Option<&(Rc<Theme>, u32)> {
-        let conn = match self.q[8] {
-            1 | 2 => false,
-            3 => true,
-            _ => self.connector,
-        };
-        if conn { self.conn.as_ref().or(self.fmt.as_ref()) } else { self.fmt.as_ref() }
+        if self.connector { self.conn.as_ref().or(self.fmt.as_ref()) } else { self.fmt.as_ref() }
     }
 }
 
@@ -1031,6 +1029,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
                 }
                 "LinePattern" => exn("pattern").map(Val::Num),
                 "Rounding" => exn("rndg").map(|r| Val::Num(r / EMU)),
+                "BeginArrow" | "EndArrow" if cx.connector && !cx.ends => Some(Val::Num(0.0)),
                 "BeginArrow" => exn("start").map(Val::Num),
                 "EndArrow" => exn("end").map(Val::Num),
                 "BeginArrowSize" => exn("startSize").map(Val::Num),

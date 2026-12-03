@@ -231,3 +231,45 @@ fn theme_tests_design_without_variants() {
         }
     }
 }
+
+// QuickStyleType: which lists the line, the fill and the text take, when the design's line ends show
+#[test]
+fn theme_tests_quick_style_type_chooses_the_lists() {
+    let solid = |c: &str| format!("<a:solidFill><a:srgbClr val=\"{c}\"/></a:solidFill>");
+    let line = |c: &str| format!("<a:ln w=\"12700\">{}</a:ln>", solid(c));
+    let font = |c: &str, s: u32| format!("<vt:fontProps style=\"{s}\"><vt:color><a:srgbClr val=\"{c}\"/></vt:color></vt:fontProps>");
+    let xml = netlab();
+    let xml = with_list(&with_list(&xml, "fillStyleLst", &solid("101000")), "lnStyleLst", &line("201000"));
+    let i = xml.find("<vt:fmtConnectorScheme ").unwrap();
+    let xml = format!("{}{}", &xml[..i], with_list(&with_list(&xml[i..], "fillStyleLst", &solid("C01000")), "lnStyleLst", &line("D01000")));
+    let part = |x: &str, name: &str, inner: &str| -> String {
+        let i = x.find(&format!("<vt:{name}>")).unwrap() + name.len() + 5;
+        let j = i + x[i..].find(&format!("</vt:{name}>")).unwrap();
+        format!("{}{inner}{}", &x[..i], &x[j..])
+    };
+    let xml = part(&part(&xml, "connectorFontStyles", &font("E01000", 1)), "fontStyles", &font("301000", 2));
+    let (shapes, conns) = (["#101000", "#201000", "#301000"], ["#C01000", "#D01000", "#E01000"]);
+    // (QuickStyleType, 1-D, ObjType, the connectors' lists, the design's arrow)
+    for (t, one, obj, conn, arrow) in [
+        (0, false, 0, false, false), (0, false, 2, false, false), (0, true, 0, true, false), (0, true, 2, true, true),
+        (1, false, 0, true, false), (1, true, 2, true, false), (2, true, 2, false, false), (2, false, 0, false, false),
+        (3, false, 0, true, true), (3, true, 0, true, true),
+    ] {
+        let (mut doc, sh) = themed(xml.clone(), catalog::NETLAB);
+        set(&mut doc, sh, &[("QuickStyleLineMatrix", 1), ("QuickStyleFillMatrix", 1), ("QuickStyleFontMatrix", 1)]);
+        let mut extra = alloc::vec![("QuickStyleType", t), ("ObjType", obj)];
+        if one {
+            extra.extend([("BeginX", 1), ("BeginY", 1), ("EndX", 2), ("EndY", 2)]);
+        }
+        for (n, v) in extra {
+            let c = Cell::constant(doc.intern(n), Value::Num(v as f64), None);
+            doc.sheet_mut(sh).unwrap().cells.push(c);
+        }
+        let want = if conn { conns } else { shapes };
+        let got = ["FillColor", "LineColor", "TextColor"].map(|n| color(&doc, sh, &format!("THEMEVAL(\"{n}\")")));
+        assert_eq!(got, want.map(String::from), "{t} {one} {obj}");
+        let end = color(&doc, sh, "IF(THEMEVAL(\"LineEnd\")=13,RGB(1,1,1),IF(THEMEVAL(\"LineEnd\")=0,RGB(0,0,0),RGB(9,9,9)))");
+        assert_eq!(end, if arrow { "#010101" } else { "#000000" }, "{t} {one} {obj}");
+        assert_eq!(color(&doc, sh, "IF(THEMEVAL(\"TextStyle\")=1,RGB(1,1,1),RGB(2,2,2))"), if conn { "#010101" } else { "#020202" });
+    }
+}
