@@ -344,7 +344,7 @@ pub fn run(t: &mut T) {
     };
     let rsa = ssh::KeyPair::rsa(2048, &mut rnd).expect("rsa");
     let logins = Arc::new(Logins { keys: alloc::vec![blob_of(KEY_PUB).unwrap_or_default(), e256.blob(), rsa.blob()] });
-    let port = spawn(20, logins);
+    let port = spawn(22, logins);
     t.check("test server", port != 0);
     let host_fp = ssh::fingerprint(&W::default().str("ssh-ed25519").bytes(&host_key().public).0);
 
@@ -585,14 +585,14 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
     t.eq("after a new key exchange", c.exec("echo neu", b"", 64).map(|x| x.stdout).unwrap_or_default(), b"neu\n".to_vec());
     c.close();
     // a socket write that fails is the write's error (not Ok because the core took the bytes)
-    let flaky = || Flaky::connect(port).and_then(|(f, broken, stall)| Ok((Client::connect(Box::new(f), HostKeyCheck::Pinned(host_fp.clone()))?, broken, stall)));
+    let flaky = || Flaky::connect(port).and_then(|(f, k)| Ok((Client::connect(Box::new(f), HostKeyCheck::Pinned(host_fp.clone()))?, k)));
     match flaky() {
-        Ok((mut c, broken, _)) => {
+        Ok((mut c, k)) => {
             t.check("a socket that breaks: login", c.auth_password(USER, PASSWORD).is_ok());
             match c.session(None, Run::Shell) {
                 Ok(ch) => {
                     let _ = read_until(&ch, b"sshd> ");
-                    broken.store(true, Ordering::Relaxed);
+                    k.broken.store(true, Ordering::Relaxed);
                     t.check("a write whose socket write failed is an error", matches!(ch.write(b"x\n"), Err(SshError::Net(_))));
                     t.check("... and so is the next", ch.write(b"y\n").is_err());
                 }
@@ -604,14 +604,14 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
     // a socket that takes nothing: the tunnel's write time bounds the socket write too
     let is_timeout = |r: &Result<(), plat::net::NetError>| matches!(r, Err(e) if e.kind == plat::net::NetErrorKind::TimedOut);
     match flaky() {
-        Ok((mut c, _, stall)) => {
+        Ok((mut c, k)) => {
             let ch = c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell));
             match ch {
                 Ok(ch) => {
                     let _ = read_until(&ch, b"sshd> ");
                     let st: &dyn Stream = &ch;
                     st.set_timeouts(None, Some(100));
-                    stall.store(true, Ordering::Relaxed);
+                    k.stall.store(true, Ordering::Relaxed);
                     let t0 = plat::time_us();
                     let r = st.write_all(b"x\n");
                     let took = (plat::time_us() - t0) / 1000;
@@ -622,15 +622,36 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         }
         Err(e) => t.check(&format!("a stalled socket: {}", e), false),
     }
+    // a socket that takes a little at a time (each partial write waits anew): the write time
+    // still bounds the write, and what was left goes out with the next one, the stream intact
+    match flaky() {
+        Ok((mut c, k)) => match c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell)) {
+            Ok(ch) => {
+                let _ = read_until(&ch, b"sshd> ");
+                let st: &dyn Stream = &ch;
+                st.set_timeouts(Some(5000), Some(200));
+                k.trickle.store(true, Ordering::Relaxed);
+                let t0 = plat::time_us();
+                let r = st.write_all(&alloc::vec![b'a'; 200_000]);
+                let took = (plat::time_us() - t0) / 1000;
+                t.check(&format!("a socket that takes 4 KiB per 20 ms: 200 kB with 200 ms end TimedOut after {} ms", took), is_timeout(&r) && took < 600);
+                k.trickle.store(false, Ordering::Relaxed);
+                let ok = st.write_all(b"\nweiter\n").is_ok();
+                t.check("... the rest goes out with the next write, the session intact", ok && read_until(&ch, b"weiter\n").ends_with(b"weiter\n"));
+            }
+            Err(e) => t.check(&format!("a slow socket: {}", e), false),
+        },
+        Err(e) => t.check(&format!("a slow socket: {}", e), false),
+    }
     // a thread stuck writing (no deadline) holds no lock: another's short read ends in time
     match flaky() {
-        Ok((mut c, _, stall)) => {
+        Ok((mut c, k)) => {
             let chs = c.auth_password(USER, PASSWORD).and_then(|_| Ok((c.session(None, Run::Shell)?, c.session(None, Run::Shell)?)));
             match chs {
                 Ok((a, b)) => {
                     let _ = read_until(&a, b"sshd> ");
                     let _ = read_until(&b, b"sshd> ");
-                    stall.store(true, Ordering::Relaxed);
+                    k.stall.store(true, Ordering::Relaxed);
                     let a = Arc::new(a);
                     let done = Arc::new(AtomicBool::new(false));
                     let (a2, done2) = (a.clone(), done.clone());
@@ -657,21 +678,30 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
     }
 }
 
-/// a socket whose writes fail once `broken` is set, and take nothing once `stall` is set (they
-/// end TimedOut after the write time, 2 s without one)
+/// a socket that misbehaves when told (Knobs)
 struct Flaky {
     s: TcpStream,
-    broken: Arc<AtomicBool>,
-    stall: Arc<AtomicBool>,
+    k: Arc<Knobs>,
     /// the write time set (u32::MAX: none)
     write_ms: AtomicU32,
 }
 
+#[derive(Default)]
+struct Knobs {
+    /// writes fail
+    broken: AtomicBool,
+    /// writes take nothing: TimedOut after the write time (2 s without one)
+    stall: AtomicBool,
+    /// writes take 4 KiB at a time, each after waiting (its write time, at most 20 ms), as
+    /// TcpStream::write_all's partial writes do on a slow link
+    trickle: AtomicBool,
+}
+
 impl Flaky {
-    fn connect(port: u16) -> Result<(Flaky, Arc<AtomicBool>, Arc<AtomicBool>), SshError> {
+    fn connect(port: u16) -> Result<(Flaky, Arc<Knobs>), SshError> {
         let s = TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), 3000)?;
-        let (broken, stall) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
-        Ok((Flaky { s, broken: broken.clone(), stall: stall.clone(), write_ms: AtomicU32::new(u32::MAX) }, broken, stall))
+        let k = Arc::new(Knobs::default());
+        Ok((Flaky { s, k: k.clone(), write_ms: AtomicU32::new(u32::MAX) }, k))
     }
 }
 
@@ -680,13 +710,20 @@ impl Stream for Flaky {
         self.s.read(buf)
     }
     fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
-        if self.broken.load(Ordering::Relaxed) {
+        let ms = self.write_ms.load(Ordering::Relaxed);
+        if self.k.broken.load(Ordering::Relaxed) {
             return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));
         }
-        if self.stall.load(Ordering::Relaxed) {
-            let ms = self.write_ms.load(Ordering::Relaxed);
+        if self.k.stall.load(Ordering::Relaxed) {
             plat::sleep_ms(if ms == u32::MAX { 2000 } else { ms });
             return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+        }
+        if self.k.trickle.load(Ordering::Relaxed) {
+            for part in buf.chunks(4096) {
+                plat::sleep_ms(ms.min(20));
+                self.s.write_all(part)?;
+            }
+            return Ok(());
         }
         self.s.write_all(buf)
     }

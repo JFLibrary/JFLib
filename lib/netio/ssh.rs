@@ -66,6 +66,11 @@ const REKEY_US: u64 = 3_600_000_000;
 const SLICE_MS: u32 = 200;
 /// data a channel's write may leave waiting for the peer's window before it blocks
 const WRITE_QUEUE: usize = 256 * 1024;
+/// with a deadline the queue goes to the socket in pieces of this size, each with the time left:
+/// a transport's write_all waits its write time anew for every partial write (TcpStream's does),
+/// so a socket that takes a little at a time would hold one long write past the deadline.
+/// Between pieces the deadline is looked at; what is left waits in the queue, the stream intact
+const PIECE: usize = 16 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -239,7 +244,7 @@ struct St {
     reading: bool,
     /// the core's bytes not yet given to the socket, in its order, and whether a thread writes
     /// them now (one at a time, without the lock)
-    wbuf: Vec<u8>,
+    wbuf: VecDeque<u8>,
     writing: bool,
     /// bytes queued and written since the start (a caller's bytes went out once written reaches
     /// what queued was after them)
@@ -312,15 +317,16 @@ impl Inner {
         let out = st.core.take_out();
         if st.err.is_none() {
             st.queued += out.len() as u64;
-            st.wbuf.extend_from_slice(&out);
+            st.wbuf.extend(&out);
         }
         st.queued
     }
 
     /// the queue goes out: written by this thread unless another one writes (that one takes it
-    /// along).  The writer writes without the lock, the socket's write time bounded by the
-    /// deadline: a write that times out may have sent part of a packet, so the connection ends
-    /// (TimedOut); past the deadline before a write the rest waits for the next writer.
+    /// along).  The writer writes without the lock; with a deadline in pieces (PIECE), each with
+    /// the socket's write time set to the time left.  A write that times out may have sent part
+    /// of a packet, so the connection ends (TimedOut); past the deadline between pieces the rest
+    /// waits for the next writer.
     fn write_out<'a>(&'a self, mut st: MutexGuard<'a, St>, deadline_us: Option<u64>) -> MutexGuard<'a, St> {
         if st.writing {
             return st;
@@ -339,7 +345,8 @@ impl Inner {
             };
             st.writing = true;
             wrote = true;
-            let out = core::mem::take(&mut st.wbuf);
+            let n = if left_ms.is_some() { st.wbuf.len().min(PIECE) } else { st.wbuf.len() };
+            let out: Vec<u8> = st.wbuf.drain(..n).collect();
             let read_ms = st.io.0;
             self.set_io(&mut st, read_ms, left_ms);
             drop(st);
@@ -561,7 +568,7 @@ impl Client {
             auth: None,
             kex_us: 0,
             reading: false,
-            wbuf: Vec::new(),
+            wbuf: VecDeque::new(),
             writing: false,
             queued: 0,
             written: 0,
