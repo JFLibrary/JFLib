@@ -10,7 +10,8 @@
 // same options always gives the same bytes (an encrypted one with the same Encryption::with_seed).  Not here: PDF/A.  And a
 // reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
 // (below); pdf::edit changes what it read and saves it as an incremental update (forms filled in
-// and flattened) or writes it again in full (encrypted, decrypted, with another password).
+// and flattened) or writes it again in full (encrypted, decrypted, with another password);
+// pdf::sign signs a document (PAdES B-B to B-LTA) and checks its signatures.
 //
 //   let mut doc = Document::new();
 //   let page = doc.add_page(A4.0, A4.1);              // points (1/72 inch); mm(210.0) converts
@@ -83,6 +84,7 @@ mod geom;
 mod image;
 mod obj;
 pub mod read;
+pub mod sign;
 mod shading;
 mod write;
 

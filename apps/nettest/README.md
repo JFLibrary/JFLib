@@ -10,10 +10,18 @@ listens on the loopback addresses only (its PERMISSIONS name `localhost`).
 
 ```sh
 python build_rs.py test nettest                         # tests/check.uis: --check (all groups)
-python build_rs.py run nettest -- --test sim            # one group: codec ws sim reliable udp wschan fuzz;
+python build_rs.py run nettest -- --test sim            # one group: codec ws deflate sim reliable udp wschan fuzz;
                                                         # --quick: a tenth
 python build_rs.py app nettest --release
 build/release/win/nettest.exe --bench --n 2000          # the numbers of TRANSPORT.md
+```
+
+netio's WebSocket against other implementations (Linux; [EXTERNAL_SUITES.md](../../docs/EXTERNAL_SUITES.md)):
+
+```sh
+python build_rs.py app nettest --target linux
+python tools/ws_check.py                                # Node's ws and Python's websockets, both ways
+python tools/ws_check.py --autobahn                     # and the Autobahn|Testsuite (Docker)
 ```
 
 The browser test: the page of the web build connects to `nettest --serve` (which serves the page,
@@ -37,11 +45,12 @@ Linux: `wsl.exe -d Ubuntu-24.04 -- build/linux/nettest --check` (static, no libc
 | --- | --- |
 | codec | netio's frame codec: lengths at their boundaries, masks at every offset, bytes one at a time, controls between fragments, every close code, the decoder's bound |
 | ws | netio's WebSocket on loopback: echo (text, binary, empty, 1 MiB), fragments both ways, ping / pong, the close both ways, subprotocols, every malformed frame with its close code, the limits (frame, message, fragments, rates, idle, ping), handshake errors on both sides, server stop, 32 clients at once |
+| deflate | permessage-deflate (RFC 7692): the negotiation strings both ways (offers taken and declined, answers taken and refused, 1152 pairs of settings agreeing), RFC 7692's examples, round trips in every window with and without context takeover, the limits on inflated bytes, RSV1 where it is a protocol error; on loopback netio against itself, a client by hand (bombs, rates, broken frames) and a server by hand (answers the client refuses) |
 | sim | netchan's protocol on a simulated network with a virtual clock: loss, duplicates, reordering, delay, jitter; the ledger of what was sent, arrived and acknowledged; past the wrap of the sequence numbers; reliable streams; handshake under loss; caps, protocol id, rate limits, forged cookies and tokens, answers never larger than their request; the seal over UDP: no payload readable on the wire, every changed byte and forged packet dropped and counted, replays, keys without a shared secret, the static key, a server in the middle |
 | reliable | netchan's reliable channel on the same simulated network: a ledger of the messages each side sent against what came out of the other, in order and exactly once, under loss, duplicates and reordering, past the wrap of the chunk numbers; the pace within the server's default limits; Size and Backlog; over a stream; peers that break the protocol |
 | udp | the channel over UDP on loopback (IPv4 and IPv6): echo, acks, reliable messages there and back, disconnect, server stop, timeouts, caps, the protocol id, the app's permissions |
 | wschan | the channel over WebSocket on loopback (reliable messages there and back too), UDP and WebSocket clients on one server, netchan's WebSocket client against netio's echo server |
-| fuzz | a fixed-seed random corpus (about 2.1 million cases): the frame decoder, the packet parser, the server's and the client's protocol, one connection's acks |
+| fuzz | a fixed-seed random corpus (about 2.2 million cases): the frame decoder (half of it with permessage-deflate), the packet parser, the server's and the client's protocol, one connection's acks |
 
 ## Files
 
@@ -49,6 +58,8 @@ Linux: `wsl.exe -d Ubuntu-24.04 -- build/linux/nettest --check` (static, no libc
 | --- | --- |
 | [src/main.rs](src/main.rs) | arguments, the groups, the counters |
 | [src/codec.rs](src/codec.rs), [src/wstest.rs](src/wstest.rs), [src/raw.rs](src/raw.rs) | netio's WebSocket; raw.rs is a client by hand for malformed frames and requests |
+| [src/pmd.rs](src/pmd.rs) | permessage-deflate's checks |
+| [src/interop.rs](src/interop.rs) | `--ws-echo`, `--ws-peer`, `--autobahn`: netio's WebSocket against Node's ws, Python's websockets and the Autobahn\|Testsuite ([tools/ws_check.py](../../tools/ws_check.py)) |
 | [src/sim.rs](src/sim.rs) | the simulated network and the channel's checks on it |
 | [src/reltest.rs](src/reltest.rs) | the reliable channel's checks on the simulated network |
 | [src/chantest.rs](src/chantest.rs) | the channel on real loopback sockets |

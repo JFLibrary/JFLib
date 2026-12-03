@@ -255,6 +255,44 @@ fn flate(t: &mut T, r: &mut R, shapes: &[(&'static str, Vec<u8>)]) {
     let one = deflate::compress(text, 6);
     let pieces = text.len().div_ceil(256 << 10);
     t.check("deflate encoder 9 MiB: at most 2% and 32 bytes a piece more than compress()", st.len() * 100 <= one.len() * 102 + pieces * 3200);
+    // with_window(bits): random bytes repeated exactly 2^bits later are matched, one byte
+    // farther they are not; every window reads back, also in pieces with sync points
+    let mut windows = true;
+    for bits in 8u8..=15 {
+        let w = 1usize << bits;
+        let mut rnd = R(0x9E37_79B9_7F4A_7C15 ^ bits as u64);
+        let b: Vec<u8> = (0..w).map(|_| rnd.next() as u8).collect();
+        let near = [&b[..], &b[..]].concat();
+        let far = [&b[..], &[0x55][..], &b[..]].concat();
+        for level in [1, 6, 9] {
+            let (cn, _) = enc(&mut deflate::Encoder::with_window(level, bits), &near, r, 0, 1 << 20, 0).unwrap();
+            let (cf, _) = enc(&mut deflate::Encoder::with_window(level, bits), &far, r, 0, 1 << 20, 0).unwrap();
+            let back = deflate::decompress(&cn, 1 << 20).as_deref() == Some(&near[..]) && deflate::decompress(&cf, 1 << 20).as_deref() == Some(&far[..]);
+            windows &= back && cn.len() < w + w / 4 + 64 && cf.len() > 2 * w - w / 8;
+        }
+        let text = &shapes[8].1;
+        let (cs, _) = enc(&mut deflate::Encoder::with_window(6, bits), text, r, 3000, 777, 3).unwrap();
+        windows &= deflate::decompress(&cs, text.len() + 1).as_deref() == Some(&text[..]);
+    }
+    t.check("deflate encoder with_window 8..15: matches within 2^bits only, reads back", windows);
+    // reset() after every short message (a WebSocket without context takeover): each reset
+    // moves the positions on by 64 KiB, so past 32 766 of them the hash positions are rebased;
+    // no match may reach before the input then (it panicked)
+    let mut e = deflate::Encoder::new(6);
+    let mut ob = vec![0u8; 256];
+    let mut ok = true;
+    for i in 0..40_000u32 {
+        let msg: &[u8] = if i % 2 == 0 { b"Hello" } else { b"HelloHello" };
+        let Ok(s) = e.encode(msg, &mut ob, Flush::Sync) else {
+            ok = false;
+            break;
+        };
+        if i % 997 == 0 || i > 32_700 && i < 32_900 {
+            ok &= s.status == Status::Input && deflate::Decoder::new().decode(&[&ob[..s.written], &[0x03, 0x00][..]].concat(), &mut [0u8; 64]).is_ok_and(|d| d.written == msg.len());
+        }
+        e.reset();
+    }
+    t.check("deflate encoder: 40 000 resets after short messages, every message reads back", ok);
     // damaged streams fail exactly where the one-shot decoders fail
     let base = zlib::compress(&shapes[8].1, 6);
     let gz = gzip::compress(&shapes[8].1, 6);
