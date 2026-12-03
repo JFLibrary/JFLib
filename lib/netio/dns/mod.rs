@@ -83,8 +83,11 @@
 // Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, resolve and a
 // Resolver ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout or
 // 1.5 s) and never send them to the name servers, unless Config::local_unicast says the network
-// uses .local in its unicast DNS.  Not on iOS and Android, where raw multicast is not the app's
-// (crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not signed).
+// uses .local in its unicast DNS; so is a name a search domain puts under .local ("printer" with
+// search local).  A CNAME is followed within .local (Lookup::aliases), a name that answers without
+// the type (an NSEC, RFC 6762 6.1) is NODATA.  Not on iOS and Android, where raw multicast is not
+// the app's (crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not
+// signed).
 //
 // DNSSEC (Config::dnssec; validate.rs, netpkt::dnssec): queries carry DO and CD (RFC 4035
 // 4.9.2: the server's validation off, this side checks), so the server must pass signatures

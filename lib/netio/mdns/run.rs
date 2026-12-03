@@ -23,7 +23,9 @@ struct Shared {
     engine: Mutex<Engine>,
     v4: Option<UdpSocket>,
     v6: Option<UdpSocket>,
-    /// multicast sends set the outgoing interface first: one at a time
+    /// held from the engine's poll to the last datagram sent: what one poll gave goes out before
+    /// what a later one gives (a goodbye after the answers polled before it), and multicast sends
+    /// set the outgoing interface first, one at a time.  Taken before the engine's lock
     send: Mutex<()>,
     stop: AtomicBool,
     events: Mutex<Vec<Event>>,
@@ -59,7 +61,7 @@ impl Shared {
             joined: Mutex::new(Vec::new()),
         });
         s.update(ifaces, now_ms());
-        let mut threads = Vec::new();
+        let mut threads: Vec<plat::Thread> = Vec::new();
         // the interfaces are read again by one of the threads: IPv4's, else IPv6's
         let refresher = s.v4.is_none();
         for v6 in [false, true] {
@@ -68,7 +70,14 @@ impl Shared {
             }
             let sh = s.clone();
             let refresh = v6 == refresher;
-            let t = plat::thread_spawn(128 * 1024, Box::new(move || sh.serve(v6, refresh))).ok_or(NetError::new(NetErrorKind::Other, 0))?;
+            let Some(t) = plat::thread_spawn(128 * 1024, Box::new(move || sh.serve(v6, refresh))) else {
+                // the thread started before this one stops (nothing is returned that could stop it)
+                s.stop.store(true, Ordering::Release);
+                for t in threads.drain(..) {
+                    t.join();
+                }
+                return Err(NetError::new(NetErrorKind::Other, 0));
+            };
             threads.push(t);
         }
         Ok((s, threads))
@@ -124,12 +133,10 @@ impl Shared {
 
     /// what the engine has due: sent; its events kept for the owner
     fn flush(&self) {
-        let (outs, events) = {
-            let mut e = self.engine.lock();
-            let o = e.poll(now_ms());
+        let events = self.with_engine(|e, now| {
+            let o = e.poll(now);
             (o, e.events())
-        };
-        self.send_all(&outs);
+        });
         if !events.is_empty() {
             let mut q = self.events.lock();
             q.extend(events);
@@ -138,9 +145,21 @@ impl Shared {
         }
     }
 
-    fn send_all(&self, outs: &[Out]) {
-        let ifaces = self.engine.lock().interfaces().to_vec();
+    /// f on the engine -> the datagrams it gave, sent before anything another call gives (the send
+    /// lock held from f to the last one) -> f's other result
+    fn with_engine<R>(&self, f: impl FnOnce(&mut Engine, u64) -> (Vec<Out>, R)) -> R {
         let _g = self.send.lock();
+        let (outs, r, ifaces) = {
+            let mut e = self.engine.lock();
+            let (outs, r) = f(&mut e, now_ms());
+            (outs, r, e.interfaces().to_vec())
+        };
+        self.send_all(&outs, &ifaces);
+        r
+    }
+
+    /// (the send lock held) the datagrams out
+    fn send_all(&self, outs: &[Out], ifaces: &[Interface]) {
         for o in outs {
             match &o.to {
                 To::Group { iface, v6 } => {
@@ -164,8 +183,7 @@ impl Shared {
     }
 
     fn shut(&self, threads: &mut Vec<plat::Thread>) {
-        let outs = self.engine.lock().goodbye_all(now_ms());
-        self.send_all(&outs);
+        self.with_engine(|e, now| (e.goodbye_all(now), ()));
         self.stop.store(true, Ordering::Release);
         for t in threads.drain(..) {
             t.join();
@@ -203,8 +221,13 @@ impl Responder {
         String::from(self.s.engine.lock().host())
     }
 
-    /// announce a service (probed first; its name may change, Registration::name)
+    /// announce a service (probed first; its name may change, Registration::name).  Denied
+    /// without net.mdns announce where it is called (a plugin's scope too): the responder's threads
+    /// announce it later outside that scope
     pub fn register(&self, svc: &Service) -> NetResult<Registration> {
+        if !plat::policy::net_mdns_allowed(plat::policy::MDNS_ANNOUNCE) {
+            return Err(NetError::new(NetErrorKind::Denied, 0));
+        }
         if svc.instance.is_empty() || svc.instance.len() > 63 || !svc.service.starts_with('_') {
             return Err(NetError::new(NetErrorKind::Other, 0));
         }
@@ -262,11 +285,12 @@ impl Registration {
 
 impl Drop for Registration {
     fn drop(&mut self) {
-        let mut e = self.s.engine.lock();
-        e.unregister(self.id, now_ms());
-        let outs = e.poll(now_ms());
-        drop(e);
-        self.s.send_all(&outs);
+        // the goodbye goes after any answer a thread polled before (the send lock)
+        let id = self.id;
+        self.s.with_engine(|e, now| {
+            e.unregister(id, now);
+            (e.poll(now), ())
+        });
     }
 }
 
@@ -310,8 +334,12 @@ pub struct Browser {
 }
 
 impl Browser {
-    /// "_http._tcp" (or "_printer._sub._ipp._tcp": a subtype)
+    /// "_http._tcp" (or "_printer._sub._ipp._tcp": a subtype).  Denied without net.mdns query
+    /// where it is called (a plugin's scope too): its threads send the queries outside that scope
     pub fn new(service: &str) -> NetResult<Browser> {
+        if !plat::policy::net_mdns_allowed(plat::policy::MDNS_QUERY) {
+            return Err(NetError::new(NetErrorKind::Denied, 0));
+        }
         let service = engine::local(service);
         let (s, threads) = Shared::start(None)?;
         let ask = s.engine.lock().ask(&service, TYPE_PTR, now_ms());
@@ -354,6 +382,8 @@ impl Browser {
         let mut st = self.state.lock();
         let st = &mut *st;
         let mut touched: Vec<(String, u32)> = Vec::new();
+        // an instance gone: its asks may end (prune)
+        let mut gone_any = false;
         for ev in events {
             match ev {
                 Event::Added { rr, iface } if rr.rtype == TYPE_PTR && engine::same_name(&rr.name, &self.service) => {
@@ -373,18 +403,9 @@ impl Browser {
                     }
                     if let Some(k) = st.insts.iter().position(|i| i.iface == iface && engine::same_name(&i.name, &inst)) {
                         let gone = st.insts.remove(k);
+                        gone_any = true;
                         if gone.last.is_some() {
                             st.out.push(Browse::Lost { name: gone.name, iface });
-                        }
-                    }
-                    // its asks end with its last link
-                    if !st.insts.iter().any(|i| engine::same_name(&i.name, &inst)) {
-                        if let Some(k) = st.asked.iter().position(|a| engine::same_name(&a.name, &inst)) {
-                            let a = st.asked.remove(k);
-                            let mut e = self.s.engine.lock();
-                            for id in a.ids {
-                                e.unask(id);
-                            }
                         }
                     }
                 }
@@ -406,6 +427,7 @@ impl Browser {
             }
         }
         touched.dedup();
+        let changed = gone_any || !touched.is_empty();
         for (name, iface) in touched {
             let Some(k) = st.insts.iter().position(|i| i.iface == iface && engine::same_name(&i.name, &name)) else { continue };
             let found = self.resolve(&mut st.asked, &st.insts[k].name, iface);
@@ -424,6 +446,40 @@ impl Browser {
                 }
             }
         }
+        if changed {
+            self.prune(st);
+        }
+    }
+
+    /// the asks no instance needs any more ended: an instance's SRV and TXT once it is gone from
+    /// every link, a host's addresses once no instance's SRV names it (gone, or its target changed)
+    fn prune(&self, st: &mut State) {
+        let now = now_ms();
+        let mut e = self.s.engine.lock();
+        let mut needed: Vec<String> = Vec::new();
+        for i in &st.insts {
+            needed.push(i.name.clone());
+            for (r, x) in e.cached(&i.name, TYPE_SRV, now) {
+                if let (true, RData::Srv { target, .. }) = (x == i.iface, r.data) {
+                    needed.push(target);
+                }
+            }
+        }
+        st.asked.retain(|a| {
+            let keep = needed.iter().any(|n| engine::same_name(n, &a.name));
+            if !keep {
+                for id in &a.ids {
+                    e.unask(*id);
+                }
+            }
+            keep
+        });
+    }
+
+    /// the names asked for now (the instances' and their hosts')
+    #[doc(hidden)]
+    pub fn asked(&self) -> Vec<String> {
+        self.state.lock().asked.iter().map(|a| a.name.clone()).collect()
     }
 
     /// an instance on a link from the cache: its SRV, TXT (none: empty) and the target's addresses,

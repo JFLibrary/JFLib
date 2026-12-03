@@ -3,7 +3,11 @@
 //   resolve(host, timeout_ms) -> NetResult<Vec<SocketAddr>>   the addresses of a name under
 //                     .local (port 0; a link-local IPv6 address with the scope of the
 //                     interface it came by)
-//   query(name, rtype, timeout_ms) -> NetResult<Vec<Rr>>   the records of a type at a name
+//   query(name, rtype, timeout_ms) -> NetResult<Vec<Rr>>   the records of a type at a name; an
+//                     empty list when the name answered without the type (an NSEC that says
+//                     so, RFC 6762 6.1: NODATA)
+//                     Both follow CNAMEs within .local (at most 8; one that leads out of .local
+//                     or in a circle is NotFound), not when CNAME or ANY is asked for.
 //   browse(service, timeout_ms) -> NetResult<Vec<Found>>   the instances of a service type
 //                     ("_http._tcp", "_ipp._tcp.local") with their host, port, TXT and
 //                     addresses
@@ -50,7 +54,9 @@
 // source: its scope), and overlapping subnets cannot be told apart.
 //
 // Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
-// announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce).
+// announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce;
+// Browser::new and Responder::register check on the calling thread too, since their threads send
+// outside a plugin's scope).
 // On Linux, where JFLib resolves names itself, dns::resolve, dns::lookup and dns::Resolver
 // answer names under .local with resolve / query, as nss-mdns does (mdns4_minimal): such a name
 // does not go to the DNS servers.  Windows, macOS, iOS and Android resolve .local through their
@@ -302,30 +308,95 @@ fn addresses(heard: &[Heard], name: &str, port: u16, iface: Option<u32>) -> Vec<
     out
 }
 
+/// how many CNAMEs a query follows at most
+const MAX_CHAIN: usize = 8;
+
+/// what one-shot queries found for a name: where its CNAME chain led (within .local), the names
+/// before it (the asked one first), the records of the types there with the interface each came
+/// by (none: NODATA, the name answered without them), the lowest TTL of the chain and of the
+/// records (of the NSEC or other records that told of the name for NODATA)
+#[derive(Clone, Debug)]
+pub(crate) struct Chain {
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub records: Vec<Heard>,
+    pub ttl: u32,
+}
+
+/// the records of these types at a name, its CNAMEs followed (not when CNAME or ANY is asked
+/// for; a chain that leaves .local, loops or is longer than MAX_CHAIN is NotFound), within
+/// timeout_ms in all.  A name that answers without the types (an NSEC of it, RFC 6762 6.1, or
+/// records of other types) is NODATA: no records; a name nobody answers for is NotFound
+pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Chain> {
+    let deadline = plat::time_us() / 1000 + timeout_ms.max(1) as u64;
+    let any = types.contains(&wire::TYPE_ANY);
+    let follow = !any && !types.contains(&wire::TYPE_CNAME);
+    let wanted = |r: &Rr, at: &str| engine::same_name(&r.name, at) && (any && r.rtype != wire::TYPE_OPT || types.contains(&r.rtype));
+    let not_found = || NetError::new(NetErrorKind::NotFound, 0);
+    let mut name = String::from(name.trim_end_matches('.'));
+    let mut aliases: Vec<String> = Vec::new();
+    let mut ttl = u32::MAX;
+    let mut heard: Vec<Heard> = Vec::new();
+    loop {
+        let at = name.clone();
+        // the name is answered: records of the types, a CNAME to follow, an NSEC that says it lacks them
+        let told = |h: &[Heard]| {
+            h.iter().any(|x| wanted(&x.rr, &at) || engine::same_name(&x.rr.name, &at) && (x.rr.rtype == wire::TYPE_NSEC || follow && x.rr.rtype == wire::TYPE_CNAME))
+        };
+        // asked unless an earlier answer held it already (a CNAME's target with its records)
+        if !told(&heard) {
+            let left = deadline.saturating_sub(plat::time_us() / 1000);
+            if left == 0 {
+                return Err(not_found());
+            }
+            let qs: Vec<(String, u16)> = types.iter().map(|t| (at.clone(), *t)).collect();
+            for h in oneshot(&qs, left as u32, 150, &told)? {
+                absorb(&mut heard, h.rr, h.iface);
+            }
+        }
+        if follow {
+            let cname = heard.iter().find_map(|h| match &h.rr.data {
+                RData::Cname(target) if h.rr.rtype == wire::TYPE_CNAME && engine::same_name(&h.rr.name, &at) => Some((String::from(target.trim_end_matches('.')), h.rr.ttl)),
+                _ => None,
+            });
+            if let Some((target, t)) = cname {
+                let seen = engine::same_name(&target, &at) || aliases.iter().any(|a| engine::same_name(a, &target));
+                if aliases.len() >= MAX_CHAIN || seen || !crate::dns::is_local(&target) {
+                    return Err(not_found());
+                }
+                ttl = ttl.min(t);
+                aliases.push(core::mem::replace(&mut name, target));
+                continue;
+            }
+        }
+        let records: Vec<Heard> = heard.iter().filter(|h| wanted(&h.rr, &at)).cloned().collect();
+        let low = if records.is_empty() {
+            // NODATA: the name told of itself without the types; else nobody has it
+            heard.iter().filter(|h| engine::same_name(&h.rr.name, &at)).map(|h| h.rr.ttl).min().ok_or_else(not_found)?
+        } else {
+            records.iter().map(|h| h.rr.ttl).min().unwrap_or(0)
+        };
+        return Ok(Chain { name, aliases, records, ttl: ttl.min(low) });
+    }
+}
+
 /// the addresses of a name under .local (see the top of this file)
 pub fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>> {
-    let name = host.trim_end_matches('.');
-    let heard = oneshot(&[(String::from(name), TYPE_A), (String::from(name), TYPE_AAAA)], timeout_ms, 150, &|h| !addresses(h, name, 0, None).is_empty())?;
-    let v = addresses(&heard, name, 0, None);
+    let c = chain(host, &[TYPE_A, TYPE_AAAA], timeout_ms)?;
+    let v = addresses(&c.records, &c.name, 0, None);
     if v.is_empty() {
         return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
     Ok(v)
 }
 
-/// the records of a type at a name (one-shot)
+/// the records of a type at a name or where its CNAMEs led (see the top of this file)
 pub fn query(name: &str, rtype: u16, timeout_ms: u32) -> NetResult<Vec<Rr>> {
-    let n = name.trim_end_matches('.');
-    let matches = |r: &Rr| engine::same_name(&r.name, n) && (r.rtype == rtype || rtype == wire::TYPE_ANY);
-    let heard = oneshot(&[(String::from(n), rtype)], timeout_ms, 150, &|h| h.iter().any(|x| matches(&x.rr)))?;
     let mut out: Vec<Rr> = Vec::new();
-    for h in heard.into_iter().filter(|h| matches(&h.rr)) {
+    for h in chain(name, &[rtype], timeout_ms)?.records {
         if !out.contains(&h.rr) {
             out.push(h.rr);
         }
-    }
-    if out.is_empty() {
-        return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
     Ok(out)
 }

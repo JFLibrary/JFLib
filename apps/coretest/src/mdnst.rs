@@ -2,12 +2,13 @@
 // (engines that hear each other's datagrams, a clock of 10 ms steps): probing and announcing,
 // answers with additional records, conflicts (one name on two hosts, simultaneous probes, a late
 // one), legacy and QU questions, known answers, the once-a-second rule, a probe's defence,
-// goodbyes and the cache-flush bit, the system's responder of the same host; the helpers (TXT,
-// names), plat's prefixes and interfaces, net.mdns in a manifest, the link a datagram came by
-// (arrival_link).  Then on the real link when this computer has an interface that can multicast:
-// a query to the group comes back with its interface's index, a Responder found by a one-shot
-// browse, by resolve, by a Browser, its goodbye seen, and on Linux dns::Resolver answering .local
-// by mDNS.
+// goodbyes and the cache-flush bit, the system's responder of the same host, NSEC for a type a
+// name lacks; the helpers (TXT, names), plat's prefixes and interfaces, net.mdns in a manifest,
+// the link a datagram came by (arrival_link).  Then on the real link when this computer has an
+// interface that can multicast: a query to the group comes back with its interface's index, a
+// Responder found by a one-shot browse, by resolve, by a Browser (its asks ending with the
+// instance), its goodbye seen, NODATA, CNAME chains, and on Linux dns::Resolver answering .local
+// by mDNS (a name a search domain puts there too).
 
 use alloc::format;
 use alloc::string::String;
@@ -126,7 +127,60 @@ pub fn run(t: &mut T) {
     questions(t);
     goodbye(t);
     review(t);
+    negative(t);
     live(t);
+}
+
+/// RFC 6762 6.1: a question for a type a name of ours lacks is answered with an NSEC of the types
+/// it has (Copilot's review of #63: NODATA needs it)
+fn negative(t: &mut T) {
+    let mut l = Link::new();
+    let a = l.add(Some("alpha"), [10, 0, 0, 1], 71);
+    let now = l.now;
+    let id = l.nodes[a].e.register(&Service::new("Lab", "_http._tcp", 8080), now);
+    l.run(3000);
+    t.check("NSEC: registered", l.nodes[a].e.ready(id));
+    let peer = SocketAddr::new(IpAddr::V4([10, 0, 0, 7]), PORT);
+    let nsec_in = |l: &Link, name: &str, group: bool| {
+        l.sent(a).into_iter().filter(|(to, m)| m.header.qr && matches!(to, To::Group { .. }) == group).find_map(|(_, m)| {
+            m.answers.into_iter().find(|x| x.rtype == wire::TYPE_NSEC && netio::mdns::engine::same_name(&x.name, name))
+        })
+    };
+    let types_of = |r: &Option<Rr>| match r.as_ref().map(|r| &r.data) {
+        Some(RData::Nsec { next, types }) if netio::mdns::engine::same_name(next, &r.as_ref().map(|r| r.name.clone()).unwrap_or_default()) => Some(types.clone()),
+        _ => None,
+    };
+    // the host has IPv4 only: AAAA -> an NSEC of A, by multicast with the cache-flush bit
+    l.log.clear();
+    l.inject(a, &query(0, &[("alpha.local", wire::TYPE_AAAA, CLASS_IN)], Vec::new(), Vec::new()), peer);
+    l.run(200);
+    let n = nsec_in(&l, "alpha.local", true);
+    t.check(&format!("NSEC: AAAA of a host with IPv4 only: an NSEC of A ({:?})", n), types_of(&n) == Some(vec![TYPE_A]) && n.as_ref().is_some_and(|r| r.class & 0x8000 != 0));
+    // an instance: A -> an NSEC of TXT and SRV
+    l.run(1100);
+    l.log.clear();
+    l.inject(a, &query(0, &[("Lab._http._tcp.local", TYPE_A, CLASS_IN)], Vec::new(), Vec::new()), peer);
+    l.run(200);
+    t.check("NSEC: A of an instance: an NSEC of TXT and SRV", types_of(&nsec_in(&l, "Lab._http._tcp.local", true)) == Some(vec![TYPE_TXT, TYPE_SRV]));
+    // a legacy query gets it by unicast; a type the name has gets no NSEC; ANY none either
+    l.run(1100);
+    l.log.clear();
+    let asker = SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), 40000);
+    l.inject(a, &query(0x4321, &[("alpha.local", wire::TYPE_AAAA, CLASS_IN)], Vec::new(), Vec::new()), asker);
+    l.step();
+    t.check("NSEC: by unicast to a legacy query", types_of(&nsec_in(&l, "alpha.local", false)) == Some(vec![TYPE_A]));
+    l.run(1100);
+    l.log.clear();
+    l.inject(a, &query(0, &[("alpha.local", TYPE_A, CLASS_IN), ("alpha.local", TYPE_ANY, CLASS_IN)], Vec::new(), Vec::new()), peer);
+    l.run(200);
+    t.check("NSEC: none for a type the name has or for ANY", nsec_in(&l, "alpha.local", true).is_none() && l.sent(a).iter().any(|(_, m)| m.answers.iter().any(|x| x.rtype == TYPE_A)));
+    // a querier engine on the link caches it like any record
+    let b = l.add(None, [10, 0, 0, 2], 72);
+    let now = l.now;
+    l.nodes[b].e.ask("alpha.local", wire::TYPE_AAAA, now);
+    l.run(1500);
+    let now = l.now;
+    t.check("NSEC: a querier hears it", !l.nodes[b].e.cached("alpha.local", wire::TYPE_NSEC, now).is_empty());
 }
 
 /// what the review of #63 found
@@ -650,6 +704,9 @@ fn live(t: &mut T) {
     t.check("live: query finds the SRV", netio::mdns::query(&reg.name(), TYPE_SRV, 1500).is_ok_and(|v| v.iter().any(|x| matches!(x.data, RData::Srv { port: 4242, .. }))));
     t.check("live: services lists the type", netio::mdns::services(1500).is_ok_and(|v| v.iter().any(|s| netio::mdns::engine::same_name(s, "_jftest._tcp.local"))));
     t.check("live: a name nobody has is NotFound", netio::mdns::resolve(&format!("nobody-{}.local", tag), 600).is_err_and(|e| e.kind == plat::net::NetErrorKind::NotFound));
+    // a type the host lacks: its NSEC says so (6.1), an empty list (NODATA), not NotFound
+    let nodata = netio::mdns::query(&format!("{}.local", host), TYPE_TXT, 1500);
+    t.check(&format!("live: a type the host lacks is NODATA ({:?})", nodata.as_ref().map(|v| v.len())), nodata.is_ok_and(|v| v.is_empty()));
     // a responder that answers the PTR with the SRV alone (no TXT, no address): browse asks for
     // the address in its last round and finds the instance with it (TXT empty)
     match partial_responder(tag) {
@@ -657,6 +714,21 @@ fn live(t: &mut T) {
             let found = netio::mdns::browse(&format!("_jfpart{}._tcp", tag), 1500).unwrap_or_default();
             let part = found.iter().find(|f| f.instance == format!("Part{}", tag));
             t.check(&format!("live: browse of an incomplete answer: the address asked for ({:?})", part.map(|f| f.addrs.len())), part.is_some_and(|f| f.port == 4343 && f.txt.is_empty() && !f.addrs.is_empty()));
+            // CNAMEs (the same responder): two hops, each a query of its own; one out of .local
+            let alias2 = format!("jfalias2-{}.local", tag);
+            let q = netio::mdns::query(&alias2, TYPE_A, 1500);
+            t.check(&format!("live: query follows two CNAMEs ({:?})", q.as_ref().map(|v| v.len())), q.is_ok_and(|v| v.len() == 1 && v[0].rtype == TYPE_A));
+            t.check("live: resolve follows them too", netio::mdns::resolve(&alias2, 1500).is_ok_and(|v| !v.is_empty()));
+            t.check("live: a CNAME out of .local is NotFound", netio::mdns::query(&format!("jfout-{}.local", tag), TYPE_A, 800).is_err_and(|e| e.kind == plat::net::NetErrorKind::NotFound));
+            #[cfg(target_os = "linux")]
+            {
+                let res = netio::dns::Resolver::new(netio::dns::Config::default());
+                let l = res.lookup(&alias2, TYPE_A);
+                let want = [alias2.clone(), format!("jfalias1-{}.local", tag)];
+                t.check(&format!("live: dns::Resolver::lookup: the chain in aliases ({:?})", l.as_ref().map(|l| (&l.name, &l.aliases))),
+                    l.is_ok_and(|l| l.records.len() == 1 && netio::mdns::engine::same_name(&l.name, &format!("jfparthost{}.local", tag)) && l.aliases.len() == 2
+                        && l.aliases.iter().zip(want.iter()).all(|(a, w)| netio::mdns::engine::same_name(a, w))));
+            }
             stop.store(true, core::sync::atomic::Ordering::Release);
             th.join();
         }
@@ -671,6 +743,13 @@ fn live(t: &mut T) {
         let res = netio::dns::Resolver::new(netio::dns::Config::default());
         t.check("live: dns::Resolver answers .local by mDNS", res.resolve(&format!("{}.local", host), 80).is_ok_and(|v| v.iter().all(|a| a.port == 80) && !v.is_empty()));
         t.check("live: dns::Resolver::lookup of an SRV under .local", res.lookup(&reg.name(), wire::TYPE_SRV).is_ok_and(|l| l.records.len() == 1));
+        t.check("live: dns::Resolver::lookup of a type the host lacks: NODATA", res.lookup(&format!("{}.local", host), TYPE_TXT).is_ok_and(|l| l.records.is_empty() && l.ttl > 0));
+        // a search domain that makes the name one under .local: mDNS, not the name servers
+        let mut cfg = netio::dns::Config::default();
+        cfg.search = vec![String::from("local")];
+        let res = netio::dns::Resolver::new(cfg);
+        t.check("live: search local: resolve of the bare name by mDNS", res.resolve(&host, 80).is_ok_and(|v| !v.is_empty() && v.iter().all(|a| a.port == 80)));
+        t.check("live: search local: lookup of the bare name by mDNS", res.lookup(&host, TYPE_A).is_ok_and(|l| !l.records.is_empty() && netio::mdns::engine::same_name(&l.name, &format!("{}.local", host))));
     }
     match netio::mdns::Browser::new("_jftest._tcp") {
         Ok(b) => {
@@ -685,6 +764,8 @@ fn live(t: &mut T) {
                 }
             }
             t.check("live: the Browser finds it", seen.as_ref().is_some_and(|f| f.port == 4242 && !f.addrs.is_empty()));
+            let ours = |b: &netio::mdns::Browser| b.asked().into_iter().filter(|n| n.contains(&format!("{}", tag))).count();
+            t.check("live: the Browser asks for the instance and its host", ours(&b) == 2);
             let full = reg.name();
             drop(reg);
             let mut lost = false;
@@ -695,6 +776,12 @@ fn live(t: &mut T) {
                 }
             }
             t.check("live: the Browser sees the goodbye", lost);
+            // its asks end with the instance (the PTR's goodbye comes a second later)
+            let end = plat::time_us() / 1000 + 3000;
+            while plat::time_us() / 1000 < end && ours(&b) > 0 {
+                b.next(100);
+            }
+            t.check(&format!("live: the Browser's asks for it end ({} left)", ours(&b)), ours(&b) == 0);
         }
         Err(e) => t.check(&format!("live: Browser ({:?})", e.kind), false),
     }
@@ -834,8 +921,9 @@ pub fn tool(args: &[String]) -> i32 {
 }
 
 /// a responder of the test's own on port 5353: a PTR of _jfpartTAG._tcp is answered with the SRV
-/// alone (no TXT, no address), the target's A only when asked for it; legacy queries by unicast,
-/// the others by multicast -> (stop flag, thread)
+/// alone (no TXT, no address), the target's A only when asked for it; jfalias2-TAG.local is a
+/// CNAME of jfalias1-TAG.local, that one of the target, jfout-TAG.local one of a name outside
+/// .local (each alone); legacy queries by unicast, the others by multicast -> (stop flag, thread)
 fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::AtomicBool>, plat::Thread)> {
     use plat::net::{UdpSocket, MDNS_PORT, MDNS_V4};
     let ifaces: Vec<Interface> = netio::mdns::link_interfaces().into_iter().filter(|i| i.ipv4().is_some()).collect();
@@ -849,6 +937,10 @@ fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::A
     let ty = format!("_jfpart{}._tcp.local", tag);
     let inst = format!("Part{}.{}", tag, ty);
     let host = format!("jfparthost{}.local", tag);
+    // CNAMEs: alias2 -> alias1 -> host, out -> a name outside .local
+    let alias1 = format!("jfalias1-{}.local", tag);
+    let alias2 = format!("jfalias2-{}.local", tag);
+    let out = format!("jfout-{}.local", tag);
     let stop = alloc::sync::Arc::new(core::sync::atomic::AtomicBool::new(false));
     let st = stop.clone();
     let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
@@ -868,6 +960,12 @@ fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::A
                 } else if netio::mdns::engine::same_name(&x.name, &host) && x.qtype == TYPE_A {
                     if let Some(a) = first.ipv4() {
                         answers.push(Rr::new(&host, 120, RData::A(netpkt::Ipv4(a))));
+                    }
+                } else if x.qtype != wire::TYPE_CNAME {
+                    let target = [(&alias2, &alias1), (&alias1, &host)].into_iter().find(|(n, _)| netio::mdns::engine::same_name(&x.name, n)).map(|(_, t)| t.clone())
+                        .or_else(|| netio::mdns::engine::same_name(&x.name, &out).then(|| String::from("jfout.example.org")));
+                    if let Some(target) = target {
+                        answers.push(Rr::new(&x.name, 120, RData::Cname(target)));
                     }
                 }
             }

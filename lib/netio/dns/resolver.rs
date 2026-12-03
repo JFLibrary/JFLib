@@ -315,7 +315,17 @@ impl Resolver {
         let mut nodata = None;
         let mut failed = None;
         for n in candidates(name, &self.cfg) {
-            match self.ask(&n, rtype) {
+            // a search domain may make it a name under .local: that one by mDNS too
+            let got = if by_mdns(&self.cfg, &n) {
+                match self.lookup_mdns(&n, rtype) {
+                    Ok(l) => Ok(Got::Found(l)),
+                    Err(e) if e.kind == NetErrorKind::NotFound => Ok(Got::NoName),
+                    Err(e) => Err(e),
+                }
+            } else {
+                self.ask(&n, rtype)
+            };
+            match got {
                 Ok(Got::Found(l)) if !l.records.is_empty() => return Ok(l),
                 Ok(Got::Found(l)) => {
                     nodata.get_or_insert(l);
@@ -358,6 +368,20 @@ impl Resolver {
         if ips.is_empty() {
             let mut failed = None;
             'names: for n in candidates(h, &self.cfg) {
+                // a search domain may make it a name under .local: that one by mDNS, its
+                // link-local addresses with their scope, connections by the asked name's rules
+                if by_mdns(&self.cfg, &n) {
+                    match crate::mdns::resolve(&n, self.mdns_ms()) {
+                        Ok(v) => {
+                            let addrs: Vec<SocketAddr> = v.into_iter().map(|a| SocketAddr::with_scope(a.ip, port, a.scope)).collect();
+                            plat::policy::net_resolved(h, &addrs);
+                            return Ok(addrs);
+                        }
+                        Err(e) if e.kind == NetErrorKind::NotFound => {}
+                        Err(e) => failed = Some(e),
+                    }
+                    continue;
+                }
                 for t in [TYPE_A, TYPE_AAAA] {
                     match self.ask(&n, t) {
                         Ok(Got::Found(l)) => ips.extend(l.records.iter().filter_map(|r| match &r.data {
@@ -389,15 +413,20 @@ impl Resolver {
         if self.cfg.timeout_ms == 0 { 1500 } else { self.cfg.timeout_ms }
     }
 
-    /// a name under .local by mDNS: its records of the type (none: NODATA as the responders
-    /// say nothing of the type; NotFound when nothing answered), not DNSSEC's (Insecure when
-    /// validation is on: .local is not signed)
+    /// a name under .local by mDNS: its records of the type, its CNAMEs followed within .local
+    /// (Lookup::aliases); none (NODATA) when the name answered without the type (an NSEC);
+    /// NotFound when nothing answered.  Not DNSSEC's (Insecure when validation is on: .local is
+    /// not signed)
     fn lookup_mdns(&self, name: &str, rtype: u16) -> NetResult<Lookup> {
-        let n = name.trim_end_matches('.');
-        let records = crate::mdns::query(n, rtype, self.mdns_ms())?;
-        let ttl = records.iter().map(|r| r.ttl).min().unwrap_or(0);
+        let c = crate::mdns::chain(name, &[rtype], self.mdns_ms())?;
+        let mut records: Vec<Rr> = Vec::new();
+        for h in c.records {
+            if !records.contains(&h.rr) {
+                records.push(h.rr);
+            }
+        }
         let security = if self.cfg.dnssec.is_some() { Security::Insecure } else { Security::Unchecked };
-        Ok(Lookup { name: String::from(n), aliases: Vec::new(), records, ttl, security })
+        Ok(Lookup { name: c.name, aliases: c.aliases, records, ttl: c.ttl, security })
     }
 
     /// one name and type: from the cache, or from the servers (and then into the cache)

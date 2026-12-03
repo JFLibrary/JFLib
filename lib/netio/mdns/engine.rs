@@ -20,7 +20,8 @@
 //     cache-flush bit (6.7); a QU question by unicast; else by multicast, at once when every
 //     answer is unique, after 20-120 ms otherwise (6); records the query lists as known answers
 //     with at least half their TTL are left out (7.1); a record goes by multicast on an
-//     interface at most once a second (a probe's defence: 250 ms)
+//     interface at most once a second (a probe's defence: 250 ms); a question for a type a name of
+//     ours lacks is answered with an NSEC of the types it has (6.1, cache-flush bit set)
 //   - additional records: after a PTR the instance's SRV and TXT and the host's addresses, after
 //     an SRV the target's addresses (RFC 6763 12)
 //   - a unique record of ours heard with other data after probing is a conflict too (9): it is
@@ -42,7 +43,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use netpkt::dns::{self as wire, Header, Message, Question, RData, Rr, CLASS_IN, OPCODE_QUERY, TYPE_A, TYPE_AAAA, TYPE_ANY, TYPE_PTR, TYPE_SRV, TYPE_TXT};
+use netpkt::dns::{self as wire, Header, Message, Question, RData, Rr, CLASS_IN, OPCODE_QUERY, TYPE_A, TYPE_AAAA, TYPE_ANY, TYPE_NSEC, TYPE_PTR, TYPE_SRV, TYPE_TXT};
 use netpkt::Ipv4;
 use netpkt::Ipv6;
 use plat::net::{Interface, IpAddr, SocketAddr};
@@ -258,6 +259,18 @@ fn key(r: &Rr) -> Vec<u8> {
 
 fn answers(r: &Rr, name: &str, qtype: u16) -> bool {
     same_name(&r.name, name) && (qtype == TYPE_ANY || r.rtype == qtype)
+}
+
+/// the NSEC that says which types a name of ours has (RFC 6762 6.1: the answer to a question for
+/// a type it lacks; the next name is the name itself) -- None when no unique record of `mine`
+/// has the name (it is not ours, or has no record on this link)
+fn nsec_of(mine: &[(Rr, bool)], name: &str) -> Option<Rr> {
+    let own: Vec<&Rr> = mine.iter().filter(|(r, u)| *u && same_name(&r.name, name)).map(|(r, _)| r).collect();
+    let first = own.first()?;
+    let mut types: Vec<u16> = own.iter().map(|r| r.rtype).collect();
+    types.sort_unstable();
+    types.dedup();
+    Some(Rr::new(&first.name, TTL_HOST, RData::Nsec { next: first.name.clone(), types }))
 }
 
 impl Engine {
@@ -712,7 +725,12 @@ impl Engine {
             if q.qclass & !TOP != CLASS_IN && q.qclass & !TOP != 255 {
                 continue;
             }
-            for (r, unique) in mine.iter().filter(|(r, _)| answers(r, &q.name, q.qtype)) {
+            let mut hits: Vec<(Rr, bool)> = mine.iter().filter(|(r, _)| answers(r, &q.name, q.qtype)).cloned().collect();
+            // a name of ours without the type: an NSEC says which types it has (6.1)
+            if hits.is_empty() && q.qtype != TYPE_ANY {
+                hits.extend(nsec_of(&mine, &q.name).map(|n| (n, true)));
+            }
+            for (r, unique) in &hits {
                 let k = key(r);
                 // known answers with at least half our TTL (7.1)
                 if !legacy && m.answers.iter().any(|a| key(a) == k && a.ttl >= r.ttl / 2) {
@@ -833,7 +851,7 @@ impl Engine {
         if recs.is_empty() {
             return;
         }
-        let unique = |r: &Rr| matches!(r.rtype, TYPE_SRV | TYPE_TXT | TYPE_A | TYPE_AAAA) && !r.name.to_ascii_lowercase().starts_with("_services.");
+        let unique = |r: &Rr| matches!(r.rtype, TYPE_SRV | TYPE_TXT | TYPE_A | TYPE_AAAA | TYPE_NSEC) && !r.name.to_ascii_lowercase().starts_with("_services.");
         let flagged: Vec<Rr> = recs
             .iter()
             .map(|r| {
@@ -892,8 +910,10 @@ impl Engine {
         for mut p in due {
             // only what is still ours: a registration withdrawn while its answer waited must not
             // come back after its goodbye
-            let mine: Vec<Vec<u8>> = self.answerable(p.iface, p.v6).iter().map(|(r, _)| key(r)).collect();
-            p.answers.retain(|r| mine.contains(&key(r)));
+            let now_mine = self.answerable(p.iface, p.v6);
+            let mine: Vec<Vec<u8>> = now_mine.iter().map(|(r, _)| key(r)).collect();
+            // an NSEC as long as the name has the same types
+            p.answers.retain(|r| mine.contains(&key(r)) || r.rtype == TYPE_NSEC && nsec_of(&now_mine, &r.name).is_some_and(|n| key(&n) == key(r)));
             if p.answers.is_empty() {
                 continue;
             }
