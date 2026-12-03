@@ -365,14 +365,7 @@ pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Cha
     loop {
         let at = name.clone();
         let on = |h: &Heard| links.as_ref().is_none_or(|l| l.contains(&h.iface));
-        // the name is answered: records of the types, a CNAME to follow, an NSEC that says it lacks
-        // them -- unless the NSEC of another link names them (then they are asked for there)
-        let told = |h: &[Heard]| {
-            let here: Vec<&Heard> = h.iter().filter(|x| on(x) && engine::same_name(&x.rr.name, &at)).collect();
-            h.iter().filter(|x| on(x)).any(|x| wanted(&x.rr, &at))
-                || follow && here.iter().any(|x| x.rr.rtype == wire::TYPE_CNAME)
-                || here.iter().any(|x| x.rr.rtype == wire::TYPE_NSEC && !claims(&x.rr)) && !here.iter().any(|x| claims(&x.rr))
-        };
+        let told = |h: &[Heard]| answered(h, &at, types, links.as_deref());
         // asked unless an earlier answer held it already (a CNAME's target with its records)
         if !told(&heard) {
             let left = deadline.saturating_sub(plat::time_us() / 1000);
@@ -430,6 +423,27 @@ pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Cha
             records.iter().map(|h| h.rr.ttl).min().unwrap_or(0)
         };
         return Ok(Chain { name, aliases, records, ttl: ttl.min(low) });
+    }
+}
+
+/// whether one-shot answers tell of a name for these types: a record of them, a CNAME to follow
+/// (not when CNAME or ANY is asked for), an NSEC that lacks them -- unless another link's NSEC
+/// names them (they are asked for there).  On these links (a CNAME chain's) each must have told;
+/// None: any link
+#[doc(hidden)]
+pub fn answered(heard: &[Heard], name: &str, types: &[u16], links: Option<&[u32]>) -> bool {
+    let any = types.contains(&wire::TYPE_ANY);
+    let follow = !any && !types.contains(&wire::TYPE_CNAME);
+    let claims = |r: &Rr| matches!(&r.data, RData::Nsec { types: ts, .. } if r.rtype == wire::TYPE_NSEC && (types.iter().any(|t| ts.contains(t)) || follow && ts.contains(&wire::TYPE_CNAME)));
+    let told_on = |on: &dyn Fn(u32) -> bool| {
+        let here: Vec<&Heard> = heard.iter().filter(|x| on(x.iface) && engine::same_name(&x.rr.name, name)).collect();
+        here.iter().any(|x| any && x.rr.rtype != wire::TYPE_OPT || types.contains(&x.rr.rtype))
+            || follow && here.iter().any(|x| x.rr.rtype == wire::TYPE_CNAME)
+            || here.iter().any(|x| x.rr.rtype == wire::TYPE_NSEC && !claims(&x.rr)) && !here.iter().any(|x| claims(&x.rr))
+    };
+    match links {
+        Some(ls) => !ls.is_empty() && ls.iter().all(|&i| told_on(&|x| x == i)),
+        None => told_on(&|_| true),
     }
 }
 

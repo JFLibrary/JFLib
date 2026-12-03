@@ -47526,6 +47526,12 @@ MAX_HEARD: usize = 4096
   a one-shot query of these questions with this id, spread over datagrams of
   engine::MAX_PACKET (many long names do not fit one)
 
+- **`fn answered(heard: &[Heard], name: &str, types: &[u16], links: Option<&[u32]>) -> bool`**
+  whether one-shot answers tell of a name for these types: a record of them, a CNAME to follow
+  (not when CNAME or ANY is asked for), an NSEC that lacks them -- unless another link's NSEC
+  names them (they are asked for there).  On these links (a CNAME chain's) each must have told;
+  None: any link
+
 - **`fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a name under .local (see the top of this file)
 
@@ -47572,7 +47578,8 @@ Responder (section 8, 9, 10):
     another network: other IPv4 addresses or IPv6 prefixes): the names probed on it
     before they are announced again everywhere (13), answered meanwhile on the links they
     passed their probes on; a service's records are answered only where the host's name (its
-    SRV's target) is ours
+    SRV's target) is ours.  A change of network that keeps every IPv4 address and IPv6 prefix
+    of the interface is not seen (plat reads the interfaces, no link-change events)
   - questions are answered with the records that match: a query from a port other than 5353
     with a unicast reply that repeats the id and the question, TTLs at most 10 s, no
     cache-flush bit (6.7); a QU question by unicast (the cache-flush bit set: to port 5353);

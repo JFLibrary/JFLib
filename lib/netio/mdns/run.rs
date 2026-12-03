@@ -87,8 +87,10 @@ impl Shared {
         Ok((s, threads))
     }
 
-    /// new interfaces: the groups joined on the new ones, the engine told
+    /// new interfaces: the groups joined on the new ones, the engine told (under the send lock:
+    /// not between a poll and what its sends gave)
     fn update(&self, ifaces: Vec<Interface>, now: u64) {
+        let _g = self.send.lock();
         let mut joined = self.joined.lock();
         for i in &ifaces {
             if i.ipv4().is_some() && !joined.contains(&(i.index, false)) {

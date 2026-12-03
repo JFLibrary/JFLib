@@ -19,7 +19,8 @@
 //     another network: other IPv4 addresses or IPv6 prefixes): the names probed on it
 //     before they are announced again everywhere (13), answered meanwhile on the links they
 //     passed their probes on; a service's records are answered only where the host's name (its
-//     SRV's target) is ours
+//     SRV's target) is ours.  A change of network that keeps every IPv4 address and IPv6 prefix
+//     of the interface is not seen (plat reads the interfaces, no link-change events)
 //   - questions are answered with the records that match: a query from a port other than 5353
 //     with a unicast reply that repeats the id and the question, TTLs at most 10 s, no
 //     cache-flush bit (6.7); a QU question by unicast (the cache-flush bit set: to port 5353);
@@ -480,15 +481,15 @@ impl Engine {
                 any = true;
             }
         }
-        if !any {
-            return;
-        }
         let left = self.links();
-        self.host_probed.retain(|l| left.contains(l));
-        for r in self.regs.iter_mut() {
-            r.probed.retain(|l| left.contains(l));
+        if any {
+            self.host_probed.retain(|l| left.contains(l));
+            for r in self.regs.iter_mut() {
+                r.probed.retain(|l| left.contains(l));
+            }
         }
-        if left.is_empty() {
+        // nothing went out and no link is left (also when the interfaces were set anew meanwhile)
+        if left.is_empty() && !failed.is_empty() {
             // a name the last poll counted announced is not: its last announcement went nowhere
             let ready = core::mem::take(&mut self.just_ready);
             // and its Event::Ready taken back (the owner takes the events after the sends)

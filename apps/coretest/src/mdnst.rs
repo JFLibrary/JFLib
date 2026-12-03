@@ -377,6 +377,23 @@ fn relinks(t: &mut T) {
     t.check("... and no Event::Ready for it", !e.events().iter().any(|x| matches!(x, Event::Ready { id: i, .. } if *i == id)));
     let _ = drive(&mut e, &mut now, 65_000);
     t.check("... ready once the link took its announcements", e.ready(id));
+    // the same with the interfaces read anew between the poll and its failed sends (the link
+    // gone by then): not ready either
+    let mut e = Engine::new(Some("last2"), vec![iface([10, 0, 0, 1])], 104);
+    now = 1_000_000;
+    let id = e.register(&Service::new("Last2", "_x._tcp", 5), now);
+    let mut caught = false;
+    for _ in 0..400 {
+        let _ = e.poll(now);
+        if e.ready(id) {
+            e.set_interfaces(Vec::new(), now);
+            e.send_failed(&[(IF, false)], now);
+            caught = true;
+            break;
+        }
+        now += 10;
+    }
+    t.check("the interfaces gone between the poll and its failed sends: not ready", caught && !e.ready(id) && !e.events().iter().any(|x| matches!(x, Event::Ready { id: i, .. } if *i == id)));
     // the same interface on another network (Wi-Fi that joined another one keeps its index):
     // probed there anew, what it heard before gone; another address of the same IPv6 prefix is
     // the same network (announced again, not probed)
@@ -411,6 +428,20 @@ fn relinks(t: &mut T) {
     e.register(&Service::new("V4", "_x._tcp", 4), now);
     let out = drive(&mut e, &mut now, 4000);
     t.check("IPv6 not joined: nothing sent over it", !out.is_empty() && out.iter().all(|(_, o)| matches!(o.to, To::Group { v6: false, .. })));
+
+    // a CNAME chain on two links: an NSEC without the type on one, nothing yet on the other: not
+    // answered there (asked for), answered once the other link has the record
+    use netio::mdns::{absorb, answered, Heard};
+    let mut h: Vec<Heard> = Vec::new();
+    absorb(&mut h, Rr::new("t.local", 120, RData::Nsec { next: String::from("t.local"), types: vec![TYPE_TXT] }), 2);
+    t.check("answered: per link on a chain's links (one link without word: no)", !answered(&h, "t.local", &[TYPE_A], Some(&[2, 3])));
+    t.check("answered: any link outside a chain (the NSEC tells)", answered(&h, "t.local", &[TYPE_A], None));
+    absorb(&mut h, Rr::new("t.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 8]))), 3);
+    t.check("answered: per link once the other link has the record", answered(&h, "t.local", &[TYPE_A], Some(&[2, 3])));
+    let mut h2: Vec<Heard> = Vec::new();
+    absorb(&mut h2, Rr::new("t.local", 120, RData::Nsec { next: String::from("t.local"), types: vec![TYPE_TXT] }), 2);
+    absorb(&mut h2, Rr::new("t.local", 120, RData::Nsec { next: String::from("t.local"), types: vec![TYPE_A] }), 3);
+    t.check("answered: another link's NSEC names the type: not answered", !answered(&h2, "t.local", &[TYPE_A], None));
 
     // a one-shot query of many long questions: datagrams that fit, every question once
     let qs: Vec<(String, u16)> = (0..150).map(|i| (format!("{}{:03}._ipp._tcp.local", "i".repeat(60), i), TYPE_SRV)).collect();
