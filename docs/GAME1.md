@@ -10,7 +10,9 @@ Stand: Teil 1 (dieser Lauf). Spielbar sind eine Karte, eine Waffe, Räume per Co
 Bots ohne Server, HUD, Start-, Pausen- und Einstellungsmenü, im Fenster unter Windows, Linux und macOS und im Browser.
 Was Teil 2 bringt, steht unter [Für Teil 2](#für-teil-2). Seit G7e Teil 2 (Netcode): Abschussliste und Treffermarke als
 zuverlässige Ereignisse, Raum verlassen mit LEAVE, die eigene Figur mit geglätteten Korrekturen, die Räume des Servers auf
-Threads, Clients ohne Fenster für Messungen (`--client`), der Browser als Client gegen den Server geprüft.
+Threads, Clients ohne Fenster für Messungen (`--client`), der Browser als Client gegen den Server geprüft. Seit dem
+2026-12-03 (Teil 2, Welle 1b): [Klang](#klang), im Programm berechnet, und [Einstellungen](#einstellungen) für Tasten, Grafik
+und Ton.
 
 | Teil | Wo |
 | --- | --- |
@@ -22,9 +24,11 @@ Threads, Clients ohne Fenster für Messungen (`--client`), der Browser als Clien
 | Der Server auf echten Sockets | [`host.rs`](../apps/game1/crates/game1_core/host.rs), [`apps/game1-server`](../apps/game1-server/README.md) |
 | Der Client: Verbindung, Vorhersage, Effekte, HUD-Zustand | [`play.rs`](../apps/game1/src/play.rs), [`local.rs`](../apps/game1/src/local.rs) |
 | Das Bild: Look C, Figuren, Waffe, Partikel | [`scene.rs`](../apps/game1/src/scene.rs), [`look.rs`](../apps/game1/src/look.rs) |
-| Fenster, Menüs, HUD | [`app.rs`](../apps/game1/src/app.rs) |
+| Fenster, Menüs, HUD | [`app.rs`](../apps/game1/src/app.rs), die Einstellungen [`settings.rs`](../apps/game1/src/settings.rs) |
+| Klang: Synthese und Abspielen, was ein Client hört | [`sound.rs`](../apps/game1/src/sound.rs), [`ears.rs`](../apps/game1/src/ears.rs) |
+| Die kleinere 3D-Ansicht, gestreckt | [`upscale.rs`](../apps/game1/src/upscale.rs), [`upscale.wgsl`](../apps/game1/src/upscale.wgsl), [`tools/shaders.py`](../apps/game1/tools/shaders.py) |
 | Karte und Figur in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
-| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
+| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
 
 ## Spielen
 
@@ -34,6 +38,8 @@ build/win/game1-server.exe --bots 4                 # Server auf 127.0.0.1:27960
 build/win/game1-server.exe --bind 0.0.0.0 --web build/web/game1   # im LAN, dazu die Browser-Ausgabe auf http://…:27960/
 build/linux/game1-server --bind 192.0.2.10 --port 47320 --log     # mit Zählern je Spieler alle 10 s (Messungen)
 build/win/game1.exe --client 192.0.2.10:47320 --clients 3 --secs 60   # Clients ohne Fenster: Umlauf, Schwankung, Verlust, Korrekturen
+build/win/game1.exe --mute                          # das Fenster ohne Klang
+build/win/game1.exe --sounds ORDNER                 # jeder Klang als WAV, dazu ein Gefecht und liste.txt (zum Anhören)
 ```
 
 Im Startmenü: Name, Server (Adresse:Port; im Browser spielt man auf dem Server, von dem die Seite kam), Raumcode.
@@ -41,6 +47,8 @@ Im Startmenü: Name, Server (Adresse:Port; im Browser spielt man auf dem Server,
 als Link: `#CODE`, `?room=CODE`). Steuerung: ein Klick in die Ansicht fängt den Zeiger (der Klick schießt nicht), WASD
 nach der Lage der Tasten, die Maus schaut, linke Taste schießt, R lädt nach, Leertaste springt (gehalten bei jeder
 Landung), Strg oder C duckt, Umschalt geht leise, Tab hält die Punktetafel, Esc pausiert (der Lock endet: Pausenmenü).
+Das sind die Vorgaben; jede Taste lässt sich in den Einstellungen ändern. Die Menüs gehen auch ohne Maus (Tab, Pfeile,
+Enter, Esc geht aus den Einstellungen zurück).
 
 ## Crates
 
@@ -178,10 +186,9 @@ kommt zurück, wenn der Spieler geht.
 - **Raum verlassen** (Pausenmenü) schickt LEAVE: Der Server nimmt die Figur sofort heraus, die anderen lesen es in der
   Abschussliste.
 - **Menüs**: Start (Name, Server, Code; erstellen, beitreten, üben, Einstellungen, beenden), Pause (weiter,
-  Einstellungen, Raum verlassen), Einstellungen (Empfindlichkeit 0,05–10, Sichtfeld 70–120° waagrecht bei 16:9,
-  Maus umkehren). Gespeichert in `config://settings.ini`: die Belegung und die Maus mit `Input::store` (lib/game), Name,
-  Server und Sichtfeld im Abschnitt `game1`. Ein Lauf mit `--script` nimmt `mem://` und liest und schreibt die
-  Einstellungen der Person nie.
+  Einstellungen, Raum verlassen), [Einstellungen](#einstellungen). Jedes nimmt beim Öffnen den Fokus der Tastatur, misst in
+  DIP (Skalierung des Bildschirms) und rollt in einem zu kleinen Fenster. Das Fenster ist immer dunkel (`AF_DARK`): Mit dem
+  hellen Thema des Systems standen die Texte schwarz auf den dunklen Platten.
 - **Üben**: ein Server mit sieben Bots im selben Prozess über die simulierte Leitung (1 ms je Richtung) – derselbe
   Weg wie online (Vorhersage, Schnappschüsse), überall, auch im Browser.
 - **Browser**: der Client baut für den Browser und spricht dort über den WebSocket `/game1` des Servers, von dem die
@@ -194,6 +201,97 @@ kommt zurück, wenn der Spieler geht.
 - **Der Server** rechnet die Räume eines Ticks nebeneinander auf dem Pool von `plat` (ein Raum je Kern, dieselben
   Nachrichten wie auf einem Thread) und zieht Raumcodes und Tickets aus dem Zufall des Systems; `--log` schreibt
   Verbindungen und die Zähler je Spieler.
+
+### Klang
+
+**Alles im Programm berechnet** (entschieden am 2026-12-03: kein Download, keine Aufnahmen). [`sound.rs`](../apps/game1/src/sound.rs)
+rechnet beim Start einmal jeden der 21 Klänge (`Cue`; zusammen 6,3 s, 48 kHz mono): Töne mit gleitender Höhe (Sinus, Dreieck,
+hohl, Säge), gefiltertes Rauschen aus einem festen Startwert, Hüllkurven, ein Echo, eine weiche Begrenzung; nur `+ − × ÷`,
+also auf jedem Ziel dieselben Proben (Prüfsumme `f4910ff805343cc0`: gleich unter Windows, Linux in WSL und in Node, drei
+Bündel). Jeder Klang beginnt und endet bei 0, sein lautester Wert ist 1; wie laut er im Spiel ist, steht in `Cue::spec`: ein
+Pegel am eigenen Ohr, einer an einem Ort der Welt, die Reichweite.
+
+| Klang | Idee | Wer ihn hört |
+| --- | --- | --- |
+| Schuss 0 Funkenwerfer, 1 Streuer, 2 Werfer, 3 Präzisionsgewehr | schneller Funke (fällt von 3200 auf 420 Hz); breiter Schlag mit „tschak-tschak“; Korken („Plopp“) und Luft; scharfer Knall mit Nachhall | alle, der eigene nicht räumlich |
+| Explosion, Einschlag | Grollen mit Trümmern; Klack mit Staub | alle am Ort |
+| Treffer, Kopftreffer, Abschuss | Tock; kleine Glocke; vier Töne aufwärts | nur der Schütze |
+| selbst getroffen | „Uff“ | nur man selbst |
+| Tod, Rückkehr | Kolbenflöte abwärts mit Plopp; Akkord aufwärts | alle am Ort, der eigene nicht räumlich |
+| Schritt links / rechts, Sprung, Landung | nach dem Tempo: still unter 6 m/s, mit Umschalt, geduckt und in der Luft; die Landung nach der Fallhöhe | alle am Ort (Schritte bis 22 m) |
+| Nachladen Anfang / Ende, Abzug ohne Munition, Waffenwechsel | Klicks, ein Tank, der lädt | Nachladen auch bei anderen (bis 16 m), der Rest nur man selbst |
+| Menü-Klick | | |
+
+- **Was ein Client hört**, sammelt [`ears.rs`](../apps/game1/src/ears.rs) je Bild in `Play::ears.cues`; die App gibt es an den `Player`
+  weiter. `Play` sagt mit einer Zeile, was geschieht: `self.ears.own(Cue::Hit)`, `self.ears.at(Cue::Explosion, ort)`; den Rest
+  (Schritte, Sprung, Nachladen, Wechsel) liest `ears.rs` aus den Zuständen.
+- **Vorhersage**: Der eigene Schuss klingt sofort, aus dem vorhergesagten Tick. `own_tick` sieht nur neu gerechnete Ticks, eine
+  Wiederholung nach einer Korrektur bleibt also von selbst still. Verschiebt die Korrektur einen Schuss in einen Tick, der noch
+  kommt, erreicht der Zähler der Schüsse dieselbe Zahl noch einmal: innerhalb von 6 Ticks ist es derselbe Schuss (keine Waffe
+  schießt schneller als alle 7) und bleibt still. Die Schüsse der anderen kommen aus ihrem Zähler wie ihr Mündungsfeuer.
+- **Räumlich** ist `game::SpatialAudio` ([GAMECORE.md](GAMECORE.md#raumklang)): eine Entität mit `Emitter` je Stimme, der Hörer ist
+  die Kamera. Eigenes spielt ohne Ort in die Mitte.
+- **Viele Stimmen**: an Orten höchstens 24, je Klasse 8 Schüsse, 4 Explosionen, 5 Einschläge, 5 Schritte, 6 andere, am eigenen Ohr 8.
+  Ist eine Klasse voll, weicht die Stimme, die am wenigsten zu sagen hat (Verstärkung beim Hörer mal lautester Wert, der noch
+  kommt), oder der neue Klang fällt aus, wenn er leiser wäre. Unter −48 dB beginnt keiner. Dieselben Klänge im selben
+  Augenblick näher als 1,5 m zählen einmal (die Kugeln des Streuers).
+- **Nichts übersteuert**: Zu jedem Klang ist bekannt, wie laut er alle 10 ms noch werden kann. Daraus schätzt der
+  Spieler, wie laut beide Kanäle werden können (die eigenen Klänge als Summe, die der Welt wie unabhängiges Rauschen mit dem
+  1,6-Fachen der Wurzel der Quadrate, Gleiches zur selben Zeit als Summe), und senkt zwei Regler: die eigenen zusammen
+  höchstens 0,55, die der Welt höchstens, was bis 0,95 bleibt. Sie fallen sofort und kommen in etwa einer Sekunde zurück. Im
+  Test mit 16 Figuren, die um den Hörer schießen, wäre die Summe 3,3 bis 4,1; gemessen 0,81 (3 bis 24 m) und 0,77 (alle
+  innerhalb von 6 m). Der eigene Schuss behält dabei mindestens 0,2. Eine Schätzung, kein Beweis: Dahinter steht weiter die
+  Klemme des Mischers bei 1.
+- **Das Gerät** öffnet der erste Klang (das Startmenü ist bis zum ersten Klick still); in einem Raum hält eine stumme Stimme es
+  offen, weil `plat` es nach 2 s Stille schließt und das Öffnen auf die Antwort des Geräts wartet (das Bild stünde so lange). Ohne Gerät oder Recht (`audio.output`) läuft
+  das Spiel weiter und versucht es nach 5, 10, 20 … höchstens 60 s wieder. Ein Gerät, das steht, erkennt der Spieler daran,
+  dass die stumme Stimme nicht endet: Dann beginnt nichts, und nichts klingt später auf einmal.
+- **Browser**: Vor der ersten Geste gibt es keinen Ton-Kontext; `web/audio.js` legt ihn beim ersten Klang an und weckt ihn bei
+  jeder Geste. Geprüft: `tests/sound_web.mjs`.
+- **macOS**: `plat::audio` hat dort keine Ausgabe, Spiel 1 ist auf dem Mac stumm (die Seite „Ton“ sagt es).
+- **Ein Lauf mit `--script` oder `--mute` spielt nie** etwas über die Lautsprecher.
+
+### Einstellungen
+
+[`settings.rs`](../apps/game1/src/settings.rs): vier Seiten, jede rollt, alles geht mit der Tastatur; jede Änderung gilt sofort.
+
+- **Maus**: Empfindlichkeit 0,05–10, Sichtfeld 70–120° waagrecht bei 16:9, umkehren.
+- **Tasten**: Die Liste kommt aus der `ActionMap` (eine Achse sind zwei Zeilen: vorwärts, rückwärts); eine neue Aktion steht von
+  selbst darin, mit ihrem Namen aus `action_label` oder, ohne Eintrag dort, mit dem internen. Zwei Plätze je Zeile: klicken
+  oder Enter, dann Taste, Maustaste oder Mausrad (`Input::start_capture`); Rücktaste leert den Platz, Esc bricht ab (beide
+  lassen sich darum nicht belegen; Esc gehört ohnehin dem Lock). Doppelt Belegtes steht oben mit beiden
+  Namen und trägt „!“; nichts wird von selbst weggenommen. Ein Knopf setzt alles auf den Standard. Gamepads: nicht in dieser
+  Welle; was sie belegen, bleibt.
+- **Grafik**: Schatten (automatisch nach der Stufe des Geräts, aus, niedrig: 2 × 1024, hoch: 4 × 2048), Auflösung der 3D-Ansicht
+  (100, 75, 67, 50 %; die Szene in ein kleineres Bild und bilinear über das Fenster, [`upscale.rs`](../apps/game1/src/upscale.rs);
+  HUD und Menüs bleiben scharf), Bildrate begrenzen (240, 144, 120, 60, 30; `Pace`: die Ansicht wird nur neu gezeichnet, wenn
+  ihr Bild fällig ist, auch wenn die Maus das Fenster öfter weckt), FXAA; darunter, wie viele Bilder gerade gezeichnet werden.
+  `lib/` blieb unverändert: Ein Begrenzer in `lib/game` und eine Auflösung in `render3d` gibt es nicht, beides steht in Spiel 1.
+- **Ton**: gesamt, Effekte, Menü, je 0–100 %; die Verstärkung ist das Quadrat, 0 ist stumm (es beginnt keine Stimme). Beim
+  Loslassen eines Reglers klingt eine Probe.
+- **Gespeichert** in `config://settings.ini`: Belegung und Maus mit `Input::store` (lib/game), der Rest im Abschnitt `game1`
+  (`name`, `server`, `fov`, `shadows`, `fxaa`, `scale`, `fps`, `volume`, `volume_effects`, `volume_menu`), geschrieben mit jeder
+  neuen Taste, beim Verlassen des Menüs und beim Schließen des Fensters. Ein Lauf mit `--script` nimmt `mem://` und liest und
+  schreibt die Einstellungen der Person nie.
+
+Was die Wahl der Grafik kostet (`game1 --bench`, Entwicklungs-Build vom 2026-12-03, 1920 × 1080, 16 Figuren, RTX 2070 SUPER, der
+Rechner mitbenutzt; „GPU“ ist die Zeit der Szene aus ihren Zeitstempeln, ohne den Durchgang, der ein kleineres Bild streckt):
+
+| Wahl | GPU, p50 | ein Bild für sich (CPU und GPU), p50 |
+| --- | ---: | ---: |
+| Schatten hoch, FXAA, 100 % (die Vorgabe auf Voll) | 0,59 ms | 0,99 ms |
+| Schatten niedrig | 0,40 ms | 0,71 ms |
+| Schatten aus | 0,32 ms | 0,62 ms |
+| ohne FXAA | 0,51 ms | 0,83 ms |
+| Auflösung 75 % | 0,49 ms | 0,87 ms |
+| Auflösung 67 % | 0,47 ms | 0,85 ms |
+| Auflösung 50 % | 0,42 ms | 0,78 ms |
+| Schatten aus, ohne FXAA, 50 % | 0,15 ms | 0,46 ms |
+
+Auf der RTX 2070 SUPER kosten in 1080p die Schatten am meisten, die Auflösung wenig; auf schwachen GPUs (Iris Xe, HD 610), für
+die diese Wahl da ist, ist nichts gemessen. Ein Lauf unter Last davor streute bis zum Doppelten. Die Begrenzung der Bildrate
+lief in der Schleife eines Browsers ohne Fenster (Chromium 158 mit der GPU): ohne 161–165 Bilder/s, mit 30 sind es 30, mit 60
+59 bis 60; im echten Fenster unter Windows ist sie nur durch die Gruppe `menu` geprüft.
 
 ### Die Waffe vor der Kamera
 
@@ -223,14 +321,17 @@ in Bildschirmhöhen, 0,62 m vor dem Auge.
 
 Eine andere Variante ist eine Zeile: `VM_LAYOUT = VM_VARIANTS[i].1` in `look.rs`; die Gruppe `render` hält alle drei.
 Die Bilder zur Wahl (derselbe Moment der Übung: heute, A, B, C; B auf 16:10, 4:3, 21:9 und 540 × 960; Nachladen)
-liegen außerhalb des Repositorys. Offen: In einem schmalen hohen Fenster liegt die Munitionsanzeige (die HUD misst
-in Höhen) über der kleinen Waffe.
+liegen außerhalb des Repositorys. In einem Fenster schmaler als 4:3 steht die Munitionsanzeige über der kleinen Waffe
+(seit dem 2026-12-03; vorher lag sie auf ihr): `app::ammo_base`, 0,32 ihres Maßes über dem unteren Rand, geprüft in `render`.
 
 ## Tests
 
-`python build_rs.py test game1` führt `tests/check.uis` (`--check`: sechs Gruppen), `tests/loopback.uis` (echte Sockets
-auf 127.0.0.1) und `tests/shot.uis` (das Fenster ohne Bildschirm: Startmenü, Üben, gehen, schießen, Pause, zurück) aus;
-`python build_rs.py test game1-server` dessen `--check`.
+`python build_rs.py test game1` führt `tests/check.uis` (`--check`: acht Gruppen), `tests/loopback.uis` (echte Sockets
+auf 127.0.0.1), `tests/shot.uis` (das Fenster ohne Bildschirm: Startmenü, Üben, gehen, schießen, Pause, zurück) und
+`tests/settings.uis` (die Einstellungen: Tasten neu belegen mit Taste, Maustaste und Mausrad, abbrechen, leeren, doppelt belegt,
+zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) aus;
+`python build_rs.py test game1-server` dessen `--check`. Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
+Fenster und stumm: Der Pegel wird in der Seite gemessen).
 
 | Gruppe | Prüft |
 | --- | --- |
@@ -239,7 +340,9 @@ auf 127.0.0.1) und `tests/shot.uis` (das Fenster ohne Bildschirm: Startmenü, Ü
 | `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze, keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazin und Schutz; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht |
 | `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur; typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, jeder Treffer bei seinem Schützen (gegen das Buch des Raums) |
 | `lagcomp` | ein Client schießt auf einen anderen, der mit 9 m/s hin und her läuft, und zielt dorthin, wo er ihn sieht: Umlauf 50, 100, 150, 200, 250 ms, mit und ohne Lag-Ausgleich |
-| `render` | ohne GPU: jede Ecke der Waffe durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, die Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel zeigen sich (kein Bezugsbild) |
+| `sound` | ohne Gerät, über `plat::audio::MixTest` (den Mischer der Lautsprecher): jeder Klang in seiner Länge, nicht still, lautester Wert 1, beginnt und endet bei 0 ohne Knack, kein Versatz, feste Prüfsumme aller Proben; je zwei klingen verschieden (40 Scheiben von 10 ms in 20 Bändern, Abstand mindestens 0,45; das engste Paar 0,53); 16 Figuren um den Hörer, auch alle innerhalb von 6 m: unter 0,95, höchstens 24 + 8 Stimmen, ohne die Grenze wäre es mehr als 1; von links lauter links, rechts das Spiegelbild, fern leiser; acht Kugeln ein Einschlag; stumm (gesamt, Effekte, Menü, ohne Ausgabe) sind Nullen und keine Stimme; ein Mischer, der ablehnt, und einer, der steht; ein Client, dessen Server ihm ständig widerspricht, während er schießt (315 Schüsse, 105 Korrekturen): jeder Schuss einmal; Schritte nach Tempo |
+| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück, Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
+| `render` | ohne GPU: jede Ecke der Waffe durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, die Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel zeigen sich (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe |
 
 Ergebnisse nach G7e Teil 2 (auf Windows, Linux, macOS und in Node dieselben Zahlen): Klar: 1423 erste Vorhersagen
 verglichen, 0 verschieden, 0 Korrekturen. Typisch 10 s: 9 Korrekturen (13,5 je Minute und Client), größter Fehler 4 mm, alle
@@ -340,8 +443,15 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 - **Von Hand gespielt**: zum ersten Mal am 2026-12-03 (der Nutzer, Release-Build unter Windows, Üben gegen Bots): läuft sehr
   gut und sehr flüssig; man stirbt zu schnell (unten, „Für Teil 2“). Zu Bewegung, Empfindlichkeit, Treffermarke und
   Größe der Karte gibt es noch kein eigenes Urteil.
-  Ein echtes Fenster lief einmal mit einem Skript (oben); die Punktetafel (Tab) und die Einstellungen sah niemand im
-  Bild.
+  Ein echtes Fenster lief einmal mit einem Skript (oben); die Punktetafel (Tab) sah niemand im Bild. Die Einstellungen
+  sind an Bildern geprüft (1280 × 720, 540 × 960, 480 × 320; im Browser ohne Fenster), nicht von Hand.
+- **Der Klang von Hand**: Niemand hat ihn im Spiel gehört (kein Lauf spielte über Lautsprecher); geprüft sind Proben, Pegel,
+  Spektren und der Mischer. Zum Anhören: `game1 --sounds ORDNER`. Ob die Klänge gefallen und wie laut sie zueinander sein sollen,
+  entscheidet das Ohr des Nutzers.
+- **Schießen im Browser**: Am 2026-12-03 in Chromium 158 ohne Fenster gefunden: Mit gefangenem Zeiger wirft
+  `canvas.setPointerCapture` in `web/loader.js` („InvalidStateError“), bevor der Druck der Maustaste ans Programm geht; nach
+  0,6 s gehaltener Taste stehen weiter 20 / 20 Patronen da. Das gehört in die Bibliothek (nur fangen, wenn der Zeiger nicht
+  gefangen ist) und ist nicht behoben.
 - **Der Browser als Client gegen den Server** (G7e Teil 2): Chrome und Firefox headless spielten ohne Fenster gegen
   `game1-server --web` (`tests/browser.mjs`, oben); das Fenster mit dem Bild im Browser gegen den Server noch nicht. Bis
   dahin: gebaut, die Prüfsummen in Node; im Browser selbst gespielt hat ihn
@@ -372,7 +482,12 @@ für die Tasten, Grafik und Lautstärke, Klang; dazu aus diesem Lauf:
 - **Alle vier Waffen von Anfang an**: Jede Figur hat den Funkenwerfer, einen Streuer (nah), einen Werfer mit
   fliegenden Geschossen und Flächenschaden und ein Präzisionsgewehr (weit); Wechsel mit 1 bis 4 oder dem Mausrad. Keine
   Gegenstände auf der Karte.
-- **Klang im Code erzeugt**: Cartoonhafte Geräusche, vom Programm berechnet, kein Download.
+- **Klang im Code erzeugt**: Cartoonhafte Geräusche, vom Programm berechnet, kein Download. Umgesetzt am 2026-12-03 (Welle 1b:
+  [Klang](#klang), [Einstellungen](#einstellungen)).
+
+**Aus Welle 1b offen**: die Pegel und der Charakter der Klänge nach dem Ohr des Nutzers; Varianten je Schuss (heute klingt jeder
+Schuss einer Waffe gleich); der Druck der Maustaste im Browser (oben, „Was nicht getestet ist“); Klang auf dem Mac
+(`plat::audio`); Gamepads in den Menüs; Vollbild als Einstellung.
 
 **Nach dem ersten Anspielen (der Nutzer, 2026-12-03), noch nicht gebaut:**
 

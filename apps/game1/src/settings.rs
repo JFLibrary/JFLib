@@ -460,7 +460,7 @@ impl Game1 {
         ui.checkbox(ID_FXAA, "Kanten glätten (FXAA)", &mut fxaa);
         o.gfx.fxaa = fxaa != 0;
         ui.text(TS_CAPTION, &format!("Gezeichnet werden gerade {:.0} Bilder/s", self.rate.2));
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Auf einem schwachen Rechner helfen zuerst die Auflösung, dann die Schatten. Die Änderungen gelten sofort.");
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Auf einem schwachen Rechner helfen die Schatten und die Auflösung am meisten. Die Änderungen gelten sofort.");
     }
 
     fn page_sound(&mut self, ui: &mut Ui) {

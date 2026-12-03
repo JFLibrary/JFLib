@@ -283,7 +283,7 @@ impl Game1 {
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let web = cfg!(target_arch = "wasm32");
-        Game1::panel(ui, w, h, 380, if web { 400 } else { 470 });
+        Game1::panel(ui, w, h, 380, (if web { 400 } else { 500 }) + if self.message.is_empty() { 0 } else { 24 });
         ui.heading(1, TS_TITLE, GAME_NAME);
         ui.text(TS_BODY | TX_SECONDARY, "Ein schneller Cartoon-Shooter, jeder gegen jeden.");
         ui.spacer(6);
@@ -315,7 +315,7 @@ impl Game1 {
             ui.quit();
         }
         if !self.message.is_empty() {
-            ui.text(TS_CAPTION, &self.message);
+            ui.text(TS_CAPTION | TX_WRAP, &self.message);
         }
         Game1::panel_end(ui);
     }
