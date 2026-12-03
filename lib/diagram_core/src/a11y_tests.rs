@@ -319,6 +319,27 @@ fn text_contrast_on_fills() {
 }
 
 #[test]
+fn text_contrast_on_a_pattern_counts_its_ground() {
+    // transparent hatch lines over an opaque ground draw as one Pattern item: the ground lies
+    // under the text, the thin lines do not
+    let mut f = fx("Netzplan");
+    let s = f.rect([1.0, 1.0], Some("Muster"));
+    f.color(s, "FillForegnd", "#FFFFFF");
+    f.color(s, "FillBkgnd", "#1F3864");
+    f.edit(|tx| {
+        for (cell, v) in [("FillPattern", 2.0), ("FillForegndTrans", 0.6)] {
+            let a = CellAddr::single(tx.intern(cell));
+            tx.set_constant(SheetRef::Shape(s), &a, Value::Num(v), None).unwrap();
+        }
+    });
+    let d = render::build(&f.doc, f.page, &mut ApproxMeasure, &render::Options::default());
+    assert!(d.items.iter().any(|i| matches!(&i.kind, render::ItemKind::Fill { paint: render::Paint::Pattern { .. }, .. })));
+    let c = text_contrast(&d).into_iter().find(|c| c.shape == s).unwrap();
+    assert_eq!((c.text, c.back), (0x000000, 0x1F3864));
+    assert!(c.too_low());
+}
+
+#[test]
 fn reading_order_rules() {
     let mut f = fx("Netzplan");
     let a = f.rect([1.0, 1.0], Some("A"));
