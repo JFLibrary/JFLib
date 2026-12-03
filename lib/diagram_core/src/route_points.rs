@@ -1,13 +1,47 @@
-// route_points -- (CN-01, CN-05) the ways of connectors with an end at a connection point, as Visio 16
-// lays them (right angle, network, organization chart, flowchart)
+// route_points -- (CN-01, CN-05) the ways of connectors with an end at a connection point or free, as
+// Visio 16 lays them, in every routing style but centre to centre (numbered and named points alike)
 //
 //   out_dir(at, box, dir)         the direction a way leaves a connection point in: its own, else the
 //                                 side of the shape's box the point lies on (None: inside, outside)
 //   lay(style, shapes, &a, &b, ..) -> Option<Routed>   the way between two ends of which at least one
-//                                 is at a point (None: none without an obstacle: route.rs searches)
+//                                 is at a point or free (None: centre to centre, or an obstacle is in
+//                                 the way: the searches of route_styles::by_ports)
 //
-// Visio's rules -- belegt (the measurements of 2026-12-03 in a real Visio 16, its own drawings:
-// Documents\JFLib-point-route-visio-check; the cases are in route_points_tests.rs).
+// Visio's rules -- belegt (the measurements of 2026-12-03 in a real Visio 16.0.14334, in its own
+// drawings: Documents\JFLib-point-route-visio-check p1 .. p5, 7046 ways with boxes, ellipses and
+// diamonds, turned shapes, 700 random pairs; ours are the same in 6733 of them, a selection and the
+// known differences in route_points_tests.rs).  A is the shape of the begin, B of the end, "the stub"
+// half the page's AvenueSize:
+// * The side a way leaves a point by is the side of the box round its shape (on the page: also of a
+//   turned shape, an ellipse, a diamond) the point lies on, or inside of it by less than a sixth of the
+//   width (height): the nearest by that measure.  A corner belongs to the side going round clockwise:
+//   top right to the right one, bottom right and bottom left to the bottom, top left to the left one.
+// * A point with a direction (DirX, DirY): against it, with Type 1 (outward) along it, also through
+//   the shape; a direction between two axes counts as the nearer one, the diagonals as corners do.
+// * A point outside of the box: as one on the side it lies beyond; the first piece runs from the
+//   point to that side's lane.  Past a corner, or with a direction across: either way along the axis.
+// * A point further inside: as the end it is come to like a whole shape with its middle there; as the
+//   begin right angles first take a way with at most one corner, else it leaves by the side of leave().
+// * Between two sides: pieces on the lanes one stub beside either box, or on the lines of the two ends
+//   (which may pass closer but touch no shape).  The cheapest wins: the length and a little for each
+//   bend (Visio's choices allow 0.05 .. 0.35 in; two stubs here).  Equally cheap ones differ in whose
+//   lane a piece between the shapes runs on: Gap::theirs, read off the measured ways; with the styles
+//   with an axis a Z bends one stub before B (organization chart) or after A (flowchart), simple
+//   halfway.  A piece on one shape's lane comes no closer to the other than 0.63 stubs (measured: 0.68
+//   it does, 0.58 not); with no way left the stub halves, down to an eighth.
+// * Point to whole shape: straight where the point lies in B's stretch, else out to the middle of what
+//   B reaches past A and one corner into it; the styles with an axis lay their own Z into the middle of
+//   the facing side where the point looks that way.  Otherwise round A into the middle of a side
+//   (ToWhole::into_end; where B is the begin from_begin).  ConFixedCode 5 (B the begin: 4); 0 between
+//   two points and where the style laid its own way.
+// * A free end: to_free, leave.  Straight and tree: line (one straight line, around nothing); simple
+//   and its HV, VH kinds pass no obstacles either.
+// * Connectors at one point are not spread (those at whole shapes are, route_styles.rs).
+// Not here: equally long ways over or under two shapes side by side, where Visio chose without a rule
+// we could see; a way past B to its far side where a shorter one was free (points outside B's stretch
+// looking down or to the left); ways between shapes that nearly overlap; both ends on one shape, where
+// Visio keeps LineToNode (2.5 mm), not the stub; whole shapes that have connection points: Visio's
+// dynamic ends walk to one of them (p4 ww4), here they dock on the outline.
 
 use alloc::vec::Vec;
 

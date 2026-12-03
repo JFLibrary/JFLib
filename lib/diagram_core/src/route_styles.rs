@@ -15,7 +15,7 @@
 //   (crate) shape(doc, target) -> Option<Shape>   a dynamic end's shape: box, middle, outline
 //   (crate) route(style, [shapes], &a_ports, &b_ports, ..) -> Routed   the way of a connector in its
 //                                       style and whether Visio's right-angle router lays it
-//   (crate) mark(tx, connector, router) ConFixedCode afterwards as Visio writes it (6 / 0)
+//   (crate) mark(tx, connector, router, whole)   ConFixedCode afterwards as Visio writes it (6, 5, 4 or 0)
 //
 // Visio's rules -- belegt (Microsoft Learn: the cells RouteStyle, ShapeRouteStyle, ConFixedCode,
 // ShapePermeableX/Y/Place, DynamicsOff, CtrlAsInput, LineAdjustFrom/To, LineRouteExt; the archived
@@ -86,9 +86,11 @@
 //   (no L): one line when the middles line up, else a Z -- above or below A bending one stub before
 //   B, to its left or right one stub after A (both styles alike); obstacles do not matter (0).
 // * After routing Visio writes ConFixedCode 6 where its right-angle router laid the way and 0 where
-//   a style laid its own (also over 4, 5, 6 and 0 set before); 1, 2 and 3 stay (mark).
-// Angenommen: ends glued to connection points or free keep the rules from before (the sides of
-// the direction, the right-angle search); a stub longer than the gap gives the middle; Visio's only
+//   a style laid its own (also over 4, 5, 6 and 0 set before); 1, 2 and 3 stay (mark; 5 and 4 with one
+//   end at a connection point).
+// * Ends glued to connection points or free: route_points.rs.
+// Angenommen: past an obstacle such ends keep the rules from before (by_ports: the sides of the
+// direction, the right-angle search); a stub longer than the gap gives the middle; Visio's only
 // data had the parent at the begin (organization chart before B, flowchart after A are taken as
 // before the end and after the begin).  Not here: in our own drawings Visio laid the stubs of
 // organization chart and flowchart larger (0.264 in for our connectors, 0.189 in for its own
@@ -701,8 +703,8 @@ fn bend_early(way: Vec<[f64; 2]>, d: [f64; 2], begin: &[f64; 4], boxes: &[[f64; 
     }
 }
 
-// an end glued to a connection point or free (no Visio data): the right-angle search; a style with
-// a direction keeps to the sides of its direction (organization chart and tree always, flowchart
+// an end glued to a connection point or free where route_points finds no way past the obstacles (and
+// centre to centre, which has no other rules): the right-angle search; a style with a direction keeps to the sides of its direction (organization chart and tree always, flowchart
 // where the end's shape lies two clearances further along it), simple around nothing; straight
 // styles one line
 fn by_ports(style: RouteStyle, ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Routed {
