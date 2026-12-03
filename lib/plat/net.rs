@@ -22,7 +22,10 @@
 //             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
 //             well-known port that other programs hold as well), join_multicast /
 //             leave_multicast(group, &Interface), set_multicast_interface(&Interface),
-//             set_multicast_hops(n), set_multicast_loop(on)
+//             set_multicast_hops(n), set_multicast_loop(on); set_recv_interface(on) and
+//             recv_from_on(buf, timeout_ms) -> (n, from, Some(the index of the interface it came
+//             in by)): IP_PKTINFO / IPV6_RECVPKTINFO with recvmsg (Linux, Android, Apple),
+//             WSARecvMsg (Windows)
 //   interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
 //             Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
 //             Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
@@ -546,6 +549,7 @@ mod sys {
         fn getpeername(s: Raw, addr: *mut u8, len: *mut i32) -> i32;
         fn shutdown(s: Raw, how: i32) -> i32;
         fn ioctlsocket(s: Raw, cmd: i32, arg: *mut u32) -> i32;
+        fn WSAIoctl(s: Raw, code: u32, inb: *const u8, inlen: u32, outb: *mut u8, outlen: u32, ret: *mut u32, ov: usize, done: usize) -> i32;
         fn WSAPoll(fds: *mut PollFd, n: u32, timeout: i32) -> i32;
         fn GetAddrInfoW(node: *const u16, service: *const u16, hints: *const AddrInfoW, res: *mut *mut AddrInfoW) -> i32;
         fn FreeAddrInfoW(ai: *mut AddrInfoW);
@@ -660,15 +664,68 @@ mod sys {
     /// what lets sockets share a port: the real SO_REUSEADDR (SO_REUSEADDR above is
     /// SO_EXCLUSIVEADDRUSE, for sockets that must not be shared)
     pub const SHARE: &[i32] = &[4];
+    /// what makes a datagram carry the interface it came in by (recv_msg): IP_PKTINFO,
+    /// IPV6_PKTINFO
+    pub const IP_PKTINFO: i32 = 19;
+    pub const IPV6_RECVPKTINFO: i32 = 19;
+    /// the control messages with that interface: IPv4 (type, where IN_PKTINFO has ipi_ifindex:
+    /// after the address), IPv6 the types of IN6_PKTINFO (ipi6_ifindex after the address)
+    pub const PKTINFO_V4: (i32, usize) = (19, 4);
+    pub const PKTINFO_V6: &[i32] = &[19];
+    /// WSACMSGHDR: cmsg_len a SIZE_T, the messages aligned to it (WSA_CMSGHDR_ALIGN,
+    /// WSA_CMSGDATA_ALIGN)
+    pub const CMSG_LEN: usize = core::mem::size_of::<usize>();
+    pub const CMSG_ALIGN: usize = core::mem::size_of::<usize>();
+
+    /// WSARecvMsg, an extension function: its address from WSAIoctl (null: not fetched yet)
+    static RECVMSG: core::sync::atomic::AtomicPtr<core::ffi::c_void> = core::sync::atomic::AtomicPtr::new(core::ptr::null_mut());
+    type RecvMsgFn = unsafe extern "system" fn(s: Raw, msg: *mut WsaMsg, got: *mut u32, ov: usize, done: usize) -> i32;
+
+    #[repr(C)]
+    struct WsaBuf {
+        len: u32,
+        buf: *mut u8,
+    }
+    #[repr(C)]
+    struct WsaMsg {
+        name: *mut u8,
+        namelen: i32,
+        bufs: *mut WsaBuf,
+        count: u32,
+        control: WsaBuf,
+        flags: u32,
+    }
+
+    /// WSARecvMsg's address: SIO_GET_EXTENSION_FUNCTION_POINTER with WSAID_WSARECVMSG (the
+    /// same for every socket of the TCP/IP provider: fetched once)
+    fn recvmsg_fn(s: Raw) -> NetResult<RecvMsgFn> {
+        let mut f = RECVMSG.load(Ordering::Acquire);
+        if f.is_null() {
+            // {f689d7c8-6f1f-436b-8a53-e54fe351c322} as a GUID's bytes in memory
+            const WSAID_WSARECVMSG: [u8; 16] = [0xc8, 0xd7, 0x89, 0xf6, 0x1f, 0x6f, 0x6b, 0x43, 0x8a, 0x53, 0xe5, 0x4f, 0xe3, 0x51, 0xc3, 0x22];
+            let mut got = 0u32;
+            // SAFETY: the GUID in, room for a function pointer out, no overlapped I/O.
+            st(unsafe { WSAIoctl(s, 0xc800_0006, WSAID_WSARECVMSG.as_ptr(), 16, (&mut f as *mut *mut core::ffi::c_void).cast(), core::mem::size_of::<usize>() as u32, &mut got, 0, 0) })?;
+            if f.is_null() {
+                return Err(NetError::new(NetErrorKind::Other, 0));
+            }
+            RECVMSG.store(f, Ordering::Release);
+        }
+        // SAFETY: f is the address WSAIoctl gave for WSARecvMsg, of this signature.
+        Ok(unsafe { core::mem::transmute::<*mut core::ffi::c_void, RecvMsgFn>(f) })
+    }
 
     pub fn set_opt_bytes(s: Raw, level: i32, name: i32, v: &[u8]) -> NetResult<()> {
         // SAFETY: an option value of its length.
         st(unsafe { setsockopt(s, level, name, v.as_ptr(), v.len() as i32) })
     }
 
-    /// the adapters that are up: IfIndex (Ipv6IfIndex when it has none), FriendlyName,
-    /// IfType 24 (software loopback), Flags 0x10 (IP_ADAPTER_NO_MULTICAST), the unicast
-    /// addresses with OnLinkPrefixLength
+    /// the adapters that are up: IfIndex (Ipv6IfIndex when it has none, IPv4 being off),
+    /// FriendlyName, IfType 24 (software loopback), Flags 0x10 (IP_ADAPTER_NO_MULTICAST), the
+    /// unicast addresses with OnLinkPrefixLength.  The stack of Vista and later gives an interface
+    /// one index for both families (its NET_IFINDEX; Get-NetIPInterface lists IPv4 and IPv6 under
+    /// one ifIndex), so where both are set they are the same, and the index IPV6_PKTINFO,
+    /// sin6_scope_id and IPV6_JOIN_GROUP use is this one
     pub fn interfaces() -> alloc::vec::Vec<super::Interface> {
         const P: usize = core::mem::size_of::<usize>();
         let mut out = alloc::vec::Vec::new();
@@ -829,6 +886,19 @@ mod sys {
         // SAFETY: valid buffers.
         cnt(unsafe { sendto(s, b.as_ptr(), b.len().min(i32::MAX as usize) as i32, 0, to.as_ptr(), to.len() as i32) })
     }
+    /// recvfrom with the control messages (WSARecvMsg) -> (bytes, control bytes written)
+    pub fn recv_msg(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32, ctl: &mut [u8]) -> NetResult<(usize, usize)> {
+        let f = recvmsg_fn(s)?;
+        let mut data = WsaBuf { len: b.len().min(u32::MAX as usize) as u32, buf: b.as_mut_ptr() };
+        let control = WsaBuf { len: ctl.len().min(u32::MAX as usize) as u32, buf: ctl.as_mut_ptr() };
+        let mut m = WsaMsg { name: from.as_mut_ptr(), namelen: *len, bufs: &mut data, count: 1, control, flags: 0 };
+        let mut got = 0u32;
+        // SAFETY: the WSAMSG names buffers (the datagram, the address, the control messages) live
+        // for the call, each with its length; no overlapped I/O.
+        st(unsafe { f(s, &mut m, &mut got, 0, 0) })?;
+        *len = m.namelen;
+        Ok((got as usize, (m.control.len as usize).min(ctl.len())))
+    }
     pub fn set_opt(s: Raw, level: i32, name: i32, v: i32) -> NetResult<()> {
         let b = v.to_ne_bytes();
         // SAFETY: a 4-byte option value.
@@ -897,7 +967,7 @@ mod sys {
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod sys {
     use super::{NetError, NetErrorKind, NetResult};
-    use rt::os::{syscall3, syscall6, O_NONBLOCK, SYS_ACCEPT4, SYS_BIND, SYS_CLOSE, SYS_CONNECT, SYS_FCNTL, SYS_GETPEERNAME, SYS_GETSOCKNAME, SYS_GETSOCKOPT, SYS_IOCTL, SYS_LISTEN, SYS_RECVFROM, SYS_SENDTO, SYS_SETSOCKOPT, SYS_SHUTDOWN, SYS_SOCKET};
+    use rt::os::{syscall3, syscall6, O_NONBLOCK, SYS_ACCEPT4, SYS_BIND, SYS_CLOSE, SYS_CONNECT, SYS_FCNTL, SYS_GETPEERNAME, SYS_GETSOCKNAME, SYS_GETSOCKOPT, SYS_IOCTL, SYS_LISTEN, SYS_RECVFROM, SYS_RECVMSG, SYS_SENDTO, SYS_SETSOCKOPT, SYS_SHUTDOWN, SYS_SOCKET};
 
     pub type Raw = usize;
     pub const AF_INET: i32 = 2;
@@ -1009,6 +1079,17 @@ mod sys {
     /// what lets sockets share a port: SO_REUSEADDR (as Avahi binds 5353); not SO_REUSEPORT,
     /// which would spread the unicast datagrams over the sockets
     pub const SHARE: &[i32] = &[2];
+    /// what makes a datagram carry the interface it came in by (recv_msg): IP_PKTINFO,
+    /// IPV6_RECVPKTINFO
+    pub const IP_PKTINFO: i32 = 8;
+    pub const IPV6_RECVPKTINFO: i32 = 49;
+    /// the control messages with that interface: IPv4 (type, where struct in_pktinfo has
+    /// ipi_ifindex), IPv6 the types of struct in6_pktinfo (ipi6_ifindex after the address)
+    pub const PKTINFO_V4: (i32, usize) = (8, 0);
+    pub const PKTINFO_V6: &[i32] = &[50];
+    /// struct cmsghdr: cmsg_len a size_t, the messages aligned to a size_t
+    pub const CMSG_LEN: usize = core::mem::size_of::<usize>();
+    pub const CMSG_ALIGN: usize = core::mem::size_of::<usize>();
     const SIOCGIFFLAGS: usize = 0x8913;
     const SIOCGIFNETMASK: usize = 0x891b;
 
@@ -1204,6 +1285,27 @@ mod sys {
         // SAFETY: valid buffers.
         call(|| unsafe { syscall6(SYS_SENDTO, s, b.as_ptr() as usize, b.len(), MSG_NOSIGNAL, to.as_ptr() as usize, to.len()) })
     }
+    /// recvfrom with the control messages (recvmsg) -> (bytes, control bytes written)
+    pub fn recv_msg(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32, ctl: &mut [u8]) -> NetResult<(usize, usize)> {
+        #[repr(C)]
+        struct MsgHdr {
+            name: *mut u8,
+            namelen: u32,
+            iov: *mut [usize; 2],
+            iovlen: usize,
+            control: *mut u8,
+            controllen: usize,
+            flags: i32,
+        }
+        let mut iov = [b.as_mut_ptr() as usize, b.len()];
+        let mut m = MsgHdr { name: from.as_mut_ptr(), namelen: *len as u32, iov: &mut iov, iovlen: 1, control: ctl.as_mut_ptr(), controllen: ctl.len(), flags: 0 };
+        let mp = &mut m as *mut MsgHdr as usize;
+        // SAFETY: the msghdr names buffers (the datagram, the address, the control messages) live
+        // for the call, each with its length.
+        let n = call(|| unsafe { syscall3(SYS_RECVMSG, s, mp, 0) })?;
+        *len = m.namelen as i32;
+        Ok((n, m.controllen.min(ctl.len())))
+    }
     pub fn set_opt(s: Raw, level: i32, name: i32, v: i32) -> NetResult<()> {
         let b = v.to_ne_bytes();
         // SAFETY: a 4-byte option value.
@@ -1374,6 +1476,7 @@ mod sys {
         fn send(fd: c_int, b: *const c_void, n: usize, flags: c_int) -> isize;
         fn recvfrom(fd: c_int, b: *mut c_void, n: usize, flags: c_int, from: *mut u8, len: *mut u32) -> isize;
         fn sendto(fd: c_int, b: *const c_void, n: usize, flags: c_int, to: *const u8, len: u32) -> isize;
+        fn recvmsg(fd: c_int, msg: *mut MsgHdr, flags: c_int) -> isize;
         fn setsockopt(fd: c_int, level: c_int, name: c_int, v: *const c_void, len: u32) -> c_int;
         fn getsockopt(fd: c_int, level: c_int, name: c_int, v: *mut c_void, len: *mut u32) -> c_int;
         fn getpeereid(fd: c_int, uid: *mut u32, gid: *mut u32) -> c_int;
@@ -1449,6 +1552,33 @@ mod sys {
     /// what lets sockets share a port: SO_REUSEADDR and SO_REUSEPORT (mDNSResponder holds
     /// 5353 with SO_REUSEPORT, which a second socket must set as well)
     pub const SHARE: &[i32] = &[0x0004, 0x0200];
+    /// what makes a datagram carry the interface it came in by (recv_msg): IP_PKTINFO (also
+    /// called IP_RECVPKTINFO), IPV6_RECVPKTINFO (RFC 3542's)
+    pub const IP_PKTINFO: i32 = 26;
+    pub const IPV6_RECVPKTINFO: i32 = 61;
+    /// the control messages with that interface: IPv4 (type, where struct in_pktinfo has
+    /// ipi_ifindex), IPv6 the types of struct in6_pktinfo: IPV6_PKTINFO, and RFC 2292's
+    pub const PKTINFO_V4: (i32, usize) = (26, 0);
+    pub const PKTINFO_V6: &[i32] = &[46, 19];
+    /// struct cmsghdr: cmsg_len a socklen_t, the messages aligned to 4 bytes (__DARWIN_ALIGN32)
+    pub const CMSG_LEN: usize = 4;
+    pub const CMSG_ALIGN: usize = 4;
+
+    #[repr(C)]
+    struct MsgHdr {
+        name: *mut u8,
+        namelen: u32,
+        iov: *mut IoVec,
+        iovlen: c_int,
+        control: *mut u8,
+        controllen: u32,
+        flags: c_int,
+    }
+    #[repr(C)]
+    struct IoVec {
+        base: *mut c_void,
+        len: usize,
+    }
 
     pub fn set_opt_bytes(s: Raw, level: i32, name: i32, v: &[u8]) -> NetResult<()> {
         // SAFETY: an option value of its length.
@@ -1606,6 +1736,16 @@ mod sys {
     pub fn send_to(s: Raw, b: &[u8], to: &[u8]) -> NetResult<usize> {
         // SAFETY: valid buffers.
         call(|| unsafe { sendto(s, b.as_ptr().cast(), b.len(), 0, to.as_ptr(), to.len() as u32) })
+    }
+    /// recvfrom with the control messages (recvmsg) -> (bytes, control bytes written)
+    pub fn recv_msg(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32, ctl: &mut [u8]) -> NetResult<(usize, usize)> {
+        let mut iov = IoVec { base: b.as_mut_ptr().cast(), len: b.len() };
+        let mut m = MsgHdr { name: from.as_mut_ptr(), namelen: *len as u32, iov: &mut iov, iovlen: 1, control: ctl.as_mut_ptr(), controllen: ctl.len() as u32, flags: 0 };
+        // SAFETY: the msghdr names buffers (the datagram, the address, the control messages) live
+        // for the call, each with its length.
+        let n = call(|| unsafe { recvmsg(s, &mut m, 0) })?;
+        *len = m.namelen as i32;
+        Ok((n, (m.controllen as usize).min(ctl.len())))
     }
     pub fn set_opt(s: Raw, level: i32, name: i32, v: i32) -> NetResult<()> {
         // SAFETY: a 4-byte option value.
@@ -2081,6 +2221,44 @@ fn now_ms() -> u64 {
     crate::time_us() / 1000
 }
 
+/// room for a received datagram's control messages, aligned as their headers want
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+#[repr(C, align(8))]
+struct Control([u8; 256]);
+
+/// the interface index in a received datagram's control messages: struct in_pktinfo's
+/// (IPPROTO_IP) or struct in6_pktinfo's (IPPROTO_IPV6); None when neither came or it is 0
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+fn pktinfo_index(ctl: &[u8]) -> Option<u32> {
+    let (lw, al) = (sys::CMSG_LEN, sys::CMSG_ALIGN);
+    // the header: cmsg_len, cmsg_level, cmsg_type; the data after it, aligned
+    let hdr = (lw + 8).next_multiple_of(al);
+    let word = |b: &[u8], at: usize| b.get(at..at + 4).map(|x| u32::from_ne_bytes([x[0], x[1], x[2], x[3]]));
+    let mut at = 0;
+    while ctl.len().saturating_sub(at) >= hdr {
+        let c = &ctl[at..];
+        let len = if lw == 8 { u64::from_ne_bytes(c.get(..8)?.try_into().ok()?) as usize } else { word(c, 0)? as usize };
+        if len < hdr || len > c.len() {
+            return None;
+        }
+        let (level, ty) = (word(c, lw)? as i32, word(c, lw + 4)? as i32);
+        let index_at = if level == sys::IPPROTO_IP && ty == sys::PKTINFO_V4.0 {
+            Some(sys::PKTINFO_V4.1)
+        } else if level == sys::IPPROTO_IPV6 && sys::PKTINFO_V6.contains(&ty) {
+            Some(16)
+        } else {
+            None
+        };
+        if let Some(i) = index_at.filter(|i| hdr + i + 4 <= len).and_then(|i| word(c, hdr + i)) {
+            if i != 0 {
+                return Some(i);
+            }
+        }
+        at += len.next_multiple_of(al);
+    }
+    None
+}
+
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl UdpSocket {
     /// a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
@@ -2222,11 +2400,43 @@ impl UdpSocket {
         let mut from = [0u8; 128];
         let mut len = 128i32;
         let n = sys::recv_from(self.s.0, buf, &mut from, &mut len)?;
-        let a = decode_sockaddr(&from[..len.max(0) as usize]).unwrap_or(SocketAddr::new(IpAddr::UNSPECIFIED_V4, 0));
+        Ok((n, self.sender(&from, len)))
+    }
+
+    /// whether its datagrams carry the interface they came in by, for recv_from_on: IP_PKTINFO,
+    /// on an IPv6 socket IPV6_RECVPKTINFO (and IP_PKTINFO where the socket takes IPv4 as well)
+    pub fn set_recv_interface(&self, on: bool) -> NetResult<()> {
+        if matches!(self.bound.ip, IpAddr::V6(_)) {
+            sys::set_opt(self.s.0, sys::IPPROTO_IPV6, sys::IPV6_RECVPKTINFO, on as i32)?;
+            // a dual-stack socket's IPv4 datagrams (an IPv6-only socket refuses it or ignores it)
+            let _ = sys::set_opt(self.s.0, sys::IPPROTO_IP, sys::IP_PKTINFO, on as i32);
+            Ok(())
+        } else {
+            sys::set_opt(self.s.0, sys::IPPROTO_IP, sys::IP_PKTINFO, on as i32)
+        }
+    }
+
+    /// one datagram within `timeout_ms` (0: block) with the index of the interface it came in by:
+    /// Some after set_recv_interface(true) when the system says (recvmsg, WSARecvMsg), else None.
+    /// As recv_from otherwise (its sender kept for answers the same way)
+    pub fn recv_from_on(&self, buf: &mut [u8], timeout_ms: u32) -> NetResult<(usize, SocketAddr, Option<u32>)> {
+        if !self.s.wait(sys::POLLIN, ms_opt(timeout_ms))? {
+            return Err(timed_out());
+        }
+        let mut from = [0u8; 128];
+        let mut len = 128i32;
+        let mut ctl = Control([0; 256]);
+        let (n, clen) = sys::recv_msg(self.s.0, buf, &mut from, &mut len, &mut ctl.0)?;
+        Ok((n, self.sender(&from, len), pktinfo_index(&ctl.0[..clen])))
+    }
+
+    // the sender of a datagram received (its sockaddr of len bytes), kept for answers (AnswerSet)
+    fn sender(&self, from: &[u8; 128], len: i32) -> SocketAddr {
+        let a = decode_sockaddr(&from[..(len.max(0) as usize).min(from.len())]).unwrap_or(SocketAddr::new(IpAddr::UNSPECIFIED_V4, 0));
         if let Some(set) = &self.answers {
             set.lock().heard(&a, now_ms());
         }
-        Ok((n, a))
+        a
     }
 
     pub fn local_addr(&self) -> NetResult<SocketAddr> {

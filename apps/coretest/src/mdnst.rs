@@ -6,11 +6,12 @@
 // name lacks; links that come and go (probed on a new one, what an interface heard gone with
 // it), sends that fail, a host renamed under its services, the type's PTR at a goodbye,
 // refreshes at 80-95 %, wakes; the helpers (TXT, names), one-shot datagrams, plat's prefixes and
-// interfaces, net.mdns in a manifest.
-// Then on the real link when this computer has an interface that can multicast: a Responder
-// found by a one-shot browse, by resolve, by a Browser (its asks ending with the instance), its
-// goodbye seen, NODATA, CNAME chains (one whose NSEC names the type asked for), and on Linux dns::Resolver answering .local by mDNS (a
-// name a search domain puts there too).
+// interfaces, net.mdns in a manifest, the link a datagram came by (arrival_link).  Then on the
+// real link when this computer has an interface that can multicast: a query to the group comes
+// back with its interface's index, a Responder found by a one-shot browse, by resolve, by a
+// Browser (its asks ending with the instance), its goodbye seen, NODATA, CNAME chains (one whose
+// NSEC names the type asked for), and on Linux dns::Resolver answering .local by mDNS (a name a
+// search domain puts there too).
 
 use alloc::format;
 use alloc::string::String;
@@ -129,6 +130,7 @@ fn ready(n: &Node, id: u64) -> bool {
 
 pub fn run(t: &mut T) {
     helpers(t);
+    arrival(t);
     register(t);
     conflicts(t);
     questions(t);
@@ -713,6 +715,42 @@ fn helpers(t: &mut T) {
     t.check("net.mdns: only query and announce", plat::policy::check("net.mdns respond\n").is_err_and(|e| e.contains("query and/or announce")));
 }
 
+/// the link a datagram came by (arrival_link): the interface it came in by when its source is on
+/// that link (overlapping IPv4 subnets told apart), this host's own address by the loopback (and
+/// by no other interface outside the list), and without an index the subnet that holds the source
+fn arrival(t: &mut T) {
+    // the loopback is index 1 here
+    let arrival_link = |ifs: &[Interface], from: &SocketAddr, index: Option<u32>| netio::mdns::arrival_link(ifs, from, index, &[1]);
+    let mut a = iface([10, 0, 0, 5]);
+    a.addrs.push((IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5]), 64));
+    let mut b = iface([10, 0, 0, 9]);
+    b.index = IF + 1;
+    b.name = String::from("eth1");
+    b.addrs = vec![(IpAddr::V4([10, 0, 0, 9]), 16), (IpAddr::V4([172, 16, 0, 1]), 16)];
+    let ifs = vec![a, b];
+    let v4 = |x: [u8; 4]| SocketAddr::new(IpAddr::V4(x), PORT);
+    let from = v4([10, 0, 0, 77]);
+    t.eq("arrival: overlapping subnets, the interface it came in by", arrival_link(&ifs, &from, Some(IF + 1)), Some(IF + 1));
+    t.eq("arrival: overlapping subnets, the other one", arrival_link(&ifs, &from, Some(IF)), Some(IF));
+    t.eq("arrival: no index, the first subnet that holds it (link_of)", arrival_link(&ifs, &from, None), Some(IF));
+    t.eq("arrival: no index, a source on no link", arrival_link(&ifs, &v4([192, 168, 7, 7]), None), None);
+    t.eq("arrival: a source off the link it came in on is dropped", arrival_link(&ifs, &v4([172, 16, 3, 3]), Some(IF)), None);
+    t.eq("arrival: the same source on its own link", arrival_link(&ifs, &v4([172, 16, 3, 3]), Some(IF + 1)), Some(IF + 1));
+    let mapped = SocketAddr::new(IpAddr::V6([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 172, 16, 3, 3]), PORT);
+    t.eq("arrival: an IPv4-mapped source as IPv4", arrival_link(&ifs, &mapped, Some(IF + 1)), Some(IF + 1));
+    // by the loopback (an interface not in the list): only this host's own addresses, for the
+    // interface that has the address
+    t.eq("arrival: by the loopback from this host's own address", arrival_link(&ifs, &v4([10, 0, 0, 9]), Some(1)), Some(IF + 1));
+    t.eq("arrival: by the loopback from an address not this host's", arrival_link(&ifs, &from, Some(1)), None);
+    // by an interface outside the list that is not the loopback (one that cannot multicast, a
+    // link not joined): dropped, even with this host's address as its source (forged)
+    t.eq("arrival: by another interface, not the loopback, from this host's own address", arrival_link(&ifs, &v4([10, 0, 0, 9]), Some(IF + 7)), None);
+    let ll = |scope: u32| SocketAddr::with_scope(IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x33]), PORT, scope);
+    t.eq("arrival: link-local by its scope on the interface it came in by", arrival_link(&ifs, &ll(IF), Some(IF)), Some(IF));
+    t.eq("arrival: link-local of another scope is dropped", arrival_link(&ifs, &ll(IF + 1), Some(IF)), None);
+    t.eq("arrival: link-local without an index, by its scope", arrival_link(&ifs, &ll(IF), None), Some(IF));
+}
+
 fn register(t: &mut T) {
     let mut l = Link::new();
     let a = l.add(Some("alpha"), [10, 0, 0, 1], 11);
@@ -974,6 +1012,7 @@ fn live(t: &mut T) {
         return;
     }
     let tag = plat::random_u64() % 100_000;
+    live_arrival(t, tag);
     let host = format!("jfmdns{}", tag);
     let r = match netio::mdns::Responder::with_host(&host) {
         Ok(r) => r,
@@ -1115,6 +1154,48 @@ fn live(t: &mut T) {
         Err(e) => t.check(&format!("live: Browser ({:?})", e.kind), false),
     }
     drop(r);
+}
+
+/// on the real link: a query sent to the group on an interface comes back (multicast loop) on a
+/// socket of port 5353 with that interface's index (recv_from_on), and arrival_link takes it for
+/// that link; IPv4 and IPv6 on the first interface of each
+fn live_arrival(t: &mut T, tag: u64) {
+    use plat::net::{UdpSocket, MDNS_PORT, MDNS_V4, MDNS_V6};
+    let ifs = netio::mdns::link_interfaces();
+    let loopback = netio::mdns::loopback_indices();
+    for v6 in [false, true] {
+        let fam = if v6 { "IPv6" } else { "IPv4" };
+        let Some(i) = ifs.iter().find(|i| if v6 { i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))) } else { i.ipv4().is_some() }) else { continue };
+        let any = if v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 };
+        let group = if v6 { MDNS_V6 } else { MDNS_V4 };
+        let Ok(rx) = UdpSocket::bind_shared(&SocketAddr::new(any, MDNS_PORT)) else {
+            plat::write_stdout(format!("SKIP mdns: live arrival {fam}: port 5353 not shared here\n").as_bytes());
+            continue;
+        };
+        let Ok(tx) = UdpSocket::bind(&SocketAddr::new(any, 0)) else {
+            t.check(&format!("live arrival {fam}: a socket to send from"), false);
+            continue;
+        };
+        // (Windows applies the loop to the receiving socket, the others to the sending one)
+        let set = rx.join_multicast(&group, i).is_ok() && rx.set_recv_interface(true).is_ok() && rx.set_multicast_loop(true).is_ok();
+        let set = set && tx.set_multicast_interface(i).is_ok() && tx.set_multicast_loop(true).is_ok() && tx.set_multicast_hops(255).is_ok();
+        t.check(&format!("live arrival {fam}: joined, interface read, loop on"), set);
+        let name = format!("jfarrival{}-{}.local", tag, fam);
+        let q = query((plat::random_u64() as u16).max(1), &[(&name, TYPE_A, CLASS_IN)], Vec::new(), Vec::new()).to_bytes();
+        let sent = tx.send_to(&q, &SocketAddr::new(group, MDNS_PORT)).is_ok();
+        let mut buf = vec![0u8; 9000];
+        let mut got = None;
+        let end = plat::time_us() / 1000 + 2000;
+        while sent && got.is_none() && plat::time_us() / 1000 < end {
+            if let Ok((n, from, index)) = rx.recv_from_on(&mut buf, 200) {
+                if buf[..n] == q[..] {
+                    got = Some((from, index));
+                }
+            }
+        }
+        t.check(&format!("live arrival {fam}: the query comes with its interface's index ({:?}, sent on {})", got.map(|g| g.1), i.index), got.is_some_and(|(_, x)| x == Some(i.index)));
+        t.check(&format!("live arrival {fam}: arrival_link takes it for that link"), got.is_some_and(|(from, x)| netio::mdns::arrival_link(&ifs, &from, x, &loopback) == Some(i.index)));
+    }
 }
 
 /// coretest --mdns-tool OP ARGS [--ms N] (tools/mdns_check.py):

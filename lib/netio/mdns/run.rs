@@ -12,7 +12,7 @@ use plat::net::{Interface, IpAddr, NetError, NetErrorKind, NetResult, SocketAddr
 use plat::sync::Mutex;
 
 use super::engine::{self, Engine, Event, Out, Service, To};
-use super::{first_label, link_interfaces, link_of, txt_entries, Found};
+use super::{arrival_link, first_label, split_interfaces, txt_entries, Found};
 
 /// how often the interfaces are read again (ms)
 const IFACE_MS: u64 = 10_000;
@@ -36,6 +36,9 @@ struct Shared {
     overflow: AtomicBool,
     /// the interfaces the sockets joined the groups on (index, family IPv6)
     joined: Mutex<Vec<(u32, bool)>>,
+    /// the loopback interfaces (loopback_indices): this host's own datagrams come by them.  Taken
+    /// before the engine's lock
+    loopback: Mutex<Vec<u32>>,
 }
 
 fn now_ms() -> u64 {
@@ -44,7 +47,7 @@ fn now_ms() -> u64 {
 
 impl Shared {
     fn start(host: Option<&str>) -> NetResult<(Arc<Shared>, Vec<plat::Thread>)> {
-        let ifaces = link_interfaces();
+        let (ifaces, loopback) = split_interfaces(plat::net::interfaces());
         let v4 = UdpSocket::bind_shared(&SocketAddr::new(IpAddr::UNSPECIFIED_V4, MDNS_PORT));
         let v6 = UdpSocket::bind_shared(&SocketAddr::new(IpAddr::V6([0; 16]), MDNS_PORT));
         if let (Err(e), Err(_)) = (&v4, &v6) {
@@ -53,6 +56,8 @@ impl Shared {
         for s in [&v4, &v6].into_iter().flatten() {
             let _ = s.set_multicast_hops(255);
             let _ = s.set_multicast_loop(true);
+            // each datagram with the interface it came in by, where the system says (serve)
+            let _ = s.set_recv_interface(true);
         }
         let s = Arc::new(Shared {
             engine: Mutex::new(Engine::new(host, Vec::new(), plat::random_u64())),
@@ -63,8 +68,9 @@ impl Shared {
             events: Mutex::new(Vec::new()),
             overflow: AtomicBool::new(false),
             joined: Mutex::new(Vec::new()),
+            loopback: Mutex::new(Vec::new()),
         });
-        s.update(ifaces, now_ms());
+        s.update(ifaces, loopback, now_ms());
         let mut threads: Vec<plat::Thread> = Vec::new();
         // the interfaces are read again by one of the threads: IPv4's, else IPv6's
         let refresher = s.v4.is_none();
@@ -87,10 +93,11 @@ impl Shared {
         Ok((s, threads))
     }
 
-    /// new interfaces: the groups joined on the new ones, the engine told (under the send lock:
-    /// not between a poll and what its sends gave)
-    fn update(&self, ifaces: Vec<Interface>, now: u64) {
+    /// new interfaces (and the loopback's indices): the groups joined on the new ones, the engine
+    /// told (under the send lock: not between a poll and what its sends gave)
+    fn update(&self, ifaces: Vec<Interface>, loopback: Vec<u32>, now: u64) {
         let _g = self.send.lock();
+        *self.loopback.lock() = loopback;
         let mut joined = self.joined.lock();
         for i in &ifaces {
             if i.ipv4().is_some() && !joined.contains(&(i.index, false)) {
@@ -125,15 +132,17 @@ impl Shared {
             let now = now_ms();
             let wake = self.engine.lock().next_wake(now);
             let wait = wake.saturating_sub(now).clamp(1, 200) as u32;
-            if let Ok((n, from)) = sock.recv_from(&mut buf, wait) {
-                let ifaces = self.engine.lock().interfaces().to_vec();
-                if let Some(iface) = link_of(&ifaces, &from) {
-                    self.engine.lock().handle(&buf[..n], from, iface, now_ms());
+            if let Ok((n, from, index)) = sock.recv_from_on(&mut buf, wait) {
+                let loopback = self.loopback.lock();
+                let mut e = self.engine.lock();
+                if let Some(iface) = arrival_link(e.interfaces(), &from, index, &loopback) {
+                    e.handle(&buf[..n], from, iface, now_ms());
                 }
             }
             if refresh && now_ms().saturating_sub(ifaces_at) >= IFACE_MS {
                 ifaces_at = now_ms();
-                self.update(link_interfaces(), ifaces_at);
+                let (ifaces, loopback) = split_interfaces(plat::net::interfaces());
+                self.update(ifaces, loopback, ifaces_at);
             }
             self.flush();
         }
@@ -397,6 +406,7 @@ impl Browser {
             events: Mutex::new(Vec::new()),
             overflow: AtomicBool::new(false),
             joined: Mutex::new(Vec::new()),
+            loopback: Mutex::new(Vec::new()),
         });
         let ask = s.engine.lock().ask(&service, TYPE_PTR, now_ms());
         Browser { s, threads: Vec::new(), service, ask, state: Mutex::new(State { insts: Vec::new(), asked: Vec::new(), out: Vec::new() }) }

@@ -47,7 +47,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
-| mDNS against Avahi (2026-12-02) | 16 | 16 | 0 | 0 | 40 s |
+| mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -653,7 +653,10 @@ Avahi makes of it:
 Result here (2026-12-02, Avahi 0.8, Ubuntu, a network with a Mac, an iPhone and a Google Cast
 device): 16 of 16 the same. Avahi answers from its cache as well: an instance of a host that
 answers neither dig's legacy query nor ping (an iPhone or a Mac asleep) counts as known when
-coretest does not find it; in the last runs there was none.
+coretest does not find it; in the last runs there was none.  Again on 2026-12-03, once mDNS read
+the interface each datagram came in by (`UdpSocket::recv_from_on`): 16 of 16 and 15 of 15 the
+same in two runs (the number follows the service types on the network), with three instances of
+hosts asleep counted as known in the first.
 
 Found with it:
 

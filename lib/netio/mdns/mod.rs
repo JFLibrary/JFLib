@@ -22,9 +22,9 @@
 //                     Sent on every interface that is up and can multicast (not the loopback),
 //                     IPv4 and IPv6, again after a third of the time, the questions spread over
 //                     datagrams of engine::MAX_PACKET; answers count only from an address on
-//                     the link of an interface (11), a goodbye removes what an earlier round
-//                     heard.  browse and services find nothing: an empty list; NotFound only
-//                     when there is no interface to send on.
+//                     the link they came by (11, arrival_link), a goodbye removes what an
+//                     earlier round heard.  browse and services find nothing: an empty list;
+//                     NotFound only when there is no interface to send on.
 //   Responder::new() / with_host(name) -> NetResult<Responder>   answers for this host
 //                     (plat::net::hostname under .local, or name) and the services it registers
 //     .register(&Service) -> NetResult<Registration>   probed, announced, defended (engine.rs)
@@ -40,6 +40,9 @@
 //   Found { name, instance, service, host, port, txt: [(key, value)], addrs, iface }
 //   link_interfaces() -> Vec<Interface>   the interfaces it works on: up, able to multicast,
 //                     not the loopback, with an address
+//   loopback_indices() -> Vec<u32>   the loopback interfaces (this host's own datagrams)
+//   arrival_link(ifaces, from, index, loopback) -> Option<u32>   the link a datagram came by
+//                     (below)
 //   engine: the protocol without I/O (Engine, Out, Event, Service)
 //
 // The Responder and the Browser share port 5353 with the system's responder and other
@@ -47,9 +50,15 @@
 // and send with TTL / hop limit 255.  One thread per family receives and runs the engine's
 // timers; the interfaces are read again every 10 s.  A host whose name another host holds is
 // renamed ("NAME-2.local"); the system's own responder answering for the same name with the same
-// addresses is no conflict.  The link a datagram came by is the interface whose subnet holds its
-// source (an IPv6 link-local source: its scope); two interfaces with overlapping IPv4 subnets
-// cannot be told apart that way (the receiving interface itself, IP_PKTINFO, is not read here).
+// addresses is no conflict.  The link a datagram came by is the interface it came in by
+// (plat::net::UdpSocket::recv_from_on: IP_PKTINFO and IPV6_PKTINFO through recvmsg, WSARecvMsg on
+// Windows), and only when its source is on that interface's link (RFC 6762 11): two interfaces
+// with overlapping IPv4 subnets are told apart.  This host's own datagrams to its own address come
+// by the loopback; they count for the interface that has the source address.  A datagram that came
+// in by any other interface (one that cannot multicast, a link the sockets did not join) is
+// dropped, even with this host's address as its source.  Where the system
+// does not say, the link is the interface whose subnet holds the source (an IPv6 link-local
+// source: its scope), and overlapping subnets cannot be told apart.
 //
 // Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
 // announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce;
@@ -100,13 +109,44 @@ pub struct Found {
 
 /// the interfaces mDNS works on: up, multicast, not the loopback, with an address
 pub fn link_interfaces() -> Vec<Interface> {
-    plat::net::interfaces().into_iter().filter(|i| i.up && i.multicast && !i.loopback && i.index != 0 && !i.addrs.is_empty()).collect()
+    split_interfaces(plat::net::interfaces()).0
+}
+
+/// the indices of this computer's loopback interfaces: the only interfaces besides the link
+/// interfaces that arrival_link takes a datagram by (this host's own)
+pub fn loopback_indices() -> Vec<u32> {
+    split_interfaces(plat::net::interfaces()).1
+}
+
+// the system's interfaces as link_interfaces and loopback_indices, from one reading
+pub(crate) fn split_interfaces(all: Vec<Interface>) -> (Vec<Interface>, Vec<u32>) {
+    let lo = all.iter().filter(|i| i.loopback && i.index != 0).map(|i| i.index).collect();
+    (all.into_iter().filter(|i| i.up && i.multicast && !i.loopback && i.index != 0 && !i.addrs.is_empty()).collect(), lo)
 }
 
 /// the interface whose link an address is on (an IPv6 link-local one by its scope)
 pub(crate) fn link_of(ifaces: &[Interface], from: &SocketAddr) -> Option<u32> {
     let ip = from.ip.mapped_v4().unwrap_or(from.ip);
     ifaces.iter().find(|i| i.on_link(&ip, from.scope)).map(|i| i.index)
+}
+
+/// the link a datagram from `from` came by, given the interface it came in by (`index`, from
+/// plat::net::UdpSocket::recv_from_on; None where the system did not say): that interface when it
+/// is one of `ifaces` and `from` is on its link; when it is one of the loopbacks (`loopback`,
+/// loopback_indices: this host's own datagrams to its own address come by it) the interface that
+/// has `from` as an address; any other interface (one that cannot multicast, a link not joined)
+/// none, whatever the source says; without an index the interface whose link holds `from`
+/// (link_of).  None: from no link, dropped (RFC 6762 11)
+pub fn arrival_link(ifaces: &[Interface], from: &SocketAddr, index: Option<u32>, loopback: &[u32]) -> Option<u32> {
+    let Some(k) = index else { return link_of(ifaces, from) };
+    let ip = from.ip.mapped_v4().unwrap_or(from.ip);
+    if let Some(i) = ifaces.iter().find(|i| i.index == k) {
+        return i.on_link(&ip, from.scope).then_some(k);
+    }
+    if !loopback.contains(&k) {
+        return None;
+    }
+    ifaces.iter().find(|i| i.addrs.iter().any(|(a, _)| *a == ip)).map(|i| i.index)
 }
 
 /// the TXT strings as (key, value): "key=value", "key" alone; empty strings and empty keys
@@ -197,7 +237,7 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
     // of it (a caller that shares a budget, browse, keeps its next round)
     let start = plat::time_us() / 1000;
     let deadline = start + timeout_ms.max(1) as u64;
-    let ifaces = link_interfaces();
+    let (ifaces, loopback) = split_interfaces(plat::net::interfaces());
     if ifaces.is_empty() {
         return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
@@ -210,16 +250,19 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
     // group joined, where the answers come by multicast as to every querier (iOS leaves the
     // first kind unanswered).  The second only where 5353 can be shared
     let has = |i: &Interface, v6: bool| if v6 { i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))) } else { i.ipv4().is_some() };
+    // each datagram with the interface it came in by, where the system says (arrival_link)
     let mut socks: Vec<(UdpSocket, bool, bool)> = Vec::new();
     for v6 in [false, true] {
         let any = if v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 };
         if let Ok(s) = UdpSocket::bind(&SocketAddr::new(any, 0)) {
+            let _ = s.set_recv_interface(true);
             socks.push((s, false, v6));
         }
         if let Ok(s) = UdpSocket::bind_shared(&SocketAddr::new(any, MDNS_PORT)) {
             let group = if v6 { MDNS_V6 } else { MDNS_V4 };
             if ifaces.iter().filter(|i| has(i, v6)).filter(|i| s.join_multicast(&group, i).is_ok()).count() > 0 {
                 let _ = s.set_multicast_loop(true);
+                let _ = s.set_recv_interface(true);
                 socks.push((s, true, v6));
             }
         }
@@ -274,7 +317,7 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
         let wait = ((end - now) as u32).clamp(1, 20);
         let wait = (wait / socks.len().max(1) as u32).max(1);
         for (s, shared, _) in socks.iter() {
-            let Ok((n, from)) = s.recv_from(&mut buf, wait) else { continue };
+            let Ok((n, from, index)) = s.recv_from_on(&mut buf, wait) else { continue };
             let Ok(r) = Message::parse(&buf[..n]) else { continue };
             if !r.header.qr || r.rcode() != 0 {
                 continue;
@@ -284,8 +327,7 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
             if if *shared { from.port != MDNS_PORT } else { r.header.id != id } {
                 continue;
             }
-
-            let Some(iface) = link_of(&ifaces, &from) else { continue };
+            let Some(iface) = arrival_link(&ifaces, &from, index, &loopback) else { continue };
             for rr in r.answers.into_iter().chain(r.additional) {
                 if rr.rtype != wire::TYPE_OPT {
                     absorb(out, rr, iface);
