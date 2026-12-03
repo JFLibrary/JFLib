@@ -1,0 +1,121 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Wechselstromimpuls (IEC 60617-2, Impulsarten): Kennzeichen, ein Sinuszug von zwei Perioden zwischen
+# zwei Grundlinien; ohne Anschlüsse (Visio hat zwei), es steht in oder neben einem anderen Symbol.
+# Visios Name „Wechselimpuls“ als Stichwort.  Unsicher: ob die Normzeichnung die Hüllkurve zeigt.
+master: Alternating pulse
+name.de: Wechselstromimpuls
+name.en: Pulse of alternating current
+name.es: Impulso de corriente alterna
+name.it: Impulso di corrente alternata
+name.fr: Impulsion de courant alternatif
+prompt.de: Kennzeichen Wechselstromimpuls nach IEC 60617: ein kurzer Sinuszug zwischen zwei Grundlinien.
+prompt.en: Qualifier pulse of alternating current to IEC 60617: a short sine wave between two base lines.
+prompt.es: Distintivo impulso de corriente alterna según IEC 60617: una breve onda senoidal entre dos líneas de base.
+prompt.it: Segno distintivo impulso di corrente alternata secondo IEC 60617: una breve sinusoide tra due linee di base.
+prompt.fr: Signe distinctif impulsion de courant alternatif selon la CEI 60617 : une courte sinusoïde entre deux lignes de base.
+keywords.de: Wechselstromimpuls, Wechselimpuls, Impuls, Burst, Sinus, Kennzeichen, Signal, IEC 60617
+keywords.en: pulse of alternating current, alternating pulse, burst, pulse, sine, qualifier, signal, IEC 60617
+keywords.es: impulso de corriente alterna, impulso alterno, ráfaga, seno, distintivo, señal, IEC 60617
+keywords.it: impulso di corrente alternata, impulso alternato, burst, sinusoide, segno distintivo, segnale, IEC 60617
+keywords.fr: impulsion de courant alternatif, impulsion alternée, salve, sinus, signe distinctif, signal, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.2604; Y = Height*0.5518
+LineTo  X = Width*0.2708; Y = Height*0.6
+LineTo  X = Width*0.2812; Y = Height*0.6414
+LineTo  X = Width*0.2917; Y = Height*0.6732
+LineTo  X = Width*0.3021; Y = Height*0.6932
+LineTo  X = Width*0.3125; Y = Height*0.7
+LineTo  X = Width*0.3229; Y = Height*0.6932
+LineTo  X = Width*0.3333; Y = Height*0.6732
+LineTo  X = Width*0.3438; Y = Height*0.6414
+LineTo  X = Width*0.3542; Y = Height*0.6
+LineTo  X = Width*0.3646; Y = Height*0.5518
+LineTo  X = Width*0.375; Y = Height*0.5
+LineTo  X = Width*0.3854; Y = Height*0.4482
+LineTo  X = Width*0.3958; Y = Height*0.4
+LineTo  X = Width*0.4062; Y = Height*0.3586
+LineTo  X = Width*0.4167; Y = Height*0.3268
+LineTo  X = Width*0.4271; Y = Height*0.3068
+LineTo  X = Width*0.4375; Y = Height*0.3
+LineTo  X = Width*0.4479; Y = Height*0.3068
+LineTo  X = Width*0.4583; Y = Height*0.3268
+LineTo  X = Width*0.4688; Y = Height*0.3586
+LineTo  X = Width*0.4792; Y = Height*0.4
+LineTo  X = Width*0.4896; Y = Height*0.4482
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5104; Y = Height*0.5518
+LineTo  X = Width*0.5208; Y = Height*0.6
+LineTo  X = Width*0.5312; Y = Height*0.6414
+LineTo  X = Width*0.5417; Y = Height*0.6732
+LineTo  X = Width*0.5521; Y = Height*0.6932
+LineTo  X = Width*0.5625; Y = Height*0.7
+LineTo  X = Width*0.5729; Y = Height*0.6932
+LineTo  X = Width*0.5833; Y = Height*0.6732
+LineTo  X = Width*0.5938; Y = Height*0.6414
+LineTo  X = Width*0.6042; Y = Height*0.6
+LineTo  X = Width*0.6146; Y = Height*0.5518
+LineTo  X = Width*0.625; Y = Height*0.5
+LineTo  X = Width*0.6354; Y = Height*0.4482
+LineTo  X = Width*0.6458; Y = Height*0.4
+LineTo  X = Width*0.6562; Y = Height*0.3586
+LineTo  X = Width*0.6667; Y = Height*0.3268
+LineTo  X = Width*0.6771; Y = Height*0.3068
+LineTo  X = Width*0.6875; Y = Height*0.3
+LineTo  X = Width*0.6979; Y = Height*0.3068
+LineTo  X = Width*0.7083; Y = Height*0.3268
+LineTo  X = Width*0.7188; Y = Height*0.3586
+LineTo  X = Width*0.7292; Y = Height*0.4
+LineTo  X = Width*0.7396; Y = Height*0.4482
+LineTo  X = Width*0.75; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5

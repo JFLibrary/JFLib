@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Rückwärtsdiode, Unitunneldiode (IEC 60617 05-03-08): die Diode, an beiden Enden des Kathodenstrichs
+# ein Querstrich 1,5 mm parallel zur Leitung, mittig auf dem Strich.
+master: Backward diode
+name.de: Rückwärtsdiode
+name.en: Backward diode
+name.es: Diodo inverso
+name.it: Diodo inverso
+name.fr: Diode inverse
+prompt.de: Rückwärtsdiode (Unitunneldiode) nach IEC 60617: der Kathodenstrich an beiden Enden mit einem kurzen Querstrich.
+prompt.en: Backward diode (unitunnel diode) to IEC 60617: the cathode bar with a short cross stroke at each end.
+prompt.es: Diodo inverso (diodo unitúnel) según IEC 60617: la barra del cátodo con un trazo corto transversal en cada extremo.
+prompt.it: Diodo inverso (diodo unitunnel) secondo IEC 60617: la barra del catodo con un breve tratto trasversale a ogni estremità.
+prompt.fr: Diode inverse (diode unitunnel) selon la CEI 60617 : la barre de cathode avec un court trait transversal à chaque extrémité.
+keywords.de: Rückwärtsdiode, Unitunneldiode, Uni-Tunneldiode, Backward-Diode, Tunneleffekt, Mischer, IEC 60617
+keywords.en: backward diode, unitunnel diode, back diode, tunnel effect, detector, mixer, IEC 60617
+keywords.es: diodo inverso, diodo unitúnel, efecto túnel, detector, mezclador, IEC 60617
+keywords.it: diodo inverso, diodo unitunnel, effetto tunnel, rivelatore, mixer, IEC 60617
+keywords.fr: diode inverse, diode unitunnel, effet tunnel, détecteur, mélangeur, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.2
+LineTo  X = Width*0.35; Y = Height*0.8
+LineTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.2
+LineTo  X = Width*0.61; Y = Height*0.8
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5725; Y = Height*0.8
+LineTo  X = Width*0.6475; Y = Height*0.8
+MoveTo  X = Width*0.5725; Y = Height*0.2
+LineTo  X = Width*0.6475; Y = Height*0.2

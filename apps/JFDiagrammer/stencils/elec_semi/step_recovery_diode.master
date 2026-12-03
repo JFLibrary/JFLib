@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Speicherschaltdiode, Step-Recovery-Diode: eigene Darstellung (IEC 60617 kennt kein Symbol): die Diode,
+# darüber das Zeichen der fallenden Sprungfunktion (IEC 60617 Teil 2, Impulsformen) für das abrupte
+# Abreißen des Sperrstroms; Kasten 20 x 20 mm wie die Kapazitätsdiode.
+master: Step recovery diode
+name.de: Speicherschaltdiode
+name.en: Step recovery diode
+name.es: Diodo de recuperación abrupta
+name.it: Diodo a recupero brusco
+name.fr: Diode à recouvrement abrupt
+prompt.de: Speicherschaltdiode (Step-Recovery-Diode): Diode mit einem Sprungzeichen darüber, aus Elementen nach IEC 60617.
+prompt.en: Step recovery diode (snap-off diode): a diode with a step function sign above it, built from elements of IEC 60617.
+prompt.es: Diodo de recuperación abrupta (snap-off): un diodo con un signo de escalón encima, con elementos de IEC 60617.
+prompt.it: Diodo a recupero brusco (snap-off): un diodo con un segno di gradino sopra, con elementi di IEC 60617.
+prompt.fr: Diode à recouvrement abrupt (snap-off) : une diode surmontée d'un signe d'échelon, à partir d'éléments de la CEI 60617.
+keywords.de: Speicherschaltdiode, Step-Recovery-Diode, SRD, Ladungsspeicherdiode, Snap-off-Diode, Impulsformung, Frequenzvervielfacher
+keywords.en: step recovery diode, SRD, snap-off diode, charge storage diode, pulse shaping, frequency multiplier
+keywords.es: diodo de recuperación abrupta, SRD, diodo snap-off, diodo de almacenamiento de carga, multiplicador de frecuencia
+keywords.it: diodo a recupero brusco, SRD, diodo snap-off, diodo ad accumulo di carica, moltiplicatore di frequenza
+keywords.fr: diode à recouvrement abrupt, SRD, diode snap-off, diode à stockage de charge, multiplicateur de fréquence
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.35
+LineTo  X = Width*0.61; Y = Height*0.65
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.355; Y = Height*0.85
+LineTo  X = Width*0.48; Y = Height*0.85
+LineTo  X = Width*0.48; Y = Height*0.725
+LineTo  X = Width*0.605; Y = Height*0.725

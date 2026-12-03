@@ -640,6 +640,48 @@ Vierzehn Schablonen der Kategorie `software`. UML 2.5: `uml_class` (SH-253), `um
 - Prüfen: `diagramiotest --check --only stencils/software`; Ansicht `diagramiotest --write-jd29-overview DIR`
   (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `diagramiotest --write-jd29-probe DIR`.
 
+## Elektrotechnik (JD30)
+
+Zwei Schablonen der Kategorie `engineering`: `elec_basic` „Grundlegende Elemente (Elektro)“ (SH-061, dazu Leitung
+und Verbindungsstelle) und `elec_semi` „Halbleiter“ (SH-063). Die Symbole folgen IEC 60617 in der DIN-EN-Fassung
+(F14), neu gezeichnet; keine IEEE-315-/ANSI-Formen. Wo IEC 60617 kein Symbol hat (Zündkapseln), steht im
+Kopfkommentar „eigene Darstellung“. Die Master schreibt `make_electrical.py` aus den Symboltabellen
+`elec_common/sym_*.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht
+von Hand ändern; `make_electrical.py MODUL` schreibt nur die Master eines Moduls).
+
+- **Raster:** Kästen in Vielfachen von 10 mm (US 0,4 in), Anschlüsse auf dem Rand in Vielfachen von 5 mm (US
+  0,2 in; die US-Fassung rechnet 25 mm je Zoll). Ob ein Symbol mit der Ecke oder der Mitte einrastet, die Anschlüsse
+  liegen auf dem Raster. Zweipole waagrecht 20 x 10 mm mit Anschlüssen links und rechts auf halber Höhe, Transistoren
+  20 x 20 mm (Basis bzw. Gate links, die anderen oben und unten).
+- **Anschlüsse:** ein Verbindungspunkt je Anschluss, die Richtung ins Symbol. Wandert ein Anschluss mit der Variante
+  (Schleifer des Potentiometers, Gate des Thyristors), folgt sein Punkt per Formel; ohne Schleifer liegt der Punkt
+  auf dem linken Anschluss.
+- **Linien aus der Verbinder-Liste** (`line_style: Connector`, `QuickStyleType 3`, `QuickStyleLineMatrix 2`,
+  `QuickStyleLineColor 100`): 1 pt in der Variantenfarbe, auch in Designs ohne Shape-Linien (Kontrast) sichtbar;
+  `BeginArrow`/`EndArrow 0`. Geschlossene Körper (Widerstand, Dreieck der Diode, Gehäusekreis) tragen eine helle
+  Tönung derselben Farbe (`FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))`, Füllstil 1 der
+  Verbinder-Liste). Was die Norm voll zeichnet (Pfeilspitzen, kurze dicke Platte, Punkte), liegt im Teil `Ink`, gefüllt
+  in der Linienfarbe des Symbols (`Sheet.1!LineColor`); solche Master sind Gruppen mit `SelectMode 0` und
+  `DisplayMode 1`. Keine festen Farben, keine Linienstärken.
+- **Beschriftung** (R1, 10 kΩ) neben dem Symbol, nicht darin: `TxtPinX`/`TxtPinY` folgen dem gelben Steuerpunkt
+  `Controls.Row_1`, der Textblock ist so breit wie der Text (`TEXTWIDTH` mit Spielraum für fette Schrift) und
+  bleibt beim Drehen aufrecht (`TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle`, wie Visios Elektro-Shapes);
+  der Steuerpunkt rückt um den halben gedrehten Textblock vom Symbol ab. Die Schrift ist die dunkle Schrift 1
+  der Verbinder-Liste.
+- **Varianten im Kontextmenü**, wo Visios Gegenstück sie anbietet und IEC sie kennt (fest/einstellbar/
+  Potentiometer/Trimmer, Kern der Spule, Spannungs- oder Stromquelle, NPN/PNP, Kanal, Anreicherung/Verarmung, Gate,
+  Licht ein oder aus, Polarität, Gehäuse): Shape-Daten (Liste oder Ja/Nein) und `[Actions]`-Zeilen wie bei BPMN; eine
+  Liste als Untermenü (`FlyoutChild`), ein Ja/Nein-Schalter als Zeile mit Häkchen; die Zeilen schreiben
+  `INDEX(k,Prop.X.Format)` bzw. `NOT(Prop.X)`, `User`-Zellen lesen die Wahl, die Geometrie folgt mit `NoShow`.
+  Visios Add-on-Befehle („… konfigurieren…“) und die „Alternativsymbole“ (IEEE-Formen) gibt es nicht.
+- **Leitung** (`Wire`): ein dynamischer Verbinder wie der aus Verbinder, ohne Linienenden und in der Linie der
+  Symbole; ihre Enden kleben an die Anschlüsse. **Verbindungsstelle** (`Junction`): ein Punkt in der Linienfarbe mit
+  einem Verbindungspunkt in der Mitte, für Abzweige.
+- Vorlage: `templates/electrical` (VL-40 Grundlagen Elektrotechnik, Startdiagramm „Beispiel: Transistorschalter“).
+- Prüfen: `diagramiotest --check --only stencils/electrical` (Raster, Ablegen, jede Kontextmenü-Zeile, wandernde
+  Anschlüsse, aufrechter Text, Leitung); Probeblatt `diagramiotest --write-jd30-probe DIR`, Visio-Gegenprobe
+  `diagramiotest --write-jd30-gegenprobe DIR` (Schablonen, Probeblatt, alle Master in NetLab und Kontrast).
+
 ## Datengrafiken (JD19)
 
 Die verborgene Schablone `datagraphics` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)

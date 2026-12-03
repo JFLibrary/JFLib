@@ -1,0 +1,210 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Transistor mit ohmschem Anschluss an der Eigenleitungszone (IEC 60617-5, PNIP- und PNIN-Transistor):
+# Basisstrich senkrecht mit Basisanschluss (0, 5) und dem Anschluss der I-Zone (0, 10), der Emitter
+# schräg nach unten mit Pfeil (zur Basis bei P-Emitter, PNIx; weg bei N-Emitter, NPIx), die I-Zone als
+# Parallelogramm am Basisstrich, aus dem der Kollektor schräg nach oben führt; bei gleichem Leitungstyp
+# von Kollektor und Basis (PNIN, NPIP) ein zusätzlicher Schrägstrich durch die I-Zone.  Typ und
+# Gehäuse im Kontextmenü.  Die Form der I-Zone folgt der Darstellung, die IEEE 315 aus IEC übernommen hat; die
+# Lage der Anschlüsse ist an den Bipolartransistor angepasst (Unsicherheit: Einzelheiten der Normform).
+master: Intrinsic-region transistor
+name.de: Transistor mit Eigenleitungszone
+name.en: Intrinsic-region transistor
+name.es: Transistor con zona intrínseca
+name.it: Transistor con zona intrinseca
+name.fr: Transistor à zone intrinsèque
+prompt.de: Transistor mit ohmschem Anschluss an der Eigenleitungszone (PNIP, PNIN, NPIP, NPIN) nach IEC 60617: Basis und I-Zone links angeschlossen, Kollektor oben, Emitter unten. Varianten im Kontextmenü.
+prompt.en: Transistor with an ohmic connection to the intrinsic region (PNIP, PNIN, NPIP, NPIN) to IEC 60617: base and I region connected on the left, collector at the top, emitter at the bottom. Variants in the context menu.
+prompt.es: Transistor con conexión óhmica a la zona intrínseca (PNIP, PNIN, NPIP, NPIN) según IEC 60617: base y zona I conectadas a la izquierda, colector arriba, emisor abajo. Variantes en el menú contextual.
+prompt.it: Transistor con collegamento ohmico alla zona intrinseca (PNIP, PNIN, NPIP, NPIN) secondo IEC 60617: base e zona I collegate a sinistra, collettore in alto, emettitore in basso. Varianti nel menu contestuale.
+prompt.fr: Transistor avec connexion ohmique à la zone intrinsèque (PNIP, PNIN, NPIP, NPIN) selon la CEI 60617 : base et zone I raccordées à gauche, collecteur en haut, émetteur en bas. Variantes dans le menu contextuel.
+keywords.de: Transistor, Eigenleitungszone, PNIP, PNIN, NPIP, NPIN, Ohmsch, IEC 60617
+keywords.en: transistor, intrinsic region, PNIP, PNIN, NPIP, NPIN, ohmic, IEC 60617
+keywords.es: transistor, zona intrínseca, PNIP, PNIN, NPIP, NPIN, óhmico, IEC 60617
+keywords.it: transistor, zona intrinseca, PNIP, PNIN, NPIP, NPIN, ohmico, IEC 60617
+keywords.fr: transistor, zone intrinsèque, PNIP, PNIN, NPIP, NPIN, ohmique, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+Envelope:  Value = IF(Prop.Envelope,1,0)
+
+[Property]
+Type:  Type = 1
+        Label.de = "Typ"
+        Label.en = "Type"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Schichtfolge des Transistors"
+        Prompt.en = "Layer sequence of the transistor"
+        Prompt.es = "Secuencia de capas del transistor"
+        Prompt.it = "Sequenza degli strati del transistor"
+        Prompt.fr = "Séquence des couches du transistor"
+        Format.de = "PNIP;PNIN;NPIP;NPIN"
+        Format.en = "PNIP;PNIN;NPIP;NPIN"
+        Format.es = "PNIP;PNIN;NPIP;NPIN"
+        Format.it = "PNIP;PNIN;NPIP;NPIN"
+        Format.fr = "PNIP;PNIN;NPIP;NPIN"
+        Value = INDEX(0,Prop.Type.Format)
+Envelope:  Type = 3
+        Label.de = "Gehäuse"
+        Label.en = "Envelope"
+        Label.es = "Envolvente"
+        Label.it = "Involucro"
+        Label.fr = "Enveloppe"
+        Prompt.de = "Der Kreis um das Bauelement (IEC 60617: darf entfallen)"
+        Prompt.en = "The circle around the device (IEC 60617: may be left out)"
+        Prompt.es = "El círculo alrededor del dispositivo (IEC 60617: puede omitirse)"
+        Prompt.it = "Il cerchio intorno al dispositivo (IEC 60617: può essere omesso)"
+        Prompt.fr = "Le cercle autour du composant (CEI 60617 : peut être omis)"
+        Value = TRUE
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Typ"
+        Menu.en = "Type"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "PNIP"
+        Menu.en = "PNIP"
+        Menu.es = "PNIP"
+        Menu.it = "PNIP"
+        Menu.fr = "PNIP"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "PNIN"
+        Menu.en = "PNIN"
+        Menu.es = "PNIN"
+        Menu.it = "PNIN"
+        Menu.fr = "PNIN"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "NPIP"
+        Menu.en = "NPIP"
+        Menu.es = "NPIP"
+        Menu.it = "NPIP"
+        Menu.fr = "NPIP"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "NPIN"
+        Menu.en = "NPIN"
+        Menu.es = "NPIN"
+        Menu.it = "NPIN"
+        Menu.fr = "NPIN"
+Envelope:  Action = SETF(GETREF(Prop.Envelope),NOT(Prop.Envelope))
+        Checked = User.Envelope=1
+        Menu.de = "Gehäuse anzeigen"
+        Menu.en = "Show envelope"
+        Menu.es = "Mostrar envolvente"
+        Menu.it = "Mostra involucro"
+        Menu.fr = "Afficher l'enveloppe"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Envelope=1)
+Ellipse  X = Width*0.525; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.525; D = Height*0.875
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.2
+LineTo  X = Width*0.3; Y = Height*0.625
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.3; Y = Height*0.25
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.3; Y = Height*0.35
+LineTo  X = Width*0.75; Y = Height*0.125
+LineTo  X = Width*0.75; Y = 0
+MoveTo  X = Width*0.3; Y = Height*0.425
+LineTo  X = Width*0.425; Y = Height*0.4875
+LineTo  X = Width*0.425; Y = Height*0.6375
+MoveTo  X = Width*0.3; Y = Height*0.575
+LineTo  X = Width*0.75; Y = Height*0.8
+LineTo  X = Width*0.75; Y = Height
+
+[Geometry]
+NoShow = NOT(OR(User.Type=1,User.Type=2))
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.525
+LineTo  X = Width*0.5; Y = Height*0.6
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type<=1)
+MoveTo  X = Width*0.435; Y = Height*0.2825
+LineTo  X = Width*0.5088; Y = Height*0.2065
+LineTo  X = Width*0.5401; Y = Height*0.2691
+LineTo  X = Width*0.435; Y = Height*0.2825
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type>=2)
+MoveTo  X = Width*0.615; Y = Height*0.1925
+LineTo  X = Width*0.5412; Y = Height*0.2685
+LineTo  X = Width*0.5099; Y = Height*0.2059
+LineTo  X = Width*0.615; Y = Height*0.1925

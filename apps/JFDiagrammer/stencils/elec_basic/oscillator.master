@@ -1,0 +1,91 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Oszillator, Sinusgenerator (IEC 60617-2, Signalgenerator: Rechteck mit G und der Signalform): Rechteck
+# 10 x 8 mm, darin G (als Linien gezeichnet) und das Wechselstromzeichen; der Text bleibt für die
+# Bezeichnung frei.
+master: Oscillator
+name.de: Oszillator
+name.en: Oscillator
+name.es: Oscilador
+name.it: Oscillatore
+name.fr: Oscillateur
+prompt.de: Oszillator, Sinusgenerator nach IEC 60617: ein Rechteck mit G (Generator) und dem Zeichen für Wechselstrom.
+prompt.en: Oscillator, sine-wave generator to IEC 60617: a rectangle with G (generator) and the sign of alternating current.
+prompt.es: Oscilador, generador senoidal según IEC 60617: un rectángulo con G (generador) y el signo de corriente alterna.
+prompt.it: Oscillatore, generatore sinusoidale secondo IEC 60617: un rettangolo con G (generatore) e il segno della corrente alternata.
+prompt.fr: Oscillateur, générateur sinusoïdal selon la CEI 60617 : un rectangle avec G (générateur) et le signe du courant alternatif.
+keywords.de: Oszillator, Signalgenerator, Sinusgenerator, Generator, Taktgeber, Funktionsgenerator, IEC 60617
+keywords.en: oscillator, signal generator, sine-wave generator, generator, function generator, IEC 60617
+keywords.es: oscilador, generador de señales, generador senoidal, generador, generador de funciones, IEC 60617
+keywords.it: oscillatore, generatore di segnali, generatore sinusoidale, generatore, generatore di funzioni, IEC 60617
+keywords.fr: oscillateur, générateur de signaux, générateur sinusoïdal, générateur, générateur de fonctions, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.4601; Y = Height*0.6093
+EllipticalArcTo  X = Width*0.4601; Y = Height*0.3907; A = Width*0.31; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.4601; Y = Height*0.3907
+LineTo  X = Width*0.4601; Y = Height*0.49
+LineTo  X = Width*0.4; Y = Height*0.49
+MoveTo  X = Width*0.525; Y = Height*0.5
+EllipticalArcTo  X = Width*0.615; Y = Height*0.5; A = Width*0.57; B = Height*0.63; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.705; Y = Height*0.5; A = Width*0.66; B = Height*0.37; C = 0 deg; D = Width/Height*0.5

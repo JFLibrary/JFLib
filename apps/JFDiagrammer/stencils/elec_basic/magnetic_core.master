@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Magnetkern (IEC 60617-4 04-03-02, mit Luftspalt 04-03-03): ein Strich 12 mm wie über der Spule,
+# ohne Anschlüsse (Visio hat keine); zum Anlegen an Wicklungen.  Luftspalt im Kontextmenü.
+master: Magnetic core
+name.de: Magnetkern
+name.en: Magnetic core
+name.es: Núcleo magnético
+name.it: Nucleo magnetico
+name.fr: Noyau magnétique
+prompt.de: Magnetkern nach IEC 60617: ein Strich parallel zur Wicklung; auch mit Luftspalt. Varianten im Kontextmenü.
+prompt.en: Magnetic core to IEC 60617: a line parallel to the winding; also with an air gap. Variants in the context menu.
+prompt.es: Núcleo magnético según IEC 60617: una línea paralela al devanado; también con entrehierro. Variantes en el menú contextual.
+prompt.it: Nucleo magnetico secondo IEC 60617: una linea parallela all'avvolgimento; anche con traferro. Varianti nel menu contestuale.
+prompt.fr: Noyau magnétique selon la CEI 60617 : un trait parallèle à l'enroulement ; aussi avec entrefer. Variantes dans le menu contextuel.
+keywords.de: Magnetkern, Eisenkern, Kern, Luftspalt, Transformator, Übertrager, IEC 60617
+keywords.en: magnetic core, iron core, core, air gap, transformer, IEC 60617
+keywords.es: núcleo magnético, núcleo de hierro, núcleo, entrehierro, transformador, IEC 60617
+keywords.it: nucleo magnetico, nucleo di ferro, nucleo, traferro, trasformatore, IEC 60617
+keywords.fr: noyau magnétique, noyau de fer, noyau, entrefer, transformateur, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+AirGap:  Value = IF(Prop.AirGap,1,0)
+
+[Property]
+AirGap:  Type = 3
+        Label.de = "Luftspalt"
+        Label.en = "Air gap"
+        Label.es = "Entrehierro"
+        Label.it = "Traferro"
+        Label.fr = "Entrefer"
+        Prompt.de = "Kern mit Luftspalt"
+        Prompt.en = "Core with an air gap"
+        Prompt.es = "Núcleo con entrehierro"
+        Prompt.it = "Nucleo con traferro"
+        Prompt.fr = "Noyau avec entrefer"
+        Value = FALSE
+
+[Actions]
+AirGap:  Action = SETF(GETREF(Prop.AirGap),NOT(Prop.AirGap))
+        Checked = User.AirGap=1
+        Menu.de = "Luftspalt"
+        Menu.en = "Air gap"
+        Menu.es = "Entrehierro"
+        Menu.it = "Traferro"
+        Menu.fr = "Entrefer"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.AirGap=0)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.AirGap=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.4625; Y = Height*0.5
+MoveTo  X = Width*0.5375; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5

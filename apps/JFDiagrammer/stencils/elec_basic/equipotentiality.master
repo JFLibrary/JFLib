@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Potentialausgleich, Äquipotentialität (IEC 60617-2, Abschnitt Erde und Masse): Anschluss oben, darunter
+# ein Dreieck 7 x 4 mm mit der Spitze nach unten.  Visios Name „Äquipotenz“ als Stichwort.
+master: Equipotentiality
+name.de: Potentialausgleich
+name.en: Equipotentiality
+name.es: Equipotencialidad
+name.it: Equipotenzialità
+name.fr: Équipotentialité
+prompt.de: Potentialausgleich (Äquipotentialität) nach IEC 60617: Anschluss oben, darunter ein Dreieck mit der Spitze nach unten.
+prompt.en: Equipotentiality (equipotential bonding) to IEC 60617: terminal at the top, below it a triangle pointing down.
+prompt.es: Equipotencialidad (conexión equipotencial) según IEC 60617: terminal arriba, debajo un triángulo con la punta hacia abajo.
+prompt.it: Equipotenzialità (collegamento equipotenziale) secondo IEC 60617: terminale in alto, sotto un triangolo con la punta in basso.
+prompt.fr: Équipotentialité (liaison équipotentielle) selon la CEI 60617 : borne en haut, en dessous un triangle pointe en bas.
+keywords.de: Potentialausgleich, Äquipotentialität, Äquipotenz, Potentialausgleichsschiene, PA, Schutzpotentialausgleich, IEC 60617
+keywords.en: equipotentiality, equipotential bonding, bonding, bonding bar, potential equalization, IEC 60617
+keywords.es: equipotencialidad, conexión equipotencial, unión equipotencial, barra equipotencial, IEC 60617
+keywords.it: equipotenzialità, collegamento equipotenziale, nodo equipotenziale, barra equipotenziale, IEC 60617
+keywords.fr: équipotentialité, liaison équipotentielle, barrette d'équipotentialité, équipotentielle, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.1
+LineTo  X = Width*0.15; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.5

@@ -1,0 +1,226 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Anzeigendes Messgerät (IEC 60617-8, Messgeräte): Kreis 9 mm, innen das Einheiten- oder Formelzeichen
+# als Linien (V, A, W, Hz, Ω, cos φ, φ; Messgröße im Kontextmenü), damit der Text des Shapes für das
+# Kennzeichen (P1) frei bleibt.  Visios übrige Arten (Synchronoskop, Zähler ...) entfallen; Zähler
+# sind in IEC 60617 eigene Symbole (Rechteck).
+master: Indicating instrument
+name.de: Messgerät, anzeigend
+name.en: Indicating instrument
+name.es: Instrumento indicador
+name.it: Strumento indicatore
+name.fr: Appareil indicateur
+prompt.de: Anzeigendes Messgerät nach IEC 60617: ein Kreis mit dem Zeichen der Messgröße (V, A, W, Hz, Ω, cos φ, φ). Varianten im Kontextmenü.
+prompt.en: Indicating instrument to IEC 60617: a circle with the symbol of the measured quantity (V, A, W, Hz, Ω, cos φ, φ). Variants in the context menu.
+prompt.es: Instrumento indicador según IEC 60617: un círculo con el símbolo de la magnitud medida (V, A, W, Hz, Ω, cos φ, φ). Variantes en el menú contextual.
+prompt.it: Strumento indicatore secondo IEC 60617: un cerchio con il simbolo della grandezza misurata (V, A, W, Hz, Ω, cos φ, φ). Varianti nel menu contestuale.
+prompt.fr: Appareil de mesure indicateur selon la CEI 60617 : un cercle avec le symbole de la grandeur mesurée (V, A, W, Hz, Ω, cos φ, φ). Variantes dans le menu contextuel.
+keywords.de: Messgerät, Messinstrument, Indikator, Voltmeter, Amperemeter, Wattmeter, Frequenzmesser, Ohmmeter, IEC 60617
+keywords.en: measuring instrument, meter, indicator, voltmeter, ammeter, wattmeter, frequency meter, ohmmeter, IEC 60617
+keywords.es: instrumento de medida, indicador, voltímetro, amperímetro, vatímetro, frecuencímetro, ohmímetro, IEC 60617
+keywords.it: strumento di misura, indicatore, voltmetro, amperometro, wattmetro, frequenzimetro, ohmmetro, IEC 60617
+keywords.fr: appareil de mesure, indicateur, voltmètre, ampèremètre, wattmètre, fréquencemètre, ohmmètre, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Messgröße"
+        Label.en = "Quantity"
+        Label.es = "Magnitud"
+        Label.it = "Grandezza"
+        Label.fr = "Grandeur"
+        Prompt.de = "Das Zeichen im Kreis: Spannung, Strom, Leistung, Frequenz, Widerstand, Leistungsfaktor oder Phasenwinkel"
+        Prompt.en = "The sign in the circle: voltage, current, power, frequency, resistance, power factor or phase angle"
+        Prompt.es = "El signo en el círculo: tensión, corriente, potencia, frecuencia, resistencia, factor de potencia o ángulo de fase"
+        Prompt.it = "Il segno nel cerchio: tensione, corrente, potenza, frequenza, resistenza, fattore di potenza o angolo di fase"
+        Prompt.fr = "Le signe dans le cercle : tension, courant, puissance, fréquence, résistance, facteur de puissance ou déphasage"
+        Format.de = "Spannung (V);Strom (A);Leistung (W);Frequenz (Hz);Widerstand (Ω);Leistungsfaktor (cos φ);Phasenwinkel (φ)"
+        Format.en = "Voltage (V);Current (A);Power (W);Frequency (Hz);Resistance (Ω);Power factor (cos φ);Phase angle (φ)"
+        Format.es = "Tensión (V);Corriente (A);Potencia (W);Frecuencia (Hz);Resistencia (Ω);Factor de potencia (cos φ);Ángulo de fase (φ)"
+        Format.it = "Tensione (V);Corrente (A);Potenza (W);Frequenza (Hz);Resistenza (Ω);Fattore di potenza (cos φ);Angolo di fase (φ)"
+        Format.fr = "Tension (V);Courant (A);Puissance (W);Fréquence (Hz);Résistance (Ω);Facteur de puissance (cos φ);Déphasage (φ)"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Messgröße"
+        Menu.en = "Quantity"
+        Menu.es = "Magnitud"
+        Menu.it = "Grandezza"
+        Menu.fr = "Grandeur"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Spannung (V)"
+        Menu.en = "Voltage (V)"
+        Menu.es = "Tensión (V)"
+        Menu.it = "Tensione (V)"
+        Menu.fr = "Tension (V)"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Strom (A)"
+        Menu.en = "Current (A)"
+        Menu.es = "Corriente (A)"
+        Menu.it = "Corrente (A)"
+        Menu.fr = "Courant (A)"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Leistung (W)"
+        Menu.en = "Power (W)"
+        Menu.es = "Potencia (W)"
+        Menu.it = "Potenza (W)"
+        Menu.fr = "Puissance (W)"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "Frequenz (Hz)"
+        Menu.en = "Frequency (Hz)"
+        Menu.es = "Frecuencia (Hz)"
+        Menu.it = "Frequenza (Hz)"
+        Menu.fr = "Fréquence (Hz)"
+Type4:  Action = SETF(GETREF(Prop.Type),"INDEX(4,Prop.Type.Format)")
+        Checked = User.Type=4; FlyoutChild = TRUE
+        Menu.de = "Widerstand (Ω)"
+        Menu.en = "Resistance (Ω)"
+        Menu.es = "Resistencia (Ω)"
+        Menu.it = "Resistenza (Ω)"
+        Menu.fr = "Résistance (Ω)"
+Type5:  Action = SETF(GETREF(Prop.Type),"INDEX(5,Prop.Type.Format)")
+        Checked = User.Type=5; FlyoutChild = TRUE
+        Menu.de = "Leistungsfaktor (cos φ)"
+        Menu.en = "Power factor (cos φ)"
+        Menu.es = "Factor de potencia (cos φ)"
+        Menu.it = "Fattore di potenza (cos φ)"
+        Menu.fr = "Facteur de puissance (cos φ)"
+Type6:  Action = SETF(GETREF(Prop.Type),"INDEX(6,Prop.Type.Format)")
+        Checked = User.Type=6; FlyoutChild = TRUE
+        Menu.de = "Phasenwinkel (φ)"
+        Menu.en = "Phase angle (φ)"
+        Menu.es = "Ángulo de fase (φ)"
+        Menu.it = "Angolo di fase (φ)"
+        Menu.fr = "Déphasage (φ)"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.725; B = Height*0.5; C = Width*0.5; D = Height*0.95
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.275; Y = Height*0.5
+MoveTo  X = Width*0.725; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+NoFill = TRUE
+MoveTo  X = Width*0.4388; Y = Height*0.67
+LineTo  X = Width*0.5; Y = Height*0.33
+LineTo  X = Width*0.5612; Y = Height*0.67
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4337; Y = Height*0.33
+LineTo  X = Width*0.5; Y = Height*0.67
+LineTo  X = Width*0.5663; Y = Height*0.33
+MoveTo  X = Width*0.4576; Y = Height*0.4524
+LineTo  X = Width*0.5424; Y = Height*0.4524
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.412; Y = Height*0.66
+LineTo  X = Width*0.456; Y = Height*0.34
+LineTo  X = Width*0.5; Y = Height*0.5896
+LineTo  X = Width*0.544; Y = Height*0.34
+LineTo  X = Width*0.588; Y = Height*0.66
+
+[Geometry]
+NoShow = NOT(User.Type=3)
+NoFill = TRUE
+MoveTo  X = Width*0.3995; Y = Height*0.35
+LineTo  X = Width*0.3995; Y = Height*0.65
+MoveTo  X = Width*0.4985; Y = Height*0.35
+LineTo  X = Width*0.4985; Y = Height*0.65
+MoveTo  X = Width*0.3995; Y = Height*0.5
+LineTo  X = Width*0.4985; Y = Height*0.5
+MoveTo  X = Width*0.5225; Y = Height*0.536
+LineTo  X = Width*0.6005; Y = Height*0.536
+LineTo  X = Width*0.5225; Y = Height*0.35
+LineTo  X = Width*0.6005; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Type=4)
+NoFill = TRUE
+MoveTo  X = Width*0.42; Y = Height*0.34
+LineTo  X = Width*0.4648; Y = Height*0.34
+LineTo  X = Width*0.4695; Y = Height*0.4058
+EllipticalArcTo  X = Width*0.5305; Y = Height*0.4058; A = Width*0.5; B = Height*0.66; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.5352; Y = Height*0.34
+LineTo  X = Width*0.58; Y = Height*0.34
+
+[Geometry]
+NoShow = NOT(User.Type=5)
+NoFill = TRUE
+MoveTo  X = Width*0.3937; Y = Height*0.5482
+EllipticalArcTo  X = Width*0.3937; Y = Height*0.4518; A = Width*0.3355; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+Ellipse  X = Width*0.4554; Y = Height*0.5; A = Width*0.4895; B = Height*0.5; C = Width*0.4554; D = Height*0.5682
+MoveTo  X = Width*0.5389; Y = Height*0.5511
+EllipticalArcTo  X = Width*0.5242; Y = Height*0.5; A = Width*0.5094; B = Height*0.5511; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5094; Y = Height*0.4489; A = Width*0.5389; B = Height*0.4488; C = 0 deg; D = Width/Height*0.5
+Ellipse  X = Width*0.6287; Y = Height*0.5; A = Width*0.6645; B = Height*0.5; C = Width*0.6287; D = Height*0.5716
+MoveTo  X = Width*0.6287; Y = Height*0.3658
+LineTo  X = Width*0.6287; Y = Height*0.6342
+
+[Geometry]
+NoShow = NOT(User.Type=6)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5488; B = Height*0.5; C = Width*0.5; D = Height*0.5976
+MoveTo  X = Width*0.5; Y = Height*0.317
+LineTo  X = Width*0.5; Y = Height*0.683
