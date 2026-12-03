@@ -2049,8 +2049,8 @@ pub struct TcpStream {
 /// would-block) or turn it back to blocking under it (that one could then wait past its timeout).
 /// So every send holds the gate, a blocking one for as long as it blocks; a write with a timeout
 /// waits for it only until its own end.  (Linux and Android: MSG_DONTWAIT is the call's, the socket
-/// stays blocking, no gate)
-#[cfg(any(windows, target_vendor = "apple"))]
+/// stays blocking, no gate; it is built there for send_gate_check only)
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 #[derive(Default)]
 struct SendGate {
     /// (a send holds the gate, the sends waiting for it)
@@ -2058,7 +2058,7 @@ struct SendGate {
     free: crate::sync::Condvar,
 }
 
-#[cfg(any(windows, target_vendor = "apple"))]
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl SendGate {
     /// f with the gate held, waited for until `end` at most (now_ms; None: as long as it takes)
     /// -> None when `end` passed first
@@ -2075,6 +2075,16 @@ impl SendGate {
             st.1 += 1;
             st = self.free.wait_timeout(st, left).0;
             st.1 -= 1;
+            // the end passed while it waited: TimedOut, even when the gate came free meanwhile (as a
+            // poll that timed out); the wake-up it may have taken goes on to another waiting send
+            if end.is_some_and(|end| now_ms() >= end) {
+                let pass = !st.0 && st.1 > 0;
+                drop(st);
+                if pass {
+                    self.free.notify_one();
+                }
+                return None;
+            }
         }
         st.0 = true;
         drop(st);
@@ -2089,6 +2099,52 @@ impl SendGate {
         }
         Some(r)
     }
+}
+
+/// (coretest) SendGate's end: a send held, one waiting with an end and one without; the lock is
+/// held past that end while the gate comes free, so the first wakes to a free gate after its end.
+/// -> (the one with the end ran, the one without ran); right: (false, true).  None: the two did
+/// not come to wait in time.  Not API
+#[doc(hidden)]
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+pub fn send_gate_check() -> Option<(bool, bool)> {
+    use alloc::boxed::Box;
+    use alloc::sync::Arc;
+    let gate = Arc::new(SendGate::default());
+    gate.state.lock().0 = true;
+    let ran = Arc::new(AtomicU32::new(0));
+    let end = now_ms() + 300;
+    let (g, r) = (gate.clone(), ran.clone());
+    let timed = crate::thread_spawn(0, Box::new(move || {
+        let _ = g.hold(Some(end), || r.fetch_or(1, Ordering::Relaxed));
+    }));
+    let (g, r) = (gate.clone(), ran.clone());
+    let untimed = crate::thread_spawn(0, Box::new(move || {
+        let _ = g.hold(None, || r.fetch_or(2, Ordering::Relaxed));
+    }));
+    let mut both = false;
+    for _ in 0..200 {
+        if gate.state.lock().1 == 2 {
+            both = true;
+            break;
+        }
+        crate::sleep_ms(1);
+    }
+    let mut st = gate.state.lock();
+    while both && now_ms() < end + 50 {
+        crate::sleep_ms(5);
+    }
+    st.0 = false;
+    let waiting = st.1 > 0;
+    drop(st);
+    if waiting {
+        gate.free.notify_one();
+    }
+    for h in [timed, untimed].into_iter().flatten() {
+        h.join();
+    }
+    let r = ran.load(Ordering::Relaxed);
+    both.then_some((r & 1 != 0, r & 2 != 0))
 }
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
@@ -2231,6 +2287,7 @@ impl TcpStream {
         // a blocking send of more than the free room would wait until the peer took the rest,
         // however long: only what the socket takes now, and back to the poll when that is nothing
         let end = Some(now_ms() + u64::from(ms));
+        let mut missed = 0u32;
         loop {
             if !self.s.wait_until(sys::POLLOUT, end)? {
                 return Err(timed_out());
@@ -2239,9 +2296,13 @@ impl TcpStream {
                 return Err(timed_out());
             };
             match r {
-                // writable to poll, yet no room for this send (another writer took it, memory
-                // pressure): not a busy loop until the end
-                Err(e) if sys::would_block(&e) => crate::sleep_ms(1),
+                // writable to poll, yet no room for this send: another writer took it (wait with
+                // the others again, not after them), or again and again (memory pressure): no
+                // busy loop until the end
+                Err(e) if sys::would_block(&e) => {
+                    missed += 1;
+                    if missed < 8 { crate::thread_yield() } else { crate::sleep_ms(1) }
+                }
                 r => return r,
             }
         }
