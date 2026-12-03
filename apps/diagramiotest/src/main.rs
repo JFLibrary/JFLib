@@ -421,6 +421,10 @@ fn run() -> i32 {
         // (JD31) <folder>-alle.png and -alle-kontrast.png of the plan stencils
         return stencil_plans::overview(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd31-gegenprobe") {
+        // (JD31) the stencils, templates and drawings for the Visio counter-check
+        return stencil_plans::gegenprobe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd31-probe") {
         // (JD31) probeblatt-jd31.vsdx and a PNG per page
         return stencil_plans::probe(&dir);

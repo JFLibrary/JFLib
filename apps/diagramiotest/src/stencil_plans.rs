@@ -6,6 +6,10 @@
 //   diagramiotest --write-jd31-probe DIR      probeblatt-jd31.vsdx and a PNG per page: the shapes, a
 //                       small floor plan at 1:50 with walls, doors, windows, furniture, dimensions and a
 //                       title block, the same plan's electrical installation
+//   diagramiotest --write-jd31-gegenprobe DIR the files of the Visio counter-check (gegenprobe())
+//   diagramiotest --check --only stencils/plans   (run()): both measures build and read back, every
+//                       master dropped in French, a door into a wall and along with it, walls joined,
+//                       the values of a dimension, a room, the drawing scale and a title block
 
 use alloc::format;
 use alloc::string::String;
@@ -674,4 +678,139 @@ fn values_check(h: &mut crate::H, docs: &[(&str, Document)]) {
         h.check("stencils/plans/values/title_block", ok, format!("{texts:?}"));
     }
     let _ = tx.commit();
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+// every page's shapes and their texts as JFDiagrammer shows them (the field texts with the
+// engine's decimal point): page \t NameU \t text, LFs as |
+fn expected(doc: &Document) -> String {
+    let mut s = String::new();
+    for p in doc.pages() {
+        let pname = doc.page(p).and_then(|x| x.header.name_u.or(x.header.name)).map(|n| String::from(doc.str(n))).unwrap_or_default();
+        for sh in doc.all_shapes(Owner::Page(p)) {
+            let nu = doc.shape(sh).map(|x| x.name_u()).unwrap_or_default();
+            let t = diagram_core::field::plain(doc, sh).replace('\n', "|");
+            if !t.trim().is_empty() {
+                s.push_str(&format!("{pname}\t{nu}\t{t}\n"));
+            }
+        }
+    }
+    s
+}
+
+// every master of the eight stencils, a page per stencil at 1:50 (A3 on paper): the shapes in
+// rows by the size each instance really has (paper-size masters keep their size on paper)
+fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let mut eng = Engine::new();
+    for (k, (folder, src)) in docs.iter().enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        let page = add_page(&mut doc, k == 0, &title, 420.0, 297.0, 50.0)?;
+        let mut tx = doc.transaction("Alle Shapes");
+        let _ = tx.rename_page(page, &title, folder);
+        let (mut x, mut y, mut row_h) = (500.0, 14350.0, 0.0f64);
+        for m in src.masters() {
+            let Ok(local) = diagram_core::instance::import_master(&mut tx, src, m) else {
+                ok = false;
+                continue;
+            };
+            let Ok(s) = diagram_core::instance::place(&mut tx, page, local, 0.0, 0.0, 0) else {
+                ok = false;
+                continue;
+            };
+            recalc(&mut tx, &mut eng, s);
+            let bb = diagram_core::structure::shape_box(tx.doc(), s);
+            let (w, h) = ((bb[2] - bb[0]) / MM, (bb[3] - bb[1]) / MM);
+            if x + w > 20500.0 && x > 500.0 {
+                x = 500.0;
+                y -= row_h + 900.0;
+                row_h = 0.0;
+            }
+            let d = [(x - bb[0] / MM) * MM, (y - h - bb[1] / MM) * MM];
+            let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[s], d);
+            recalc(&mut tx, &mut eng, s);
+            x += w + 700.0;
+            row_h = row_h.max(h);
+        }
+        let _ = tx.commit();
+    }
+    Some((doc, ok))
+}
+
+/// diagramiotest --write-jd31-gegenprobe DIR: the files for the Visio counter-check of JD31 --
+/// schablonen/: the eight stencils (metric and US); vorlagen/: floor_plan, home_plan, office_plan,
+/// electrical_plan (both measures, blank and with their starters) and a drawing made in German from
+/// each starter; JD31-Probeblatt.vsdx; JD31-Alle-Shapes.vsdx (a page per stencil); each with
+/// <name>-erwartet.tsv (the texts JFDiagrammer shows); plan_page.vsdx (an empty A3 page at 1:50,
+/// the app's tests); a PNG of every page
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let save_all = |doc: &mut Document, name: &str| -> bool {
+        let mut ok = crate::stencil_business::save(doc, &format!("{dir}/{name}.vsdx"));
+        ok &= plat::write_file(&format!("{dir}/{name}-erwartet.tsv"), expected(doc).as_bytes());
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            ok &= render_page(doc, p, &format!("{dir}/{name}-{}.png", k + 1), 110.0);
+        }
+        ok
+    };
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !matches!(folder, "floor_plan" | "home_plan" | "office_plan" | "electrical_plan") {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                ok &= save_all(&mut doc, &format!("JD31-{folder}-{starter}"));
+            }
+        }
+    }
+    match probe_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD31-Probeblatt"),
+        None => ok = false,
+    }
+    let docs = all_built();
+    match all_shapes_doc(&docs) {
+        Some((mut doc, good)) => {
+            ok &= good;
+            ok &= save_all(&mut doc, "JD31-Alle-Shapes");
+        }
+        None => ok = false,
+    }
+    let mut empty = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    if add_page(&mut empty, true, "Seite-1", 420.0, 297.0, 50.0).is_some() {
+        ok &= crate::stencil_business::save(&empty, &format!("{dir}/plan_page.vsdx"));
+    }
+    if ok { 0 } else { 1 }
 }
