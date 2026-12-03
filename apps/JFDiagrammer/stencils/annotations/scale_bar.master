@@ -1,6 +1,8 @@
 # Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
 # Maßstabsleiste (SH-267): Width = Abschnitte x Abschnittslänge in Zeichnungseinheiten (Prop.Count,
-# Prop.Step), also auf jeder Seite maßstäblich; Höhe auf dem Papier.  Feld 0 die Gesamtlänge in m.
+# Prop.Step), also auf jeder Seite maßstäblich; Höhe auf dem Papier.  Eine Gruppe: unter jedem Teilstrich
+# ein Teil Tick0 bis Tick10 mit seinem Abstand vom Anfang in m (Feld; der letzte sichtbare mit der Einheit),
+# die Teile über der Zahl ohne Text deckungsgleich unter dem letzten.  Ein Text der Gruppe steht über der Leiste.
 master: Scale bar
 name.de: Maßstabsleiste
 name.en: Scale bar
@@ -17,11 +19,6 @@ keywords.en: scale, scale bar, metres, plan
 keywords.es: escala, escala gráfica, metros, plano
 keywords.it: scala, scala grafica, metri, pianta
 keywords.fr: échelle, échelle graphique, mètres, plan
-text.de: 0 … {fld 0}
-text.en: 0 … {fld 0}
-text.es: 0 … {fld 0}
-text.it: 0 … {fld 0}
-text.fr: 0 … {fld 0}
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -35,13 +32,15 @@ Height = GUARD(3 mm*User.S)
 Height.us = GUARD(0.12 in*User.S)
 FillForegnd = LineColor
 TxtPinX = Width*0.5
-TxtPinY = 0 mm
+TxtPinY = Height
 TxtWidth = Width
 TxtHeight = 5 mm*User.S
 TxtHeight.us = 0.2 in*User.S
 TxtLocPinX = TxtWidth*0.5
-TxtLocPinY = TxtHeight
-VerticalAlign = 0
+TxtLocPinY = 0 mm
+VerticalAlign = 2
+SelectMode = 0
+DisplayMode = 1
 QuickStyleType = 3
 QuickStyleLineMatrix = 2
 QuickStyleLineColor = 100
@@ -83,10 +82,6 @@ Step: Type = 2
       Format = "0.## u"
       Value = 1000 mm
       Value.us = 60 in
-
-[Field]
-Row  Value = Width; Unit = m; Format = "0.## u"; Type = 2
-     Unit.us = ft
 
 # Rahmen
 [Geometry]
@@ -142,3 +137,387 @@ LineTo  X = Width*9/User.N; Y = 0
 LineTo  X = Width*9/User.N; Y = Height
 LineTo  X = Width*8/User.N; Y = Height
 LineTo  X = Width*8/User.N; Y = 0
+
+[Part Tick10]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(10,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<10
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 10*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=10,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick9]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(9,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<9
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 9*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=9,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick8]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(8,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 8*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=8,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick7]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(7,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 7*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=7,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick6]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(6,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 6*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=6,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick5]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(5,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 5*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=5,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick4]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(4,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 4*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=4,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick3]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(3,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 3*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=3,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick2]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(2,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 2*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=2,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick1]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(1,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 1*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=1,"0.## u","0.##"); Type = 2
+     Unit.us = ft
+
+[Part Tick0]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(10 mm*Sheet.1!User.S)
+Width.us = GUARD(0.4 in*Sheet.1!User.S)
+Height = GUARD(4 mm*Sheet.1!User.S)
+Height.us = GUARD(0.16 in*Sheet.1!User.S)
+PinX = GUARD(Sheet.1!Width*MIN(0,Sheet.1!User.N)/Sheet.1!User.N)
+PinY = GUARD(-2.5 mm*Sheet.1!User.S)
+PinY.us = GUARD(-0.1 in*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = 0*Sheet.1!Prop.Step; Unit = m; Format = IF(Sheet.1!User.N=0,"0.## u","0.##"); Type = 2
+     Unit.us = ft

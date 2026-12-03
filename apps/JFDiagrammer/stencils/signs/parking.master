@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Parkplatz (SH-274, „Park“): eckiges P mit abgeschrägten Ecken, der Bauch als Loch.
+master: Parking
+name.de: Parkplatz
+name.en: Parking
+name.es: Aparcamiento
+name.it: Parcheggio
+name.fr: Parking
+prompt.de: Piktogramm „Parkplatz“: ein eckiges P auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Parking”: an angular P on a square field; colours from the design.
+prompt.es: Pictograma «Aparcamiento»: una P angular sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Parcheggio»: una P angolare su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Parking » : un P anguleux sur un champ carré ; couleurs du thème.
+keywords.de: Park, Parkplatz, Parken, Parkhaus, P, Wege, Piktogramm, Schild
+keywords.en: parking, car park, park, P, pictogram, sign
+keywords.es: aparcamiento, parking, estacionamiento, P, pictograma, señal
+keywords.it: parcheggio, posteggio, P, pittogramma, segnale
+keywords.fr: parking, stationnement, P, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# P
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.33; Y = Height*0.18
+LineTo  X = Width*0.46; Y = Height*0.18
+LineTo  X = Width*0.46; Y = Height*0.42
+LineTo  X = Width*0.6; Y = Height*0.42
+LineTo  X = Width*0.69; Y = Height*0.51
+LineTo  X = Width*0.69; Y = Height*0.73
+LineTo  X = Width*0.6; Y = Height*0.82
+LineTo  X = Width*0.33; Y = Height*0.82
+LineTo  X = Width*0.33; Y = Height*0.18
+MoveTo  X = Width*0.46; Y = Height*0.53
+LineTo  X = Width*0.54; Y = Height*0.53
+LineTo  X = Width*0.57; Y = Height*0.56
+LineTo  X = Width*0.57; Y = Height*0.68
+LineTo  X = Width*0.54; Y = Height*0.71
+LineTo  X = Width*0.46; Y = Height*0.71
+LineTo  X = Width*0.46; Y = Height*0.53

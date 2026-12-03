@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Höhenfestpunkt (SH-267): Kreis (Radius 0,36 der Höhe), das rechte obere und das linke untere Viertel
+# gefüllt; Feld 0 = Prop.Elevation (m über NN), der Text mittig rechts.
+master: Benchmark
+name.de: Höhenfestpunkt
+name.en: Benchmark
+name.es: Punto de nivelación
+name.it: Caposaldo
+name.fr: Repère de nivellement
+prompt.de: Höhenfestpunkt: Kreis mit zwei gefüllten Vierteln, die Höhe über NN aus den Shape-Daten.
+prompt.en: Benchmark: circle with two filled quarters, the elevation above sea level from the shape data.
+prompt.es: Punto de nivelación: círculo con dos cuartos rellenos, la altitud de los datos de la forma.
+prompt.it: Caposaldo: cerchio con due quarti pieni, la quota sul livello del mare dai dati della forma.
+prompt.fr: Repère de nivellement : cercle avec deux quarts pleins, l'altitude depuis les données de la forme.
+keywords.de: Benchmark, Höhenfestpunkt, Festpunkt, NN, Vermessung, Höhenbezug, Kote, Höhe, DIN 1356
+keywords.en: benchmark, survey point, sea level, survey, level, elevation, height
+keywords.es: punto de nivelación, banco de nivel, topografía, cota, nivel, altura
+keywords.it: caposaldo, punto fisso, rilievo, quota, livello, altezza
+keywords.fr: repère de nivellement, point fixe, topographie, cote, niveau, hauteur
+text.de: {fld 0} m ü. NN
+text.en: {fld 0} m a.s.l.
+text.es: {fld 0} m s. n. m.
+text.it: {fld 0} m s.l.m.
+text.fr: {fld 0} m NGF
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 42 mm
+Width.us = 1.68 in
+Height = 9 mm
+Height.us = 0.36 in
+FillForegnd = LineColor
+QuickStyleFillMatrix = 100
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+TxtLocPinX = 0 mm
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+TxtPinX = Height
+TxtWidth = MAX(Width-Height,TEXTWIDTH(TheText)+2 mm)
+TxtPinY = Height*0.5
+TxtHeight = Height
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+BeginArrow = 0
+EndArrow = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Property]
+Elevation: Type = 2
+           Label.de = "Höhe über NN"
+           Label.en = "Elevation"
+           Label.es = "Altitud"
+           Label.it = "Quota assoluta"
+           Label.fr = "Altitude"
+           Prompt.de = "Höhe über Normalnull in m"
+           Prompt.en = "Elevation above sea level in m"
+           Prompt.es = "Altitud sobre el nivel del mar en m"
+           Prompt.it = "Quota sul livello del mare in m"
+           Prompt.fr = "Altitude au-dessus du niveau de la mer en m"
+           Format = "0.00"
+           Value = 100
+
+[Field]
+Row  Value = Prop.Elevation; Format = "0.00"; Type = 2
+
+# Viertel rechts oben und links unten, gefüllt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Height*0.5; Y = Height*0.5
+LineTo  X = Height*0.5+Height*0.36; Y = Height*0.5
+EllipticalArcTo  X = Height*0.5; Y = Height*0.5+Height*0.36; A = Height*0.5+Height*0.25456; B = Height*0.5+Height*0.25456; C = 0 deg; D = 1
+LineTo  X = Height*0.5; Y = Height*0.5
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Height*0.5; Y = Height*0.5
+LineTo  X = Height*0.5-Height*0.36; Y = Height*0.5
+EllipticalArcTo  X = Height*0.5; Y = Height*0.5-Height*0.36; A = Height*0.5-Height*0.25456; B = Height*0.5-Height*0.25456; C = 0 deg; D = 1
+LineTo  X = Height*0.5; Y = Height*0.5
+
+# Kreis und Achsenkreuz
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Height*0.5; Y = Height*0.5; A = Height*0.5+Height*0.36; B = Height*0.5; C = Height*0.5; D = Height*0.5+Height*0.36
+MoveTo  X = Height*0.5-Height*0.48; Y = Height*0.5
+LineTo  X = Height*0.5+Height*0.48; Y = Height*0.5
+MoveTo  X = Height*0.5; Y = Height*0.5-Height*0.48
+LineTo  X = Height*0.5; Y = Height*0.5+Height*0.48

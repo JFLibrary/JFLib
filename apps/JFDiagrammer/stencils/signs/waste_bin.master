@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Mülleimer (SH-274): Eimer (Trapez) mit drei Rillen (Löcher), Deckel und Griff darüber mit Fuge.
+master: Waste bin
+name.de: Mülleimer
+name.en: Waste bin
+name.es: Papelera
+name.it: Cestino
+name.fr: Poubelle
+prompt.de: Piktogramm „Mülleimer“: ein Abfalleimer mit Deckel auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Waste bin”: a bin with a lid on a square field; colours from the design.
+prompt.es: Pictograma «Papelera»: un cubo con tapa sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Cestino»: un cestino con coperchio su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Poubelle » : une poubelle avec couvercle sur un champ carré ; couleurs du thème.
+keywords.de: Mülleimer, Abfall, Abfalleimer, Papierkorb, Müll, Piktogramm, Schild
+keywords.en: waste bin, litter bin, rubbish, waste, trash, pictogram, sign
+keywords.es: papelera, basura, residuos, pictograma, señal
+keywords.it: cestino, rifiuti, spazzatura, pittogramma, segnale
+keywords.fr: poubelle, déchets, corbeille, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Eimer
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.65
+LineTo  X = Width*0.68; Y = Height*0.65
+LineTo  X = Width*0.64; Y = Height*0.2
+LineTo  X = Width*0.36; Y = Height*0.2
+LineTo  X = Width*0.32; Y = Height*0.65
+MoveTo  X = Width*0.41; Y = Height*0.28
+LineTo  X = Width*0.44; Y = Height*0.28
+LineTo  X = Width*0.44; Y = Height*0.58
+LineTo  X = Width*0.41; Y = Height*0.58
+LineTo  X = Width*0.41; Y = Height*0.28
+MoveTo  X = Width*0.485; Y = Height*0.28
+LineTo  X = Width*0.515; Y = Height*0.28
+LineTo  X = Width*0.515; Y = Height*0.58
+LineTo  X = Width*0.485; Y = Height*0.58
+LineTo  X = Width*0.485; Y = Height*0.28
+MoveTo  X = Width*0.56; Y = Height*0.28
+LineTo  X = Width*0.59; Y = Height*0.28
+LineTo  X = Width*0.59; Y = Height*0.58
+LineTo  X = Width*0.56; Y = Height*0.58
+LineTo  X = Width*0.56; Y = Height*0.28
+
+# Deckel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.29; Y = Height*0.68
+LineTo  X = Width*0.71; Y = Height*0.68
+LineTo  X = Width*0.71; Y = Height*0.73
+LineTo  X = Width*0.29; Y = Height*0.73
+LineTo  X = Width*0.29; Y = Height*0.68
+
+# Griff
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.755
+LineTo  X = Width*0.56; Y = Height*0.755
+LineTo  X = Width*0.56; Y = Height*0.79
+LineTo  X = Width*0.44; Y = Height*0.79
+LineTo  X = Width*0.44; Y = Height*0.755

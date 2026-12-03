@@ -1,6 +1,8 @@
 # Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
-# Symbole (SH-274, JD31): Zeichen und Piktogramme; Sicherheitszeichen in Form und Farbe nach ISO 3864-1.
-# „Recycling 1“ wird nicht nachgebaut.  Erzeugt von make_signs.py.
+# Symbole (SH-274, JD31): Zeichen und Piktogramme; Sicherheitszeichen in Form und Farbe nach ISO 3864-1, eigene
+# Piktogramme auf quadratischem Feld, Wetter und Recyclingdreieck frei.  Die vier häufigsten vorn
+# (Schnell-Shapes), dann die Liste aus FEATURES.md.  „Recycling 1“ wird nicht nachgebaut.  Erzeugt von
+# make_signs.py.
 stencil: Symbols
 file: signs
 name.de: Symbole
@@ -9,5 +11,5 @@ name.es: Símbolos
 name.it: Simboli
 name.fr: Symboles
 category: extras
-masters: prohibition, warning, sun, rain
+masters: prohibition, warning, information, sun, zone, no_smoking, airport, rail, bus_stop, men, women, accessible, coffee, restaurant, drinks, accommodation, telephone, post, bicycle, parking, petrol_station, stairs, waste_bin, fragile, radioactive, biohazard, square_field, partly_cloudy, cloudy, rain, lightning, storm, recycling
 quick: 4

@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Schienenverkehr (SH-274): Triebwagen von der Seite mit Fenstern als Löchern, vier Räder, Schiene.
+master: Rail transport
+name.de: Schienenverkehr
+name.en: Rail transport
+name.es: Ferrocarril
+name.it: Ferrovia
+name.fr: Chemin de fer
+prompt.de: Piktogramm „Schienenverkehr“: ein Zug von der Seite auf dem Gleis auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Rail transport”: a train seen from the side on its track on a square field; colours from the design.
+prompt.es: Pictograma «Ferrocarril»: un tren visto de lado sobre la vía sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Ferrovia»: un treno visto di lato sul binario su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Chemin de fer » : un train vu de côté sur la voie sur un champ carré ; couleurs du thème.
+keywords.de: Schienenverkehr, Bahn, Zug, Bahnhof, Verkehr, Piktogramm, Schild
+keywords.en: rail transport, railway, train, station, transport, pictogram, sign
+keywords.es: ferrocarril, tren, estación, transporte, pictograma, señal
+keywords.it: ferrovia, treno, stazione, trasporti, pittogramma, segnale
+keywords.fr: chemin de fer, train, gare, transport, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Wagen mit Fenstern (Löcher)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.14; Y = Height*0.34
+LineTo  X = Width*0.84; Y = Height*0.34
+LineTo  X = Width*0.88; Y = Height*0.44
+LineTo  X = Width*0.88; Y = Height*0.56
+LineTo  X = Width*0.76; Y = Height*0.7
+LineTo  X = Width*0.14; Y = Height*0.7
+LineTo  X = Width*0.14; Y = Height*0.34
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.32; Y = Height*0.5
+LineTo  X = Width*0.32; Y = Height*0.62
+LineTo  X = Width*0.2; Y = Height*0.62
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.38; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.38; Y = Height*0.62
+LineTo  X = Width*0.38; Y = Height*0.5
+MoveTo  X = Width*0.56; Y = Height*0.5
+LineTo  X = Width*0.68; Y = Height*0.5
+LineTo  X = Width*0.68; Y = Height*0.62
+LineTo  X = Width*0.56; Y = Height*0.62
+LineTo  X = Width*0.56; Y = Height*0.5
+MoveTo  X = Width*0.74; Y = Height*0.5
+LineTo  X = Width*0.84; Y = Height*0.5
+LineTo  X = Width*0.84; Y = Height*0.55
+LineTo  X = Width*0.765; Y = Height*0.635
+LineTo  X = Width*0.74; Y = Height*0.635
+LineTo  X = Width*0.74; Y = Height*0.5
+
+# Räder
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.26; Y = Height*0.27; A = Width*0.26+Width*0.05; B = Height*0.27; C = Width*0.26; D = Height*0.27+Width*0.05
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4; Y = Height*0.27; A = Width*0.4+Width*0.05; B = Height*0.27; C = Width*0.4; D = Height*0.27+Width*0.05
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.58; Y = Height*0.27; A = Width*0.58+Width*0.05; B = Height*0.27; C = Width*0.58; D = Height*0.27+Width*0.05
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.72; Y = Height*0.27; A = Width*0.72+Width*0.05; B = Height*0.27; C = Width*0.72; D = Height*0.27+Width*0.05
+
+# Schiene
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.16
+LineTo  X = Width*0.92; Y = Height*0.16
+LineTo  X = Width*0.92; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.16

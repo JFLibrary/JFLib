@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Getränke (SH-274): Flasche mit Etikett (Loch) und Glas, nebeneinander.
+master: Drinks
+name.de: Getränke
+name.en: Drinks
+name.es: Bebidas
+name.it: Bevande
+name.fr: Boissons
+prompt.de: Piktogramm „Getränke“: Flasche und Glas auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Drinks”: bottle and glass on a square field; colours from the design.
+prompt.es: Pictograma «Bebidas»: botella y vaso sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Bevande»: bottiglia e bicchiere su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Boissons » : bouteille et verre sur un champ carré ; couleurs du thème.
+keywords.de: Getränke, Trinken, Flasche, Glas, Bar, Gastronomie, Piktogramm, Schild
+keywords.en: drinks, beverages, bottle, glass, bar, pictogram, sign
+keywords.es: bebidas, botella, vaso, bar, pictograma, señal
+keywords.it: bevande, bottiglia, bicchiere, bar, pittogramma, segnale
+keywords.fr: boissons, bouteille, verre, bar, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Flasche mit Etikett
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.2
+LineTo  X = Width*0.44; Y = Height*0.2
+LineTo  X = Width*0.44; Y = Height*0.56
+LineTo  X = Width*0.39; Y = Height*0.64
+LineTo  X = Width*0.39; Y = Height*0.8
+LineTo  X = Width*0.33; Y = Height*0.8
+LineTo  X = Width*0.33; Y = Height*0.64
+LineTo  X = Width*0.28; Y = Height*0.56
+LineTo  X = Width*0.28; Y = Height*0.2
+MoveTo  X = Width*0.31; Y = Height*0.3
+LineTo  X = Width*0.41; Y = Height*0.3
+LineTo  X = Width*0.41; Y = Height*0.44
+LineTo  X = Width*0.31; Y = Height*0.44
+LineTo  X = Width*0.31; Y = Height*0.3
+
+# Glas
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.53; Y = Height*0.2
+LineTo  X = Width*0.69; Y = Height*0.2
+LineTo  X = Width*0.72; Y = Height*0.54
+LineTo  X = Width*0.5; Y = Height*0.54
+LineTo  X = Width*0.53; Y = Height*0.2

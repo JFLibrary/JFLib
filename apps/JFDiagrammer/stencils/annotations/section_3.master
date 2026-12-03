@@ -1,0 +1,64 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Schnitt 3 (SH-267, ISO 7519 / DIN 1356-1): dicker Strich und gefülltes Dreieck in Blickrichtung als eine
+# Fläche, der Kennbuchstabe über der Spitze.
+master: Section 3
+name.de: Schnitt 3
+name.en: Section 3
+name.es: Sección 3
+name.it: Sezione 3
+name.fr: Coupe 3
+prompt.de: Schnittkennzeichen nach ISO 7519: dicker Strich der Schnittlinie, gefülltes Dreieck in Blickrichtung, Buchstabe darüber.
+prompt.en: Section mark after ISO 7519: thick stroke of the section line, filled triangle in the viewing direction, letter above.
+prompt.es: Marca de sección según ISO 7519: trazo grueso de la línea de corte, triángulo relleno en la dirección de vista, letra encima.
+prompt.it: Segno di sezione secondo ISO 7519: tratto spesso della linea di sezione, triangolo pieno nella direzione di vista, lettera sopra.
+prompt.fr: Repère de coupe selon ISO 7519 : trait épais de la ligne de coupe, triangle plein dans la direction de vue, lettre au-dessus.
+keywords.de: Schnitt, Abschnitt, Schnittkennzeichen, Schnittlinie, Blickrichtung, DIN 1356
+keywords.en: section, section mark, section line, viewing direction, ISO 7519
+keywords.es: sección, marca de sección, línea de corte, dirección de vista, ISO 7519
+keywords.it: sezione, segno di sezione, linea di sezione, direzione di vista, ISO 7519
+keywords.fr: coupe, repère de coupe, ligne de coupe, direction de vue, ISO 7519
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 14 mm
+Width.us = 0.55 in
+Height = 14 mm
+Height.us = 0.55 in
+FillForegnd = LineColor
+QuickStyleFillMatrix = 100
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+TxtPinX = Width*0.5
+TxtPinY = Height*0.82
+TxtWidth = Width*0.6
+TxtHeight = Height*0.32
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Character]
+Row  Style = 1; Size = 12 pt
+
+# Strich und Dreieck (eine Fläche)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.12
+LineTo  X = Width*0.74; Y = Height*0.12
+LineTo  X = Width*0.5; Y = Height*0.64
+LineTo  X = Width*0.26; Y = Height*0.12
+LineTo  X = 0; Y = Height*0.12
+LineTo  X = 0; Y = 0

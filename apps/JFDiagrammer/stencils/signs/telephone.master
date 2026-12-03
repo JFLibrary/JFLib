@@ -1,0 +1,117 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Telefon (SH-274): Gehäuse mit neun Tasten (Löcher), der Hörer darüber mit Fuge.
+master: Telephone
+name.de: Telefon
+name.en: Telephone
+name.es: Teléfono
+name.it: Telefono
+name.fr: Téléphone
+prompt.de: Piktogramm „Telefon“: ein Tischtelefon auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Telephone”: a desk telephone on a square field; colours from the design.
+prompt.es: Pictograma «Teléfono»: un teléfono de sobremesa sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Telefono»: un telefono da tavolo su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Téléphone » : un téléphone de bureau sur un champ carré ; couleurs du thème.
+keywords.de: Telefon, Fernsprecher, Anruf, Dienste, Piktogramm, Schild
+keywords.en: telephone, phone, call, services, pictogram, sign
+keywords.es: teléfono, llamada, servicios, pictograma, señal
+keywords.it: telefono, chiamata, servizi, pittogramma, segnale
+keywords.fr: téléphone, appel, services, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Gehäuse mit Tasten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.24; Y = Height*0.2
+LineTo  X = Width*0.76; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.24; Y = Height*0.2
+MoveTo  X = Width*0.385; Y = Height*0.25
+LineTo  X = Width*0.435; Y = Height*0.25
+LineTo  X = Width*0.435; Y = Height*0.3
+LineTo  X = Width*0.385; Y = Height*0.3
+LineTo  X = Width*0.385; Y = Height*0.25
+MoveTo  X = Width*0.475; Y = Height*0.25
+LineTo  X = Width*0.525; Y = Height*0.25
+LineTo  X = Width*0.525; Y = Height*0.3
+LineTo  X = Width*0.475; Y = Height*0.3
+LineTo  X = Width*0.475; Y = Height*0.25
+MoveTo  X = Width*0.565; Y = Height*0.25
+LineTo  X = Width*0.615; Y = Height*0.25
+LineTo  X = Width*0.615; Y = Height*0.3
+LineTo  X = Width*0.565; Y = Height*0.3
+LineTo  X = Width*0.565; Y = Height*0.25
+MoveTo  X = Width*0.385; Y = Height*0.33
+LineTo  X = Width*0.435; Y = Height*0.33
+LineTo  X = Width*0.435; Y = Height*0.38
+LineTo  X = Width*0.385; Y = Height*0.38
+LineTo  X = Width*0.385; Y = Height*0.33
+MoveTo  X = Width*0.475; Y = Height*0.33
+LineTo  X = Width*0.525; Y = Height*0.33
+LineTo  X = Width*0.525; Y = Height*0.38
+LineTo  X = Width*0.475; Y = Height*0.38
+LineTo  X = Width*0.475; Y = Height*0.33
+MoveTo  X = Width*0.565; Y = Height*0.33
+LineTo  X = Width*0.615; Y = Height*0.33
+LineTo  X = Width*0.615; Y = Height*0.38
+LineTo  X = Width*0.565; Y = Height*0.38
+LineTo  X = Width*0.565; Y = Height*0.33
+MoveTo  X = Width*0.385; Y = Height*0.41
+LineTo  X = Width*0.435; Y = Height*0.41
+LineTo  X = Width*0.435; Y = Height*0.46
+LineTo  X = Width*0.385; Y = Height*0.46
+LineTo  X = Width*0.385; Y = Height*0.41
+MoveTo  X = Width*0.475; Y = Height*0.41
+LineTo  X = Width*0.525; Y = Height*0.41
+LineTo  X = Width*0.525; Y = Height*0.46
+LineTo  X = Width*0.475; Y = Height*0.46
+LineTo  X = Width*0.475; Y = Height*0.41
+MoveTo  X = Width*0.565; Y = Height*0.41
+LineTo  X = Width*0.615; Y = Height*0.41
+LineTo  X = Width*0.615; Y = Height*0.46
+LineTo  X = Width*0.565; Y = Height*0.46
+LineTo  X = Width*0.565; Y = Height*0.41
+
+# Hörer
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.55
+LineTo  X = Width*0.32; Y = Height*0.55
+LineTo  X = Width*0.32; Y = Height*0.62
+LineTo  X = Width*0.68; Y = Height*0.62
+LineTo  X = Width*0.68; Y = Height*0.55
+LineTo  X = Width*0.82; Y = Height*0.55
+LineTo  X = Width*0.82; Y = Height*0.68
+LineTo  X = Width*0.74; Y = Height*0.76
+LineTo  X = Width*0.26; Y = Height*0.76
+LineTo  X = Width*0.18; Y = Height*0.68
+LineTo  X = Width*0.18; Y = Height*0.55
