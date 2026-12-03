@@ -741,10 +741,30 @@ fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)>
 }
 
 /// diagramiotest --write-jd31-gegenprobe DIR: the files for the Visio counter-check of JD31 --
+// (SH-146, the open point "Bemaßung der Rack-Schablone") the rack stencil's two dimensions, built in
+// JD15 and not seen by Visio before: an empty rack on A4 landscape at 1:20 with its width measured
+// above it and its height to its left (texts "560 mm" and the rack's height)
+fn rack_dimension_doc() -> Option<Document> {
+    let rk = stencil::build(&files_of("stencils", "rack_equipment"), Measure::Metric).ok()?.doc;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let page = add_page(&mut doc, true, "Rack 1:20", 297.0, 210.0, 20.0)?;
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("Rack");
+    let rack = at(&mut tx, &mut eng, &rk, page, "Rack", (2600.0, 2000.0), (0.0, 0.0), None)?;
+    let v = |c: &str| num_of(tx.doc(), rack, c) / MM;
+    let (x0, y0) = (v("PinX") - v("LocPinX"), v("PinY") - v("LocPinY"));
+    let (x1, y1) = (x0 + v("Width"), y0 + v("Height"));
+    line(&mut tx, &mut eng, &rk, page, "Dimension - horizontal", (x0, y1), (x1, y1))?;
+    // at the left edge: its dimension line lies 6 mm (paper) to the left of its ends
+    line(&mut tx, &mut eng, &rk, page, "Dimension - vertical", (x0, y0), (x0, y1))?;
+    let _ = tx.commit();
+    Some(doc)
+}
+
 /// schablonen/: the eight stencils (metric and US); vorlagen/: floor_plan, home_plan, office_plan,
 /// electrical_plan (both measures, blank and with their starters) and a drawing made in German from
-/// each starter; JD31-Probeblatt.vsdx; JD31-Alle-Shapes.vsdx (a page per stencil); each with
-/// <name>-erwartet.tsv (the texts JFDiagrammer shows); plan_page.vsdx (an empty A3 page at 1:50,
+/// each starter; JD31-Probeblatt.vsdx; JD31-Rack-Bemassung.vsdx (SH-146); JD31-Alle-Shapes.vsdx (a
+/// page per stencil); each with <name>-erwartet.tsv (the texts JFDiagrammer shows); plan_page.vsdx (an empty A3 page at 1:50,
 /// the app's tests); a PNG of every page
 pub fn gegenprobe(dir: &str) -> i32 {
     let mut ok = true;
@@ -799,6 +819,10 @@ pub fn gegenprobe(dir: &str) -> i32 {
     }
     match probe_doc() {
         Some(mut doc) => ok &= save_all(&mut doc, "JD31-Probeblatt"),
+        None => ok = false,
+    }
+    match rack_dimension_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD31-Rack-Bemassung"),
         None => ok = false,
     }
     let docs = all_built();
