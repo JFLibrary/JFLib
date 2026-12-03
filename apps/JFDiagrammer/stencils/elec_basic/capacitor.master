@@ -1,0 +1,181 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Kondensator (IEC 60617 04-02-01): zwei Platten 7 mm, Abstand 2 mm.  Art im Kontextmenü: gepolt
+# (04-02-05, Pluszeichen an der positiven Platte, die negative als schmales Rechteck) und einstellbar
+# (Pfeil schräg durch, 04-02-07).
+master: Capacitor
+name.de: Kondensator
+name.en: Capacitor
+name.es: Condensador
+name.it: Condensatore
+name.fr: Condensateur
+prompt.de: Kondensator nach IEC 60617: zwei parallele Platten; auch gepolt (Elektrolyt) oder einstellbar. Varianten im Kontextmenü.
+prompt.en: Capacitor to IEC 60617: two parallel plates; also polarized (electrolytic) or variable. Variants in the context menu.
+prompt.es: Condensador según IEC 60617: dos placas paralelas; también polarizado (electrolítico) o variable. Variantes en el menú contextual.
+prompt.it: Condensatore secondo IEC 60617: due armature parallele; anche polarizzato (elettrolitico) o variabile. Varianti nel menu contestuale.
+prompt.fr: Condensateur selon la CEI 60617 : deux armatures parallèles ; aussi polarisé (électrolytique) ou variable. Variantes dans le menu contextuel.
+keywords.de: Kondensator, Kapazität, Elko, gepolt, Elektrolytkondensator, Drehkondensator, Farad, IEC 60617
+keywords.en: capacitor, capacitance, electrolytic, polarized, variable capacitor, farad, IEC 60617
+keywords.es: condensador, capacitancia, electrolítico, polarizado, variable, faradio, IEC 60617
+keywords.it: condensatore, capacità, elettrolitico, polarizzato, variabile, farad, IEC 60617
+keywords.fr: condensateur, capacité, électrolytique, polarisé, variable, farad, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Fest, gepolt (Elektrolyt) oder einstellbar"
+        Prompt.en = "Fixed, polarized (electrolytic) or variable"
+        Prompt.es = "Fijo, polarizado (electrolítico) o variable"
+        Prompt.it = "Fisso, polarizzato (elettrolitico) o variabile"
+        Prompt.fr = "Fixe, polarisé (électrolytique) ou variable"
+        Format.de = "Fest;Gepolt;Einstellbar"
+        Format.en = "Fixed;Polarized;Variable"
+        Format.es = "Fijo;Polarizado;Variable"
+        Format.it = "Fisso;Polarizzato;Variabile"
+        Format.fr = "Fixe;Polarisé;Variable"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Fest"
+        Menu.en = "Fixed"
+        Menu.es = "Fijo"
+        Menu.it = "Fisso"
+        Menu.fr = "Fixe"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Gepolt"
+        Menu.en = "Polarized"
+        Menu.es = "Polarizado"
+        Menu.it = "Polarizzato"
+        Menu.fr = "Polarisé"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Einstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Variable"
+        Menu.it = "Variabile"
+        Menu.fr = "Variable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+MoveTo  X = Width*0.55; Y = Height*0.15
+LineTo  X = Width*0.6125; Y = Height*0.15
+LineTo  X = Width*0.6125; Y = Height*0.85
+LineTo  X = Width*0.55; Y = Height*0.85
+LineTo  X = Width*0.55; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.5
+MoveTo  X = Width*0.45; Y = Height*0.15
+LineTo  X = Width*0.45; Y = Height*0.85
+
+[Geometry]
+NoShow = NOT(User.Type<>1)
+NoFill = TRUE
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.55; Y = Height*0.15
+LineTo  X = Width*0.55; Y = Height*0.85
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.6125; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.28; Y = Height*0.8
+LineTo  X = Width*0.37; Y = Height*0.8
+MoveTo  X = Width*0.325; Y = Height*0.71
+LineTo  X = Width*0.325; Y = Height*0.89
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.05
+LineTo  X = Width*0.6831; Y = Height*0.8296
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=2)
+MoveTo  X = Width*0.75; Y = Height*0.95
+LineTo  X = Width*0.6523; Y = Height*0.8682
+LineTo  X = Width*0.6991; Y = Height*0.7642
+LineTo  X = Width*0.75; Y = Height*0.95

@@ -1,0 +1,50 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verbindungsstelle (IEC 60617 03-02-02, eigene Ergänzung der Schablone): ein Punkt 1,8 mm in
+# der Linienfarbe mitten im Kasten 10 x 10 mm, ein Verbindungspunkt in der Mitte.
+master: Junction
+name.de: Verbindungsstelle
+name.en: Junction
+name.es: Unión
+name.it: Giunzione
+name.fr: Jonction
+prompt.de: Verbindungsstelle (Abzweig) nach IEC 60617: ein Punkt, an dem Leitungen enden.
+prompt.en: Junction (branch) to IEC 60617: a dot where wires end.
+prompt.es: Unión (derivación) según IEC 60617: un punto en el que terminan los conductores.
+prompt.it: Giunzione (derivazione) secondo IEC 60617: un punto in cui terminano i conduttori.
+prompt.fr: Jonction (dérivation) selon la CEI 60617 : un point où aboutissent les conducteurs.
+keywords.de: Verbindungsstelle, Abzweig, Knoten, Punkt, Verbindung, IEC 60617
+keywords.en: junction, branch, node, dot, connection, IEC 60617
+keywords.es: unión, derivación, nodo, punto, conexión, IEC 60617
+keywords.it: giunzione, derivazione, nodo, punto, collegamento, IEC 60617
+keywords.fr: jonction, dérivation, nœud, point, connexion, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.59; B = Height*0.5; C = Width*0.5; D = Height*0.59

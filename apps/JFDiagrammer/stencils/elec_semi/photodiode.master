@@ -1,0 +1,184 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Fotodiode (IEC 60617 05-06-02): Diode mit zwei Pfeilen schräg von oben rechts; als Leuchtdiode
+# (05-03-02, Kontextmenü) zeigen die Pfeile vom Dreieck weg.
+master: Photodiode
+name.de: Fotodiode
+name.en: Photodiode
+name.es: Fotodiodo
+name.it: Fotodiodo
+name.fr: Photodiode
+prompt.de: Fotodiode nach IEC 60617: Diode mit zwei Pfeilen, die auf sie zeigen; als Leuchtdiode zeigen sie weg. Varianten im Kontextmenü.
+prompt.en: Photodiode to IEC 60617: a diode with two arrows pointing at it; as a light-emitting diode they point away. Variants in the context menu.
+prompt.es: Fotodiodo según IEC 60617: un diodo con dos flechas hacia él; como diodo emisor de luz apuntan hacia fuera. Variantes en el menú contextual.
+prompt.it: Fotodiodo secondo IEC 60617: un diodo con due frecce verso di esso; come diodo a emissione di luce puntano all'esterno. Varianti nel menu contestuale.
+prompt.fr: Photodiode selon la CEI 60617 : une diode avec deux flèches vers elle ; en diode électroluminescente elles s'en éloignent. Variantes dans le menu contextuel.
+keywords.de: Fotodiode, Photodiode, Leuchtdiode, LED, Licht, Sensor, optisch, IEC 60617
+keywords.en: photodiode, light-emitting diode, LED, light, sensor, optical, IEC 60617
+keywords.es: fotodiodo, diodo emisor de luz, LED, luz, sensor, óptico, IEC 60617
+keywords.it: fotodiodo, diodo a emissione di luce, LED, luce, sensore, ottico, IEC 60617
+keywords.fr: photodiode, diode électroluminescente, LED, lumière, capteur, optique, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Light:  Value = MAX(0,LOOKUP(Prop.Light,Prop.Light.Format))
+
+[Property]
+Light:  Type = 1
+        Label.de = "Licht"
+        Label.en = "Light"
+        Label.es = "Luz"
+        Label.it = "Luce"
+        Label.fr = "Lumière"
+        Prompt.de = "Lichtempfindlich (Fotodiode) oder lichtemittierend (Leuchtdiode)"
+        Prompt.en = "Light-sensitive (photodiode) or light-emitting (LED)"
+        Prompt.es = "Fotosensible (fotodiodo) o emisor de luz (LED)"
+        Prompt.it = "Fotosensibile (fotodiodo) o a emissione di luce (LED)"
+        Prompt.fr = "Photosensible (photodiode) ou électroluminescente (LED)"
+        Format.de = "Fotodiode;Leuchtdiode"
+        Format.en = "Photodiode;Light-emitting diode"
+        Format.es = "Fotodiodo;Diodo emisor de luz"
+        Format.it = "Fotodiodo;Diodo a emissione di luce"
+        Format.fr = "Photodiode;Diode électroluminescente"
+        Value = INDEX(0,Prop.Light.Format)
+
+[Actions]
+Light:  Action = 0
+        Menu.de = "Licht"
+        Menu.en = "Light"
+        Menu.es = "Luz"
+        Menu.it = "Luce"
+        Menu.fr = "Lumière"
+Light0:  Action = SETF(GETREF(Prop.Light),"INDEX(0,Prop.Light.Format)")
+        Checked = User.Light=0; FlyoutChild = TRUE
+        Menu.de = "Fotodiode"
+        Menu.en = "Photodiode"
+        Menu.es = "Fotodiodo"
+        Menu.it = "Fotodiodo"
+        Menu.fr = "Photodiode"
+Light1:  Action = SETF(GETREF(Prop.Light),"INDEX(1,Prop.Light.Format)")
+        Checked = User.Light=1; FlyoutChild = TRUE
+        Menu.de = "Leuchtdiode"
+        Menu.en = "Light-emitting diode"
+        Menu.es = "Diodo emisor de luz"
+        Menu.it = "Diodo a emissione di luce"
+        Menu.fr = "Diode électroluminescente"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.35
+LineTo  X = Width*0.61; Y = Height*0.65
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Light=0)
+NoFill = TRUE
+MoveTo  X = Width*0.725; Y = Height*0.95
+LineTo  X = Width*0.6073; Y = Height*0.8323
+MoveTo  X = Width*0.875; Y = Height*0.95
+LineTo  X = Width*0.7573; Y = Height*0.8323
+
+[Geometry]
+NoShow = NOT(User.Light=1)
+NoFill = TRUE
+MoveTo  X = Width*0.55; Y = Height*0.775
+LineTo  X = Width*0.6677; Y = Height*0.8927
+MoveTo  X = Width*0.7; Y = Height*0.775
+LineTo  X = Width*0.8177; Y = Height*0.8927
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Light=0)
+MoveTo  X = Width*0.55; Y = Height*0.775
+LineTo  X = Width*0.6366; Y = Height*0.8157
+LineTo  X = Width*0.5907; Y = Height*0.8616
+LineTo  X = Width*0.55; Y = Height*0.775
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Light=0)
+MoveTo  X = Width*0.7; Y = Height*0.775
+LineTo  X = Width*0.7866; Y = Height*0.8157
+LineTo  X = Width*0.7407; Y = Height*0.8616
+LineTo  X = Width*0.7; Y = Height*0.775
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Light=1)
+MoveTo  X = Width*0.725; Y = Height*0.95
+LineTo  X = Width*0.6384; Y = Height*0.9093
+LineTo  X = Width*0.6843; Y = Height*0.8634
+LineTo  X = Width*0.725; Y = Height*0.95
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Light=1)
+MoveTo  X = Width*0.875; Y = Height*0.95
+LineTo  X = Width*0.7884; Y = Height*0.9093
+LineTo  X = Width*0.8343; Y = Height*0.8634
+LineTo  X = Width*0.875; Y = Height*0.95

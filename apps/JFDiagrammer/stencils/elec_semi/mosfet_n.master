@@ -1,0 +1,194 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# MOSFET N-Kanal (IEC 60617 05-05-12 Anreicherung, 05-05-15 Verarmung): Gate links, der Kanal
+# unterbrochen (Anreicherung) oder durchgezogen (Verarmung, Kontextmenü), Drain oben, Source unten,
+# das Substrat mit dem Pfeil zum Kanal ist innen mit Source verbunden.
+master: MOSFET N-channel
+name.de: MOSFET N-Kanal
+name.en: MOSFET N-channel
+name.es: MOSFET de canal N
+name.it: MOSFET a canale N
+name.fr: MOSFET canal N
+prompt.de: Isolierschicht-Feldeffekttransistor (MOSFET) mit N-Kanal nach IEC 60617: Gate links, Drain oben, Source unten. Varianten im Kontextmenü.
+prompt.en: Insulated-gate field-effect transistor (MOSFET) with an N channel to IEC 60617: gate on the left, drain at the top, source at the bottom. Variants in the context menu.
+prompt.es: Transistor de efecto de campo de puerta aislada (MOSFET) de canal N según IEC 60617: puerta a la izquierda, drenador arriba, fuente abajo. Variantes en el menú contextual.
+prompt.it: Transistor a effetto di campo a gate isolato (MOSFET) a canale N secondo IEC 60617: gate a sinistra, drain in alto, source in basso. Varianti nel menu contestuale.
+prompt.fr: Transistor à effet de champ à grille isolée (MOSFET) canal N selon la CEI 60617 : grille à gauche, drain en haut, source en bas. Variantes dans le menu contextuel.
+keywords.de: MOSFET, IGFET, Feldeffekttransistor, N-Kanal, Gate, Drain, Source, Anreicherung, Verarmung, IEC 60617
+keywords.en: MOSFET, IGFET, field-effect transistor, FET, N-channel, gate, drain, source, enhancement, depletion, IEC 60617
+keywords.es: MOSFET, IGFET, transistor de efecto de campo, canal N, puerta, drenador, fuente, acumulación, deplexión, IEC 60617
+keywords.it: MOSFET, IGFET, transistor a effetto di campo, canale N, gate, drain, source, arricchimento, svuotamento, IEC 60617
+keywords.fr: MOSFET, IGFET, transistor à effet de champ, canal N, grille, drain, source, enrichissement, appauvrissement, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Mode:  Value = MAX(0,LOOKUP(Prop.Mode,Prop.Mode.Format))
+Envelope:  Value = IF(Prop.Envelope,1,0)
+
+[Property]
+Mode:  Type = 1
+        Label.de = "Betriebsart"
+        Label.en = "Mode"
+        Label.es = "Modo"
+        Label.it = "Modo"
+        Label.fr = "Mode"
+        Prompt.de = "Anreicherungs- (selbstsperrend) oder Verarmungstyp (selbstleitend)"
+        Prompt.en = "Enhancement (normally off) or depletion type (normally on)"
+        Prompt.es = "Tipo de acumulación (normalmente apagado) o de deplexión (normalmente encendido)"
+        Prompt.it = "Tipo ad arricchimento (normalmente spento) o a svuotamento (normalmente acceso)"
+        Prompt.fr = "Type à enrichissement (normalement bloqué) ou à appauvrissement (normalement passant)"
+        Format.de = "Anreicherung;Verarmung"
+        Format.en = "Enhancement;Depletion"
+        Format.es = "Acumulación;Deplexión"
+        Format.it = "Arricchimento;Svuotamento"
+        Format.fr = "Enrichissement;Appauvrissement"
+        Value = INDEX(0,Prop.Mode.Format)
+Envelope:  Type = 3
+        Label.de = "Gehäuse"
+        Label.en = "Envelope"
+        Label.es = "Envolvente"
+        Label.it = "Involucro"
+        Label.fr = "Enveloppe"
+        Prompt.de = "Der Kreis um das Bauelement (IEC 60617: darf entfallen)"
+        Prompt.en = "The circle around the device (IEC 60617: may be left out)"
+        Prompt.es = "El círculo alrededor del dispositivo (IEC 60617: puede omitirse)"
+        Prompt.it = "Il cerchio intorno al dispositivo (IEC 60617: può essere omesso)"
+        Prompt.fr = "Le cercle autour du composant (CEI 60617 : peut être omis)"
+        Value = TRUE
+
+[Actions]
+Mode:  Action = 0
+        Menu.de = "Betriebsart"
+        Menu.en = "Mode"
+        Menu.es = "Modo"
+        Menu.it = "Modo"
+        Menu.fr = "Mode"
+Mode0:  Action = SETF(GETREF(Prop.Mode),"INDEX(0,Prop.Mode.Format)")
+        Checked = User.Mode=0; FlyoutChild = TRUE
+        Menu.de = "Anreicherung"
+        Menu.en = "Enhancement"
+        Menu.es = "Acumulación"
+        Menu.it = "Arricchimento"
+        Menu.fr = "Enrichissement"
+Mode1:  Action = SETF(GETREF(Prop.Mode),"INDEX(1,Prop.Mode.Format)")
+        Checked = User.Mode=1; FlyoutChild = TRUE
+        Menu.de = "Verarmung"
+        Menu.en = "Depletion"
+        Menu.es = "Deplexión"
+        Menu.it = "Svuotamento"
+        Menu.fr = "Appauvrissement"
+Envelope:  Action = SETF(GETREF(Prop.Envelope),NOT(Prop.Envelope))
+        Checked = User.Envelope=1
+        Menu.de = "Gehäuse anzeigen"
+        Menu.en = "Show envelope"
+        Menu.es = "Mostrar envolvente"
+        Menu.it = "Mostra involucro"
+        Menu.fr = "Afficher l'enveloppe"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Envelope=1)
+Ellipse  X = Width*0.525; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.525; D = Height*0.875
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.275; Y = Height*0.5
+MoveTo  X = Width*0.275; Y = Height*0.3
+LineTo  X = Width*0.275; Y = Height*0.7
+
+[Geometry]
+NoShow = NOT(User.Mode=0)
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.25
+LineTo  X = Width*0.375; Y = Height*0.375
+MoveTo  X = Width*0.375; Y = Height*0.4375
+LineTo  X = Width*0.375; Y = Height*0.5625
+MoveTo  X = Width*0.375; Y = Height*0.625
+LineTo  X = Width*0.375; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Mode=1)
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.25
+LineTo  X = Width*0.375; Y = Height*0.75
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.6875
+LineTo  X = Width*0.75; Y = Height*0.6875
+LineTo  X = Width*0.75; Y = Height
+MoveTo  X = Width*0.375; Y = Height*0.3125
+LineTo  X = Width*0.75; Y = Height*0.3125
+LineTo  X = Width*0.75; Y = 0
+MoveTo  X = Width*0.375; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.3125
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.405; Y = Height*0.5
+LineTo  X = Width*0.505; Y = Height*0.465
+LineTo  X = Width*0.505; Y = Height*0.535
+LineTo  X = Width*0.405; Y = Height*0.5

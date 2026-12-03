@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Halbleiter (SH-063, JD30): Dioden, Transistoren und Thyristoren nach IEC 60617-5 in der
+# DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_semi*.py.
+stencil: Semiconductors
+file: elec_semi
+name.de: Halbleiter
+name.en: Semiconductors
+name.es: Semiconductores
+name.it: Semiconduttori
+name.fr: Semi-conducteurs
+category: engineering
+masters: bipolar, mosfet_n, diode, zener_diode, photodiode, thyristor
+quick: 6

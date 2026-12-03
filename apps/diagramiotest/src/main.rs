@@ -38,6 +38,11 @@
 //                                         the probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
 //                                         and database stencils (stencil_software.rs)
+//   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
+//                                         stencils and a small circuit (stencil_electrical.rs)
+//   diagramiotest --write-jd30-gegenprobe DIR   (JD30) the electrical stencils, the template
+//                                         electrical, the probe sheet and every master for the
+//                                         Visio counter-check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -266,6 +271,8 @@ mod shapeops;
 // (JD21) groups, boundary members, Shape ändern
 mod groups;
 mod stencil_business;
+// (JD30) the electrical stencils
+mod stencil_electrical;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
@@ -419,6 +426,14 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd29-gegenprobe") {
         // (JD29) the stencils, templates and drawings for the Visio counter-check
         return stencil_software::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd30-probe") {
+        // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
+        return stencil_electrical::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd30-gegenprobe") {
+        // (JD30) the stencils, the template and drawings for the Visio counter-check
+        return stencil_electrical::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd29-probe") {
         // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
@@ -589,6 +604,10 @@ fn run() -> i32 {
         // (JD29) the software and database stencils
         if h.on("stencils/software") {
             stencil_software::run(&mut h);
+        }
+        // (JD30) the electrical stencils
+        if h.on("stencils/electrical") {
+            stencil_electrical::run(&mut h);
         }
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {
