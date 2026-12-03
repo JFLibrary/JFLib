@@ -7,7 +7,8 @@
 //                     empty list when the name answered without the type (an NSEC that says
 //                     so, RFC 6762 6.1: NODATA)
 //                     Both follow CNAMEs within .local (at most 8; one that leads out of .local
-//                     or in a circle is NotFound), not when CNAME or ANY is asked for.
+//                     or in a circle is NotFound), not when CNAME or ANY is asked for; the next
+//                     name counts on the links the CNAME came by.  Nobody answered: NotFound.
 //   browse(service, timeout_ms) -> NetResult<Vec<Found>>   the instances of a service type
 //                     ("_http._tcp", "_ipp._tcp.local") with their host, port, TXT and
 //                     addresses
@@ -19,8 +20,11 @@
 //                     responder (Avahi, mDNSResponder), where the answers come by multicast as to
 //                     every querier (iOS leaves the first kind unanswered).
 //                     Sent on every interface that is up and can multicast (not the loopback),
-//                     IPv4 and IPv6, again after a third of the time; answers count only from
-//                     an address on the link of an interface (11).  Nothing found: NotFound.
+//                     IPv4 and IPv6, again after a third of the time, the questions spread over
+//                     datagrams of engine::MAX_PACKET; answers count only from an address on
+//                     the link of an interface (11), a goodbye removes what an earlier round
+//                     heard.  browse and services find nothing: an empty list; NotFound only
+//                     when there is no interface to send on.
 //   Responder::new() / with_host(name) -> NetResult<Responder>   answers for this host
 //                     (plat::net::hostname under .local, or name) and the services it registers
 //     .register(&Service) -> NetResult<Registration>   probed, announced, defended (engine.rs)
@@ -50,7 +54,8 @@
 // Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
 // announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce;
 // Browser::new and Responder::register check on the calling thread too, since their threads send
-// outside a plugin's scope).
+// outside a plugin's scope).  Without net.mdns query names under .local go to the DNS servers as
+// they did before (dns::Config::local_unicast's way), no multicast is sent.
 // On Linux, where JFLib resolves names itself, dns::resolve, dns::lookup and dns::Resolver
 // answer names under .local with resolve / query, as nss-mdns does (mdns4_minimal): such a name
 // does not go to the DNS servers.  Windows, macOS, iOS and Android resolve .local through their
@@ -155,9 +160,39 @@ pub fn absorb(out: &mut Vec<Heard>, mut rr: Rr, iface: u32) {
     }
 }
 
+/// a one-shot query of these questions with this id, spread over datagrams of
+/// engine::MAX_PACKET (many long names do not fit one)
+#[doc(hidden)]
+pub fn query_datagrams(questions: &[(String, u16)], id: u16) -> Vec<Vec<u8>> {
+    let query = |qs: &[(String, u16)]| {
+        Message {
+            header: Header { id, opcode: OPCODE_QUERY, ..Header::default() },
+            questions: qs.iter().map(|(n, t)| Question { name: String::from(n.trim_end_matches('.')), qtype: *t, qclass: CLASS_IN }).collect(),
+            answers: Vec::new(),
+            authority: Vec::new(),
+            additional: Vec::new(),
+        }
+        .to_bytes()
+    };
+    let mut groups: Vec<Vec<(String, u16)>> = Vec::new();
+    for q in questions {
+        let fits = |g: &Vec<(String, u16)>| {
+            let mut t = g.clone();
+            t.push(q.clone());
+            query(&t).len() <= engine::MAX_PACKET
+        };
+        match groups.last_mut() {
+            Some(g) if fits(g) => g.push(q.clone()),
+            _ => groups.push(alloc::vec![q.clone()]),
+        }
+    }
+    groups.iter().map(|g| query(g)).collect()
+}
+
 /// one-shot queries (RFC 6762 5.1) for these questions from ports of their own on every
-/// interface; waits up to timeout_ms, at most settle_ms after done() first said yes
-fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &dyn Fn(&[Heard]) -> bool) -> NetResult<Vec<Heard>> {
+/// interface, the answers absorbed into out (a goodbye removes what an earlier round put there);
+/// waits up to timeout_ms, at most settle_ms after done() said yes (and still says it)
+fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &dyn Fn(&[Heard]) -> bool, out: &mut Vec<Heard>) -> NetResult<()> {
     // the time counts from here: reading the interfaces, opening the sockets and sending are part
     // of it (a caller that shares a budget, browse, keeps its next round)
     let start = plat::time_us() / 1000;
@@ -166,16 +201,9 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
         return Err(NetError::new(NetErrorKind::NotFound, 0));
     }
     let id = (plat::random_u64() as u16).max(1);
-    let query = |id: u16| {
-        Message {
-            header: Header { id, opcode: OPCODE_QUERY, ..Header::default() },
-            questions: questions.iter().map(|(n, t)| Question { name: String::from(n.trim_end_matches('.')), qtype: *t, qclass: CLASS_IN }).collect(),
-            answers: Vec::new(),
-            authority: Vec::new(),
-            additional: Vec::new(),
-        }
-        .to_bytes()
-    };
+    // a query from port 5353 carries id 0 (18.1)
+    let own = query_datagrams(questions, id);
+    let from_5353 = query_datagrams(questions, 0);
     // asked twice per family: from a port of its own, which responders answer by unicast (6.7),
     // with no regard to when they last multicast the record; and from port 5353 shared, the
     // group joined, where the answers come by multicast as to every querier (iOS leaves the
@@ -207,11 +235,12 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
                     continue;
                 }
                 let _ = s.set_multicast_hops(255);
-                // a query from port 5353 carries id 0 (18.1)
-                match s.send_to(&query(if *shared { 0 } else { id }), &SocketAddr::new(group, MDNS_PORT)) {
-                    Ok(_) => any = true,
-                    Err(e) if e.kind == NetErrorKind::Denied => return Err(e),
-                    Err(_) => {}
+                for d in if *shared { &from_5353 } else { &own } {
+                    match s.send_to(d, &SocketAddr::new(group, MDNS_PORT)) {
+                        Ok(_) => any = true,
+                        Err(e) if e.kind == NetErrorKind::Denied => return Err(e),
+                        Err(_) => {}
+                    }
                 }
             }
         }
@@ -223,7 +252,6 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
     let deadline = start + timeout_ms.max(1) as u64;
     let mut again = start + (timeout_ms as u64 / 3).max(100);
     let mut settle: Option<u64> = None;
-    let mut out: Vec<Heard> = Vec::new();
     let mut buf = alloc::vec![0u8; 9000];
     loop {
         let now = plat::time_us() / 1000;
@@ -231,7 +259,7 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
         if now >= end {
             break;
         }
-        if now >= again && !done(&out) {
+        if now >= again && !done(out) {
             again = u64::MAX;
             let _ = send();
         }
@@ -252,15 +280,19 @@ fn oneshot(questions: &[(String, u16)], timeout_ms: u32, settle_ms: u32, done: &
             let Some(iface) = link_of(&ifaces, &from) else { continue };
             for rr in r.answers.into_iter().chain(r.additional) {
                 if rr.rtype != wire::TYPE_OPT {
-                    absorb(&mut out, rr, iface);
+                    absorb(out, rr, iface);
                 }
             }
-            if settle.is_none() && done(&out) {
+            // the time after done counts from when it said yes; a goodbye that took the answer
+            // away gives the rest of the time back
+            if !done(out) {
+                settle = None;
+            } else if settle.is_none() {
                 settle = Some(plat::time_us() / 1000 + settle_ms as u64);
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 /// the addresses of A / AAAA records for a name (on one link: Some(its interface)), with the
@@ -301,24 +333,33 @@ pub(crate) struct Chain {
 }
 
 /// the records of these types at a name, its CNAMEs followed (not when CNAME or ANY is asked
-/// for; a chain that leaves .local, loops or is longer than MAX_CHAIN is NotFound), within
-/// timeout_ms in all.  A name that answers without the types (an NSEC of it, RFC 6762 6.1, or
-/// records of other types) is NODATA: no records; a name nobody answers for is NotFound
+/// for; a chain that leaves .local, loops or is longer than MAX_CHAIN is NotFound; the next name
+/// counts on the links the CNAME came by), within timeout_ms in all.  A name that answers
+/// without the types (an NSEC of it that lacks them, RFC 6762 6.1, or records of other types) is
+/// NODATA: no records; a name nobody answers for is NotFound
 pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Chain> {
     let deadline = plat::time_us() / 1000 + timeout_ms.max(1) as u64;
     let any = types.contains(&wire::TYPE_ANY);
     let follow = !any && !types.contains(&wire::TYPE_CNAME);
     let wanted = |r: &Rr, at: &str| engine::same_name(&r.name, at) && (any && r.rtype != wire::TYPE_OPT || types.contains(&r.rtype));
+    // an NSEC that names a type asked for (or a CNAME to follow) says the record is there: no
+    // negative answer
+    let claims = |r: &Rr| matches!(&r.data, RData::Nsec { types: ts, .. } if r.rtype == wire::TYPE_NSEC && (types.iter().any(|t| ts.contains(t)) || follow && ts.contains(&wire::TYPE_CNAME)));
     let not_found = || NetError::new(NetErrorKind::NotFound, 0);
     let mut name = String::from(name.trim_end_matches('.'));
     let mut aliases: Vec<String> = Vec::new();
     let mut ttl = u32::MAX;
     let mut heard: Vec<Heard> = Vec::new();
+    // the links the chain holds on (None: any): an alias on one link leads to its target there
+    let mut links: Option<Vec<u32>> = None;
     loop {
         let at = name.clone();
+        let on = |h: &Heard| links.as_ref().is_none_or(|l| l.contains(&h.iface));
         // the name is answered: records of the types, a CNAME to follow, an NSEC that says it lacks them
         let told = |h: &[Heard]| {
-            h.iter().any(|x| wanted(&x.rr, &at) || engine::same_name(&x.rr.name, &at) && (x.rr.rtype == wire::TYPE_NSEC || follow && x.rr.rtype == wire::TYPE_CNAME))
+            h.iter().filter(|x| on(x)).any(|x| {
+                wanted(&x.rr, &at) || engine::same_name(&x.rr.name, &at) && (x.rr.rtype == wire::TYPE_NSEC && !claims(&x.rr) || follow && x.rr.rtype == wire::TYPE_CNAME)
+            })
         };
         // asked unless an earlier answer held it already (a CNAME's target with its records)
         if !told(&heard) {
@@ -327,12 +368,10 @@ pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Cha
                 return Err(not_found());
             }
             let qs: Vec<(String, u16)> = types.iter().map(|t| (at.clone(), *t)).collect();
-            for h in oneshot(&qs, left as u32, 150, &told)? {
-                absorb(&mut heard, h.rr, h.iface);
-            }
+            oneshot(&qs, left as u32, 150, &told, &mut heard)?;
         }
         if follow {
-            let cname = heard.iter().find_map(|h| match &h.rr.data {
+            let cname = heard.iter().filter(|h| on(h)).find_map(|h| match &h.rr.data {
                 RData::Cname(target) if h.rr.rtype == wire::TYPE_CNAME && engine::same_name(&h.rr.name, &at) => Some((String::from(target.trim_end_matches('.')), h.rr.ttl)),
                 _ => None,
             });
@@ -341,15 +380,21 @@ pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Cha
                 if aliases.len() >= MAX_CHAIN || seen || !crate::dns::is_local(&target) {
                     return Err(not_found());
                 }
+                let here: Vec<u32> = heard
+                    .iter()
+                    .filter(|h| on(h) && h.rr.rtype == wire::TYPE_CNAME && engine::same_name(&h.rr.name, &at) && matches!(&h.rr.data, RData::Cname(x) if engine::same_name(x, &target)))
+                    .map(|h| h.iface)
+                    .collect();
+                links = Some(here);
                 ttl = ttl.min(t);
                 aliases.push(core::mem::replace(&mut name, target));
                 continue;
             }
         }
-        let records: Vec<Heard> = heard.iter().filter(|h| wanted(&h.rr, &at)).cloned().collect();
+        let records: Vec<Heard> = heard.iter().filter(|h| on(h) && wanted(&h.rr, &at)).cloned().collect();
         let low = if records.is_empty() {
             // NODATA: the name told of itself without the types; else nobody has it
-            heard.iter().filter(|h| engine::same_name(&h.rr.name, &at)).map(|h| h.rr.ttl).min().ok_or_else(not_found)?
+            heard.iter().filter(|h| on(h) && engine::same_name(&h.rr.name, &at) && !claims(&h.rr)).map(|h| h.rr.ttl).min().ok_or_else(not_found)?
         } else {
             records.iter().map(|h| h.rr.ttl).min().unwrap_or(0)
         };
@@ -380,7 +425,8 @@ pub fn query(name: &str, rtype: u16, timeout_ms: u32) -> NetResult<Vec<Rr>> {
 
 /// the service types of the link (RFC 6763 9)
 pub fn services(timeout_ms: u32) -> NetResult<Vec<String>> {
-    let heard = oneshot(&[(String::from(engine::SERVICES), TYPE_PTR)], timeout_ms, timeout_ms, &|_| false)?;
+    let mut heard: Vec<Heard> = Vec::new();
+    oneshot(&[(String::from(engine::SERVICES), TYPE_PTR)], timeout_ms, timeout_ms, &|_| false, &mut heard)?;
     let mut out: Vec<String> = Vec::new();
     for h in heard {
         if let RData::Ptr(t) = h.rr.data {
@@ -397,14 +443,15 @@ pub fn services(timeout_ms: u32) -> NetResult<Vec<String>> {
 /// its time to the next
 pub fn browse_shares(timeout_ms: u32) -> (u32, u32, u32) {
     let t = timeout_ms.max(3);
-    let ptr = t * 3 / 5;
+    let ptr = (t as u64 * 3 / 5) as u32;
     let detail = (t - ptr) / 2;
     (ptr, detail, t - ptr - detail)
 }
 
 /// the instances of a service type, resolved (one-shot; SRV, TXT and addresses from the
 /// answers' additional records, else asked for in one round each): per link, all within
-/// timeout_ms (browse_shares); an instance whose addresses did not come in time has none
+/// timeout_ms (browse_shares); an instance whose addresses did not come in time has none, one
+/// whose PTR said goodbye meanwhile is left out
 pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
     let service = engine::local(service);
     let now = || plat::time_us() / 1000;
@@ -415,7 +462,9 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
     let detail_end = t0 + ptr_ms as u64 + detail_ms as u64;
     let end = t0 + timeout_ms.max(3) as u64;
     let until = |t: u64| t.saturating_sub(now()) as u32;
-    let mut heard = oneshot(&[(service.clone(), TYPE_PTR)], ptr_ms, ptr_ms, &|_| false)?;
+    // one collection for all rounds: a goodbye in a later one removes what an earlier one heard
+    let mut heard: Vec<Heard> = Vec::new();
+    oneshot(&[(service.clone(), TYPE_PTR)], ptr_ms, ptr_ms, &|_| false, &mut heard)?;
     // the instances, per link
     let mut insts: Vec<(String, u32)> = Vec::new();
     for h in heard.iter().filter(|h| h.rr.rtype == TYPE_PTR && engine::same_name(&h.rr.name, &service)) {
@@ -442,9 +491,7 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
             .iter()
             .flat_map(|(n, i)| [TYPE_SRV, TYPE_TXT].into_iter().filter(|t| !has(&heard, n, *t, *i)).map(|t| (n.clone(), t, *i)).collect::<Vec<_>>())
             .collect();
-        if let Ok(more) = oneshot(&ask, until(detail_end), 100, &|h| missing.iter().all(|(n, t, i)| has(h, n, *t, *i))) {
-            heard.extend(more);
-        }
+        let _ = oneshot(&ask, until(detail_end), 100, &|h| missing.iter().all(|(n, t, i)| has(h, n, *t, *i)), &mut heard);
     }
     let srv_of = |heard: &[Heard], n: &str, i: u32| {
         heard.iter().find_map(|h| match &h.rr.data {
@@ -463,12 +510,15 @@ pub fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>> {
     }
     // the address round always runs when addresses are missing (its share, at least its queries)
     if !ask.is_empty() {
-        if let Ok(more) = oneshot(&ask, until(end).max(1), 150, &|_| false) {
-            heard.extend(more);
-        }
+        let _ = oneshot(&ask, until(end).max(1), 150, &|_| false, &mut heard);
     }
     let mut out = Vec::new();
     for (inst, iface) in insts {
+        // still listed (its PTR did not say goodbye in a later round)
+        let listed = heard.iter().any(|h| h.iface == iface && h.rr.rtype == TYPE_PTR && engine::same_name(&h.rr.name, &service) && matches!(&h.rr.data, RData::Ptr(t) if engine::same_name(t, &inst)));
+        if !listed {
+            continue;
+        }
         let Some((host, port)) = srv_of(&heard, &inst, iface) else { continue };
         let txt = heard
             .iter()

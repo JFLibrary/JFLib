@@ -16,7 +16,8 @@
 //   gamepad_granted() -> bool              game pads are allowed now, the same way (ui.gamepads
 //                                          starts watching once an ask line was answered yes)
 //   net_connect_allowed(addr) / net_listen_allowed(addr) / net_name_allowed(host) -> bool
-//   net_mdns_allowed(MDNS_QUERY | MDNS_ANNOUNCE) -> bool   net.mdns (plat::net's UdpSocket asks it)
+//   net_mdns_allowed(MDNS_QUERY) / net_mdns_allowed(MDNS_ANNOUNCE) -> bool   net.mdns (plat::net's
+//                     UdpSocket asks it; both bits at once ask for announce, which grants query)
 //   net_listen_granted(addr) -> bool       net.listen without asking or recording (a UDP socket on
 //                                          port 0: may it answer its peers)
 //   net_host_allowed(host, port) -> bool   (G7d) a connection to a host as written, name or
@@ -567,9 +568,10 @@ pub const MDNS_QUERY: u32 = 1;
 pub const MDNS_ANNOUNCE: u32 = 2;
 
 /// whether mDNS (RFC 6762) may be used this way (`net.mdns query`, `net.mdns announce`; announce allows query
-/// too): plat::net's UdpSocket checks it for datagrams to the mDNS groups and for sockets on port 5353
+/// too, so a value with the MDNS_ANNOUNCE bit asks for announce): plat::net's UdpSocket checks it for
+/// datagrams to the mDNS groups and for sockets on port 5353
 pub fn net_mdns_allowed(what: u32) -> bool {
-    let target = if what == MDNS_ANNOUNCE { "announce" } else { "query" };
+    let target = if what & MDNS_ANNOUNCE != 0 { "announce" } else { "query" };
     decide("net.mdns", target, &Req::Mdns(what), false) == Verdict::Allow
 }
 
@@ -968,7 +970,7 @@ impl Policy {
             Req::Location => flag(self.location),
             Req::Sensors => flag(self.sensors),
             Req::Gamepad => flag(self.gamepad),
-            Req::Mdns(w) => flag(if *w == MDNS_ANNOUNCE { self.mdns_announce } else { self.mdns_query }),
+            Req::Mdns(w) => flag(if *w & MDNS_ANNOUNCE != 0 { self.mdns_announce } else { self.mdns_query }),
             #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
             Req::Connect(ip, port) => {
                 let dns = *port == 53 && self.connect.iter().any(|r| matches!(r.host, Host::Any | Host::Name(_)));

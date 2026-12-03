@@ -80,11 +80,13 @@
 // the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
 // URL's host); connections kept (Client's Pool).
 //
-// Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, resolve and a
-// Resolver ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout or
-// 1.5 s) and never send them to the name servers, unless Config::local_unicast says the network
-// uses .local in its unicast DNS; so is a name a search domain puts under .local ("printer" with
-// search local).  A CNAME is followed within .local (Lookup::aliases), a name that answers without
+// Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, a Resolver and,
+// on Linux, resolve (JFLib's own resolver; elsewhere resolve is the system's, which treats .local
+// by its own rules) ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout
+// or 1.5 s) and never send them to the name servers, unless Config::local_unicast says the
+// network uses .local in its unicast DNS, or the app has no net.mdns query (then they go to the
+// name servers as before, and no multicast is sent); so is a name a search domain puts under
+// .local ("printer" with search local).  A CNAME is followed within .local (Lookup::aliases), a name that answers without
 // the type (an NSEC, RFC 6762 6.1) is NODATA.  Not on iOS and Android, where raw multicast is not
 // the app's (crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not
 // signed).
@@ -157,7 +159,8 @@ pub struct Config {
     pub dnssec: Option<Dnssec>,
     /// names under .local go to the name servers like any other (a network that uses .local
     /// in its unicast DNS); false (the default): they are asked by mDNS (crate::mdns, RFC 6762
-    /// 3) and never sent to the name servers (not on iOS and Android, see mdns)
+    /// 3) and never sent to the name servers (not on iOS and Android, see mdns; nor for an app
+    /// without net.mdns query, whose .local names go to the name servers)
     pub local_unicast: bool,
 }
 
@@ -166,9 +169,11 @@ pub(crate) fn is_local(name: &str) -> bool {
     netpkt::dns::labels(name.trim_end_matches('.')).is_some_and(|l| l.len() >= 2 && l.last().is_some_and(|x| x.eq_ignore_ascii_case(b"local")))
 }
 
-/// whether a resolver with this configuration asks mDNS for a name
+/// whether a resolver with this configuration asks mDNS for a name: a name under .local, unless
+/// the configuration sends those to the name servers or the app (where it is called: a plugin's
+/// scope too) has no net.mdns query -- then it goes to the name servers as it did before mDNS
 pub(crate) fn by_mdns(cfg: &Config, name: &str) -> bool {
-    !cfg.local_unicast && !cfg!(any(target_os = "ios", target_os = "android")) && is_local(name)
+    !cfg.local_unicast && !cfg!(any(target_os = "ios", target_os = "android")) && is_local(name) && plat::policy::net_mdns_allowed(plat::policy::MDNS_QUERY)
 }
 
 /// NetError::code of an answer DNSSEC refuses (bogus): Extended DNS Error 6, "DNSSEC Bogus"

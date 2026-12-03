@@ -220,8 +220,9 @@ compared label by label. A name server on an IPv6 link-local address keeps its z
 
 `dns::lookup(name, rtype)` and `dns::Resolver` ask for records of any type (MX, TXT, SRV, CAA,
 TLSA, HTTPS, DNSKEY ...) with the same checks, EDNS(0) and the search list; NXDOMAIN is `NotFound`,
-a name without records of the type comes back without records. A `Resolver` keeps answers as long
-as their TTL says and negative ones as their SOA says. `Config::secure` takes servers for DNS over
+a name without records of the type comes back without records. A `Resolver` keeps the name
+servers' answers as long as their TTL says and negative ones as their SOA says (a name under
+`.local` asked by mDNS is not cached: each lookup asks the link again). `Config::secure` takes servers for DNS over
 TLS (`Server::tls(addr, name)`) and over HTTPS (`Server::https(url)`, HTTP/1.1); with them no
 plain server is asked, and queries are padded.
 
@@ -234,13 +235,13 @@ work one answer can cause is bounded (KeyTrap). `dane::trust` gives `tls::Trust:
 whose TLSA records are secure (DANE-EE, DANE-TA, PKIX-TA, PKIX-EE; RFC 6698, 7671).
 
 `mdns` speaks Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): `mdns::resolve` and
-`mdns::query` for names under `.local`, `mdns::browse("_ipp._tcp")` for the printers (or any
+`mdns::query` for names under `.local`, `mdns::browse("_ipp._tcp", 1500)` for the printers (or any
 service) of the network with their host, port, TXT and addresses, `mdns::Browser` to watch them
 come and go, and `mdns::Responder` to announce services of one's own -- probed, announced,
 defended, renamed to "Name (2)" when another holds the name, withdrawn with a goodbye. It shares
 port 5353 with the system's responder (Avahi, mDNSResponder), so both can run. On Linux,
 `dns::resolve` answers `.local` names this way. The manifest's `net.mdns query` / `net.mdns
-announce` allow it.
+announce` allow it; without `net.mdns query` such names go to the name servers as before.
 
 `ssh::Client` runs commands on another machine: it connects with curve25519-sha256 and the strict
 key exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint,

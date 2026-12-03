@@ -28,7 +28,12 @@ struct Shared {
     /// set the outgoing interface first, one at a time.  Taken before the engine's lock
     send: Mutex<()>,
     stop: AtomicBool,
+    /// the engine's events for the owner, in the order it gave them (put here under the send
+    /// lock); taken after the engine's lock
     events: Mutex<Vec<Event>>,
+    /// events were dropped (more than MAX_EVENTS waited): a Browser compares what it reported
+    /// with the cache
+    overflow: AtomicBool,
     /// the interfaces the sockets joined the groups on (index, family IPv6)
     joined: Mutex<Vec<(u32, bool)>>,
 }
@@ -56,6 +61,7 @@ impl Shared {
             send: Mutex::new(()),
             stop: AtomicBool::new(false),
             events: Mutex::new(Vec::new()),
+            overflow: AtomicBool::new(false),
             joined: Mutex::new(Vec::new()),
         });
         s.update(ifaces, now_ms());
@@ -100,10 +106,12 @@ impl Shared {
                 }
             }
         }
-        // only the links the sockets joined (a family without a socket is left out)
+        // only the links the sockets joined (a family without a socket, or whose join failed, is
+        // left out: its answers could not be heard)
         let usable: Vec<Interface> = ifaces.into_iter().filter(|i| joined.iter().any(|(x, _)| *x == i.index)).collect();
+        let links = joined.clone();
         drop(joined);
-        self.engine.lock().set_interfaces(usable, now);
+        self.engine.lock().set_links(usable, links, now);
     }
 
     /// one family's loop: receive (up to the engine's next timer), hand it over, send what is due
@@ -129,18 +137,23 @@ impl Shared {
         }
     }
 
-    /// what the engine has due: sent; its events kept for the owner
+    /// what the engine has due: sent; its events kept for the owner (in the order the engine gave
+    /// them: queued before the send lock is let go, so a later poll's come after)
     fn flush(&self) {
-        let events = self.with_engine(|e, now| {
+        self.with_engine(|e, now| {
             let o = e.poll(now);
-            (o, e.events())
+            let events = e.events();
+            if !events.is_empty() {
+                let mut q = self.events.lock();
+                q.extend(events);
+                let over = q.len().saturating_sub(MAX_EVENTS);
+                if over > 0 {
+                    q.drain(..over);
+                    self.overflow.store(true, Ordering::Release);
+                }
+            }
+            (o, ())
         });
-        if !events.is_empty() {
-            let mut q = self.events.lock();
-            q.extend(events);
-            let over = q.len().saturating_sub(MAX_EVENTS);
-            q.drain(..over);
-        }
     }
 
     /// f on the engine -> the datagrams it gave, sent before anything another call gives (the send
@@ -152,18 +165,26 @@ impl Shared {
             let (outs, r) = f(&mut e, now_ms());
             (outs, r, e.interfaces().to_vec())
         };
-        self.send_all(&outs, &ifaces);
+        let failed = self.send_all(&outs, &ifaces);
+        // what did not go out counts as not sent (no probe or announcement there)
+        if !failed.is_empty() {
+            self.engine.lock().send_failed(&failed, now_ms());
+        }
         r
     }
 
-    /// (the send lock held) the datagrams out
-    fn send_all(&self, outs: &[Out], ifaces: &[Interface]) {
+    /// (the send lock held) the datagrams out -> the links a multicast datagram could not go on
+    fn send_all(&self, outs: &[Out], ifaces: &[Interface]) -> Vec<(u32, bool)> {
+        let mut failed: Vec<(u32, bool)> = Vec::new();
         for o in outs {
             match &o.to {
                 To::Group { iface, v6 } => {
-                    let (Some(sock), Some(i)) = (if *v6 { &self.v6 } else { &self.v4 }, ifaces.iter().find(|i| i.index == *iface)) else { continue };
-                    if sock.set_multicast_interface(i).is_ok() {
-                        let _ = sock.send_to(&o.data, &SocketAddr::new(if *v6 { MDNS_V6 } else { MDNS_V4 }, MDNS_PORT));
+                    let sent = match (if *v6 { &self.v6 } else { &self.v4 }, ifaces.iter().find(|i| i.index == *iface)) {
+                        (Some(sock), Some(i)) => sock.set_multicast_interface(i).is_ok() && sock.send_to(&o.data, &SocketAddr::new(if *v6 { MDNS_V6 } else { MDNS_V4 }, MDNS_PORT)).is_ok(),
+                        _ => false,
+                    };
+                    if !sent && !failed.contains(&(*iface, *v6)) {
+                        failed.push((*iface, *v6));
                     }
                 }
                 To::Unicast(a) => {
@@ -174,6 +195,7 @@ impl Shared {
                 }
             }
         }
+        failed
     }
 
     fn take_events(&self) -> Vec<Event> {
@@ -270,13 +292,18 @@ impl Registration {
     pub fn wait(&self, ms: u32) -> NetResult<String> {
         let end = now_ms() + ms as u64;
         loop {
-            if self.ready() {
-                return Ok(self.name());
+            // ready and its name read together (a Responder dropped meanwhile withdraws it)
+            {
+                let e = self.s.engine.lock();
+                if let (true, Some(n)) = (e.ready(self.id), e.name(self.id)) {
+                    return Ok(n);
+                }
             }
-            if now_ms() >= end {
+            let now = now_ms();
+            if now >= end {
                 return Err(NetError::new(NetErrorKind::TimedOut, 0));
             }
-            plat::sleep_ms(20);
+            plat::sleep_ms(end.saturating_sub(now).min(20) as u32);
         }
     }
 }
@@ -356,10 +383,11 @@ impl Browser {
             } {
                 return Some(b);
             }
-            if now_ms() >= end {
+            let now = now_ms();
+            if now >= end {
                 return None;
             }
-            plat::sleep_ms(20);
+            plat::sleep_ms(end.saturating_sub(now).min(20) as u32);
         }
     }
 
@@ -382,6 +410,33 @@ impl Browser {
         let mut touched: Vec<(String, u32)> = Vec::new();
         // an instance gone: its asks may end (prune)
         let mut gone_any = false;
+        // events were dropped: what was reported is compared with the cache (instances whose PTR
+        // went are lost, new ones found, the others resolved again)
+        if self.s.overflow.swap(false, Ordering::AcqRel) {
+            let ptrs = self.s.engine.lock().cached(&self.service, TYPE_PTR, now_ms());
+            let has = |name: &str, iface: u32| ptrs.iter().any(|(r, i)| *i == iface && matches!(&r.data, RData::Ptr(t) if engine::same_name(t, name)));
+            let mut k = 0;
+            while k < st.insts.len() {
+                if has(&st.insts[k].name, st.insts[k].iface) {
+                    touched.push((st.insts[k].name.clone(), st.insts[k].iface));
+                    k += 1;
+                } else {
+                    let gone = st.insts.remove(k);
+                    gone_any = true;
+                    if gone.last.is_some() {
+                        st.out.push(Browse::Lost { name: gone.name, iface: gone.iface });
+                    }
+                }
+            }
+            for (r, iface) in ptrs {
+                let RData::Ptr(inst) = r.data else { continue };
+                if !st.insts.iter().any(|i| i.iface == iface && engine::same_name(&i.name, &inst)) {
+                    st.insts.push(Instance { name: inst.clone(), iface, last: None });
+                    self.ask_for(&mut st.asked, &inst, &[TYPE_SRV, TYPE_TXT]);
+                    touched.push((inst, iface));
+                }
+            }
+        }
         for ev in events {
             match ev {
                 Event::Added { rr, iface } if rr.rtype == TYPE_PTR && engine::same_name(&rr.name, &self.service) => {
@@ -484,12 +539,29 @@ impl Browser {
     /// all of that link (the target's addresses asked for)
     fn resolve(&self, asked: &mut Vec<Asked>, name: &str, iface: u32) -> Option<Found> {
         let now = now_ms();
-        let (target, port) = self.s.engine.lock().cached(name, TYPE_SRV, now).into_iter().filter(|(_, i)| *i == iface).find_map(|(r, _)| match r.data {
-            RData::Srv { target, port, .. } => Some((target, port)),
-            _ => None,
-        })?;
-        self.ask_for(asked, &target, &[TYPE_A, TYPE_AAAA]);
-        let e = self.s.engine.lock();
+        let srv = |e: &Engine| {
+            e.cached(name, TYPE_SRV, now).into_iter().filter(|(_, i)| *i == iface).find_map(|(r, _)| match r.data {
+                RData::Srv { target, port, .. } => Some((target, port)),
+                _ => None,
+            })
+        };
+        let (mut target, _) = srv(&self.s.engine.lock())?;
+        // the target's addresses asked for (the lock let go meanwhile): the SRV read again with
+        // them, so port and addresses come from what the cache holds together
+        let mut tries = 0;
+        let (e, port) = loop {
+            self.ask_for(asked, &target, &[TYPE_A, TYPE_AAAA]);
+            let e = self.s.engine.lock();
+            let (t, port) = srv(&e)?;
+            if engine::same_name(&t, &target) {
+                break (e, port);
+            }
+            tries += 1;
+            if tries >= 3 {
+                return None;
+            }
+            target = t;
+        };
         // no TXT (yet): an empty list (RFC 6763 6 wants one, a responder may still be without);
         // when it comes, the instance is Found again with it
         let txt = e

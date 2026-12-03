@@ -144,8 +144,9 @@ sandbox                               # let the OS enforce the manifest too (OS 
   answers whoever writes, but cannot grow the table; a flood of forged senders pushes older
   ones out, and their peers are answered again after their next datagram. Inside a plugin's
   scope the plugin's own `net.listen` must cover the socket as well. Without a manifest nothing
-  changes (every datagram may go, no table is kept). Windows, Linux, macOS and iOS share this
-  code; Android has no sockets in `plat` yet, the browser no UDP ([TRANSPORT.md](TRANSPORT.md)).
+  changes (every datagram may go, no table is kept). Windows, Linux, macOS, iOS and Android
+  share this code (Android's sockets are the Linux ones; without `INTERNET` it gets none,
+  [ANDROID.md](ANDROID.md)); the browser has no UDP ([TRANSPORT.md](TRANSPORT.md)).
 - Names are checked when they are looked up: `netio::dns::resolve` on Linux and
   `plat::net::resolve` on Windows. A name that no `net.connect` rule covers fails with
   `NetErrorKind::Denied` before any DNS query is sent. Lookups of names that are not allowed

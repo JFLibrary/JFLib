@@ -14,10 +14,15 @@
 //     starts again.  Simultaneous probes are settled by comparing the authority records (8.2):
 //     the lexicographically later wins, the loser probes again after a second; identical
 //     records are no conflict (the same host, another program of it, the looped-back probe)
-//   - then announced twice, a second apart (cache-flush bit on the unique records)
+//   - then announced twice, a second apart (cache-flush bit on the unique records); a link that
+//     comes (or comes back a minute after its sends failed, send_failed): the names probed on it
+//     before they are announced again everywhere (13), answered meanwhile on the links they
+//     passed their probes on; a service's records are answered only where the host's name (its
+//     SRV's target) is ours
 //   - questions are answered with the records that match: a query from a port other than 5353
 //     with a unicast reply that repeats the id and the question, TTLs at most 10 s, no
-//     cache-flush bit (6.7); a QU question by unicast; else by multicast, at once when every
+//     cache-flush bit (6.7); a QU question by unicast (the cache-flush bit set: to port 5353);
+//     else by multicast, at once when every
 //     answer is unique, after 20-120 ms otherwise (6); records the query lists as known answers
 //     with at least half their TTL are left out (7.1); a record goes by multicast on an
 //     interface at most once a second (a probe's defence: 250 ms); a question for a type a name of
@@ -27,11 +32,13 @@
 //   - a unique record of ours heard with other data after probing is a conflict too (9): it is
 //     probed again; an address of this host counts as ours (Avahi or mDNSResponder of the same
 //     host announce its name with the same addresses)
-//   - unregister: the records with TTL 0 (goodbye, 10.1)
+//   - unregister: the records with TTL 0 (goodbye, 10.1), not one another registration still
+//     answers with (the type's PTR of the service enumeration)
 // Querier (5.2, 7, 10):
 //   - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
 //     records of the cache that answer it and have more than half their TTL left (known
-//     answers); asked again at 80 % of an answer's TTL
+//     answers); asked again at 80, 85, 90 and 95 % of an answer's TTL while no new answer came
+//   - an interface that goes takes what was heard on it (Event::Removed)
 //   - every record heard is cached per interface until its TTL runs out; TTL 0 or a newer record
 //     of the same name and type with the cache-flush bit end it a second later (10.1, 10.2)
 //   - events: a record an ask matches came or went
@@ -153,6 +160,10 @@ struct Reg {
     name: String,
     attempt: u32,
     state: State,
+    /// the links its name passed its probes on (answered there while it probes on a new one)
+    probed: Vec<(u32, bool)>,
+    /// announced and not contested since (ready)
+    announced: bool,
 }
 
 struct Ask {
@@ -169,8 +180,18 @@ struct Heard {
     iface: u32,
     got: u64,
     expires: u64,
-    requeried: bool,
+    /// refresh queries sent since it was last heard (at 80, 85, 90, 95 % of its TTL, 5.2)
+    refreshed: u8,
 }
+
+/// when a record of the cache is asked for again next (None: its four refreshes went out)
+fn refresh_at(h: &Heard) -> Option<u64> {
+    let life = h.rr.ttl as u64 * 1000;
+    (h.refreshed < 4 && life > 0).then(|| h.got + life * (80 + 5 * h.refreshed as u64) / 100)
+}
+
+/// how long a link whose sends failed counts as gone (then it is tried again, probed anew)
+const DOWN_MS: u64 = 60_000;
 
 struct Pending {
     iface: u32,
@@ -184,7 +205,17 @@ pub struct Engine {
     host_label: String,
     host_attempt: u32,
     host_state: State,
+    /// the links the host's name passed its probes on
+    host_probed: Vec<(u32, bool)>,
+    host_announced: bool,
     ifaces: Vec<Interface>,
+    /// the (interface, IPv6) the owner's sockets joined the group on (None: each family an
+    /// interface has an address of)
+    joined: Option<Vec<(u32, bool)>>,
+    /// links whose sends failed, and until when they count as gone
+    down: Vec<((u32, bool), u64)>,
+    /// the time of the last call that gave one
+    clock: u64,
     regs: Vec<Reg>,
     asks: Vec<Ask>,
     cache: Vec<Heard>,
@@ -283,7 +314,12 @@ impl Engine {
             host_label: label,
             host_attempt: 1,
             host_state: State::Off,
+            host_probed: Vec::new(),
+            host_announced: false,
             ifaces,
+            joined: None,
+            down: Vec::new(),
+            clock: 0,
             regs: Vec::new(),
             asks: Vec::new(),
             cache: Vec::new(),
@@ -306,17 +342,110 @@ impl Engine {
         &self.ifaces
     }
 
-    /// new interfaces (addresses came or went): what is announced is announced again
+    /// new interfaces (addresses came or went), each family on each: what is announced is
+    /// announced again; on a link that is new (or back) the names are probed first (13), what
+    /// was heard on an interface that went is gone (Event::Removed)
     pub fn set_interfaces(&mut self, ifaces: Vec<Interface>, now: u64) {
-        if ifaces == self.ifaces {
+        self.relink(ifaces, None, now);
+    }
+
+    /// new interfaces and the (interface, IPv6) the owner's sockets joined the group on: a
+    /// family not joined is no link (its answers could not be heard)
+    pub fn set_links(&mut self, ifaces: Vec<Interface>, joined: Vec<(u32, bool)>, now: u64) {
+        self.relink(ifaces, Some(joined), now);
+    }
+
+    fn relink(&mut self, ifaces: Vec<Interface>, joined: Option<Vec<(u32, bool)>>, now: u64) {
+        self.clock = now;
+        if ifaces == self.ifaces && joined == self.joined {
             return;
         }
+        let had = self.links();
+        let gone: Vec<u32> = self.ifaces.iter().map(|i| i.index).filter(|x| !ifaces.iter().any(|i| i.index == *x)).collect();
         self.ifaces = ifaces;
-        if self.host_state == State::Ready {
-            self.host_state = State::Announcing { sent: 0, next: now };
+        self.joined = joined;
+        // a new reading of the interfaces: links whose sends failed are tried again
+        self.down.clear();
+        if !gone.is_empty() {
+            let mut lost = Vec::new();
+            self.cache.retain(|h| {
+                let keep = !gone.contains(&h.iface);
+                if !keep {
+                    lost.push((h.rr.clone(), h.iface));
+                }
+                keep
+            });
+            for (rr, iface) in lost {
+                if self.asked(&rr) {
+                    self.events.push(Event::Removed { rr, iface });
+                }
+            }
+            self.pending.retain(|p| !gone.contains(&p.iface));
+            self.sent.retain(|(_, i, _)| !gone.contains(i));
         }
-        for r in self.regs.iter_mut().filter(|r| r.state == State::Ready) {
-            r.state = State::Announcing { sent: 0, next: now };
+        let links = self.links();
+        self.host_probed.retain(|l| links.contains(l));
+        for r in self.regs.iter_mut() {
+            r.probed.retain(|l| links.contains(l));
+        }
+        if links.iter().any(|l| !had.contains(l)) {
+            self.links_came(now);
+        } else {
+            if self.host_state == State::Ready {
+                self.host_state = State::Announcing { sent: 0, next: now };
+            }
+            for r in self.regs.iter_mut().filter(|r| r.state == State::Ready) {
+                r.state = State::Announcing { sent: 0, next: now };
+            }
+        }
+    }
+
+    /// a link came (or came back): every name is probed on the links it did not pass its probes
+    /// on, from the first probe (one probing already starts its count again), then announced
+    fn links_came(&mut self, now: u64) {
+        let delay = self.random(0, 250);
+        let again = |st: &mut State| match *st {
+            State::Ready | State::Announcing { .. } => *st = State::Probing { sent: 0, next: now + delay },
+            State::Probing { next, .. } => *st = State::Probing { sent: 0, next },
+            State::Off => {}
+        };
+        again(&mut self.host_state);
+        for r in self.regs.iter_mut() {
+            again(&mut r.state);
+        }
+    }
+
+    /// what the owner could not send on these links (the interface went, the socket refused):
+    /// they count as gone for a minute (or until set_interfaces), probed anew when they come
+    /// back; with no link left no probe or announcement counted (probed again from the first)
+    pub fn send_failed(&mut self, failed: &[(u32, bool)], now: u64) {
+        self.clock = now;
+        let links = self.links();
+        let mut any = false;
+        for l in failed {
+            if links.contains(l) && !self.down.iter().any(|(d, _)| d == l) {
+                self.down.push((*l, now + DOWN_MS));
+                any = true;
+            }
+        }
+        if !any {
+            return;
+        }
+        let left = self.links();
+        self.host_probed.retain(|l| left.contains(l));
+        for r in self.regs.iter_mut() {
+            r.probed.retain(|l| left.contains(l));
+        }
+        if left.is_empty() {
+            let restart = |st: &mut State| {
+                if matches!(st, State::Probing { .. } | State::Announcing { .. }) {
+                    *st = State::Probing { sent: 0, next: now };
+                }
+            };
+            restart(&mut self.host_state);
+            for r in self.regs.iter_mut() {
+                restart(&mut r.state);
+            }
         }
     }
 
@@ -334,6 +463,8 @@ impl Engine {
             txt: if s.txt.is_empty() { alloc::vec![Vec::new()] } else { s.txt.clone() },
             attempt: 1,
             state: State::Off,
+            probed: Vec::new(),
+            announced: false,
         };
         let recs = self.reg_records(&r);
         let probe = Message {
@@ -388,6 +519,8 @@ impl Engine {
             txt: if s.txt.is_empty() { alloc::vec![Vec::new()] } else { s.txt.clone() },
             attempt,
             state: State::Probing { sent: 0, next: now + delay },
+            probed: Vec::new(),
+            announced: false,
         });
         if self.host_state == State::Off && !self.host.is_empty() {
             let delay = self.random(0, 250);
@@ -396,12 +529,16 @@ impl Engine {
         id
     }
 
-    /// withdraw a service: its records go out with TTL 0 (goodbye)
+    /// withdraw a service: its records go out with TTL 0 (goodbye), but not one another
+    /// registration still answers with (the type's PTR of the service enumeration)
     pub fn unregister(&mut self, id: u64, now: u64) {
+        self.clock = now;
         let Some(i) = self.regs.iter().position(|r| r.id == id) else { return };
         let r = self.regs.remove(i);
-        if matches!(r.state, State::Ready | State::Announcing { .. }) {
-            let mut recs: Vec<Rr> = self.reg_records(&r).into_iter().map(|(rr, _)| rr).collect();
+        let out = |r: &Reg| matches!(r.state, State::Ready | State::Announcing { .. }) || !r.probed.is_empty();
+        if out(&r) {
+            let kept: Vec<Vec<u8>> = self.regs.iter().filter(|o| out(o)).flat_map(|o| self.reg_records(o)).map(|(x, _)| key(&x)).collect();
+            let mut recs: Vec<Rr> = self.reg_records(&r).into_iter().map(|(rr, _)| rr).filter(|x| !kept.contains(&key(x))).collect();
             for x in recs.iter_mut() {
                 x.ttl = 0;
             }
@@ -419,12 +556,13 @@ impl Engine {
         self.regs.iter().find(|r| r.id == id).map(|r| r.name.clone())
     }
 
-    /// whether a registration (id 0: the host) passed its probes and was announced
+    /// whether a registration (id 0: the host) passed its probes and was announced (and was not
+    /// contested since; probing on a link that came keeps it ready)
     pub fn ready(&self, id: u64) -> bool {
         if id == 0 {
-            return self.host_state == State::Ready;
+            return self.host_announced;
         }
-        self.regs.iter().any(|r| r.id == id && r.state == State::Ready)
+        self.regs.iter().any(|r| r.id == id && r.announced)
     }
 
     /// the goodbyes of everything announced (before the owner stops)
@@ -433,7 +571,9 @@ impl Engine {
         for id in ids {
             self.unregister(id, now);
         }
-        if matches!(self.host_state, State::Ready | State::Announcing { .. }) {
+        self.host_announced = false;
+        if matches!(self.host_state, State::Ready | State::Announcing { .. }) || !self.host_probed.is_empty() {
+            self.host_probed.clear();
             for (iface, v6) in self.links() {
                 let mut recs = self.host_records(iface, v6);
                 for x in recs.iter_mut() {
@@ -482,37 +622,60 @@ impl Engine {
         self.ifaces.iter().any(|i| i.addrs.iter().any(|(a, _)| *a == ip))
     }
 
+    /// whether the host's name is ours on a link: past its probes (or past them there while it
+    /// probes on a link that came)
+    fn host_on(&self, link: (u32, bool)) -> bool {
+        !self.host.is_empty() && (matches!(self.host_state, State::Ready | State::Announcing { .. }) || self.host_probed.contains(&link))
+    }
+
+    /// whether a registration's name is ours on a link (as host_on)
+    fn reg_on(r: &Reg, link: (u32, bool)) -> bool {
+        matches!(r.state, State::Ready | State::Announcing { .. }) || r.probed.contains(&link)
+    }
+
     /// the records the engine answers with on an interface: (record, unique), only names past
-    /// their probes
+    /// their probes there, a service's only once the host its SRV names is (a host renamed after
+    /// a conflict is probed before the SRV names it)
     fn answerable(&self, iface: u32, v6: bool) -> Vec<(Rr, bool)> {
         let mut v = Vec::new();
-        if matches!(self.host_state, State::Ready | State::Announcing { .. }) {
+        let host_on = self.host_on((iface, v6));
+        if host_on {
             v.extend(self.host_records(iface, v6).into_iter().map(|r| (r, true)));
         }
-        for r in self.regs.iter().filter(|r| matches!(r.state, State::Ready | State::Announcing { .. })) {
-            v.extend(self.reg_records(r));
+        if self.host.is_empty() || host_on {
+            for r in self.regs.iter().filter(|r| Engine::reg_on(r, (iface, v6))) {
+                v.extend(self.reg_records(r));
+            }
         }
         v
     }
 
     /// the unique records of a name we probe or own on an interface, and whether it is probing
+    /// there
     fn unique_of(&self, name: &str, iface: u32, v6: bool) -> Option<(Vec<Rr>, bool)> {
+        let probing = |st: &State, probed: &[(u32, bool)]| matches!(st, State::Probing { .. }) && !probed.contains(&(iface, v6));
         if !self.host.is_empty() && self.host_state != State::Off && same_name(name, &self.host) {
-            return Some((self.host_records(iface, v6), matches!(self.host_state, State::Probing { .. })));
+            return Some((self.host_records(iface, v6), probing(&self.host_state, &self.host_probed)));
         }
         let r = self.regs.iter().find(|r| same_name(name, &r.name))?;
-        Some((self.reg_records(r).into_iter().filter(|(_, u)| *u).map(|(r, _)| r).collect(), matches!(r.state, State::Probing { .. })))
+        Some((self.reg_records(r).into_iter().filter(|(_, u)| *u).map(|(r, _)| r).collect(), probing(&r.state, &r.probed)))
     }
 
-    /// (interface, IPv6) of the links to send on: each interface for each family it has
+    /// (interface, IPv6) of the links to send on: each interface for each family it has (and
+    /// the owner joined), not one whose sends failed lately
     fn links(&self) -> Vec<(u32, bool)> {
+        self.links_at(self.clock)
+    }
+
+    fn links_at(&self, now: u64) -> Vec<(u32, bool)> {
         let mut v = Vec::new();
         for i in &self.ifaces {
-            if i.ipv4().is_some() {
-                v.push((i.index, false));
-            }
-            if i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))) {
-                v.push((i.index, true));
+            let fams = [(i.ipv4().is_some(), false), (i.addrs.iter().any(|(a, _)| matches!(a, IpAddr::V6(_))), true)];
+            for (has, v6) in fams {
+                let l = (i.index, v6);
+                if has && self.joined.as_ref().is_none_or(|j| j.contains(&l)) && !self.down.iter().any(|(d, until)| *d == l && *until > now) {
+                    v.push(l);
+                }
             }
         }
         v
@@ -520,12 +683,13 @@ impl Engine {
 
     // ------------------------------------------------------------ conflicts
 
-    /// a name of ours is taken: a new one (instances "NAME (2)", hosts "NAME-2") and probing
-    /// again
-    fn conflict(&mut self, name: &str, now: u64) {
+    /// a name of ours is taken on a link: probing there, a new one (instances "NAME (2)", hosts
+    /// "NAME-2"); after its probes there, the same one probed again (9).  Either way it is
+    /// nowhere ours until it passed them
+    fn conflict(&mut self, name: &str, link: (u32, bool), now: u64) {
         let delay = self.random(0, 250);
         if !self.host.is_empty() && same_name(name, &self.host) && self.host_state != State::Off {
-            if matches!(self.host_state, State::Probing { .. }) {
+            if matches!(self.host_state, State::Probing { .. }) && !self.host_probed.contains(&link) {
                 self.host_attempt += 1;
                 self.host = format!("{}.local", numbered(&self.host_label, &format!("-{}", self.host_attempt)));
                 // the SRV records follow the host
@@ -534,11 +698,16 @@ impl Engine {
                 }
                 self.events.push(Event::Renamed { id: 0, name: self.host.clone() });
             }
+            self.host_probed.clear();
+            self.host_announced = false;
             self.host_state = State::Probing { sent: 0, next: now + delay };
             return;
         }
         let Some(i) = self.regs.iter().position(|r| same_name(name, &r.name)) else { return };
-        if matches!(self.regs[i].state, State::Probing { .. }) {
+        let probing_here = matches!(self.regs[i].state, State::Probing { .. }) && !self.regs[i].probed.contains(&link);
+        self.regs[i].probed.clear();
+        self.regs[i].announced = false;
+        if probing_here {
             // the next number whose name no other registration of this engine has
             let (label, service, id) = (self.regs[i].label.clone(), self.regs[i].service.clone(), self.regs[i].id);
             let mut attempt = self.regs[i].attempt;
@@ -618,7 +787,7 @@ impl Engine {
             } else {
                 h.expires = expires;
                 h.got = now;
-                h.requeried = false;
+                h.refreshed = 0;
                 h.rr.ttl = rr.ttl;
             }
             return;
@@ -638,7 +807,7 @@ impl Engine {
         if self.asked(&rr) {
             self.events.push(Event::Added { rr: rr.clone(), iface });
         }
-        self.cache.push(Heard { rr, key: k, iface, got: now, expires, requeried: false });
+        self.cache.push(Heard { rr, key: k, iface, got: now, expires, refreshed: 0 });
     }
 
     // ------------------------------------------------------------ incoming
@@ -688,7 +857,7 @@ impl Engine {
             }
         }
         for t in taken {
-            self.conflict(&t, now);
+            self.conflict(&t, (iface, v6), now);
         }
         for r in recs {
             self.cache_put(r.clone(), iface, now);
@@ -840,7 +1009,7 @@ impl Engine {
     // ------------------------------------------------------------ outgoing
 
     /// records as a response (QR, AA; the cache-flush bit on the unique ones of ours, not in a
-    /// goodbye's), split into datagrams of MAX_PACKET
+    /// goodbye's nor to a port other than 5353), split into datagrams of MAX_PACKET
     fn send_records(&mut self, recs: &[Rr], to: To, now: u64) {
         self.send_response(recs, &[], to, now);
     }
@@ -852,11 +1021,17 @@ impl Engine {
             return;
         }
         let unique = |r: &Rr| matches!(r.rtype, TYPE_SRV | TYPE_TXT | TYPE_A | TYPE_AAAA | TYPE_NSEC) && !r.name.to_ascii_lowercase().starts_with("_services.");
+        // the cache-flush bit by multicast and by unicast to port 5353 (a QU answer), not to
+        // another port (10.2; legacy replies are legacy_reply's)
+        let flush_ok = match &to {
+            To::Group { .. } => true,
+            To::Unicast(a) => a.port == PORT,
+        };
         let flagged: Vec<Rr> = recs
             .iter()
             .map(|r| {
                 let mut x = r.clone();
-                if unique(r) && r.ttl > 0 && matches!(to, To::Group { .. }) {
+                if unique(r) && r.ttl > 0 && flush_ok {
                     x.class |= TOP;
                 }
                 x
@@ -870,7 +1045,7 @@ impl Engine {
             .iter()
             .map(|r| {
                 let mut x = r.clone();
-                if unique(r) && r.ttl > 0 && matches!(to, To::Group { .. }) {
+                if unique(r) && r.ttl > 0 && flush_ok {
                     x.class |= TOP;
                 }
                 x
@@ -899,6 +1074,13 @@ impl Engine {
     /// what is due: probes, announcements, delayed answers, queries, expired records -> the
     /// datagrams to send now
     pub fn poll(&mut self, now: u64) -> Vec<Out> {
+        self.clock = now;
+        // links whose sends failed a while ago: tried again, the names probed there first
+        let before = self.down.len();
+        self.down.retain(|(_, until)| *until > now);
+        if self.down.len() < before {
+            self.links_came(now);
+        }
         self.poll_host(now);
         self.poll_regs(now);
         // delayed answers
@@ -963,13 +1145,16 @@ impl Engine {
         match self.host_state {
             State::Probing { sent, next } if next <= now => {
                 if sent < 3 {
-                    for (iface, v6) in self.links() {
+                    // on the links it is not ours on yet
+                    let targets: Vec<(u32, bool)> = self.links().into_iter().filter(|l| !self.host_probed.contains(l)).collect();
+                    for (iface, v6) in targets {
                         let recs = self.host_records(iface, v6);
                         let host = self.host.clone();
                         self.probe(&[(host, recs)], iface, v6, sent == 0);
                     }
                     self.host_state = State::Probing { sent: sent + 1, next: now + 250 };
                 } else {
+                    self.host_probed = self.links();
                     self.host_state = State::Announcing { sent: 0, next: now };
                 }
             }
@@ -980,6 +1165,7 @@ impl Engine {
                 }
                 if sent + 1 >= 2 {
                     self.host_state = State::Ready;
+                    self.host_announced = true;
                     self.events.push(Event::Ready { id: 0, name: self.host.clone() });
                 } else {
                     self.host_state = State::Announcing { sent: sent + 1, next: now + 1000 };
@@ -1001,11 +1187,13 @@ impl Engine {
                     if sent < 3 {
                         let name = self.regs[i].name.clone();
                         let recs: Vec<Rr> = self.reg_records(&self.regs[i]).into_iter().filter(|(_, u)| *u).map(|(r, _)| r).collect();
-                        for (iface, v6) in self.links() {
+                        let targets: Vec<(u32, bool)> = self.links().into_iter().filter(|l| !self.regs[i].probed.contains(l)).collect();
+                        for (iface, v6) in targets {
                             self.probe(&[(name.clone(), recs.clone())], iface, v6, sent == 0);
                         }
                         self.regs[i].state = State::Probing { sent: sent + 1, next: now + 250 };
                     } else {
+                        self.regs[i].probed = self.links();
                         self.regs[i].state = State::Announcing { sent: 0, next: now };
                     }
                 }
@@ -1019,6 +1207,7 @@ impl Engine {
                     }
                     if sent + 1 >= 2 {
                         self.regs[i].state = State::Ready;
+                        self.regs[i].announced = true;
                         self.events.push(Event::Ready { id: self.regs[i].id, name: self.regs[i].name.clone() });
                     } else {
                         self.regs[i].state = State::Announcing { sent: sent + 1, next: now + 1000 };
@@ -1044,14 +1233,22 @@ impl Engine {
     }
 
     fn poll_asks(&mut self, now: u64) {
-        // answers past 80 % of their TTL: asked again once (5.2); without a link nothing can go
-        // out, so they stay due until one comes
+        // answers an ask matches, past 80 % of their TTL: asked again, and again at 85, 90 and
+        // 95 % while no new answer came (5.2); without a link nothing can go out, so they stay
+        // due until one comes
         let mut again: Vec<(String, u16)> = Vec::new();
         let linked = !self.links().is_empty();
         for h in self.cache.iter_mut().filter(|_| linked) {
-            let life = h.rr.ttl as u64 * 1000;
-            if !h.requeried && life > 0 && now >= h.got + life * 8 / 10 && self.asks.iter().any(|a| answers(&h.rr, &a.name, a.qtype)) {
-                h.requeried = true;
+            if !self.asks.iter().any(|a| answers(&h.rr, &a.name, a.qtype)) {
+                continue;
+            }
+            // one query for the steps passed (a late poll does not send them one after another)
+            let mut due = false;
+            while refresh_at(h).is_some_and(|at| now >= at) {
+                h.refreshed += 1;
+                due = true;
+            }
+            if due {
                 again.push((h.rr.name.clone(), h.rr.rtype));
             }
         }
@@ -1131,9 +1328,12 @@ impl Engine {
             State::Probing { next, .. } | State::Announcing { next, .. } => at(next),
             _ => {}
         }
+        // a service's announcement waits for the host's probes (whose own time wakes)
+        let host_ready = self.host.is_empty() || matches!(self.host_state, State::Announcing { .. } | State::Ready);
         for r in &self.regs {
             match r.state {
-                State::Probing { next, .. } | State::Announcing { next, .. } => at(next),
+                State::Probing { next, .. } => at(next),
+                State::Announcing { next, .. } if host_ready => at(next),
                 _ => {}
             }
         }
@@ -1143,13 +1343,20 @@ impl Engine {
         for a in &self.asks {
             at(a.next);
         }
-        // a refresh that is due waits for a link: no wake for it without one
-        let linked = !self.links().is_empty();
+        // a refresh that is due waits for a link: no wake for it without one, nor for a record
+        // no ask matches (it is not asked for again)
+        let linked = !self.links_at(now).is_empty();
         for h in &self.cache {
             at(h.expires);
-            if !h.requeried && linked {
-                at(h.got + h.rr.ttl as u64 * 800);
+            if linked && self.asked(&h.rr) {
+                if let Some(x) = refresh_at(h) {
+                    at(x);
+                }
             }
+        }
+        // a link whose sends failed is tried again
+        for (_, until) in &self.down {
+            at(*until);
         }
         t.max(now)
     }

@@ -30022,7 +30022,8 @@ start-up, then checked by the public file, process, shell, plugin and print func
   gamepad_granted() -> bool              game pads are allowed now, the same way (ui.gamepads
                                          starts watching once an ask line was answered yes)
   net_connect_allowed(addr) / net_listen_allowed(addr) / net_name_allowed(host) -> bool
-  net_mdns_allowed(MDNS_QUERY | MDNS_ANNOUNCE) -> bool   net.mdns (plat::net's UdpSocket asks it)
+  net_mdns_allowed(MDNS_QUERY) / net_mdns_allowed(MDNS_ANNOUNCE) -> bool   net.mdns (plat::net's
+                    UdpSocket asks it; both bits at once ask for announce, which grants query)
   net_listen_granted(addr) -> bool       net.listen without asking or recording (a UDP socket on
                                          port 0: may it answer its peers)
   net_host_allowed(host, port) -> bool   (G7d) a connection to a host as written, name or
@@ -30293,7 +30294,8 @@ MDNS_ANNOUNCE: u32 = 2
 
 - **`fn net_mdns_allowed(what: u32) -> bool`**
   whether mDNS (RFC 6762) may be used this way (`net.mdns query`, `net.mdns announce`; announce allows query
-  too): plat::net's UdpSocket checks it for datagrams to the mDNS groups and for sockets on port 5353
+  too, so a value with the MDNS_ANNOUNCE bit asks for announce): plat::net's UdpSocket checks it for
+  datagrams to the mDNS groups and for sockets on port 5353
 
 - **`fn denials() -> Vec<Denial>`**
   the last refusals, oldest first
@@ -47056,11 +47058,13 @@ for the next query (a new one when the server closed it).  HTTPS: POST of the qu
 the URL's host by dns::resolve, or the server's addrs (the certificate still checked for the
 URL's host); connections kept (Client's Pool).
 
-Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, resolve and a
-Resolver ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout or
-1.5 s) and never send them to the name servers, unless Config::local_unicast says the network
-uses .local in its unicast DNS; so is a name a search domain puts under .local ("printer" with
-search local).  A CNAME is followed within .local (Lookup::aliases), a name that answers without
+Names under .local (by their labels) are Multicast DNS's (RFC 6762 3): lookup, a Resolver and,
+on Linux, resolve (JFLib's own resolver; elsewhere resolve is the system's, which treats .local
+by its own rules) ask them by mDNS (crate::mdns: one-shot queries, the configuration's timeout
+or 1.5 s) and never send them to the name servers, unless Config::local_unicast says the
+network uses .local in its unicast DNS, or the app has no net.mdns query (then they go to the
+name servers as before, and no multicast is sent); so is a name a search domain puts under
+.local ("printer" with search local).  A CNAME is followed within .local (Lookup::aliases), a name that answers without
 the type (an NSEC, RFC 6762 6.1) is NODATA.  Not on iOS and Android, where raw multicast is not
 the app's (crate::mdns).  Lookup::security is Insecure for them with DNSSEC on (.local is not
 signed).
@@ -47111,7 +47115,8 @@ Re-exports: `netpkt::dnssec::Policy`
     ones refused (NetErrorKind::Other, code BOGUS), Lookup::security for the rest
   - `local_unicast: bool` -- names under .local go to the name servers like any other (a network that uses .local
     in its unicast DNS); false (the default): they are asked by mDNS (crate::mdns, RFC 6762
-    3) and never sent to the name servers (not on iOS and Android, see mdns)
+    3) and never sent to the name servers (not on iOS and Android, see mdns; nor for an app
+    without net.mdns query, whose .local names go to the name servers)
 
 ```rust
 /// NetError::code of an answer DNSSEC refuses (bogus): Extended DNS Error 6, "DNSSEC Bogus"
@@ -47422,7 +47427,8 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
                     empty list when the name answered without the type (an NSEC that says
                     so, RFC 6762 6.1: NODATA)
                     Both follow CNAMEs within .local (at most 8; one that leads out of .local
-                    or in a circle is NotFound), not when CNAME or ANY is asked for.
+                    or in a circle is NotFound), not when CNAME or ANY is asked for; the next
+                    name counts on the links the CNAME came by.  Nobody answered: NotFound.
   browse(service, timeout_ms) -> NetResult<Vec<Found>>   the instances of a service type
                     ("_http._tcp", "_ipp._tcp.local") with their host, port, TXT and
                     addresses
@@ -47434,8 +47440,11 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
                     responder (Avahi, mDNSResponder), where the answers come by multicast as to
                     every querier (iOS leaves the first kind unanswered).
                     Sent on every interface that is up and can multicast (not the loopback),
-                    IPv4 and IPv6, again after a third of the time; answers count only from
-                    an address on the link of an interface (11).  Nothing found: NotFound.
+                    IPv4 and IPv6, again after a third of the time, the questions spread over
+                    datagrams of engine::MAX_PACKET; answers count only from an address on
+                    the link of an interface (11), a goodbye removes what an earlier round
+                    heard.  browse and services find nothing: an empty list; NotFound only
+                    when there is no interface to send on.
   Responder::new() / with_host(name) -> NetResult<Responder>   answers for this host
                     (plat::net::hostname under .local, or name) and the services it registers
     .register(&Service) -> NetResult<Registration>   probed, announced, defended (engine.rs)
@@ -47465,7 +47474,8 @@ cannot be told apart that way (the receiving interface itself, IP_PKTINFO, is no
 Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
 announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce;
 Browser::new and Responder::register check on the calling thread too, since their threads send
-outside a plugin's scope).
+outside a plugin's scope).  Without net.mdns query names under .local go to the DNS servers as
+they did before (dns::Config::local_unicast's way), no multicast is sent.
 On Linux, where JFLib resolves names itself, dns::resolve, dns::lookup and dns::Resolver
 answer names under .local with resolve / query, as nss-mdns does (mdns4_minimal): such a name
 does not go to the DNS servers.  Windows, macOS, iOS and Android resolve .local through their
@@ -47512,6 +47522,10 @@ MAX_HEARD: usize = 4096
   names on that link and is no answer (RFC 6762 10.1), a record already there is not added
   again, nothing new past MAX_HEARD
 
+- **`fn query_datagrams(questions: &[(String, u16)], id: u16) -> Vec<Vec<u8>>`**
+  a one-shot query of these questions with this id, spread over datagrams of
+  engine::MAX_PACKET (many long names do not fit one)
+
 - **`fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a name under .local (see the top of this file)
 
@@ -47529,7 +47543,8 @@ MAX_HEARD: usize = 4096
 - **`fn browse(service: &str, timeout_ms: u32) -> NetResult<Vec<Found>>`**
   the instances of a service type, resolved (one-shot; SRV, TXT and addresses from the
   answers' additional records, else asked for in one round each): per link, all within
-  timeout_ms (browse_shares); an instance whose addresses did not come in time has none
+  timeout_ms (browse_shares); an instance whose addresses did not come in time has none, one
+  whose PTR said goodbye meanwhile is left out
 
 ### `netio/mdns/engine.rs`
 
@@ -47552,10 +47567,15 @@ Responder (section 8, 9, 10):
     starts again.  Simultaneous probes are settled by comparing the authority records (8.2):
     the lexicographically later wins, the loser probes again after a second; identical
     records are no conflict (the same host, another program of it, the looped-back probe)
-  - then announced twice, a second apart (cache-flush bit on the unique records)
+  - then announced twice, a second apart (cache-flush bit on the unique records); a link that
+    comes (or comes back a minute after its sends failed, send_failed): the names probed on it
+    before they are announced again everywhere (13), answered meanwhile on the links they
+    passed their probes on; a service's records are answered only where the host's name (its
+    SRV's target) is ours
   - questions are answered with the records that match: a query from a port other than 5353
     with a unicast reply that repeats the id and the question, TTLs at most 10 s, no
-    cache-flush bit (6.7); a QU question by unicast; else by multicast, at once when every
+    cache-flush bit (6.7); a QU question by unicast (the cache-flush bit set: to port 5353);
+    else by multicast, at once when every
     answer is unique, after 20-120 ms otherwise (6); records the query lists as known answers
     with at least half their TTL are left out (7.1); a record goes by multicast on an
     interface at most once a second (a probe's defence: 250 ms); a question for a type a name of
@@ -47565,11 +47585,13 @@ Responder (section 8, 9, 10):
   - a unique record of ours heard with other data after probing is a conflict too (9): it is
     probed again; an address of this host counts as ours (Avahi or mDNSResponder of the same
     host announce its name with the same addresses)
-  - unregister: the records with TTL 0 (goodbye, 10.1)
+  - unregister: the records with TTL 0 (goodbye, 10.1), not one another registration still
+    answers with (the type's PTR of the service enumeration)
 Querier (5.2, 7, 10):
   - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
     records of the cache that answer it and have more than half their TTL left (known
-    answers); asked again at 80 % of an answer's TTL
+    answers); asked again at 80, 85, 90 and 95 % of an answer's TTL while no new answer came
+  - an interface that goes takes what was heard on it (Event::Removed)
   - every record heard is cached per interface until its TTL runs out; TTL 0 or a newer record
     of the same name and type with the cache-flush bit end it a second later (10.1, 10.2)
   - events: a record an ask matches came or went
@@ -47651,7 +47673,16 @@ SERVICES: &str = "_services._dns-sd._udp.local"
 - **`fn interfaces(&self) -> &[Interface]`**
   the interfaces it works on (from the owner: up, multicast, not the loopback)
 - **`fn set_interfaces(&mut self, ifaces: Vec<Interface>, now: u64)`**
-  new interfaces (addresses came or went): what is announced is announced again
+  new interfaces (addresses came or went), each family on each: what is announced is
+  announced again; on a link that is new (or back) the names are probed first (13), what
+  was heard on an interface that went is gone (Event::Removed)
+- **`fn set_links(&mut self, ifaces: Vec<Interface>, joined: Vec<(u32, bool)>, now: u64)`**
+  new interfaces and the (interface, IPv6) the owner's sockets joined the group on: a
+  family not joined is no link (its answers could not be heard)
+- **`fn send_failed(&mut self, failed: &[(u32, bool)], now: u64)`**
+  what the owner could not send on these links (the interface went, the socket refused):
+  they count as gone for a minute (or until set_interfaces), probed anew when they come
+  back; with no link left no probe or announcement counted (probed again from the first)
 - **`fn fits(&self, s: &Service) -> bool`**
   whether a service's records fit what the engine sends: its probe (the question and the
   proposed SRV and TXT) and each of its answers in a datagram of MAX_PACKET
@@ -47659,11 +47690,13 @@ SERVICES: &str = "_services._dns-sd._udp.local"
   announce a service (its host: this engine's) -> its id; Event::Ready when it is
   announced, Event::Renamed when its name was taken
 - **`fn unregister(&mut self, id: u64, now: u64)`**
-  withdraw a service: its records go out with TTL 0 (goodbye)
+  withdraw a service: its records go out with TTL 0 (goodbye), but not one another
+  registration still answers with (the type's PTR of the service enumeration)
 - **`fn name(&self, id: u64) -> Option<String>`**
   what a registration is called now (it changes after a conflict); id 0: the host
 - **`fn ready(&self, id: u64) -> bool`**
-  whether a registration (id 0: the host) passed its probes and was announced
+  whether a registration (id 0: the host) passed its probes and was announced (and was not
+  contested since; probing on a link that came keeps it ready)
 - **`fn goodbye_all(&mut self, now: u64) -> Vec<Out>`**
   the goodbyes of everything announced (before the owner stops)
 - **`fn ask(&mut self, name: &str, qtype: u16, now: u64) -> u64`**

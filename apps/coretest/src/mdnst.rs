@@ -3,10 +3,13 @@
 // answers with additional records, conflicts (one name on two hosts, simultaneous probes, a late
 // one), legacy and QU questions, known answers, the once-a-second rule, a probe's defence,
 // goodbyes and the cache-flush bit, the system's responder of the same host, NSEC for a type a
-// name lacks; the helpers (TXT, names), plat's prefixes and interfaces, net.mdns in a manifest.
+// name lacks; links that come and go (probed on a new one, what an interface heard gone with
+// it), sends that fail, a host renamed under its services, the type's PTR at a goodbye,
+// refreshes at 80-95 %, wakes; the helpers (TXT, names), one-shot datagrams, plat's prefixes and
+// interfaces, net.mdns in a manifest.
 // Then on the real link when this computer has an interface that can multicast: a Responder
 // found by a one-shot browse, by resolve, by a Browser (its asks ending with the instance), its
-// goodbye seen, NODATA, CNAME chains, and on Linux dns::Resolver answering .local by mDNS (a
+// goodbye seen, NODATA, CNAME chains (one whose NSEC names the type asked for), and on Linux dns::Resolver answering .local by mDNS (a
 // name a search domain puts there too).
 
 use alloc::format;
@@ -43,7 +46,8 @@ struct Node {
 struct Link {
     nodes: Vec<Node>,
     now: u64,
-    log: Vec<(usize, Out)>,
+    /// (sender, datagram, the time it went)
+    log: Vec<(usize, Out, u64)>,
     tap: Vec<(SocketAddr, Vec<u8>)>,
 }
 
@@ -70,7 +74,7 @@ impl Link {
                 None => self.tap.push((*a, o.data.clone())),
             },
         }
-        self.log.push((from, o));
+        self.log.push((from, o, self.now));
     }
 
     fn step(&mut self) {
@@ -100,7 +104,12 @@ impl Link {
 
     /// the messages node i sent since the log was cleared
     fn sent(&self, i: usize) -> Vec<(To, Message)> {
-        self.log.iter().filter(|(f, _)| *f == i).filter_map(|(_, o)| Message::parse(&o.data).ok().map(|m| (o.to.clone(), m))).collect()
+        self.sent_at(i).into_iter().map(|(_, to, m)| (to, m)).collect()
+    }
+
+    /// the same with the time each went
+    fn sent_at(&self, i: usize) -> Vec<(u64, To, Message)> {
+        self.log.iter().filter(|(f, _, _)| *f == i).filter_map(|(_, o, at)| Message::parse(&o.data).ok().map(|m| (*at, o.to.clone(), m))).collect()
     }
 }
 
@@ -126,11 +135,201 @@ pub fn run(t: &mut T) {
     goodbye(t);
     review(t);
     negative(t);
+    relinks(t);
     live(t);
 }
 
 /// RFC 6762 6.1: a question for a type a name of ours lacks is answered with an NSEC of the types
 /// it has (Copilot's review of #63: NODATA needs it)
+fn resp_of(rs: Vec<Rr>) -> Message {
+    Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: rs, authority: Vec::new(), additional: Vec::new() }
+}
+
+/// what one engine sends polled every 10 ms for ms: (time, datagram)
+fn drive(e: &mut Engine, now: &mut u64, ms: u64) -> Vec<(u64, Out)> {
+    let mut v = Vec::new();
+    let end = *now + ms;
+    while *now < end {
+        for o in e.poll(*now) {
+            v.push((*now, o));
+        }
+        *now += 10;
+    }
+    v
+}
+
+fn parsed(v: &[(u64, Out)]) -> Vec<(u64, To, Message)> {
+    v.iter().filter_map(|(at, o)| Message::parse(&o.data).ok().map(|m| (*at, o.to.clone(), m))).collect()
+}
+
+/// the multicast messages on one interface
+fn on_link(out: &[(u64, To, Message)], i: u32) -> Vec<(u64, Message)> {
+    out.iter().filter(|(_, to, _)| matches!(to, To::Group { iface, .. } if *iface == i)).map(|(at, _, m)| (*at, m.clone())).collect()
+}
+
+/// when the probes for a name went
+fn probe_times(msgs: &[(u64, Message)], name: &str) -> Vec<u64> {
+    msgs.iter().filter(|(_, m)| !m.header.qr && !m.authority.is_empty() && m.questions.iter().any(|q| q.name == name)).map(|(at, _)| *at).collect()
+}
+
+/// links that come and go, sends that fail, a host renamed under its services, shared records
+/// at a goodbye, refreshes, wakes, one-shot datagrams
+fn relinks(t: &mut T) {
+    let from = |a: [u8; 4]| SocketAddr::new(IpAddr::V4(a), PORT);
+    let wlan = |a: [u8; 4]| {
+        let mut i = iface(a);
+        i.index = 3;
+        i.name = String::from("wlan0");
+        i
+    };
+    // an interface that goes takes what was heard on it (Event::Removed)
+    let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 91);
+    let mut now = 1_000_000u64;
+    e.ask("p.local", TYPE_A, now);
+    let mut a = Rr::new("p.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 3])));
+    a.class |= 0x8000;
+    e.handle(&resp_of(vec![a]).to_bytes(), from([10, 0, 0, 3]), IF, now + 10);
+    let _ = e.events();
+    e.set_interfaces(Vec::new(), now + 20);
+    let ev = e.events();
+    t.check("an interface gone: what was heard there too (Event::Removed)", e.cached("p.local", TYPE_A, now + 20).is_empty() && ev.iter().any(|x| matches!(x, Event::Removed { rr, .. } if rr.name == "p.local")));
+
+    // a link that comes: the names probed there before they are announced again (13), still
+    // answered on the link they hold, ready all along
+    let mut e = Engine::new(Some("multi"), vec![iface([10, 0, 0, 1])], 92);
+    now = 1_000_000;
+    let id = e.register(&Service::new("Multi", "_x._tcp", 7), now);
+    let _ = drive(&mut e, &mut now, 4000);
+    let before = e.ready(id) && e.ready(0);
+    e.set_interfaces(vec![iface([10, 0, 0, 1]), wlan([192, 168, 1, 5])], now);
+    e.handle(&query(0, &[("multi.local", TYPE_A, CLASS_IN)], Vec::new(), Vec::new()).to_bytes(), from([10, 0, 0, 9]), IF, now);
+    let t0 = now;
+    let meanwhile = e.ready(id) && e.ready(0);
+    let out = parsed(&drive(&mut e, &mut now, 4000));
+    let (old, new) = (on_link(&out, IF), on_link(&out, 3));
+    let (hp, sp) = (probe_times(&new, "multi.local"), probe_times(&new, "Multi._x._tcp.local"));
+    let first_ann = new.iter().find(|(_, m)| m.header.qr).map(|(at, _)| *at);
+    t.check(&format!("a link that comes: host and service probed three times there ({} / {})", hp.len(), sp.len()), hp.len() == 3 && sp.len() == 3);
+    t.check("a link that comes: announced there only after its probes", first_ann.is_some_and(|x| hp.iter().chain(sp.iter()).all(|p| *p < x)));
+    t.check("a link that comes: not probed again on the link it holds", probe_times(&old, "multi.local").is_empty() && probe_times(&old, "Multi._x._tcp.local").is_empty());
+    t.check("a link that comes: answered on the old link meanwhile", old.iter().any(|(at, m)| *at == t0 && m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_A && r.name == "multi.local")));
+    t.check("a link that comes: ready all along", before && meanwhile && e.ready(id) && e.ready(0));
+    // one that comes while the name probes: three probes there all the same
+    let mut e = Engine::new(Some("mid"), vec![iface([10, 0, 0, 1])], 93);
+    now = 1_000_000;
+    e.register(&Service::new("Mid", "_x._tcp", 8), now);
+    let mut seen = 0;
+    for _ in 0..200 {
+        if seen >= 2 {
+            break;
+        }
+        seen += parsed(&drive(&mut e, &mut now, 10)).iter().filter(|(_, _, m)| !m.header.qr && m.questions.iter().any(|q| q.name == "Mid._x._tcp.local")).count();
+    }
+    e.set_interfaces(vec![iface([10, 0, 0, 1]), wlan([192, 168, 1, 6])], now);
+    let new = on_link(&parsed(&drive(&mut e, &mut now, 3000)), 3);
+    let first_ann = new.iter().find(|(_, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_SRV)).map(|(at, _)| *at);
+    let sp = probe_times(&new, "Mid._x._tcp.local").into_iter().filter(|p| first_ann.is_none_or(|x| *p < x)).count();
+    t.check(&format!("a link that comes while the name probes: three probes there before it is announced ({})", sp), seen >= 2 && sp == 3 && first_ann.is_some());
+
+    // a host renamed under its services (claimed after announcing: probed again; claimed while
+    // probing: renamed): the SRV naming the new name only once that passed its probes, and no
+    // busy wake while a service's announcement waits for them
+    let mut e = Engine::new(Some("hx"), vec![iface([10, 0, 0, 1])], 94);
+    now = 1_000_000;
+    let id = e.register(&Service::new("Hx", "_x._tcp", 9), now);
+    let _ = drive(&mut e, &mut now, 4000);
+    let other = resp_of(vec![Rr::new("hx.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 77])))]).to_bytes();
+    e.handle(&other, from([10, 0, 0, 77]), IF, now);
+    let _ = drive(&mut e, &mut now, 10);
+    e.handle(&other, from([10, 0, 0, 77]), IF, now);
+    let renamed = e.host() == "hx-2.local";
+    let asker = SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), 40000);
+    let (mut raw, mut busy) = (Vec::new(), 0);
+    for k in 0..200u16 {
+        e.handle(&query(k, &[("Hx._x._tcp.local", TYPE_SRV, CLASS_IN)], Vec::new(), Vec::new()).to_bytes(), asker, IF, now);
+        if e.next_wake(now) <= now {
+            busy += 1;
+        }
+        for o in e.poll(now) {
+            raw.push((now, o));
+        }
+        now += 10;
+    }
+    let out = parsed(&raw);
+    let srv_at: Vec<u64> = out.iter().filter(|(_, to, m)| *to == To::Unicast(asker) && m.answers.iter().any(|r| matches!(&r.data, RData::Srv { target, .. } if target == "hx-2.local"))).map(|(at, _, _)| *at).collect();
+    let last_probe = probe_times(&on_link(&out, IF), "hx-2.local").last().copied();
+    t.check("a host claimed twice: renamed hx-2", renamed);
+    t.check(&format!("renamed host: the SRV naming it given out only after its probes ({} answers)", srv_at.len()), last_probe.is_some_and(|p| !srv_at.is_empty() && srv_at.iter().all(|x| *x >= p)));
+    t.check(&format!("renamed host: no busy wake while the service waits for it ({} of 200 steps)", busy), busy < 20);
+    t.check("renamed host: the service ready again", e.ready(id));
+
+    // two instances of a type: the type's PTR (service enumeration) says goodbye with the last
+    let mut e = Engine::new(Some("two"), vec![iface([10, 0, 0, 1])], 95);
+    now = 1_000_000;
+    let i1 = e.register(&Service::new("One", "_ipp._tcp", 1), now);
+    let i2 = e.register(&Service::new("Two", "_ipp._tcp", 2), now);
+    let _ = drive(&mut e, &mut now, 4000);
+    let type_bye = |out: &[(u64, To, Message)]| out.iter().any(|(_, _, m)| m.answers.iter().any(|r| r.ttl == 0 && r.name == netio::mdns::engine::SERVICES));
+    let inst_bye = |out: &[(u64, To, Message)], n: &str| out.iter().any(|(_, _, m)| m.answers.iter().any(|r| r.ttl == 0 && r.rtype == TYPE_PTR && r.data == RData::Ptr(String::from(n))));
+    e.unregister(i1, now);
+    let out = parsed(&drive(&mut e, &mut now, 10));
+    t.check("one of two instances withdrawn: its PTR's goodbye, not the type's", inst_bye(&out, "One._ipp._tcp.local") && !type_bye(&out));
+    e.unregister(i2, now);
+    let out = parsed(&drive(&mut e, &mut now, 10));
+    t.check("the last one withdrawn: the type's goodbye too", inst_bye(&out, "Two._ipp._tcp.local") && type_bye(&out));
+
+    // a refresh nobody answers: again at 85, 90 and 95 % of the TTL (5.2)
+    let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 96);
+    now = 1_000_000;
+    e.ask("r.local", TYPE_A, now);
+    let _ = drive(&mut e, &mut now, 300);
+    let mut rr = Rr::new("r.local", 100, RData::A(netpkt::Ipv4([10, 0, 0, 4])));
+    rr.class |= 0x8000;
+    e.handle(&resp_of(vec![rr]).to_bytes(), from([10, 0, 0, 4]), IF, now);
+    let got = now;
+    let out = parsed(&drive(&mut e, &mut now, 99_000));
+    let asked_in = |x: u64| out.iter().any(|(at, _, m)| *at >= got + x && *at < got + x + 200 && !m.header.qr && m.questions.iter().any(|q| q.name == "r.local"));
+    t.check("a refresh unanswered: asked at 80, 85, 90 and 95 % of the TTL", [80_000u64, 85_000, 90_000, 95_000].iter().all(|&x| asked_in(x)));
+    // a record no ask matches: not asked for again, so no wake for it
+    let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 97);
+    now = 1_000_000;
+    e.handle(&resp_of(vec![Rr::new("passive.local", 10, RData::A(netpkt::Ipv4([10, 0, 0, 5])))]).to_bytes(), from([10, 0, 0, 5]), IF, now);
+    now += 9_000;
+    let _ = e.poll(now);
+    t.check("a record no ask matches: no wake for a refresh", e.next_wake(now) > now);
+
+    // sends that fail on the only link: no probe or announcement counts, not ready; the link
+    // tried again a minute later
+    let mut e = Engine::new(Some("sf"), vec![iface([10, 0, 0, 1])], 98);
+    now = 1_000_000;
+    let id = e.register(&Service::new("Sf", "_x._tcp", 3), now);
+    let _ = drive(&mut e, &mut now, 300);
+    e.send_failed(&[(IF, false)], now);
+    let quiet = drive(&mut e, &mut now, 5000);
+    t.check("sends that fail: nothing more sent, not ready", quiet.is_empty() && !e.ready(id) && !e.ready(0));
+    let _ = drive(&mut e, &mut now, 60_000);
+    t.check("sends that fail: tried again a minute later, probed and announced", e.ready(id) && e.ready(0));
+    // a family the owner did not join: no link (its answers could not be heard)
+    let mut both = iface([10, 0, 0, 1]);
+    both.addrs.push((IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), 64));
+    let mut e = Engine::new(Some("v4only"), Vec::new(), 99);
+    now = 1_000_000;
+    e.set_links(vec![both], vec![(IF, false)], now);
+    e.register(&Service::new("V4", "_x._tcp", 4), now);
+    let out = drive(&mut e, &mut now, 4000);
+    t.check("IPv6 not joined: nothing sent over it", !out.is_empty() && out.iter().all(|(_, o)| matches!(o.to, To::Group { v6: false, .. })));
+
+    // a one-shot query of many long questions: datagrams that fit, every question once
+    let qs: Vec<(String, u16)> = (0..150).map(|i| (format!("{}{:03}._ipp._tcp.local", "i".repeat(60), i), TYPE_SRV)).collect();
+    let ds = netio::mdns::query_datagrams(&qs, 7);
+    let back: Vec<String> = ds.iter().filter_map(|d| Message::parse(d).ok()).flat_map(|m| m.questions.into_iter().map(|q| q.name)).collect();
+    t.check(&format!("150 long questions: {} datagrams that fit, every question once", ds.len()), ds.len() > 1 && ds.iter().all(|d| d.len() <= netio::mdns::engine::MAX_PACKET) && back.len() == 150 && qs.iter().all(|(n, _)| back.contains(n)));
+    t.check("browse shares: the largest budget without overflow", {
+        let (p, d, a) = netio::mdns::browse_shares(u32::MAX);
+        p as u64 + d as u64 + a as u64 == u32::MAX as u64 && p == (u32::MAX as u64 * 3 / 5) as u32
+    });
+}
+
 fn negative(t: &mut T) {
     let mut l = Link::new();
     let a = l.add(Some("alpha"), [10, 0, 0, 1], 71);
@@ -263,7 +462,8 @@ fn review(t: &mut T) {
     let clash = Rr::new(&netio::mdns::engine::instance_name(&long, "_y._tcp"), 120, RData::Srv { priority: 0, weight: 0, port: 9, target: String::from("o.local") });
     l5.inject(w, &resp(vec![clash]), SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), PORT));
     t.check("63 bytes in a conflict: renamed within 63 bytes", label(l5.nodes[w].e.name(w1)).len() <= 63 && label(l5.nodes[w].e.name(w1)).ends_with(" (2)"));
-    // a refresh due while there is no link: not lost, asked once a link comes; no busy wake
+    // a refresh due while no link can send (its sends failed): not lost, asked once the link is
+    // back; no busy wake
     let mut e = Engine::new(None, vec![iface([10, 0, 0, 2])], 89);
     let mut now = 1_000_000u64;
     e.ask("x.local", TYPE_A, now);
@@ -272,11 +472,12 @@ fn review(t: &mut T) {
     a.class |= 0x8000;
     let m = Message { header: Header { qr: true, aa: true, ..Header::default() }, questions: Vec::new(), answers: vec![a], authority: Vec::new(), additional: Vec::new() };
     e.handle(&m.to_bytes(), SocketAddr::new(IpAddr::V4([10, 0, 0, 3]), PORT), IF, now + 300);
-    e.set_interfaces(Vec::new(), now + 400);
+    e.send_failed(&[(IF, false)], now + 400);
     now += 8_700;
     let quiet = e.poll(now).is_empty();
     t.check("refresh without a link: nothing sent, no wake right away", quiet && e.next_wake(now) > now);
-    e.set_interfaces(vec![iface([10, 0, 0, 2])], now);
+    // the interfaces read again (an address changed): the link is tried again
+    e.set_interfaces(vec![iface([10, 0, 0, 12])], now);
     let asked = e.poll(now).iter().any(|o| Message::parse(&o.data).is_ok_and(|m| !m.header.qr && m.questions.iter().any(|q| q.name == "x.local")));
     t.check("refresh without a link: asked once the link is back", asked);
 
@@ -421,6 +622,9 @@ fn register(t: &mut T) {
     let resp = l.sent(a).into_iter().find(|(_, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_PTR));
     t.check("answer: a PTR's additional records, not in the answers", resp.as_ref().is_some_and(|(_, m)| m.answers.iter().all(|r| r.rtype == TYPE_PTR) && m.additional.iter().any(|r| r.rtype == TYPE_SRV)));
     t.check("answer: a shared record after 20-120 ms, by multicast", resp.as_ref().is_some_and(|(to, _)| matches!(to, To::Group { .. })));
+    let asked_at = l.sent_at(b).into_iter().find(|(_, _, m)| !m.header.qr && m.questions.iter().any(|q| q.name == "_http._tcp.local")).map(|(at, _, _)| at);
+    let answered = asked_at.and_then(|q| l.sent_at(a).into_iter().find(|(at, _, m)| *at >= q && m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_PTR)).map(|(at, _, _)| at - q));
+    t.check(&format!("answer: the shared record's delay ({:?} ms; 20-120, the clock in 10 ms steps)", answered), answered.is_some_and(|ms| (20..=130).contains(&ms)));
     t.check("subtype and service enumeration PTRs", {
         let mut l2 = Link::new();
         let x = l2.add(Some("beta"), [10, 0, 0, 5], 3);
@@ -474,7 +678,9 @@ fn conflicts(t: &mut T) {
     l.run(5000);
     t.eq("late probe: the holder keeps its name", l.nodes[a].e.name(ia), Some(String::from("Printer._ipp._tcp.local")));
     t.eq("late probe: the newcomer is renamed", l.nodes[c].e.name(ic), Some(String::from("Printer (2)._ipp._tcp.local")));
-    t.check("late probe: defended within 250 ms of a probe", l.sent(a).iter().any(|(_, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_SRV)));
+    let probe_at = l.sent_at(c).into_iter().find(|(_, _, m)| !m.header.qr && !m.authority.is_empty() && m.questions.iter().any(|q| q.name == "Printer._ipp._tcp.local")).map(|(at, _, _)| at);
+    let defence_at = probe_at.and_then(|p| l.sent_at(a).into_iter().find(|(at, _, m)| *at >= p && m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_SRV)).map(|(at, _, _)| at - p));
+    t.check(&format!("late probe: defended within 250 ms of its first probe ({:?} ms)", defence_at), defence_at.is_some_and(|ms| ms <= 250));
     // the system's responder of the same host announcing its name with our address: no conflict
     let mut l = Link::new();
     let a = l.add(Some("alpha"), [10, 0, 0, 1], 51);
@@ -519,6 +725,7 @@ fn questions(t: &mut T) {
     l.inject(a, &query(0, &[("alpha.local", TYPE_A, CLASS_IN | 0x8000)], Vec::new(), Vec::new()), peer);
     l.step();
     t.check("QU: a unicast answer to port 5353", l.sent(a).iter().any(|(to, m)| *to == To::Unicast(peer) && m.answers.iter().any(|x| x.rtype == TYPE_A)));
+    t.check("QU: the cache-flush bit on its unique record (to port 5353, 10.2)", l.sent(a).iter().any(|(to, m)| *to == To::Unicast(peer) && m.answers.iter().any(|x| x.rtype == TYPE_A && x.class & 0x8000 != 0)));
     // known answers: left out with at least half the TTL, sent with less
     l.log.clear();
     let ptr = Rr::new("_http._tcp.local", 4500, RData::Ptr(String::from("Lab._http._tcp.local")));
@@ -559,7 +766,7 @@ fn questions(t: &mut T) {
     l.log.clear();
     l.inject(a, &query(0, &[("nobody.local", TYPE_A, CLASS_IN)], Vec::new(), Vec::new()), peer);
     l.run(200);
-    t.check("a question for a name we do not have: silence", l.sent(a).is_empty());
+    t.check("a question for a name we do not have: silence (nothing on the wire, parsable or not)", !l.log.iter().any(|(f, _, _)| *f == a));
 }
 
 fn goodbye(t: &mut T) {
@@ -595,7 +802,7 @@ fn goodbye(t: &mut T) {
     let mut waited = false;
     for _ in 0..30 {
         l2.step();
-        if l2.log.iter().any(|(f, o)| *f == y && Message::parse(&o.data).is_ok_and(|m| !m.header.qr)) {
+        if l2.log.iter().any(|(f, o, _)| *f == y && Message::parse(&o.data).is_ok_and(|m| !m.header.qr)) {
             waited = true;
             break;
         }
@@ -675,10 +882,12 @@ fn live(t: &mut T) {
     // a responder that answers the PTR with the SRV alone (no TXT, no address): browse asks for
     // the address in its last round and finds the instance with it (TXT empty)
     match partial_responder(tag) {
-        Some((stop, th)) => {
+        Some((stop, th, ip)) => {
             let found = netio::mdns::browse(&format!("_jfpart{}._tcp", tag), 1500).unwrap_or_default();
             let part = found.iter().find(|f| f.instance == format!("Part{}", tag));
-            t.check(&format!("live: browse of an incomplete answer: the address asked for ({:?})", part.map(|f| f.addrs.len())), part.is_some_and(|f| f.port == 4343 && f.txt.is_empty() && !f.addrs.is_empty()));
+            t.check(&format!("live: browse of an incomplete answer: the address asked for ({:?})", part.map(|f| &f.addrs)), part.is_some_and(|f| f.port == 4343 && f.txt.is_empty() && f.addrs.iter().any(|a| a.ip == IpAddr::V4(ip))));
+            let via = netio::mdns::resolve(&format!("jfnsec-{}.local", tag), 1500);
+            t.check(&format!("live: a CNAME with an NSEC that names A: the A record asked for ({:?})", via.as_ref().map(|v| v.len())), via.is_ok_and(|v| v.iter().any(|a| a.ip == IpAddr::V4(ip))));
             // CNAMEs (the same responder): two hops, each a query of its own; one out of .local
             let alias2 = format!("jfalias2-{}.local", tag);
             let q = netio::mdns::query(&alias2, TYPE_A, 1500);
@@ -848,14 +1057,14 @@ pub fn tool(args: &[String]) -> i32 {
 /// alone (no TXT, no address), the target's A only when asked for it; jfalias2-TAG.local is a
 /// CNAME of jfalias1-TAG.local, that one of the target, jfout-TAG.local one of a name outside
 /// .local (each alone); legacy queries by unicast, the others by multicast -> (stop flag, thread)
-fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::AtomicBool>, plat::Thread)> {
+fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::AtomicBool>, plat::Thread, [u8; 4])> {
     use plat::net::{UdpSocket, MDNS_PORT, MDNS_V4};
     let ifaces: Vec<Interface> = netio::mdns::link_interfaces().into_iter().filter(|i| i.ipv4().is_some()).collect();
-    let first = ifaces.first()?.clone();
     let sock = UdpSocket::bind_shared(&SocketAddr::new(IpAddr::UNSPECIFIED_V4, MDNS_PORT)).ok()?;
-    if ifaces.iter().filter(|i| sock.join_multicast(&MDNS_V4, i).is_ok()).count() == 0 {
-        return None;
-    }
+    // sent from (and its A record of) an interface whose join succeeded
+    let joined: Vec<Interface> = ifaces.into_iter().filter(|i| sock.join_multicast(&MDNS_V4, i).is_ok()).collect();
+    let first = joined.first()?.clone();
+    let ip = first.ipv4()?;
     let _ = sock.set_multicast_hops(255);
     let _ = sock.set_multicast_interface(&first);
     let ty = format!("_jfpart{}._tcp.local", tag);
@@ -865,6 +1074,8 @@ fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::A
     let alias1 = format!("jfalias1-{}.local", tag);
     let alias2 = format!("jfalias2-{}.local", tag);
     let out = format!("jfout-{}.local", tag);
+    // a CNAME to the host with an NSEC of the host that names A: the A record is asked for
+    let nsec_alias = format!("jfnsec-{}.local", tag);
     let stop = alloc::sync::Arc::new(core::sync::atomic::AtomicBool::new(false));
     let st = stop.clone();
     let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
@@ -882,14 +1093,15 @@ fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::A
                     answers.push(Rr::new(&ty, 120, RData::Ptr(inst.clone())));
                     additional.push(Rr::new(&inst, 120, RData::Srv { priority: 0, weight: 0, port: 4343, target: host.clone() }));
                 } else if netio::mdns::engine::same_name(&x.name, &host) && x.qtype == TYPE_A {
-                    if let Some(a) = first.ipv4() {
-                        answers.push(Rr::new(&host, 120, RData::A(netpkt::Ipv4(a))));
-                    }
+                    answers.push(Rr::new(&host, 120, RData::A(netpkt::Ipv4(ip))));
                 } else if x.qtype != wire::TYPE_CNAME {
-                    let target = [(&alias2, &alias1), (&alias1, &host)].into_iter().find(|(n, _)| netio::mdns::engine::same_name(&x.name, n)).map(|(_, t)| t.clone())
+                    let target = [(&alias2, &alias1), (&alias1, &host), (&nsec_alias, &host)].into_iter().find(|(n, _)| netio::mdns::engine::same_name(&x.name, n)).map(|(_, t)| t.clone())
                         .or_else(|| netio::mdns::engine::same_name(&x.name, &out).then(|| String::from("jfout.example.org")));
                     if let Some(target) = target {
                         answers.push(Rr::new(&x.name, 120, RData::Cname(target)));
+                        if netio::mdns::engine::same_name(&x.name, &nsec_alias) {
+                            additional.push(Rr::new(&host, 120, RData::Nsec { next: host.clone(), types: vec![TYPE_A] }));
+                        }
                     }
                 }
             }
@@ -908,5 +1120,5 @@ fn partial_responder(tag: u64) -> Option<(alloc::sync::Arc<core::sync::atomic::A
             let _ = sock.send_to(&m.to_bytes(), &to);
         }
     }))?;
-    Some((stop, th))
+    Some((stop, th, ip))
 }

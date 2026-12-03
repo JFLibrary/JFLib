@@ -662,16 +662,21 @@ Found with it:
   read NSEC names only in full (RFC 3597 4) and refused those answers as a whole: no service of
   a Mac was found. netpkt now reads a compressed NSEC name; DNSSEC is not affected (it takes
   NSEC's data as the bytes it was signed as, so a compressed one still fails its signature).
-- **iOS leaves legacy queries unanswered.** An iPhone answers no query from a port other than
-  5353 (dig's either), which RFC 6762 6.7 asks it to. The one-shot queries now go from port
-  5353 too (shared, the group joined: the answers come by multicast) besides the port of their
-  own, whose unicast answers come whenever the responder last multicast the record.
+- **iOS leaves legacy queries unanswered.** An iPhone answered no query from a port other than
+  5353 (dig's either) in these runs, although RFC 6762 6.7 asks a responder to answer a legacy
+  query by unicast to its port, whenever it last multicast the record (the rule of the last
+  multicast, 5.4, is QU's: a QU question gets a unicast answer when the record went by
+  multicast within a quarter of its TTL, else a multicast one). The one-shot queries now go from port 5353 too (shared, the group
+  joined: the answers come by multicast) besides the port of their own.
 - **avahi-browse names types by its database** ("SSH-Fernzugriff" for _ssh._tcp) unless `-k`.
 
 Found while building it: a Responder's answer to a shared question waits 20-120 ms (RFC 6762 6);
 one that was waiting when its service was withdrawn went out after the goodbye and announced the
-service again for 75 minutes. A waiting answer now carries only what is still the Responder's
-(coretest's `mdns` group checks it, on the simulated link and on the real one).
+service again for 75 minutes. A waiting answer now carries only what is still the Responder's.
+coretest's `mdns` group checks that on the simulated link (the service withdrawn between the
+question and its delayed answer); on the real link it checks that a Browser that found the
+service sees it go after the goodbye (Lost), which shows the goodbye taken, not a waiting answer
+held back.
 
 ## SerenityOS's JPEG 2000 images
 
