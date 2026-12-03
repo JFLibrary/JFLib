@@ -1057,7 +1057,7 @@ impl Engine {
 
 // ---- which cells have formulas
 
-fn walk_cells(sh: &Sheet, mut f: impl FnMut(CellAddr, &crate::cell::Cell)) {
+pub(crate) fn walk_cells(sh: &Sheet, mut f: impl FnMut(CellAddr, &crate::cell::Cell)) {
     for c in &sh.cells {
         f(CellAddr::single(c.name), c);
     }

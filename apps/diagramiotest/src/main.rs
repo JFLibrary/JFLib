@@ -106,6 +106,8 @@
 //                                         accessibility scripts (a11y.rs)
 //   diagramiotest --write-jd21-groups DIR (JD21) jd21-gruppen.vsdx: Shape ändern, a group with its
 //                                         behaviour cells, boundary members (groups.rs)
+//   diagramiotest --write-fields DIR      feldreihenfolge.vsdx: text fields put in, taken out and
+//                                         doubled, for the Visio counter-check (fields.rs)
 //   diagramiotest --write-jd21-route DIR  (JD21) JD21-Gegenprobe-Routing.vsdx (a page per routing
 //                                         style and direction, permeable shapes, a way by hand)
 //                                         and a PNG of each page (route.rs)
@@ -183,6 +185,9 @@
 //   groups    (JD21, groups.rs) the Group Properties cells, IsDropSource and the double click
 //             read back, boundary members (Relationships 7 .. 10), Change Shape Behavior cells
 //             and shapes replaced by a master's instances (text, data, copied cells, glue)
+//   fields    (fields.rs) text fields: the Field rows in the order of the text's marks, as Visio
+//             counts them, in shapes, instances and changed shapes, written and read back; marks
+//             out of order read as Visio shows them
 //   route     (JD21, route.rs) routing styles with directions, permeable shapes, a way by hand:
 //             the sides the ways use, the routing cells and ways written and read back, routed
 //             again after reading; the local corpus' connectors (right angles, ConFixedCode 0, 3 .. 6)
@@ -223,6 +228,8 @@ mod drawings;
 mod dump;
 mod edit_view;
 mod export;
+// text fields: the order of their rows
+mod fields;
 mod formulas;
 mod gegenprobe;
 mod hostile;
@@ -497,6 +504,10 @@ fn run() -> i32 {
         // (JD21) groups, boundary members, Shape ändern for the Visio counter-check
         return groups::write(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-fields") {
+        // the text fields' drawing for the Visio counter-check
+        return fields::write(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd21-route") {
         // (JD21) the routing styles drawing for the Visio counter-check, a PNG per page
         return route::write(&dir);
@@ -589,6 +600,10 @@ fn run() -> i32 {
         // (JD21) groups, boundary members, Shape ändern
         if h.on("groups") {
             groups::check(&mut h);
+        }
+        // the order of text fields
+        if h.on("fields") {
+            fields::check(&mut h);
         }
         // (JD19) data graphics
         if h.on("datagraphics") {

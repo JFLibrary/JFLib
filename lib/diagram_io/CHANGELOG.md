@@ -15,6 +15,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD20) `comments`: the comments part `/visio/comments.xml` (`application/vnd.ms-visio.comments+xml`, named by the main part with …/visio/2010/relationships/comments) is read into `Document::comments` and written back from it as Visio 16 writes it (ShowCommentTags, AuthorList, CommentList; a file Visio saved again holds our entries unchanged, the check of 2026-12-02); a part that is not understood stays bytes as before, `comments::editable(&doc)` then says no. Bounded and without recursion as every reader
 - (JD22) `header_footer`: the HeaderFooter element (headers and footers of printed sheets) read and written typed, unknown parts kept; `expand` fills in Visio's escape codes. Stencil sources: `[Field] Unit = date`; `NOW()` is computed with a fixed date while a stencil is built, so that builds stay the same
 
+### Changed
+
+- The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already
+
 ### Fixed
 
 - (JD22) Dates in cells with U="DATE" are read and written as Visio has them ("2026-12-02T20:19:56", `field::iso_date`, `field::date_iso`); a number there was 30 December 1899 to Visio, in text fields and in shape data

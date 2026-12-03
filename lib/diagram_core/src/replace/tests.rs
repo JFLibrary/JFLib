@@ -264,3 +264,39 @@ fn several_at_once_keep_their_container() {
     assert_eq!(structure::containers_of(&f.doc, made[1]), alloc::vec![c]);
     let _ = Vec::<u8>::new();
 }
+
+#[test]
+fn fields_come_with_the_text() {
+    use crate::field::{insert, marked, plain, Kind, Spec};
+    let lit = |s: &'static str| Spec { formula: s, format: "", unit: None, kind: Kind::Text };
+    let mut f = fx();
+    let owner = f.owner;
+    // the old shape's master has two fields, the new one's none, the other new one's three
+    let from = f.master("Alt", |_, _| Ok(()));
+    let none = f.master("Ohne", |_, _| Ok(()));
+    let three = f.master("Drei", |_, _| Ok(()));
+    f.edit(|tx, eng| {
+        for (m, vals) in [(from, &["\"M0\"", "\"M1\""][..]), (three, &["\"N0\"", "\"N1\"", "\"N2\""])] {
+            let slot = tx.doc().master(m).and_then(|x| x.master_shape()).unwrap();
+            for v in vals {
+                insert(tx, eng, ShapeRef { owner: Owner::Master(m), slot }, None, &lit(v))?;
+            }
+        }
+        Ok(())
+    });
+    for (to, rows) in [(none, 2), (three, 2)] {
+        // an own text with the inherited fields
+        let old = f.edit(|tx, _| tx.add_instance(owner, from, 3.0, 3.0));
+        f.edit(|tx, eng| ops::set_text(tx, eng, old, marked("{fld 0} und {fld 1}")));
+        assert_eq!(plain(&f.doc, old), "M0 und M1");
+        let new = f.edit(|tx, eng| replace(tx, eng, &[old], to, 0))[0];
+        assert_eq!(plain(&f.doc, new), "M0 und M1");
+        assert_eq!(f.doc.rows(SheetRef::Shape(new), SecKey::one(names::FIELD)).len(), rows);
+        // no text of its own: the new master's text and fields
+        let old = f.edit(|tx, _| tx.add_instance(owner, from, 3.0, 3.0));
+        let new = f.edit(|tx, eng| replace(tx, eng, &[old], to, 0))[0];
+        assert_eq!(plain(&f.doc, new), if to == none { "" } else { "N0
+N1
+N2" });
+    }
+}

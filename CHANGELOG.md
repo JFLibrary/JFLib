@@ -68,6 +68,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** (JD22) `RulerEv` has the variants `Origin`, `OriginCancel` and `OriginReset`: code that matches it exhaustively needs arms for them
 - **diagram_core:** (JD22) Tab stops and default tab stops count from the text block's inner edge (inside its left margin) and a decimal stop takes the decimal sign of `Document::fields`, as Visio 16 draws them
 - **netio:** `dns::Config` has the field `local_unicast`: a struct literal of it sets it (`local_unicast: true` keeps names under .local going to the name servers, as a network with .local in its unicast DNS needs) or takes `..Config::default()` (false: mDNS); an app without `net.mdns query` keeps sending .local names to the name servers
+- **diagram_io:** The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already
 
 ### Fixed
 
@@ -87,6 +88,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (after JD22, Visio check) QuickStyleType chooses the theme's lists for line, fill and text as in Visio 16: 0 by 1-D or 2-D (before: by the style's name Connector, and the text always by it), 1 and 3 the connectors', 2 the shapes'; the design's line ends show with 3, or with 0 on a 1-D shape with ObjType 2. Lines, arcs and free forms of the drawing tools therefore look as in Visio: in NetLab dark with 1.5 pt, before blue with 1 pt
 - **diagram_io:** (after JD22, Visio check) The style Text Only of new documents sets its text at the top left without margins, which Visio 16 fills in for the style with the ID 1; the text was centred here and left in Visio. Files written before keep their styles
 - **JFDiagrammer:** (after JD22, Visio check) The labels of the marketing shapes (Ansoff, BCG, life cycle, adoption curve, normal distribution, market analysis, circular arrows) say their alignment and margins themselves: since the renumbered styles Visio drew them at the top left
+- **diagram_core:** Text fields show the right values in Visio 16: Visio gives the n-th field mark of a text the n-th Field row and does not read the mark's IX (measured, .vsdx and .vdx; also inherited, deleted and missing rows). `ops::set_text` puts the Field rows into the order of the marks: a field put in front of another, a field taken out (its row goes, unless a formula reads it) and a row named twice (copied); formulas with `Fields.Value[n]` follow, also those of other shapes, an instance gets rows of its own, marks without a row go. `field::insert` returns the number of the field in the text and writes the general format as Visio has it (`esc(1)`, `{<200>}` for a date, `@` for a text): an empty Format shows nothing there. `replace::replace` takes all Field rows a text of its own counts along (an inherited field was lost, a box in Visio)
 
 ## [0.2.2] - 2026-12-02
 

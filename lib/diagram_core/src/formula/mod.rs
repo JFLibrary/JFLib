@@ -48,6 +48,8 @@ pub use engine::{
     all_sheets, formula_cells, sheet_formula_cells, Effect, Engine, Estimate, Input, NodeKey, Outcome, Recalc, Results, LOCKS,
     TextMetrics,
 };
+// the cells of a sheet with their addresses (edit.rs: formulas that name another shape's rows)
+pub(crate) use engine::walk_cells;
 pub use eval::Keep;
 // (JD21) a cell part's address (replace.rs: ReplaceCopyCells)
 pub(crate) use eval::bind;

@@ -24,6 +24,8 @@
 //   Kind / Spec / insert(tx, eng, shape, at, &spec) -> ix   a new field: its Field row (Value
 //                                              formula, Format, Type) and its mark in the text,
 //                                              computed at once
+//   count_marks(doc)                           the marks of a drawing just read as Visio counts
+//                                              them (diagram_io's readers call it)
 //   Props / props(doc)                         the document's properties (docProps/core.xml and
 //                                              app.xml): title, creator, keywords, dates ...
 //   ole_days(y, m, d, h, min, s) / civil(days) dates as Visio keeps them: days since 30 December
@@ -41,6 +43,21 @@
 // shows that text (JD4); a field without text inside (ours, TextItem::Field) shows its value,
 // which the formula engine computes when what it reads changes.
 //
+// The order of the rows (measured in Visio 16, .vsdx and .vdx): Visio does not read the IX of a
+// <fld> mark.  The n-th mark of a text shows the n-th Field row the shape really has (inherited and
+// own rows by rising IX, without the deleted ones), also when the mark has its text inside; a mark
+// without a row is a box "OBJ".  So the marks of a text count 0, 1, 2 ... and the rows follow the
+// text: ops::set_text puts them into the order of the marks (order_rows), as Visio does when a field
+// is put in or taken out.  A row named twice is copied; the row of a field taken out goes, unless a
+// formula reads it (Visio writes the value into the formula; here the row stays behind the others and
+// the formula keeps following it).  Formulas with Fields.Value[n] follow, also those of other shapes;
+// the Field rows of an instance become its own as in Visio.  A text without any field left drops the
+// shape's own rows: an instance has its master's again (Visio deletes them there; no mark counts them,
+// and the organization chart's cards put their fields back).  The readers give the marks of a file
+// the rows Visio shows for them (count_marks).  Transaction::set_text only sets the text: its marks
+// must be in order already.  Not followed: instances that hold own Field rows when the text of
+// their master's shape is changed (nothing in the app does).
+//
 // Format pictures (Visio's FORMAT; Annahmen as far as Visio's own documentation was not at hand):
 //   numbers   0 a digit or 0, # a digit or nothing, . the decimal sign, , groups of three in the
 //             integer part, % times 100, u / U the unit's abbreviation (uu / UU the same), "..."
@@ -57,7 +74,9 @@
 //             "M/d/y" for FIELDPICTURE);
 //             (JD28) {<n>}, Visio's own codes of its date pictures (FIELDPICTURE(200) gives
 //             "{<200>}"): the general format.  Visio 16 shows nothing for a date whose Format is
-//             the empty text, so a date of ours in the general format is written "{<200>}"
+//             the empty text, so a date of ours in the general format is written "{<200>}"; the
+//             same for every other value (measured): insert writes "esc(1)", Visio's general
+//             picture with the unit, and "@" for a text
 //   texts     @ the text, @+ in capitals, @- in small letters
 //   empty     the general format: a number with up to four decimals (a length with its unit),
 //             a date in Env::date, a text as it is
@@ -67,7 +86,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::cell::Value;
-use crate::document::{Document, PageRef, ShapeRef, SheetRef};
+use crate::document::{Document, Owner, PageRef, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
 use crate::formula::{math, Engine};
 use crate::names;
@@ -822,7 +841,7 @@ impl Kind {
 pub struct Spec<'a> {
     /// the Value cell's formula (Width, PAGENAME(), NOW(), Prop.Cost ...)
     pub formula: &'a str,
-    /// the format picture ("" the general format)
+    /// the format picture ("" the general format, written as Visio has it: "esc(1)", "{<200>}", "@")
     pub format: &'a str,
     /// the unit the value shows in (MM, DEG, DATE ...; None: a plain number; a text: STR)
     pub unit: Option<Unit>,
@@ -961,9 +980,158 @@ pub fn insert_item(doc: &Document, sheet: SheetRef, text: &Text, at: Option<usiz
     t
 }
 
+// ---- the order of the Field rows (see the file header)
+
+// the Field rows a sheet really has, as Visio counts them
+fn row_ixs(doc: &Document, sheet: SheetRef) -> Vec<u32> {
+    doc.rows(sheet, SecKey::one(names::FIELD)).iter().filter_map(|r| if let RowKey::Index(i) = r.key { Some(i) } else { None }).collect()
+}
+
+// where the digits of IX stand in a <fld IX='n'>text</fld> kept as XML; None: no fld element,
+// Some(None): one without IX
+fn fld_ix(xml: &str) -> Option<Option<(usize, usize)>> {
+    let lead = xml.len() - xml.trim_start().len();
+    let tag = xml[lead..].strip_prefix('<')?;
+    let tag = &tag[..tag.find('>')?];
+    let name = tag.split(|c: char| c.is_whitespace() || c == '/').next().unwrap_or("");
+    if name.rsplit_once(':').map_or(name, |(_, l)| l) != "fld" {
+        return None;
+    }
+    let at = |q: &str| tag.find(q).map(|p| p + q.len());
+    let Some(p) = at(" IX='").or_else(|| at(" IX=\"")) else { return Some(None) };
+    let n = tag[p..].bytes().take_while(u8::is_ascii_digit).count();
+    Some((n > 0).then_some((lead + 1 + p, lead + 1 + p + n)))
+}
+
+// the field marks of a text: the item and the Field row it names (a fld without IX: the one
+// Visio gives it); marks whose row the sheet does not have have None
+fn mark_rows(doc: &Document, rows: &[u32], text: &Text) -> Vec<(usize, Option<u32>)> {
+    let mut out = Vec::new();
+    for (k, it) in text.items.iter().enumerate() {
+        let ix = match it {
+            TextItem::Field(ix) => Some(*ix),
+            TextItem::Other(x) => {
+                let x = doc.str(*x);
+                match fld_ix(x) {
+                    Some(Some((a, b))) => x[a..b].parse().ok(),
+                    Some(None) => rows.get(out.len()).copied(),
+                    None => continue,
+                }
+            }
+            _ => continue,
+        };
+        out.push((k, ix.filter(|i| rows.contains(i))));
+    }
+    out
+}
+
+/// (file header: the order of the rows) the marks of a drawing just read name the rows Visio 16
+/// shows there: the n-th mark of a text the n-th Field row its shape really has (inherited and own
+/// rows by rising IX, without the deleted ones).  Files of Visio and of this crate are in that order
+/// already; a mark past the last row stays as it is
+pub fn count_marks(doc: &mut Document) {
+    let mut owners: Vec<Owner> = doc.masters().map(Owner::Master).collect();
+    owners.extend(doc.pages().map(Owner::Page));
+    let mut todo: Vec<(ShapeRef, usize, u32)> = Vec::new();
+    for o in owners {
+        for s in doc.all_shapes(o) {
+            let Some(text) = doc.shape(s).and_then(|x| x.data().text.as_ref()) else { continue };
+            if !text.items.iter().any(|i| matches!(i, TextItem::Field(_) | TextItem::Other(_))) {
+                continue;
+            }
+            let rows = row_ixs(doc, SheetRef::Shape(s));
+            for ((k, ix), want) in mark_rows(doc, &rows, text).into_iter().zip(&rows) {
+                if ix != Some(*want) {
+                    todo.push((s, k, *want));
+                }
+            }
+        }
+    }
+    for (s, k, ix) in todo {
+        if let Some(t) = doc.tree_mut(s.owner).and_then(|t| t.data_mut(s.slot)).and_then(|d| d.text.as_mut()) {
+            t.items[k] = TextItem::Field(ix);
+        }
+    }
+}
+
+/// before `text` becomes the text of `shape` (ops::set_text): its Field rows in the order of the
+/// marks (file header) -> the text with its marks counting 0, 1, 2 ...
+pub(crate) fn order_rows(tx: &mut Transaction, shape: ShapeRef, mut text: Text) -> Result<Text, EditError> {
+    let sheet = SheetRef::Shape(shape);
+    let sk = SecKey::one(names::FIELD);
+    let doc = tx.doc();
+    let rows = row_ixs(doc, sheet);
+    // a mark without a row is a box in Visio: the characters it shows stay, the mark goes
+    let marks = mark_rows(doc, &rows, &text);
+    for &(k, _) in marks.iter().rev().filter(|m| m.1.is_none()) {
+        match &text.items[k] {
+            TextItem::Other(x) => text.items[k] = TextItem::Chars(cached(doc.str(*x)).unwrap_or_default().into_boxed_str()),
+            _ => {
+                text.items.remove(k);
+            }
+        }
+    }
+    if rows.is_empty() {
+        return Ok(text);
+    }
+    let marks = mark_rows(doc, &rows, &text);
+    let named: Vec<u32> = marks.iter().filter_map(|m| m.1).collect();
+    // the rows whose mark goes: those of the text there was
+    let old = doc.shape(shape).and_then(|s| s.text()).map(|t| mark_rows(doc, &rows, t)).unwrap_or_default();
+    let lost: Vec<u32> = old.iter().filter_map(|m| m.1).filter(|ix| !named.contains(ix)).collect();
+    if named.is_empty() {
+        if !lost.is_empty() {
+            own_rows_out(tx, shape, &lost)?;
+        }
+        return Ok(text);
+    }
+    let read = if lost.is_empty() { Default::default() } else { tx.rows_read(sheet, sk, true) };
+    let mut want = named.clone();
+    want.extend(rows.iter().filter(|ix| !named.contains(ix) && (!lost.contains(ix) || read.contains(ix))));
+    let counts = rows.iter().enumerate().all(|(n, ix)| n as u32 == *ix);
+    if counts && rows.starts_with(&want) {
+        // in order; rows that go stand at the end (an inherited one gets its Del="1")
+        for ix in &rows[want.len()..] {
+            tx.delete_row(sheet, sk, RowKey::Index(*ix))?;
+        }
+        return Ok(text);
+    }
+    tx.arrange_rows(sheet, sk, &want)?;
+    for (n, &(k, _)) in marks.iter().enumerate() {
+        let new = match &text.items[k] {
+            TextItem::Other(x) => {
+                let x = String::from(tx.doc().str(*x));
+                match fld_ix(&x) {
+                    Some(Some((a, b))) => TextItem::Other(tx.intern(&alloc::format!("{}{n}{}", &x[..a], &x[b..]))),
+                    _ => continue,
+                }
+            }
+            _ => TextItem::Field(n as u32),
+        };
+        text.items[k] = new;
+    }
+    Ok(text)
+}
+
+// a shape whose text has no field any more: its own Field rows go, an instance has its master's
+// again (no mark counts them).  They stay when one of them was no field of the text or a formula
+// of the shape's own or of another shape reads one
+fn own_rows_out(tx: &mut Transaction, shape: ShapeRef, lost: &[u32]) -> Result<(), EditError> {
+    let sheet = SheetRef::Shape(shape);
+    let sk = SecKey::one(names::FIELD);
+    let doc = tx.doc();
+    let Some(sec) = doc.sheet(sheet).and_then(|s| s.section(sk)) else { return Ok(()) };
+    let theirs = doc.master_shape_of(shape).map(|m| row_ixs(doc, SheetRef::Shape(m))).unwrap_or_default();
+    let other = sec.rows.iter().any(|r| !r.del && !matches!(r.key, RowKey::Index(i) if lost.contains(&i) || theirs.contains(&i)));
+    if other || !tx.rows_read(sheet, sk, false).is_empty() {
+        return Ok(());
+    }
+    tx.drop_section(sheet, sk)
+}
+
 /// a new field in a shape's text at the shown position `at` (None: at its end, on a line of
 /// its own when the text has words): a Field row with the formula, the format and the type,
-/// computed at once, and its mark in the text -> the row's IX
+/// computed at once, and its mark in the text -> the row's IX (the number of fields before it)
 pub fn insert(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: Option<usize>, spec: &Spec) -> Result<u32, EditError> {
     let sheet = SheetRef::Shape(shape);
     let old = tx.doc().shape(shape).ok_or(EditError::NoShape)?.text().cloned().unwrap_or_default();
@@ -975,7 +1143,14 @@ pub fn insert(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: Optio
     };
     tx.set_constant(sheet, &field_addr(ix, names::VALUE), first, unit)?;
     tx.set_formula(sheet, &field_addr(ix, names::VALUE), spec.formula)?;
-    tx.set_string(sheet, &field_addr(ix, names::FORMAT), spec.format)?;
+    // Visio shows nothing for a field whose Format is empty (file header)
+    let format = match (spec.format, spec.kind) {
+        ("", Kind::Text) => "@",
+        ("", Kind::Date) => "{<200>}",
+        ("", _) => "esc(1)",
+        (f, _) => f,
+    };
+    tx.set_string(sheet, &field_addr(ix, names::FORMAT), format)?;
     tx.set_constant(sheet, &field_addr(ix, names::TYPE), Value::Num(spec.kind.code()), None)?;
     let mut base = old;
     let text = match at {
@@ -1001,8 +1176,10 @@ pub fn insert(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: Optio
         }
     };
     eng.recalc_cells(tx, &[(sheet, field_addr(ix, names::VALUE))])?;
+    // the row goes where the mark stands among the others
+    let nth = mark_rows(tx.doc(), &row_ixs(tx.doc(), sheet), &text).iter().filter_map(|m| m.1).position(|i| i == ix).ok_or(EditError::Invalid)?;
     crate::ops::set_text(tx, eng, shape, text)?;
-    Ok(ix)
+    Ok(nth as u32)
 }
 
 // ---- the document's properties

@@ -29,9 +29,11 @@
 // plain line); the new shape takes the old one's place in the z-order and in its group, its
 // container and list memberships, callouts and boundary edges (the Relationships of both sides);
 // a container keeps its members; the text's Character/Paragraph/Tabs/Field rows come with the
-// text; Text Transform does not move; a group's own styles move when they differ from its
-// master's (or it has no master).  (JD28) The comments (JD20; those on the old shape's subshapes
-// too) and the bound data rows (JD18) are the new shape's: deleting the old one would take them.
+// text (all Field rows the old shape has, also inherited ones: its marks count them; a shape
+// without a text of its own keeps the new master's); Text Transform does not move; a group's own
+// styles move when they differ from its master's (or it has no master).  (JD28) The comments (JD20;
+// those on the old shape's subshapes too) and the bound data rows (JD18) are the new shape's:
+// deleting the old one would take them.
 
 use alloc::vec::Vec;
 
@@ -161,7 +163,8 @@ const LAYOUT: &[&str] = &[
 ];
 // the sections whose local rows move: always, with the text, with the shape data, with the format
 const ALWAYS_SECS: &[&str] = &["Hyperlink"];
-const TEXT_SECS: &[&str] = &["Character", "Paragraph", "Tabs", "Field"];
+// (Field goes as a whole with the text: copy_text_and_styles)
+const TEXT_SECS: &[&str] = &["Character", "Paragraph", "Tabs"];
 const DATA_SECS: &[&str] = &["Property"];
 const FORMAT_SECS: &[&str] = &["FillGradient", "LineGradient"];
 
@@ -276,6 +279,8 @@ fn copy_text_and_styles(tx: &mut Transaction, old: ShapeRef, new: ShapeRef, b: &
     };
     if let Some(t) = text {
         tx.set_text(new, Some(*t))?;
+        // its field marks count the rows of the old shape, also those that one inherited
+        tx.take_rows(SheetRef::Shape(old), SheetRef::Shape(new), SecKey::one(names::FIELD))?;
     }
     if let Some(s) = styles {
         if s.line.is_some() || s.fill.is_some() || s.text.is_some() {

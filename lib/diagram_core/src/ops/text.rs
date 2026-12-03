@@ -300,10 +300,12 @@ fn split_digits(s: &str) -> Option<(&str, u32)> {
 
 /// a formula with its references to the rows of one section renumbered: `map` gives a row's
 /// new IX (None: the row is gone, the reference becomes `gone(cell, ix)`); references with
-/// the sheet part Sheet.<own>! count as the formula's own sheet, other sheets stay
+/// the sheet part Sheet.<own>! count as the formula's own sheet, other sheets stay; `outside`: a
+/// formula of another sheet, only Sheet.<own>! names the rows
 pub(crate) fn renumber_rows(
     f: &str,
     own: Option<u32>,
+    outside: bool,
     prefix: &str,
     form: Form,
     map: &dyn Fn(u32) -> Option<u32>,
@@ -315,6 +317,7 @@ pub(crate) fn renumber_rows(
     for it in &list {
         let Item::Cell { name, sheet, foreign: false, bracket, range } = it else { continue };
         let start = match sheet {
+            None if outside => continue,
             None => range.0,
             Some(si) => match &list[*si] {
                 Item::Sheet { text, range: sr, quoted: false, foreign: false } if own_name.as_deref() == Some(*text) => sr.0,

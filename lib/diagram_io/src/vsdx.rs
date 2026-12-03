@@ -518,6 +518,8 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Loaded, Error> {
     ld.themes()?;
     ld.masters(&main)?;
     ld.pages(&main)?;
+    // the text's field marks name the Field rows Visio shows for them
+    diagram_core::field::count_marks(&mut ld.doc);
     ld.parts();
     // (JD18) the data parts become doc.data (they stay parts when not understood)
     crate::data::load(&mut ld.doc, limits);
