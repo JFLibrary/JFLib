@@ -355,11 +355,13 @@ pub(crate) fn chain(name: &str, types: &[u16], timeout_ms: u32) -> NetResult<Cha
     loop {
         let at = name.clone();
         let on = |h: &Heard| links.as_ref().is_none_or(|l| l.contains(&h.iface));
-        // the name is answered: records of the types, a CNAME to follow, an NSEC that says it lacks them
+        // the name is answered: records of the types, a CNAME to follow, an NSEC that says it lacks
+        // them -- unless the NSEC of another link names them (then they are asked for there)
         let told = |h: &[Heard]| {
-            h.iter().filter(|x| on(x)).any(|x| {
-                wanted(&x.rr, &at) || engine::same_name(&x.rr.name, &at) && (x.rr.rtype == wire::TYPE_NSEC && !claims(&x.rr) || follow && x.rr.rtype == wire::TYPE_CNAME)
-            })
+            let here: Vec<&Heard> = h.iter().filter(|x| on(x) && engine::same_name(&x.rr.name, &at)).collect();
+            h.iter().filter(|x| on(x)).any(|x| wanted(&x.rr, &at))
+                || follow && here.iter().any(|x| x.rr.rtype == wire::TYPE_CNAME)
+                || here.iter().any(|x| x.rr.rtype == wire::TYPE_NSEC && !claims(&x.rr)) && !here.iter().any(|x| claims(&x.rr))
         };
         // asked unless an earlier answer held it already (a CNAME's target with its records)
         if !told(&heard) {

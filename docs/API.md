@@ -47568,7 +47568,8 @@ Responder (section 8, 9, 10):
     the lexicographically later wins, the loser probes again after a second; identical
     records are no conflict (the same host, another program of it, the looped-back probe)
   - then announced twice, a second apart (cache-flush bit on the unique records); a link that
-    comes (or comes back a minute after its sends failed, send_failed): the names probed on it
+    comes (or comes back a minute after its sends failed, send_failed; or an interface now on
+    another network: other IPv4 addresses or IPv6 prefixes): the names probed on it
     before they are announced again everywhere (13), answered meanwhile on the links they
     passed their probes on; a service's records are answered only where the host's name (its
     SRV's target) is ours
@@ -47591,7 +47592,8 @@ Querier (5.2, 7, 10):
   - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
     records of the cache that answer it and have more than half their TTL left (known
     answers); asked again at 80, 85, 90 and 95 % of an answer's TTL while no new answer came
-  - an interface that goes takes what was heard on it (Event::Removed)
+  - an interface that goes (or is now on another network) takes what was heard on it
+    (Event::Removed)
   - every record heard is cached per interface until its TTL runs out; TTL 0 or a newer record
     of the same name and type with the cache-flush bit end it a second later (10.1, 10.2)
   - events: a record an ask matches came or went
@@ -47680,9 +47682,10 @@ SERVICES: &str = "_services._dns-sd._udp.local"
   new interfaces and the (interface, IPv6) the owner's sockets joined the group on: a
   family not joined is no link (its answers could not be heard)
 - **`fn send_failed(&mut self, failed: &[(u32, bool)], now: u64)`**
-  what the owner could not send on these links (the interface went, the socket refused):
-  they count as gone for a minute (or until set_interfaces), probed anew when they come
-  back; with no link left no probe or announcement counted (probed again from the first)
+  what the owner could not send on these links (the interface went, the socket refused),
+  told before the next poll: they count as gone for a minute (or until set_interfaces),
+  probed anew when they come back; with no link left no probe or announcement of that
+  poll counted (probed again from the first; one it made ready is not)
 - **`fn fits(&self, s: &Service) -> bool`**
   whether a service's records fit what the engine sends: its probe (the question and the
   proposed SRV and TXT) and each of its answers in a datagram of MAX_PACKET
@@ -47748,7 +47751,8 @@ one thread per family that receives and runs the timers (see mod.rs)
 - **`fn name(&self) -> String`**
   its name now ("My Printer.\_ipp.\_tcp.local"; "My Printer (2)..." once the first was taken)
 - **`fn ready(&self) -> bool`**
-  whether it passed its probes and was announced
+  whether it passed its probes and was announced (read once the datagrams of the last poll
+  went out or failed: the send lock)
 - **`fn wait(&self, ms: u32) -> NetResult<String>`**
   wait until it is announced (about 1.5 s; longer after a conflict) -> its name;
   TimedOut when that took longer than ms

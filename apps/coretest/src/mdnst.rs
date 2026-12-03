@@ -309,6 +309,48 @@ fn relinks(t: &mut T) {
     t.check("sends that fail: nothing more sent, not ready", quiet.is_empty() && !e.ready(id) && !e.ready(0));
     let _ = drive(&mut e, &mut now, 60_000);
     t.check("sends that fail: tried again a minute later, probed and announced", e.ready(id) && e.ready(0));
+    // the last announcement goes out on no link: not ready (wait() reports no success)
+    let mut e = Engine::new(Some("last"), vec![iface([10, 0, 0, 1])], 100);
+    now = 1_000_000;
+    let id = e.register(&Service::new("Last", "_x._tcp", 5), now);
+    let mut caught = false;
+    for _ in 0..400 {
+        let _ = e.poll(now);
+        if e.ready(id) {
+            e.send_failed(&[(IF, false)], now);
+            caught = true;
+            break;
+        }
+        now += 10;
+    }
+    t.check("the announcement that made it ready went nowhere: not ready", caught && !e.ready(id));
+    let _ = drive(&mut e, &mut now, 65_000);
+    t.check("... ready once the link took its announcements", e.ready(id));
+    // the same interface on another network (Wi-Fi that joined another one keeps its index):
+    // probed there anew, what it heard before gone; another address of the same IPv6 prefix is
+    // the same network (announced again, not probed)
+    let mut e = Engine::new(Some("roam"), vec![wlan([192, 168, 1, 5])], 101);
+    now = 1_000_000;
+    let id = e.register(&Service::new("Roam", "_x._tcp", 6), now);
+    e.ask("old.local", TYPE_A, now);
+    let _ = drive(&mut e, &mut now, 4000);
+    e.handle(&resp_of(vec![Rr::new("old.local", 120, RData::A(netpkt::Ipv4([192, 168, 1, 9])))]).to_bytes(), from([192, 168, 1, 9]), 3, now);
+    let _ = e.events();
+    e.set_interfaces(vec![wlan([10, 0, 0, 5])], now);
+    let gone = e.cached("old.local", TYPE_A, now).is_empty() && e.events().iter().any(|x| matches!(x, Event::Removed { rr, .. } if rr.name == "old.local"));
+    let new = on_link(&parsed(&drive(&mut e, &mut now, 4000)), 3);
+    let first_ann = new.iter().find(|(_, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_SRV)).map(|(at, _)| *at);
+    let sp = probe_times(&new, "Roam._x._tcp.local");
+    t.check(&format!("another network on the same interface: probed there before it is announced ({} probes)", sp.len()), sp.len() == 3 && first_ann.is_some_and(|x| sp.iter().all(|p| *p < x)) && e.ready(id));
+    t.check("another network on the same interface: what was heard on the old one gone", gone);
+    let mut v6 = wlan([10, 0, 0, 5]);
+    v6.addrs.push((IpAddr::V6([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), 64));
+    e.set_interfaces(vec![v6.clone()], now);
+    let _ = drive(&mut e, &mut now, 4000);
+    v6.addrs.push((IpAddr::V6([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0x12, 0x34, 0, 0, 0, 0, 0xab, 0xcd]), 64));
+    e.set_interfaces(vec![v6], now);
+    let out = parsed(&drive(&mut e, &mut now, 4000));
+    t.check("a temporary IPv6 address of the same prefix: announced again, not probed", probe_times(&on_link(&out, 3), "Roam._x._tcp.local").is_empty() && out.iter().any(|(_, _, m)| m.header.qr && m.answers.iter().any(|r| r.rtype == TYPE_SRV)));
     // a family the owner did not join: no link (its answers could not be heard)
     let mut both = iface([10, 0, 0, 1]);
     both.addrs.push((IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), 64));
@@ -476,8 +518,11 @@ fn review(t: &mut T) {
     now += 8_700;
     let quiet = e.poll(now).is_empty();
     t.check("refresh without a link: nothing sent, no wake right away", quiet && e.next_wake(now) > now);
-    // the interfaces read again (an address changed): the link is tried again
-    e.set_interfaces(vec![iface([10, 0, 0, 12])], now);
+    // the interfaces read again (a link-local address came; the same network): the link is
+    // tried again
+    let mut back = iface([10, 0, 0, 2]);
+    back.addrs.push((IpAddr::V6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]), 64));
+    e.set_interfaces(vec![back], now);
     let asked = e.poll(now).iter().any(|o| Message::parse(&o.data).is_ok_and(|m| !m.header.qr && m.questions.iter().any(|q| q.name == "x.local")));
     t.check("refresh without a link: asked once the link is back", asked);
 

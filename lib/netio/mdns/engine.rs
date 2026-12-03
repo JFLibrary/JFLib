@@ -15,7 +15,8 @@
 //     the lexicographically later wins, the loser probes again after a second; identical
 //     records are no conflict (the same host, another program of it, the looped-back probe)
 //   - then announced twice, a second apart (cache-flush bit on the unique records); a link that
-//     comes (or comes back a minute after its sends failed, send_failed): the names probed on it
+//     comes (or comes back a minute after its sends failed, send_failed; or an interface now on
+//     another network: other IPv4 addresses or IPv6 prefixes): the names probed on it
 //     before they are announced again everywhere (13), answered meanwhile on the links they
 //     passed their probes on; a service's records are answered only where the host's name (its
 //     SRV's target) is ours
@@ -38,7 +39,8 @@
 //   - ask(name, type): queries after 20-120 ms, then 1 s, 2 s, ... up to an hour, with the
 //     records of the cache that answer it and have more than half their TTL left (known
 //     answers); asked again at 80, 85, 90 and 95 % of an answer's TTL while no new answer came
-//   - an interface that goes takes what was heard on it (Event::Removed)
+//   - an interface that goes (or is now on another network) takes what was heard on it
+//     (Event::Removed)
 //   - every record heard is cached per interface until its TTL runs out; TTL 0 or a newer record
 //     of the same name and type with the cache-flush bit end it a second later (10.1, 10.2)
 //   - events: a record an ask matches came or went
@@ -193,6 +195,32 @@ fn refresh_at(h: &Heard) -> Option<u64> {
 /// how long a link whose sends failed counts as gone (then it is tried again, probed anew)
 const DOWN_MS: u64 = 60_000;
 
+/// the network an interface is on, as far as its addresses tell: its IPv4 addresses and its
+/// IPv6 prefixes (not link-local; a temporary address of the same prefix is the same network)
+fn network(i: &Interface) -> (Vec<[u8; 4]>, Vec<([u8; 16], u8)>) {
+    let mut v4: Vec<[u8; 4]> = Vec::new();
+    let mut v6: Vec<([u8; 16], u8)> = Vec::new();
+    for (a, len) in &i.addrs {
+        match a {
+            IpAddr::V4(b) => v4.push(*b),
+            IpAddr::V6(b) if !(b[0] == 0xfe && b[1] & 0xc0 == 0x80) => {
+                let mut p = *b;
+                for (k, x) in p.iter_mut().enumerate() {
+                    let keep = (*len as usize).saturating_sub(k * 8).min(8);
+                    *x &= if keep == 0 { 0 } else { 0xffu8 << (8 - keep) };
+                }
+                v6.push((p, *len));
+            }
+            IpAddr::V6(_) => {}
+        }
+    }
+    v4.sort_unstable();
+    v4.dedup();
+    v6.sort_unstable();
+    v6.dedup();
+    (v4, v6)
+}
+
 struct Pending {
     iface: u32,
     v6: bool,
@@ -216,6 +244,9 @@ pub struct Engine {
     down: Vec<((u32, bool), u64)>,
     /// the time of the last call that gave one
     clock: u64,
+    /// the names (0: the host) the latest poll counted announced: not so when its datagrams
+    /// could go out on no link (send_failed)
+    just_ready: Vec<u64>,
     regs: Vec<Reg>,
     asks: Vec<Ask>,
     cache: Vec<Heard>,
@@ -320,6 +351,7 @@ impl Engine {
             joined: None,
             down: Vec::new(),
             clock: 0,
+            just_ready: Vec::new(),
             regs: Vec::new(),
             asks: Vec::new(),
             cache: Vec::new(),
@@ -361,7 +393,11 @@ impl Engine {
             return;
         }
         let had = self.links();
-        let gone: Vec<u32> = self.ifaces.iter().map(|i| i.index).filter(|x| !ifaces.iter().any(|i| i.index == *x)).collect();
+        // an interface that went, or one now on another network (Wi-Fi that joined another one
+        // keeps its index): what was heard there is gone, its links are new
+        let renewed: Vec<u32> = ifaces.iter().filter(|n| self.ifaces.iter().any(|o| o.index == n.index && network(o) != network(n))).map(|n| n.index).collect();
+        let mut gone: Vec<u32> = self.ifaces.iter().map(|i| i.index).filter(|x| !ifaces.iter().any(|i| i.index == *x)).collect();
+        gone.extend(renewed.iter().copied());
         self.ifaces = ifaces;
         self.joined = joined;
         // a new reading of the interfaces: links whose sends failed are tried again
@@ -384,11 +420,12 @@ impl Engine {
             self.sent.retain(|(_, i, _)| !gone.contains(i));
         }
         let links = self.links();
-        self.host_probed.retain(|l| links.contains(l));
+        let held = |l: &(u32, bool)| links.contains(l) && !renewed.contains(&l.0);
+        self.host_probed.retain(held);
         for r in self.regs.iter_mut() {
-            r.probed.retain(|l| links.contains(l));
+            r.probed.retain(held);
         }
-        if links.iter().any(|l| !had.contains(l)) {
+        if links.iter().any(|l| !had.contains(l) || renewed.contains(&l.0)) {
             self.links_came(now);
         } else {
             if self.host_state == State::Ready {
@@ -415,9 +452,10 @@ impl Engine {
         }
     }
 
-    /// what the owner could not send on these links (the interface went, the socket refused):
-    /// they count as gone for a minute (or until set_interfaces), probed anew when they come
-    /// back; with no link left no probe or announcement counted (probed again from the first)
+    /// what the owner could not send on these links (the interface went, the socket refused),
+    /// told before the next poll: they count as gone for a minute (or until set_interfaces),
+    /// probed anew when they come back; with no link left no probe or announcement of that
+    /// poll counted (probed again from the first; one it made ready is not)
     pub fn send_failed(&mut self, failed: &[(u32, bool)], now: u64) {
         self.clock = now;
         let links = self.links();
@@ -437,6 +475,16 @@ impl Engine {
             r.probed.retain(|l| left.contains(l));
         }
         if left.is_empty() {
+            // a name the last poll counted announced is not: its last announcement went nowhere
+            let ready = core::mem::take(&mut self.just_ready);
+            if ready.contains(&0) {
+                self.host_announced = false;
+                self.host_state = State::Probing { sent: 0, next: now };
+            }
+            for r in self.regs.iter_mut().filter(|r| ready.contains(&r.id)) {
+                r.announced = false;
+                r.state = State::Probing { sent: 0, next: now };
+            }
             let restart = |st: &mut State| {
                 if matches!(st, State::Probing { .. } | State::Announcing { .. }) {
                     *st = State::Probing { sent: 0, next: now };
@@ -1075,6 +1123,7 @@ impl Engine {
     /// datagrams to send now
     pub fn poll(&mut self, now: u64) -> Vec<Out> {
         self.clock = now;
+        self.just_ready.clear();
         // links whose sends failed a while ago: tried again, the names probed there first
         let before = self.down.len();
         self.down.retain(|(_, until)| *until > now);
@@ -1166,6 +1215,7 @@ impl Engine {
                 if sent + 1 >= 2 {
                     self.host_state = State::Ready;
                     self.host_announced = true;
+                    self.just_ready.push(0);
                     self.events.push(Event::Ready { id: 0, name: self.host.clone() });
                 } else {
                     self.host_state = State::Announcing { sent: sent + 1, next: now + 1000 };
@@ -1208,6 +1258,7 @@ impl Engine {
                     if sent + 1 >= 2 {
                         self.regs[i].state = State::Ready;
                         self.regs[i].announced = true;
+                        self.just_ready.push(self.regs[i].id);
                         self.events.push(Event::Ready { id: self.regs[i].id, name: self.regs[i].name.clone() });
                     } else {
                         self.regs[i].state = State::Announcing { sent: sent + 1, next: now + 1000 };

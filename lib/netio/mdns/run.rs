@@ -282,8 +282,10 @@ impl Registration {
         self.s.engine.lock().name(self.id).unwrap_or_default()
     }
 
-    /// whether it passed its probes and was announced
+    /// whether it passed its probes and was announced (read once the datagrams of the last poll
+    /// went out or failed: the send lock)
     pub fn ready(&self) -> bool {
+        let _g = self.s.send.lock();
         self.s.engine.lock().ready(self.id)
     }
 
@@ -292,8 +294,11 @@ impl Registration {
     pub fn wait(&self, ms: u32) -> NetResult<String> {
         let end = now_ms() + ms as u64;
         loop {
-            // ready and its name read together (a Responder dropped meanwhile withdraws it)
+            // ready and its name read together (a Responder dropped meanwhile withdraws it), once
+            // what the last poll sent went out or failed (the send lock: a failed announcement
+            // is not counted)
             {
+                let _g = self.s.send.lock();
                 let e = self.s.engine.lock();
                 if let (true, Some(n)) = (e.ready(self.id), e.name(self.id)) {
                     return Ok(n);
