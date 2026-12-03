@@ -622,8 +622,9 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         }
         Err(e) => t.check(&format!("a stalled socket: {}", e), false),
     }
-    // a socket that takes a little at a time (each partial write waits anew): the write time
-    // still bounds the write, and what was left goes out with the next one, the stream intact
+    // a socket that takes a little at a time (each partial write waits anew, longer than the
+    // write time is): the write time still bounds the write, and the rest goes out in its order,
+    // the stream intact
     match flaky() {
         Ok((mut c, k)) => match c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell)) {
             Ok(ch) => {
@@ -634,8 +635,9 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
                 let t0 = plat::time_us();
                 let r = st.write_all(&alloc::vec![b'a'; 200_000]);
                 let took = (plat::time_us() - t0) / 1000;
-                t.check(&format!("a socket that takes 4 KiB per 20 ms: 200 kB with 200 ms end TimedOut after {} ms", took), is_timeout(&r) && took < 600);
+                t.check(&format!("a socket that takes 4 KiB per 150 ms: 200 kB with 200 ms end TimedOut after {} ms", took), is_timeout(&r) && took < 400);
                 k.trickle.store(false, Ordering::Relaxed);
+                st.set_timeouts(Some(5000), Some(5000));
                 let ok = st.write_all(b"\nweiter\n").is_ok();
                 t.check("... the rest goes out with the next write, the session intact", ok && read_until(&ch, b"weiter\n").ends_with(b"weiter\n"));
             }
@@ -643,7 +645,7 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         },
         Err(e) => t.check(&format!("a slow socket: {}", e), false),
     }
-    // a thread stuck writing (no deadline) holds no lock: another's short read ends in time
+    // a socket write that is stuck holds no caller: a short read ends in time
     match flaky() {
         Ok((mut c, k)) => {
             let chs = c.auth_password(USER, PASSWORD).and_then(|_| Ok((c.session(None, Run::Shell)?, c.session(None, Run::Shell)?)));
@@ -652,24 +654,14 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
                     let _ = read_until(&a, b"sshd> ");
                     let _ = read_until(&b, b"sshd> ");
                     k.stall.store(true, Ordering::Relaxed);
-                    let a = Arc::new(a);
-                    let done = Arc::new(AtomicBool::new(false));
-                    let (a2, done2) = (a.clone(), done.clone());
-                    let _ = plat::thread_spawn(64 * 1024, Box::new(move || {
-                        a2.eof();
-                        done2.store(true, Ordering::Relaxed);
-                    }));
-                    plat::sleep_ms(50);
                     let t0 = plat::time_us();
+                    a.eof();
+                    plat::sleep_ms(50);
                     let r = b.read_timeout(&mut [0u8; 64], Some(50));
                     let took = (plat::time_us() - t0) / 1000;
                     let timed_out = matches!(r, Err(SshError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
-                    t.check(&format!("a 50 ms read while another thread's write is stuck: TimedOut after {} ms", took), timed_out && took < 300);
-                    let end = plat::time_us() + 5_000_000;
-                    while !done.load(Ordering::Relaxed) && plat::time_us() < end {
-                        plat::sleep_ms(10);
-                    }
-                    t.check("... and the stuck write ends with the socket's error", done.load(Ordering::Relaxed) && b.write(b"z").is_err());
+                    t.check(&format!("eof and a 50 ms read while the socket write is stuck: TimedOut after {} ms", took), timed_out && took < 300);
+                    t.check("... and the stuck write ends with the socket's error (the next write gives it)", b.write(b"z").is_err());
                 }
                 Err(e) => t.check(&format!("a stuck write: {}", e), false),
             }
@@ -692,7 +684,7 @@ struct Knobs {
     broken: AtomicBool,
     /// writes take nothing: TimedOut after the write time (2 s without one)
     stall: AtomicBool,
-    /// writes take 4 KiB at a time, each after waiting (its write time, at most 20 ms), as
+    /// writes take 4 KiB at a time, each after waiting (its write time, at most 150 ms), as
     /// TcpStream::write_all's partial writes do on a slow link
     trickle: AtomicBool,
 }
@@ -718,12 +710,12 @@ impl Stream for Flaky {
             plat::sleep_ms(if ms == u32::MAX { 2000 } else { ms });
             return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
         }
-        if self.k.trickle.load(Ordering::Relaxed) {
-            for part in buf.chunks(4096) {
-                plat::sleep_ms(ms.min(20));
-                self.s.write_all(part)?;
-            }
-            return Ok(());
+        let mut buf = buf;
+        while self.k.trickle.load(Ordering::Relaxed) && !buf.is_empty() {
+            let n = buf.len().min(4096);
+            plat::sleep_ms(ms.min(150));
+            self.s.write_all(&buf[..n])?;
+            buf = &buf[n..];
         }
         self.s.write_all(buf)
     }

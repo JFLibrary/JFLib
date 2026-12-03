@@ -31,8 +31,8 @@
 // hmac-sha2-512-etm@openssh.com / hmac-sha2-256 / hmac-sha2-512; a new key exchange after 1 GiB
 // or an hour).  This file feeds it the socket: one thread at a time reads (the others wait for
 // it, within their deadline, and find their data in their channel's buffer); what the core
-// makes is queued in its order and one thread at a time writes it, without the lock and within
-// its caller's deadline (the others' bytes go along).  A channel's window opens only as its data is
+// makes is queued in its order and a thread of the connection's own writes it, so a socket that
+// takes nothing (or a little at a time) holds no caller past its deadline.  A channel's window opens only as its data is
 // read (Config's auto_window is always off here), so a server cannot fill memory faster than the
 // program reads; a dropped Channel's buffer goes once the server closed it too.  While an answer
 // is due (a login, a channel opening, exec's command), a server that sends only messages to skip
@@ -44,13 +44,13 @@ use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::format;
 use alloc::string::String;
-use alloc::sync::Arc;
+use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
 use crypto::ed25519::Keypair;
 use netpkt::ssh::{Core, Event, Request};
 use plat::net::{NetError, NetErrorKind, NetResult};
-use plat::sync::{Condvar, Mutex, MutexGuard};
+use plat::sync::{Condvar, Mutex};
 
 use crate::Stream;
 
@@ -66,11 +66,6 @@ const REKEY_US: u64 = 3_600_000_000;
 const SLICE_MS: u32 = 200;
 /// data a channel's write may leave waiting for the peer's window before it blocks
 const WRITE_QUEUE: usize = 256 * 1024;
-/// with a deadline the queue goes to the socket in pieces of this size, each with the time left:
-/// a transport's write_all waits its write time anew for every partial write (TcpStream's does),
-/// so a socket that takes a little at a time would hold one long write past the deadline.
-/// Between pieces the deadline is looked at; what is left waits in the queue, the stream intact
-const PIECE: usize = 16 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -242,17 +237,14 @@ struct St {
     kex_us: u64,
     /// a thread reads the socket (one at a time; the others wait on Inner::cv)
     reading: bool,
-    /// the core's bytes not yet given to the socket, in its order, and whether a thread writes
-    /// them now (one at a time, without the lock)
+    /// the core's bytes not yet given to the socket, in its order (the writer thread takes them)
     wbuf: VecDeque<u8>,
-    writing: bool,
     /// bytes queued and written since the start (a caller's bytes went out once written reaches
     /// what queued was after them)
     queued: u64,
     written: u64,
-    /// the socket's timeouts as last set (read, write); set only under the lock, so a reader
-    /// and a writer do not undo each other's.  (Some(0), Some(0)) at first: not known
-    io: (Option<u32>, Option<u32>),
+    /// a socket write failed: nothing more goes out
+    write_failed: bool,
 }
 
 /// keys older than an hour change (the bytes are the core's to count)
@@ -285,10 +277,75 @@ fn abandon(st: &mut St, id: u32) {
 }
 
 struct Inner {
-    s: Box<dyn Stream>,
+    /// the socket, shared with the writer thread (which holds no Inner while it writes)
+    s: Arc<dyn Stream>,
     st: Mutex<St>,
-    /// the reader's or the writer's turn ended (St::reading, St::writing): the others look again
+    /// a read or a write ended (St::reading, St::written): the waiting look again
     cv: Condvar,
+    /// wakes the writer thread
+    ob: Arc<Outbox>,
+}
+
+/// the writer thread's signal: (bytes queued, the connection gone)
+#[derive(Default)]
+struct Outbox {
+    m: Mutex<(bool, bool)>,
+    cv: Condvar,
+}
+
+impl Drop for Inner {
+    /// nobody holds the connection any more: the writer thread ends, and a write of it the
+    /// socket does not take ends too
+    fn drop(&mut self) {
+        self.ob.m.lock().1 = true;
+        self.ob.cv.notify_all();
+        self.s.shutdown();
+    }
+}
+
+/// the connection's writer thread: what is queued goes to the socket in its order, with no
+/// deadline of its own (callers wait for it within theirs: a socket that takes nothing holds only
+/// this thread).  It ends when the connection is gone or a write failed.
+fn writer(w: Weak<Inner>, s: Arc<dyn Stream>, ob: Arc<Outbox>) {
+    loop {
+        {
+            let mut g = ob.m.lock();
+            while !g.0 && !g.1 {
+                g = ob.cv.wait(g);
+            }
+            if g.1 {
+                return;
+            }
+            g.0 = false;
+        }
+        loop {
+            let Some(inner) = w.upgrade() else { return };
+            let out: Vec<u8> = {
+                let mut st = inner.st.lock();
+                if st.write_failed {
+                    return;
+                }
+                st.wbuf.drain(..).collect()
+            };
+            drop(inner);
+            if out.is_empty() {
+                break;
+            }
+            let r = s.write_all(&out);
+            let Some(inner) = w.upgrade() else { return };
+            {
+                let mut st = inner.st.lock();
+                match r {
+                    Ok(()) => st.written += out.len() as u64,
+                    Err(e) => {
+                        st.write_failed = true;
+                        st.err.get_or_insert(SshError::Net(e));
+                    }
+                }
+            }
+            inner.cv.notify_all();
+        }
+    }
 }
 
 /// a thread's turn at reading the socket: given back (and the others woken) when it ends, a
@@ -303,67 +360,42 @@ impl Drop for Turn<'_> {
 }
 
 impl Inner {
-    /// the socket's timeouts (only under the lock, see St::io)
-    fn set_io(&self, st: &mut St, read_ms: Option<u32>, write_ms: Option<u32>) {
-        if st.io != (read_ms, write_ms) {
-            st.io = (read_ms, write_ms);
-            self.s.set_timeouts(read_ms, write_ms);
-        }
-    }
-
-    /// what the core made joins the queue, in its order -> the mark St::written reaches once it
-    /// went out
+    /// what the core made joins the queue, in its order, and the writer thread is woken -> the
+    /// mark St::written reaches once it went out
     fn queue(&self, st: &mut St) -> u64 {
         let out = st.core.take_out();
-        if st.err.is_none() {
+        if !out.is_empty() && !st.write_failed {
             st.queued += out.len() as u64;
             st.wbuf.extend(&out);
+            self.ob.m.lock().0 = true;
+            self.ob.cv.notify_one();
         }
         st.queued
     }
 
-    /// the queue goes out: written by this thread unless another one writes (that one takes it
-    /// along).  The writer writes without the lock; with a deadline in pieces (PIECE), each with
-    /// the socket's write time set to the time left.  A write that times out may have sent part
-    /// of a packet, so the connection ends (TimedOut); past the deadline between pieces the rest
-    /// waits for the next writer.
-    fn write_out<'a>(&'a self, mut st: MutexGuard<'a, St>, deadline_us: Option<u64>) -> MutexGuard<'a, St> {
-        if st.writing {
-            return st;
-        }
-        let mut wrote = false;
-        while !st.wbuf.is_empty() && st.err.is_none() {
+    /// waits (without reading the socket) until the writer thread wrote up to `mark`, a write
+    /// failed, or the deadline passed
+    fn wait_written(&self, mark: u64, deadline_us: Option<u64>) -> Result<(), SshError> {
+        let mut st = self.st.lock();
+        loop {
+            if st.written >= mark {
+                return Ok(());
+            }
+            if st.write_failed {
+                return Err(st.err.clone().unwrap_or_else(|| SshError::Net(NetError::new(NetErrorKind::Other, 0))));
+            }
             let left_ms = match deadline_us {
                 Some(d) => {
                     let now = plat::time_us();
                     if now >= d {
-                        break;
+                        return Err(timed_out());
                     }
-                    Some((((d - now) / 1000) as u32).max(1))
+                    Some(((d - now) / 1000) as u32)
                 }
                 None => None,
             };
-            st.writing = true;
-            wrote = true;
-            let n = if left_ms.is_some() { st.wbuf.len().min(PIECE) } else { st.wbuf.len() };
-            let out: Vec<u8> = st.wbuf.drain(..n).collect();
-            let read_ms = st.io.0;
-            self.set_io(&mut st, read_ms, left_ms);
-            drop(st);
-            let r = self.s.write_all(&out);
-            st = self.st.lock();
-            match r {
-                Ok(()) => st.written += out.len() as u64,
-                Err(e) => {
-                    st.err.get_or_insert(SshError::Net(e));
-                }
-            }
+            st = self.cv.wait_timeout(st, Some(left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS)))).0;
         }
-        if wrote {
-            st.writing = false;
-            self.cv.notify_all();
-        }
-        st
     }
 
     /// the core's events into the channels' buffers, the host key checked
@@ -488,10 +520,10 @@ impl Inner {
                 st = self.cv.wait_timeout(st, Some(left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS)))).0;
             };
             st.reading = true;
-            let write_ms = st.io.1;
-            self.set_io(&mut st, Some(left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS))), write_ms);
             drop(st);
             let turn = Turn(self);
+            // (the writer thread's writes have no time of their own: None)
+            self.s.set_timeouts(Some(left_ms.map_or(SLICE_MS, |l| l.clamp(1, SLICE_MS))), None);
             let got = self.s.read(&mut buf);
             let mut st = self.st.lock();
             match got {
@@ -512,28 +544,24 @@ impl Inner {
             }
             rekey_by_time(&mut st);
             self.queue(&mut st);
-            // the turn at reading goes to the others before this thread may write
             drop(st);
             drop(turn);
-            drop(self.write_out(self.st.lock(), deadline_us));
         }
     }
 
-    /// f on the core, then what it made goes out (no deadline: a socket that takes nothing holds
-    /// this call)
+    /// f on the core, then what it made goes to the writer thread
     fn with<X>(&self, f: impl FnOnce(&mut St) -> X) -> X {
-        self.with_until(None, f).0
+        self.with_mark(f).0
     }
 
-    /// f on the core, then what it made goes out within the deadline -> f's result and the mark
-    /// St::written reaches once its bytes went out (queued still past the deadline)
-    fn with_until<X>(&self, deadline_us: Option<u64>, f: impl FnOnce(&mut St) -> X) -> (X, u64) {
+    /// f on the core, then what it made goes to the writer thread -> f's result and the mark
+    /// St::written reaches once its bytes went out
+    fn with_mark<X>(&self, f: impl FnOnce(&mut St) -> X) -> (X, u64) {
         let mut st = self.st.lock();
         // a connection that only sends changes keys after an hour too (before what f sends)
         rekey_by_time(&mut st);
         let x = f(&mut st);
         let mark = self.queue(&mut st);
-        drop(self.write_out(st, deadline_us));
         (x, mark)
     }
 }
@@ -569,14 +597,19 @@ impl Client {
             kex_us: 0,
             reading: false,
             wbuf: VecDeque::new(),
-            writing: false,
             queued: 0,
             written: 0,
-            io: (Some(0), Some(0)),
+            write_failed: false,
         };
-        let inner = Arc::new(Inner { s, st: Mutex::new(st), cv: Condvar::new() });
+        let s: Arc<dyn Stream> = Arc::from(s);
+        let ob = Arc::new(Outbox::default());
+        let inner = Arc::new(Inner { s: s.clone(), st: Mutex::new(st), cv: Condvar::new(), ob: ob.clone() });
+        let w = Arc::downgrade(&inner);
+        if plat::thread_spawn(256 * 1024, Box::new(move || writer(w, s, ob))).is_none() {
+            return Err(SshError::Net(NetError::new(NetErrorKind::Other, 0)));
+        }
         let deadline = plat::time_us().saturating_add(cfg.connect_ms as u64 * 1000);
-        inner.with_until(Some(deadline), |_| ());
+        inner.with(|_| ());
         inner.wait(Some(deadline), true, &mut |st| st.auth_ready && st.host_key.is_some())?;
         let host_key = inner.st.lock().host_key.clone().ok_or(SshError::Protocol(String::from("no host key")))?;
         Ok(Client { inner, host_key, limit_ms: None })
@@ -612,7 +645,7 @@ impl Client {
     fn login(&self, start: impl FnOnce(&mut Core)) -> Result<(), SshError> {
         let d = self.deadline();
         self.inner.wait(d, true, &mut |st| st.auth_ready)?;
-        self.inner.with_until(d, |st| {
+        self.inner.with(|st| {
             st.auth = None;
             start(&mut st.core);
         });
@@ -641,14 +674,14 @@ impl Client {
         if passed(d) {
             return Err(timed_out());
         }
-        let (id, _) = self.inner.with_until(d, |st| {
+        let id = self.inner.with(|st| {
             let id = start(&mut st.core);
             st.chans.insert(id, Buf::default());
             id
         });
         if let Err(e) = self.inner.wait(d, true, &mut |st| st.chans.get(&id).is_none_or(|b| b.opened.is_some())) {
             // given up: closed should the server open it still
-            self.inner.with_until(d, |st| abandon(st, id));
+            self.inner.with(|st| abandon(st, id));
             return Err(e);
         }
         let opened = self.inner.st.lock().chans.get(&id).and_then(|b| b.opened.clone());
@@ -669,7 +702,7 @@ impl Client {
             return Err(timed_out());
         }
         let id = ch.id;
-        self.inner.with_until(d, |st| st.core.request(id, &req, true));
+        self.inner.with(|st| st.core.request(id, &req, true));
         self.inner.wait(d, true, &mut |st| st.chans.get(&id).is_none_or(|b| !b.replies.is_empty() || b.closed))?;
         let mut st = self.inner.st.lock();
         Ok(st.chans.get_mut(&id).and_then(|b| b.replies.pop_front()).unwrap_or(false))
@@ -688,14 +721,14 @@ impl Client {
             return Err(timed_out());
         }
         let id = ch.id;
-        self.inner.with_until(d, |st| {
+        self.inner.with(|st| {
             st.core.send(id, stdin);
             st.core.eof(id);
         });
         let mut out = Exec::default();
         loop {
             // what came goes into out (within max_out), the window opens by all of it
-            let (closed, _) = self.inner.with_until(d, |st| {
+            let closed = self.inner.with(|st| {
                 let Some(b) = st.chans.get_mut(&id) else { return true };
                 let n = b.out.len() + b.err.len();
                 for (src, dst) in [(&mut b.out, &mut out.stdout), (&mut b.err, &mut out.stderr)] {
@@ -758,7 +791,9 @@ impl Client {
     }
 
     pub fn close(self) {
-        self.inner.with(|st| st.core.disconnect(netpkt::ssh::DISC_BY_APPLICATION, "bye"));
+        let (_, mark) = self.inner.with_mark(|st| st.core.disconnect(netpkt::ssh::DISC_BY_APPLICATION, "bye"));
+        // the goodbye reaches the socket before it closes (at most 2 s)
+        let _ = self.inner.wait_written(mark, Some(plat::time_us().saturating_add(2_000_000)));
     }
 }
 
@@ -781,8 +816,7 @@ impl Channel {
         let deadline = ms.map(|m| plat::time_us().saturating_add(m as u64 * 1000));
         let pick = |b: &Buf| if stderr { b.err.len() } else { b.out.len() };
         self.inner.wait(deadline, false, &mut |st| st.chans.get(&id).is_none_or(|b| pick(b) > 0 || b.eof))?;
-        // (the window's adjust goes out within the deadline, or with the next write)
-        Ok(self.inner.with_until(deadline, |st| {
+        Ok(self.inner.with(|st| {
             let Some(b) = st.chans.get_mut(&id) else { return 0 };
             let src = if stderr { &mut b.err } else { &mut b.out };
             let n = buf.len().min(src.len());
@@ -791,7 +825,7 @@ impl Channel {
             }
             st.core.consumed(id, n);
             n
-        }).0)
+        }))
     }
 
     /// the program's output (or the forwarded connection's bytes); Ok(0) at the end
@@ -811,18 +845,18 @@ impl Channel {
         self.read_from(buf, true, ms)
     }
 
-    /// sends data; blocks while more than WRITE_QUEUE waits for the server's window or the socket
-    /// takes it, at most set_timeouts' write time (TimedOut: what waited for the window stays
-    /// queued; a socket write that timed out ended the connection)
+    /// sends data; blocks until the socket took it (the connection's writer thread writes it) and
+    /// while more than WRITE_QUEUE waits for the server's window, at most set_timeouts' write
+    /// time (TimedOut: the data stays queued and goes out in its order)
     pub fn write(&self, data: &[u8]) -> Result<(), SshError> {
         let id = self.id;
         let deadline = self.write_ms.lock().map(|m| plat::time_us().saturating_add(m as u64 * 1000));
-        let (_, mark) = self.inner.with_until(deadline, |st| st.core.send(id, data));
-        // what the core made of it reached the socket (another thread may be writing it), and a
-        // socket write that failed is the error, though the core took the data
-        self.inner.wait(deadline, false, &mut |st| {
-            st.err.is_some() || (st.written >= mark && (!st.core.channel_open(id) || st.core.channel_pending(id) <= WRITE_QUEUE || st.chans.get(&id).is_none_or(|b| b.closed)))
-        })?;
+        let (_, mark) = self.inner.with_mark(|st| st.core.send(id, data));
+        // what the core made of it reached the socket (the writer thread writes it; a socket
+        // write that failed is the error, though the core took the data), then the window takes
+        // the rest down to WRITE_QUEUE
+        self.inner.wait_written(mark, deadline)?;
+        self.inner.wait(deadline, false, &mut |st| st.err.is_some() || !st.core.channel_open(id) || st.core.channel_pending(id) <= WRITE_QUEUE || st.chans.get(&id).is_none_or(|b| b.closed))?;
         match &self.inner.st.lock().err {
             Some(e) => Err(e.clone()),
             None => Ok(()),
@@ -878,7 +912,7 @@ impl Channel {
     pub fn close(self) {
         let id = self.id;
         let d = plat::time_us().saturating_add(5_000_000);
-        self.inner.with_until(Some(d), |st| st.core.close(id));
+        self.inner.with(|st| st.core.close(id));
         let _ = self.inner.wait(Some(d), false, &mut |st| st.chans.get(&id).is_none_or(|b| b.closed));
     }
 }

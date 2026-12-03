@@ -48579,8 +48579,8 @@ with OpenSSH's strict key exchange against Terrapin; host keys ssh-ed25519, ecds
 hmac-sha2-512-etm@openssh.com / hmac-sha2-256 / hmac-sha2-512; a new key exchange after 1 GiB
 or an hour).  This file feeds it the socket: one thread at a time reads (the others wait for
 it, within their deadline, and find their data in their channel's buffer); what the core
-makes is queued in its order and one thread at a time writes it, without the lock and within
-its caller's deadline (the others' bytes go along).  A channel's window opens only as its data is
+makes is queued in its order and a thread of the connection's own writes it, so a socket that
+takes nothing (or a little at a time) holds no caller past its deadline.  A channel's window opens only as its data is
 read (Config's auto_window is always off here), so a server cannot fill memory faster than the
 program reads; a dropped Channel's buffer goes once the server closed it too.  While an answer
 is due (a login, a channel opening, exec's command), a server that sends only messages to skip
@@ -48696,9 +48696,9 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
 - **`fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
   the program's error output; Ok(0) at the end
 - **`fn write(&self, data: &[u8]) -> Result<(), SshError>`**
-  sends data; blocks while more than WRITE_QUEUE waits for the server's window or the socket
-  takes it, at most set_timeouts' write time (TimedOut: what waited for the window stays
-  queued; a socket write that timed out ended the connection)
+  sends data; blocks until the socket took it (the connection's writer thread writes it) and
+  while more than WRITE_QUEUE waits for the server's window, at most set_timeouts' write
+  time (TimedOut: the data stays queued and goes out in its order)
 - **`fn eof(&self)`**
   no more input from this side (the program sees the end of its input)
 - **`fn resize(&self, cols: u32, rows: u32)`**
