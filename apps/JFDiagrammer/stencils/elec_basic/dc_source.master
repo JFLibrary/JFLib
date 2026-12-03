@@ -1,17 +1,17 @@
 # Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
-# Gleichspannungsquelle: Kreis 8 mm, innen Plus- links und Minuszeichen rechts (Polarität,
-# IEC 60617 02-02-07/-08).
+# Gleichspannungsquelle: Kreis 8 mm, innen das Pluszeichen am positiven (linken) Pol
+# (Polarität, IEC 60617 02-02-07); ein Minuszeichen stünde im gedrehten Symbol als Strich da.
 master: DC source
 name.de: Gleichspannungsquelle
 name.en: DC source
 name.es: Fuente de corriente continua
 name.it: Sorgente in corrente continua
 name.fr: Source de courant continu
-prompt.de: Gleichspannungsquelle: ein Kreis mit Plus- und Minuszeichen (IEC 60617).
-prompt.en: DC source: a circle with plus and minus signs (IEC 60617).
-prompt.es: Fuente de corriente continua: un círculo con los signos más y menos (IEC 60617).
-prompt.it: Sorgente in corrente continua: un cerchio con i segni più e meno (IEC 60617).
-prompt.fr: Source de courant continu : un cercle avec les signes plus et moins (CEI 60617).
+prompt.de: Gleichspannungsquelle: ein Kreis, das Pluszeichen am positiven Pol (IEC 60617).
+prompt.en: DC source: a circle, the plus sign at the positive pole (IEC 60617).
+prompt.es: Fuente de corriente continua: un círculo, el signo más en el polo positivo (IEC 60617).
+prompt.it: Sorgente in corrente continua: un cerchio, il segno più sul polo positivo (IEC 60617).
+prompt.fr: Source de courant continu : un cercle, le signe plus au pôle positif (CEI 60617).
 keywords.de: Gleichspannung, Gleichstrom, Quelle, Spannungsquelle, Netzteil, DC, Polarität, IEC 60617
 keywords.en: direct current, DC, source, voltage source, power supply, polarity, IEC 60617
 keywords.es: corriente continua, CC, fuente, fuente de tensión, alimentación, polaridad, IEC 60617
@@ -80,5 +80,3 @@ MoveTo  X = Width*0.345; Y = Height*0.5
 LineTo  X = Width*0.455; Y = Height*0.5
 MoveTo  X = Width*0.4; Y = Height*0.39
 LineTo  X = Width*0.4; Y = Height*0.61
-MoveTo  X = Width*0.555; Y = Height*0.5
-LineTo  X = Width*0.665; Y = Height*0.5

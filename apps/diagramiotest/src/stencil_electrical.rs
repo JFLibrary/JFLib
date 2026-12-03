@@ -571,11 +571,11 @@ pub fn gegenprobe(dir: &str) -> i32 {
     if ok { 0 } else { 1 }
 }
 
-// every shown master of the stencils, a page per stencil (297 x 210 mm), eight to a row 35 mm
+// every shown master of the stencils, a page per stencil (420 x 297 mm), eleven to a row 36 mm
 // apart, each with its German name as text
 fn all_shapes_doc(docs: &[(&str, Document)], design: Option<u32>) -> Option<(Document, bool)> {
     let mut ok = true;
-    let (mut doc, first) = sheet_doc(297.0, 210.0)?;
+    let (mut doc, first) = sheet_doc(420.0, 297.0)?;
     if let Some(id) = design {
         let d = catalog::all().into_iter().find(|d| d.id == id)?;
         let mut tx = doc.transaction("design");
@@ -601,7 +601,7 @@ fn all_shapes_doc(docs: &[(&str, Document)], design: Option<u32>) -> Option<(Doc
         }
         for (i, m) in src.masters().enumerate() {
             let t = MasterTexts::of(src, m);
-            let (x, y) = (25.0 + 35.0 * (i % 8) as f64, 185.0 - 32.0 * (i / 8) as f64);
+            let (x, y) = (25.0 + 36.0 * (i % 11) as f64, 270.0 - 32.0 * (i / 11) as f64);
             let local = instance::import_master(&mut tx, src, m);
             match local.and_then(|l| instance::place(&mut tx, page, l, x * MM, y * MM, 0)) {
                 Ok(s) => {

@@ -136,19 +136,19 @@ add(Sym(
 add(Sym(
     "DC source", "dc_source", 20, 10,
     T("Gleichspannungsquelle", "DC source", "Fuente de corriente continua", "Sorgente in corrente continua", "Source de courant continu"),
-    T("Gleichspannungsquelle: ein Kreis mit Plus- und Minuszeichen (IEC 60617).", "DC source: a circle with plus and minus signs (IEC 60617).",
-      "Fuente de corriente continua: un círculo con los signos más y menos (IEC 60617).",
-      "Sorgente in corrente continua: un cerchio con i segni più e meno (IEC 60617).",
-      "Source de courant continu : un cercle avec les signes plus et moins (CEI 60617)."),
+    T("Gleichspannungsquelle: ein Kreis, das Pluszeichen am positiven Pol (IEC 60617).", "DC source: a circle, the plus sign at the positive pole (IEC 60617).",
+      "Fuente de corriente continua: un círculo, el signo más en el polo positivo (IEC 60617).",
+      "Sorgente in corrente continua: un cerchio, il segno più sul polo positivo (IEC 60617).",
+      "Source de courant continu : un cercle, le signe plus au pôle positif (CEI 60617)."),
     T("Gleichspannung, Gleichstrom, Quelle, Spannungsquelle, Netzteil, DC, Polarität, IEC 60617",
       "direct current, DC, source, voltage source, power supply, polarity, IEC 60617",
       "corriente continua, CC, fuente, fuente de tensión, alimentación, polaridad, IEC 60617",
       "corrente continua, CC, sorgente, sorgente di tensione, alimentatore, polarità, IEC 60617",
       "courant continu, CC, source, source de tension, alimentation, polarité, CEI 60617"),
     TWO,
-    [circle(10, 5, 4), leads(6, 14), plus(8, 5, 1.1), minus(12.2, 5, 1.1)],
-    comment="Gleichspannungsquelle: Kreis 8 mm, innen Plus- links und Minuszeichen rechts (Polarität,\n"
-            "IEC 60617 02-02-07/-08).",
+    [circle(10, 5, 4), leads(6, 14), plus(8, 5, 1.1)],
+    comment="Gleichspannungsquelle: Kreis 8 mm, innen das Pluszeichen am positiven (linken) Pol\n"
+            "(Polarität, IEC 60617 02-02-07); ein Minuszeichen stünde im gedrehten Symbol als Strich da.",
 ))
 
 add(Sym(
