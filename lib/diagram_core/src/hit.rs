@@ -122,6 +122,8 @@ pub fn item_at(it: &Item, p: [f64; 2], tol: f64) -> bool {
         ItemKind::Stroke { path, stroke } => near(path, p, stroke.width.max(0.0) * 0.5 + tol, eps),
         ItemKind::Text(t) => text_quads(t, tol).iter().any(|q| in_poly(q, p)),
         ItemKind::Image(img) => image_at(img, p),
+        // (JD22) a blurred shadow is not hit
+        ItemKind::Soft(_) => false,
     }
 }
 
@@ -140,7 +142,7 @@ pub fn item_box(it: &Item) -> [f64; 4] {
             let corners: Vec<[f64; 2]> = text_quads(t, 0.0).into_iter().flatten().collect();
             if corners.is_empty() { it.bbox } else { bbox_of(&corners) }
         }
-        ItemKind::Image(_) => it.bbox,
+        ItemKind::Image(_) | ItemKind::Soft(_) => it.bbox,
     }
 }
 
@@ -298,6 +300,7 @@ fn touches(it: &Item, r: [f64; 4]) -> bool {
         }
         ItemKind::Text(t) => text_quads(t, 0.0).iter().any(|q| poly_meets_rect(q, r)),
         ItemKind::Image(img) => poly_meets_rect(&img.clip, r),
+        ItemKind::Soft(_) => false,
     }
 }
 

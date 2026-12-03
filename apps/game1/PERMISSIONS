@@ -7,5 +7,8 @@
 net.connect *:*
 # --loopback (tests/loopback.uis): a server on the loopback address only
 net.listen localhost:*
-# --bake IN OUT (apps/game1/tools/content.py): the files named on the command line
+# the game's sounds (src/sound.rs), through plat::audio's mixer
+audio.output
+# --bake IN OUT (apps/game1/tools/content.py) and --sounds DIR (src/sound.rs): the files and the folder named on the
+# command line
 fs.user

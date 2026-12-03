@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Hintergrund „Kopfband“ (JD22, PG-09):
+# ein Band in Variantenfarbe 1 über die ganze Breite oben (10 % der Höhe, 14 bis 28 mm), darunter
+# eine schmale Kante in einem mittleren Ton.
+master: JFD Background - Header band
+name.de: Kopfband
+name.en: Header band
+name.es: Banda superior
+name.it: Fascia superiore
+name.fr: Bandeau supérieur
+prompt.de: Hintergrund: ein Band in der Designfarbe oben. Füllt die Hintergrundseite und folgt den Farben des Designs.
+prompt.en: Background: a band in the design colour at the top. Fills the background page and follows the colours of the design.
+prompt.es: Fondo: una banda del color del diseño arriba. Llena la página de fondo y sigue los colores del diseño.
+prompt.it: Sfondo: una fascia nel colore del tema in alto. Riempie la pagina di sfondo e segue i colori del tema.
+prompt.fr: Arrière-plan : un bandeau de la couleur du thème en haut. Remplit la page d'arrière-plan et suit les couleurs du thème.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/background.inc
+
+[User]
+B:   Value = MIN(MAX(Height*0.1,14*User.JFD_Unit),28*User.JFD_Unit)
+
+[Part Base]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),96))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Band]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor1"))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.B
+LineTo  X = Width; Y = Height-Sheet.1!User.B
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.B
+
+[Part Edge]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),55))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.B-2.2*Sheet.1!User.JFD_Unit
+LineTo  X = Width; Y = Height-Sheet.1!User.B-2.2*Sheet.1!User.JFD_Unit
+LineTo  X = Width; Y = Height-Sheet.1!User.B-1.2*Sheet.1!User.JFD_Unit
+LineTo  X = 0; Y = Height-Sheet.1!User.B-1.2*Sheet.1!User.JFD_Unit
+LineTo  X = 0; Y = Height-Sheet.1!User.B-2.2*Sheet.1!User.JFD_Unit

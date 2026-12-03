@@ -1,24 +1,29 @@
 // scene -- what game 1 draws: render3d in a ui.gpu_view (or offscreen for the tests and the measurement).  The look
 // the user chose (variant C, docs/GAME.md G7f): the cartoon material with four soft bands and no outlines, the rim
-// light on figures and props only, FXAA; the weapon in front of the camera (render3d's viewmodel), muzzle flashes,
-// tracers, sparks and puffs as particles
+// light on figures and props only, FXAA; the weapon in hand in front of the camera (render3d's viewmodel), muzzle
+// flashes, tracers, sparks and puffs, the trails of the Werfer's shells and their bursts as particles
 //
 //   Frame      what the game hands over each frame: the eye and view, the figures' poses, the viewmodel's state
+//   Gfx        what the settings choose of the picture: shadows, edges, resolution (applied at the next frame)
 //   Fx         effects waiting for the next draw (particles are born on the CPU when the frame is drawn)
 //   View       the GpuContent: attach builds the renderer, the map's meshes and instances, the figure's parts and
-//              materials (a jacket per colour), the emitters; draw syncs the figures' instances (one per part,
-//              created when a figure appears, removed when it goes), the viewmodel, emits the effects, records
+//              materials (a jacket per colour), the weapons, the shell, the emitters; draw syncs the figures'
+//              instances (one per part, the weapon's only of the one in hand, created when a figure appears or takes
+//              another weapon, removed when it goes), the shells, the viewmodel, emits the effects, records
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use game::{FirstPerson, Vec3};
-use game1_core::map::{Map, ModelData, MAT_RIM, PART_DRAW};
+use game::{FirstPerson, Quat, Vec3};
+use game1_core::map::{Map, ModelData, PartData, MAT_RIM, PART_DRAW};
+use game1_core::rules::{WEAPONS, W_SPARK};
 use gpu::{ColorAttachment, CommandEncoder, Device, SubmitId};
 use render3d::{Antialias, Emitter, EmitterId, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, ParticleBlend, ParticleShape, Renderer, RendererDesc, Scene, Shadows, Sun, Toon, Viewmodel};
 
-use crate::look::{self, Group, Pose, VmState, PALETTE};
+use crate::look::{self, Group, GunView, Models, Pose, VmState, PALETTE};
+use crate::shells::ShellView;
+use crate::upscale::Upscale;
 
 /// what a frame shows
 #[derive(Clone, Debug)]
@@ -30,7 +35,11 @@ pub struct Frame {
     pub fov: f64,
     /// the other figures: net id and pose
     pub figures: Vec<(u16, Pose)>,
+    /// the Werfer's shells in flight
+    pub shells: Vec<ShellView>,
     pub vm: VmState,
+    /// the weapon in front of the camera
+    pub gun: u8,
     /// the weapon in front of the camera (not while dead, not in a free view)
     pub show_vm: bool,
     /// the game's time in seconds (the particles' clock)
@@ -39,28 +48,75 @@ pub struct Frame {
 
 impl Default for Frame {
     fn default() -> Self {
-        Frame { eye: Vec3::new(0.0, 6.0, 26.0), yaw: 0.0, pitch: -0.2, fov: 1.25, figures: Vec::new(), vm: VmState::default(), show_vm: false, time: 0.0 }
+        Frame { eye: Vec3::new(0.0, 6.0, 26.0), yaw: 0.0, pitch: -0.2, fov: 1.25, figures: Vec::new(), shells: Vec::new(), vm: VmState::default(), gun: W_SPARK, show_vm: false, time: 0.0 }
     }
 }
 
-/// an effect for the next draw
+/// the sun's shadows as the settings choose them
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShadowMode {
+    /// by the device's level (Shadows::for_level)
+    Auto,
+    Off,
+    /// 2 cascades of 1024 texels (Shadows::BASIS)
+    Low,
+    /// 4 cascades of 2048 texels (Shadows::DEFAULT)
+    High,
+}
+
+/// what the settings choose of the picture
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Gfx {
+    pub shadows: ShadowMode,
+    pub fxaa: bool,
+    /// the scene's width and height in percent of the window's (25 ..= 100; below 100 drawn smaller and stretched)
+    pub scale: u32,
+}
+
+impl Default for Gfx {
+    fn default() -> Self {
+        Gfx { shadows: ShadowMode::Auto, fxaa: true, scale: 100 }
+    }
+}
+
+impl Gfx {
+    /// the scene's size in a window of w x h
+    pub fn size(&self, w: u32, h: u32) -> (u32, u32) {
+        let k = self.scale.clamp(25, 100);
+        ((w * k).div_ceil(100).max(1), (h * k).div_ceil(100).max(1))
+    }
+}
+
+/// an effect for the next draw (of a shot one MuzzleOwn or Muzzle, of a burst one Burst)
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Fx {
     /// the own muzzle flash (in front of the camera)
-    MuzzleOwn,
+    MuzzleOwn { weapon: u8 },
     /// another figure's muzzle flash
-    Muzzle { at: Vec3, dir: Vec3 },
+    Muzzle { at: Vec3, dir: Vec3, weapon: u8 },
     /// a tracer from a muzzle to where the shot ended
-    Tracer { from: Vec3, to: Vec3 },
+    Tracer { from: Vec3, to: Vec3, weapon: u8 },
     /// the own shot's tracer: from the muzzle in front of the camera (where the screen shows it) to where it ended
-    TracerOwn { to: Vec3 },
+    TracerOwn { to: Vec3, weapon: u8 },
     /// a shot ended on the map: sparks and dust along the surface's normal
     Impact { at: Vec3, normal: Vec3 },
+    /// a shell burst
+    Burst { at: Vec3 },
     /// a figure was hit: sparks at its chest
     Hit { at: Vec3 },
     /// a figure was ended: a puff in its colour
     Poof { at: Vec3, color: [f32; 3] },
 }
+
+/// the particles of a muzzle flash of each weapon, and how large it is against the Funkenwerfer's
+const FLASH: [u32; WEAPONS] = [10, 22, 18, 16];
+const FLASH_SIZE: [f64; WEAPONS] = [1.0, 2.6, 2.3, 1.4];
+/// the width of each weapon's tracers against the Funkenwerfer's
+const TRACER: [f32; WEAPONS] = [1.0, 0.7, 1.0, 1.9];
+/// a burst this near to the eye (m) shows thinner and without its flash
+const NEAR_BURST: f64 = 4.0;
+/// a shell's trail: metres between two puffs
+const PUFF_STEP: f64 = 0.17;
 
 /// the toon look C: four soft bands, a rim on figures and props
 fn toon(rim: bool) -> Toon {
@@ -82,34 +138,87 @@ fn mesh_of(r: &mut Renderer, pos: &[[f32; 3]], nrm: &[[f32; 3]], idx: &[u32]) ->
     r.add_mesh(&MeshData { positions: pos, normals: nrm, uvs: &uv, indices: idx })
 }
 
+/// an instance that shows nothing
+const HIDDEN: render3d::Transform = render3d::Transform { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.0; 3] };
+
+/// a model's drawn parts with their meshes and materials (with the rim light: figures and props)
+fn drawn<'a>(r: &mut Renderer, m: &'a ModelData) -> gpu::Result<Vec<(&'a PartData, MeshId, MaterialId)>> {
+    let mut mats = Vec::new();
+    for x in &m.materials {
+        mats.push(r.add_material_desc(&material(x.color, true))?);
+    }
+    let mut v = Vec::new();
+    for p in m.parts.iter().filter(|p| p.flags & PART_DRAW != 0 && !p.indices.is_empty()) {
+        v.push((p, mesh_of(r, &p.positions, &p.normals, &p.indices)?, mats[p.material as usize]));
+    }
+    Ok(v)
+}
+
 struct Emitters {
     muzzle_vm: EmitterId,
     /// the own muzzle flash as made (for the weapon's scale VM_TUNED) and the scale it was last set for
     muzzle_vm_e: Emitter,
     muzzle_vm_scale: f64,
     muzzle: EmitterId,
+    muzzle_e: Emitter,
     tracer: EmitterId,
     sparks: EmitterId,
     dust: EmitterId,
     poof: EmitterId,
+    /// a shell's smoke and the glow at its tail
+    trail: EmitterId,
+    glow: EmitterId,
+    /// a burst: the flash, the fire, the smoke, the shards
+    flash: EmitterId,
+    fire: EmitterId,
+    smoke: EmitterId,
+    shards: EmitterId,
     tracer_e: Emitter,
     poof_e: Emitter,
 }
 
-/// the figure's parts on the GPU
-struct FigParts {
-    /// mesh, material (None: the jacket), group, in the viewmodel
-    parts: Vec<(MeshId, Option<MaterialId>, Group, bool)>,
-    jackets: Vec<MaterialId>,
+/// a part of the figure or of a weapon on the GPU
+struct Part {
+    mesh: MeshId,
+    /// None: the jacket
+    material: Option<MaterialId>,
+    group: Group,
+    /// drawn in front of the camera (the hands and every weapon)
+    vm: bool,
+    /// a weapon's part (None: the figure's own)
+    gun: Option<u8>,
+}
+
+/// the instances of a figure in the scene: (index of the part, instance), the weapon's parts only of the one it holds
+struct FigInst {
+    gun: u8,
+    parts: Vec<(usize, InstanceId)>,
+}
+
+/// a shell in the scene, and how far its trail was laid
+struct ShellInst {
+    parts: Vec<InstanceId>,
+    last: Vec3,
+    left: f64,
 }
 
 struct Gpu {
     r: Renderer,
     s: Scene,
-    fig: FigParts,
-    figs: BTreeMap<u16, Vec<InstanceId>>,
-    vm: Vec<InstanceId>,
+    parts: Vec<Part>,
+    jackets: Vec<MaterialId>,
+    figs: BTreeMap<u16, FigInst>,
+    vm: Vec<(usize, InstanceId)>,
+    shell: Vec<(MeshId, MaterialId)>,
+    shells: BTreeMap<u32, ShellInst>,
     em: Emitters,
+    /// the time of the last frame
+    time: f64,
+    dev: Device,
+    /// what the scene is set to, its shadows by the device's level, the smaller image (made when first needed)
+    gfx: Gfx,
+    auto: Shadows,
+    up: Option<Upscale>,
 }
 
 /// what the last frames cost (the HUD's numbers, the measurement)
@@ -124,20 +233,21 @@ pub struct View {
     pub frame: Frame,
     pub fx: Vec<Fx>,
     pub map: Arc<Map>,
-    pub figure: ModelData,
-    pub anchor: Vec3,
-    pub muzzle: Vec3,
+    pub models: Models,
+    pub guns: [GunView; WEAPONS],
     pub stats: DrawStats,
     /// a sky colour (the clear colour, codes of the target)
     pub sky: [f64; 4],
+    /// what the settings choose
+    pub gfx: Gfx,
     gpu: Option<Gpu>,
 }
 
 impl View {
     pub fn new(map: Arc<Map>) -> View {
-        let figure = ModelData::decode(look::FIGURE).unwrap_or_default();
-        let (anchor, muzzle) = look::weapon_points(&figure);
-        View { frame: Frame::default(), fx: Vec::new(), map, figure, anchor, muzzle, stats: DrawStats::default(), sky: [0.19, 0.40, 0.62, 1.0], gpu: None }
+        let models = Models::load();
+        let guns = models.views();
+        View { frame: Frame::default(), fx: Vec::new(), map, models, guns, stats: DrawStats::default(), sky: [0.19, 0.40, 0.62, 1.0], gfx: Gfx::default(), gpu: None }
     }
 
     /// the renderer and scene, to measure
@@ -157,40 +267,67 @@ impl View {
             let mesh = mesh_of(&mut r, &p.positions, &p.normals, &p.indices)?;
             s.add(render3d::Instance { mesh, material: mats[p.material as usize], transform: render3d::Transform::at([0.0; 3]) })?;
         }
-        // the figure: its parts and materials, a jacket per colour
-        let mut fmats = Vec::new();
-        for m in &self.figure.materials {
-            fmats.push(r.add_material_desc(&material(m.color, true))?);
-        }
+        // the figure: its parts and materials, a jacket per colour; the weapons of their own
         let mut jackets = Vec::new();
         for c in PALETTE {
             jackets.push(r.add_material_desc(&material(c, true))?);
         }
         let mut parts = Vec::new();
-        for p in self.figure.parts.iter().filter(|p| p.flags & PART_DRAW != 0 && !p.indices.is_empty()) {
-            let mesh = mesh_of(&mut r, &p.positions, &p.normals, &p.indices)?;
-            let jacket = self.figure.materials.get(p.material as usize).is_some_and(|m| m.name == "jacke");
-            parts.push((mesh, if jacket { None } else { Some(fmats[p.material as usize]) }, look::group(&p.name), look::in_viewmodel(&p.name)));
+        for (p, mesh, mat) in drawn(&mut r, &self.models.figure)? {
+            let jacket = self.models.figure.materials.get(p.material as usize).is_some_and(|m| m.name == "jacke");
+            let gun = look::is_spark(&p.name).then_some(W_SPARK);
+            parts.push(Part { mesh, material: if jacket { None } else { Some(mat) }, group: look::group(&p.name), vm: look::in_viewmodel(&p.name), gun });
         }
-        // the weapon in front of the camera (the own jacket: the first colour)
-        s.set_viewmodel(Some(&Viewmodel::new(look::VM_FOV, 0.02, 4.0)))?;
-        let hidden = render3d::Transform { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.0; 3] };
-        let mut vm = Vec::new();
-        for (mesh, mat, _, in_vm) in &parts {
-            if *in_vm {
-                vm.push(s.add_viewmodel(render3d::Instance { mesh: *mesh, material: mat.unwrap_or(jackets[0]), transform: hidden })?);
+        for (k, m) in self.models.guns.iter().enumerate() {
+            for (_, mesh, mat) in drawn(&mut r, m)? {
+                parts.push(Part { mesh, material: Some(mat), group: Group::Arms, vm: true, gun: Some(k as u8 + 1) });
             }
+        }
+        let shell = drawn(&mut r, &self.models.shell)?.into_iter().map(|(_, mesh, mat)| (mesh, mat)).collect();
+        // the weapons in front of the camera (the own jacket: the first colour)
+        s.set_viewmodel(Some(&Viewmodel::new(look::VM_FOV, 0.02, 4.0)))?;
+        let mut vm = Vec::new();
+        for (k, p) in parts.iter().enumerate().filter(|(_, p)| p.vm) {
+            vm.push((k, s.add_viewmodel(render3d::Instance { mesh: p.mesh, material: p.material.unwrap_or(jackets[0]), transform: HIDDEN })?));
         }
         // light, shadows, anti-aliasing
         s.set_sun(&Sun { direction: [0.45, 0.85, 0.30], color: [2.7, 2.5, 2.25], ambient: [0.30, 0.34, 0.42] });
-        s.set_shadows(Some(&Shadows::for_level(dev.level())))?;
+        let auto = Shadows::for_level(dev.level());
+        s.set_shadows(Some(&auto))?;
         s.set_antialias(Antialias::Fxaa);
         s.set_particles(8192)?;
         let em = emitters(&mut s)?;
-        Ok(Gpu { r, s, fig: FigParts { parts, jackets }, figs: BTreeMap::new(), vm, em })
+        Ok(Gpu { r, s, parts, jackets, figs: BTreeMap::new(), vm, shell, shells: BTreeMap::new(), em, time: 0.0, dev: dev.clone(), gfx: Gfx::default(), auto, up: None })
     }
 
-    /// the figures and the viewmodel into the scene, the effects as particles (a window of this width / height)
+    /// what the settings choose into the scene; the smaller image of a window of w x h
+    fn apply_gfx(&mut self, w: u32, h: u32) -> gpu::Result<()> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        if g.gfx != self.gfx {
+            g.s.set_shadows(match self.gfx.shadows {
+                ShadowMode::Auto => Some(&g.auto),
+                ShadowMode::Off => None,
+                ShadowMode::Low => Some(&Shadows::BASIS),
+                ShadowMode::High => Some(&Shadows::DEFAULT),
+            })?;
+            g.s.set_antialias(if self.gfx.fxaa { Antialias::Fxaa } else { Antialias::None });
+            g.gfx = self.gfx;
+        }
+        if self.gfx.scale >= 100 {
+            g.up = None;
+            return Ok(());
+        }
+        if g.up.is_none() {
+            g.up = Some(Upscale::new(&g.dev)?);
+        }
+        let (sw, sh) = self.gfx.size(w, h);
+        match &mut g.up {
+            Some(u) => u.image(&g.dev, sw, sh),
+            None => Ok(()),
+        }
+    }
+
+    /// the figures, the shells and the viewmodel into the scene, the effects as particles (a window of this width / height)
     fn sync(&mut self, aspect: f64) -> gpu::Result<()> {
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         let f = &self.frame;
@@ -198,44 +335,98 @@ impl View {
         let gone: Vec<u16> = g.figs.keys().copied().filter(|id| !f.figures.iter().any(|x| x.0 == *id)).collect();
         for id in gone {
             if let Some(v) = g.figs.remove(&id) {
-                for i in v {
+                for (_, i) in v.parts {
                     g.s.remove(i)?;
                 }
             }
         }
         for (id, pose) in &f.figures {
-            if !g.figs.contains_key(id) {
-                let jacket = g.fig.jackets[*id as usize % g.fig.jackets.len()];
-                let mut v = Vec::new();
-                for (mesh, mat, grp, _) in &g.fig.parts {
-                    let t = game_render3d::transform(&look::part_transform(*grp, pose));
-                    v.push(g.s.add(render3d::Instance { mesh: *mesh, material: mat.unwrap_or(jacket), transform: t })?);
+            let jacket = g.jackets[*id as usize % g.jackets.len()];
+            let fig = g.figs.entry(*id).or_insert(FigInst { gun: u8::MAX, parts: Vec::new() });
+            // a new figure, or another weapon: the weapon's parts go, the missing ones come
+            let new = fig.parts.is_empty();
+            if fig.gun != pose.weapon {
+                for (_, i) in fig.parts.iter().filter(|p| g.parts[p.0].gun.is_some()) {
+                    g.s.remove(*i)?;
                 }
-                g.figs.insert(*id, v);
-            } else if let Some(v) = g.figs.get(id) {
-                for (k, (_, _, grp, _)) in g.fig.parts.iter().enumerate() {
-                    g.s.set_transform(v[k], &game_render3d::transform(&look::part_transform(*grp, pose)))?;
+                fig.parts.retain(|p| g.parts[p.0].gun.is_none());
+                for (k, p) in g.parts.iter().enumerate().filter(|(_, p)| p.gun == Some(pose.weapon) || (new && p.gun.is_none())) {
+                    let t = game_render3d::transform(&look::part_transform(p.group, pose));
+                    fig.parts.push((k, g.s.add(render3d::Instance { mesh: p.mesh, material: p.material.unwrap_or(jacket), transform: t })?));
+                }
+                fig.gun = pose.weapon;
+            }
+            for (k, i) in &fig.parts {
+                g.s.set_transform(*i, &game_render3d::transform(&look::part_transform(g.parts[*k].group, pose)))?;
+            }
+        }
+        // the viewmodel: the hands and the weapon in hand
+        let gun = self.guns[f.gun as usize & 3];
+        let t = game_render3d::transform(&look::viewmodel(&gun, &f.vm, aspect));
+        for (k, i) in &g.vm {
+            let shown = f.show_vm && g.parts[*k].gun.is_none_or(|w| w == f.gun);
+            g.s.set_transform(*i, if shown { &t } else { &HIDDEN })?;
+        }
+        // the muzzle in front of the camera and where it points; the point of the world the screen shows there (the
+        // own tracer's start)
+        let muzzle_cam = look::viewmodel_point(&gun, &f.vm, aspect, gun.muzzle);
+        let muzzle_dir = look::viewmodel_dir(&gun, &f.vm, aspect);
+        let muzzle_world = look::vm_to_world(muzzle_cam, f.eye, f.yaw, f.pitch, f.fov);
+        // the shells (an own one comes from the muzzle in front of the camera) and their trails
+        let gone: Vec<u32> = g.shells.keys().copied().filter(|k| !f.shells.iter().any(|x| x.key == *k)).collect();
+        for k in gone {
+            if let Some(v) = g.shells.remove(&k) {
+                for i in v.parts {
+                    g.s.remove(i)?;
                 }
             }
         }
-        // the viewmodel
-        let t = if f.show_vm { game_render3d::transform(&look::viewmodel(self.anchor, &f.vm, aspect)) } else { render3d::Transform { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.0; 3] } };
-        for i in &g.vm {
-            g.s.set_transform(*i, &t)?;
+        // (a puff is born when the shell was there: at 60 frames a second or at 5 the same trail)
+        let mut puffs: Vec<(f64, Vec3, Vec3)> = Vec::new();
+        for x in &f.shells {
+            let pos = if x.own { x.pos + (muzzle_world - f.eye) * x.muzzle } else { x.pos };
+            let t = game_render3d::transform(&game::Transform { pos, rot: Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), x.dir), scale: [1.0; 3] });
+            match g.shells.get_mut(&x.key) {
+                Some(i) => {
+                    for k in &i.parts {
+                        g.s.set_transform(*k, &t)?;
+                    }
+                    let way = pos - i.last;
+                    let len = way.length();
+                    let mut at = PUFF_STEP - i.left;
+                    while at <= len && len < 20.0 {
+                        puffs.push((at / len, i.last + way * (at / len) - x.dir * 0.16, x.dir * -1.0));
+                        at += PUFF_STEP;
+                    }
+                    // (the way since the last puff)
+                    i.left = (len + PUFF_STEP - at).clamp(0.0, PUFF_STEP);
+                    i.last = pos;
+                }
+                None => {
+                    let mut parts = Vec::new();
+                    for (mesh, material) in &g.shell {
+                        parts.push(g.s.add(render3d::Instance { mesh: *mesh, material: *material, transform: t })?);
+                    }
+                    g.shells.insert(x.key, ShellInst { parts, last: pos, left: 0.0 });
+                }
+            }
+        }
+        puffs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(core::cmp::Ordering::Equal));
+        let from = g.time.min(f.time);
+        for (at, p, d) in puffs {
+            g.s.set_time(from + (f.time - from) * at);
+            g.s.emit(g.em.trail, [p.x, p.y, p.z], [d.x, d.y, d.z], 1)?;
+            g.s.emit(g.em.glow, [p.x, p.y, p.z], [d.x, d.y, d.z], 1)?;
         }
         // the effects
+        g.time = f.time;
         g.s.set_time(f.time);
-        // the muzzle in front of the camera and where it points; the point of the world the screen shows there (the
-        // own tracer's start)
-        let muzzle_cam = look::viewmodel_point(self.anchor, &f.vm, aspect, self.muzzle);
-        let muzzle_dir = look::viewmodel_dir(self.anchor, &f.vm, aspect);
-        let muzzle_world = look::vm_to_world(muzzle_cam, f.eye, f.yaw, f.pitch, f.fov);
         for fx in self.fx.drain(..) {
             let v = |p: Vec3| [p.x, p.y, p.z];
             let tracer = match fx {
-                Fx::MuzzleOwn => {
+                Fx::MuzzleOwn { weapon } => {
                     // the flash grows and shrinks with the weapon
-                    let scale = look::vm_scale(aspect);
+                    let scale = look::vm_scale(&gun, aspect) * FLASH_SIZE[weapon as usize & 3];
                     if scale != g.em.muzzle_vm_scale {
                         let m = (scale / look::VM_TUNED) as f32;
                         let mut e = g.em.muzzle_vm_e;
@@ -245,15 +436,36 @@ impl View {
                         g.s.set_emitter(g.em.muzzle_vm, &e)?;
                         g.em.muzzle_vm_scale = scale;
                     }
-                    g.s.emit(g.em.muzzle_vm, v(muzzle_cam), v(muzzle_dir), 10)?;
+                    g.s.emit(g.em.muzzle_vm, v(muzzle_cam), v(muzzle_dir), FLASH[weapon as usize & 3])?;
                     None
                 }
-                Fx::Muzzle { at, dir } => {
-                    g.s.emit(g.em.muzzle, v(at), v(dir), 10)?;
+                Fx::Muzzle { at, dir, weapon } => {
+                    // (in the world it grows less: a figure's flash must not hide the figure)
+                    let k = 1.0 + (FLASH_SIZE[weapon as usize & 3] as f32 - 1.0) * 0.4;
+                    let mut e = g.em.muzzle_e;
+                    e.size = [e.size[0] * k, e.size[1] * k];
+                    e.speed = [e.speed[0] * k, e.speed[1] * k];
+                    g.s.set_emitter(g.em.muzzle, &e)?;
+                    g.s.emit(g.em.muzzle, v(at), v(dir), FLASH[weapon as usize & 3])?;
                     None
                 }
-                Fx::Tracer { from, to } => Some((from, to)),
-                Fx::TracerOwn { to } => Some((muzzle_world, to)),
+                Fx::Tracer { from, to, weapon } => Some((from, to, weapon)),
+                Fx::TracerOwn { to, weapon } => Some((muzzle_world, to, weapon)),
+                Fx::Burst { at } => {
+                    let up = [0.0, 1.0, 0.0];
+                    // (the flash is one large disc: a little up and towards the eye, so that the ground does not cut it;
+                    // a burst next to the eye has none and is thin: it must not turn the whole picture white)
+                    let away = f.eye - at;
+                    let near = away.length_sq() < NEAR_BURST * NEAR_BURST;
+                    if !near {
+                        g.s.emit(g.em.flash, v(at + away.normalize_or_zero() * 0.8 + Vec3::new(0.0, 0.9, 0.0)), up, 1)?;
+                    }
+                    let n = if near { 4 } else { 1 };
+                    g.s.emit(g.em.smoke, v(at), up, 26 / n)?;
+                    g.s.emit(g.em.fire, v(at), up, 46 / n)?;
+                    g.s.emit(g.em.shards, v(at), up, 40)?;
+                    None
+                }
                 Fx::Impact { at, normal } => {
                     g.s.emit(g.em.sparks, v(at), v(normal), 8)?;
                     g.s.emit(g.em.dust, v(at), v(normal), 5)?;
@@ -270,12 +482,14 @@ impl View {
                     None
                 }
             };
-            if let Some((from, to)) = tracer {
+            if let Some((from, to, weapon)) = tracer {
                 let d = to - from;
                 let len = d.length();
                 if len > 1.0 {
                     let life = (len / 260.0) as f32;
+                    let width = 0.035 * TRACER[weapon as usize & 3];
                     g.em.tracer_e.life = [life, life];
+                    g.em.tracer_e.size = [width, width];
                     g.s.set_emitter(g.em.tracer, &g.em.tracer_e)?;
                     g.s.emit(g.em.tracer, v(from), v(d * (1.0 / len)), 1)?;
                 }
@@ -288,7 +502,9 @@ impl View {
     /// set the camera, sync, prepare (a frame of size w x h follows with record)
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let aspect = w as f64 / h.max(1) as f64;
+        self.apply_gfx(w, h)?;
         self.sync(aspect)?;
+        let (w, h) = self.gfx.size(w, h);
         let f = &self.frame;
         let mut fp = FirstPerson::new(f.eye);
         fp.yaw = f.yaw;
@@ -307,7 +523,16 @@ impl View {
     pub fn record<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, depth: Option<gpu::DepthAttachment<'a>>) -> gpu::Result<()> {
         let Some(g) = &self.gpu else { return Err(gpu::GpuError::Invalid("not attached")) };
         let c = self.sky;
-        g.r.record(e, &g.s, ColorAttachment { clear: [c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32], ..target }, depth)
+        let clear = [c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32];
+        // (drawn smaller: into the image, then over the target; a depth buffer of the caller's has the target's size)
+        if let (Some(u), None) = (&g.up, depth.as_ref()) {
+            if let Some(small) = u.target() {
+                g.r.record(e, &g.s, ColorAttachment { clear, ..small }, None)?;
+                u.draw(e, target);
+                return Ok(());
+            }
+        }
+        g.r.record(e, &g.s, ColorAttachment { clear, ..target }, depth)
     }
 }
 
@@ -362,7 +587,66 @@ fn emitters(s: &mut Scene) -> gpu::Result<Emitters> {
     p.gravity = -1.0;
     p.drag = 3.0;
     let poof = s.add_emitter(&p)?;
-    Ok(Emitters { muzzle_vm, muzzle_vm_e: m, muzzle_vm_scale: look::VM_TUNED, muzzle, tracer, sparks, dust, poof, tracer_e: t, poof_e: p })
+    let mut a = Emitter::new(17);
+    a.blend = ParticleBlend::Alpha;
+    a.life = [0.45, 0.8];
+    a.speed = [0.1, 0.7];
+    a.spread = 0.9;
+    a.radius = 0.03;
+    a.size = [0.17, 0.42];
+    a.gravity = -0.4;
+    a.drag = 2.0;
+    a.color = [[0.82, 0.80, 0.76, 0.55], [0.66, 0.64, 0.62, 0.0]];
+    let trail = s.add_emitter(&a)?;
+    let mut g = Emitter::new(18);
+    g.life = [0.05, 0.14];
+    g.speed = [0.5, 2.5];
+    g.spread = 0.3;
+    g.radius = 0.02;
+    g.size = [0.15, 0.03];
+    g.color = [[4.0, 1.8, 0.5, 1.0], [2.0, 0.4, 0.1, 0.0]];
+    let glow = s.add_emitter(&g)?;
+    // a burst is as large as its damage reaches, about (rules::SPLASH_RADIUS)
+    let mut h = Emitter::new(19);
+    h.life = [0.07, 0.11];
+    h.speed = [0.0, 0.2];
+    h.size = [2.5, 1.5];
+    h.color = [[0.9, 0.55, 0.14, 0.7], [0.6, 0.2, 0.03, 0.0]];
+    let flash = s.add_emitter(&h)?;
+    let mut b = Emitter::new(20);
+    b.blend = ParticleBlend::Alpha;
+    b.life = [0.22, 0.46];
+    b.speed = [2.5, 13.0];
+    b.spread = core::f32::consts::PI;
+    b.radius = 0.25;
+    b.size = [1.0, 0.4];
+    b.drag = 5.5;
+    b.gravity = -2.5;
+    b.color = [[1.5, 0.85, 0.08, 0.95], [0.85, 0.10, 0.02, 0.4]];
+    let fire = s.add_emitter(&b)?;
+    let mut o = Emitter::new(21);
+    o.blend = ParticleBlend::Alpha;
+    o.life = [0.6, 1.15];
+    o.speed = [1.0, 7.0];
+    o.spread = core::f32::consts::PI;
+    o.radius = 0.4;
+    o.size = [0.7, 1.7];
+    o.drag = 3.2;
+    o.gravity = -1.6;
+    o.color = [[0.50, 0.46, 0.44, 0.62], [0.40, 0.38, 0.38, 0.0]];
+    let smoke = s.add_emitter(&o)?;
+    let mut q = Emitter::new(22);
+    q.shape = ParticleShape::Streak;
+    q.stretch = 0.035;
+    q.life = [0.25, 0.6];
+    q.speed = [6.0, 15.0];
+    q.spread = core::f32::consts::PI;
+    q.size = [0.06, 0.015];
+    q.gravity = 14.0;
+    q.drag = 1.0;
+    q.color = [[5.0, 3.2, 1.0, 1.0], [2.5, 0.6, 0.1, 0.0]];
+    let shards = s.add_emitter(&q)?;
+    Ok(Emitters { muzzle_vm, muzzle_vm_e: m, muzzle_vm_scale: look::VM_TUNED, muzzle, muzzle_e: w, tracer, sparks, dust, poof, trail, glow, flash, fire, smoke, shards, tracer_e: t, poof_e: p })
 }
 
 impl ui::GpuContent for View {

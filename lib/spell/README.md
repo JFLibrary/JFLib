@@ -24,6 +24,13 @@ if let Some(mut sp) = Speller::open("de-DE", SRC_ALL) {
 }
 ```
 
+A rich-text editor with `RT_SPELL` does the same and checks each run of its text in that run's
+language, so a German text with an English quotation is right in both. `spell::Opts` holds the
+exceptions an office suite offers (words in UPPER CASE, words with digits, Internet and file
+addresses) and marks a word written twice; `spell::AutoCorrect` corrects while typing (a
+replacement list, the first letter of a sentence, two initial capitals, the names of the days),
+with small start lists of its own for German, English, Spanish, Italian and French.
+
 `spell::find` and `spell::languages` tell where the checker for a language lives and which
 languages there are. A checker looks in three places, in this order: the system (`SRC_SYSTEM`),
 the user's dictionaries in `config://hunspell` (`SRC_USER`), and the dictionaries the app ships

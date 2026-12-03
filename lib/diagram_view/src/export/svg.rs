@@ -14,7 +14,9 @@
 // as <text> per run with its font family (and a generic family after it), size, weight, style,
 // colour and the measured width as textLength (lengthAdjust spacingAndGlyphs, so a reader with
 // another font keeps the layout), pictures as <image> with the file's own PNG / JPEG / GIF /
-// BMP bytes (data: URI) cut at the shape's box, metafiles as the screen's placeholder.
+// BMP bytes (data: URI) cut at the shape's box, metafiles as the screen's placeholder; (JD22)
+// blurred shadows as their fill or line in a group with a feGaussianBlur filter (standard
+// deviation blur / 2, the filter's region the item's box).
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -22,7 +24,7 @@ use alloc::vec::Vec;
 use core::fmt::Write;
 
 use diagram_core::geometry::{Path, Seg, Xform};
-use diagram_core::render::{Cap, Drawing, Gradient, ImageItem, ImageSource, Item, ItemKind, Join, Paint, Stroke, TextItem};
+use diagram_core::render::{Cap, Drawing, Gradient, ImageItem, ImageSource, Item, ItemKind, Join, Paint, SoftItem, Stroke, TextItem};
 use diagram_core::{Document, Owner, PageRef, ShapeRef, SheetRef};
 
 use super::{links, Link, LinkTarget, HATCH_WIDTH};
@@ -226,7 +228,32 @@ impl Svg {
             ItemKind::Stroke { path, stroke } => self.stroke(path, stroke),
             ItemKind::Text(t) => self.text(t),
             ItemKind::Image(img) => self.image(doc, img),
+            ItemKind::Soft(s) => self.soft(s, it.bbox),
         }
+    }
+
+    /// (JD22) a blurred shadow: its fill or line inside a group with a Gaussian blur
+    fn soft(&mut self, s: &SoftItem, bbox: [f64; 4]) {
+        if !(s.blur.is_finite() && s.blur > 0.0) {
+            return;
+        }
+        let id = self.id("blur");
+        let (a, b) = (self.p([bbox[0], bbox[3]]), self.p([bbox[2], bbox[1]]));
+        let _ = writeln!(
+            self.o,
+            "<filter id=\"{id}\" filterUnits=\"userSpaceOnUse\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"><feGaussianBlur stdDeviation=\"{}\"/></filter>",
+            n(a[0]),
+            n(a[1]),
+            n((b[0] - a[0]).max(0.0)),
+            n((b[1] - a[1]).max(0.0)),
+            n(s.blur * 0.5 * 72.0)
+        );
+        let _ = writeln!(self.o, "<g filter=\"url(#{id})\">");
+        match &s.stroke {
+            None => self.fill(&s.path, &Paint::Solid(s.color)),
+            Some(st) => self.stroke(&s.path, &Stroke { color: s.color, ..st.clone() }),
+        }
+        self.o.push_str("</g>\n");
     }
 
     /// the d attribute of a path; a fill closes every sub-path (as the screen fills them)

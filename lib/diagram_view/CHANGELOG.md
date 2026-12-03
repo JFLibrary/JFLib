@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- (JD22) Blurred shadows on the CPU path, in PNG and JPEG, as `feGaussianBlur` in SVG and as a picture in PDF; `PageView::from_drawing` (a display list made elsewhere), `pdf::Sheets::overlay` (a second drawing over a sheet, unclipped: print headers and footers), `Metrics::line`
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.

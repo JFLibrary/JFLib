@@ -9,6 +9,8 @@
 //                              FILENAME), the zone's offset (the properties' times are UTC)
 //   Shown / format(&v, picture, &env) -> String   a value in a picture of Visio's FORMAT
 //   shown(doc, sheet, ix) -> String           the text Field row ix of a sheet shows
+//   shown_under(doc, sheet, ix, page)         (JD22) a page field of a background page's shape as
+//                                              it shows under the foreground page `page`
 //   cached(xml) -> Option<String>             the text a field kept as XML (Visio's own
 //                                              <fld IX='n'>text</fld>) has cached
 //   Seg / segments(doc, shape)                the shape's text as runs of characters and fields,
@@ -45,9 +47,17 @@
 //             and \c literal text, anything else literal; "a;b;c": a for positive, b for
 //             negative (without its sign), c for zero; a length, angle or duration shows in the
 //             unit of its cell (25.4 mm for an inch in a cell with U="MM")
-//   dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, M MM month,
+//   dates     {{ ... }} around date and time parts: d dd day, ddd dddd its name, ddddd the short
+//             date of Env::date, dddddd the long one ((JD22) Visio's FIELDPICTURE(20) and (21);
+//             Visio 16 takes these two only as a whole picture without the braces),
+//             M MM month,
 //             MMM MMMM its name, yy yyyy year, H HH hours (24), h hh hours (12), m mm minutes,
-//             s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal
+//             s ss seconds, t tt AM / PM; '...' literal inside, text outside the braces literal;
+//             (JD22) a date's picture without braces is one as a whole (Visio stores "ddddd" and
+//             "M/d/y" for FIELDPICTURE);
+//             (JD28) {<n>}, Visio's own codes of its date pictures (FIELDPICTURE(200) gives
+//             "{<200>}"): the general format.  Visio 16 shows nothing for a date whose Format is
+//             the empty text, so a date of ours in the general format is written "{<200>}"
 //   texts     @ the text, @+ in capitals, @- in small letters
 //   empty     the general format: a number with up to four decimals (a length with its unit),
 //             a date in Env::date, a text as it is
@@ -57,7 +67,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::cell::Value;
-use crate::document::{Document, ShapeRef, SheetRef};
+use crate::document::{Document, PageRef, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
 use crate::formula::{math, Engine};
 use crate::names;
@@ -133,7 +143,7 @@ pub enum Shown<'a> {
 pub fn format(v: &Shown, picture: &str, env: &Env) -> String {
     // (JD19) esc(n) is Visio's own code for a general picture (FIELDPICTURE(0) gives "esc(0)",
     // the Format of Visio's callout fields)
-    let picture = if is_esc(picture) { "" } else { picture };
+    let picture = if is_esc(picture) || is_code(picture) { "" } else { picture };
     match *v {
         Shown::Nothing => String::new(),
         Shown::Text(s) => text_picture(s, picture),
@@ -148,8 +158,27 @@ pub fn format(v: &Shown, picture: &str, env: &Env) -> String {
             if p.is_empty() || p.starts_with('@') {
                 return general(x, unit, env);
             }
+            if unit == Some(Unit::Date) {
+                return date_parts(x, p, env);
+            }
             number_picture(x, unit, picture, env)
         }
+    }
+}
+
+// (JD28) "{<200>}" ...: a date picture by Visio's number
+fn is_code(p: &str) -> bool {
+    p.trim().strip_prefix("{<").and_then(|r| r.strip_suffix(">}")).is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
+}
+
+// the long date in the order of Env::date
+fn long_date(env: &Env) -> &'static str {
+    if env.date.contains('.') {
+        "dddd, d. MMMM yyyy"
+    } else if env.date.starts_with('M') {
+        "dddd, MMMM d, yyyy"
+    } else {
+        "dddd d MMMM yyyy"
     }
 }
 
@@ -489,6 +518,33 @@ pub fn ole_days(year: i64, month: u32, day: u32, hour: u32, min: u32, sec: u32) 
     days as f64 + (hour as f64 * 3600.0 + min as f64 * 60.0 + sec as f64) / 86_400.0
 }
 
+/// (JD22) a date and time as Visio writes it into V of a cell with U="DATE", to the second:
+/// "2026-12-02T20:19:56" (None outside the years 1 .. 9999).  Visio 16 takes a plain number there
+/// for 0, 30 December 1899
+pub fn date_iso(days: f64) -> Option<String> {
+    if !(-693_593.0..2_958_466.0).contains(&days) {
+        return None;
+    }
+    let (y, mo, d, h, mi, s, _) = civil(days);
+    (1..=9999).contains(&y).then(|| alloc::format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}"))
+}
+
+/// (JD22) the days of a date in exactly that spelling (None: any other, so that a value read and
+/// written again is the same text)
+pub fn iso_date(text: &str) -> Option<f64> {
+    let b = text.as_bytes();
+    let n = |r: core::ops::Range<usize>| b.get(r).filter(|x| x.iter().all(u8::is_ascii_digit)).map(|x| x.iter().fold(0u32, |v, c| v * 10 + (c - b'0') as u32));
+    if b.len() != 19 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let (mo, d, h, mi, s) = (n(5..7)?, n(8..10)?, n(11..13)?, n(14..16)?, n(17..19)?);
+    if !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || s > 59 {
+        return None;
+    }
+    let x = ole_days(n(0..4)? as i64, mo, d, h, mi, s);
+    (date_iso(x).as_deref() == Some(text)).then_some(x)
+}
+
 /// a date value as (year, month, day, hour, minute, second, weekday with Sunday 0)
 pub fn civil(days: f64) -> (i64, u32, u32, u32, u32, u32, u32) {
     let mut d = math::floor(days) as i64;
@@ -589,6 +645,8 @@ fn date_parts(x: f64, pat: &str, env: &Env) -> String {
             'M' if n >= 4 => out.push_str(month),
             'M' if n == 3 => out.push_str(first_chars(month, 3)),
             'M' => two(&mut out, mo),
+            'd' if n == 5 && !env.date.contains("ddddd") => out.push_str(&date_parts(x, env.date, env)),
+            'd' if n == 6 => out.push_str(&date_parts(x, long_date(env), env)),
             'd' if n >= 4 => out.push_str(day),
             'd' if n == 3 => out.push_str(first_chars(day, 3)),
             'd' => two(&mut out, d),
@@ -629,6 +687,23 @@ pub fn shown(doc: &Document, sheet: SheetRef, ix: u32) -> String {
         Value::Absent => Shown::Nothing,
     };
     format(&v, picture(doc, sheet, ix), &doc.fields)
+}
+
+/// (JD22 pages) the text Field row ix of a sheet on a background page shows where the background
+/// is drawn under the foreground page `page`: a page field (`PAGENUMBER()`, `PAGENAME()`,
+/// `PAGENAME(1)`) shows that page, so that one page number on a background page numbers every
+/// page that uses it (as Visio does, Annahme); None for any other field (it shows as `shown` says)
+pub fn shown_under(doc: &Document, sheet: SheetRef, ix: u32, page: PageRef) -> Option<String> {
+    let f = doc.resolve(sheet, &field_addr(ix, names::VALUE)).cell?.formula.expr()?;
+    let f: String = doc.str(f).chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_uppercase();
+    let pg = doc.page(page)?;
+    let v = match f.as_str() {
+        "PAGENUMBER()" => Shown::Num(doc.foreground_pages().position(|q| q == page).map_or(0.0, |i| (i + 1) as f64), None),
+        "PAGENAME()" | "PAGENAME(0)" => Shown::Text(pg.header.name.or(pg.header.name_u).map_or("", |n| doc.str(n))),
+        "PAGENAME(1)" => Shown::Text(pg.header.name_u.or(pg.header.name).map_or("", |n| doc.str(n))),
+        _ => return None,
+    };
+    Some(format(&v, picture(doc, sheet, ix), &doc.fields))
 }
 
 /// the format picture of Field row ix ("" for none)
@@ -812,18 +887,31 @@ fn place(doc: &Document, sheet: SheetRef, text: &Text, at: Option<usize>) -> (us
 pub const MARK_OPEN: &str = "{fld ";
 /// the end of a field mark (MARK_OPEN)
 pub const MARK_CLOSE: char = '}';
+/// (JD28) the mark of a character run in a text written as source ("{cp 1}"): from there on
+/// Character row N applies (Visio's `<cp IX='N'/>`), e.g. a bold name over a plain title
+pub const CP_OPEN: &str = "{cp ";
 
 /// a text written with field marks ("Länge: {fld 0}") as characters and fields: "{fld N}" with N
-/// a row index (decimal digits) is the mark of Field row N, everything else stays characters
-/// (also a "{" that starts no such mark)
+/// a row index (decimal digits) is the mark of Field row N, (JD28) "{cp N}" the start of
+/// Character row N's run; everything else stays characters (also a "{" that starts no such mark).
+/// A text with run marks always starts with one (Cp(0) put before it when it has none there):
+/// Visio 16 gives the runs the wrong places in a text whose first run is not marked
 pub fn marked(s: &str) -> Text {
     let mut items = Vec::new();
     let mut chars = String::new();
     let mut rest = s;
-    while let Some(i) = rest.find(MARK_OPEN) {
-        let after = &rest[i + MARK_OPEN.len()..];
+    while let Some(i) = rest.find('{') {
+        let tail = &rest[i..];
+        let (open, field) = if tail.starts_with(MARK_OPEN) {
+            (MARK_OPEN.len(), true)
+        } else if tail.starts_with(CP_OPEN) {
+            (CP_OPEN.len(), false)
+        } else {
+            (0, false)
+        };
+        let after = &tail[open..];
         let digits = after.bytes().take_while(u8::is_ascii_digit).count();
-        let ix = after[..digits].parse::<u32>().ok().filter(|_| after[digits..].starts_with(MARK_CLOSE));
+        let ix = after[..digits].parse::<u32>().ok().filter(|_| open > 0 && after[digits..].starts_with(MARK_CLOSE));
         match ix {
             Some(ix) => {
                 chars.push_str(&rest[..i]);
@@ -831,7 +919,7 @@ pub fn marked(s: &str) -> Text {
                     items.push(TextItem::Chars(Box::from(chars.as_str())));
                     chars.clear();
                 }
-                items.push(TextItem::Field(ix));
+                items.push(if field { TextItem::Field(ix) } else { TextItem::Cp(ix) });
                 rest = &after[digits + MARK_CLOSE.len_utf8()..];
             }
             None => {
@@ -843,6 +931,9 @@ pub fn marked(s: &str) -> Text {
     chars.push_str(rest);
     if !chars.is_empty() || items.is_empty() {
         items.push(TextItem::Chars(Box::from(chars.as_str())));
+    }
+    if items.iter().any(|i| matches!(i, TextItem::Cp(_))) && !matches!(items.first(), Some(TextItem::Cp(_))) {
+        items.insert(0, TextItem::Cp(0));
     }
     Text { items, extras: crate::Extras::new() }
 }

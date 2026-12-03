@@ -423,10 +423,13 @@ pub fn remove_macros(doc: &mut Document) -> bool {
 /// always gives the same bytes, and a document read from a file and written unchanged reads
 /// back as the same model
 pub fn write(doc: &Document, options: &WriteOptions) -> Result<Vec<u8>, WriteError> {
-    // (JD18) doc.data goes back as parts: a copy of the document carries them
-    match crate::data::with_parts(doc) {
+    // (JD18) doc.data goes back as parts: a copy of the document carries them; (JD20) so do
+    // doc.comments
+    let with_data = crate::data::with_parts(doc);
+    let base = with_data.as_ref().unwrap_or(doc);
+    match crate::comments::with_part(base) {
         Some(d) => crate::pack::write(&d, options),
-        None => crate::pack::write(doc, options),
+        None => crate::pack::write(base, options),
     }
 }
 
@@ -518,6 +521,8 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Loaded, Error> {
     ld.parts();
     // (JD18) the data parts become doc.data (they stay parts when not understood)
     crate::data::load(&mut ld.doc, limits);
+    // (JD20) the comments part becomes doc.comments (it stays a part when not understood)
+    crate::comments::load(&mut ld.doc, limits);
     ld.check()?;
     Ok(Loaded { doc: ld.doc, format, warnings: ld.warnings, more_warnings: ld.more })
 }

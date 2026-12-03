@@ -37,8 +37,14 @@ pub enum Value {
 impl Value {
     /// V as the file writes it with its unit U: a finite number parses to Num, everything else
     /// stays text -- also every value of a STR or GUID cell and of an unknown unit ("007" is a
-    /// serial number there, not 7)
+    /// serial number there, not 7); (JD22) a DATE cell's "2026-12-02T20:19:56" is the number of
+    /// days it stands for (field::iso_date; any other spelling stays text and is written as it was)
     pub fn parse(text: &str, unit: Option<Unit>, strings: &mut Strings) -> Value {
+        if unit == Some(Unit::Date) {
+            if let Some(x) = crate::field::iso_date(text) {
+                return Value::Num(x);
+            }
+        }
         let textual = matches!(unit, Some(Unit::Str | Unit::Guid | Unit::Other(_)));
         match text.parse::<f64>() {
             Ok(x) if !textual && x.is_finite() && is_plain_number(text) => Value::Num(x),

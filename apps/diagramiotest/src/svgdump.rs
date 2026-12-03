@@ -117,8 +117,9 @@ pub fn svg(doc: &Document, d: &Drawing) -> String {
                     out.push_str(&format!("<text x=\"{:.3}\" y=\"{:.3}\" font-family=\"{}\" font-size=\"{:.3}\" fill=\"{}\">{}</text>", p[0] * 72.0, h - p[1] * 72.0, esc(&run.family), run.size * 72.0, color(run.color), esc(&run.text)));
                 }
             }
-            // (Visio exports a picture as <image>, which the comparison does not read)
-            ItemKind::Image(_) => {}
+            // (Visio exports a picture as <image>, which the comparison does not read; JD22: a
+            // blurred shadow is a filter there)
+            ItemKind::Image(_) | ItemKind::Soft(_) => {}
         }
     }
     if cur_shape.is_some() {

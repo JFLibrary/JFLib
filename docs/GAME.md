@@ -494,6 +494,14 @@ anfassen:
   Variante B, 0,7 der alten Größe, in jedem Fensterformat rechts unten; [GAME1.md](GAME1.md)); die Werft wird in Teil 2
   mit den Booleschen Operationen aus G7g gebaut (echte Öffnungen statt Kisten, die Prüfsumme der Karte ändert
   sich dabei gewollt).
+- Vom Nutzer entschieden am 03.12.2026 (vor Teil 2): erst von Hand anspielen, dann Karten; alle vier Waffen von Anfang
+  an, keine Gegenstände; Klang im Code erzeugt. Die Aufteilung in drei Wellen steht in [GAME1.md](GAME1.md#für-teil-2).
+- Der Nutzer hat Teil 1 am 03.12.2026 von Hand gegen Bots gespielt: sehr gut und sehr flüssig. Für Teil 2 gewünscht: Gegner
+  machen nur ein Zehntel des Schadens, in Teil 1 war man nach 1 bis 10 Sekunden raus.
+- Welle 1 von Teil 2 fertig am 03.12.2026: die vier Waffen (der Werfer mit fliegenden Geschossen), das Zehntel Schaden der
+  Bots am Spieler, Klang im Programm berechnet, Einstellungen für Tasten, Grafik und Ton, die drei kleinen Funde. `lib/`
+  unverändert bis auf eine Zeile im Browser-Host (`web/loader.js`): Mit gefangenem Zeiger kam kein Druck einer Maustaste
+  an. Niemand hat die Welle bisher von Hand gespielt.
 
 ### Phase 2: Bewegung und große Welten
 

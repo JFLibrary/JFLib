@@ -241,6 +241,11 @@ fn open_stencils(app: &mut Diagrammer, ui: &mut Ui, list: &[StencilWindow]) {
     }
 }
 
+/// (JD22 pages) the zoom of the file's drawing window is still to be applied
+pub(crate) fn window_pending(app: &Diagrammer) -> bool {
+    app.docfile.pending.is_some()
+}
+
 /// every pass: the zoom of the file's drawing window once the fit of the page is done
 pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     let Some((w, n)) = app.docfile.pending.take() else { return };

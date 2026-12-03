@@ -1,0 +1,26 @@
+# Organigramm (VL-30, JD28): Organigramme aus den Karten der Schablone orgchart (SH-049 mit den
+# Hilfs-Shapes aus SH-045), A4 bzw. Letter quer.  Die Seite verlegt Linien im Organigramm-Stil von
+# oben nach unten (RouteStyle 3); das Register Organigramm kommt mit (registers: orgchart).  Das
+# Startdiagramm „Beispiel“ ist ein kleines Organigramm, angeordnet wie Organigramm › Neu layouten
+# (layout: orgchart).  Quellformat: ../README.md
+template: Organization Chart
+file: orgchart
+name.de: Organigramm
+name.en: Organization Chart
+name.es: Organigrama
+name.it: Organigramma
+name.fr: Organigramme
+description.de: Organigramme mit Karten für Führung, Leitungen, Positionen, Assistenz, Beratung und freie Stellen, mit Berichtslinien und Teamrahmen; eine Karte, die auf einer anderen abgelegt wird, ist ihr unterstellt.
+description.en: Organization charts with cards for executives, managers, positions, assistants, consultants and vacancies, with reporting lines and team frames; a card dropped on another one reports to it.
+description.es: Organigramas con tarjetas para dirección, responsables, puestos, asistentes, consultores y vacantes, con líneas jerárquicas y marcos de equipo; una tarjeta soltada sobre otra depende de ella.
+description.it: Organigrammi con schede per direzione, responsabili, posizioni, assistenti, consulenti e posti vacanti, con linee gerarchiche e cornici di team; una scheda rilasciata su un'altra ne dipende.
+description.fr: Organigrammes avec des cartes pour la direction, les responsables, les postes, les assistants, les consultants et les postes vacants, avec des liens hiérarchiques et des cadres d'équipe ; une carte déposée sur une autre lui est rattachée.
+category: business
+order: 72
+stencils: orgchart, callouts
+registers: orgchart
+starters: sample
+
+[PageSheet]
+# Organigramm von oben nach unten (Visios visLORouteOrgChartNS)
+RouteStyle = 3

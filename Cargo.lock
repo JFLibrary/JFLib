@@ -33,6 +33,7 @@ dependencies = [
  "jflib-render2d",
  "jflib-rt",
  "jflib-sheet-io",
+ "jflib-spell",
  "jflib-style-netlab",
  "jflib-text",
  "jflib-ui",
@@ -496,12 +497,14 @@ dependencies = [
  "jflib-game-render3d",
  "jflib-gltf",
  "jflib-gpu",
+ "jflib-img-png",
  "jflib-netchan",
  "jflib-physics",
  "jflib-plat",
  "jflib-render3d",
  "jflib-rt",
  "jflib-style-winui",
+ "jflib-text",
  "jflib-ui",
 ]
 

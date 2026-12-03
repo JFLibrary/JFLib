@@ -1,0 +1,53 @@
+#!args --no-system-fonts --spell-dir apps/JFDiagrammer/tests/spell
+# JFDiagrammer, JD20 (UI-14): Datei › Optionen › Dokumentprüfung -- the exceptions (on as in
+# Office), where each language's checker comes from; AutoKorrektur-Optionen (a language's list:
+# an entry added, the switches) and Benutzerwörterbücher (a word added to the personal list); both
+# act on the shape text at once; an exception switched off marks words in UPPER CASE.  The test
+# dictionaries of tests/spell (--spell-dir)
+click tab:"Datei"
+click button:"Optionen"
+click button:"Dokumentprüfung"
+expect button:"Dokumentprüfung" checked
+expect switch:"Rechtschreibung während der Eingabe überprüfen" checked
+expect switch:"Wörter in GROSSBUCHSTABEN ignorieren" checked
+expect switch:"Wörter mit Zahlen ignorieren" checked
+expect switch:"Internet- und Dateiadressen ignorieren" checked
+expect switch:"Wiederholte Wörter kennzeichnen" checked
+expect text:"Französisch (Frankreich)" exists
+shot build/JFDiagrammer-options-proofing.png
+# AutoKorrektur: the German list (the editing language), an entry of our own
+click button:"AutoKorrektur-Optionen…"
+expect dialog:"AutoKorrektur: Deutsch (Deutschland)" exists
+expect listitem:"dsa  →  das" exists
+expect switch:"Während der Eingabe ersetzen" checked
+expect switch:"Wochentage immer großschreiben" checked
+click #41731
+type "jfd"
+click #41732
+type "JFDiagrammer"
+click button:"Hinzufügen"
+expect listitem:"jfd  →  JFDiagrammer" exists
+shot build/JFDiagrammer-autocorrect.png
+click button:"Schließen"
+expect dialog:"AutoKorrektur: Deutsch (Deutschland)" missing
+# Benutzerwörterbücher: a word into the German personal list
+click button:"Benutzerwörterbücher…"
+expect dialog:"Benutzerwörterbücher" exists
+expect text:"Rechtschreibprüfung: Testwörterbuch" exists
+click #41888
+type "Visiodatei"
+click button:"Hinzufügen"
+expect listitem:"Visiodatei" exists
+click button:"Schließen"
+# one exception off
+click switch:"Wörter in GROSSBUCHSTABEN ignorieren"
+key esc
+# in the shape text: the entry corrects, the personal word is right, UPPER words are checked
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+click 570,375
+type "mit jfd und Visiodatei ABC"
+expect text:"Markiert: JFDiagrammer, ABC" exists
+click 1000,680
+expect listitem:"Mit JFDiagrammer und Visiodatei ABC" exists

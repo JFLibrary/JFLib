@@ -5,6 +5,8 @@
 //                                    the set finds later count too); Engine::with_metrics(Rc::new(m))
 //   metrics.measure(text, font, size, max_width) -> (w, h)   inches, through
 //                                    render::measure_text: lines wrapped as a shape's text wraps
+//   metrics.line(text, &face, size) -> (advance, ascent, descent)   (JD22) one line in a face
+//                                    with bold and italic (an app's own texts: print headers)
 //
 // Both measure alike: a family resolves through FontSet::pick (its own face, else the face of
 // its class), a substitute is stretched by the sample line's width factor (fonts.rs), the
@@ -145,6 +147,21 @@ impl Metrics {
     /// measuring with the fonts of `fonts` (a handle on the same set)
     pub fn new(fonts: &FontSet) -> Metrics {
         Metrics { set: fonts.clone(), state: RefCell::new((Fonts::new(), FontCache::default())) }
+    }
+
+    /// (JD22) one line in a face of its own: its advance and the face's ascent and descent,
+    /// inches at a font size of `size` inches (print headers and footers laid out by an app)
+    pub fn line(&self, text: &str, face: &Face, size: f64) -> (f64, f64, f64) {
+        let face = Face { family: if face.family.trim().is_empty() { "Calibri" } else { face.family }, ..*face };
+        match self.state.try_borrow_mut() {
+            Ok(mut st) => {
+                let (fonts, cache) = &mut *st;
+                let mut m = Measurer { fonts, set: &self.set, cache };
+                let (a, d) = m.metrics(&face);
+                (m.advance(&face, text) * size, a * size, d * size)
+            }
+            Err(_) => (ApproxMeasure.advance(&face, text) * size, 0.9 * size, 0.25 * size),
+        }
     }
 
     /// the families measured with a substitute so far
