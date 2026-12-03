@@ -184,6 +184,13 @@ Acceptor; an Acceptor may also take only listed `Origin`s. Anything malformed en
 with the close code RFC 6455 gives it. `ws::Decoder`, the frame parser, takes untrusted bytes
 without I/O and keeps its memory within one frame, one read and one message.
 
+Messages can go compressed (permessage-deflate, RFC 7692) when both sides turn it on:
+`ClientConfig::deflate` offers it, `Acceptor::deflate` accepts it, `ws::Deflate::on()` is the usual
+setting. Windows of 8 to 15 bits and context takeover are negotiated both ways; malformed or
+repeated parameters decline an offer or fail the handshake. `max_message` counts the inflated
+bytes and inflating stops at the limit, `bytes_per_s` counts what a message grew by, so a
+compression bomb costs the receiver no more than an uncompressed message would.
+
 ```rust
 use alloc::sync::Arc;
 use jflib::netio::ws::{Acceptor, Limits, Message};

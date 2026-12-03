@@ -8,6 +8,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `deflate::Encoder::with_window(level, bits)`: no match farther than 2^bits bytes back (8 to 15) and only that much input kept, for decoders with a smaller window (RFC 7692's max_window_bits, zlib's windowBits); `deflate::Decoder::between_blocks()` (the input so far ends at a sync point) and `restart()` (after a final block, a new stream that may reach back into the old one's window)
+
+### Changed
+
+- the DEFLATE, zlib and gzip stream encoders: the output buffer grows with the largest piece compressed so far instead of taking 256 KiB at the start (short pieces between Flush::Sync points, as a WebSocket's messages, keep the state at about 330 KB); the bytes they write are the same
+
 ## [0.2.2] - 2026-12-02
 
 ### Added
