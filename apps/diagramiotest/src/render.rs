@@ -157,7 +157,7 @@ fn checks(h: &mut H, name: &str, doc: &Document, page: PageRef, v: &PageView) {
     match name {
         "geometry" => {
             h.check("render/geometry/all", (1..=12).all(|id| !n(id).is_empty()), format!("every shape draws something: {:?}", (1..=12).map(|id| n(id).len()).collect::<Vec<_>>()));
-            h.check("render/geometry/open-not-filled", !n(10).iter().any(|i| matches!(i.kind, ItemKind::Fill { .. })), String::from("an open path with a fill colour has no fill"));
+            h.check("render/geometry/open-filled", n(10).iter().any(|i| matches!(i.kind, ItemKind::Fill { .. })), String::from("an open path without NoFill is filled (Visio 16)"));
             let frame = n(9);
             let fill_subs = frame.iter().find_map(|i| if let ItemKind::Fill { path, .. } = &i.kind { Some(path.subs.len()) } else { None });
             let bb = frame.iter().map(|i| i.bbox).reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);

@@ -96,7 +96,7 @@ pub fn svg(doc: &Document, d: &Drawing) -> String {
             ItemKind::Fill { path, paint } => {
                 let (fill, op) = match paint {
                     Paint::Solid(c) => (color(*c), alpha(*c)),
-                    Paint::Hatch { color: c, .. } => (color(*c), alpha(*c)),
+                    Paint::Hatch { color: c, .. } | Paint::Pattern { back: c, .. } => (color(*c), alpha(*c)),
                     Paint::Gradient(g) => g.stops.first().map_or((String::from("#000000"), 1.0), |s| (color(s.1), alpha(s.1))),
                 };
                 out.push_str(&format!("<path d=\"{}\" fill=\"{fill}\" fill-opacity=\"{op:.3}\" fill-rule=\"evenodd\" stroke=\"none\"{mark}/>", path_d(path)));

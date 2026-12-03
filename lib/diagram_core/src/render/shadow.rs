@@ -1,5 +1,8 @@
-// shadow -- (JD22, FM-04) where a shape's shadow lies and how soft it is
+// shadow -- (JD22, FM-04) what casts a shape's shadow, where it lies and how soft it is
 //
+//   cast(items, rgb, t, all) -> [(kind, bbox)]   what the items cast, in the shadow's colour
+//   fade(kind, a)                    every alpha of an item times a / 255
+//   extent(items, margin) -> box     the box an oblique shadow stands on
 //   Shadow { kind, offset, scale, angle, blur }   a shadow as the cells give it: simple (1),
 //                                   oblique (2), inner (3, drawn as a simple one); the offset
 //                                   and the blur in paper inches, the angle in radians
@@ -10,7 +13,7 @@
 //
 // Visio's cells (Fill Format section; Page Properties for the page's default):
 //   ShapeShdwType       0 the page's default (ShdwType of the page: 1 simple, 2 oblique,
-//                       3 inner), 1 simple, 2 oblique.  With 0 the page's offset, scale and
+//                       3 inner), 1 simple, 2 oblique, 3 inner.  With 0 the page's offset, scale and
 //                       angle count, the shape's own are passed over (the cells' remarks:
 //                       "the shadow type described in this cell is used whenever
 //                       ShapeShdwType is set to Page Default")
@@ -21,16 +24,34 @@
 //   ShapeShdwObliqueAngle the oblique direction: 0 straight up, clockwise
 //   ShapeShdwBlur       the blur's size in points (0 .. 100 pt; the value is in inches); the
 //                       page's default shadow (type 0) has a hard edge in Visio 16 whatever it says.
-//                       Drawn as a Gaussian blur whose standard deviation is half the size
-//                       (as CSS takes a blur radius; assumed, Visio's own falloff is to be
-//                       compared in the Visio check)
+//                       Drawn as a Gaussian blur whose standard deviation is a third of the size
+//                       (measured in Visio 16 at 2, 3, 4 and 6 pt)
+// A magnification of 0 or below (ShapeShdwScaleFactor, for type 0 the page's) is no shadow: what
+// THEMEVAL gives in a design without a shadow (checked in Visio 16, 2026-12-03).
 //
-// An oblique shadow (assumed, to be compared in the Visio check): the shape cast onto a plane
-// standing upright behind it from its lowest point: a point h above the shape's lowest point
-// goes to h * scale along the oblique direction from there, then the offset.  The inner
-// shadow of the page's ShdwType 3 has no shape cell; it is drawn as a simple shadow (Note::
-// SimpleShadow).
+// What casts it (Visio 16's PNGs, 2026-12-03; its SVG export leaves out the transparencies and
+// ShapeShdwShow): all the shape draws -- fill, line, line ends, dashes, picture -- in the
+// shadow's colour, each with its own transparency (a hatch on a transparent ground casts its
+// lines, a picture its alpha).  ShdwPattern only says that there is one.  The text (with its
+// ground and underlines) casts only where FillPattern is 0: not on an unfilled geometry
+// (NoFill) or a fill 100 % transparent; and only with a geometry (a hidden one will do).  The
+// shadow's own transparency applies to all of it at once, overlaps do not darken it.  (Not taken
+// over: a line of exactly 100 % transparency casts an opaque line.)
+//   ShapeShdwShow       a group, 0: casts its own geometry and text only; 1, 2: all it draws,
+//                       its members with their texts and their shadows.  A member of a group
+//                       (also a group), 1: casts none of its own.  Nothing else.  (Groups within
+//                       groups past MAX_WHOLE: without the members' shadows.)
+//
+// An oblique shadow: the shape cast onto a plane standing upright behind it from its lowest
+// point (half the line's width below the geometry; a text only where nothing else casts): a
+// point h above it goes to h * scale along the oblique direction from there, then the offset.
+// Lines keep one width (the square root of what the map does to areas; Visio maps them too).
+// An inner shadow (3) is drawn as a simple one (Note::SimpleShadow).
 
+use alloc::boxed::Box;
+use alloc::vec::Vec;
+
+use super::{bbox_of, union, Item, ItemKind, Paint, Role, SoftItem};
 use crate::geometry::{sincos, Xform};
 
 /// a shadow's geometry and softness
@@ -82,8 +103,122 @@ impl Shadow {
 
     /// how far the blur reaches past the shadow's edge (three standard deviations)
     pub fn reach(&self) -> f64 {
-        if self.blur.is_finite() && self.blur > 0.0 { self.blur * 1.5 } else { 0.0 }
+        if self.blur.is_finite() && self.blur > 0.0 { self.blur } else { 0.0 }
     }
+}
+
+/// what the items (`all`: the shadows among them too) cast, in the colour `rgb` (their own alphas
+/// kept), mapped by `t`, with boxes
+pub(super) fn cast(items: &[Item], rgb: u32, t: &Xform, all: bool) -> Vec<(ItemKind, [f64; 4])> {
+    let mut out = Vec::with_capacity(items.len());
+    for it in items.iter().filter(|it| all || it.role != Role::Shadow) {
+        let b = it.bbox;
+        let bb = bbox_of(&[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(|p| t.apply(p)));
+        cast_kind(&it.kind, rgb, t, bb, &mut out);
+    }
+    out
+}
+
+fn cast_kind(k: &ItemKind, rgb: u32, t: &Xform, bb: [f64; 4], out: &mut Vec<(ItemKind, [f64; 4])>) {
+    let tint = |c: u32| (c & 0xFF00_0000) | rgb;
+    let made = match k {
+        ItemKind::Fill { path, paint } => {
+            let path = path.map(t);
+            let paint = match paint {
+                Paint::Solid(c) if c >> 24 == 0 => return,
+                Paint::Solid(c) => Paint::Solid(tint(*c)),
+                // on an opaque ground in the same colour the lines do not show
+                Paint::Hatch { .. } if matches!(out.last(), Some((ItemKind::Fill { path: p, paint: Paint::Solid(c) }, _)) if c >> 24 == 255 && *p == path) => return,
+                Paint::Hatch { color, lines } => Paint::Hatch { color: tint(*color), lines: lines.clone() },
+                Paint::Pattern { fore, back, .. } if fore >> 24 == back >> 24 => Paint::Solid(tint(*fore)),
+                Paint::Pattern { fore, back, lines } => Paint::Pattern { fore: tint(*fore), back: tint(*back), lines: lines.clone() },
+                Paint::Gradient(g) if g.stops.iter().all(|s| s.1 >> 24 == 255) => Paint::Solid(0xFF00_0000 | rgb),
+                Paint::Gradient(g) => {
+                    let mut g = g.clone();
+                    (g.from, g.to) = (t.apply(g.from), t.apply(g.to));
+                    g.stops.iter_mut().for_each(|s| s.1 = tint(s.1));
+                    Paint::Gradient(g)
+                }
+            };
+            ItemKind::Fill { path, paint }
+        }
+        ItemKind::Stroke { path, stroke } => {
+            if stroke.color >> 24 == 0 {
+                return;
+            }
+            let k = t.scale_factor();
+            let mut st = stroke.clone();
+            st.color = tint(st.color);
+            st.width *= k;
+            st.dash.iter_mut().for_each(|d| *d *= k);
+            ItemKind::Stroke { path: path.map(t), stroke: st }
+        }
+        ItemKind::Text(x) => {
+            let mut x = x.clone();
+            x.xform = x.xform.then(t);
+            x.runs.retain(|r| r.color >> 24 != 0);
+            x.runs.iter_mut().for_each(|r| r.color = tint(r.color));
+            ItemKind::Text(x)
+        }
+        ItemKind::Image(i) => {
+            let mut i = i.clone();
+            i.xform = i.xform.then(t);
+            i.clip = i.clip.map(|p| t.apply(p));
+            ItemKind::Image(i)
+        }
+        // a member's shadow within its group's
+        ItemKind::Soft(s) => {
+            let mut parts = Vec::with_capacity(s.parts.len());
+            for p in &s.parts {
+                cast_kind(p, rgb, t, bb, &mut parts);
+            }
+            ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color: tint(s.color), blur: s.blur * t.scale_factor() }))
+        }
+    };
+    out.push((made, bb));
+}
+
+/// every alpha of an item (not a picture's) times a / 255
+pub(super) fn fade(k: &mut ItemKind, a: u32) {
+    if a >= 255 {
+        return;
+    }
+    let f = |c: &mut u32| *c = (((*c >> 24) * a + 127) / 255) << 24 | (*c & 0xFF_FFFF);
+    match k {
+        ItemKind::Fill { paint: Paint::Solid(c), .. } | ItemKind::Fill { paint: Paint::Hatch { color: c, .. }, .. } => f(c),
+        ItemKind::Fill { paint: Paint::Pattern { fore, back, .. }, .. } => {
+            f(fore);
+            f(back);
+        }
+        ItemKind::Fill { paint: Paint::Gradient(g), .. } => g.stops.iter_mut().for_each(|s| f(&mut s.1)),
+        ItemKind::Stroke { stroke, .. } => f(&mut stroke.color),
+        ItemKind::Text(x) => x.runs.iter_mut().for_each(|r| f(&mut r.color)),
+        ItemKind::Image(_) => {}
+        ItemKind::Soft(s) => f(&mut s.color),
+    }
+}
+
+/// the box of what the items draw, texts only where nothing else is: then down to the bottom
+/// `margin` of the text block
+pub(super) fn extent(items: &[Item], margin: f64) -> Option<[f64; 4]> {
+    fn one(k: &ItemKind) -> Option<[f64; 4]> {
+        match k {
+            ItemKind::Fill { path, .. } => path.hull(),
+            ItemKind::Stroke { path, stroke } => path.hull().map(|b| {
+                let g = stroke.width * 0.5;
+                [b[0] - g, b[1] - g, b[2] + g, b[3] + g]
+            }),
+            ItemKind::Image(i) => Some(bbox_of(&i.clip)),
+            ItemKind::Soft(s) => s.parts.iter().filter_map(one).reduce(union),
+            ItemKind::Text(_) => None,
+        }
+    }
+    let text = |it: &Item| {
+        let ItemKind::Text(x) = &it.kind else { return None };
+        let b = x.runs.iter().map(|r| [r.at[0], r.at[1] - 0.25 * r.size - margin, r.at[0] + r.width, r.at[1] + 0.9 * r.size]).reduce(union)?;
+        Some(bbox_of(&[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(|p| x.xform.apply(p))))
+    };
+    items.iter().filter_map(|it| one(&it.kind)).reduce(union).or_else(|| items.iter().filter_map(text).reduce(union))
 }
 
 #[cfg(test)]
@@ -134,6 +269,6 @@ mod tests {
         assert!(close(s.place([1.0, 1.0], [0.0; 4]).apply([2.0, 2.0]), [2.0, 2.5]));
         assert_eq!(s.reach(), 0.0);
         let s = Shadow { blur: 0.1, ..s };
-        assert!((s.reach() - 0.15).abs() < 1e-12);
+        assert!((s.reach() - 0.1).abs() < 1e-12);
     }
 }

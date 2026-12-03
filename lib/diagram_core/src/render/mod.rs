@@ -16,7 +16,7 @@
 //   drawing.range_of(top) / tops()  the items of a top-level shape: they lie together
 //   Item { shape, top, bbox, role, kind }   role: Shape | Arrow | Shadow | Text; kind: Fill { path, paint } | Stroke { path, stroke } |
 //                                   Text(TextItem) | Image(ImageItem) | Soft(SoftItem) (JD22: a
-//                                   blurred shadow)
+//                                   shadow as one coverage: blurred or transparent)
 //   Shadow, PageShadow              (JD22, shadow.rs) a shadow's kind, offset, scale, oblique
 //                                   angle and blur, the page's default
 //   Paint::Solid | Hatch | Gradient, Stroke { color, width, dash, cap, join }
@@ -29,12 +29,14 @@
 // Everything comes from the cached values (decision: the viewer shows what the file cached,
 // the formula engine of JD6 is not needed).  Per page: its background page first (and theirs),
 // then its shapes in z-order; a group draws its children and its own geometry and text behind
-// them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry).  Per
-// shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
-// shadow.rs; a blurred one is a Soft item, the drawing side blurs it; a group with
-// ShapeShdwShow 0 casts one shadow of all its members, theirs are not drawn), the fill of all
-// closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign shape's
-// picture, the lines of the sections without NoLine with their line ends, the text.  Not
+// them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry and text;
+// Visio 16 then also drops the members of a group with a shadow and ShapeShdwShow 1 or 2: not
+// taken over).  Per shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
+// shadow.rs says what casts it; a blurred one is a Soft item, the drawing side blurs it), the
+// fill of all sub-paths of the Geometry sections without NoFill (even-odd, open ones closed), a
+// Foreign shape's picture, the lines of the sections without NoLine, the text.  Line ends belong
+// to a section with NoFill: the beginning to its first sub-path, the end to its last one, open or
+// closed; a section without NoFill has none, whatever FillPattern says (Visio 16, 2026-12-03).  Not
 // drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
 // shapes whose layers are all hidden.
 //
@@ -203,6 +205,10 @@ fn fonts_of(items: &[Item]) -> BTreeSet<String> {
     set
 }
 
+/// how many groups casting the shadow of all they draw may lie in each other and still cast their
+/// members' shadows too: each doubles what is drawn (a file may nest hundreds)
+const MAX_WHOLE: u32 = 4;
+
 /// what the viewer does not draw (yet), or draws only roughly
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Note {
@@ -257,22 +263,29 @@ pub enum ItemKind {
     Stroke { path: Path, stroke: Stroke },
     Text(Box<TextItem>),
     Image(Box<ImageItem>),
-    /// (JD22) a soft shadow: a fill or a line in one colour, blurred
+    /// (JD22) a shadow drawn as one coverage in one colour: blurred, or transparent
     Soft(Box<SoftItem>),
 }
 
-/// (JD22) a blurred shadow: the area (even-odd) of `path`, or its line when `stroke` is set,
-/// in `color`, blurred by a Gaussian of standard deviation `blur / 2` (Shadow::blur); the
-/// item's box reaches 1.5 * blur past the path
+/// (JD22) a shadow as one coverage: what the parts cover together, one over the other, blurred
+/// (Shadow::blur) and drawn in `color`; the item's box reaches three sigma() past the parts
 #[derive(Clone, Debug, PartialEq)]
 pub struct SoftItem {
-    pub path: Path,
-    /// None: filled even-odd; Some: the line's look (its colour is `color`)
-    pub stroke: Option<Stroke>,
+    /// what casts it in painter's order, in the shadow's colour; only the alphas count (a member's
+    /// shadow within its group's is a Soft part)
+    pub parts: Vec<ItemKind>,
     /// 0xAARRGGBB
     pub color: u32,
-    /// the blur's size (paper inches, above 0)
+    /// the blur's size (paper inches); 0: a hard edge (a transparent shadow of several parts, or
+    /// a picture's, whose alpha only the drawing side knows)
     pub blur: f64,
+}
+
+impl SoftItem {
+    /// the standard deviation of its Gaussian blur (paper inches): a third of the blur's size
+    pub fn sigma(&self) -> f64 {
+        if self.blur.is_finite() { self.blur.max(0.0) / 3.0 } else { 0.0 }
+    }
 }
 
 /// how an area is filled
@@ -284,6 +297,9 @@ pub enum Paint {
     /// (radians, counter-clockwise) and spacing (inches) per family
     Hatch { color: u32, lines: Vec<(f64, f64)> },
     Gradient(Box<Gradient>),
+    /// parallel lines and what lies between them, each in its colour (a hatch with a transparent
+    /// colour: the lines do not lie on the ground): the families as in Hatch
+    Pattern { fore: u32, back: u32, lines: Vec<(f64, f64)> },
 }
 
 /// a gradient: linear from `from` (position 0) to `to` (1), or radial around `from` with the
@@ -465,8 +481,9 @@ pub(crate) struct Builder<'d, 'm> {
     top: ShapeRef,
     /// (JD22) the page's default shadow
     shadow: PageShadow,
-    /// (JD22) inside a group that casts one shadow for its members (ShapeShdwShow 0): above 0
-    no_shadow: u32,
+    /// groups that cast the shadow of all they draw, one within the other, among what was drawn
+    /// last (see MAX_WHOLE)
+    whole: u32,
     /// the top-level shapes built, and what the one being built noted
     tops: Vec<Top>,
     notes: Vec<(Note, u32)>,
@@ -495,7 +512,7 @@ impl<'d, 'm> Builder<'d, 'm> {
             scale: 1.0,
             top: ShapeRef { owner: Owner::Page(PageRef(0)), slot: 0 },
             shadow: PageShadow::default(),
-            no_shadow: 0,
+            whole: 0,
             tops: Vec::new(),
             notes: Vec::new(),
             themed: themed::Themed::default(),
@@ -654,7 +671,7 @@ impl<'d, 'm> Builder<'d, 'm> {
         self.shadow = PageShadow {
             offset: [self.num(ps, "ShdwOffsetX").unwrap_or(d.offset[0]), self.num(ps, "ShdwOffsetY").unwrap_or(d.offset[1])],
             kind: self.num(ps, "ShdwType").map_or(1, |v| v as u32),
-            scale: self.num(ps, "ShdwScaleFactor").filter(|v| *v > 0.0).unwrap_or(1.0),
+            scale: self.num(ps, "ShdwScaleFactor").unwrap_or(1.0),
             angle: self.num(ps, "ShdwObliqueAngle").unwrap_or(0.0),
         };
         self.layers = doc
@@ -760,135 +777,129 @@ impl<'d, 'm> Builder<'d, 'm> {
         let children: Vec<ShapeRef> = s.children().collect();
         if header.kind == ShapeKind::Group || !children.is_empty() {
             let mode = self.num(sheet, "DisplayMode").unwrap_or(2.0) as u32;
-            // (JD22) ShapeShdwShow 0: the group's shadow is one of all its members, theirs
-            // (and the group's own) are not drawn
-            let one = visible && self.no_shadow == 0 && self.num(sheet, "ShapeShdwShow") == Some(0.0) && self.num(sheet, "ShdwPattern").is_some_and(|v| v > 0.0);
-            if one {
-                let (mut fill, mut line) = (Path::default(), Path::default());
-                self.silhouette(r, parent, depth, mode != 0, &mut fill, &mut line);
-                self.shadow_of(r, sheet, &m, &fill, &line);
-                self.no_shadow += 1;
-            }
+            let at = self.items.len();
+            let casts = self.casts(sheet, depth > 0);
+            let alone = casts == Some(false);
+            let before = core::mem::take(&mut self.whole);
             if visible && mode == 1 {
-                self.own(r, &m, layer_color, true);
+                self.own(r, &m, layer_color, alone);
             }
             for c in children {
                 self.shape(c, &m, depth + 1);
             }
-            if visible && mode != 1 {
-                self.own(r, &m, layer_color, mode != 0);
+            if visible && mode > 1 {
+                self.own(r, &m, layer_color, alone);
             }
-            if one {
-                self.no_shadow -= 1;
+            if visible && casts == Some(true) {
+                self.shadow_of(r, sheet, &m, at, self.items.len());
+                self.whole += 1;
             }
+            self.whole = self.whole.max(before);
         } else if visible {
-            self.own(r, &m, layer_color, true);
+            let casts = self.casts(sheet, depth > 0).is_some();
+            self.own(r, &m, layer_color, casts);
         }
     }
 
-    /// a shape's own drawing: shadow, fill, picture, lines, line ends, text
-    fn own(&mut self, r: ShapeRef, m: &Xform, layer_color: Option<LayerColor>, geometry: bool) {
+    /// a shape's own drawing: shadow (when it `casts` one), fill, picture, lines, line ends, text
+    fn own(&mut self, r: ShapeRef, m: &Xform, layer_color: Option<LayerColor>, casts: bool) {
         let doc = self.doc;
         let sheet = SheetRef::Shape(r);
         let w = self.num_sym(sheet, names::WIDTH).unwrap_or(0.0);
         let h = self.num_sym(sheet, names::HEIGHT).unwrap_or(0.0);
-        if geometry {
-            let (fill, line) = self.outlines(sheet, w, h);
-            let fill = fill.map(m);
-            let line = line.map(m);
-            if self.effects(sheet) {
-                self.note(Note::Effects);
-            }
-            self.shadow_of(r, sheet, m, &fill, &line);
-            if !fill.is_empty() {
-                self.fill(r, sheet, &fill, m, w, h, layer_color);
-            }
-            if doc.shape(r).is_some_and(|s| s.header().kind == ShapeKind::Foreign) {
-                self.picture(r, sheet, m, w, h);
-            }
-            if !line.is_empty() {
-                self.lines(r, sheet, line, layer_color);
-            }
+        let at = self.items.len();
+        let Outline { fill, line, ends } = self.outlines(sheet, w, h);
+        let fill = fill.map(m);
+        let line = line.map(m);
+        if self.effects(sheet) {
+            self.note(Note::Effects);
         }
+        if !fill.is_empty() {
+            self.fill(r, sheet, &fill, m, w, h, layer_color);
+        }
+        if doc.shape(r).is_some_and(|s| s.header().kind == ShapeKind::Foreign) {
+            self.picture(r, sheet, m, w, h);
+        }
+        if !line.is_empty() {
+            self.lines(r, sheet, line, &ends, layer_color);
+        }
+        let drawn = self.items.len();
         self.text(r, m, w, h, layer_color);
+        if casts {
+            // (shadow.rs) the text casts only where the shape has a geometry without a fill pattern
+            let text = self.num(sheet, "FillPattern") == Some(0.0) && !doc.geometry_paths(sheet, w, h).is_empty();
+            let end = if text { self.items.len() } else { drawn };
+            self.shadow_of(r, sheet, m, at, end);
+        }
     }
 
-    /// a shape's geometry in its local coordinates: the area (the closed sub-paths of the
-    /// sections without NoFill) and the line (the sections without NoLine), sections with
-    /// NoShow left out, Rounding applied
-    fn outlines(&self, sheet: SheetRef, w: f64, h: f64) -> (Path, Path) {
+    /// a shape's geometry in its local coordinates, sections with NoShow left out, Rounding applied
+    fn outlines(&self, sheet: SheetRef, w: f64, h: f64) -> Outline {
         let sections = self.doc.geometry_paths(sheet, w, h);
-        let mut fill = Path::default();
-        let mut line = Path::default();
+        let mut o = Outline::default();
         for g in sections.iter().filter(|g| !g.no_show) {
             if !g.no_fill {
-                fill.subs.extend(g.path.subs.iter().filter(|s| s.closed).cloned());
+                // (two points span no area)
+                o.fill.subs.extend(g.path.subs.iter().filter(|s| s.segs.len() > 1 || matches!(s.segs[..], [Seg::Cubic(..)])).cloned());
             }
             if !g.no_line {
-                line.subs.extend(g.path.subs.iter().cloned());
+                let n = o.line.subs.len();
+                o.line.subs.extend(g.path.subs.iter().filter(|s| !s.segs.is_empty()).cloned());
+                if g.no_fill && o.line.subs.len() > n {
+                    o.ends.push((n, o.line.subs.len() - 1));
+                }
             }
         }
         let rounding = self.num_sym(sheet, names::ROUNDING).unwrap_or(0.0);
         if rounding > 0.0 {
-            fill = round_corners(&fill, rounding);
-            line = round_corners(&line, rounding);
+            o.fill = round_corners(&o.fill, rounding);
+            o.line = round_corners(&o.line, rounding);
         }
-        (fill, line)
+        for s in o.fill.subs.iter_mut().filter(|s| !s.closed) {
+            s.segs.push(Seg::Line(s.start));
+            s.closed = true;
+        }
+        o
     }
 
     fn effects(&self, sheet: SheetRef) -> bool {
         ["BevelTopType", "GlowSize", "ReflectionSize", "SoftEdgesSize", "SketchEnabled"].iter().any(|c| self.num(sheet, c).is_some_and(|v| v > 0.0))
     }
 
-    /// (JD22) the outlines of a group's members (and its own geometry when `own`), on the
-    /// paper: what a group with ShapeShdwShow 0 casts its shadow of
-    fn silhouette(&mut self, r: ShapeRef, parent: &Xform, depth: u32, own: bool, fill: &mut Path, line: &mut Path) {
-        let doc = self.doc;
-        let Some(s) = doc.shape(r) else { return };
-        let header = s.header();
-        if header.del || depth > 256 || matches!(header.kind, ShapeKind::Unspecified | ShapeKind::Guide) || !self.layer_state(r).0 {
-            return;
-        }
-        let sheet = SheetRef::Shape(r);
-        let m = doc.local_xform(sheet).then(parent);
-        let children: Vec<ShapeRef> = s.children().collect();
-        if own {
-            let w = self.num_sym(sheet, names::WIDTH).unwrap_or(0.0);
-            let h = self.num_sym(sheet, names::HEIGHT).unwrap_or(0.0);
-            let (f, l) = self.outlines(sheet, w, h);
-            fill.subs.extend(f.map(&m).subs);
-            line.subs.extend(l.map(&m).subs);
-        }
-        for c in children {
-            let mode = self.num(SheetRef::Shape(c), "DisplayMode").unwrap_or(2.0) as u32;
-            self.silhouette(c, &m, depth + 1, mode != 0, fill, line);
-        }
-    }
-
-    /// (JD22) the shape's shadow as its cells say (shadow.rs): None: none
-    pub(crate) fn shadow_spec(&self, sheet: SheetRef) -> Option<Shadow> {
+    /// whether a shape (a member of a group?) casts a shadow, and as a group (Some(true)) that
+    /// of all it draws: ShdwPattern, ShapeShdwShow (shadow.rs)
+    fn casts(&self, sheet: SheetRef, member: bool) -> Option<bool> {
         if self.num(sheet, "ShdwPattern").unwrap_or(0.0) <= 0.0 {
             return None;
         }
+        let show = self.num(sheet, "ShapeShdwShow").unwrap_or(0.0);
+        (!member || show != 1.0).then_some(show >= 1.0)
+    }
+
+    /// (JD22) where the shadow of a shape that casts one lies, as its cells say (shadow.rs);
+    /// None: nowhere
+    fn shadow_spec(&self, sheet: SheetRef) -> Option<Shadow> {
         let own = self.num(sheet, "ShapeShdwType").unwrap_or(0.0) as u32;
         let page = self.shadow;
-        let blur = self.num(sheet, "ShapeShdwBlur").filter(|v| *v > 0.0).unwrap_or(0.0);
-        Some(if own == 0 {
+        let s = if own == 0 {
             Shadow { kind: if (1..=3).contains(&page.kind) { page.kind } else { 1 }, offset: page.offset, scale: page.scale, angle: page.angle, blur: 0.0 }
         } else {
             Shadow {
-                kind: own.min(3),
+                kind: if own > 3 { 1 } else { own },
                 offset: [self.num(sheet, "ShapeShdwOffsetX").unwrap_or(0.0), self.num(sheet, "ShapeShdwOffsetY").unwrap_or(0.0)],
-                scale: self.num(sheet, "ShapeShdwScaleFactor").filter(|v| *v > 0.0).unwrap_or(1.0),
+                scale: self.num(sheet, "ShapeShdwScaleFactor").unwrap_or(1.0),
                 angle: self.num(sheet, "ShapeShdwObliqueAngle").unwrap_or(0.0),
-                blur,
+                blur: self.num(sheet, "ShapeShdwBlur").filter(|v| *v > 0.0).unwrap_or(0.0),
             }
-        })
+        };
+        // a magnification of 0 (what a design without a shadow gives) or below: no shadow
+        (s.scale > 0.0).then_some(s)
     }
 
-    /// the shadow of what the shape draws (fill and line on the paper, m: local -> paper)
-    fn shadow_of(&mut self, r: ShapeRef, sheet: SheetRef, m: &Xform, fill: &Path, line: &Path) {
-        if self.no_shadow > 0 || (fill.is_empty() && line.is_empty()) {
+    /// the shadow of the items from `at` to `end` (what the shape drew), put before them
+    /// (m: local -> paper)
+    fn shadow_of(&mut self, r: ShapeRef, sheet: SheetRef, m: &Xform, at: usize, end: usize) {
+        if at >= end {
             return;
         }
         let Some(spec) = self.shadow_spec(sheet) else { return };
@@ -904,29 +915,26 @@ impl<'d, 'm> Builder<'d, 'm> {
         let w = self.num_sym(sheet, names::WIDTH).unwrap_or(0.0);
         let h = self.num_sym(sheet, names::HEIGHT).unwrap_or(0.0);
         let pin = m.apply([self.num(sheet, "LocPinX").unwrap_or(w * 0.5), self.num(sheet, "LocPinY").unwrap_or(h * 0.5)]);
-        let casts = if fill.is_empty() { line } else { fill };
-        let Some(hull) = casts.hull() else { return };
-        let t = spec.place(pin, hull);
-        let path = casts.map(&t);
-        let stroke = if fill.is_empty() {
-            let Some(mut st) = self.line_style(sheet, None) else { return };
-            st.color = color;
-            Some(st)
-        } else {
-            None
-        };
-        if spec.blur > 0.0 {
-            let Some(bb) = path.hull() else { return };
-            let g = spec.reach() + stroke.as_ref().map_or(0.0, |st| st.width.max(1.0 / 96.0) * 0.5);
+        let Some(hull) = shadow::extent(&self.items[at..end], self.num_sym(sheet, names::BOTTOM_MARGIN).unwrap_or(0.0)) else { return };
+        let deep = self.whole >= MAX_WHOLE;
+        let mut parts = shadow::cast(&self.items[at..end], color & 0xFF_FFFF, &spec.place(pin, hull), !deep);
+        let Some(bb) = parts.iter().map(|p| p.1).reduce(union) else { return };
+        let a = color >> 24;
+        let top = self.top;
+        // one coverage: a blur, a transparent shadow (the parts' overlaps do not darken it), a
+        // picture (its alpha casts)
+        let one = spec.blur > 0.0 || (a < 255 && parts.len() > 1) || parts.iter().any(|p| matches!(p.0, ItemKind::Image(_)));
+        if one {
+            let g = spec.reach();
             let bbox = [bb[0] - g, bb[1] - g, bb[2] + g, bb[3] + g];
-            let kind = ItemKind::Soft(Box::new(SoftItem { path, stroke, color, blur: spec.blur }));
-            self.items.push(Item { shape: r, top: self.top, bbox, role: Role::Shadow, kind });
+            let kind = ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color, blur: spec.blur }));
+            self.items.insert(at, Item { shape: r, top, bbox, role: Role::Shadow, kind });
             return;
         }
-        match stroke {
-            None => self.push_fill(r, Role::Shadow, path, Paint::Solid(color)),
-            Some(st) => self.push_stroke(r, Role::Shadow, path, st),
+        for p in parts.iter_mut() {
+            shadow::fade(&mut p.0, a);
         }
+        self.items.splice(at..at, parts.into_iter().map(|(kind, bbox)| Item { shape: r, top, bbox, role: Role::Shadow, kind }));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -965,16 +973,20 @@ impl<'d, 'm> Builder<'d, 'm> {
                 }
             }
             style::FillKind::Tint(k) => {
-                let c = mix(bg, fg, k);
+                let c = blend(bg, fg, k);
                 if c >> 24 != 0 {
                     self.push_fill(r, Role::Shape, fill.clone(), Paint::Solid(c));
                 }
             }
             style::FillKind::Hatch(fams) => {
+                let lines = fams.iter().map(|&(deg, sp)| (deg * core::f64::consts::PI / 180.0, sp)).collect();
+                if bg >> 24 != 0 && fg >> 24 != 255 {
+                    self.push_fill(r, Role::Shape, fill.clone(), Paint::Pattern { fore: fg, back: bg, lines });
+                    return;
+                }
                 if bg >> 24 != 0 {
                     self.push_fill(r, Role::Shape, fill.clone(), Paint::Solid(bg));
                 }
-                let lines = fams.iter().map(|&(deg, sp)| (deg * core::f64::consts::PI / 180.0, sp)).collect();
                 self.push_fill(r, Role::Shape, fill.clone(), Paint::Hatch { color: fg, lines });
             }
             style::FillKind::Legacy(l) => {
@@ -1139,41 +1151,31 @@ impl<'d, 'm> Builder<'d, 'm> {
         Some(Stroke { color, width: weight, dash, cap, join })
     }
 
-    fn lines(&mut self, r: ShapeRef, sheet: SheetRef, mut line: Path, layer_color: Option<LayerColor>) {
+    /// the line with its ends: `at` the sub-paths that begin and end (Outline::ends)
+    fn lines(&mut self, r: ShapeRef, sheet: SheetRef, mut line: Path, at: &[(usize, usize)], layer_color: Option<LayerColor>) {
         let Some(st) = self.line_style(sheet, layer_color) else { return };
-        // line ends on the first sub-path's start and the last one's end, if they are open
-        let size = |b: &Self, c: &str| b.num(sheet, c).unwrap_or(2.0).clamp(0.0, 6.0) as u32;
-        let begin = self.num(sheet, "BeginArrow").unwrap_or(0.0) as u32;
-        let end = self.num(sheet, "EndArrow").unwrap_or(0.0) as u32;
         let mut ends: Vec<(style::Arrow, [f64; 2], [f64; 2])> = Vec::new();
-        let n = line.subs.len();
-        // (JD29) a line end from a master (USE("Composite"): UML's filled diamond)
-        let custom = [self.custom_end(sheet, "BeginArrow"), self.custom_end(sheet, "EndArrow")];
-        let (begin, end) = (if custom[0].is_some() { 0 } else { begin }, if custom[1].is_some() { 0 } else { end });
-        for (k, a) in custom.into_iter().enumerate() {
+        for (k, cell) in ["BeginArrow", "EndArrow"].into_iter().enumerate() {
+            if at.is_empty() {
+                break;
+            }
+            // (JD29) a line end from a master (USE("Composite"): UML's filled diamond)
+            let a = self.custom_end(sheet, cell).or_else(|| {
+                let n = self.num(sheet, cell).unwrap_or(0.0) as u32;
+                let size = self.num(sheet, ["BeginArrowSize", "EndArrowSize"][k]).unwrap_or(2.0).clamp(0.0, 6.0) as u32;
+                if n > 0 { style::arrow(n, size, st.width) } else { None }
+            });
             let Some(a) = a else { continue };
-            let i = if k == 0 { 0 } else { n.wrapping_sub(1) };
-            let Some(sub) = line.subs.get(i).filter(|s| !s.closed) else { continue };
-            let sub = if k == 0 { sub.reversed() } else { sub.clone() };
-            if let Some((tip, dir, _)) = end_of(&sub, 0.0) {
-                ends.push((a, tip, dir));
-            }
-        }
-        if begin > 0 && n > 0 && !line.subs[0].closed {
-            if let Some(a) = style::arrow(begin, size(self, "BeginArrowSize"), st.width) {
-                let sub = line.subs[0].reversed();
-                if let Some((tip, dir, trimmed)) = end_of(&sub, a.setback) {
-                    line.subs[0] = trimmed.reversed();
-                    ends.push((a, tip, dir));
+            for &(first, last) in at {
+                let i = if k == 0 { first } else { last };
+                let Some(sub) = line.subs.get(i) else { continue };
+                let sub = if k == 0 { sub.reversed() } else { sub.clone() };
+                let Some((tip, dir, mut trimmed)) = end_of(&sub, a.setback) else { continue };
+                if a.setback > 0.0 {
+                    trimmed.closed = false;
+                    line.subs[i] = if k == 0 { trimmed.reversed() } else { trimmed };
                 }
-            }
-        }
-        if end > 0 && n > 0 && !line.subs[n - 1].closed {
-            if let Some(a) = style::arrow(end, size(self, "EndArrowSize"), st.width) {
-                if let Some((tip, dir, trimmed)) = end_of(&line.subs[n - 1], a.setback) {
-                    line.subs[n - 1] = trimmed;
-                    ends.push((a, tip, dir));
-                }
+                ends.push((a.clone(), tip, dir));
             }
         }
         self.push_stroke(r, Role::Shape, line, st.clone());
@@ -1208,7 +1210,7 @@ impl<'d, 'm> Builder<'d, 'm> {
         let h = self.num_sym(ms, names::HEIGHT).unwrap_or(0.0);
         let lx = self.num(ms, "LocPinX").unwrap_or(w * 0.5);
         let ly = self.num(ms, "LocPinY").unwrap_or(h * 0.5);
-        let (fill, line) = self.outlines(ms, w, h);
+        let Outline { fill, line, .. } = self.outlines(ms, w, h);
         // the end's space: the tip at the origin, the line coming from -x
         let at = Xform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: -lx, f: -ly };
         Some(style::Arrow { fill: fill.map(&at), stroke: line.map(&at), setback: 0.0 })
@@ -1225,6 +1227,16 @@ impl<'d, 'm> Builder<'d, 'm> {
         let bb = [bb[0] - g, bb[1] - g, bb[2] + g, bb[3] + g];
         self.items.push(Item { shape: r, top: self.top, bbox: bb, role, kind: ItemKind::Stroke { path, stroke } });
     }
+}
+
+/// a shape's geometry: the area (closed sub-paths of the sections without NoFill), the line (the
+/// sections without NoLine) and the sub-paths of `line` that carry the line ends, (beginning, end)
+/// for each section with NoFill
+#[derive(Default)]
+struct Outline {
+    fill: Path,
+    line: Path,
+    ends: Vec<(usize, usize)>,
 }
 
 /// the end of a sub-path for a line end: the tip, the direction it points to, and the sub-path
@@ -1346,6 +1358,22 @@ pub fn with_alpha(rgb: u32, trans: f64) -> u32 {
     (a.min(255) << 24) | (rgb & 0xFF_FFFF)
 }
 
+/// two colours (0xAARRGGBB, straight) side by side: the share k of b, 1 - k of a, each weighed by
+/// its alpha
+pub fn blend(a: u32, b: u32, k: f64) -> u32 {
+    let k = k.clamp(0.0, 1.0);
+    if a >> 24 == b >> 24 {
+        return mix(a, b, k);
+    }
+    let (wa, wb) = ((a >> 24) as f64 * (1.0 - k), (b >> 24) as f64 * k);
+    let w = wa + wb;
+    if w <= 0.0 {
+        return 0;
+    }
+    let ch = |s: u32| ((((a >> s) & 255) as f64 * wa + ((b >> s) & 255) as f64 * wb) / w + 0.5) as u32;
+    ((w + 0.5) as u32) << 24 | ch(16) << 16 | ch(8) << 8 | ch(0)
+}
+
 fn mix(a: u32, b: u32, k: f64) -> u32 {
     let k = k.clamp(0.0, 1.0);
     let mut out = 0u32;
@@ -1380,6 +1408,14 @@ mod jd22_tests;
 #[cfg(test)]
 #[path = "layer_tests.rs"]
 mod layer_tests;
+
+#[cfg(test)]
+#[path = "shadow_tests.rs"]
+mod shadow_tests;
+
+#[cfg(test)]
+#[path = "fill_tests.rs"]
+mod fill_tests;
 
 fn intersect(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
     [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]).max(a[0].max(b[0])), a[3].min(b[3]).max(a[1].max(b[1]))]

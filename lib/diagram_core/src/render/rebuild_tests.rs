@@ -80,7 +80,7 @@ fn moved_shape_same_count() {
 fn items_come_and_go() {
     let (mut doc, page, s) = page_of_shapes();
     let mut d = draw(&doc, page);
-    // a shadow adds an item, no line removes one, a text adds one, wrapping adds runs
+    // a shadow adds items, no line removes one, a text adds one, wrapping adds runs
     set(&mut doc, s[0], "ShdwPattern", 1.0);
     set(&mut doc, s[2], "LinePattern", 0.0);
     {

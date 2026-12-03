@@ -60781,7 +60781,7 @@ a file loses nothing, and the behaviour Visio files carry works without translat
   render::build(..) -> Drawing  (JD4) a page as a display list: fills, lines, line ends,
                                 texts laid out, pictures, in painter's order with a grid;
                                 render::rebuild (JD7) builds some top-level shapes again;
-                                (JD22) shadows (render::Shadow, blurred ones as Soft items)
+                                (JD22) shadows (render::Shadow, blurred and transparent ones as Soft items)
                                 and tab stops (render::tab_stops)
   ops::*                        (JD7) gestures as cell writes: move, resize, rotate, flip,
                                 pin, control points, vertices, groups, z-order, new shapes,
@@ -64311,6 +64311,9 @@ the same number):
     the style "Connector" nor ObjType changes that.  A matrix past the connectors' three
     entries gives the plain slice and the root style's values.  The connector scheme's line
     ends come only with type 3, or 0 on a 1-D shape with ObjType 2 (a dynamic connector).
+  - A style without a shadow gives zeros for the shadow cells (type 1), the magnification too,
+    so that a shape that only says ShdwPattern 1 shows none; Visio's own designs (1 .. 59) give
+    the root style's values, some of them the magnification 0 (fn flat).
   - A part without variants (Visio's older designs): the quick style colours 100, 101 are the
     accents 1, 2 (so taken up to 6), the variant styles 100 .. 103 the style 1.
 
@@ -67655,7 +67658,7 @@ gfx, later the exports of diagram_io)
   drawing.range_of(top) / tops()  the items of a top-level shape: they lie together
   Item { shape, top, bbox, role, kind }   role: Shape | Arrow | Shadow | Text; kind: Fill { path, paint } | Stroke { path, stroke } |
                                   Text(TextItem) | Image(ImageItem) | Soft(SoftItem) (JD22: a
-                                  blurred shadow)
+                                  shadow as one coverage: blurred or transparent)
   Shadow, PageShadow              (JD22, shadow.rs) a shadow's kind, offset, scale, oblique
                                   angle and blur, the page's default
   Paint::Solid | Hatch | Gradient, Stroke { color, width, dash, cap, join }
@@ -67668,12 +67671,14 @@ gfx, later the exports of diagram_io)
 Everything comes from the cached values (decision: the viewer shows what the file cached,
 the formula engine of JD6 is not needed).  Per page: its background page first (and theirs),
 then its shapes in z-order; a group draws its children and its own geometry and text behind
-them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry).  Per
-shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
-shadow.rs; a blurred one is a Soft item, the drawing side blurs it; a group with
-ShapeShdwShow 0 casts one shadow of all its members, theirs are not drawn), the fill of all
-closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign shape's
-picture, the lines of the sections without NoLine with their line ends, the text.  Not
+them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry and text;
+Visio 16 then also drops the members of a group with a shadow and ShapeShdwShow 1 or 2: not
+taken over).  Per shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
+shadow.rs says what casts it; a blurred one is a Soft item, the drawing side blurs it), the
+fill of all sub-paths of the Geometry sections without NoFill (even-odd, open ones closed), a
+Foreign shape's picture, the lines of the sections without NoLine, the text.  Line ends belong
+to a section with NoFill: the beginning to its first sub-path, the end to its last one, open or
+closed; a section without NoFill has none, whatever FillPattern says (Visio 16, 2026-12-03).  Not
 drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
 shapes whose layers are all hidden.
 
@@ -67761,16 +67766,21 @@ inches (geometry times PageScale / DrawingScale).
   - `Stroke { path: Path, stroke: Stroke }`
   - `Text(Box<TextItem>)`
   - `Image(Box<ImageItem>)`
-  - `Soft(Box<SoftItem>)` -- (JD22) a soft shadow: a fill or a line in one colour, blurred
+  - `Soft(Box<SoftItem>)` -- (JD22) a shadow drawn as one coverage in one colour: blurred, or transparent
 
 - **`struct SoftItem`**
-  (JD22) a blurred shadow: the area (even-odd) of `path`, or its line when `stroke` is set,
-  in `color`, blurred by a Gaussian of standard deviation `blur / 2` (Shadow::blur); the
-  item's box reaches 1.5 \* blur past the path
-  - `path: Path`
-  - `stroke: Option<Stroke>` -- None: filled even-odd; Some: the line's look (its colour is `color`)
+  (JD22) a shadow as one coverage: what the parts cover together, one over the other, blurred
+  (Shadow::blur) and drawn in `color`; the item's box reaches three sigma() past the parts
+  - `parts: Vec<ItemKind>` -- what casts it in painter's order, in the shadow's colour; only the alphas count (a member's
+    shadow within its group's is a Soft part)
   - `color: u32` -- 0xAARRGGBB
-  - `blur: f64` -- the blur's size (paper inches, above 0)
+  - `blur: f64` -- the blur's size (paper inches); 0: a hard edge (a transparent shadow of several parts, or
+    a picture's, whose alpha only the drawing side knows)
+
+**`impl SoftItem`**
+
+- **`fn sigma(&self) -> f64`**
+  the standard deviation of its Gaussian blur (paper inches): a third of the blur's size
 
 - **`enum Paint`**
   how an area is filled
@@ -67778,6 +67788,8 @@ inches (geometry times PageScale / DrawingScale).
   - `Hatch { color: u32, lines: Vec<(f64, f64)> }` -- parallel lines in a colour (the background is an item of its own before it): angle
     (radians, counter-clockwise) and spacing (inches) per family
   - `Gradient(Box<Gradient>)`
+  - `Pattern { fore: u32, back: u32, lines: Vec<(f64, f64)> }` -- parallel lines and what lies between them, each in its colour (a hatch with a transparent
+    colour: the lines do not lie on the ground): the families as in Hatch
 
 - **`struct Gradient`**
   a gradient: linear from `from` (position 0) to `to` (1), or radial around `from` with the
@@ -67832,6 +67844,10 @@ inches (geometry times PageScale / DrawingScale).
 
 - **`fn with_alpha(rgb: u32, trans: f64) -> u32`**
   0xRRGGBB with a transparency 0 .. 1 -> 0xAARRGGBB
+
+- **`fn blend(a: u32, b: u32, k: f64) -> u32`**
+  two colours (0xAARRGGBB, straight) side by side: the share k of b, 1 - k of a, each weighed by
+  its alpha
 
 ### `diagram_core/src/render/index.rs`
 
@@ -67900,8 +67916,11 @@ the connectors' Geometry: a connector whose jumps changed is a changed shape lik
 Source: [`lib/diagram_core/src/render/shadow.rs`](../lib/diagram_core/src/render/shadow.rs)
 
 ```text
-shadow -- (JD22, FM-04) where a shape's shadow lies and how soft it is
+shadow -- (JD22, FM-04) what casts a shape's shadow, where it lies and how soft it is
 
+  cast(items, rgb, t, all) -> [(kind, bbox)]   what the items cast, in the shadow's colour
+  fade(kind, a)                    every alpha of an item times a / 255
+  extent(items, margin) -> box     the box an oblique shadow stands on
   Shadow { kind, offset, scale, angle, blur }   a shadow as the cells give it: simple (1),
                                   oblique (2), inner (3, drawn as a simple one); the offset
                                   and the blur in paper inches, the angle in radians
@@ -67912,7 +67931,7 @@ shadow -- (JD22, FM-04) where a shape's shadow lies and how soft it is
 
 Visio's cells (Fill Format section; Page Properties for the page's default):
   ShapeShdwType       0 the page's default (ShdwType of the page: 1 simple, 2 oblique,
-                      3 inner), 1 simple, 2 oblique.  With 0 the page's offset, scale and
+                      3 inner), 1 simple, 2 oblique, 3 inner.  With 0 the page's offset, scale and
                       angle count, the shape's own are passed over (the cells' remarks:
                       "the shadow type described in this cell is used whenever
                       ShapeShdwType is set to Page Default")
@@ -67923,15 +67942,29 @@ Visio's cells (Fill Format section; Page Properties for the page's default):
   ShapeShdwObliqueAngle the oblique direction: 0 straight up, clockwise
   ShapeShdwBlur       the blur's size in points (0 .. 100 pt; the value is in inches); the
                       page's default shadow (type 0) has a hard edge in Visio 16 whatever it says.
-                      Drawn as a Gaussian blur whose standard deviation is half the size
-                      (as CSS takes a blur radius; assumed, Visio's own falloff is to be
-                      compared in the Visio check)
+                      Drawn as a Gaussian blur whose standard deviation is a third of the size
+                      (measured in Visio 16 at 2, 3, 4 and 6 pt)
+A magnification of 0 or below (ShapeShdwScaleFactor, for type 0 the page's) is no shadow: what
+THEMEVAL gives in a design without a shadow (checked in Visio 16, 2026-12-03).
 
-An oblique shadow (assumed, to be compared in the Visio check): the shape cast onto a plane
-standing upright behind it from its lowest point: a point h above the shape's lowest point
-goes to h * scale along the oblique direction from there, then the offset.  The inner
-shadow of the page's ShdwType 3 has no shape cell; it is drawn as a simple shadow (Note::
-SimpleShadow).
+What casts it (Visio 16's PNGs, 2026-12-03; its SVG export leaves out the transparencies and
+ShapeShdwShow): all the shape draws -- fill, line, line ends, dashes, picture -- in the
+shadow's colour, each with its own transparency (a hatch on a transparent ground casts its
+lines, a picture its alpha).  ShdwPattern only says that there is one.  The text (with its
+ground and underlines) casts only where FillPattern is 0: not on an unfilled geometry
+(NoFill) or a fill 100 % transparent; and only with a geometry (a hidden one will do).  The
+shadow's own transparency applies to all of it at once, overlaps do not darken it.  (Not taken
+over: a line of exactly 100 % transparency casts an opaque line.)
+  ShapeShdwShow       a group, 0: casts its own geometry and text only; 1, 2: all it draws,
+                      its members with their texts and their shadows.  A member of a group
+                      (also a group), 1: casts none of its own.  Nothing else.  (Groups within
+                      groups past MAX_WHOLE: without the members' shadows.)
+
+An oblique shadow: the shape cast onto a plane standing upright behind it from its lowest
+point (half the line's width below the geometry; a text only where nothing else casts): a
+point h above it goes to h * scale along the oblique direction from there, then the offset.
+Lines keep one width (the square root of what the map does to areas; Visio maps them too).
+An inner shadow (3) is drawn as a simple one (Note::SimpleShadow).
 ```
 
 - **`struct Shadow`**
@@ -74203,8 +74236,8 @@ lines through the page's origin (a pixel at 96 DPI wide) stroked inside the clip
 (lib/pdf's fill_hatch: tiling patterns showed seams in pdfium); lines with
 width (0: the thinnest line the device draws), dashes, caps, joins, miter limit 4; pictures
 clipped to the shape's box (JPEG passed through, PNG as pixels with alpha, metafiles as the
-screen's placeholder); (JD22) blurred shadows as pictures of their masks (soft.rs: 150 DPI,
-coarser for wide blurs) in the shadow's colour with the mask as alpha -- a raster image in
+screen's placeholder); (JD22) blurred and transparent shadows as pictures of their masks (soft.rs:
+150 DPI, coarser for wide blurs, 300 DPI for a hard edge) in the shadow's colour with the mask as alpha -- a raster image in
 the vector PDF, as PDF has no blur; texts per run in the face the screen uses (diagram_view's FontSet with
 its substitution), scaled horizontally so that the run is as wide as the layout measured it,
 Letterspace as added advance, a synthetic italic slanted like the screen's.  A font whose
@@ -74327,8 +74360,9 @@ as <text> per run with its font family (and a generic family after it), size, we
 colour and the measured width as textLength (lengthAdjust spacingAndGlyphs, so a reader with
 another font keeps the layout), pictures as <image> with the file's own PNG / JPEG / GIF /
 BMP bytes (data: URI) cut at the shape's box, metafiles as the screen's placeholder; (JD22)
-blurred shadows as their fill or line in a group with a feGaussianBlur filter (standard
-deviation blur / 2, the filter's region the item's box).
+blurred and transparent shadows as their parts in a group with the shadow's opacity and, for a
+blur, a feGaussianBlur filter (SoftItem::sigma, the filter's region the item's box); one with
+a picture floods its alpha with the shadow's colour.
 ```
 
 - **`struct SvgOptions`**
