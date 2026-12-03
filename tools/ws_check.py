@@ -42,8 +42,14 @@ NODE_PATH = "/usr/share/nodejs"
 # the Autobahn|Testsuite's image (crossbario/autobahn-testsuite, AutobahnTestSuite 25.10.1 of
 # 2025-10-07), pinned by its digest
 AUTOBAHN = "crossbario/autobahn-testsuite@sha256:519915fb568b04c9383f70a1c405ae3ff44ab9e35835b085239c258b6fac3074"
-# its cases (1.1.1 to 13.7.18): a report with fewer is incomplete
-AUTOBAHN_CASES = 517
+# the ids of its cases (517: 1.1.1 to 13.7.18), as the image's own case set names them; every
+# report must hold exactly these
+AUTOBAHN_IDS = """
+import autobahntestsuite.case as c
+from autobahntestsuite.caseset import CaseSet
+s = CaseSet(c.CaseSetname, c.CaseBasename, c.Cases, c.CaseCategories, c.CaseSubCategories)
+print(' '.join(s.caseClasstoId(k) for k in c.Cases))
+"""
 # the verdicts that fail a case (behavior or behaviorClose, as autobahntestsuite's case.py has
 # them); NON-STRICT, WRONG CODE, INFORMATIONAL and UNIMPLEMENTED do not
 AUTOBAHN_BAD = ("FAILED", "UNCLEAN", "FAILED BY CLIENT")
@@ -489,9 +495,16 @@ def docker_ok():
     return None
 
 
-def tally_reports(t, index, agent, label):
-    """the verdicts of an Autobahn report index -> its case ids; every failed case checked, the
-    report must hold all AUTOBAHN_CASES (the index lists only the cases that were recorded)"""
+def autobahn_ids():
+    """the ids of the pinned suite's cases, from its image -> a set, or None when it does not say"""
+    r = subprocess.run(["docker", "run", "--rm", AUTOBAHN, "pypy", "-c", AUTOBAHN_IDS], capture_output=True, text=True, timeout=600)
+    ids = r.stdout.split()
+    return set(ids) if r.returncode == 0 and ids and len(ids) == len(set(ids)) else None
+
+
+def tally_reports(t, index, agent, label, expected):
+    """the verdicts of an Autobahn report index; every failed case checked, and the report must
+    hold exactly the expected case ids (the index lists only the cases that were recorded)"""
     data = json.loads(index.read_text()) if index.exists() else {}
     cases = data.get(agent, {})
     counts, bad = {}, []
@@ -502,9 +515,10 @@ def tally_reports(t, index, agent, label):
             bad.append(case)
             t.check(f"{label} case {case}", False, f"behavior {b[0]}, close {b[1]}, remote close {r.get('remoteCloseCode')}")
     print(f"  {label}: {len(cases)} cases: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
-    t.check(f"{label}: all {AUTOBAHN_CASES} cases in the report", len(cases) == AUTOBAHN_CASES, f"{len(cases)} recorded")
+    ids = set(cases)
+    t.check(f"{label}: the suite's {len(expected)} cases in the report, no other", ids == expected,
+            f"missing {sorted(expected - ids)[:10]}, not in the suite {sorted(ids - expected)[:10]}")
     t.check(f"{label}: no case failed ({len(cases)} cases)", len(cases) > 0 and not bad, ", ".join(bad))
-    return set(cases)
 
 
 def run_autobahn(t, exe):
@@ -521,6 +535,10 @@ def run_autobahn(t, exe):
     (out / "clients").mkdir(parents=True, exist_ok=True)
     user = f"{os.getuid()}:{os.getgid()}"
     base = ["docker", "run", "--rm", "--network", "host", "-u", user, "-v", f"{cfg}:/config", "-v", f"{out}:/reports"]
+    expected = autobahn_ids()
+    if not expected:
+        t.check("the suite's case ids from its image", False, "docker run ... pypy -c AUTOBAHN_IDS gave none")
+        return
 
     print("autobahn: the fuzzing client against netio's server (nettest --ws-echo --deflate on)")
     e = Echo(exe, "on")
@@ -535,9 +553,8 @@ def run_autobahn(t, exe):
         print(f"  ({time.time() - t0:.0f} s)")
         if r.returncode != 0:
             t.check("autobahn fuzzingclient ran", False, (r.stdout + r.stderr).strip()[-500:])
-            server_ids = None
         else:
-            server_ids = tally_reports(t, out / "servers" / "index.json", "netio", "netio's server")
+            tally_reports(t, out / "servers" / "index.json", "netio", "netio's server", expected)
     finally:
         e.stop()
 
@@ -565,10 +582,7 @@ def run_autobahn(t, exe):
         print(f"  ({time.time() - t0:.0f} s)")
         t.check("nettest --autobahn ran all cases", r.returncode == 0, (r.stdout + r.stderr).strip()[-500:])
         if r.returncode == 0:
-            client_ids = tally_reports(t, out / "clients" / "index.json", "netio", "netio's client")
-            if server_ids is not None:
-                t.check("the same cases on both sides", server_ids == client_ids,
-                        f"only the server's: {sorted(server_ids - client_ids)[:10]}, only the client's: {sorted(client_ids - server_ids)[:10]}")
+            tally_reports(t, out / "clients" / "index.json", "netio", "netio's client", expected)
     finally:
         subprocess.run(["docker", "stop", name], capture_output=True)
         srv.kill()
