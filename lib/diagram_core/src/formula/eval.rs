@@ -268,6 +268,9 @@ impl<'a, 'd> Ev<'a, 'd> {
         self.held = held;
         match v {
             Val::Err(e) => Err(e),
+            // (JD33) a cell that holds anything (User.Value, Scratch.A) keeps a point: PNTX and
+            // PNTY read it (Visio's own timelines: Scratch.A1 = LOCTOLOC(PNT(..)), PNTX(Scratch.A1))
+            Val::Point(..) if super::cellkind::kind_at(self.doc, &addr) == super::cellkind::Kind::Any => Ok(v),
             // a cell holds a number: a point computed for it (PAR(PNT()) in EndY) is the
             // coordinate of that cell's axis, whoever reads it (Width reading EndY gets y)
             Val::Point(x, y) => Ok(Val::Num(if Axis::of(self.doc.str(addr.cell)) == Axis::Y { y } else { x })),

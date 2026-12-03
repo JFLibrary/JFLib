@@ -54,6 +54,8 @@ pub(crate) enum Reg {
     Review,
     /// (JD28) Organigramm-Tools › Organigramm while the page shows an organization chart
     Org,
+    /// (JD33) Zeitachsen-Tools › Zeitachse while the page shows a timeline
+    Timeline,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -72,6 +74,8 @@ const L_TEXT: &str = "Text|Register";
 const L_CFF: &str = "Funktionsübergreifendes Flussdiagramm";
 const L_ORG_SET: &str = "Organigramm-Tools";
 const L_ORG: &str = "Organigramm|Register";
+const L_TL_SET: &str = "Zeitachsen-Tools";
+const L_TL: &str = "Zeitachse|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -83,6 +87,10 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     // (JD28, RK-04) cards on the page, or the template brought the register
     if crate::orgchart_ui::has_register(app) {
         v.push(Reg::Org);
+    }
+    // (JD33) a timeline on the page, or the template brought the register
+    if crate::timeline_ui::has_register(app) {
+        v.push(Reg::Timeline);
     }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
@@ -107,6 +115,7 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Text => RibbonTab::context(tc(L_TEXT), t(L_TEXT_SET), ui.color(T_WARN)),
             Reg::Cff => RibbonTab::new(t(L_CFF)),
             Reg::Org => RibbonTab::context(tc(L_ORG), t(L_ORG_SET), ui.color(T_INFO)),
+            Reg::Timeline => RibbonTab::context(tc(L_TL), t(L_TL_SET), ui.color(T_OK)),
         })
         .collect()
 }
@@ -420,10 +429,19 @@ static ORG: [Group; 5] = [
     Group("Organisationsdaten", 0, &[Col::Big(ORG_IMPORT), Col::Big(ORG_EXPORT), Col::Small(&[Sm::Btn(ORG_COMPARE), Sm::Btn(ORG_SYNC)])]),
 ];
 
+// (JD33) Zeitachse as Visio's commands of its timelines, own icons and words (timeline_ui.rs)
+// i18n
+static TIMELINE: [Group; 3] = [
+    Group("Zeitachse", 0, &[Col::Small(&[Sm::Btn(TL_CONFIGURE), Sm::Btn(TL_EXPAND)])]),
+    Group("Einfügen", 0, &[Col::Small(&[Sm::Btn(TL_MILESTONE), Sm::Btn(TL_INTERVAL)])]),
+    Group("Marker", 0, &[Col::Small(&[Sm::Btn(TL_MARKER), Sm::Btn(TL_SYNC)])]),
+];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
         Reg::Cff => &CFF,
         Reg::Org => &ORG,
+        Reg::Timeline => &TIMELINE,
         Reg::Insert => &INSERT,
         Reg::Design => &DESIGN,
         Reg::Data => &DATA,
@@ -436,7 +454,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 10] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 11] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Container, Reg::Text];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {

@@ -50,6 +50,7 @@ mod val;
 mod xml;
 
 pub use cellkind::heal;
+pub use funcs::dates_parse;
 pub use color::{hsl_to_rgb, rgb_to_hsl, Color};
 pub use engine::{
     all_sheets, formula_cells, sheet_formula_cells, store_result, Effect, Engine, Estimate, Input, NodeKey, Outcome, Recalc, Results, LOCKS,

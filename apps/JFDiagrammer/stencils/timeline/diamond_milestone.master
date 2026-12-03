@@ -1,0 +1,316 @@
+# Erzeugt von stencils/make_timeline.py (JD33) -- nicht von Hand ändern.
+# Meilenstein Raute (SH-266, JD33): Symbol auf der Oberkante der Zeitachse (auf einer Linie mittig), Beschriftung am gelben Punkt.
+master: Diamond milestone
+name.de: Meilenstein Raute
+name.en: Diamond milestone
+name.es: Hito rombo
+name.it: Milestone rombo
+name.fr: Jalon losange
+prompt.de: Ein Meilenstein: ein Termin auf der Zeitachse, darüber Datum und Beschreibung. Auf eine Zeitachse gelegt, setzt er sich nach seinem Datum; der gelbe Punkt verschiebt die Beschriftung.
+prompt.en: A milestone: a date on the timeline with the date and a description above it. Dropped onto a timeline it goes to its date; the yellow handle moves the label.
+prompt.es: Un hito: una fecha en la escala de tiempo con la fecha y una descripción encima. Colocado en una escala de tiempo se sitúa en su fecha; el punto amarillo mueve la etiqueta.
+prompt.it: Una milestone: una data sulla sequenza temporale con data e descrizione sopra. Rilasciata su una sequenza temporale si posiziona alla sua data; il punto giallo sposta l'etichetta.
+prompt.fr: Un jalon : une date sur la chronologie avec la date et une description au-dessus. Déposé sur une chronologie, il se place à sa date ; la poignée jaune déplace l'étiquette.
+keywords.de: Meilenstein, Termin, Datum, Zeitachse, Ereignis, Projekt
+keywords.en: milestone, deadline, date, timeline, event, project
+keywords.es: hito, plazo, fecha, escala de tiempo, evento, proyecto
+keywords.it: milestone, scadenza, data, sequenza temporale, evento, progetto
+keywords.fr: jalon, échéance, date, chronologie, événement, projet
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+LocPinX = Width*0.5
+LocPinY = User.Ax
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 102
+QuickStyleFillColor = 102
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+TxtPinX = Controls.Label
+TxtPinY = Controls.Label.Y
+TxtWidth = User.U*40
+TxtHeight = User.U*9
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = IF(Controls.Label.Y>Height*0.5,0,TxtHeight)
+TxtAngle = -Angle
+VerticalAlign = IF(Controls.Label.Y>Height*0.5,2,0)
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[User]
+# die Längeneinheit (1 mm); die Dicke der Zeitachse (attach schreibt Sheet.N!Height) und ihre Art (visTLShape)
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_TLHeight:  Value = 10 mm
+    Value.us = 0.4 in
+solsh:  Value = "{C3EB9826-CDD3-4823-9E1B-0C6D073C3B20}"
+visShapeType:  Value = 13
+visTLShape:  Value = 0
+visMask:  Value.de = "{{d.M.yyyy}}"
+        Value.en = "{{M/d/yyyy}}"
+        Value.es = "{{d/M/yyyy}}"
+        Value.it = "{{d/M/yyyy}}"
+        Value.fr = "{{d/M/yyyy}}"
+visAutoUpdate:  Value = 1
+F:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+# wo die Achse im Kasten liegt: auf der Oberkante der Zeitachse sitzt die Mitte des Symbols
+Ax:  Value = IF(User.visTLShape=1,Height*0.5,Height*0.5-User.JFD_TLHeight*0.5)
+visMilestoneDate:  Value = DATEVALUE(NOW())
+
+[Property]
+Type:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Das Symbol des Meilensteins"
+        Prompt.en = "The milestone's symbol"
+        Prompt.es = "El símbolo del hito"
+        Prompt.it = "Il simbolo della milestone"
+        Prompt.fr = "Le symbole du jalon"
+        Format.de = "Raute;Linie;Nadel;Dreieck;Doppeldreieck;Kreuz;Quadrat;Kreis"
+        Format.en = "Diamond;Line;Pin;Triangle;Double triangle;Cross;Square;Circle"
+        Format.es = "Rombo;Línea;Alfiler;Triángulo;Doble triángulo;Cruz;Cuadrado;Círculo"
+        Format.it = "Rombo;Linea;Spillo;Triangolo;Doppio triangolo;Croce;Quadrato;Cerchio"
+        Format.fr = "Losange;Ligne;Épingle;Triangle;Double triangle;Croix;Carré;Cercle"
+        Value = INDEX(0,Prop.Type.Format)
+visName:  Type = 0
+        Label.de = "Beschreibung"
+        Label.en = "Description"
+        Label.es = "Descripción"
+        Label.it = "Descrizione"
+        Label.fr = "Description"
+        Prompt.de = "Was an diesem Tag geschieht"
+        Prompt.en = "What happens on this date"
+        Prompt.es = "Qué ocurre en esta fecha"
+        Prompt.it = "Cosa accade in questa data"
+        Prompt.fr = "Ce qui se passe à cette date"
+        Value.de = "Meilenstein"
+        Value.en = "Milestone"
+        Value.es = "Hito"
+        Value.it = "Milestone"
+        Value.fr = "Jalon"
+visMilestoneDate:  Type = 5; Value = SETATREF(User.visMilestoneDate); Format = User.visMask
+        Label.de = "Datum"
+        Label.en = "Date"
+        Label.es = "Fecha"
+        Label.it = "Data"
+        Label.fr = "Date"
+        Prompt.de = "Der Termin des Meilensteins"
+        Prompt.en = "The milestone's date"
+        Prompt.es = "La fecha del hito"
+        Prompt.it = "La data della milestone"
+        Prompt.fr = "La date du jalon"
+
+[Field]
+Row  Value = User.visMilestoneDate; Unit = date; Type = 5; Format = User.visMask
+Row  Value = Prop.visName; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Controls]
+Label:  X = Width*0.5; Y = Height+User.U*9
+        XDyn = Width*0.5; YDyn = Height*0.5
+        XCon = 0; YCon = 0; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Actions]
+Form:  Action = 0
+        BeginGroup = TRUE
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.F=0; FlyoutChild = TRUE
+        Menu.de = "Raute"
+        Menu.en = "Diamond"
+        Menu.es = "Rombo"
+        Menu.it = "Rombo"
+        Menu.fr = "Losange"
+Form1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.F=1; FlyoutChild = TRUE
+        Menu.de = "Linie"
+        Menu.en = "Line"
+        Menu.es = "Línea"
+        Menu.it = "Linea"
+        Menu.fr = "Ligne"
+Form2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.F=2; FlyoutChild = TRUE
+        Menu.de = "Nadel"
+        Menu.en = "Pin"
+        Menu.es = "Alfiler"
+        Menu.it = "Spillo"
+        Menu.fr = "Épingle"
+Form3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.F=3; FlyoutChild = TRUE
+        Menu.de = "Dreieck"
+        Menu.en = "Triangle"
+        Menu.es = "Triángulo"
+        Menu.it = "Triangolo"
+        Menu.fr = "Triangle"
+Form4:  Action = SETF(GETREF(Prop.Type),"INDEX(4,Prop.Type.Format)")
+        Checked = User.F=4; FlyoutChild = TRUE
+        Menu.de = "Doppeldreieck"
+        Menu.en = "Double triangle"
+        Menu.es = "Doble triángulo"
+        Menu.it = "Doppio triangolo"
+        Menu.fr = "Double triangle"
+Form5:  Action = SETF(GETREF(Prop.Type),"INDEX(5,Prop.Type.Format)")
+        Checked = User.F=5; FlyoutChild = TRUE
+        Menu.de = "Kreuz"
+        Menu.en = "Cross"
+        Menu.es = "Cruz"
+        Menu.it = "Croce"
+        Menu.fr = "Croix"
+Form6:  Action = SETF(GETREF(Prop.Type),"INDEX(6,Prop.Type.Format)")
+        Checked = User.F=6; FlyoutChild = TRUE
+        Menu.de = "Quadrat"
+        Menu.en = "Square"
+        Menu.es = "Cuadrado"
+        Menu.it = "Quadrato"
+        Menu.fr = "Carré"
+Form7:  Action = SETF(GETREF(Prop.Type),"INDEX(7,Prop.Type.Format)")
+        Checked = User.F=7; FlyoutChild = TRUE
+        Menu.de = "Kreis"
+        Menu.en = "Circle"
+        Menu.es = "Círculo"
+        Menu.it = "Cerchio"
+        Menu.fr = "Cercle"
+Above:  Action = SETF(GETREF(Controls.Label.Y),"Height+User.U*9")
+        BeginGroup = TRUE; Checked = Controls.Label.Y>Height*0.5
+        Menu.de = "Beschriftung oben"
+        Menu.en = "Label above"
+        Menu.es = "Etiqueta arriba"
+        Menu.it = "Etichetta sopra"
+        Menu.fr = "Étiquette au-dessus"
+Below:  Action = SETF(GETREF(Controls.Label.Y),"User.Ax-User.JFD_TLHeight*0.5-User.U*6")
+        Checked = Controls.Label.Y<=Height*0.5
+        Menu.de = "Beschriftung unten"
+        Menu.en = "Label below"
+        Menu.es = "Etiqueta abajo"
+        Menu.it = "Etichetta sotto"
+        Menu.fr = "Étiquette en dessous"
+
+[Geometry]
+NoShow = User.F<>0
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = User.F<>1
+MoveTo  X = Width*0.5-User.U*0.6; Y = User.Ax-(User.JFD_TLHeight*0.5+User.U*2)
+LineTo  X = Width*0.5+User.U*0.6; Y = User.Ax-(User.JFD_TLHeight*0.5+User.U*2)
+LineTo  X = Width*0.5+User.U*0.6; Y = User.Ax+(User.JFD_TLHeight*0.5+User.U*2)
+LineTo  X = Width*0.5-User.U*0.6; Y = User.Ax+(User.JFD_TLHeight*0.5+User.U*2)
+LineTo  X = Width*0.5-User.U*0.6; Y = User.Ax-(User.JFD_TLHeight*0.5+User.U*2)
+
+[Geometry]
+NoShow = User.F<>2
+MoveTo  X = Width*0.5-User.U*0.4; Y = User.Ax
+LineTo  X = Width*0.5+User.U*0.4; Y = User.Ax
+LineTo  X = Width*0.5+User.U*0.4; Y = Height*0.6
+LineTo  X = Width*0.5-User.U*0.4; Y = Height*0.6
+LineTo  X = Width*0.5-User.U*0.4; Y = User.Ax
+
+[Geometry]
+NoShow = User.F<>2
+Ellipse  X = Width*0.5; Y = Height*0.75; A = Width*0.8; B = Height*0.75; C = Width*0.5; D = Height*1.05
+
+[Geometry]
+NoShow = User.F<>3
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoShow = User.F<>4
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoShow = User.F<>4
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = 0
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = User.F<>5
+MoveTo  X = 0; Y = User.U*0.9
+LineTo  X = User.U*0.9; Y = 0
+LineTo  X = Width; Y = Height-User.U*0.9
+LineTo  X = Width-User.U*0.9; Y = Height
+LineTo  X = 0; Y = User.U*0.9
+
+[Geometry]
+NoShow = User.F<>5
+MoveTo  X = 0; Y = Height-User.U*0.9
+LineTo  X = Width-User.U*0.9; Y = 0
+LineTo  X = Width; Y = User.U*0.9
+LineTo  X = User.U*0.9; Y = Height
+LineTo  X = 0; Y = Height-User.U*0.9
+
+[Geometry]
+NoShow = User.F<>6
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.1
+
+[Geometry]
+NoShow = User.F<>7
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+# die Linie zur Beschriftung
+[Part Leader]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 102
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!Width*0.5; Y = IF(Sheet.1!Controls.Label.Y>Sheet.1!Height*0.5,Sheet.1!Height,0)
+LineTo  X = Sheet.1!Controls.Label; Y = Sheet.1!Controls.Label.Y

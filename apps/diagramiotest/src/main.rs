@@ -58,6 +58,13 @@
 //                                         chart cards, the helper shapes and a small chart
 //                                         (stencil_orgchart.rs); orgchart-alle.png and
 //                                         -alle-kontrast.png every master of the stencil
+//   diagramiotest --write-jd33-probe DIR   (JD33) probeblatt-jd33.png and .vsdx: the timelines,
+//                                         milestones, intervals, today, elapsed time and an example
+//                                         with an expanded timeline (stencil_timeline.rs);
+//                                         timeline-alle.png every master of the stencil
+//   diagramiotest --write-jd33-gegenprobe DIR   (JD33) the timeline stencil (metric, US), the probe
+//                                         sheet and its copy in the design Kontrast for the
+//                                         Visio counter-check
 //   diagramiotest --write-jd28-gegenprobe DIR   (JD28) the organization chart stencil, the
 //                                         template orgchart, a drawing from its starter, the
 //                                         probe sheet, every master and a chart built from data
@@ -276,6 +283,7 @@ mod stencil_electrical;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
+mod stencil_timeline;
 mod stencil_overview;
 mod stencil_plans;
 mod stencil_shapes;
@@ -393,6 +401,14 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd27-gegenprobe") {
         // (JD27) the stencils and the probe sheet for the Visio counter-check
         return stencil_process::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd33-gegenprobe") {
+        // (JD33) the stencil, the probe sheet and its Kontrast copy for the Visio counter-check
+        return stencil_timeline::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd33-probe") {
+        // (JD33) probeblatt-jd33.png and .vsdx: timelines, milestones, intervals; every master
+        return stencil_timeline::previews(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd28-probe") {
         // (JD28) probeblatt-jd28.png and .vsdx: the organization chart; every master
@@ -629,6 +645,10 @@ fn run() -> i32 {
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {
             stencil_orgchart::run(&mut h);
+        }
+        // (JD33) the timeline stencil and diagram_core::timeline
+        if h.under("stencils/timeline") {
+            stencil_timeline::run(&mut h);
         }
         if h.on("templates") {
             templates::run(&mut h);

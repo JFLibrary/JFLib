@@ -315,6 +315,8 @@ fn set_value(app: &mut Diagrammer, ui: &mut Ui, shapes: &[SheetRef], name: &str,
             // (JD18, DA-05) a linked value the user changed stays the user's at a refresh
             diagram_core::data::user_edited(tx, sheet, name)?;
         }
+        // (JD33) a timeline's new dates: its ticks anew
+        crate::timeline_ui::data_changed(tx, eng, shapes)?;
         Ok(())
     });
     ui.repass();

@@ -171,6 +171,7 @@ mod route_points;
 mod route_walk;
 pub mod route_styles;
 pub mod shapeops;
+pub mod timeline;
 mod shape;
 pub mod structure;
 mod sheet;

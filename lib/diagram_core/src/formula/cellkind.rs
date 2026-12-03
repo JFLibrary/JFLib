@@ -188,6 +188,10 @@ pub(crate) fn store(doc: &Document, addr: &CellAddr, text: &str, now: Option<Uni
         Some(Err(e)) => (Stored::Error(e), now),
         // (JD19) a string marks its cell: Visio reads an unmarked V as a number
         None if k == Kind::Any && !matches!(now, Some(Unit::Str | Unit::Guid | Unit::Other(_))) => (Stored::Text(String::from(text)), Some(Unit::Str)),
+        // (JD33) so does the format picture of a text field: Visio 16 shows what V holds until it
+        // computes the cell again, and an unmarked "{{d.M.yyyy}}" there is the number 0 (the date
+        // showed as 46023; Visio's own files write U='STR'), measured 2026-12-03
+        None if is_field_format(doc, addr) && now.is_none() => (Stored::Text(String::from(text)), Some(Unit::Str)),
         None => (Stored::Text(String::from(text)), now),
     }
 }
@@ -214,4 +218,9 @@ pub fn heal(section: Option<&str>, name: &str, cell: &mut Cell, strings: &String
         cell.value = Value::Num(x);
         cell.unit = u.or(cell.unit.filter(|u| !matches!(u.dimension(), Dimension::Typed)));
     }
+}
+
+// (JD33) the Format cell of a text field (Field section)
+fn is_field_format(doc: &Document, addr: &CellAddr) -> bool {
+    addr.section.is_some_and(|s| doc.str(s.name) == "Field") && doc.str(addr.cell) == "Format"
 }

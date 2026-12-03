@@ -109,7 +109,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
@@ -64017,6 +64017,28 @@ kept (engine::Read), and only ISERR and its like see the error (Ev::held).
   - `Reference` -- it names a section the engine does not know
   - `Deep` -- its inputs nest deeper than the engine follows at once
 
+### `diagram_core/src/formula/funcs.rs`
+
+Source: [`lib/diagram_core/src/formula/funcs.rs`](../lib/diagram_core/src/formula/funcs.rs)
+
+```text
+funcs -- the functions (FX-04, FX-06 .. FX-11, FX-14, FX-15)
+
+Every function gets its argument nodes unevaluated: IF, AND, OR evaluate what they need,
+GetRef, SETATREF, SETF and SHAPETEXT look at the reference itself, DEPENDSON only names
+cells.  Errors in arguments propagate unless the function is one of the ISERR family.
+
+Functions with side effects (SETF, OPENTEXTWIN, DOCMD, RUNADDON, GOTOPAGE ...) compute 0 when
+a formula is recalculated; their effect happens only when the engine runs the cell as an
+action (Engine::run_action), and only for what needs no foreign code: macros, CALLTHIS and
+add-ons other than the app's own are reported, never run (FX-15).
+```
+
+- **`fn dates_parse(t: &str) -> Option<f64>`**
+  (JD33) a date and time written as text: "2026-12-03" (ISO), "3.12.2026" (day first, German),
+  "12/3/2026" (month first, US), each optionally followed by " 14:30" or " 14:30:15"; a
+  two-digit year is 20yy.  None: anything else
+
 ### `diagram_core/src/formula/math.rs`
 
 Source: [`lib/diagram_core/src/formula/math.rs`](../lib/diagram_core/src/formula/math.rs)
@@ -69356,6 +69378,304 @@ extremes (not their control points), arcs with theirs.
   frames, 1-D ones by their ends) and its own geometry, the members staying where they are on the
   page; a shape that is no group gets the box of its geometry (fit_frame).  Not with LockCalcWH
   -> whether it changed
+
+### `diagram_core/src/timeline.rs`
+
+Source: [`lib/diagram_core/src/timeline.rs`](../lib/diagram_core/src/timeline.rs)
+
+```text
+timeline -- (JD33) timelines (SH-266, RK-06, AS-08 in part): a timeline from a begin to an end
+date, milestones, intervals, the today marker and the elapsed time set onto it by their dates,
+expanded timelines that show a part of another, markers synchronized with markers of another
+timeline, the scale's ticks with their dates
+
+  Kind / kind(doc, s)           a timeline (User.visTimeline) or one of its markers (User.solsh =
+                                SOLUTION and User.visShapeType), Visio's own as well as ours
+  span(doc, tl), Scale / scale(doc, tl)   the timeline's dates and its scale (visTimeScale)
+  timeline_of(doc, m)           the timeline a marker is set onto: the Sheet.N! its User.visTLShape
+                                reads (Visio's add-on writes that formula, attach writes it too);
+                                markers(doc, tl) the markers of a timeline
+  date_at(doc, tl, p), point_at(doc, tl, date)   the date at a page point (projected onto the
+                                axis) and the axis point of a date
+  timeline_near(doc, owner, p, skip)   the timeline whose axis is near a page point
+  attach(tx, eng, m, tl, at)    a marker set onto a timeline at the page point `at` (its date from
+                                there; an interval from its ends); afterwards its place follows
+                                its dates and the timeline's by formulas, in Visio too
+  moved(tx, eng, m)             a marker the user moved: onto the timeline near it with the date
+                                of its new place, or loose
+  set_dates(...), Config / configure(tx, eng, tl, &cfg)   a marker's dates; the timeline's dates,
+                                scale, date formats, what it shows -- its ticks laid out anew
+  ticks(begin, end, scale, week_start) / relayout_ticks(tx, eng, tl)   the dates of the scale's
+                                marks and the timeline's tick subshapes (master TICK_MASTER)
+  expand(tx, eng, tl, ex, begin, end) / parent_of(doc, ex)   Zeitachse erweitern: an expanded
+                                timeline shows begin .. end of `tl`, lines lead from those dates
+                                on `tl` to its ends
+  synchronize(tx, eng, m, source) / source_of(doc, m)   a marker whose dates follow another's
+
+Coordinates are the page's (inches, y up).  Nothing runs on its own: opening a file moves no
+marker (PLAN.md, "Fallen").
+
+Belegt (Visio 16, gemessen 2026-12-03 an TIMELN_M.VSSX und den Vorlagen TIMELN_*_M.VSTX, Notiz
+jd33-zeitachse.md): Visio's timeline is a 1-D group; its dates are User.visBeginDate and
+User.visEndDate (days since 30.12.1899, U=DATE; Prop.visBeginDate/visEndDate SETATREF them),
+the scale User.visTimeScale (0 seconds .. 7 years), the formats of the begin and end dates and
+of the ticks User.visBEMask and User.visIntmMask (Visio's FORMAT pictures), User.visTimeline
+"v1.0" marks it ("Addon checks for existence of this cell when 'attaching' new markers").  A
+marker carries User.solsh = SOLUTION and User.visShapeType (11 interval, 12 synchronized
+interval, 13 milestone, 14 synchronized milestone, 15 today, 16 elapsed time), its dates in
+User.visMilestoneDate or User.visIntervalBegin / visIntervalEnd.  Visio's add-on, once it sets a
+marker onto a timeline, writes formulas that read the timeline (Sheet.N!User.visTLShape, its
+dates, Width, Angle, Height, Scratch.X1/Y1 = the begin point on the page): the marker's place
+follows its date in Visio without the add-on.  The ticks are subshapes of the timeline with a
+date field.  The add-on itself does not run in an automated Visio (tried: Drop, Addon.Run,
+visible); what it does by hand is the hand check of JD33.
+
+Angenommen (own formulas, cells JFD_TL...): a marker shares the timeline's parent (both on the
+page, or both in one group) and takes its place from the timeline's ends:
+  PinX = Sheet.T!BeginX+(Sheet.T!EndX-Sheet.T!BeginX)*User.JFD_TLFrac  (PinY the same with Y)
+User.JFD_TLFrac the fraction of the date between the timeline's dates (cut to 0 .. 1), for an
+interval of its middle, User.JFD_TLSpan the interval's share of the length (Width =
+Sheet.T!Width*User.JFD_TLSpan), User.JFD_TLHeight = Sheet.T!Height for the masters' drawing,
+Angle = Sheet.T!Angle.  A timeline of ours also holds Scratch.X1/Y1 (its begin point on the
+page) for markers Visio's add-on sets onto it.
+```
+
+```rust
+/// User.solsh of Visio's timeline shapes (and ours)
+SOLUTION: &str = "{C3EB9826-CDD3-4823-9E1B-0C6D073C3B20}"
+/// marks a timeline ("v1.0")
+TIMELINE: &str = "visTimeline"
+/// the timeline's dates
+BEGIN: &str = "visBeginDate"
+/// see BEGIN
+END: &str = "visEndDate"
+/// the scale (Scale::code)
+SCALE: &str = "visTimeScale"
+/// the first day of a week (0 Sunday .. 6 Saturday)
+WEEK_START: &str = "visBeginWeek"
+/// the format picture of the begin and end dates
+BE_MASK: &str = "visBEMask"
+/// the format picture of the ticks' dates
+TICK_MASK: &str = "visIntmMask"
+/// the format picture of a marker's dates
+MASK: &str = "visMask"
+/// 1: the begin and end dates shown
+SHOW_BE: &str = "visDisplayBE"
+/// 1: the ticks shown
+SHOW_TICKS: &str = "visDisplayIntm"
+/// 1: the ticks' dates shown
+SHOW_TICK_DATES: &str = "visDisplayIntmDates"
+/// 0 a timeline of its own, 2 an expanded one
+TL_TYPE: &str = "visTLType"
+/// an expanded timeline: a formula reading its parent (Visio: Sheet.N!Height)
+PARENT: &str = "visParentTL"
+/// a marker's link to its timeline (Sheet.N!User.visTLShape) -- the timeline's drawing kind
+LINK: &str = "visTLShape"
+/// the kind of a marker
+SHAPE_TYPE: &str = "visShapeType"
+/// a milestone's date
+MS_DATE: &str = "visMilestoneDate"
+/// an interval's dates
+IV_BEGIN: &str = "visIntervalBegin"
+/// see IV_BEGIN
+IV_END: &str = "visIntervalEnd"
+/// a marker's place along the timeline, 0 .. 1
+FRAC: &str = "JFD_TLFrac"
+/// an interval's share of the timeline's length
+SPAN: &str = "JFD_TLSpan"
+/// the timeline's thickness, for the markers' drawing
+TL_HEIGHT: &str = "JFD_TLHeight"
+/// a tick's date
+TICK_DATE: &str = "JFD_TickDate"
+/// the NameU of the tick master (a timeline names it with USE in User.JFD_TickMaster)
+TICK_MASTER: &str = "Timeline tick"
+```
+
+- **`enum Kind`**
+  what a shape of a timeline is
+  - `Timeline` -- a timeline (an expanded one too)
+  - `Milestone` -- a milestone: one date
+  - `Interval` -- an interval: a begin and an end
+  - `SyncMilestone` -- a milestone whose date follows another's
+  - `SyncInterval` -- an interval whose dates follow another's
+  - `Today` -- today
+  - `Elapsed` -- from the timeline's begin to today
+
+**`impl Kind`**
+
+- **`fn code(self) -> f64`**
+  User.visShapeType
+- **`fn is_interval(self) -> bool`**
+  one date (milestones, today) or two (intervals, elapsed time)
+- **`fn is_marker(self) -> bool`**
+  a marker (anything but a timeline)
+
+- **`fn kind(doc: &Document, s: ShapeRef) -> Option<Kind>`**
+  what `s` is in a timeline (None: nothing of one)
+
+- **`fn is_timeline(doc: &Document, s: ShapeRef) -> bool`**
+  a timeline
+
+- **`fn span(doc: &Document, tl: ShapeRef) -> Option<(f64, f64)>`**
+  the timeline's begin and end dates (None: not a timeline, or no dates)
+
+- **`enum Scale`**
+  the units of a timeline's scale (User.visTimeScale)
+  - `Seconds` -- 0
+  - `Minutes` -- 1
+  - `Hours` -- 2
+  - `Days` -- 3
+  - `Weeks` -- 4
+  - `Months` -- 5
+  - `Quarters` -- 6
+  - `Years` -- 7
+
+**`impl Scale`**
+
+- **`const ALL: [Scale; 8] = [Scale::Seconds, Scale::Minutes, Scale::Hours, Scale::Day ...`**
+  all, in the order of their codes
+- **`fn code(self) -> f64`**
+  User.visTimeScale
+- **`fn of_code(x: f64) -> Scale`**
+  the scale of a code (months for anything else)
+- **`fn fitting(span: f64) -> Scale`**
+  a scale that marks about every n-th of `span` days with at most MAX_TICKS marks
+- **`fn default_mask(self, lang: usize) -> &'static str`**
+  the format picture its ticks show by default, `lang` 0 de, 1 en, 2 es, 3 it, 4 fr
+
+- **`fn scale(doc: &Document, tl: ShapeRef) -> Scale`**
+  the scale of a timeline
+
+- **`fn timeline_of(doc: &Document, m: ShapeRef) -> Option<ShapeRef>`**
+  the timeline marker `m` is set onto (the shape its User.visTLShape reads; Visio's add-on and
+  attach write that)
+
+- **`fn markers(doc: &Document, tl: ShapeRef) -> Vec<ShapeRef>`**
+  the markers set onto `tl`, in z order
+
+- **`fn parent_of(doc: &Document, ex: ShapeRef) -> Option<ShapeRef>`**
+  the timeline an expanded timeline shows a part of (User.visParentTL names it)
+
+- **`fn source_of(doc: &Document, m: ShapeRef) -> Option<ShapeRef>`**
+  the marker a synchronized marker follows (the shape its date formula names)
+
+- **`fn axis(doc: &Document, tl: ShapeRef) -> ([f64; 2], [f64; 2])`**
+  the timeline's axis on the page: its begin and end points (the middle of its thickness)
+
+- **`fn along(doc: &Document, tl: ShapeRef, p: [f64; 2]) -> (f64, f64)`**
+  where the page point `p` falls along the axis: 0 at the begin, 1 at the end (not cut), and its
+  distance from the axis
+
+- **`fn date_at(doc: &Document, tl: ShapeRef, p: [f64; 2]) -> Option<f64>`**
+  the date at page point `p` (projected onto the axis, cut to the timeline's dates)
+
+- **`fn point_at(doc: &Document, tl: ShapeRef, date: f64) -> Option<[f64; 2]>`**
+  the axis point of `date` on the page
+
+- **`fn timeline_near(doc: &Document, owner: Owner, p: [f64; 2], reach: f64, skip: &[ShapeRef]) -> Option<ShapeRef>`**
+  the timeline on `owner` whose axis passes within `reach` (inches; at least half its thickness)
+  of `p` between its ends, the nearest one, without the shapes of `skip`
+
+- **`fn round_date(x: f64, scale: Scale) -> f64`**
+  a date rounded to what `scale` shows: whole days from the days on, else whole minutes
+
+- **`fn dates(doc: &Document, m: ShapeRef) -> Option<(f64, f64)>`**
+  a marker's dates: (begin, end) of an interval, (date, date) of a milestone
+
+- **`fn attach(tx: &mut Transaction, eng: &mut Engine, m: ShapeRef, tl: ShapeRef, at: [f64; 2]) -> Result<(), EditError>`**
+  marker `m` set onto timeline `tl`: a milestone at the date of page point `at`, an interval from
+  the date at its left end to the date at its right end (its width as dropped; `at` its middle),
+  the today marker and the elapsed time with their own dates (today; the timeline's begin to
+  today).  Its place, size and angle then follow the dates by formulas (module head).  Invalid:
+  not a marker, not a timeline, not the same parent
+
+- **`fn detach(tx: &mut Transaction, eng: &mut Engine, m: ShapeRef) -> Result<(), EditError>`**
+  marker `m` loose again: its place, size and angle kept as values, no formula reads a timeline
+
+- **`fn moved(tx: &mut Transaction, eng: &mut Engine, m: ShapeRef) -> Result<Option<ShapeRef>, EditError>`**
+  a marker the user moved (its pin wherever the move left it): onto the timeline whose axis is
+  near its pin, with the date there (an interval keeps its length), or loose -> the timeline it
+  is set onto now
+
+- **`fn set_dates(tx: &mut Transaction, eng: &mut Engine, m: ShapeRef, begin: f64, end: f64) -> Result<(), EditError>`**
+  a marker's dates set (begin = end for a milestone); a synchronized marker no longer follows
+
+- **`fn set_description(tx: &mut Transaction, eng: &mut Engine, m: ShapeRef, text: &str) -> Result<(), EditError>`**
+  a marker's description (Prop.visName)
+
+- **`fn description(doc: &Document, m: ShapeRef) -> String`**
+  a marker's description
+
+- **`fn synchronize(tx: &mut Transaction, eng: &mut Engine, m: ShapeRef, source: ShapeRef) -> Result<(), EditError>`**
+  Synchronisieren: marker `m` follows `source` (its date, or both dates of an interval).  Invalid:
+  not both milestones or both intervals, or `source` is `m`
+
+- **`struct Config`**
+  what the configuration dialog sets of a timeline
+  - `begin: f64` -- the dates
+  - `end: f64` -- see begin
+  - `scale: Scale` -- the ticks' units
+  - `be_mask: String` -- the format picture of the begin and end dates
+  - `tick_mask: String` -- the format picture of the ticks' dates
+  - `show_be: bool` -- the begin and end dates shown
+  - `show_ticks: bool` -- the ticks shown
+  - `show_tick_dates: bool` -- the ticks' dates shown
+  - `week_start: u32` -- the first day of a week, 0 Sunday .. 6 Saturday
+
+- **`fn config(doc: &Document, tl: ShapeRef) -> Option<Config>`**
+  the timeline's configuration as its cells hold it
+
+- **`fn configure(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef, cfg: &Config) -> Result<(), EditError>`**
+  Zeitachse konfigurieren: the cells of `cfg` written (begin before end), the ticks laid out
+  anew; the markers follow by their formulas.  Invalid: not a timeline, begin = end
+
+- **`fn ticks(begin: f64, end: f64, scale: Scale, week_start: u32) -> Vec<f64>`**
+  the dates of the marks of `scale` strictly between `begin` and `end`: the starts of its periods
+  (every n-th, so that there are at most MAX_TICKS)
+
+- **`fn tick_shapes(doc: &Document, tl: ShapeRef) -> Vec<ShapeRef>`**
+  the tick subshapes of a timeline (User.JFD_TickDate), in order
+
+- **`fn tick_master(doc: &Document) -> Option<MasterRef>`**
+  the tick master of `doc` (TICK_MASTER)
+
+- **`fn relayout_ticks(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef) -> Result<Vec<ShapeRef>, EditError>`**
+  the timeline's ticks laid out anew: the old tick subshapes deleted, one for every date of
+  ticks() (master TICK_MASTER of the document; a document without it gets none), placed by its
+  date (a formula: in Visio too it follows the timeline's dates) with the timeline's tick format
+  -> the new ticks
+
+- **`fn expand(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef, ex: ShapeRef, begin: f64, end: f64) -> Result<(), EditError>`**
+  Zeitachse erweitern: `ex` (a timeline) shows begin .. end of `tl`: its dates set, its parent
+  named (User.visParentTL, visTLType 2), the leader lines of its master bound to the points of
+  those dates on `tl` (User.JFD_PB, JFD_PE in its own coordinates), its ticks laid out.  Invalid:
+  not two timelines on the same parent
+
+- **`fn format_date(doc: &Document, date: f64, picture: &str) -> String`**
+  a date in a format picture (what a timeline's labels show), in the document's language
+
+- **`fn parse_date(text: &str) -> Option<f64>`**
+  a date typed by the user ("3.12.2026", "12/3/2026", "2026-12-03", optionally " 14:30")
+
+- **`fn target(doc: &Document, owner: Owner, selected: &[ShapeRef]) -> Option<ShapeRef>`**
+  the timeline a command acts on: the first selected timeline, else the timeline of the first
+  selected marker, else the page's first timeline
+
+- **`fn sync_sources(doc: &Document, m: ShapeRef) -> Vec<ShapeRef>`**
+  the markers of `owner` a marker `m` may follow (Synchronisieren): the same number of dates, not
+  itself, not one that follows `m`
+
+- **`fn default_span(today: f64) -> (f64, f64)`**
+  a new timeline's dates: the first of this month to the first of the month six months on
+
+- **`fn pin_of(doc: &Document, s: ShapeRef) -> [f64; 2]`**
+  the page point of a shape's pin (where a marker sits on its timeline)
+
+- **`fn follow(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef) -> Result<(), EditError>`**
+  a timeline, its ticks and its markers recalculated (after it moved or its dates changed)
+
+- **`fn set_ends(tx: &mut Transaction, eng: &mut Engine, tl: ShapeRef, a: [f64; 2], z: [f64; 2]) -> Result<(), EditError>`**
+  a timeline's ends set to `a` and `z` (its parent's coordinates; a top-level shape's: the page)
 
 ### `diagram_core/src/shape.rs`
 

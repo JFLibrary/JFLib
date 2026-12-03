@@ -2024,3 +2024,40 @@ VHintergrund-{}	VBackground-{}	VFondo-{}	VSfondo-{}	VArrière-plan-{}
 Seitenschatten anzeigen	Show page shadow	Mostrar sombra de página	Mostra ombreggiatura pagina	Afficher l'ombre de la page
 Shape-Daten der Seite	Page shape data	Datos de forma de la página	Dati forma della pagina	Données de forme de la page
 Die Seite hat keine Shape-Daten. Wählen Sie ein Shape aus, um seine Daten zu sehen.	The page has no shape data. Select a shape to see its data.	La página no tiene datos de forma. Seleccione una forma para ver sus datos.	La pagina non ha dati forma. Selezionare una forma per visualizzarne i dati.	La page n'a pas de données de forme. Sélectionnez une forme pour afficher ses données.
+# (JD33) timelines: the register Zeitachse, its dialogs (timeline_ui.rs, commands.rs, ribbon.rs)
+Zeitachse konfigurieren...	Configure Timeline...	Configurar escala de tiempo...	Configura sequenza temporale...	Configurer la chronologie...
+Meilenstein einfügen	Insert Milestone	Insertar hito	Inserisci milestone	Insérer un jalon
+Intervall einfügen	Insert Interval	Insertar intervalo	Inserisci intervallo	Insérer un intervalle
+Zeitachse erweitern...	Expand Timeline...	Ampliar escala de tiempo...	Espandi sequenza temporale...	Agrandir la chronologie...
+Synchronisieren...|Zeitachse	Synchronize...	Sincronizar...	Sincronizza...	Synchroniser...
+Datum und Beschreibung...	Date and Description...	Fecha y descripción...	Data e descrizione...	Date et description...
+Zeitachsen-Tools	Timeline Tools	Herramientas de escala de tiempo	Strumenti sequenza temporale	Outils de chronologie
+Zeitachse|Register	Timeline	Escala de tiempo	Sequenza temporale	Chronologie
+Zeitachse	Timeline	Escala de tiempo	Sequenza temporale	Chronologie
+Marker	Markers	Marcadores	Indicatori	Repères
+Sekunden	Seconds	Segundos	Secondi	Secondes
+Stunden	Hours	Horas	Ore	Heures
+Tage	Days	Días	Giorni	Jours
+Wochen	Weeks	Semanas	Settimane	Semaines
+Monate	Months	Meses	Mesi	Mois
+Quartale	Quarters	Trimestres	Trimestri	Trimestres
+Jahre	Years	Años	Anni	Années
+Zeitachse konfigurieren	Configure Timeline	Configurar escala de tiempo	Configura sequenza temporale	Configurer la chronologie
+Anfang	Begin	Inicio	Inizio	Début
+Skala	Scale	Escala	Scala	Échelle
+Datumsformat Anfang/Ende	Date format of begin and end	Formato de fecha de inicio y fin	Formato data di inizio e fine	Format de date du début et de la fin
+Datumsformat Teilstriche	Date format of ticks	Formato de fecha de las marcas	Formato data delle tacche	Format de date des graduations
+Anfangs- und Enddatum anzeigen	Show begin and end dates	Mostrar fechas de inicio y fin	Mostra date di inizio e fine	Afficher les dates de début et de fin
+Teilstriche anzeigen	Show ticks	Mostrar marcas	Mostra tacche	Afficher les graduations
+Datum an Teilstrichen anzeigen	Show dates at ticks	Mostrar fechas en las marcas	Mostra date sulle tacche	Afficher les dates aux graduations
+Woche beginnt am Montag	Week starts on Monday	La semana empieza el lunes	La settimana inizia di lunedì	La semaine commence le lundi
+Anfang und Ende bitte als Datum schreiben, etwa 3.12.2026.	Please enter begin and end as dates, for example 12/3/2026.	Introduzca el inicio y el fin como fechas, por ejemplo 3.12.2026.	Inserire inizio e fine come date, per esempio 3.12.2026.	Saisissez le début et la fin comme dates, par exemple 3.12.2026.
+Das Ende muss nach dem Anfang liegen.	The end must come after the begin.	El fin debe ser posterior al inicio.	La fine deve venire dopo l'inizio.	La fin doit être postérieure au début.
+Intervall konfigurieren	Configure Interval	Configurar intervalo	Configura intervallo	Configurer l'intervalle
+Meilenstein konfigurieren	Configure Milestone	Configurar hito	Configura milestone	Configurer le jalon
+Datumsformat	Date format	Formato de fecha	Formato data	Format de date
+Das Datum bitte so schreiben: 3.12.2026.	Please enter a date, for example 12/3/2026.	Introduzca una fecha, por ejemplo 3.12.2026.	Inserire una data, per esempio 3.12.2026.	Saisissez une date, par exemple 3.12.2026.
+Zeitachse erweitern	Expand Timeline	Ampliar escala de tiempo	Espandi sequenza temporale	Agrandir la chronologie
+Die erweiterte Zeitachse zeigt diesen Abschnitt vergrößert unter der Zeitachse.	The expanded timeline shows this part enlarged below the timeline.	La escala de tiempo ampliada muestra esta parte aumentada debajo de la escala de tiempo.	La sequenza temporale espansa mostra questa parte ingrandita sotto la sequenza temporale.	La chronologie agrandie montre cette partie agrandie sous la chronologie.
+Das Datum folgt dem gewählten Meilenstein oder Intervall.	The date follows the chosen milestone or interval.	La fecha sigue al hito o intervalo elegido.	La data segue la milestone o l'intervallo scelto.	La date suit le jalon ou l'intervalle choisi.
+Folgt	Follows	Sigue a	Segue	Suit

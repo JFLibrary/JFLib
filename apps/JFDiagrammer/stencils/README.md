@@ -186,7 +186,8 @@ Reihenfolge der Datei übereinander (ein späteres oben).
   der aktuellen Sprache, solange es einen der fünf (oder keinen) zeigt. Instanzen erben
   `JFD_Text` vom Master, sie schreiben ihn nicht.
 - **Nicht erlaubt:** Zellen mit Sprachendung in Teilen (übersetzte Zellen wie `Tip` oder Shape-Daten
-  gehören ans Master-Shape), Teile zusammen mit `svg:` und Teile an 1D-Mastern.
+  gehören ans Master-Shape) und Teile zusammen mit `svg:`. (JD33) Teile an 1D-Mastern gehen: sie liegen im
+  gedrehten Kasten des 1D-Shapes (x von 0 bis zur Länge), wie bei Visios eigenen Zeitachsen.
 - Klicken wählt erst die Gruppe, ein zweiter Klick das Teil (Visios `SelectMode` 1, nicht gesetzt).
 
 ### Eingebundene Dateien (`include:`, JD13)
@@ -741,6 +742,44 @@ Master schreiben Generatoren (`make_walls.py`, `make_furniture.py`, `make_instal
 - Prüfen: `diagramiotest --check --only stencils/plans`; Ansicht `diagramiotest --write-jd31-overview DIR`
   (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd31-probe DIR`, Visio-Gegenprobe
   `--write-jd31-gegenprobe DIR`.
+
+## Zeitachse (JD33)
+
+Die Schablone `timeline` (SH-266 Zeitachsen-Shapes, Kategorie `schedule`) schreibt `make_timeline.py` aus
+Tabellen (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand
+ändern). Die App liest die Zellen über `diagram_core::timeline`. Reihenfolge: drei Zeitachsen (Block, Linie,
+Röhre), acht Meilensteine, drei Intervalle, Heute-Markierung, vergangene Zeit, erweiterte Zeitachse,
+synchronisierter Meilenstein und synchronisiertes Intervall; der Teilstrich ist verborgen. Schnell-Shapes: die
+ersten sechs.
+
+- **Zellnamen Visios, Formeln eigene** (gemessen in Visio 16, Notiz jd33-zeitachse.md): Daten als Tage seit
+  30.12.1899 in `User.visBeginDate`/`visEndDate` (Shape-Daten `Prop.…` mit `SETATREF`), Skala `User.visTimeScale`
+  (0 Sekunden … 7 Jahre), Formate `User.visBEMask`/`visIntmMask`/`visMask` (FORMAT-Bilder), Kennung
+  `User.visTimeline = "v1.0"` an der Zeitachse, `User.solsh` und `User.visShapeType` (10 Zeitachse, 11 Intervall,
+  12 synchronisiertes Intervall, 13 Meilenstein, 14 synchronisierter Meilenstein, 15 Heute, 16 vergangene Zeit) an
+  allen, `User.visTLShape` (0 Block, 1 Linie, 4 Röhre; eine Zahl, kein Text: Visio vergleicht „1“ und 1 als
+  verschieden). Visios Add-on erkennt daran Zeitachsen und Marker.
+- **Zeitachse:** eine 1D-Gruppe (Enden ziehbar, senkrecht = gedreht); Balken, Linie oder Röhre per `Prop.visType`
+  und Kontextmenü, Pfeilspitzen `User.visArrowhead`. Die Teile zeichnen die Endstriche, Anfangs- und Enddatum
+  (Datumsfelder) und das Röhrenende. `Scratch.X1/Y1` ist der Anfangspunkt auf der Seite (Visios eigene Marker
+  lesen ihn). In Visio abgelegt setzt `EventDrop` die Daten auf diesen Monat und sechs Monate weiter (`SETF`).
+  `User.JFD_TickMaster = USE("Timeline tick")` nimmt den Teilstrich-Master mit.
+- **Teilstriche:** Untershapes der Zeitachse, die die App legt (`timeline::relayout_ticks`); ihr PinX ist eine Formel
+  ihres Datums (`User.JFD_TickDate`), sie folgen also auch in Visio den Daten und verstecken sich außerhalb.
+- **Marker:** die App setzt sie auf eine Zeitachse (`timeline::attach`) und schreibt dabei Formeln: PinX/PinY von den
+  Enden der Zeitachse nach `User.JFD_TLFrac`, Intervallbreite `Sheet.N!Width*User.JFD_TLSpan`, `Angle = Sheet.N!Angle`,
+  `User.JFD_TLHeight = Sheet.N!Height`, `User.visTLShape = Sheet.N!User.visTLShape` (die Verbindung). Lose zeigen sie
+  ihre Daten. Meilensteine: Symbol auf der Oberkante (auf einer Linie mittig), Linie zur Beschriftung am gelben
+  Punkt, Datum fett über der Beschreibung (`Prop.visName`), acht Formen per `Prop.Type`. Intervalle: Block über der
+  Zeitachse (Schrift hell) oder Klammer darüber. Heute: `DATEVALUE(NOW())`. Vergangene Zeit: vom Anfang der
+  Zeitachse bis heute, gleich über der Zeitachse. Synchronisierte Marker: Datum als Formel auf einen anderen Marker;
+  Linie bzw. Rand gestrichelt.
+- **Erweiterte Zeitachse:** `User.visParentTL = Sheet.N!Height` (wie Visio), `visTLType 2`, das Teil `Leaders` zieht
+  gestrichelte Linien von den Enden zu `User.JFD_PB`/`JFD_PE`, den Punkten ihrer Daten auf der anderen Zeitachse.
+- **Farben:** Variantenfarben (Meilensteine 102, Intervalle 101, Heute 103, vergangene Zeit 104), Linien aus den
+  Verbinder-Listen (Kontrast hat keine Shape-Linien).
+- Prüfen: `diagramiotest --check --only stencils/timeline`; Ansicht `diagramiotest --write-jd33-probe DIR`
+  (`probeblatt-jd33*.png`, `timeline-alle.png`), Visio-Gegenprobe `diagramiotest --write-jd33-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 
