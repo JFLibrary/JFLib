@@ -1785,22 +1785,42 @@ fn review7(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
             })
         })
     };
-    for (name, second, want) in [("one below the widgets moved above them, another added", false, "invalid"), ("one below the widgets, another added after them", false, "valid"), ("two around the widgets swapped", true, "invalid")] {
+    // (and matched wherever they stand now: the one after the widgets put first, below them, a
+    // widget's; one changed in its place, an annotation's; one changed and moved above them, a
+    // widget's)
+    for (name, second, want) in [
+        ("one below the widgets moved above them, another added", false, "invalid"),
+        ("one below the widgets, another added after them", false, "valid"),
+        ("two around the widgets swapped", true, "invalid"),
+        ("the one after the widgets put first", true, "invalid"),
+        ("one changed in its place", false, "valid"),
+        ("one changed and moved above the widgets", false, "invalid"),
+    ] {
         let r = below(second)
             .and_then(|x| sign_bytes(&x, s, &certified(Mdp::Annotate), |_| Ok(())))
             .and_then(|x| {
                 update(&x, |u| {
                     let b = direct(u, "Text", b"b")?;
+                    let changed = direct(u, "Text", b"a, anders")?;
                     page_annots(u, |_, list| {
                         let n = list.len();
-                        if second {
-                            list.swap(0, n - 1);
-                        } else if name.contains("moved") {
-                            let a = list.remove(0);
-                            list.push(a);
-                            list.push(b);
-                        } else {
-                            list.push(b);
+                        match name {
+                            "two around the widgets swapped" => list.swap(0, n - 1),
+                            "the one after the widgets put first" => {
+                                let b = list.remove(n - 1);
+                                list.insert(0, b);
+                            }
+                            "one below the widgets moved above them, another added" => {
+                                let a = list.remove(0);
+                                list.push(a);
+                                list.push(b);
+                            }
+                            "one changed in its place" => list[0] = changed,
+                            "one changed and moved above the widgets" => {
+                                list.remove(0);
+                                list.push(changed);
+                            }
+                            _ => list.push(b),
                         }
                     })
                 })

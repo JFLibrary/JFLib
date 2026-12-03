@@ -362,7 +362,7 @@ fn widget_differs(c: &mut Cmp, od: &Dict, nd: &Dict) -> Vec<(String, bool)> {
 
 /// an entry of a page's /Annots in both revisions: by reference, a direct widget by its place
 /// among those, another direct annotation by its place among those before (matched by what it
-/// holds)
+/// holds, or as one changed)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Entry {
     At(Ref),
@@ -544,22 +544,37 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                 out.keys(&other, |keys| Change::Other(format!("a direct widget of page {}: /{keys}", i + 1)));
             }
         }
-        // the other direct annotations, matched by what they hold (no reference names them), in
-        // order: each old one to the first new one alike after the one matched before.  One of
-        // either matched to none was taken out, changed or added: an annotation's change
+        // the other direct annotations, matched by what they hold (no reference names them),
+        // wherever they stand now: each old one to a new one alike not matched yet (the one in
+        // its own place first).  Those left over were taken out, changed or added (an
+        // annotation's change); one left over of each, in order, count as one changed, so that
+        // one changed and moved past a widget is not missed (one taken out below the widgets and
+        // another added above them in the same update count so too)
         let (od, nd) = (direct(old, &oa, false), direct(new, &na, false));
         let mut old_to_new: Vec<Option<usize>> = alloc::vec![None; od.len()];
-        let mut from = 0;
+        let mut used = alloc::vec![false; nd.len()];
         for (k, p) in od.iter().enumerate() {
-            if let Some(j) = nd[from..].iter().position(|q| c.dicts(p, q, &[], 0)) {
-                old_to_new[k] = Some(from + j);
-                from += j + 1;
+            let mut found = None;
+            for j in core::iter::once(k).chain(0..nd.len()) {
+                if j < nd.len() && !used[j] && c.dicts(p, &nd[j], &[], 0) {
+                    found = Some(j);
+                    break;
+                }
+            }
+            if let Some(j) = found {
+                used[j] = true;
+                old_to_new[k] = Some(j);
             }
         }
-        let new_to_old: BTreeMap<usize, usize> = old_to_new.iter().enumerate().filter_map(|(k, j)| j.map(|j| (j, k))).collect();
-        if old_to_new.iter().any(Option::is_none) || new_to_old.len() != nd.len() {
+        let lost: Vec<usize> = (0..od.len()).filter(|&k| old_to_new[k].is_none()).collect();
+        let gained: Vec<usize> = (0..nd.len()).filter(|&j| !used[j]).collect();
+        if !lost.is_empty() || !gained.is_empty() {
             out.push(&c, Change::Annotation(format!("a direct annotation of page {}", i + 1)));
         }
+        for (&k, &j) in lost.iter().zip(&gained) {
+            old_to_new[k] = Some(j);
+        }
+        let new_to_old: BTreeMap<usize, usize> = old_to_new.iter().enumerate().filter_map(|(k, j)| j.map(|j| (j, k))).collect();
         // the order they are drawn in (a later one on top), of the entries in both lists: by
         // reference those in both, the direct widgets by their place among them when there are
         // as many as before (else a change above), the other direct annotations as matched.  A
