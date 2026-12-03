@@ -49442,7 +49442,8 @@ permessage-deflate (RFC 7692)
              reason); &self everywhere: one thread reads while others send (Arc<WebSocket>);
              deflate() -> what was agreed
   Decoder: untrusted bytes -> Frame events, no I/O (the fuzzing in apps/nettest drives it);
-           Decoder::with_deflate reads compressed messages too
+           Decoder::with_deflate reads compressed messages too, next_charged checks each
+           compressed frame's growth (bytes_per_s)
   encode_frame(out, opcode, fin, payload, mask)
   Deflate::offer() / accept(values) / agreed(answer)   permessage-deflate's negotiation
 
@@ -49579,9 +49580,11 @@ CLOSE_INTERNAL: u16 = 1011
   stops there, 1009), max_frame the compressed bytes of a frame; damaged DEFLATE data is
   1007
 - **`fn take_inflated(&mut self) -> u64`**
-  the bytes compressed messages grew by when inflated (their inflated size less their
-  compressed size), frame by frame as they come -- also of a message not complete yet or
-  one that failed: the work is done -- counted once, since the last call
+  the bytes compressed frames grew by when inflated, each frame on its own (its inflated
+  bytes less its compressed bytes; a frame that shrank gives no credit to later ones), as
+  they come -- also of a message not complete yet, and of the frame that failed one: the
+  work is done -- counted once, since the last call.  (next() counts here, next_charged()
+  hands each frame's growth to its check instead)
 - **`fn feed(&mut self, data: &[u8]) -> Result<(), u16>`**
   bytes from the peer; Err(1009) when that would buffer more than one frame and a feed
   (the caller fed again before next() asked for more)
@@ -49592,6 +49595,10 @@ CLOSE_INTERNAL: u16 = 1011
 - **`fn next(&mut self) -> Result<Option<Frame>, u16>`**
   the next event: Ok(None) when more bytes are needed, Err(close code) for a malformed or
   excessive stream (the decoder takes nothing more then)
+- **`fn next_charged(&mut self, charge: &mut dyn FnMut(u64) -> bool) -> Result<Option<Frame>, u16>`**
+  next(), with each compressed frame's growth (see take_inflated) handed to `charge` as
+  soon as the frame is inflated, before the next frame is looked at: false ends the
+  stream with 1008 (a rate a caller keeps frame by frame, whatever arrived together)
 
 - **`struct WebSocket`**
   one end of a WebSocket connection.  `&self` everywhere: one thread may block in recv while

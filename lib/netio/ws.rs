@@ -11,7 +11,8 @@
 //              reason); &self everywhere: one thread reads while others send (Arc<WebSocket>);
 //              deflate() -> what was agreed
 //   Decoder: untrusted bytes -> Frame events, no I/O (the fuzzing in apps/nettest drives it);
-//            Decoder::with_deflate reads compressed messages too
+//            Decoder::with_deflate reads compressed messages too, next_charged checks each
+//            compressed frame's growth (bytes_per_s)
 //   encode_frame(out, opcode, fin, payload, mask)
 //   Deflate::offer() / accept(values) / agreed(answer)   permessage-deflate's negotiation
 //
@@ -313,10 +314,10 @@ struct Inflater {
     dec: Option<deflate::Decoder>,
     // the data so far ended right after a final block (RFC 7692 7.2.3.4)
     ended: bool,
-    // the compressed bytes of the message so far, and what its growth was counted at
-    wire: usize,
-    counted: usize,
 }
+
+/// what a compressed frame grew by is charged to: next_charged's check, or take_inflated's count
+type Charge<'a> = Option<&'a mut dyn FnMut(u64) -> bool>;
 
 impl Decoder {
     /// a decoder for frames a `role` reads, within `lim`
@@ -330,13 +331,15 @@ impl Decoder {
     /// 1007
     pub fn with_deflate(role: Role, lim: Limits, p: DeflateParams) -> Decoder {
         let mut d = Decoder::new(role, lim);
-        d.pmd = Some(Inflater { reset: p.peer_no_context_takeover, dec: None, ended: false, wire: 0, counted: 0 });
+        d.pmd = Some(Inflater { reset: p.peer_no_context_takeover, dec: None, ended: false });
         d
     }
 
-    /// the bytes compressed messages grew by when inflated (their inflated size less their
-    /// compressed size), frame by frame as they come -- also of a message not complete yet or
-    /// one that failed: the work is done -- counted once, since the last call
+    /// the bytes compressed frames grew by when inflated, each frame on its own (its inflated
+    /// bytes less its compressed bytes; a frame that shrank gives no credit to later ones), as
+    /// they come -- also of a message not complete yet, and of the frame that failed one: the
+    /// work is done -- counted once, since the last call.  (next() counts here, next_charged()
+    /// hands each frame's growth to its check instead)
     pub fn take_inflated(&mut self) -> u64 {
         core::mem::take(&mut self.grown)
     }
@@ -368,7 +371,18 @@ impl Decoder {
     /// the next event: Ok(None) when more bytes are needed, Err(close code) for a malformed or
     /// excessive stream (the decoder takes nothing more then)
     pub fn next(&mut self) -> Result<Option<Frame>, u16> {
-        let r = self.step();
+        self.next_with(None)
+    }
+
+    /// next(), with each compressed frame's growth (see take_inflated) handed to `charge` as
+    /// soon as the frame is inflated, before the next frame is looked at: false ends the
+    /// stream with 1008 (a rate a caller keeps frame by frame, whatever arrived together)
+    pub fn next_charged(&mut self, charge: &mut dyn FnMut(u64) -> bool) -> Result<Option<Frame>, u16> {
+        self.next_with(Some(charge))
+    }
+
+    fn next_with(&mut self, mut charge: Charge<'_>) -> Result<Option<Frame>, u16> {
+        let r = self.step(&mut charge);
         if r.is_err() {
             self.done = true;
             self.buf = Vec::new();
@@ -381,7 +395,7 @@ impl Decoder {
         r
     }
 
-    fn step(&mut self) -> Result<Option<Frame>, u16> {
+    fn step(&mut self, charge: &mut Charge<'_>) -> Result<Option<Frame>, u16> {
         loop {
             if self.done {
                 return Ok(None);
@@ -485,7 +499,7 @@ impl Decoder {
                         return Err(CLOSE_POLICY);
                     }
                     if self.comp {
-                        self.inflate(&payload, fin)?;
+                        self.inflate(&payload, fin, charge)?;
                     } else {
                         self.msg.extend_from_slice(&payload);
                     }
@@ -498,7 +512,7 @@ impl Decoder {
                     self.frames = 1;
                     self.comp = rsv1;
                     if rsv1 {
-                        self.inflate(&payload, fin)?;
+                        self.inflate(&payload, fin, charge)?;
                     } else if fin {
                         self.op = 0;
                         return Self::message(op, payload).map(Some);
@@ -520,26 +534,36 @@ impl Decoder {
     // empty stored block put back (RFC 7692 7.2.2), after which the inflater must be between
     // two blocks.  After a final block (7.2.3.4) the data goes on as a new stream that may reach
     // back into the window; a message that ends right after a final block needs no empty block
-    fn inflate(&mut self, data: &[u8], fin: bool) -> Result<(), u16> {
+    //
+    // The frame's growth (its output less its compressed bytes, at least 0) goes to `charge`
+    // (or take_inflated's count) right after it, also when inflating it failed
+    fn inflate(&mut self, data: &[u8], fin: bool, charge: &mut Charge<'_>) -> Result<(), u16> {
         let max = self.lim.max_message;
         let Some(inf) = self.pmd.as_mut() else { return Err(CLOSE_PROTOCOL) };
-        inf.wire = inf.wire.saturating_add(data.len());
         let d = inf.dec.get_or_insert_with(deflate::Decoder::new);
-        if !data.is_empty() {
-            inf.ended = streams(d, data, &mut self.msg, max)?;
-        }
-        if fin && !inf.ended && !streams(d, &TAIL, &mut self.msg, max)? && !d.between_blocks() {
-            return Err(CLOSE_BAD_DATA); // the message ends inside a block
-        }
-        // the growth so far, frame by frame (bytes_per_s takes it as it comes)
-        let growth = self.msg.len().saturating_sub(inf.wire);
-        if growth > inf.counted {
-            self.grown = self.grown.saturating_add((growth - inf.counted) as u64);
-            inf.counted = growth;
+        let before = self.msg.len();
+        let r = (|| {
+            if !data.is_empty() {
+                inf.ended = streams(d, data, &mut self.msg, max)?;
+            }
+            if fin && !inf.ended && !streams(d, &TAIL, &mut self.msg, max)? && !d.between_blocks() {
+                return Err(CLOSE_BAD_DATA); // the message ends inside a block
+            }
+            Ok(())
+        })();
+        let growth = (self.msg.len().saturating_sub(before)).saturating_sub(data.len()) as u64;
+        let paid = match charge {
+            Some(f) => growth == 0 || f(growth),
+            None => {
+                self.grown = self.grown.saturating_add(growth);
+                true
+            }
+        };
+        r?;
+        if !paid {
+            return Err(CLOSE_POLICY);
         }
         if fin {
-            inf.wire = 0;
-            inf.counted = 0;
             inf.ended = false;
             if inf.reset {
                 d.reset();
@@ -837,17 +861,11 @@ impl WebSocket {
                 return Err(e.clone());
             }
             let now = plat::time_us();
-            let next = rd.dec.next();
-            if let Err(code) = next {
-                return Err(self.fail(&mut rd, code));
-            }
-            // what compressed frames grew by counts against bytes_per_s too, frame by frame
-            let grown = rd.dec.take_inflated();
-            if grown > 0 && !rd.bytes.owe(grown, now) {
-                return Err(self.fail(&mut rd, CLOSE_POLICY));
-            }
+            // what each compressed frame grew by counts against bytes_per_s too, frame by frame
+            let ReadSide { dec, bytes, .. } = &mut *rd;
+            let next = dec.next_charged(&mut |g| bytes.owe(g, now));
             match next {
-                Err(_) => {}
+                Err(code) => return Err(self.fail(&mut rd, code)),
                 Ok(Some(frame)) => {
                     if !rd.msgs.take(1, now) {
                         return Err(self.fail(&mut rd, CLOSE_POLICY));

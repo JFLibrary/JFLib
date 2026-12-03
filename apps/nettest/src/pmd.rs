@@ -358,6 +358,50 @@ fn codec(c: &mut Ctx, rng: &mut Rng) {
     let ok = decode(&mut d, &b, 1000).is_ok_and(|f| f.len() == 1);
     let grown = d.take_inflated();
     c.check(ok && grown == (100_000 - z.len()) as u64 && d.take_inflated() == 0, || format!("take_inflated: {} for 100000 bytes in {}", grown, z.len()));
+    // each frame on its own: 100 bytes of empty stored blocks (no output) give the next frame
+    // no credit
+    let empty: Vec<u8> = (0..20).flat_map(|_| [0u8, 0, 0, 0xff, 0xff]).collect();
+    let z = Pmc::new(6, 15, false).msg(&alloc::vec![0u8; 10_000]);
+    let mut b = Vec::new();
+    ws::encode_frame(&mut b, ws::OP_BINARY, false, &empty, None);
+    b[0] |= 0x40;
+    ws::encode_frame(&mut b, ws::OP_CONT, true, &z, None);
+    let mut d = client_dec(lim, false);
+    let ok = decode(&mut d, &b, usize::MAX).is_ok_and(|f| f == alloc::vec![Frame::Message(Message::Binary(alloc::vec![0u8; 10_000]))]);
+    let grown = d.take_inflated();
+    c.check(ok && grown == (10_000 - z.len()) as u64, || format!("take_inflated per frame, no credit from a frame that shrank: {} (want {})", grown, 10_000 - z.len()));
+    // next_charged: the check after each frame, also when both came in one feed; false is 1008
+    let parts = alloc::vec![alloc::vec![1u8; 5000], alloc::vec![2u8; 7000]];
+    let comp = sync_pieces(&parts);
+    let mut b = Vec::new();
+    ws::encode_frame(&mut b, ws::OP_BINARY, false, &comp[0], None);
+    b[0] |= 0x40;
+    ws::encode_frame(&mut b, ws::OP_CONT, true, &comp[1], None);
+    let want = [(5000 - comp[0].len()) as u64, (7000 - comp[1].len()) as u64];
+    let mut seen = Vec::new();
+    let mut d = client_dec(lim, false);
+    let fed = d.feed(&b).is_ok();
+    let r = d.next_charged(&mut |g| {
+        seen.push(g);
+        true
+    });
+    c.check(fed && r.as_ref().is_ok_and(|f| f.is_some()) && seen == want, || format!("next_charged: one check per frame {:?}, want {:?} ({:?})", seen, want, r.map(|f| f.is_some())));
+    let mut calls = 0;
+    let mut d = client_dec(lim, false);
+    let _ = d.feed(&b);
+    let r = d.next_charged(&mut |_| {
+        calls += 1;
+        calls < 2
+    });
+    c.check(r == Err(ws::CLOSE_POLICY) && calls == 2, || format!("next_charged: a check that says no on the second frame: {:?} after {} calls", r, calls));
+    // the frame that goes past max_message counts too
+    let z = Pmc::new(6, 15, false).msg(&alloc::vec![3u8; 5000]);
+    let mut b = Vec::new();
+    frames(&mut b, ws::OP_BINARY, &z, &[], false);
+    let mut d = client_dec(small, false);
+    let r = decode(&mut d, &b, usize::MAX);
+    let grown = d.take_inflated();
+    c.check(r == Err(ws::CLOSE_TOO_BIG) && grown == (4097 - z.len()) as u64, || format!("the growth of the frame past max_message: {} (want {}, {:?})", grown, 4097 - z.len(), r));
 }
 
 /// a server by hand: answers the upgrade with `ext` as Sec-WebSocket-Extensions (None: none),
