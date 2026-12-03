@@ -503,6 +503,7 @@ dependencies = [
  "jflib-render3d",
  "jflib-rt",
  "jflib-style-winui",
+ "jflib-text",
  "jflib-ui",
 ]
 

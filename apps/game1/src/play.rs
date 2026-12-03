@@ -4,7 +4,7 @@
 // HUD needs (health, the weapon and its rounds, the hit marker, the kill feed, the scores); effects for the scene (muzzle
 // flashes, tracers, impacts, bursts, puffs) from the own predicted shots, the others' shot counters and the shells
 // (shells.rs).  For a shot comes one Fx::MuzzleOwn or Fx::Muzzle with the weapon (at most one a figure and frame), for a
-// burst one Fx::Burst: where sounds hook in.  The kill feed and the hit marker come
+// burst one Fx::Burst, each with its sound.  The kill feed and the hit marker come
 // from the room's events (game::net's reliable events: each once); the own figure is drawn with the decaying rest of
 // a correction (NetClient::smoothing); leaving sends LEAVE (the server lets the figure go at once)
 //
@@ -13,6 +13,7 @@
 //                   client's alone: a smaller field of view and slower turning; the server knows nothing of it)
 //   Conn            Local (practice: a server with bots on the simulated network) or Online (NetLink)
 //   Play::frame     one frame: the ticks due with the input, the scene's Frame and effects, the HUD's state
+//   Play::ears      what to hear (ears.rs): the app takes ears.cues after every frame
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -24,6 +25,7 @@ use game::input::{ActionId, ActionKind, ActionMap, Bind, Input, Source, MOUSE_LE
 use game::net::client::{lerp_angle_field, lerp_field, NetClient, Phase, Remote};
 use game::net::input::NetInput;
 use game::net::link::NetLink;
+use game::net::predict::Movement;
 use game::net::quant::{angle_f, angle_q, axis_q, pitch_f, pitch_q, POS_STEPS};
 use game::net::server::ServerOptions;
 use game::net::RoomCode;
@@ -37,10 +39,12 @@ use game1_core::sim::MatchConfig;
 use physics::Filter;
 use plat::{KC_1, KC_2, KC_3, KC_4, KC_A, KC_C, KC_CONTROL_LEFT, KC_D, KC_R, KC_S, KC_SHIFT_LEFT, KC_SPACE, KC_TAB, KC_W};
 
+use crate::ears::Ears;
 use crate::local::{Local, LOCAL};
 use crate::look::{self, GunView, Group, Models, Pose, VmState, KICK_DECAY, PALETTE};
 use crate::scene::{Frame, Fx};
 use crate::shells::Shells;
+use crate::sound::Cue;
 
 /// the actions of game 1
 #[derive(Clone, Copy, Debug)]
@@ -173,6 +177,8 @@ pub struct Play {
     pub names: BTreeMap<u16, String>,
     /// the effects since the last frame handed to the scene
     pub fx: Vec<Fx>,
+    /// what to hear since the app took it
+    pub ears: Ears,
     rem: Vec<Remote>,
     shots: BTreeMap<u16, u8>,
     deaths: BTreeMap<u16, i32>,
@@ -228,6 +234,7 @@ impl Play {
             hud: Hud::default(),
             names: BTreeMap::new(),
             fx: Vec::new(),
+            ears: Ears::default(),
             rem: Vec::new(),
             shots: BTreeMap::new(),
             deaths: BTreeMap::new(),
@@ -321,7 +328,12 @@ impl Play {
                         if k == 0 {
                             self.ticks += 1;
                             self.last_tick = Some(t);
-                            fired.extend(l.clients[0].client.predicted().filter(|s| s.fired()).map(|s| (t, s)));
+                            if let Some(s) = l.clients[0].client.predicted() {
+                                if s.fired() {
+                                    fired.push((t, s));
+                                }
+                                self.ears.own_tick(&s);
+                            }
                         }
                     }
                 }
@@ -334,7 +346,12 @@ impl Play {
                     let t = link.game.step(&self.map.world, i);
                     self.ticks += 1;
                     self.last_tick = Some(t);
-                    fired.extend(link.game.predicted().filter(|s| s.fired()).map(|s| (t, s)));
+                    if let Some(s) = link.game.predicted() {
+                        if s.fired() {
+                            fired.push((t, s));
+                        }
+                        self.ears.own_tick(&s);
+                    }
                 }
                 link.flush();
                 self.hud.ping_ms = Some(link.channel().rtt_ms() as f64);
@@ -388,8 +405,10 @@ impl Play {
             let (ph, _) = self.phases.entry(r.id).or_insert((0.0, feet));
             let speed = vel.length();
             *ph += speed * dt * 2.2;
-            let guns = Guns::of(&<Mover as game::net::predict::Movement>::from_fields(&near.fields));
+            let state = Mover::from_fields(&near.fields);
+            let guns = Guns::of(&state);
             let pose = Pose { feet, yaw, pitch, crouched: flags & F_CROUCH != 0, grounded: flags & F_GROUND != 0, phase: *ph, swing: (speed / 6.0).min(1.0), weapon: guns.held };
+            self.ears.other(r.id, &state, feet, pose.phase);
             // shots: the counter went up
             let shots = guns.shots;
             let last = *self.shots.entry(r.id).or_insert(shots);
@@ -397,6 +416,7 @@ impl Play {
                 let muzzle = look::model_point(Group::Arms, &pose, self.guns[guns.held as usize & 3].muzzle);
                 let (dir, _, _) = game::camera::basis(yaw, pitch);
                 self.fx.push(Fx::Muzzle { at: muzzle, dir, weapon: guns.held });
+                self.ears.at(Cue::Shot(guns.held), muzzle);
                 let eye = feet + Vec3::new(0.0, mover.height(pose.crouched) - EYE_BELOW_TOP, 0.0);
                 self.shot_fx(Some(muzzle), eye, yaw, pitch, guns.held, shots);
             }
@@ -405,6 +425,7 @@ impl Play {
             let deaths = near.fields[F_DEATHS];
             let last = *self.deaths.entry(r.id).or_insert(deaths);
             if deaths > last {
+                self.ears.at(Cue::Death, feet + Vec3::new(0.0, 1.0, 0.0));
                 self.fx.push(Fx::Poof { at: feet + Vec3::new(0.0, 0.9, 0.0), color: PALETTE[r.id as usize % PALETTE.len()] });
             }
             self.deaths.insert(r.id, deaths);
@@ -418,6 +439,7 @@ impl Play {
                 figures.push((r.id, pose));
             }
         }
+        self.ears.keep(|id| rem.iter().any(|r| r.id == id));
         // the shells: the others' at the render time, the own ones from the predicted shots on
         let alpha = self.client().alpha();
         for (t, s) in fired.iter().filter(|(_, s)| s.held() == W_LAUNCHER) {
@@ -425,7 +447,13 @@ impl Play {
         }
         let mut shells = Vec::new();
         let now = self.last_tick.map(|t| (t.wrapping_sub(1), alpha));
+        let before = self.fx.len();
         self.shells.frame(&rem, own_id, self.client().render_time(), now, &mut shells, &mut self.fx);
+        for fx in &self.fx[before..] {
+            if let Fx::Burst { at } = fx {
+                self.ears.at(Cue::Explosion, *at);
+            }
+        }
         for s in shells.iter_mut().filter(|s| !s.own && s.muzzle > 0.0) {
             // (another's comes from its weapon)
             if let Some((_, p)) = figures.iter().find(|f| f.0 == s.owner) {
@@ -447,6 +475,7 @@ impl Play {
                     self.hud.hit = 0.25;
                     self.hud.hit_head = head;
                     self.hud.hit_kill = kill;
+                    self.ears.own(if kill { Cue::Kill } else if head { Cue::HeadHit } else { Cue::Hit });
                 }
                 Some(GameEvent::Joined { id, name }) => {
                     self.push_note(alloc::format!("{} ist dabei", name));
@@ -469,9 +498,10 @@ impl Play {
             let f = &st.fields;
             self.hud.health = health_points(f[F_HEALTH]);
             if f[F_HEALTH] < self.last_health && f[F_HEALTH] > 0 {
-                // (10 points and more the whole frame, a bot's tenth of a hit a faint one)
-                let part = (self.last_health - f[F_HEALTH]) as f64 / (10 * HEALTH_UNIT) as f64;
-                self.hud.hurt = self.hud.hurt.max(0.35 * part.clamp(0.3, 1.0));
+                // (10 points and more the whole frame and the whole sound, a bot's tenth of a hit a faint one)
+                let part = ((self.last_health - f[F_HEALTH]) as f64 / (10 * HEALTH_UNIT) as f64).clamp(0.3, 1.0);
+                self.hud.hurt = self.hud.hurt.max(0.35 * part);
+                self.ears.own_at(Cue::Hurt, part as f32);
             }
             let deaths = f[F_DEATHS];
             self.last_health = f[F_HEALTH];
@@ -550,6 +580,8 @@ impl Play {
             });
             if let Some(normal) = impact {
                 self.fx.push(Fx::Impact { at: to, normal });
+                // (pellets that land close to each other are one sound: sound.rs)
+                self.ears.at(Cue::Impact, to);
             }
         }
     }

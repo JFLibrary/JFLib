@@ -4,6 +4,7 @@
 // flashes, tracers, sparks and puffs, the trails of the Werfer's shells and their bursts as particles
 //
 //   Frame      what the game hands over each frame: the eye and view, the figures' poses, the viewmodel's state
+//   Gfx        what the settings choose of the picture: shadows, edges, resolution (applied at the next frame)
 //   Fx         effects waiting for the next draw (particles are born on the CPU when the frame is drawn)
 //   View       the GpuContent: attach builds the renderer, the map's meshes and instances, the figure's parts and
 //              materials (a jacket per colour), the weapons, the shell, the emitters; draw syncs the figures'
@@ -22,6 +23,7 @@ use render3d::{Antialias, Emitter, EmitterId, InstanceId, Material, MaterialDesc
 
 use crate::look::{self, Group, GunView, Models, Pose, VmState, PALETTE};
 use crate::shells::ShellView;
+use crate::upscale::Upscale;
 
 /// what a frame shows
 #[derive(Clone, Debug)]
@@ -47,6 +49,41 @@ pub struct Frame {
 impl Default for Frame {
     fn default() -> Self {
         Frame { eye: Vec3::new(0.0, 6.0, 26.0), yaw: 0.0, pitch: -0.2, fov: 1.25, figures: Vec::new(), shells: Vec::new(), vm: VmState::default(), gun: W_SPARK, show_vm: false, time: 0.0 }
+    }
+}
+
+/// the sun's shadows as the settings choose them
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShadowMode {
+    /// by the device's level (Shadows::for_level)
+    Auto,
+    Off,
+    /// 2 cascades of 1024 texels (Shadows::BASIS)
+    Low,
+    /// 4 cascades of 2048 texels (Shadows::DEFAULT)
+    High,
+}
+
+/// what the settings choose of the picture
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Gfx {
+    pub shadows: ShadowMode,
+    pub fxaa: bool,
+    /// the scene's width and height in percent of the window's (25 ..= 100; below 100 drawn smaller and stretched)
+    pub scale: u32,
+}
+
+impl Default for Gfx {
+    fn default() -> Self {
+        Gfx { shadows: ShadowMode::Auto, fxaa: true, scale: 100 }
+    }
+}
+
+impl Gfx {
+    /// the scene's size in a window of w x h
+    pub fn size(&self, w: u32, h: u32) -> (u32, u32) {
+        let k = self.scale.clamp(25, 100);
+        ((w * k).div_ceil(100).max(1), (h * k).div_ceil(100).max(1))
     }
 }
 
@@ -177,6 +214,11 @@ struct Gpu {
     em: Emitters,
     /// the time of the last frame
     time: f64,
+    dev: Device,
+    /// what the scene is set to, its shadows by the device's level, the smaller image (made when first needed)
+    gfx: Gfx,
+    auto: Shadows,
+    up: Option<Upscale>,
 }
 
 /// what the last frames cost (the HUD's numbers, the measurement)
@@ -196,6 +238,8 @@ pub struct View {
     pub stats: DrawStats,
     /// a sky colour (the clear colour, codes of the target)
     pub sky: [f64; 4],
+    /// what the settings choose
+    pub gfx: Gfx,
     gpu: Option<Gpu>,
 }
 
@@ -203,7 +247,7 @@ impl View {
     pub fn new(map: Arc<Map>) -> View {
         let models = Models::load();
         let guns = models.views();
-        View { frame: Frame::default(), fx: Vec::new(), map, models, guns, stats: DrawStats::default(), sky: [0.19, 0.40, 0.62, 1.0], gpu: None }
+        View { frame: Frame::default(), fx: Vec::new(), map, models, guns, stats: DrawStats::default(), sky: [0.19, 0.40, 0.62, 1.0], gfx: Gfx::default(), gpu: None }
     }
 
     /// the renderer and scene, to measure
@@ -248,11 +292,39 @@ impl View {
         }
         // light, shadows, anti-aliasing
         s.set_sun(&Sun { direction: [0.45, 0.85, 0.30], color: [2.7, 2.5, 2.25], ambient: [0.30, 0.34, 0.42] });
-        s.set_shadows(Some(&Shadows::for_level(dev.level())))?;
+        let auto = Shadows::for_level(dev.level());
+        s.set_shadows(Some(&auto))?;
         s.set_antialias(Antialias::Fxaa);
         s.set_particles(8192)?;
         let em = emitters(&mut s)?;
-        Ok(Gpu { r, s, parts, jackets, figs: BTreeMap::new(), vm, shell, shells: BTreeMap::new(), em, time: 0.0 })
+        Ok(Gpu { r, s, parts, jackets, figs: BTreeMap::new(), vm, shell, shells: BTreeMap::new(), em, time: 0.0, dev: dev.clone(), gfx: Gfx::default(), auto, up: None })
+    }
+
+    /// what the settings choose into the scene; the smaller image of a window of w x h
+    fn apply_gfx(&mut self, w: u32, h: u32) -> gpu::Result<()> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        if g.gfx != self.gfx {
+            g.s.set_shadows(match self.gfx.shadows {
+                ShadowMode::Auto => Some(&g.auto),
+                ShadowMode::Off => None,
+                ShadowMode::Low => Some(&Shadows::BASIS),
+                ShadowMode::High => Some(&Shadows::DEFAULT),
+            })?;
+            g.s.set_antialias(if self.gfx.fxaa { Antialias::Fxaa } else { Antialias::None });
+            g.gfx = self.gfx;
+        }
+        if self.gfx.scale >= 100 {
+            g.up = None;
+            return Ok(());
+        }
+        if g.up.is_none() {
+            g.up = Some(Upscale::new(&g.dev)?);
+        }
+        let (sw, sh) = self.gfx.size(w, h);
+        match &mut g.up {
+            Some(u) => u.image(&g.dev, sw, sh),
+            None => Ok(()),
+        }
     }
 
     /// the figures, the shells and the viewmodel into the scene, the effects as particles (a window of this width / height)
@@ -430,7 +502,9 @@ impl View {
     /// set the camera, sync, prepare (a frame of size w x h follows with record)
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let aspect = w as f64 / h.max(1) as f64;
+        self.apply_gfx(w, h)?;
         self.sync(aspect)?;
+        let (w, h) = self.gfx.size(w, h);
         let f = &self.frame;
         let mut fp = FirstPerson::new(f.eye);
         fp.yaw = f.yaw;
@@ -449,7 +523,16 @@ impl View {
     pub fn record<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, depth: Option<gpu::DepthAttachment<'a>>) -> gpu::Result<()> {
         let Some(g) = &self.gpu else { return Err(gpu::GpuError::Invalid("not attached")) };
         let c = self.sky;
-        g.r.record(e, &g.s, ColorAttachment { clear: [c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32], ..target }, depth)
+        let clear = [c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32];
+        // (drawn smaller: into the image, then over the target; a depth buffer of the caller's has the target's size)
+        if let (Some(u), None) = (&g.up, depth.as_ref()) {
+            if let Some(small) = u.target() {
+                g.r.record(e, &g.s, ColorAttachment { clear, ..small }, None)?;
+                u.draw(e, target);
+                return Ok(());
+            }
+        }
+        g.r.record(e, &g.s, ColorAttachment { clear, ..target }, depth)
     }
 }
 
