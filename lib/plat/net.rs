@@ -879,7 +879,8 @@ mod sys {
         cnt(unsafe { send(s, b.as_ptr(), b.len().min(i32::MAX as usize) as i32, 0) })
     }
     /// a send that takes only what the socket takes now (WSAEWOULDBLOCK: nothing).  Winsock has no
-    /// MSG_DONTWAIT, so the socket is non-blocking (FIONBIO) for the call's time.  A recv already
+    /// MSG_DONTWAIT, so the socket is non-blocking (FIONBIO) for the call's time; the caller holds
+    /// the stream's SendGate, so no other send sees that mode or ends it.  A recv already
     /// waiting in another thread keeps waiting (the mode counts when a call begins); one that
     /// begins meanwhile may find nothing and say WSAEWOULDBLOCK, which TcpStream::read waits out.
     /// Not SO_SNDTIMEO: a send it ends leaves the socket in an undefined state, says nothing of
@@ -1750,7 +1751,8 @@ mod sys {
         call(|| unsafe { send(s, b.as_ptr().cast(), b.len(), 0) })
     }
     /// a send that takes only what the socket takes now (EAGAIN: nothing): O_NONBLOCK for the
-    /// call's time.  MSG_DONTWAIT does not do it here: XNU's sosend waits for room in the send
+    /// call's time, the caller holding the stream's SendGate (no other send sees that mode or ends
+    /// it).  MSG_DONTWAIT does not do it here: XNU's sosend waits for room in the send
     /// buffer unless the socket itself is non-blocking (SS_NBIO), the flag spares only the wait for
     /// the buffer's lock.  A recv that begins meanwhile in another thread may find nothing and say
     /// EAGAIN, which TcpStream::read waits out
@@ -2037,12 +2039,82 @@ pub struct TcpStream {
     s: Sock,
     read_ms: AtomicU32,
     write_ms: AtomicU32,
+    #[cfg(any(windows, target_vendor = "apple"))]
+    sends: SendGate,
+}
+
+/// (Windows, Apple) a stream's sends one at a time.  A write with a timeout makes the socket
+/// non-blocking for its send (sys::send_now), and the mode is the socket's, not the call's: a send
+/// beside it would find the socket non-blocking (one without a timeout would fail with a
+/// would-block) or turn it back to blocking under it (that one could then wait past its timeout).
+/// So every send holds the gate, a blocking one for as long as it blocks; a write with a timeout
+/// waits for it only until its own end.  (Linux and Android: MSG_DONTWAIT is the call's, the socket
+/// stays blocking, no gate)
+#[cfg(any(windows, target_vendor = "apple"))]
+#[derive(Default)]
+struct SendGate {
+    /// (a send holds the gate, the sends waiting for it)
+    state: crate::sync::Mutex<(bool, u32)>,
+    free: crate::sync::Condvar,
+}
+
+#[cfg(any(windows, target_vendor = "apple"))]
+impl SendGate {
+    /// f with the gate held, waited for until `end` at most (now_ms; None: as long as it takes)
+    /// -> None when `end` passed first
+    fn hold<R>(&self, end: Option<u64>, f: impl FnOnce() -> R) -> Option<R> {
+        let mut st = self.state.lock();
+        while st.0 {
+            let left = match end {
+                None => None,
+                Some(end) => match end.saturating_sub(now_ms()) {
+                    0 => return None,
+                    left => Some(left.min(u64::from(u32::MAX)) as u32),
+                },
+            };
+            st.1 += 1;
+            st = self.free.wait_timeout(st, left).0;
+            st.1 -= 1;
+        }
+        st.0 = true;
+        drop(st);
+        let r = f();
+        let mut st = self.state.lock();
+        st.0 = false;
+        // (a wake-up only for a waiting send: none is the rule, and it costs a system call)
+        let waiting = st.1 > 0;
+        drop(st);
+        if waiting {
+            self.free.notify_one();
+        }
+        Some(r)
+    }
 }
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl TcpStream {
     fn from_raw(s: sys::Raw) -> TcpStream {
-        TcpStream { s: Sock(s), read_ms: AtomicU32::new(0), write_ms: AtomicU32::new(0) }
+        TcpStream {
+            s: Sock(s),
+            read_ms: AtomicU32::new(0),
+            write_ms: AtomicU32::new(0),
+            #[cfg(any(windows, target_vendor = "apple"))]
+            sends: SendGate::default(),
+        }
+    }
+
+    /// f as the stream's only send (SendGate; Linux and Android need none) -> None when `end`
+    /// passed while another send held the socket
+    fn sending<R>(&self, end: Option<u64>, f: impl FnOnce() -> R) -> Option<R> {
+        #[cfg(any(windows, target_vendor = "apple"))]
+        {
+            self.sends.hold(end, f)
+        }
+        #[cfg(not(any(windows, target_vendor = "apple")))]
+        {
+            let _ = end;
+            Some(f())
+        }
     }
 
     /// connect within `timeout_ms` (0: the system's own timeout)
@@ -2149,11 +2221,12 @@ impl TcpStream {
 
     /// up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
     /// buf; with one (set_write_timeout) it takes what fits once there is room within the timeout
-    /// -- perhaps a part -- and never waits longer (TimedOut when no room came)
+    /// -- perhaps a part -- and never waits longer (TimedOut when no room came), also beside other
+    /// threads' writes on the same stream
     pub fn write(&self, buf: &[u8]) -> NetResult<usize> {
         let ms = self.write_ms.load(Ordering::Relaxed);
         if ms == 0 {
-            return sys::send_from(self.s.0, buf);
+            return self.sending(None, || sys::send_from(self.s.0, buf)).unwrap_or_else(|| Err(timed_out()));
         }
         // a blocking send of more than the free room would wait until the peer took the rest,
         // however long: only what the socket takes now, and back to the poll when that is nothing
@@ -2162,7 +2235,10 @@ impl TcpStream {
             if !self.s.wait_until(sys::POLLOUT, end)? {
                 return Err(timed_out());
             }
-            match sys::send_now(self.s.0, buf) {
+            let Some(r) = self.sending(end, || sys::send_now(self.s.0, buf)) else {
+                return Err(timed_out());
+            };
+            match r {
                 // writable to poll, yet no room for this send (another writer took it, memory
                 // pressure): not a busy loop until the end
                 Err(e) if sys::would_block(&e) => crate::sleep_ms(1),

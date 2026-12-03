@@ -321,6 +321,53 @@ fn tcp_write_timeout(t: &mut T, ip: IpAddr, fam: &str) {
     t.check(&format!("tcp {} write timeout: a slow reader gets 24 MiB ({:?}, {:?})", fam, r.map_err(|e| e.kind), got),
             r.is_ok() && got == Ok((msg.len(), true)));
     t.check(&format!("tcp {} write timeout: no limit on the whole write ({} ms)", fam, ms), ms > 200);
+    // two threads write with the timeout on one stream to such a peer (Windows, Apple: their sends
+    // take turns at the socket's mode): both get through, 8 MiB each, no byte lost or added
+    let Some((c, peer)) = pair() else {
+        t.check(&format!("tcp {} write timeout: connect", fam), false);
+        return;
+    };
+    c.set_write_timeout(Some(200));
+    peer.set_read_timeout(Some(5000));
+    let (tx, rx) = channel(1);
+    let reader = plat::thread_spawn(0, alloc::boxed::Box::new(move || {
+        let mut buf = alloc::vec![0u8; 64 << 10];
+        let (mut counts, mut rest) = ([0usize; 3], 0usize);
+        while let Ok(k @ 1..) = peer.read(&mut buf) {
+            for &b in &buf[..k] {
+                counts[match b {
+                    0xaa => 0,
+                    0xbb => 1,
+                    _ => 2,
+                }] += 1;
+            }
+            rest += k;
+            if rest >= 256 << 10 {
+                rest = 0;
+                plat::sleep_ms(5);
+            }
+        }
+        let _ = tx.send(counts);
+    }));
+    let c = Arc::new(c);
+    let c2 = c.clone();
+    let (wtx, wrx) = channel(1);
+    let second = plat::thread_spawn(0, alloc::boxed::Box::new(move || {
+        let _ = wtx.send(c2.write_all(&alloc::vec![0xbbu8; 8 << 20]).map_err(|e| e.kind));
+    }));
+    let r = c.write_all(&alloc::vec![0xaau8; 8 << 20]).map_err(|e| e.kind);
+    let r2 = wrx.recv_timeout(20_000);
+    if let Some(h) = second {
+        h.join();
+    }
+    let _ = c.shutdown_write();
+    let got = rx.recv_timeout(20_000);
+    drop(c);
+    if let Some(h) = reader {
+        h.join();
+    }
+    t.check(&format!("tcp {} write timeout: two writers on one stream ({:?}, {:?}, {:?})", fam, r, r2, got),
+            r.is_ok() && r2 == Ok(Ok(())) && got == Ok([8 << 20, 8 << 20, 0]));
 }
 
 fn udp(t: &mut T) {
