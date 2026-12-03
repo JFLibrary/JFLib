@@ -101,6 +101,18 @@ impl Fx {
     // `deg`: connection points in the middle of the left, right, bottom and top side facing
     // in (rows 0-3, with Visio's formulas), one in the middle without direction (row 4)
     fn rect(&mut self, parent: Option<ShapeRef>, id: u32, at: [f64; 2], size: [f64; 2], deg: f64) -> ShapeRef {
+        let d = self.rect_data(at, size, deg);
+        self.insert(parent, id, d)
+    }
+
+    // the same without connection points
+    fn bare(&mut self, id: u32, at: [f64; 2], size: [f64; 2]) -> ShapeRef {
+        let mut d = self.rect_data(at, size, 0.0);
+        d.sheet.sections.pop();
+        self.insert(None, id, d)
+    }
+
+    fn rect_data(&mut self, at: [f64; 2], size: [f64; 2], deg: f64) -> ShapeData {
         let doc = &mut self.doc;
         let mut d = ShapeData::new(ShapeKind::Shape);
         xform(doc, &mut d, at, size, deg);
@@ -124,7 +136,7 @@ impl Fx {
             con.rows.push(row(i as u32, None, cells));
         }
         d.sheet.sections.push(con);
-        self.insert(parent, id, d)
+        d
     }
 
     fn group(&mut self, id: u32, at: [f64; 2], size: [f64; 2], deg: f64) -> ShapeRef {
@@ -411,13 +423,20 @@ fn dynamic_glue_lines_up_when_it_can() {
     // B is a little to the right of A's top point: the end docks straight above it
     let mut f = fx();
     let a = f.rect(None, 1, [2.0, 2.0], [1.0, 1.0], 0.0);
-    let b = f.rect(None, 2, [2.3, 6.0], [1.0, 1.0], 0.0);
+    let b = f.bare(2, [2.3, 6.0], [1.0, 1.0]);
     let c = f.connector(([2.0, 2.5], Target::Point { shape: a, row: 3 }), ([2.3, 6.0], Target::Shape(b)));
     assert_path(&path(&f.doc, c), &[[2.0, 2.5], [2.0, 5.5]]);
+    // (route_walk) at a shape with connection points the end walks to the one on that side
+    let e = f.rect(None, 43, [2.3, -2.0], [1.0, 1.0], 0.0);
+    let w = f.connector(([2.0, 1.5], Target::Point { shape: a, row: 2 }), ([2.3, -2.0], Target::Shape(e)));
+    assert_path(&path(&f.doc, w), &[[2.0, 1.5], [2.0, 1.5 - STUB], [2.3, 1.5 - STUB], [2.3, -1.5]]);
     // both dynamic, the boxes overlap in x from 1.8 to 2.5: straight up in the middle of the part
     // the first connector (at x = 2, glued to the same shapes) leaves free, as Visio spreads them
-    let d = f.connector(([2.0, 2.0], Target::Shape(a)), ([2.3, 6.0], Target::Shape(b)));
-    assert_path(&path(&f.doc, d), &[[2.25, 2.5], [2.25, 5.5]]);
+    let a = f.bare(41, [2.0, 10.0], [1.0, 1.0]);
+    let g = f.bare(42, [2.3, 14.0], [1.0, 1.0]);
+    let _ = f.connector(([2.0, 10.5], Target::None), ([2.3, 14.0], Target::Shape(g)));
+    let d = f.connector(([2.0, 10.0], Target::Shape(a)), ([2.3, 14.0], Target::Shape(g)));
+    assert_path(&path(&f.doc, d), &[[2.25, 10.5], [2.25, 13.5]]);
     // out of reach: the middle of the side again
     f.move_to(b, [5.0, 6.0]).unwrap();
     let p = path(&f.doc, c);

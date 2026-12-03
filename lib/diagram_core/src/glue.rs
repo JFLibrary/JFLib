@@ -49,7 +49,8 @@
 // and new rows follow.
 //
 // Dynamic glue docks on the outline of the target (the farthest point of its geometry on a line
-// through it).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
+// through it), at shapes with connection points on one of those on that side (route_walk.rs); the end
+// stays glued to the whole shape (PinX).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
 // 16 does (route_styles::route, checked against Visio's own ways): right angles straight across
 // in the middle of the overlap of two shapes beside each other, else an L leaving the begin's top
 // or bottom; around obstacles in the free part of the sides; else the cheapest way over the sides

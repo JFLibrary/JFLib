@@ -8,8 +8,8 @@
 //                                 the way: the searches of route_styles::by_ports)
 //
 // Visio's rules -- belegt (the measurements of 2026-12-03 in a real Visio 16.0.14334, in its own
-// drawings: Documents\JFLib-point-route-visio-check p1 .. p5, 7046 ways with boxes, ellipses and
-// diamonds, turned shapes, 700 random pairs; ours are the same in 6733 of them, a selection and the
+// drawings: Documents\JFLib-point-route-visio-check p1 .. p6, 9158 ways with boxes, ellipses and
+// diamonds, turned shapes, 1180 random pairs; ours are the same in 8753 of them, a selection and the
 // known differences in route_points_tests.rs).  A is the shape of the begin, B of the end, "the stub"
 // half the page's AvenueSize:
 // * The side a way leaves a point by is the side of the box round its shape (on the page: also of a
@@ -32,7 +32,8 @@
 // * Point to whole shape: straight where the point lies in B's stretch, else out to the middle of what
 //   B reaches past A and one corner into it; the styles with an axis lay their own Z into the middle of
 //   the facing side where the point looks that way.  Otherwise round A into the middle of a side
-//   (ToWhole::into_end; where B is the begin from_begin).  ConFixedCode 5 (B the begin: 4); 0 between
+//   (ToWhole::into_end; where B is the begin from_begin).  The styles with an axis have no room for their Z
+//   where the gap past A's corner is under the AvenueSize: ToWhole::crowded.  ConFixedCode 5 (B the begin: 4); 0 between
 //   two points and where the style laid its own way.
 // * A free end: to_free, leave.  Straight and tree: line (one straight line, around nothing); simple
 //   and its HV, VH kinds pass no obstacles either.
@@ -40,8 +41,8 @@
 // Not here: equally long ways over or under two shapes side by side, where Visio chose without a rule
 // we could see; a way past B to its far side where a shorter one was free (points outside B's stretch
 // looking down or to the left); ways between shapes that nearly overlap; both ends on one shape, where
-// Visio keeps LineToNode (2.5 mm), not the stub; whole shapes that have connection points: Visio's
-// dynamic ends walk to one of them (p4 ww4), here they dock on the outline.
+// Visio keeps LineToNode (2.5 mm), not the stub.  At whole shapes with connection points the end walks to one
+// of them: route_walk.rs.
 
 use alloc::vec::Vec;
 

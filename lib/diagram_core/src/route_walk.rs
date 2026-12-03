@@ -9,7 +9,8 @@
 //
 // Visio's rules -- belegt (the measurement p6 of 2026-12-03 in a real Visio 16.0.14334,
 // Documents\JFLib-point-route-visio-check: 480 random pairs without points, with points on one and on both
-// shapes, 14 places in ten routing styles, six sets of points; tests route_walk::tests):
+// shapes, 14 places in ten routing styles, six sets of points; a selection in route_points_tests.rs; two whole shapes of them: 940
+// of 960 random cases the same):
 // * The side an end comes to is the one it comes to without points (point to whole shape: 237 of 240;
 //   two whole shapes in the organization chart and flowchart styles: 160 of 160).  Only the points on
 //   that side count; without one the end stays on the outline.  Points with Type 1 (outward) do not
