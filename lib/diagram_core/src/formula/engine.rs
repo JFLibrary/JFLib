@@ -32,6 +32,7 @@ use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::cellkind::{self, Kind};
 use super::eval::{Ev, Keep};
 use super::keymap::KeyMap;
 use super::parse::{parse, Func, Node, ParseError, Parsed};
@@ -384,7 +385,7 @@ fn compute(doc: &Document, run: &mut Run, key: NodeKey, f: Sym, src: SheetRef) -
         return Outcome::Kept(Keep::Deep);
     }
     let readers = match &out {
-        Outcome::Value(v) => v.clone(),
+        Outcome::Value(v) => as_read(doc, key.sheet, &key.addr(), v),
         Outcome::Kept(_) => stored(doc, key.sheet, &key.addr()),
     };
     run.memo.insert(key, Slot::Done(out.clone(), readers));
@@ -497,8 +498,7 @@ fn write_one(tx: &mut Transaction, sheet: SheetRef, addr: &CellAddr, v: &Val) ->
     if !r.exists() {
         return Ok(false);
     }
-    let cell_name = doc.str(addr.cell);
-    let (st, unit) = typed(addr, v, v.stored(cell_name), r.unit());
+    let (st, unit) = store_result(doc, addr, v, r.unit());
     let stale = r.cached.is_some_and(|c| c.stale);
     let same = st.matches(r.value(), r.error().map(|e| doc.str(e)), doc.strings(), 0.0) && r.cached.is_some();
     if same && !stale && unit == r.unit() {
@@ -516,24 +516,47 @@ fn write_one(tx: &mut Transaction, sheet: SheetRef, addr: &CellAddr, v: &Val) ->
     }
 }
 
-// (JD19) what a Value cell (User, Prop, Field ...) stores and the unit that marks its type, as
-// Visio writes it: a string U='STR', a colour U='COLOR', a point "PNT(x,y)" U='PNT'; a number
-// drops a COLOR or PNT mark.  Visio reads an unmarked V as a number: "Wert" and "#c6e0b4" came
-// back as 0 and PNT(6,3) as 6 in Visio's check of JD19's data graphics.  Cells of one type by
-// their name (Prompt, Font, FillForegnd, PinX ...) keep their unit and value as before.
-fn typed(addr: &CellAddr, v: &Val, st: Stored, now: Option<Unit>) -> (Stored, Option<Unit>) {
-    if addr.cell != crate::names::VALUE || matches!(st, Stored::Error(_)) {
+/// what V and U hold for a result in the cell at `addr`, which shows the unit `now` so far.  A text in
+/// a cell that holds numbers is the number it stands for, with its unit where the cell's kind carries
+/// one ("1pt" in LineWeight: 1/72 and PT; "foo": #VALUE!, V stays), cellkind.rs.  A Value cell (User,
+/// Prop, Field, also Scratch.A-D) keeps it (JD19) and marks its type as Visio does: a string U='STR', a
+/// colour U='COLOR', a point "PNT(x,y)" U='PNT'; a number drops such a mark.  Visio reads an unmarked V
+/// as a number: "Wert" and "#c6e0b4" came back as 0 and PNT(6,3) as 6 in its check of JD19's data
+/// graphics.  Cells of one type by their name (Prompt, Font, FillForegnd, PinX ...) keep their unit.
+pub fn store_result(doc: &Document, addr: &CellAddr, v: &Val, now: Option<Unit>) -> (Stored, Option<Unit>) {
+    if let Val::Str(s) = v {
+        return cellkind::store(doc, addr, s, now);
+    }
+    let st = v.stored(doc.str(addr.cell));
+    if matches!(st, Stored::Error(_)) || cellkind::kind_at(doc, addr) != Kind::Any {
         return (st, now);
     }
     match v {
-        Val::Str(_) if !matches!(now, Some(Unit::Str | Unit::Guid | Unit::Other(_))) => (st, Some(Unit::Str)),
         Val::Color(_) => (st, Some(Unit::Color)),
         Val::Point(x, y) if x.is_finite() && y.is_finite() => {
             (Stored::Text(alloc::format!("PNT({},{})", super::val::fmt_num(*x), super::val::fmt_num(*y))), Some(Unit::Point))
         }
-        Val::Num(_) if matches!(now, Some(Unit::Color | Unit::Point)) => (st, None),
+        Val::Num(_) if matches!(now, Some(Unit::Color | Unit::Point | Unit::Str)) => (st, None),
         _ => (st, now),
     }
+}
+
+// what other formulas read from the cell at `addr` with this result: the number its text stands for; a
+// cell that cannot hold the text keeps its value (and E), and that is what they get (Visio's own
+// organization charts: QuickStyleFillColor V='101' E='#VALUE!', QuickStyleLineColor =
+// QuickStyleFillColor is 101 without an error)
+fn as_read(doc: &Document, sheet: SheetRef, addr: &CellAddr, v: &Val) -> Val {
+    if let Val::Str(s) = v {
+        match cellkind::store(doc, addr, s, None).0 {
+            Stored::Num(x) => return Val::Num(x),
+            Stored::Error(_) => {
+                let r = doc.resolve(sheet, addr);
+                return if r.cached.is_none() { default_of(doc, addr) } else { Val::from_value(r.value(), None, doc.strings()) };
+            }
+            Stored::Text(_) => {}
+        }
+    }
+    v.clone()
 }
 
 /// what a recalculation did
@@ -749,7 +772,8 @@ impl Engine {
         r
     }
 
-    /// compute one cell from the stored values of its inputs (nothing else is recomputed)
+    /// compute one cell from the stored values of its inputs (nothing else is recomputed); the value
+    /// is what the cell holds (a LineWeight of INDEX(0,"1pt;2pt"): the number)
     pub fn evaluate(&mut self, doc: &Document, sheet: SheetRef, addr: &CellAddr) -> Outcome {
         let key = NodeKey::new(sheet, addr);
         let mut set = BTreeSet::new();
@@ -762,7 +786,10 @@ impl Engine {
         };
         run.recorded.clear();
         self.finish(&mut run);
-        o
+        match o {
+            Outcome::Value(v) => Outcome::Value(as_read(doc, sheet, addr, &v)),
+            o => o,
+        }
     }
 
     /// evaluate a formula text for a cell without storing anything (the formula editor's
@@ -995,13 +1022,15 @@ impl Engine {
             self.finish(&mut run);
             let (Ok(t), Ok(v)) = (target, value) else { continue };
             let Some(ta) = t.addr else { continue };
-            let st = v.stored(tx.doc().str(ta.cell));
+            let doc = tx.doc();
+            let now = doc.resolve(t.sheet, &ta).unit();
+            // a text is stored as a formula's would be; anything else keeps the cell's unit
+            let (st, unit) = if matches!(v, Val::Str(_)) { store_result(doc, &ta, &v, now) } else { (v.stored(doc.str(ta.cell)), now) };
             let value = match st {
                 Stored::Num(x) => Value::Num(x),
                 Stored::Text(s) => Value::Text(tx.intern(&s)),
                 Stored::Error(_) => continue,
             };
-            let unit = tx.doc().resolve(t.sheet, &ta).unit();
             tx.set_constant(t.sheet, &ta, value, unit)?;
             targets.push((t.sheet, ta));
         }

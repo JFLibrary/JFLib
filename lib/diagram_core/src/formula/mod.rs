@@ -10,6 +10,10 @@
 //   eng.evaluate / evaluate_text                     one cell or a formula text, stored inputs
 //   eng.guarded / theme_guarded / locks              GUARD, THEMEGUARD and the Lock cells
 //   Val, Stored, Outcome, Keep, Effect, TextMetrics
+//   text_number("1pt") -> 1/72 inch, points          a text where a number is needed (textnum.rs)
+//   store_result(&doc, addr, &val, unit)             what V and U hold for a result in a cell:
+//                                                    "1pt" is a number in LineWeight, a text in
+//                                                    User.X (cellkind.rs); heal: for the readers
 //   the structure functions (FX-12: CONTAINERSHEETREF, LISTORDER ...) read the Relationships
 //   cells of structure::rel (sfuncs.rs)
 //
@@ -27,6 +31,7 @@
 // checked before it is built; past it the result is #VALUE! (cells that double a text from cell
 // to cell, or SUBSTITUTE of a long text into a long text, asked for terabytes).
 
+mod cellkind;
 mod color;
 mod engine;
 
@@ -39,19 +44,22 @@ mod keymap;
 pub mod math;
 mod parse;
 mod sfuncs;
+mod textnum;
 mod theme;
 mod val;
 mod xml;
 
+pub use cellkind::heal;
 pub use color::{hsl_to_rgb, rgb_to_hsl, Color};
 pub use engine::{
-    all_sheets, formula_cells, sheet_formula_cells, Effect, Engine, Estimate, Input, NodeKey, Outcome, Recalc, Results, LOCKS,
+    all_sheets, formula_cells, sheet_formula_cells, store_result, Effect, Engine, Estimate, Input, NodeKey, Outcome, Recalc, Results, LOCKS,
     TextMetrics,
 };
 pub use eval::Keep;
 // (JD21) a cell part's address (replace.rs: ReplaceCopyCells)
 pub(crate) use eval::bind;
 pub use parse::{cell_part, parse, unit_code, BinOp, CellPart, CellRef, Func, ParseError, ParseErrorKind, Parsed, SheetName};
+pub use textnum::text_number;
 pub use theme::Theme;
 pub use val::{close, Axis, Stored, Target, Val};
 pub(crate) use val::fmt_num;
@@ -59,3 +67,5 @@ pub use xml::{Elem, Tree};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod text_tests;

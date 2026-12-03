@@ -136,7 +136,8 @@ impl Val {
         }
     }
 
-    /// the number of a value for arithmetic (a point gives the axis' coordinate)
+    /// the number of a value for arithmetic (a point gives the axis' coordinate, a text the number it
+    /// stands for: text_number, else #VALUE!)
     pub fn num(&self, axis: Axis) -> Result<f64, CellError> {
         match self {
             Val::Num(x) => Ok(*x),
@@ -145,18 +146,8 @@ impl Val {
             Val::Point(x, y) => Ok(if axis == Axis::Y { *y } else { *x }),
             Val::Err(e) => Err(*e),
             Val::Themed(v) => v.num(axis),
-            Val::Str(s) => {
-                let t = s.trim();
-                if t.is_empty() {
-                    Ok(0.0)
-                } else if t.eq_ignore_ascii_case("TRUE") {
-                    Ok(1.0)
-                } else if t.eq_ignore_ascii_case("FALSE") {
-                    Ok(0.0)
-                } else {
-                    t.parse::<f64>().map_err(|_| CellError::Value)
-                }
-            }
+            // "1pt", "1,5 mm", "50%", "TRUE" (textnum.rs); an empty text is no number
+            Val::Str(s) => super::textnum::text_number(s).map(|(x, _)| x).ok_or(CellError::Value),
             Val::Missing | Val::Target(_) => Ok(0.0),
             Val::Shape(_) | Val::Font(_) => Err(CellError::Value),
         }
@@ -182,7 +173,7 @@ impl Val {
     }
 
     /// what V stores for this result in cell `cell` -> (V as text or number, error); None
-    /// value: keep V as it is
+    /// value: keep V as it is.  A text stays one here; store_result knows what the cell holds
     pub fn stored(&self, cell: &str) -> Stored {
         match self {
             Val::Num(x) if x.is_finite() => Stored::Num(*x),

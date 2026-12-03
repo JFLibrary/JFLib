@@ -381,17 +381,21 @@ pub(crate) fn bind(doc: &Document, part: &CellPart) -> Option<CellAddr> {
     })
 }
 
-/// compare two values: numbers (also colours, booleans) within a tiny tolerance, strings
-/// exactly
+/// compare two values as numbers (also colours, booleans) within a tiny tolerance.  Texts compare as
+/// the numbers they stand for, a text that is none as 0: "1pt"="1 pt" is TRUE, and so is "foo"="bar"
+/// (Visio 16, measured 2026-12-03; STRSAME compares texts)
 pub(crate) fn compare(x: &Val, y: &Val, axis: Axis) -> Result<core::cmp::Ordering, CellError> {
     use core::cmp::Ordering;
     match (x.plain(), y.plain()) {
         (Val::Err(e), _) | (_, Val::Err(e)) => Err(*e),
-        (Val::Str(a), Val::Str(b)) => Ok(a.cmp(b)),
         (Val::Color(Color::Rgb(..)), Val::Color(Color::Rgb(..))) => Ok(if x.plain() == y.plain() { Ordering::Equal } else { Ordering::Less }),
         (a, b) => {
             // fuzzy within 1e-9 ([MS-VSDX] 2.5.3.42 ff., FEQ/FGT ...)
-            let (p, q) = (a.num(axis)?, b.num(axis)?);
+            let n = |v: &Val| match v {
+                Val::Str(_) | Val::Shape(_) | Val::Font(_) => Ok(v.num(axis).unwrap_or(0.0)),
+                v => v.num(axis),
+            };
+            let (p, q) = (n(a)?, n(b)?);
             Ok(if (p - q).abs() <= 1e-9 {
                 Ordering::Equal
             } else if p < q {

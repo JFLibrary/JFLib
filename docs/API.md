@@ -109,7 +109,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/data.rs](#diagram_iosrcdatars) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
@@ -62139,6 +62139,32 @@ MARK_CLOSE: char = '}'
 - **`fn props(doc: &Document) -> Props`**
   the document's properties (see Props)
 
+### `diagram_core/src/formula/cellkind.rs`
+
+Source: [`lib/diagram_core/src/formula/cellkind.rs`](../lib/diagram_core/src/formula/cellkind.rs)
+
+```text
+cellkind -- what a cell holds (a length, an angle, a number, a colour, anything) and how a text
+that lands in it is stored
+
+  kind(Some("Scratch"), "X") -> Kind::Length      sections as the file names them, None: single cells
+  store(doc, addr, "1pt", now) -> (Stored, unit)  what V and U hold for a formula's text in this cell
+  heal(section, name, &mut cell, strings)         the readers: a V='1pt' an older version wrote
+
+Measured in Visio 16 (16.0.14334, 2026-12-03) on every cell of a shape, a page and a document: the
+formula "1pt" gives 0.01388 U='PT' in a length cell, 0.01388 without a unit in an angle or plain number
+cell, 0 in a whole-number cell (cut off), 1 in a truth cell; "50%" 0.5 and 1 in the last; a text that is
+no number leaves V and sets E='#VALUE!' (a colour cell: colour 0).  User, Prop, Field and Scratch.A-D
+values keep the text (U='STR').  Cells not listed -- texts (Comment, Prompt, Label, Address ...),
+events, fonts, languages, NURBS and POLYLINE data, unknown names -- keep the text as before.
+```
+
+- **`fn heal(section: Option<&str>, name: &str, cell: &mut Cell, strings: &Strings)`**
+  (for the readers) a formula's result a version before 2026-12 stored as its text -- LineWeight
+  V='1pt' U='PT', which Visio 16 reads as 1 inch -- becomes the number it stands for.  Only cells that
+  hold numbers, only results of formulas and only texts that are numbers; everything else stays as the
+  file has it.
+
 ### `diagram_core/src/formula/color.rs`
 
 Source: [`lib/diagram_core/src/formula/color.rs`](../lib/diagram_core/src/formula/color.rs)
@@ -62268,6 +62294,15 @@ a cell met again while it is being computed is a cycle and gives its stored valu
   write every result that differs from the stored value into the transaction (cells
   that inherit their formula get an F="Inh" cell); -> the number of cells written
 
+- **`fn store_result(doc: &Document, addr: &CellAddr, v: &Val, now: Option<Unit>) -> (Stored, Option<Unit>)`**
+  what V and U hold for a result in the cell at `addr`, which shows the unit `now` so far.  A text in
+  a cell that holds numbers is the number it stands for, with its unit where the cell's kind carries
+  one ("1pt" in LineWeight: 1/72 and PT; "foo": #VALUE!, V stays), cellkind.rs.  A Value cell (User,
+  Prop, Field, also Scratch.A-D) keeps it (JD19) and marks its type as Visio does: a string U='STR', a
+  colour U='COLOR', a point "PNT(x,y)" U='PNT'; a number drops such a mark.  Visio reads an unmarked V
+  as a number: "Wert" and "#c6e0b4" came back as 0 and PNT(6,3) as 6 in its check of JD19's data
+  graphics.  Cells of one type by their name (Prompt, Font, FillForegnd, PinX ...) keep their unit.
+
 - **`struct Recalc`**
   what a recalculation did
   - `computed: usize` -- cells computed
@@ -62309,7 +62344,8 @@ LOCKS: &[&str] = &[ "LockWidth", "LockHeight", "LockAspect", "LockMoveX", ...
   compute every formula of the document (nothing is written; Results::write does);
   this also records the dependencies later recalculations follow
 - **`fn evaluate(&mut self, doc: &Document, sheet: SheetRef, addr: &CellAddr) -> Outcome`**
-  compute one cell from the stored values of its inputs (nothing else is recomputed)
+  compute one cell from the stored values of its inputs (nothing else is recomputed); the value
+  is what the cell holds (a LineWeight of INDEX(0,"1pt;2pt"): the number)
 - **`fn evaluate_text(&mut self, doc: &Document, sheet: SheetRef, addr: &CellAddr, text: &str) -> Result<Outcome, ParseError>`**
   evaluate a formula text for a cell without storing anything (the formula editor's
   preview); inputs as stored
@@ -62590,6 +62626,40 @@ engine binds the names to a document's string table once per formula text.
 - **`fn parse(text: &str) -> Result<Parsed, ParseError>`**
   parse a formula in the universal syntax
 
+### `diagram_core/src/formula/textnum.rs`
+
+Source: [`lib/diagram_core/src/formula/textnum.rs`](../lib/diagram_core/src/formula/textnum.rs)
+
+```text
+textnum -- a text as a number, where a formula or a cell needs one ("1pt" is 1/72 inch)
+
+  text_number("1pt")  -> Some((0.01388..., Some(Unit::Points)))
+  text_number("1,5")  -> Some((1.5, None))
+  text_number("foo"), ("")  -> None             (the caller makes #VALUE! of it)
+
+Measured in Visio 16 (16.0.14334, German, 2026-12-03): a text that meets arithmetic or a cell
+holding numbers is worked out like a typed-in formula:
+* a number with '.' or ',' as the decimal sign ("1.5pt" and "1,5pt"), no digit groups ("1.000,5"
+  is none), an exponent ("1e1pt"), a fraction ("1/2", "1 1/2 in"), spaces around it;
+* a unit by its code or name, in any case, after spaces or none, most with a dot ("1 PT",
+  "0.5in.", "2 inches", "90 degrees", the signs ' " and the degree sign); an unknown unit makes
+  the whole text no number ("1 foo", "1 pt x"), also two lengths in a row ("1pt 2pt");
+* feet and inches, picas and points, ciceros and didots, degrees, minutes and seconds
+  ("1ft 6in", "1p6", "1c2", "45 deg 30 min");
+* + - * / ^ %, signs, brackets and a leading "=" ("2*3", "(1pt+1pt)*2", "=1pt"), TRUE and FALSE.
+The unit is the first one the text names ("1pt+1mm" shows in points).  DL, DP, DT, DA and DE stand
+before internal units ("1dt" is one inch), as Visio writes them in formulas.
+
+Left out: cell references and functions inside the text ("Width", "PI()": Visio works them out,
+the engine would need the sheet here and the language's list separator), comparisons, "0x10" and
+the unit names of other languages ("1 Zoll").  Visio in English may refuse the decimal comma; it is
+always taken here, so that a drawing computes the same in every language.
+```
+
+- **`fn text_number(text: &str) -> Option<(f64, Option<Unit>)>`**
+  the number a text stands for where one is needed, in internal units, and the unit it names ("1pt",
+  " 1,5 mm ", "1ft 6in", "50%", "2\*3"); None: not a number (Visio's #VALUE!)
+
 ### `diagram_core/src/formula/theme.rs`
 
 Source: [`lib/diagram_core/src/formula/theme.rs`](../lib/diagram_core/src/formula/theme.rs)
@@ -62704,12 +62774,13 @@ leaves V alone and sets E.
   a stored value read back (E set: the error; "Themed" stays text here, the engine
   computes what is behind it)
 - **`fn num(&self, axis: Axis) -> Result<f64, CellError>`**
-  the number of a value for arithmetic (a point gives the axis' coordinate)
+  the number of a value for arithmetic (a point gives the axis' coordinate, a text the number it
+  stands for: text_number, else #VALUE!)
 - **`fn text(&self) -> Result<String, CellError>`**
   the text of a value (numbers in their shortest form, colours as "#rrggbb")
 - **`fn stored(&self, cell: &str) -> Stored`**
   what V stores for this result in cell `cell` -> (V as text or number, error); None
-  value: keep V as it is
+  value: keep V as it is.  A text stays one here; store_result knows what the cell holds
 
 - **`enum Stored`**
   what a result stores in V
@@ -67739,7 +67810,7 @@ and dates in days; U only says how the value is shown and typed in (FEATURES.md 
 Cell_Type).  A text size of 8 pt is V="0.1111" U="PT", an angle of 270 degrees
 V="4.7124" U="DEG".  DL, DP, DT, DA and DE are "the page's drawing, page, text, angle and
 duration unit": without the page they convert like inches, inches, points, radians and days.
-Ciceros and didots use the Didot point of 0.376065 mm (1157 dd = 1238 pt of 1/72.27 in).
+A didot is 0.375 mm and a cicero 12 of them, as Visio 16 computes "1d" and "1c" (measured 2026-12-03).
 ```
 
 - **`enum Unit`**

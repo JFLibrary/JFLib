@@ -6,6 +6,7 @@
 //   4. the engine on documents: calculate and write, inheritance, Keep, cycles, deep chains,
 //      recalc with undo, user_set, run_action, themed values, defaults
 //   5. Stored::matches, close and Val::stored
+//   6. texts as numbers (text_tests.rs): what Visio 16 takes as one, in formulas and in cells
 //
 // Every document is built here; nothing is read from files.
 
@@ -479,7 +480,8 @@ fn evaluates_by_precedence() {
         ("1<>2", 1.0),
         ("2=2.0", 1.0),
         (r#""a"&1="a1""#, 1.0),
-        (r#""a"<"b""#, 1.0),
+        // a text that is no number compares as 0 (Visio 16)
+        (r#""a"<"b""#, 0.0),
     ];
     for (t, want) in cases {
         assert_near!(f.n(t), want);
@@ -1210,10 +1212,11 @@ fn text_of_values_and_comparisons() {
     assert_eq!(f.s(r#"RGB(255,0,0)&"""#), "#ff0000");
     assert_eq!(f.s(r#"PNT(1,2.5)&"""#), "1, 2.5");
     assert_eq!(f.s(r#"TRUE&"""#), "1");
-    // colours by value, strings exactly, numbers within a tiny tolerance
+    // colours by value, numbers within a tiny tolerance, texts as numbers (none: 0)
     assert_near!(f.n("RGB(1,2,3)=RGB(1,2,3)"), 1.0);
     assert_near!(f.n("RGB(1,2,3)=RGB(1,2,4)"), 0.0);
-    assert_near!(f.n(r#""a"="A""#), 0.0);
+    assert_near!(f.n(r#""a"="A""#), 1.0);
+    assert_near!(f.n(r#"STRSAME("a","A")"#), 0.0);
     assert_near!(f.n(r#""10"=10"#), 1.0);
     assert_near!(f.n("0.1+0.2=0.3"), 1.0);
 }
