@@ -71564,7 +71564,8 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
 
 - **`struct SignOptions<'a>`**
   how a document is signed
-  - `field: &'a str` -- the signature field: an empty one of this name, or a new one
+  - `field: &'a str` -- the signature field: an empty one of this full name, or a new one at the top of the form
+    (a name without a period; else Error::Invalid)
   - `visible: Option<Visible<'a>>` -- a new field's widget that shows (None: one of no size on the first page)
   - `reason: Option<&'a str>`
   - `location: Option<&'a str>`
@@ -71585,7 +71586,7 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
 
 - **`struct TimestampOptions<'a>`**
   a document time stamp
-  - `field: &'a str` -- a new signature field of this name
+  - `field: &'a str` -- a new signature field of this name, at the top of the form (no period in it)
   - `hash: HashAlg` -- SHA-256, SHA-384 or SHA-512 (another is Error::Invalid)
   - `reserve: usize` -- bytes kept for the token (0: 16 KiB; at most 64 MiB)
 

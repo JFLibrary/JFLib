@@ -2,8 +2,9 @@
 // is now (ISO 32000-2, 12.8.2.2 DocMDP and 12.8.2.4 FieldMDP; judged as Acrobat and pyHanko do)
 //
 // Compared, references followed and streams by their decoded data: the catalog key by key, the
-// pages (count, dictionaries without /Annots and /Parent, inherited resources, contents), each
-// page's annotations, the AcroForm and every field of it.  Each difference is a Change:
+// pages (count, dictionaries without /Annots and /Parent, inherited resources, contents, and
+// what a page inherits going up its /Parent as readers do), each page's annotations, the
+// AcroForm and every field of it.  Each difference is a Change:
 //
 //   Dss         the document security store, the catalog's /Extensions, a document time stamp
 //               (its field, and its widget when that shows neither on the screen nor on paper):
@@ -21,19 +22,22 @@
 //               of no field of the form (added, or changed in anything; a direct one in /Annots
 //               too), new fields that are no signature fields, a field added below a locked
 //               one, a locked field's value or signature, the appearance of a signature field
-//               signed before, a /Parent that is not the field whose /Kids hold it (never
-//               allowed)
+//               signed before, a /Parent that is not the field whose /Kids hold it, a field
+//               put below another one (never allowed)
 //
-// What is compared is bounded (a work budget, streams decoding to 256 MiB together, nesting 40
-// deep, a form 32 deep and its names in 16 MiB; two fields of one full name are a form it
-// cannot compare either): past it the comparison is incomplete, and what it found from there on
-// is not proven (a difference may be one it could not compare; verify says Unknown then, unless
-// a change before it decides).  Objects nothing reaches do not count.  A page that something
-// refers to (a widget's /P, a destination) is compared as the same page, not by its contents
-// (those are the pages' own comparison); /P of fields and widgets is left out for the same
-// reason.  /Parent is not compared as the field it leads to (its other kids' values would
-// count): it must be the field whose /Kids hold the field or widget, the one this comparison
-// takes its value from (a widget of no field: the same object as before).
+// What is compared is bounded (a work budget, each kid of the form and each attempt to match
+// direct annotations counted too, streams decoding to 256 MiB together, nesting 40 deep, a form
+// 32 deep and its names in 16 MiB; two fields of one full name are a form it cannot compare
+// either): past it the comparison is incomplete, and what it found from there on is not proven
+// (a difference may be one it could not compare; verify says Unknown then, unless a change
+// before it decides).  Objects nothing reaches do not count.  A page that something refers to
+// (a widget's /P, a destination) is compared as the same page, not by its contents (those are
+// the pages' own comparison); /P of fields and widgets is left out for the same reason.
+// /Parent is not compared as the field it leads to (its other kids' values would count): it
+// must be the field whose /Kids hold the field or widget, the one this comparison takes its
+// value from, and of a field the same object as before.  Where it is not (a widget of no field,
+// a field or widget whose /Parent was another one already), the fields above it by /Parent are
+// compared, but for their /Kids: what a viewer takes from them stays as it was.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
@@ -90,6 +94,13 @@ impl Cmp<'_> {
             // a page referred to: the same page
             if let (Some(i), Some(j)) = (self.old.page_of(*ra), self.new.page_of(*rb)) {
                 return i == j;
+            }
+            // the catalog referred to (a FieldMDP reference's /Data): the same catalog, compared
+            // on its own
+            let root = |d: &Document| d.trailer().get("Root").and_then(Object::as_ref);
+            let (or, nr) = (root(self.old), root(self.new));
+            if Some(*ra) == or || Some(*rb) == nr {
+                return Some(*ra) == or && Some(*rb) == nr;
             }
             self.active.insert(key);
             let assumed = self.assumed;
@@ -166,6 +177,16 @@ impl Cmp<'_> {
         }
     }
 
+    /// one more piece of work: false (and the comparison run out) when there is none left
+    fn charge(&mut self) -> bool {
+        if self.budget == 0 {
+            self.exhausted = true;
+            return false;
+        }
+        self.budget -= 1;
+        true
+    }
+
     /// two dictionaries alike but for the keys of `skip`
     fn dicts(&mut self, x: &Dict, y: &Dict, skip: &[&str], depth: u32) -> bool {
         let keys: BTreeSet<Vec<u8>> = x.iter().chain(y.iter()).map(|(k, _)| k.0.clone()).filter(|k| !skip.iter().any(|s| s.as_bytes() == k.as_slice())).collect();
@@ -234,9 +255,9 @@ struct Form {
     fields: BTreeMap<String, FieldNode>,
     widgets: BTreeSet<Ref>,
     /// the fields and widgets whose /Parent is not the field whose /Kids hold them (none at the
-    /// top), with that /Parent: a viewer takes their value from it, this walk from the field
-    /// above
-    misparented: BTreeMap<String, Option<Object>>,
+    /// top), with that /Parent and their dictionary: a viewer takes their value from it, this
+    /// walk from the field above
+    misparented: BTreeMap<String, (Option<Object>, Dict)>,
     whole: bool,
 }
 
@@ -299,7 +320,7 @@ fn fields(doc: &Document) -> Form {
         }
         names_left -= name.len();
         if !parent_is(&d, above) {
-            form.misparented.insert(format!("the field {name}"), d.get("Parent").cloned());
+            form.misparented.insert(format!("the field {name}"), (d.get("Parent").cloned(), d.clone()));
         }
         let ft: Option<Rc<[u8]>> = d.name("FT").map(Rc::from).or(ft);
         let v: Option<Rc<Object>> = d.get("V").map(|x| Rc::new(x.clone())).or(v);
@@ -307,11 +328,17 @@ fn fields(doc: &Document) -> Form {
             Object::Array(a) => a,
             _ => Vec::new(),
         };
+        // each kid is work, the widgets kept too (many fields sharing one large /Kids)
+        work = work.saturating_add(u32::try_from(kids.len()).unwrap_or(u32::MAX));
+        if work > 200_000 {
+            form.whole = false;
+            return form;
+        }
         let (field_kids, widget_kids): (Vec<Object>, Vec<Object>) = kids.into_iter().partition(|k| dict_of(doc, Some(k)).contains("T"));
         let kid_widgets: Vec<Dict> = widget_kids.iter().map(|k| dict_of(doc, Some(k))).collect();
         for (i, w) in kid_widgets.iter().enumerate() {
             if !parent_is(w, r) {
-                form.misparented.insert(format!("a widget of {name} ({})", i + 1), w.get("Parent").cloned());
+                form.misparented.insert(format!("a widget of {name} ({})", i + 1), (w.get("Parent").cloned(), w.clone()));
             }
         }
         form.widgets.extend(widget_kids.iter().filter_map(Object::as_ref));
@@ -351,13 +378,55 @@ fn renders(doc: &Document, d: &Dict) -> bool {
 }
 
 /// the keys of a widget of no field that differ: all but /P (its page, the pages' comparison),
-/// /Parent by what it is (a reference: which object), not by the field it leads to
+/// and the fields above it by /Parent (parents_differ)
 fn widget_differs(c: &mut Cmp, od: &Dict, nd: &Dict) -> Vec<(String, bool)> {
     let mut keys = c.differing(od, nd, &["P", "Parent"]);
-    if od.get("Parent") != nd.get("Parent") {
-        keys.push((String::from("Parent"), !c.exhausted));
-    }
+    keys.extend(parents_differ(c, od, nd));
     keys
+}
+
+/// the fields above a node by /Parent, as a viewer goes up for /V, /FT, /DA and the rest (for a
+/// node the walk of the form does not reach that way): the same objects in both revisions (a
+/// reference: the same object) and alike in all but /Kids (their other kids) and /Parent (the
+/// next one up, compared so), 32 up at most -> the keys that differ ("Parent /V"), each with
+/// whether that is proven
+fn parents_differ(c: &mut Cmp, od: &Dict, nd: &Dict) -> Vec<(String, bool)> {
+    let up = |d: &Dict| d.get("Parent").filter(|p| !p.is_null()).cloned();
+    let (mut o, mut n) = (up(od), up(nd));
+    let mut out = Vec::new();
+    for level in 1..=32 {
+        let path = "Parent /".repeat(level);
+        let (p, q) = match (&o, &n) {
+            (None, None) => break,
+            (Some(p), Some(q)) if p == q => (p.clone(), q.clone()),
+            _ => {
+                out.push((String::from(path.trim_end_matches(" /")), !c.exhausted));
+                break;
+            }
+        };
+        let (pd, qd) = (dict_of(c.old, Some(&p)), dict_of(c.new, Some(&q)));
+        for (k, proven) in c.differing(&pd, &qd, &["Kids", "Parent", "P"]) {
+            out.push((format!("{path}{k}"), proven));
+        }
+        o = up(&pd);
+        n = up(&qd);
+    }
+    out
+}
+
+/// a page attribute as a reader that goes up /Parent finds it (not down /Kids as this reader
+/// does): from the nearest node above that has it, 32 up at most
+fn inherited_up(doc: &Document, page: &Dict, key: &str) -> Option<Object> {
+    let mut at = page.get("Parent").cloned();
+    for _ in 0..32 {
+        let d = dict_of(doc, at.as_ref());
+        if let Some(v) = d.get(key) {
+            return Some(v.clone());
+        }
+        at = d.get("Parent").cloned();
+        at.as_ref()?;
+    }
+    None
 }
 
 /// an entry of a page's /Annots in both revisions: by reference, a direct widget by its place
@@ -475,6 +544,18 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         for (k, proven) in c.differing(&op.dict, &np.dict, &["Annots", "Parent"]) {
             out.add(Change::Other(format!("page {}: /{k}", i + 1)), proven);
         }
+        // what it inherits by going up /Parent, as readers do (this one goes down /Kids): a
+        // /Parent turned to another node may give other resources, boxes or rotation
+        for k in ["Resources", "MediaBox", "CropBox", "Rotate"] {
+            if op.dict.contains(k) || np.dict.contains(k) {
+                continue;
+            }
+            let (a, b) = (inherited_up(old, &op.dict, k), inherited_up(new, &np.dict, k));
+            let (differs, proven) = c.value_differs(a.as_ref(), b.as_ref());
+            if differs {
+                out.add(Change::Other(format!("page {}: /{k} through /Parent", i + 1)), proven);
+            }
+        }
         if !c.dicts(&op.resources, &np.resources, &[], 0) {
             out.push(&c, Change::Other(format!("page {}: its resources", i + 1)));
         }
@@ -512,6 +593,8 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                 None => out.push(&c, Change::Annotation(format!("an annotation added on page {}", i + 1))),
                 Some(oo) => {
                     let od = dict_of(old, Some(oo));
+                    // a widget in either revision (one made a /Stamp is still compared as one)
+                    let widget = widget || od.is("Subtype", "Widget");
                     if widget && old_form.widgets.contains(r) && new_form.widgets.contains(r) {
                         // the fields compare its value and appearance
                         let other = c.differing(&od, &d, &["AS", "AP", "V", "I", "Lock", "P", "Parent"]);
@@ -553,10 +636,18 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         let (od, nd) = (direct(old, &oa, false), direct(new, &na, false));
         let mut old_to_new: Vec<Option<usize>> = alloc::vec![None; od.len()];
         let mut used = alloc::vec![false; nd.len()];
+        // each attempt costs (one a key missing on one side decides too): past the budget the
+        // matching stops, the comparison incomplete
         for (k, p) in od.iter().enumerate() {
             let mut found = None;
             for j in core::iter::once(k).chain(0..nd.len()) {
-                if j < nd.len() && !used[j] && c.dicts(p, &nd[j], &[], 0) {
+                if j >= nd.len() || used[j] {
+                    continue;
+                }
+                if !c.charge() {
+                    break;
+                }
+                if c.dicts(p, &nd[j], &[], 0) {
                     found = Some(j);
                     break;
                 }
@@ -564,6 +655,9 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
             if let Some(j) = found {
                 used[j] = true;
                 old_to_new[k] = Some(j);
+            }
+            if c.exhausted {
+                break;
             }
         }
         let lost: Vec<usize> = (0..od.len()).filter(|&k| old_to_new[k].is_none()).collect();
@@ -623,10 +717,15 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         };
         out.add(change, proven);
     }
-    // the fields: their /Parent the field whose /Kids hold them (as before when it was not)
-    for (what, p) in &new_form.misparented {
-        if old_form.misparented.get(what) != Some(p) {
-            out.push(&c, Change::Other(format!("{what}: its /Parent is not the field whose /Kids hold it")));
+    // the fields: their /Parent the field whose /Kids hold them.  One that was not so before
+    // either: what it inherits from that /Parent (and above) as it was too
+    for (what, (p, nd)) in &new_form.misparented {
+        match old_form.misparented.get(what) {
+            Some((q, od)) if q == p => {
+                let other = parents_differ(&mut c, od, nd);
+                out.keys(&other, |keys| Change::Other(format!("{what}, whose /Parent is not the field whose /Kids hold it: /{keys}")));
+            }
+            _ => out.push(&c, Change::Other(format!("{what}: its /Parent is not the field whose /Kids hold it"))),
         }
     }
     for (name, nf) in new_fields {
@@ -653,7 +752,13 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
             continue;
         };
         // a list box's /I (the indices selected) goes with its /V: set_field writes both
-        let other = c.differing(&of.dict, &nf.dict, &["V", "I", "AS", "AP", "Kids", "Lock", "P", "Parent"]);
+        let mut other = c.differing(&of.dict, &nf.dict, &["V", "I", "AS", "AP", "Kids", "Lock", "P", "Parent"]);
+        // put below another field (a new one without a name keeps its full name, and gives it
+        // its /DA, /Ff ...): /Parent by what it is (its contents are that field's comparison)
+        let up = |d: &Dict| d.get("Parent").filter(|p| !p.is_null()).cloned();
+        if up(&of.dict) != up(&nf.dict) {
+            other.push((String::from("Parent"), !c.exhausted));
+        }
         out.keys(&other, |keys| Change::Other(format!("the field {name}: /{keys}")));
         // each comparison with its own proof: a later one that runs out does not undo it.  The
         // value as the field holds it: a parent's /V set later changes its kids' (a lock on a kid

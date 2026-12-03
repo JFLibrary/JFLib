@@ -1923,6 +1923,253 @@ fn review7(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
         let r = file.and_then(|x| sig_of(&x)).ok().flatten();
         t.eq(&format!("review 7: a response of the signer revoked in the DSS a document time stamp signs, {name} ({})", say(&r)), r.as_ref().map(verdict), Some(want));
     }
+    review8(t, p, form, s);
+}
+
+/// a text field's dictionary that is its own widget on page 1 (no /Parent)
+fn text_widget(u: &Update, name: &str, rect: [i64; 4]) -> Result<Dict, pdf::read::Error> {
+    let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+    let mut f = annot("Widget", rect);
+    f.insert("FT", Object::name("Tx"));
+    f.insert("T", Object::String(name.as_bytes().to_vec()));
+    f.insert("P", Object::Ref(page));
+    Ok(f)
+}
+
+fn review8(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    let certified = |mdp: Mdp| SignOptions { certify: Some(mdp), ..opts("sig") };
+    let say = |r: &Option<sign::SignatureCheck>| format!("{:?}", r.as_ref().map(|s| (&s.status, &s.changes)));
+    let fill = |x: &[u8]| update(x, |u| u.set_field("person.city", FieldValue::Text("Graz")));
+
+    // 1000 fields sharing one /Kids of 300 widgets, there when it was signed: walking them all
+    // would keep 300 000 widgets; the form is walked in part, the comparison unknown
+    let shared = update(form, |u| {
+        let mut ws = Vec::new();
+        for _ in 0..300 {
+            ws.push(Object::Ref(u.add(Object::Dict(annot("Widget", [0, 0, 1, 1])))?));
+        }
+        let kids = u.add(Object::Array(ws))?;
+        let mut list = Vec::new();
+        for i in 0..1000 {
+            let mut f = Dict::new();
+            f.insert("T", Object::String(format!("viele{i}").into_bytes()));
+            f.insert("FT", Object::name("Tx"));
+            f.insert("Kids", Object::Ref(kids));
+            list.push(Object::Ref(u.add(Object::Dict(f))?));
+        }
+        change_form(u, |u, f| {
+            let mut fields = match f.get("Fields").map(|o| u.resolve(o)) {
+                Some(Object::Array(a)) => a,
+                _ => Vec::new(),
+            };
+            fields.extend(list);
+            f.insert("Fields", Object::Array(fields));
+            Ok(())
+        })
+    });
+    let r = shared.and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(()))).and_then(|x| fill(&x)).and_then(|x| first(&x)).ok().flatten();
+    t.check(&format!("review 8: 1000 fields sharing a /Kids of 300 widgets: unknown ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(s.status, Status::Unknown(_))));
+
+    // a widget of no field without an appearance, its /Parent a field outside the form whose
+    // /V changes later (a viewer shows the new value): a change of the widget
+    let mut ext = None;
+    let orphan = update(form, |u| {
+        let mut x = Dict::new();
+        x.insert("FT", Object::name("Tx"));
+        x.insert("V", Object::String(b"Alt".to_vec()));
+        let xr = u.add(Object::Dict(x))?;
+        ext = Some(xr);
+        let mut w = annot("Widget", [300, 300, 400, 320]);
+        w.insert("Parent", Object::Ref(xr));
+        put_annot(u, w).map(|_| ())
+    });
+    let r = orphan
+        .and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                let xr = ext.ok_or(damaged("no parent"))?;
+                let mut d = dict_of(u, xr);
+                d.insert("V", Object::String(b"Neu".to_vec()));
+                u.set(xr, Object::Dict(d))
+            })
+        })
+        .and_then(|x| first(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 8: a widget of no field, its /Parent's /V changed ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+
+    // page 1's /Parent turned to a new node with /Rotate 90 (the tree's /Kids as they were): a
+    // reader going up rotates it, even under DocMDP 1
+    let r = sign_bytes(form, s, &certified(Mdp::NoChanges), |_| Ok(()))
+        .and_then(|x| {
+            update(&x, |u| {
+                let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+                let mut pd = dict_of(u, page);
+                let mut node = Dict::new();
+                node.insert("Type", Object::name("Pages"));
+                node.insert("Kids", Object::Array(vec![Object::Ref(page)]));
+                node.insert("Count", Object::Int(1));
+                node.insert("Rotate", Object::Int(90));
+                if let Some(up) = pd.get("Parent").cloned() {
+                    node.insert("Parent", up);
+                }
+                pd.insert("Parent", Object::Ref(u.add(Object::Dict(node))?));
+                u.set(page, Object::Dict(pd))
+            })
+        })
+        .and_then(|x| first(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 8: page 1's /Parent turned to a node with /Rotate 90, DocMDP 1 ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+
+    // a widget of no field made a /Stamp, its appearance replaced: still a widget's change
+    let orphan = update(form, |u| {
+        let mut w = annot("Widget", [300, 300, 320, 320]);
+        w.insert("NM", Object::String(b"waise8".to_vec()));
+        w.insert("AP", appearance(u, b"0 0 1 rg 0 0 20 20 re f")?);
+        put_annot(u, w).map(|_| ())
+    });
+    let r = orphan
+        .and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+                let annots = match dict_of(u, page).get("Annots").map(|o| u.resolve(o)) {
+                    Some(Object::Array(a)) => a,
+                    _ => Vec::new(),
+                };
+                let w = annots.iter().filter_map(Object::as_ref).find(|&r| dict_of(u, r).get("NM").is_some_and(|n| u.resolve(n).as_bytes() == Some(b"waise8"))).ok_or(damaged("no widget waise8"))?;
+                let ap = appearance(u, b"1 0 0 rg 0 0 600 800 re f")?;
+                let mut d = dict_of(u, w);
+                d.insert("Subtype", Object::name("Stamp"));
+                d.insert("AP", ap);
+                u.set(w, Object::Dict(d))
+            })
+        })
+        .and_then(|x| first(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 8: a widget of no field made a /Stamp, its appearance replaced ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+
+    // 1500 direct annotations replaced by 1500 others whose keys differ (a key missing decides
+    // each comparison): every attempt to match them costs, past the budget unknown
+    let many = |key: &str| -> Vec<Object> {
+        (0..1500)
+            .map(|i| {
+                let mut a = annot("Text", [5, 5, 10, 10]);
+                a.insert(key, Object::Int(i));
+                Object::Dict(a)
+            })
+            .collect()
+    };
+    let before = update(form, |u| page_annots(u, |_, list| list.extend(many("Alt"))));
+    let r = before
+        .and_then(|x| sign_bytes(&x, s, &certified(Mdp::Annotate), |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                page_annots(u, |_, list| {
+                    list.retain(|o| o.as_ref().is_some());
+                    list.extend(many("Neu"));
+                })
+            })
+        })
+        .and_then(|x| first(&x))
+        .ok()
+        .flatten();
+    t.check(&format!("review 8: 1500 direct annotations replaced by 1500 others: unknown ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(s.status, Status::Unknown(_))));
+
+    // a field whose /Parent was a dictionary outside the form already, locked: that parent's /V
+    // changed later (a viewer shows it)
+    let mut ext = None;
+    let base = update(form, |u| {
+        let mut x = Dict::new();
+        x.insert("FT", Object::name("Tx"));
+        x.insert("V", Object::String(b"Alt".to_vec()));
+        let xr = u.add(Object::Dict(x))?;
+        ext = Some(xr);
+        let mut f = text_widget(u, "fremd", [300, 300, 400, 320])?;
+        f.insert("Parent", Object::Ref(xr));
+        let fr = put_annot(u, f)?;
+        add_field_first(u, fr)
+    });
+    let names = ["fremd"];
+    let r = base
+        .and_then(|x| sign_bytes(&x, s, &SignOptions { lock: Some(Lock::Include(&names)), ..opts("sig") }, |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                let xr = ext.ok_or(damaged("no parent"))?;
+                let mut d = dict_of(u, xr);
+                d.insert("V", Object::String(b"Neu".to_vec()));
+                u.set(xr, Object::Dict(d))
+            })
+        })
+        .and_then(|x| first(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 8: a field of a /Parent outside the form, locked, that parent's /V changed ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+
+    // a locked field put below a new parent without a name (its full name stays) that gives it
+    // another /DA
+    let base = update(form, |u| {
+        let mut f = text_widget(u, "solo", [300, 330, 400, 350])?;
+        f.insert("V", Object::String(b"a".to_vec()));
+        let fr = put_annot(u, f)?;
+        add_field_first(u, fr)
+    });
+    let names = ["solo"];
+    let r = base
+        .and_then(|x| sign_bytes(&x, s, &SignOptions { lock: Some(Lock::Include(&names)), ..opts("sig") }, |_| Ok(())))
+        .and_then(|x| {
+            update(&x, |u| {
+                let solo = field_named(u, "solo").ok_or(damaged("no field solo"))?;
+                let mut pd = Dict::new();
+                pd.insert("Kids", Object::Array(vec![Object::Ref(solo)]));
+                pd.insert("DA", Object::String(b"/Helv 40 Tf 1 0 0 rg".to_vec()));
+                let pr = u.add(Object::Dict(pd))?;
+                let mut d = dict_of(u, solo);
+                d.insert("Parent", Object::Ref(pr));
+                u.set(solo, Object::Dict(d))?;
+                change_form(u, |u, f| {
+                    let fields = match f.get("Fields").map(|o| u.resolve(o)) {
+                        Some(Object::Array(a)) => a,
+                        _ => Vec::new(),
+                    };
+                    let fields = fields.into_iter().map(|o| if o.as_ref() == Some(solo) { Object::Ref(pr) } else { o }).collect();
+                    f.insert("Fields", Object::Array(fields));
+                    Ok(())
+                })
+            })
+        })
+        .and_then(|x| first(&x))
+        .ok()
+        .flatten();
+    t.eq(&format!("review 8: a locked field put below a new parent without a name ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+
+    // what the signer writes: a field's /Lock an indirect object (ISO 32000-1, Table 232), a
+    // FieldMDP reference with /Data the catalog (Table 253); a new field's name without a period
+    let all = Lock::All;
+    if let Some(b) = t.ok("review 8: signed with a lock", sign_bytes(form, s, &SignOptions { lock: Some(all), ..opts("sig") }, |_| Ok(()))) {
+        let found = open(&b).map(|doc| {
+            let u = Update::new(&doc);
+            let f = field_named(&u, "sig").map(|r| dict_of(&u, r)).unwrap_or_default();
+            let lock_indirect = matches!(f.get("Lock"), Some(Object::Ref(_)));
+            let root = doc.trailer().get("Root").and_then(Object::as_ref);
+            let sig = f.get("V").map(|v| u.resolve(v)).and_then(|v| v.as_dict().cloned()).unwrap_or_default();
+            let data = match sig.get("Reference").map(|r| u.resolve(r)) {
+                Some(Object::Array(a)) => a.iter().filter_map(|r| u.resolve(r).as_dict().cloned()).find(|r| r.is("TransformMethod", "FieldMDP")).and_then(|r| r.get("Data").and_then(Object::as_ref)),
+                _ => None,
+            };
+            (lock_indirect, data.is_some() && data == root)
+        });
+        t.check(&format!("review 8: the field's /Lock indirect, FieldMDP's /Data the catalog ({found:?})"), found.as_ref().is_ok_and(|&(l, d)| l && d));
+    }
+    for name in ["grp.neu", ""] {
+        t.check(&format!("review 8: a new signature field named {name:?} refused"), sign_bytes(form, s, &opts(name), |_| Ok(())).is_err_and(|e| e.contains("period")));
+    }
+    let tsa = p.tsa_at(NOW + 30);
+    let dotted = open(form).and_then(|doc| Update::new(&doc).timestamp(&tsa, &TimestampOptions { field: "a.b", ..TimestampOptions::default() }).map_err(|e| format!("{e}")));
+    t.check(&format!("review 8: a document time stamp into a new field \"a.b\" refused ({:?})", dotted.as_ref().err()), dotted.is_err_and(|e| e.contains("period")));
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make

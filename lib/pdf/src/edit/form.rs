@@ -1568,8 +1568,9 @@ impl Update<'_> {
                 }
                 let mut d = self.dict_at(&f.loc);
                 d.insert("V", Object::Ref(sig));
+                // a lock is an indirect object (ISO 32000-1, Table 232)
                 if let Some(l) = lock {
-                    d.insert("Lock", Object::Dict(l));
+                    d.insert("Lock", Object::Ref(self.add(Object::Dict(l))?));
                 }
                 // an appearance for each widget with a size
                 let mut widgets = Vec::new();
@@ -1601,6 +1602,11 @@ impl Update<'_> {
                 self.store_all(stores)?;
             }
             None => {
+                // a new field at the top of the form: its name is its partial name, which has no
+                // period (a field below others is made by the writer, or exists already)
+                if name.is_empty() || name.contains('.') {
+                    return Err(Error::Invalid("a new signature field's name empty or with a period (only an existing field may sit below others)"));
+                }
                 let page_no = look.map_or(0, |l| l.page);
                 let page = self.doc.pages().get(page_no).and_then(|p| p.obj).ok_or(Error::Invalid("a page the document does not have"))?;
                 let rect = look.map_or([0.0; 4], |l| l.rect);
@@ -1621,7 +1627,7 @@ impl Update<'_> {
                     w.insert("AP", Object::Dict(aps));
                 }
                 if let Some(l) = lock {
-                    w.insert("Lock", Object::Dict(l));
+                    w.insert("Lock", Object::Ref(self.add(Object::Dict(l))?));
                 }
                 let wr = self.add(Object::Dict(w))?;
                 self.push_to(&form_loc, "Fields", Object::Ref(wr))?;

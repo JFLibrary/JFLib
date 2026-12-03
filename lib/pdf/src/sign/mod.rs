@@ -187,7 +187,8 @@ pub type Tsa<'a> = &'a dyn Fn(&[u8]) -> Result<Vec<u8>, String>;
 /// how a document is signed
 #[derive(Clone, Copy)]
 pub struct SignOptions<'a> {
-    /// the signature field: an empty one of this name, or a new one
+    /// the signature field: an empty one of this full name, or a new one at the top of the form
+    /// (a name without a period; else Error::Invalid)
     pub field: &'a str,
     /// a new field's widget that shows (None: one of no size on the first page)
     pub visible: Option<Visible<'a>>,
@@ -222,7 +223,7 @@ impl Default for SignOptions<'_> {
 /// a document time stamp
 #[derive(Clone, Copy)]
 pub struct TimestampOptions<'a> {
-    /// a new signature field of this name
+    /// a new signature field of this name, at the top of the form (no period in it)
     pub field: &'a str,
     /// SHA-256, SHA-384 or SHA-512 (another is Error::Invalid)
     pub hash: HashAlg,
@@ -403,10 +404,15 @@ fn estimate(certs: &[Cert], timestamp: bool) -> usize {
 }
 
 /// the signature dictionary's /Reference entry of a transform (DocMDP, FieldMDP)
-fn sig_ref(method: &str, params: Dict) -> Object {
+/// a signature reference dictionary; `data`: the object the analysis is about (FieldMDP wants
+/// the catalog, ISO 32000-1 Table 253)
+fn sig_ref(method: &str, params: Dict, data: Option<crate::read::Ref>) -> Object {
     let mut d = Dict::new();
     d.insert("Type", Object::name("SigRef"));
     d.insert("TransformMethod", Object::name(method));
+    if let Some(r) = data {
+        d.insert("Data", Object::Ref(r));
+    }
     let mut p = params;
     p.insert("Type", Object::name("TransformParams"));
     p.insert("V", Object::name("1.2"));
@@ -527,10 +533,11 @@ impl Update<'_> {
         if let Some(m) = opts.certify {
             let mut p = Dict::new();
             p.insert("P", Object::Int(m as i64));
-            refs.push(sig_ref("DocMDP", p));
+            refs.push(sig_ref("DocMDP", p, None));
         }
         if let Some(l) = &opts.lock {
-            refs.push(sig_ref("FieldMDP", lock_dict(l)));
+            let root = doc.trailer().get("Root").and_then(Object::as_ref).ok_or(Error::Damaged("no catalog to name"))?;
+            refs.push(sig_ref("FieldMDP", lock_dict(l), Some(root)));
         }
         if !refs.is_empty() {
             d.insert("Reference", Object::Array(refs));
