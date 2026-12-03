@@ -1,0 +1,76 @@
+#!args apps/JFDiagrammer/tests/viewer.vsdx --no-system-fonts --save-dir build
+# JFDiagrammer, JD22 panes: Kopf- und Fußzeile (PR-04) from Datei › Drucken -- left, centre and
+# right texts with fields (Seitenzahl &p, Gesamtzahl gedruckter Seiten &P, Seitenname &n,
+# Dateiname &f, Dateierweiterung &e ...), the font, bold, the colour; OK is one undo step; the
+# print preview shows them on every sheet (their texts as records of the preview), the job
+# prints them (Linux: the vector PDF into a file); saved and opened again the dialog has them
+# (diagram_io::header_footer, the HeaderFooter element of document.xml).  viewer.vsdx: two
+# foreground pages (Seite-1, Massstab) and a background page.  The text boxes are #53008 +
+# 4 * k (header left, centre, right, footer left, centre, right).
+key ctrl+p
+expect text:"Blatt 1 von 2" exists
+click link:"Kopf- und Fußzeile bearbeiten"
+expect dialog:"Kopf- und Fußzeile" exists
+expect combo:"Arial" exists
+expect #53057 text "10"
+expect #53040 text "0,25"
+expect combo:"Schwarz" exists
+# the header: the page's name on the left, "page / pages" on the right through the fields menu
+click #53008
+type "Plan &n"
+click button:"Feld einfügen: Kopfzeile Rechts"
+click menuitem:"Seitenzahl"
+click #53016
+key end
+type " / "
+click button:"Feld einfügen: Kopfzeile Rechts"
+click menuitem:"Gesamtzahl gedruckter Seiten"
+expect #53016 text "&p / &P"
+# the footer: the file's name with its extension
+click #53024
+type "&f&e"
+click checkbox:"Fett"
+click combo:"Schwarz"
+click "Blau"
+click button:"OK"
+expect dialog:"Kopf- und Fußzeile" missing
+expect text:"Plan Seite-1" exists
+expect text:"1 / 2" exists
+expect text:"viewer.vsdx" exists
+shot build/JFDiagrammer-panes-header-footer.png
+click button:"Nächstes Blatt"
+expect text:"Plan Massstab" exists
+expect text:"2 / 2" exists
+# printed into a file (plat's test variant): the Linux way draws them into the PDF's sheets
+only linux: system env jfgui_PRINT_TO build/JFDiagrammer-header-footer.pdf
+only linux: click #25601
+only linux: expect text:"Gedruckte Blätter: 2" exists
+only linux: system env jfgui_PRINT_TO -
+# the dialog shows what was set
+click link:"Kopf- und Fußzeile bearbeiten"
+expect #53008 text "Plan &n"
+expect #53024 text "&f&e"
+expect checkbox:"Fett" checked
+expect combo:"Blau" exists
+click button:"Abbrechen"
+# one undo step takes it back
+key esc
+key ctrl+z
+key ctrl+p
+expect text:"Plan Seite-1" missing
+key esc
+key ctrl+y
+# saved and opened again
+cmd 4100
+click #28940
+key ctrl+a
+type "jd22-header-footer.vsdx"
+click button:"Speichern"
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd22-header-footer.vsdx"
+key ctrl+p
+expect text:"Plan Seite-1" exists
+expect text:"jd22-header-footer.vsdx" exists

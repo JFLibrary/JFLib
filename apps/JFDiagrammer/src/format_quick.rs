@@ -54,13 +54,16 @@ fn quick_list() -> Vec<(u32, u32)> {
 // the tiles of the page's design and variant, w x h pixels each
 fn tiles(app: &mut Diagrammer, w: i32, h: i32) -> Option<Vec<Rc<Surface>>> {
     let (id, var) = crate::design_gallery::current(app)?;
-    if app.quick.key == (id, var, w) && !app.quick.tiles.is_empty() {
-        return Some(app.quick.tiles.clone());
-    }
+    // (JD22 designs) the part the page shows (a page that mixes designs has one of its own); the
+    // key tells the mixes apart
     let part = {
         let o = app.opened.as_ref()?;
-        o.doc.themes.get(apply::find_part(&o.doc, id)?)?.data.clone()
+        o.doc.themes.get(apply::page_part(&o.doc, crate::design_gallery::page_shown(app)?)?)?.data.clone()
     };
+    let tag = part.iter().fold(id, |h, b| h.rotate_left(5) ^ *b as u32);
+    if app.quick.key == (tag, var, w) && !app.quick.tiles.is_empty() {
+        return Some(app.quick.tiles.clone());
+    }
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Us);
     let page = doc.pages().next()?;
     let mut eng = Engine::new();
@@ -98,7 +101,7 @@ fn tiles(app: &mut Diagrammer, w: i32, h: i32) -> Option<Vec<Rc<Surface>>> {
         tx.rollback();
         out.push(sf);
     }
-    app.quick = QuickTiles { key: (id, var, w), tiles: out.clone() };
+    app.quick = QuickTiles { key: (tag, var, w), tiles: out.clone() };
     Some(out)
 }
 

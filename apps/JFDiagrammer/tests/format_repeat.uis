@@ -1,0 +1,51 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 format: Format wiederholen, F4 (FM-09, KB-18).  The first box gets a 6 pt
+# line (Start › Linie › Stärke); F4 on the second box gives it the same (one undo step).  A copy
+# (Duplizieren), moved to the right: F4 makes the next copy as far on from it; undo takes it
+# back.
+theme light
+click button:"Shape formatieren: Formenarten"
+cmd 4404
+drag 320,300 400,360
+drag 320,450 400,510
+cmd 4400
+click listitem:"Sheet.4"
+click button:"Linie"
+click "Stärke"
+wait 100
+click "6 pt"
+expect #1585446963 value 600
+click listitem:"Sheet.5"
+expect #1585446963 value 100
+key f4
+expect #1585446963 value 600
+cmd 4112
+expect #1585446963 value 100
+cmd 4113
+expect #1585446963 value 600
+# the copy: Duplizieren, moved, F4 makes the next one as far on
+click listitem:"Sheet.4"
+key ctrl+d
+expect listitem:"Sheet.6" exists
+expect listitem:"Sheet.6" rect 357 324 * 50
+drag 395,349 545,349
+expect listitem:"Sheet.6" rect 508 324 75 50
+key f4
+expect listitem:"Sheet.7" rect 684 349 75 50
+expect listitem:"Sheet.7" selected
+# again: the next one as far on from that copy; one undo step each
+key f4
+expect listitem:"Sheet.8" rect 860 374 75 50
+cmd 4112
+expect listitem:"Sheet.8" missing
+expect listitem:"Sheet.7" exists
+# a format again: F4 repeats the line weight, not the copy
+click listitem:"Sheet.5"
+click button:"Linie"
+click "Stärke"
+wait 100
+click "3 pt"
+click listitem:"Sheet.6"
+key f4
+expect #1585446963 value 300
+expect listitem:"Sheet.9" missing

@@ -1,0 +1,57 @@
+#!args --rich --verify-dirty
+# (JD20) RT_SPELL in a rich-text editor (ui/edit_spell.rs, rich.rs): the German text is checked
+# in German, the English run (Fmt::lang "en-US") in English, each with its own checker; a right
+# click on a mark offers the suggestions of its language (one undo step of the document); the
+# exceptions (spell_options): UPPER words, repeated words with "Wiederholtes Wort löschen"; the
+# menu key opens the menu at the caret; a selection marked English is checked in English
+theme light
+expect text:"Fehler Editor: Arbit, mistak, ABC" exists
+expect text:"Deutsch: bereit, Englisch: bereit" exists
+shot build/spell/rich.png
+# English suggestions for the English word
+rclick 285,78
+expect menuitem:"mistake" exists
+expect menuitem:"Zum Wörterbuch hinzufügen" exists
+click menuitem:"mistake"
+expect menuitem:"mistake" missing
+expect text:"Fehler Editor: Arbit, ABC" exists
+# German suggestions for the German word; undone in the editor
+rclick 128,78
+expect menuitem:"Arbeit" exists
+click menuitem:"Arbeit"
+expect text:"Fehler Editor: ABC" exists
+expect #300 focused
+key ctrl+z
+expect text:"Fehler Editor: Arbit, ABC" exists
+# ignored for the session (the German checker's)
+rclick 128,78
+click menuitem:"Ignorieren"
+expect text:"Fehler Editor: ABC" exists
+# the exceptions as Office has them: UPPER words skipped, a word written twice marked
+click checkbox:"Wie Office prüfen"
+expect text:"Fehler Editor: Haus" exists
+rclick 110,106
+expect menuitem:"Wiederholtes Wort löschen" exists
+expect menuitem:"Zum Wörterbuch hinzufügen" missing
+click menuitem:"Wiederholtes Wort löschen"
+expect text:"Fehler Editor: -" exists
+# typing: the word being typed is marked once the caret leaves it
+click 300,106
+key end
+type " Fehlr"
+expect text:"Fehler Editor: Fehlr" exists
+type " "
+shot build/spell/rich_typed.png
+# the menu key with the caret in a mark
+key left
+key left
+key apps
+expect menuitem:"Fehler" exists
+key esc
+expect menuitem:"Fehler" missing
+# everything marked English: the German words are checked in English now ("Arbit" was ignored
+# by the German checker only)
+key ctrl+a
+click button:"Englisch"
+expect text:"Fehler Editor: Heute, ist, die, Arbit, sehr, gut, Das, Haus, ist, Fehlr" exists
+expect_nowarn

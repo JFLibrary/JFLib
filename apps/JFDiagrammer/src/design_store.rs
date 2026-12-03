@@ -148,9 +148,13 @@ fn save(app: &mut Diagrammer, ui: &mut Ui) {
     load(app);
     let Some((id, _)) = crate::design_gallery::current(app) else { return };
     let Some(e) = crate::design_gallery::entries(app).into_iter().find(|e| e.id == id) else { return };
+    // (JD22 designs) the part the page shows: a mix of designs or an own colour set is saved
+    // as it is (every component gets the new number, the mark of a mix goes)
+    let shown = app.opened.as_ref().and_then(|o| o.doc.themes.get(apply::page_part(&o.doc, crate::design_gallery::page_shown(app)?)?)).map(|t| t.data.clone());
+    let base = shown.map_or_else(|| (*e.part).clone(), |d| String::from_utf8_lossy(&d).replace(diagram_core::design::parts::MIX_MARK, "").into_bytes());
     let new_id = (FIRST..).find(|n| !app.designs.saved.iter().any(|s| s.id == *n)).unwrap_or(FIRST);
     let name = String::from(app.design_save.name.trim());
-    let part = retag(&e.part, new_id, &name);
+    let part = retag(&base, new_id, &name);
     app.designs.saved.push(Entry { id: new_id, name, part: Rc::new(part), kind: Kind::Saved });
     store(app, ui);
     ui.repass();

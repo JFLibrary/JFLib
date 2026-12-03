@@ -37,6 +37,8 @@ pdf.workspace = true
 style = { package = "jflib-style-netlab", path = "../../styles/netlab" }
 # (JD8 rest) the local time of fields (NOW, the document's dates in local time)
 datetime.workspace = true
+# (JD20 spell) the checkers' types (Speller, Opts, AutoCorrect); the checking itself is ui's
+spell.workspace = true
 
 [build-dependencies]
 jflib-build.workspace = true

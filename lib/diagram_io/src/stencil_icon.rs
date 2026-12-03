@@ -300,7 +300,8 @@ pub(crate) fn rasterize(drawing: &Drawing, bx: [f64; 4]) -> Vec<u8> {
                     }
                 }
             }
-            ItemKind::Image(_) => {}
+            // (JD22) a blurred shadow: too soft for an icon
+            ItemKind::Image(_) | ItemKind::Soft(_) => {}
         }
     }
     // pixels: the average of their samples, opaque from a quarter, over white

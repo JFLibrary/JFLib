@@ -11,8 +11,8 @@
 //                                                 connectors follow in the app)
 //   Anchor / anchor_point(tx, eng, target, anchor)  the connection point at a vertex, a handle
 //                                                 or a control point of `target` (made when it
-//                                                 has none there yet) -> its IX; glue::glue or
-//                                                 glue_control glue to it
+//                                                 has none there yet) -> its number; glue::glue
+//                                                 or glue_control glue to it
 //   anchor_at(doc, target, anchor)                where that place is on the page
 //   glue_guide(tx, eng, shape, end, at, guide)    an end of a 1-D shape on a guide
 //   is_glue_guide(doc, g) / guide_of(doc, shape)  a guide ends glue to; the guides its ends are on
@@ -28,6 +28,8 @@
 //   n of shape N: X and Y = LOC(PNT(Sheet.N!Connections.Xn,Sheet.N!Connections.Yn)) (LOC: a
 //   control point's X and Y are local), Connect FromCell=Controls.<row name> FromPart=100+k
 //   ToCell=Connections.Xn ToPart=100+n-1.  No trigger cell: the formula follows the target.
+//   To a named point: LOC(PNT(Sheet.N!Connections.Right.X,Sheet.N!Connections.Right.Y)),
+//   ToCell=Connections.Right.X, ToPart=100 + its place (glue.rs, "Connection rows").
 //   Control points glue statically only (Visio: "control-handle connectors ... can only glue to
 //   a specific point"), to inward points and points of both kinds (Type 0 and 2), not to
 //   outward ones.
@@ -53,6 +55,11 @@
 // the form of its formulas (ops: proportional stays proportional).  Taking a point out lets go
 // of what is glued to it (its cells keep their values) and renumbers the rows after it; what is
 // glued to them is glued again to the same point under its new number.
+//
+// A section of named rows takes the tool and the anchors too, as in Visio 16 (checked there): a new
+// row gets the name Row_<n>, n = the rows there are + 1 (the next free one; Visio counts the rows
+// the section ever had, so its number can be higher after a deletion), and stands last; a row taken
+// out leaves the others their names, only their place (ToPart) moves.
 //
 // Which kinds glue (Visio's Type cell: 0 inward, 1 outward, 2 inward & outward): ends and
 // control points glue to points of kind 0 and 2; a 2-D shape's points of kind 1 and 2 dock on
@@ -99,6 +106,34 @@ fn connects(doc: &Document, owner: Owner) -> &[Connect] {
         Owner::Page(p) => doc.page(p).map_or(&[][..], |x| x.connects.as_slice()),
         Owner::Master(m) => doc.master(m).map_or(&[][..], |x| x.connects.as_slice()),
     }
+}
+
+// the key of a new Connection row: the next index, in a section with named rows Row_<n> (None: no
+// name free)
+fn new_point_key(tx: &mut Transaction, sheet: SheetRef) -> Option<Option<RowKey>> {
+    let doc = tx.doc();
+    let rows = doc.rows(sheet, conn_key());
+    if !rows.iter().any(|r| matches!(r.key, RowKey::Named(_))) {
+        return Some(None);
+    }
+    // names in use, also of rows with a Del mark here
+    let own = doc.sheet(sheet).and_then(|s| s.section(conn_key()));
+    let used: BTreeSet<&str> = rows
+        .iter()
+        .map(|r| r.key)
+        .chain(own.into_iter().flat_map(|s| s.rows.iter().map(|r| r.key)))
+        .filter_map(|k| match k {
+            RowKey::Named(n) => Some(doc.str(n)),
+            RowKey::Index(_) => None,
+        })
+        .collect();
+    let name = (rows.len() + 1..=rows.len() + used.len() + 1).map(|n| format!("Row_{n}")).find(|n| !used.contains(n.as_str()))?;
+    Some(Some(RowKey::Named(tx.intern(&name))))
+}
+
+// the number of a Connection row (glue::ConnPoint::row)
+fn number_of(doc: &Document, shape: ShapeRef, key: RowKey) -> Result<u32, EditError> {
+    glue::connection_rows(doc, shape).into_iter().find(|r| r.1 == key).map(|r| r.0).ok_or(EditError::NoRow)
 }
 
 // whether `inner` is `outer` or lies inside it
@@ -166,8 +201,8 @@ pub fn glue_control(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row
     let pos = doc.rows(SheetRef::Shape(shape), control_key()).iter().position(|r| r.key == row).ok_or(EditError::NoRow)?;
     let name = control_name(doc, row);
     let sheet = SheetRef::Shape(shape);
-    let n = k + 1;
-    let f = format!("LOC(PNT(Sheet.{tid}!Connections.X{n},Sheet.{tid}!Connections.Y{n}))");
+    let [px, py] = glue::point_cells(doc, glue::point_key(doc, t, k).ok_or(EditError::NoRow)?);
+    let f = format!("LOC(PNT(Sheet.{tid}!{px},Sheet.{tid}!{py}))");
     let (ax, ay) = (CellAddr::row(control_key(), row, names::X), CellAddr::row(control_key(), row, names::Y));
     match tx.set_formula(sheet, &ax, &f).and_then(|_| tx.set_formula(sheet, &ay, &f)) {
         Ok(()) => {}
@@ -175,7 +210,7 @@ pub fn glue_control(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row
         Err(e) => return Err(e),
     }
     let from_cell = tx.intern(&format!("Controls.{name}"));
-    let to_cell = tx.intern(&format!("Connections.X{n}"));
+    let to_cell = tx.intern(&px);
     let c = Connect { from_sheet: id, from_cell: Some(from_cell), from_part: Some(100 + pos as i32), to_sheet: tid, to_cell: Some(to_cell), to_part: Some(100 + k as i32), extras: Extras::new() };
     tx.add_connect(shape.owner, c)?;
     eng.recalc_cells(tx, &[(sheet, ax), (sheet, ay)])?;
@@ -193,14 +228,9 @@ pub fn glued_controls(doc: &Document, shape: ShapeRef) -> Vec<(RowKey, Target)> 
         let Some(name) = c.from_cell.map(|f| doc.str(f)).and_then(|f| f.strip_prefix("Controls.")) else { continue };
         let Some(r) = rows.iter().find(|r| control_name(doc, r.key) == name) else { continue };
         let Some(to) = doc.shape_by_id(shape.owner, c.to_sheet) else { continue };
-        let target = match c.to_part {
-            Some(p) if (100..100 + 65536).contains(&p) => Target::Point { shape: to, row: (p - 100) as u32 },
-            _ => match c.to_cell.map(|t| doc.str(t)).and_then(|t| t.strip_prefix("Connections.X")).and_then(|k| k.parse::<u32>().ok()) {
-                Some(k) if k > 0 => Target::Point { shape: to, row: k - 1 },
-                _ => continue,
-            },
-        };
-        out.push((r.key, target));
+        if let t @ Target::Point { .. } = glue::target_of(doc, c, to) {
+            out.push((r.key, t));
+        }
     }
     out
 }
@@ -290,29 +320,24 @@ pub fn anchor_at(doc: &Document, target: ShapeRef, anchor: Anchor) -> Option<[f6
     }
 }
 
-/// the connection point of `target` at an anchor: an indexed Connection row whose X and Y have
-/// the anchor's formulas, else a new one (DirX, DirY, Type 0) -> its IX.  Invalid: a section of
-/// named rows, a row without a point (Ellipse, InfiniteLine)
+/// the connection point of `target` at an anchor: a Connection row whose X and Y have the anchor's
+/// formulas, else a new one (DirX, DirY, Type 0; in a section of named rows Row_<n>) -> its number.
+/// Invalid: a row without a point (Ellipse, InfiniteLine)
 pub fn anchor_point(tx: &mut Transaction, eng: &mut Engine, target: ShapeRef, anchor: Anchor) -> Result<u32, EditError> {
     let sheet = SheetRef::Shape(target);
     tx.doc().shape(target).ok_or(EditError::NoShape)?;
     let (fx, fy) = anchor_formulas(tx.doc(), target, anchor)?;
     {
         let doc = tx.doc();
-        let rows = doc.rows(sheet, conn_key());
-        if rows.iter().any(|r| matches!(r.key, RowKey::Named(_))) {
-            return Err(EditError::Invalid);
-        }
-        for r in &rows {
-            let RowKey::Index(ix) = r.key else { continue };
-            let (x, y) = (CellAddr::row(conn_key(), r.key, names::X), CellAddr::row(conn_key(), r.key, names::Y));
+        for (row, key) in glue::connection_rows(doc, target) {
+            let (x, y) = (CellAddr::row(conn_key(), key, names::X), CellAddr::row(conn_key(), key, names::Y));
             if formula_of(doc, sheet, &x) == fx && formula_of(doc, sheet, &y) == fy {
-                return Ok(ix);
+                return Ok(row);
             }
         }
     }
-    let rk = tx.add_row(sheet, conn_key(), None, None)?;
-    let RowKey::Index(ix) = rk else { return Err(EditError::Invalid) };
+    let key = new_point_key(tx, sheet).ok_or(EditError::Invalid)?;
+    let rk = tx.add_row(sheet, conn_key(), key, None)?;
     let (ax, ay) = (CellAddr::row(conn_key(), rk, names::X), CellAddr::row(conn_key(), rk, names::Y));
     tx.set_formula(sheet, &ax, &fx)?;
     tx.set_formula(sheet, &ay, &fy)?;
@@ -320,7 +345,7 @@ pub fn anchor_point(tx: &mut Transaction, eng: &mut Engine, target: ShapeRef, an
         tx.set_constant(sheet, &CellAddr::row(conn_key(), rk, c), Value::Num(0.0), None)?;
     }
     eng.recalc_cells(tx, &[(sheet, ax), (sheet, ay)])?;
-    Ok(ix)
+    number_of(tx.doc(), target, rk)
 }
 
 // ---------------------------------------------------------------- guides (CN-02)
@@ -447,22 +472,20 @@ pub fn point_at(doc: &Document, shape: ShapeRef, row: u32) -> Option<[f64; 2]> {
 }
 
 /// add a connection point at the page point `at` (the connection point tool's Ctrl+click):
-/// X = Width*k, Y = Height*k (a value where the side is 0), DirX, DirY, Type 0 -> its IX.
-/// Invalid: a section of named rows, a shape that cannot be turned back (no local point)
+/// X = Width*k, Y = Height*k (a value where the side is 0), DirX, DirY, Type 0 -> its number; in a
+/// section of named rows it is called Row_<n>.  Invalid: a shape that cannot be turned back (no
+/// local point)
 pub fn add_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: [f64; 2]) -> Result<u32, EditError> {
     let sheet = SheetRef::Shape(shape);
     let (q, w, h) = {
         let doc = tx.doc();
         doc.shape(shape).ok_or(EditError::NoShape)?;
-        if doc.rows(sheet, conn_key()).iter().any(|r| matches!(r.key, RowKey::Named(_))) {
-            return Err(EditError::Invalid);
-        }
         let q = doc.page_xform(shape).inverse().ok_or(EditError::Invalid)?.apply(at);
         let v = |c| doc.resolve(sheet, &CellAddr::single(c)).num().unwrap_or(0.0);
         (q, v(names::WIDTH), v(names::HEIGHT))
     };
-    let rk = tx.add_row(sheet, conn_key(), None, None)?;
-    let RowKey::Index(ix) = rk else { return Err(EditError::Invalid) };
+    let key = new_point_key(tx, sheet).ok_or(EditError::Invalid)?;
+    let rk = tx.add_row(sheet, conn_key(), key, None)?;
     let mut cells = Vec::new();
     for (c, v, size, side) in [(names::X, q[0], w, "Width"), (names::Y, q[1], h, "Height")] {
         let a = CellAddr::row(conn_key(), rk, c);
@@ -477,7 +500,7 @@ pub fn add_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: [f
         tx.set_constant(sheet, &CellAddr::row(conn_key(), rk, c), Value::Num(0.0), None)?;
     }
     eng.recalc_cells(tx, &cells)?;
-    Ok(ix)
+    number_of(tx.doc(), shape, rk)
 }
 
 /// move connection point `row` to the page point `at`: X and Y keep the form of their formulas
@@ -488,10 +511,7 @@ pub fn move_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row: 
     let sets = {
         let doc = tx.doc();
         doc.shape(shape).ok_or(EditError::NoShape)?;
-        let rk = RowKey::Index(row);
-        if !doc.has_row(sheet, conn_key(), rk) {
-            return Err(EditError::NoRow);
-        }
+        let rk = glue::point_key(doc, shape, row).ok_or(EditError::NoRow)?;
         let q = doc.page_xform(shape).inverse().ok_or(EditError::Invalid)?.apply(at);
         let (ax, ay) = (CellAddr::row(conn_key(), rk, names::X), CellAddr::row(conn_key(), rk, names::Y));
         let px = ops::keep_form(doc, sheet, &ax, q[0]);
@@ -512,10 +532,7 @@ pub fn set_point_kind(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, r
     if kind > 2 {
         return Err(EditError::Invalid);
     }
-    let rk = RowKey::Index(row);
-    if !tx.doc().has_row(sheet, conn_key(), rk) {
-        return Err(EditError::NoRow);
-    }
+    let rk = glue::point_key(tx.doc(), shape, row).ok_or(EditError::NoRow)?;
     let mut w = Writer::new();
     w.put(tx, eng, sheet, CellAddr::row(conn_key(), rk, names::TYPE), Put::Num(kind as f64))?;
     w.finish(tx, eng)
@@ -533,7 +550,7 @@ fn glued_to(doc: &Document, shape: ShapeRef) -> Vec<(Glued, u32)> {
     let tid = s.id();
     let mut out = Vec::new();
     for c in connects(doc, shape.owner).iter().filter(|c| c.to_sheet == tid) {
-        let Some(row) = c.to_part.filter(|p| (100..100 + 65536).contains(p)).map(|p| (p - 100) as u32) else { continue };
+        let Target::Point { row, .. } = glue::target_of(doc, c, shape) else { continue };
         let Some(from) = doc.shape_by_id(shape.owner, c.from_sheet) else { continue };
         let Some(fc) = c.from_cell else { continue };
         let g = if fc == names::BEGIN_X {
@@ -554,21 +571,18 @@ fn glued_to(doc: &Document, shape: ShapeRef) -> Vec<(Glued, u32)> {
 }
 
 /// take connection point `row` out: what is glued to it is let go where it is, the rows after it
-/// move one up (Transaction::remove_row) and what is glued to them is glued again under the
-/// new number
+/// move one up (Transaction::remove_row; named ones keep their names) and what is glued to them is
+/// glued again under the new number
 pub fn delete_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row: u32) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(shape);
-    let rk = RowKey::Index(row);
-    let (list, at_of) = {
+    let (rk, list, at_of) = {
         let doc = tx.doc();
         doc.shape(shape).ok_or(EditError::NoShape)?;
-        if !doc.has_row(sheet, conn_key(), rk) {
-            return Err(EditError::NoRow);
-        }
+        let rk = glue::point_key(doc, shape, row).ok_or(EditError::NoRow)?;
         let pts = glue::connection_points(doc, shape);
         let list: Vec<(Glued, u32)> = glued_to(doc, shape).into_iter().filter(|(_, r)| *r >= row).collect();
         let at_of: Vec<[f64; 2]> = list.iter().map(|(_, r)| pts.iter().find(|p| p.row == *r).map_or([0.0, 0.0], |p| p.at)).collect();
-        (list, at_of)
+        (rk, list, at_of)
     };
     // let go of what is glued to this point, and (for now) of what is glued to the later ones
     for ((g, _), at) in list.iter().zip(&at_of) {

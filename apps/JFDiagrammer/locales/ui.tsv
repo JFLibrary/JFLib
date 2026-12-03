@@ -1331,6 +1331,62 @@ Das Shape lässt sich nicht ändern.	The shape cannot be changed.	No se puede ca
 „{}“ kann die ausgewählten Shapes nicht ersetzen.	“{}” cannot replace the selected shapes.	«{}» no puede reemplazar las formas seleccionadas.	«{}» non può sostituire le forme selezionate.	« {} » ne peut pas remplacer les formes sélectionnées.
 Segment verschieben	Move Segment	Mover el segmento	Sposta il segmento	Déplacer le segment
 Organigramm|Routing	Organization Chart	Organigrama	Organigramma	Organigramme hiérarchique
+Organigramm|Register	Org Chart	Organigrama	Organigramma	Organigramme
+Organigramm-Tools	Org Chart Tools	Herramientas de organigrama	Strumenti organigramma	Outils d'organigramme
+Layout|Organigramm	Layout	Diseño	Layout	Disposition
+Horizontal, zentriert	Horizontal, centered	Horizontal, centrado	Orizzontale, centrato	Horizontal, centré
+Horizontal, linksbündig	Horizontal, left-aligned	Horizontal, alineado a la izquierda	Orizzontale, allineato a sinistra	Horizontal, aligné à gauche
+Horizontal, rechtsbündig	Horizontal, right-aligned	Horizontal, alineado a la derecha	Orizzontale, allineato a destra	Horizontal, aligné à droite
+Vertikal, rechts	Vertical, right	Vertical, a la derecha	Verticale, a destra	Vertical, à droite
+Vertikal, links	Vertical, left	Vertical, a la izquierda	Verticale, a sinistra	Vertical, à gauche
+Vertikal, beidseitig	Vertical, both sides	Vertical, a ambos lados	Verticale, su entrambi i lati	Vertical, des deux côtés
+Neu layouten	Re-Layout	Volver a diseñar	Ridisponi	Redisposer
+Optimal an Seite anpassen	Best Fit to Page	Ajuste óptimo a la página	Adatta in modo ottimale alla pagina	Ajustement optimal à la page
+Abstand vergrößern	Increase Spacing	Aumentar espaciado	Aumenta spaziatura	Augmenter l'espacement
+Abstand verkleinern	Decrease Spacing	Reducir espaciado	Riduci spaziatura	Réduire l'espacement
+Nach links/oben verschieben	Move Left/Up	Mover a la izquierda/arriba	Sposta a sinistra/in alto	Déplacer à gauche/vers le haut
+Nach rechts/unten verschieben	Move Right/Down	Mover a la derecha/abajo	Sposta a destra/in basso	Déplacer à droite/vers le bas
+Untergeordnete ein-/ausblenden	Show/Hide Subordinates	Mostrar u ocultar subordinados	Mostra/nascondi subordinati	Afficher/masquer les subordonnés
+Untergeordnete anordnen	Arrange Subordinates	Organizar subordinados	Disponi subordinati	Disposer les subordonnés
+Karte mit Leiste	Card with Bar	Tarjeta con barra	Scheda con barra	Carte avec barre
+Karte mit Band	Card with Band	Tarjeta con banda	Scheda con fascia	Carte avec bandeau
+Positionstyp ändern	Change Position Type	Cambiar tipo de puesto	Cambia tipo di posizione	Modifier le type de poste
+Positionstyp	Position type	Tipo de puesto	Tipo di posizione	Type de poste
+Führung	Executive	Dirección	Direzione	Direction
+Leitung	Manager	Responsable	Responsabile	Responsable
+Position|Organigramm	Position	Puesto	Posizione	Poste
+Assistenz	Assistant	Asistente	Assistente	Assistant
+Beratung	Consultant	Consultor	Consulente	Consultant
+Freie Stelle	Vacancy	Vacante	Posto vacante	Poste vacant
+Mitarbeitende	Staff	Personal	Personale	Personnel
+Höhe vergrößern	Increase Height	Aumentar alto	Aumenta altezza	Augmenter la hauteur
+Höhe verkleinern	Decrease Height	Reducir alto	Riduci altezza	Réduire la hauteur
+Breite vergrößern	Increase Width	Aumentar ancho	Aumenta larghezza	Augmenter la largeur
+Breite verkleinern	Decrease Width	Reducir ancho	Riduci larghezza	Réduire la largeur
+Mehrere Bilder	Multiple Pictures	Varias imágenes	Più immagini	Plusieurs images
+Bilder in {} von {} Karten eingefügt	Pictures inserted into {} of {} cards	Imágenes insertadas en {} de {} tarjetas	Immagini inserite in {} di {} schede	Images insérées dans {} cartes sur {}
+In „{}“ ist kein Bild, das wie eine Karte heißt.	There is no picture in “{}” named like a card.	En «{}» no hay ninguna imagen con el nombre de una tarjeta.	In «{}» non c'è nessuna immagine con il nome di una scheda.	Dans « {} », aucune image ne porte le nom d'une carte.
+Die Bilder lassen sich nicht einfügen.	The pictures cannot be inserted.	No se pueden insertar las imágenes.	Impossibile inserire le immagini.	Impossible d'insérer les images.
+Bild	Picture	Imagen	Immagine	Image
+Bild löschen	Delete Picture	Eliminar imagen	Elimina immagine	Supprimer l'image
+Bild ein-/ausblenden	Show/Hide Picture	Mostrar u ocultar imagen	Mostra/nascondi immagine	Afficher/masquer l'image
+Organisationsdaten	Organization Data	Datos de la organización	Dati dell'organizzazione	Données de l'organisation
+Exportieren|Organigramm	Export	Exportar	Esporta	Exporter
+Vergleichen	Compare	Comparar	Confronta	Comparer
+Synchronisieren	Synchronize	Sincronizar	Sincronizza	Synchroniser
+Das Organigramm lässt sich nicht ändern.	The organization chart cannot be changed.	No se puede cambiar el organigrama.	Impossibile modificare l'organigramma.	Impossible de modifier l'organigramme.
+Der Positionstyp lässt sich nicht ändern.	The position type cannot be changed.	No se puede cambiar el tipo de puesto.	Impossibile cambiare il tipo di posizione.	Impossible de modifier le type de poste.
+Für „{}“ gibt es kein Master-Shape.	There is no master shape for “{}”.	No hay ninguna forma maestra para «{}».	Non esiste una forma master per «{}».	Il n'existe aucune forme maître pour « {} ».
+Positionstyp geändert in „{}“	Position type changed to “{}”	Tipo de puesto cambiado a «{}»	Tipo di posizione cambiato in «{}»	Type de poste changé en « {} »
+Mehrere Shapes	Multiple Shapes	Varias formas	Più forme	Plusieurs formes
+Die Shapes werden „{}“ unterstellt.	The shapes will report to “{}”.	Las formas dependerán de «{}».	Le forme dipenderanno da «{}».	Les formes seront rattachées à « {} ».
+Die Shapes werden einer neuen Leitung unterstellt.	The shapes will report to a new manager.	Las formas dependerán de un nuevo responsable.	Le forme dipenderanno da un nuovo responsabile.	Les formes seront rattachées à un nouveau responsable.
+Die Shapes lassen sich nicht ablegen.	The shapes cannot be dropped.	No se pueden colocar las formas.	Impossibile rilasciare le forme.	Impossible de déposer les formes.
+png;jpg;jpeg;gif=Bilder	png;jpg;jpeg;gif=Pictures	png;jpg;jpeg;gif=Imágenes	png;jpg;jpeg;gif=Immagini	png;jpg;jpeg;gif=Images
+Das Bild hat kein bekanntes Format (PNG, JPEG, GIF).	The picture is in no known format (PNG, JPEG, GIF).	La imagen no tiene un formato conocido (PNG, JPEG, GIF).	L'immagine non ha un formato noto (PNG, JPEG, GIF).	L'image n'a pas de format connu (PNG, JPEG, GIF).
+Bild in „{}“ eingefügt	Picture inserted into “{}”	Imagen insertada en «{}»	Immagine inserita in «{}»	Image insérée dans « {} »
+Organisationsdaten exportiert	Organization data exported	Datos de la organización exportados	Dati dell'organizzazione esportati	Données de l'organisation exportées
+Die Organisationsdaten lassen sich nicht exportieren.	The organization data cannot be exported.	No se pueden exportar los datos de la organización.	Impossibile esportare i dati dell'organizzazione.	Impossible d'exporter les données de l'organisation.
 Baum|Routing	Tree	Árbol	Albero	Arborescence
 Einfach|Routing	Simple	Simple	Semplice	Simple
 Einfach waagerecht-senkrecht	Simple Horizontal-Vertical	Simple horizontal-vertical	Semplice orizzontale-verticale	Simple horizontal-vertical
@@ -1636,3 +1692,335 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
+# (JD28) the organization chart assistant (orgchart_wizard.rs, orgchart_wizard_build.rs)
+Organigramm-Assistent	Organization Chart Assistant	Asistente de organigramas	Assistente organigramma	Assistant d'organigramme
+Quelle|Organigramm-Assistent	Source	Origen	Origine	Source
+Datei|Organigramm-Assistent	File	Archivo	File	Fichier
+Felder zuordnen	Map Fields	Asignar campos	Assegna campi	Associer les champs
+Bilder|Organigramm-Assistent	Pictures	Imágenes	Immagini	Images
+Seiten|Organigramm-Assistent	Pages	Páginas	Pagine	Pages
+Prüfen und fertigstellen	Check and Finish	Comprobar y finalizar	Verifica e completa	Vérifier et terminer
+Organigramm.csv	OrgChart.csv	Organigrama.csv	Organigramma.csv	Organigramme.csv
+Woher kommen die Daten des Organigramms?	Where does the organization chart's data come from?	¿De dónde proceden los datos del organigrama?	Da dove provengono i dati dell'organigramma?	D'où viennent les données de l'organigramme ?
+Aus einer vorhandenen Datei (Excel-Arbeitsmappe, CSV- oder Textdatei)	From an existing file (Excel workbook, CSV or text file)	De un archivo existente (libro de Excel, archivo CSV o de texto)	Da un file esistente (cartella di lavoro di Excel, file CSV o di testo)	À partir d'un fichier existant (classeur Excel, fichier CSV ou texte)
+Neue Tabelle anlegen	Create a new table	Crear una tabla nueva	Crea una nuova tabella	Créer un nouveau tableau
+Eine Zeile je Person: ihr Name, der Name (oder die ID) ihres Vorgesetzten und weitere Angaben wie Titel und Abteilung.	One row per person: their name, the name (or ID) of their superior and further details such as title and department.	Una fila por persona: su nombre, el nombre (o el ID) de su superior y otros datos como el cargo y el departamento.	Una riga per persona: il nome, il nome (o l'ID) del responsabile e altri dati come qualifica e reparto.	Une ligne par personne : son nom, le nom (ou l'ID) de son supérieur et d'autres informations comme la fonction et le service.
+Der Assistent legt eine Beispieltabelle (CSV) an. Füllen Sie sie aus und lesen Sie sie dann hier ein.	The assistant creates a sample table (CSV). Fill it in, then read it in here.	El asistente crea una tabla de ejemplo (CSV). Rellénela y luego impórtela aquí.	L'assistente crea una tabella di esempio (CSV). Compilarla e poi importarla qui.	L'assistant crée un tableau d'exemple (CSV). Remplissez-le, puis importez-le ici.
+Welche Datei enthält die Personen?	Which file contains the people?	¿Qué archivo contiene las personas?	Quale file contiene le persone?	Quel fichier contient les personnes ?
+Welche Spalte enthält was?	Which column contains what?	¿Qué contiene cada columna?	Cosa contiene ogni colonna?	Que contient chaque colonne ?
+ID|Organigramm	ID	ID	ID	ID
+Name|Organigramm	Name	Nombre	Nome	Nom
+Vorname|Organigramm	First Name	Nombre de pila	Nome proprio	Prénom
+Vorgesetzter|Organigramm	Reports To	Superior	Responsabile	Supérieur
+Titel|Organigramm	Title	Cargo	Qualifica	Fonction
+Abteilung|Organigramm	Department	Departamento	Reparto	Service
+Telefon|Organigramm	Telephone	Teléfono	Telefono	Téléphone
+E-Mail|Organigramm	Email	Correo electrónico	E-mail	Courriel
+Positionstyp|Organigramm	Position Type	Tipo de puesto	Tipo di posizione	Type de poste
+Foto|Organigramm	Photo	Foto	Foto	Photo
+* Pflichtfeld. Der Vorgesetzte ist sein Name oder, mit einer Spalte ID, seine ID; ein Vorname kommt vor den Namen.	* Required. The superior is given by name or, with an ID column, by ID; a first name is put before the name.	* Obligatorio. El superior se indica por su nombre o, con una columna ID, por su ID; el nombre de pila se coloca delante del nombre.	* Obbligatorio. Il responsabile è indicato dal nome o, con una colonna ID, dal suo ID; il nome proprio viene anteposto al nome.	* Obligatoire. Le supérieur est indiqué par son nom ou, avec une colonne ID, par son ID ; le prénom est placé devant le nom.
+Weitere Spalten als Shape-Daten	Further columns as shape data	Otras columnas como datos de forma	Altre colonne come dati forma	Autres colonnes comme données de forme
+Keine weiteren Spalten.	No further columns.	No hay más columnas.	Nessun'altra colonna.	Aucune autre colonne.
+Sollen die Karten Fotos zeigen?	Should the cards show photos?	¿Deben las tarjetas mostrar fotos?	Le schede devono mostrare foto?	Les cartes doivent-elles afficher des photos ?
+Fotos aus einem Ordner einfügen	Insert photos from a folder	Insertar fotos de una carpeta	Inserisci foto da una cartella	Insérer des photos d'un dossier
+Ordner|Organigramm-Assistent	Folder	Carpeta	Cartella	Dossier
+Das Foto einer Person ist die Datei, die die Spalte Foto nennt, sonst eine Datei mit ihrem Namen, z. B. „Anna Berger.jpg“ (JPEG, PNG oder GIF).	A person's photo is the file the Photo column names, else a file with their name, e.g. “Anna Berger.jpg” (JPEG, PNG or GIF).	La foto de una persona es el archivo que indica la columna Foto o, si no, un archivo con su nombre, p. ej., «Anna Berger.jpg» (JPEG, PNG o GIF).	La foto di una persona è il file indicato nella colonna Foto, altrimenti un file con il suo nome, ad es. «Anna Berger.jpg» (JPEG, PNG o GIF).	La photo d'une personne est le fichier indiqué dans la colonne Photo, sinon un fichier portant son nom, par ex. « Anna Berger.jpg » (JPEG, PNG ou GIF).
+Fotos gefunden: {} von {} Personen	Photos found: {} of {} people	Fotos encontradas: {} de {} personas	Foto trovate: {} di {} persone	Photos trouvées : {} sur {} personnes
+Wie soll das Organigramm auf die Seiten verteilt werden?	How should the organization chart be spread over the pages?	¿Cómo debe repartirse el organigrama entre las páginas?	Come distribuire l'organigramma sulle pagine?	Comment répartir l'organigramme sur les pages ?
+Alles auf einer Seite	Everything on one page	Todo en una página	Tutto su una pagina	Tout sur une page
+Je Leitung ab einer Hierarchiestufe eine eigene Seite	A page of its own for each manager from a hierarchy level on	Una página propia para cada responsable a partir de un nivel jerárquico	Una pagina propria per ogni responsabile a partire da un livello gerarchico	Une page à part pour chaque responsable à partir d'un niveau hiérarchique
+Stufe|Organigramm-Assistent	Level	Nivel	Livello gerarchico	Niveau
+Stufe 1 sind die direkt Unterstellten der obersten Person. Wer auf dieser Stufe Mitarbeiter hat, bekommt mit ihnen eine eigene Seite; dort steht oben eine Kopie seiner Karte, und beide Karten sind miteinander verlinkt.	Level 1 are the direct reports of the top person. Whoever on this level has staff gets a page of their own with them; a copy of their card stands at its top, and the two cards are linked.	El nivel 1 son los subordinados directos de la persona superior. Quien tenga personal a su cargo en este nivel obtiene con él una página propia; arriba aparece una copia de su tarjeta, y ambas tarjetas están vinculadas.	Il livello 1 sono i diretti subordinati della persona al vertice. Chi su questo livello ha collaboratori ottiene con loro una pagina propria; in alto compare una copia della sua scheda e le due schede sono collegate.	Le niveau 1 correspond aux subordonnés directs de la personne au sommet. Toute personne de ce niveau qui a des collaborateurs obtient avec eux une page à part ; une copie de sa carte figure en haut, et les deux cartes sont liées.
+Seiten: {}	Pages: {}	Páginas: {}	Pagine: {}	Pages : {}
+Personen: {}, Berichtslinien: {}, Seiten: {}	People: {}, reporting lines: {}, pages: {}	Personas: {}, líneas jerárquicas: {}, páginas: {}	Persone: {}, linee di riporto: {}, pagine: {}	Personnes : {}, liens hiérarchiques : {}, pages : {}
+Die Daten sind in Ordnung.	The data is fine.	Los datos son correctos.	I dati sono corretti.	Les données sont correctes.
+Korrigieren Sie die Fehler in der Tabelle und starten Sie den Assistenten erneut.	Fix the errors in the table and run the assistant again.	Corrija los errores de la tabla y vuelva a iniciar el asistente.	Correggere gli errori nella tabella e riavviare l'assistente.	Corrigez les erreurs du tableau et relancez l'assistant.
+Das Organigramm kommt auf die angezeigte Seite.	The organization chart goes onto the page shown.	El organigrama se colocará en la página mostrada.	L'organigramma verrà inserito nella pagina visualizzata.	L'organigramme sera placé sur la page affichée.
+Die angezeigte Seite ist nicht leer: das Organigramm kommt auf eine neue Seite.	The page shown is not empty: the organization chart goes onto a new page.	La página mostrada no está vacía: el organigrama se colocará en una página nueva.	La pagina visualizzata non è vuota: l'organigramma verrà inserito in una nuova pagina.	La page affichée n'est pas vide : l'organigramme sera placé sur une nouvelle page.
+Die Beispieltabelle „{}“ ist angelegt.	The sample table “{}” has been created.	Se ha creado la tabla de ejemplo «{}».	La tabella di esempio «{}» è stata creata.	Le tableau d'exemple « {} » a été créé.
+Tragen Sie Ihre Personen ein, eine Zeile je Person und beim Vorgesetzten dessen Namen. Speichern Sie die Datei und starten Sie dann den Organigramm-Assistenten erneut.	Enter your people, one row per person with the name of their superior. Save the file, then run the organization chart assistant again.	Introduzca sus personas, una fila por persona con el nombre de su superior. Guarde el archivo y vuelva a iniciar el asistente de organigramas.	Inserire le persone, una riga per persona con il nome del responsabile. Salvare il file e riavviare l'assistente organigramma.	Saisissez vos personnes, une ligne par personne avec le nom de son supérieur. Enregistrez le fichier, puis relancez l'assistant d'organigramme.
+Im Ordner anzeigen	Show in Folder	Mostrar en la carpeta	Mostra nella cartella	Afficher dans le dossier
+Mit der Beispieltabelle fortfahren	Continue with the sample table	Continuar con la tabla de ejemplo	Continua con la tabella di esempio	Continuer avec le tableau d'exemple
+Wählen Sie die Spalte mit den Namen.	Choose the column with the names.	Elija la columna con los nombres.	Scegliere la colonna con i nomi.	Choisissez la colonne contenant les noms.
+Wählen Sie einen Ordner mit Fotos aus.	Choose a folder with photos.	Elija una carpeta con fotos.	Scegliere una cartella con foto.	Choisissez un dossier contenant des photos.
+Die Tabelle hat nur eine Spalte: fehlen die Trennzeichen (Semikolon oder Komma)?	The table has only one column: are the delimiters (semicolon or comma) missing?	La tabla solo tiene una columna: ¿faltan los delimitadores (punto y coma o coma)?	La tabella ha una sola colonna: mancano i delimitatori (punto e virgola o virgola)?	Le tableau n'a qu'une colonne : manque-t-il les séparateurs (point-virgule ou virgule) ?
+Geschäftsführerin|Beispiel	Managing Director	Directora general	Amministratrice delegata	Directrice générale
+Assistenz der Geschäftsführung|Beispiel	Executive Assistant	Asistente de dirección	Assistente di direzione	Assistant de direction
+Leiter Vertrieb|Beispiel	Head of Sales	Jefe de ventas	Responsabile vendite	Responsable des ventes
+Vertrieb Innendienst|Beispiel	Inside Sales	Ventas internas	Vendite interne	Ventes sédentaires
+Leiter Entwicklung|Beispiel	Head of Development	Jefe de desarrollo	Responsabile sviluppo	Responsable du développement
+Softwareentwicklerin|Beispiel	Software Developer	Desarrolladora de software	Sviluppatrice software	Développeuse logicielle
+Geschäftsleitung|Beispiel	Management	Dirección	Direzione	Direction
+Vertrieb|Beispiel	Sales	Ventas	Vendite	Ventes
+Entwicklung|Beispiel	Development	Desarrollo	Sviluppo	Développement
+Die Tabelle enthält keine Personen.	The table contains no people.	La tabla no contiene personas.	La tabella non contiene persone.	Le tableau ne contient aucune personne.
+Zeile {}: die Zeile hat keinen Namen.	Row {}: the row has no name.	Fila {}: la fila no tiene nombre.	Riga {}: la riga non ha un nome.	Ligne {} : la ligne n'a pas de nom.
+Zeilen {}: die ID „{}“ steht mehrfach in der Tabelle.	Rows {}: the ID “{}” appears more than once in the table.	Filas {}: el ID «{}» aparece varias veces en la tabla.	Righe {}: l'ID «{}» compare più volte nella tabella.	Lignes {} : l'ID « {} » figure plusieurs fois dans le tableau.
+Zeilen {}: der Name „{}“ steht mehrfach in der Tabelle; als Vorgesetzter ist er nicht eindeutig.	Rows {}: the name “{}” appears more than once in the table; as a superior it is ambiguous.	Filas {}: el nombre «{}» aparece varias veces en la tabla; como superior es ambiguo.	Righe {}: il nome «{}» compare più volte nella tabella; come responsabile è ambiguo.	Lignes {} : le nom « {} » figure plusieurs fois dans le tableau ; comme supérieur, il est ambigu.
+Zeile {}: der Vorgesetzte „{}“ steht nicht in der Tabelle.	Row {}: the superior “{}” is not in the table.	Fila {}: el superior «{}» no está en la tabla.	Riga {}: il responsabile «{}» non è nella tabella.	Ligne {} : le supérieur « {} » ne figure pas dans le tableau.
+Zirkelbezug: {} (jede Person berichtet an die nächste).	Circular reference: {} (each person reports to the next).	Referencia circular: {} (cada persona depende de la siguiente).	Riferimento circolare: {} (ogni persona riporta alla successiva).	Référence circulaire : {} (chaque personne rend compte à la suivante).
+Hinweis: {} Personen haben keinen Vorgesetzten ({}); das Organigramm bekommt mehrere Bäume.	Note: {} people have no superior ({}); the organization chart gets several trees.	Nota: {} personas no tienen superior ({}); el organigrama tendrá varios árboles.	Nota: {} persone non hanno un responsabile ({}); l'organigramma avrà più alberi.	Remarque : {} personnes n'ont pas de supérieur ({}) ; l'organigramme aura plusieurs arbres.
+Dieser Ordner darf nicht gelesen werden: wählen Sie ihn über „Durchsuchen...“ aus.	This folder may not be read: select it with “Browse...”.	Esta carpeta no se puede leer: selecciónela con «Examinar...».	Questa cartella non può essere letta: selezionarla con “Sfoglia...”.	Ce dossier ne peut pas être lu : sélectionnez-le avec « Parcourir... ».
+Der Ordner ist nicht vorhanden.	The folder does not exist.	La carpeta no existe.	La cartella non esiste.	Le dossier n'existe pas.
+Organigramm|Seitenname	Org Chart	Organigrama	Organigramma	Organigramme
+Die Tabelle hat Fehler: so lässt sich das Organigramm nicht erstellen.	The table has errors: the organization chart cannot be created like this.	La tabla tiene errores: así no se puede crear el organigrama.	La tabella contiene errori: così non è possibile creare l'organigramma.	Le tableau contient des erreurs : impossible de créer l'organigramme ainsi.
+Die Schablone „Organigramm“ fehlt.	The stencil “Organization Chart” is missing.	Falta la colección de formas «Organigrama».	Manca la raccolta di forme «Organigramma».	La bibliothèque de formes « Organigramme » est manquante.
+Organigramm erstellen	Create Organization Chart	Crear organigrama	Crea organigramma	Créer l'organigramme
+Weiter auf Seite „{}“	Continued on page “{}”	Continúa en la página «{}»	Continua alla pagina «{}»	Suite à la page « {} »
+Zurück zu Seite „{}“	Back to page “{}”	Volver a la página «{}»	Torna alla pagina «{}»	Retour à la page « {} »
+Organigramm erstellt (Karten: {}, Berichtslinien: {}, Seiten: {})	Organization chart created (cards: {}, reporting lines: {}, pages: {})	Organigrama creado (tarjetas: {}, líneas jerárquicas: {}, páginas: {})	Organigramma creato (schede: {}, linee di riporto: {}, pagine: {})	Organigramme créé (cartes : {}, liens hiérarchiques : {}, pages : {})
+Das Organigramm lässt sich nicht erstellen: {}	The organization chart cannot be created: {}	No se puede crear el organigrama: {}	Impossibile creare l'organigramma: {}	Impossible de créer l'organigramme : {}
+Kommentarbereich	Comments Pane	Panel Comentarios	Riquadro Commenti	Volet Commentaires
+Tags anzeigen	Show Tags	Mostrar etiquetas	Mostra tag	Afficher les balises
+Unbekannter Autor	Unknown author	Autor desconocido	Autore sconosciuto	Auteur inconnu
+Gelöschtes Shape	Deleted shape	Forma eliminada	Forma eliminata	Forme supprimée
+Seite „{}“	Page “{}”	Página «{}»	Pagina «{}»	Page « {} »
+Neuer Kommentar zu {}	New comment on {}	Nuevo comentario en {}	Nuovo commento su {}	Nouveau commentaire sur {}
+Kommentar eingeben	Type a comment	Escriba un comentario	Digitare un commento	Tapez un commentaire
+Diese Zeichnung kann keine Kommentare aufnehmen.	This drawing cannot take comments.	Este dibujo no admite comentarios.	Questo disegno non può contenere commenti.	Ce dessin ne peut pas recevoir de commentaires.
+Wählen Sie ein Shape aus, und klicken Sie auf Neuer Kommentar.	Select a shape and click New Comment.	Seleccione una forma y haga clic en Nuevo comentario.	Selezionare una forma e fare clic su Nuovo commento.	Sélectionnez une forme, puis cliquez sur Nouveau commentaire.
+Keine Kommentare auf dieser Seite	No comments on this page	No hay comentarios en esta página	Nessun commento in questa pagina	Aucun commentaire sur cette page
+Erledigt	Done	Hecho	Completato	Terminé
+Antworten	Reply	Responder	Rispondi	Répondre
+Antworten|Senden	Reply	Responder	Rispondi	Répondre
+Kommentar bearbeiten	Edit Comment	Editar comentario	Modifica commento	Modifier le commentaire
+Kommentar löschen	Delete Comment	Eliminar comentario	Elimina commento	Supprimer le commentaire
+Als erledigt markieren	Mark as Done	Marcar como hecho	Segna come completato	Marquer comme terminé
+Wieder öffnen	Reopen	Volver a abrir	Riapri	Rouvrir
+{} Kommentare	{} comments	{} comentarios	{} commenti	{} commentaires
+Kommentarbereich ein- oder ausblenden	Show or hide the Comments pane	Mostrar u ocultar el panel Comentarios	Mostra o nascondi il riquadro Commenti	Afficher ou masquer le volet Commentaires
+Anmerkungen aus älteren Visio-Versionen	Annotations from older Visio versions	Anotaciones de versiones anteriores de Visio	Annotazioni di versioni precedenti di Visio	Annotations des versions antérieures de Visio
+Sie bleiben in der Zeichnung, wie sie sind, und lassen sich hier nicht ändern.	They stay in the drawing as they are and cannot be changed here.	Se conservan en el dibujo tal como están y no se pueden cambiar aquí.	Restano nel disegno così come sono e non si possono modificare qui.	Elles restent dans le dessin telles quelles et ne peuvent pas être modifiées ici.
+Barrierefreiheit	Accessibility	Accesibilidad	Accessibilità	Accessibilité
+Barrierefreiheit überprüfen	Check Accessibility	Comprobar accesibilidad	Verifica accessibilità	Vérifier l'accessibilité
+Alternativtext	Alt Text	Texto alternativo	Testo alternativo	Texte de remplacement
+Alternativtext bearbeiten...	Edit Alt Text...	Editar texto alternativo...	Modifica testo alternativo...	Modifier le texte de remplacement...
+Alternativtext hinzufügen...	Add Alt Text...	Agregar texto alternativo...	Aggiungi testo alternativo...	Ajouter un texte de remplacement...
+Zurück|Link	Back	Atrás	Indietro	Précédent
+Vorwärts|Link	Forward	Adelante	Avanti	Suivant
+Prüfergebnisse	Inspection results	Resultados de la inspección	Risultati della verifica	Résultats de l'inspection
+Fehlender Alternativtext	Missing alt text	Falta el texto alternativo	Testo alternativo mancante	Texte de remplacement manquant
+Schwer lesbarer Textkontrast	Hard-to-read text contrast	Contraste de texto difícil de leer	Contrasto del testo difficile da leggere	Contraste du texte difficile à lire
+Standardname der Seite	Default page name	Nombre de página predeterminado	Nome predefinito della pagina	Nom de page par défaut
+Doppelte Lesereihenfolge	Duplicate reading order	Orden de lectura duplicado	Ordine di lettura duplicato	Ordre de lecture en double
+Unvollständige Lesereihenfolge	Incomplete reading order	Orden de lectura incompleto	Ordine di lettura incompleto	Ordre de lecture incomplet
+Bildschirmleser lesen den Alternativtext vor. Ohne ihn erfährt niemand, was das Shape zeigt.	Screen readers read the alt text aloud. Without it, nobody learns what the shape shows.	Los lectores de pantalla leen el texto alternativo en voz alta. Sin él, nadie sabe qué muestra la forma.	Le utilità per la lettura dello schermo leggono il testo alternativo. Senza, nessuno sa cosa mostra la forma.	Les lecteurs d'écran lisent le texte de remplacement. Sans lui, personne ne sait ce que montre la forme.
+Der Text hebt sich mit {} : 1 zu wenig von seinem Hintergrund ab; nötig sind {} : 1.	At {} : 1 the text stands out too little from its background; {} : 1 is needed.	Con {} : 1 el texto destaca demasiado poco de su fondo; se necesita {} : 1.	Con {} : 1 il testo si distingue troppo poco dallo sfondo; serve {} : 1.	Avec {} : 1, le texte se détache trop peu de son arrière-plan ; il faut {} : 1.
+Bildschirmleser nennen Seiten beim Namen. Ein sprechender Name hilft, sich in der Zeichnung zurechtzufinden.	Screen readers announce pages by name. A meaningful name helps to find one's way in the drawing.	Los lectores de pantalla anuncian las páginas por su nombre. Un nombre descriptivo ayuda a orientarse en el dibujo.	Le utilità per la lettura dello schermo annunciano le pagine per nome. Un nome significativo aiuta a orientarsi nel disegno.	Les lecteurs d'écran annoncent les pages par leur nom. Un nom parlant aide à s'orienter dans le dessin.
+{} Shapes haben dieselbe Lesereihenfolge. Bildschirmleser lesen sie dann in beliebiger Folge vor.	{} shapes have the same reading order. Screen readers then read them in any order.	{} formas tienen el mismo orden de lectura. Los lectores de pantalla las leen entonces en cualquier orden.	{} forme hanno lo stesso ordine di lettura. Le utilità per la lettura dello schermo le leggono quindi in un ordine qualsiasi.	{} formes ont le même ordre de lecture. Les lecteurs d'écran les lisent alors dans un ordre quelconque.
+{} Shapes haben keine Lesereihenfolge, die übrigen schon. Wo sie gelesen werden, bleibt offen.	{} shapes have no reading order while the others have one. Where they are read is left open.	{} formas no tienen orden de lectura y las demás sí. No está claro dónde se leen.	{} forme non hanno un ordine di lettura, le altre sì. Non è chiaro dove vengano lette.	{} formes n'ont pas d'ordre de lecture, les autres si. On ne sait pas où elles sont lues.
+Textfarbe anpassen	Adjust text color	Ajustar el color del texto	Regola il colore del testo	Ajuster la couleur du texte
+Seite umbenennen...	Rename Page...	Cambiar nombre de página...	Rinomina pagina...	Renommer la page...
+Lesereihenfolge festlegen	Set reading order	Establecer orden de lectura	Imposta ordine di lettura	Définir l'ordre de lecture
+Keine Probleme gefunden	No issues found	No se encontraron problemas	Nessun problema trovato	Aucun problème trouvé
+Die Prüfung findet nichts, was Bildschirmlesern oder dem Lesen im Weg steht.	The check finds nothing that stands in the way of screen readers or of reading.	La comprobación no encuentra nada que dificulte la lectura o el uso de lectores de pantalla.	La verifica non trova nulla che ostacoli la lettura o le utilità per la lettura dello schermo.	La vérification ne trouve rien qui gêne la lecture ou les lecteurs d'écran.
+Tipps	Tips	Sugerencias	Suggerimenti	Conseils
+Warnungen	Warnings	Advertencias	Avvisi	Avertissements
+Zusätzliche Informationen	Additional information	Información adicional	Informazioni aggiuntive	Informations supplémentaires
+Warum korrigieren?	Why fix?	¿Por qué corregirlo?	Perché correggere?	Pourquoi corriger ?
+Barrierefreiheitsprüfung beim Arbeiten weiter ausführen	Keep the accessibility check running while working	Mantener la comprobación de accesibilidad activa al trabajar	Mantieni attiva la verifica accessibilità durante il lavoro	Laisser la vérification de l'accessibilité active pendant le travail
+Barrierefreiheit: Keine Probleme	Accessibility: No issues	Accesibilidad: sin problemas	Accessibilità: nessun problema	Accessibilité : aucun problème
+Barrierefreiheit: Untersuchen	Accessibility: Investigate	Accesibilidad: investigar	Accessibilità: da verificare	Accessibilité : à examiner
+Anzeige	Display	Mostrar	Visualizzazione	Affichage
+QuickInfo-Format	ScreenTip style	Estilo de información en pantalla	Stile descrizione comando	Style d'info-bulle
+Tastenkombinationen in QuickInfos anzeigen	Show shortcut keys in ScreenTips	Mostrar teclas de método abreviado en la información en pantalla	Mostra tasti di scelta rapida nelle descrizioni comandi	Afficher les raccourcis clavier dans les info-bulles
+Die Statusleiste zeigt, ob die Prüfung etwas findet.	The status bar shows whether the check finds anything.	La barra de estado muestra si la comprobación encuentra algo.	La barra di stato mostra se la verifica trova qualcosa.	La barre d'état indique si la vérification trouve quelque chose.
+Bildschirmleser lesen den Titel und die Beschreibung vor, wenn sie das Shape erreichen.	Screen readers read the title and the description aloud when they reach the shape.	Los lectores de pantalla leen el título y la descripción en voz alta al llegar a la forma.	Le utilità per la lettura dello schermo leggono il titolo e la descrizione quando raggiungono la forma.	Les lecteurs d'écran lisent le titre et la description lorsqu'ils atteignent la forme.
+Shape-QuickInfo	Shape ScreenTip	Información en pantalla de la forma	Descrizione comando della forma	Info-bulle de la forme
+Der Text erscheint, wenn der Mauszeiger auf dem Shape ruht.	The text appears when the mouse pointer rests on the shape.	El texto aparece cuando el puntero del mouse se detiene sobre la forma.	Il testo appare quando il puntatore del mouse si ferma sulla forma.	Le texte apparaît lorsque le pointeur de la souris s'arrête sur la forme.
+QuickInfo-Text	ScreenTip text	Texto de la información en pantalla	Testo descrizione comando	Texte de l'info-bulle
+Relativen Pfad für Hyperlink verwenden	Use relative path for hyperlink	Usar ruta de acceso relativa para el vínculo	Usa percorso relativo per il collegamento	Utiliser un chemin relatif pour le lien
+Der Link-Verlauf führt zu einer Zeichnung, die nicht mehr geöffnet ist.	The link history leads to a drawing that is no longer open.	El historial de vínculos lleva a un dibujo que ya no está abierto.	La cronologia dei collegamenti porta a un disegno che non è più aperto.	L'historique des liens mène à un dessin qui n'est plus ouvert.
+Sie wurde nie gespeichert.	It was never saved.	Nunca se guardó.	Non è mai stato salvato.	Il n'a jamais été enregistré.
+Beim Arbeiten weiter prüfen	Keep checking while working	Seguir comprobando al trabajar	Continua la verifica durante il lavoro	Continuer à vérifier pendant le travail
+Rechtschreibung	Spelling	Ortografía	Controllo ortografia	Orthographe
+Sprache für die Korrekturhilfen festlegen…	Set Proofing Language…	Establecer idioma de corrección…	Imposta lingua di correzione…	Définir la langue de vérification…
+Spracheinstellungen	Language Preferences	Preferencias de idioma	Preferenze lingua	Préférences linguistiques
+Dokumentprüfung	Proofing	Revisión	Strumenti di correzione	Vérification
+AutoKorrektur	AutoCorrect	Autocorrección	Correzione automatica	Correction automatique
+Bearbeitungssprache	Editing language	Idioma de edición	Lingua di modifica	Langue d'édition
+Für Texte ohne eigene Sprache: Rechtschreibung und AutoKorrektur.	For texts without a language of their own: spelling and AutoCorrect.	Para textos sin idioma propio: ortografía y autocorrección.	Per i testi senza una lingua propria: ortografia e correzione automatica.	Pour les textes sans langue propre : orthographe et correction automatique.
+Rechtschreibung während der Eingabe überprüfen	Check spelling as you type	Revisar ortografía mientras escribe	Controlla ortografia durante la digitazione	Vérifier l'orthographe en cours de frappe
+Wörter in GROSSBUCHSTABEN ignorieren	Ignore words in UPPERCASE	Omitir palabras en MAYÚSCULAS	Ignora parole in MAIUSCOLO	Ignorer les mots en MAJUSCULES
+Wörter mit Zahlen ignorieren	Ignore words that contain numbers	Omitir palabras que contienen números	Ignora parole contenenti numeri	Ignorer les mots qui contiennent des chiffres
+Internet- und Dateiadressen ignorieren	Ignore Internet and file addresses	Omitir archivos y direcciones de Internet	Ignora indirizzi Internet e di file	Ignorer les adresses Internet et de fichiers
+Wiederholte Wörter kennzeichnen	Flag repeated words	Marcar palabras repetidas	Segnala parole ripetute	Indicateur de mots répétés
+Während der Eingabe ersetzen	Replace text as you type	Reemplazar texto mientras escribe	Sostituisci il testo durante la digitazione	Correction en cours de frappe
+Jeden Satz mit einem Großbuchstaben beginnen	Capitalize first letter of sentences	Poner en mayúscula la primera letra de una oración	Prima lettera della frase maiuscola	Majuscule en début de phrase
+ZWei GRoßbuchstaben am WOrtanfang korrigieren	Correct TWo INitial CApitals	Corregir DOs MAyúsculas SEguidas	Correggi DUe INiziali MAiuscole	Corriger DEux MAjuscules EN début de mot
+Wochentage immer großschreiben	Capitalize names of days	Poner en mayúscula los nombres de días	Iniziale maiuscola nei nomi dei giorni	Majuscule aux jours de la semaine
+Deutsch (Deutschland)	German (Germany)	Alemán (Alemania)	Tedesco (Germania)	Allemand (Allemagne)
+Deutsch (Österreich)	German (Austria)	Alemán (Austria)	Tedesco (Austria)	Allemand (Autriche)
+Deutsch (Schweiz)	German (Switzerland)	Alemán (Suiza)	Tedesco (Svizzera)	Allemand (Suisse)
+Englisch (USA)	English (United States)	Inglés (Estados Unidos)	Inglese (Stati Uniti)	Anglais (États-Unis)
+Englisch (Großbritannien)	English (United Kingdom)	Inglés (Reino Unido)	Inglese (Regno Unito)	Anglais (Royaume-Uni)
+Englisch (Australien)	English (Australia)	Inglés (Australia)	Inglese (Australia)	Anglais (Australie)
+Englisch (Kanada)	English (Canada)	Inglés (Canadá)	Inglese (Canada)	Anglais (Canada)
+Spanisch (Spanien)	Spanish (Spain)	Español (España)	Spagnolo (Spagna)	Espagnol (Espagne)
+Spanisch (Mexiko)	Spanish (Mexico)	Español (México)	Spagnolo (Messico)	Espagnol (Mexique)
+Italienisch (Italien)	Italian (Italy)	Italiano (Italia)	Italiano (Italia)	Italien (Italie)
+Italienisch (Schweiz)	Italian (Switzerland)	Italiano (Suiza)	Italiano (Svizzera)	Italien (Suisse)
+Französisch (Frankreich)	French (France)	Francés (Francia)	Francese (Francia)	Français (France)
+Französisch (Belgien)	French (Belgium)	Francés (Bélgica)	Francese (Belgio)	Français (Belgique)
+Französisch (Kanada)	French (Canada)	Francés (Canadá)	Francese (Canada)	Français (Canada)
+Französisch (Schweiz)	French (Switzerland)	Francés (Suiza)	Francese (Svizzera)	Français (Suisse)
+Niederländisch (Niederlande)	Dutch (Netherlands)	Neerlandés (Países Bajos)	Olandese (Paesi Bassi)	Néerlandais (Pays-Bas)
+Polnisch (Polen)	Polish (Poland)	Polaco (Polonia)	Polacco (Polonia)	Polonais (Pologne)
+Testwörterbuch	Test dictionary	Diccionario de prueba	Dizionario di prova	Dictionnaire de test
+System	System	Sistema	Sistema	Système
+Benutzer	User	Usuario	Utente	Utilisateur
+App	App	Aplicación	App	Application
+keiner	none	ninguno	nessuno	aucun
+Bearbeitungssprache:	Editing language:	Idioma de edición:	Lingua di modifica:	Langue d'édition :
+Markierten Text markieren als:	Mark selected text as:	Marcar el texto seleccionado como:	Contrassegna il testo selezionato come:	Marquer le texte sélectionné comme :
+Die Rechtschreibung wird mit dem Wörterbuch dieser Sprache geprüft.	Spelling is checked with this language's dictionary.	La ortografía se revisa con el diccionario de este idioma.	L'ortografia viene controllata con il dizionario di questa lingua.	L'orthographe est vérifiée avec le dictionnaire de cette langue.
+Für diese Sprache ist keine Rechtschreibprüfung vorhanden.	There is no spelling checker for this language.	No hay corrector ortográfico para este idioma.	Non è disponibile alcun controllo ortografico per questa lingua.	Aucun vérificateur d'orthographe n'est disponible pour cette langue.
+Rechtschreibung nicht prüfen	Do not check spelling	No revisar la ortografía	Non controllare l'ortografia	Ne pas vérifier l'orthographe
+Sprache: {}	Language: {}	Idioma: {}	Lingua: {}	Langue : {}
+Rechtschreibung: {}	Spelling: {}	Ortografía: {}	Controllo ortografia: {}	Orthographe : {}
+Die Rechtschreibprüfung ist abgeschlossen.	The spelling check is complete.	La revisión ortográfica ha finalizado.	Il controllo ortografico è stato completato.	La vérification orthographique est terminée.
+Für diese Sprachen ist keine Rechtschreibprüfung vorhanden: {}	There is no spelling checker for these languages: {}	No hay corrector ortográfico para estos idiomas: {}	Non è disponibile alcun controllo ortografico per queste lingue: {}	Aucun vérificateur d'orthographe n'est disponible pour ces langues : {}
+Das Wörterbuch wird geladen …	Loading the dictionary…	Cargando el diccionario…	Caricamento del dizionario…	Chargement du dictionnaire…
+Nicht im Wörterbuch:	Not in Dictionary:	No se encontró:	Non nel dizionario:	Absent du dictionnaire :
+Wiederholtes Wort:	Repeated Word:	Palabra repetida:	Parola ripetuta:	Mot répété :
+Ändern in:	Change to:	Cambiar a:	Cambia in:	Remplacer par :
+Vorschläge:	Suggestions:	Sugerencias:	Suggerimenti:	Suggestions :
+(Keine Vorschläge)	(No suggestions)	(No hay sugerencias)	(Nessun suggerimento)	(Aucune suggestion)
+Wörterbuchsprache: {}	Dictionary language: {}	Idioma del diccionario: {}	Lingua del dizionario: {}	Langue du dictionnaire : {}
+Einmal ignorieren	Ignore Once	Omitir una vez	Ignora	Ignorer
+Alle ignorieren	Ignore All	Omitir todas	Ignora tutto	Ignorer tout
+Ändern|Rechtschreibung	Change	Cambiar	Cambia	Modifier
+Alle ändern	Change All	Cambiar todas	Cambia tutto	Remplacer tout
+Optionen…	Options…	Opciones…	Opzioni…	Options…
+Das Benutzerwörterbuch ließ sich nicht schreiben.	The custom dictionary could not be written.	No se pudo escribir el diccionario personalizado.	Impossibile scrivere il dizionario personalizzato.	Le dictionnaire personnel n'a pas pu être écrit.
+Das Wort lässt sich hier nicht ändern.	The word cannot be changed here.	La palabra no se puede cambiar aquí.	La parola non può essere modificata qui.	Le mot ne peut pas être modifié ici.
+AutoKorrektur-Optionen	AutoCorrect options	Opciones de Autocorrección	Opzioni correzione automatica	Options de correction automatique
+Ändern Sie, wie JFDiagrammer Text während der Eingabe korrigiert.	Change how JFDiagrammer corrects text as you type.	Cambie cómo JFDiagrammer corrige el texto mientras escribe.	Modifica il modo in cui JFDiagrammer corregge il testo durante la digitazione.	Modifiez la façon dont JFDiagrammer corrige le texte en cours de frappe.
+AutoKorrektur-Optionen…	AutoCorrect Options…	Opciones de Autocorrección…	Opzioni correzione automatica…	Options de correction automatique…
+Benutzerwörterbücher	Custom dictionaries	Diccionarios personalizados	Dizionari personalizzati	Dictionnaires personnels
+Benutzerwörterbücher…	Custom Dictionaries…	Diccionarios personalizados…	Dizionari personalizzati…	Dictionnaires personnels…
+Rechtschreibprüfung je Sprache	Spelling checker by language	Corrector ortográfico por idioma	Controllo ortografico per lingua	Vérificateur d'orthographe par langue
+AutoKorrektur: {}	AutoCorrect: {}	Autocorrección: {}	Correzione automatica: {}	Correction automatique : {}
+Ersetzen:	Replace:	Reemplazar:	Sostituisci:	Remplacer :
+Durch:	With:	Con:	Con:	Par :
+Rechtschreibprüfung: {}	Spelling checker: {}	Corrector ortográfico: {}	Controllo ortografico: {}	Vérificateur d'orthographe : {}
+Wörter:	Words:	Palabras:	Parole:	Mots :
+Zeichnungsexplorer	Drawing Explorer	Explorador de dibujos	Esplora disegno	Explorateur de dessins
+Ebenen|Bereich	Layers	Capas	Livelli	Calques
+Kopf- und Fußzeile	Header & Footer	Encabezado y pie de página	Intestazione e piè di pagina	En-tête et pied de page
+Löschen|Zeichnungsexplorer	Delete	Eliminar	Elimina	Supprimer
+Vordergrundseiten	Foreground Pages	Páginas de primer plano	Pagine in primo piano	Pages de premier plan
+Hintergrundseiten	Background Pages	Páginas de fondo	Pagine di sfondo	Pages d'arrière-plan
+Master-Shapes	Master Shapes	Formas maestras	Forme master	Formes maîtres
+Füllmuster	Fill Patterns	Tramas de relleno	Motivi riempimento	Motifs de remplissage
+Linienmuster	Line Patterns	Tramas de línea	Motivi linea	Motifs de trait
+Linienenden	Line Ends	Extremos de línea	Estremità linea	Extrémités de trait
+Formatvorlagen	Styles	Estilos	Stili	Styles
+Öffnen Sie eine Zeichnung, um ihre Seiten, Shapes und Formatvorlagen hier zu sehen.	Open a drawing to see its pages, shapes and styles here.	Abra un dibujo para ver aquí sus páginas, formas y estilos.	Apri un disegno per vederne qui le pagine, le forme e gli stili.	Ouvrez un dessin pour voir ici ses pages, formes et styles.
+Gesamtzahl gedruckter Seiten	Total Printed Pages	Total de páginas impresas	Totale pagine stampate	Nombre total de pages imprimées
+Seitenname	Page Name	Nombre de página	Nome pagina	Nom de la page
+Dateierweiterung	File Extension	Extensión de archivo	Estensione file	Extension de fichier
+Datum (kurz)	Date (short)	Fecha (corta)	Data (breve)	Date (courte)
+Datum (lang)	Date (long)	Fecha (larga)	Data (estesa)	Date (longue)
+Uhrzeit	Time	Hora	Ora	Heure
+Links|Kopf- und Fußzeile	Left	Izquierda	Sinistra	Gauche
+Mitte|Kopf- und Fußzeile	Center	Centro	Centro	Centre
+Rechts|Kopf- und Fußzeile	Right	Derecha	Destra	Droite
+Kopfzeile {}	Header {}	Encabezado {}	Intestazione {}	En-tête {}
+Fußzeile {}	Footer {}	Pie de página {}	Piè di pagina {}	Pied de page {}
+Feld einfügen: {}	Insert field: {}	Insertar campo: {}	Inserisci campo: {}	Insérer un champ : {}
+Kopfzeile	Header	Encabezado	Intestazione	En-tête
+Fußzeile	Footer	Pie de página	Piè di pagina	Pied de page
+Rand	Margin	Margen	Margine	Marge
+Formatierung	Formatting	Formato	Formattazione	Mise en forme
+Öffnen Sie eine Zeichnung, um die Ebenen ihrer Seiten hier zu sehen.	Open a drawing to see the layers of its pages here.	Abra un dibujo para ver aquí las capas de sus páginas.	Apri un disegno per vederne qui i livelli delle pagine.	Ouvrez un dessin pour voir ici les calques de ses pages.
+Eigenschaften…	Properties…	Propiedades…	Proprietà…	Propriétés…
+Nach Ebene auswählen	Select by Layer	Seleccionar por capa	Seleziona per livello	Sélectionner par calque
+Alle Shapes der gewählten Ebene auswählen	Select all shapes on the chosen layer	Seleccionar todas las formas de la capa elegida	Seleziona tutte le forme del livello scelto	Sélectionner toutes les formes du calque choisi
+Öffnen Sie eine Zeichnung, um ihre Shapes hier zu sehen.	Open a drawing to see its shapes here.	Abra un dibujo para ver aquí sus formas.	Apri un disegno per vederne qui le forme.	Ouvrez un dessin pour voir ici ses formes.
+Keine Shapes	No shapes	Sin formas	Nessuna forma	Aucune forme
+Die Shapes dieser Seite erscheinen hier in ihrer Lesereihenfolge.	The shapes of this page appear here in their reading order.	Las formas de esta página aparecen aquí en su orden de lectura.	Le forme di questa pagina compaiono qui nel loro ordine di lettura.	Les formes de cette page apparaissent ici dans leur ordre de lecture.
+Bildschirmleser lesen die Shapes in dieser Reihenfolge. Ziehen oder die Pfeile ändern sie.	Screen readers read the shapes in this order. Drag them or use the arrows to change it.	Los lectores de pantalla leen las formas en este orden. Arrástrelas o use las flechas para cambiarlo.	Le utilità per la lettura dello schermo leggono le forme in quest'ordine. Trascinale o usa le frecce per cambiarlo.	Les lecteurs d'écran lisent les formes dans cet ordre. Faites-les glisser ou utilisez les flèches pour le modifier.
+Lesereihenfolge ändern	Change Reading Order	Cambiar orden de lectura	Modifica ordine di lettura	Modifier l'ordre de lecture
+Kopf- und Fußzeile bearbeiten	Edit Header & Footer	Editar encabezado y pie de página	Modifica intestazione e piè di pagina	Modifier l'en-tête et le pied de page
+Shapes auf dieser Ebene: {}	Shapes on this layer: {}	Formas en esta capa: {}	Forme su questo livello: {}	Formes sur ce calque : {}
+Präsentationsmodus	Presentation Mode	Modo de presentación	Modalità presentazione	Mode Présentation
+Stempel	Stamp	Sello	Timbro	Tampon
+Zeichnung zentrieren	Center Drawing	Centrar dibujo	Centra disegno	Centrer le dessin
+Lineal und Gitternetz	Ruler & Grid	Regla y cuadrícula	Righello e griglia	Règle et grille
+Die Zeichnung lässt sich nicht zentrieren.	The drawing cannot be centered.	No se puede centrar el dibujo.	Impossibile centrare il disegno.	Impossible de centrer le dessin.
+Präsentationsmodus. Esc beendet ihn.	Presentation mode. Esc ends it.	Modo de presentación. Esc lo termina.	Modalità presentazione. Esc la termina.	Mode Présentation. Échap le termine.
+Strg+Ziehen verschiebt den Nullpunkt der Lineale, ein Doppelklick setzt ihn zurück.	Ctrl+drag moves the rulers' zero point, a double-click resets it.	Ctrl+arrastrar mueve el punto cero de las reglas; un doble clic lo restablece.	Ctrl+trascinamento sposta lo zero dei righelli; un doppio clic lo reimposta.	Ctrl+glisser déplace le zéro des règles ; un double-clic le rétablit.
+Nullpunkt der Lineale	Ruler zero point	Punto cero de las reglas	Zero dei righelli	Zéro des règles
+Lineal und Gitternetz lassen sich nicht ändern.	The ruler and grid cannot be changed.	No se pueden cambiar la regla y la cuadrícula.	Impossibile modificare righello e griglia.	Impossible de modifier la règle et la grille.
+Fein	Fine	Fina	Fine	Fine
+Grob	Coarse	Gruesa	Grossolana	Grossière
+Fest	Fixed	Fija	Fissa	Fixe
+Unterteilungen	Subdivisions	Subdivisiones	Suddivisioni	Subdivisions
+Nullpunkt	Ruler zero	Cero de la regla	Zero del righello	Zéro de la règle
+Rasterabstand	Grid spacing	Espaciado de cuadrícula	Spaziatura griglia	Espacement de la grille
+Mindestabstand	Minimum spacing	Espaciado mínimo	Spaziatura minima	Espacement minimal
+Ursprung	Grid origin	Origen de la cuadrícula	Origine della griglia	Origine de la grille
+Ein Wert ist keine Länge.	A value is not a length.	Un valor no es una longitud.	Un valore non è una lunghezza.	Une valeur n'est pas une longueur.
+Text ausrichten	Align Text	Alinear texto	Allinea testo	Aligner le texte
+Minisymbolleiste für die Auswahl anzeigen	Show Mini Toolbar on selection	Mostrar minibarra de herramientas al seleccionar	Mostra barra di formattazione rapida per la selezione	Afficher la mini barre d'outils lors de la sélection
+Text automatisch zoomen beim Bearbeiten unter (Punkt)	Automatically zoom text when editing below (points)	Zoom automático del texto al editar por debajo de (puntos)	Zoom automatico del testo durante la modifica sotto (punti)	Zoom automatique du texte en modification en dessous de (points)
+0: nie.	0: never.	0: nunca.	0: mai.	0 : jamais.
+Ansichten	Views	Vistas	Visualizzazioni	Affichages
+Format wiederholen	Repeat Formatting	Repetir formato	Ripeti formattazione	Répéter la mise en forme
+Effekte|Formenarten	Effects	Efectos	Effetti	Effets
+Tabstopps	Tabs	Tabulaciones	Tabulazioni	Tabulations
+Versatz diagonal unten rechts	Offset: Bottom Right	Desplazamiento: abajo a la derecha	Offset: in basso a destra	Décalage : en bas à droite
+Versatz unten	Offset: Bottom	Desplazamiento: abajo	Offset: in basso	Décalage : en bas
+Versatz diagonal unten links	Offset: Bottom Left	Desplazamiento: abajo a la izquierda	Offset: in basso a sinistra	Décalage : en bas à gauche
+Versatz rechts	Offset: Right	Desplazamiento: derecha	Offset: a destra	Décalage : à droite
+Versatz Mitte	Offset: Center	Desplazamiento: centro	Offset: al centro	Décalage : centre
+Versatz links	Offset: Left	Desplazamiento: izquierda	Offset: a sinistra	Décalage : à gauche
+Versatz diagonal oben rechts	Offset: Top Right	Desplazamiento: arriba a la derecha	Offset: in alto a destra	Décalage : en haut à droite
+Versatz oben	Offset: Top	Desplazamiento: arriba	Offset: in alto	Décalage : en haut
+Versatz diagonal oben links	Offset: Top Left	Desplazamiento: arriba a la izquierda	Offset: in alto a sinistra	Décalage : en haut à gauche
+Perspektive diagonal oben links	Perspective: Upper Left	Perspectiva: superior izquierda	Prospettiva: in alto a sinistra	Perspective : en haut à gauche
+Perspektive diagonal oben rechts	Perspective: Upper Right	Perspectiva: superior derecha	Prospettiva: in alto a destra	Perspective : en haut à droite
+Perspektive unten	Perspective: Below	Perspectiva: debajo	Prospettiva: sotto	Perspective : en dessous
+Perspektive diagonal unten links	Perspective: Lower Left	Perspectiva: inferior izquierda	Prospettiva: in basso a sinistra	Perspective : en bas à gauche
+Perspektive diagonal unten rechts	Perspective: Lower Right	Perspectiva: inferior derecha	Prospettiva: in basso a destra	Perspective : en bas à droite
+Perspektive	Perspective	Perspectiva	Prospettiva	Perspective
+Voreinstellungen	Presets	Preestablecidos	Set di impostazioni	Présélections
+Weichzeichnen	Blur	Desenfoque	Sfocatura	Flou
+Einfach	Simple	Simple	Semplice	Simple
+Schräg	Oblique	Oblicua	Obliqua	Oblique
+Seitenstandard	Page default	Predeterminado de la página	Predefinito della pagina	Par défaut de la page
+Schrägwinkel	Oblique angle	Ángulo oblicuo	Angolo obliquo	Angle oblique
+Der Standardschatten der Seite: Shapes, deren Schattenart „Seitenstandard“ ist, werfen ihn.	The page's default shadow: shapes whose shadow type is “Page default” cast it.	La sombra predeterminada de la página: la proyectan las formas cuyo tipo de sombra es «Predeterminado de la página».	L'ombreggiatura predefinita della pagina: la proiettano le forme il cui tipo di ombreggiatura è «Predefinito della pagina».	L'ombre par défaut de la page : les formes dont le type d'ombre est « Par défaut de la page » la projettent.
+Innen	Inner	Interior	Interna	Intérieure
+Vergrößerung	Magnification	Ampliación	Ingrandimento	Agrandissement
+Dezimal	Decimal	Decimal	Decimale	Décimal
+Tabstopppositionen	Tab stop positions	Posiciones de tabulación	Posizioni delle tabulazioni	Positions des tabulations
+Tabstoppposition	Tab stop position	Posición de tabulación	Posizione della tabulazione	Position de la tabulation
+Alle entfernen	Remove All	Quitar todo	Rimuovi tutto	Supprimer tout
+Ändern	Modify	Modificar	Modifica	Modifier
+Standard-Tabstopp	Default tab stop	Tabulación predeterminada	Tabulazione predefinita	Tabulation par défaut
+Abschrägung	Bevel	Bisel	Smussatura	Biseau
+Art	Type	Tipo	Tipo	Type
+Neue Designfarben erstellen...	Create New Theme Colors...	Crear nuevos colores del tema...	Crea nuovi colori tema...	Créer de nouvelles couleurs de thème...
+Automatisch|Verzierung	Automatic	Automático	Automatico	Automatique
+Niedrig|Verzierung	Low	Bajo	Basso	Faible
+Mittel|Verzierung	Medium	Medio	Medio	Moyen
+Hoch|Verzierung	High	Alto	Alto	Élevé
+Bearbeiten ...|Designfarben	Edit ...	Editar ...	Modifica ...	Modifier ...
+Löschen|Designfarben	Delete	Eliminar	Elimina	Supprimer
+Designfarben anwenden	Apply Theme Colors	Aplicar colores del tema	Applica colori tema	Appliquer les couleurs du thème
+Designeffekte anwenden	Apply Theme Effects	Aplicar efectos del tema	Applica effetti tema	Appliquer les effets du thème
+Designverbinder anwenden	Apply Theme Connectors	Aplicar conectores del tema	Applica connettori tema	Appliquer les connecteurs du thème
+Designschriftarten anwenden	Apply Theme Fonts	Aplicar fuentes del tema	Applica tipi di carattere tema	Appliquer les polices du thème
+Benutzerdefiniert {}	Custom {}	Personalizado {}	Personalizzato {}	Personnalisé {}
+Designfarben bearbeiten	Edit Theme Colors	Editar colores del tema	Modifica colori tema	Modifier les couleurs du thème
+Neue Designfarben erstellen	Create New Theme Colors	Crear nuevos colores del tema	Crea nuovi colori tema	Créer de nouvelles couleurs de thème
+Hintergründe	Backgrounds	Fondos	Sfondi	Arrière-plans
+Rahmen und Titel	Borders & Titles	Bordes y títulos	Bordi e titoli	Bordures et titres
+Kein Hintergrund	No Background	Sin fondo	Nessuno sfondo	Aucun arrière-plan
+Kein Rahmen und Titel	No Border and Title	Sin borde ni título	Nessun bordo e titolo	Aucune bordure ni titre
+VHintergrund-{}	VBackground-{}	VFondo-{}	VSfondo-{}	VArrière-plan-{}
+Seitenschatten anzeigen	Show page shadow	Mostrar sombra de página	Mostra ombreggiatura pagina	Afficher l'ombre de la page
+Shape-Daten der Seite	Page shape data	Datos de forma de la página	Dati forma della pagina	Données de forme de la page
+Die Seite hat keine Shape-Daten. Wählen Sie ein Shape aus, um seine Daten zu sehen.	The page has no shape data. Select a shape to see its data.	La página no tiene datos de forma. Seleccione una forma para ver sus datos.	La pagina non ha dati forma. Selezionare una forma per visualizzarne i dati.	La page n'a pas de données de forme. Sélectionnez une forme pour afficher ses données.

@@ -60,8 +60,8 @@ without changing the application logic.
   Unicode grapheme, word, and line segmentation, hyphenation, subpixel (ClearType-like)
   smoothing, spell checking with Hunspell dictionaries or the Windows spell checker, and
   input methods on Windows, Wayland, and X11.
-- **Accessibility:** screen readers through UI Automation, AT-SPI2, an ARIA tree in the
-  browser, and Android's accessibility nodes; the system's high contrast, accent color,
+- **Accessibility:** screen readers through UI Automation, AT-SPI2, VoiceOver on macOS and iOS,
+  an ARIA tree in the browser, and Android's accessibility nodes; the system's high contrast, accent color,
   reduced motion, and text size (a text scale separate from the UI scale); full keyboard
   operation (focus groups, F6 through panes, the menu key everywhere); the caret position for
   screen magnifiers.
@@ -85,12 +85,20 @@ without changing the application logic.
 - **App framework:** logging, lifecycle hooks, typed settings with a generated settings page,
   saved window state, widget ids from names, and async tasks in the event loop.
 - **Images and documents:** built-in image codecs, including PNG, JPEG, WebP, TIFF,
-  AVIF, and JPEG XL, plus shared document, layout, and DOCX components for jfWord.
+  AVIF, JPEG XL, and JPEG 2000, plus shared document, layout, and DOCX components for jfWord.
+- **PDF, tables and drawings:** a vector PDF writer and a reader that shows pages, fills in
+  forms and changes files (`pdf`); Excel workbooks and CSV (`sheet_io`); DXF drawings (`dxf`);
+  Visio's files with their model (`diagram_core`, `diagram_io`, `diagram_view`); JSON, XML and
+  text encodings (`formats`).
+- **2D for CAD, 3D and games:** a 2D renderer for large drawings with snapping, also without a
+  GPU (`render2d`), a 3D engine with glTF import (`render3d`, `gltf`), and young building blocks
+  for games: `game`, `physics`, `geom`, `netchan`.
 - **Shared UI core:** native desktop windows, the browser host, and the Android adapter
   use the same Rust widgets and renderer.
 - **Networking and security:** an HTTP/1.1 server and client, TLS 1.3 (private CAs, and a
   TLS 1.2/1.3 client for public servers with X.509 path building and the system's trust store),
-  SMTP, an SSH-2 client, DNS, cryptography (BLAKE3, Argon2id, ChaCha20-Poly1305, AES-GCM,
+  certificates from ACME authorities such as Let's Encrypt, OCSP, WebSocket,
+  SMTP, an SSH-2 client, DNS with DNSSEC, DoT and DoH, cryptography (BLAKE3, Argon2id, ChaCha20-Poly1305, AES-GCM,
   X25519, Ed25519, RSA, ECDSA), LZ4 and zstd, an embedded journal database, and deduplicating
   encrypted repositories -- written for BackupJF, usable by any program. Packet codecs from
   Ethernet to TCP with a dissector and pcapng files (`netpkt`) for simulators and tools.
@@ -165,8 +173,8 @@ The following table describes the build paths available in the current repositor
 | **Windows** | Native x86-64 and ARM64 app, `--target win` (`--arch aarch64`) | Win32 windows and desktop integration; ARM64 checked on GitHub's `windows-11-arm` runner, not yet on a device of its own ([ARM64 plan](docs/ARM64.md)) |
 | **Linux** | Native x86-64 and ARM64 app, `--target linux` (`--arch aarch64`) | Wayland and X11; the backend is selected at startup; ARM64 checked on GitHub's `ubuntu-24.04-arm` runner and in an ARM64 VM, GPU there only with lavapipe |
 | **Android** | Native APK, `--target android` | `androidGallery` and `jfWord`, ARM64 and x86-64 emulator; Android 8 / API 26 or later; threads, network, files, printing and the system's fonts as on the desktop, tested on the emulator and an Android 16 phone, the emulator's run also as the workflow `android.yml` ([Android plan](docs/ANDROID.md)) |
-| **macOS** | Native ARM64 app, `--target mac` (built on a Mac) | AppKit windows, menus, Dock, notifications and services; GPU through Metal; `NAME.app` and `.dmg`, updates of the whole bundle; Apple silicon, macOS 13 or later |
-| **iOS** | Native ARM64 app, `--target ios` (built on a Mac; `--sim` for the simulator) | `androidGallery` as an iPhone app: UIKit host, touch, Apple Pencil, keyboards, sensors, files, clipboard, GPU through Metal; iOS 16 or later |
+| **macOS** | Native app for Apple silicon and Intel Macs, `--target mac` (`--arch x86_64`; built on a Mac) | AppKit windows, menus, Dock, notifications and services; GPU through Metal; `NAME.app` and `.dmg`, updates of the whole bundle; one program for both processors, macOS 13 or later; Metal on an Intel Mac's GPU is built but not tested ([Intel Mac plan](docs/INTEL_MAC.md)); no sound yet |
+| **iOS, iPadOS** | Native ARM64 app, `--target ios` (built on a Mac; `--sim` for the simulator) | `androidGallery` as an iPhone and iPad app: UIKit host, touch, the iPad's menu bar and pointer, Apple Pencil, keyboards, sensors, files, clipboard, GPU through Metal; iOS 16 or later |
 | **Web** | WebAssembly and a shared browser host, `--target web` | Includes `template`, `gallery`, `Kritzel`, and `jfWord` |
 
 The documented browser test matrix covers Chromium and Firefox. Separate Safari/iOS
@@ -686,6 +694,8 @@ rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 | [Roadmap](docs/ROADMAP.md) | What the library still lacks, with priorities (German) |
 | [Linux test plan](docs/LINUX_TESTPLAN.md) | What is checked on real Linux desktops and what is still to check on KDE, GNOME and X11 (German) |
 | [ARM64 plan](docs/ARM64.md) | The port to ARM64 on Windows and Linux: milestones, results, traps, how it is tested (German) |
+| [Intel Mac plan](docs/INTEL_MAC.md) | JFLib on Macs with an Intel processor: one program for both, what is tested and what is open (German) |
+| [Apple plan](docs/APPLE.md) | The native macOS and iOS versions: windows, menus, Metal, VoiceOver, the iPad (German) |
 | [Android plan](docs/ANDROID.md) | Bringing Android up to Windows, Linux and Apple: threads, network, file system, printing, system fonts; milestones, traps, tests (German) |
 | [Game engine plan](docs/GAME.md) | A game engine on render3d: decisions, crates, stages G7a to G7p from a first multiplayer game to procedural cities, tests (German) |
 | [Physics](docs/PHYSICS.md) | Collision for games: shapes, broad phase, rays, swept shapes, contacts; f64, the same bits on every target; tests and measurements (German) |
@@ -708,10 +718,14 @@ repository, that corresponds to the repository root.
 | `lib/rt`, `lib/simd`, `lib/plat`, `lib/base` | Runtime, compute kernels, platform integration, and base types |
 | `lib/img_*`, `lib/fx` | Image formats, image processing, and effects |
 | `lib/doc_*`, `lib/archive` | Document model, layout, rendering, and file formats |
+| `lib/pdf`, `lib/sheet_io`, `lib/dxf`, `lib/formats` | PDF; Excel and CSV; DXF; JSON, XML and text encodings |
+| `lib/diagram_core`, `lib/diagram_io`, `lib/diagram_view` | Diagrams of the Visio kind: the model, the files, the drawing |
+| `lib/gpu`, `lib/wgsl`, `lib/shader`, `lib/render2d`, `lib/render3d`, `lib/gltf` | The GPU layer, shaders, the 2D renderer for CAD, the 3D engine, glTF |
+| `lib/game`, `lib/game_render3d`, `lib/physics`, `lib/geom`, `lib/netchan` | Building blocks for games |
 | `lib/agent_core`, `lib/agent_io` | Contracts and transports for optional app control |
 | `lib/crypto`, `lib/compress`, `lib/datetime` | Cryptography, LZ4, time zones and cron schedules |
 | `lib/netio`, `lib/x509`, `lib/datastore`, `lib/cas` | HTTP, TLS, SSH, DNS; X.509 certificates; the journal database; backup repositories |
-| `styles/` | The six bundled styles |
+| `styles/` | The seven bundled styles |
 | `apps/` | Applications, examples, and their tests |
 | `plugins/`, `modules/` | Native extensions and loadable modules |
 | `web/`, `android/` | Browser host and shared Android adapter |

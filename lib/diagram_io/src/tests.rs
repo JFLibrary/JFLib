@@ -205,6 +205,93 @@ fn stencil_sheet_ids() {
     assert_eq!(crate::stencil::sheet_ids_for_test("MySheet.1!X+Sheet.10", &[5]).ok().as_deref(), Some("MySheet.1!X+Sheet.10"));
 }
 
+// (JD28) a date field (Titel/Datum of the organization chart): `Unit = date` gives Value
+// U="DATE", NOW() and DOCCREATION() compute on the build clock (the same bytes twice); an
+// instance in a drawing with a clock shows that clock's date in the general format
+#[test]
+fn stencil_date_field() {
+    use crate::stencil;
+    use diagram_core::formula::Engine;
+    use diagram_core::{field, instance, Owner, ShapeRef, SheetRef, Unit};
+
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: general\nmasters: title\n";
+    let master = |value: &str| {
+        alloc::format!(
+            "master: Title\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n\
+             text.de: Titel\\n{{fld 0}}\ntext.en: Title\\n{{fld 0}}\ntext.es: {{fld 0}}\ntext.it: {{fld 0}}\ntext.fr: {{fld 0}}\n\n\
+             [Shape]\nWidth = 40 mm\nHeight = 10 mm\n\n[Field]\nRow  Value = {value}; Unit = date; Type = 5; Format = \"{{<200>}}\"\n"
+        )
+    };
+    let files = |m: alloc::string::String| {
+        move |f: &str| match f {
+            "stencil.txt" => Some(alloc::string::String::from(ST)),
+            "title.master" => Some(m.clone()),
+            _ => None,
+        }
+    };
+    let (built, bytes) = stencil::build_vssx(&files(master("NOW()")), Measure::Metric).expect("a date field builds");
+    let (_, again) = stencil::build_vssx(&files(master("NOW()")), Measure::Metric).expect("again");
+    assert_eq!(bytes, again, "the same bytes");
+    let doc = &built.doc;
+    let m = doc.masters().next().expect("the master");
+    let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+    let ms = ShapeRef { owner: Owner::Master(m), slot };
+    let r = doc.resolve(SheetRef::Shape(ms), &diagram_core::CellAddr::row(diagram_core::SecKey::one(doc.sym("Field").unwrap()), diagram_core::RowKey::Index(0), doc.sym("Value").unwrap()));
+    assert_eq!((r.num(), r.unit()), (Some(stencil::BUILD_CLOCK), Some(Unit::Date)));
+    assert_eq!(field::plain(doc, ms), "Titel\n1/1/2026");
+    assert!(stencil::build(&files(master("DOCCREATION()")), Measure::Metric).is_ok(), "the document's dates too");
+    assert!(stencil::build(&files(master("NOW()").replace("Unit = date", "Unit = data")), Measure::Metric).is_err(), "no unit");
+    // an instance in a drawing whose clock says 24 December 2026
+    let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    d.fields.now = field::ole_days(2026, 12, 24, 10, 0, 0);
+    let pg = d.pages().next().expect("a page");
+    let s = {
+        let mut tx = d.transaction("drop");
+        let local = instance::import_master(&mut tx, doc, m).expect("import");
+        let s = instance::place(&mut tx, pg, local, 2.0, 2.0, 1).expect("place");
+        Engine::new().recalc(&mut tx, &[SheetRef::Shape(s)]).expect("recalc");
+        tx.commit();
+        s
+    };
+    assert_eq!(field::plain(&d, s), "Title\n12/24/2026");
+}
+
+// (JD28) a master's text in two formats as Visio 16 wants it (checked there): the text starts with
+// <cp IX='0'/>, and the second Character row holds every cell -- one it lacks counts as 0 there, not
+// as the style's (FontScale 0: the letters on top of each other)
+#[test]
+fn stencil_second_character_row() {
+    use crate::stencil;
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: general\nmasters: card\n";
+    let card = "master: Card\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n\
+                text.de: A\\n{cp 1}B\ntext.en: A\\n{cp 1}B\ntext.es: A\\n{cp 1}B\ntext.it: A\\n{cp 1}B\ntext.fr: A\\n{cp 1}B\n\n\
+                [Shape]\nWidth = 40 mm\nHeight = 10 mm\n\n[Character]\nRow  Style = 1; Size = 12 pt\nRow  Style = 0; Case = 1\n";
+    let files = |f: &str| match f {
+        "stencil.txt" => Some(alloc::string::String::from(ST)),
+        "card.master" => Some(alloc::string::String::from(card)),
+        _ => None,
+    };
+    let (built, bytes) = stencil::build_vssx(&files, Measure::Metric).expect("builds");
+    let read = vsdx::read(&bytes, &vsdx::Limits::VSDX).expect("reads").doc;
+    for doc in [&built.doc, &read] {
+        let m = doc.masters().next().expect("the master");
+        let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+        let ms = diagram_core::ShapeRef { owner: diagram_core::Owner::Master(m), slot };
+        let items = &doc.shape(ms).unwrap().text().unwrap().items;
+        assert!(matches!(items.first(), Some(diagram_core::TextItem::Cp(0))), "{items:?}");
+        let cell = |row: u32, n: &str| {
+            let a = diagram_core::CellAddr::row(diagram_core::SecKey::one(doc.sym("Character").unwrap()), diagram_core::RowKey::Index(row), doc.sym(n).unwrap());
+            doc.resolve(diagram_core::SheetRef::Shape(ms), &a)
+        };
+        assert_eq!(cell(1, "FontScale").num(), Some(1.0));
+        assert_eq!(cell(1, "Case").num(), Some(1.0), "its own cell stays");
+        assert_eq!(cell(1, "Size").num(), cell(0, "Size").num(), "as row 0");
+        for n in ["Font", "Color", "Style", "Pos", "DblUnderline", "Overline", "Strikethru", "DoubleStrikethrough", "Letterspace", "ColorTrans"] {
+            assert!(cell(1, n).exists(), "{n}");
+        }
+    }
+}
+
 // (JD15) text fields in a master: a [Field] row with `Unit` and a "{fld 0}" mark in the text; the
 // master shows the computed value, an instance dropped from it keeps the field and follows its
 // width, and the file writes the field as <fld IX='0'/> with Value in the unit shown; a mark
@@ -267,4 +354,251 @@ fn stencil_text_fields() {
     assert!(e.message.contains("{fld 1}"), "{e}");
     let e = build(master("{fld 0}", "Width")).expect_err("no unit");
     assert!(e.message.contains("Unit"), "{e}");
+    // (JD28) ... and marks that do not count 0, 1, 2 ... in the text (Visio counts them)
+    let two = |text: &str| master(text, "mm").replace("\n\n[Geometry]", "\nRow  Value = Height; Unit = mm; Format = \"0 u\"; Type = 2\n\n[Geometry]");
+    build(two("{fld 0} x {fld 1}")).expect("marks in order");
+    for t in ["{fld 1}", "{fld 1} x {fld 0}", "{fld 0} x {fld 0}"] {
+        let e = build(two(t)).expect_err("marks out of order");
+        assert!(e.message.contains("an Stelle"), "{t}: {e}");
+    }
+}
+
+// ---------------------------------------------------------------- (JD22 designs) design parts
+
+// a new drawing (NetLab) with a rectangle: the document, its page, the rectangle
+fn themed_drawing() -> (diagram_core::Document, diagram_core::PageRef, diagram_core::ShapeRef) {
+    use diagram_core::formula::Engine;
+    use diagram_core::ops::{self, Basic};
+    use diagram_core::Owner;
+    let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let pg = d.pages().next().expect("a page");
+    let mut tx = d.transaction("box");
+    let s = ops::new_shape(&mut tx, &mut Engine::new(), Owner::Page(pg), Basic::Rectangle, [1.0, 1.0], [2.0, 1.5]).expect("a box");
+    tx.commit();
+    (d, pg, s)
+}
+
+// a THEMEVAL name's colour on a shape (0xRRGGBB; u32::MAX: none)
+fn theme_color(doc: &diagram_core::Document, s: diagram_core::ShapeRef, name: &str) -> u32 {
+    use diagram_core::formula::{Color, Engine, Outcome, Val};
+    use diagram_core::{CellAddr, SheetRef};
+    let a = CellAddr::single(doc.sym("PinX").expect("PinX"));
+    match Engine::new().evaluate_text(doc, SheetRef::Shape(s), &a, &alloc::format!("THEMEVAL(\"{name}\")")) {
+        Ok(Outcome::Value(v)) => match v.plain() {
+            Val::Color(Color::Rgb(r, g, b)) => (*r as u32) << 16 | (*g as u32) << 8 | *b as u32,
+            _ => u32::MAX,
+        },
+        _ => u32::MAX,
+    }
+}
+
+fn round_trip(doc: &diagram_core::Document) -> diagram_core::Document {
+    let bytes = vsdx::write(doc, &vsdx::WriteOptions::DEFAULT).expect("write");
+    vsdx::read(&bytes, &vsdx::Limits::VSDX).expect("read").doc
+}
+
+// colours of Kontur and effects of Kontrast on a NetLab page: one mixed part with exactly the
+// page's numbers (as Visio writes a mix), the colours follow, the file reads back the same; undo
+// takes it back; a design applied afterwards sets all five numbers and drops the mixed part
+#[test]
+fn design_parts_mix_round_trip() {
+    use diagram_core::design::apply::{self, Ids, Scope};
+    use diagram_core::design::catalog::{self, CONTOUR, CONTRAST, NETLAB};
+    use diagram_core::design::parts::{self, Kind};
+    use diagram_core::formula::Engine;
+
+    let (mut d, pg, s) = themed_drawing();
+    let netlab = catalog::netlab();
+    let contour = catalog::contour();
+    let contrast = catalog::contrast();
+    assert_eq!(theme_color(&d, s, "AccentColor2"), netlab.colors[5]);
+    let before = d.themes.clone();
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("colours");
+    parts::apply_part(&mut tx, &mut eng, Kind::Colors, &contour.theme_xml(), Scope::All).expect("colours");
+    parts::apply_part(&mut tx, &mut eng, Kind::Effects, &contrast.theme_xml(), Scope::All).expect("effects");
+    let mut change = tx.commit().expect("a change");
+    let ids = apply::page_ids(&d, pg).expect("a design");
+    assert_eq!(ids.ids, [NETLAB, CONTOUR, CONTRAST, NETLAB, NETLAB]);
+    assert_eq!(d.themes.len(), 1, "one part with exactly the page's numbers");
+    assert!(parts::is_mix(&d.themes[0].data));
+    assert_eq!(Ids::of_part(&d.themes[0].data), Some(ids.clone()));
+    assert_eq!(parts::component_name(&d.themes[0].data, Kind::Colors), "Contour");
+    assert_eq!(theme_color(&d, s, "AccentColor2"), contour.colors[5]);
+    // the file
+    let back = round_trip(&d);
+    let bp = back.pages().next().expect("a page");
+    assert_eq!(apply::page_ids(&back, bp), Some(ids.clone()));
+    let datas = |x: &diagram_core::Document| x.themes.iter().map(|t| t.data.clone()).collect::<alloc::vec::Vec<_>>();
+    assert_eq!(datas(&back), datas(&d));
+    // undo
+    assert!(change.undo(&mut d));
+    assert_eq!(d.themes, before);
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids), Some([NETLAB; 5]));
+    assert!(change.redo(&mut d));
+    // a design afterwards: all five numbers, the mixed part goes
+    let mut tx = d.transaction("design");
+    apply::apply(&mut tx, &mut eng, CONTOUR, &contour.theme_xml(), Scope::All, 0).expect("design");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids), Some([CONTOUR; 5]));
+    assert_eq!(d.themes.len(), 1);
+    assert!(!parts::is_mix(&d.themes[0].data));
+}
+
+// an own colour set: a hidden master with the msvTheme rows, the page's part with a custom
+// colour scheme (65535 and the GUID), ColorSchemeIndex = USE("{GUID}") with 65535; the engine
+// takes the colours from the master ([MS-VSDX] 2.2.7.4.8), the variants from the part; the
+// file reads back with the same set
+#[test]
+fn design_color_set_round_trip() {
+    use diagram_core::design::apply::{self, Scope};
+    use diagram_core::design::parts::{self, ColorSet};
+    use diagram_core::formula::Engine;
+    use diagram_core::{CellAddr, Formula, Owner, SheetRef};
+
+    let (mut d, pg, s) = themed_drawing();
+    let set = ColorSet {
+        name: alloc::string::String::from("Probe"),
+        guid: alloc::string::String::from("{607B9721-4772-4316-8E40-00608CF305B2}"),
+        colors: [0x202020, 0xFAFAFA, 0x8A2BE2, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0],
+    };
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("set");
+    parts::apply_colors(&mut tx, &mut eng, &set, Scope::All).expect("the set");
+    tx.commit();
+    let ps = SheetRef::Page(pg);
+    let csi = CellAddr::single(d.sym("ColorSchemeIndex").expect("cell"));
+    let r = d.resolve(ps, &csi);
+    assert_eq!(r.num(), Some(65535.0));
+    assert!(matches!(r.formula(), Formula::Expr(f) if d.str(f) == alloc::format!("USE(\"{}\")", set.guid)));
+    assert_eq!(parts::page_color_guid(&d, pg).as_deref(), Some(set.guid.as_str()));
+    assert_eq!(parts::file_color_sets(&d), alloc::vec![set.clone()]);
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
+    assert_eq!(theme_color(&d, s, "Dark"), 0x202020);
+    assert_eq!(theme_color(&d, s, "BackgroundColor"), 0xF0F0F0);
+    assert_eq!(theme_color(&d, s, "VariantColor1"), set.variants()[0][0]);
+    let text = core::str::from_utf8(&d.themes[0].data).expect("utf-8");
+    assert!(text.contains(&alloc::format!("schemeEnum=\"65535\" schemeGUID=\"{}\"", set.guid)), "{text}");
+    // the file
+    let mut back = round_trip(&d);
+    let bp = back.pages().next().expect("a page");
+    let bs = back.all_shapes(Owner::Page(bp)).next().expect("the box");
+    assert_eq!(parts::file_color_sets(&back), alloc::vec![set.clone()]);
+    assert_eq!(parts::page_color_guid(&back, bp).as_deref(), Some(set.guid.as_str()));
+    assert_eq!(theme_color(&back, bs, "AccentColor"), 0x8A2BE2);
+    let m = back.masters().next().expect("the master");
+    let h = back.master(m).expect("master").header.clone();
+    assert!(h.unique_id.is_some_and(|u| back.str(u) == set.guid));
+    assert!(h.attrs.iter().any(|(n, v)| back.str(*n) == "Hidden" && back.str(*v) == "1"));
+    // the master's colours win over the part's (Visio's rule for a custom scheme)
+    let ms = SheetRef::Shape(back.all_shapes(Owner::Master(m)).next().expect("its shape"));
+    let mut tx = back.transaction("edit");
+    tx.set_user_formula(ms, "msvThemeAccentColor", "RGB(1,2,3)").expect("row");
+    Engine::new().recalc(&mut tx, &[ms]).expect("recalc");
+    tx.commit();
+    assert_eq!(theme_color(&back, bs, "AccentColor"), 0x010203);
+    // another design: ColorSchemeIndex a number again, the master stays in the file
+    let mut tx = d.transaction("design");
+    let netlab = diagram_core::design::catalog::netlab();
+    apply::apply(&mut tx, &mut eng, netlab.id, &netlab.theme_xml(), Scope::All, 0).expect("design");
+    tx.commit();
+    let r = d.resolve(ps, &csi);
+    assert_eq!(r.num(), Some(netlab.id as f64));
+    assert!(!matches!(r.formula(), Formula::Expr(_)));
+    assert_eq!(parts::file_color_sets(&d).len(), 1);
+    assert_eq!(d.themes.len(), 1);
+}
+
+// an own colour set is a numbered colour scheme in the page's part: no master, the number in
+// ColorSchemeIndex; a set of another name with the same number takes the next one
+#[test]
+fn design_numbered_color_set_round_trip() {
+    use diagram_core::design::apply::{self, Scope};
+    use diagram_core::design::parts::{self, ColorSet};
+    use diagram_core::formula::Engine;
+    use diagram_core::Owner;
+
+    let (mut d, pg, s) = themed_drawing();
+    let name = |n: &str| alloc::string::String::from(n);
+    let colors = [0x202020, 0xFAFAFA, 0x8A2BE2, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0];
+    let set = ColorSet { name: name("Probe"), guid: ColorSet::guid_of(62_010), colors };
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("set");
+    parts::apply_colors(&mut tx, &mut eng, &set, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids[1]), Some(62_010));
+    assert_eq!(d.masters().count(), 0);
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
+    assert_eq!(theme_color(&d, s, "BackgroundColor"), 0xF0F0F0);
+    let back = round_trip(&d);
+    let bp = back.pages().next().expect("a page");
+    let bs = back.all_shapes(Owner::Page(bp)).next().expect("the box");
+    assert_eq!(parts::file_color_sets(&back), alloc::vec![set.clone()]);
+    assert_eq!(parts::page_color_guid(&back, bp).as_deref(), Some(set.guid.as_str()));
+    assert_eq!(theme_color(&back, bs, "AccentColor"), 0x8A2BE2);
+    // edited (the same name): the same number, the new colours
+    let edited = ColorSet { colors: [0x202020, 0xFAFAFA, 0x112233, 0x2E8B57, 0xD2691E, 0x4682B4, 0xB22222, 0x808000, 0xF0F0F0], ..set.clone() };
+    let mut tx = d.transaction("edit");
+    parts::apply_colors(&mut tx, &mut eng, &edited, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!((theme_color(&d, s, "AccentColor"), d.themes.len()), (0x112233, 1));
+    // another one with that number
+    let other = ColorSet { name: name("Andere"), ..set };
+    let mut tx = d.transaction("other");
+    parts::apply_colors(&mut tx, &mut eng, &other, Scope::All).expect("the set");
+    tx.commit();
+    assert_eq!(apply::page_ids(&d, pg).map(|i| i.ids[1]), Some(62_011));
+    assert_eq!(theme_color(&d, s, "AccentColor"), 0x8A2BE2);
+}
+
+// Verzierung: the page's EmbellishmentIndex, 0 the variant's own (NetLab: 2)
+#[test]
+fn design_embellishment() {
+    use diagram_core::design::apply::Scope;
+    use diagram_core::design::parts;
+    use diagram_core::formula::{Engine, Outcome, Val};
+    use diagram_core::{CellAddr, SheetRef};
+
+    let (mut d, pg, s) = themed_drawing();
+    let prop = |doc: &diagram_core::Document| {
+        let a = CellAddr::single(doc.sym("PinX").expect("PinX"));
+        match Engine::new().evaluate_text(doc, SheetRef::Shape(s), &a, "THEMEPROP(\"Embellishment\")") {
+            Ok(Outcome::Value(Val::Num(n))) => n,
+            _ => f64::NAN,
+        }
+    };
+    assert_eq!(parts::embellishment(&d, pg), 0);
+    assert_eq!(prop(&d), 2.0);
+    let mut eng = Engine::new();
+    let mut tx = d.transaction("high");
+    parts::set_embellishment(&mut tx, &mut eng, Scope::All, 3).expect("high");
+    tx.commit();
+    assert_eq!(parts::embellishment(&d, pg), 3);
+    assert_eq!(prop(&d), 3.0);
+    let back = round_trip(&d);
+    assert_eq!(parts::embellishment(&back, back.pages().next().expect("page")), 3);
+    let mut tx = d.transaction("auto");
+    parts::set_embellishment(&mut tx, &mut eng, Scope::All, 0).expect("auto");
+    tx.commit();
+    assert_eq!(prop(&d), 2.0);
+}
+
+// the style "Text Only" of a new document sets its text where Visio 16 sets it: top left,
+// without margins (blank.rs); the styles beside it keep the centre
+#[test]
+fn text_only_is_top_left() {
+    use diagram_core::{CellAddr, DocKind, RowKey, SecKey, SheetRef};
+    let doc = crate::blank::new_document(DocKind::Drawing, crate::blank::Measure::Metric);
+    let get = |style: &str| -> [f64; 6] {
+        let sheet = SheetRef::Style(doc.style_by_name_u(style).unwrap());
+        let n = |a: &CellAddr| doc.resolve(sheet, a).num().unwrap();
+        let single = |c: &str| n(&CellAddr::single(doc.sym(c).unwrap()));
+        let align = n(&CellAddr::row(SecKey::one(doc.sym("Paragraph").unwrap()), RowKey::Index(0), doc.sym("HorzAlign").unwrap()));
+        [align, single("VerticalAlign"), single("LeftMargin"), single("RightMargin"), single("TopMargin"), single("BottomMargin")]
+    };
+    assert_eq!(get("Text Only"), [0.0; 6]);
+    let m = 4.0 / 72.0;
+    for other in ["Normal", "None", "Connector"] {
+        assert_eq!(get(other), [1.0, 1.0, m, m, m, m], "{other}");
+    }
 }

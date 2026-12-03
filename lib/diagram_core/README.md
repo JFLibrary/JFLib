@@ -20,6 +20,9 @@ viewer draws are there; glue, connector routing and layout follow.
   pages), shapes, groups, foreign objects and guides, styles, theme parts, `Connect` entries,
   hyperlinks, shape data and user cells. What a file holds and the model does not know stays at
   the place it stood.
+- **Reading order** (`navorder`): the order in which screen readers and Visio's Navigation pane
+  go through a page's shapes, kept in each shape's `User.visNavOrder` and numbered as Visio
+  numbers it when a shape moves; a shape without a number counts with its place in z-order.
 - **Inheritance** from shape to master shape to the styles of its line, fill and text, with
   rows and sections that a shape deletes for itself.
 - **Units:** values in inches, radians and days inside, as in the file, and conversion for
@@ -35,7 +38,8 @@ viewer draws are there; glue, connector routing and layout follow.
   fitted around its members again. The plane Booleans come from
   [`jflib-geom`](https://crates.io/crates/jflib-geom).
 - **A display list per page** (`render::build`): what a viewer draws, in order, from the values
-  the file cached -- fills, lines with patterns and line ends, texts laid out in their blocks,
+  the file cached -- fills, lines with patterns and line ends, shadows (simple or oblique,
+  scaled, blurred, the page's default), texts laid out in their blocks with their tab stops,
   pictures, background pages, layers, the page's theme -- with a grid to find items by place.
   The drawing itself is someone else's ([`jflib-diagram-view`](https://crates.io/crates/jflib-diagram-view)
   draws it on render2d; exports read the same list).
@@ -48,6 +52,19 @@ viewer draws are there; glue, connector routing and layout follow.
   (variants, connector scheme, line ends, font styles) -- written as a theme part, JFLib's own
   designs (NetLab, Contour, Contrast, four variants each), and applying a design or variant to a
   page or the document in one undoable step; themed cells follow by recalculation.
+- **Accessibility** (`a11y`): a shape's alternative text in the cells Visio
+  uses for it, its QuickInfo, and a check after WCAG 2.2 that lists shapes without a name for
+  screen readers, text that reads badly against what lies under it (the contrast ratio of the
+  colours the display list draws), pages with the names they were made with and a reading order
+  with gaps or duplicates.
+- **The language of text** (`lang`): the language of each run of a shape's text (Visio's LangID,
+  inherited from the master and the text style), set for a whole text or a part of it as Visio
+  does it (a Character row of its own), and whether a text is proofed at all (NoProofing).
+  page or the document in one undoable step; themed cells follow by recalculation. One part of
+  another design (colours, effects, connectors, fonts), an own colour set (Visio's custom colour
+  scheme: a hidden master and `USE("{GUID}")`) and the embellishment level go on a page the same
+  way (`design::parts`); a page that mixes designs gets a theme part of its own, as Visio writes
+  it.
 
 ```rust
 use jflib::diagram_core::{CellAddr, Document, SheetRef, Unit};

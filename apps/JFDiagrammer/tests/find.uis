@@ -18,7 +18,11 @@ type "Beta"
 click 1000,680
 click 570,515
 key f2
+# (JD20) AutoKorrektur makes the first letter of a sentence capital: the small a typed over it
 type "alphabet Beta"
+key home
+key shift+right
+type "a"
 click 1000,680
 key ctrl+f
 expect dialog:"Suchen" exists

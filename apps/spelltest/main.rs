@@ -16,6 +16,8 @@
 //                                                hyphenation dictionary from any path
 //   build/win/spelltest.exe --hyphen [--hyph-lang TAG]   hyphenated texts and a text box
 //                                                (hyphen.rs, tests/hyphen.uis)
+//   build/win/spelltest.exe --rich               (JD20) a rich-text editor with RT_SPELL: runs
+//                                                in two languages (rich.rs, tests/rich.uis)
 //   build/win/spelltest.exe --compare AFF DIC WORDS [--sug N]   every line of WORDS checked with
 //                                                a dictionary from any path (compare.rs)
 //   build/win/spelltest.exe --script apps/spelltest/tests/menu.uis
@@ -42,6 +44,7 @@ mod compare;
 mod engine;
 mod hostile;
 mod hyphen;
+mod rich;
 
 use alloc::format;
 use alloc::string::String;
@@ -228,6 +231,9 @@ fn spelltest() -> i32 {
     }
     if plat::args().iter().any(|a| a == "--hyphen") {
         return ui::launch(&hyphen::DESC.translated(), hyphen::Hy::default(), &style::STYLE);
+    }
+    if plat::args().iter().any(|a| a == "--rich") {
+        return ui::launch(&rich::DESC.translated(), rich::Rich::default(), &style::STYLE);
     }
     ui::launch(&DESC.translated(), Spell::default(), &style::STYLE)
 }

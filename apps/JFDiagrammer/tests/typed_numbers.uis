@@ -1,0 +1,39 @@
+#!args apps/JFDiagrammer/tests/viewer.vsdx --no-system-fonts
+# JFDiagrammer: the number fields take the number that was typed (RG_FREE); the step is for the
+# arrow keys -- Druckzoom 82 %, margins, page size and the own scale (Seite einrichten); size,
+# scaling and default tab stop (Text)
+key ctrl+p
+click link:"Seite einrichten"
+expect dialog:"Seite einrichten" exists
+focus #25870
+key ctrl+a
+type "82"
+key tab
+expect #25870 text "82"
+focus #25870
+key up
+expect #25870 text "87"
+key ctrl+a
+type "0"
+key tab
+expect #25870 text "1"
+focus #25874
+key ctrl+a
+type "12,7"
+key tab
+expect #25874 text "12,7"
+click tab:"Zeichnungsmaßstab"
+click radio:"Benutzerdefinierter Maßstab"
+focus #25900
+key ctrl+a
+type "0,5"
+key tab
+expect #25900 text "0,500"
+focus #25901
+key ctrl+a
+type "2,5"
+key tab
+expect #25901 text "2,500"
+click button:"Abbrechen"
+expect dialog:"Seite einrichten" missing
+key esc

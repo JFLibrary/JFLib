@@ -1,0 +1,73 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 format: shadows (FM-04).  Shape formatieren › Effekte › Schatten: a preset
+# from Voreinstellungen (a soft shadow, Office's "offset bottom right"), its name under the
+# button; Weichzeichnen, Größe, Winkel and Abstand change it (an own shadow then); Art Schräg
+# with its Schrägwinkel; Kein Schatten and back by undo.  Start › Formenarten › Effekte: the same
+# presets (a perspective one on the second box).  Seite einrichten › Schatten: the page's default
+# shadow (kind, offsets, magnification, direction) for a shape of the kind Seitenstandard.
+# Golden image: the two boxes with their soft shadows.
+theme light
+cmd 4404
+drag 440,330 560,410
+drag 700,330 820,410
+cmd 4400
+click 500,370
+click button:"Shape formatieren: Formenarten"
+click tab:"Effekte"
+expect button:"Voreinstellungen" exists
+expect text:"Kein Schatten" exists
+click button:"Voreinstellungen"
+click button:"Versatz diagonal unten rechts"
+expect text:"Versatz diagonal unten rechts" exists
+expect #49942 value 40
+expect #49943 value 45
+expect #49944 value 30
+expect #49941 value 100
+# blur 8 pt: an own shadow now
+click #49942
+key ctrl+a
+type "8"
+key tab
+expect #49942 value 80
+expect text:"Benutzerdefiniert" exists
+cmd 4112
+expect text:"Versatz diagonal unten rechts" exists
+# the second box: Start › Formenarten › Effekte, a perspective preset
+click listitem:"Sheet.5"
+click tab:"Start"
+click button:"Effekte"
+expect button:"Perspektive diagonal oben rechts" exists
+click button:"Perspektive diagonal oben rechts"
+click tab:"Effekte"
+expect text:"Perspektive diagonal oben rechts" exists
+expect #49946 value 45
+click 640,600
+expect same apps/JFDiagrammer/tests/golden/format_shadow.png 280 300 460 150
+# Kein Schatten, back by undo
+click listitem:"Sheet.5"
+click button:"Voreinstellungen"
+click button:"Kein Schatten"
+expect text:"Kein Schatten" exists
+expect #49941 missing
+cmd 4112
+expect text:"Perspektive diagonal oben rechts" exists
+# Art Seitenstandard: the page's default shadow
+click #49945
+click "Seitenstandard"
+expect text:"Benutzerdefiniert" exists
+cmd 4871
+click tab:"Schatten"
+expect dialog:"Seite einrichten" exists
+click #50176
+click "Schräg"
+click #50180
+key ctrl+a
+type "30"
+key tab
+click button:"OK"
+expect dialog:"Seite einrichten" missing
+cmd 4871
+click tab:"Schatten"
+expect #50180 value 300
+click button:"Abbrechen"
+shot build/JFDiagrammer-format-shadow.png

@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Hintergrund „Keil“ (JD22, PG-09):
+# zwei gestaffelte Keile aus der Ecke unten rechts in zwei Tönen der Variantenfarbe 1, ihre
+# Schrägen parallel.
+master: JFD Background - Wedge
+name.de: Keil
+name.en: Wedge
+name.es: Cuña
+name.it: Cuneo
+name.fr: Biseau
+prompt.de: Hintergrund: zwei Keile in der Ecke unten rechts. Füllt die Hintergrundseite und folgt den Farben des Designs.
+prompt.en: Background: two wedges in the lower right corner. Fills the background page and follows the colours of the design.
+prompt.es: Fondo: dos cuñas en la esquina inferior derecha. Llena la página de fondo y sigue los colores del diseño.
+prompt.it: Sfondo: due cunei nell'angolo in basso a destra. Riempie la pagina di sfondo e segue i colori del tema.
+prompt.fr: Arrière-plan : deux biseaux dans le coin inférieur droit. Remplit la page d'arrière-plan et suit les couleurs du thème.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/background.inc
+
+[Part Base]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),95))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Large]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),82))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.42; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.58
+LineTo  X = Width*0.42; Y = 0
+
+[Part Small]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),62))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.3
+LineTo  X = Width*0.7; Y = 0
