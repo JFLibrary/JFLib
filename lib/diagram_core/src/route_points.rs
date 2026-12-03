@@ -567,9 +567,9 @@ impl ToWhole<'_> {
         };
         for &d in dirs.iter().filter(|&&d| d / 2 == first).chain(dirs.iter().filter(|&&d| d / 2 != first)) {
             let sideways = self.style.kind == Kind::SimpleVH && d / 2 == 0;
-            // (the styles with an axis: not up or down into a side B's middle lies beside of A at; a begin not at all
-            // in the styles from left to right)
-            let beside_mid = axial && d / 2 == 1 && beside && (self.off(1) != if d == UP { 2 } else { -2 } || (self.begin && k == 0));
+            // (the styles with an axis: not up or down to B beside A whose middle lies level with A; out of a begin in
+            // the styles from left to right not at all)
+            let beside_mid = axial && d / 2 == 1 && ((beside && self.off(1) != if d == UP { 2 } else { -2 }) || (self.begin && k == 0));
             let off = beside_mid || sideways || styled && if d / 2 == 0 { !self.share[0] && (k == 1 || !self.begin) } else { k == 0 && self.share[0] };
             if !off {
                 if let Some(w) = self.corner(d) {
@@ -715,6 +715,17 @@ impl ToWhole<'_> {
             Some(d) if d / 2 == 1 => d,
             _ => UP,
         };
+        // the styles with an axis from left to right: into B's top or bottom
+        if matches!(self.style.kind, Kind::OrgChart | Kind::Flowchart) && self.style.axis() == 0 {
+            if let Some(d) = out {
+                let gap = (edge(&self.bx, d ^ 1) - edge(&self.p.bx, d)) * sign(d);
+                return match d / 2 {
+                    1 => self.middle(if d == upright && gap >= 2.0 * self.stub { d ^ 1 } else { d }),
+                    _ if beside => self.middle(if d == LEFT { DOWN } else { upright }),
+                    _ => self.middle(upright ^ 1),
+                };
+            }
+        }
         if beside {
             return match out {
                 // over A to B's top (under A to its bottom), where it does not reach that far the side facing A
