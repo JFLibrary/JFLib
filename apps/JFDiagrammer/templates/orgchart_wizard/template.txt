@@ -1,0 +1,25 @@
+# Organigramm-Assistent (VL-30, JD28): wie die Vorlage Organigramm (Schablone orgchart, A4 bzw.
+# Letter quer, Linien im Organigramm-Stil von oben nach unten, Register Organigramm), aber leer und
+# ohne Startdiagramm: JFDiagrammer öffnet nach Datei › Neu gleich den Organigramm-Assistenten
+# (templates.rs, an der universellen Vorlage „Organization Chart Wizard“).  Quellformat:
+# ../README.md
+template: Organization Chart Wizard
+file: orgchart_wizard
+name.de: Organigramm-Assistent
+name.en: Organization Chart Assistant
+name.es: Asistente de organigramas
+name.it: Assistente organigramma
+name.fr: Assistant d'organigramme
+description.de: Ein Organigramm aus einer Excel-Arbeitsmappe, einer CSV- oder Textdatei: Der Assistent fragt nach der Datei, ordnet die Spalten zu, fügt Fotos ein und prüft die Daten, bevor er die Karten zeichnet.
+description.en: An organization chart from an Excel workbook, a CSV or text file: the assistant asks for the file, maps the columns, inserts photos and checks the data before it draws the cards.
+description.es: Un organigrama a partir de un libro de Excel o de un archivo CSV o de texto: el asistente pide el archivo, asigna las columnas, inserta fotos y comprueba los datos antes de dibujar las tarjetas.
+description.it: Un organigramma da una cartella di lavoro di Excel o da un file CSV o di testo: l'assistente chiede il file, associa le colonne, inserisce le foto e controlla i dati prima di disegnare le schede.
+description.fr: Un organigramme à partir d'un classeur Excel ou d'un fichier CSV ou texte : l'assistant demande le fichier, associe les colonnes, insère les photos et vérifie les données avant de dessiner les cartes.
+category: business
+order: 73
+stencils: orgchart, callouts
+registers: orgchart
+
+[PageSheet]
+# Organigramm von oben nach unten (Visios visLORouteOrgChartNS)
+RouteStyle = 3

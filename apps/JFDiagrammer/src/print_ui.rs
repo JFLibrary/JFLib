@@ -5,8 +5,9 @@
 //   page(app, ui)              the backstage page: Drucken with Exemplare, the printer (the
 //                              system's dialog chooses it), the range (all pages, the current
 //                              one, from .. to), background pages, paper, orientation, zoom,
-//                              colour or grey, Seite einrichten; on the right the preview of a
-//                              sheet with the tiles of its page (PR-01, PR-03)
+//                              colour or grey, Seite einrichten, (JD22 panes) Kopf- und Fußzeile
+//                              bearbeiten; on the right the preview of a sheet with the tiles of
+//                              its page (PR-01, PR-03) and its header and footer (PR-04)
 //   open_setup(app, ui, tab)   Seite einrichten on one of its registers (Entwurf › Seite
 //                              einrichten, Layout und Routing)
 //   dialogs(app, ui)           the dialog, every pass
@@ -20,7 +21,8 @@
 // drawing units, PR-07, PG-06), Seiteneigenschaften (type, name, background page, measuring
 // unit -- the page's own, since JD15 also km, yd, mi, Pica, Cicero, Didot, PR-08, PG-07 --, the
 // shadow direction shown, PR-08), Layout und Routing (the page's routing cells, PR-09 and
-// PG-11; layout_ui.rs since JD10, its own undo step).  OK writes what changed of the page registers into
+// PG-11; layout_ui.rs since JD10, its own undo step), (JD22 format) Schatten (the page's default
+// shadow: format_more/shadow.rs, its own undo step).  OK writes what changed of the page registers into
 // the page as one undo step of the editing layer (edit_doc::edit, JD7): Strg+Z takes it back,
 // Speichern writes it.
 
@@ -59,6 +61,8 @@ pub(crate) struct PrintState {
     views: Vec<(u64, PageRef, bool, PageView)>,
     /// the preview's picture and what it shows
     preview: Option<(String, Rc<Surface>)>,
+    /// (JD22 panes, PR-04) the texts of the preview's header and footer (screen readers, scripts)
+    hf_texts: Vec<String>,
     ver: u32,
     /// the last job's result: severity (0 information, 3 error), message
     pub status: Option<(u32, String)>,
@@ -80,6 +84,7 @@ impl PrintState {
             sheet: 0,
             views: Vec::new(),
             preview: None,
+            hf_texts: Vec::new(),
             ver: 0,
             status: None,
             dlg: Shared::new(0),
@@ -233,6 +238,10 @@ pub(crate) fn page(app: &mut Diagrammer, ui: &mut Ui) {
     if ui.link(ID + 12, t("Seite einrichten"), TS_BODY) & EV_ACT != 0 {
         open_setup(app, ui, 0);
     }
+    // (JD22 panes, PR-04) Kopf- und Fußzeile (panes_more.rs), as Visio's link under the settings
+    if ui.link(ID + 13, t("Kopf- und Fußzeile bearbeiten"), TS_BODY) & EV_ACT != 0 && has {
+        crate::panes_more::open_header_footer(app, ui);
+    }
     if let Some((sev, msg)) = app.print.status.clone() {
         ui.next_size(300, 0);
         ui.text(TS_BODY | TX_WRAP | if sev == 3 { TX_ACCENT } else { TX_SECONDARY }, &msg);
@@ -301,7 +310,18 @@ fn preview(app: &mut Diagrammer, ui: &mut Ui) {
                     Some(o) if app.print.setup.grid => print_layout::grid_step(&o.doc, page),
                     _ => 0.0,
                 };
-                if let Some(sf) = print_layout::render_sheet(&mut app.print.views[vk].3, &tl, k, dpi, None, gray, grid) {
+                // (JD22 panes, PR-04) the sheet's header and footer
+                let hf = crate::panes_more::prepare(app);
+                let mut over = match app.opened.as_ref() {
+                    Some(o) => {
+                        let name = diagram_view::export::page_name(&o.doc, page);
+                        let info = crate::panes_more::SheetInfo { sheet: app.print.sheet as usize + 1, sheets: n.max(1) as usize, page, page_name: &name };
+                        app.print.hf_texts = hf.as_ref().map(|h| h.texts(&info)).unwrap_or_default();
+                        crate::panes_more::overlay(hf.as_ref(), &info, tl.paper, app.print.setup.margins).map(|d| PageView::from_drawing(&o.doc, d, &mut app.fonts))
+                    }
+                    None => None,
+                };
+                if let Some(sf) = print_layout::render_sheet(&mut app.print.views[vk].3, &tl, k, dpi, None, gray, grid, over.as_mut()) {
                     app.print.ver = app.print.ver.wrapping_add(1);
                     app.print.preview = Some((key, Rc::new(sf)));
                 }
@@ -313,6 +333,10 @@ fn preview(app: &mut Diagrammer, ui: &mut Ui) {
             ui.cmd_rrect(r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, 0, ui.hair(), 0, frame, frame);
             ui.draw_image(&sf, app.print.ver, r[0], r[1], r[2], r[3]);
             ui.sem(K_IMAGE, ID + 22, Some(t("Seitenansicht")), 0);
+            // (JD22 panes, PR-04) what the header and the footer say
+            for s in &app.print.hf_texts {
+                ui.sem(K_TEXT, 0, Some(s), 0);
+            }
         }
         let name = app.opened.as_ref().map_or(String::new(), |o| diagram_view::export::page_name(&o.doc, page));
         caption = if of > 1 { tf("{}: Blatt {} von {}", &[&name, &format!("{}", k + 1), &format!("{of}")]) } else { name };
@@ -553,6 +577,8 @@ pub(crate) fn open_setup(app: &mut Diagrammer, ui: &mut Ui, tab: i32) {
         unit0: unit,
     });
     crate::layout_ui::load(app, page);
+    // (JD22 format) the register Schatten
+    crate::format_more::shadow_page_load(app, page);
     app.print.tab = tab;
     app.print.dlg.set(1);
     ui.repass();
@@ -584,7 +610,8 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
         ui.dialog_end();
         return;
     };
-    let regs = [t("Drucken einrichten"), t("Seitengröße"), t("Zeichnungsmaßstab"), t("Seiteneigenschaften"), t("Layout und Routing")];
+    // (JD22 format) Schatten last, as in Visio
+    let regs = [t("Drucken einrichten"), t("Seitengröße"), t("Zeichnungsmaßstab"), t("Seiteneigenschaften"), t("Layout und Routing"), t("Schatten")];
     ui.next_size(500, 0);
     ui.tabs(ID_DLG + 1, &mut app.print.tab, &regs);
     // (JD15) 340 high: Layout und Routing has the placement's rows too; (JD21 jumps) 410: and
@@ -597,6 +624,8 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
         1 => tab_size(app, ui, &mut e),
         2 => tab_scale(app, ui, &mut e),
         3 => tab_props(app, ui, &mut e),
+        // (JD22 format) the page's default shadow
+        5 => crate::format_more::shadow_page_tab(app, ui),
         _ => crate::layout_ui::tab(app, ui, ID_DLG + 60),
     }
     ui.box_end();
@@ -605,6 +634,8 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
     app.print.edit = Some(e.clone());
     if r == DLG_PRIMARY {
         crate::layout_ui::commit(app, ui);
+        // (JD22 format) the page's default shadow, its own undo step
+        crate::format_more::shadow_page_commit(app, ui);
         apply(app, ui, &e);
     }
     if r != DLG_NONE {
@@ -637,7 +668,7 @@ fn tab_print(_app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
     ui.radio(ID_DLG + 13, t("Anpassen auf"), &mut e.zoom_mode, 0);
     ui.next_size(90, 0);
-    ui.number_box_f(ID_DLG + 14, &mut e.zoom, &RangeF::new(1.0, 1000.0, 5.0, 0, 0));
+    ui.number_box_f(ID_DLG + 14, &mut e.zoom, &RangeF::new(1.0, 1000.0, 5.0, 0, RG_FREE));
     ui.text(TS_BODY, "%");
     ui.box_end();
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
@@ -655,7 +686,7 @@ fn tab_print(_app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     for (k, label) in [crate::tc("Links|Rand"), t("Oben"), t("Rechts"), t("Unten")].iter().enumerate() {
         ui.text(TS_BODY, label);
         ui.next_size(70, 0);
-        ui.number_box_f(ID_DLG + 18 + k as u32, &mut e.margins_mm[k], &RangeF::new(0.0, 100.0, 1.0, 1, 0));
+        ui.number_box_f(ID_DLG + 18 + k as u32, &mut e.margins_mm[k], &RangeF::new(0.0, 100.0, 1.0, 1, RG_FREE));
         e.setup.margins[k] = e.margins_mm[k] / 25.4;
     }
     ui.box_end();
@@ -685,11 +716,11 @@ fn tab_size(app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     let dis = if e.size_mode == 2 { 0 } else { ST_DISABLED };
     ui.next_size(90, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 34, &mut e.size_mm[0], &RangeF::new(1.0, 100_000.0, 1.0, 1, 0));
+    ui.number_box_f(ID_DLG + 34, &mut e.size_mm[0], &RangeF::new(1.0, 100_000.0, 1.0, 1, RG_FREE));
     ui.text(TS_BODY, "×");
     ui.next_size(90, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 35, &mut e.size_mm[1], &RangeF::new(1.0, 100_000.0, 1.0, 1, 0));
+    ui.number_box_f(ID_DLG + 35, &mut e.size_mm[1], &RangeF::new(1.0, 100_000.0, 1.0, 1, RG_FREE));
     ui.text(TS_BODY, "mm");
     ui.box_end();
     ui.box_begin(0, BOX_H | BOX_XCENTER, 16);
@@ -743,11 +774,11 @@ fn tab_scale(_app: &mut Diagrammer, ui: &mut Ui, e: &mut PageEdit) {
     let dis = if e.scale_mode == 2 { 0 } else { ST_DISABLED };
     ui.next_size(80, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 44, &mut e.scale_own[0], &RangeF::new(0.001, 100_000.0, 1.0, 3, 0));
+    ui.number_box_f(ID_DLG + 44, &mut e.scale_own[0], &RangeF::new(0.001, 100_000.0, 1.0, 3, RG_FREE));
     ui.text(TS_BODY, "=");
     ui.next_size(80, 0);
     ui.next_flags(dis);
-    ui.number_box_f(ID_DLG + 45, &mut e.scale_own[1], &RangeF::new(0.001, 100_000.0, 1.0, 3, 0));
+    ui.number_box_f(ID_DLG + 45, &mut e.scale_own[1], &RangeF::new(0.001, 100_000.0, 1.0, 3, RG_FREE));
     ui.box_end();
     let r = scale_ratio(e);
     let (w, h) = page_size_mm(e);

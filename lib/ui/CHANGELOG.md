@@ -8,6 +8,22 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- (JD20) Spell checking in the rich-text editor: `RT_SPELL` (the wavy line, the menu with suggestions, Zum Wörterbuch hinzufügen, Ignorieren, the menu key, the word being typed marked once the caret leaves it), each run checked in its language (`Fmt::lang`, a BCP 47 tag, in the JSON as `lang`; `RichDoc::set_lang`; Format löschen keeps it); one checker per language side by side: `spell_set_for(tag, speller)` (a bare language serves its regions), `spell_for(tag)`, `spell_state_for(tag)`; `spell_options(spell::Opts)` for every check, repeated words with "Wiederholtes Wort löschen" in text boxes too; `spell_errors(id)` gives a RT_SPELL editor's marks as byte ranges into `RichDoc::text()`
+- (JD22) Rulers with a movable zero point (`ruler_ex`, `RulerOpts`, `ruler_corner`) and a subdivision density; a grid with a step of its own per axis and an origin (`DiagramState::grid_y`, `grid_origin`, `grid_snap`, `dg_paint_grid_xy`, `fit_pending`); the mini toolbar (`minibar_begin` / `minibar_end`, `MB_*`; it keeps its place while it is drawn, also when the context menu it went aside for closes); `tab_ruler`, a text ruler with tab stops (set, move, remove, a kind selector, the zero point). All opt-in, with LIB_TEXTS for their labels; apps that do not call them see no change
+- `RG_FREE` (a flag of `RangeF`): the step is for the keys and for dragging a slider only; `number_box_f`, `slider_f` and `prop_slider_f` clamp a typed number and round it to the decimals, without snapping it to the step
+
+### Changed
+
+- (JD20) `ui.shape_edit`: `SeModel::order` -- the top-level shapes' keys in reading order: Tab and Shift+Tab go through them in that order and `shape_edit_sems` gives screen readers their records so (empty: the order of `shapes`, as before), a group's subshapes right after it; a record's value is its place in that order; `SeModel::reading()`. `shape_edit_sems`' label callback returns the name and a description (`(String, String)`; the description becomes the record's `desc`)
+- (JD22) `RulerEv` has the variants `Origin`, `OriginCancel` and `OriginReset`: code that matches it exhaustively needs arms for them
+
+### Fixed
+
+- `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
+- `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

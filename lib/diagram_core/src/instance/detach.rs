@@ -21,7 +21,7 @@ use crate::cell::{Cell, Formula};
 use crate::document::{Document, ShapeRef, SheetRef};
 use crate::edit::{EditError, Op, Scope, Transaction};
 use crate::ops::text;
-use crate::sheet::{Row, Section, Sheet};
+use crate::sheet::{Row, RowKey, Section, Sheet};
 
 // a master formula with its Sheet.N renamed to the instance's IDs
 fn renamed(doc: &Document, f: &str, ids: &BTreeMap<u32, u32>) -> Option<alloc::string::String> {
@@ -90,9 +90,11 @@ fn merge_sheet(tx: &mut Transaction, own: &Sheet, theirs: &Sheet, ids: &BTreeMap
         sec.triggers = ms.triggers.clone();
         sec.extras = ms.extras.clone();
         sec.cells = merge_cells(tx, local.map_or(&[][..], |l| &l.cells), &ms.cells, ids);
-        // the master's rows in its order, the instance's own rows after them
+        // the master's rows in its order, the instance's own rows after them; named connection
+        // points of the instance's own leave no numbered one of the master (inherit.rs)
+        let named = local.is_some_and(Section::named_points);
         for mr in &ms.rows {
-            if mr.del {
+            if mr.del || (named && matches!(mr.key, RowKey::Index(_)) && !local.is_some_and(|l| l.rows.iter().any(|r| r.key == mr.key))) {
                 continue;
             }
             let lr = local.and_then(|l| l.rows.iter().find(|r| r.key == mr.key));

@@ -35,6 +35,10 @@ The codecs are being built in stages; the plan is
   the reader comes from our own analysis of files, the container (`archive::cfb`) from the open
   specification [MS-CFB]. Nothing is ever written in the binary formats: a stencil read this way
   is saved as `.vssx`.
+- **Headers and footers of printed sheets:** `header_footer` types the `HeaderFooter` element
+  (left, centre and right texts with Visio's escape codes for page, pages, page name, file,
+  date and time; margins, font, colour), keeps what it does not know, writes it back as one undo
+  step and fills the codes for a printed sheet (`expand`).
 - **Document properties and the window state:** `props` reads and writes the core, extended and
   custom properties (title, author, company, dates, custom fields), `windows` the drawing window
   (page, zoom, centre, what is shown); `vsdx::remove_macros` takes a macro project out.

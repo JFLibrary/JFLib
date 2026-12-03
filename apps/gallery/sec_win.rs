@@ -31,6 +31,7 @@ const CMD_WIN_DUP: u32 = 9101; // test hook: the tool window repeats id 100 (dup
 const CMD_WIN_DESTROY: u32 = 9102; // test hook: close the tool window and free it
 const CMD_WIN_FOCUS: u32 = 9103; // test hook: focus(the tool window's text box)
 const CMD_WIN_POP: u32 = 9104; // (U3) test hook: toggle the small tool window "Popups"
+const CMD_WIN_GRID: u32 = 9107; // test hook: toggle the tool window "Raster"
 const ID_WIN_POP: u32 = 7760; // (U3) tool window "Popups": menus / lists leave it
 const ID_WIN_POP_MENU: u32 = 7761; // drop-down button with a long menu (popup id)
 const ID_WIN_POP_ITEM: u32 = 7770; // its rows 7770..7781
@@ -39,11 +40,18 @@ const ID_WIN_POP_TIP: u32 = 7763; // button with a tooltip at the window's botto
 const ID_WIN_VAL: u32 = 7750; // tool window "Werte"
 const ID_WIN_VAL_ANG: u32 = 7751;
 const ID_WIN_VAL_PROP: u32 = 7752;
+const ID_WIN_GRID: u32 = 7790; // tool window "Raster": ranges whose minimum is no multiple of the step
+const ID_WIN_GRID_PROP: u32 = 7791;
+const ID_WIN_GRID_NUM: u32 = 7792;
+const ID_WIN_GRID_FREE: u32 = 7793;
 const ID_BTN: u32 = 100; // the main window's "Standard" button
 const ID_DLG: u32 = 7430; // the content dialog (containers section)
 
 const RANGE_WIN_SIZE: Range = Range::new(1, 100, 1, 0);
 const RF_ANG: RangeF = RangeF::new(-180.0, 180.0, 0.0, 2, 0);
+const RF_GRID_PROP: RangeF = RangeF::new(1.0, 604.0, 10.0, 0, 0);
+const RF_GRID_NUM: RangeF = RangeF::new(0.01, 100.0, 0.1, 2, 0);
+const RF_GRID_FREE: RangeF = RangeF::new(1.0, 600.0, 10.0, 1, RG_FREE);
 // i18n
 const POP_ROWS: [&str; 12] = [
     "Neu", "Öffnen", "Speichern", "Drucken", "Kopieren", "Einfügen", "Ausschneiden", "Löschen", "Drehen", "Spiegeln",
@@ -64,10 +72,15 @@ pub(crate) struct S {
     nest_rect: Shared<WinRect>,
     pop_rect: Shared<WinRect>, // (U3)
     val_rect: Shared<WinRect>,
+    grid_rect: Shared<WinRect>,
     tool_open: Shared<i32>,
     dlg_open: Shared<i32>,
     nested_open: Shared<i32>,
     pop_open: Shared<i32>,
+    grid_open: Shared<i32>,
+    grid_prop: f64,
+    grid_num: f64,
+    grid_free: f64,
     pop_sel: i32,
     pop_last: i32,
     pop_arg: bool,
@@ -90,10 +103,15 @@ impl Default for S {
             nest_rect: Shared::new(WinRect::new(0, 0, 300, 0, 0)),
             pop_rect: Shared::new(WinRect::new(40, 60, 180, 180, WRF_POS)),
             val_rect: Shared::new(WinRect::new(0, 0, 300, 0, 0)),
+            grid_rect: Shared::new(WinRect::new(0, 0, 300, 0, 0)),
             tool_open: Shared::new(0),
             dlg_open: Shared::new(0),
             nested_open: Shared::new(0),
             pop_open: Shared::new(0),
+            grid_open: Shared::new(0),
+            grid_prop: 100.0,
+            grid_num: 5.0,
+            grid_free: 100.0,
             pop_sel: 0,
             pop_last: 0,
             pop_arg: false,
@@ -220,6 +238,20 @@ pub(crate) fn val_window(g: &mut Gal, ui: &mut Ui) {
     ui.window_end();
 }
 
+/// tool window "Raster" (test hook 9107, Rust only: tests/number_grid.uis): a property row and
+/// a number box whose minimum is no multiple of their step, a property row with RG_FREE
+pub(crate) fn grid_window(g: &mut Gal, ui: &mut Ui) {
+    let s = &mut g.win;
+    if ui.window_begin(ID_WIN_GRID, t("Raster"), Some(&s.grid_open), WF_TOOL | WF_AUTOHEIGHT, Some(&s.grid_rect)) {
+        ui.box_begin(0, BOX_V | PAD_12, 8);
+        ui.prop_slider_f(ID_WIN_GRID_PROP, t("Winkel"), &mut s.grid_prop, &RF_GRID_PROP, None);
+        ui.number_box_f(ID_WIN_GRID_NUM, &mut s.grid_num, &RF_GRID_NUM);
+        ui.prop_slider_f(ID_WIN_GRID_FREE, t("Radius"), &mut s.grid_free, &RF_GRID_FREE, None);
+        ui.box_end();
+    }
+    ui.window_end();
+}
+
 /// gal_pop_window: (U3) small tool window "Popups" (test hook 9104, --popups-window)
 pub(crate) fn pop_window(g: &mut Gal, ui: &mut Ui) {
     let s = &mut g.win;
@@ -254,7 +286,7 @@ pub(crate) fn pop_window(g: &mut Gal, ui: &mut Ui) {
 }
 
 /// gal_cmd's window test hooks -> handled: CMD_WIN_DUP (9101), CMD_WIN_DESTROY (9102),
-/// CMD_WIN_POP (9104), CMD_WIN_FOCUS (9103)
+/// CMD_WIN_POP (9104), CMD_WIN_FOCUS (9103), CMD_WIN_GRID (9107)
 pub(crate) fn cmd(g: &mut Gal, ui: &mut Ui, id: u32, _arg: u32) -> bool {
     let s = &mut g.win;
     match id {
@@ -264,6 +296,7 @@ pub(crate) fn cmd(g: &mut Gal, ui: &mut Ui, id: u32, _arg: u32) -> bool {
             ui.window_destroy(ID_WIN_TOOL);
         }
         CMD_WIN_POP => s.pop_open.set(s.pop_open.get() ^ 1),
+        CMD_WIN_GRID => s.grid_open.set(s.grid_open.get() ^ 1),
         CMD_WIN_FOCUS => ui.focus(ID_WIN_TEXT), // found in whichever window has it
         _ => return false,
     }

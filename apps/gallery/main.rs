@@ -275,6 +275,7 @@ impl App for Gal {
         sec_win::windows(g, ui); // (window agent) the windows themselves
         sec_win::val_window(g, ui); // (U1) tool window with value widgets
         sec_win::pop_window(g, ui); // (U3) popups that leave their window
+        sec_win::grid_window(g, ui); // number boxes whose minimum is off the step
     }
 
     // gal_cmd(id, arg) -> handled

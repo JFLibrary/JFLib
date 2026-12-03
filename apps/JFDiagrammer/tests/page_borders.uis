@@ -1,0 +1,48 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 pages (PG-10, RW-08): Entwurf › Rahmen und Titel as a gallery of the own
+# motifs: a border with title goes onto the page's background page (a new "VHintergrund-1"),
+# together with a background on the same page and above it; another border replaces it; Kein
+# Rahmen und Titel takes the border off and leaves the background and its page; undo and redo
+click tab:"Entwurf"
+expect button:"Rahmen und Titel" enabled
+click button:"Rahmen und Titel"
+expect button:"Schlicht" exists
+expect button:"Schriftfeld" unchecked
+expect menuitem:"Kein Rahmen und Titel" disabled
+click button:"Schriftfeld"
+expect tab:"Seite-1" selected
+expect tab:"VHintergrund-1" exists
+# the frame line 10 mm inside the page (slate) and the title block's edge (Signalblau)
+expect pixel 800 600 #FFFFFF
+shot build/JFDiagrammer-page-borders.png
+# a background on the same background page, under the border
+click button:"Hintergründe"
+click button:"Ton"
+expect tab:"VHintergrund-2" missing
+expect pixel 800 600 #E4EEFA
+click tab:"VHintergrund-1"
+expect listitem:"Ton" exists
+expect listitem:"Schriftfeld" exists
+click tab:"Seite-1"
+# another border replaces it
+click button:"Rahmen und Titel"
+expect button:"Schriftfeld" checked
+click button:"Eckmarken"
+click tab:"VHintergrund-1"
+expect listitem:"Schriftfeld" missing
+expect listitem:"Eckmarken" exists
+click tab:"Seite-1"
+# Kein Rahmen und Titel: the background and its page stay
+click button:"Rahmen und Titel"
+expect menuitem:"Kein Rahmen und Titel" enabled
+click menuitem:"Kein Rahmen und Titel"
+expect tab:"VHintergrund-1" exists
+expect pixel 800 600 #E4EEFA
+click tab:"VHintergrund-1"
+expect listitem:"Eckmarken" missing
+expect listitem:"Ton" exists
+# undo and redo
+key ctrl+z
+expect listitem:"Eckmarken" exists
+key ctrl+y
+expect listitem:"Eckmarken" missing

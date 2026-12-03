@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Zusätzliche Berichtslinie (JD28): ein dynamischer Verbinder ohne Pfeilspitze; der Anfang klebt an der
+# vorgesetzten Position, das Ende an der untergebenen.  Verlauf: Routing-Stil der Seite (die
+# Vorlage Organigramm setzt den Organigramm-Stil), das Layout des Organigramms setzt ihn je Linie.
+master: Additional direct report
+name.de: Zusätzliche Berichtslinie
+name.en: Additional direct report
+name.es: Línea jerárquica adicional
+name.it: Linea gerarchica aggiuntiva
+name.fr: Lien hiérarchique supplémentaire
+prompt.de: Eine zweite direkte Berichtslinie zu einer weiteren vorgesetzten Position.
+prompt.en: A second direct reporting line to another superior.
+prompt.es: Una segunda línea jerárquica directa hacia otro superior.
+prompt.it: Una seconda linea gerarchica diretta verso un altro superiore.
+prompt.fr: Un second lien hiérarchique direct vers un autre supérieur.
+keywords.de: zusätzlich, zweite, direkt, Berichtslinie, Verbinder, Organigramm
+keywords.en: additional, second, direct, reporting line, connector, organization chart
+keywords.es: adicional, segunda, directa, línea jerárquica, conector, organigrama
+keywords.it: aggiuntiva, seconda, diretta, linea gerarchica, connettore, organigramma
+keywords.fr: supplémentaire, second, direct, lien hiérarchique, connecteur, organigramme
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+JFD_OrgLine:  Value = "Additional"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

@@ -1,0 +1,62 @@
+#!args apps/JFDiagrammer/tests/viewer.vsdx --no-system-fonts
+# JFDiagrammer, JD20 (HL-06): the link history -- a jump over a link leaves the place it starts
+# from (page and view); Zurück (Alt+Left) goes back to it, Vorwärts (Alt+Right) forward again,
+# also from the page's menu; without a jump both are grey; a new jump empties Vorwärts
+# (viewer.vsdx: Seite-1, Massstab, the background page Hintergrund-1)
+click tab:"Seite-1"
+cmd 4404
+drag 500,500 600,560
+cmd 4400
+key ctrl+k
+click #2016411659
+click "Massstab"
+click button:"OK"
+click 900,650
+rclick 900,650
+expect menuitem:"Zurück" disabled
+expect menuitem:"Vorwärts" disabled
+key esc
+# Seite-1 at 200 %, then the jump
+cmd 5125
+click "200 %"
+click "OK"
+expect button:"200 %" exists
+keydown ctrl
+click listitem:"Sheet.4"
+keyup ctrl
+expect tab:"Massstab" selected
+# Massstab at 50 %
+cmd 5125
+click "50 %"
+click "OK"
+expect button:"50 %" exists
+# back: Seite-1 with its 200 %
+key alt+left
+expect tab:"Seite-1" selected
+expect button:"200 %" exists
+# forward: Massstab with its 50 %
+key alt+right
+expect tab:"Massstab" selected
+expect button:"50 %" exists
+# the page's menu
+click 900,650
+rclick 900,650
+expect menuitem:"Vorwärts" disabled
+click menuitem:"Zurück"
+expect tab:"Seite-1" selected
+click 900,650
+rclick 900,650
+expect menuitem:"Zurück" disabled
+click menuitem:"Vorwärts"
+expect tab:"Massstab" selected
+# a new jump after going back empties Vorwärts
+key alt+left
+keydown ctrl
+click listitem:"Sheet.4"
+keyup ctrl
+expect tab:"Massstab" selected
+click 900,650
+rclick 900,650
+expect menuitem:"Vorwärts" disabled
+expect menuitem:"Zurück" enabled
+key esc

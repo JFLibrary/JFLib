@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- (JD20) Proofing options and AutoCorrect: `Opts` (an office suite's exceptions: words in UPPER CASE, words with digits, Internet and file addresses; repeated words), `tokens_with`, `repeated`, `Speller::set_options` / `options` / `tokens` / `errors` -> `Mark { start, end, repeated }`; `AutoCorrect` (corrections while typing: a replacement list with small start lists of the crate's own for de, en, es, it, fr, the first letter of a sentence, two initial capitals, the names of the days; `correct(text before the caret) -> Fix`, `to_text` / `from_text`); unit tests (`cargo test -p jflib-spell --lib`)
+
 ## [0.2.2] - 2026-12-02
 
 ### Changed

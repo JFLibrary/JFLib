@@ -18,7 +18,11 @@
 // styles use numbers 1 .. 5 only -- Visio's own designs never name 6 there, and Visio drew a
 // variant style that named 6 as style 1.  Fill and line colours are the placeholder (the
 // shape's colour) with transforms, also the neutral ones (white, light grey, dark: the colour's
-// luminance set, its saturation lowered), as in Visio's own designs.
+// luminance set, its saturation lowered), as in Visio's own designs.  The lists know the scheme
+// colours dk1, lt1 and the accents, not dk2 and lt2: Slot::Dk2 in a list is the placeholder in
+// Visio and, since 2026-12-02, in the formula engine (formula/theme.rs).  A fixed colour or dk1
+// with transforms would give the slate meant there; that needs a new scheme number, because
+// Visio keeps a design by its number across the documents of a session.
 //
 // Conventions every own design keeps, so the style sheets of a new document fit all of them:
 // font style 1 is dark text for light ground (the style "Text Only" uses it), connector line

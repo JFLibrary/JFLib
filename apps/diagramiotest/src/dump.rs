@@ -279,6 +279,16 @@ pub fn dump(doc: &Document) -> String {
     for p in &doc.parts {
         let _ = write!(d.s, "\npart {:?} {:?} {:?} {} bytes {:016x}", d.t(p.name), d.t(p.content_type), d.t(p.rel_type), p.data.len(), hash(&p.data));
     }
+    // (JD20) the comments (a part the reader did not understand stays a part above)
+    for a in &doc.comments.authors {
+        let _ = write!(d.s, "\ncomment-author {a:?}");
+    }
+    for c in &doc.comments.list {
+        let _ = write!(d.s, "\ncomment {c:?}");
+    }
+    if doc.comments.show_tags.is_some() || !doc.comments.attrs.is_empty() || !doc.comments.extra.is_empty() {
+        let _ = write!(d.s, "\ncomments {:?} {:?} {:?}", doc.comments.show_tags, doc.comments.attrs, doc.comments.extra);
+    }
     for r in &doc.rels {
         let _ = write!(d.s, "\nrel {:?} {:?} {:?} {:?} ext {} -> {}", d.t(r.source), d.t(r.id), d.t(r.kind), d.t(r.target), r.external, d.o(r.part));
     }

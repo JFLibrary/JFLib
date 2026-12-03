@@ -359,6 +359,154 @@ fn a_new_drawing_from_a_template() {
     assert_eq!(vsdx::write(&back.doc, &WriteOptions::DEFAULT).unwrap(), bytes);
 }
 
+// (JD28) an organization chart starter: cards of a stencil with shape data, a template with the
+// register orgchart, a starter laid out by `layout: orgchart`
+const CARD: &str = "\
+master: Card
+name.de: Karte
+name.en: Card
+name.es: Tarjeta
+name.it: Scheda
+name.fr: Carte
+prompt.de: p
+prompt.en: p
+prompt.es: p
+prompt.it: p
+prompt.fr: p
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.75 in
+
+[User]
+JFD_OrgKind:  Value = \"Position\"
+
+[Property]
+Name:  Type = 0; Label = \"Name\"; Value = \"\"
+Title:  Type = 0; Label = \"Title\"; Value = \"\"
+
+[Geometry]
+MoveTo X = 0; Y = 0
+LineTo X = Width; Y = 0
+LineTo X = Width; Y = Height
+LineTo X = 0; Y = Height
+LineTo X = 0; Y = 0\n";
+
+const ORG_TEMPLATE: &str = "\
+template: Org
+file: org
+name.de: O
+name.en: O
+name.es: O
+name.it: O
+name.fr: O
+description.de: d
+description.en: d
+description.es: d
+description.it: d
+description.fr: d
+category: business
+stencils: o
+registers: orgchart
+starters: chart\n";
+
+const ORG_STARTER: &str = "\
+starter: chart
+layout: orgchart
+name.de: Beispiel
+name.en: Sample
+name.es: Ejemplo
+name.it: Esempio
+name.fr: Exemple
+
+[Shapes]
+boss: Stencil = \"o\"; Master = \"Card\"; PinX = 100 mm; PinY = 150 mm; PinX.us = 4 in; PinY.us = 6 in
+      Prop.Name = \"Anna\"; User.JFD_OrgLayout = 1
+      Prop.Title.de = \"Leitung\"; Prop.Title.en = \"Head\"; Prop.Title.es = \"Jefa\"; Prop.Title.it = \"Capo\"; Prop.Title.fr = \"Cheffe\"
+b:    Stencil = \"o\"; Master = \"Card\"; PinX = 60 mm; PinY = 20 mm; PinX.us = 2 in; PinY.us = 1 in
+      Prop.Name = \"Cleo\"
+a:    Stencil = \"o\"; Master = \"Card\"; PinX = 20 mm; PinY = 20 mm; PinX.us = 1 in; PinY.us = 1 in
+      Prop.Name = \"Ben\"
+la:   From = \"boss\"; To = \"a\"
+lb:   From = \"boss\"; To = \"b\"\n";
+
+fn org_build(m: Measure, starter: &str, template: &str) -> Result<Vec<BuiltTemplate>, SourceError> {
+    let files = |n: &str| match n {
+        "stencil.txt" => Some(String::from("stencil: O\nfile: o\nname.de: O\nname.en: O\nname.es: O\nname.it: O\nname.fr: O\ncategory: business\nmasters: card\n")),
+        "card.master" => Some(String::from(CARD)),
+        _ => None,
+    };
+    let st = stencil::build(&files, m).expect("the card stencil builds");
+    let stencils = move |stem: &str| (stem == "o").then(|| st.doc.clone());
+    let table = [("template.txt", template), ("chart.starter", starter)];
+    build(&files_of(&table), m, &stencils)
+}
+
+fn prop_text(doc: &Document, s: ShapeRef, row: &str) -> Option<String> {
+    let (p, r, v) = (doc.sym("Property")?, doc.sym(row)?, doc.sym("Value")?);
+    doc.resolve(SheetRef::Shape(s), &CellAddr::row(SecKey::one(p), RowKey::Named(r), v)).value().text().map(|t| String::from(doc.str(t)))
+}
+
+#[test]
+fn an_organization_chart_starter() {
+    for m in [Measure::Metric, Measure::Us] {
+        let forms = org_build(m, ORG_STARTER, ORG_TEMPLATE).unwrap();
+        assert_eq!(info(&forms[0].doc).registers, ["orgchart"]);
+        let doc = &forms[1].doc;
+        let p1 = page_named(doc, "Page-1");
+        let owner = Owner::Page(p1);
+        let shapes: Vec<ShapeRef> = doc.top_shapes(owner).collect();
+        let (boss, b, a) = (shapes[0], shapes[1], shapes[2]);
+        // the data: the build language's, all five in JFD_Tr1; the User cell
+        assert_eq!(prop_text(doc, boss, "Name").as_deref(), Some("Anna"));
+        assert_eq!(prop_text(doc, boss, "Title").as_deref(), Some("Leitung"));
+        assert_eq!(prop_text(doc, a, "Name").as_deref(), Some("Ben"));
+        assert_eq!(user_value(doc, SheetRef::Shape(boss), "JFD_Tr1").as_deref(), Some("Property.Title.Value|Leitung|Head|Jefa|Capo|Cheffe"));
+        assert_eq!(user_value(doc, SheetRef::Shape(boss), "JFD_OrgLayout").as_deref(), Some("1"));
+        // laid out: the root stays, the two in a row below it in the order of the file's places
+        let ch = orgchart::chart(doc, owner);
+        assert_eq!(ch.roots, [boss]);
+        assert_eq!(ch.subs(boss), [a, b]);
+        let c = |s: ShapeRef| diagram_core::ops::frame(doc, s).centre();
+        let (u, root) = if m == Measure::Us { (1.0, [4.0, 6.0]) } else { (1.0 / 25.4, [100.0 / 25.4, 150.0 / 25.4]) };
+        let _ = u;
+        assert!((c(boss)[0] - root[0]).abs() < 1e-9 && (c(boss)[1] - root[1]).abs() < 1e-9, "the root stays");
+        assert!(c(a)[1] < c(boss)[1] && (c(a)[1] - c(b)[1]).abs() < 1e-9 && c(a)[0] < c(b)[0]);
+        assert!(((c(a)[0] + c(b)[0]) * 0.5 - c(boss)[0]).abs() < 1e-9, "the superior over the middle of the row");
+        let opts = orgchart::Opts::from_page(doc, p1);
+        assert!(orgchart::plan(doc, owner, &ch.roots, &opts).is_empty(), "nothing left to move");
+        // nothing stale
+        let res = Engine::new().calculate(doc);
+        let mut d2 = doc.clone();
+        let mut tx = d2.transaction("x");
+        assert_eq!(res.write(&mut tx).unwrap(), 0);
+        drop(tx);
+        // a new drawing in English: the title in English, JFD_Tr1 gone
+        let bytes = vsdx::write(doc, &WriteOptions::DEFAULT).unwrap();
+        let mut d = vsdx::read(&bytes, &Limits::VSDX).unwrap().doc;
+        to_drawing(&mut d, 1);
+        let p = page_named(&d, "Page-1");
+        let boss = d.top_shapes(Owner::Page(p)).next().unwrap();
+        assert_eq!(prop_text(&d, boss, "Title").as_deref(), Some("Head"));
+        assert!(user_value(&d, SheetRef::Shape(boss), "JFD_Tr1").is_none());
+        assert_eq!(info(&d).registers, ["orgchart"]);
+    }
+    // faults: shape data the master lacks, an unknown layout, data on a connector, a User text
+    let line_of = |text: &str, needle: &str| text.lines().position(|l| l.contains(needle)).unwrap() as u32 + 1;
+    let e = org_build(Measure::Metric, &ORG_STARTER.replacen("Prop.Name = \"Cleo\"", "Prop.Nope = \"Cleo\"", 1), ORG_TEMPLATE).unwrap_err();
+    assert!(e.message.contains("Nope") && e.line == line_of(ORG_STARTER, "Cleo"), "{e}");
+    let e = org_build(Measure::Metric, &ORG_STARTER.replacen("layout: orgchart", "layout: tree", 1), ORG_TEMPLATE).unwrap_err();
+    assert_eq!(e.line, 2, "{e}");
+    let e = org_build(Measure::Metric, &ORG_STARTER.replacen("To = \"a\"", "To = \"a\"; Prop.Name = \"x\"", 1), ORG_TEMPLATE).unwrap_err();
+    assert!(e.message.contains("Prop.Name"), "{e}");
+    let e = org_build(Measure::Metric, &ORG_STARTER.replacen("User.JFD_OrgLayout = 1", "User.JFD_OrgLayout.de = \"x\"", 1), ORG_TEMPLATE).unwrap_err();
+    assert!(e.message.contains("User.JFD_OrgLayout"), "{e}");
+    let e = org_build(Measure::Metric, &ORG_STARTER.replacen("Prop.Title.fr = \"Cheffe\"", "", 1), ORG_TEMPLATE).unwrap_err();
+    assert!(e.message.contains("Prop.Title.fr"), "{e}");
+}
+
 #[test]
 fn faults_name_file_and_line() {
     let with = |name: &str, text: &str| -> SourceError {

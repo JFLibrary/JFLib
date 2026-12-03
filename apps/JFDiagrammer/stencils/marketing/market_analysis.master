@@ -268,6 +268,11 @@ Height = GUARD(Sheet.1!User.MB)
 PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
 PinY = GUARD(Sheet.1!User.MB*0.5)
 HideText = 6>Sheet.1!User.N
+LeftMargin = 4 pt
+RightMargin = 4 pt
+TopMargin = 4 pt
+BottomMargin = 4 pt
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -277,6 +282,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part N5]
 text.de: E
@@ -295,6 +303,11 @@ Height = GUARD(Sheet.1!User.MB)
 PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
 PinY = GUARD(Sheet.1!User.MB*0.5)
 HideText = 5>Sheet.1!User.N
+LeftMargin = 4 pt
+RightMargin = 4 pt
+TopMargin = 4 pt
+BottomMargin = 4 pt
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -304,6 +317,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part N4]
 text.de: D
@@ -322,6 +338,11 @@ Height = GUARD(Sheet.1!User.MB)
 PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
 PinY = GUARD(Sheet.1!User.MB*0.5)
 HideText = 4>Sheet.1!User.N
+LeftMargin = 4 pt
+RightMargin = 4 pt
+TopMargin = 4 pt
+BottomMargin = 4 pt
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -331,6 +352,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part N3]
 text.de: C
@@ -349,6 +373,11 @@ Height = GUARD(Sheet.1!User.MB)
 PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
 PinY = GUARD(Sheet.1!User.MB*0.5)
 HideText = 3>Sheet.1!User.N
+LeftMargin = 4 pt
+RightMargin = 4 pt
+TopMargin = 4 pt
+BottomMargin = 4 pt
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -358,6 +387,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part N2]
 text.de: B
@@ -376,6 +408,11 @@ Height = GUARD(Sheet.1!User.MB)
 PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
 PinY = GUARD(Sheet.1!User.MB*0.5)
 HideText = 2>Sheet.1!User.N
+LeftMargin = 4 pt
+RightMargin = 4 pt
+TopMargin = 4 pt
+BottomMargin = 4 pt
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -385,6 +422,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part N1]
 text.de: A
@@ -403,6 +443,11 @@ Height = GUARD(Sheet.1!User.MB)
 PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
 PinY = GUARD(Sheet.1!User.MB*0.5)
 HideText = 1>Sheet.1!User.N
+LeftMargin = 4 pt
+RightMargin = 4 pt
+TopMargin = 4 pt
+BottomMargin = 4 pt
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -412,6 +457,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 # die Grundlinie
 [Part Base]

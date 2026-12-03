@@ -371,8 +371,9 @@ pub(crate) fn font_list(app: &Diagrammer) -> Vec<String> {
         }
     };
     if let Some(o) = app.opened.as_ref() {
-        if let Some((id, _)) = crate::design_gallery::current(app) {
-            if let Some(k) = diagram_core::design::apply::find_part(&o.doc, id) {
+        // (JD22 designs) the part the page shows (a mix of designs has one of its own)
+        if let Some(page) = crate::design_gallery::page_shown(app) {
+            if let Some(k) = diagram_core::design::apply::page_part(&o.doc, page) {
                 if let Some(th) = o.doc.themes.get(k).and_then(|p| diagram_core::render::ThemeInfo::parse(&p.data)) {
                     add(&th.major_font);
                     add(&th.minor_font);
@@ -401,8 +402,7 @@ fn theme_body(app: &Diagrammer) -> i32 {
             // headings and body may be the same face: then it is the first entry
             let o = app.opened.as_ref();
             let minor = o.and_then(|o| {
-                let (id, _) = crate::design_gallery::current(app)?;
-                let k = diagram_core::design::apply::find_part(&o.doc, id)?;
+                let k = diagram_core::design::apply::page_part(&o.doc, crate::design_gallery::page_shown(app)?)?;
                 diagram_core::render::ThemeInfo::parse(&o.doc.themes.get(k)?.data).map(|t| t.minor_font)
             });
             minor.and_then(|m| l.iter().position(|f| f.eq_ignore_ascii_case(&m))).map_or(-1, |k| k as i32)
@@ -413,6 +413,11 @@ fn theme_body(app: &Diagrammer) -> i32 {
 
 /// Schriftart and Schriftgrad
 pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w: i32, h: i32) {
+    font_boxes_ids(app, ui, [FONT, FONT_SIZE], font_w, size_w, h);
+}
+
+/// (JD22 view) the same with widget ids of their own (the mini toolbar beside the ribbon's boxes)
+pub(crate) fn font_boxes_ids(app: &mut Diagrammer, ui: &mut Ui, ids: [u32; 2], font_w: i32, size_w: i32, h: i32) {
     let on = !fc::selection(app).is_empty();
     let fonts = font_list(app);
     let cur = if on { fc::text(app, F::Char("Font")) } else { None };
@@ -421,7 +426,7 @@ pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w:
     ui.next_size(font_w, h);
     ui.next_flags(ST_COMPACT | if on { 0 } else { ST_DISABLED });
     let before = sel;
-    ui.combobox(FONT, &mut sel, &names);
+    ui.combobox(ids[0], &mut sel, &names);
     if sel != before && sel >= 0 {
         let name = names[sel as usize].replace('"', "");
         if sel == theme_body(app) {
@@ -432,7 +437,9 @@ pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w:
         }
     }
     ui.tooltip(&crate::commands::tip(ui, FONT));
-    ui.keytip(2, crate::commands::label(FONT));
+    if ids[0] == FONT {
+        ui.keytip(2, crate::commands::label(FONT));
+    }
     let size = if on { fc::num(app, F::Char("Size")).map(|s| s * 72.0) } else { None };
     let labels: Vec<String> = SIZES.iter().map(|s| format!("{s}")).collect();
     let labels: Vec<&str> = labels.iter().map(|s| s.as_str()).collect();
@@ -440,26 +447,30 @@ pub(crate) fn font_boxes(app: &mut Diagrammer, ui: &mut Ui, font_w: i32, size_w:
     let before = ss;
     ui.next_size(size_w, h);
     ui.next_flags(ST_COMPACT | if on { 0 } else { ST_DISABLED });
-    ui.combobox(FONT_SIZE, &mut ss, &labels);
+    ui.combobox(ids[1], &mut ss, &labels);
     if ss != before && ss >= 0 {
         fc::set(app, ui, t("Schriftgrad"), &[(F::Char("Size"), format!("{}PT", SIZES[ss as usize]))]);
     }
     ui.tooltip(&crate::commands::tip(ui, FONT_SIZE));
-    ui.keytip(2, crate::commands::label(FONT_SIZE));
+    if ids[1] == FONT_SIZE {
+        ui.keytip(2, crate::commands::label(FONT_SIZE));
+    }
 }
 
 // ---------------------------------------------------------------- Format übertragen
 
 // the cells the painter carries: the quick styles and design indices first, then line, fill,
-// shadow, text block, character and paragraph formats
-const PAINT: [&str; 47] = [
+// shadow ((JD22 format) with its size and oblique angle), text block, character and paragraph
+// formats
+const PAINT: [&str; 49] = [
     "QuickStyleLineColor", "QuickStyleFillColor", "QuickStyleShadowColor", "QuickStyleFontColor", "QuickStyleLineMatrix",
     "QuickStyleFillMatrix", "QuickStyleEffectsMatrix", "QuickStyleFontMatrix", "QuickStyleType", "QuickStyleVariation",
     "ColorSchemeIndex", "EffectSchemeIndex", "ConnectorSchemeIndex", "FontSchemeIndex", "ThemeIndex", "VariationColorIndex",
     "VariationStyleIndex", "EmbellishmentIndex", "LineWeight", "LineColor", "LinePattern", "Rounding", "LineCap", "LineColorTrans",
     "CompoundType", "BeginArrow", "EndArrow", "BeginArrowSize", "EndArrowSize", "FillForegnd", "FillBkgnd", "FillPattern",
     "FillForegndTrans", "FillBkgndTrans", "ShdwForegnd", "ShdwPattern", "ShdwForegndTrans", "ShapeShdwType", "ShapeShdwOffsetX",
-    "ShapeShdwOffsetY", "ShapeShdwBlur", "FillGradientEnabled", "VerticalAlign", "TextBkgnd", "LeftMargin", "RightMargin", "TopMargin",
+    "ShapeShdwOffsetY", "ShapeShdwBlur", "ShapeShdwScaleFactor", "ShapeShdwObliqueAngle", "FillGradientEnabled", "VerticalAlign",
+    "TextBkgnd", "LeftMargin", "RightMargin", "TopMargin",
 ];
 const PAINT_CHAR: [&str; 6] = ["Font", "Color", "Style", "Size", "Strikethru", "ColorTrans"];
 const PAINT_PARA: [&str; 1] = ["HorzAlign"];
