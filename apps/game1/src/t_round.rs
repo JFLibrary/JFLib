@@ -781,15 +781,23 @@ fn practice(c: &mut Ctx, werft: &Arc<Map>) {
         m.room_mut().blue = 2;
         m.end_round();
     }
-    for _ in 0..60 {
+    // (the fire held all the time: from the standing still on, and the others' 100 ms later, no shot shows)
+    input.button(game::input::MOUSE_LEFT, true);
+    let mut late = 0;
+    for k in 0..90 {
         now += 16_666_667;
         p.frame(now, &mut input, true, 1.0);
         input.end_frame();
+        if k >= 50 {
+            late += p.fx.iter().filter(|x| matches!(x, crate::scene::Fx::Muzzle { .. } | crate::scene::Fx::MuzzleOwn { .. } | crate::scene::Fx::Tracer { .. } | crate::scene::Fx::TracerOwn { .. })).count();
+        }
         p.fx.clear();
     }
+    input.button(game::input::MOUSE_LEFT, false);
     let hud = &p.hud;
     let won = hud.team == TEAM_BLUE;
     c.check(hud.round.is_some_and(|r| r.phase == PHASE_END && r.winner == TEAM_BLUE as u16) && hud.won == won && hud.secs > 5.0 && hud.secs < 8.0, || format!("the end in the practice: {:?}, won {} ({} s)", hud.round, hud.won, hud.secs));
+    c.check(late == 0, || format!("{} shots shown in the practice 0.8 s after the round's end", late));
 }
 
 /// a snapshot as it was before the rounds: no room entity, no team in the info field

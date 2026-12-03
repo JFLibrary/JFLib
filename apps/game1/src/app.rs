@@ -315,9 +315,9 @@ impl Game1 {
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let web = cfg!(target_arch = "wasm32");
-        Game1::panel(ui, w, h, 380, (if web { 560 } else { 660 }) + if self.message.is_empty() { 0 } else { 24 });
+        Game1::panel(ui, w, h, 380, (if web { 540 } else { 640 }) + if self.message.is_empty() { 0 } else { 24 });
         ui.heading(1, TS_TITLE, GAME_NAME);
-        ui.text(TS_BODY | TX_SECONDARY | TX_WRAP, "Ein schneller Cartoon-Shooter, jeder gegen jeden oder im Team.");
+        ui.text(TS_BODY | TX_SECONDARY, "Ein schneller Cartoon-Shooter, auch im Team.");
         ui.spacer(6);
         ui.text(TS_CAPTION, "Name");
         ui.next_size(-1, 0);
@@ -345,7 +345,7 @@ impl Game1 {
             self.sound.play(Cue::Click, None);
             self.save();
         }
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Karte und Spielart gelten für einen neuen Raum und das Üben; wer beitritt, spielt die des Raums.");
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Gilt für neue Räume und das Üben.");
         ui.spacer(6);
         if self.press(ui, ID_CREATE, "Raum erstellen") {
             self.start(ui, ID_CREATE);
@@ -458,7 +458,7 @@ fn text_w(s: &str, px: i32) -> i32 {
 
 /// each team's colour in the HUD (by TEAM_*; sRGB, brighter than the jackets: readable on the dark plates and the
 /// picture): white for none, red-orange, blue
-pub const TEAM_HUD: [u32; 3] = [0xFFFF_FFFF, 0xFFFF_8A3C, 0xFF5E_A6FF];
+pub const TEAM_HUD: [u32; 3] = [0xFFFF_FFFF, 0xFFFF_6B35, 0xFF5E_A6FF];
 
 /// where a point of the world shows in a window of w x h (None: behind the camera)
 fn project(f: &Frame, w: i32, h: i32, p: Vec3) -> Option<(i32, i32)> {
@@ -538,8 +538,8 @@ impl Game1 {
             ui.draw_rect(0, 0, t, h);
             ui.draw_rect(w - t, 0, t, h);
         }
-        // the names over the figures in sight (Team)
-        {
+        // the names over the figures in sight (Team; not under the scoreboard)
+        if !(scores || end) {
             let v = self.view.borrow();
             for t in &hud.tags {
                 if let Some((x, y)) = project(&v.frame, w, h, t.at) {
@@ -658,6 +658,10 @@ impl Game1 {
         let next = format!("Nächste Runde in {} s", whole_secs(hud.secs));
         let px = (s(34.0) as f64 * ((w - s(30.0)) as f64 / text_w(&line, s(34.0)).max(1) as f64).min(1.0)) as i32;
         let y = s(120.0).min(h / 4);
+        // (on a dark plate: a team's colour stays readable before the sky)
+        let pw = text_w(&line, px).max(text_w(&next, s(18.0))) + s(40.0);
+        ui.draw_color(0xB010_1418);
+        ui.draw_rrect(w / 2 - pw / 2, y - px - s(6.0), pw, px + s(46.0), s(10.0));
         text(ui, w / 2 - text_w(&line, px) / 2, y, &line, px, true, color);
         text(ui, w / 2 - text_w(&next, s(18.0)) / 2, y + s(30.0), &next, s(18.0), false, 0xFFFF_FFFF);
     }

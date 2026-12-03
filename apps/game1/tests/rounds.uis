@@ -6,9 +6,20 @@ expect text:"Karte" exists
 expect text:"Spielart" exists
 expect #113 value 0
 expect #114 value 0
-focus #114
+# the keyboard alone: from the practice's button (the menu's focus) back over "Raum beitreten" and "Raum erstellen" to the
+# mode, an arrow chooses Team; back once more: the map, an arrow down and up (whatever maps there are) keeps the first
+expect "Üben gegen Bots" focused
+key shift+tab
+key shift+tab
+key shift+tab
+expect #114 focused
 key down
 expect #114 value 1
+key shift+tab
+expect #113 focused
+key down
+key up
+expect #113 value 0
 wait 600
 cmd 2
 wait 600

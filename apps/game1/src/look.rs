@@ -100,8 +100,8 @@ pub const PALETTE: [[f32; 3]; 8] = [
 ];
 
 /// the jackets of the two teams (linear rgb; TEAM_RED, TEAM_BLUE): red-orange and blue, apart in hue and in lightness
-/// (relative luminance 0.41 against 0.15), so that eyes that mix up red and green tell them apart too
-pub const TEAM_JACKETS: [[f32; 3]; 2] = [[0.90, 0.30, 0.02], [0.02, 0.12, 0.78]];
+/// (relative luminance 0.27 against 0.15), so that eyes that mix up red and green tell them apart too
+pub const TEAM_JACKETS: [[f32; 3]; 2] = [[0.85, 0.12, 0.02], [0.02, 0.12, 0.78]];
 
 /// what a frame knows of a figure
 #[derive(Clone, Copy, Debug, PartialEq)]

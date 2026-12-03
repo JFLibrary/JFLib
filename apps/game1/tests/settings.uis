@@ -140,7 +140,7 @@ key left
 expect text:"Menü: 65 %" exists
 click "Zurück"
 wait 600
-expect text:"Ein schneller Cartoon-Shooter, jeder gegen jeden oder im Team." exists
+expect text:"Ein schneller Cartoon-Shooter, auch im Team." exists
 cmd 2
 wait 600
 # the keyboard alone: Enter on the practice button would start it; Shift+Tab ... Tab reaches the settings
