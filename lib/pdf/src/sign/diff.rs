@@ -360,8 +360,9 @@ fn widget_differs(c: &mut Cmp, od: &Dict, nd: &Dict) -> Vec<(String, bool)> {
     keys
 }
 
-/// an entry of a page's /Annots in both revisions: by reference, or a direct widget or other
-/// direct annotation by its place among those
+/// an entry of a page's /Annots in both revisions: by reference, a direct widget by its place
+/// among those, another direct annotation by its place among those before (matched by what it
+/// holds)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Entry {
     At(Ref),
@@ -543,18 +544,29 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                 out.keys(&other, |keys| Change::Other(format!("a direct widget of page {}: /{keys}", i + 1)));
             }
         }
+        // the other direct annotations, matched by what they hold (no reference names them), in
+        // order: each old one to the first new one alike after the one matched before.  One of
+        // either matched to none was taken out, changed or added: an annotation's change
         let (od, nd) = (direct(old, &oa, false), direct(new, &na, false));
-        if od.len() != nd.len() || !od.iter().zip(&nd).all(|(p, q)| c.dicts(p, q, &[], 0)) {
+        let mut old_to_new: Vec<Option<usize>> = alloc::vec![None; od.len()];
+        let mut from = 0;
+        for (k, p) in od.iter().enumerate() {
+            if let Some(j) = nd[from..].iter().position(|q| c.dicts(p, q, &[], 0)) {
+                old_to_new[k] = Some(from + j);
+                from += j + 1;
+            }
+        }
+        let new_to_old: BTreeMap<usize, usize> = old_to_new.iter().enumerate().filter_map(|(k, j)| j.map(|j| (j, k))).collect();
+        if old_to_new.iter().any(Option::is_none) || new_to_old.len() != nd.len() {
             out.push(&c, Change::Annotation(format!("a direct annotation of page {}", i + 1)));
         }
         // the order they are drawn in (a later one on top), of the entries in both lists: by
-        // reference those in both, the direct ones by their place among the direct widgets (or
-        // the other direct annotations) when there are as many as before (else they were added
-        // or taken out, a change above).  A widget whose place among them changed (one drawn
-        // below it before is above it now, or the other way): Other; annotations alone:
-        // Annotation
-        let (same_w, same_a) = (ow.len() == nw.len(), od.len() == nd.len());
-        let entries = |doc: &Document, list: &[Object], other: &BTreeMap<Ref, Object>| -> Vec<(Entry, bool)> {
+        // reference those in both, the direct widgets by their place among them when there are
+        // as many as before (else a change above), the other direct annotations as matched.  A
+        // widget whose place among them changed (one drawn below it before is above it now, or
+        // the other way): Other; annotations alone: Annotation
+        let same_w = ow.len() == nw.len();
+        let entries = |doc: &Document, list: &[Object], other: &BTreeMap<Ref, Object>, before: bool| -> Vec<(Entry, bool)> {
             let (mut w, mut a) = (0, 0);
             list.iter()
                 .filter_map(|o| {
@@ -567,13 +579,14 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                         }
                         None => {
                             a += 1;
-                            same_a.then_some((Entry::Annot(a - 1), false))
+                            let k = if before { old_to_new[a - 1].map(|_| a - 1) } else { new_to_old.get(&(a - 1)).copied() };
+                            k.map(|k| (Entry::Annot(k), false))
                         }
                     }
                 })
                 .collect()
         };
-        let (was, now) = (entries(old, &oa, &new_refs), entries(new, &na, &old_refs));
+        let (was, now) = (entries(old, &oa, &new_refs, true), entries(new, &na, &old_refs, false));
         if was.iter().map(|e| e.0).ne(now.iter().map(|e| e.0)) {
             let change = if moved_widget(&was, &now) { Change::Other(format!("the order of the widgets of page {}", i + 1)) } else { Change::Annotation(format!("the order of the annotations of page {}", i + 1)) };
             out.push(&c, change);

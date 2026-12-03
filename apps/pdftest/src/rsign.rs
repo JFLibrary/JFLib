@@ -1772,6 +1772,45 @@ fn review7(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
         .flatten();
     t.eq(&format!("review 7: two annotations around the widgets swapped, DocMDP 3 ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
 
+    // direct annotations matched by what they hold, also when one is added: one below the
+    // widgets moved above them with another added, a widget's; one added after them, an
+    // annotation's; two around the widgets swapped, a widget's
+    let below = |second: bool| {
+        update(form, |u| {
+            let a = direct(u, "Text", b"a")?;
+            let b = if second { Some(direct(u, "Text", b"b")?) } else { None };
+            page_annots(u, |_, list| {
+                list.insert(0, a);
+                list.extend(b);
+            })
+        })
+    };
+    for (name, second, want) in [("one below the widgets moved above them, another added", false, "invalid"), ("one below the widgets, another added after them", false, "valid"), ("two around the widgets swapped", true, "invalid")] {
+        let r = below(second)
+            .and_then(|x| sign_bytes(&x, s, &certified(Mdp::Annotate), |_| Ok(())))
+            .and_then(|x| {
+                update(&x, |u| {
+                    let b = direct(u, "Text", b"b")?;
+                    page_annots(u, |_, list| {
+                        let n = list.len();
+                        if second {
+                            list.swap(0, n - 1);
+                        } else if name.contains("moved") {
+                            let a = list.remove(0);
+                            list.push(a);
+                            list.push(b);
+                        } else {
+                            list.push(b);
+                        }
+                    })
+                })
+            })
+            .and_then(|x| sig_of(&x))
+            .ok()
+            .flatten();
+        t.eq(&format!("review 7: direct annotations, {name}, DocMDP 3 ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
+
     // a comment with the word startxref before the keyword, in the signature's own revision:
     // short, after 5000 spaces, and after more tokens than the lexer looks at (the search
     // through the bytes then)
@@ -1835,6 +1874,35 @@ fn review7(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
     let (sig, ts) = (r.as_ref().and_then(|l| l.iter().find(|s| s.field == "sig")), r.as_ref().and_then(|l| l.iter().find(|s| s.kind == SigKind::DocTimeStamp)));
     t.check(&format!("review 7: the DSS a document time stamp signs read in part: the signature before unknown ({:?})", sig.map(|s| &s.status)), sig.is_some_and(|s| matches!(&s.status, Status::Unknown(w) if w.contains("a revision a document time stamp signs"))));
     t.check(&format!("review 7: the document time stamp itself valid ({:?})", ts.map(|s| &s.status)), ts.is_some_and(valid));
+
+    // a response saying the signer was revoked, in the DSS a document time stamp signs and
+    // taken out of the DSS later: still checked, the signature invalid; with the DSS kept, the
+    // same
+    for (name, drop, want) in [("taken out later", true, "invalid"), ("kept", false, "invalid")] {
+        let file = sign_bytes(form, s, &opts("sig"), |_| Ok(()))
+            .and_then(|x| {
+                open(&x).and_then(|doc| {
+                    let mut up = Update::new(&doc);
+                    up.add_dss(&Dss { certs: Vec::new(), ocsps: vec![ocsp_revoked(p, NOW - 100)], crls: Vec::new() }).map_err(|e| format!("{e}"))?;
+                    up.timestamp(&dts, &TimestampOptions::default()).map_err(|e| format!("{e}"))
+                })
+            })
+            .and_then(|x| {
+                if !drop {
+                    return Ok(x);
+                }
+                update(&x, |u| {
+                    change_catalog(u, |_, cat| {
+                        let mut d = Dict::new();
+                        d.insert("Type", Object::name("DSS"));
+                        cat.insert("DSS", Object::Dict(d));
+                        Ok(())
+                    })
+                })
+            });
+        let r = file.and_then(|x| sig_of(&x)).ok().flatten();
+        t.eq(&format!("review 7: a response of the signer revoked in the DSS a document time stamp signs, {name} ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make

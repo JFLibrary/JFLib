@@ -71668,8 +71668,9 @@ signature, in this order (the first failure decides):
                Timestamp::trust
   chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
                else at Trust::now; no path to an anchor: Unknown
-  revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
-               Trust::ocsp about the signer, its issuer that of the path, checked with
+  revocation   OCSP responses of the DSS (the DSS of a revision a document time stamp that
+               holds signs too: one taken out later still counts), of Adobe's
+               revocationInfoArchival attribute and of Trust::ocsp about the signer, its issuer that of the path, checked with
                x509::ocsp::check: revoked (the earliest time any says) at or before that time:
                Invalid; none: reported (Unknown with Trust::require_revocation, which
                takes a Good answer or a revocation after that time as one); CRLs are

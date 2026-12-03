@@ -28,8 +28,9 @@
 //                Timestamp::trust
 //   chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
 //                else at Trust::now; no path to an anchor: Unknown
-//   revocation   OCSP responses of the DSS, of Adobe's revocationInfoArchival attribute and of
-//                Trust::ocsp about the signer, its issuer that of the path, checked with
+//   revocation   OCSP responses of the DSS (the DSS of a revision a document time stamp that
+//                holds signs too: one taken out later still counts), of Adobe's
+//                revocationInfoArchival attribute and of Trust::ocsp about the signer, its issuer that of the path, checked with
 //                x509::ocsp::check: revoked (the earliest time any says) at or before that time:
 //                Invalid; none: reported (Unknown with Trust::require_revocation, which
 //                takes a Good answer or a revocation after that time as one); CRLs are
@@ -654,6 +655,9 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
     }
     todo.sort_by_key(|(_, _, doc_ts, check, _)| (!doc_ts, core::cmp::Reverse(check.revision)));
     let mut poe_left = DSS_BUDGET;
+    // the OCSP responses checked (their SHA-256): those of the DSS, then those of the DSS of
+    // the revisions document time stamps sign
+    let mut known: BTreeSet<[u8; 32]> = evidence.ocsps.iter().map(|o| crypto::sha256(o)).collect();
     for (f, info, doc_ts, mut check, r) in todo {
         let kind = check.kind;
         // what proofs of existence the ones before gave (not the one this one gives below)
@@ -674,6 +678,11 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
                 Some(Err(_)) => Vec::new(),
             };
             for o in held {
+                // one the DSS no longer has (taken out later) is checked too: what it says
+                // about revocation counts (a response proves itself, signed by its responder)
+                if known.insert(crypto::sha256(&o)) {
+                    evidence.ocsps.push(o.clone());
+                }
                 evidence.poe.entry(o).or_default().push(ts.time);
             }
         }
