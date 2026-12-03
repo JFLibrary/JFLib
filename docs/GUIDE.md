@@ -1996,7 +1996,8 @@ if (desc.render)(&args, &mut dst) == 0 {
 * Colours of your own drawing come from the theme tokens: `ui.color(T_TEXT)`, `T_ACCENT`,
   `T_CTRL`, `T_BG`, ... (`ui::consts`), so they work in every style, light and dark.
   `ui.theme_set(0 | 1 | 2)` (light, dark, system), `ui.theme_dark()`, `ui.accent_set(rgb)`;
-  command line `--theme light|dark`, `--accent RRGGBB`.
+  command line `--theme light|dark`, `--accent RRGGBB`. On Windows the frames DWM draws around
+  the windows (Windows 11's border, a system caption) follow the theme (`plat::set_frame_dark`).
 * Fonts: `FONT_REG`, `FONT_SEMI`, `FONT_BOLD`, `FONT_ICON` of the style; icons are `IC_*` code
   points (`ui::keys`), mapped by every style's icon font. `ui.ts_font(TS_*)` selects a text
   style in the text engine `ui.text` (for measuring with `ui.text.width(s)`).

@@ -51,6 +51,9 @@
 //                                          before and after it is ended; Child::id
 //   plattest --test window                (Rust only, t_window.rs, Windows) a real-window smoke
 //                                          test of the platform layer; the window closes itself
+//   plattest --test frame                  (t_frame.rs, Windows) the frames DWM draws dark or light
+//                                          (set_frame_dark): windows that exist and windows made
+//                                          later, read back from DWM; hidden windows only
 //   plattest --test present-bench [--frames N] [--size WxH]   (t_present.rs) what presenting a
 //                                          W x H frame (default 3840 x 2160) costs in a real window:
 //                                          the whole frame, damage only (not in "all": timings)
@@ -299,6 +302,8 @@ mod t_spawn {
     }
 }
 mod t_window;
+// the frames DWM draws around the windows: dark or light
+mod t_frame;
 // what a present costs in a real window (4K frames)
 mod t_present;
 // plat-shared: printing, the crash guard, the plugin loader, the portal
@@ -533,6 +538,7 @@ fn plattest() -> i32 {
         Some("crash") => t_crash,
         Some("panic") => t_panic,
         Some("window") => t_window::t_window, // plat-win
+        Some("frame") => t_frame::t_frame,      // the windows' frames dark or light (Windows: DWM)
         Some("present-bench") => t_present::t_present_bench, // a real window, 4K presents (not in "all": timings)
         Some("pen") => t_pen::t_pen,             // plat-win
         Some("touch") => t_touch::t_touch,

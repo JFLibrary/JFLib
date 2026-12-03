@@ -1396,6 +1396,8 @@ fn window_main(ui: &mut Ui, app: &mut dyn App, w: i32, h: i32) -> i32 {
         Some(m) if m.pos => (m.x, m.y),
         _ => (plat::PW_DEFAULT, plat::PW_DEFAULT),
     };
+    // a dark theme's windows get dark frames before they are shown (later changes: theme_build)
+    plat::set_frame_dark(ui.theme_dark());
     if !plat::window_create_at(ui.desc.title, cw, ch, ui.desc.flags, x, y, main.is_some_and(|m| m.max)) {
         plat::write_stderr(b"error: no window could be created (use --shot FILE.png for a headless run)\n");
         return 2;

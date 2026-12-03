@@ -1,0 +1,4 @@
+#!args --test frame
+# The frames DWM draws around windows, dark or light (t_frame.rs; hidden windows only, Windows; the
+# other systems print a note): the whole test runs in on_init and ends the process with the number
+# of failures; nothing below is executed.

@@ -14,6 +14,8 @@
 //   set_cursor(shape)  window_state() -> WST_*  window_cmd(cmd)  begin_move()
 //   begin_resize(edges)              the current window
 //   present_time() -> (frames, us)   what showing frames cost so far (every window)
+//   set_frame_dark(dark)             (Windows, win_api.rs) the frames DWM draws dark or light;
+//                                    nothing elsewhere
 //
 // The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* calls.
 
@@ -160,3 +162,9 @@ pub fn window_menu(x: i32, y: i32) {
 pub fn wait_refresh(deadline_us: u64, _refresh: &mut dyn FnMut()) -> u32 {
     wait(deadline_us)
 }
+
+/// the frames the system draws around the app's windows follow a dark theme (true) or a light
+/// one: Windows' DWM frames (win_api.rs); the other systems draw their frames as they are
+/// set up, so nothing happens here
+#[cfg(not(windows))]
+pub fn set_frame_dark(_dark: bool) {}
