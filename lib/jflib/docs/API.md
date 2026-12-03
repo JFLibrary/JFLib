@@ -28952,7 +28952,10 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
             well-known port that other programs hold as well), join_multicast /
             leave_multicast(group, &Interface), set_multicast_interface(&Interface),
-            set_multicast_hops(n), set_multicast_loop(on)
+            set_multicast_hops(n), set_multicast_loop(on); set_recv_interface(on) and
+            recv_from_on(buf, timeout_ms) -> (n, from, Some(the index of the interface it came
+            in by)): IP_PKTINFO / IPV6_RECVPKTINFO with recvmsg (Linux, Android, Apple),
+            WSARecvMsg (Windows)
   interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
             Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
             Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
@@ -29206,6 +29209,13 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
   whether its multicast datagrams come back to this host's own sockets of the group
 - **`fn recv_from(&self, buf: &mut [u8], timeout_ms: u32) -> NetResult<(usize, SocketAddr)>`**
   one datagram within `timeout_ms` (0: block)
+- **`fn set_recv_interface(&self, on: bool) -> NetResult<()>`**
+  whether its datagrams carry the interface they came in by, for recv_from_on: IP_PKTINFO,
+  on an IPv6 socket IPV6_RECVPKTINFO (and IP_PKTINFO where the socket takes IPv4 as well)
+- **`fn recv_from_on(&self, buf: &mut [u8], timeout_ms: u32) -> NetResult<(usize, SocketAddr, Option<u32>)>`**
+  one datagram within `timeout_ms` (0: block) with the index of the interface it came in by:
+  Some after set_recv_interface(true) when the system says (recvmsg, WSARecvMsg), else None.
+  As recv_from otherwise (its sender kept for answers the same way)
 - **`fn local_addr(&self) -> NetResult<SocketAddr>`**
 - **`fn answers_to(&self, to: &SocketAddr) -> bool`**
   (permissions) whether a datagram to `to` is an answer this socket may send without net.connect: it heard from
@@ -47404,7 +47414,8 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
                     every querier (iOS leaves the first kind unanswered).
                     Sent on every interface that is up and can multicast (not the loopback),
                     IPv4 and IPv6, again after a third of the time; answers count only from
-                    an address on the link of an interface (11).  Nothing found: NotFound.
+                    an address on the link they came by (11, arrival_link).  Nothing found:
+                    NotFound.
   Responder::new() / with_host(name) -> NetResult<Responder>   answers for this host
                     (plat::net::hostname under .local, or name) and the services it registers
     .register(&Service) -> NetResult<Registration>   probed, announced, defended (engine.rs)
@@ -47420,6 +47431,7 @@ mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on t
   Found { name, instance, service, host, port, txt: [(key, value)], addrs, iface }
   link_interfaces() -> Vec<Interface>   the interfaces it works on: up, able to multicast,
                     not the loopback, with an address
+  arrival_link(ifaces, from, index) -> Option<u32>   the link a datagram came by (below)
   engine: the protocol without I/O (Engine, Out, Event, Service)
 
 The Responder and the Browser share port 5353 with the system's responder and other
@@ -47427,9 +47439,13 @@ programs (plat::net::UdpSocket::bind_shared), join 224.0.0.251 and ff02::fb on e
 and send with TTL / hop limit 255.  One thread per family receives and runs the engine's
 timers; the interfaces are read again every 10 s.  A host whose name another host holds is
 renamed ("NAME-2.local"); the system's own responder answering for the same name with the same
-addresses is no conflict.  The link a datagram came by is the interface whose subnet holds its
-source (an IPv6 link-local source: its scope); two interfaces with overlapping IPv4 subnets
-cannot be told apart that way (the receiving interface itself, IP_PKTINFO, is not read here).
+addresses is no conflict.  The link a datagram came by is the interface it came in by
+(plat::net::UdpSocket::recv_from_on: IP_PKTINFO and IPV6_PKTINFO through recvmsg, WSARecvMsg on
+Windows), and only when its source is on that interface's link (RFC 6762 11): two interfaces
+with overlapping IPv4 subnets are told apart.  This host's own datagrams to its own address come
+by the loopback; they count for the interface that has the source address.  Where the system
+does not say, the link is the interface whose subnet holds the source (an IPv6 link-local
+source: its scope), and overlapping subnets cannot be told apart.
 
 Permissions (docs/PERMISSIONS.md): net.mdns query for the queries and the Browser, net.mdns
 announce for the Responder (plat checks each datagram: QR clear needs query, QR set announce).
@@ -47456,6 +47472,14 @@ way, not yet here.
 
 - **`fn link_interfaces() -> Vec<Interface>`**
   the interfaces mDNS works on: up, multicast, not the loopback, with an address
+
+- **`fn arrival_link(ifaces: &[Interface], from: &SocketAddr, index: Option<u32>) -> Option<u32>`**
+  the link a datagram from `from` came by, given the interface it came in by (`index`, from
+  plat::net::UdpSocket::recv_from_on; None where the system did not say): that interface when it
+  is one of `ifaces` and `from` is on its link; when it is another one (this host's own
+  datagrams to its own address come by the loopback) the interface that has `from` as an address;
+  without an index the interface whose link holds `from` (link_of).  None: from no link, dropped
+  (RFC 6762 11)
 
 - **`fn txt_entries(strings: &[Vec<u8>]) -> Vec<(String, Option<Vec<u8>>)>`**
   the TXT strings as (key, value): "key=value", "key" alone; empty strings and empty keys

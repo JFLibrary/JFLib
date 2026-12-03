@@ -12,7 +12,7 @@ use plat::net::{Interface, IpAddr, NetError, NetErrorKind, NetResult, SocketAddr
 use plat::sync::Mutex;
 
 use super::engine::{self, Engine, Event, Out, Service, To};
-use super::{first_label, link_interfaces, link_of, txt_entries, Found};
+use super::{arrival_link, first_label, link_interfaces, txt_entries, Found};
 
 /// how often the interfaces are read again (ms)
 const IFACE_MS: u64 = 10_000;
@@ -46,6 +46,8 @@ impl Shared {
         for s in [&v4, &v6].into_iter().flatten() {
             let _ = s.set_multicast_hops(255);
             let _ = s.set_multicast_loop(true);
+            // each datagram with the interface it came in by, where the system says (serve)
+            let _ = s.set_recv_interface(true);
         }
         let s = Arc::new(Shared {
             engine: Mutex::new(Engine::new(host, Vec::new(), plat::random_u64())),
@@ -106,10 +108,10 @@ impl Shared {
             let now = now_ms();
             let wake = self.engine.lock().next_wake(now);
             let wait = wake.saturating_sub(now).clamp(1, 200) as u32;
-            if let Ok((n, from)) = sock.recv_from(&mut buf, wait) {
-                let ifaces = self.engine.lock().interfaces().to_vec();
-                if let Some(iface) = link_of(&ifaces, &from) {
-                    self.engine.lock().handle(&buf[..n], from, iface, now_ms());
+            if let Ok((n, from, index)) = sock.recv_from_on(&mut buf, wait) {
+                let mut e = self.engine.lock();
+                if let Some(iface) = arrival_link(e.interfaces(), &from, index) {
+                    e.handle(&buf[..n], from, iface, now_ms());
                 }
             }
             if refresh && now_ms().saturating_sub(ifaces_at) >= IFACE_MS {
