@@ -1,0 +1,137 @@
+// Steinbruch: eine Karte von Spiel 1 (seit G7h Teil 2) -- eine lange Grube 80 x 40 m zwischen Felswänden (10 m).
+// Offen und weit: lange Linien über die Sohle und von den Terrassen (das Präzisionsgewehr), Deckung in Abständen
+// dazwischen.  Entlang der langen Seiten je eine Terrasse auf 3 m mit einer Kante als Deckung, erreichbar über eine
+// Rampe nahe einer Basis und eine Treppe; in der Mitte ein Felsrücken (2,2 m) mit Rampen an beiden Enden und einem
+// Spalt quer hindurch; auf der Sohle gebrochene Blöcke (einzeln und gestapelt) und Findlinge; an jedem Ende eine
+// Baracke mit zwei Türen und einem Fenster.  Die Teams an den Enden: Rot im Westen, Blau im Osten; die Karte ist
+// punktsymmetrisch um die Mitte, jeder Startplatz gilt auch für jeder gegen jeden.
+// Boolesche Schnitte und Fasen: der Spalt durch den Felsrücken (geom.difference), die Baracken mit Türen und Fenster,
+// die Findlinge und der Felsrücken mit abgeschrägten Kanten (m.bevel).
+// Gebaut mit modeltool (apps/game1/tools/content.py backt daraus steinbruch.g1m); Namen der Teile wie in werft.jfs.
+// Meter, Y oben, der Boden bei y = 0.
+
+model.name("Steinbruch")
+model.material("sohle", {color: "#c9b691", roughness: 0.95})
+model.material("spur", {color: "#b29f7b", roughness: 0.95})
+model.material("fels", {color: "#9a8d7a", roughness: 0.95})
+model.material("fels_dunkel", {color: "#7f7465", roughness: 0.95})
+model.material("terrasse", {color: "#b8a888", roughness: 0.95})
+model.material("block", {color: "#e0d9c8", roughness: 0.9})
+model.material("findling", {color: "#8e8a83", roughness: 0.95})
+model.material("baracke", {color: "#6f8f6a", roughness: 0.8})
+model.material("dach", {color: "#5d5f66", roughness: 0.8})
+model.material("innen", {color: "#7d7466", roughness: 0.9})
+model.material("fenster", {color: "#3d4a5c", roughness: 0.4})
+model.material("kran", {color: "#e0a526", roughness: 0.6})
+model.material("seil", {color: "#3a3a3a", roughness: 0.6})
+model.material("markierung", {color: "#f2c230", roughness: 0.6})
+
+/// ein Quader von (x0, y0, z0) bis (x1, y1, z1)
+fn quader(x0, x1, y0, y1, z0, z1) {
+  return geom.box(x1 - x0, y1 - y0, z1 - z0).move((x0 + x1) / 2.0, y0, (z0 + z1) / 2.0)
+}
+/// das Teil und sein Gegenstück um die Mitte gedreht (die Karte ist punktsymmetrisch)
+fn beide(m) {
+  return geom.merge(m, m.rotate_y(180))
+}
+/// eine Rampe aus Schutt: hoch (h) bei x = 0, unten bei x = L, oben b breit um z = 0, die Flanken unter 40 Grad (man
+/// kommt auch von der Seite hinauf, keine Ecke zum Festlaufen); mit wand = true ist die Seite bei -z senkrecht.  Der
+/// Schnitt (geom.intersection) eines Keils mit einem Prisma aus dem Querschnitt
+fn schuttrampe(L, h, b, wand) {
+  let r = h / math.tan(40.0 * math.pi / 180.0)
+  let z0 = -b / 2.0 - r
+  if wand { z0 = -b / 2.0 }
+  let quer = geom.extrude([[z0, 0], [b / 2.0 + r, 0], [b / 2.0, h], [-b / 2.0, h]], L).rotate_y(-90).move(L / 2.0, 0, 0)
+  let keil = geom.extrude([[0, 0], [L, 0], [0, h]], b + 2 * r + 1)
+  return geom.intersection(keil, quer)
+}
+
+let HW = 10.0         // Höhe der Felswände
+let th = 3.0          // Höhe der Terrassen
+
+// Sohle und Felswände (80 x 40 innen), Schichten in den Wänden hoch oben; darüber eine unsichtbare Sperre bis 14 m
+model.add(quader(-41, 41, -0.5, 0, -21, 21), "sohle", "sohle")
+model.add(beide(geom.merge(quader(-41, 41, 0, HW, -21, -20), quader(-41, -40, 0, HW, -20, 20))), "fels", "wände")
+model.add(beide(geom.merge(quader(-41, 41, HW - 0.3, HW, -21.3, -20.6), quader(-30, 30, 6.4, 7.2, -20.4, -20), quader(-40.4, -40, 5.2, 6.0, -20, 20),
+                           quader(-40, -30, 4.6, 5.4, -20.5, -20))), "fels_dunkel", "schichten")
+if !params.get("bild", false) {       // (die Bilder von tools/content.py zeigen, was das Spiel zeichnet)
+  model.add(beide(geom.merge(quader(-41, 41, HW, 14, -21, -20), quader(-41, -40, HW, 14, -20, 20))), "fels", "sperre #unsichtbar")
+}
+// Fahrspuren auf der Sohle (nur Farbe)
+model.add(beide(geom.merge(quader(-36, 36, 0, 0.02, -9.2, -8.6), quader(-36, 36, 0, 0.02, -6.6, -6.0))), "spur", "spuren #deko")
+
+// die Terrasse im Norden (im Süden ihr Gegenstück): 60 m lang, 6 m tief, eine Kante (1 m) als Deckung mit Lücken,
+// eine Rampe aus Schutt am Ostende (23 Grad, an der Wand), eine Treppe im Westen
+model.add(beide(quader(-30, 30, 0, th, -20, -14)), "terrasse", "terrassen")
+model.add(beide(geom.merge(quader(-29, -12, th, th + 1, -14.6, -14), quader(-4, 9, th, th + 1, -14.6, -14), quader(15, 26, th, th + 1, -14.6, -14))), "fels", "terrassenkanten")
+let rampe = schuttrampe(7, th, 5, true).move(30, 0, -17.5)
+let treppe = geom.stairs(2.5, th, 4.5, 15).move(-8, 0, -11.75)
+model.add(beide(geom.merge(rampe, treppe)), "terrasse", "aufgänge")
+let k_t = geom.box(2.2, 1.4, 1.6)
+model.add(beide(geom.merge(k_t.move(-21, th, -17.5), k_t.move(-21, th + 1.4, -17.5), k_t.rotate_y(90).move(4, th, -18.2), k_t.move(20, th, -18.6))), "block", "blöcke oben")
+
+// der Felsrücken in der Mitte: 16 x 5 m, 2,2 m hoch, die oberen Kanten abgeschrägt; ein Spalt (1,8 m) quer hindurch,
+// eine Rampe aus Schutt an jedem Ende
+let ruecken = geom.extrude([[-2.5, 0], [2.5, 0], [2.5, 1.7], [2.0, 2.2], [-2.0, 2.2], [-2.5, 1.7]], 16).rotate_y(90)
+model.add(geom.difference(ruecken, quader(-0.9, 0.9, -0.1, 2.5, -3, 3)), "fels", "felsrücken")
+model.add(beide(schuttrampe(5.5, 2.2, 3, false).move(8, 0, 0)), "fels", "rampen mitte")
+
+// gebrochene Blöcke auf der Sohle (1,4 m; gestapelt 2,8 m) und Findlinge (abgeschrägt)
+let b = geom.box(2.4, 1.4, 1.6)
+let b2 = geom.box(1.6, 1.2, 1.2)
+model.add(beide(geom.merge(b.move(-27, 0, -8), b.move(-27, 1.4, -8), b2.move(-25.2, 0, -8.2), b.move(-25, 0, 9.5), b2.rotate_y(90).move(-23.2, 0, 10.5),
+                           b.rotate_y(90).move(-19.5, 0, -0.8), b.rotate_y(90).move(-19.5, 0, 1.6), b.move(-11, 0, 7), b.move(-11, 1.4, 7), b2.move(-9.4, 0, 7.3),
+                           b.rotate_y(15).move(-14, 0, -10.5), b2.move(-4, 0, -9), b.move(-31, 0, 14.5))), "block", "blöcke")
+let fi = geom.box(2.4, 1.6, 2.0).bevel(0.4, 1)
+let fk = geom.box(1.6, 1.1, 1.4).bevel(0.3, 1)
+model.add(beide(geom.merge(fi.rotate_y(25).move(-17, 0, -5), fk.rotate_y(-20).move(-15.4, 0, -6.2), fi.rotate_y(-35).move(-16, 0, 13), fi.rotate_y(60).move(-6, 0, 12.5),
+                           fk.rotate_y(40).move(-33.5, 0, -15.5), fi.rotate_y(10).move(-24, 0, -14.5), fk.move(-2.5, 0, 6))), "findling", "findlinge #rand")
+
+// ein Portalkran quer über die Grube (das Zeichen der Mitte): Stützen auf den Terrassen, der Träger auf 9 m, eine Katze
+// mit Seil und einem Block darunter (über dem Spalt, 3 m über dem Felsrücken)
+model.add(beide(geom.merge(quader(-0.4, 0.4, th, 9.0, -19.6, -18.8), quader(-0.25, 0.25, 7.6, 8.1, -19.4, -17.0))), "kran", "kranstützen")
+model.add(geom.merge(quader(-0.5, 0.5, 9.0, 9.7, -19.8, 19.8), quader(-0.9, 0.9, 8.5, 9.0, 1.0, 3.0)), "kran", "kranträger")
+model.add(quader(-0.04, 0.04, 6.5, 8.5, 1.96, 2.04), "seil", "seil #deko")
+model.add(quader(-0.8, 0.8, 5.3, 6.5, 1.3, 2.7), "block", "block am haken")
+
+// die Baracke an jedem Ende: 5 x 3 m, 2,8 m hoch, Bretter 0,15 m, Türen nach Norden und Süden, ein Fenster zur Grube;
+// innen ausgekleidet (nur gezeichnet), ein flaches Dach darüber
+let bx = -35.5
+let baracke = geom.difference(quader(bx - 1.5, bx + 1.5, 0, 2.8, -2.5, 2.5), quader(bx - 1.35, bx + 1.35, -0.1, 2.65, -2.35, 2.35),
+                              quader(bx - 0.75, bx + 0.75, -0.1, 2.3, -3, -2), quader(bx - 0.75, bx + 0.75, -0.1, 2.3, 2, 3), quader(bx + 1, bx + 2, 1.1, 1.9, -1, 1))
+model.add(beide(baracke), "baracke", "baracken")
+let futter = geom.difference(quader(bx - 1.35, bx + 1.35, 0, 2.65, -2.35, 2.35), quader(bx - 1.33, bx + 1.33, -0.5, 2.63, -2.33, 2.33),
+                             quader(bx - 0.75, bx + 0.75, -0.1, 2.3, -3, -2), quader(bx - 0.75, bx + 0.75, -0.1, 2.3, 2, 3), quader(bx + 1, bx + 2, 1.1, 1.9, -1, 1))
+model.add(beide(futter), "innen", "baracken innen #deko")
+model.add(beide(quader(bx - 1.8, bx + 1.8, 2.8, 3.0, -2.8, 2.8)), "dach", "barackendächer")
+
+// Startplätze: sieben je Team am Westende, Blau gegenüber (um die Mitte gedreht); jeder blickt zur Mitte
+let mk = geom.box(0.4, 0.1, 0.4)
+let rot = [[-38.5, -17.5], [-34.5, -12], [-38.5, -7], [-31.5, -4], [-38.5, 4.5], [-32.5, 6.5], [-36.5, 11]]
+for s in rot {
+  let g = math.round(math.atan2(s[0], s[1]) * 1800 / math.pi) / 10
+  model.add(mk.move(s[0], 0, s[1]), "markierung", "@spawn ${g} rot")
+  model.add(mk.move(-s[0], 0, -s[1]), "markierung", "@spawn ${g + 180} blau")
+}
+
+// Wegpunkte der Bots (je einer und sein Gegenstück): die Sohle in drei Bahnen, die Baracke, die Terrassen mit Rampe
+// und Treppe, der Felsrücken mit Rampen und Spalt
+let wege = [[-37, 0, -15], [-37, 0, -4.5], [-37, 0, 7], [-35.5, 0, 0], [-35.5, 0, -3.8], [-35.5, 0, 3.8],
+            [-30, 0, -11], [-30, 0, -2], [-29, 0, 5], [-22, 0, -11.5], [-22, 0, -3.5], [-21, 0, 5], [-20, 0, 12],
+            [-13, 0, -12.5], [-13, 0, -3.5], [-14, 0, 3.5], [-12, 0, 10.5], [-4, 0, -12], [-3, 0, -4], [-4, 0, 4],
+            [0, 0, -4.5], [-15, 0, 0], [-6, 2.2, 0], [-2.5, 2.2, 0],
+            [-8, 0, -9.0], [-8, th, -14.8], [-16, th, -16.5], [-27, th, -16], [-2, th, -16], [10, th, -16], [24, th, -17], [29.5, th, -17], [38.5, 0, -17]]
+for w in wege {
+  model.add(mk.move(w[0], w[1], w[2]), "markierung", "@weg")
+  model.add(mk.move(-w[0], w[1], -w[2]), "markierung", "@weg")
+}
+model.add(mk, "markierung", "@weg")          // die Mitte des Spalts (ihr eigenes Gegenstück)
+
+// Blickpunkte für die Bilder (game1 --map-pictures): "@bild GRAD NICKEN", das Auge in der Mitte des Markers
+let bilder = [[-18.5, th + 1.65, -15.4, -93, -3], [-3, 2.2 + 1.65, 0, 90, -6], [0, 1.65, -7, 180, 0], [-31, 1.65, 0, -90, 2], [-12, 1.65, 12, -105, 0]]
+for b in bilder {
+  model.add(mk.move(b[0], b[1] - 0.05, b[2]), "markierung", "@bild ${b[3]} ${b[4]}")
+}
+
+model.budget(6000)
+model.expect_size(82, nil, 42.6, 0.001)
