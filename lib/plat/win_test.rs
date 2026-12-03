@@ -31,9 +31,10 @@
 //                   child -> 2, another window (of any program) -> 0
 //     WT_SHOW       ShowWindow(w, a[0]) (SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE: a test that leaves the
 //                   keyboard and the other windows alone) -> 1
-//     WT_DARK       window w's frame as DWM holds it (set_frame_dark): dark -> 1, light -> 0, -1
-//                   where DWM does not say (DWMWA_USE_IMMERSIVE_DARK_MODE, 19 before Windows 10
-//                   20H1; older systems)
+//     WT_DARK       the frame attribute DWM holds for window w (set_frame_dark): set (dark) -> 1,
+//                   clear (light) -> 0, -1 where DWM does not say (DWMWA_USE_IMMERSIVE_DARK_MODE,
+//                   19 before Windows 10 20H1; older systems).  The attribute, not the colour on
+//                   the screen (the border's is the system's)
 //     WT_OS_BUILD   (no window) the build number of Windows (RtlGetVersion: the real one, whatever
 //                   the manifest says; 0 unknown), what a test expects of the system by
 //   win_test_image(w) -> (w, h, px)   the client area as the window shows it (BitBlt from its DC)

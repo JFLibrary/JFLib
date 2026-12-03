@@ -16,10 +16,11 @@
 //   win_get_rect(w) -> [x, y, w, h]   client origin + client size (None: no window)
 //   win_work_area(w) -> [x, y, w, h]  work area of the window's monitor
 //   win_set_title(w, utf8)            win_state(w) -> WST_* (WST_ACTIVE: the app is active)
-//   set_frame_dark(dark)              the frames DWM draws around every window (Windows 11's
-//                                     border, a system caption) dark or light: now and for the
+//   set_frame_dark(dark)              asks DWM for dark or light frames around every window (a
+//                                     system caption, Windows 11's border): now and for the
 //                                     windows made later, before they are shown
-//                                     (DWMWA_USE_IMMERSIVE_DARK_MODE)
+//                                     (DWMWA_USE_IMMERSIVE_DARK_MODE; the border's colour stays the
+//                                     system's; nothing where DWM refuses it)
 //   win_cmd(w, WCMD_*)                win_begin_move(w)  win_begin_resize(w, edges)
 //                                     (L7) WCMD_FULLSCREEN: without caption and border over the
 //                                     window's monitor (WS_POPUP; the placement and the styles
@@ -649,7 +650,7 @@ struct St {
     /// (E3) the drawn cursors made so far: (shape << 16 | size px, HCURSOR); DRAWN_SIZES sizes
     /// per shape (the windows' dpis), kept for the process
     drawn: [Cell<(u32, isize)>; DRAWN_SLOTS],
-    /// set_frame_dark: DWM draws the windows' frames dark
+    /// set_frame_dark: the windows ask DWM for dark frames
     frame_dark: Cell<bool>,
 }
 
@@ -2405,12 +2406,15 @@ pub fn win_set_title(w: i32, title: &str) {
     }
 }
 
-/// the frames DWM draws around the app's windows follow a dark theme (true) or a light one:
-/// Windows 11's border, the caption of a window with the system frame.  It applies to every
-/// window now and to the windows made later before they are shown, so a dark window never
-/// flashes a light frame.  The border's colour stays the system's (an accent colour on borders
-/// the user chose wins).  Where Windows has no dark frames (before Windows 10 1809) nothing
-/// happens.  The other systems: nothing (pwin0.rs).
+/// asks DWM to draw the frames around the app's windows (the caption of a window with the system
+/// frame, Windows 11's border) in a dark theme's colours (true) or a light one's
+/// (DWMWA_USE_IMMERSIVE_DARK_MODE, 19 before Windows 10 20H1).  It applies to every window now and
+/// to the windows made later before they are shown, so where DWM takes it a window made in a dark
+/// theme is shown with a dark frame from the start.  How the frame looks stays DWM's: the border's
+/// colour is the system's (an accent colour the user chose for title bars and borders wins), and
+/// Windows 10 repaints a visible system caption only at the next activation change.  Where DWM
+/// refuses both attributes (before Windows 10 1809) the frames stay as they are.  The other
+/// systems: nothing (pwin0.rs).
 pub fn set_frame_dark(dark: bool) {
     let s = st();
     if s.frame_dark.replace(dark) == dark {

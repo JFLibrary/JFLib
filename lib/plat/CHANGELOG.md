@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- Windows: `set_frame_dark(dark)` asks DWM to draw the frames of the app's windows (the system's caption, Windows 11's border) in dark or light colours (`DWMWA_USE_IMMERSIVE_DARK_MODE`; 19 before Windows 10 20H1), at once for every window and for the windows made later before they are shown. How they look stays DWM's: the border's colour is the system's (an accent colour the user chose for title bars and borders wins), Windows 10 repaints a visible system caption only at the next activation change, and where DWM refuses both attributes (before Windows 10 1809) the frames stay as they are. Nothing on the other systems. `win_test(WT_DARK, w, ..)` reads the attribute back from DWM (not the colour on the screen), `win_test(WT_OS_BUILD, ..)` gives the build of Windows (plattest `--test frame`: hidden windows, then the theme of a `ui` window).
+
 ## [0.2.2] - 2026-12-02
 
 ### Added
@@ -61,7 +65,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Android prints (docs/ANDROID.md, AN4): `plat::print` and `PrintDoc` hand the job's PDF to the system's `PrintManager` (android/GalleryPrint.java, a `PrintDocumentAdapter` that passes the PDF on as it is); its dialog -- a printer or "Save as PDF", paper, copies, pages, a preview -- comes after the call returned (0: the dialog has the job; the UI thread must not wait). `PrintDoc` there takes the pages into one PDF (`pdf_native`) and opens the dialog at `end`; a program without the Java host answers `ERR_UNSUPPORTED`; the test variant `jfgui_PRINT_TO` as elsewhere. `capabilities()` reports `CAP_PRINT` and `CAP_SYSTEM_FONTS` on Android
 - Android's system fonts (docs/ANDROID.md, AN4): `policy::font_dirs()` is `/system/fonts`, `/product/fonts` there, and an app with a manifest may read `/system/etc/fonts.xml`; `process` and `service` are modules on Android too and answer "not supported" (every start `process::ENOTSUP`, the service manager an error text, a service `NotInstalled`), so apps build for every target without a cfg of their own
 - inst::reg_exists_in, reg_get_sz_in (reading the registry) and secure_dir (a folder for all users: the administrators as owner, a DACL of its own)
-- Windows: `set_frame_dark(dark)`: the frames DWM draws around the app's windows (Windows 11's border, the system's caption) dark or light (`DWMWA_USE_IMMERSIVE_DARK_MODE`; 19 before Windows 10 20H1), at once for every window and for the windows made later before they are shown; the border's colour stays the system's. Nothing on the other systems. `win_test(WT_DARK, w, ..)` reads it back from DWM, `win_test(WT_OS_BUILD, ..)` gives the build of Windows (plattest `--test frame`: hidden windows, then the theme of a `ui` window).
 
 ### Changed
 

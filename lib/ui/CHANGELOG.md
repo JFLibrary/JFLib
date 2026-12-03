@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows: the frame DWM draws around a window (the caption of a window with the system's frame, Windows 11's border) stayed light in the dark theme. The OS windows ask DWM for frames as dark as the theme now (`plat::set_frame_dark`; the border's colour stays the system's, and where DWM has no dark frames nothing changes) and switch with it (`theme_set`, the system's setting, high contrast). A theme known before the main window is made (`AF_DARK` / `AF_LIGHT`, `--theme`, the system's setting with high contrast and `jfgui_THEME`, which are read before the window on Windows now) gives it its frame before it is shown; one `App::init` chooses (a saved theme) comes after the window is shown, so its first frame can still be light.
+
 ## [0.2.2] - 2026-12-02
 
 ### Added
@@ -154,7 +158,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Key tips: while the mode is on, and two passes after one of its keys, typed text goes nowhere (the key was taken, its character not: a key tip "S" over a selected shape opened the shape's text with an S, the next letters went into it); past "0A".."0Z" the keys are "01A".."09Z", which no other key begins ("0AA" was never reachable: typing "0A" chose "0A").
 - Diagram editing: Enter on the selection edits its text again (behave took it as a click of the canvas: only F2 worked); a zoom rectangle drawn with Ctrl+Shift zooms in up to the highest zoom (Viewport::zoom_to; Viewport::fit stops at 100 %, so a rectangle at 400 % zoomed out); the arrow keys that pan the view without a selection draw the pass again (canvas and overlays showed two views); a shape nothing glues to (SEF_NOGLUE) gets no connection arrows (dragging one glued a connector to it); a dashed frame is drawn where it is in the window (at most 400 dashes counted from its start: a long edge zoomed far in had none in view).
 - Ruler: Esc while a guide comes out of the ruler is used up (it ended the guide and the drawing's selection too). GPU output: the veils' texture goes LINGER after the last veil, as an empty layer's does (it stayed until the GPU output ended: up to some 33 MB).
-- Windows: the frame DWM draws around a window (Windows 11's border, the caption of a window with the system's frame) stayed light in the dark theme. The OS windows' frames follow the theme now (`plat::set_frame_dark`) and switch with it (`theme_set`, the system's setting, high contrast). A theme known before the main window is made (`AF_DARK` / `AF_LIGHT`, `--theme`, the system's setting with high contrast and `jfgui_THEME`, which are read before the window on Windows now) gives it its frame before it is shown; one `App::init` chooses (a saved theme) comes after the window is shown, so its first frame can still be light.
 
 ### Security
 

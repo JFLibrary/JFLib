@@ -14,8 +14,8 @@
 //   set_cursor(shape)  window_state() -> WST_*  window_cmd(cmd)  begin_move()
 //   begin_resize(edges)              the current window
 //   present_time() -> (frames, us)   what showing frames cost so far (every window)
-//   set_frame_dark(dark)             (Windows, win_api.rs) the frames DWM draws dark or light;
-//                                    nothing elsewhere
+//   set_frame_dark(dark)             (Windows, win_api.rs) asks DWM for dark or light frames
+//                                    (the border's colour stays the system's); nothing elsewhere
 //
 // The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* calls.
 
