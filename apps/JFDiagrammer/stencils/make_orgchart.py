@@ -287,8 +287,8 @@ LineTo  X = 0; Y = 0
 QuickStyleFillColor = {k['color']}
 QuickStyleLineColor = {k['color']}
 # die Variantenfarbe selbst, ohne die Abwandlung der Füllvorlage (die Nummern der Listen
-# bedeuten in jedem Design etwas anderes)
-FillForegnd = THEMEGUARD(THEMEVAL("FillColor2"))
+# bedeuten in jedem Design etwas anderes); FillColor2 ist in Visio 16 heller (README.md)
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
@@ -491,7 +491,7 @@ def edge_part(name, color):
     return (f"[Part {name}]\n\n[Shape]\n"
             f"QuickStyleFillColor = {color}\n"
             f"QuickStyleLineColor = {color}\n"
-            "FillForegnd = THEMEGUARD(THEMEVAL(\"FillColor2\"))\n"
+            "FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))\n"
             "FillBkgnd = FillForegnd\n"
             "FillPattern = 1\n\n")
 

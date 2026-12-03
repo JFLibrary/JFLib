@@ -68,7 +68,7 @@ LineTo  X = Width*0; Y = Height*0
 [Shape]
 QuickStyleFillColor = 105
 QuickStyleLineColor = 105
-FillForegnd = THEMEGUARD(THEMEVAL("FillColor2"))
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 

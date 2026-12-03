@@ -1058,7 +1058,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
         None => ok = false,
     }
     let Ok(oc) = built("orgchart") else { return 1 };
-    for (design, name) in [(None, "JD28-Alle-Shapes"), (Some(catalog::CONTRAST), "JD28-Alle-Shapes-Kontrast")] {
+    for (design, name) in [(None, "JD28-Alle-Shapes"), (Some(catalog::CONTOUR), "JD28-Alle-Shapes-Kontur"), (Some(catalog::CONTRAST), "JD28-Alle-Shapes-Kontrast")] {
         let Some(mut doc) = all_masters_doc(&oc, design) else { return 1 };
         ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
         let first = doc.pages().next();

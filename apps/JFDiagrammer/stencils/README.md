@@ -548,8 +548,13 @@ Linien, Teamrahmen, zwei Marken, zwei Titel.
   Master-Shape zeichnet die Karte neutral (`QuickStyleFillColor`/`LineColor` 106, Variantenfarbe 7),
   trägt Text, Shape-Daten und die Zellen der App (`DisplayMode 1`, `ObjType 1`: Linien weichen aus);
   das Teil `Accent` zeichnet den Rand in der Farbe der Art (100–106, `FillForegnd =
-  THEMEGUARD(THEMEVAL("FillColor2"))`: die Variantenfarbe selbst, auch in Kontrast), das Teil
+  THEMEGUARD(THEMEVAL(QuickStyleFillColor))`: die Variantenfarbe selbst, auch in Kontrast), das Teil
   `Photo` Rahmen und Platzhalter des Fotos. Die freie Stelle ist gestrichelt (begründete Ausnahme).
+- **Warum nicht `FillColor2`:** In Visio 16 gemessen (3.12.2026, Formel dort neu gesetzt, NetLab, Kontur, Kontrast und ein
+  Design von Visio): `THEMEVAL(QuickStyleFillColor)` ist genau die Variantenfarbe und folgt der Zelle;
+  `THEMEVAL("FillColor2")` ist bei unseren Designs heller (NetLab 100: `7AACE6` statt `1F5FA8`),
+  `THEMEVAL("FillColor")` ist die Füllvorlage (`D8E7F8`). Beim Öffnen zeigt Visio den gespeicherten
+  Wert der Datei: Ein Bild einer frisch geöffneten Datei belegt die Formel nicht.
 - **Text = Felder:** `{fld 0}\n{cp 1}{fld 1}` zeigt `Prop.Name` (fett, 9 pt) über `Prop.Title`
   (8 pt); Mitarbeitende: der Titel (hier Feldzeile 0) über einer Zeile je Person (Text). Shape-Daten `Name`, `Title`,
   `Department`, `Telephone`, `Email` mit Bezeichnung, QuickInfo und Vorgabe in fünf Sprachen.
