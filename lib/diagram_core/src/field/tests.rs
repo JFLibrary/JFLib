@@ -260,6 +260,10 @@ fn clock_file_and_properties() {
     h.add(None, &Spec { formula: "FILENAME()", format: "", unit: None, kind: Kind::Text });
     h.add(Some(0), &Spec { formula: "DIRECTORY()", format: "", unit: None, kind: Kind::Text });
     assert_eq!(h.text(), "C:\\Pläne\\Netz.vsdx");
+    // (JD31) a drawing not saved yet: empty, not a kept value
+    let mut e = fx(None);
+    e.add(None, &Spec { formula: "\"[\"&DIRECTORY()&FILENAME()&\"]\"", format: "", unit: None, kind: Kind::Text });
+    assert_eq!(e.text(), "[]");
     // the document's properties (UTC, shown in local time)
     let mut p = fx(None);
     let core = "<?xml version='1.0'?><cp:coreProperties xmlns:cp='x' xmlns:dc='y' xmlns:dcterms='z'><dc:title>Netzplan &amp; Räume</dc:title><dc:creator>J. F.</dc:creator><cp:keywords/><dcterms:created xsi:type='dcterms:W3CDTF'>2026-11-01T08:00:00Z</dcterms:created><dcterms:modified>2026-11-02T10:15:00+01:00</dcterms:modified></cp:coreProperties>";

@@ -800,8 +800,10 @@ fn doc_info(ev: &mut Ev, f: Func) -> R {
                 _ => known(env.edited).or(p.modified).or(known(env.saved)),
             })
         }
-        Directory => (!path.is_empty()).then(|| Val::str(&path[..cut])),
-        FileName => (!path.is_empty()).then(|| Val::str(&path[cut..])),
+        // (JD31) a drawing not saved yet (and a stencil while it builds) has no path: empty, as Visio
+        // shows an unsaved drawing's file name field (the title blocks' Dateiname, Datei/Pfad)
+        Directory => Some(Val::str(&path[..cut])),
+        FileName => Some(Val::str(&path[cut..])),
         _ => {
             let p = crate::field::props(doc);
             Some(Val::str(match f {
