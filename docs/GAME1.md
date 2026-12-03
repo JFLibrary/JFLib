@@ -30,8 +30,8 @@ und Ton.
 | Fenster, Menüs, HUD | [`app.rs`](../apps/game1/src/app.rs), die Einstellungen [`settings.rs`](../apps/game1/src/settings.rs) |
 | Klang: Synthese und Abspielen, was ein Client hört | [`sound.rs`](../apps/game1/src/sound.rs), [`ears.rs`](../apps/game1/src/ears.rs) |
 | Die kleinere 3D-Ansicht, gestreckt | [`upscale.rs`](../apps/game1/src/upscale.rs), [`upscale.wgsl`](../apps/game1/src/upscale.wgsl), [`tools/shaders.py`](../apps/game1/tools/shaders.py) |
-| Karte, Figur, Waffen und Geschoss in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
-| Bilder der Waffen zur Wahl (`--pictures`) | [`pictures.rs`](../apps/game1/src/pictures.rs) |
+| Karten, Figur, Waffen und Geschoss in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
+| Bilder der Waffen zur Wahl (`--pictures`), der Karten (`--map-pictures`) | [`pictures.rs`](../apps/game1/src/pictures.rs) |
 | Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
 
 ## Spielen
@@ -43,6 +43,8 @@ build/win/game1-server.exe --bind 0.0.0.0 --web build/web/game1   # im LAN, dazu
 build/linux/game1-server --bind 192.0.2.10 --port 47320 --log     # mit Zählern je Spieler alle 10 s (Messungen)
 build/win/game1.exe --client 192.0.2.10:47320 --clients 3 --secs 60   # Clients ohne Fenster: Umlauf, Schwankung, Verlust, Korrekturen
 build/win/game1.exe --pictures ORDNER               # die Waffen, ein Geschoss, eine Explosion als PNG (ohne Fenster)
+build/win/game1.exe --map-pictures ORDNER          # jede Karte im Look des Spiels als PNG (ohne Fenster; ORDNER/werft/ …)
+build/win/game1.exe --bench-maps                   # Dreiecke und Zeit eines Bildes je Karte
 build/win/game1.exe --mute                          # das Fenster ohne Klang
 build/win/game1.exe --sounds ORDNER                 # jeder Klang als WAV, dazu ein Gefecht und liste.txt (zum Anhören)
 ```
@@ -76,31 +78,105 @@ nennt `game1_core`, `game`, `netchan`, `netio`, nie den Client, also kommt keine
 ## Karte
 
 **Gewählt: JFScript → modeltool → `.glb` → `game1 --bake` → `.g1m`, eingecheckt.** Weder Client noch Server führen
-JFScript beim Start aus; beide lesen dieselbe kleine Binärdatei (75 KB für die Karte, 40 KB für die Figur) und bauen
-daraus dasselbe Dreiecksnetz der Kollision aus denselben `f32` (Prüfsumme des Netzes in den Tests). Gründe:
+JFScript beim Start aus; beide lesen dieselbe kleine Binärdatei (106 bis 214 KB für eine Karte, 40 KB für die Figur) und
+bauen daraus dasselbe Dreiecksnetz der Kollision aus denselben `f32` (Prüfsumme des Netzes in den Tests). Gründe:
 
 - **modeltool bleibt die eine JFScript-Anbindung** (E7): Die Karte nutzt `geom.*` und `model.*`, wie sie sind, und
   bekommt die Bilder (Ansichten vorn, Seite, oben, schräg) und Prüfungen (geschlossen, Normalen außen, Budget, Maße)
   umsonst, die Rückmeldeschleife für KI wie für Menschen. Eine eigene Anbindung in Spiel 1 hätte modeltools 900
   Zeilen Host-Funktionen verdoppelt.
-- **Was eine Karte mehr braucht als ein Modell, steht in den Namen der Teile**: `@spawn 90` (ein Startplatz, Blick
-  90° links von −Z), `@weg` (Wegpunkt der Bots), `@muendung` (die Mündung der Waffe); `#deko` (gezeichnet, ohne
-  Kollision), `#unsichtbar` (Kollision, nicht gezeichnet), `#rand` (Randlicht wie Figuren und Requisiten). So
-  braucht modeltool keine Änderung.
+- **Was eine Karte mehr braucht als ein Modell, steht in den Namen der Teile**: `@spawn 90 rot` (ein Startplatz, Blick
+  90° links von −Z, das dritte Wort das Team: `rot`, `blau` oder keins), `@weg` (Wegpunkt der Bots), `@bild 90 -10`
+  (ein Blickpunkt für die Bilder: Blick und Nicken in Grad, das Auge in der Mitte des Markers), `@muendung` (die
+  Mündung der Waffe); `#deko` (gezeichnet, ohne Kollision), `#unsichtbar` (Kollision, nicht gezeichnet: die Sperren
+  über den Mauern), `#rand` (Randlicht wie Figuren und Requisiten). So braucht modeltool keine Änderung.
 - **Das Format `.g1m`** (Materialien, Teile mit Positionen, Normalen, Indizes, Marker, Verbindungen der Wegpunkte)
   liest der Server ohne glTF (kein JSON, keine Bilddecoder im statischen Server). Die Verbindungen der Wegpunkte
   rechnet das Backen einmal mit `lib/physics` (eine Kugel von 0,3 m kommt in 1 m Höhe durch, der Boden entlang der
   Linie ist da und springt nirgends um mehr als 0,45 m).
-- **Neu bauen gibt dieselben Bytes**: `python apps/game1/tools/content.py --check` baut beide Skripte neu und
+- **Neu bauen gibt dieselben Bytes**: `python apps/game1/tools/content.py --check` baut jedes Skript neu und
   vergleicht Byte für Byte (geprüft: gleich). Das ist kein Test von `build_rs.py test game1`, weil der modeltool und
-  JFScript braucht; die Tests prüfen die eingecheckte Datei (Rücklesen Byte für Byte, Prüfsumme der Kollision,
-  Startplätze, Wegpunkte, 20 000 Strahlen).
+  JFScript braucht; die Tests prüfen die eingecheckten Dateien (Rücklesen Byte für Byte, Prüfsumme der Kollision,
+  Startplätze, Wegpunkte, 20 000 Strahlen, je Karte). `content.py` zeichnet die Bilder (`build/game1-content/NAME/
+  sheet.png`) mit `--param bild=true`, dann lässt eine Karte ihre unsichtbaren Teile weg und das Bild zeigt, was das
+  Spiel zeichnet; gebacken wird aus einem zweiten Lauf mit allen Teilen (`build/game1-content/NAME/bake/`).
+
+**Die Karten** (`map::MAPS`: jede mit einer festen Id, die ein Raum nennt, und dem Namen für die Menüs; eine Id
+ändert sich nie und kommt nie an eine andere Karte; die erste ist die Vorgabe). Seit Teil 2, Welle 2a drei, für 2 bis 16
+Figuren, jeder gegen jeden und zwei Teams:
+
+| Id | Karte | Innen, Rand | Wofür | Dreiecke gezeichnet / Kollision | Startplätze | Wegpunkte (Verbindungen) |
+| --- | --- | --- | --- | ---: | --- | --- |
+| 0 | Werft | 56 × 40 m, Mauern 4,5 m | ein offener Hof mit Deckung, Plattform und Steg: alles ein wenig | 2288 / 1960 | 7 rot, 7 blau | 48 (161) |
+| 1 | Gassen | 52 × 40 m, Fassaden 8 m | nah und hoch: Ecken, Türen, Durchgänge, Dächer (Streuer, Werfer um die Ecke) | 4306 / 2930 | 7 rot, 7 blau | 74 (196) |
+| 2 | Steinbruch | 80 × 40 m, Felswände 10 m | offen und weit: lange Linien, Deckung in Abständen (Präzisionsgewehr) | 2916 / 2328 | 7 rot, 7 blau | 67 (243) |
+
+**Teams**: Rot hat seine Startplätze auf der einen Seite, Blau auf der anderen, je sieben; jeder Startplatz gilt
+auch für jeder gegen jeden (die Spielart und ihre Wahl der Startplätze baut Welle 2b). Gassen und Steinbruch sind
+punktsymmetrisch (um die Mitte gedreht: beide Teams haben dieselben Wege); auf der Werft sind die Startplätze an der
+Mitte gespiegelt (x → −x), die Werft selbst ist es nicht ganz (der Steg liegt für beide im Norden, die vier Container
+stehen ungefähr, nicht genau, gedreht zueinander). Jeder blickt beim Start zur Mitte.
 
 **Die Werft** ([`werft.jfs`](../apps/game1/content/werft.jfs)): ein Hof von 56 × 40 m zwischen Ziegelmauern (4,5 m),
 in der Mitte eine Plattform (1,6 m) mit zwei Rampen und einer Deckung oben, im Norden ein Steg auf 3 m mit
-Geländern, Pfeilern und Treppen an beiden Enden, fünf Container (einer auf einem anderen), Kisten und Fässer mit
-Randlicht, sieben niedrige Deckungsmauern, gelbe Linien. 1520 Dreiecke gezeichnet, 1472 in der Kollision, 12
-Startplätze am Rand (jeder blickt zur Mitte), 33 Wegpunkte mit 81 Verbindungen (ein zusammenhängender Graph).
+Geländern und Treppen an beiden Enden, fünf Container (einer auf einem anderen), Kisten und Fässer mit Randlicht,
+sieben niedrige Deckungsmauern, gelbe Linien. **Seit Teil 2 mit Booleschen Schnitten** (entschieden am 24.11.2026),
+wo sie das Spiel ändern; Größe, Anordnung und Farben blieben:
+
+- Der rote Container (unter dem blauen) und der grüne sind **Röhren zum Durchlaufen** (innen 2 m breit, 2,25 m hoch):
+  gedeckte Wege durch den Westen und den Südosten.
+- Der blaue und der orange haben **ein offenes Ende und eine Tür** (1,6 m) in der Seite zur Mitte: Nischen mit zwei
+  Eingängen für den Streuer, zum Werfer offen.
+- **Unter dem Steg** tragen ihn statt drei Pfeilern zwei Stützen quer zum Deck, durch jede ein **Bogen** (1,5 m breit,
+  2,45 m hoch): unter dem Platz der Präzisionsgewehre ein Gang in drei Abschnitten mit Deckung gegen Schüsse entlang
+  des Stegs.
+- Innen sind die Container **dunkler ausgekleidet** (nur gezeichnet, 2 cm): Look C hat keine Umrisse, und eine Öffnung
+  in einer Wand derselben Farbe und desselben Lichts war im Bild nicht zu sehen.
+- Über den Mauern eine **unsichtbare Sperre** bis 10 m: Vom Geländer des Stegs (4 m) hätte ein Sprung die Mauerkrone
+  (4,75 m) erreicht, und dahinter ist nichts.
+
+Die Startplätze: sieben rote am Rand im Westen, sieben blaue gespiegelt im Osten, der nächste Gegner mindestens 20 m
+entfernt. 15 Wegpunkte mehr: durch jeden Container und unter dem Steg.
+
+**Gassen** ([`gassen.jfs`](../apps/game1/content/gassen.jfs), neu): ein Viertel aus Häusern zwischen hohen Fassaden.
+Drei mal drei Blöcke mit Gassen von 3 und 4 m dazwischen; in der Mitte statt eines Blocks ein Platz mit einem Brunnen
+(0,95 m, Deckung). Auf jeder Seite: ein **Hofhaus** am Hof des Teams (vier Mauern von 4 m um einen offenen Hof, in
+jeder Mauer eine Tür mit Bogen, innen zwei Kisten), ein **Dachhaus** (Dach auf 3,2 m mit Brüstung, eine Treppe vom Hof
+hinauf, eine **Brücke** über die Gasse zum Block am Platz), ein **hohes Haus** (6,5 m mit Satteldach, nicht
+begehbar), das die Sicht aus dem Hof lenkt, und am Platz ein Block mit Dach und Brüstung (eine Treppe vom Platz) und
+einem **Durchgang** (2,4 × 2,6 m, 10 m lang, innen dunkel) darunter. Die eine lange Linie für das Präzisionsgewehr läuft
+von Hof zu Hof durch die Türen der Hofhäuser über den Platz, der Brunnen steht in ihrer Mitte. Boolesche Schnitte: die
+Brüstungen und ihre Lücken für Treppen und Brücken, die Türen der Hofhäuser (Rechteck vereinigt mit einem Zylinder),
+der Durchgang, das Becken des Brunnens. Fenster auf den Fassaden sind dunkle Kästen (nur gezeichnet). Rot startet im
+westlichen Hof, Blau im östlichen (der nächste Gegner mindestens 39 m entfernt).
+
+**Steinbruch** ([`steinbruch.jfs`](../apps/game1/content/steinbruch.jfs), neu): eine lange Grube zwischen Felswänden.
+Entlang jeder langen Seite eine **Terrasse** auf 3 m (60 m lang, 6 m tief) mit einer Felskante von 1 m als Deckung
+(mit Lücken), erreichbar über eine **Rampe aus Schutt** nahe einer Basis und eine Treppe in der Hälfte des anderen
+Teams; in der Mitte ein **Felsrücken** (16 × 5 m, 2,2 m hoch, oben abgeschrägt) mit einem **Spalt** (1,8 m) quer
+hindurch und einer Schuttrampe an jedem Ende; auf der Sohle gebrochene Blöcke (1,4 m, gestapelt 2,8 m) und Findlinge
+(abgeschrägt, `m.bevel`) in Abständen; an jedem Ende eine **Baracke** mit zwei Türen und einem Fenster zur Grube; ein
+**Portalkran** quer über die Grube als Zeichen der Mitte (der Träger auf 9 m, ein Block hängt über dem Spalt). Die
+Schuttrampen sind der Schnitt (`geom.intersection`) eines Keils mit einem Prisma: ihre Flanken liegen unter 40°, man
+kommt auch von der Seite hinauf. Mit senkrechten Seiten blieben Bots in der Ecke zwischen Rampe und Felsrücken hängen
+(16 Bots, 2 Minuten: 14 Mal 2 s fast still, mit den Flanken 5). Rot startet am Westende, Blau am Ostende (der nächste
+Gegner mindestens 63 m entfernt).
+
+**Wie die zwei neuen entstanden** („Bilder zur Wahl vor dem Backen“): je zwei Rohbauten aus Quadern mit Bildern von
+oben und schräg, gewählt und ausgebaut wurde einer. Die Skripte und Bilder beider liegen außerhalb des Repositorys (im
+Archiv `g7h2-karten/<karte>/variante-a` und `variante-b`), dort auch die Bilder der fertigen Karten.
+
+| Karte | Variante A (gebaut) | Variante B | Warum A |
+| --- | --- | --- | --- |
+| 1 | Gassen: Blöcke, Gassen, Höfe, Dächer | Tanklager: sechs Tanks (8 m breit, 7 m hoch) in niedrigen Mauerringen, zwei Rohrbrücken auf 4 m quer über die Karte, ein Pumpenhaus | anders als die Werft (Stadt statt Industriehof), mehr Ecken und Türen für Streuer und Werfer, die Höhe über lesbare Wege; das Tanklager wäre wieder ein Industriehof, und seine Brücken über offenem Boden gehören dem Präzisionsgewehr wie Karte 2 |
+| 2 | Steinbruch: Grube, Terrassen, Felsrücken | Kanal: ein trockener Kanal (10 m breit, 3 m tief) längs durch ein Ufergelände, drei Brücken, Schuppen | ein eigenes Bild (Fels und Sand) neben Werft und Gassen; der Kanal teilt die Karte in drei Bahnen, die sich nur an den Brücken kreuzen (eher Engstellen als Deckung in Abständen), und Ufer mit Schuppen und Kisten sind der Werft nah |
+
+**Bilder** (`game1 --map-pictures ORDNER [DATEI.g1m …]`, [`pictures.rs`](../apps/game1/src/pictures.rs)): jede Karte im
+Look des Spiels, 1280 × 720 offscreen, von einem roten und einem blauen Startplatz, steil von oben und von ihren
+`@bild`-Punkten, mit Figuren auf einigen Wegpunkten (für den Maßstab). Der Ordner muss schon da sein.
+
+**Beim Bauen gemerkt**: In JFScript teilt `/` zwei ganze Zahlen ganzzahlig (`(-17 + -10) / 2` ist −13); ein Quader aus
+Ecken teilt darum durch `2.0`, sonst sitzt er 0,5 m daneben.
 
 **Die Figur** ([`figur.jfs`](../apps/game1/content/figur.jfs)): 1,8 m wie die Kapsel, aus starren Teilen ohne
 Skelett: Beine, Rumpf, Kopf mit Mütze und Augen, Arme, Hände, die Waffe (ein „Funkenwerfer“ mit leuchtendem Tank). Das
@@ -439,7 +515,7 @@ Fenster und stumm: Der Pegel wird in der Seite gemessen).
 
 | Gruppe | Prüft |
 | --- | --- |
-| `map` | die eingebackene Karte, Figur, Waffen und das Geschoss Byte für Byte zurück, ihre Teile und Marker, jede Waffe in der rechten Hand mit der Mündung vorn; jeder Startplatz frei (stehende Kapsel) und auf dem Boden, je 4 m auseinander; jeder Wegpunkt auf dem Boden mit einem Nachbarn, der Graph zusammenhängend; Prüfsumme des Kollisionsnetzes gegen den festen Wert; 20 000 Strahlen als Prüfsumme; 2000 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik |
+| `map` | Figur, Waffen und Geschoss Byte für Byte zurück, ihre Teile, jede Waffe in der rechten Hand mit der Mündung vorn; die Liste der Karten (die erste die Werft mit Id 0, jede Id einmal, jede lädt). **Jede Karte von `map::MAPS`**: Byte für Byte zurück, etwas Gezeichnetes und etwas zum Anstoßen, nur Marker bekannter Art (`spawn`, `weg`, `bild`); jeder Startplatz frei (stehende Kapsel), auf dem Boden, je 4 m auseinander, ein Wegpunkt in Sicht in 15 m; die Teams: je mindestens sechs, jeder näher an der Mitte der eigenen als der anderen, fair (der mittlere Abstand zum nächsten Startplatz des Gegners für beide Teams gleich auf 5 %, nie näher als 18 m); jeder Wegpunkt auf dem Boden mit einem Nachbarn, der Graph zusammenhängend; **geschlossen**: von jedem Startplatz und Wegpunkt treffen Strahlen in 24 Richtungen in 0,5, 1,5, 2,5 und 3,5 m über den Füßen die Karte; Prüfsumme des Kollisionsnetzes gegen den festen Wert ihrer Id; 20 000 Strahlen als Prüfsumme (aus ihrem eigenen Kasten); 1500 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik; **8 Bots 30 s** (`sim::Match` mit den Vorgaben): mindestens 7 kommen 6 m von einem Startplatz weg, mindestens 30 Schüsse und 2 Abschüsse, alle halbe Sekunde keiner in der Karte und keiner ohne Boden unter sich, keiner fällt hinaus, zweimal gleich |
 | `move` | 20 000 Zustände durch die Felder und zurück; 16 zufällige Figuren über 1200 Ticks zweimal gleich, und ab den Feldern der Mitte weitergerechnet wieder gleich (was ein Client nach einem Abgleich tut); im Hof und über dem Boden; laufen 9 und gehen 5 m/s (10⁻²); ein Sprung landet nach 38–45 Ticks; ducken senkt das Auge um 0,6 m; eine tote Figur steht, schießt und wechselt nicht. Die Waffen: 20 000 gepackte Stände zurück, der Rest der Flags bleibt; jede schießt genau in ihrem Takt, lädt nach dem letzten Schuss nach und schießt genau einen Tick danach; R lädt nach; der Wechsel dauert 24 Ticks, gibt ein Nachladen auf und verkürzt kein Abklingen; 120 000 Ticks zufälliger Knöpfe gegen ein **Buch in absoluten Ticks** (eine zweite Schreibweise der Regeln): jeder Schuss, jede Patrone, jede Waffe in der Hand gleich; das Muster des Streuers über alle 256 Zähler: im Kegel, verteilt, jeder Schuss anders |
 | `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze, keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; die Bots benutzen alle vier Waffen nach dem Abstand, wechseln bei leerem Magazin, schießen den Werfer nie gegen etwas Nahes; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazinen, Waffe und Schutz; **jede Waffe von Spieler und Bot auf Spieler und Bot**: ein Bot nimmt einem Spieler genau ein Zehntel (18, 9 je Kugel, 70, 70 Zehntel), alle anderen das Ganze, die Kugeln des Streuers gegen eine zweite Rechnung an der Kapsel; die eigene Explosion halb; **Geschosse gegen Referenzen ohne `lib/physics`**: 300 Flüge durch die Karte gegen Kugelverfolgung über alle 1472 Dreiecke (auch mit 250 m/s), 4000 gegen drei bewegte Kapseln gegen 2000 kleine Schritte; 4000 **Explosionen gegen die Formel** mit Sichtlinien über alle Dreiecke; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht |
 | `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur; typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, mit seiner Waffe, jeder Treffer bei seinem Schützen (gegen das Buch des Raums). **Alle Waffen auf klarer Leitung**: 4 Clients schießen dauernd, wechseln und laden zufällig nach, Geschosse fliegen (Treffer tun nicht weh) – jede erste Vorhersage gleich dem Server, keine Korrektur, jedes Geschoss des Servers Feld für Feld, wie sein Client es vorhersagte. Im Üben ohne Bild: Taste 3, ein Schuss, das eigene Geschoss ist im selben Bild da, springt nie, ein Mündungsfeuer, eine Explosion am Ort des Servers; das Mausrad; der Zoom |
@@ -447,6 +523,22 @@ Fenster und stumm: Der Pegel wird in der Seite gemessen).
 | `sound` | ohne Gerät, über `plat::audio::MixTest` (den Mischer der Lautsprecher): jeder Klang in seiner Länge, nicht still, lautester Wert 1, beginnt und endet bei 0 ohne Knack, kein Versatz, feste Prüfsumme aller Proben; je zwei klingen verschieden (40 Scheiben von 10 ms in 20 Bändern, Abstand mindestens 0,45; das engste Paar 0,53); 16 Figuren um den Hörer, auch alle innerhalb von 6 m: unter 0,95, höchstens 24 + 8 Stimmen, ohne die Grenze wäre es mehr als 1; von links lauter links, rechts das Spiegelbild, fern leiser; acht Kugeln ein Einschlag; stumm (gesamt, Effekte, Menü, ohne Ausgabe) sind Nullen und keine Stimme; ein Mischer, der ablehnt, und einer, der steht; ein Client, dessen Server ihm ständig widerspricht, während er schießt (315 Schüsse, 105 Korrekturen): jeder Schuss einmal; Schritte nach Tempo; die vier Waffen im Üben: je ein Wechsel, ein Schuss der richtigen Waffe, Einschläge, beim Werfer eine Explosion, und unter Bots hat jedes Mündungsfeuer und jede Explosion des Bildes genau ihren Klang am selben Ort |
 | `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück, Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
 | `render` | ohne GPU: jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe |
+
+Ergebnisse der Karten (Welle 2a, 2026-12-03, Windows): Die drei Karten bestehen alle Prüfungen der Gruppe `map` (850). Der
+nächste Startplatz des Gegners liegt im Mittel 31,63 m (Werft), 41,88 m (Gassen) und 67,98 m (Steinbruch) entfernt, für Rot
+und Blau gleich (gespiegelt oder gedreht), mindestens 20,0, 39,1 und 63,5 m. 8 Bots 30 s: Werft 256 Schüsse und 38 Abschüsse,
+Gassen 157 und 24, Steinbruch 189 und 37; jeder Bot kam mindestens 22,7, 19,1 und 26,1 m von einem
+Startplatz weg, keiner in der Karte, keiner ohne Boden, keiner fiel hinaus. 16 Bots 2 Minuten (nicht in den Tests): 2-s-Fenster,
+in denen ein lebender Bot sich weniger als 1 m bewegte (Kampf und Hängen zusammen), Werft 6, Gassen 8, Steinbruch 5 von 960.
+**Jede neue Prüfung wurde einmal gegen einen Bruch ihrer Regel gestellt** (18 Brüche an der Werft, einer nach dem
+anderen gebaut, nicht eingecheckt): ein Startplatz in der Mauer, einer 1 m in der Luft, zwei 2 m auseinander, ein blauer
+unter den roten, nur fünf rote, alle blauen in einer Reihe (unfair), zwei Gegner 17 m auseinander, ein Wegpunkt ohne
+Verbindung, einer 1 m in der Luft, ein Loch von 5 × 5 m im Boden (gebacken), die Mauern weg, nur die Sperre weg, ein Marker
+`wge`, jeder Startplatz in einem Käfig (die Bots kommen nicht weg und beenden niemanden), ein Byte zu viel, eine Ecke 1 mm
+höher; dazu eine Figur mitten in der Plattform (die Prüfung „in der Karte“ findet sie) und ein zweiter Lauf mit anderem
+Seed (die Prüfung „zweimal gleich“ findet ihn). Alle werden gefunden. Dabei fiel ein Fehler des Tests selbst auf: Die
+ersten Startplätze der Bots kamen nicht als Ereignis an (der Raum setzt sie, bevor er Ereignisse sammelt), ein Bot, der in
+10 s nie starb, zählte nicht.
 
 Ergebnisse mit den vier Waffen (2026-12-03, Windows): Klar: 1423 erste Vorhersagen verglichen, 0 verschieden, 0 Korrekturen.
 Typisch 10 s: 11 Korrekturen (16,5 je Minute und Client), größter Fehler 21 mm, alle geglättet. Verlassen: 21 ms. Mit Schießen,
@@ -485,17 +577,34 @@ nicht mehr (90 ms, 81 cm). Eine Frage an den Nutzer (unten).
 `game1 --sums` faltet: `map` (das Kollisionsnetz), `rays` (20 000 Strahlen), `move` (16 zufällige Figuren über 1200
 Ticks), `match` (16 Bots eine Minute: jeder Zustand jedes Ticks, wie er im Schnappschuss steht), `net` (eine Sitzung
 über die simulierte Leitung: 4 Bots auf dem Server, 3 Clients, einer über WebSocket, raues Wetter, dann klar; jede
-erste Vorhersage jedes Clients, jeder Zustand des Servers, die Zähler der Clients am Ende).
+erste Vorhersage jedes Clients, jeder Zustand des Servers, die Zähler der Clients am Ende); alle fünf auf der Werft. Seit
+Welle 2a folgt für jede weitere Karte eine Zeile mit ihren `map` und `rays` (`game1 sums map 1 (Gassen): map=… rays=…`);
+die fünf Schlüssel der ersten Zeile blieben.
 
 | Ziel | Build | map | rays | move | match | net |
 | --- | --- | --- | --- | --- | --- | --- |
-| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `296751e538edff1f` | `864f3a7a354afce4` | `8a89df95a0fa7684` | `fb5bc56e7317b2fa` | `3b932e55374c317b` |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `2eead625e3b8f4d5` | `8e9fd596fc6aed37` | `eb96b2bbd70b92ad` | `8c2e7848128d48cf` | `db16395f3f0011d3` |
 | Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
 | macOS ARM64 (Mac mini M2) | | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen |
 | WebAssembly in Node 22.17: einfach, SIMD, Threads (`tests/web.mjs`) | Entwicklung | gleich (alle drei) | gleich | gleich | gleich | gleich |
 
-Die Summen der Partie: 992 Schüsse, 768 Treffer, 168 Abschüsse; die Sitzung faltet 6929 Werte (seit G7e Teil 2 auch jedes
+| Karte | map | rays | Linux (WSL) | Node (drei Bündel) |
+| --- | --- | --- | --- | --- |
+| 1 Gassen | `6b51877ce2864666` | `e4c60f1bc88dde64` | gleich | gleich (alle drei) |
+| 2 Steinbruch | `3b4d2d091dd93b03` | `a9e860b28eeb356a` | gleich | gleich (alle drei) |
+
+Die Summen der Partie: 1062 Schüsse, 834 Treffer, 171 Abschüsse; die Sitzung faltet 6927 Werte (seit G7e Teil 2 auch jedes
 Ereignis, das ein Client bekam).
+
+**Die neue Werft (Welle 2a, 2026-12-03) änderte alle fünf Summen**, weil alle fünf auf ihr spielen:
+
+| Summe | vorher (vier Waffen) | jetzt | warum |
+| --- | --- | --- | --- |
+| `map` | `296751e538edff1f` | `2eead625e3b8f4d5` | ein anderes Kollisionsnetz: die Container mit Schnitten, die Stützen mit Bögen statt der Pfeiler, die Sperre über den Mauern (1472 → 1960 Dreiecke) |
+| `rays` | `864f3a7a354afce4` | `8e9fd596fc6aed37` | das neue Netz; dazu starten die Strahlen jetzt im Kasten der jeweiligen Karte (bis zu 160 m weit) statt auf dem festen Gitter der Werft, damit dieselbe Prüfsumme für jede Karte taugt |
+| `move` | `8a89df95a0fa7684` | `eb96b2bbd70b92ad` | die zufälligen Figuren starten an den Startplätzen der Werft (jetzt 14 an anderen Orten und mit anderem Blick) und laufen gegen das neue Netz |
+| `match` | `fb5bc56e7317b2fa` | `8c2e7848128d48cf` | eine andere Partie: andere Startplätze, 48 statt 33 Wegpunkte, die Bots laufen durch Container und unter dem Steg |
+| `net` | `3b932e55374c317b` | `db16395f3f0011d3` | dasselbe über die Leitung (Bots auf dem Server und die Clients mit dem Verstand der Bots) |
 
 **Die vier Waffen (2026-12-03) änderten drei Summen**, aus echten Gründen; `map` und `rays` blieben (an Karte und `lib/physics` hat
 sich nichts geändert):
@@ -514,10 +623,10 @@ und in Node (drei Bündel).
 
 | Ziel | `--check` | Skripte |
 | --- | --- | --- |
-| Windows x86-64 | `check.uis` bestanden (54 136 von 54 136; Teil 1: 20 240) | `check`, `loopback`, `shot` bestanden; `game1-server --check` bestanden |
-| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
+| Windows x86-64 | `check.uis` bestanden (55 443 von 55 443 mit den drei Karten, Welle 2a; vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `settings`, `shot` bestanden; `game1-server --check` bestanden |
+| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe; mit den drei Karten) | `check`, `loopback`, `settings`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
 | macOS ARM64 (M2) | mit den vier Waffen nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
-| Node (drei Bündel) | `--test map,move,match,netsim,lagcomp`: 52 541 von 52 541 (alle drei; G7e Teil 2: 20 248) | – |
+| Node (drei Bündel) | `--test map,move,match,netsim,lagcomp`: 52 541 von 52 541 (alle drei; G7e Teil 2: 20 248); mit den drei Karten (Welle 2a) nur `--test map`: 850 von 850 (alle drei) | – |
 | Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit den vier Waffen nicht gemessen (G7e Teil 2: bestanden) | – |
 
 Ein echtes Fenster lief einmal (Windows, `gpu on` ohne Aktivierung, das Skript startet das Üben, geht, schießt,
@@ -557,6 +666,19 @@ Woher die 0,84 KB/s kommen (16 Bots, je Schnappschuss gemessen): Die drei Felder
 rund 18 von 97 Bytes, die Geschosse rund 2 (122 in einer Minute, je rund 20 Bytes beim Start); der größte Teil ist die andere
 Partie: weniger Abschüsse, also mehr Figuren, die sich bewegen, und mehr Wechsel der Richtung.
 
+**Die drei Karten** (`game1 --bench-maps`, Welle 2a, Entwicklungs-Build, dieselbe Szene wie das Bild oben auf jeder Karte:
+1920 × 1080, 16 Figuren, Schüsse, acht Geschosse, die Kamera über dem Südrand mit Blick nach Norden; zwei Läufe):
+
+| Karte | Dreiecke gezeichnet | Kollision | GPU, p50 | ein Bild für sich, p50 |
+| --- | ---: | ---: | ---: | ---: |
+| Werft | 2288 | 1960 | 0,63 ms | 0,89–0,96 ms |
+| Gassen | 4306 | 2930 | 0,84 ms | 1,10–1,15 ms |
+| Steinbruch | 2916 | 2328 | 0,76 ms | 1,03 ms |
+
+Jede bleibt unter 6000 gezeichneten Dreiecken (die Grenze für schwache GPUs wie HD 610 und UHD 615); Gassen kostet auf der
+RTX 2070 SUPER ein Drittel mehr GPU-Zeit als die Werft (mehr Wände im Bild). Auf der HD 610 und der UHD 615 ist nichts
+gemessen.
+
 Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 
 ## Entscheidungen
@@ -590,6 +712,16 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 
 ## Was nicht getestet ist
 
+- **Die Karten von Hand** (Welle 2a): Niemand hat die neue Werft, Gassen oder den Steinbruch gespielt, kein echtes Fenster
+  zeigte sie; geprüft sind Bilder offscreen, die Gruppe `map` und Bots in der Simulation. Ob die Wege gut laufen, die
+  Deckung reicht, die Dächer der Gassen zu stark sind oder der Steinbruch zu offen ist, sagt das Spielen. Dass niemand
+  aus einer Karte kommt, prüfen Strahlen bis 3,5 m über Startplätzen und Wegpunkten und eine Rechnung zum Sprung (vom
+  Geländer der Werft); Sprünge über Kisten oder Kanten anderswo (etwa die 4 m hohen Mauern der Hofhäuser in den Gassen,
+  die man von einem Dach aus erreicht) sind nicht durchprobiert, nur so gebaut, dass man von dort wieder herunterkommt.
+- **Teams auf den Karten**: Die Startplätze tragen ihr Team, gespielt nach Teams wurde auf keiner Karte (die Spielart
+  kommt mit Welle 2b); fair ist nur die Geometrie (gespiegelt oder gedreht), nicht das Spiel.
+- **Die Bots auf den neuen Karten** folgen den Wegpunkten wie bisher, auch über Treppen, Brücken und Dächer der Gassen;
+  wer festhängt, springt. Sie nehmen keine Deckung und gehen nicht gezielt auf die Terrassen; das ist Welle 3.
 - **Die vier Waffen von Hand**: Niemand hat sie gespielt. Alle Werte sind Startwerte; ob der Streuer nah genug ist, der
   Werfer zu langsam, der Zoom zu stark, das Zehntel zu wenig, sagt das Spielen. Das eigene Geschoss, der Wechsel und der Zoom
   liefen nur ohne Fenster (Skript, Bilder, Gruppe `netsim`), der Browser nur in Node.
@@ -672,6 +804,8 @@ die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients
 - **Name** des Spiels (und damit die App-Id statt `org.jfreund.game1`).
 - **Die Figur und die Karte** an den Bildern (`build/game1-content/*/sheet.png` nach `tools/content.py`, im Spiel
   `build/game1_play.png`): Proportionen, Farben.
+- **Die zwei neuen Karten** (Welle 2a) an den Bildern (`game1 --map-pictures`, im Archiv `g7h2-karten`): Gassen statt
+  Tanklager, Steinbruch statt Kanal ([oben](#karte), mit den Gründen)? Die Namen sind Arbeitsnamen.
 - **Die Waffe vor der Kamera**: B ist eingebaut; bleibt es dabei, oder A oder C ([oben](#die-waffe-vor-der-kamera))?
 - **Die Startwerte** von Bewegung und Waffen (Tabellen oben) nach dem Spielen von Hand.
 - **Die drei neuen Waffen** an den Bildern (`game1 --pictures`: vor der Kamera, in der Hand, Schuss, Geschoss, Explosion): Formen,
