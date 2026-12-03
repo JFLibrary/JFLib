@@ -1,5 +1,7 @@
 // fuzz -- a fixed-seed random corpus against the parsers of untrusted bytes: netio's frame decoder
-// (random bytes, mutated valid streams, both roles, fed in random pieces), the channel's packet
+// (random bytes, mutated valid streams, both roles, fed in random pieces; half of them with
+// permessage-deflate: compressed messages in every window, with and without context takeover,
+// beside plain and control frames), the channel's packet
 // parser (random and mutated packets, round trips of valid ones), the server's and the client's
 // protocol (random and mutated datagrams and stream messages; UDP clients after a real handshake,
 // so the sealed phase gets them too), one connection's acks, sealed packets (every changed byte
@@ -50,6 +52,51 @@ fn mutate(rng: &mut Rng, b: &mut Vec<u8>) {
     }
 }
 
+/// streams of frames with permessage-deflate as agreed in their params: compressed messages
+/// (cut into frames, some inflating past max_message 4096), plain ones and pings; the same
+/// messages masked (a server reads them) and not
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+fn pmd_corpus(rng: &mut Rng) -> Vec<(netio::ws::DeflateParams, Vec<u8>, Vec<u8>)> {
+    use crate::pmd::{frames, params, Pmc};
+    use netio::ws;
+    let mut v = Vec::new();
+    for i in 0..128 {
+        let bits = 8 + (i % 8) as u8;
+        let reset = i / 8 % 2 == 1;
+        let level = [0, 1, 6, 9][i / 16 % 4];
+        let mut p = Pmc::new(level, bits, reset);
+        let (mut srv, mut cli) = (Vec::new(), Vec::new());
+        for _ in 0..1 + rng.below(6) {
+            match rng.below(5) {
+                0 => {
+                    let b = rng.some_bytes(0, 20);
+                    ws::encode_frame(&mut srv, ws::OP_PING, true, &b, Some([5, 6, 7, 8]));
+                    ws::encode_frame(&mut cli, ws::OP_PING, true, &b, None);
+                }
+                1 => {
+                    let b = rng.some_bytes(0, 300);
+                    ws::encode_frame(&mut srv, ws::OP_BINARY, true, &b, Some([5, 6, 7, 8]));
+                    ws::encode_frame(&mut cli, ws::OP_BINARY, true, &b, None);
+                }
+                k => {
+                    let len = rng.below(6000);
+                    let (op, m) = match k {
+                        2 => (ws::OP_TEXT, "äöü✓ Würfel ".repeat(len / 16 + 1).into_bytes()[..len].to_vec()),
+                        3 => (ws::OP_BINARY, rng.bytes(len.min(2500))),
+                        _ => (ws::OP_BINARY, alloc::vec![(len % 3) as u8; len]),
+                    };
+                    let comp = p.msg(&m);
+                    let cuts: Vec<usize> = (0..rng.below(4)).map(|_| rng.below(comp.len() + 1)).collect();
+                    frames(&mut srv, op, &comp, &cuts, true);
+                    frames(&mut cli, op, &comp, &cuts, false);
+                }
+            }
+        }
+        v.push((params(15, false, bits, reset), srv, cli));
+    }
+    v
+}
+
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 fn ws_decoder(c: &mut Ctx, rng: &mut Rng) -> u64 {
     use netio::ws::{self, Decoder, Frame, Limits, Message, Role};
@@ -57,16 +104,25 @@ fn ws_decoder(c: &mut Ctx, rng: &mut Rng) -> u64 {
     let bound = lim.max_frame + 14 + 64 * 1024;
     let mut cases = 0u64;
     let mut over = 0u64;
+    let mut grown = 0u64;
     let n = c.n(200_000);
+    let corpus = pmd_corpus(rng);
     for k in 0..n {
         let role = if k % 2 == 0 { Role::Server } else { Role::Client };
-        // half random bytes, half a valid stream of frames with a few mutations
+        // half without permessage-deflate, half with it; of each half random bytes and a valid
+        // stream of frames with a few mutations
+        let pm = &corpus[rng.below(corpus.len())];
+        let deflate = k % 8 >= 4;
         let data = if k % 4 < 2 {
             let len = rng.below(300);
             let mut d = rng.bytes(len);
             if !d.is_empty() && rng.chance(0.5) {
-                d[0] = [0x81, 0x82, 0x01, 0x00, 0x80, 0x88, 0x89, 0x8a][rng.below(8)];
+                d[0] = [0x81, 0x82, 0x01, 0x00, 0x80, 0x88, 0x89, 0x8a, 0xc1, 0xc2, 0x41, 0xc0, 0xc9][rng.below(13)];
             }
+            d
+        } else if deflate {
+            let mut d = if role == Role::Server { pm.1.clone() } else { pm.2.clone() };
+            mutate(rng, &mut d);
             d
         } else {
             let mut d = Vec::new();
@@ -81,7 +137,7 @@ fn ws_decoder(c: &mut Ctx, rng: &mut Rng) -> u64 {
             mutate(rng, &mut d);
             d
         };
-        let mut dec = Decoder::new(role, lim);
+        let mut dec = if deflate { Decoder::with_deflate(role, lim, pm.0) } else { Decoder::new(role, lim) };
         let mut pos = 0;
         'feed: while pos < data.len() {
             let step = 1 + rng.below(512);
@@ -120,9 +176,13 @@ fn ws_decoder(c: &mut Ctx, rng: &mut Rng) -> u64 {
                 }
             }
         }
+        // (taken once at the end: what the frames grew by, also those of a message that failed)
+        grown += dec.take_inflated();
         cases += 1;
     }
     c.check(over == 0, || format!("ws decoder: {} cases over a limit or with an unknown close code", over));
+    // (a mutation ends a stream where it lands: what comes before it still inflates)
+    c.check(grown > n as u64 * 20, || format!("ws decoder: compressed messages grew by only {} bytes", grown));
     cases
 }
 

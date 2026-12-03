@@ -2,7 +2,7 @@
 // network; tests, fuzzing, measurements and the server of the browser test
 //
 //   nettest --check [--quick]       every test group (tests/check.uis); exit code 1 when a check fails
-//   nettest --test NAME             one group: codec ws sim reliable udp wschan fuzz
+//   nettest --test NAME             one group: codec ws deflate sim reliable udp wschan fuzz
 //   nettest --bench [--n N]         round-trip time and throughput on loopback: UDP channel, WebSocket,
 //                                   channel over WebSocket (medians, docs/TRANSPORT.md)
 //   nettest --serve DIR [--port P]  the server of the browser test: DIR's files (a web build), /ws an
@@ -10,6 +10,9 @@
 //                                   prints "nettest serve PORT UDPPORT", ends with GET /quit
 //   nettest --client PORT [--udp U] a desktop client against --serve: the channel over UDP and over
 //                                   the WebSocket, echoes and round trips
+//   nettest --ws-echo PORT | --ws-peer URL | --autobahn URL [--agent A]  [--deflate SPEC]
+//                                   netio's WebSocket against Node's ws, Python's websockets and
+//                                   the Autobahn|Testsuite (interop.rs, tools/ws_check.py)
 //   nettest --version | --help
 //
 // In the browser (a web build, no arguments) it runs the browser test against the server it came
@@ -30,6 +33,10 @@ mod chantest;
 mod codec;
 #[cfg(not(target_arch = "wasm32"))]
 mod fuzz;
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+mod interop;
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+mod pmd;
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 mod raw;
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
@@ -142,7 +149,7 @@ impl Ctx {
 
 /// the test groups in order
 #[cfg(not(target_arch = "wasm32"))]
-const ALL: &[&str] = &["codec", "ws", "sim", "reliable", "udp", "wschan", "fuzz"];
+const ALL: &[&str] = &["codec", "ws", "deflate", "sim", "reliable", "udp", "wschan", "fuzz"];
 
 #[cfg(not(target_arch = "wasm32"))]
 fn run_groups(names: &[&str], quick: bool) -> i32 {
@@ -154,6 +161,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "codec" => codec::run(quick),
             #[cfg(not(target_os = "android"))]
             "ws" => wstest::run(quick),
+            #[cfg(not(target_os = "android"))]
+            "deflate" => pmd::run(quick),
             "sim" => sim::run(quick),
             "reliable" => reltest::run(quick),
             #[cfg(not(target_os = "android"))]
@@ -177,7 +186,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn usage() -> i32 {
-    out("Aufruf: nettest --check [--quick] | --test NAME | --bench [--n N] | --serve DIR [--port P] | --client PORT [--udp U] | --version | --help\n");
+    out("Aufruf: nettest --check [--quick] | --test NAME | --bench [--n N] | --serve DIR [--port P] | --client PORT [--udp U] | --ws-echo PORT | --ws-peer URL | --autobahn URL [--agent A] [--deflate SPEC] | --version | --help\n");
     0
 }
 
@@ -212,6 +221,30 @@ fn run() -> i32 {
             if let Some(port) = value("--client").and_then(|v| v.parse::<u16>().ok()) {
                 let udp = value("--udp").and_then(|v| v.parse::<u16>().ok()).unwrap_or(port);
                 return serve::client(port, udp);
+            }
+            let flag = args.iter().any(|a| a == "--deflate");
+            let deflate = match value("--deflate") {
+                None if !flag => netio::ws::Deflate::default(),
+                None => {
+                    plat::write_stderr(b"nettest: --deflate SPEC: on[,level=N][,window=N][,peer_window=N][,nct][,peer_nct][,threshold=N]\n");
+                    return 2;
+                }
+                Some(spec) => match interop::parse_spec(&spec) {
+                    Some(d) => d,
+                    None => {
+                        plat::write_stderr(format!("nettest: --deflate {:?}: on[,level=N][,window=N][,peer_window=N][,nct][,peer_nct][,threshold=N]\n", spec).as_bytes());
+                        return 2;
+                    }
+                },
+            };
+            if let Some(port) = value("--ws-echo").and_then(|v| v.parse::<u16>().ok()) {
+                return interop::echo_server(port, deflate);
+            }
+            if let Some(url) = value("--ws-peer") {
+                return interop::peer(&url, deflate);
+            }
+            if let Some(url) = value("--autobahn") {
+                return interop::autobahn(&url, &value("--agent").unwrap_or_else(|| String::from("netio")), deflate);
             }
         }
         if let Some(name) = value("--test") {

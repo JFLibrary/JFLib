@@ -24,6 +24,11 @@ takes the first 127 bytes, as does the same with "è"; a file that encrypts stri
 stays encrypted; a cut AES stream makes decrypting fail instead of writing it empty; unknown
 modes of --rewrite and --encrypt are errors, and so are --security and --cipher that disagree.
 
+And the signatures (tools/pdf_sign_cases.py, the case "sign"): lib/pdf's signatures checked by
+pdfsig and openssl cms -verify, every kind of PKCS #12 file of openssl and cryptography signing,
+our TSA's answers checked by openssl ts -verify, files signed by openssl and cryptography checked
+by our verify.
+
   python tools/pdf_sign_check.py [--exe build/linux/pdftest] [--keep DIR] [--only NAME]
 
 Nothing is downloaded.  Exit code 1 when a check fails.
@@ -360,6 +365,10 @@ def checks(a, d):
         check("modes: --security and --cipher that agree", r.returncode == 0 and q.perms(d / "modes4.pdf", "u") is not None and q.perms(d / "modes4.pdf", "u")["encrypted"], r.stdout)
         r = run(a.exe, "--rewrite", sample, "--out", d / "modes5.pdf", "--cipher", "aes256", "--user", "u")
         check("modes: --cipher alone encrypts", r.returncode == 0 and not q.opens(d / "modes5.pdf", ""), r.stdout)
+
+    # signatures (pdf_sign_cases.py)
+    import pdf_sign_cases
+    pdf_sign_cases.cases(a, d, check, chosen, q)
 
     if results["cases"] == 0:
         print(f"pdf_sign_check: no case matches --only {a.only}")

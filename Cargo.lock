@@ -1322,6 +1322,7 @@ dependencies = [
  "jflib-rt",
  "jflib-text",
  "jflib-text-shape",
+ "jflib-x509",
 ]
 
 [[package]]
@@ -1602,6 +1603,7 @@ name = "nettest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-compress",
  "jflib-netchan",
  "jflib-netio",
  "jflib-plat",
@@ -1633,6 +1635,7 @@ dependencies = [
  "jflib-build",
  "jflib-cidmap",
  "jflib-compress",
+ "jflib-crypto",
  "jflib-gfx",
  "jflib-img-core",
  "jflib-img-jpeg",
@@ -1640,6 +1643,7 @@ dependencies = [
  "jflib-plat",
  "jflib-rt",
  "jflib-text-shape",
+ "jflib-x509",
 ]
 
 [[package]]
