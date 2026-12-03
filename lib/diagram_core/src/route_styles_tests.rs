@@ -61,8 +61,8 @@ impl Fx {
         self.rect_points(id, at, size, &[])
     }
 
-    // the same with connection points: X, Y (from the lower left corner), DirX, DirY each
-    pub fn rect_points(&mut self, id: u32, at: [f64; 2], size: [f64; 2], points: &[[f64; 4]]) -> ShapeRef {
+    // the same with connection points: X, Y (from the lower left corner), DirX, DirY, Type each
+    pub fn rect_points(&mut self, id: u32, at: [f64; 2], size: [f64; 2], points: &[[f64; 5]]) -> ShapeRef {
         let doc = &mut self.doc;
         let mut d = ShapeData::new(ShapeKind::Shape);
         let (w, h) = (size[0], size[1]);
@@ -84,7 +84,7 @@ impl Fx {
             let mut con = Section::new(SecKey::one(crate::names::CONNECTION));
             for (i, p) in points.iter().enumerate() {
                 let mut r = Row::new(RowKey::Index(i as u32));
-                for (n, v) in ["X", "Y", "DirX", "DirY"].into_iter().zip(p) {
+                for (n, v) in ["X", "Y", "DirX", "DirY", "Type"].into_iter().zip(p) {
                     let c = doc.intern(n);
                     r.cells.push(crate::Cell::constant(c, Value::Num(*v), None));
                 }

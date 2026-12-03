@@ -116,7 +116,8 @@ pub struct ConnPoint {
     /// where it is on the page
     pub at: [f64; 2],
     /// DirX/DirY turned onto the page, unit length: the direction the point faces into the
-    /// shape (a connector arrives along it, a route leaves against it); None: 0, 0
+    /// shape (a connector arrives along it, a route leaves against it, along it where Type is 1);
+    /// None: 0, 0
     pub dir: Option<[f64; 2]>,
     /// Type: 0 inward, 1 outward, 2 both
     pub kind: u8,
@@ -1112,7 +1113,9 @@ fn lined_up(b: &[f64; 4], d: [f64; 2], other: Facing) -> Option<f64> {
 fn candidates(doc: &Document, t: Target, at: [f64; 2], toward: [f64; 2], other: Facing, style: Style) -> Vec<Port> {
     match t {
         Target::Point { shape, row } => {
-            let dir = connection_points(doc, shape).iter().find(|p| p.row == row).and_then(|p| p.dir).map(|d| [-d[0], -d[1]]);
+            // a way leaves against an inward point's direction, along an outward one's (as Visio 16 does)
+            let point = connection_points(doc, shape).into_iter().find(|p| p.row == row);
+            let dir = point.and_then(|p| p.dir.map(|d| if p.kind == 1 { d } else { [-d[0], -d[1]] }));
             alloc::vec![Port { at, dir, own: page_box(doc, shape) }]
         }
         Target::Shape(s) => {
