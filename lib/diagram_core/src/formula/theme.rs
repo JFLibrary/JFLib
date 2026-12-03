@@ -514,7 +514,8 @@ impl Ctx {
         if !self.themed {
             return match n {
                 0..=8 => Some(NO_THEME[n as usize]),
-                100..=106 => Some(NO_THEME[(2 + (n - 100) as usize).min(7)]),
+                100..=105 => Some(NO_THEME[2 + (n - 100) as usize]),
+                106 => Some((0, 0, 0)),
                 _ => None,
             };
         }

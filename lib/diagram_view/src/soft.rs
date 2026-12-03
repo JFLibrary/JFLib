@@ -27,7 +27,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use diagram_core::geometry::{Path, Seg, Xform};
-use diagram_core::render::{Cap, Face, ImageSource, ItemKind, Join, Paint, SoftItem, Stroke, TextRun};
+use diagram_core::render::{blend, Cap, Face, ImageSource, ItemKind, Join, Paint, SoftItem, Stroke, TextRun};
 use gfx::dash::{dash_stroke, DStyle, DASH_MAXPAT, LCAP_FLAT, LCAP_ROUND, LCAP_SQUARE};
 use gfx::raster::Raster;
 use gfx::{JOIN_BEVEL, JOIN_MITER, JOIN_ROUND, RULE_EVENODD, RULE_NONZERO};
@@ -272,19 +272,12 @@ fn part(ras: &mut Raster, ink: &mut Ink, k: &ItemKind, m: &Xform, px: &mut [u8],
                     over(ras, RULE_EVENODD, Alpha::At(&mut |x, y| at(x, y) >> 24));
                 }
                 Paint::Hatch { color, lines } => {
-                    let Some(inv) = m.inverse() else { return };
-                    let k = m.scale_factor();
-                    let half = (crate::export::HATCH_WIDTH * k).max(1.0) * 0.5;
-                    // per family: the direction across, the spacing in pixels
-                    let fams: Vec<([f64; 2], f64)> = lines.iter().filter(|l| l.1 > 1e-4).map(|&(a, s)| (Xform::rotate(a).apply([0.0, 1.0]), s)).collect();
-                    over(ras, RULE_EVENODD, Alpha::At(&mut |x, y| {
-                        let q = inv.apply([x, y]);
-                        let c = fams.iter().map(|(n, s)| {
-                            let d = (q[0] * n[0] + q[1] * n[1]) / s;
-                            (half + 0.5 - (d - crate::floor(d + 0.5)).abs() * s * k).clamp(0.0, 1.0)
-                        });
-                        (c.fold(0.0, f64::max) * (color >> 24) as f64 + 0.5) as u32
-                    }));
+                    let Some(at) = direct::hatching(lines, m, (crate::export::HATCH_WIDTH * m.scale_factor()).max(1.0)) else { return };
+                    over(ras, RULE_EVENODD, Alpha::At(&mut |x, y| (at(x, y) * (color >> 24) as f64 + 0.5) as u32));
+                }
+                Paint::Pattern { fore, back, lines } => {
+                    let Some(at) = direct::hatching(lines, m, (crate::export::HATCH_WIDTH * m.scale_factor()).max(1.0)) else { return };
+                    over(ras, RULE_EVENODD, Alpha::At(&mut |x, y| blend(*back, *fore, at(x, y)) >> 24));
                 }
             }
         }

@@ -4,6 +4,7 @@
 //
 //   Target { dc, sf, at, size, cam }   where the view lies on the surface and its camera
 //   fill_gradient(t, path, grad)       the path (even-odd) in the gradient's colours
+//   fill_pattern(t, path, fore, back, lines)   a hatch with transparent colours
 //   picture(t, img, xform, clip)       a picture mapped by xform, cut at the shape's box;
 //                                      bilinear between pixel centres
 //   placeholder(t, xform, clip, name)  a grey box with a cross where a picture cannot be shown
@@ -16,7 +17,7 @@
 use alloc::vec::Vec;
 
 use diagram_core::geometry::{Path, Seg, Xform};
-use diagram_core::render::{Gradient, SoftItem};
+use diagram_core::render::{blend, Gradient, SoftItem};
 use gfx::raster::Raster;
 use gfx::{Dc, Surface, FMT_A8, FMT_PARGB, RULE_EVENODD, RULE_NONZERO};
 use render2d::Camera;
@@ -162,6 +163,36 @@ pub(crate) fn ramp(g: &Gradient, m: &Xform) -> impl Fn(f64, f64) -> u32 {
             (v[0] * d[0] + v[1] * d[1]) / l2
         };
         lut[(k.clamp(0.0, 1.0) * 255.0 + 0.5) as usize]
+    }
+}
+
+/// how much of a pixel the lines of a hatch cover (families as Paint::Hatch has them), `m` mapping
+/// paper inches to pixels, the lines `width` pixels wide
+pub(crate) fn hatching(lines: &[(f64, f64)], m: &Xform, width: f64) -> Option<impl Fn(f64, f64) -> f64> {
+    let inv = m.inverse()?;
+    let k = m.scale_factor();
+    let reach = width * 0.5 + 0.5;
+    // per family: the direction across, the spacing
+    let fams: Vec<([f64; 2], f64)> = lines.iter().filter(|l| l.1 > 1e-4).map(|&(a, s)| (Xform::rotate(a).apply([0.0, 1.0]), s)).collect();
+    Some(move |x, y| {
+        let q = inv.apply([x, y]);
+        let c = fams.iter().map(|(n, s)| {
+            let d = (q[0] * n[0] + q[1] * n[1]) / s;
+            (reach - (d - crate::floor(d + 0.5)).abs() * s * k).clamp(0.0, 1.0)
+        });
+        c.fold(0.0, f64::max)
+    })
+}
+
+/// a hatch whose lines and gaps have transparent colours (the lines a pixel wide, as the scene
+/// draws a hatch)
+pub fn fill_pattern(t: &mut Target, ras: &mut Raster, path: &Path, fore: u32, back: u32, lines: &[(f64, f64)]) {
+    let m = t.map();
+    let Some(at) = hatching(lines, &m, 1.0) else { return };
+    ras.lines_begin();
+    emit(ras, path, &m);
+    if ras.has_lines() {
+        paint(t, ras, RULE_EVENODD, &mut |x, y| blend(back, fore, at(x, y)));
     }
 }
 

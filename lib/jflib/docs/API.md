@@ -65771,11 +65771,14 @@ gfx, later the exports of diagram_io)
 Everything comes from the cached values (decision: the viewer shows what the file cached,
 the formula engine of JD6 is not needed).  Per page: its background page first (and theirs),
 then its shapes in z-order; a group draws its children and its own geometry and text behind
-them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry).  Per
-shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
+them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry and text;
+Visio 16 then also drops the members of a group with a shadow and ShapeShdwShow 1 or 2: not
+taken over).  Per shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
 shadow.rs says what casts it; a blurred one is a Soft item, the drawing side blurs it), the
-fill of all closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign
-shape's picture, the lines of the sections without NoLine with their line ends, the text.  Not
+fill of all sub-paths of the Geometry sections without NoFill (even-odd, open ones closed), a
+Foreign shape's picture, the lines of the sections without NoLine, the text.  Line ends belong
+to a section with NoFill: the beginning to its first sub-path, the end to its last one, open or
+closed; a section without NoFill has none, whatever FillPattern says (Visio 16, 2026-12-03).  Not
 drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
 shapes whose layers are all hidden.
 
@@ -65885,6 +65888,8 @@ inches (geometry times PageScale / DrawingScale).
   - `Hatch { color: u32, lines: Vec<(f64, f64)> }` -- parallel lines in a colour (the background is an item of its own before it): angle
     (radians, counter-clockwise) and spacing (inches) per family
   - `Gradient(Box<Gradient>)`
+  - `Pattern { fore: u32, back: u32, lines: Vec<(f64, f64)> }` -- parallel lines and what lies between them, each in its colour (a hatch with a transparent
+    colour: the lines do not lie on the ground): the families as in Hatch
 
 - **`struct Gradient`**
   a gradient: linear from `from` (position 0) to `to` (1), or radial around `from` with the
@@ -65939,6 +65944,10 @@ inches (geometry times PageScale / DrawingScale).
 
 - **`fn with_alpha(rgb: u32, trans: f64) -> u32`**
   0xRRGGBB with a transparency 0 .. 1 -> 0xAARRGGBB
+
+- **`fn blend(a: u32, b: u32, k: f64) -> u32`**
+  two colours (0xAARRGGBB, straight) side by side: the share k of b, 1 - k of a, each weighed by
+  its alpha
 
 ### `diagram_core/src/render/index.rs`
 

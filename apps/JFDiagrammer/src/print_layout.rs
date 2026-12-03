@@ -337,6 +337,7 @@ pub(crate) fn gray_drawing(d: &Drawing) -> Drawing {
             ItemKind::Fill { paint, .. } => match paint {
                 Paint::Solid(c) => *c = g(*c),
                 Paint::Hatch { color, .. } => *color = g(*color),
+                Paint::Pattern { fore, back, .. } => (*fore, *back) = (g(*fore), g(*back)),
                 Paint::Gradient(gr) => {
                     for s in gr.stops.iter_mut() {
                         s.1 = g(s.1);

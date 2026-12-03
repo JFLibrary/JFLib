@@ -326,6 +326,12 @@ impl Svg {
                 }
                 let _ = writeln!(self.o, " fill=\"url(#{id})\" fill-rule=\"evenodd\"/>");
             }
+            Paint::Pattern { fore, back, lines } => {
+                self.gaps(path, *back, lines);
+                if fore >> 24 != 0 {
+                    self.fill(path, &Paint::Hatch { color: *fore, lines: lines.clone() });
+                }
+            }
             Paint::Hatch { color, lines } => {
                 for &(angle, spacing) in lines {
                     if !(spacing.is_finite() && spacing > 1e-4 && angle.is_finite()) {
@@ -342,6 +348,23 @@ impl Svg {
                 }
             }
         }
+    }
+
+    /// what lies between a hatch's lines: the area without them (a mask)
+    fn gaps(&mut self, path: &Path, color: u32, lines: &[(f64, f64)]) {
+        let Some(b) = path.hull().filter(|_| color >> 24 != 0) else { return };
+        let ids: Vec<String> = lines.iter().filter(|l| l.1.is_finite() && l.1 > 1e-4 && l.0.is_finite()).map(|l| self.hatch(0xFF00_0000, l.0, l.1)).collect();
+        let id = self.id("gaps");
+        let (p, q) = (self.p([b[0], b[3]]), self.p([b[2], b[1]]));
+        let at = alloc::format!("x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"", n(p[0] - 1.0), n(p[1] - 1.0), n(q[0] - p[0] + 2.0), n(q[1] - p[1] + 2.0));
+        let _ = write!(self.o, "<mask id=\"{id}\" maskUnits=\"userSpaceOnUse\" {at}><rect {at} fill=\"#ffffff\"/>");
+        for h in ids {
+            let _ = write!(self.o, "<rect {at} fill=\"url(#{h})\"/>");
+        }
+        self.o.push_str("</mask>\n");
+        let _ = writeln!(self.o, "<g mask=\"url(#{id})\">");
+        self.fill(path, &Paint::Solid(color));
+        self.o.push_str("</g>\n");
     }
 
     fn gradient(&mut self, g: &Gradient) -> String {

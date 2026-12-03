@@ -130,6 +130,8 @@ fn cast_kind(k: &ItemKind, rgb: u32, t: &Xform, bb: [f64; 4], out: &mut Vec<(Ite
                 // on an opaque ground in the same colour the lines do not show
                 Paint::Hatch { .. } if matches!(out.last(), Some((ItemKind::Fill { path: p, paint: Paint::Solid(c) }, _)) if c >> 24 == 255 && *p == path) => return,
                 Paint::Hatch { color, lines } => Paint::Hatch { color: tint(*color), lines: lines.clone() },
+                Paint::Pattern { fore, back, .. } if fore >> 24 == back >> 24 => Paint::Solid(tint(*fore)),
+                Paint::Pattern { fore, back, lines } => Paint::Pattern { fore: tint(*fore), back: tint(*back), lines: lines.clone() },
                 Paint::Gradient(g) if g.stops.iter().all(|s| s.1 >> 24 == 255) => Paint::Solid(0xFF00_0000 | rgb),
                 Paint::Gradient(g) => {
                     let mut g = g.clone();
@@ -184,6 +186,10 @@ pub(super) fn fade(k: &mut ItemKind, a: u32) {
     let f = |c: &mut u32| *c = (((*c >> 24) * a + 127) / 255) << 24 | (*c & 0xFF_FFFF);
     match k {
         ItemKind::Fill { paint: Paint::Solid(c), .. } | ItemKind::Fill { paint: Paint::Hatch { color: c, .. }, .. } => f(c),
+        ItemKind::Fill { paint: Paint::Pattern { fore, back, .. }, .. } => {
+            f(fore);
+            f(back);
+        }
         ItemKind::Fill { paint: Paint::Gradient(g), .. } => g.stops.iter_mut().for_each(|s| f(&mut s.1)),
         ItemKind::Stroke { stroke, .. } => f(&mut stroke.color),
         ItemKind::Text(x) => x.runs.iter_mut().for_each(|r| f(&mut r.color)),

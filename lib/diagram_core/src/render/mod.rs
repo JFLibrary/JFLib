@@ -29,11 +29,14 @@
 // Everything comes from the cached values (decision: the viewer shows what the file cached,
 // the formula engine of JD6 is not needed).  Per page: its background page first (and theirs),
 // then its shapes in z-order; a group draws its children and its own geometry and text behind
-// them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry).  Per
-// shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
+// them (DisplayMode 1) or in front (2, the default; 0 hides the group's own geometry and text;
+// Visio 16 then also drops the members of a group with a shadow and ShapeShdwShow 1 or 2: not
+// taken over).  Per shape: the shadow (ShdwPattern above 0; JD22: simple or oblique, scaled, offset, blurred --
 // shadow.rs says what casts it; a blurred one is a Soft item, the drawing side blurs it), the
-// fill of all closed sub-paths of the Geometry sections without NoFill (even-odd), a Foreign
-// shape's picture, the lines of the sections without NoLine with their line ends, the text.  Not
+// fill of all sub-paths of the Geometry sections without NoFill (even-odd, open ones closed), a
+// Foreign shape's picture, the lines of the sections without NoLine, the text.  Line ends belong
+// to a section with NoFill: the beginning to its first sub-path, the end to its last one, open or
+// closed; a section without NoFill has none, whatever FillPattern says (Visio 16, 2026-12-03).  Not
 // drawn: deleted subshapes (Del, ID 4294967295, no Type), guides, sections with NoShow,
 // shapes whose layers are all hidden.
 //
@@ -294,6 +297,9 @@ pub enum Paint {
     /// (radians, counter-clockwise) and spacing (inches) per family
     Hatch { color: u32, lines: Vec<(f64, f64)> },
     Gradient(Box<Gradient>),
+    /// parallel lines and what lies between them, each in its colour (a hatch with a transparent
+    /// colour: the lines do not lie on the ground): the families as in Hatch
+    Pattern { fore: u32, back: u32, lines: Vec<(f64, f64)> },
 }
 
 /// a gradient: linear from `from` (position 0) to `to` (1), or radial around `from` with the
@@ -776,13 +782,13 @@ impl<'d, 'm> Builder<'d, 'm> {
             let alone = casts == Some(false);
             let before = core::mem::take(&mut self.whole);
             if visible && mode == 1 {
-                self.own(r, &m, layer_color, true, alone);
+                self.own(r, &m, layer_color, alone);
             }
             for c in children {
                 self.shape(c, &m, depth + 1);
             }
-            if visible && mode != 1 {
-                self.own(r, &m, layer_color, mode != 0, alone);
+            if visible && mode > 1 {
+                self.own(r, &m, layer_color, alone);
             }
             if visible && casts == Some(true) {
                 self.shadow_of(r, sheet, &m, at, self.items.len());
@@ -791,37 +797,35 @@ impl<'d, 'm> Builder<'d, 'm> {
             self.whole = self.whole.max(before);
         } else if visible {
             let casts = self.casts(sheet, depth > 0).is_some();
-            self.own(r, &m, layer_color, true, casts);
+            self.own(r, &m, layer_color, casts);
         }
     }
 
     /// a shape's own drawing: shadow (when it `casts` one), fill, picture, lines, line ends, text
-    fn own(&mut self, r: ShapeRef, m: &Xform, layer_color: Option<LayerColor>, geometry: bool, casts: bool) {
+    fn own(&mut self, r: ShapeRef, m: &Xform, layer_color: Option<LayerColor>, casts: bool) {
         let doc = self.doc;
         let sheet = SheetRef::Shape(r);
         let w = self.num_sym(sheet, names::WIDTH).unwrap_or(0.0);
         let h = self.num_sym(sheet, names::HEIGHT).unwrap_or(0.0);
         let at = self.items.len();
-        if geometry {
-            let (fill, line) = self.outlines(sheet, w, h);
-            let fill = fill.map(m);
-            let line = line.map(m);
-            if self.effects(sheet) {
-                self.note(Note::Effects);
-            }
-            if !fill.is_empty() {
-                self.fill(r, sheet, &fill, m, w, h, layer_color);
-            }
-            if doc.shape(r).is_some_and(|s| s.header().kind == ShapeKind::Foreign) {
-                self.picture(r, sheet, m, w, h);
-            }
-            if !line.is_empty() {
-                self.lines(r, sheet, line, layer_color);
-            }
+        let Outline { fill, line, ends } = self.outlines(sheet, w, h);
+        let fill = fill.map(m);
+        let line = line.map(m);
+        if self.effects(sheet) {
+            self.note(Note::Effects);
+        }
+        if !fill.is_empty() {
+            self.fill(r, sheet, &fill, m, w, h, layer_color);
+        }
+        if doc.shape(r).is_some_and(|s| s.header().kind == ShapeKind::Foreign) {
+            self.picture(r, sheet, m, w, h);
+        }
+        if !line.is_empty() {
+            self.lines(r, sheet, line, &ends, layer_color);
         }
         let drawn = self.items.len();
         self.text(r, m, w, h, layer_color);
-        if casts && geometry {
+        if casts {
             // (shadow.rs) the text casts only where the shape has a geometry without a fill pattern
             let text = self.num(sheet, "FillPattern") == Some(0.0) && !doc.geometry_paths(sheet, w, h).is_empty();
             let end = if text { self.items.len() } else { drawn };
@@ -829,27 +833,33 @@ impl<'d, 'm> Builder<'d, 'm> {
         }
     }
 
-    /// a shape's geometry in its local coordinates: the area (the closed sub-paths of the
-    /// sections without NoFill) and the line (the sections without NoLine), sections with
-    /// NoShow left out, Rounding applied
-    fn outlines(&self, sheet: SheetRef, w: f64, h: f64) -> (Path, Path) {
+    /// a shape's geometry in its local coordinates, sections with NoShow left out, Rounding applied
+    fn outlines(&self, sheet: SheetRef, w: f64, h: f64) -> Outline {
         let sections = self.doc.geometry_paths(sheet, w, h);
-        let mut fill = Path::default();
-        let mut line = Path::default();
+        let mut o = Outline::default();
         for g in sections.iter().filter(|g| !g.no_show) {
             if !g.no_fill {
-                fill.subs.extend(g.path.subs.iter().filter(|s| s.closed).cloned());
+                // (two points span no area)
+                o.fill.subs.extend(g.path.subs.iter().filter(|s| s.segs.len() > 1 || matches!(s.segs[..], [Seg::Cubic(..)])).cloned());
             }
             if !g.no_line {
-                line.subs.extend(g.path.subs.iter().cloned());
+                let n = o.line.subs.len();
+                o.line.subs.extend(g.path.subs.iter().filter(|s| !s.segs.is_empty()).cloned());
+                if g.no_fill && o.line.subs.len() > n {
+                    o.ends.push((n, o.line.subs.len() - 1));
+                }
             }
         }
         let rounding = self.num_sym(sheet, names::ROUNDING).unwrap_or(0.0);
         if rounding > 0.0 {
-            fill = round_corners(&fill, rounding);
-            line = round_corners(&line, rounding);
+            o.fill = round_corners(&o.fill, rounding);
+            o.line = round_corners(&o.line, rounding);
         }
-        (fill, line)
+        for s in o.fill.subs.iter_mut().filter(|s| !s.closed) {
+            s.segs.push(Seg::Line(s.start));
+            s.closed = true;
+        }
+        o
     }
 
     fn effects(&self, sheet: SheetRef) -> bool {
@@ -963,16 +973,20 @@ impl<'d, 'm> Builder<'d, 'm> {
                 }
             }
             style::FillKind::Tint(k) => {
-                let c = mix(bg, fg, k);
+                let c = blend(bg, fg, k);
                 if c >> 24 != 0 {
                     self.push_fill(r, Role::Shape, fill.clone(), Paint::Solid(c));
                 }
             }
             style::FillKind::Hatch(fams) => {
+                let lines = fams.iter().map(|&(deg, sp)| (deg * core::f64::consts::PI / 180.0, sp)).collect();
+                if bg >> 24 != 0 && fg >> 24 != 255 {
+                    self.push_fill(r, Role::Shape, fill.clone(), Paint::Pattern { fore: fg, back: bg, lines });
+                    return;
+                }
                 if bg >> 24 != 0 {
                     self.push_fill(r, Role::Shape, fill.clone(), Paint::Solid(bg));
                 }
-                let lines = fams.iter().map(|&(deg, sp)| (deg * core::f64::consts::PI / 180.0, sp)).collect();
                 self.push_fill(r, Role::Shape, fill.clone(), Paint::Hatch { color: fg, lines });
             }
             style::FillKind::Legacy(l) => {
@@ -1137,41 +1151,31 @@ impl<'d, 'm> Builder<'d, 'm> {
         Some(Stroke { color, width: weight, dash, cap, join })
     }
 
-    fn lines(&mut self, r: ShapeRef, sheet: SheetRef, mut line: Path, layer_color: Option<LayerColor>) {
+    /// the line with its ends: `at` the sub-paths that begin and end (Outline::ends)
+    fn lines(&mut self, r: ShapeRef, sheet: SheetRef, mut line: Path, at: &[(usize, usize)], layer_color: Option<LayerColor>) {
         let Some(st) = self.line_style(sheet, layer_color) else { return };
-        // line ends on the first sub-path's start and the last one's end, if they are open
-        let size = |b: &Self, c: &str| b.num(sheet, c).unwrap_or(2.0).clamp(0.0, 6.0) as u32;
-        let begin = self.num(sheet, "BeginArrow").unwrap_or(0.0) as u32;
-        let end = self.num(sheet, "EndArrow").unwrap_or(0.0) as u32;
         let mut ends: Vec<(style::Arrow, [f64; 2], [f64; 2])> = Vec::new();
-        let n = line.subs.len();
-        // (JD29) a line end from a master (USE("Composite"): UML's filled diamond)
-        let custom = [self.custom_end(sheet, "BeginArrow"), self.custom_end(sheet, "EndArrow")];
-        let (begin, end) = (if custom[0].is_some() { 0 } else { begin }, if custom[1].is_some() { 0 } else { end });
-        for (k, a) in custom.into_iter().enumerate() {
+        for (k, cell) in ["BeginArrow", "EndArrow"].into_iter().enumerate() {
+            if at.is_empty() {
+                break;
+            }
+            // (JD29) a line end from a master (USE("Composite"): UML's filled diamond)
+            let a = self.custom_end(sheet, cell).or_else(|| {
+                let n = self.num(sheet, cell).unwrap_or(0.0) as u32;
+                let size = self.num(sheet, ["BeginArrowSize", "EndArrowSize"][k]).unwrap_or(2.0).clamp(0.0, 6.0) as u32;
+                if n > 0 { style::arrow(n, size, st.width) } else { None }
+            });
             let Some(a) = a else { continue };
-            let i = if k == 0 { 0 } else { n.wrapping_sub(1) };
-            let Some(sub) = line.subs.get(i).filter(|s| !s.closed) else { continue };
-            let sub = if k == 0 { sub.reversed() } else { sub.clone() };
-            if let Some((tip, dir, _)) = end_of(&sub, 0.0) {
-                ends.push((a, tip, dir));
-            }
-        }
-        if begin > 0 && n > 0 && !line.subs[0].closed {
-            if let Some(a) = style::arrow(begin, size(self, "BeginArrowSize"), st.width) {
-                let sub = line.subs[0].reversed();
-                if let Some((tip, dir, trimmed)) = end_of(&sub, a.setback) {
-                    line.subs[0] = trimmed.reversed();
-                    ends.push((a, tip, dir));
+            for &(first, last) in at {
+                let i = if k == 0 { first } else { last };
+                let Some(sub) = line.subs.get(i) else { continue };
+                let sub = if k == 0 { sub.reversed() } else { sub.clone() };
+                let Some((tip, dir, mut trimmed)) = end_of(&sub, a.setback) else { continue };
+                if a.setback > 0.0 {
+                    trimmed.closed = false;
+                    line.subs[i] = if k == 0 { trimmed.reversed() } else { trimmed };
                 }
-            }
-        }
-        if end > 0 && n > 0 && !line.subs[n - 1].closed {
-            if let Some(a) = style::arrow(end, size(self, "EndArrowSize"), st.width) {
-                if let Some((tip, dir, trimmed)) = end_of(&line.subs[n - 1], a.setback) {
-                    line.subs[n - 1] = trimmed;
-                    ends.push((a, tip, dir));
-                }
+                ends.push((a.clone(), tip, dir));
             }
         }
         self.push_stroke(r, Role::Shape, line, st.clone());
@@ -1206,7 +1210,7 @@ impl<'d, 'm> Builder<'d, 'm> {
         let h = self.num_sym(ms, names::HEIGHT).unwrap_or(0.0);
         let lx = self.num(ms, "LocPinX").unwrap_or(w * 0.5);
         let ly = self.num(ms, "LocPinY").unwrap_or(h * 0.5);
-        let (fill, line) = self.outlines(ms, w, h);
+        let Outline { fill, line, .. } = self.outlines(ms, w, h);
         // the end's space: the tip at the origin, the line coming from -x
         let at = Xform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: -lx, f: -ly };
         Some(style::Arrow { fill: fill.map(&at), stroke: line.map(&at), setback: 0.0 })
@@ -1223,6 +1227,16 @@ impl<'d, 'm> Builder<'d, 'm> {
         let bb = [bb[0] - g, bb[1] - g, bb[2] + g, bb[3] + g];
         self.items.push(Item { shape: r, top: self.top, bbox: bb, role, kind: ItemKind::Stroke { path, stroke } });
     }
+}
+
+/// a shape's geometry: the area (closed sub-paths of the sections without NoFill), the line (the
+/// sections without NoLine) and the sub-paths of `line` that carry the line ends, (beginning, end)
+/// for each section with NoFill
+#[derive(Default)]
+struct Outline {
+    fill: Path,
+    line: Path,
+    ends: Vec<(usize, usize)>,
 }
 
 /// the end of a sub-path for a line end: the tip, the direction it points to, and the sub-path
@@ -1344,6 +1358,22 @@ pub fn with_alpha(rgb: u32, trans: f64) -> u32 {
     (a.min(255) << 24) | (rgb & 0xFF_FFFF)
 }
 
+/// two colours (0xAARRGGBB, straight) side by side: the share k of b, 1 - k of a, each weighed by
+/// its alpha
+pub fn blend(a: u32, b: u32, k: f64) -> u32 {
+    let k = k.clamp(0.0, 1.0);
+    if a >> 24 == b >> 24 {
+        return mix(a, b, k);
+    }
+    let (wa, wb) = ((a >> 24) as f64 * (1.0 - k), (b >> 24) as f64 * k);
+    let w = wa + wb;
+    if w <= 0.0 {
+        return 0;
+    }
+    let ch = |s: u32| ((((a >> s) & 255) as f64 * wa + ((b >> s) & 255) as f64 * wb) / w + 0.5) as u32;
+    ((w + 0.5) as u32) << 24 | ch(16) << 16 | ch(8) << 8 | ch(0)
+}
+
 fn mix(a: u32, b: u32, k: f64) -> u32 {
     let k = k.clamp(0.0, 1.0);
     let mut out = 0u32;
@@ -1382,6 +1412,10 @@ mod layer_tests;
 #[cfg(test)]
 #[path = "shadow_tests.rs"]
 mod shadow_tests;
+
+#[cfg(test)]
+#[path = "fill_tests.rs"]
+mod fill_tests;
 
 fn intersect(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
     [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]).max(a[0].max(b[0])), a[3].min(b[3]).max(a[1].max(b[1]))]

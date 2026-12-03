@@ -363,6 +363,12 @@ fn fill(c: &mut Canvas, path: &Path, paint: &Paint) {
                 c.fill_shading(FillRule::EvenOdd, &sh);
             }
         }
+        Paint::Pattern { fore, back, lines } => {
+            gaps(c, path, *back, lines);
+            if fore >> 24 != 0 {
+                fill(c, path, &Paint::Hatch { color: *fore, lines: lines.clone() });
+            }
+        }
         Paint::Hatch { color, lines } => {
             let (rgb, a) = rgba(*color);
             // (lib/pdf multiplies the hatch's alpha by the canvas's fill alpha)
@@ -378,6 +384,51 @@ fn fill(c: &mut Canvas, path: &Path, paint: &Paint) {
             }
         }
     }
+}
+
+/// what lies between a hatch's lines: the area cut at each family's bands
+fn gaps(c: &mut Canvas, path: &Path, color: u32, lines: &[(f64, f64)]) {
+    let Some(b) = path.hull().filter(|_| color >> 24 != 0) else { return };
+    c.save();
+    if append(c, path, true) {
+        c.clip(FillRule::EvenOdd);
+        c.end_path();
+        for &(angle, spacing) in lines {
+            if !(spacing.is_finite() && spacing > HATCH_WIDTH * 1.01 && angle.is_finite()) {
+                continue;
+            }
+            // along the lines and across them
+            let r = Xform::rotate(angle);
+            let (u, v) = (r.apply([1.0, 0.0]), r.apply([0.0, 1.0]));
+            let q = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+            let span = |d: [f64; 2]| q.iter().map(|p| p[0] * d[0] + p[1] * d[1]).fold((f64::INFINITY, f64::NEG_INFINITY), |a, x| (a.0.min(x), a.1.max(x)));
+            let ((u0, u1), (v0, v1)) = (span(u), span(v));
+            let first = crate::floor(v0 / spacing);
+            let count = (v1 - first * spacing) / spacing;
+            if count > 20_000.0 {
+                continue;
+            }
+            for k in 0..=count as usize {
+                let y = (first + k as f64) * spacing;
+                let (y0, y1) = (y + HATCH_WIDTH * 0.5, y + spacing - HATCH_WIDTH * 0.5);
+                let p = |x: f64, y: f64| [u[0] * x + v[0] * y, u[1] * x + v[1] * y];
+                let a = p(u0, y0);
+                c.move_to(a[0], a[1]);
+                for s in [p(u1, y0), p(u1, y1), p(u0, y1)] {
+                    c.line_to(s[0], s[1]);
+                }
+                c.close();
+            }
+            c.clip(FillRule::NonZero);
+            c.end_path();
+        }
+        let (rgb, a) = rgba(color);
+        c.set_fill_color(Rgb::new(rgb[0], rgb[1], rgb[2]));
+        c.set_fill_alpha(a);
+        c.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+        c.fill(FillRule::NonZero);
+    }
+    c.restore();
 }
 
 fn shading(g: &Gradient) -> pdf::Shading {

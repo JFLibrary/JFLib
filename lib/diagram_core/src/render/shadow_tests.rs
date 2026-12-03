@@ -30,6 +30,7 @@ fn word(k: &ItemKind) -> String {
             match paint {
                 Paint::Solid(c) => format!("fill {c:08X} {at}"),
                 Paint::Hatch { color, .. } => format!("hatch {color:08X} {at}"),
+                Paint::Pattern { fore, back, .. } => format!("pattern {fore:08X} {back:08X} {at}"),
                 Paint::Gradient(g) => format!("gradient {:?} {at}", g.stops.iter().map(|s| s.1 >> 24).collect::<Vec<_>>()),
             }
         }
@@ -105,6 +106,8 @@ fn shadow_tests_patterns() {
     };
     assert_eq!(hatch(&[]), [FILL]);
     assert_eq!(hatch(&[("FillBkgndTrans", 1.0)]), ["hatch FFFF0000 4.0,2.5"]);
+    assert_eq!(hatch(&[("FillForegndTrans", 1.0)]), ["pattern 00FF0000 FFFF0000 4.0,2.5"]);
+    assert_eq!(hatch(&[("FillForegndTrans", 0.6), ("FillBkgndTrans", 0.6)]), ["fill 66FF0000 4.0,2.5"]);
     // a gradient's opaque stops: an area (FillPattern 25)
     assert_eq!(of(&[("FillPattern", 25.0), ("LinePattern", 0.0)]), [FILL]);
     assert_eq!(of(&[("FillPattern", 25.0), ("LinePattern", 0.0), ("FillBkgndTrans", 1.0)]), ["gradient [255, 0] 4.0,2.5"]);

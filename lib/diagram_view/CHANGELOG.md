@@ -13,6 +13,7 @@ First release on crates.io.
 ### Added
 
 - (after JD22, Visio check) Shadows as one coverage (blurred, transparent, of pictures) are drawn from all their parts: texts by their glyph outlines, lines with joins, ends and dashes, pictures by their alpha; on the screen, in PNG and JPEG, as a picture in PDF (300 DPI without a blur) and as a group with an opacity and a filter in SVG; texts that lean or grow (oblique and magnified shadows)
+- (after JD22, Visio check) `Paint::Pattern` on the screen, in PNG and JPEG (gfx), in PDF (clipped bands) and SVG (a mask)
 - (JD21, CN-06) Line jumps on the screen and in every export (rows of the connectors' Geometry, diagram_core::jumps: a connector whose jumps change is a changed shape)
 - (JD8 rest) GIF (the first frame) and BMP pictures are decoded and drawn (`image::decode`, through
   img_gif and img_bmp); they were placeholders

@@ -336,3 +336,15 @@ fn theme_tests_shadow_values_of_visios_designs() {
         }
     }
 }
+
+// without a design: the quick style colours 100 .. 106 and VariantColor1 .. 7
+#[test]
+fn theme_tests_without_a_design() {
+    let (mut doc, sh) = themed(netlab(), 0);
+    doc.themes.clear();
+    let want = ["#C05046", "#9DBB61", "#AB9AC0", "#4BACC6", "#F59D56", "#FFC000", "#000000"];
+    for (k, w) in want.iter().enumerate() {
+        assert_eq!(color(&doc, sh, &format!("THEMEVAL({})", 100 + k)), *w);
+        assert_eq!(color(&doc, sh, &format!("THEMEVAL(\"VariantColor{}\")", k + 1)), *w);
+    }
+}

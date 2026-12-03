@@ -180,7 +180,7 @@ fn geometry() -> Pkg {
     s += &shape(9, (1.0, 1.2), (1.2, 1.2), &c("FillForegnd", "#a9d18e"),
         &format!("{}{}{}", rect(1.2, 1.2), geo(1, "", &[("MoveTo", xy(0.3, 0.3)), ("LineTo", xy(0.9, 0.3)), ("LineTo", xy(0.9, 0.9)), ("LineTo", xy(0.3, 0.9)), ("LineTo", xy(0.3, 0.3))]),
             geo(2, &c("NoShow", 1), &[("MoveTo", xy(-1.0, -1.0)), ("LineTo", xy(3.0, 3.0))])), "");
-    // an open path with a fill colour: Visio fills only closed paths
+    // an open path without NoFill: Visio fills it, its line stays open
     s += &shape(10, (3.0, 1.2), (1.2, 1.0), &c("FillForegnd", "#ff0000"), &geo(0, "", &[("MoveTo", xy(0.0, 0.0)), ("LineTo", xy(1.2, 0.0)), ("LineTo", xy(1.2, 1.0)), ("LineTo", xy(0.0, 1.0))]), "");
     // NoLine and NoFill sections side by side
     s += &shape(11, (5.0, 1.2), (1.2, 1.0), &c("FillForegnd", "#8faadc"),

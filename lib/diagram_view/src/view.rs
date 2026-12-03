@@ -678,6 +678,7 @@ impl PageView {
         if t.dc.clip[2] > t.dc.clip[0] && t.dc.clip[3] > t.dc.clip[1] {
             match &self.drawing.items[i].kind {
                 ItemKind::Fill { path, paint: Paint::Gradient(g) } => direct::fill_gradient(&mut t, &mut self.side.ras, path, g),
+                ItemKind::Fill { path, paint: Paint::Pattern { fore, back, lines } } => direct::fill_pattern(&mut t, &mut self.side.ras, path, *fore, *back, lines),
                 ItemKind::Image(img) => match self.slots.get(i).and_then(|s| s.pic.as_ref()).map(|(_, d)| &**d) {
                     Some(Decoded::Picture(p)) => direct::picture(&mut t, &mut self.side.ras, p, &img.xform, &img.clip),
                     _ => direct::placeholder(&mut t, &mut self.side.ras, &img.xform, &img.clip),
@@ -748,7 +749,7 @@ impl Side {
                 let key = match paint {
                     Paint::Solid(c) => StyleKey::fill(*c),
                     Paint::Hatch { color, lines } => StyleKey::hatch(*color, lines),
-                    Paint::Gradient(_) => return out,
+                    Paint::Gradient(_) | Paint::Pattern { .. } => return out,
                 };
                 let Some(sid) = self.style_id(key) else { return out };
                 let rings: Vec<(Vec<[f64; 2]>, bool)> = path.subs.iter().filter(|s| !s.segs.is_empty()).map(points).collect();
@@ -868,9 +869,10 @@ fn with_shape<R>(spec: &Spec, f: &mut dyn FnMut(&Shape) -> R) -> R {
     }
 }
 
-/// whether gfx draws the item (render2d's scene has no gradients, pictures and (JD22) blurs)
+/// whether gfx draws the item (render2d's scene has no gradients, transparent patterns, pictures
+/// and (JD22) blurs)
 fn is_direct(it: &Item) -> bool {
-    matches!(it.kind, ItemKind::Fill { paint: Paint::Gradient(_), .. } | ItemKind::Image(_) | ItemKind::Soft(_))
+    matches!(it.kind, ItemKind::Fill { paint: Paint::Gradient(_) | Paint::Pattern { .. }, .. } | ItemKind::Image(_) | ItemKind::Soft(_))
 }
 
 /// the items of a range in parts: (drawn by gfx, start, count); gfx's items alone, the others
