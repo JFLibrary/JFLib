@@ -362,19 +362,8 @@ impl Document {
         // a section that the chain of /Prev reached counts
         let starts: BTreeSet<usize> = self.xref.sections_at.iter().map(|&(o, _)| o).collect();
         for &(_, after) in &self.xref.sections_at {
-            // the keyword, not the word in a comment ("% ... startxref") before it
-            let mut from = after;
-            let p = loop {
-                let Some(p) = lex::find(d, b"startxref", from) else { break None };
-                let line = &d[p.saturating_sub(4096)..p];
-                let line = line.iter().rposition(|&c| c == b'\r' || c == b'\n').map_or(line, |i| &line[i + 1..]);
-                if !line.contains(&b'%') {
-                    break Some(p);
-                }
-                from = p + 9;
-            };
-            let Some(p) = p else { continue };
-            let mut lx = lex::Lexer::new(d, p + 9);
+            let Some(p) = startxref_after(d, after) else { continue };
+            let mut lx = lex::Lexer::new(d, p);
             let lex::Tok::Int(n) = lx.next() else { continue };
             if !usize::try_from(n).is_ok_and(|n| starts.contains(&n)) {
                 continue;
@@ -878,6 +867,37 @@ impl Document {
             Object::String(b) => Some(text_string(&b)),
             _ => None,
         }
+    }
+}
+
+/// where the keyword startxref ends after a cross-reference section that ends at `after`: as
+/// the lexer meets it (comments skipped to their end of line, strings whole) among the next
+/// few tokens ("endstream endobj" after a stream's data); else the first one after it outside
+/// a comment (a % before it on its line), in one pass
+fn startxref_after(d: &[u8], after: usize) -> Option<usize> {
+    let mut lx = lex::Lexer::new(d, after);
+    for _ in 0..8 {
+        match lx.next() {
+            lex::Tok::Kw(k) if k == b"startxref" => return Some(lx.pos),
+            lex::Tok::Eof => break,
+            _ => {}
+        }
+    }
+    let (mut i, mut comment) = (after, false);
+    loop {
+        let p = lex::find(d, b"startxref", i)?;
+        for &c in &d[i..p] {
+            match c {
+                b'\r' | b'\n' => comment = false,
+                b'%' => comment = true,
+                _ => {}
+            }
+        }
+        if !comment {
+            return Some(p + 9);
+        }
+        // the word holds no % and no end of line
+        i = p + 9;
     }
 }
 

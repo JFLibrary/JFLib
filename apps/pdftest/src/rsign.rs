@@ -1772,14 +1772,19 @@ fn review7(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
         .flatten();
     t.eq(&format!("review 7: two annotations around the widgets swapped, DocMDP 3 ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
 
-    // a comment with the word startxref before the keyword, in the signature's own revision
-    let commented = sign_bytes(form, s, &opts("sig"), |_| Ok(())).and_then(|mut b| {
-        let at = b.windows(9).rposition(|w| w == b"startxref").ok_or("no startxref")?;
-        b.splice(at..at, b"% a comment: startxref\n".iter().copied());
-        resign(b, p, |l0, s1, l1| format!("[0 {l0} {s1} {l1}]"))
-    });
-    let r = commented.and_then(|x| first(&x)).ok().flatten();
-    t.eq(&format!("review 7: a startxref in a comment before the keyword ({})", say(&r)), r.as_ref().map(verdict), Some("valid"));
+    // a comment with the word startxref before the keyword, in the signature's own revision:
+    // short, after 5000 spaces, and after more tokens than the lexer looks at (the search
+    // through the bytes then)
+    let spaces = " ".repeat(5000);
+    for (name, insert) in [("short", String::from("% a comment: startxref\n")), ("after 5000 spaces", format!("%{spaces}startxref x\n")), ("after an array of 12 tokens", format!("[1 2 3 4 5 6 7 8 9 10]\n%{spaces}startxref x\n"))] {
+        let commented = sign_bytes(form, s, &opts("sig"), |_| Ok(())).and_then(|mut b| {
+            let at = b.windows(9).rposition(|w| w == b"startxref").ok_or("no startxref")?;
+            b.splice(at..at, insert.bytes());
+            resign(b, p, |l0, s1, l1| format!("[0 {l0} {s1} {l1}]"))
+        });
+        let r = commented.and_then(|x| first(&x)).ok().flatten();
+        t.eq(&format!("review 7: a startxref in a comment before the keyword, {name} ({})", say(&r)), r.as_ref().map(verdict), Some("valid"));
+    }
 
     // a digest the byte ranges cannot be signed with (SHA-224): refused before the signer signs
     let rsa = crypto::rsa::PrivateKey::generate(2048, &mut rand(11)).and_then(PrivateKey::rsa);
