@@ -62345,7 +62345,8 @@ LOCKS: &[&str] = &[ "LockWidth", "LockHeight", "LockAspect", "LockMoveX", ...
   this also records the dependencies later recalculations follow
 - **`fn evaluate(&mut self, doc: &Document, sheet: SheetRef, addr: &CellAddr) -> Outcome`**
   compute one cell from the stored values of its inputs (nothing else is recomputed); the value
-  is what the cell holds (a LineWeight of INDEX(0,"1pt;2pt"): the number)
+  is what the cell holds (a LineWeight of INDEX(0,"1pt;2pt"): the number; with an error: the value
+  it had)
 - **`fn evaluate_text(&mut self, doc: &Document, sheet: SheetRef, addr: &CellAddr, text: &str) -> Result<Outcome, ParseError>`**
   evaluate a formula text for a cell without storing anything (the formula editor's
   preview); inputs as stored
@@ -62406,7 +62407,8 @@ other IDs -- they are mapped to the instance's subshape with MasterShape = N.
 
 Arithmetic works on internal units (the parser converted "10 mm"), so units need no work
 here.  Errors propagate through operators and functions; IF, AND, OR and the like evaluate
-only what they need.
+only what they need.  A reference to a cell in error is no error: it gives the value the cell
+kept (engine::Read), and only ISERR and its like see the error (Ev::held).
 ```
 
 - **`enum Keep`**

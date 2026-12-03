@@ -57,6 +57,8 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
             need!(n, 2, 2);
             match ev.eval(a[0]) {
                 Ok(Val::Err(_)) | Err(_) => ev.eval(a[1]),
+                // a reference to a cell in error
+                Ok(_) if ev.held.is_some() => ev.eval(a[1]),
                 ok => ok,
             }
         }
@@ -530,7 +532,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
         IsErr | IsError | IsErrNa | IsErrValue => {
             need!(n, 1, 1);
             let e = match ev.eval(a[0]) {
-                Ok(v) => v.err(),
+                Ok(v) => v.err().or(ev.held),
                 Err(e) => Some(e),
             };
             Ok(Val::bool(match f {

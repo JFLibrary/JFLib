@@ -183,11 +183,50 @@ fn a_text_that_is_no_number_leaves_the_value() {
         let (v, _, _, e) = put(&mut d, s, cell, f);
         assert_eq!((v, e), (Value::Num(old), Some(CellError::Value)), "{cell} = {f}");
     }
-    // and a formula that reads the cell gets the error
+}
+
+// what a formula reads from a cell in error: the value the cell kept, without an error
+#[test]
+fn readers_of_a_cell_in_error_get_its_value() {
+    // the cell's formula, the error it leaves, and what ISERR, ISERRNA and ISERRVALUE say
+    let sources = [
+        (r#""foo""#, CellError::Value, [1.0, 0.0, 1.0]), (r#""""#, CellError::Value, [1.0, 0.0, 1.0]),
+        (r#""foo"+1"#, CellError::Value, [1.0, 0.0, 1.0]), ("User.F", CellError::Value, [1.0, 0.0, 1.0]),
+        ("1/0", CellError::DivZero, [1.0, 0.0, 0.0]), ("SQRT(-1)", CellError::Num, [1.0, 0.0, 0.0]),
+        ("REF()", CellError::Ref, [1.0, 0.0, 0.0]), ("NA()", CellError::NotAvailable, [0.0, 1.0, 0.0]),
+    ];
+    for (f, err, [is_err, is_na, is_value]) in sources {
+        let (mut d, s) = doc();
+        let (v, _, _, e) = put(&mut d, s, "Width", f);
+        assert_eq!((v, e), (Value::Num(2.0), Some(err)), "{f}");
+        let readers = [
+            ("Width", 2.0), ("Width+1", 3.0), ("Width*2", 4.0), ("Width=2", 1.0), ("IF(Width,1,2)", 1.0),
+            ("MAX(Width,1)", 2.0), ("IFERROR(1/0,Width)", 2.0),
+            // the error itself: where the reference arrives as it is
+            ("ISERR(Width)", is_err), ("ISERR((Width))", is_err), ("ISERR(+Width)", is_err), ("ISERR(Sheet.1!Width)", is_err),
+            ("ISERR(IF(TRUE,Width,0))", is_err), ("ISERROR(Width)", 1.0), ("ISERRNA(Width)", is_na), ("ISERRVALUE(Width)", is_value),
+            ("IFERROR(Width,5)", 5.0), ("IFERROR((Width),5)", 5.0), ("ISERR(IFERROR(Width,1/0))", 1.0),
+            // not through an operator or a function
+            ("ISERR(Width+1)", 0.0), ("ISERROR(Width+1)", 0.0), ("IFERROR(Width+1,5)", 3.0), ("ISERR(MAX(Width,1))", 0.0),
+            ("ISERR(INT(Width))", 0.0), ("ISERRVALUE(Width+1)", 0.0), ("ISERRNA(Width+1)", 0.0),
+            (r#"ISERR(Width&"x")"#, 0.0), ("ISERR(IF(Width,1,0))", 0.0), ("ISERR(IF(Width=0,1))", 0.0),
+        ];
+        for (r, want) in readers {
+            // from the stored cell, and with the cell computed in the same run
+            let (v, _, _, e) = put(&mut d, s, "User.V", r);
+            assert_eq!((v, e), (Value::Num(want), None), "{f}: {r}");
+            let mut fresh = Engine::new();
+            let all = fresh.calculate(&d);
+            assert_eq!(all.get(s, &user(&d, "V")), Some(&Outcome::Value(Val::Num(want))), "{f}: {r}, all");
+        }
+        assert_eq!(Engine::new().evaluate(&d, s, &at(&d, "Width")), Outcome::Value(Val::Num(2.0)), "{f}");
+    }
+    // a value cell keeps a text, which is no error; a number in it stays as any other value
     let (mut d, s) = doc();
-    put(&mut d, s, "Width", r#""foo""#);
-    let (_, _, _, e) = put(&mut d, s, "User.V", "Width+1");
-    assert_eq!(e, Some(CellError::Value));
+    let (v, _, _, e) = put(&mut d, s, "User.V", "1/0");
+    assert_eq!((v, e), (Value::Num(1.0), Some(CellError::DivZero)));
+    put(&mut d, s, "Scratch.A", r#"User.V&"x""#);
+    assert_eq!(d.resolve(s, &at(&d, "Scratch.A")).value().text().map(|t| d.str(t)), Some("1x"));
 }
 
 #[test]

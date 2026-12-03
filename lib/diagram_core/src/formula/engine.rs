@@ -154,13 +154,19 @@ impl TextMetrics for Estimate {
 
 enum Slot {
     Busy,
-    // computed in this run, and the value readers get (the stored one when kept)
-    Done(Outcome, Val),
+    // computed in this run, and what readers get (the stored one when kept)
+    Done(Outcome, Read),
     // read as stored, and the sheet the value is inherited from
-    Read(Val, Option<SheetRef>),
+    Read(Read, Option<SheetRef>),
     // computed with an input cut off by the depth limit: computed again later
     Retry,
 }
+
+/// (crate) what a formula reads from a cell: the value, and the error the cell is in.  A cell in error
+/// keeps its value, and a reader works with that: Width = 1/0 leaves 2 in, Width+1 is 3 in without an
+/// error.  Only ISERR, ISERROR, ISERRNA, ISERRVALUE and IFERROR see the error, when the reference itself
+/// reaches them (Ev::held; Visio 16, measured 2026-12-03 with five errors)
+pub(crate) type Read = (Val, Option<CellError>);
 
 type ParseCache = BTreeMap<Sym, Result<Rc<Parsed>, ParseError>>;
 
@@ -254,17 +260,24 @@ fn cached(cache: &mut ParseCache, doc: &Document, f: Sym) -> Result<Rc<Parsed>, 
         .clone()
 }
 
-// the stored value of a resolved cell
-fn stored_of(doc: &Document, r: &crate::inherit::Resolved, addr: &CellAddr) -> Val {
+// what is read from a resolved cell as it is stored
+fn stored_of(doc: &Document, r: &crate::inherit::Resolved, addr: &CellAddr) -> Read {
     match r.origin {
-        Origin::Deleted => Val::Err(CellError::Ref),
-        Origin::Default if r.cached.is_none() => default_of(doc, addr),
-        _ => Val::from_value(r.value(), r.error().map(|e| doc.str(e)), doc.strings()),
+        Origin::Deleted => (Val::Err(CellError::Ref), None),
+        Origin::Default if r.cached.is_none() => (default_of(doc, addr), None),
+        _ => {
+            let e = r.error().and_then(|e| CellError::parse(doc.str(e)));
+            match (Val::from_value(r.value(), None, doc.strings()), e) {
+                // what is behind the mark of a theme value is not known here
+                (Val::Str(s), Some(e)) if &*s == "Themed" => (Val::Err(e), None),
+                read => read,
+            }
+        }
     }
 }
 
-// the stored value of a cell for a sheet
-fn stored(doc: &Document, sheet: SheetRef, addr: &CellAddr) -> Val {
+// what is read from a cell of a sheet as it is stored
+fn stored(doc: &Document, sheet: SheetRef, addr: &CellAddr) -> Read {
     stored_of(doc, &doc.resolve(sheet, addr), addr)
 }
 
@@ -285,14 +298,19 @@ pub(crate) fn default_single(name: &str) -> f64 {
     }
 }
 
-/// (crate) the value of a cell for a sheet during a calculation: computed now when it has a
-/// formula the run computes, else as stored
+/// (crate) the value of a cell for a sheet during a calculation (cell_read without the error)
 pub(crate) fn cell_value(doc: &Document, run: &mut Run, sheet: SheetRef, addr: &CellAddr) -> Val {
+    cell_read(doc, run, sheet, addr).0
+}
+
+/// (crate) what is read from a cell for a sheet during a calculation: computed now when it has a
+/// formula the run computes, else as stored
+pub(crate) fn cell_read(doc: &Document, run: &mut Run, sheet: SheetRef, addr: &CellAddr) -> Read {
     let key = NodeKey::new(sheet, addr);
     run.record(key);
     match run.memo.get(&key) {
         // a themed value read by another formula is the value behind it
-        Some(Slot::Done(_, v)) => return v.plain().clone(),
+        Some(Slot::Done(_, (v, e))) => return (v.plain().clone(), *e),
         Some(Slot::Read(v, src)) => {
             let (v, src) = (v.clone(), *src);
             if let Some(src) = src {
@@ -315,7 +333,7 @@ pub(crate) fn cell_value(doc: &Document, run: &mut Run, sheet: SheetRef, addr: &
     let retry = matches!(run.memo.get(&key), Some(Slot::Retry));
     let f = match r.formula() {
         Formula::Expr(f) => {
-            let themed = matches!(&value, Val::Str(s) if &**s == "Themed");
+            let themed = matches!(&value.0, Val::Str(s) if &**s == "Themed");
             if retry || themed || run.dirty.as_ref().is_none_or(|d| d.contains(&key)) { Some(f) } else { None }
         }
         _ => None,
@@ -324,9 +342,11 @@ pub(crate) fn cell_value(doc: &Document, run: &mut Run, sheet: SheetRef, addr: &
         run.memo.insert(key, Slot::Read(value.clone(), src));
         return value;
     };
-    match compute(doc, run, key, f, r.source.unwrap_or(sheet)) {
-        Outcome::Value(v) => v.plain().clone(),
-        Outcome::Kept(_) => value,
+    compute(doc, run, key, f, r.source.unwrap_or(sheet));
+    match run.memo.get(&key) {
+        Some(Slot::Done(_, (v, e))) => (v.plain().clone(), *e),
+        // cut off by the depth limit: as stored for now
+        _ => value,
     }
 }
 
@@ -364,6 +384,7 @@ fn compute(doc: &Document, run: &mut Run, key: NodeKey, f: Sym, src: SheetRef) -
                     p,
                     src,
                     keep: None,
+                    held: None,
                 };
                 let r = ev.eval(root);
                 let keep = ev.keep.take();
@@ -541,22 +562,26 @@ pub fn store_result(doc: &Document, addr: &CellAddr, v: &Val, now: Option<Unit>)
     }
 }
 
-// what other formulas read from the cell at `addr` with this result: the number its text stands for; a
-// cell that cannot hold the text keeps its value (and E), and that is what they get (Visio's own
+// what other formulas read from the cell at `addr` with this result: the number its text stands for; an
+// error, and a text the cell cannot hold, leave its value, and that is what they get (Visio's own
 // organization charts: QuickStyleFillColor V='101' E='#VALUE!', QuickStyleLineColor =
 // QuickStyleFillColor is 101 without an error)
-fn as_read(doc: &Document, sheet: SheetRef, addr: &CellAddr, v: &Val) -> Val {
-    if let Val::Str(s) = v {
-        match cellkind::store(doc, addr, s, None).0 {
-            Stored::Num(x) => return Val::Num(x),
-            Stored::Error(_) => {
-                let r = doc.resolve(sheet, addr);
-                return if r.cached.is_none() { default_of(doc, addr) } else { Val::from_value(r.value(), None, doc.strings()) };
-            }
-            Stored::Text(_) => {}
-        }
+fn as_read(doc: &Document, sheet: SheetRef, addr: &CellAddr, v: &Val) -> Read {
+    let e = match v.plain() {
+        Val::Err(e) => *e,
+        Val::Num(x) if !x.is_finite() => CellError::Num,
+        Val::Str(s) if !matches!(v, Val::Themed(_)) => match cellkind::store(doc, addr, s, None).0 {
+            Stored::Num(x) => return (Val::Num(x), None),
+            Stored::Error(e) => e,
+            Stored::Text(_) => return (v.clone(), None),
+        },
+        _ => return (v.clone(), None),
+    };
+    match stored(doc, sheet, addr) {
+        (Val::Err(_), _) => (Val::Err(e), None),
+        (Val::Str(s), _) if &*s == "Themed" => (Val::Err(e), None),
+        (old, _) => (old, Some(e)),
     }
-    v.clone()
 }
 
 /// what a recalculation did
@@ -773,7 +798,8 @@ impl Engine {
     }
 
     /// compute one cell from the stored values of its inputs (nothing else is recomputed); the value
-    /// is what the cell holds (a LineWeight of INDEX(0,"1pt;2pt"): the number)
+    /// is what the cell holds (a LineWeight of INDEX(0,"1pt;2pt"): the number; with an error: the value
+    /// it had)
     pub fn evaluate(&mut self, doc: &Document, sheet: SheetRef, addr: &CellAddr) -> Outcome {
         let key = NodeKey::new(sheet, addr);
         let mut set = BTreeSet::new();
@@ -782,12 +808,12 @@ impl Engine {
         let r = doc.resolve(sheet, addr);
         let o = match r.formula() {
             Formula::Expr(f) => compute(doc, &mut run, key, f, r.source.unwrap_or(sheet)),
-            _ => Outcome::Value(stored(doc, sheet, addr)),
+            _ => Outcome::Value(stored(doc, sheet, addr).0),
         };
         run.recorded.clear();
         self.finish(&mut run);
         match o {
-            Outcome::Value(v) => Outcome::Value(as_read(doc, sheet, addr, &v)),
+            Outcome::Value(v) => Outcome::Value(as_read(doc, sheet, addr, &v).0),
             o => o,
         }
     }
@@ -803,7 +829,7 @@ impl Engine {
             Some(name) => Outcome::Kept(Keep::Unknown(name)),
             None => {
                 let root = p.root;
-                let mut ev = Ev { doc, run: &mut run, sheet, cell: addr.cell, addr: *addr, axis: Axis::of(doc.str(addr.cell)), p: Rc::new(p), src: sheet, keep: None };
+                let mut ev = Ev { doc, run: &mut run, sheet, cell: addr.cell, addr: *addr, axis: Axis::of(doc.str(addr.cell)), p: Rc::new(p), src: sheet, keep: None, held: None };
                 let r = ev.eval(root);
                 match (ev.keep.take(), r) {
                     (Some(k), _) => Outcome::Kept(k),
@@ -1009,7 +1035,7 @@ impl Engine {
             run.reads.push((NodeKey::new(sheet, addr), Vec::new()));
             let (target, value) = {
                 let doc = tx.doc();
-                let mut ev = Ev { doc, run: &mut run, sheet, cell: addr.cell, addr: *addr, axis: Axis::of(doc.str(addr.cell)), p: p.clone(), src: sheet, keep: None };
+                let mut ev = Ev { doc, run: &mut run, sheet, cell: addr.cell, addr: *addr, axis: Axis::of(doc.str(addr.cell)), p: p.clone(), src: sheet, keep: None, held: None };
                 let t = super::eval::target_of(&mut ev, first);
                 let v = match args.get(1) {
                     Some(&x) if ev.node(x) != Node::Missing => ev.eval(x),
