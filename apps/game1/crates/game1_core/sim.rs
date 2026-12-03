@@ -1,21 +1,24 @@
-// sim -- a room of game 1 on the server: game::net's RoomSim for free-for-all with one hitscan weapon
+// sim -- a room of game 1 on the server: game::net's RoomSim for free-for-all with four weapons (rules::GUNS)
 //
 //   MatchConfig   bots, figures at most, the seed, the lag compensation's limit, whether bots shoot
 //   Match         the RoomSim: join (a figure at the spawn point farthest from the others; a bot makes room),
-//                 leave (a bot takes the place again), step, snapshot (figures and their name tags), priority
+//                 leave (a bot takes the place again), step, snapshot (figures, their name tags, the shells), priority
 //   Figure        a figure's state on the server: movement (movement::MoveState), view, health, kills, deaths,
 //                 the hits counter, who ended it, when it comes back, how long it cannot be hurt, a bot's mind
-//   Event         what happened in a tick (shots, kills, spawns): for tests and measurements
+//   Event         what happened in a tick (shots, hits, bursts, kills, spawns): for tests and measurements
 //   events        what the players learn reliably (game::net's events, rules::GameEvent): every kill to everybody
 //                 (the kill feed), every hit to its shooter (the hit marker), players coming and going
 //
 // A tick (step): figures whose time has come are back at a spawn point; every bot thinks (from the state at the
-// start of the tick); every figure moves with its input in id order (Mover::step: body and weapon); the hit volumes
-// after the tick are remembered (standing and crouched capsules apart); then every shot of the tick (F_FIRED) is
-// cast in id order: the others rewound to the shooter's view time (game::net::lagcomp, at most MAX_REWIND ticks;
-// bots see without lag), a ray against the map and the capsules, the nearest hit counts; a hit on the upper half
-// sphere is a head shot.  A figure at 0 health is dead (F_DEAD in its movement state: its client predicts it
-// standing still) and comes back after RESPAWN_TICKS.  Falling below KILL_Y ends a figure too.
+// start of the tick); every figure moves with its input in id order (Mover::step: body and weapons); the hit volumes
+// after the tick are remembered (standing and crouched capsules apart); then every shot of the tick (F_FIRED) in id
+// order: the Funkenwerfer and the Praezisionsgewehr cast a ray, the Streuer one per pellet (guns::pellet_dir), the
+// others rewound to the shooter's view time (game::net::lagcomp, at most MAX_REWIND ticks; bots see without lag),
+// against the map and the capsules, the nearest hit counts; a hit on the upper half sphere is a head shot.  The
+// Werfer sends off a shell.  Then every shell that was already under way flies its piece of the tick (shell.rs,
+// without lag compensation) and bursts at the first contact.  Damage (hurt) is rules::damage of whole points: a bot
+// does a tenth of it to a player.  A figure at 0 health is dead (F_DEAD in its movement state: its client predicts it
+// standing still) and comes back after RESPAWN_TICKS with the weapon it held.  Falling below KILL_Y ends a figure too.
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -28,14 +31,16 @@ use physics::Vec3;
 use game::net::input::NetInput;
 use game::net::lagcomp::{hitscan, view_time, Hit, HitHistory};
 use game::net::predict::Movement;
-use game::net::quant::{angle_f, angle_q, pitch_f};
+use game::net::quant::{angle_f, angle_q, pitch_f, vec_f};
 use game::net::server::{RoomEvent, RoomSim, To};
 use game::net::snapshot::{Ent, NetState, Schema, Snapshot};
 
 use crate::bot::{Brain, Seen, Skill};
 use crate::map::Map;
+use crate::guns::pellet_dir;
 use crate::movement::{MoveState, Mover, F_DEAD};
 use crate::rules::*;
+use crate::shell::{burst_points, first_hit, Shell, Target};
 
 /// a room's settings
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -67,6 +72,8 @@ impl Default for MatchConfig {
 pub struct Figure {
     pub name: String,
     pub state: MoveState,
+    /// the feet at the start of the tick (a shell meets a figure on its way)
+    pub was: Vec3,
     pub yaw: u16,
     pub pitch: i16,
     pub health: i32,
@@ -98,10 +105,16 @@ impl Figure {
 /// what happened in a tick
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Event {
-    /// a shot: who, from where, along what, and what it hit (a figure, whether on the head) where
-    Shot { tick: u32, shooter: u16, from: Vec3, dir: Vec3, hit: Option<(u16, bool)>, at: Option<Vec3>, view: u16 },
-    /// a figure was ended (by itself when it fell out of the map)
-    Kill { tick: u32, killer: u16, victim: u16, head: bool },
+    /// a shot: who, with which weapon, from where, along what (the view), and what it hit first (a figure, whether on
+    /// the head) where; a shell's shot hits nothing yet
+    Shot { tick: u32, shooter: u16, weapon: u8, from: Vec3, dir: Vec3, hit: Option<(u16, bool)>, at: Option<Vec3>, view: u16 },
+    /// a figure was hurt by another or by its own burst: `points` of damage, `taken` from its health (HEALTH_UNIT; 0 in
+    /// a room where hits do not hurt).  Of one shot or burst at most one for each figure
+    Hit { tick: u32, shooter: u16, victim: u16, weapon: u8, points: i32, taken: i32, head: bool, kill: bool },
+    /// a shell burst: whose, the tick it was shot in, where, and the figure it met
+    Burst { tick: u32, owner: u16, born: u32, at: Vec3, met: Option<u16> },
+    /// a figure was ended (by itself with its own burst, or with W_NONE when it fell out of the map)
+    Kill { tick: u32, killer: u16, victim: u16, weapon: u8, head: bool },
     /// a figure came (back) at a spawn point
     Spawn { tick: u32, id: u16, spawn: usize },
 }
@@ -110,11 +123,18 @@ pub enum Event {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct MatchStats {
     pub shots: u64,
+    /// figures hurt by another's shot or burst (one for each figure and shot)
     pub hits: u64,
     pub heads: u64,
     pub kills: u64,
     pub falls: u64,
+    /// figures ended by their own burst
+    pub own: u64,
     pub spawns: u64,
+    pub bursts: u64,
+    /// shots and kills of each weapon
+    pub shots_by: [u64; WEAPONS],
+    pub kills_by: [u64; WEAPONS],
     /// shots whose view lay further back than the limit (clamped)
     pub clamped: u64,
 }
@@ -127,6 +147,8 @@ pub struct Match {
     schema: Schema,
     baseline: Snapshot,
     figs: BTreeMap<u16, Figure>,
+    /// the shells by net id and, once burst, the tick they leave the snapshots
+    shells: BTreeMap<u16, (Shell, u32)>,
     gens: BTreeMap<u16, u8>,
     stand: HitHistory,
     crouch: HitHistory,
@@ -137,7 +159,8 @@ pub struct Match {
     /// events of the ticks since the last take_events (kept only when record is on)
     events: Vec<Event>,
     record: bool,
-    scratch: Vec<(u16, Vec3)>,
+    /// the rewound figures of a shot: standing and crouched
+    scratch: [Vec<(u16, Vec3)>; 2],
     seen: Vec<Seen>,
     /// the players' events until the server takes them (take_events)
     net: Vec<RoomEvent>,
@@ -154,6 +177,7 @@ impl Match {
             schema: schema(),
             baseline: Snapshot::new(0),
             figs: BTreeMap::new(),
+            shells: BTreeMap::new(),
             gens: BTreeMap::new(),
             stand: HitHistory::new(cap),
             crouch: HitHistory::new(cap),
@@ -163,7 +187,7 @@ impl Match {
             stats: MatchStats::default(),
             events: Vec::new(),
             record: false,
-            scratch: Vec::new(),
+            scratch: [Vec::new(), Vec::new()],
             seen: Vec::new(),
             net: Vec::new(),
         };
@@ -196,6 +220,11 @@ impl Match {
     /// the figures, to change (tests: place a figure, end its protection)
     pub fn figures_mut(&mut self) -> &mut BTreeMap<u16, Figure> {
         &mut self.figs
+    }
+
+    /// the shells by net id (the burst ones still in the snapshots too)
+    pub fn shells(&self) -> impl Iterator<Item = (u16, &Shell)> {
+        self.shells.iter().map(|(id, s)| (*id, &s.0))
     }
 
     pub fn stats(&self) -> MatchStats {
@@ -235,6 +264,13 @@ impl Match {
         (1..=255u16).find(|i| !self.figs.contains_key(i))
     }
 
+    /// the generation of a net id given out anew
+    fn next_generation(&mut self, id: u16) -> u8 {
+        let g = self.gens.get(&id).map_or(0, |g| g.wrapping_add(1));
+        self.gens.insert(id, g);
+        g
+    }
+
     fn bots(&self) -> usize {
         self.figs.values().filter(|f| f.is_bot()).count()
     }
@@ -268,7 +304,13 @@ impl Match {
         let tick = self.tick;
         let rate = self.cfg.rate;
         if let Some(f) = self.figs.get_mut(&id) {
-            f.state = MoveState::at(sp.feet);
+            // (with the weapon it held, and the counter of shots goes on: to the others a step of it is a shot)
+            let old = f.state.guns();
+            f.state = MoveState::with(sp.feet, old.held);
+            let mut guns = f.state.guns();
+            guns.shots = old.shots;
+            guns.put(&mut f.state);
+            f.was = sp.feet;
             f.health = HEALTH;
             f.yaw = angle_q(sp.yaw);
             f.pitch = 0;
@@ -286,11 +328,11 @@ impl Match {
 
     fn add_figure(&mut self, name: String, bot: Option<Brain>) -> Option<u16> {
         let id = self.free_id()?;
-        let generation = self.gens.get(&id).map_or(0, |g| g.wrapping_add(1));
-        self.gens.insert(id, generation);
+        let generation = self.next_generation(id);
         let f = Figure {
             name,
             state: MoveState::default(),
+            was: Vec3::ZERO,
             yaw: 0,
             pitch: 0,
             health: HEALTH,
@@ -328,8 +370,14 @@ impl Match {
     /// a bot leaves (the one with the highest id) -> whether there was one
     fn drop_bot(&mut self) -> bool {
         let Some(id) = self.figs.iter().rev().find(|(_, f)| f.is_bot()).map(|(id, _)| *id) else { return false };
-        self.figs.remove(&id);
+        self.remove(id);
         true
+    }
+
+    /// a figure goes, and its shells with it (the next figure under its id has nothing to do with them)
+    fn remove(&mut self, id: u16) -> Option<Figure> {
+        self.shells.retain(|_, s| s.0.owner != id);
+        self.figs.remove(&id)
     }
 
     /// add a player directly (tests): as RoomSim::join
@@ -337,7 +385,7 @@ impl Match {
         self.join(name)
     }
 
-    fn kill(&mut self, victim: u16, killer: u16, head: bool) {
+    fn kill(&mut self, victim: u16, killer: u16, weapon: u8, head: bool) {
         let tick = self.tick;
         let back = tick.wrapping_add(RESPAWN_TICKS * self.cfg.rate / RATE);
         if let Some(v) = self.figs.get_mut(&victim) {
@@ -353,32 +401,57 @@ impl Match {
                 k.kills += 1;
             }
             self.stats.kills += 1;
-        } else {
+            if let Some(n) = self.stats.kills_by.get_mut(weapon as usize) {
+                *n += 1;
+            }
+        } else if weapon == W_NONE {
             self.stats.falls += 1;
+        } else {
+            self.stats.own += 1;
         }
-        self.tell(To::All, GameEvent::Kill { killer, victim, head });
+        self.tell(To::All, GameEvent::Kill { killer, victim, weapon, head });
         if self.record {
-            self.events.push(Event::Kill { tick, killer, victim, head });
+            self.events.push(Event::Kill { tick, killer, victim, weapon, head });
         }
     }
 
-    fn shoot(&mut self, shooter: u16, view: u16) {
+    /// `points` of damage by a shot or a burst of `shooter` to `victim` (itself: its own burst), all of that shot or
+    /// burst at once -> false when it cannot be hurt (dead, protected, gone)
+    fn hurt(&mut self, victim: u16, shooter: u16, weapon: u8, points: i32, head: bool) -> bool {
         let tick = self.tick;
-        let Some(f) = self.figs.get(&shooter) else { return };
-        let from = self.mover.eye(&f.state);
-        let (dir, _, _) = game::camera::basis(angle_f(f.yaw), pitch_f(f.pitch));
-        if view as u32 > self.cfg.max_rewind * 256 {
-            self.stats.clamped += 1;
+        let from_bot = self.figs.get(&shooter).is_some_and(|s| s.is_bot());
+        let own = victim == shooter;
+        let hurts = self.cfg.damage;
+        let Some(v) = self.figs.get_mut(&victim).filter(|v| !v.state.dead() && (tick.wrapping_sub(v.safe_until) as i32) >= 0) else { return false };
+        let taken = if hurts { damage(points, from_bot, v.is_bot(), own) } else { 0 };
+        v.health -= taken;
+        let kill = v.health <= 0;
+        if !own {
+            self.stats.hits += 1;
+            self.stats.heads += head as u64;
+            if let Some(s) = self.figs.get_mut(&shooter) {
+                s.hits = s.hits.wrapping_add(1);
+                s.heads = s.heads.wrapping_add(head as u8);
+            }
+            self.tell(To::Player(shooter), GameEvent::Hit { victim, head, kill });
         }
-        let (vt, frac) = view_time(tick, view, self.cfg.max_rewind);
-        let mut figs = core::mem::take(&mut self.scratch);
+        if self.record {
+            self.events.push(Event::Hit { tick, shooter, victim, weapon, points, taken, head, kill });
+        }
+        if kill {
+            self.kill(victim, shooter, weapon, head);
+        }
+        true
+    }
+
+    /// the nearest thing on a ray among the map and the rewound figures (standing, crouched): a figure (and whether on
+    /// the head) or nothing of them, and where the ray ends
+    fn trace(&self, sets: &[Vec<(u16, Vec3)>; 2], shooter: u16, from: Vec3, dir: Vec3) -> (Option<(u16, bool)>, Option<Vec3>) {
         let mut best: Option<(f64, u16, Vec3, bool)> = None;
         let mut wall: Option<f64> = None;
-        for crouched in [false, true] {
-            let hist = if crouched { &self.crouch } else { &self.stand };
-            hist.rewind(vt, frac, &mut figs);
+        for (crouched, figs) in [false, true].into_iter().zip(sets) {
             let shape = self.mover.shape(crouched);
-            match hitscan(&self.map.world, &figs, &shape, shooter, from, dir, RANGE) {
+            match hitscan(&self.map.world, figs, &shape, shooter, from, dir, RANGE) {
                 Some(Hit::Figure { id, t, point }) => {
                     if best.is_none_or(|b| t < b.0 || (t == b.0 && id < b.1)) {
                         let c = figs.iter().find(|x| x.0 == id).map_or(point, |x| x.1);
@@ -389,44 +462,126 @@ impl Match {
                 None => {}
             }
         }
-        self.scratch = figs;
-        self.stats.shots += 1;
-        if let Some(s) = self.figs.get_mut(&shooter) {
-            s.safe_until = tick; // shooting ends the protection
+        match best.filter(|b| wall.is_none_or(|w| b.0 <= w)) {
+            Some((_, id, point, head)) => (Some((id, head)), Some(point)),
+            None => (None, wall.map(|w| from + dir * w)),
         }
-        let hit = best.filter(|b| wall.is_none_or(|w| b.0 <= w));
-        let mut result = None;
-        if let Some((_, victim, _, head)) = hit {
-            let alive = self.figs.get(&victim).is_some_and(|v| !v.state.dead() && (tick.wrapping_sub(v.safe_until) as i32) >= 0);
-            if alive {
-                result = Some((victim, head));
-                self.stats.hits += 1;
-                if head {
-                    self.stats.heads += 1;
+    }
+
+    fn shoot(&mut self, shooter: u16, view: u16) {
+        let tick = self.tick;
+        let Some(f) = self.figs.get_mut(&shooter) else { return };
+        f.safe_until = tick; // shooting ends the protection
+        let from = self.mover.eye(&f.state);
+        let guns = f.state.guns();
+        let (weapon, gun) = (guns.held, gun_of(guns.held));
+        let (yaw, pitch) = (f.yaw, f.pitch);
+        let (dir, _, _) = game::camera::basis(angle_f(yaw), pitch_f(pitch));
+        self.stats.shots += 1;
+        self.stats.shots_by[weapon as usize & 3] += 1;
+        if weapon == W_LAUNCHER {
+            let id = (SHELL_BASE..).find(|i| !self.shells.contains_key(i)).unwrap_or(SHELL_BASE);
+            self.next_generation(id);
+            self.shells.insert(id, (Shell::launch(shooter, tick, from, yaw, pitch), 0));
+            if self.record {
+                self.events.push(Event::Shot { tick, shooter, weapon, from, dir, hit: None, at: None, view });
+            }
+            return;
+        }
+        if view as u32 > self.cfg.max_rewind * 256 {
+            self.stats.clamped += 1;
+        }
+        let (vt, frac) = view_time(tick, view, self.cfg.max_rewind);
+        let mut sets = core::mem::take(&mut self.scratch);
+        self.stand.rewind(vt, frac, &mut sets[0]);
+        self.crouch.rewind(vt, frac, &mut sets[1]);
+        // every ray, then the damage: what one shot does to a figure counts together
+        let mut struck: Vec<(u16, i32, bool)> = Vec::new();
+        let (mut first, mut end) = (None, None);
+        for k in 0..if weapon == W_SCATTER { PELLETS } else { 1 } {
+            let d = if weapon == W_SCATTER { pellet_dir(angle_f(yaw), pitch_f(pitch), guns.shots, k) } else { dir };
+            let (hit, at) = self.trace(&sets, shooter, from, d);
+            if k == 0 {
+                end = at;
+            }
+            let Some((victim, head)) = hit else { continue };
+            let head = head && gun.head > gun.damage;
+            let points = if head { gun.head } else { gun.damage };
+            match struck.iter_mut().find(|s| s.0 == victim) {
+                Some(s) => {
+                    s.1 += points;
+                    s.2 |= head;
                 }
-                if let Some(s) = self.figs.get_mut(&shooter) {
-                    s.hits = s.hits.wrapping_add(1);
-                    if head {
-                        s.heads = s.heads.wrapping_add(1);
-                    }
-                }
-                let damage = self.cfg.damage;
-                let dead = match self.figs.get_mut(&victim).filter(|_| damage) {
-                    Some(v) => {
-                        v.health -= if head { HEAD_DAMAGE } else { DAMAGE };
-                        v.health <= 0
-                    }
-                    None => false,
-                };
-                self.tell(To::Player(shooter), GameEvent::Hit { victim, head, kill: dead });
-                if dead {
-                    self.kill(victim, shooter, head);
-                }
+                None => struck.push((victim, points, head)),
+            }
+        }
+        self.scratch = sets;
+        let at = self.events.len();
+        for (victim, points, head) in struck {
+            if self.hurt(victim, shooter, weapon, points, head) && first.is_none() {
+                first = Some((victim, head));
             }
         }
         if self.record {
-            let at = hit.map(|b| b.2).or_else(|| wall.map(|w| from + dir * w));
-            self.events.push(Event::Shot { tick, shooter, from, dir, hit: result, at, view });
+            // (before what it did)
+            self.events.insert(at, Event::Shot { tick, shooter, weapon, from, dir, hit: first, at: end, view });
+        }
+    }
+
+    /// the figures in the shells' way through this tick
+    fn targets(&self) -> Vec<Target> {
+        let mut v = Vec::new();
+        for (id, f) in self.figs.iter().filter(|(_, f)| !f.state.dead()) {
+            let to = self.mover.centre(&f.state);
+            let way = f.state.feet() - f.was;
+            v.push(Target { id: *id, shape: self.mover.shape(f.state.crouched()), from: to - way, to });
+        }
+        v
+    }
+
+    /// every shell that was already under way flies its piece of this tick and bursts at the first contact; the burst
+    /// ones leave the snapshots after SHELL_SHOW ticks
+    fn fly(&mut self) {
+        let tick = self.tick;
+        self.shells.retain(|_, s| !s.0.burst || (tick.wrapping_sub(s.1) as i32) < 0);
+        if self.shells.is_empty() {
+            return;
+        }
+        let ids: Vec<u16> = self.shells.iter().filter(|(_, s)| !s.0.burst && s.0.born != tick).map(|(id, _)| *id).collect();
+        for id in ids {
+            let Some(shell) = self.shells.get(&id).map(|s| s.0) else { continue };
+            let age = tick.wrapping_sub(shell.born);
+            let (a, b) = (vec_f(shell.place(age - 1)), vec_f(shell.place(age)));
+            // (anew for each: the burst of one may have ended a figure)
+            let hit = first_hit(&self.map.world, a, b, shell.owner, &self.targets());
+            if let Some((t, met)) = hit {
+                self.burst(id, a + (b - a) * t, met);
+            } else if age >= SHELL_LIFE {
+                self.burst(id, b, None);
+            }
+        }
+    }
+
+    /// a shell bursts: the weapon's damage to the figure it met, burst_points to the others and to its own shooter
+    fn burst(&mut self, id: u16, at: Vec3, met: Option<u16>) {
+        let tick = self.tick;
+        let Some(s) = self.shells.get_mut(&id) else { return };
+        s.0 = s.0.burst_at(at);
+        s.1 = tick.wrapping_add(SHELL_SHOW);
+        let (owner, born, at) = (s.0.owner, s.0.born, vec_f(s.0.pos));
+        self.stats.bursts += 1;
+        if self.record {
+            self.events.push(Event::Burst { tick, owner, born, at, met });
+        }
+        let mut points: Vec<(u16, i32)> = Vec::new();
+        for (fid, f) in self.figs.iter().filter(|(_, f)| !f.state.dead()) {
+            let p = if met == Some(*fid) { gun_of(W_LAUNCHER).damage } else { burst_points(&self.map, &self.mover, at, f.state.crouched(), self.mover.centre(&f.state)) };
+            if p > 0 {
+                points.push((*fid, p));
+            }
+        }
+        for (victim, p) in points {
+            self.hurt(victim, owner, W_LAUNCHER, p, false);
         }
     }
 
@@ -467,7 +622,7 @@ impl RoomSim for Match {
     }
 
     fn leave(&mut self, player: u16) {
-        if let Some(f) = self.figs.remove(&player) {
+        if let Some(f) = self.remove(player) {
             self.tell(To::All, GameEvent::Left { id: player, name: f.name });
         }
         self.fill_bots();
@@ -484,6 +639,9 @@ impl RoomSim for Match {
         for id in due {
             self.place(id);
         }
+        for f in self.figs.values_mut() {
+            f.was = f.state.feet();
+        }
         // the bots think (from the state at the start of the tick)
         let mut bot_inputs: Vec<(u16, NetInput)> = Vec::new();
         let ids: Vec<u16> = self.figs.iter().filter(|(_, f)| f.is_bot()).map(|(id, _)| *id).collect();
@@ -494,7 +652,7 @@ impl RoomSim for Match {
                     continue;
                 }
                 let hittable = !o.state.dead() && (tick.wrapping_sub(o.safe_until) as i32) >= 0;
-                self.seen.push(Seen { id: *oid, centre: self.mover.centre(&o.state), hittable });
+                self.seen.push(Seen { id: *oid, centre: self.mover.centre(&o.state), vel: o.state.velocity(), hittable });
             }
             let fire = self.cfg.bot_fire;
             let (map, mover, seen) = (&self.map, &self.mover, &self.seen);
@@ -528,7 +686,7 @@ impl RoomSim for Match {
         // out of the map
         let fallen: Vec<u16> = self.figs.iter().filter(|(_, f)| !f.state.dead() && f.state.feet().y < KILL_Y).map(|(id, _)| *id).collect();
         for id in fallen {
-            self.kill(id, id, false);
+            self.kill(id, id, W_NONE, false);
         }
         // the hit volumes after the tick
         let (mut s, mut c) = (Vec::new(), Vec::new());
@@ -548,6 +706,7 @@ impl RoomSim for Match {
                 self.shoot(id, view);
             }
         }
+        self.fly();
     }
 
     fn snapshot(&self, tick: u32, out: &mut Snapshot) {
@@ -562,9 +721,16 @@ impl RoomSim for Match {
             name_fields(&f.name, &mut fields[1..]);
             out.ents.push(Ent { id: TAG_BASE + *id, generation: f.generation, state: NetState::new(KIND_TAG, &fields) });
         }
+        for (id, s) in &self.shells {
+            out.ents.push(Ent { id: *id, generation: self.gens.get(id).copied().unwrap_or(0), state: s.0.state() });
+        }
     }
 
     fn priority(&self, _viewer: u16, e: &Ent) -> u32 {
-        if e.state.kind == KIND_FIG { 64 } else { 4 }
+        match e.state.kind {
+            KIND_FIG => 64,
+            KIND_SHELL => 48,
+            _ => 4,
+        }
     }
 }

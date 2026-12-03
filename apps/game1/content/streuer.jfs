@@ -1,0 +1,31 @@
+// Streuer: die Nahwaffe von Spiel 1 -- ein kurzer, dicker Kasten mit weitem Trichter vorn und einer Trommel voller
+// Kugeln darunter.  Gebaut in den Koordinaten der Figur (figur.jfs): die rechte Hand am Griff (x -0,12, z 0,4), die
+// linke vorn unter dem Gehäuse; die Figur blickt nach +Z.  "waffe" gibt die Mitte vor der Kamera (look.rs),
+// "@muendung" die Mündung.  Eigener Entwurf, gebacken von apps/game1/tools/content.py.
+
+model.name("Streuer")
+model.material("gehaeuse", {color: "#5d4a63", roughness: 0.6})
+model.material("stahl", {color: "#3a3f4c", roughness: 0.5})
+model.material("akzent", {color: "#f5b427", roughness: 0.5})
+
+let wx = -0.12
+
+// Gehäuse mit Griff und kurzem Kolben
+let kasten = geom.box(0.14, 0.15, 0.36).bevel(0.02).move(wx, 1.14, 0.48)
+let griff = geom.box(0.08, 0.15, 0.08).rotate_x(12).move(wx, 1.0, 0.39)
+let kolben = geom.box(0.09, 0.11, 0.12).bevel(0.02).move(wx, 1.13, 0.26)
+model.add(geom.merge(kasten, griff, kolben), "gehaeuse", "waffe")
+
+// Lauf und Trichter: ein Drehkörper mit offener Glocke
+let glocke = [[0, 0], [0.06, 0], [0.06, 0.07], [0.075, 0.11], [0.115, 0.17], [0.115, 0.19], [0.095, 0.19], [0.05, 0.12], [0, 0.12]]
+model.add(geom.lathe(glocke, 24).rotate_x(90).move(wx, 1.225, 0.64), "stahl", "trichter")
+let ring = geom.torus(0.108, 0.014, 24, 8).rotate_x(90).move(wx, 1.225, 0.826)
+// oben ein Kranz von drei Kugeln, die nachrollen; unten die Trommel
+let kugel = geom.sphere(0.032, 14)
+let kugeln = geom.merge(kugel.move(wx, 1.275, 0.38), kugel.move(wx, 1.275, 0.46), kugel.move(wx, 1.275, 0.54))
+model.add(geom.merge(ring, kugeln), "akzent", "kugeln")
+let trommel = geom.cylinder(0.07, 0.15, 20).rotate_z(90).move(wx + 0.075, 1.085, 0.52)
+model.add(trommel, "stahl", "trommel")
+
+model.add(geom.box(0.02, 0.02, 0.02).move(wx, 1.215, 0.85), "akzent", "@muendung")
+model.budget(1800)
