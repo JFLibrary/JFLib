@@ -9,14 +9,15 @@
 //
 // Arithmetic works on internal units (the parser converted "10 mm"), so units need no work
 // here.  Errors propagate through operators and functions; IF, AND, OR and the like evaluate
-// only what they need.
+// only what they need.  A reference to a cell in error is no error: it gives the value the cell
+// kept (engine::Read), and only ISERR and its like see the error (Ev::held).
 
 use alloc::rc::Rc;
 use alloc::string::String;
 
 use super::color::Color;
 use super::engine::Run;
-use super::parse::{BinOp, CellPart, CellRef, Node, Parsed, SheetName};
+use super::parse::{BinOp, CellPart, CellRef, Func, Node, Parsed, SheetName};
 use super::val::{Axis, Target, Val};
 use crate::cell::CellError;
 use crate::document::{Document, Owner, SheetRef};
@@ -52,6 +53,9 @@ pub(crate) struct Ev<'a, 'd> {
     pub p: Rc<Parsed>,
     pub src: SheetRef,
     pub keep: Option<Keep>,
+    /// the error of the cell the node evaluated last reads, when its value is that cell's as it is: a
+    /// reference, or IF and IFERROR that answer with one (ISERR(Width) sees it, ISERR(Width+1) does not)
+    pub held: Option<CellError>,
 }
 
 /// the address of the cell being evaluated (THEMEVAL() needs its section and row)
@@ -95,6 +99,15 @@ impl<'a, 'd> Ev<'a, 'd> {
 
     /// evaluate node i
     pub(crate) fn eval(&mut self, i: u32) -> R {
+        let r = self.eval_node(i);
+        // what a reference passes on, and IF and IFERROR from the argument they answer with
+        if r.is_err() || !matches!(self.node(i), Node::Ref(_) | Node::Call(Func::If | Func::IfError, ..)) {
+            self.held = None;
+        }
+        r
+    }
+
+    fn eval_node(&mut self, i: u32) -> R {
         match self.node(i) {
             Node::Num(x) => Ok(Val::Num(x)),
             Node::Str(s) => Ok(Val::Str(Rc::from(&*self.p.strs[s as usize]))),
@@ -123,7 +136,9 @@ impl<'a, 'd> Ev<'a, 'd> {
 
     /// evaluate node i as a truth value
     pub(crate) fn truth(&mut self, i: u32) -> Result<bool, CellError> {
-        Ok(self.num(i)? != 0.0)
+        let x = self.num(i)?;
+        self.held = None;
+        Ok(x != 0.0)
     }
 
     /// evaluate node i as text
@@ -231,6 +246,7 @@ impl<'a, 'd> Ev<'a, 'd> {
         let p = self.p.clone();
         let r = &p.refs[i as usize];
         let sheet = self.sheet_for(&r.sheet)?;
+        self.held = None;
         let addr = match (&r.cell, p.addrs.get(i as usize)) {
             (CellPart::Unknown(_), _) => {
                 self.keep(Keep::Reference);
@@ -248,7 +264,8 @@ impl<'a, 'd> Ev<'a, 'd> {
                 _ => Err(CellError::Ref),
             };
         };
-        let v = super::engine::cell_value(self.doc, self.run, sheet, &addr);
+        let (v, held) = super::engine::cell_read(self.doc, self.run, sheet, &addr);
+        self.held = held;
         match v {
             Val::Err(e) => Err(e),
             // a cell holds a number: a point computed for it (PAR(PNT()) in EndY) is the
@@ -381,17 +398,21 @@ pub(crate) fn bind(doc: &Document, part: &CellPart) -> Option<CellAddr> {
     })
 }
 
-/// compare two values: numbers (also colours, booleans) within a tiny tolerance, strings
-/// exactly
+/// compare two values as numbers (also colours, booleans) within a tiny tolerance.  Texts compare as
+/// the numbers they stand for, a text that is none as 0: "1pt"="1 pt" is TRUE, and so is "foo"="bar"
+/// (Visio 16, measured 2026-12-03; STRSAME compares texts)
 pub(crate) fn compare(x: &Val, y: &Val, axis: Axis) -> Result<core::cmp::Ordering, CellError> {
     use core::cmp::Ordering;
     match (x.plain(), y.plain()) {
         (Val::Err(e), _) | (_, Val::Err(e)) => Err(*e),
-        (Val::Str(a), Val::Str(b)) => Ok(a.cmp(b)),
         (Val::Color(Color::Rgb(..)), Val::Color(Color::Rgb(..))) => Ok(if x.plain() == y.plain() { Ordering::Equal } else { Ordering::Less }),
         (a, b) => {
             // fuzzy within 1e-9 ([MS-VSDX] 2.5.3.42 ff., FEQ/FGT ...)
-            let (p, q) = (a.num(axis)?, b.num(axis)?);
+            let n = |v: &Val| match v {
+                Val::Str(_) | Val::Shape(_) | Val::Font(_) => Ok(v.num(axis).unwrap_or(0.0)),
+                v => v.num(axis),
+            };
+            let (p, q) = (n(a)?, n(b)?);
             Ok(if (p - q).abs() <= 1e-9 {
                 Ordering::Equal
             } else if p < q {

@@ -110,6 +110,49 @@ fn inherited_rows_written_with_their_type() {
     assert_eq!(bytes, again);
 }
 
+// (2026-12-03) a formula's text in a cell of numbers: the file holds the number (Visio 16 read V='1pt'
+// U='PT' as 1 inch and drew a line that thick), and a file an older version wrote with the text reads
+// back as the number and is written so again
+#[test]
+fn texts_in_number_cells_are_written_as_numbers() {
+    use diagram_core::formula::Engine;
+    use diagram_core::{Cell, CellAddr, Formula, Owner, ShapeData, ShapeKind, ShapeRef, SheetRef, Value};
+
+    let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let pg = d.pages().next().expect("a page");
+    let weight = d.intern("LineWeight");
+    let f = d.intern("INDEX(1,\"1pt;1.5pt;2pt\")");
+    let mut data = ShapeData::new(ShapeKind::Shape);
+    data.sheet.cells.push(Cell { name: weight, value: Value::Num(0.0), formula: Formula::Expr(f), unit: None, error: None, stale: false });
+    let slot = d.page_mut(pg).expect("page").shapes.insert(None, 1, data).expect("shape");
+    let s = SheetRef::Shape(ShapeRef { owner: Owner::Page(pg), slot });
+    {
+        let mut tx = d.transaction("calc");
+        Engine::new().recalc(&mut tx, &[s]).expect("recalc");
+        tx.commit();
+    }
+    let page = |bytes: &[u8]| {
+        let entries = archive::read(bytes, archive::Limits::default()).expect("zip");
+        let e = entries.iter().find(|e| e.name == "visio/pages/page1.xml").expect("page part");
+        alloc::string::String::from(core::str::from_utf8(&e.data).expect("utf-8"))
+    };
+    let good = vsdx::write(&d, &vsdx::WriteOptions::DEFAULT).expect("write");
+    let cell = "<Cell N='LineWeight' V='0.020833333333333332' U='PT' F=";
+    assert!(page(&good).contains(cell), "{}", page(&good));
+    // the same file with the text, as an older version wrote it
+    {
+        let mut tx = d.transaction("old");
+        let t = tx.intern("1.5pt");
+        let unit = tx.doc().resolve(s, &CellAddr::single(weight)).unit();
+        tx.set_result_unit(s, &CellAddr::single(weight), Value::Text(t), None, unit).expect("old value");
+        tx.commit();
+    }
+    let old = vsdx::write(&d, &vsdx::WriteOptions::DEFAULT).expect("write");
+    assert!(page(&old).contains("<Cell N='LineWeight' V='1.5pt' U='PT' F="), "{}", page(&old));
+    let back = vsdx::read(&old, &vsdx::Limits::VSDX).expect("read");
+    assert_eq!(vsdx::write(&back.doc, &vsdx::WriteOptions::DEFAULT).expect("write again"), good);
+}
+
 // (JD13) the file names of the own stencils carry the prefix "jfd_" and read back; Visio's own
 // stencil names are none of ours
 #[test]

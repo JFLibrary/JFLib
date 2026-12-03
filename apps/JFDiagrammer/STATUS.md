@@ -451,7 +451,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | FX-01 | Formel-Parser | P1 | teilweise | core formula::tests::parses_* (Einheiten, Operatoren, Bezüge, Fehlerwerte) | lokalisierte Namen (nur universelle Schreibweise) |
-| FX-02 | Auswertung und Neuberechnung | P1 | fertig | dit formulas (Orakel 96,85 % / 99,31 %, Wachstum linear); core formula::tests::recalc_*, cycles_do_not_crash, deep_chain_* | – |
+| FX-02 | Auswertung und Neuberechnung | P1 | fertig | dit formulas (Orakel 96,85 % / 99,31 %, Wachstum linear); core formula::tests::recalc_*, cycles_do_not_crash, deep_chain_*, formula::text_tests (Text in Zahlenzellen wie Visio 16: `"1pt"`, `"1,5 mm"`, `#VALUE!`; Leser einer Zelle im Fehler bekommen ihren alten Wert) | – (Visio wertet im Text auch Bezüge und Funktionen aus, `"Width"`; INDEX liefert in User- und Prop-Zellen dort eine Zahl mit Einheit, hier den Text) |
 | FX-03 | Vererbung | P1 | fertig | core tests::inheritance_*, formula::tests::style_formula_runs_in_the_shape, inherited_formula_runs_in_the_instance | – |
 | FX-04 | Schutzmechanik | P1 | fertig | core formula::tests::user_set_guard_and_plain_cells, user_set_through_setatref, user_set_setatref_with_expression, run_action_setf_toggles | – |
 | FX-05 | Einheiten | P1 | fertig | core tests::units_codes_and_conversion, formula::tests::parses_numbers_with_units; dit render/pages/scale | – |

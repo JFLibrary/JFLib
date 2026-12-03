@@ -23,6 +23,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (JD22) Dates in cells with U="DATE" are read and written as Visio has them ("2026-12-02T20:19:56", `field::iso_date`, `field::date_iso`); a number there was 30 December 1899 to Visio, in text fields and in shape data
 - (after JD22, Visio check) The style Text Only of new documents sets its text at the top left without margins, which Visio 16 fills in for the style with the ID 1; the text was centred here and left in Visio. Files written before keep their styles
+- The reader of binary stencils writes DT and DA in formulas in internal units, as Visio does when it saves the stencil as .vssx (`GUARD(2DT)`, `GUARD(1DA)`); they were in points and degrees, which Visio read wrongly from a stencil saved as .vssx, and an angle in DA was recalculated 57 times too large
+- A formula's text in a cell that holds numbers, as an older version wrote it (`LineWeight V='1pt' U='PT' F='Inh'`, which Visio 16 draws an inch thick), reads as the number (`formula::heal`) and is written as such
 
 ## [0.2.2] - 2026-12-02
 

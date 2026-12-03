@@ -57,6 +57,8 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
             need!(n, 2, 2);
             match ev.eval(a[0]) {
                 Ok(Val::Err(_)) | Err(_) => ev.eval(a[1]),
+                // a reference to a cell in error
+                Ok(_) if ev.held.is_some() => ev.eval(a[1]),
                 ok => ok,
             }
         }
@@ -70,19 +72,16 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
                 Ok(Val::bool(false))
             }
         }
-        And => {
-            let mut r = true;
+        // from the left, only as far as the result is open: AND(0,"") is FALSE, AND("",0) #VALUE!
+        // (Visio 16, measured 2026-12-03)
+        And | Or => {
+            let open = f == And;
             for &x in &a {
-                r &= ev.truth(x)?;
+                if ev.truth(x)? != open {
+                    return Ok(Val::bool(!open));
+                }
             }
-            Ok(Val::bool(r))
-        }
-        Or => {
-            let mut r = false;
-            for &x in &a {
-                r |= ev.truth(x)?;
-            }
-            Ok(Val::bool(r))
+            Ok(Val::bool(open))
         }
         Not => {
             need!(n, 1, 1);
@@ -137,6 +136,10 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
             for &x in &a {
                 let v = ev.eval(x)?;
                 if matches!(v, Val::Missing) {
+                    continue;
+                }
+                // MIN and MAX pass over a text that is no number (Visio 16, measured 2026-12-03)
+                if f != Sum && matches!(v.plain(), Val::Str(_)) && v.num(ev.axis).is_err() {
                     continue;
                 }
                 let x = v.num(ev.axis)?;
@@ -534,7 +537,7 @@ pub(crate) fn call(ev: &mut Ev, f: Func, start: u32, n: u32, sheet: u32) -> R {
         IsErr | IsError | IsErrNa | IsErrValue => {
             need!(n, 1, 1);
             let e = match ev.eval(a[0]) {
-                Ok(v) => v.err(),
+                Ok(v) => v.err().or(ev.held),
                 Err(e) => Some(e),
             };
             Ok(Val::bool(match f {
