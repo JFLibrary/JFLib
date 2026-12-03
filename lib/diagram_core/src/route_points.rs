@@ -370,9 +370,6 @@ impl ToWhole<'_> {
     }
 
     fn within(&self, k: usize) -> bool {
-        if let Goal::Inner(q, _) = self.b {
-            return (self.p.at[k] - q[k]).abs() <= self.t;
-        }
         let (p, b) = (self.p.at[k], &self.bx);
         p >= b[k] - self.t && p <= b[k + 2] + self.t
     }
@@ -380,7 +377,11 @@ impl ToWhole<'_> {
     // straight out in direction d into B's side facing it
     fn straight(&self, d: usize) -> Option<Vec<P>> {
         let k = d / 2;
-        (self.within(1 - k) && (edge(&self.bx, d ^ 1) - self.p.at[k]) * sign(d) > self.t).then(|| alloc::vec![self.p.at, self.dock(d ^ 1, self.p.at[1 - k])])
+        let level = match self.b {
+            Goal::Inner(q, _) => (self.p.at[1 - k] - q[1 - k]).abs() <= self.t,
+            Goal::Whole(_) => self.within(1 - k),
+        };
+        (level && (edge(&self.bx, d ^ 1) - self.p.at[k]) * sign(d) > self.t).then(|| alloc::vec![self.p.at, self.dock(d ^ 1, self.p.at[1 - k])])
     }
 
     // out in direction d, then into B's side facing the point, in the middle of B's stretch beyond A
@@ -426,6 +427,13 @@ impl ToWhole<'_> {
         }
         if let Some(w) = dirs.iter().find_map(|&d| self.straight(d)) {
             return (Some(w), true);
+        }
+        // a point inside of B beside or above the line of the way's first piece: a Z
+        if matches!(self.b, Goal::Inner(..)) {
+            let faces = |d: &usize| !self.share[d / 2] && self.share[1 - d / 2] && self.within(1 - d / 2) && (*d == level || *d == upright);
+            if let Some(d) = dirs.iter().copied().find(faces) {
+                return (self.middle(d ^ 1), true);
+            }
         }
         if styled {
             if k == 1 && beside && dirs.contains(&level) {
@@ -580,10 +588,15 @@ pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &
     let (mut w, router) = match shapes {
         [None, None] if pb.lies == Lies::Inside => to_whole(style, &sa, Goal::Inner(pb.at, pb.bx), false, stub)?,
         [None, None] => {
+            // from a point inside: straight or with one corner, else by the side of leave()
+            let direct = if pa.lies == Lies::Inside && matches!(style.kind, Kind::RightAngle | Kind::Network) { lanes(style, &sa, &sb, stub).into_iter().find(|w| w.len() <= 3 && clear(w)) } else { None };
             if pa.lies == Lies::Inside && sb.dirs.len() == 1 {
                 sa.dirs = alloc::vec![leave(&pa.bx, &pb.bx, sb.dirs[0])];
             }
-            (lanes(style, &sa, &sb, stub).into_iter().find(clear)?, false)
+            match direct {
+                Some(w) => (w, false),
+                None => (lanes(style, &sa, &sb, stub).into_iter().find(clear)?, false),
+            }
         }
         [None, Some(s)] => to_whole(style, &sa, Goal::Whole(s), false, stub)?,
         [Some(s), None] => {
