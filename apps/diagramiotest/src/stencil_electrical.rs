@@ -536,7 +536,8 @@ pub fn previews(dir: &str) -> i32 {
 // ---------------------------------------------------------------- the Visio counter-check
 
 /// diagramiotest --write-jd30-gegenprobe DIR: schablonen/ (both stencils, metric and US),
-/// JD30-Probeblatt.vsdx, JD30-Alle-Shapes.vsdx (every master, a page per stencil) and the same
+/// vorlagen/ (the template electrical, both measures, blank and with its starter), a drawing made
+/// from the starter with a PNG, JD30-Probeblatt.vsdx, JD30-Alle-Shapes.vsdx (every master, a page per stencil) and the same
 /// in the design Kontrast, each page also as PNG
 pub fn gegenprobe(dir: &str) -> i32 {
     let mut ok = true;
@@ -549,6 +550,39 @@ pub fn gegenprobe(dir: &str) -> i32 {
                     out(&format!("error: stencils/{folder}/{e}\n"));
                     ok = false;
                 }
+            }
+        }
+    }
+    // the template electrical in both measures, blank and with its starter; a drawing made in German
+    // from the starter (template::to_drawing) with a PNG beside it
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if folder != "electrical" {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out("error: templates/electrical\n");
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD30-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
             }
         }
     }
