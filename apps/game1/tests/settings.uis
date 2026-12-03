@@ -1,0 +1,166 @@
+# game1's settings menu headless: the four pages, keys bound again by a key, a mouse button and the wheel, a place cleared,
+# a capture given up, a source bound twice (both lines named), reset, picture and volumes; after each part `cmd 2` reads
+# the settings from their file again as the next start would (mem:// in a script: the person's own are never touched);
+# then everything with the keyboard alone, and a small window where the pages roll.  A script's run never sounds.
+click "Einstellungen"
+wait 600
+expect "Empfindlichkeit der Maus: 1.00" exists
+# the mouse: the slider by keyboard
+focus #130
+key right
+expect "Empfindlichkeit der Maus: 1.05" exists
+click "Tasten"
+wait 600
+expect text:"Vorwärts" exists
+expect text:"Punktetafel" exists
+expect text:"Umsehen links/rechts: Maus waagrecht" exists
+expect button:"Leertaste" exists
+# reload on E instead of R
+click button:"R"
+wait 600
+expect text:"Taste, Maustaste oder Mausrad drücken …" exists
+keydown e code 8
+keyup e code 8
+wait 600
+expect text:"Taste, Maustaste oder Mausrad drücken …" missing
+expect button:"E" exists
+expect button:"E" focused
+expect button:"R" missing
+# ... on the right mouse button, then on the wheel
+click button:"E"
+wait 600
+down #231 r
+up r
+wait 600
+expect button:"Rechte Maustaste" exists
+click button:"Rechte Maustaste"
+wait 600
+wheel #231 -120
+wait 600
+expect button:"Mausrad runter" exists
+# given up: nothing changes
+click button:"Mausrad runter"
+wait 600
+keydown esc code 41
+keyup esc code 41
+wait 600
+expect text:"Taste, Maustaste oder Mausrad drücken …" missing
+expect button:"Mausrad runter" exists
+expect text:"Vorwärts" exists
+# the wheel walks nowhere: W stays and the page says so
+click button:"W"
+wait 600
+wheel #231 120
+wait 600
+expect button:"W" exists
+expect text:"Mausrad hoch geht für „Vorwärts“ nicht." exists
+# C is the second place of crouching: bound twice
+click button:"Mausrad runter"
+wait 600
+keydown c code 6
+keyup c code 6
+wait 600
+expect text:"! C ist doppelt belegt: Ducken und Nachladen" exists
+# the settings from their file again: the clash is there (written with the change)
+cmd 2
+wait 600
+expect text:"! C ist doppelt belegt: Ducken und Nachladen" exists
+# a place cleared
+click button:"Linke Maustaste"
+wait 600
+keydown backspace code 42
+keyup backspace code 42
+wait 600
+expect button:"Linke Maustaste" missing
+# reset, and the file has it
+click "Alle Tasten auf den Standard zurücksetzen"
+wait 600
+expect button:"R" exists
+expect button:"Linke Maustaste" exists
+expect text:"! C ist doppelt belegt: Ducken und Nachladen" missing
+cmd 2
+wait 600
+expect button:"R" exists
+expect button:"C" exists
+# the picture
+click "Grafik"
+wait 600
+focus #210
+key down
+key down
+expect #210 value 2
+focus #212
+key down
+expect #212 value 1
+focus #213
+key down
+key down
+key down
+key down
+expect #213 value 4
+click "Kanten glätten (FXAA)"
+wait 600
+expect "Kanten glätten (FXAA)" unchecked
+# the volumes: to 0
+click "Ton"
+wait 600
+expect text:"Gesamt: 80 %" exists
+focus #220
+key home
+expect text:"Gesamt: stumm" exists
+focus #222
+key left
+expect text:"Menü: 65 %" exists
+click "Zurück"
+wait 600
+expect text:"Ein schneller Cartoon-Shooter, jeder gegen jeden." exists
+cmd 2
+wait 600
+# the keyboard alone: Enter on the practice button would start it; Shift+Tab ... Tab reaches the settings
+focus "Einstellungen"
+key enter
+wait 600
+expect #200 exists
+expect text:"Gesamt: stumm" exists
+expect text:"Menü: 65 %" exists
+# the tabs by arrow
+key left
+wait 600
+expect #210 value 2
+expect #212 value 1
+expect #213 value 4
+expect "Kanten glätten (FXAA)" unchecked
+key left
+wait 600
+expect button:"R" exists
+key left
+wait 600
+expect "Empfindlichkeit der Maus: 1.05" exists
+key right
+wait 600
+# Tab into the list, Enter captures, a key answers, the focus is back on the place
+key tab
+expect button:"W" focused
+key enter
+wait 600
+expect text:"Taste, Maustaste oder Mausrad drücken …" exists
+keydown up code 82
+keyup up code 82
+wait 600
+expect button:"Pfeil hoch" focused
+# a small window: the page rolls to what has the focus, the way back stays
+size 480 320
+wait 600
+expect "Zurück" exists
+focus "Alle Tasten auf den Standard zurücksetzen"
+wait 600
+shot build/game1_settings_small.png
+key enter
+wait 600
+expect button:"W" exists
+# Esc goes back
+key esc
+wait 600
+expect "Üben gegen Bots" exists
+expect text:"Vorwärts" missing
+expect_nowarn

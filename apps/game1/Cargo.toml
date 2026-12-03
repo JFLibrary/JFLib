@@ -33,6 +33,8 @@ render3d.workspace = true
 gpu.workspace = true
 gltf.workspace = true
 ui.workspace = true
+# the group "menu": are the texts' characters in the app's fonts (ui names it anyway)
+text.workspace = true
 style = { package = "jflib-style-winui", path = "../../styles/winui" }
 
 [build-dependencies]

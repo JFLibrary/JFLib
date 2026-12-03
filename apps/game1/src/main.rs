@@ -4,7 +4,7 @@
 //
 //   game1                          the window: start menu, practice, rooms by code, settings (src/app.rs)
 //   game1 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
-//   game1 --test NAME[,NAME]       groups: map move match netsim lagcomp sound render
+//   game1 --test NAME[,NAME]       groups: map move match netsim lagcomp sound menu render
 //   game1 --sums                   the determinism checksums: one line "game1 sums map=.. rays=.. move=.. match=..
 //                                  net=.."; the same on every target (the browser: tests/web.mjs in Node)
 //   game1 --bench                  the measurements: frame time offscreen at 1080p with 16 figures, the server's time
@@ -38,11 +38,13 @@ mod play;
 mod scene;
 mod sound;
 mod t_map;
+mod t_menu;
 mod t_match;
 mod t_move;
 mod t_net;
 mod t_render;
 mod t_sound;
+mod upscale;
 
 use alloc::format;
 use alloc::string::String;
@@ -144,7 +146,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["map", "move", "match", "netsim", "lagcomp", "sound", "render"];
+pub const ALL: &[&str] = &["map", "move", "match", "netsim", "lagcomp", "sound", "menu", "render"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -162,6 +164,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "netsim" => t_net::netsim(&mut c),
             "lagcomp" => t_net::lagcomp(&mut c),
             "sound" => t_sound::run(&mut c),
+            "menu" => t_menu::run(&mut c),
             _ => t_render::run(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

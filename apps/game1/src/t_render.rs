@@ -2,7 +2,8 @@
 // picture (no golden image): the sky where the camera looks over the wall, the yard below it, the same frame twice
 // gives the same pixels, figures change the picture where they stand, the weapon in front of the camera changes its
 // lower right quarter only and leaves the crosshair's surroundings free (16:9, 4:3, 21:9 and a narrow window), an
-// impact's particles show.  Without Vulkan or a usable GPU: SKIP; before that, without a GPU, the weapon's place
+// impact's particles show; every choice of the settings' graphics page changes the picture as it should and back again
+// to the same pixels.  Without Vulkan or a usable GPU: SKIP; before that, without a GPU, the weapon's place
 // through its lens on windows from 9:21 to 32:9 in rest, kicking, lowered and bobbing, and the own tracer's start
 // on the screen at the muzzle for fields of view of 70 to 120 degrees.  Also the offscreen target the measurement
 // (bench.rs) draws into.
@@ -15,7 +16,7 @@ use game::Vec3;
 use gpu::{Access, Buffer, BufferDesc, BufferUsage, ColorAttachment, DataLayout, Device, DeviceDesc, GpuError, Layout, Load, MemoryKind, Texture, TextureDesc, TextureRegion, TextureUsage};
 
 use crate::look::{self, Pose, VmState};
-use crate::scene::{Frame, Fx, View};
+use crate::scene::{Frame, Fx, Gfx, ShadowMode, View};
 use crate::{out, Ctx};
 
 /// an offscreen target (the view's format) and the read-back of its image
@@ -136,6 +137,13 @@ fn layout(c: &mut Ctx, v: &View) {
             closest = closest.min(right.max(below));
             c.check(x0 > 0.0 && y1 < 0.0 && right.max(below) >= FREE, || format!("{} {}: the weapon reaches x {:.3} y {:.3} (from the crosshair {:.3} right, {:.3} below; free {})", name, state, x0, y1, right, below, FREE));
             c.check(x0 < 0.9 && y1 > -0.9 && x1 > x0 && y1 > y0, || format!("{} {}: the weapon is hardly on the screen: x {:.3}..{:.3}, y {:.3}..{:.3}", name, state, x0, x1, y0, y1));
+            // on a narrow window it shrinks into the corner: the ammunition stands above it (not while it is lowered)
+            if fit < 1.0 && vm.reload == 0.0 {
+                let h = 1000.0;
+                let top = (0.5 - y1 * 0.5) * h;
+                let base = crate::app::ammo_base((h * a) as i32, h as i32) as f64;
+                c.check(base < top, || format!("{} {}: the weapon's top at {:.0}, the ammunition's baseline at {:.0} of 1000", name, state, top, base));
+            }
             // at rest on 4:3 to 21:9 it ends left of the ammunition (the HUD's lower right corner: AMMO)
             if k == 0 && fit >= 1.0 && a <= 2.4 {
                 let g = (1.0 - x1) * a * 0.5;
@@ -308,6 +316,40 @@ pub fn run(c: &mut Ctx) {
     let dp = diff(&vm, &px, w, [0, 0, w, h]);
     c.check(dp > 20, || format!("the particles changed {} pixels", dp));
     c.note(&format!("{} x {}: figures {} px, weapon {} px, particles {} px, instances {}", w, h, d, dr, dp, v.stats.instances));
+    // the settings' graphics: one moment, the choices one after the other
+    let choice = |v: &mut View, gfx: Gfx, c: &mut Ctx, shot: &mut dyn FnMut(&mut View, Frame, &mut Ctx) -> Vec<u8>| {
+        v.gfx = gfx;
+        shot(v, Frame { time: g.time + 20.0, ..f.clone() }, c)
+    };
+    let full = Gfx { shadows: ShadowMode::High, fxaa: true, scale: 100 };
+    let base = choice(&mut v, full, c, &mut shot);
+    let low = choice(&mut v, Gfx { shadows: ShadowMode::Low, ..full }, c, &mut shot);
+    let none = choice(&mut v, Gfx { shadows: ShadowMode::Off, ..full }, c, &mut shot);
+    let hard = choice(&mut v, Gfx { fxaa: false, ..full }, c, &mut shot);
+    let half = choice(&mut v, Gfx { scale: 50, ..full }, c, &mut shot);
+    let back = choice(&mut v, full, c, &mut shot);
+    let auto = choice(&mut v, Gfx::default(), c, &mut shot);
+    let sum = |p: &[u8]| p.iter().map(|x| *x as u64).sum::<u64>();
+    let d = |p: &[u8]| diff(&base, p, w, [0, 0, w, h]);
+    c.check(base == back, || "back to the first choice: other pixels".into());
+    c.check(auto == base || auto == low, || "the automatic shadows are neither the high nor the low ones".into());
+    c.check(d(&low) > 50 && diff(&low, &none, w, [0, 0, w, h]) > 50 && sum(&none) > sum(&base).max(sum(&low)), || format!("shadows low: {} pixels, off: {}, brightness {} against {}", d(&low), d(&none), sum(&none), sum(&base)));
+    c.check(d(&hard) > 200 && d(&hard) < w * h / 4, || format!("without FXAA: {} pixels", d(&hard)));
+    // half: other pixels at the edges, the same picture as a whole, and what a half picture is: each 2 x 2 nearly one colour
+    let blur = |p: &[u8]| {
+        let mut n = 0u64;
+        for y in (0..h - 1).step_by(2) {
+            for x in (0..w - 1).step_by(2) {
+                let i = ((y * w + x) * 4) as usize;
+                n += (p[i] as i32 - p[i + 4] as i32).unsigned_abs() as u64;
+            }
+        }
+        n
+    };
+    let (a, b) = (sum(&base), sum(&half));
+    c.check(d(&half) > 1000 && a.abs_diff(b) < a / 50 && blur(&half) * 5 < blur(&hard) * 4, || format!("half the resolution: {} pixels, brightness {} against {}, steps within pairs {} against {}", d(&half), b, a, blur(&half), blur(&hard)));
+    c.note(&format!("graphics, pixels of {} that change: shadows low {}, off {}, no FXAA {}, half the resolution {}", w * h, d(&low), d(&none), d(&hard), d(&half)));
+    v.gfx = Gfx::default();
     // the weapon on other shapes of window: 16:9, 4:3, 21:9, narrow
     for size in [(480, 270), (360, 270), (630, 270), (150, 270)] {
         weapon_pixels(c, &dev, &mut v, &f, size);

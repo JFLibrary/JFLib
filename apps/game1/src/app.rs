@@ -5,8 +5,9 @@
 //   playing         a click into the view locks the pointer (that click fires nothing: game::Input); the HUD: health,
 //                   ammo, crosshair, hit marker, kill feed, the room's code; Tab holds the scoreboard
 //   pause           the lock ended (Esc is the lock's, docs/GAME.md G7a): continue, settings, leave the room
-//   settings        sensitivity, field of view, invert; kept with lib/game's ActionMap/MouseSettings (Input::store)
+//   settings        settings.rs: mouse, keys, picture, sound; kept with lib/game's ActionMap/MouseSettings (Input::store)
 //                   and the game's own keys in config://settings.ini
+// Every menu takes the keyboard's focus when it opens (Tab, arrows, Enter) and rolls when the window is too small for it.
 // The sounds of a frame (play.rs: ears) go to the player of sound.rs; a run with --script or --mute has no output.
 // Without a room the view shows the map from a slowly circling camera.
 
@@ -25,6 +26,12 @@ use game1_core::map::Map;
 use game1_core::rules::{GAME_NAME, HEALTH, MAGAZINE, WS_PATH};
 use ui::*;
 
+#[path = "settings.rs"]
+pub mod settings;
+
+use settings::{Menu, Options, Pace};
+
+use crate::look;
 use crate::play::{Controls, Play};
 use crate::scene::{Frame, View};
 use crate::sound::{Cue, Player};
@@ -41,13 +48,12 @@ const ID_QUIT: u32 = 124;
 const ID_CONTINUE: u32 = 125;
 const ID_LEAVE: u32 = 126;
 const ID_BACK: u32 = 127;
-const ID_SENS: u32 = 130;
-const ID_FOV: u32 = 131;
-const ID_INV_Y: u32 = 132;
-const ID_INV_X: u32 = 133;
 const ID_PANEL: u32 = 140;
+const ID_ROLL: u32 = 141;
 pub const TIMER_FRAME: u32 = 1;
 pub const CMD_QUIT: u32 = 1;
+/// (scripts: `cmd 2`) the settings from their file again, as at the next start
+pub const CMD_RELOAD: u32 = 2;
 
 static SCHEMA: Schema = Schema::new(1, &[]);
 const SETTINGS: &str = "config://settings.ini";
@@ -78,6 +84,13 @@ pub struct Game1 {
     sound: Player,
     /// the speakers may sound (not in a script's run, not with --mute)
     speak: bool,
+    scripted: bool,
+    /// the picture, the frame limit, the volumes; the settings menu's own state; when the next frame is due
+    opts: Options,
+    menu: Menu,
+    pace: Pace,
+    /// the menu shown last (0 none, 1 start, 2 pause, 3 settings): one that opens takes the focus
+    shown: u8,
 }
 
 impl Game1 {
@@ -95,7 +108,8 @@ impl Game1 {
         let m = *input.mouse();
         let view = Rc::new(RefCell::new(View::new(map.clone())));
         let speak = !scripted && !plat::args().iter().any(|a| a == "--mute");
-        Game1 {
+        let opts = Options::load(ini, "game1");
+        let mut g = Game1 {
             view,
             ver: 0,
             map,
@@ -116,20 +130,48 @@ impl Game1 {
             last_us: 0,
             sound: Player::new(),
             speak,
-        }
+            scripted,
+            opts,
+            menu: Menu::default(),
+            pace: Pace::default(),
+            shown: 0,
+        };
+        g.apply();
+        g
     }
 
-    fn save(&mut self) {
+    /// the picture and the volumes as the settings have them (every frame: a change shows at once)
+    fn apply(&mut self) {
+        self.view.borrow_mut().gfx = self.opts.gfx;
+        self.sound.vol = self.opts.vol;
+    }
+
+    /// the mouse as the settings have it
+    fn mouse_now(&mut self) {
         let mut m: MouseSettings = *self.input.mouse();
         m.sensitivity = self.sens as f64 / 100.0;
         m.invert_y = self.inv_y != 0;
         m.invert_x = self.inv_x != 0;
         self.input.set_mouse(m);
+    }
+
+    /// (scripts) the settings from their file again: what the next start would read
+    fn reload(&mut self) {
+        let fresh = Game1::new(self.map.clone());
+        self.input = fresh.input;
+        self.opts = fresh.opts;
+        (self.sens, self.fov, self.inv_x, self.inv_y) = (fresh.sens, fresh.fov, fresh.inv_x, fresh.inv_y);
+        self.settings = fresh.settings;
+    }
+
+    fn save(&mut self) {
+        self.mouse_now();
         let ini = self.settings.ini_mut();
         self.input.store(ini, "input");
         ini.set("game1", "name", &self.name);
         ini.set("game1", "server", &self.server);
         ini.set_int("game1", "fov", self.fov as i64);
+        self.opts.store(ini, "game1");
         self.settings.save();
     }
 
@@ -211,13 +253,28 @@ impl Game1 {
         hit
     }
 
-    /// the panel of the menus: a box in the middle of the window over a dark plate
-    fn panel(ui: &mut Ui, w: i32, h: i32, pw: i32, ph: i32) {
+    /// a dark plate in the middle of the window for pw x ph DIP, smaller when the window is -> its inside (px)
+    fn plate(ui: &mut Ui, w: i32, h: i32, pw: i32, ph: i32) -> (i32, i32, i32, i32) {
+        let edge = ui.dp(16);
+        let (pw, ph) = (ui.dp(pw).min(w - 2 * edge).max(1), ui.dp(ph).min(h - 2 * edge).max(1));
         let (x, y) = ((w - pw) / 2, (h - ph) / 2);
         ui.draw_color(0xE61C_2230);
-        ui.draw_rrect(x - 16, y - 16, pw + 32, ph + 32, 14);
+        ui.draw_rrect(x - edge, y - edge, pw + 2 * edge, ph + 2 * edge, ui.dp(14));
+        (x, y, pw, ph)
+    }
+
+    /// the panel of the menus: a box on a plate in the middle of the window; it rolls when the window is too small
+    fn panel(ui: &mut Ui, w: i32, h: i32, pw: i32, ph: i32) {
+        let (x, y, pw, ph) = Game1::plate(ui, w, h, pw, ph);
         ui.next_rect_px(x, y, pw, ph);
+        ui.scroll_begin(ID_ROLL, SC_V | BOX_V);
+        ui.next_size(-1, 0);
         ui.box_begin(ID_PANEL, BOX_V, 8);
+    }
+
+    fn panel_end(ui: &mut Ui) {
+        ui.box_end();
+        ui.scroll_end();
     }
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
@@ -258,7 +315,7 @@ impl Game1 {
         if !self.message.is_empty() {
             ui.text(TS_CAPTION, &self.message);
         }
-        ui.box_end();
+        Game1::panel_end(ui);
     }
 
     fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
@@ -266,7 +323,7 @@ impl Game1 {
         ui.heading(1, TS_TITLE, "Pause");
         let room = self.play.as_ref().map(|p| p.hud.room.clone()).unwrap_or_default();
         if !room.is_empty() {
-            ui.text(TS_BODY, &format!("Raum {} – den Code weitergeben, um gemeinsam zu spielen", room));
+            ui.text(TS_BODY | TX_WRAP, &format!("Raum {} – den Code weitergeben, um gemeinsam zu spielen", room));
         }
         ui.spacer(6);
         if self.press(ui, ID_CONTINUE, "Weiterspielen") {
@@ -279,32 +336,7 @@ impl Game1 {
         if self.press(ui, ID_LEAVE, "Raum verlassen") {
             self.leave(ui);
         }
-        ui.box_end();
-    }
-
-    fn menu_settings(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        Game1::panel(ui, w, h, 380, 330);
-        ui.heading(1, TS_TITLE, "Einstellungen");
-        ui.text(TS_CAPTION, &format!("Empfindlichkeit der Maus: {:.2}", self.sens as f64 / 100.0));
-        ui.next_size(-1, 0);
-        ui.slider(ID_SENS, &mut self.sens, &Range::new(5, 1000, 5, 0));
-        ui.text(TS_CAPTION, &format!("Sichtfeld: {}°", self.fov));
-        ui.next_size(-1, 0);
-        ui.slider(ID_FOV, &mut self.fov, &Range::new(70, 120, 1, 0));
-        ui.checkbox(ID_INV_Y, "Maus oben/unten umkehren", &mut self.inv_y);
-        ui.checkbox(ID_INV_X, "Maus links/rechts umkehren", &mut self.inv_x);
-        ui.spacer(6);
-        if self.press(ui, ID_BACK, "Zurück") {
-            self.settings_open = false;
-            self.save();
-        }
-        ui.box_end();
-        // (the values take effect at once)
-        let mut m = *self.input.mouse();
-        m.sensitivity = self.sens as f64 / 100.0;
-        m.invert_y = self.inv_y != 0;
-        m.invert_x = self.inv_x != 0;
-        self.input.set_mouse(m);
+        Game1::panel_end(ui);
     }
 }
 
@@ -347,6 +379,27 @@ fn text(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, bold: bool, color: u32) {
     ui.draw_text(x, y, s, ((px as u32) << 16) | if bold { FONT_BOLD } else { FONT_REG });
 }
 
+/// between the names of the kill feed.  Only characters of the app's own fonts (JFLib Sans, a subset): what they lack
+/// shows as "?" where no system font steps in, in the browser and in headless pictures (a sign from mathematics stood
+/// here before; the group "menu" checks every text of the game)
+pub const FEED_MARK: &str = "›";
+
+/// the HUD's measure on a window of this height (1: 900 pixels)
+fn hud_scale(h: i32) -> f64 {
+    (h as f64 / 900.0).clamp(0.7, 2.0)
+}
+
+/// the baseline of the ammunition (px): at the lower edge, left of which the weapon ends; on a window narrower than 4:3
+/// the weapon shrinks into the corner under it (look::vm_fit), so it stands above the weapon
+pub fn ammo_base(w: i32, h: i32) -> i32 {
+    let fit = look::vm_fit(w as f64 / h.max(1) as f64);
+    let edge = h - (28.0 * hud_scale(h)) as i32;
+    if fit < 1.0 { edge.min(h - (AMMO_LIFT * fit * h as f64) as i32) } else { edge }
+}
+
+/// how high the ammunition stands on a narrow window, in the weapon's measure (its top at rest lies at 0.28)
+const AMMO_LIFT: f64 = 0.32;
+
 /// an estimate of a text's width (the HUD aligns right)
 fn text_w(s: &str, px: i32) -> i32 {
     (s.chars().count() as f64 * px as f64 * 0.56) as i32
@@ -355,7 +408,7 @@ fn text_w(s: &str, px: i32) -> i32 {
 impl Game1 {
     fn hud(&self, ui: &mut Ui, w: i32, h: i32, scores: bool) {
         let Some(p) = &self.play else { return };
-        let k = (h as f64 / 900.0).clamp(0.7, 2.0);
+        let k = hud_scale(h);
         let s = |v: f64| (v * k) as i32;
         let hud = &p.hud;
         let (cx, cy) = (w / 2, h / 2);
@@ -387,7 +440,9 @@ impl Game1 {
         }
         if hud.dead {
             let line = if hud.killer.is_empty() { String::from("Du bist raus – gleich geht's weiter") } else { format!("{} hat dich erwischt – gleich geht's weiter", hud.killer) };
-            text(ui, cx - text_w(&line, s(24.0)) / 2, cy - s(40.0), &line, s(24.0), true, 0xFFFF_E080);
+            // (smaller where the window is narrower than the line)
+            let px = (s(24.0) as f64 * ((w - s(30.0)) as f64 / text_w(&line, s(24.0)).max(1) as f64).min(1.0)) as i32;
+            text(ui, cx - text_w(&line, px) / 2, cy - s(40.0), &line, px, true, 0xFFFF_E080);
         } else {
             // the crosshair: four short lines and a dot
             let (g, l, t) = (s(5.0).max(3), s(9.0).max(5), s(2.0).max(1) as i32);
@@ -417,9 +472,11 @@ impl Game1 {
         text(ui, pad, h - pad - s(30.0), &format!("{}", hp), s(34.0), true, 0xFFFF_FFFF);
         let ammo = if hud.reloading { String::from("lädt …") } else { format!("{} / {}", hud.ammo, MAGAZINE) };
         let col = if hud.ammo <= 4 && !hud.reloading { 0xFFFF_7050 } else { 0xFFFF_FFFF };
-        text(ui, w - pad - text_w(&ammo, s(34.0)), h - pad, &ammo, s(34.0), true, col);
+        text(ui, w - pad - text_w(&ammo, s(34.0)), ammo_base(w, h), &ammo, s(34.0), true, col);
         if hud.protected {
-            text(ui, cx - s(70.0), h - pad, "geschützt", s(18.0), false, 0xFFA0_E0FF);
+            // (above the health bar where that reaches the middle)
+            let y = if pad + bar_w > cx - s(80.0) { h - pad - s(34.0) } else { h - pad };
+            text(ui, cx - s(70.0), y, "geschützt", s(18.0), false, 0xFFA0_E0FF);
         }
         // the room (top left), the kill feed (top right)
         if !hud.room.is_empty() {
@@ -430,7 +487,7 @@ impl Game1 {
         }
         let mut y = pad + s(10.0);
         for l in &hud.feed {
-            let line = if !l.note.is_empty() { l.note.clone() } else if l.killer.is_empty() { format!("{} ist abgestürzt", l.victim) } else if l.head { format!("{}  ⊗ Kopf  {}", l.killer, l.victim) } else { format!("{}  ⊗  {}", l.killer, l.victim) };
+            let line = if !l.note.is_empty() { l.note.clone() } else if l.killer.is_empty() { format!("{} ist abgestürzt", l.victim) } else if l.head { format!("{} {FEED_MARK} Kopf {FEED_MARK} {}", l.killer, l.victim) } else { format!("{}  {FEED_MARK}  {}", l.killer, l.victim) };
             let px = s(16.0);
             let tw = text_w(&line, px);
             ui.draw_color(if l.mine { 0x90A0_3010 } else { 0x7010_1418 });
@@ -463,11 +520,16 @@ impl Game1 {
 impl App for Game1 {
     fn frame(&mut self, ui: &mut Ui) {
         let (w, h) = (ui.fb().w, ui.fb().h);
+        let now_us = plat::task::now_us();
+        // (the frame limit: the view is drawn again when its frame is due, whatever wakes the window in between)
+        if self.pace.due(now_us, self.opts.fps) {
+            self.ver = self.ver.wrapping_add(1);
+        }
+        self.apply();
         ui.next_rect_px(0, 0, w, h);
         ui.next_flags(HB_KEYS);
         ui.canvas_label("Spiel");
         let inp = ui.gpu_view(ID_VIEW, &self.view, self.ver).clone();
-        let now_us = plat::task::now_us();
         let dt = if self.last_us == 0 { 0.0 } else { now_us.saturating_sub(self.last_us) as f64 * 1e-6 };
         self.last_us = now_us;
         let in_room = self.play.is_some();
@@ -481,6 +543,9 @@ impl App for Game1 {
         }
         if in_room && !menu {
             self.input.buttons(inp.pressed, inp.released);
+            if inp.wheel_y != 0 {
+                self.input.wheel(inp.wheel_y as f64 / 120.0);
+            }
         }
         let (dx, dy) = ui.pointer_motion();
         self.input.motion(dx, dy);
@@ -516,17 +581,31 @@ impl App for Game1 {
         }
         self.input.end_frame();
         self.hear(dt);
-        self.ver = self.ver.wrapping_add(1);
-        ui.timer(TIMER_FRAME, 1);
+        ui.timer(TIMER_FRAME, if self.opts.fps == 0 { 1 } else { self.pace.wait_ms(now_us) });
         if in_room {
             self.hud(ui, w, h, scores);
         }
-        if self.settings_open {
+        let menu = if self.settings_open {
             self.menu_settings(ui, w, h);
+            3
         } else if !in_room {
             self.menu_start(ui, w, h);
+            1
         } else if !self.input.playing() {
             self.menu_pause(ui, w, h);
+            2
+        } else {
+            0
+        };
+        // a menu that opens takes the focus from the view (which keeps every key of the game), so Tab and Enter work
+        if menu != self.shown {
+            self.shown = menu;
+            match menu {
+                1 => ui.focus_quiet(ID_PRACTICE),
+                2 => ui.focus_quiet(ID_CONTINUE),
+                3 => ui.focus_quiet(settings::ID_TABS),
+                _ => {}
+            }
         }
         // a server that refused or ended: back to the start
         if let Some(p) = &self.play {
@@ -545,6 +624,15 @@ impl App for Game1 {
     fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
         match id {
             CMD_QUIT => ui.quit(),
+            CMD_RELOAD if self.scripted => self.reload(),
+            UIC_ESCAPE if self.settings_open => self.close_settings(),
+            UIC_CLOSE => {
+                // (the window closes with the settings open: what was changed counts)
+                if self.settings_open {
+                    self.save();
+                }
+                return false;
+            }
             UIC_TIMER if arg == TIMER_FRAME => ui.invalidate(),
             _ => return false,
         }
