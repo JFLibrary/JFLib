@@ -1603,6 +1603,7 @@ name = "nettest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-compress",
  "jflib-netchan",
  "jflib-netio",
  "jflib-plat",
