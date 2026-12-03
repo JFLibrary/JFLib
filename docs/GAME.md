@@ -500,7 +500,8 @@ anfassen:
   machen nur ein Zehntel des Schadens, in Teil 1 war man nach 1 bis 10 Sekunden raus.
 - Welle 1 von Teil 2 fertig am 03.12.2026: die vier Waffen (der Werfer mit fliegenden Geschossen), das Zehntel Schaden der
   Bots am Spieler, Klang im Programm berechnet, Einstellungen für Tasten, Grafik und Ton, die drei kleinen Funde. `lib/`
-  unverändert. Niemand hat sie bisher von Hand gespielt.
+  unverändert bis auf eine Zeile im Browser-Host (`web/loader.js`): Mit gefangenem Zeiger kam kein Druck einer Maustaste
+  an. Niemand hat die Welle bisher von Hand gespielt.
 
 ### Phase 2: Bewegung und große Welten
 

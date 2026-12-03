@@ -601,10 +601,11 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 - **Der Klang von Hand**: Niemand hat ihn im Spiel gehört (kein Lauf spielte über Lautsprecher); geprüft sind Proben, Pegel,
   Spektren und der Mischer. Zum Anhören: `game1 --sounds ORDNER`. Ob die Klänge gefallen und wie laut sie zueinander sein sollen,
   entscheidet das Ohr des Nutzers.
-- **Schießen im Browser**: Am 2026-12-03 in Chromium 158 ohne Fenster gefunden: Mit gefangenem Zeiger wirft
-  `canvas.setPointerCapture` in `web/loader.js` („InvalidStateError“), bevor der Druck der Maustaste ans Programm geht; nach
-  0,6 s gehaltener Taste stehen weiter 20 / 20 Patronen da. Das gehört in die Bibliothek (nur fangen, wenn der Zeiger nicht
-  gefangen ist) und ist nicht behoben.
+- **Schießen im Browser von Hand**: Bis zum 2026-12-03 ging es nicht. Mit gefangenem Zeiger warf
+  `canvas.setPointerCapture` in `web/loader.js` („InvalidStateError“), bevor der Druck der Maustaste ans Programm ging; nach
+  0,6 s gehaltener Taste standen weiter 20 / 20 Patronen da. Behoben: Die Seite fängt den Zeiger nur, wenn er nicht schon
+  gefangen ist. Geprüft mit Playwrights eigener Maus ohne Fenster (`tests/sound_web.mjs`, `tools/tests/web_input.mjs`),
+  nicht mit einer echten.
 - **Der Browser als Client gegen den Server** (G7e Teil 2): Chrome und Firefox headless spielten ohne Fenster gegen
   `game1-server --web` (`tests/browser.mjs`, oben); das Fenster mit dem Bild im Browser gegen den Server noch nicht. Bis
   dahin: gebaut, die Prüfsummen in Node; im Browser selbst gespielt hat ihn
@@ -639,8 +640,7 @@ Lautstärke sind da: Welle 1); dazu aus Teil 1:
   [Klang](#klang), [Einstellungen](#einstellungen)).
 
 **Aus Welle 1b offen**: die Pegel und der Charakter der Klänge nach dem Ohr des Nutzers; Varianten je Schuss (heute klingt jeder
-Schuss einer Waffe gleich); der Druck der Maustaste im Browser (oben, „Was nicht getestet ist“); Klang auf dem Mac
-(`plat::audio`); Gamepads in den Menüs; Vollbild als Einstellung.
+Schuss einer Waffe gleich); Klang auf dem Mac (`plat::audio`); Gamepads in den Menüs; Vollbild als Einstellung.
 
 **Nach dem ersten Anspielen (der Nutzer, 2026-12-03), gebaut mit Welle 1a** (`rules::BOT_ON_PLAYER_TENTHS`; Bots untereinander machen
 den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):

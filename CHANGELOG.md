@@ -87,6 +87,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (after JD22, Visio check) QuickStyleType chooses the theme's lists for line, fill and text as in Visio 16: 0 by 1-D or 2-D (before: by the style's name Connector, and the text always by it), 1 and 3 the connectors', 2 the shapes'; the design's line ends show with 3, or with 0 on a 1-D shape with ObjType 2. Lines, arcs and free forms of the drawing tools therefore look as in Visio: in NetLab dark with 1.5 pt, before blue with 1 pt
 - **diagram_io:** (after JD22, Visio check) The style Text Only of new documents sets its text at the top left without margins, which Visio 16 fills in for the style with the ID 1; the text was centred here and left in Visio. Files written before keep their styles
 - **JFDiagrammer:** (after JD22, Visio check) The labels of the marketing shapes (Ansoff, BCG, life cycle, adoption curve, normal distribution, market analysis, circular arrows) say their alignment and margins themselves: since the renumbered styles Visio drew them at the top left
+- **web:** The browser host: a press of a mouse button reaches the app while the pointer is locked (ui.pointer_lock); until now setPointerCapture threw there (InvalidStateError) and only the release came through, so a game could not shoot
 
 ## [0.2.2] - 2026-12-02
 

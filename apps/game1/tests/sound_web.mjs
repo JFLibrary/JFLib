@@ -90,8 +90,7 @@ let failures=0;
 const check=(ok,what)=>{console.log(`${ok?'ok  ':'FAIL'} ${what}`);if(!ok)failures++;};
 try {
   const page=await browser.newPage({viewport:{width:1000,height:700}});
-  // known (reported 2026-12-03, web/loader.js): a press while the pointer is locked throws in setPointerCapture
-  page.on('pageerror',e=>{const known=/setPointerCapture/.test(e.message);console.log(`${known?'known':'FAIL'} page error: ${e.message}`);if(!known)failures++;});
+  page.on('pageerror',e=>{console.log(`FAIL page error: ${e.message}`);failures++;});
   await page.goto(base);
   await page.waitForFunction(()=>window.jfguiAgent,null,{timeout:60000});
   await find(page,w=>w.label==='Üben gegen Bots','start menu',60000);
