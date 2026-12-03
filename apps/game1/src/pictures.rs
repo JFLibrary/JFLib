@@ -6,12 +6,24 @@
 //   zoom                    what the Praezisionsgewehr's zoom shows
 //   in_der_hand             four figures side by side, each with another weapon; in_der_hand_1 .. 4 each from near
 //   geschoss                a shell in flight with its trail;  explosion_1 .. 4 a burst after 30, 100, 220 and 500 ms
+//
+// `game1 --map-pictures DIR [FILE.g1m ...]`: every map of map::MAPS (or the baked files named) in the game's look at
+// 1280 x 720, into DIR/NAME/ (the map's name in small letters; DIR must exist: the permission fs.user grants the
+// folders named on the command line), with figures standing on some of its way points:
+//
+//   rot, blau               from the first spawn point of each team (without teams: the first two), as a player
+//                           sees it there (100 degrees across)
+//   oben                    the whole map from above at a steep angle
+//   bild_1 ..               from the map's own viewpoints: a marker "@bild GRAD NICKEN" (the eye at the middle of its
+//                           box, looking GRAD left of -Z and NICKEN degrees up)
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game::Vec3;
+use game1_core::map::{Map, SIDE_BLUE, SIDE_RED};
 use game1_core::rules::{PELLETS, W_RIFLE, W_SCATTER, ZOOM};
 use gpu::Device;
 
@@ -159,4 +171,103 @@ pub fn run(dir: &str) -> i32 {
         s.save(&format!("explosion_{}", k + 1), &f);
     }
     if s.failed == 0 { 0 } else { 1 }
+}
+
+/// the vertical field of view that is 100 degrees across at 16:9 (the game's default)
+fn fov_100() -> f64 {
+    2.0 * physics::math::atan2(1.1917535925942 / (16.0 / 9.0), 1.0)
+}
+
+/// the pictures of one map into `dir` (see the module header) -> failures
+fn map_set(dev: &Device, map: Arc<Map>, dir: &str) -> u32 {
+    let mut v = View::new(map.clone());
+    let off = match (v.attach_to(dev), Off::new(dev, SIZE.0, SIZE.1)) {
+        (Ok(()), Ok(o)) => o,
+        (Err(e), _) | (_, Err(e)) => {
+            out(&format!("map pictures: {}\n", e));
+            return 1;
+        }
+    };
+    let mut s = Studio { dev: dev.clone(), v, off, dir: String::from(dir), failed: 0 };
+    // figures on every third way point at least 9 m from the eye (for the scale), half of them turned to the camera,
+    // each with another weapon
+    let points = map.points.clone();
+    let mut time = 10.0;
+    let mut shot = |s: &mut Studio, name: &str, eye: Vec3, yaw: f64, pitch: f64, fov: f64| {
+        time += 1.0;
+        let figures = points
+            .iter()
+            .step_by(3)
+            .filter(|p| Vec3::new(p.x - eye.x, 0.0, p.z - eye.z).length() >= 9.0)
+            .take(10)
+            .enumerate()
+            .map(|(k, p)| (k as u16 + 1, standing(*p, look_yaw(eye.x - p.x, eye.z - p.z) + if k % 2 == 0 { 0.4 } else { 2.2 }, (k % 4) as u8)))
+            .collect();
+        let f = Frame { eye, yaw, pitch, fov, time, figures, ..Frame::default() };
+        s.save(name, &f);
+    };
+    // from a spawn point of each team
+    let red = map.spawns.iter().find(|p| p.side == SIDE_RED).or(map.spawns.first()).copied();
+    let blue = map.spawns.iter().find(|p| p.side == SIDE_BLUE).or(map.spawns.get(1)).copied();
+    for (name, sp) in [("rot", red), ("blau", blue)] {
+        if let Some(sp) = sp {
+            shot(&mut s, name, sp.feet + Vec3::new(0.0, 1.65, 0.0), sp.yaw, -0.06, fov_100());
+        }
+    }
+    // from above, steep: over the south edge, looking at the middle
+    let (lo, hi) = game1_core::map::bounds_of(&map.data.collision_soup().0);
+    let (cx, cz) = ((lo[0] + hi[0]) as f64 * 0.5, (lo[2] + hi[2]) as f64 * 0.5);
+    let (sx, sz) = ((hi[0] - lo[0]) as f64, (hi[2] - lo[2]) as f64);
+    let ext = sx.max(sz * 16.0 / 9.0);
+    let eye = Vec3::new(cx, 0.78 * ext, cz + 0.42 * ext);
+    let to = Vec3::new(cx, 0.0, cz + 0.04 * sz);
+    let d = to - eye;
+    shot(&mut s, "oben", eye, look_yaw(d.x, d.z), physics::math::atan2(d.y, Vec3::new(d.x, 0.0, d.z).length()), 0.75);
+    // the map's own viewpoints
+    let deg = core::f64::consts::PI / 180.0;
+    for (k, m) in map.data.markers.iter().filter(|m| m.kind() == "bild").enumerate() {
+        let pitch = m.tag().parse::<f64>().unwrap_or(0.0);
+        shot(&mut s, &format!("bild_{}", k + 1), m.centre(), m.arg() * deg, pitch * deg, fov_100());
+    }
+    s.failed
+}
+
+/// `game1 --map-pictures DIR [FILE.g1m ...]` -> exit code
+pub fn maps(dir: &str, files: &[String]) -> i32 {
+    let dev = match device("map pictures") {
+        Ok(d) => d,
+        Err(e) => {
+            out(&format!("map pictures: {}\n", e));
+            return 1;
+        }
+    };
+    let dir = dir.trim_end_matches(['/', '\\']);
+    let mut sets: Vec<(String, Arc<Map>)> = Vec::new();
+    if files.is_empty() {
+        for info in game1_core::map::MAPS {
+            if let Some(m) = game1_core::map::load(info.id) {
+                sets.push((info.name.to_lowercase(), m));
+            }
+        }
+    } else {
+        for f in files {
+            match plat::read_file(f).ok_or_else(|| String::from("cannot be read")).and_then(|b| Map::parse(&b)) {
+                Ok(m) => sets.push((m.data.name.to_lowercase(), Arc::new(m))),
+                Err(e) => {
+                    out(&format!("map pictures: {}: {}\n", f, e));
+                    return 1;
+                }
+            }
+        }
+    }
+    let mut failed = 0;
+    for (name, map) in sets {
+        let sub = format!("{}/{}", dir, name);
+        if !plat::mkdir(&sub) {
+            out(&format!("map pictures: {} cannot be made\n", sub));
+            return 1;
+        }
+        failed += map_set(&dev, map, &sub);
+    }
+    if failed == 0 { 0 } else { 1 }
 }

@@ -10,6 +10,8 @@
 //   game1 --bench                  the measurements: frame time offscreen at 1080p with 16 figures, the server's time
 //                                  per tick with 16 bots, the bandwidth per player (release build)
 //   game1 --pictures DIR           the weapons, a shell and a burst as PNG files to look at (src/pictures.rs)
+//   game1 --map-pictures DIR [FILE.g1m ..]   every map (or the files) in the game's look, from both teams' spawn
+//                                  points, from above and from the map's own viewpoints (src/pictures.rs)
 //   game1 --loopback [--secs S]    a server on 127.0.0.1 (UDP and WebSocket) and clients over real sockets
 //   game1 --client SERVER [..]     headless clients played by the bots' minds against a server: round trip, jitter,
 //                                  loss, corrections (src/client.rs; also in the browser: tests/browser.mjs)
@@ -218,6 +220,11 @@ fn run() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--pictures") {
         return pictures::run(&dir);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--map-pictures") {
+        let files: Vec<String> = args.iter().filter(|a| a.ends_with(".g1m")).cloned().collect();
+        return pictures::maps(&dir, &files);
     }
     if args.iter().any(|a| a == "--client") {
         #[cfg(not(target_arch = "wasm32"))]
