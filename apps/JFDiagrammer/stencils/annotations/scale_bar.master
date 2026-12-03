@@ -1,0 +1,144 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Maßstabsleiste (SH-267): Width = Abschnitte x Abschnittslänge in Zeichnungseinheiten (Prop.Count,
+# Prop.Step), also auf jeder Seite maßstäblich; Höhe auf dem Papier.  Feld 0 die Gesamtlänge in m.
+master: Scale bar
+name.de: Maßstabsleiste
+name.en: Scale bar
+name.es: Escala gráfica
+name.it: Scala grafica
+name.fr: Échelle graphique
+prompt.de: Maßstabsleiste: abwechselnd gefüllte Abschnitte in Metern; Anzahl und Länge in den Shape-Daten.
+prompt.en: Scale bar: alternately filled sections in metres; number and length in the shape data.
+prompt.es: Escala gráfica: tramos alternos rellenos en metros; número y longitud en los datos de la forma.
+prompt.it: Scala grafica: tratti alternati pieni in metri; numero e lunghezza nei dati della forma.
+prompt.fr: Échelle graphique : segments alternés pleins en mètres ; nombre et longueur dans les données de la forme.
+keywords.de: Maßstab, Maßstabsleiste, Skala, Meter, Plan
+keywords.en: scale, scale bar, metres, plan
+keywords.es: escala, escala gráfica, metros, plano
+keywords.it: scala, scala grafica, metri, pianta
+keywords.fr: échelle, échelle graphique, mètres, plan
+text.de: 0 … {fld 0}
+text.en: 0 … {fld 0}
+text.es: 0 … {fld 0}
+text.it: 0 … {fld 0}
+text.fr: 0 … {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+size: 5000 mm x 150 mm
+size.us: 300 in x 6 in
+
+[Shape]
+Width = GUARD(User.N*Prop.Step)
+Height = GUARD(3 mm*User.S)
+Height.us = GUARD(0.12 in*User.S)
+FillForegnd = LineColor
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtWidth = Width
+TxtHeight = 5 mm*User.S
+TxtHeight.us = 0.2 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Zeichnungs- zu Papiermaß
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+N: Value = INT(MAX(1,MIN(10,Prop.Count)))
+
+[Property]
+Count: Type = 2
+       Label.de = "Abschnitte"
+       Label.en = "Sections"
+       Label.es = "Tramos"
+       Label.it = "Tratti"
+       Label.fr = "Segments"
+       Prompt.de = "Anzahl der Abschnitte (1 bis 10)"
+       Prompt.en = "Number of sections (1 to 10)"
+       Prompt.es = "Número de tramos (1 a 10)"
+       Prompt.it = "Numero di tratti (da 1 a 10)"
+       Prompt.fr = "Nombre de segments (1 à 10)"
+       Format = "0"
+       Value = 5
+Step: Type = 2
+      Label.de = "Abschnittslänge"
+      Label.en = "Section length"
+      Label.es = "Longitud de tramo"
+      Label.it = "Lunghezza tratto"
+      Label.fr = "Longueur de segment"
+      Prompt.de = "Länge eines Abschnitts in der Wirklichkeit"
+      Prompt.en = "Real length of one section"
+      Prompt.es = "Longitud real de un tramo"
+      Prompt.it = "Lunghezza reale di un tratto"
+      Prompt.fr = "Longueur réelle d'un segment"
+      Format = "0.## u"
+      Value = 1000 mm
+      Value.us = 60 in
+
+[Field]
+Row  Value = Width; Unit = m; Format = "0.## u"; Type = 2
+     Unit.us = ft
+
+# Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# gefüllte Abschnitte 1, 3, 5 ...
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<1
+MoveTo  X = Width*0/User.N; Y = 0
+LineTo  X = Width*1/User.N; Y = 0
+LineTo  X = Width*1/User.N; Y = Height
+LineTo  X = Width*0/User.N; Y = Height
+LineTo  X = Width*0/User.N; Y = 0
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<3
+MoveTo  X = Width*2/User.N; Y = 0
+LineTo  X = Width*3/User.N; Y = 0
+LineTo  X = Width*3/User.N; Y = Height
+LineTo  X = Width*2/User.N; Y = Height
+LineTo  X = Width*2/User.N; Y = 0
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<5
+MoveTo  X = Width*4/User.N; Y = 0
+LineTo  X = Width*5/User.N; Y = 0
+LineTo  X = Width*5/User.N; Y = Height
+LineTo  X = Width*4/User.N; Y = Height
+LineTo  X = Width*4/User.N; Y = 0
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<7
+MoveTo  X = Width*6/User.N; Y = 0
+LineTo  X = Width*7/User.N; Y = 0
+LineTo  X = Width*7/User.N; Y = Height
+LineTo  X = Width*6/User.N; Y = Height
+LineTo  X = Width*6/User.N; Y = 0
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<9
+MoveTo  X = Width*8/User.N; Y = 0
+LineTo  X = Width*9/User.N; Y = 0
+LineTo  X = Width*9/User.N; Y = Height
+LineTo  X = Width*8/User.N; Y = Height
+LineTo  X = Width*8/User.N; Y = 0

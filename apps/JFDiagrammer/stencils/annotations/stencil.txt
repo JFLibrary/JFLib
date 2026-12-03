@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Anmerkungen (SH-267, JD31): Beschriftungen und Plankennzeichen (DIN 1356-1, ISO 7519).  Erzeugt von
+# make_annotations.py.
+stencil: Annotations
+file: annotations
+name.de: Anmerkungen
+name.en: Annotations
+name.es: Anotaciones
+name.it: Annotazioni
+name.fr: Annotations
+category: extras
+masters: callout_straight, north_arrow_1, section_1, level, scale_bar, reference_circle, drawing_scale
+quick: 4

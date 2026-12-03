@@ -270,6 +270,7 @@ mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
 mod stencil_overview;
+mod stencil_plans;
 mod stencil_shapes;
 mod stencil_software;
 mod stencil_structs;
@@ -415,6 +416,14 @@ fn run() -> i32 {
             ok &= stencil_overview::write(&dir, f);
         }
         return if ok { 0 } else { 1 };
+    }
+    if let Some(dir) = arg(&args, "--write-jd31-overview") {
+        // (JD31) <folder>-alle.png and -alle-kontrast.png of the plan stencils
+        return stencil_plans::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd31-probe") {
+        // (JD31) probeblatt-jd31.vsdx and a PNG per page
+        return stencil_plans::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd29-gegenprobe") {
         // (JD29) the stencils, templates and drawings for the Visio counter-check

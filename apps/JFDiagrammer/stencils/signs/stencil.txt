@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Symbole (SH-274, JD31): Zeichen und Piktogramme; Sicherheitszeichen in Form und Farbe nach ISO 3864-1.
+# „Recycling 1“ wird nicht nachgebaut.  Erzeugt von make_signs.py.
+stencil: Symbols
+file: signs
+name.de: Symbole
+name.en: Symbols
+name.es: Símbolos
+name.it: Simboli
+name.fr: Symboles
+category: extras
+masters: prohibition, warning, sun, rain
+quick: 4

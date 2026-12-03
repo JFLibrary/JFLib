@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_dimensions.py (JD31) -- nicht von Hand ändern.
+# Bemaßung - Technik (SH-268, JD31): Maße nach ISO 129-1 und DIN 406, die ihren Wert aus der Lage ihrer
+# Enden im Zeichnungsmaßstab zeigen.  Erzeugt von make_dimensions.py.
+stencil: Dimensioning - Engineering
+file: dimensions
+name.de: Bemaßung - Technik
+name.en: Dimensioning - Engineering
+name.es: Acotación - Ingeniería
+name.it: Quotatura - Ingegneria
+name.fr: Cotation - Ingénierie
+category: extras
+masters: horizontal, vertical, aligned, radius, diameter, angle
+quick: 3

@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Möbel (SH-192, JD31): Wohnmöbel in Draufsicht, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furniture.py.
+stencil: Furniture
+file: furniture
+name.de: Möbel
+name.en: Furniture
+name.es: Muebles
+name.it: Mobili
+name.fr: Meubles
+category: maps
+masters: sofa, double_bed, dining_table, palm
+quick: 4

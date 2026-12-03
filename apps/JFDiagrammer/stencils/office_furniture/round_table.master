@@ -1,0 +1,28 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Runder Tisch (SH-171): eine Ellipse im Kasten.
+master: Round table
+name.de: Runder Tisch
+name.en: Round table
+name.es: Mesa redonda
+name.it: Tavolo rotondo
+name.fr: Table ronde
+prompt.de: Runder Tisch in Draufsicht, maßstäblich.
+prompt.en: Round table in top view, to scale.
+prompt.es: Mesa redonda en planta, a escala.
+prompt.it: Tavolo rotondo in pianta, in scala.
+prompt.fr: Table ronde vue de dessus, à l'échelle.
+keywords.de: runder Tisch, Rundtisch, Tisch, Büro, Möbel
+keywords.en: round table, table, office, furniture
+keywords.es: mesa redonda, mesa, mueble
+keywords.it: tavolo rotondo, tavolo, mobile
+keywords.fr: table ronde, table, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 39.37008 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

@@ -159,6 +159,8 @@ pub mod ops;
 pub mod orgchart;
 mod page;
 pub mod pagesetup;
+// (JD31) walls, rooms and the openings in them
+pub mod plan;
 pub mod pointglue;
 pub mod render;
 pub mod replace;

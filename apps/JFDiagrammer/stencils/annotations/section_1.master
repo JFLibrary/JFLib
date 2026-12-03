@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Schnitt 1 (SH-267, DIN 1356-1, ISO 7519): ein Ende der Schnittlinie: dicker Strich, gefüllter Pfeil
+# senkrecht dazu in Blickrichtung, der Kennbuchstabe neben dem Pfeil.  Zwei davon bezeichnen einen Schnitt.
+master: Section 1
+name.de: Schnitt 1
+name.en: Section 1
+name.es: Sección 1
+name.it: Sezione 1
+name.fr: Coupe 1
+prompt.de: Schnittkennzeichen nach DIN 1356: Strich der Schnittlinie, Pfeil in Blickrichtung, Buchstabe.
+prompt.en: Section mark after DIN 1356: stroke of the section line, arrow in the viewing direction, letter.
+prompt.es: Marca de sección según DIN 1356: trazo de la línea de corte, flecha en la dirección de vista, letra.
+prompt.it: Segno di sezione secondo DIN 1356: tratto della linea di sezione, freccia nella direzione di vista, lettera.
+prompt.fr: Repère de coupe selon DIN 1356 : trait de la ligne de coupe, flèche dans la direction de vue, lettre.
+keywords.de: Schnitt, Schnittlinie, Schnittkennzeichen, Ansicht, Grundriss
+keywords.en: section, section line, section mark, view, plan
+keywords.es: sección, línea de corte, vista, plano
+keywords.it: sezione, linea di sezione, vista, pianta
+keywords.fr: coupe, ligne de coupe, vue, plan
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 14 mm
+Width.us = 0.55 in
+Height = 14 mm
+Height.us = 0.55 in
+TxtPinX = Width*0.8
+TxtPinY = Height*0.75
+TxtWidth = Width*0.4
+TxtHeight = Height*0.4
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+FillForegnd = LineColor
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Character]
+Row  Style = 1; Size = 12 pt
+
+# Strich der Schnittlinie (gefüllt)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.12
+LineTo  X = 0; Y = Height*0.12
+LineTo  X = 0; Y = 0
+
+# Schaft
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.12
+LineTo  X = Width*0.3; Y = Height*0.6
+
+# Pfeil
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height
+LineTo  X = Width*0.12; Y = Height*0.6
+LineTo  X = Width*0.48; Y = Height*0.6
+LineTo  X = Width*0.3; Y = Height

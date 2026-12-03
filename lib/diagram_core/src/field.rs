@@ -1278,5 +1278,35 @@ pub fn props(doc: &Document) -> Props {
     p
 }
 
+// the functions whose value comes from the document's properties (or the file), not from cells
+const DOC_FUNCS: [&str; 17] = [
+    "TITLE(", "SUBJECT(", "CREATOR(", "KEYWORDS(", "DESCRIPTION(", "CATEGORY(", "MANAGER(", "COMPANY(", "HYPERLINKBASE(",
+    "DOCCREATION(", "DOCLASTSAVE(", "DOCLASTPRINT(", "DOCLASTEDIT(", "FILENAME(", "DIRECTORY(", "PAGECOUNT(", "NOW(",
+];
+
+/// (JD31) the Value cells of the Field rows on the drawing's pages whose formula reads the
+/// document's properties, the file or the page count (TITLE(), CREATOR(), DOCLASTSAVE(),
+/// FILENAME(), PAGECOUNT() ...): nothing in the cells tells the engine when these change, so
+/// whoever changes them (Datei › Eigenschaften, the title blocks of stencils/title_blocks)
+/// recalculates these cells (Engine::recalc_cells)
+pub fn document_fields(doc: &Document) -> Vec<(SheetRef, CellAddr)> {
+    let mut out = Vec::new();
+    for page in doc.pages() {
+        for s in doc.all_shapes(Owner::Page(page)) {
+            let sheet = SheetRef::Shape(s);
+            for ix in row_ixs(doc, sheet) {
+                let a = field_addr(ix, names::VALUE);
+                let r = doc.resolve(sheet, &a);
+                let Some(crate::cell::Formula::Expr(f)) = r.cell.map(|c| c.formula) else { continue };
+                let f = doc.str(f).to_ascii_uppercase();
+                if DOC_FUNCS.iter().any(|n| f.contains(n)) {
+                    out.push((sheet, a));
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests;

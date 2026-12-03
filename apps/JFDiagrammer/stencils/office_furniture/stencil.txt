@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Büromöbel (SH-171, JD31): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furniture.py.
+stencil: Office Furniture
+file: office_furniture
+name.de: Büromöbel
+name.en: Office Furniture
+name.es: Mobiliario de oficina
+name.it: Arredamento per ufficio
+name.fr: Mobilier de bureau
+category: maps
+masters: desk, office_chair, conference_table, round_table
+quick: 4
