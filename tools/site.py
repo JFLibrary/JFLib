@@ -104,6 +104,12 @@ DOCS = [
     ("docs/UPDATES.md", "Updates", "Reference", "en", "Signed updates, applied at the next start and rolled back when they fail"),
     ("docs/AGENT_WEB.md", "Web and agent control", "Reference", "de", "The browser host and the explicit CLI, JSON and MCP interfaces"),
     ("docs/WASM_COMPUTE.md", "WASM compute", "Reference", "de", "SIMD and parallel jobs in the browser"),
+    ("lib/netio/README.md", "Network", "Reference", "en", "HTTP, TLS, certificates, WebSocket, DNS, SSH and mail"),
+    ("lib/pdf/README.md", "PDF", "Reference", "en", "Writing, reading, showing and changing PDF files"),
+    ("lib/sheet_io/README.md", "Tables", "Reference", "en", "Excel workbooks and CSV files"),
+    ("lib/formats/README.md", "JSON, XML, encodings", "Reference", "en", "Data formats as text, with limits"),
+    ("lib/dxf/README.md", "DXF", "Reference", "en", "Drawings from AutoCAD's exchange format"),
+    ("lib/diagram_io/README.md", "Visio files", "Reference", "en", "The VSDX family, read and written"),
     ("docs/GPU.md", "GPU layer", "Reference", "de", "Direct access to the graphics card: compute, rendering, swapchains"),
     ("docs/RENDER3D.md", "3D engine", "Reference", "de", "Meshes, textured materials, scenes of instances, visibility on the GPU"),
     ("docs/RENDER2D.md", "2D renderer", "Reference", "de", "Lines and polylines for CAD: layers, styles, analytic strokes, f64 coordinates, visibility on the GPU"),
@@ -132,7 +138,8 @@ LANGUAGES = {"de": "German"}
 # the coloured tiles of the start page, the way in for most readers
 TILES = [("docs/GUIDE.md", "b-indigo"), ("docs/API.md", "b-blue"), ("CHANGELOG.md", "b-orange"), ("docs/ROADMAP.md", "b-green")]
 # the website, one folder above the output: the only files that pages and style sheet reach there
-WEBSITE_PAGES = ("index.html", "features.html", "apps.html", "roadmap.html", "legal.html", "privacy.html")
+WEBSITE_PAGES = ("index.html", "features.html", "examples.html", "apps.html", "compare.html", "roadmap.html", "legal.html",
+                 "privacy.html")
 FONTS = (("Atkinson Hyperlegible Next", "400 700", "atkinson"), ("Bricolage Grotesque", "700 800", "bricolage"),
          ("JetBrains Mono", "400 600", "jetbrains"))
 FONT_PARTS = (("latin", "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, "
@@ -1249,7 +1256,9 @@ PAGE = """<!doctype html>
     <a class="brand" href="{root}../index.html" aria-label="JFLib home"><span class="mark" aria-hidden="true">{icons[mark]}</span>JFLib</a>
     <nav class="menu" aria-label="Main">
       <a href="{root}../features.html">Features</a>
+      <a href="{root}../examples.html">Examples</a>
       <a href="{root}../apps.html">Apps</a>
+      <a href="{root}../compare.html">Compare</a>
       <a href="{root}../roadmap.html">Roadmap</a>
       <a href="{root}index.html" aria-current="{current}">Docs</a>
       <a href="{repo}">GitHub</a>
