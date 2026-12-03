@@ -1,15 +1,18 @@
 // pointroutes -- (JD28 follow-up, CN-01, CN-05) connectors at connection points in a drawing built as
-// JFDiagrammer builds it: a page per routing style with six pairs of boxes; the ways written and read
-// back; named and numbered points alike
+// JFDiagrammer builds it: two pages per routing style with six pairs of boxes each, the second with both ends
+// glued to whole shapes that have a connection point in the middle of each side; the ways written and
+// read back; named and numbered points alike
 //
 //   check(h)          group "pointroutes": every way leaves and reaches its shapes from outside (no
 //                     piece but the first and the last touches them); the same ways at numbered points
-//                     as at named ones; written and read back unchanged, also after a move
+//                     as at named ones; written and read back unchanged, also after a move; the ends at whole
+//                     shapes stand on a connection point
 //   write(dir)        --write-point-routes DIR: jd28-wege-an-punkten.vsdx and, for the Visio
 //                     counter-check, jd28-wege-an-punkten-erwartet.txt: the ways before and after every B
 //                     moved 0.3 in to the right and 0.2 in up ("page|pair|way|way|ConFixedCode")
 //
-// What the ways must be in detail is in route_points.rs and its tests (measured in Visio 16).
+// What the ways must be in detail is in route_points.rs, route_walk.rs and their tests (measured in
+// Visio 16).
 
 use alloc::format;
 use alloc::string::String;
@@ -44,9 +47,13 @@ const PAIRS: [Pair; 6] = [
     Pair { name: "Richtung", to: [2.0, -1.5], from: [0.5, 0.5, -1.0], end: Some([0.0, 0.5]) },
 ];
 
+// the second page of a style: where B lies from A, both with the points of MIDS, glued as whole shapes
+const WHOLE: [(&str, [f64; 2]); 6] = [("Über Eck", [2.0, -1.4]), ("Versetzt", [0.3, -1.5]), ("Daneben", [2.0, -0.2]), ("Darunter", [0.0, -1.5]), ("Wenig gemeinsam", [2.0, -0.45]), ("Knapp", [1.9, -0.75])];
+const MIDS: [(&str, [f64; 2]); 4] = [("Top", [0.5, 1.0]), ("Left", [0.0, 0.5]), ("Right", [1.0, 0.5]), ("Bottom", [0.5, 0.0])];
+
 struct Built {
     doc: Document,
-    // per page, per pair: A, B, the connector
+    // per page (a style's two one after the other), per pair: A, B, the connector
     pairs: Vec<[[ShapeRef; 3]; 6]>,
 }
 
@@ -55,7 +62,7 @@ fn point(tx: &mut Transaction, s: ShapeRef, name: Option<&str>, at: [f64; 2], di
     let sk = SecKey::one(tx.intern("Connection"));
     let key = match name {
         Some(n) => RowKey::Named(tx.intern(n)),
-        None => RowKey::Index(0),
+        None => RowKey::Index(glue::connection_points(tx.doc(), s).len() as u32),
     };
     let rk = tx.add_row(SheetRef::Shape(s), sk, Some(key), None)?;
     for (n, f) in [("X", format!("Width*{}", at[0])), ("Y", format!("Height*{}", at[1]))] {
@@ -79,13 +86,15 @@ fn build_in(doc: &mut Document, named: bool) -> Result<Vec<[[ShapeRef; 3]; 6]>, 
     let first = doc.pages().next().ok_or(EditError::NoPage)?;
     let mut eng = Engine::new();
     let mut all = Vec::new();
-    for (k, (code, name)) in STYLES.iter().enumerate() {
+    for (k, (code, name)) in STYLES.iter().flat_map(|s| [s, s]).enumerate() {
+        let whole = k % 2 == 1;
+        let name = if whole { format!("{name}, ganze Shapes") } else { String::from(*name) };
         let mut tx = doc.transaction("Seite");
         let page = if k == 0 {
-            tx.rename_page(first, name, name)?;
+            tx.rename_page(first, &name, &name)?;
             first
         } else {
-            tx.add_page_like(first, name, name, false, None)?
+            tx.add_page_like(first, &name, &name, false, None)?
         };
         let owner = Owner::Page(page);
         let c = tx.single("RouteStyle");
@@ -93,18 +102,30 @@ fn build_in(doc: &mut Document, named: bool) -> Result<Vec<[[ShapeRef; 3]; 6]>, 
         let mut pairs = Vec::new();
         for (i, p) in PAIRS.iter().enumerate() {
             let at = [1.5 + 3.8 * (i % 3) as f64, 7.0 - 3.5 * (i / 3) as f64];
-            let a = rect(&mut tx, &mut eng, owner, at, p.name)?;
-            let b = rect(&mut tx, &mut eng, owner, [at[0] + p.to[0], at[1] + p.to[1]], "B")?;
+            let (text, to) = if whole { WHOLE[i] } else { (p.name, p.to) };
+            let end = [at[0] + to[0], at[1] + to[1]];
+            let a = rect(&mut tx, &mut eng, owner, at, text)?;
+            let b = rect(&mut tx, &mut eng, owner, end, "B")?;
+            if whole {
+                for s in [a, b] {
+                    for (n, q) in MIDS {
+                        point(&mut tx, s, named.then_some(n), q, 0.0)?;
+                    }
+                }
+                eng.recalc(&mut tx, &[SheetRef::Shape(a), SheetRef::Shape(b)])?;
+                pairs.push([a, b, glue::new_connector(&mut tx, &mut eng, owner, (at, Target::Shape(a)), (end, Target::Shape(b)))?]);
+                continue;
+            }
             point(&mut tx, a, named.then_some("Raus"), [p.from[0], p.from[1]], p.from[2])?;
             if let Some(q) = p.end {
                 point(&mut tx, b, named.then_some("Rein"), q, 0.0)?;
             }
             eng.recalc(&mut tx, &[SheetRef::Shape(a), SheetRef::Shape(b)])?;
-            let end = |s: ShapeRef| match glue::connection_points(tx.doc(), s).first() {
+            let stand = |s: ShapeRef| match glue::connection_points(tx.doc(), s).first() {
                 Some(q) => (q.at, Target::Point { shape: s, row: q.row }),
-                None => ([at[0] + p.to[0], at[1] + p.to[1]], Target::Shape(s)),
+                None => (end, Target::Shape(s)),
             };
-            let (ea, eb) = (end(a), end(b));
+            let (ea, eb) = (stand(a), stand(b));
             pairs.push([a, b, glue::new_connector(&mut tx, &mut eng, owner, ea, eb)?]);
         }
         let _ = tx.commit();
@@ -156,8 +177,24 @@ fn along(b: &Built) -> Vec<String> {
             for q in w.windows(2).skip(1).rev().skip(1) {
                 let (l, h) = ([q[0][0].min(q[1][0]), q[0][1].min(q[1][1])], [q[0][0].max(q[1][0]), q[0][1].max(q[1][1])]);
                 if (0..2).all(|k| h[k] > x[k] - 1e-6 && l[k] < x[k + 2] + 1e-6) {
-                    bad.push(format!("{} {}: {w:.3?}\n", STYLES[n / 6].1, PAIRS[n % 6].name));
+                    bad.push(format!("{} {}: {w:.3?}\n", STYLES[n / 12].1, if n % 12 < 6 { PAIRS[n % 6].name } else { WHOLE[n % 6].0 }));
                 }
+            }
+        }
+    }
+    bad
+}
+
+// the ends at whole shapes that do not stand on one of the points (all boxes of those pages have them)
+fn beside_points(b: &Built) -> Vec<String> {
+    let mut bad = Vec::new();
+    for p in b.pairs.iter().skip(1).step_by(2).flatten() {
+        let w = glue::path(&b.doc, p[2]);
+        for (s, at) in [(p[0], w.first()), (p[1], w.last())] {
+            let (Some(x), Some(at)) = (ops::bounds(&b.doc, &[s]), at) else { continue };
+            let near = |k: usize, q: f64| (x[k] + (x[k + 2] - x[k]) * q - at[k]).abs() < 1e-6;
+            if !MIDS.iter().any(|(_, q)| near(0, q[0]) && near(1, q[1])) {
+                bad.push(format!("{at:.3?} of {x:.3?}\n"));
             }
         }
     }
@@ -193,8 +230,9 @@ pub(crate) fn check(h: &mut H) {
     for what in ["as laid", "after a move"] {
         let (wa, wb, wc) = (ways(&a), ways(&b), ways(&back));
         h.check(&format!("pointroutes: no way along a shape, {what}"), along(&a).is_empty(), along(&a).concat());
-        h.check(&format!("pointroutes: named and numbered points alike, {what}"), wa.len() == 30 && same(&wa, &wb), format!("{} ways", wa.len()));
+        h.check(&format!("pointroutes: named and numbered points alike, {what}"), wa.len() == 60 && same(&wa, &wb), format!("{} ways", wa.len()));
         h.check(&format!("pointroutes: the same in the file read back, {what}"), same(&wa, &wc), String::new());
+        h.check(&format!("pointroutes: whole shapes' ends on their connection points, {what}"), beside_points(&a).is_empty(), beside_points(&a).concat());
         if what == "as laid" {
             for d in [&mut a, &mut b, &mut back] {
                 if let Err(e) = moved(d) {
@@ -223,7 +261,7 @@ pub(crate) fn write(dir: &str) -> i32 {
     let line = |w: &[[f64; 2]]| -> String { w.iter().map(|p| format!("{:.4},{:.4} ", p[0], p[1])).collect() };
     let mut text = String::new();
     for (n, (x, y)) in before.iter().zip(&ways(&b)).enumerate() {
-        text.push_str(&format!("{}|{}|{}|{}|{}\n", n / 6 + 1, PAIRS[n % 6].name, line(&x.0).trim_end(), line(&y.0).trim_end(), y.1));
+        text.push_str(&format!("{}|{}|{}|{}|{}\n", n / 6 + 1, if n % 12 < 6 { PAIRS[n % 6].name } else { WHOLE[n % 6].0 }, line(&x.0).trim_end(), line(&y.0).trim_end(), y.1));
     }
     let path = format!("{dir}/jd28-wege-an-punkten-erwartet.txt");
     if !plat::write_file(&path, text.as_bytes()) {
