@@ -7,6 +7,7 @@
 //   pause           the lock ended (Esc is the lock's, docs/GAME.md G7a): continue, settings, leave the room
 //   settings        sensitivity, field of view, invert; kept with lib/game's ActionMap/MouseSettings (Input::store)
 //                   and the game's own keys in config://settings.ini
+// The sounds of a frame (play.rs: ears) go to the player of sound.rs; a run with --script or --mute has no output.
 // Without a room the view shows the map from a slowly circling camera.
 
 use alloc::format;
@@ -16,15 +17,17 @@ use alloc::sync::Arc;
 use core::cell::RefCell;
 
 use base::settings::{Schema, Settings};
+use game::audio::Speakers;
 use game::input::{Input, MouseSettings};
 use game::net::client::Phase;
-use game::Vec3;
+use game::{FirstPerson, Vec3};
 use game1_core::map::Map;
 use game1_core::rules::{GAME_NAME, HEALTH, MAGAZINE, WS_PATH};
 use ui::*;
 
 use crate::play::{Controls, Play};
 use crate::scene::{Frame, View};
+use crate::sound::{Cue, Player};
 
 const ID_VIEW: u32 = 100;
 const ID_NAME: u32 = 110;
@@ -72,6 +75,9 @@ pub struct Game1 {
     message: String,
     orbit: f64,
     last_us: u64,
+    sound: Player,
+    /// the speakers may sound (not in a script's run, not with --mute)
+    speak: bool,
 }
 
 impl Game1 {
@@ -88,6 +94,7 @@ impl Game1 {
         let fov = ini.get_int("game1", "fov", 100).clamp(60, 130) as i32;
         let m = *input.mouse();
         let view = Rc::new(RefCell::new(View::new(map.clone())));
+        let speak = !scripted && !plat::args().iter().any(|a| a == "--mute");
         Game1 {
             view,
             ver: 0,
@@ -107,6 +114,8 @@ impl Game1 {
             message: String::new(),
             orbit: 0.0,
             last_us: 0,
+            sound: Player::new(),
+            speak,
         }
     }
 
@@ -173,7 +182,33 @@ impl Game1 {
             p.close();
         }
         ui.pointer_lock(false);
+        self.sound.stop();
         self.settings_open = false;
+    }
+
+    /// the sounds of this frame from the camera
+    fn hear(&mut self, dt: f64) {
+        if let Some(p) = &mut self.play {
+            for h in p.ears.cues.drain(..) {
+                self.sound.hear(h);
+            }
+        }
+        let v = self.view.borrow();
+        let mut ear = FirstPerson::new(v.frame.eye);
+        (ear.yaw, ear.pitch) = (v.frame.yaw, v.frame.pitch);
+        self.sound.keep = self.play.is_some();
+        let mut speakers = Speakers;
+        self.sound.update(dt, &ear.view(), if self.speak { Some(&mut speakers) } else { None });
+    }
+
+    /// a button of a menu over the panel's whole width -> pressed (and heard)
+    fn press(&mut self, ui: &mut Ui, id: u32, label: &str) -> bool {
+        ui.next_size(-1, 0);
+        let hit = ui.button(id, label) & EV_ACT != 0;
+        if hit {
+            self.sound.play(Cue::Click, None);
+        }
+        hit
     }
 
     /// the panel of the menus: a box in the middle of the window over a dark plate
@@ -203,25 +238,20 @@ impl Game1 {
         ui.next_size(-1, 0);
         ui.textbox(ID_CODE, Some("z. B. K7QX3M"), &mut self.code, 0);
         ui.spacer(6);
-        ui.next_size(-1, 0);
-        if ui.button(ID_CREATE, "Raum erstellen") & EV_ACT != 0 {
+        if self.press(ui, ID_CREATE, "Raum erstellen") {
             self.start(ui, ID_CREATE);
         }
-        ui.next_size(-1, 0);
-        if ui.button(ID_JOIN, "Raum beitreten") & EV_ACT != 0 {
+        if self.press(ui, ID_JOIN, "Raum beitreten") {
             self.start(ui, ID_JOIN);
         }
-        ui.next_size(-1, 0);
-        if ui.button(ID_PRACTICE, "Üben gegen Bots") & EV_ACT != 0 {
+        if self.press(ui, ID_PRACTICE, "Üben gegen Bots") {
             self.start(ui, ID_PRACTICE);
         }
-        ui.next_size(-1, 0);
-        if ui.button(ID_SETTINGS, "Einstellungen") & EV_ACT != 0 {
+        if self.press(ui, ID_SETTINGS, "Einstellungen") {
             self.settings_open = true;
         }
         if !web {
-            ui.next_size(-1, 0);
-            if ui.button(ID_QUIT, "Beenden") & EV_ACT != 0 {
+            if self.press(ui, ID_QUIT, "Beenden") {
                 ui.quit();
             }
         }
@@ -239,17 +269,14 @@ impl Game1 {
             ui.text(TS_BODY, &format!("Raum {} – den Code weitergeben, um gemeinsam zu spielen", room));
         }
         ui.spacer(6);
-        ui.next_size(-1, 0);
-        if ui.button(ID_CONTINUE, "Weiterspielen") & EV_ACT != 0 {
+        if self.press(ui, ID_CONTINUE, "Weiterspielen") {
             ui.pointer_lock(true);
             ui.focus(ID_VIEW);
         }
-        ui.next_size(-1, 0);
-        if ui.button(ID_SETTINGS, "Einstellungen") & EV_ACT != 0 {
+        if self.press(ui, ID_SETTINGS, "Einstellungen") {
             self.settings_open = true;
         }
-        ui.next_size(-1, 0);
-        if ui.button(ID_LEAVE, "Raum verlassen") & EV_ACT != 0 {
+        if self.press(ui, ID_LEAVE, "Raum verlassen") {
             self.leave(ui);
         }
         ui.box_end();
@@ -267,8 +294,7 @@ impl Game1 {
         ui.checkbox(ID_INV_Y, "Maus oben/unten umkehren", &mut self.inv_y);
         ui.checkbox(ID_INV_X, "Maus links/rechts umkehren", &mut self.inv_x);
         ui.spacer(6);
-        ui.next_size(-1, 0);
-        if ui.button(ID_BACK, "Zurück") & EV_ACT != 0 {
+        if self.press(ui, ID_BACK, "Zurück") {
             self.settings_open = false;
             self.save();
         }
@@ -489,6 +515,7 @@ impl App for Game1 {
             }
         }
         self.input.end_frame();
+        self.hear(dt);
         self.ver = self.ver.wrapping_add(1);
         ui.timer(TIMER_FRAME, 1);
         if in_room {

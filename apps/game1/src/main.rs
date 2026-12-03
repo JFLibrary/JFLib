@@ -4,7 +4,7 @@
 //
 //   game1                          the window: start menu, practice, rooms by code, settings (src/app.rs)
 //   game1 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
-//   game1 --test NAME[,NAME]       groups: map move match netsim lagcomp render
+//   game1 --test NAME[,NAME]       groups: map move match netsim lagcomp sound render
 //   game1 --sums                   the determinism checksums: one line "game1 sums map=.. rays=.. move=.. match=..
 //                                  net=.."; the same on every target (the browser: tests/web.mjs in Node)
 //   game1 --bench                  the measurements: frame time offscreen at 1080p with 16 figures, the server's time
@@ -13,6 +13,8 @@
 //   game1 --client SERVER [..]     headless clients played by the bots' minds against a server: round trip, jitter,
 //                                  loss, corrections (src/client.rs; also in the browser: tests/browser.mjs)
 //   game1 --bake IN.glb OUT.g1m    modeltool's glTF into the game's format (tools/content.py runs it)
+//   game1 --sounds DIR             every sound as a WAV file, a fight and liste.txt into DIR (src/sound.rs)
+//   game1 --mute                   the window without sound (a run with --script never sounds)
 //
 // The parts: game1_core (crates/game1_core: rules, map, movement, the room, bots, the server's loop; no GPU), the
 // client's connection and prediction (play.rs, local.rs), the scene (scene.rs, look.rs: render3d in a ui.gpu_view),
@@ -27,17 +29,20 @@ mod app;
 mod bake;
 mod bench;
 mod client;
+mod ears;
 mod local;
 #[cfg(not(target_arch = "wasm32"))]
 mod loopback;
 mod look;
 mod play;
 mod scene;
+mod sound;
 mod t_map;
 mod t_match;
 mod t_move;
 mod t_net;
 mod t_render;
+mod t_sound;
 
 use alloc::format;
 use alloc::string::String;
@@ -139,7 +144,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["map", "move", "match", "netsim", "lagcomp", "render"];
+pub const ALL: &[&str] = &["map", "move", "match", "netsim", "lagcomp", "sound", "render"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -156,6 +161,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "match" => t_match::run(&mut c),
             "netsim" => t_net::netsim(&mut c),
             "lagcomp" => t_net::lagcomp(&mut c),
+            "sound" => t_sound::run(&mut c),
             _ => t_render::run(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -180,6 +186,15 @@ fn run() -> i32 {
             (Some(a), Some(b)) => bake::run(a, b),
             _ => {
                 out("Aufruf: game1 --bake IN.glb OUT.g1m\n");
+                2
+            }
+        };
+    }
+    if args.iter().any(|a| a == "--sounds") {
+        return match value("--sounds") {
+            Some(dir) => sound::write_files(&dir),
+            None => {
+                out("Aufruf: game1 --sounds ORDNER\n");
                 2
             }
         };
