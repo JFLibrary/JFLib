@@ -165,6 +165,8 @@ pub mod replace;
 pub mod report;
 pub mod route;
 pub mod route_edit;
+mod route_points;
+mod route_walk;
 pub mod route_styles;
 pub mod shapeops;
 mod shape;

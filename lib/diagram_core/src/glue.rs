@@ -49,11 +49,13 @@
 // and new rows follow.
 //
 // Dynamic glue docks on the outline of the target (the farthest point of its geometry on a line
-// through it).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
+// through it), at shapes with connection points on one of those on that side (route_walk.rs); the end
+// stays glued to the whole shape (PinX).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
 // 16 does (route_styles::route, checked against Visio's own ways): right angles straight across
 // in the middle of the overlap of two shapes beside each other, else an L leaving the begin's top
 // or bottom; around obstacles in the free part of the sides; else the cheapest way over the sides
-// (length + bends; route::best_through, which is also all ends glued to points or free get); where
+// (length + bends; route::best_through); ends glued to points or free leave by the side of their shape
+// the point lies on or by its direction (route_points.rs, checked the same way); where
 // the other end lies within a side's reach, the point straight opposite it is offered too.
 // (JD15, SS-18) WalkPreference changes none of these ways in Visio: kept, not read.  Obstacles
 // are, as in Visio 16 (JD21v), the placeable shapes (ObjType with bit 1, not 4; a group with 8 by
@@ -61,8 +63,8 @@
 // the clearance is half the page's AvenueSize (opts_for).  The legs of Visio's right-angle router
 // keep out of the way of the other connectors glued to the same shapes (related_lines: Visio
 // spreads connectors leaving one side); after a move the connectors a placeable shape now crowds
-// route again (crowded).  After routing ConFixedCode becomes 6 or 0 as
-// Visio writes it (route_styles::mark).  ConFixedCode 1 and 2 (reroute manually / never) keep the
+// route again (crowded).  After routing ConFixedCode becomes 6, 5, 4 or 0
+// as Visio writes it (route_styles::mark).  ConFixedCode 1 and 2 (reroute manually / never) keep the
 // corners and only move the first and last pieces; reset() routes them anew.  (JD21) 1 is laid
 // anew when the kept way runs through a shape (route_edit.rs); 3 .. 6 route freely (Visio writes
 // them for the connectors it routes itself); ShapePermeableX/Y let ways cross a shape.
@@ -116,7 +118,8 @@ pub struct ConnPoint {
     /// where it is on the page
     pub at: [f64; 2],
     /// DirX/DirY turned onto the page, unit length: the direction the point faces into the
-    /// shape (a connector arrives along it, a route leaves against it); None: 0, 0
+    /// shape (a connector arrives along it, a route leaves against it, along it where Type is 1);
+    /// None: 0, 0
     pub dir: Option<[f64; 2]>,
     /// Type: 0 inward, 1 outward, 2 both
     pub kind: u8,
@@ -1112,7 +1115,9 @@ fn lined_up(b: &[f64; 4], d: [f64; 2], other: Facing) -> Option<f64> {
 fn candidates(doc: &Document, t: Target, at: [f64; 2], toward: [f64; 2], other: Facing, style: Style) -> Vec<Port> {
     match t {
         Target::Point { shape, row } => {
-            let dir = connection_points(doc, shape).iter().find(|p| p.row == row).and_then(|p| p.dir).map(|d| [-d[0], -d[1]]);
+            // a way leaves against an inward point's direction, along an outward one's (as Visio 16 does)
+            let point = connection_points(doc, shape).into_iter().find(|p| p.row == row);
+            let dir = point.and_then(|p| p.dir.map(|d| if p.kind == 1 { d } else { [-d[0], -d[1]] }));
             alloc::vec![Port { at, dir, own: page_box(doc, shape) }]
         }
         Target::Shape(s) => {
@@ -1180,7 +1185,7 @@ fn route_one(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, force: bool, b
     write_route(tx, eng, c, &targets, &pts, style)?;
     // (JD21v) ConFixedCode 6 / 0 afterwards, as Visio writes it
     match router {
-        Some(r) => crate::route_styles::mark(tx, c, r),
+        Some(r) => crate::route_styles::mark(tx, c, r, targets.map(|t| matches!(t, Target::Shape(_)))),
         None => Ok(()),
     }
 }
