@@ -353,6 +353,35 @@ pub(crate) fn renumber_rows(
     if edits.is_empty() { String::from(f) } else { replace(f, edits) }
 }
 
+/// a formula with its references to the named row `row` of a numbered section (Connections.Right.X;
+/// Connections.Right is its X) replaced by `gone(cell)`; the sheet part as renumber_rows takes it
+pub(crate) fn without_named_row(f: &str, own: Option<u32>, prefix: &str, row: &str, gone: &mut dyn FnMut(&str) -> String) -> String {
+    let list = items(f);
+    let own_name = own.map(|id| alloc::format!("Sheet.{id}"));
+    let mut edits: Vec<((usize, usize), String)> = Vec::new();
+    for it in &list {
+        let Item::Cell { name, sheet, foreign: false, bracket: None, range } = it else { continue };
+        let start = match sheet {
+            None => range.0,
+            Some(si) => match &list[*si] {
+                Item::Sheet { text, range: sr, quoted: false, foreign: false } if own_name.as_deref() == Some(*text) => sr.0,
+                _ => continue,
+            },
+        };
+        let Some((head, rest)) = name.split_once('.') else { continue };
+        // without a cell: the row's X; digits at the end name a numbered row (formula::parse)
+        let (r, cell) = match rest.split_once('.') {
+            Some(x) => x,
+            None if split_digits(rest).is_some() => continue,
+            None => (rest, "X"),
+        };
+        if head == prefix && r == row {
+            edits.push(((start, range.1), gone(cell)));
+        }
+    }
+    if edits.is_empty() { String::from(f) } else { replace(f, edits) }
+}
+
 /// whether a formula text calls `func` anywhere (ASCII case ignored)
 pub(crate) fn calls(f: &str, func: &str) -> bool {
     let n = func.len();

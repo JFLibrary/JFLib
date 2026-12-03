@@ -285,6 +285,12 @@ impl Section {
         self.cells.iter().find(|c| c.name == name)
     }
 
+    /// whether this is a Connection section with named rows of the sheet's own: the numbered rows
+    /// a master passes on are gone then (inherit.rs, as Visio reads it)
+    pub(crate) fn named_points(&self) -> bool {
+        self.name == crate::names::CONNECTION && self.rows.iter().any(|r| !r.del && matches!(r.key, RowKey::Named(_)))
+    }
+
     /// where a new indexed row with this index belongs (rows stay sorted by index)
     pub fn insert_pos(&self, key: RowKey) -> usize {
         match key {
@@ -353,7 +359,9 @@ impl Sheet {
         let Some(rk) = addr.row else {
             return sec.cell(addr.cell).map_or(Local::Missing, Local::Cell);
         };
-        let Some(row) = sec.row(rk) else { return Local::Missing };
+        let Some(row) = sec.row(rk) else {
+            return if matches!(rk, RowKey::Index(_)) && sec.named_points() { Local::Deleted } else { Local::Missing };
+        };
         if row.del {
             return Local::Deleted;
         }
