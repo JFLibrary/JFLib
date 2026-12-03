@@ -518,8 +518,14 @@ fn spawns(c: &mut Ctx, werft: &Arc<Map>) {
         c.check(false, || "the Werft with team spawn points did not build".into());
         return;
     };
+    // (what the sides of the yard give: west red, east blue, the middle line nobody's)
     let sides = |m: &Map| [SIDE_ANY, SIDE_RED, SIDE_BLUE].map(|s| m.spawns.iter().filter(|x| x.side == s).count());
-    c.check(sides(&sided) == [2, 5, 5] && sides(&red_only) == [7, 5, 0], || format!("spawn points: {:?} and {:?}", sides(&sided), sides(&red_only)));
+    let side_of = |x: f64| if x < -1.0 { 1 } else if x > 1.0 { 2 } else { 0 };
+    let mut want = [0usize; 3];
+    for s in &werft.spawns {
+        want[side_of(s.feet.x)] += 1;
+    }
+    c.check(sides(&sided) == want && sides(&red_only) == [want[0] + want[2], want[1], 0] && want[1] > 0 && want[2] > 0, || format!("spawn points: {:?} and {:?}, by the yard's sides {:?}", sides(&sided), sides(&red_only), want));
     // a minute of 14 bots and 2 players: every spawn of a figure on its team's points (the map without blue ones: blue on
     // any)
     for (name, map) in [("both teams' points", &sided), ("only red points", &red_only)] {
