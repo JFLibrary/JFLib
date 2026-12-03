@@ -6,8 +6,8 @@
 // page's annotations, the AcroForm and every field of it.  Each difference is a Change:
 //
 //   Dss         the document security store, the catalog's /Extensions, a document time stamp
-//               (its field, and its widget when that does not show): always allowed (PAdES's
-//               long-term updates)
+//               (its field, and its widget when that shows neither on the screen nor on paper):
+//               always allowed (PAdES's long-term updates)
 //   FormFill    a field's value (a list box's /I with it), its widgets' /AS and /AP,
 //               /NeedAppearances, /DA, /DR (none while a field other than a signature field is
 //               locked), /XFA dropped (not added or replaced), the document information and
@@ -18,16 +18,22 @@
 //               order (3)
 //   Other       anything else: page content, resources, the page tree, other catalog keys, a
 //               field's definition, widgets added, taken out or put in another order, a widget
-//               of no field of the form (added, or changed in anything), new fields that are no
-//               signature fields, a locked field's value or signature (never allowed)
+//               of no field of the form (added, or changed in anything; a direct one in /Annots
+//               too), new fields that are no signature fields, a field added below a locked
+//               one, a locked field's value or signature, the appearance of a signature field
+//               signed before, a /Parent that is not the field whose /Kids hold it (never
+//               allowed)
 //
-// What is compared is bounded (a work budget, nesting 40 deep, a form 32 deep and its names in
-// 16 MiB; two fields of one full name are a form it cannot compare either): past it the
-// comparison is incomplete, and what it found from there on is not proven (a difference may be
-// one it could not compare; verify says Unknown then, unless a change before it decides).
-// Objects nothing reaches do not count.  A page that something refers to (a widget's /P, a
-// destination) is compared as the same page, not by its contents (those are the pages' own
-// comparison); /P and /Parent of fields and widgets are left out for the same reason.
+// What is compared is bounded (a work budget, streams decoding to 256 MiB together, nesting 40
+// deep, a form 32 deep and its names in 16 MiB; two fields of one full name are a form it
+// cannot compare either): past it the comparison is incomplete, and what it found from there on
+// is not proven (a difference may be one it could not compare; verify says Unknown then, unless
+// a change before it decides).  Objects nothing reaches do not count.  A page that something
+// refers to (a widget's /P, a destination) is compared as the same page, not by its contents
+// (those are the pages' own comparison); /P of fields and widgets is left out for the same
+// reason.  /Parent is not compared as the field it leads to (its other kids' values would
+// count): it must be the field whose /Kids hold the field or widget, the one this comparison
+// takes its value from (a widget of no field: the same object as before).
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
@@ -36,15 +42,19 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::Change;
-use crate::read::{text_string, Dict, Document, Object, Ref};
+use crate::read::{text_string, Dict, Document, Error, Object, Ref, Stream};
 
 const BUDGET: u32 = 400_000;
 const MAX_DEPTH: u32 = 40;
+/// what the streams compared may decode to together (the work budget charges what they hold)
+const DECODED: usize = 256 << 20;
 
 struct Cmp<'a> {
     old: &'a Document,
     new: &'a Document,
     budget: u32,
+    /// bytes the streams compared may still decode to
+    decoded_left: usize,
     /// the budget ran out or the nesting was too deep: a difference from then on may be one
     /// that was not compared
     exhausted: bool,
@@ -115,12 +125,30 @@ impl Cmp<'_> {
                     return false;
                 }
                 self.budget -= n;
-                match (self.old.decode_until_image(x), self.new.decode_until_image(y)) {
-                    (Ok(p), Ok(q)) => p.0 == q.0,
+                let (old, new) = (self.old, self.new);
+                match (self.decoded(old, x), self.decoded(new, y)) {
+                    (Some(p), Some(q)) => p == q,
                     _ => false,
                 }
             }
             _ => a == b,
+        }
+    }
+
+    /// a stream's data (up to an image filter) within what is left to decode: None when it
+    /// cannot be decoded (it differs) or goes past that (the comparison has run out)
+    fn decoded(&mut self, doc: &Document, s: &Stream) -> Option<Vec<u8>> {
+        match doc.decode_until_image_max(s, self.decoded_left) {
+            Ok((d, _)) => {
+                self.decoded_left -= d.len();
+                Some(d)
+            }
+            Err(Error::Limit(_)) => {
+                self.budget = 0;
+                self.exhausted = true;
+                None
+            }
+            Err(_) => None,
         }
     }
 
@@ -191,30 +219,45 @@ const NAME_BUDGET: usize = 16 << 20;
 struct Form {
     fields: BTreeMap<String, FieldNode>,
     widgets: BTreeSet<Ref>,
+    /// the fields and widgets whose /Parent is not the field whose /Kids hold them (none at the
+    /// top), with that /Parent: a viewer takes their value from it, this walk from the field
+    /// above
+    misparented: BTreeMap<String, Option<Object>>,
     whole: bool,
+}
+
+/// whether a field's or widget's /Parent is the field that holds it (`above`, None: at the top
+/// of the form or below a direct field, no /Parent can name either)
+fn parent_is(d: &Dict, above: Option<Ref>) -> bool {
+    match (d.get("Parent"), above) {
+        (None | Some(Object::Null), None) => true,
+        (Some(Object::Ref(p)), Some(a)) => *p == a,
+        _ => false,
+    }
 }
 
 /// the fields by full name, and whether all were walked (false: a branch deeper than 32, more
 /// than 200 000 nodes or NAME_BUDGET bytes of names, two fields of one full name: which of
 /// them is the field is not known).  A parent's name, /FT and /V are shared by its kids
 fn fields(doc: &Document) -> Form {
-    let mut out = BTreeMap::new();
-    let mut widgets = BTreeSet::new();
-    let form = dict_of(doc, doc.catalog().get("AcroForm"));
-    let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return Form { fields: out, widgets, whole: true } };
-    type Node = (Object, Rc<str>, Option<Rc<[u8]>>, Option<Rc<Object>>, u32);
-    let mut stack: Vec<Node> = roots.into_iter().rev().map(|o| (o, Rc::from(""), None, None, 0)).collect();
+    let mut form = Form { fields: BTreeMap::new(), widgets: BTreeSet::new(), misparented: BTreeMap::new(), whole: true };
+    let acro = dict_of(doc, doc.catalog().get("AcroForm"));
+    let Object::Array(roots) = doc.resolve(acro.get("Fields").unwrap_or(&Object::Null)) else { return form };
+    // the node, its parent's full name, the /FT and /V it inherits, its depth, the field whose
+    // /Kids hold it (by reference)
+    type Node = (Object, Rc<str>, Option<Rc<[u8]>>, Option<Rc<Object>>, u32, Option<Ref>);
+    let mut stack: Vec<Node> = roots.into_iter().rev().map(|o| (o, Rc::from(""), None, None, 0, None)).collect();
     let mut seen: BTreeSet<Ref> = BTreeSet::new();
     let mut work = 0u32;
     let mut names_left = NAME_BUDGET;
-    let mut complete = true;
-    while let Some((o, parent, ft, v, depth)) = stack.pop() {
+    while let Some((o, parent, ft, v, depth, above)) = stack.pop() {
         work += 1;
         if work > 200_000 {
-            return Form { fields: out, widgets, whole: false };
+            form.whole = false;
+            return form;
         }
         if depth > 32 {
-            complete = false;
+            form.whole = false;
             continue;
         }
         let r = Object::as_ref(&o);
@@ -237,9 +280,13 @@ fn fields(doc: &Document) -> Form {
             _ => parent.clone(),
         };
         if name.len() > names_left {
-            return Form { fields: out, widgets, whole: false };
+            form.whole = false;
+            return form;
         }
         names_left -= name.len();
+        if !parent_is(&d, above) {
+            form.misparented.insert(format!("the field {name}"), d.get("Parent").cloned());
+        }
         let ft: Option<Rc<[u8]>> = d.name("FT").map(Rc::from).or(ft);
         let v: Option<Rc<Object>> = d.get("V").map(|x| Rc::new(x.clone())).or(v);
         let kids = match doc.resolve(d.get("Kids").unwrap_or(&Object::Null)) {
@@ -248,29 +295,36 @@ fn fields(doc: &Document) -> Form {
         };
         let (field_kids, widget_kids): (Vec<Object>, Vec<Object>) = kids.into_iter().partition(|k| dict_of(doc, Some(k)).contains("T"));
         let kid_widgets: Vec<Dict> = widget_kids.iter().map(|k| dict_of(doc, Some(k))).collect();
-        widgets.extend(widget_kids.iter().filter_map(Object::as_ref));
+        for (i, w) in kid_widgets.iter().enumerate() {
+            if !parent_is(w, r) {
+                form.misparented.insert(format!("a widget of {name} ({})", i + 1), w.get("Parent").cloned());
+            }
+        }
+        form.widgets.extend(widget_kids.iter().filter_map(Object::as_ref));
         if let Some(r) = r.filter(|_| d.is("Subtype", "Widget")) {
-            widgets.insert(r);
+            form.widgets.insert(r);
         }
         for k in field_kids.into_iter().rev() {
-            stack.push((k, name.clone(), ft.clone(), v.clone(), depth + 1));
+            stack.push((k, name.clone(), ft.clone(), v.clone(), depth + 1, r));
         }
         // a second field of a name already taken (a clone appended after the signature): the
         // comparison cannot tell which one is the field
-        if out.insert(String::from(&*name), FieldNode { r, dict: d, ft, v, widgets: kid_widgets }).is_some() {
-            complete = false;
+        if form.fields.insert(String::from(&*name), FieldNode { r, dict: d, ft, v, widgets: kid_widgets }).is_some() {
+            form.whole = false;
         }
     }
-    Form { fields: out, widgets, whole: complete }
+    form
 }
 
-/// whether a widget shows: a /Rect of some width and height, neither /Hidden nor /NoView in /F
+/// whether a widget shows on the screen or on paper: a /Rect of some width and height, not
+/// /Hidden in /F, not /NoView unless it prints (/Print) or /ToggleNoView may show it
 fn renders(doc: &Document, d: &Dict) -> bool {
     let flags = match d.get("F").map(|f| doc.resolve(f)) {
         Some(Object::Int(f)) => f,
         _ => 0,
     };
-    if flags & (2 | 32) != 0 {
+    let (hidden, no_view, print, toggle) = (2, 32, 4, 256);
+    if flags & hidden != 0 || (flags & no_view != 0 && flags & (print | toggle) == 0) {
         return false;
     }
     let n: Vec<f64> = match d.get("Rect").map(|r| doc.resolve(r)) {
@@ -280,6 +334,16 @@ fn renders(doc: &Document, d: &Dict) -> bool {
     // a rectangle that is not four numbers: as one that shows
     let [x0, y0, x1, y1] = n[..] else { return true };
     (x1 - x0).abs() > 0.0 && (y1 - y0).abs() > 0.0
+}
+
+/// the keys of a widget of no field that differ: all but /P (its page, the pages' comparison),
+/// /Parent by what it is (a reference: which object), not by the field it leads to
+fn widget_differs(c: &mut Cmp, od: &Dict, nd: &Dict) -> Vec<(String, bool)> {
+    let mut keys = c.differing(od, nd, &["P", "Parent"]);
+    if od.get("Parent") != nd.get("Parent") {
+        keys.push((String::from("Parent"), !c.exhausted));
+    }
+    keys
 }
 
 /// whether a value is a document time stamp
@@ -323,7 +387,7 @@ impl Found {
 
 /// the changes after `old` in `new`; `locked` says which fields a FieldMDP lock covers
 pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> bool) -> Diff {
-    let mut c = Cmp { old, new, budget: BUDGET, exhausted: false, active: BTreeSet::new(), assumed: 0, equal: BTreeSet::new(), unequal: BTreeSet::new() };
+    let mut c = Cmp { old, new, budget: BUDGET, decoded_left: DECODED, exhausted: false, active: BTreeSet::new(), assumed: 0, equal: BTreeSet::new(), unequal: BTreeSet::new() };
     let mut out = Found(Vec::new());
     // the fields first: a form too deep or too large to walk proves nothing
     let new_form = fields(new);
@@ -402,7 +466,7 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                         out.keys(&other, |keys| Change::Other(format!("a widget on page {}: /{keys}", i + 1)));
                     } else if widget {
                         // a widget of no field (in one of the two forms): nothing else compares it
-                        let other = c.differing(&od, &d, &["P", "Parent"]);
+                        let other = widget_differs(&mut c, &od, &d);
                         out.keys(&other, |keys| Change::Other(format!("a widget of no field of the form on page {}: /{keys}", i + 1)));
                     } else if !c.same(oo, o, 0) {
                         out.push(&c, Change::Annotation(format!("an annotation changed on page {}", i + 1)));
@@ -416,10 +480,20 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                 out.push(&c, if widget { Change::Other(format!("a widget taken off page {}", i + 1)) } else { Change::Annotation(format!("an annotation taken off page {}", i + 1)) });
             }
         }
-        // direct annotations: in their places
-        let od: Vec<&Object> = oa.iter().filter(|o| o.as_ref().is_none()).collect();
-        let nd: Vec<&Object> = na.iter().filter(|o| o.as_ref().is_none()).collect();
-        if od.len() != nd.len() || !od.iter().zip(&nd).all(|(p, q)| c.same(p, q, 0)) {
+        // direct annotations, in their places: the widgets among them are of no field (no /Kids
+        // can name them), compared as such; the others as annotations
+        let direct = |doc: &Document, list: &[Object], widgets: bool| -> Vec<Dict> { list.iter().filter(|o| o.as_ref().is_none()).map(|o| dict_of(doc, Some(o))).filter(|d| d.is("Subtype", "Widget") == widgets).collect() };
+        let (ow, nw) = (direct(old, &oa, true), direct(new, &na, true));
+        if ow.len() != nw.len() {
+            out.push(&c, Change::Other(format!("the direct widgets of page {}", i + 1)));
+        } else {
+            for (p, q) in ow.iter().zip(&nw) {
+                let other = widget_differs(&mut c, p, q);
+                out.keys(&other, |keys| Change::Other(format!("a direct widget of page {}: /{keys}", i + 1)));
+            }
+        }
+        let (od, nd) = (direct(old, &oa, false), direct(new, &na, false));
+        if od.len() != nd.len() || !od.iter().zip(&nd).all(|(p, q)| c.dicts(p, q, &[], 0)) {
             out.push(&c, Change::Annotation(format!("a direct annotation of page {}", i + 1)));
         }
         // the order they are drawn in (a later one on top): of those in both lists, the direct
@@ -456,10 +530,22 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         };
         out.add(change, proven);
     }
-    // the fields
+    // the fields: their /Parent the field whose /Kids hold them (as before when it was not)
+    for (what, p) in &new_form.misparented {
+        if old_form.misparented.get(what) != Some(p) {
+            out.push(&c, Change::Other(format!("{what}: its /Parent is not the field whose /Kids hold it")));
+        }
+    }
     for (name, nf) in new_fields {
         let sig = nf.ft.as_deref() == Some(b"Sig");
         let Some(of) = old_fields.get(name) else {
+            // added below a field of the signed revision: that field's /Kids changed (a lock on
+            // it or on the new one covers that)
+            let below = name.rmatch_indices('.').map(|(i, _)| &name[..i]).find(|a| old_fields.contains_key(*a));
+            if let Some(a) = below.filter(|a| locked(a) || locked(name)) {
+                out.push(&c, Change::Other(format!("the field {name} added below the locked field {a}")));
+                continue;
+            }
             // a document time stamp: a signature field (a /DocTimeStamp value in another is no
             // time stamp verify would check)
             if sig && is_doc_timestamp_value(new, nf.v.as_deref()) {
@@ -487,17 +573,19 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         let lock = c.key_differs(&of.dict, &nf.dict, "Lock");
         let ap = c.key_differs(&of.dict, &nf.dict, "AP");
         let (filled, filled_proven) = (value.0 || lock.0, value.1 || lock.1);
+        // a signature field signed before: how it looks stays as it was too
+        let signed = sig && !old.resolve(of.v.as_deref().unwrap_or(&Object::Null)).is_null();
         if sig {
             // a FieldMDP lock covers signature fields too, a document time stamp's as well: one
             // it names stays as it was
-            let was = old.resolve(of.v.as_deref().unwrap_or(&Object::Null));
-            let change = match (was.is_null(), filled) {
+            let change = match (!signed, filled) {
                 (true, true) if locked(name) => Some((Change::Other(format!("the locked signature field {name} signed")), filled_proven)),
                 (true, true) if is_doc_timestamp_value(new, nf.v.as_deref()) && !(ap.0 && renders(new, &nf.dict)) => Some((Change::Dss, filled_proven)),
                 (true, true) if is_doc_timestamp_value(new, nf.v.as_deref()) => Some((Change::Signature(format!("the appearance of the document time stamp {name}")), filled_proven || ap.1)),
                 (true, true) => Some((Change::Signature(format!("the signature field {name} signed")), filled_proven)),
                 (false, true) => Some((Change::Other(format!("the signature of {name} replaced")), filled_proven)),
                 _ if ap.0 && locked(name) => Some((Change::Other(format!("the appearance of the locked signature field {name}")), ap.1)),
+                _ if ap.0 && signed => Some((Change::Other(format!("the appearance of the signed field {name}")), ap.1)),
                 _ if ap.0 => Some((Change::Signature(format!("the appearance of {name}")), ap.1)),
                 _ => None,
             };
@@ -509,7 +597,8 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         } else if ap.0 {
             out.add(if locked(name) { Change::Other(format!("the appearance of the locked field {name}")) } else { Change::FormFill(name.clone()) }, ap.1);
         }
-        // widgets that are no fields: in their places, /AS and /AP may change
+        // widgets that are no fields: in their places, /AS and /AP may change (not of a locked
+        // field, nor of a signature field signed before)
         if of.widgets.len() != nf.widgets.len() {
             out.push(&c, Change::Other(format!("the widgets of {name}")));
         } else {
@@ -518,7 +607,16 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                 if !other.is_empty() {
                     out.keys(&other, |keys| Change::Other(format!("a widget of {name}: /{keys}")));
                 } else if !c.dicts(ow, nw, &["P", "Parent"], 0) {
-                    out.push(&c, if locked(name) { Change::Other(format!("the locked field {name}")) } else { Change::FormFill(name.clone()) });
+                    out.push(
+                        &c,
+                        if locked(name) {
+                            Change::Other(format!("the locked field {name}"))
+                        } else if signed {
+                            Change::Other(format!("the appearance of the signed field {name}"))
+                        } else {
+                            Change::FormFill(name.clone())
+                        },
+                    );
                 }
             }
         }

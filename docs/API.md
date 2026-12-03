@@ -71481,9 +71481,10 @@ incremental update, and checking their signatures (verify.rs, diff.rs)
 
   Signer         certs, alg, sign: a key here (KeySigner), a smartcard, an HSM, a service
   SignOptions    field (an empty signature field, or a new one), visible (page, rect, text),
-                 reason, location, contact, name, time, hash, format (Pades: ETSI.CAdES.detached,
-                 Pkcs7: adbe.pkcs7.detached), certify (DocMDP), lock (FieldMDP), timestamp (a
-                 function that sends a TimeStampReq to a TSA and gives its TimeStampResp), reserve
+                 reason, location, contact, name, time, hash (None: the signer's algorithm's),
+                 format (Pades: ETSI.CAdES.detached, Pkcs7: adbe.pkcs7.detached), certify
+                 (DocMDP), lock (FieldMDP), timestamp (a function that sends a TimeStampReq to
+                 a TSA and gives its TimeStampResp), reserve
   Update::prepare(opts, certs) -> Prepared: digest(), to_sign(), finish(signature, alg, token),
                  finish_cms(cms): signing in two steps (a remote signer, a smartcard later)
   Update::add_dss(Dss), Update::timestamp(tsa, opts)  the document security store and a
@@ -71570,7 +71571,9 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
   - `contact: Option<&'a str>`
   - `name: Option<&'a str>` -- /Name (None: the certificate's common name)
   - `time: Option<i64>` -- Unix seconds (None: now)
-  - `hash: HashAlg` -- the digest (SHA-256; with an Ed25519 key always SHA-512, as RFC 8419 wants)
+  - `hash: Option<HashAlg>` -- the digest; None: the signer's algorithm's (sign), else that of the certificate's key
+    (prepare: SHA-384 for P-384, SHA-256 otherwise).  With an Ed25519 key always SHA-512, as
+    RFC 8419 wants
   - `format: Format`
   - `certify: Option<Mdp>`
   - `lock: Option<Lock<'a>>`
@@ -71597,7 +71600,7 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
 **`impl Prepared`**
 
 - **`fn digest(&self) -> &[u8]`**
-  the digest of the byte ranges (of SignOptions::hash)
+  the digest of the byte ranges (of SignOptions::hash, or the one of the key)
 - **`fn to_sign(&self) -> Vec<u8>`**
   the DER the signer signs (the signed attributes)
 - **`fn finish(self, signature: &[u8], alg: SigAlg, token: Option<&[u8]>) -> Result<Vec<u8>, Error>`**

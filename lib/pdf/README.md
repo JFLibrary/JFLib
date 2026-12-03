@@ -182,8 +182,9 @@ signature wrapping and forgery), the CMS (digest, ESS, signature), its time stam
 the roots you trust at the time stamp's time, OCSP responses of the DSS (an answer fetched after
 signing and expired since counts at the time of a document time stamp over it: B-LTA), and what
 changed after it, judged by its certification and locks (against the incremental saving and
-shadow attacks; the order of annotations, widgets of no field and what makes the appearances of
-locked fields count too):
+shadow attacks; the order of annotations, widgets of no field, a /Parent that is not the field
+holding it, fields added below a locked one, the appearance of a signed field and what makes
+the appearances of locked fields count too):
 Valid, Invalid with why, or Unknown (no trusted root, SHA-1, a change it could not compare to
 the end, ...). A time stamp later than the time of the check is not trusted, nor one whose TSA
 was revoked when it stamped. CRLs are reported, not checked.

@@ -625,6 +625,16 @@ impl Document {
         self.decode_d(s, 0, self.max_stream)
     }
 
+    /// decode_until_image with at most `max` bytes (and at most Options::max_stream): Error::Limit
+    /// past it, whatever the filters
+    pub(crate) fn decode_until_image_max(&self, s: &Stream, max: usize) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
+        let max = max.min(self.max_stream);
+        match self.decode_d(s, 0, max)? {
+            (d, _) if d.len() > max => Err(Error::Limit("a stream is larger than its budget")),
+            r => Ok(r),
+        }
+    }
+
     fn decode_d(&self, s: &Stream, depth: u32, max: usize) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
         let raw = self.data.get(s.start..s.end).ok_or(Error::Damaged("a stream outside the file"))?;
         // the filters and their parameters may be references

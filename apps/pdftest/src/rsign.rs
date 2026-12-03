@@ -250,11 +250,14 @@ fn basics(t: &mut T, p: &Pki, form: &[u8]) {
 fn keys(t: &mut T, p: &Pki) {
     let Some(sample) = t.ok("keys: the sample", sample()) else { return };
     let rsa = crypto::rsa::PrivateKey::generate(2048, &mut rand(11)).and_then(PrivateKey::rsa);
-    let cases: Vec<(&str, Option<PrivateKey>, Option<SigAlg>, crypto::HashAlg)> = vec![
-        ("p384", Some(PrivateKey::generate_ecdsa(Curve::P384, &mut rand(12))), None, crypto::HashAlg::Sha384),
-        ("ed25519", Some(PrivateKey::from(Keypair::from_seed(&[13; 32]))), None, crypto::HashAlg::Sha256),
-        ("rsa", rsa.clone(), None, crypto::HashAlg::Sha256),
-        ("rsa-pss", rsa, Some(SigAlg::RsaPss(crypto::HashAlg::Sha256, Some(32))), crypto::HashAlg::Sha256),
+    // the digest: None takes the signer's (ECDSA with SHA-384 for a P-384 key)
+    let p384 = || Some(PrivateKey::generate_ecdsa(Curve::P384, &mut rand(12)));
+    let cases: Vec<(&str, Option<PrivateKey>, Option<SigAlg>, Option<crypto::HashAlg>)> = vec![
+        ("p384", p384(), None, None),
+        ("p384, SHA-384 named", p384(), None, Some(crypto::HashAlg::Sha384)),
+        ("ed25519", Some(PrivateKey::from(Keypair::from_seed(&[13; 32]))), None, Some(crypto::HashAlg::Sha256)),
+        ("rsa", rsa.clone(), None, None),
+        ("rsa-pss", rsa, Some(SigAlg::RsaPss(crypto::HashAlg::Sha256, Some(32))), None),
     ];
     for (name, k, alg, hash) in cases {
         let Some(k) = k else {
@@ -273,6 +276,23 @@ fn keys(t: &mut T, p: &Pki) {
         let o = SignOptions { hash, ..opts("S") };
         let r = sign_bytes(&sample, &s, &o, |_| Ok(())).and_then(|b| open(&b)).map(|d| check_at(&d, p, NOW + 60));
         t.check(&format!("keys {name}: valid ({:?})", r.as_ref().map(|r| r.signatures.first().map(|s| s.status.clone()))), r.is_ok_and(|r| r.signatures.first().is_some_and(valid)));
+    }
+    // a P-384 key: a digest named that is not its algorithm's is refused before signing;
+    // prepared for its certificate, the digest is SHA-384 (48 bytes) and ECDSA with SHA-384
+    // finishes it
+    let k = PrivateKey::generate_ecdsa(Curve::P384, &mut rand(12));
+    let c = cert(&k, "signer p384", 21, Some((&p.ca, &p.ca_key)), false, &[eku(DOC_SIGNING, false)], NOW - 86_400, NOW + 86_400);
+    if let Some(s) = t.ok("keys p384: a signer", KeySigner::new(k, c, vec![p.ca.clone()]).map(|s| s.with_seed([1; 32])).map_err(|e| format!("{e}"))) {
+        let o = SignOptions { hash: Some(crypto::HashAlg::Sha256), ..opts("S") };
+        t.check("keys p384: SHA-256 named, refused", sign_bytes(&sample, &s, &o, |_| Ok(())).is_err_and(|e| e.contains("digest of the signer")));
+        match open(&sample).and_then(|doc| Update::new(&doc).prepare(&opts("S"), s.certs()).map_err(|e| format!("{e}"))) {
+            Ok(prep) => {
+                t.eq("keys p384: prepared with SHA-384", prep.digest().len(), 48);
+                let out = s.sign(&prep.to_sign()).ok_or(String::from("no signature")).and_then(|sig| prep.finish(&sig, s.alg(), None).map_err(|e| format!("{e}")));
+                t.check("keys p384: prepared and finished, valid", out.is_ok_and(|b| open(&b).is_ok_and(|d| check_at(&d, p, NOW + 60).signatures.first().is_some_and(valid))));
+            }
+            Err(e) => t.check(&format!("keys p384: prepared ({e})"), false),
+        }
     }
 }
 
@@ -1415,6 +1435,209 @@ fn review5(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
             let r = file.and_then(|x| open(&x)).map(|d| sign::verify(&d, &Trust { anchors: &anchors, ocsp: &fresh, now: Some(checked), require_revocation: true, ..Trust::default() }).signatures.into_iter().find(|s| s.field == "sig")).ok().flatten();
             t.eq(&format!("review 5: OCSP answers fetched after signing, expired since, required: {name} ({:?})", r.as_ref().map(|s| &s.status)), r.as_ref().map(verdict), Some(want));
         }
+    }
+    review6(t, p, form, s);
+}
+
+/// the first top-level field's kid of a name (and the field)
+fn kid_named(u: &Update, top: &str, name: &str) -> Option<(Ref, Ref)> {
+    let f = field_named(u, top)?;
+    let kids = match dict_of(u, f).get("Kids").map(|o| u.resolve(o)) {
+        Some(Object::Array(a)) => a,
+        _ => Vec::new(),
+    };
+    kids.iter().filter_map(Object::as_ref).find(|&r| dict_of(u, r).get("T").is_some_and(|t| u.resolve(t).as_bytes() == Some(name.as_bytes()))).map(|k| (f, k))
+}
+
+/// an appearance (/AP) of a stream drawing `ops`
+fn appearance(u: &mut Update, ops: &[u8]) -> Result<Object, pdf::read::Error> {
+    let n = u.add_stream(Dict::new(), ops)?;
+    let mut ap = Dict::new();
+    ap.insert("N", Object::Ref(n));
+    Ok(Object::Dict(ap))
+}
+
+fn review6(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    let sig_of = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().find(|s| s.field == "sig"));
+    let certified = |mdp: Mdp| SignOptions { certify: Some(mdp), ..opts("sig") };
+    let say = |r: &Option<sign::SignatureCheck>| format!("{:?}", r.as_ref().map(|s| (&s.status, &s.changes)));
+
+    // streams that decode to far more than they hold (8 MiB of zeros in 8 KiB each), there
+    // when it was signed: compared after a later update, 20 of them would decode 320 MiB; past
+    // 256 MiB the comparison stops, unknown.  4 of them are compared
+    let zeros = compress::zlib::compress(&vec![0u8; 8 << 20], 6);
+    for (n, want) in [(20, "unknown"), (4, "valid")] {
+        let many = update(form, |u| {
+            let mut list = Vec::new();
+            for _ in 0..n {
+                let mut d = Dict::new();
+                d.insert("Filter", Object::name("FlateDecode"));
+                list.push(Object::Ref(u.add_stream_raw(d, zeros.clone())?));
+            }
+            let root = u.document().trailer().get("Root").and_then(Object::as_ref).ok_or(damaged("root"))?;
+            let mut cat = dict_of(u, root);
+            cat.insert("Nullen", Object::Array(list));
+            u.set(root, Object::Dict(cat))
+        });
+        let r = many.and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(()))).and_then(|x| update(&x, |u| u.set_field("person.city", FieldValue::Text("Graz")))).and_then(|x| first(&x)).ok().flatten();
+        t.eq(&format!("review 6: {n} streams of 8 MiB of zeros compared ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
+
+    // a document time stamp's widget of 400 x 400 under DocMDP 1, /F: shown on the screen or on
+    // paper, a signature widget; neither, a DSS update
+    for (name, flags, want) in [("/NoView, printed", 32 | 4, "invalid"), ("/NoView, /ToggleNoView", 32 | 256, "invalid"), ("/NoView", 32, "valid"), ("/Hidden, printed", 2 | 4, "valid")] {
+        let stamped = sign_bytes(form, s, &certified(Mdp::NoChanges), |_| Ok(())).and_then(|x| {
+            update(&x, |u| {
+                let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+                let mut v = Dict::new();
+                v.insert("Type", Object::name("DocTimeStamp"));
+                v.insert("SubFilter", Object::name("ETSI.RFC3161"));
+                let vr = u.add(Object::Dict(v))?;
+                let mut f = annot("Widget", [0, 0, 400, 400]);
+                f.insert("FT", Object::name("Sig"));
+                f.insert("T", Object::String(b"stempel6".to_vec()));
+                f.insert("V", Object::Ref(vr));
+                f.insert("P", Object::Ref(page));
+                f.insert("F", Object::Int(flags));
+                let fr = put_annot(u, f)?;
+                add_field_first(u, fr)
+            })
+        });
+        let r = stamped.and_then(|x| sig_of(&x)).ok().flatten();
+        t.eq(&format!("review 6: a document time stamp's widget, {name}, DocMDP 1 ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
+
+    // a direct widget in /Annots (of no field: no /Kids can name it) whose appearance changed
+    // later under DocMDP 3: a widget's change; a direct text annotation's: an annotation's
+    for (subtype, want) in [("Widget", "invalid"), ("Text", "valid")] {
+        let with = update(form, |u| {
+            let mut a = annot(subtype, [300, 300, 320, 320]);
+            a.insert("NM", Object::String(b"direkt".to_vec()));
+            a.insert("AP", appearance(u, b"0 0 1 rg 0 0 20 20 re f")?);
+            page_annots(u, |_, list| list.push(Object::Dict(a)))
+        });
+        let changed = with.and_then(|x| sign_bytes(&x, s, &certified(Mdp::Annotate), |_| Ok(()))).and_then(|x| {
+            update(&x, |u| {
+                let ap = appearance(u, b"1 0 0 rg 0 0 600 800 re f")?;
+                page_annots(u, |u, list| {
+                    for o in list.iter_mut() {
+                        if let Object::Dict(d) = o {
+                            if d.get("NM").is_some_and(|n| u.resolve(n).as_bytes() == Some(b"direkt")) {
+                                d.insert("AP", ap.clone());
+                            }
+                        }
+                    }
+                })
+            })
+        });
+        let r = changed.and_then(|x| sig_of(&x)).ok().flatten();
+        t.eq(&format!("review 6: a direct {subtype} annotation's appearance changed, DocMDP 3 ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
+
+    // a signature field added below a field the signature locks: that field's /Kids changed.
+    // At the top of the form (Lock::All), or below a field not locked, a new signature field
+    let all: [&str; 0] = [];
+    let person = ["person"];
+    for (name, lock, below, want) in [("below person, Include person", Lock::Include(&person), true, "invalid"), ("below person, Exclude person", Lock::Exclude(&person), true, "valid"), ("at the top, All", Lock::All, false, "valid"), ("at the top, Include none", Lock::Include(&all), false, "valid")] {
+        let added = sign_bytes(form, s, &SignOptions { lock: Some(lock), ..opts("sig") }, |_| Ok(())).and_then(|x| {
+            update(&x, |u| {
+                let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+                let parent = field_named(u, "person").ok_or(damaged("no field person"))?;
+                let mut f = annot("Widget", [0, 0, 0, 0]);
+                f.insert("FT", Object::name("Sig"));
+                f.insert("T", Object::String(b"zeuge".to_vec()));
+                f.insert("P", Object::Ref(page));
+                if below {
+                    f.insert("Parent", Object::Ref(parent));
+                }
+                let fr = put_annot(u, f)?;
+                if !below {
+                    return add_field_first(u, fr);
+                }
+                let mut pd = dict_of(u, parent);
+                let mut kids = match pd.get("Kids").map(|o| u.resolve(o)) {
+                    Some(Object::Array(a)) => a,
+                    _ => Vec::new(),
+                };
+                kids.push(Object::Ref(fr));
+                pd.insert("Kids", Object::Array(kids));
+                u.set(parent, Object::Dict(pd))
+            })
+        });
+        let r = added.and_then(|x| sig_of(&x)).ok().flatten();
+        t.eq(&format!("review 6: a signature field added {name} ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
+
+    // person.name locked, its /Parent turned to person.city filled later (a viewer that makes
+    // its appearance again shows person.city's value); person.city filled alone
+    for (name, turn, want) in [("person.name's /Parent turned to person.city", true, "invalid"), ("person.city filled alone", false, "valid")] {
+        let names = ["person.name"];
+        let r = sign_bytes(form, s, &SignOptions { lock: Some(Lock::Include(&names)), ..opts("sig") }, |_| Ok(()))
+            .and_then(|x| {
+                update(&x, |u| {
+                    u.set_field("person.city", FieldValue::Text("Mallory"))?;
+                    if turn {
+                        let (_, kid) = kid_named(u, "person", "name").ok_or(damaged("no person.name"))?;
+                        let (_, city) = kid_named(u, "person", "city").ok_or(damaged("no person.city"))?;
+                        let mut d = dict_of(u, kid);
+                        d.insert("Parent", Object::Ref(city));
+                        u.set(kid, Object::Dict(d))?;
+                    }
+                    Ok(())
+                })
+            })
+            .and_then(|x| first(&x))
+            .ok()
+            .flatten();
+        t.eq(&format!("review 6: {name}, person.name locked ({})", say(&r)), r.as_ref().map(verdict), Some(want));
+    }
+
+    // the appearance of a signature field signed before, replaced under DocMDP 2: the field its
+    // own widget, a field with a widget of its own
+    let signed_ap = sign_bytes(form, s, &certified(Mdp::FormFill), |_| Ok(())).and_then(|x| {
+        update(&x, |u| {
+            let f = field_named(u, "sig").ok_or(damaged("no field sig"))?;
+            let ap = appearance(u, b"1 0 0 rg 0 0 600 800 re f")?;
+            let mut d = dict_of(u, f);
+            d.insert("AP", ap);
+            u.set(f, Object::Dict(d))
+        })
+    });
+    let r = signed_ap.and_then(|x| sig_of(&x)).ok().flatten();
+    t.eq(&format!("review 6: a signed field's appearance replaced, DocMDP 2 ({})", say(&r)), r.as_ref().map(verdict), Some("invalid"));
+    let separate = update(form, |u| {
+        let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+        let mut f = Dict::new();
+        f.insert("FT", Object::name("Sig"));
+        f.insert("T", Object::String(b"getrennt".to_vec()));
+        let fr = u.add(Object::Dict(f.clone()))?;
+        let mut w = annot("Widget", [400, 400, 500, 450]);
+        w.insert("P", Object::Ref(page));
+        w.insert("Parent", Object::Ref(fr));
+        w.insert("AP", appearance(u, b"0 0 1 rg 0 0 100 50 re f")?);
+        let wr = put_annot(u, w)?;
+        f.insert("Kids", Object::Array(vec![Object::Ref(wr)]));
+        u.set(fr, Object::Dict(f))?;
+        add_field_first(u, fr)
+    });
+    for (name, key, want) in [("its widget's /AP replaced", "AP", "invalid"), ("its widget's /AS set", "AS", "invalid")] {
+        let changed = separate.clone().and_then(|x| sign_bytes(&x, s, &SignOptions { certify: Some(Mdp::FormFill), ..opts("getrennt") }, |_| Ok(()))).and_then(|x| {
+            update(&x, |u| {
+                let f = field_named(u, "getrennt").ok_or(damaged("no field getrennt"))?;
+                let w = match dict_of(u, f).get("Kids").map(|o| u.resolve(o)) {
+                    Some(Object::Array(a)) => a.first().and_then(Object::as_ref),
+                    _ => None,
+                }
+                .ok_or(damaged("no widget of getrennt"))?;
+                let v = if key == "AP" { appearance(u, b"1 0 0 rg 0 0 600 800 re f")? } else { Object::name("Off") };
+                let mut d = dict_of(u, w);
+                d.insert(key, v);
+                u.set(w, Object::Dict(d))
+            })
+        });
+        let r = changed.and_then(|x| open(&x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().find(|s| s.field == "getrennt"))).ok().flatten();
+        t.eq(&format!("review 6: a signed field of a widget of its own, {name}, DocMDP 2 ({})", say(&r)), r.as_ref().map(verdict), Some(want));
     }
 }
 

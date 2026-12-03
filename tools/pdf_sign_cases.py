@@ -28,7 +28,8 @@ except ImportError:  # pragma: no cover
 
 
 def openssl(d, *args):
-    r = subprocess.run(["openssl", *map(str, args)], capture_output=True, text=True, cwd=d)
+    # it runs in d: a path given as a Path is made absolute (a relative --keep directory)
+    r = subprocess.run(["openssl", *(str(x.resolve()) if isinstance(x, Path) else str(x) for x in args)], capture_output=True, text=True, cwd=d)
     return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 

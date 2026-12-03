@@ -14,9 +14,10 @@
 //
 //   Signer         certs, alg, sign: a key here (KeySigner), a smartcard, an HSM, a service
 //   SignOptions    field (an empty signature field, or a new one), visible (page, rect, text),
-//                  reason, location, contact, name, time, hash, format (Pades: ETSI.CAdES.detached,
-//                  Pkcs7: adbe.pkcs7.detached), certify (DocMDP), lock (FieldMDP), timestamp (a
-//                  function that sends a TimeStampReq to a TSA and gives its TimeStampResp), reserve
+//                  reason, location, contact, name, time, hash (None: the signer's algorithm's),
+//                  format (Pades: ETSI.CAdES.detached, Pkcs7: adbe.pkcs7.detached), certify
+//                  (DocMDP), lock (FieldMDP), timestamp (a function that sends a TimeStampReq to
+//                  a TSA and gives its TimeStampResp), reserve
 //   Update::prepare(opts, certs) -> Prepared: digest(), to_sign(), finish(signature, alg, token),
 //                  finish_cms(cms): signing in two steps (a remote signer, a smartcard later)
 //   Update::add_dss(Dss), Update::timestamp(tsa, opts)  the document security store and a
@@ -197,8 +198,10 @@ pub struct SignOptions<'a> {
     pub name: Option<&'a str>,
     /// Unix seconds (None: now)
     pub time: Option<i64>,
-    /// the digest (SHA-256; with an Ed25519 key always SHA-512, as RFC 8419 wants)
-    pub hash: HashAlg,
+    /// the digest; None: the signer's algorithm's (sign), else that of the certificate's key
+    /// (prepare: SHA-384 for P-384, SHA-256 otherwise).  With an Ed25519 key always SHA-512, as
+    /// RFC 8419 wants
+    pub hash: Option<HashAlg>,
     pub format: Format,
     pub certify: Option<Mdp>,
     pub lock: Option<Lock<'a>>,
@@ -210,7 +213,7 @@ pub struct SignOptions<'a> {
 
 impl Default for SignOptions<'_> {
     fn default() -> Self {
-        SignOptions { field: "Signature1", visible: None, reason: None, location: None, contact: None, name: None, time: None, hash: HashAlg::Sha256, format: Format::Pades, certify: None, lock: None, timestamp: None, reserve: 0 }
+        SignOptions { field: "Signature1", visible: None, reason: None, location: None, contact: None, name: None, time: None, hash: None, format: Format::Pades, certify: None, lock: None, timestamp: None, reserve: 0 }
     }
 }
 
@@ -248,7 +251,7 @@ pub struct Prepared {
 }
 
 impl Prepared {
-    /// the digest of the byte ranges (of SignOptions::hash)
+    /// the digest of the byte ranges (of SignOptions::hash, or the one of the key)
     pub fn digest(&self) -> &[u8] {
         &self.digest
     }
@@ -261,7 +264,7 @@ impl Prepared {
     /// the file signed: the signature over to_sign() with `alg`, a time stamp token of it
     pub fn finish(self, signature: &[u8], alg: SigAlg, token: Option<&[u8]>) -> Result<Vec<u8>, Error> {
         let unsigned: Vec<Vec<u8>> = token.map(cms::signature_timestamp).into_iter().collect();
-        let der = self.builder.finish(alg, signature, &unsigned).ok_or(Error::Invalid("a signature algorithm a CMS cannot name, or one of another digest than SignOptions::hash"))?;
+        let der = self.builder.finish(alg, signature, &unsigned).ok_or(Error::Invalid("a signature algorithm a CMS cannot name, or one of another digest than the prepared one"))?;
         self.finish_cms(&der)
     }
 
@@ -452,13 +455,25 @@ impl Update<'_> {
     /// the document signed (see pdf::sign): the update's changes, a signature field and the
     /// signature, in one incremental update
     pub fn sign(self, signer: &dyn Signer, opts: &SignOptions) -> Result<Vec<u8>, Error> {
-        let p = self.prepare(opts, signer.certs())?;
+        // the digest of the signer's algorithm (ECDSA with SHA-384 for a P-384 key): the CMS
+        // names one for both
+        let alg = signer.alg();
+        let of_alg = match alg {
+            SigAlg::RsaPkcs1(h) | SigAlg::RsaPss(h, _) | SigAlg::Ecdsa(h) => Some(h),
+            _ => None,
+        };
+        if let (Some(h), Some(a)) = (opts.hash, of_alg) {
+            if h != a {
+                return Err(Error::Invalid("SignOptions::hash is not the digest of the signer's algorithm"));
+            }
+        }
+        let p = self.prepare(&SignOptions { hash: opts.hash.or(of_alg), ..*opts }, signer.certs())?;
         let sig = signer.sign(&p.to_sign()).ok_or(Error::Invalid("the signer made no signature"))?;
         let token = match opts.timestamp {
             Some(tsa) => Some(token_for(tsa, HashAlg::Sha256, &crypto::sha256(&sig))?),
             None => None,
         };
-        p.finish(&sig, signer.alg(), token.as_deref())
+        p.finish(&sig, alg, token.as_deref())
     }
 
     /// the document with the signature's place kept (see pdf::sign); `certs`: the signer's
@@ -555,7 +570,12 @@ impl Update<'_> {
         let (mut bytes, slot) = self.save_slot()?;
         let slot = slot.ok_or(Error::Invalid("the signature was not written"))?;
         let r = patch_ranges(&mut bytes, &slot)?;
-        let hash = if matches!(signer.key, x509::PubKey::Ed25519(_)) { HashAlg::Sha512 } else { opts.hash };
+        let hash = match (&signer.key, opts.hash) {
+            (x509::PubKey::Ed25519(_), _) => HashAlg::Sha512,
+            (_, Some(h)) => h,
+            (x509::PubKey::Ec { curve: crypto::ecdsa::Curve::P384, .. }, None) => HashAlg::Sha384,
+            _ => HashAlg::Sha256,
+        };
         let digest = digest_ranges(hash, &bytes, &r);
         let mut builder = SignedDataBuilder::new(hash, &digest, &signer);
         builder.certs = certs.iter().map(|c| c.der.clone()).collect();
