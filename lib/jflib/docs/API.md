@@ -48699,11 +48699,13 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
 - **`fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
   the program's error output; Ok(0) at the end
 - **`fn write(&self, data: &[u8]) -> Result<(), SshError>`**
-  sends data.  Ok means taken, not delivered: the connection's writer thread wrote what the
-  server's window let the core make of it to the socket, and at most WRITE_QUEUE (256 KiB)
-  still waits in the core for the window (it goes in its order as the window opens).  It
-  blocks until then, at most set_timeouts' write time (TimedOut: the data stays queued all
-  the same).  After eof or shutdown: Err (Reset), and a write waiting then gives up
+  sends data.  Ok means taken, not delivered: the packets the core made of it at once (as far
+  as the server's window let it) reached the socket through the connection's writer thread,
+  and at most WRITE_QUEUE (256 KiB) still waits in the core for the window.  What waits
+  becomes packets as the window opens, and the writer thread writes them in their order
+  without this call waiting for them.  It blocks until then, at most set_timeouts' write
+  time (TimedOut: the data stays queued all the same).  After eof or shutdown: Err (Reset),
+  and a write waiting then gives up
 - **`fn eof(&self)`**
   no more input from this side (the program sees the end of its input)
 - **`fn resize(&self, cols: u32, rows: u32)`**
