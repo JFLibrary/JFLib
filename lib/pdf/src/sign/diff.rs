@@ -6,15 +6,20 @@
 // page's annotations, the AcroForm and every field of it.  Each difference is a Change:
 //
 //   Dss         the document security store, the catalog's /Extensions, a document time stamp
-//               (its field and widget): always allowed (PAdES's long-term updates)
+//               (its field, and its widget when that does not show): always allowed (PAdES's
+//               long-term updates)
 //   FormFill    a field's value (a list box's /I with it), its widgets' /AS and /AP,
-//               /NeedAppearances, /DR, /XFA dropped, the document information and XMP metadata
-//               (allowed from DocMDP 2)
-//   Signature   a signature field signed or added, /SigFlags (from 2)
-//   Annotation  annotations other than widgets added, changed, taken out (3)
+//               /NeedAppearances, /DA, /DR (none while a field other than a signature field is
+//               locked), /XFA dropped (not added or replaced), the document information and
+//               XMP metadata (allowed from DocMDP 2)
+//   Signature   a signature field signed or added (a document time stamp's widget that shows
+//               too), /SigFlags (from 2)
+//   Annotation  annotations other than widgets added, changed, taken out, put in another
+//               order (3)
 //   Other       anything else: page content, resources, the page tree, other catalog keys, a
-//               field's definition, widgets added or taken out, new fields that are no signature
-//               fields, a locked field's value or signature (never allowed)
+//               field's definition, widgets added, taken out or put in another order, a widget
+//               of no field of the form (added, or changed in anything), new fields that are no
+//               signature fields, a locked field's value or signature (never allowed)
 //
 // What is compared is bounded (a work budget, nesting 40 deep, a form 32 deep and its names in
 // 16 MiB; two fields of one full name are a form it cannot compare either): past it the
@@ -181,13 +186,22 @@ struct FieldNode {
 /// what the full names of the fields walked may hold together
 const NAME_BUDGET: usize = 16 << 20;
 
+/// the fields of a form: by full name, the widgets that belong to them (by reference: a field
+/// that is its own widget, the widgets among its /Kids), whether all were walked
+struct Form {
+    fields: BTreeMap<String, FieldNode>,
+    widgets: BTreeSet<Ref>,
+    whole: bool,
+}
+
 /// the fields by full name, and whether all were walked (false: a branch deeper than 32, more
 /// than 200 000 nodes or NAME_BUDGET bytes of names, two fields of one full name: which of
 /// them is the field is not known).  A parent's name, /FT and /V are shared by its kids
-fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
+fn fields(doc: &Document) -> Form {
     let mut out = BTreeMap::new();
+    let mut widgets = BTreeSet::new();
     let form = dict_of(doc, doc.catalog().get("AcroForm"));
-    let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return (out, true) };
+    let Object::Array(roots) = doc.resolve(form.get("Fields").unwrap_or(&Object::Null)) else { return Form { fields: out, widgets, whole: true } };
     type Node = (Object, Rc<str>, Option<Rc<[u8]>>, Option<Rc<Object>>, u32);
     let mut stack: Vec<Node> = roots.into_iter().rev().map(|o| (o, Rc::from(""), None, None, 0)).collect();
     let mut seen: BTreeSet<Ref> = BTreeSet::new();
@@ -197,7 +211,7 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
     while let Some((o, parent, ft, v, depth)) = stack.pop() {
         work += 1;
         if work > 200_000 {
-            return (out, false);
+            return Form { fields: out, widgets, whole: false };
         }
         if depth > 32 {
             complete = false;
@@ -223,7 +237,7 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
             _ => parent.clone(),
         };
         if name.len() > names_left {
-            return (out, false);
+            return Form { fields: out, widgets, whole: false };
         }
         names_left -= name.len();
         let ft: Option<Rc<[u8]>> = d.name("FT").map(Rc::from).or(ft);
@@ -233,22 +247,39 @@ fn fields(doc: &Document) -> (BTreeMap<String, FieldNode>, bool) {
             _ => Vec::new(),
         };
         let (field_kids, widget_kids): (Vec<Object>, Vec<Object>) = kids.into_iter().partition(|k| dict_of(doc, Some(k)).contains("T"));
-        let widgets: Vec<Dict> = widget_kids.iter().map(|k| dict_of(doc, Some(k))).collect();
+        let kid_widgets: Vec<Dict> = widget_kids.iter().map(|k| dict_of(doc, Some(k))).collect();
+        widgets.extend(widget_kids.iter().filter_map(Object::as_ref));
+        if let Some(r) = r.filter(|_| d.is("Subtype", "Widget")) {
+            widgets.insert(r);
+        }
         for k in field_kids.into_iter().rev() {
             stack.push((k, name.clone(), ft.clone(), v.clone(), depth + 1));
         }
         // a second field of a name already taken (a clone appended after the signature): the
         // comparison cannot tell which one is the field
-        if out.insert(String::from(&*name), FieldNode { r, dict: d, ft, v, widgets }).is_some() {
+        if out.insert(String::from(&*name), FieldNode { r, dict: d, ft, v, widgets: kid_widgets }).is_some() {
             complete = false;
         }
     }
-    (out, complete)
+    Form { fields: out, widgets, whole: complete }
 }
 
-/// whether a field's value is a document time stamp
-fn is_doc_timestamp(doc: &Document, d: &Dict) -> bool {
-    is_doc_timestamp_value(doc, d.get("V"))
+/// whether a widget shows: a /Rect of some width and height, neither /Hidden nor /NoView in /F
+fn renders(doc: &Document, d: &Dict) -> bool {
+    let flags = match d.get("F").map(|f| doc.resolve(f)) {
+        Some(Object::Int(f)) => f,
+        _ => 0,
+    };
+    if flags & (2 | 32) != 0 {
+        return false;
+    }
+    let n: Vec<f64> = match d.get("Rect").map(|r| doc.resolve(r)) {
+        Some(Object::Array(a)) => a.iter().filter_map(|o| doc.resolve(o).as_f64()).collect(),
+        _ => Vec::new(),
+    };
+    // a rectangle that is not four numbers: as one that shows
+    let [x0, y0, x1, y1] = n[..] else { return true };
+    (x1 - x0).abs() > 0.0 && (y1 - y0).abs() > 0.0
 }
 
 /// whether a value is a document time stamp
@@ -295,11 +326,12 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
     let mut c = Cmp { old, new, budget: BUDGET, exhausted: false, active: BTreeSet::new(), assumed: 0, equal: BTreeSet::new(), unequal: BTreeSet::new() };
     let mut out = Found(Vec::new());
     // the fields first: a form too deep or too large to walk proves nothing
-    let (new_fields, new_whole) = fields(new);
-    let (old_fields, old_whole) = fields(old);
-    if !(new_whole && old_whole) {
+    let new_form = fields(new);
+    let old_form = fields(old);
+    if !(new_form.whole && old_form.whole) {
         c.exhausted = true;
     }
+    let (new_fields, old_fields) = (&new_form.fields, &old_form.fields);
     // the catalog
     let (oc, nc) = (old.catalog(), new.catalog());
     // the page tree too (its pages by their numbers): a new tree is a change even where a reader
@@ -346,29 +378,32 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
                 None if widget => {
                     // a signature field's widget, or a document time stamp's: its field (the
                     // widget when it has /T or /FT, else its /Parent) with the /FT and /V it
-                    // holds, inherited too; one the form does not have by its own dictionary
+                    // holds, inherited too.  A widget of no field the form has is no signature
+                    // widget (nothing checks what it shows); a document time stamp's that shows
+                    // is a signature widget (it may cover what was signed)
                     let merged = d.contains("FT") || d.contains("T");
                     let field_ref = if merged { Some(*r) } else { d.get("Parent").and_then(Object::as_ref) };
-                    let (sig, stamp) = match field_ref.and_then(|f| by_ref.get(&f)) {
-                        Some(f) => (f.ft.as_deref() == Some(b"Sig"), is_doc_timestamp_value(new, f.v.as_deref())),
-                        None => {
-                            let field = if merged { d.clone() } else { dict_of(new, d.get("Parent")) };
-                            (field.is("FT", "Sig"), is_doc_timestamp(new, &field))
-                        }
-                    };
-                    let change = match (sig, stamp) {
-                        (true, true) => Change::Dss,
-                        (true, false) => Change::Signature(format!("a signature widget on page {}", i + 1)),
-                        _ => Change::Other(format!("a new widget on page {}", i + 1)),
+                    let field = field_ref.and_then(|f| by_ref.get(&f)).filter(|_| new_form.widgets.contains(r));
+                    let change = match field.map(|f| (f.ft.as_deref() == Some(b"Sig"), is_doc_timestamp_value(new, f.v.as_deref()))) {
+                        Some((true, true)) if !renders(new, &d) => Change::Dss,
+                        Some((true, true)) => Change::Signature(format!("a document time stamp's widget that shows on page {}", i + 1)),
+                        Some((true, false)) => Change::Signature(format!("a signature widget on page {}", i + 1)),
+                        Some(_) => Change::Other(format!("a new widget on page {}", i + 1)),
+                        None => Change::Other(format!("a new widget of no field of the form on page {}", i + 1)),
                     };
                     out.push(&c, change);
                 }
                 None => out.push(&c, Change::Annotation(format!("an annotation added on page {}", i + 1))),
                 Some(oo) => {
                     let od = dict_of(old, Some(oo));
-                    if widget {
+                    if widget && old_form.widgets.contains(r) && new_form.widgets.contains(r) {
+                        // the fields compare its value and appearance
                         let other = c.differing(&od, &d, &["AS", "AP", "V", "I", "Lock", "P", "Parent"]);
                         out.keys(&other, |keys| Change::Other(format!("a widget on page {}: /{keys}", i + 1)));
+                    } else if widget {
+                        // a widget of no field (in one of the two forms): nothing else compares it
+                        let other = c.differing(&od, &d, &["P", "Parent"]);
+                        out.keys(&other, |keys| Change::Other(format!("a widget of no field of the form on page {}: /{keys}", i + 1)));
                     } else if !c.same(oo, o, 0) {
                         out.push(&c, Change::Annotation(format!("an annotation changed on page {}", i + 1)));
                     }
@@ -387,19 +422,42 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
         if od.len() != nd.len() || !od.iter().zip(&nd).all(|(p, q)| c.same(p, q, 0)) {
             out.push(&c, Change::Annotation(format!("a direct annotation of page {}", i + 1)));
         }
+        // the order they are drawn in (a later one on top): of those in both lists, the direct
+        // ones in their places among them.  A widget (or a direct annotation) in another place
+        // than before: Other; annotations alone: Annotation
+        let order = |list: &[Object], other: &BTreeMap<Ref, Object>| -> Vec<Option<Ref>> {
+            list.iter()
+                .filter_map(|o| match o.as_ref() {
+                    Some(r) => other.contains_key(&r).then_some(Some(r)),
+                    None => Some(None),
+                })
+                .collect()
+        };
+        let (was, now) = (order(&oa, &new_refs), order(&na, &old_refs));
+        if was != now {
+            let is_widget = |x: &Option<Ref>| x.is_none_or(|r| dict_of(new, new_refs.get(&r)).is("Subtype", "Widget"));
+            let moved_widget = was.len() != now.len() || was.iter().zip(&now).any(|(p, q)| p != q && (is_widget(p) || is_widget(q)));
+            out.push(&c, if moved_widget { Change::Other(format!("the order of the widgets of page {}", i + 1)) } else { Change::Annotation(format!("the order of the annotations of page {}", i + 1)) });
+        }
     }
     // the AcroForm
     let (of, nf) = (dict_of(old, oc.get("AcroForm")), dict_of(new, nc.get("AcroForm")));
+    // what makes the appearances of fields (/NeedAppearances, /DA, /DR) may change how a locked
+    // one looks without its /V or /AP; XFA only dropped (viewers show an XFA form instead)
+    let any_locked = new_fields.iter().any(|(n, f)| f.ft.as_deref() != Some(b"Sig") && locked(n));
+    let xfa_dropped = new.resolve(nf.get("XFA").unwrap_or(&Object::Null)).is_null();
     for (k, proven) in c.differing(&of, &nf, &["Fields"]) {
         let change = match k.as_str() {
             "SigFlags" => Change::Signature(String::from("/SigFlags")),
-            "NeedAppearances" | "DR" | "DA" | "XFA" => Change::FormFill(format!("the AcroForm's /{k}")),
+            "NeedAppearances" | "DR" | "DA" if any_locked => Change::Other(format!("the AcroForm's /{k} (with a locked field)")),
+            "NeedAppearances" | "DR" | "DA" => Change::FormFill(format!("the AcroForm's /{k}")),
+            "XFA" if xfa_dropped => Change::FormFill(String::from("the AcroForm's /XFA dropped")),
             _ => Change::Other(format!("the AcroForm's /{k}")),
         };
         out.add(change, proven);
     }
     // the fields
-    for (name, nf) in &new_fields {
+    for (name, nf) in new_fields {
         let sig = nf.ft.as_deref() == Some(b"Sig");
         let Some(of) = old_fields.get(name) else {
             // a document time stamp: a signature field (a /DocTimeStamp value in another is no
@@ -435,7 +493,8 @@ pub(crate) fn changes(old: &Document, new: &Document, locked: &dyn Fn(&str) -> b
             let was = old.resolve(of.v.as_deref().unwrap_or(&Object::Null));
             let change = match (was.is_null(), filled) {
                 (true, true) if locked(name) => Some((Change::Other(format!("the locked signature field {name} signed")), filled_proven)),
-                (true, true) if is_doc_timestamp_value(new, nf.v.as_deref()) => Some((Change::Dss, filled_proven)),
+                (true, true) if is_doc_timestamp_value(new, nf.v.as_deref()) && !(ap.0 && renders(new, &nf.dict)) => Some((Change::Dss, filled_proven)),
+                (true, true) if is_doc_timestamp_value(new, nf.v.as_deref()) => Some((Change::Signature(format!("the appearance of the document time stamp {name}")), filled_proven || ap.1)),
                 (true, true) => Some((Change::Signature(format!("the signature field {name} signed")), filled_proven)),
                 (false, true) => Some((Change::Other(format!("the signature of {name} replaced")), filled_proven)),
                 _ if ap.0 && locked(name) => Some((Change::Other(format!("the appearance of the locked signature field {name}")), ap.1)),

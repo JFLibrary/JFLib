@@ -71544,7 +71544,8 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
   - `Annotate = 3` -- and annotations
 
 - **`enum Lock<'a>`**
-  which fields a signature locks (FieldMDP)
+  which fields a signature locks (FieldMDP); a name stands for that field and the fields below
+  it (verify reads "grp" as "grp" and "grp.kid")
   - `All`
   - `Include(&'a [&'a str])`
   - `Exclude(&'a [&'a str])`
@@ -71669,7 +71670,11 @@ signature, in this order (the first failure decides):
                takes a Good answer or a revocation after that time as one); CRLs are
                reported, not checked.  The CAs between it and the anchor alike (revoked:
                Invalid, whatever the signer's answer; Trust::require_revocation wants an
-               answer for each).  A document time stamp's TSA and its CAs alike
+               answer for each).  A document time stamp's TSA and its CAs alike.  A response
+               is judged at Trust::now, else at that time, else at the time of a document time
+               stamp that holds whose revision's DSS has it (it existed then; one after that
+               time): the document time stamps are checked first, the latest first, so an
+               answer fetched after signing and expired since still counts (PAdES B-LTA)
   changes      the revision it signs against the document now (diff.rs); a change above what
                the document's certification allows (approval signatures without one: 3,
                annotations) or touching a field its FieldMDP lock covers (the /Reference of

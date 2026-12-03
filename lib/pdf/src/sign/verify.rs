@@ -35,7 +35,11 @@
 //                takes a Good answer or a revocation after that time as one); CRLs are
 //                reported, not checked.  The CAs between it and the anchor alike (revoked:
 //                Invalid, whatever the signer's answer; Trust::require_revocation wants an
-//                answer for each).  A document time stamp's TSA and its CAs alike
+//                answer for each).  A document time stamp's TSA and its CAs alike.  A response
+//                is judged at Trust::now, else at that time, else at the time of a document time
+//                stamp that holds whose revision's DSS has it (it existed then; one after that
+//                time): the document time stamps are checked first, the latest first, so an
+//                answer fetched after signing and expired since still counts (PAdES B-LTA)
 //   changes      the revision it signs against the document now (diff.rs); a change above what
 //                the document's certification allows (approval signatures without one: 3,
 //                annotations) or touching a field its FieldMDP lock covers (the /Reference of
@@ -337,11 +341,13 @@ impl Lock {
         Lock { action: d.name("Action").map(<[u8]>::to_vec).unwrap_or_default(), names }
     }
 
-    /// whether it covers a field (an action that is none of the three: all of them)
+    /// whether it covers a field (an action that is none of the three: all of them); a name
+    /// in the list stands for that field and the fields below it ("grp" for "grp.kid")
     fn covers(&self, name: &str) -> bool {
+        let named = || self.names.iter().any(|x| name.strip_prefix(x.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('.')));
         match self.action.as_slice() {
-            b"Include" => self.names.iter().any(|x| x == name),
-            b"Exclude" => !self.names.iter().any(|x| x == name),
+            b"Include" => named(),
+            b"Exclude" => !named(),
             _ => true,
         }
     }
@@ -455,19 +461,31 @@ fn dss_items(doc: &Document, dss: &Dict, key: &str, left: &mut usize, decoded: &
     (out, a.len() <= 10_000)
 }
 
+/// OCSP responses whose existence document time stamps prove: each with the times of the
+/// document time stamps that hold whose revision's DSS has it
+type Poe = BTreeMap<Vec<u8>, Vec<i64>>;
+
 /// what the DSS holds: its certificates and OCSP responses, whether it has CRLs (not decoded:
-/// they are not checked), whether it was read whole
+/// they are not checked), whether it was read whole; and what document time stamps prove of
+/// its responses (filled in by verify, the latest time stamp first)
 struct DssEvidence {
     certs: Vec<Cert>,
     ocsps: Vec<Vec<u8>>,
     crls: bool,
     complete: bool,
+    poe: Poe,
+}
+
+/// the OCSP responses of a revision's DSS, within `left` bytes decoded
+fn dss_ocsps(doc: &Document, left: &mut usize) -> Vec<Vec<u8>> {
+    let Some(Object::Dict(d)) = doc.catalog().get("DSS").map(|d| doc.resolve(d)) else { return Vec::new() };
+    dss_items(doc, &d, "OCSPs", left, &mut BTreeMap::new()).0.iter().map(|o| o.to_vec()).collect()
 }
 
 fn dss(doc: &Document) -> DssEvidence {
     let d = match doc.catalog().get("DSS").map(|d| doc.resolve(d)) {
         Some(Object::Dict(d)) => d,
-        _ => return DssEvidence { certs: Vec::new(), ocsps: Vec::new(), crls: false, complete: true },
+        _ => return DssEvidence { certs: Vec::new(), ocsps: Vec::new(), crls: false, complete: true, poe: Poe::new() },
     };
     let mut left = DSS_BUDGET;
     let mut decoded = BTreeMap::new();
@@ -475,17 +493,28 @@ fn dss(doc: &Document) -> DssEvidence {
     let (ocsps, c2) = dss_items(doc, &d, "OCSPs", &mut left, &mut decoded);
     let ocsps: Vec<Vec<u8>> = ocsps.iter().map(|o| o.to_vec()).collect();
     let crls = matches!(d.get("CRLs").map(|c| doc.resolve(c)), Some(Object::Array(a)) if a.iter().any(|o| doc.resolve(o).as_stream().is_some()));
-    DssEvidence { certs: certs.iter().filter_map(|c| Cert::parse(c)).collect(), ocsps, crls, complete: c1 && c2 }
+    DssEvidence { certs: certs.iter().filter_map(|c| Cert::parse(c)).collect(), ocsps, crls, complete: c1 && c2, poe: Poe::new() }
+}
+
+/// the OCSP responses a check has and when each may be judged: at the time of the check, at the
+/// time in question, or at the time of a document time stamp that proves it existed then (not
+/// before the time in question: an answer current then says nothing earlier)
+struct Answers<'a> {
+    ocsps: &'a [Vec<u8>],
+    poe: &'a Poe,
+    now: i64,
 }
 
 /// what OCSP responses say about a certificate whose issuer is `issuer`: Good with the latest
 /// thisUpdate, or Revoked with the earliest time any says (the order they come in does not
-/// matter); checked at `now`, else at `at`
-fn revocation_of(cert: &Cert, issuer: &Cert, ocsps: &[Vec<u8>], now: i64, at: i64) -> Revocation {
+/// matter); checked at the time of the check, else at `at`, else at the time of a document time
+/// stamp after `at` that proves it existed (Answers)
+fn revocation_of(cert: &Cert, issuer: &Cert, ans: &Answers, at: i64) -> Revocation {
     let mut revoked: Option<i64> = None;
     let mut good: Option<i64> = None;
-    for o in ocsps {
-        let resp = ocsp::check(o, cert, issuer, now).or_else(|_| ocsp::check(o, cert, issuer, at));
+    for o in ans.ocsps {
+        let proven = ans.poe.get(o).map_or(&[][..], Vec::as_slice);
+        let resp = ocsp::check(o, cert, issuer, ans.now).or_else(|_| ocsp::check(o, cert, issuer, at)).or_else(|e| proven.iter().filter(|&&t| t >= at).find_map(|&t| ocsp::check(o, cert, issuer, t).ok()).ok_or(e));
         match resp.map(|r| (r.status, r.this_update)) {
             Ok((ocsp::Status::Good, t)) => good = Some(good.map_or(t, |g| g.max(t))),
             Ok((ocsp::Status::Revoked { time, .. }, _)) => revoked = Some(revoked.map_or(time, |r| r.min(time))),
@@ -512,10 +541,10 @@ fn answered(r: Revocation, at: i64) -> bool {
 /// the CAs of a path below its anchor (path[1..], not the last), each against its issuer on
 /// the path: why one was revoked at `at` or before (None: none was), and whether every one has
 /// an answer about `at` (answered)
-fn path_revocation(path: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64) -> (Option<String>, bool) {
+fn path_revocation(path: &[Cert], ans: &Answers, at: i64) -> (Option<String>, bool) {
     let mut all_good = true;
     for w in path.windows(2).skip(1) {
-        match revocation_of(&w[0], &w[1], ocsps, now, at) {
+        match revocation_of(&w[0], &w[1], ans, at) {
             Revocation::Revoked(t) if t <= at => return (Some(format!("the certificate of the CA {} on its path was revoked by then", w[0].subject_cn)), false),
             r => all_good &= answered(r, at),
         }
@@ -526,12 +555,12 @@ fn path_revocation(path: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64) -> (Opti
 /// whether a signature time stamp's TSA may give its time, as far as revocation goes: its
 /// certificate and the CAs on its path not revoked by `at` (its time), and with
 /// `require` (Trust::require_revocation) an answer about each of them for that time (answered)
-fn tsa_revocation(path: &[Cert], tsa: &Cert, known: &[Cert], ocsps: &[Vec<u8>], now: i64, at: i64, require: bool) -> Result<(), String> {
-    let r = issuer_of(path, tsa, known).map_or(Revocation::Unknown, |i| revocation_of(tsa, &i, ocsps, now, at));
+fn tsa_revocation(path: &[Cert], tsa: &Cert, known: &[Cert], ans: &Answers, at: i64, require: bool) -> Result<(), String> {
+    let r = issuer_of(path, tsa, known).map_or(Revocation::Unknown, |i| revocation_of(tsa, &i, ans, at));
     if matches!(r, Revocation::Revoked(t) if t <= at) {
         return Err(String::from("the TSA's certificate was revoked when it stamped"));
     }
-    let (ca_revoked, cas_good) = path_revocation(path, ocsps, now, at);
+    let (ca_revoked, cas_good) = path_revocation(path, ans, at);
     if let Some(why) = ca_revoked {
         return Err(why);
     }
@@ -553,10 +582,14 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
     let now = trust.now.unwrap_or_else(super::now);
     let data = doc.data();
     let ends = doc.revision_spans();
-    let evidence = dss(doc);
+    let mut evidence = dss(doc);
     let cert_mdp = certification(doc);
     let mut out = Vec::new();
     let (fields, complete) = sig_fields(doc);
+    // the structure of each first; then the document time stamps from the latest back (one that
+    // holds proves that the DSS of the revision it signs existed at its time: an earlier one
+    // and the signatures may judge what it holds then), then the signatures
+    let mut todo = Vec::new();
     for f in fields {
         let info = doc.signature(&f.sig);
         let doc_ts = f.sig.is("Type", "DocTimeStamp") || info.sub_filter == "ETSI.RFC3161";
@@ -603,11 +636,30 @@ pub fn verify(doc: &Document, trust: &Trust) -> Report {
         let end = r[1].0 + r[1].1;
         check.revision = rev + 1;
         check.covers_file = end >= data.len() || data[end..].iter().all(u8::is_ascii_whitespace);
+        todo.push((f, info, doc_ts, check, r));
+    }
+    todo.sort_by_key(|(_, _, doc_ts, check, _)| (!doc_ts, core::cmp::Reverse(check.revision)));
+    let mut poe_left = DSS_BUDGET;
+    for (f, info, doc_ts, mut check, r) in todo {
+        let kind = check.kind;
+        let end = r[1].0 + r[1].1;
         let status = if doc_ts { doc_timestamp(doc, &info.contents, &r, trust, now, &evidence, &mut check) } else { signature(doc, &info.contents, &info.sub_filter, &r, trust, now, &evidence, &mut check) };
         check.status = status;
+        let signed = (!check.covers_file && !matches!(check.status, Status::Invalid(_))).then(|| doc.revision(end));
+        // a document time stamp that holds: the OCSP responses of the DSS it signs existed then
+        if let (true, Status::Valid, Some(ts)) = (doc_ts, &check.status, &check.timestamp) {
+            let held = match &signed {
+                None => evidence.ocsps.clone(),
+                Some(Ok(old)) => dss_ocsps(old, &mut poe_left),
+                Some(Err(_)) => Vec::new(),
+            };
+            for o in held {
+                evidence.poe.entry(o).or_default().push(ts.time);
+            }
+        }
         // the changes after it
-        if !check.covers_file && !matches!(check.status, Status::Invalid(_)) {
-            match doc.revision(end) {
+        if let Some(signed) = signed {
+            match signed {
                 Ok(old) => {
                     // FieldMDP: the signature's /Reference, and the field's /Lock as it was signed
                     // FieldMDP's parameters as the signed revision has them (an indirect one
@@ -706,6 +758,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
         ocsps.extend(o);
     }
     ocsps.extend(trust.ocsp.iter().cloned());
+    let ans = Answers { ocsps: &ocsps, poe: &evidence.poe, now };
     // the time stamp over the signature's value: a time after the check's is not trusted, nor
     // one of a TSA revoked by then (its certificate or a CA on its path)
     let mut at = now;
@@ -719,7 +772,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
                     let mut known = tsd.map(|t| t.certificates()).unwrap_or_default();
                     known.extend(certs.iter().cloned());
                     known.extend(trust.anchors.iter().cloned());
-                    trusted = tsa_revocation(&v.path, &v.signer, &known, &ocsps, now, v.info.gen_time, trust.require_revocation);
+                    trusted = tsa_revocation(&v.path, &v.signer, &known, &ans, v.info.gen_time, trust.require_revocation);
                 }
                 if trusted.is_ok() {
                     at = v.info.gen_time;
@@ -738,7 +791,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
     let mut known = chain.clone();
     known.extend(trust.anchors.iter().cloned());
     if let Some(issuer) = issuer_of(path.as_deref().unwrap_or(&[]), &cert, &known) {
-        check.revocation = revocation_of(&cert, &issuer, &ocsps, now, at);
+        check.revocation = revocation_of(&cert, &issuer, &ans, at);
     }
     if check.revocation == Revocation::Unknown && crls {
         check.revocation = Revocation::CrlsOnly;
@@ -749,7 +802,7 @@ fn signature(doc: &Document, contents: &[u8], sub_filter: &str, r: &[(usize, usi
         }
     }
     // the CAs between it and the anchor, whatever the signer's answer says
-    let (ca_revoked, cas_good) = path_revocation(path.as_deref().unwrap_or(&[]), &ocsps, now, at);
+    let (ca_revoked, cas_good) = path_revocation(path.as_deref().unwrap_or(&[]), &ans, at);
     if let Some(why) = ca_revoked {
         return Status::Invalid(why);
     }
@@ -781,11 +834,12 @@ fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust
     // the TSA's certificate: OCSP responses of the DSS and of the caller
     let mut ocsps = evidence.ocsps.clone();
     ocsps.extend(trust.ocsp.iter().cloned());
+    let ans = Answers { ocsps: &ocsps, poe: &evidence.poe, now };
     let mut known = sd.certificates();
     known.extend(certs);
     known.extend(trust.anchors.iter().cloned());
     if let Some(issuer) = issuer_of(&v.path, &v.signer, &known) {
-        check.revocation = revocation_of(&v.signer, &issuer, &ocsps, now, at);
+        check.revocation = revocation_of(&v.signer, &issuer, &ans, at);
     }
     if check.revocation == Revocation::Unknown && evidence.crls {
         check.revocation = Revocation::CrlsOnly;
@@ -795,7 +849,7 @@ fn doc_timestamp(doc: &Document, contents: &[u8], r: &[(usize, usize); 2], trust
             return Status::Invalid(String::from("the TSA's certificate was revoked when it stamped"));
         }
     }
-    let (ca_revoked, cas_good) = path_revocation(&v.path, &ocsps, now, at);
+    let (ca_revoked, cas_good) = path_revocation(&v.path, &ans, at);
     if let Some(why) = ca_revoked {
         return Status::Invalid(why);
     }

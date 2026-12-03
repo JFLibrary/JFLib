@@ -161,7 +161,8 @@ pub enum Mdp {
     Annotate = 3,
 }
 
-/// which fields a signature locks (FieldMDP)
+/// which fields a signature locks (FieldMDP); a name stands for that field and the fields below
+/// it (verify reads "grp" as "grp" and "grp.kid")
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lock<'a> {
     All,

@@ -1202,6 +1202,220 @@ fn review4(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
     });
     let r = fake.and_then(|x| sig_of(&x)).ok().flatten();
     t.check(&format!("review 4: a text field of a /DocTimeStamp value added: invalid, a new field ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Invalid(w) if w.contains("a new field falsch"))));
+    review5(t, p, form, s);
+}
+
+/// page 1's /Annots changed by `f`
+fn page_annots(u: &mut Update, f: impl FnOnce(&Update, &mut Vec<Object>)) -> Result<(), pdf::read::Error> {
+    let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+    let mut pd = dict_of(u, page);
+    let mut annots = match pd.get("Annots").map(|o| u.resolve(o)) {
+        Some(Object::Array(a)) => a,
+        _ => Vec::new(),
+    };
+    f(u, &mut annots);
+    pd.insert("Annots", Object::Array(annots));
+    u.set(page, Object::Dict(pd))
+}
+
+/// an annotation put last on page 1
+fn put_annot(u: &mut Update, d: Dict) -> Result<Ref, pdf::read::Error> {
+    let r = u.add(Object::Dict(d))?;
+    page_annots(u, |_, a| a.push(Object::Ref(r)))?;
+    Ok(r)
+}
+
+/// an annotation dictionary of a subtype, its rectangle
+fn annot(subtype: &str, rect: [i64; 4]) -> Dict {
+    let mut a = Dict::new();
+    a.insert("Type", Object::name("Annot"));
+    a.insert("Subtype", Object::name(subtype));
+    a.insert("Rect", Object::Array(rect.iter().map(|&n| Object::Int(n)).collect()));
+    a
+}
+
+/// the AcroForm changed by `f`
+fn change_form(u: &mut Update, f: impl FnOnce(&mut Update, &mut Dict) -> Result<(), pdf::read::Error>) -> Result<(), pdf::read::Error> {
+    let (ar, mut form, _) = acroform(u)?;
+    f(u, &mut form)?;
+    u.set(ar, Object::Dict(form))
+}
+
+fn review5(t: &mut T, p: &Pki, form: &[u8], s: &KeySigner) {
+    let first = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().next());
+    let sig_of = |x: &[u8]| open(x).map(|d| check_at(&d, p, NOW + 60).signatures.into_iter().find(|s| s.field == "sig"));
+    let certified = |mdp: Mdp| SignOptions { certify: Some(mdp), ..opts("sig") };
+    let subtype = |u: &Update, o: &Object| u.resolve(o).as_dict().and_then(|d| d.name("Subtype").map(<[u8]>::to_vec)).unwrap_or_default();
+
+    // two annotations drawn the other way round after signing (the one on top changes): an
+    // annotation change; a widget of the form and an annotation the other way round: a widget's
+    let two = update(form, |u| {
+        put_annot(u, annot("Text", [5, 5, 25, 25]))?;
+        put_annot(u, annot("Text", [10, 10, 30, 30])).map(|_| ())
+    });
+    if let Some(base) = t.ok("review 5: two annotations", two) {
+        for (name, mdp, kinds, want) in [
+            ("two annotations swapped, DocMDP 1", Mdp::NoChanges, ["Text", "Text"], "invalid"),
+            ("two annotations swapped, DocMDP 3", Mdp::Annotate, ["Text", "Text"], "valid"),
+            ("a widget and an annotation swapped, DocMDP 3", Mdp::Annotate, ["Widget", "Text"], "invalid"),
+        ] {
+            let swapped = sign_bytes(&base, s, &certified(mdp), |_| Ok(())).and_then(|x| {
+                update(&x, |u| {
+                    page_annots(u, |u, a| {
+                        let i = a.iter().position(|o| subtype(u, o) == kinds[0].as_bytes());
+                        let j = a.iter().rposition(|o| subtype(u, o) == kinds[1].as_bytes());
+                        if let (Some(i), Some(j)) = (i, j) {
+                            a.swap(i, j);
+                        }
+                    })
+                })
+            });
+            let r = swapped.and_then(|x| sig_of(&x)).ok().flatten();
+            t.eq(&format!("review 5: {name} ({:?})", r.as_ref().map(|s| &s.changes)), r.as_ref().map(verdict), Some(want));
+        }
+    }
+
+    // a document time stamp under DocMDP 1 whose widget shows (it may cover what was signed): a
+    // signature widget; one of no size: a DSS update.  And one whose field is not in the form
+    for (name, rect, in_form, want) in [("it shows", [0, 0, 400, 400], true, "invalid"), ("no size", [0; 4], true, "valid"), ("no size, its field not in the form", [0; 4], false, "invalid")] {
+        let stamped = sign_bytes(form, s, &certified(Mdp::NoChanges), |_| Ok(())).and_then(|x| {
+            update(&x, |u| {
+                let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+                let mut v = Dict::new();
+                v.insert("Type", Object::name("DocTimeStamp"));
+                v.insert("SubFilter", Object::name("ETSI.RFC3161"));
+                let vr = u.add(Object::Dict(v))?;
+                let mut f = annot("Widget", rect);
+                f.insert("FT", Object::name("Sig"));
+                f.insert("T", Object::String(b"stempel5".to_vec()));
+                f.insert("V", Object::Ref(vr));
+                f.insert("P", Object::Ref(page));
+                let fr = put_annot(u, f)?;
+                if in_form {
+                    add_field_first(u, fr)?;
+                }
+                Ok(())
+            })
+        });
+        let r = stamped.and_then(|x| sig_of(&x)).ok().flatten();
+        t.eq(&format!("review 5: a document time stamp's widget, {name}, DocMDP 1 ({:?})", r.as_ref().map(|s| &s.changes)), r.as_ref().map(verdict), Some(want));
+    }
+
+    // a widget of no field, there when it was signed: its appearance changed later
+    let orphan = update(form, |u| {
+        let n = u.add_stream(Dict::new(), b"0 0 1 rg 0 0 20 20 re f")?;
+        let mut ap = Dict::new();
+        ap.insert("N", Object::Ref(n));
+        let mut w = annot("Widget", [300, 300, 320, 320]);
+        w.insert("NM", Object::String(b"waise".to_vec()));
+        w.insert("AP", Object::Dict(ap));
+        put_annot(u, w).map(|_| ())
+    });
+    let changed = orphan.and_then(|x| sign_bytes(&x, s, &opts("sig"), |_| Ok(()))).and_then(|x| {
+        update(&x, |u| {
+            let page = u.document().pages()[0].obj.ok_or(damaged("page"))?;
+            let annots = match dict_of(u, page).get("Annots").map(|o| u.resolve(o)) {
+                Some(Object::Array(a)) => a,
+                _ => Vec::new(),
+            };
+            let w = annots.iter().filter_map(Object::as_ref).find(|&r| dict_of(u, r).get("NM").is_some_and(|n| u.resolve(n).as_bytes() == Some(b"waise"))).ok_or(damaged("no widget waise"))?;
+            let n = u.add_stream(Dict::new(), b"1 0 0 rg 0 0 600 800 re f")?;
+            let mut ap = Dict::new();
+            ap.insert("N", Object::Ref(n));
+            let mut d = dict_of(u, w);
+            d.insert("AP", Object::Dict(ap));
+            u.set(w, Object::Dict(d))
+        })
+    });
+    let r = changed.and_then(|x| first(&x)).ok().flatten();
+    t.eq(&format!("review 5: a widget of no field, its appearance changed ({:?})", r.as_ref().map(|s| &s.changes)), r.as_ref().map(verdict), Some("invalid"));
+
+    // what makes the appearances (/NeedAppearances, /DA) changed while a text field is locked:
+    // it may look otherwise; without a lock it is form filling
+    for (lock, key, want) in [(Some("person.name"), "NeedAppearances", "invalid"), (Some("person.name"), "DA", "invalid"), (None, "NeedAppearances", "valid")] {
+        let names = [lock.unwrap_or("")];
+        let o = SignOptions { lock: lock.map(|_| Lock::Include(&names)), ..opts("sig") };
+        let set = sign_bytes(form, s, &o, |_| Ok(())).and_then(|x| {
+            update(&x, |u| {
+                change_form(u, |_, f| {
+                    match key {
+                        "DA" => f.insert("DA", Object::String(b"/Helv 30 Tf 1 0 0 rg".to_vec())),
+                        _ => f.insert("NeedAppearances", Object::Bool(true)),
+                    }
+                    Ok(())
+                })
+            })
+        });
+        let r = set.and_then(|x| first(&x)).ok().flatten();
+        t.eq(&format!("review 5: the AcroForm's /{key} changed, locked: {lock:?}"), r.as_ref().map(verdict), Some(want));
+    }
+
+    // XFA under DocMDP 2: added or replaced later, invalid; dropped, form filling
+    let xfa = |u: &mut Update, text: &[u8]| u.add_stream(Dict::new(), text).map(Object::Ref);
+    let with_xfa = update(form, |u| change_form(u, |u, f| xfa(u, b"<xdp:xdp/>").map(|x| f.insert("XFA", x))));
+    if let Some(with_xfa) = t.ok("review 5: a form with XFA", with_xfa) {
+        let add = |u: &mut Update| change_form(u, |u, f| xfa(u, b"<xdp:xdp>anders</xdp:xdp>").map(|x| f.insert("XFA", x)));
+        let drop = |u: &mut Update| change_form(u, |_, f| {
+            f.remove("XFA");
+            Ok(())
+        });
+        for (name, base, dropped, want) in [("added", form, false, "invalid"), ("replaced", &with_xfa[..], false, "invalid"), ("dropped", &with_xfa[..], true, "valid")] {
+            let r = sign_bytes(base, s, &certified(Mdp::FormFill), |_| Ok(())).and_then(|x| update(&x, |u| if dropped { drop(u) } else { add(u) })).and_then(|x| first(&x)).ok().flatten();
+            t.eq(&format!("review 5: XFA {name} after DocMDP 2"), r.as_ref().map(verdict), Some(want));
+        }
+    }
+
+    // a lock naming a parent field covers the fields below it; an exclusion as well
+    for (name, include, want) in [("Include", true, "invalid"), ("Exclude", false, "valid")] {
+        let names = ["person"];
+        let lock = if include { Lock::Include(&names) } else { Lock::Exclude(&names) };
+        let r = sign_bytes(form, s, &SignOptions { lock: Some(lock), ..opts("sig") }, |_| Ok(())).and_then(|x| update(&x, |u| u.set_field("person.city", FieldValue::Text("Graz")))).and_then(|x| first(&x)).ok().flatten();
+        t.eq(&format!("review 5: {name} person, person.city filled"), r.as_ref().map(verdict), Some(want));
+    }
+
+    // a DSS stream without a filter, larger than the DSS may decode: not read whole
+    let big = sign_bytes(form, s, &opts("sig"), |_| Ok(())).and_then(|x| {
+        update(&x, |u| {
+            let st = u.add_stream_raw(Dict::new(), vec![0u8; (32 << 20) + 1])?;
+            let root = u.document().trailer().get("Root").and_then(Object::as_ref).ok_or(damaged("root"))?;
+            let mut cat = dict_of(u, root);
+            let mut dss = Dict::new();
+            dss.insert("Certs", Object::Array(vec![Object::Ref(st)]));
+            cat.insert("DSS", Object::Dict(dss));
+            u.set(root, Object::Dict(cat))
+        })
+    });
+    let r = big.and_then(|x| first(&x)).ok().flatten();
+    t.check(&format!("review 5: a DSS stream without a filter past what the DSS may decode: unknown ({:?})", r.as_ref().map(|s| &s.status)), r.is_some_and(|s| matches!(&s.status, Status::Unknown(w) if w.contains("DSS holds more"))));
+
+    // B-LTA: OCSP answers fetched a day after signing (not current when it was signed), checked a
+    // month on (expired since), revocation information required: a document time stamp over
+    // them proves they existed while current; the DSS alone, or a time stamp of a TSA not
+    // trusted, does not
+    let day = NOW + 86_400;
+    let checked = NOW + 30 * 86_400;
+    let ocsp_of = |c: &Cert, at: i64, until: i64| ResponseBuilder { this_update: at, produced_at: at, next_update: Some(until), ..ResponseBuilder::good(at) }.sign(c, &p.ca, None, &p.ca_key).unwrap_or_default();
+    let tsa = p.tsa_at(NOW + 10);
+    let later = p.tsa_at(day + 10);
+    let rk = ec(41);
+    let rogue = cert(&rk, "Fremder TSA", 41, None, false, &[eku(TIME_STAMPING, true)], NOW - 86_400, NOW + 3650 * 86_400);
+    let rogue_tsa = |req: &[u8]| -> Result<Vec<u8>, String> { Ok(TimeStampBuilder::new(day + 10, 9).respond(req, &rogue, &[], &rk, &[])) };
+    if let Some(b) = t.ok("review 5: B-T", sign_bytes(form, s, &SignOptions { timestamp: Some(&tsa), ..opts("sig") }, |_| Ok(()))) {
+        let dss = Dss { certs: vec![p.ca.der.clone(), p.signer.der.clone(), p.tsa.der.clone()], ocsps: vec![ocsp_of(&p.signer, day, day + 7 * 86_400), ocsp_of(&p.tsa, day, day + 7 * 86_400)], crls: Vec::new() };
+        let stamped = |stamp: sign::Tsa| {
+            open(&b).and_then(|doc| {
+                let mut up = Update::new(&doc);
+                up.add_dss(&dss).map_err(|e| format!("{e}"))?;
+                up.timestamp(stamp, &TimestampOptions::default()).map_err(|e| format!("{e}"))
+            })
+        };
+        let fresh = vec![ocsp_of(&p.tsa, checked - 100, checked + 10 * 86_400)];
+        let anchors = p.trust();
+        for (name, file, want) in [("the DSS alone", with_dss(&b, &dss), "unknown"), ("a document time stamp over it", stamped(&later), "valid"), ("a document time stamp of a TSA not trusted over it", stamped(&rogue_tsa), "unknown")] {
+            let r = file.and_then(|x| open(&x)).map(|d| sign::verify(&d, &Trust { anchors: &anchors, ocsp: &fresh, now: Some(checked), require_revocation: true, ..Trust::default() }).signatures.into_iter().find(|s| s.field == "sig")).ok().flatten();
+            t.eq(&format!("review 5: OCSP answers fetched after signing, expired since, required: {name} ({:?})", r.as_ref().map(|s| &s.status)), r.as_ref().map(verdict), Some(want));
+        }
+    }
 }
 
 // ---------------------------------------------------------------------- --sign, --verify, --p12-make

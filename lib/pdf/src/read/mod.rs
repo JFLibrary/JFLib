@@ -602,13 +602,19 @@ impl Document {
     }
 
     pub fn decode(&self, s: &Stream) -> Result<Vec<u8>, Error> {
-        self.decode_max(s, self.max_stream)
+        match self.decode_d(s, 0, self.max_stream)? {
+            (d, None) => Ok(d),
+            (_, Some(_)) => Err(Error::Unsupported("an image filter (decode_until_image)")),
+        }
     }
 
-    /// decode with at most `max` bytes (and at most Options::max_stream): Error::Limit past it
+    /// decode with at most `max` bytes (and at most Options::max_stream): Error::Limit past it,
+    /// whatever the filters (a stream without one, or ASCIIHexDecode, too)
     pub(crate) fn decode_max(&self, s: &Stream, max: usize) -> Result<Vec<u8>, Error> {
-        match self.decode_d(s, 0, max.min(self.max_stream))? {
-            (d, None) => Ok(d),
+        let max = max.min(self.max_stream);
+        match self.decode_d(s, 0, max)? {
+            (d, None) if d.len() <= max => Ok(d),
+            (_, None) => Err(Error::Limit("a stream is larger than its budget")),
             (_, Some(_)) => Err(Error::Unsupported("an image filter (decode_until_image)")),
         }
     }

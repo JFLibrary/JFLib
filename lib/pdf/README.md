@@ -174,12 +174,16 @@ service); `prepare` and `finish` sign in two steps. A time stamp of a TSA (the c
 request, e.g. with netio's HTTP client) makes it PAdES B-T; `add_dss` (certificates, OCSP
 responses, CRLs; `dss_needs` says which) and a document time stamp (`timestamp`) make it B-LT
 and B-LTA. A certification (DocMDP) says what may change after it; a FieldMDP lock which fields
-may not. An encrypted file is signed with its encryption.
+may not (a name stands for that field and the fields below it). An encrypted file is signed with
+its encryption.
 
 **Checking** (`sign::verify`) checks each signature: its byte ranges and their place (against
 signature wrapping and forgery), the CMS (digest, ESS, signature), its time stamp, the chain to
-the roots you trust at the time stamp's time, OCSP responses of the DSS, and what changed after
-it, judged by its certification and locks (against the incremental saving and shadow attacks):
+the roots you trust at the time stamp's time, OCSP responses of the DSS (an answer fetched after
+signing and expired since counts at the time of a document time stamp over it: B-LTA), and what
+changed after it, judged by its certification and locks (against the incremental saving and
+shadow attacks; the order of annotations, widgets of no field and what makes the appearances of
+locked fields count too):
 Valid, Invalid with why, or Unknown (no trusted root, SHA-1, a change it could not compare to
 the end, ...). A time stamp later than the time of the check is not trusted, nor one whose TSA
 was revoked when it stamped. CRLs are reported, not checked.
