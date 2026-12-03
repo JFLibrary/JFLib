@@ -59,12 +59,9 @@ const WORDS: &[(&str, Unit)] = &[
 const ARC_MINUTE: &[&str] = &["min", "min.", "minute", "minutes", "'"];
 const ARC_SECOND: &[&str] = &["sec", "sec.", "second", "seconds", "\""];
 
-// one internal unit per unit; the default units are internal ones here (see the head)
+// how many internal units one of the unit is in a text (the default units are internal ones)
 fn factor(u: Unit) -> f64 {
-    match u {
-        Unit::TextLength => 1.0,
-        _ => u.factor().unwrap_or(1.0),
-    }
+    u.from_formula(1.0)
 }
 
 // a value on the way: the number and the unit it carries

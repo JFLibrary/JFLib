@@ -43,6 +43,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Changed
 
+- A number before DT in a formula is in inches like one before DL, as Visio 16 writes it (`0.010416666666667DT` is 0.75 pt; measured 2026-12-03: `GUARD(2DT)` is 2 in, `GUARD(1DA)` 1 rad); it was divided by 72. `Unit::from_formula`
+
 - A formula that reads a cell in error gets the value the cell kept, without an error, as in Visio 16 (measured 2026-12-03 with five errors: `Width = 1/0` leaves 2 in, `Width+1` is 3 in; it was the error before); ISERR, ISERROR, ISERRNA, ISERRVALUE and IFERROR see the error when the reference itself reaches them, also through IF and IFERROR. `Engine::evaluate` answers with the kept value too
 
 - Comparisons take texts as numbers, one that is none as 0 (`"foo"="bar"` is TRUE in Visio; STRSAME compares texts), AND and OR stop from the left as soon as the result is settled, MIN and MAX pass over a text that is no number; a didot is 0.375 mm as in Visio (was 0.376065 mm)

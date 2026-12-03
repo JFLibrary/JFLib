@@ -382,6 +382,11 @@ fn parses_numbers_with_units() {
     assert_near!(constant("1FT 6IN"), 18.0);
     assert_near!(constant("-3"), -3.0);
     assert_near!(constant("12 pt"), 12.0 / 72.0);
+    // the default units stand before internal ones
+    for u in ["DL", "DP", "DT", "DA", "DE"] {
+        assert_near!(constant(&format!("0.5{u}")), 0.5);
+        assert_near!(constant(&format!("2 {u}")), 2.0);
+    }
     // 60% is the postfix operator: 0.6 when evaluated
     let p = parse("60%").unwrap();
     assert!(matches!(root(&p), Node::Pct(_)));

@@ -67886,6 +67886,10 @@ A didot is 0.375 mm and a cicero 12 of them, as Visio 16 computes "1d" and "1c" 
   how many internal units one of this unit is (None: the unit has no factor)
 - **`fn to_internal(self, value: f64) -> f64`**
   a value given in this unit -> the internal value V stores (unchanged without a factor)
+- **`fn from_formula(self, value: f64) -> f64`**
+  a number as a formula writes it before the unit's code -> the internal value (unchanged without
+  a factor).  As to_internal, but DL, DP, DT, DA and DE all stand before internal units there:
+  Visio writes 0.75 pt as 0.010416666666667DT, where the cell's U='DT' shows it in points
 - **`fn from_internal(self, internal: f64) -> f64`**
   an internal value -> the value in this unit (unchanged without a factor)
 

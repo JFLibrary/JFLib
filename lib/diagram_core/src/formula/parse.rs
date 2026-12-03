@@ -635,7 +635,7 @@ impl<'a> Lexer<'a> {
         let mut total = x;
         // unit right after it or after spaces; feet-and-inches pairs add up (1FT 6IN)
         if let Some(u) = self.unit() {
-            total = u.to_internal(x);
+            total = u.from_formula(x);
             loop {
                 let save = self.i;
                 self.skip_ws();
@@ -657,7 +657,7 @@ impl<'a> Lexer<'a> {
                     }
                 };
                 match self.unit() {
-                    Some(u2) if u2.dimension() == u.dimension() => total += u2.to_internal(y),
+                    Some(u2) if u2.dimension() == u.dimension() => total += u2.from_formula(y),
                     _ => {
                         self.i = save;
                         break;

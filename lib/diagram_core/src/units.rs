@@ -216,6 +216,16 @@ impl Unit {
         self.factor().map_or(value, |f| value * f)
     }
 
+    /// a number as a formula writes it before the unit's code -> the internal value (unchanged without
+    /// a factor).  As to_internal, but DL, DP, DT, DA and DE all stand before internal units there:
+    /// Visio writes 0.75 pt as 0.010416666666667DT, where the cell's U='DT' shows it in points
+    pub fn from_formula(self, value: f64) -> f64 {
+        match self {
+            Unit::TextLength => value,
+            u => u.to_internal(value),
+        }
+    }
+
     /// an internal value -> the value in this unit (unchanged without a factor)
     pub fn from_internal(self, internal: f64) -> f64 {
         self.factor().map_or(internal, |f| internal / f)
