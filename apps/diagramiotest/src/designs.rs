@@ -8,6 +8,7 @@
 //   probe(dir)                      --design-probe DIR: designs.png (every design and variant
 //                                   in a grid), design-<name>.png (one design, 2 x 2) and
 //                                   JD11-<Name>.vsdx (variant 1) for the Visio counter-check
+//   quick, text_size, labelled, diamond, connect   (JD22) also the probe of pages_probe.rs
 
 use alloc::format;
 use alloc::string::String;
@@ -47,7 +48,7 @@ fn e(e: EditError) -> String {
 }
 
 // the QuickStyle cells: colour `c` (100 ..), style `m` (100 ..)
-fn quick(tx: &mut Transaction, s: ShapeRef, c: f64, m: f64) -> Result<(), EditError> {
+pub(crate) fn quick(tx: &mut Transaction, s: ShapeRef, c: f64, m: f64) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(s);
     for (n, v) in [
         ("QuickStyleLineColor", c),
@@ -66,7 +67,7 @@ fn quick(tx: &mut Transaction, s: ShapeRef, c: f64, m: f64) -> Result<(), EditEr
 }
 
 // the text size of a shape's first character row, in points
-fn text_size(tx: &mut Transaction, s: ShapeRef, pt: f64) -> Result<(), EditError> {
+pub(crate) fn text_size(tx: &mut Transaction, s: ShapeRef, pt: f64) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(s);
     let ch = tx.intern("Character");
     let sk = SecKey::one(ch);
@@ -80,14 +81,14 @@ fn text_size(tx: &mut Transaction, s: ShapeRef, pt: f64) -> Result<(), EditError
     tx.set_constant(sheet, &CellAddr::row(sk, RowKey::Index(0), size), Value::Num(pt / 72.0), Some(diagram_core::Unit::Points))
 }
 
-fn labelled(tx: &mut Transaction, eng: &mut Engine, owner: Owner, kind: Basic, a: [f64; 2], b: [f64; 2], text: &str) -> Result<ShapeRef, EditError> {
+pub(crate) fn labelled(tx: &mut Transaction, eng: &mut Engine, owner: Owner, kind: Basic, a: [f64; 2], b: [f64; 2], text: &str) -> Result<ShapeRef, EditError> {
     let s = ops::new_shape(tx, eng, owner, kind, a, b)?;
     ops::set_text(tx, eng, s, Text::plain(&format!("{text}\n")))?;
     Ok(s)
 }
 
 // a rectangle made a diamond (its relative geometry rows moved to the edges' middles)
-fn diamond(tx: &mut Transaction, eng: &mut Engine, owner: Owner, a: [f64; 2], b: [f64; 2], text: &str) -> Result<ShapeRef, EditError> {
+pub(crate) fn diamond(tx: &mut Transaction, eng: &mut Engine, owner: Owner, a: [f64; 2], b: [f64; 2], text: &str) -> Result<ShapeRef, EditError> {
     let s = labelled(tx, eng, owner, Basic::Rectangle, a, b, text)?;
     let sheet = SheetRef::Shape(s);
     let gk = SecKey { name: tx.intern("Geometry"), index: 0 };
@@ -105,7 +106,7 @@ fn center(doc: &Document, s: ShapeRef) -> [f64; 2] {
     [n("PinX"), n("PinY")]
 }
 
-fn connect(tx: &mut Transaction, eng: &mut Engine, owner: Owner, a: ShapeRef, b: ShapeRef, label: &str) -> Result<ShapeRef, EditError> {
+pub(crate) fn connect(tx: &mut Transaction, eng: &mut Engine, owner: Owner, a: ShapeRef, b: ShapeRef, label: &str) -> Result<ShapeRef, EditError> {
     let (pa, pb) = (center(tx.doc(), a), center(tx.doc(), b));
     let c = glue::new_connector(tx, eng, owner, (pa, glue::Target::Shape(a)), (pb, glue::Target::Shape(b)))?;
     if !label.is_empty() {
@@ -257,7 +258,7 @@ fn formula_text(doc: &Document, s: ShapeRef, cell: &str) -> String {
 }
 
 // the theme value the engine gives a cell of a shape
-fn themed_color(doc: &Document, s: ShapeRef, sec: Option<&str>, cell: &str) -> Option<u32> {
+pub(crate) fn themed_color(doc: &Document, s: ShapeRef, sec: Option<&str>, cell: &str) -> Option<u32> {
     use diagram_core::formula::{Color, Outcome, Val};
     let mut eng = Engine::new();
     let c = doc.sym(cell)?;
@@ -392,10 +393,10 @@ fn behaviour(h: &mut crate::H) {
     // the text box keeps dark text on Contrast's solid style (font style 1, Text Only)
     let tbc = themed_color(&doc, tb, Some("Character"), "Color");
     h.check("designs/apply/text-box-dark", tbc == Some(0x1D2228), format!("{tbc:?}"));
-    // a box shows Contrast's solid fill; FillColor2 is the fill colour slice itself
+    // a box shows Contrast's solid fill; FillColor2 is its colour 30 % lighter, as in Visio 16
     let fill = themed_color(&doc, made[0], None, "FillForegnd");
     let fill2 = themed_color(&doc, made[0], None, "FillBkgnd");
-    h.check("designs/apply/solid-fill", fill == Some(contrast.variants[0].colors[0]) && fill2 == fill, format!("{fill:?} {fill2:?}"));
+    h.check("designs/apply/solid-fill", fill == Some(contrast.variants[0].colors[0]) && fill2 == Some(0x7A_ACE6), format!("{fill:?} {fill2:?}"));
     // the connector's line ends come from Visio's list entry 1 (entry 0 stands for matrix 0):
     // Contrast's connector style 1 has end 4, size 2, no begin; its cap is flat (1)
     let ends = conn.map(|c| (themed_num(&doc, c, "BeginArrow"), themed_num(&doc, c, "EndArrow"), themed_num(&doc, c, "EndArrowSize"), themed_num(&doc, c, "LineCap")));

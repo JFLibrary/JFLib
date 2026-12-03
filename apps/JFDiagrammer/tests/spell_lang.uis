@@ -1,0 +1,79 @@
+#!args --no-system-fonts --save-dir build --spell-dir apps/JFDiagrammer/tests/spell
+# JFDiagrammer, JD20 (RU-04, LG-09, SB-03): Überprüfen › Sprache › Sprache für die Korrekturhilfen
+# festlegen -- in the editor on the selection (a run of its own: a German and an English word in
+# one shape, each checked in its language, in the editor and by F7), on selected shapes for all of
+# their text (one undo step); the status bar shows the language at the caret / of the selection
+# and opens the dialog; saved and opened again the languages are still there (LangID).  The
+# test dictionaries of tests/spell (--spell-dir)
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+click 570,375
+type "Haus house"
+click 1000,680
+# all German (the editing language): the English word is wrong
+key f7
+expect text:"Haus »house«" exists
+click button:"Schließen"
+# the English word marked English in the editor
+click 570,375
+key f2
+expect text:"Markiert: house" exists
+key end
+key ctrl+shift+left
+cmd 7682
+expect dialog:"Sprache" exists
+expect text:"Markierten Text markieren als:" exists
+click listitem:"Englisch (USA)"
+expect text:"Die Rechtschreibung wird mit dem Wörterbuch dieser Sprache geprüft." exists
+shot build/JFDiagrammer-spell-lang.png
+click button:"OK"
+expect dialog:"Sprache" missing
+expect listitem:"Haus house" exists
+# (the dialog ended the editing, as Feld does): each word in its language
+key f2
+key end
+expect text:"Markiert: -" exists
+expect button:"Englisch (USA)" exists
+key home
+expect button:"Deutsch (Deutschland)" exists
+click 1000,680
+key f7
+expect text:"Die Rechtschreibprüfung ist abgeschlossen." exists
+click button:"OK"
+# the whole shape French through the status bar; undone in one step
+click 570,375
+click button:"Deutsch (Deutschland)"
+expect dialog:"Sprache" exists
+click listitem:"Französisch (Frankreich)"
+click button:"OK"
+expect button:"Französisch (Frankreich)" exists
+key f7
+expect text:"Rechtschreibung: Französisch (Frankreich)" exists
+expect text:"»Haus« house" exists
+click button:"Schließen"
+key ctrl+z
+expect button:"Deutsch (Deutschland)" exists
+# saved and opened again: still German and English
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd20-spell-lang.vsdx"
+click button:"Speichern"
+expect text:"jd20-spell-lang – JFDiagrammer" exists
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd20-spell-lang.vsdx"
+expect text:"jd20-spell-lang – JFDiagrammer" exists
+expect listitem:"Haus house" exists
+key f7
+expect text:"Die Rechtschreibprüfung ist abgeschlossen." exists
+click button:"OK"
+click 570,375
+key f2
+key end
+expect button:"Englisch (USA)" exists
+expect text:"Markiert: -" exists
+click 1000,680

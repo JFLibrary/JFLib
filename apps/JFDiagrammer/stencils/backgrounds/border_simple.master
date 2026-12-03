@@ -1,0 +1,132 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Rahmen und Titel „Schlicht“ (JD22, PG-10):
+# ein feiner Rahmen 10 mm vom Rand in Variantenfarbe 7, der Titel oben links mit einem kurzen
+# Strich in Variantenfarbe 1 darunter, Datum unten links, Seitenzahl unten rechts.
+master: JFD Border - Plain
+name.de: Schlicht
+name.en: Plain
+name.es: Sencillo
+name.it: Semplice
+name.fr: Sobre
+prompt.de: Rahmen und Titel: feiner Rahmen, Titel oben links. Titel, Datum und Seitenzahl auf der Hintergrundseite.
+prompt.en: Border and title: a fine frame, the title at the top left. Title, date and page number on the background page.
+prompt.es: Borde y título: marco fino, título arriba a la izquierda. Título, fecha y número de página en la página de fondo.
+prompt.it: Bordo e titolo: cornice sottile, titolo in alto a sinistra. Titolo, data e numero di pagina nella pagina di sfondo.
+prompt.fr: Bordure et titre : cadre fin, titre en haut à gauche. Titre, date et numéro de page sur la page d'arrière-plan.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/border.inc
+
+[User]
+M:   Value = 10*User.JFD_Unit
+
+[Part Frame]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("VariantColor7"))
+LineWeight = 0.75 pt
+LinePattern = 1
+LineCap = 1
+ShdwPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.M; Y = Sheet.1!User.M
+LineTo  X = Width-Sheet.1!User.M; Y = Sheet.1!User.M
+LineTo  X = Width-Sheet.1!User.M; Y = Height-Sheet.1!User.M
+LineTo  X = Sheet.1!User.M; Y = Height-Sheet.1!User.M
+LineTo  X = Sheet.1!User.M; Y = Sheet.1!User.M
+
+[Part Rule]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor1"))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.M+6*Sheet.1!User.JFD_Unit; Y = Height-Sheet.1!User.M-20*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M+30*Sheet.1!User.JFD_Unit; Y = Height-Sheet.1!User.M-20*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M+30*Sheet.1!User.JFD_Unit; Y = Height-Sheet.1!User.M-18.5*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M+6*Sheet.1!User.JFD_Unit; Y = Height-Sheet.1!User.M-18.5*Sheet.1!User.JFD_Unit
+LineTo  X = Sheet.1!User.M+6*Sheet.1!User.JFD_Unit; Y = Height-Sheet.1!User.M-20*Sheet.1!User.JFD_Unit
+
+[Part Title]
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+
+[Shape]
+Width = GUARD(Sheet.1!Width-2*Sheet.1!User.M-12*Sheet.1!User.JFD_Unit)
+Height = GUARD(12*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.M-5*Sheet.1!User.JFD_Unit-Height*0.5)
+VerticalAlign = 2
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 20 pt; Color = THEMEGUARD(THEMEVAL("Dark"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Date]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = GUARD(60*Sheet.1!User.JFD_Unit)
+Height = GUARD(6*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!User.M+6*Sheet.1!User.JFD_Unit+Width*0.5)
+PinY = GUARD(Sheet.1!User.M+2*Sheet.1!User.JFD_Unit+Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("VariantColor7"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = NOW(); Type = 5; Unit = date; Format = "ddddd"
+
+[Part Page]
+text.de: Seite {fld 0}
+text.en: Page {fld 0}
+text.es: Página {fld 0}
+text.it: Pagina {fld 0}
+text.fr: Page {fld 0}
+
+[Shape]
+Width = GUARD(40*Sheet.1!User.JFD_Unit)
+Height = GUARD(6*Sheet.1!User.JFD_Unit)
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.M-6*Sheet.1!User.JFD_Unit-Width*0.5)
+PinY = GUARD(Sheet.1!User.M+2*Sheet.1!User.JFD_Unit+Height*0.5)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("VariantColor7"))
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = PAGENUMBER(); Type = 2; Format = "0"

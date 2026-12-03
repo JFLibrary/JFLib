@@ -53,9 +53,13 @@ pub use eval::Keep;
 pub(crate) use eval::bind;
 pub use parse::{cell_part, parse, unit_code, BinOp, CellPart, CellRef, Func, ParseError, ParseErrorKind, Parsed, SheetName};
 pub use theme::Theme;
+// (JD22 designs) custom colour schemes (design::parts)
+pub use theme::{same_guid, use_argument, CUSTOM, MASTER_ROWS};
 pub use val::{close, Axis, Stored, Target, Val};
 pub(crate) use val::fmt_num;
 pub use xml::{Elem, Tree};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod theme_tests;

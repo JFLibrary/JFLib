@@ -13,8 +13,9 @@
 // their values as constants, the Connect entry stays behind.  (JD8 rest, LY-03) The layers of
 // the page the shapes were copied from come along by name: on another page the missing ones are
 // added (with their Visible, Print, Lock, Snap, Glue, Color, ColorTrans) and the copies' own
-// LayerMember cells name the target page's indices.  A Clip holds the document's
-// string handles and refers to its masters and styles by ID: it pastes into the document it
+// LayerMember cells name the target page's indices.  (JD20) The comments on the copied shapes
+// come along as comments of the copies, with their authors and times, as Visio copies them.
+// A Clip holds the document's string handles and refers to its masters and styles by ID: it pastes into the document it
 // was copied from (an app with several documents copies across them through a file format).
 
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -52,6 +53,8 @@ pub struct Clip {
     bounds: Option<[f64; 4]>,
     // the layers of the page copied from: index, Name, NameUniv, the cells taken over
     layers: Vec<(u32, String, String, Vec<(&'static str, Value)>)>,
+    // (JD20) the comments on the copied shapes (shape IDs where they were copied)
+    comments: Vec<(crate::comments::Author, crate::comments::Comment)>,
 }
 
 impl Clip {
@@ -151,6 +154,11 @@ pub fn copy(doc: &Document, shapes: &[ShapeRef]) -> Clip {
                 Some((ix, name, univ, cells))
             })
             .collect();
+    }
+    for &owner in &owners {
+        let Owner::Page(p) = owner else { continue };
+        let Some(page) = doc.page(p).map(|x| x.header.id) else { continue };
+        clip.comments.extend(doc.comments.with_authors(|c| c.page == page && c.shape.is_some_and(|s| ids.contains(&(owner, s)))));
     }
     for owner in owners {
         for c in super::connects(doc, owner) {
@@ -309,6 +317,14 @@ pub fn paste(tx: &mut Transaction, eng: &mut Engine, owner: Owner, clip: &Clip, 
         }
         for (a, f) in edits {
             tx.force_formula(sheet, &a, &f)?;
+        }
+    }
+    // (JD20) the comments on them (a master has none)
+    if let (Owner::Page(p), false) = (owner, clip.comments.is_empty()) {
+        let page = tx.doc().page(p).ok_or(EditError::NoPage)?.header.id;
+        let mut c = tx.doc().comments.clone();
+        if c.insert_copies(page, &clip.comments, |s| s.and_then(|s| ids.get(&s)).map(|&n| Some(n))) {
+            tx.set_comments(c)?;
         }
     }
     // glue: inside the copy it comes along, to the outside it is let go

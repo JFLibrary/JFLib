@@ -1,0 +1,6 @@
+# de_TEST -- a small German test dictionary of JFDiagrammer's tests (written for them, not a
+# real dictionary; never an asset of the app): the words of tests/spell_*.uis, loaded with
+# --spell-dir apps/JFDiagrammer/tests/spell
+SET UTF-8
+LANG de_DE
+TRY esianrtolcdugmphbfwkzvüäößESIANRTOLCDUGMPHBFWKZVÜÄÖ

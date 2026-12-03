@@ -12,6 +12,8 @@
 //   view.draw(dc, sf, r, &cam)       the page on the CPU into the rectangle r of a surface
 //                                    (render2d's CPU path; gradients and pictures in between)
 //   view.render(w, h) -> Surface     the page fitted into w x h pixels on its colour (XRGB)
+//   PageView::from_drawing(&doc, drawing, &mut fonts)   (JD22) a display list made elsewhere
+//                                    (an app's texts over a printed sheet), drawn the same way
 //   view.fit(size, margin_px) -> Camera   the camera showing the whole page
 //   view.drawing() / substitutions() / refused() / scene()
 //
@@ -20,8 +22,11 @@
 // LAYER_ITEMS items each; a gradient fill or a picture ends the run and is drawn by gfx between
 // two layers (direct.rs).  On the CPU the layers between two such items are drawn in one go
 // (render2d keeps the painter's order across layers) while the others are hidden, so the order
-// holds; without such items every layer stays shown.  On a GPU (Scene::attach, the app's
-// choice) the same scene shows everything but those items.
+// holds; without such items every layer stays shown.  (JD22) A blurred shadow (gfx draws it
+// too, soft.rs) stays in its run when it touches none of the run's items before it and is drawn
+// before the run's pass, under them; one that does starts a run, and a pass, of its own.  Its
+// mask is kept per zoom (panning by whole pixels reuses it).  On a GPU (Scene::attach, the
+// app's choice) the same scene shows everything but those items.
 //
 // An update (JD7): render::rebuild replaces the items of the named top-level shapes, then the
 // scene follows, the cheapest way that keeps the order: (1) each item keeps its kind and its
@@ -40,7 +45,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::ops::Range;
 
-use diagram_core::geometry::{Seg, Sub};
+use diagram_core::geometry::{Seg, Sub, Xform};
 use diagram_core::render::{self, Drawing, ImageSource, Item, ItemKind, Options, Paint, Stroke};
 use diagram_core::{Document, PageRef, ShapeRef};
 use gfx::raster::Raster;
@@ -51,6 +56,7 @@ use crate::direct::{self, Target};
 use crate::fonts::FontSet;
 use crate::image::{self, Decoded};
 use crate::measure::{FontCache, Measurer};
+use crate::soft::Mask;
 
 /// how far a synthetic italic leans (radians)
 pub const SYNTHETIC_ITALIC: f64 = 0.2;
@@ -145,7 +151,17 @@ struct Side {
     styles: BTreeMap<StyleKey, StyleId>,
     text_styles: BTreeMap<u32, TextStyleId>,
     ras: Raster,
+    /// (JD22) the blurred shadows' masks by item, made at a zoom and a fraction of a pixel (the
+    /// map's linear part and the fractions of its translation, as bits): panning by whole
+    /// pixels reuses them, a new zoom or an edit makes them anew
+    softs: BTreeMap<usize, ([u64; 6], Mask)>,
+    /// their pixels together (at most SOFT_BUDGET)
+    soft_px: usize,
 }
+
+/// (JD22) the pixels the masks of blurred shadows kept by a view hold together (16 M); a mask of
+/// more than an eighth of it is made for each pass and not kept
+const SOFT_BUDGET: usize = 1 << 24;
 
 /// a page ready to draw
 pub struct PageView {
@@ -165,9 +181,23 @@ pub struct PageView {
 impl PageView {
     /// the page as a scene without a device
     pub fn new(doc: &Document, page: PageRef, fonts: &mut FontSet, opts: &Options) -> PageView {
-        let side = Side { scene: Scene::new_cpu(), cache: FontCache::default(), styles: BTreeMap::new(), text_styles: BTreeMap::new(), ras: Raster::default() };
+        let side = Side { scene: Scene::new_cpu(), cache: FontCache::default(), styles: BTreeMap::new(), text_styles: BTreeMap::new(), ras: Raster::default(), softs: BTreeMap::new(), soft_px: 0 };
         let mut v = PageView { drawing: Drawing::default(), opts: *opts, side, parts: Vec::new(), slots: Vec::new(), refused: 0, hidden: false, pics: Pics::default() };
         v.build(doc, page, fonts);
+        v
+    }
+
+    /// (JD22) a view of a display list made elsewhere (an app's texts and lines over a sheet:
+    /// print headers and footers); its items name shapes of `doc` only for pictures
+    pub fn from_drawing(doc: &Document, drawing: Drawing, fonts: &mut FontSet) -> PageView {
+        let side = Side { scene: Scene::new_cpu(), cache: FontCache::default(), styles: BTreeMap::new(), text_styles: BTreeMap::new(), ras: Raster::default(), softs: BTreeMap::new(), soft_px: 0 };
+        let mut v = PageView { drawing, opts: Options::default(), side, parts: Vec::new(), slots: Vec::new(), refused: 0, hidden: false, pics: Pics::default() };
+        v.hidden = v.drawing.items.iter().any(is_direct);
+        let n = v.drawing.items.len();
+        let (parts, slots) = v.make(doc, fonts, 0..n, None, None);
+        v.refused = slots.iter().filter(|s| s.refused).count() as u32;
+        v.parts = parts;
+        v.slots = slots;
         v
     }
 
@@ -205,15 +235,26 @@ impl PageView {
         self.slots.clear();
         self.pics.prune();
         self.refused = 0;
+        self.side.softs.clear();
+        self.side.soft_px = 0;
         let side = &mut self.side;
         let mut m = Measurer { fonts: side.scene.fonts(), set: fonts, cache: &mut side.cache };
         self.drawing = render::build(doc, page, &mut m, &self.opts);
-        self.hidden = self.drawing.items.iter().any(is_direct);
         let n = self.drawing.items.len();
+        self.hidden = false;
         let (parts, slots) = self.make(doc, fonts, 0..n, None, None);
         self.refused = slots.iter().filter(|s| s.refused).count() as u32;
         self.parts = parts;
         self.slots = slots;
+        // (JD22) blurred shadows inside layer runs need no passes of their own (see draw)
+        if self.needs_passes() {
+            self.hidden = true;
+            for p in &self.parts {
+                if let Some((l, _)) = p.layer {
+                    set_visible(&mut self.side.scene, l, false);
+                }
+            }
+        }
     }
 
     /// the named shapes made anew (their top-level shapes; subshapes name their group, shapes
@@ -240,6 +281,9 @@ impl PageView {
                 area = Some(area.map_or(it.bbox, |a| union(a, it.bbox)));
             }
         }
+        // (JD22) items move: the shadows' masks are made anew
+        self.side.softs.clear();
+        self.side.soft_px = 0;
         let ok = {
             let side = &mut self.side;
             let mut m = Measurer { fonts: side.scene.fonts(), set: fonts, cache: &mut side.cache };
@@ -268,7 +312,7 @@ impl PageView {
             }
             j += done;
         }
-        let hidden = self.drawing.items.iter().any(is_direct);
+        let hidden = self.needs_passes();
         if hidden != self.hidden {
             self.hidden = hidden;
             for p in &self.parts {
@@ -480,7 +524,8 @@ impl PageView {
             let layer = self.side.scene.add_layer(&l).ok();
             for i in start..start + len {
                 let it = &self.drawing.items[i];
-                let mut slot = Slot::default();
+                // (JD22) a blurred shadow inside the run: gfx draws it before the run's pass
+                let mut slot = Slot { direct: is_direct(it), ..Slot::default() };
                 match layer {
                     Some(lid) => {
                         for (sid, spec) in self.side.specs(it, fonts) {
@@ -558,12 +603,29 @@ impl PageView {
         let shown = |b: [f64; 4]| !(b[2] < vis[0] || b[0] > vis[2] || b[3] < vis[1] || b[1] > vis[3]);
         let skip = |p: &Part, items: &[Item]| p.layer.is_some() || !items.get(p.start).is_some_and(|it| shown(it.bbox));
         let mut k = 0;
+        let mut near: Vec<u32> = Vec::new();
+        let mut softs: Vec<usize> = Vec::new();
         while k < self.parts.len() {
             if skip(&self.parts[k], &self.drawing.items) {
                 // the layers up to the next item gfx draws that shows here, in one go
+                // (JD22) a layer run that starts with a blurred shadow over an item of this pass
+                // starts a pass of its own (the shadows of a pass are drawn before it, under it)
+                let from = self.parts[k].start;
                 let mut j = k;
-                while j < self.parts.len() && skip(&self.parts[j], &self.drawing.items) {
+                while j < self.parts.len() && skip(&self.parts[j], &self.drawing.items) && (j == k || !self.soft_over(&mut near, from, self.parts[j].start)) {
                     j += 1;
+                }
+                // the shadows of the pass first (in the runs and hoisted), in painter's order
+                softs.clear();
+                for p in &self.parts[k..j] {
+                    for i in p.start..p.start + p.len {
+                        if is_soft(&self.drawing.items[i]) && shown(self.drawing.items[i].bbox) {
+                            softs.push(i);
+                        }
+                    }
+                }
+                for &i in &softs {
+                    self.draw_direct(dc, sf, r, size, cam, i);
                 }
                 if self.parts[k..j].iter().all(|p| p.layer.is_none()) {
                     k = j;
@@ -589,21 +651,67 @@ impl PageView {
             }
             let i = self.parts[k].start;
             k += 1;
-            dc.clip_push(r[0], r[1], r[2], r[3]);
-            let at = [(r[0] + dc.ox) as f64, (r[1] + dc.oy) as f64];
-            let mut t = Target { dc, sf: &mut *sf, at, size, cam: *cam };
-            if t.dc.clip[2] > t.dc.clip[0] && t.dc.clip[3] > t.dc.clip[1] {
-                match &self.drawing.items[i].kind {
-                    ItemKind::Fill { path, paint: Paint::Gradient(g) } => direct::fill_gradient(&mut t, &mut self.side.ras, path, g),
-                    ItemKind::Image(img) => match self.slots.get(i).and_then(|s| s.pic.as_ref()).map(|(_, d)| &**d) {
-                        Some(Decoded::Picture(p)) => direct::picture(&mut t, &mut self.side.ras, p, &img.xform, &img.clip),
-                        _ => direct::placeholder(&mut t, &mut self.side.ras, &img.xform, &img.clip),
-                    },
-                    _ => {}
-                }
-            }
-            dc.clip_pop();
+            self.draw_direct(dc, sf, r, size, cam, i);
         }
+    }
+
+    /// (JD22) item i is a blurred shadow over an item (not a shadow) of from..i
+    fn soft_over(&self, near: &mut Vec<u32>, from: usize, i: usize) -> bool {
+        let Some(it) = self.drawing.items.get(i).filter(|it| is_soft(it)) else { return false };
+        near.clear();
+        self.drawing.query(it.bbox, near);
+        near.iter().any(|&x| (from..i).contains(&(x as usize)) && !is_soft(&self.drawing.items[x as usize]))
+    }
+
+    /// whether the layers stay hidden but while their pass draws them: there are items gfx
+    /// draws between them, or (JD22) a run starts with a blurred shadow over items before it
+    fn needs_passes(&self) -> bool {
+        let mut near = Vec::new();
+        self.parts.iter().enumerate().any(|(k, p)| p.layer.is_none() || (k > 0 && self.soft_over(&mut near, 0, p.start)))
+    }
+
+    /// one item gfx draws (a gradient fill, a picture, (JD22) a blurred shadow)
+    fn draw_direct(&mut self, dc: &mut Dc, sf: &mut Surface, r: [i32; 4], size: (u32, u32), cam: &Camera, i: usize) {
+        dc.clip_push(r[0], r[1], r[2], r[3]);
+        let at = [(r[0] + dc.ox) as f64, (r[1] + dc.oy) as f64];
+        let mut t = Target { dc, sf: &mut *sf, at, size, cam: *cam };
+        if t.dc.clip[2] > t.dc.clip[0] && t.dc.clip[3] > t.dc.clip[1] {
+            match &self.drawing.items[i].kind {
+                ItemKind::Fill { path, paint: Paint::Gradient(g) } => direct::fill_gradient(&mut t, &mut self.side.ras, path, g),
+                ItemKind::Image(img) => match self.slots.get(i).and_then(|s| s.pic.as_ref()).map(|(_, d)| &**d) {
+                    Some(Decoded::Picture(p)) => direct::picture(&mut t, &mut self.side.ras, p, &img.xform, &img.clip),
+                    _ => direct::placeholder(&mut t, &mut self.side.ras, &img.xform, &img.clip),
+                },
+                ItemKind::Soft(s) => {
+                    // the mask of the whole shadow at this zoom and fraction of a pixel, kept: the
+                    // view's place in whole pixels only moves it (panning); too large ones for
+                    // this pass only
+                    let m = t.map();
+                    let whole = [crate::floor(m.e), crate::floor(m.f)];
+                    let frac = [m.e - whole[0], m.f - whole[1]];
+                    let key = [m.a, m.b, m.c, m.d, frac[0], frac[1]].map(f64::to_bits);
+                    let side = &mut self.side;
+                    if !side.softs.get(&i).is_some_and(|(k, _)| *k == key) {
+                        side.softs.remove(&i);
+                        let lin = Xform { e: frac[0], f: frac[1], ..m };
+                        if let Some(mask) = Mask::make(&mut side.ras, s, &lin, [-1.0e9, -1.0e9, 1.0e9, 1.0e9]).filter(|k| k.len() <= SOFT_BUDGET / 8) {
+                            if side.soft_px + mask.len() > SOFT_BUDGET {
+                                side.softs.clear();
+                                side.soft_px = 0;
+                            }
+                            side.soft_px += mask.len();
+                            side.softs.insert(i, (key, mask));
+                        }
+                    }
+                    match side.softs.get(&i) {
+                        Some((_, mask)) => direct::soft_mask(&mut t, mask, s.color, whole),
+                        None => direct::soft(&mut t, &mut side.ras, s),
+                    }
+                }
+                _ => {}
+            }
+        }
+        dc.clip_pop();
     }
 
     /// the page fitted into w x h pixels (a margin of 2 % around it) on the canvas grey, the
@@ -675,7 +783,7 @@ impl Side {
                     out.push((sid, Spec::Text { text: run.text.clone(), style, at: t.xform.apply(run.at), height: run.size * fm.cap_height, rotation: ang, width: run.scale_x * r.width, oblique: r.oblique }));
                 }
             }
-            ItemKind::Image(_) => {}
+            ItemKind::Image(_) | ItemKind::Soft(_) => {}
         }
         out
     }
@@ -742,9 +850,9 @@ fn with_shape<R>(spec: &Spec, f: &mut dyn FnMut(&Shape) -> R) -> R {
     }
 }
 
-/// whether gfx draws the item (render2d's scene has no gradients and pictures)
+/// whether gfx draws the item (render2d's scene has no gradients, pictures and (JD22) blurs)
 fn is_direct(it: &Item) -> bool {
-    matches!(it.kind, ItemKind::Fill { paint: Paint::Gradient(_), .. } | ItemKind::Image(_))
+    matches!(it.kind, ItemKind::Fill { paint: Paint::Gradient(_), .. } | ItemKind::Image(_) | ItemKind::Soft(_))
 }
 
 /// the items of a range in parts: (drawn by gfx, start, count); gfx's items alone, the others
@@ -752,13 +860,29 @@ fn is_direct(it: &Item) -> bool {
 fn runs_of(items: &[Item], range: Range<usize>) -> Vec<(bool, usize, usize)> {
     let mut out: Vec<(bool, usize, usize)> = Vec::new();
     for i in range {
-        let d = is_direct(&items[i]);
+        let it = &items[i];
+        let d = is_direct(it);
         match out.last_mut() {
             Some(last) if !d && !last.0 && last.2 < LAYER_ITEMS => last.2 += 1,
+            // (JD22) a blurred shadow that touches none of the run's other items before it joins
+            // the run: drawn before the run's pass, under them (a run split at every shadow made
+            // a layer and a pass for every shape)
+            Some(last) if d && is_soft(it) && !last.0 && last.2 < LAYER_ITEMS && !items[last.1..last.1 + last.2].iter().any(|x| !is_soft(x) && touch(x.bbox, it.bbox)) => last.2 += 1,
+            // a shadow that cannot join starts a run of its own (drawn before that run's pass)
+            _ if is_soft(it) => out.push((false, i, 1)),
             _ => out.push((d, i, 1)),
         }
     }
     out
+}
+
+/// (JD22) a blurred shadow
+fn is_soft(it: &Item) -> bool {
+    matches!(it.kind, ItemKind::Soft(_))
+}
+
+fn touch(a: [f64; 4], b: [f64; 4]) -> bool {
+    a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
 }
 
 /// n orders strictly between lo and hi (None: open), GAP apart where there is room; None:

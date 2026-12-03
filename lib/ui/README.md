@@ -35,7 +35,8 @@ The widgets an app needs: buttons, check boxes, sliders, text and number boxes, 
 trees, tabs, menus and toolbars, a navigation pane, docking panels and tool windows, charts, a
 date picker. Larger parts are built in as well: a rich-text editor, a code editor with syntax
 highlighting and folding, a Markdown and HTML viewer, a terminal, a node-and-edge diagram view,
-the Shapes window of a diagram editor (stencils of tiles with a search and drag sources).
+the Shapes window of a diagram editor (stencils of tiles with a search and drag sources), rulers
+with a movable zero point, a mini toolbar that floats over the content.
 Around them come several windows, the system's file dialogs (or the library's own), drag and drop
 with other programs, the clipboard, global shortcuts, the tray, notifications, languages,
 right-to-left layout and sharp output at any scale.

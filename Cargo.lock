@@ -33,6 +33,7 @@ dependencies = [
  "jflib-render2d",
  "jflib-rt",
  "jflib-sheet-io",
+ "jflib-spell",
  "jflib-style-netlab",
  "jflib-text",
  "jflib-ui",

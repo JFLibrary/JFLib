@@ -751,6 +751,22 @@ pub fn link(tx: &mut Transaction, shape: ShapeRef, rs: u32, row: u32) -> Result<
     })
 }
 
+// the rows bound to shape `from` of a page are bound to its shape `to` now (Shape ändern: the new
+// shape has the old one's shape data), the open conflicts too
+pub(crate) fn move_links(tx: &mut Transaction, page: u32, from: u32, to: u32) -> Result<(), EditError> {
+    with_data(tx, |d| {
+        for r in &mut d.recordsets {
+            for l in r.links.iter_mut().filter(|l| l.page == page && l.shape == from) {
+                l.shape = to;
+            }
+            for c in r.conflicts.iter_mut().filter(|c| c.page == page && c.shape == from) {
+                c.shape = to;
+            }
+        }
+        Ok(())
+    })
+}
+
 /// remove a shape's binding to recordset `rs` (None: to every recordset); the shape data
 /// stays with its last values, marked as no longer linked
 pub fn unlink(tx: &mut Transaction, shape: ShapeRef, rs: Option<u32>) -> Result<(), EditError> {

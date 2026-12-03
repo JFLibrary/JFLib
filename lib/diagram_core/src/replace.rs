@@ -30,8 +30,8 @@
 // container and list memberships, callouts and boundary edges (the Relationships of both sides);
 // a container keeps its members; the text's Character/Paragraph/Tabs/Field rows come with the
 // text; Text Transform does not move; a group's own styles move when they differ from its
-// master's (or it has no master); comments (kept as a raw part, HL-04) and data links (JD18)
-// stay with the old ID -- not yet carried over.
+// master's (or it has no master).  (JD28) The comments (JD20; those on the old shape's subshapes
+// too) and the bound data rows (JD18) are the new shape's: deleting the old one would take them.
 
 use alloc::vec::Vec;
 
@@ -327,6 +327,26 @@ fn take_place(tx: &mut Transaction, old: ShapeRef, new: ShapeRef) -> Result<(), 
     tx.move_shape(new, parent, Some(pos))
 }
 
+// what names the old shape by its ID outside the sheets is the new one's: the review comments on it
+// and its subshapes, the bound data rows
+fn carry_over(tx: &mut Transaction, old: ShapeRef, new: ShapeRef) -> Result<(), EditError> {
+    let (Some((page, from)), Some((_, to))) = (tx.doc().data_ids(old), tx.doc().data_ids(new)) else { return Ok(()) };
+    let mut ids = alloc::collections::BTreeSet::new();
+    let mut stack = alloc::vec![old];
+    while let Some(s) = stack.pop() {
+        if let Some(x) = tx.doc().shape(s) {
+            ids.insert(x.id());
+            stack.extend(x.children());
+        }
+    }
+    ids.remove(&crate::NO_ID);
+    let mut c = tx.doc().comments.clone();
+    if c.move_to(page, &ids, to) {
+        tx.set_comments(c)?;
+    }
+    crate::data::move_links(tx, page, from, to)
+}
+
 /// replace every shape of `shapes` that can_replace allows by an instance of `master` (a master
 /// of this document: instance::import_master first), Name in language `lang` (instance::LANGS);
 /// see the head of this file -> the new shapes (the others are left alone)
@@ -378,10 +398,15 @@ pub fn replace(tx: &mut Transaction, eng: &mut Engine, shapes: &[ShapeRef], mast
         eng.recalc(tx, &sheets)?;
         move_relations(tx, old.owner, old, new)?;
         // connectors glued to the old shape: to the same point of the new one, else to the whole
-        let rows: Vec<u32> = glue::connection_points(tx.doc(), new).iter().map(|p| p.row).collect();
+        // (a named point: the one of its name, else of its number)
+        let rows = glue::connection_rows(tx.doc(), new);
+        let before = glue::connection_rows(tx.doc(), old);
         for (c, end, t, at) in conns {
             let to = match t {
-                Target::Point { row, .. } if rows.contains(&row) => Target::Point { shape: new, row },
+                Target::Point { row, .. } => {
+                    let named = before.iter().find(|r| r.0 == row).filter(|r| matches!(r.1, RowKey::Named(_))).and_then(|b| rows.iter().find(|r| r.1 == b.1));
+                    named.or_else(|| rows.iter().find(|r| r.0 == row)).map_or(Target::Shape(new), |r| Target::Point { shape: new, row: r.0 })
+                }
                 _ => Target::Shape(new),
             };
             if glue::glue(tx, eng, c, end, at, to).is_err() {
@@ -400,6 +425,7 @@ pub fn replace(tx: &mut Transaction, eng: &mut Engine, shapes: &[ShapeRef], mast
                 }
             }
         }
+        carry_over(tx, old, new)?;
         glue::detach(tx, eng, old.owner, &[old])?;
         tx.delete_shapes(&[old])?;
         out.push(new);

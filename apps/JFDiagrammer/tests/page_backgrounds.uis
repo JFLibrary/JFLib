@@ -1,0 +1,88 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 pages (PG-09, RW-07): Entwurf › Hintergründe as a gallery of the own motifs
+# (stencils/backgrounds): a motif goes onto a new background page "VHintergrund-1" assigned to the
+# page shown, which stays shown; another motif replaces it on the same page; Hintergrundfarbe ▸
+# colours its base with a design colour (undo takes it back), Weitere Farben opens its dialog;
+# the background page shows the motif's shape; Kein Hintergrund takes it off together with the
+# gallery's empty page, undo brings both back; a tile's menu applies a motif to every page
+# (the pages share one background page); a variant of the design recolours the motif
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+expect pixel 800 600 #FFFFFF
+click tab:"Entwurf"
+expect button:"Hintergründe" enabled
+click button:"Hintergründe"
+expect button:"Ton" exists
+expect button:"Raster" exists
+expect button:"Kopfband" unchecked
+expect menuitem:"Kein Hintergrund" disabled
+expect menuitem:"Hintergrundfarbe" disabled
+click button:"Kopfband"
+# the background page for the page shown; the page stays shown, the band at its top
+expect tab:"Seite-1" selected
+expect tab:"VHintergrund-1" exists
+expect listitem:"Sheet.4" exists
+expect pixel 700 220 #1F5FA8
+expect pixel 800 600 #F4F8FD
+shot build/JFDiagrammer-page-backgrounds.png
+# the gallery checks the motif; another one replaces it on the same background page
+click button:"Hintergründe"
+expect button:"Kopfband" checked
+expect menuitem:"Kein Hintergrund" enabled
+expect menuitem:"Hintergrundfarbe" enabled
+click button:"Ton"
+expect tab:"VHintergrund-2" missing
+expect pixel 700 220 #E4EEFA
+expect pixel 800 600 #E4EEFA
+# Hintergrundfarbe ▸ a design colour (Akzent 2) for the base; undo
+click button:"Hintergründe"
+click menuitem:"Hintergrundfarbe"
+expect text:"Designfarben" exists
+click #49414
+expect pixel 800 600 #C9792B
+key ctrl+z
+expect pixel 800 600 #E4EEFA
+# Weitere Farben … opens its dialog
+click button:"Hintergründe"
+click menuitem:"Hintergrundfarbe"
+click menuitem:"Weitere Farben…"
+expect dialog:"Weitere Farben" exists
+click button:"Abbrechen"
+expect dialog:"Weitere Farben" missing
+# the background page shows the motif (one shape), not the page's rectangle
+click tab:"VHintergrund-1"
+expect listitem:"Sheet.4" missing
+expect listitem:"Ton" rect 400 198 746 528
+click tab:"Seite-1"
+# Kein Hintergrund: the shape and the gallery's empty page go; undo brings them back
+click button:"Hintergründe"
+click menuitem:"Kein Hintergrund"
+expect tab:"VHintergrund-1" missing
+expect tab:"Seite-1" selected
+expect pixel 800 600 #FFFFFF
+key ctrl+z
+expect tab:"VHintergrund-1" exists
+click tab:"Seite-1"
+expect pixel 800 600 #E4EEFA
+# a variant of the design recolours the motif (its colours are the design's), and back
+click button:"Variante 2"
+expect pixel 800 600 #E9F5F4
+click button:"Variante 1"
+expect pixel 800 600 #E4EEFA
+# a second page (it takes the page's background page along) and a third without one: a tile's
+# menu applies Raster to every page, the pages share VHintergrund-1
+click tab:"Einfügen"
+click button:"Neue Seite"
+expect tab:"Seite-2" selected
+expect pixel 800 600 #E4EEFA
+click tab:"Entwurf"
+click button:"Hintergründe"
+rclick button:"Raster"
+click #49282
+expect tab:"VHintergrund-2" missing
+expect tab:"Seite-2" selected
+click tab:"Seite-1"
+click button:"Hintergründe"
+expect button:"Raster" checked
+key esc
