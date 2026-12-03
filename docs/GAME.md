@@ -494,6 +494,8 @@ anfassen:
   Variante B, 0,7 der alten Größe, in jedem Fensterformat rechts unten; [GAME1.md](GAME1.md)); die Werft wird in Teil 2
   mit den Booleschen Operationen aus G7g gebaut (echte Öffnungen statt Kisten, die Prüfsumme der Karte ändert
   sich dabei gewollt).
+- Vom Nutzer entschieden am 03.12.2026 (vor Teil 2): erst von Hand anspielen, dann Karten; alle vier Waffen von Anfang
+  an, keine Gegenstände; Klang im Code erzeugt. Die Aufteilung in drei Wellen steht in [GAME1.md](GAME1.md#für-teil-2).
 
 ### Phase 2: Bewegung und große Welten
 

@@ -363,11 +363,33 @@ für die Tasten, Grafik und Lautstärke, Klang; dazu aus diesem Lauf:
   Fenster lief er mit G7e Teil 2);
 - der Server auf einem eigenen Rechner (nur mit einem Ja des Nutzers).
 
+**Entschieden am 2026-12-03 (der Nutzer):**
+
+- **Erst anspielen**: Der Nutzer spielt Teil 1 von Hand gegen Bots, bevor Karten gebaut werden; die Maße der Karten
+  hängen an Lauftempo, Sprunghöhe und dem Gefühl der Waffe. Waffen, Klang und Menüs dürfen vorher beginnen.
+- **Alle vier Waffen von Anfang an**: Jede Figur hat den Funkenwerfer, einen Streuer (nah), einen Werfer mit
+  fliegenden Geschossen und Flächenschaden und ein Präzisionsgewehr (weit); Wechsel mit 1 bis 4 oder dem Mausrad. Keine
+  Gegenstände auf der Karte.
+- **Klang im Code erzeugt**: Cartoonhafte Geräusche, vom Programm berechnet, kein Download.
+
+**Aufteilung** (Vorschlag, jede Welle beginnt mit einem Ja des Nutzers; Opus 5.5 auf xhigh, höchstens drei auf einmal):
+
+| Welle | Inhalt | Wartet auf |
+| --- | --- | --- |
+| 1 | a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen. b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
+| 2 | a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen. b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums | Welle 1 und das Anspielen |
+| 3 | Figuren, die einander blockieren; Bots mit Schwierigkeit, die Rampen und Treppen nehmen; Messungen auf Iris Xe, HD 610 und dem Mac; der Browser im echten Fenster gegen den Server | Welle 2 |
+| Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 3 |
+
+`lib/` soll dabei unverändert bleiben: Die Karte geht bei jedem Aufruf an `NetClient`, also kann ein Raum sie wechseln;
+die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients kommen. Braucht eine Welle doch eine
+Änderung in `lib/`, wird vorher gefragt.
+
 ## Fragen an den Nutzer
 
 - **Lag-Ausgleich bei 250 ms Umlauf**: Die Sicht liegt dort rund 390 ms hinter dem Tick, die Grenze von 300 ms zieht
-  sie, und ein seitlich laufendes Ziel wird meist verfehlt (23 %). Bleibt es bei 300 ms (wer so weit weg spielt, zielt
-  vor), oder soll die Grenze auf rund 400 ms?
+  sie, und ein seitlich laufendes Ziel wird meist verfehlt (23 %). Entschieden am 24.11.2026: Es bleibt bei 300 ms bis
+  zu Tests im echten Netz.
 - **Name** des Spiels (und damit die App-Id statt `org.jfreund.game1`).
 - **Die Figur und die Karte** an den Bildern (`build/game1-content/*/sheet.png` nach `tools/content.py`, im Spiel
   `build/game1_play.png`): Proportionen, Farben.
