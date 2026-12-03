@@ -1727,6 +1727,16 @@ impl<'d> Transaction<'d> {
 // another master row's.  Formulas of the master that name other shapes by Sheet.N (mapped to
 // the instance's subshapes while inherited) are copied as written.  Changed formulas keep their
 // old values (stale) until the engine recomputes the sheet (Engine::recalc with it; ops does).
+
+// the order of a section's rows: indexed ones by rising index, named ones after them as they stand
+// (for a stable sort)
+fn row_order(r: &Row) -> (bool, u32) {
+    match r.key {
+        RowKey::Index(i) => (false, i),
+        RowKey::Named(_) => (true, 0),
+    }
+}
+
 impl Transaction<'_> {
     /// insert a row of the sheet's own into an indexed section at `at` (an Index; past the
     /// last row: after it): the rows from there on move one down (IX + 1) and the references
@@ -1777,15 +1787,29 @@ impl Transaction<'_> {
 
     /// take a row out of an indexed section: the rows after it move one up (IX - 1), the
     /// references to them follow and references to the row itself become its values; an
-    /// inherited section is made the sheet's own first
+    /// inherited section is made the sheet's own first.  A named row of such a section (a named
+    /// connection point) goes as delete_row does it (the others keep their names), references to
+    /// it become its values too
     pub fn remove_row(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey) -> Result<(), EditError> {
-        let RowKey::Index(k) = key else { return Err(EditError::Invalid) };
         if names::named_rows(self.doc.str(sk.name)) {
             return Err(EditError::Invalid);
         }
         if !self.doc.has_row(sheet, sk, key) {
             return Err(EditError::NoRow);
         }
+        let k = match key {
+            RowKey::Index(k) => k,
+            RowKey::Named(n) => {
+                let texts = self.without_named(sheet, sk, n);
+                return self.atomic(|tx| {
+                    tx.delete_row(sheet, sk, key)?;
+                    for (addr, text) in &texts {
+                        tx.force_formula(sheet, addr, text)?;
+                    }
+                    Ok(())
+                });
+            }
+        };
         let (rows, parent_keys) = self.full_rows(sheet, sk);
         let texts = self.renumbered(sheet, sk, &|x| match x {
             x if x == k => None,
@@ -1881,7 +1905,7 @@ impl Transaction<'_> {
             }
             out.push(row);
         }
-        out.sort_by_key(|r| r.key);
+        out.sort_by_key(row_order);
         (out, parent_keys)
     }
 
@@ -1902,11 +1926,43 @@ impl Transaction<'_> {
                 all.push(mark);
             }
         }
-        all.sort_by_key(|r| r.key);
+        all.sort_by_key(row_order);
         for (i, row) in all.into_iter().enumerate() {
             self.run(Op::RowInsert { sheet, sec: sp, pos: i as u32, row: Box::new(row) })?;
         }
         Ok(())
+    }
+
+    // the formulas of `sheet` (own and inherited) that name a cell of row `name` of `sk`, with the
+    // references replaced by the values of the cells
+    fn without_named(&self, sheet: SheetRef, sk: SecKey, name: Sym) -> Vec<(CellAddr, String)> {
+        let doc = &*self.doc;
+        let Some((prefix, _)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
+        let own = match sheet {
+            SheetRef::Shape(r) => doc.shape(r).map(|s| s.id()),
+            _ => None,
+        };
+        let rk = RowKey::Named(name);
+        let mut out = Vec::new();
+        for key in crate::formula::sheet_formula_cells(doc, sheet) {
+            let addr = key.addr();
+            if addr.section == Some(sk) && addr.row == Some(rk) {
+                continue;
+            }
+            let Formula::Expr(f) = doc.resolve(sheet, &addr).formula() else { continue };
+            let text = doc.str(f);
+            let mut gone = |cell: &str| -> String {
+                match doc.sym(cell).and_then(|c| doc.resolve(sheet, &CellAddr::row(sk, rk, c)).num()) {
+                    Some(x) => crate::ops::text::num(x),
+                    None => String::from("#REF!"),
+                }
+            };
+            let new = crate::ops::text::without_named_row(text, own, &prefix, doc.str(name), &mut gone);
+            if new != text {
+                out.push((addr, new));
+            }
+        }
+        out
     }
 
     // the formulas of `sheet` (own and inherited) whose references to rows of `sk` change when

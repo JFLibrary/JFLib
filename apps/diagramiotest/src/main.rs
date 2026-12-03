@@ -85,6 +85,9 @@
 //   diagramiotest --write-jd21-route DIR  (JD21) JD21-Gegenprobe-Routing.vsdx (a page per routing
 //                                         style and direction, permeable shapes, a way by hand)
 //                                         and a PNG of each page (route.rs)
+//   diagramiotest --write-named-points DIR  (JD28 follow-up) named_points.vsdx (the fixture of
+//                                         JFDiagrammer's glue_named.uis) and named_points-edited.vsdx
+//                                         for the Visio counter-check (namedpoints.rs)
 //
 // Groups:
 //   samples   self-built files of all six formats: what lands where in the model (fields,
@@ -159,6 +162,8 @@
 //             connection points and their kinds, points made at a vertex and a handle, an end on
 //             a guide: Connect entries, rows and formulas written and read back, following after
 //             reading
+//   namedpoints (JD28 follow-up, namedpoints.rs) connection points with names, inherited, deleted and
+//             added: glued, edited, written and read back, following after reading
 //
 // Why an app of its own and not codectest: codectest is the image codecs' runner (with the
 // assembly-parity protocol and every image codec linked); the diagram codecs grow with JD5
@@ -194,6 +199,8 @@ mod hostile_write;
 mod jumps;
 // (JD21 glue) control points, connection points, vertices, handles and guides glued
 mod pointglue;
+// (JD28 follow-up) named connection points
+mod namedpoints;
 mod pkg;
 // (JD12) pdftest's independent PDF reader checks the exported PDFs
 #[path = "../../pdftest/src/reader.rs"]
@@ -421,6 +428,10 @@ fn run() -> i32 {
         // (JD21) the routing styles drawing for the Visio counter-check, a PNG per page
         return route::write(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-named-points") {
+        // (JD28 follow-up) named connection points: JFDiagrammer's fixture, the Visio counter-check
+        return namedpoints::write(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd21-ops") {
         // (JD21) the shape operations for the Visio counter-check
         return shapeops::write(&dir);
@@ -522,6 +533,10 @@ fn run() -> i32 {
         // (JD21 glue) glue of control points, to vertices, handles, guides; new connection points
         if h.on("pointglue") {
             pointglue::check(&mut h);
+        }
+        // (JD28 follow-up) named connection points
+        if h.on("namedpoints") {
+            namedpoints::check(&mut h);
         }
     }
     if h.on("corpus") {

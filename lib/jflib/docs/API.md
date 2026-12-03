@@ -61349,9 +61349,9 @@ keeps a device with its rack, in JFDiagrammer as in Visio.
 - **`struct Snap`**
   a move that docks a shape
   - `d: [f64; 2]` -- the move (page units)
-  - `shape: ShapeRef` -- the shape whose outward point docks, and the IX of that point's row
+  - `shape: ShapeRef` -- the shape whose outward point docks, and the number of that point (glue::ConnPoint::row)
   - `point: u32`
-  - `target: ShapeRef` -- the shape it docks on, and the IX of the inward point's row
+  - `target: ShapeRef` -- the shape it docks on, and the number of the inward point
   - `target_point: u32`
 
 - **`fn snap(doc: &Document, owner: Owner, shapes: &[ShapeRef], reach: f64) -> Option<Snap>`**
@@ -61942,7 +61942,9 @@ a Del="1" mark; restore_row and restore_section remove it again.
 - **`fn remove_row(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey) -> Result<(), EditError>`**
   take a row out of an indexed section: the rows after it move one up (IX - 1), the
   references to them follow and references to the row itself become its values; an
-  inherited section is made the sheet's own first
+  inherited section is made the sheet's own first.  A named row of such a section (a named
+  connection point) goes as delete_row does it (the others keep their names), references to
+  it become its values too
 - **`fn set_row_kind(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey, kind: &str) -> Result<(), EditError>`**
   change the type (T) of a row the sheet has (Geometry: "MoveTo", "LineTo" ...); an
   inherited row gets an entry of the sheet's own that names the type
@@ -62985,6 +62987,7 @@ glue -- connection points, glue and the dynamic connector (CN-01..05, CN-12, CN-
 
   connection_points(doc, shape) -> Vec<ConnPoint>   the Connection rows on the page: point,
                                    direction (into the shape, as DirX/DirY mean it), Type
+  connection_rows(doc, shape) -> [(row, key)]   the same rows by number, with their keys (IX or N)
   glued(doc, shape) -> [Target; 2]  what Begin and End are glued to (the Connect entries; glue
                                    to a guide reads as None: pointglue.rs)
   ends(doc, shape)                 Begin and End on the page
@@ -63010,6 +63013,9 @@ of the 1-D Endpoints, Glue Info and Shape Layout sections; checked against Visio
     Connect FromSheet=<id> FromCell=BeginX FromPart=9 ToSheet=N ToCell=Connections.Xk
             ToPart=100+k-1
   (End: EndX, EndY, EndTrigger, FromCell=EndX, FromPart=12)
+* to a named connection point (a Connection row with N, as Visio's organization chart cards have
+  them: Top, Left, Right, Bottom) the same with its name: PAR(PNT(Sheet.N!Connections.Right.X,
+  Sheet.N!Connections.Right.Y)), ToCell=Connections.Right.X; see "Connection rows" below
 * dynamic glue (to the whole shape): BeginX, BeginY = _WALKGLUE(BegTrigger,EndTrigger,
   WalkPreference), EndX, EndY = _WALKGLUE(EndTrigger,BegTrigger,WalkPreference), the trigger as
   above, Connect ToCell=PinX ToPart=3; the engine cannot compute _WALKGLUE, so the value comes
@@ -63050,12 +63056,30 @@ them for the connectors it routes itself); ShapePermeableX/Y let ways cross a sh
 go into their Geometry (jumps.rs, as Visio writes them); detach takes the jumps over deleted
 connectors away; path() reads a connector's way without them.
 
+Connection rows, as Visio 16 keeps them (checked with sections it built itself and with files
+patched by hand): a section is numbered (IX) or named (N) as a whole.  A row's number here
+(ConnPoint::row, Target::Point) is its place among the rows the shape really has, inherited ones
+first, then its own; ToPart = 100 + that number.
+* Numbered: the place is the IX.  Visio closes the gap when an instance deletes an inherited row:
+  the later rows move up (their cells become the instance's own), the last IX gets Del="1";
+  Transaction::remove_row does the same, so IX is the number.
+* Named: a deleted inherited row stays in the file as <Row N='Left' Del='1'/> and does not count:
+  Right is row 1 then, ToPart 101; formulas and ToCell keep its name.  Where ToCell and ToPart
+  disagree the name counts; a name the section does not have is no glue.
+* A shape with named rows of its own whose master has numbered ones: Visio writes all of them as
+  named rows (Row_1, Row_2 ...) and the master's are gone (Document::rows does the same).
+* A row added to a named section gets the name Row_<n> (pointglue.rs); a name given to a row of a
+  numbered one turns the others into Row_1, Row_2 ... (not done here).
+Rows of both kinds in one sheet are no section Visio writes; here they count by place too, each
+with its own name or number in the formulas.
+
 Nothing happens on its own: opening a file routes nothing, only the shapes handed to update.
 ```
 
 - **`struct ConnPoint`**
   a connection point of a shape on the page
-  - `row: u32` -- IX of its row (Connections.X&lt;row + 1>)
+  - `row: u32` -- the number of its row: IX in a numbered section (Connections.X&lt;row + 1>), the place among
+    the rows the shape has in a named one (connection_rows gives its key); ToPart - 100
   - `at: [f64; 2]` -- where it is on the page
   - `dir: Option<[f64; 2]>` -- DirX/DirY turned onto the page, unit length: the direction the point faces into the
     shape (a connector arrives along it, a route leaves against it); None: 0, 0
@@ -63064,7 +63088,7 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
 - **`enum Target`**
   what an end of a 1-D shape is glued to
   - `None` -- nothing: a free end
-  - `Point { shape: ShapeRef, row: u32, }` -- a connection point (static glue): the shape and the IX of its Connection row
+  - `Point { shape: ShapeRef, row: u32, }` -- a connection point (static glue): the shape and the number of its Connection row
   - `Shape(ShapeRef)` -- the whole shape (dynamic glue)
 
 - **`enum End`**
@@ -63078,8 +63102,13 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
   - `Straight` -- one straight line
   - `Curved` -- a curve over the corners of the right-angle way
 
+- **`fn connection_rows(doc: &Document, shape: ShapeRef) -> Vec<(u32, RowKey)>`**
+  the Connection rows a shape really has (inherited ones, then its own, without deleted ones):
+  each row's number (ConnPoint::row: IX, in a section with named rows the place) and its key
+
 - **`fn connection_points(doc: &Document, shape: ShapeRef) -> Vec<ConnPoint>`**
-  the connection points of a shape (its Connection rows with inheritance) on the page
+  the connection points of a shape (its Connection rows with inheritance, numbered or named) on
+  the page, in the order of connection_rows
 
 - **`fn is_one_d(doc: &Document, shape: ShapeRef) -> bool`**
   whether the shape is 1-D (it has BeginX)
@@ -63383,6 +63412,10 @@ A cell with F="Inh" on the way gives the value (its sheet's own result) but not 
 the search goes on for the formula.  A row or section with Del="1" on the way ends the
 search: Origin::Deleted.  Rows are matched by IX or N, sections by name and index.  The way
 is at most 64 sheets long (a cycle of styles or masters in a broken file ends there).
+
+A Connection section is numbered or named as a whole: where a sheet has named rows of its own and
+the way up only numbered ones, those are gone (Visio 16 then writes every row as a named one of
+the sheet's own, Row_1, Row_2 ..., and reads a file with one named row as having just that one).
 ```
 
 - **`struct Resolved<'d>`**
@@ -64924,8 +64957,8 @@ tool (CN-01, RS-17)
                                                 connectors follow in the app)
   Anchor / anchor_point(tx, eng, target, anchor)  the connection point at a vertex, a handle
                                                 or a control point of `target` (made when it
-                                                has none there yet) -> its IX; glue::glue or
-                                                glue_control glue to it
+                                                has none there yet) -> its number; glue::glue
+                                                or glue_control glue to it
   anchor_at(doc, target, anchor)                where that place is on the page
   glue_guide(tx, eng, shape, end, at, guide)    an end of a 1-D shape on a guide
   is_glue_guide(doc, g) / guide_of(doc, shape)  a guide ends glue to; the guides its ends are on
@@ -64941,6 +64974,8 @@ learn.microsoft.com VisFromParts, VisToParts, Cell.GlueTo; Visio 2002 Developer 
   n of shape N: X and Y = LOC(PNT(Sheet.N!Connections.Xn,Sheet.N!Connections.Yn)) (LOC: a
   control point's X and Y are local), Connect FromCell=Controls.<row name> FromPart=100+k
   ToCell=Connections.Xn ToPart=100+n-1.  No trigger cell: the formula follows the target.
+  To a named point: LOC(PNT(Sheet.N!Connections.Right.X,Sheet.N!Connections.Right.Y)),
+  ToCell=Connections.Right.X, ToPart=100 + its place (glue.rs, "Connection rows").
   Control points glue statically only (Visio: "control-handle connectors ... can only glue to
   a specific point"), to inward points and points of both kinds (Type 0 and 2), not to
   outward ones.
@@ -64966,6 +65001,11 @@ Height*k (proportional, as Visio writes them), DirX and DirY 0, Type 0; a moved 
 the form of its formulas (ops: proportional stays proportional).  Taking a point out lets go
 of what is glued to it (its cells keep their values) and renumbers the rows after it; what is
 glued to them is glued again to the same point under its new number.
+
+A section of named rows takes the tool and the anchors too, as in Visio 16 (checked there): a new
+row gets the name Row_<n>, n = the rows there are + 1 (the next free one; Visio counts the rows
+the section ever had, so its number can be higher after a deletion), and stands last; a row taken
+out leaves the others their names, only their place (ToPart) moves.
 
 Which kinds glue (Visio's Type cell: 0 inward, 1 outward, 2 inward & outward): ends and
 control points glue to points of kind 0 and 2; a 2-D shape's points of kind 1 and 2 dock on
@@ -65000,9 +65040,9 @@ target (SPF_OUTWARD).
   where an anchor of a shape is on the page (None: no such vertex or control point)
 
 - **`fn anchor_point(tx: &mut Transaction, eng: &mut Engine, target: ShapeRef, anchor: Anchor) -> Result<u32, EditError>`**
-  the connection point of `target` at an anchor: an indexed Connection row whose X and Y have
-  the anchor's formulas, else a new one (DirX, DirY, Type 0) -> its IX.  Invalid: a section of
-  named rows, a row without a point (Ellipse, InfiniteLine)
+  the connection point of `target` at an anchor: a Connection row whose X and Y have the anchor's
+  formulas, else a new one (DirX, DirY, Type 0; in a section of named rows Row_&lt;n>) -> its number.
+  Invalid: a row without a point (Ellipse, InfiniteLine)
 
 - **`fn is_glue_guide(doc: &Document, g: ShapeRef) -> bool`**
   whether `g` is a guide an end can glue to (top-level, across or up the page)
@@ -65024,8 +65064,9 @@ target (SPF_OUTWARD).
 
 - **`fn add_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: [f64; 2]) -> Result<u32, EditError>`**
   add a connection point at the page point `at` (the connection point tool's Ctrl+click):
-  X = Width\*k, Y = Height\*k (a value where the side is 0), DirX, DirY, Type 0 -> its IX.
-  Invalid: a section of named rows, a shape that cannot be turned back (no local point)
+  X = Width\*k, Y = Height\*k (a value where the side is 0), DirX, DirY, Type 0 -> its number; in a
+  section of named rows it is called Row_&lt;n>.  Invalid: a shape that cannot be turned back (no
+  local point)
 
 - **`fn move_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row: u32, at: [f64; 2]) -> Result<(), EditError>`**
   move connection point `row` to the page point `at`: X and Y keep the form of their formulas
@@ -65037,8 +65078,8 @@ target (SPF_OUTWARD).
 
 - **`fn delete_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, row: u32) -> Result<(), EditError>`**
   take connection point `row` out: what is glued to it is let go where it is, the rows after it
-  move one up (Transaction::remove_row) and what is glued to them is glued again under the
-  new number
+  move one up (Transaction::remove_row; named ones keep their names) and what is glued to them is
+  glued again under the new number
 
 ### `diagram_core/src/render/mod.rs`
 
