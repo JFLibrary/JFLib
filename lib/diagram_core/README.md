@@ -91,13 +91,14 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::diagram_core`. All of JFLib's crates share
 one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-jflib-diagram-core is new: the document model of pages, layers, masters, shapes and styles on
-ShapeSheet cells, with inheritance, units and an edit API with undo and redo; the formula
-engine that recalculates them; the geometry of shapes and a page's display list for viewers.
-Routing is still to come.
-Everything is in the [changelog](https://docs.rs/crate/jflib-diagram-core/latest/source/CHANGELOG.md).
+The crate is new: the document model of pages, layers, masters, shapes and styles on ShapeSheet
+cells, with inheritance, units and an edit API with undo and redo; the formula engine that
+recalculates them; glue and routing of connectors, containers, lists, callouts and cross-functional
+flowcharts, designs, data sets; the geometry of shapes and a page's display list for viewers. The
+crate grows with JFDiagrammer, so later 0.x releases may change its API. Everything is in the
+[changelog](https://docs.rs/crate/jflib-diagram-core/latest/source/CHANGELOG.md).
 
 ## Documentation
 

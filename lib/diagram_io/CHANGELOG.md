@@ -10,6 +10,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (JD28) Template starters: shape data and User cells of a shape (`Prop.<Row>`, in five languages too, `User.<Row>`) and `layout: orgchart` (the charts laid out under their roots); the context register `orgchart` (`template::REGISTERS`); stencil fields with `Unit = date` and a fixed clock while a stencil builds (`stencil::BUILD_CLOCK`)
+- (JD28) Stencil master texts with run marks `{cp N}` (`diagram_core::field::marked`): the tool refuses a mark without its [Character] row, with file and line; a further [Character] row gets every cell it does not name (Visio 16 reads a missing one as 0, FontScale too, not as the style's); it refuses field marks that do not count 0, 1, 2 ... in the text (Visio 16 counts them and does not read their number)
+- (JD20) `comments`: the comments part `/visio/comments.xml` (`application/vnd.ms-visio.comments+xml`, named by the main part with …/visio/2010/relationships/comments) is read into `Document::comments` and written back from it as Visio 16 writes it (ShowCommentTags, AuthorList, CommentList; a file Visio saved again holds our entries unchanged, the check of 2026-12-02); a part that is not understood stays bytes as before, `comments::editable(&doc)` then says no. Bounded and without recursion as every reader
+- (JD22) `header_footer`: the HeaderFooter element (headers and footers of printed sheets) read and written typed, unknown parts kept; `expand` fills in Visio's escape codes. Stencil sources: `[Field] Unit = date`; `NOW()` is computed with a fixed date while a stencil is built, so that builds stay the same
+
+### Fixed
+
+- (JD22) Dates in cells with U="DATE" are read and written as Visio has them ("2026-12-02T20:19:56", `field::iso_date`, `field::date_iso`); a number there was 30 December 1899 to Visio, in text fields and in shape data
+- (after JD22, Visio check) The style Text Only of new documents sets its text at the top left without margins, which Visio 16 fills in for the style with the ID 1; the text was centred here and left in Visio. Files written before keep their styles
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - The crate, for Visio's file formats (the VSDX family) and diagram exports; the plan is
   [apps/JFDiagrammer/PLAN.md](https://github.com/JFLibrary/JFLib/blob/main/apps/JFDiagrammer/PLAN.md).
 - Reading the VSDX family (stage JD3): `vsdx::read(bytes, &Limits)` takes `.vsdx`, `.vsdm`,
@@ -94,12 +108,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `textdraw`: a connected drawing from a text file (stage JD18, IM-08): `parse(text, &Options, &Limits)` reads Shape and Link records (comma, tab or semicolon, `sep=`, quoted fields over several lines, comment lines and field headings, units) into a `Plan` with the problems of each line, `layout` arranges shapes without a position in layers, `apply` builds instances of the chosen masters (else rectangles) with text, size and shape data and glues the links as dynamic connectors; bounded as untrusted input, no recursion
 - (JD19) `report`: shape report definitions as Visio keeps them. `parse` and `to_xml` read and write the VisioReportDefinition XML, the same text as a `.vrd` file; reading is bounded and takes no DTD, unknown attributes and elements are kept. The definitions in the document sheet's `User.visPropRptN` rows are transactions (`stored`, `find`, `add`, `replace`, `rename`, `remove`)
 - (JD29) jflib-diagram-io: stencil masters with `line_end: true` (a custom line end, PatternFlags 1026) and `\n` line breaks in texts; template starters with `List` (a row of a list), `In` (a member of a container) and a connector master between two shapes (`Stencil`/`Master` with `From`/`To`)
-- (JD28) Template starters: shape data and User cells of a shape (`Prop.<Row>`, in five languages too, `User.<Row>`) and `layout: orgchart` (the charts laid out under their roots); the context register `orgchart` (`template::REGISTERS`); stencil fields with `Unit = date` and a fixed clock while a stencil builds (`stencil::BUILD_CLOCK`)
-- (JD28) Stencil master texts with run marks `{cp N}` (`diagram_core::field::marked`): the tool refuses a mark without its [Character] row, with file and line; a further [Character] row gets every cell it does not name (Visio 16 reads a missing one as 0, FontScale too, not as the style's); it refuses field marks that do not count 0, 1, 2 ... in the text (Visio 16 counts them and does not read their number)
 
 - (JD27) Template starters run Actions rows of a master after the drop (`Actions = "Type1;Trig2"`, in order, as clicks in the context menu through `Engine::run_action`): a starter chooses the type of a shape; a row the master does not have is refused with file and line
-- (JD20) `comments`: the comments part `/visio/comments.xml` (`application/vnd.ms-visio.comments+xml`, named by the main part with …/visio/2010/relationships/comments) is read into `Document::comments` and written back from it as Visio 16 writes it (ShowCommentTags, AuthorList, CommentList; a file Visio saved again holds our entries unchanged, the check of 2026-12-02); a part that is not understood stays bytes as before, `comments::editable(&doc)` then says no. Bounded and without recursion as every reader
-- (JD22) `header_footer`: the HeaderFooter element (headers and footers of printed sheets) read and written typed, unknown parts kept; `expand` fills in Visio's escape codes. Stencil sources: `[Field] Unit = date`; `NOW()` is computed with a fixed date while a stencil is built, so that builds stay the same
 
 ### Changed
 
@@ -124,11 +134,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Binary stencils (.vss): a formula links the pieces of its values instead of copying the text for each operator (a value in 200000 parentheses took 33 s, now 28 ms) and is left out past Limits::formula_bytes; a text counts its fields as it goes and walks its character, paragraph and tab runs with a cursor (a million fields: past 90 s, now 0.6 s) and is bounded by Limits::text_bytes; streams whose pointers overlap are refused (300 pointers into one stream of 1 MB read 300 MB).
 - Binary stencils (.vss): the rows of a section, the strings of an object, the Geometry order, the row names, the styles' and masters' name indices, the masters and the shapes of a master with their children are looked up in maps instead of searched (200000 rows of a section: past 90 s, now 0.1 s); the size limit is checked before a value is escaped (a character becomes up to six bytes), as in the XML formats (.vdx) for the text of an element.
 - Data parts of VSDX files: connection and recordset IDs, columns, the attributes of a recordset's schema, the key values by row, the relationships and parts by name are looked up in maps (100000 connections took 42 s, now 0.14 s; 16000 columns of 20 rows 13.5 s, now 0.35 s); writing puts the new parts and relationships in at once and finds free part names in a set; a prefixed foreign attribute (mc:Ignorable) keeps the declaration of its prefix, which was dropped (the written part had an unbound prefix). Writing a package names new pages and masters from where the last free number was, not from 1 for each (O(P^2)).
-- (JD22) Dates in cells with U="DATE" are read and written as Visio has them ("2026-12-02T20:19:56", `field::iso_date`, `field::date_iso`); a number there was 30 December 1899 to Visio, in text fields and in shape data
-- (after JD22, Visio check) The style Text Only of new documents sets its text at the top left without margins, which Visio 16 fills in for the style with the ID 1; the text was centred here and left in Visio. Files written before keep their styles
 
 ### Security
 
 - An XML part with `<?>` (a processing instruction without a target) made the reader panic, which ends an app built with panic = abort; it is a syntax error now.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.2

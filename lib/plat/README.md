@@ -177,16 +177,17 @@ target. jflib's features `std` (an app that uses crates with the standard librar
 (panics an app catches leave it running) turn on the features of the same names here. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Intel Macs (`x86_64-apple-darwin`) are a target now, checked under Rosetta 2. A round of security
-fixes: `fs::Dir` works below an open folder without following links, private folders and the stored
-permission answers are checked by file identity, a service runs from Program Files, a URL scheme
-keeps the link as one argument, D-Bus, portal and X11 peers are verified on Linux, and `.bat` and
-`.cmd` programs refuse arguments cmd.exe would read as commands. Fixes for the watcher, the trash,
-`read_dir`, `write_file_private`, `join` and `parent`, and for replacing a file another program
-holds open on Windows; there the buttons of a system title bar work. On Linux the build script picks
-the build against glibc itself, so `cargo run` needs no flags. Everything is in the
+**Breaking:** `certs::verify_tls_server` takes an OCSP response, extra CAs and the time and answers
+`Refused`, and `gpu_thread_spawn` takes a boxed closure. An `E_KEY_DOWN` or `E_KEY_UP` event's `y`
+carries the key's character above its location.
+
+Android has threads, sockets, files, printing and system fonts; `net` works on every target. New are
+game pads, the pointer lock, a share sheet (`share`), the scan dialog (`scan`), the browser's
+WebSocket and the keys' positions. On Windows `fs::Dir` opens every entry relative to its folder's
+handle and system libraries come from System32 only; the Linux sandbox refuses io_uring and the new
+mount calls. Everything is in the
 [changelog](https://docs.rs/crate/jflib-plat/latest/source/CHANGELOG.md).
 
 ## Documentation

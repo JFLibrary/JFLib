@@ -79,11 +79,12 @@ libhyphen 2.8's for 214,000 words. JFLib's UI uses it for `TX_HYPHENATE` texts a
 Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib::spell`. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-spell/latest/source/CHANGELOG.md) says the
-same.
+Crafted dictionaries no longer hang a check: affixes, `COMPOUNDRULE` and the n-gram suggestions have
+bounds, and a word of a thousand hyphenated parts is checked at once. A dictionary's `SET` is
+decoded with `jflib-formats`. Everything is in the
+[changelog](https://docs.rs/crate/jflib-spell/latest/source/CHANGELOG.md).
 
 ## Documentation
 

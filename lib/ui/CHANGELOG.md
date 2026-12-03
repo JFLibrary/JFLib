@@ -10,6 +10,24 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (JD20) Spell checking in the rich-text editor: `RT_SPELL` (the wavy line, the menu with suggestions, Zum Wörterbuch hinzufügen, Ignorieren, the menu key, the word being typed marked once the caret leaves it), each run checked in its language (`Fmt::lang`, a BCP 47 tag, in the JSON as `lang`; `RichDoc::set_lang`; Format löschen keeps it); one checker per language side by side: `spell_set_for(tag, speller)` (a bare language serves its regions), `spell_for(tag)`, `spell_state_for(tag)`; `spell_options(spell::Opts)` for every check, repeated words with "Wiederholtes Wort löschen" in text boxes too; `spell_errors(id)` gives a RT_SPELL editor's marks as byte ranges into `RichDoc::text()`
+- (JD22) Rulers with a movable zero point (`ruler_ex`, `RulerOpts`, `ruler_corner`) and a subdivision density; a grid with a step of its own per axis and an origin (`DiagramState::grid_y`, `grid_origin`, `grid_snap`, `dg_paint_grid_xy`, `fit_pending`); the mini toolbar (`minibar_begin` / `minibar_end`, `MB_*`; it keeps its place while it is drawn, also when the context menu it went aside for closes); `tab_ruler`, a text ruler with tab stops (set, move, remove, a kind selector, the zero point). All opt-in, with LIB_TEXTS for their labels; apps that do not call them see no change
+- `RG_FREE` (a flag of `RangeF`): the step is for the keys and for dragging a slider only; `number_box_f`, `slider_f` and `prop_slider_f` clamp a typed number and round it to the decimals, without snapping it to the step
+
+### Changed
+
+- (JD20) `ui.shape_edit`: `SeModel::order` -- the top-level shapes' keys in reading order: Tab and Shift+Tab go through them in that order and `shape_edit_sems` gives screen readers their records so (empty: the order of `shapes`, as before), a group's subshapes right after it; a record's value is its place in that order; `SeModel::reading()`. `shape_edit_sems`' label callback returns the name and a description (`(String, String)`; the description becomes the record's `desc`)
+- (JD22) `RulerEv` has the variants `Origin`, `OriginCancel` and `OriginReset`: code that matches it exhaustively needs arms for them
+
+### Fixed
+
+- `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
+- `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - (JD21) `ui.shape_edit`: `SP_SEGMENT`, the midpoint of a piece of a connector's way (Visio's midpoint handle): a small diamond, dragged like a vertex (`SeEv::Point`), hidden while the piece is shorter than 24 DIP on the screen, the pointer shows the move across the piece unless `SPF_FREE`; one `K_BUTTON` per shown midpoint ("Mittelpunkt n", counted per connector); Ctrl + click with the line tool also adds a vertex to a shape that lists midpoints; LIB_TEXTS "Mittelpunkt" (9 languages); nothing changes for apps that list none
 - (JD21) `ui.shape_edit`: the quick shapes bar at a hot connection arrow (Visio's mini toolbar of the AutoConnect arrows): `SeState::quick` (`SeQuick`: name, preview, version; the first four show), the arrow stays hot while the pointer is on the bar, `SeEv::QuickHover` (the tile under the pointer, for a live preview), `SeEv::Quick` (a click), `SeState::quick_hover()`; one `K_BUTTON` per tile ("Schnell-Shape: <name>"); nothing changes for apps that list no quick shapes
 
@@ -85,9 +103,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD15) `ui.shape_edit`: `SeState::partial` (the marquee and the lasso also take the shapes they only touch), `SeState::snap` and `snap_guides` (moves snap to guides and to the dynamic grid at all, to guides; for a page that inhibits snapping and the targets of a snap dialog), `SPF_OUTWARD` (a connection point that points outward only: shown, no target for ends), `SeEv::MoveCopy` (a drag of the selection that starts with Ctrl + Shift moves a copy of it, live like Move), `SeState::right_taken()` (the last right release was the magnifier's or a pan's: the app opens no context menu)
 - (JD15) `StencilState::no_search`: the Shapes window shows no search box (Visio's option to hide the shape search); the query stays until the app clears it
 - (JD21) `ui.shape_edit`: the connection point tool `SE_CPOINT` (the selection's connection points are its handles: a drag moves one, a click or a right click chooses it, Del takes it out, Ctrl + click on, inside or outside the selected shape adds one); `SP_TARGET` (more glue targets of the app: vertices, handles, control points; shown only while they are the target) and `SeGlue::Guide` (an end dropped near a guide goes onto it; `SeState::glue_guides`, on); several vertices chosen with Shift (`SeState::chosen`) move together (`SeEv::Points`) and go together (`SeEv::PointsDelete`); arcs' control points `SP_ARC` and eccentricity handles `SP_ECC` in vertex editing (records "Bogengriff N", "Exzentrizitätsgriff N", with the tool "Verbindungspunkt N"); the freeform tool takes back what the pointer goes back over. `SeGlue` has a variant more: a `match` without a wildcard arm needs it
-- (JD20) Spell checking in the rich-text editor: `RT_SPELL` (the wavy line, the menu with suggestions, Zum Wörterbuch hinzufügen, Ignorieren, the menu key, the word being typed marked once the caret leaves it), each run checked in its language (`Fmt::lang`, a BCP 47 tag, in the JSON as `lang`; `RichDoc::set_lang`; Format löschen keeps it); one checker per language side by side: `spell_set_for(tag, speller)` (a bare language serves its regions), `spell_for(tag)`, `spell_state_for(tag)`; `spell_options(spell::Opts)` for every check, repeated words with "Wiederholtes Wort löschen" in text boxes too; `spell_errors(id)` gives a RT_SPELL editor's marks as byte ranges into `RichDoc::text()`
-- (JD22) Rulers with a movable zero point (`ruler_ex`, `RulerOpts`, `ruler_corner`) and a subdivision density; a grid with a step of its own per axis and an origin (`DiagramState::grid_y`, `grid_origin`, `grid_snap`, `dg_paint_grid_xy`, `fit_pending`); the mini toolbar (`minibar_begin` / `minibar_end`, `MB_*`; it keeps its place while it is drawn, also when the context menu it went aside for closes); `tab_ruler`, a text ruler with tab stops (set, move, remove, a kind selector, the zero point). All opt-in, with LIB_TEXTS for their labels; apps that do not call them see no change
-- `RG_FREE` (a flag of `RangeF`): the step is for the keys and for dragging a slider only; `number_box_f`, `slider_f` and `prop_slider_f` clamp a typed number and round it to the decimals, without snapping it to the step
 
 ### Changed
 
@@ -111,8 +126,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
   `WF_SYSFRAME` (the browser draws no frame).
 - (G7b) Veils: a cell of the base layer with something over a GPU view (`ui.gpu_view`; a game's HUD, a menu's panel) is composed on the GPU instead of reading the view's frame back in every frame. The CPU draws what lies over the view once over a black and once over a white view; the output's pass draws the cell as K + T x frame (`fs_veil`), the CPU's "over" to one level; a new frame of the view costs those cells nothing (before: the whole frame read back and waited for, 1.3 ms at 1200 x 700 on an RTX 2070 SUPER, and the cells drawn and uploaded again). Text in veils is greyscale; at rest the framebuffer gets the true pixels once (`gp_settle`). `jfgui_GPU_VEIL=0` and `Ui::gpu_test_veil(false)` give the way before; `GpuOutput::veil_cells`, `veil_rects`, `veil_draws`, `veil_settles`; `GPU_OUT_FS_VEIL`. uigputest `--test viewplain`: no frame read back while the view turns under something, the screen against the CPU's picture
 - (JD15) `ui.shape_edit`: `SeState::show_points` shows the connection points of every visible shape (also while glue is off), not only those of the shape under the pointer; Ctrl while dragging a dynamic end swaps static and dynamic glue (over a connection point the whole shape, over a shape its nearest connection point); Ctrl + Shift + right drag pans the view (a right click with them still zooms out); Tab and Shift+Tab without a selection take the first and the last shape; Ctrl + Shift on a selected shape: a drag copies, a click zooms in as elsewhere
-- (JD20) `ui.shape_edit`: `SeModel::order` -- the top-level shapes' keys in reading order: Tab and Shift+Tab go through them in that order and `shape_edit_sems` gives screen readers their records so (empty: the order of `shapes`, as before), a group's subshapes right after it; a record's value is its place in that order; `SeModel::reading()`. `shape_edit_sems`' label callback returns the name and a description (`(String, String)`; the description becomes the record's `desc`)
-- (JD22) `RulerEv` has the variants `Origin`, `OriginCancel` and `OriginReset`: code that matches it exhaustively needs arms for them
 
 ### Fixed
 
@@ -157,8 +170,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Key tips: while the mode is on, and two passes after one of its keys, typed text goes nowhere (the key was taken, its character not: a key tip "S" over a selected shape opened the shape's text with an S, the next letters went into it); past "0A".."0Z" the keys are "01A".."09Z", which no other key begins ("0AA" was never reachable: typing "0A" chose "0A").
 - Diagram editing: Enter on the selection edits its text again (behave took it as a click of the canvas: only F2 worked); a zoom rectangle drawn with Ctrl+Shift zooms in up to the highest zoom (Viewport::zoom_to; Viewport::fit stops at 100 %, so a rectangle at 400 % zoomed out); the arrow keys that pan the view without a selection draw the pass again (canvas and overlays showed two views); a shape nothing glues to (SEF_NOGLUE) gets no connection arrows (dragging one glued a connector to it); a dashed frame is drawn where it is in the window (at most 400 dashes counted from its start: a long edge zoomed far in had none in view).
 - Ruler: Esc while a guide comes out of the ruler is used up (it ended the guide and the drawing's selection too). GPU output: the veils' texture goes LINGER after the last veil, as an empty layer's does (it stayed until the GPU output ended: up to some 33 MB).
-- `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
-- `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
 
 ### Security
 
@@ -456,7 +467,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0
