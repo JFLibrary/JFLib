@@ -1,0 +1,128 @@
+# Erzeugt von templates/make_plan_templates.py (JD31) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Wohnung“ (VL-60, JD31): Wände, Türen und Fenster rasten beim Bauen ein
+# (diagram_core::plan); die Maße kleben an den Außenecken der Wände.
+starter: sample
+name.de: Beispiel: Wohnung
+name.en: Sample: Flat
+name.es: Ejemplo: vivienda
+name.it: Esempio: appartamento
+name.fr: Exemple : appartement
+description.de: Eine kleine Wohnung im Maßstab 1:50 mit Wänden, Türen, Fenstern, Möbeln, Bemaßung und Schriftfeld, zum Abwandeln.
+description.en: A small flat at a scale of 1:50 with walls, doors, windows, furniture, dimensions and a title block, to adapt.
+description.es: Una vivienda pequeña a escala 1:50 con muros, puertas, ventanas, muebles, cotas y cajetín, para adaptar.
+description.it: Un piccolo appartamento in scala 1:50 con muri, porte, finestre, mobili, quote e cartiglio, da adattare.
+description.fr: Un petit appartement à l'échelle 1:50 avec murs, portes, fenêtres, meubles, cotes et cartouche, à adapter.
+
+[Shapes]
+wall1: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 3000 mm; BeginY.us = 106.299 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 3000 mm; EndY.us = 106.299 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 3000 mm; BeginY.us = 106.299 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 9500 mm; EndY.us = 336.614 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 9500 mm; BeginY.us = 336.614 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 9500 mm; EndY.us = 336.614 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 9500 mm; BeginY.us = 336.614 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 3000 mm; EndY.us = 106.299 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+inner: Stencil = "walls"; Master = "Wall"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 3000 mm; BeginY.us = 106.299 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 9500 mm; EndY.us = 336.614 in
+       Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+door1: Stencil = "walls"; Master = "Door"
+       BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 3000 mm; BeginY.us = 106.299 in
+       EndX = 5010 mm; EndX.us = 177.52 in; EndY = 3000 mm; EndY.us = 106.299 in
+door2: Stencil = "walls"; Master = "Door"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 6600 mm; BeginY.us = 233.858 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 7485 mm; EndY.us = 265.217 in
+win1: Stencil = "walls"; Master = "Window"
+      BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 9500 mm; BeginY.us = 336.614 in
+      EndX = 6010 mm; EndX.us = 212.953 in; EndY = 9500 mm; EndY.us = 336.614 in
+win2: Stencil = "walls"; Master = "Window"
+      BeginX = 9000 mm; BeginX.us = 318.898 in; BeginY = 9500 mm; BeginY.us = 336.614 in
+      EndX = 10260 mm; EndX.us = 363.543 in; EndY = 9500 mm; EndY.us = 336.614 in
+win3: Stencil = "walls"; Master = "Window"
+      BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 5500 mm; BeginY.us = 194.882 in
+      EndX = 2500 mm; EndX.us = 88.583 in; EndY = 7260 mm; EndY.us = 257.244 in
+terrace: Stencil = "walls"; Master = "Double door"
+         BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 6500 mm; BeginY.us = 230.315 in
+         EndX = 11500 mm; EndX.us = 407.48 in; EndY = 8010 mm; EndY.us = 283.819 in
+         Prop.OtherSide = TRUE
+store: Stencil = "walls"; Master = "Room"
+       PinX = 14000 mm; PinX.us = 496.063 in; PinY = 8000 mm; PinY.us = 283.465 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 3000 mm; Height.us = 106.299 in
+door3: Stencil = "walls"; Master = "Door"
+       BeginX = 13885 mm; BeginX.us = 491.988 in; BeginY = 6500 mm; BeginY.us = 230.315 in
+       EndX = 13000 mm; EndX.us = 460.63 in; EndY = 6500 mm; EndY.us = 230.315 in
+sofa: Stencil = "furniture"; Master = "Sofa"
+      PinX = 5000 mm; PinX.us = 177.165 in; PinY = 8800 mm; PinY.us = 311.811 in
+      Angle = 180 deg
+dining: Stencil = "furniture"; Master = "Rectangular dining table"
+        PinX = 5200 mm; PinX.us = 184.252 in; PinY = 5200 mm; PinY.us = 184.252 in
+palm: Stencil = "furniture"; Master = "Palm"
+      PinX = 3150 mm; PinX.us = 111.614 in; PinY = 8850 mm; PinY.us = 313.583 in
+desk: Stencil = "office_furniture"; Master = "Desk"
+      PinX = 9500 mm; PinX.us = 336.614 in; PinY = 8850 mm; PinY.us = 313.583 in
+chair: Stencil = "office_furniture"; Master = "Office chair"
+       PinX = 9500 mm; PinX.us = 336.614 in; PinY = 8050 mm; PinY.us = 285.236 in
+       Angle = 180 deg
+meeting: Stencil = "office_furniture"; Master = "Rectangular conference table"
+         PinX = 9630 mm; PinX.us = 341.22 in; PinY = 4700 mm; PinY.us = 166.535 in
+         Prop.Chairs = 6
+dimall: Stencil = "dimensions"; Master = "Horizontal"
+        BeginX = 2317.5 mm; BeginX.us = 82.116 in; BeginY = 2817.5 mm; BeginY.us = 99.833 in
+        EndX = 11682.5 mm; EndX.us = 413.947 in; EndY = 2817.5 mm; EndY.us = 99.833 in
+        BeginOn = "wall1"; BeginPoint = 3; EndOn = "wall1"; EndPoint = 5
+        Controls.Line.Y = -1400 mm; Controls.Line.Y.us = -49.606 in
+dim1: Stencil = "dimensions"; Master = "Horizontal"
+      BeginX = 2317.5 mm; BeginX.us = 82.116 in; BeginY = 2817.5 mm; BeginY.us = 99.833 in
+      EndX = 8000 mm; EndX.us = 283.465 in; EndY = 2817.5 mm; EndY.us = 99.833 in
+      Controls.Line.Y = -700 mm; Controls.Line.Y.us = -24.803 in
+dim2: Stencil = "dimensions"; Master = "Horizontal"
+      BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 2817.5 mm; BeginY.us = 99.833 in
+      EndX = 11682.5 mm; EndX.us = 413.947 in; EndY = 2817.5 mm; EndY.us = 99.833 in
+      Controls.Line.Y = -700 mm; Controls.Line.Y.us = -24.803 in
+dimv: Stencil = "dimensions"; Master = "Vertical"
+      BeginX = 2317.5 mm; BeginX.us = 82.116 in; BeginY = 9682.5 mm; BeginY.us = 343.081 in
+      EndX = 2317.5 mm; EndX.us = 82.116 in; EndY = 2817.5 mm; EndY.us = 99.833 in
+      BeginOn = "wall4"; BeginPoint = 3; EndOn = "wall4"; EndPoint = 5
+      Controls.Line.X = -1000 mm; Controls.Line.X.us = -35.433 in
+north: Stencil = "annotations"; Master = "North arrow 1"
+       PinX = 17000 mm; PinX.us = 602.362 in; PinY = 9500 mm; PinY.us = 336.614 in
+level: Stencil = "annotations"; Master = "Level"
+       PinX = 6700 mm; PinX.us = 237.402 in; PinY = 3700 mm; PinY.us = 131.102 in
+scalebar: Stencil = "annotations"; Master = "Scale bar"
+          PinX = 15000 mm; PinX.us = 531.496 in; PinY = 3800 mm; PinY.us = 134.646 in
+frame: Stencil = "title_blocks"; Master = "Frame"
+       PinX = 10500 mm; PinX.us = 372.047 in; PinY = 7425 mm; PinY.us = 263.091 in
+titleblock: Stencil = "title_blocks"; Master = "Title block small"
+            PinX = 16000 mm; PinX.us = 566.929 in; PinY = 1175 mm; PinY.us = 41.634 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 17000 mm; PinX.us = 602.362 in; PinY = 11000 mm; PinY.us = 389.764 in
+     Width = 4500 mm; Width.us = 159.449 in; Height = 1700 mm; Height.us = 60.236 in
+     Text.de = "Tipp: Ziehen Sie Wände auf die Seite und deren Enden an andere Wände; Türen und Fenster rasten beim Loslassen in die Wand ein. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Drag walls onto the page and their ends onto other walls; doors and windows snap into a wall when you let go. You can delete this note."
+     Text.es = "Consejo: arrastre muros a la página y sus extremos a otros muros; puertas y ventanas encajan en el muro al soltarlas. Puede eliminar esta nota."
+     Text.it = "Suggerimento: trascinare i muri sulla pagina e le loro estremità su altri muri; porte e finestre si inseriscono nel muro al rilascio. È possibile eliminare questa nota."
+     Text.fr = "Astuce : faites glisser des murs sur la page et leurs extrémités sur d'autres murs ; portes et fenêtres s'insèrent dans le mur au relâchement. Vous pouvez supprimer cette note."
+t_living: Stencil = "standard"; Master = "Text box"
+          PinX = 5250 mm; PinX.us = 186.024 in; PinY = 6250 mm; PinY.us = 221.457 in
+          Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+          Text.de = "Wohnen"
+          Text.en = "Living"
+          Text.es = "Salón"
+          Text.it = "Soggiorno"
+          Text.fr = "Séjour"
+t_office: Stencil = "standard"; Master = "Text box"
+          PinX = 9750 mm; PinX.us = 345.472 in; PinY = 7600 mm; PinY.us = 269.291 in
+          Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+          Text.de = "Büro"
+          Text.en = "Office"
+          Text.es = "Despacho"
+          Text.it = "Ufficio"
+          Text.fr = "Bureau"
