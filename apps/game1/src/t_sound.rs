@@ -6,7 +6,7 @@
 //   different  every two cues (the two feet aside) sound different: 10 ms slices of 400 ms in 20 bands from 100 Hz to
 //              10 kHz, the distance of their magnitudes (0 the same, 1.41 nothing in common) at least DIFFERENT
 //   crowd      16 figures that fight around the listener, also crowded within 6 m: the mix stays below CEILING, never
-//              more voices than allowed, the own shot above every other voice, and without the bound it would clip
+//              more voices than allowed, the own shot keeps 0.2, and without the bound it would clip
 //   places     from the left louder on the left, the mirror image on the right, far quieter than near, own in the middle
 //   muted      volume 0, effects 0, menu 0, no output: zeros, and no voice started; turned down while something plays
 //   device     a mixer that refuses: a few tries a minute, nothing sounds late; one that stands and moves again: not all at
@@ -169,7 +169,7 @@ fn crowd(c: &mut Ctx) {
         c.check(top < CEILING as f32 + 0.002 && top > 0.15, || format!("{}: the loudest sample of the mix is {}", name, top));
         c.check(most.0 <= MAX_WORLD && most.1 <= MAX_OWN && most.0 > 8, || format!("{}: up to {} voices in the world, {} own", name, most.0, most.1));
         c.check(bound > 1.0, || format!("{}: the voices together reach {:.2} only: the bound is not tested", name, bound));
-        // (the loudest a world's shot can be while the master is down against the own one)
+        // (not drowned: the own shot keeps a fifth of the scale, the whole is no whisper)
         c.check(shot.own as f64 * own_duck > 0.2 && sum / frames as f64 > 0.02, || format!("{}: the own shot at {:.2}, the mix at {:.3}", name, shot.own as f64 * own_duck, sum / frames as f64));
         let st = p.stats;
         c.note(&format!("16 figures {}: loudest {:.3}, mean {:.3}; the voices' gains would reach {:.2}, the world's master down to {:.2}, the own one's to {:.2}; up to {} + {} voices, {} started, {} gave way, {} left out", name, top, sum / frames as f64, bound, duck, own_duck, most.0, most.1, st.started, st.replaced, st.left_out));
@@ -489,6 +489,12 @@ fn feet(c: &mut Ctx) {
         e.other(3, &quiet, Vec3::ZERO, 20.0 + k as f64 * 0.33);
     }
     c.check(e.cues.is_empty(), || format!("another figure walking: {:?}", e.cues));
+    // (crouched at full speed, as right after a jump)
+    let low = MoveState { flags: 2 | 1, ..fast };
+    for k in 0..60 {
+        e.other(3, &low, Vec3::ZERO, 60.0 + k as f64 * 0.33);
+    }
+    c.check(e.cues.is_empty(), || format!("another figure crouched: {:?}", e.cues));
     let air = |vy: i32| MoveState { vel: [0, vy * 1024, 0], flags: 0, ..fast };
     let stand = MoveState { vel: [0; 3], flags: 2, ..fast };
     let empty = reload_state(stand);

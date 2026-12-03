@@ -228,6 +228,7 @@ impl Game1 {
         }
         ui.pointer_lock(false);
         self.sound.stop();
+        self.sound.play(Cue::Click, None);
         self.settings_open = false;
     }
 
@@ -310,10 +311,8 @@ impl Game1 {
         if self.press(ui, ID_SETTINGS, "Einstellungen") {
             self.settings_open = true;
         }
-        if !web {
-            if self.press(ui, ID_QUIT, "Beenden") {
-                ui.quit();
-            }
+        if !web && self.press(ui, ID_QUIT, "Beenden") {
+            ui.quit();
         }
         if !self.message.is_empty() {
             ui.text(TS_CAPTION, &self.message);

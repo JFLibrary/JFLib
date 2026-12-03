@@ -154,6 +154,7 @@ wait 600
 expect "Zurück" exists
 focus "Alle Tasten auf den Standard zurücksetzen"
 wait 600
+expect "Alle Tasten auf den Standard zurücksetzen" rect * 226 * *
 shot build/game1_settings_small.png
 key enter
 wait 600
