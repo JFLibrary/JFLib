@@ -1,5 +1,6 @@
 // platx -- the server-side parts of plat: sync (threads, channel), rand, net (loopback TCP /
-// UDP over IPv4 and IPv6, Unix sockets, timeouts, refused connections), fs (private files, metadata, listing,
+// UDP over IPv4 and IPv6, Unix sockets, read and write timeouts (a peer that stops reading, one
+// that reads slowly), refused connections), fs (private files, metadata, listing,
 // links, times, free space), the local time zone; on Android sync and rand (AN1), net without Unix
 // sockets (AN2: and the app without android.permission.INTERNET, android_net), fs, watch and the
 // zone (AN3), service and process there but unsupported (AN4: android_none)
@@ -235,6 +236,91 @@ fn tcp(t: &mut T, ip: IpAddr) {
         let r = TcpStream::connect(&a, 2000);
         t.check(&format!("tcp {} refused", fam), r.is_err_and(|e| e.kind == NetErrorKind::Refused || e.kind == NetErrorKind::TimedOut));
     }
+    tcp_write_timeout(t, ip, fam);
+}
+
+/// the bytes tcp_write_timeout sends (no short period: a part lost or twice shows)
+fn stream_byte(i: usize) -> u8 {
+    (i ^ (i >> 9) ^ (i >> 17)) as u8
+}
+
+/// a write timeout bounds each wait for room in the send buffer, not the whole write: write_all
+/// to a peer that never reads ends with TimedOut once the buffers are full (a blocking send of
+/// more than the free room held it forever), a slow peer that keeps reading gets everything
+fn tcp_write_timeout(t: &mut T, ip: IpAddr, fam: &str) {
+    let pair = || -> Option<(TcpStream, TcpStream)> {
+        let l = TcpListener::bind(&SocketAddr::new(ip, 0)).ok()?;
+        let c = TcpStream::connect(&l.local_addr().ok()?, 2000).ok()?;
+        let (p, _) = l.accept_timeout(2000).ok()??;
+        Some((c, p))
+    };
+    // the peer never reads: write_all of 8 MiB (more than the socket buffers hold, so the send
+    // begins with room for a part) up to 8 times, the first that times out ends it
+    let Some((c, peer)) = pair() else {
+        t.check(&format!("tcp {} write timeout: connect", fam), false);
+        return;
+    };
+    c.set_write_timeout(Some(200));
+    let (tx, rx) = channel(1);
+    let writer = plat::thread_spawn(0, alloc::boxed::Box::new(move || {
+        let part = alloc::vec![0x5au8; 8 << 20];
+        let t0 = plat::time_us();
+        let mut r = Ok(());
+        for _ in 0..8 {
+            r = c.write_all(&part);
+            if r.is_err() {
+                break;
+            }
+        }
+        let _ = tx.send((r.map_err(|e| e.kind), (plat::time_us() - t0) / 1000));
+    }));
+    // a write that hangs is ended after 10 s by the peer's reset (closed with unread data)
+    let got = rx.recv_timeout(10_000);
+    drop(peer);
+    if let Some(w) = writer {
+        w.join();
+    }
+    match got {
+        Ok((r, ms)) => t.check(&format!("tcp {} write timeout: a peer that never reads ({:?} after {} ms)", fam, r, ms),
+                               r == Err(NetErrorKind::TimedOut) && (150..1500).contains(&ms)),
+        Err(_) => t.check(&format!("tcp {} write timeout: a peer that never reads (write_all hangs)", fam), false),
+    }
+    // a slow peer: 256 KiB, then 5 ms of rest -- write_all of 24 MiB lasts far longer than the
+    // timeout, each wait for room stays far below it
+    let Some((c, peer)) = pair() else {
+        t.check(&format!("tcp {} write timeout: connect", fam), false);
+        return;
+    };
+    c.set_write_timeout(Some(200));
+    peer.set_read_timeout(Some(5000));
+    let (tx, rx) = channel(1);
+    let reader = plat::thread_spawn(0, alloc::boxed::Box::new(move || {
+        let mut buf = alloc::vec![0u8; 64 << 10];
+        let (mut n, mut same, mut rest) = (0usize, true, 0usize);
+        while let Ok(k @ 1..) = peer.read(&mut buf) {
+            same &= buf[..k].iter().enumerate().all(|(i, &b)| b == stream_byte(n + i));
+            n += k;
+            rest += k;
+            if rest >= 256 << 10 {
+                rest = 0;
+                plat::sleep_ms(5);
+            }
+        }
+        let _ = tx.send((n, same));
+    }));
+    let msg: Vec<u8> = (0..24usize << 20).map(stream_byte).collect();
+    let t0 = plat::time_us();
+    let r = c.write_all(&msg);
+    let ms = (plat::time_us() - t0) / 1000;
+    let _ = c.shutdown_write();
+    let got = rx.recv_timeout(20_000);
+    drop(c);
+    if let Some(h) = reader {
+        h.join();
+    }
+    t.check(&format!("tcp {} write timeout: a slow reader gets 24 MiB ({:?}, {:?})", fam, r.map_err(|e| e.kind), got),
+            r.is_ok() && got == Ok((msg.len(), true)));
+    t.check(&format!("tcp {} write timeout: no limit on the whole write ({} ms)", fam, ms), ms > 200);
 }
 
 fn udp(t: &mut T) {

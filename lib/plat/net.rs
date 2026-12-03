@@ -878,6 +878,21 @@ mod sys {
         // SAFETY: b is readable for the given length.
         cnt(unsafe { send(s, b.as_ptr(), b.len().min(i32::MAX as usize) as i32, 0) })
     }
+    /// a send that takes only what the socket takes now (WSAEWOULDBLOCK: nothing).  Winsock has no
+    /// MSG_DONTWAIT, so the socket is non-blocking (FIONBIO) for the call's time.  A recv already
+    /// waiting in another thread keeps waiting (the mode counts when a call begins); one that
+    /// begins meanwhile may find nothing and say WSAEWOULDBLOCK, which TcpStream::read waits out.
+    /// Not SO_SNDTIMEO: a send it ends leaves the socket in an undefined state, says nothing of
+    /// the part sent and limits the whole send, not each wait for room.  Not an overlapped send
+    /// cancelled at the timeout either: how much of it went is unknown then as well
+    pub fn send_now(s: Raw, b: &[u8]) -> NetResult<usize> {
+        set_nonblocking(s, true)?;
+        let r = send_from(s, b);
+        // (cannot fail for a socket without WSAEventSelect; if it did, reads and the writes with a
+        // timeout would still wait as they should, only one without would say WSAEWOULDBLOCK)
+        let _ = set_nonblocking(s, false);
+        r
+    }
     pub fn recv_from(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32) -> NetResult<usize> {
         // SAFETY: valid buffers.
         cnt(unsafe { recvfrom(s, b.as_mut_ptr(), b.len().min(i32::MAX as usize) as i32, 0, from.as_mut_ptr(), len) })
@@ -983,6 +998,7 @@ mod sys {
     pub const SHUT_WR: i32 = 1;
     const SOCK_CLOEXEC: usize = 0x80000;
     const MSG_NOSIGNAL: usize = 0x4000;
+    const MSG_DONTWAIT: usize = 0x40;
 
     const SIOCGIFCONF: usize = 0x8912;
     const SIOCGIFINDEX: usize = 0x8933;
@@ -1275,6 +1291,11 @@ mod sys {
     pub fn send_from(s: Raw, b: &[u8]) -> NetResult<usize> {
         // SAFETY: b is readable; MSG_NOSIGNAL: an error instead of SIGPIPE.
         call(|| unsafe { syscall6(SYS_SENDTO, s, b.as_ptr() as usize, b.len(), MSG_NOSIGNAL, 0, 0) })
+    }
+    /// a send that takes only what the socket takes now (EAGAIN: nothing); the socket stays blocking
+    pub fn send_now(s: Raw, b: &[u8]) -> NetResult<usize> {
+        // SAFETY: b is readable; MSG_DONTWAIT: this call alone does not wait for room.
+        call(|| unsafe { syscall6(SYS_SENDTO, s, b.as_ptr() as usize, b.len(), MSG_NOSIGNAL | MSG_DONTWAIT, 0, 0) })
     }
     pub fn recv_from(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32) -> NetResult<usize> {
         let (p, n, f, l) = (b.as_mut_ptr() as usize, b.len(), from.as_mut_ptr() as usize, len as *mut i32 as usize);
@@ -1728,6 +1749,19 @@ mod sys {
         // SAFETY: b is readable for its length.
         call(|| unsafe { send(s, b.as_ptr().cast(), b.len(), 0) })
     }
+    /// a send that takes only what the socket takes now (EAGAIN: nothing): O_NONBLOCK for the
+    /// call's time.  MSG_DONTWAIT does not do it here: XNU's sosend waits for room in the send
+    /// buffer unless the socket itself is non-blocking (SS_NBIO), the flag spares only the wait for
+    /// the buffer's lock.  A recv that begins meanwhile in another thread may find nothing and say
+    /// EAGAIN, which TcpStream::read waits out
+    pub fn send_now(s: Raw, b: &[u8]) -> NetResult<usize> {
+        set_nonblocking(s, true)?;
+        let r = send_from(s, b);
+        // (F_SETFL on an open descriptor does not fail; if it did, reads and the writes with a
+        // timeout would still wait as they should, only one without would say EAGAIN)
+        let _ = set_nonblocking(s, false);
+        r
+    }
     pub fn recv_from(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32) -> NetResult<usize> {
         let lp = len as *mut i32 as *mut u32;
         // SAFETY: valid buffers.
@@ -1926,6 +1960,19 @@ impl Sock {
         Ok(sys::poll(&mut fds, ms.min(i32::MAX as u32) as i32)? > 0)
     }
 
+    /// wait for `events` until `end` (now_ms; None: no end) -> false once it passed
+    fn wait_until(&self, events: i16, end: Option<u64>) -> NetResult<bool> {
+        let ms = match end {
+            Some(end) => match end.saturating_sub(now_ms()) {
+                0 => return Ok(false),
+                left => left.min(i32::MAX as u64) as i32,
+            },
+            None => -1,
+        };
+        let mut fds = [sys::PollFd { fd: self.0 as _, events, revents: 0 }];
+        Ok(sys::poll(&mut fds, ms)? > 0)
+    }
+
     fn name(&self, peer: bool) -> NetResult<SocketAddr> {
         let mut buf = [0u8; 128];
         let mut len = 128i32;
@@ -2045,6 +2092,10 @@ impl TcpStream {
         self.read_ms.store(ms.unwrap_or(0), Ordering::Relaxed);
     }
 
+    /// write timeout in ms (None: block): how long a write waits for room in the send buffer.  It
+    /// bounds each wait, not the whole write: a write takes what fits and returns that count, so
+    /// write_all waits anew after each part -- a slow peer that keeps reading gets everything, one
+    /// that stops reading ends it with TimedOut
     pub fn set_write_timeout(&self, ms: Option<u32>) {
         self.write_ms.store(ms.unwrap_or(0), Ordering::Relaxed);
     }
@@ -2066,10 +2117,21 @@ impl TcpStream {
 
     /// up to buf.len() bytes; Ok(0) = the peer closed its side
     pub fn read(&self, buf: &mut [u8]) -> NetResult<usize> {
-        if !self.s.wait(sys::POLLIN, ms_opt(self.read_ms.load(Ordering::Relaxed)))? {
-            return Err(timed_out());
+        let ms = self.read_ms.load(Ordering::Relaxed);
+        let end = (ms != 0).then(|| now_ms() + u64::from(ms));
+        // with a timeout wait first; without one the recv blocks
+        let mut ready = ms == 0 || self.s.wait_until(sys::POLLIN, end)?;
+        loop {
+            if !ready {
+                return Err(timed_out());
+            }
+            match sys::recv_into(self.s.0, buf) {
+                // (Windows, Apple) a write with a timeout makes the socket non-blocking for its send
+                // (sys::send_now): a recv that began then may find nothing yet -- wait as it would have
+                Err(e) if sys::would_block(&e) => ready = self.s.wait_until(sys::POLLIN, end)?,
+                r => return r,
+            }
         }
-        sys::recv_into(self.s.0, buf)
     }
 
     /// exactly buf.len() bytes (NetErrorKind::Eof if the peer closes first)
@@ -2085,11 +2147,28 @@ impl TcpStream {
         Ok(())
     }
 
+    /// up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
+    /// buf; with one (set_write_timeout) it takes what fits once there is room within the timeout
+    /// -- perhaps a part -- and never waits longer (TimedOut when no room came)
     pub fn write(&self, buf: &[u8]) -> NetResult<usize> {
-        if !self.s.wait(sys::POLLOUT, ms_opt(self.write_ms.load(Ordering::Relaxed)))? {
-            return Err(timed_out());
+        let ms = self.write_ms.load(Ordering::Relaxed);
+        if ms == 0 {
+            return sys::send_from(self.s.0, buf);
         }
-        sys::send_from(self.s.0, buf)
+        // a blocking send of more than the free room would wait until the peer took the rest,
+        // however long: only what the socket takes now, and back to the poll when that is nothing
+        let end = Some(now_ms() + u64::from(ms));
+        loop {
+            if !self.s.wait_until(sys::POLLOUT, end)? {
+                return Err(timed_out());
+            }
+            match sys::send_now(self.s.0, buf) {
+                // writable to poll, yet no room for this send (another writer took it, memory
+                // pressure): not a busy loop until the end
+                Err(e) if sys::would_block(&e) => crate::sleep_ms(1),
+                r => return r,
+            }
+        }
     }
 
     pub fn write_all(&self, mut buf: &[u8]) -> NetResult<()> {
