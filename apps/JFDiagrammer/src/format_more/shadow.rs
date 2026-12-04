@@ -31,8 +31,8 @@
 // Außen: distance 3 pt, blur 4 pt, 60 % transparent, in eight directions, and Mitte (no
 // distance, blur 5 pt, 102 %); Perspektive: the oblique kind, blur 6 pt, half as long leaning
 // up left or right, a third long leaning down left or right, a quarter long below (80 / 85 %
-// transparent).  Office's inner shadows (ShapeShdwType 3 in Visio) are not drawn yet and not
-// offered.
+// transparent).  Office's inner shadows (ShapeShdwType 3 in Visio) are drawn but not offered
+// here.
 
 use alloc::format;
 use alloc::rc::Rc;

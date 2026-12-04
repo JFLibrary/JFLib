@@ -226,7 +226,9 @@ pub enum Note {
     CustomLinePattern,
     /// a guide: not drawn
     Guide,
-    /// (JD22) an inner shadow (the page's ShdwType 3): drawn as a simple one
+    /// (JD22) an inner shadow (the page's ShdwType 3) was drawn as a simple one; it is drawn as
+    /// an inner shadow now (`SoftItem::inner`) and no longer noted
+    #[deprecated(since = "0.3.0", note = "inner shadows are drawn (SoftItem::inner); never noted")]
     SimpleShadow,
 }
 
@@ -279,6 +281,9 @@ pub struct SoftItem {
     /// the blur's size (paper inches); 0: a hard edge (a transparent shadow of several parts, or
     /// a picture's, whose alpha only the drawing side knows)
     pub blur: f64,
+    /// an inner shadow, its offset (paper inches): what the parts cover where the parts, moved
+    /// against the offset, do not (that blurred); it lies over the shape
+    pub inner: Option<[f64; 2]>,
 }
 
 impl SoftItem {
@@ -903,9 +908,6 @@ impl<'d, 'm> Builder<'d, 'm> {
             return;
         }
         let Some(spec) = self.shadow_spec(sheet) else { return };
-        if spec.kind == 3 {
-            self.note(Note::SimpleShadow);
-        }
         let color = self.color_cell(sheet, None, "ShdwForegnd", 0, 0x000000);
         let color = with_alpha(color, self.num(sheet, "ShdwForegndTrans").unwrap_or(0.0));
         if color >> 24 == 0 {
@@ -915,6 +917,15 @@ impl<'d, 'm> Builder<'d, 'm> {
         let w = self.num_sym(sheet, names::WIDTH).unwrap_or(0.0);
         let h = self.num_sym(sheet, names::HEIGHT).unwrap_or(0.0);
         let pin = m.apply([self.num(sheet, "LocPinX").unwrap_or(w * 0.5), self.num(sheet, "LocPinY").unwrap_or(h * 0.5)]);
+        if spec.kind == 3 {
+            // (shadow.rs) inside the shape, over all of it
+            let parts = shadow::cast(&self.items[at..end], color & 0xFF_FFFF, &Xform::translate(0.0, 0.0), true);
+            let Some(bbox) = parts.iter().map(|p| p.1).reduce(union) else { return };
+            let kind = ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color, blur: spec.blur, inner: Some(spec.offset) }));
+            let top = self.top;
+            self.items.push(Item { shape: r, top, bbox, role: Role::Shadow, kind });
+            return;
+        }
         let Some(hull) = shadow::extent(&self.items[at..end], self.num_sym(sheet, names::BOTTOM_MARGIN).unwrap_or(0.0)) else { return };
         let deep = self.whole >= MAX_WHOLE;
         let mut parts = shadow::cast(&self.items[at..end], color & 0xFF_FFFF, &spec.place(pin, hull), !deep);
@@ -927,7 +938,7 @@ impl<'d, 'm> Builder<'d, 'm> {
         if one {
             let g = spec.reach();
             let bbox = [bb[0] - g, bb[1] - g, bb[2] + g, bb[3] + g];
-            let kind = ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color, blur: spec.blur }));
+            let kind = ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color, blur: spec.blur, inner: None }));
             self.items.insert(at, Item { shape: r, top, bbox, role: Role::Shadow, kind });
             return;
         }

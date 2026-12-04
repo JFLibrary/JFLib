@@ -233,3 +233,25 @@ fn shadow_tests_nested_groups_stay_bounded() {
         assert!((200..1000).contains(&n), "{n}");
     }
 }
+
+// an inner shadow: one item over all the shape draws, its text too; the offset is kept, the
+// magnification and the oblique angle do not count
+#[test]
+fn shadow_tests_inner() {
+    let (mut doc, page) = new_doc();
+    add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &with(&[("ShapeShdwType", 3.0), ("ShapeShdwScaleFactor", 2.0), ("ShapeShdwBlur", 0.05), ("FillPattern", 0.0)]), Some("T"));
+    let d = draw(&doc, page);
+    let last = d.items.last().unwrap();
+    let ItemKind::Soft(s) = &last.kind else { panic!("the inner shadow last") };
+    assert_eq!((last.role, s.inner, s.blur), (Role::Shadow, Some([1.0, -0.5]), 0.05));
+    assert_eq!(s.parts.iter().map(word).collect::<Vec<_>>(), ["line FFFF0000 3.0,3.0", "text FFFF0000 T"]);
+    assert_eq!(d.items.iter().filter(|i| i.role == Role::Shadow).count(), 1);
+    // the page's kind 3 for a shape of the page's kind
+    let (mut doc, page) = new_doc();
+    let c = Cell::constant(doc.intern("ShdwType"), Value::Num(3.0), None);
+    doc.page_mut(page).unwrap().sheet.cells.push(c);
+    add_rect(&mut doc, page, 1, [3.0, 3.0], [2.0, 1.0], &with(&[("ShapeShdwType", 0.0)]), None);
+    let d = draw(&doc, page);
+    assert!(matches!(&d.items.last().unwrap().kind, ItemKind::Soft(s) if s.inner == Some([0.125, -0.125])));
+    assert!(d.notes.is_empty());
+}

@@ -4,7 +4,7 @@
 //   fade(kind, a)                    every alpha of an item times a / 255
 //   extent(items, margin) -> box     the box an oblique shadow stands on
 //   Shadow { kind, offset, scale, angle, blur }   a shadow as the cells give it: simple (1),
-//                                   oblique (2), inner (3, drawn as a simple one); the offset
+//                                   oblique (2), inner (3); the offset
 //                                   and the blur in paper inches, the angle in radians
 //   PageShadow::default()            the page's default shadow (Page Properties: ShdwOffsetX/Y,
 //                                   ShdwType, ShdwObliqueAngle, ShdwScaleFactor) when the page
@@ -46,7 +46,10 @@
 // point (half the line's width below the geometry; a text only where nothing else casts): a
 // point h above it goes to h * scale along the oblique direction from there, then the offset.
 // Lines keep one width (the square root of what the map does to areas; Visio maps them too).
-// An inner shadow (3) is drawn as a simple one (Note::SimpleShadow).
+// An inner shadow (3; ShapeShdwType 0 on a page with ShdwType 3) lies over all the shape draws,
+// its text too: what casts it, where it is not covered by itself moved against the offset; the
+// blur softens that edge only.  Magnification and oblique angle do not count (Visio 16,
+// 2026-12-03).
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
@@ -57,7 +60,7 @@ use crate::geometry::{sincos, Xform};
 /// a shadow's geometry and softness
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Shadow {
-    /// 1 simple, 2 oblique, 3 inner (drawn as simple)
+    /// 1 simple, 2 oblique, 3 inner
     pub kind: u32,
     /// paper inches, y up
     pub offset: [f64; 2],
@@ -172,7 +175,8 @@ fn cast_kind(k: &ItemKind, rgb: u32, t: &Xform, bb: [f64; 4], out: &mut Vec<(Ite
             for p in &s.parts {
                 cast_kind(p, rgb, t, bb, &mut parts);
             }
-            ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color: tint(s.color), blur: s.blur * t.scale_factor() }))
+            let inner = s.inner.map(|d| t.apply_vec(d));
+            ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color: tint(s.color), blur: s.blur * t.scale_factor(), inner }))
         }
     };
     out.push((made, bb));

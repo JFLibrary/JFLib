@@ -97,6 +97,10 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **netio:** `ws::ClientConfig` has the field `deflate` (permessage-deflate, off by default): a struct literal of it sets it or takes `..ClientConfig::default()`
 - **compress:** the DEFLATE, zlib and gzip stream encoders: the output buffer grows with the largest piece compressed so far instead of taking 256 KiB at the start (short pieces between Flush::Sync points, as a WebSocket's messages, keep the state at about 330 KB); the bytes they write are the same
 
+### Deprecated
+
+- **diagram_core:** `render::Note::SimpleShadow`: inner shadows are drawn (`SoftItem::inner`), the note is no longer given
+
 ### Fixed
 
 - **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
@@ -134,6 +138,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** Windows: the frame DWM draws around a window (the caption of a window with the system's frame, Windows 11's border) stayed light in the dark theme. The OS windows ask DWM for frames as dark as the theme now (`plat::set_frame_dark`; the border's colour stays the system's, and where DWM has no dark frames nothing changes) and switch with it (`theme_set`, the system's setting, high contrast). A theme known before the main window is made (`AF_DARK` / `AF_LIGHT`, `--theme`, the system's setting with high contrast and `jfgui_THEME`, which are read before the window on Windows now) gives it its frame before it is shown; one `App::init` chooses (a saved theme) comes after the window is shown, so its first frame can still be light
 - **web:** The browser host: a press of a mouse button reaches the app while the pointer is locked (ui.pointer_lock); until now setPointerCapture threw there (InvalidStateError) and only the release came through, so a game could not shoot
 - **compress:** `deflate::Encoder` (and zlib's and gzip's): after `reset()` at every short piece (a WebSocket without context takeover), past about 32 766 resets the positions are rebased and a match could reach before the input: a panic a peer could set off through an echo server. A match now reaches no farther back than the start of the input (the same bytes, the same speed)
+- **diagram_core:** (after JD22, Visio check) Inner shadows as Visio 16 draws them (ShapeShdwType 3, and 0 on a page with ShdwType 3): over all the shape draws, its text too, what casts the shadow where it is not covered by itself moved against the offset, the blur softening that edge; magnification and oblique angle do not count (before: a simple shadow beside the shape). `render::SoftItem::inner` holds the offset; THEMEVAL reads a design's innerShdw (ShapeShdwType 3)
+- **diagram_core:** (after JD22, Visio check) A shape takes the line's gradient (LineGradientDir, LineGradientAngle, LineGradientEnabled, the LineGradient section) and the quick style cells of line and font from its fill style, as Visio 16 does (measured with a style that sets them all and one that sets none); they came from the line and the text style (`Category::of`, `Category::of_section`)
+- **diagram_view:** (after JD22, Visio check) Inner shadows (`SoftItem::inner`) on the screen, in PNG and JPEG, as a picture in PDF and as a filter in SVG (the shape's alpha less itself offset, feComposite out)
 
 ## [0.2.2] - 2026-12-02
 

@@ -14,6 +14,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (after JD22, Visio check) Shadows as one coverage (blurred, transparent, of pictures) are drawn from all their parts: texts by their glyph outlines, lines with joins, ends and dashes, pictures by their alpha; on the screen, in PNG and JPEG, as a picture in PDF (300 DPI without a blur) and as a group with an opacity and a filter in SVG; texts that lean or grow (oblique and magnified shadows)
 - (after JD22, Visio check) `Paint::Pattern` on the screen, in PNG and JPEG (gfx), in PDF (clipped bands) and SVG (a mask)
 
+### Fixed
+
+- (after JD22, Visio check) Inner shadows (`SoftItem::inner`) on the screen, in PNG and JPEG, as a picture in PDF and as a filter in SVG (the shape's alpha less itself offset, feComposite out)
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.
