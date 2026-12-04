@@ -141,16 +141,26 @@ for s in rot {
   model.add(mk.move(-s[0], 0, -s[1]), "markierung", "@spawn ${g + 180} blau")
 }
 
-// Wegpunkte der Bots (je einer und sein Gegenstück): Hof, Hofhaus, Gassen, Platz, Durchgang, Treppen, Dächer, Brücke
+// Wegpunkte der Bots (je einer und sein Gegenstück): Hof, Hofhaus, Gassen, Platz, Durchgang, Treppen, Dächer, Brücke;
+// auf den hohen Orten mit dem Namen des Ortes und dem seines Gegenstücks
 let wege = [[-21.5, 0, -17.5], [-21.5, 0, -9], [-21.5, 0, 0], [-21.5, 0, 8], [-22, 0, 17.5],
             [-18.5, 0, 0], [-8.5, 0, 0], [-13.5, 0, -7.5], [-13.5, 0, 7.5], [-13.5, 0, 3.5], [-13.5, 0, -3.5],
             [-13.5, 0, -18], [-8.5, 0, -18], [-2, 0, -18], [-8.5, 0, -12.5], [-8.5, 0, -7.5], [-8.5, 0, 7.5], [-8.5, 0, 12.5], [-8.5, 0, 18],
             [-18.5, 0, 7.5], [-18.5, 0, -7.5], [-13.5, 0, 18],
             [-4.5, 0, -4], [-5.5, 0, 0], [0, 0, -4], [3, 0, 4.5], [3, 0, 11], [3, 0, 17.5],
-            [-18, 0, 18.5], [-18, hd, 12.5], [-13.5, hd, 12.5], [-8.5, hd, 12.5], [-4, hd, 12.5], [-4, hd, 8], [-4, 0, 0.8], [-0.5, hd, 10], [4.5, hd, 13.5]]
+            [-18, 0, 19.3], [-18, hd, 12.5, "Dachhaus West", "Dachhaus Ost"], [-13.5, hd, 12.5, "Dachhaus West", "Dachhaus Ost"],
+            [-8.5, hd, 12.5, "Brücke West", "Brücke Ost"], [-4, hd, 12.5, "Platzhaus Süd", "Platzhaus Nord"], [-4, hd, 8, "Platzhaus Süd", "Platzhaus Nord"],
+            [-4, 0, 0.8], [-4, hd, 6.7, "Platzhaus Süd", "Platzhaus Nord"], [-0.5, hd, 10, "Platzhaus Süd", "Platzhaus Nord"],
+            [4.5, hd, 13.5, "Platzhaus Süd", "Platzhaus Nord"]]
 for w in wege {
-  model.add(mk.move(w[0], w[1], w[2]), "markierung", "@weg")
-  model.add(mk.move(-w[0], w[1], -w[2]), "markierung", "@weg")
+  let name = "@weg"
+  let gegen = "@weg"
+  if w.len() > 3 {
+    name = "@weg ${w[3]}"
+    gegen = "@weg ${w[4]}"
+  }
+  model.add(mk.move(w[0], w[1], w[2]), "markierung", name)
+  model.add(mk.move(-w[0], w[1], -w[2]), "markierung", gegen)
 }
 
 // Blickpunkte für die Bilder (game1 --map-pictures): "@bild GRAD NICKEN", das Auge in der Mitte des Markers

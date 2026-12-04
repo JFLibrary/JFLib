@@ -8,7 +8,11 @@
 //   teams       at least six spawn points per team, each nearer to the middle of its own team's points than to the
 //               other team's; fair: the mean distance to the nearest enemy spawn point the same for both teams within
 //               5 %, and never nearer than 18 m
-//   way points  on the ground, each with a neighbour, the graph connected
+//   ways        every way point where a figure can stand (the capsule free, ground within a stair under it), with a
+//               link out; every point reaches every other (a drop goes one way); each link's kind as it climbs (level
+//               under 0.3 m, stairs and ramps both ways, a drop down 0.6 m or more); every way point 1 m or more above
+//               the lowest one on a named high place; each high place (with the places walks join it to) has a way up
+//               by stairs or a ramp
 //   enclosure   from every spawn point and way point, rays in 24 directions at 0.5 to 3.5 m above the feet all meet
 //               the map (no gap to the outside a figure could reach)
 //   sums        the collision mesh's checksum against the fixed value of its id, a checksum of 20 000 rays (the same
@@ -17,6 +21,12 @@
 //               nobody inside the map or below its floor, nobody falls out, twice the same; then 8 bots for 30 s in
 //               Team: every placement on a point of the figure's own team (the first ones too), four on each side,
 //               they end each other and never a team mate, nobody inside the map or below its floor
+//   climbs      one bot alone, sent from a spawn point of each team to each high place: there within CLIMB_SECS, every
+//               climb on its way over stairs or a ramp (a link of that kind between the points it reached); 8 bots, each
+//               alone in a room for a minute (their ways without a fight): every high place reached by one of them,
+//               nearly every climb over stairs and ramps; 8 in one room that fight: most climbs over stairs and ramps;
+//               both: nobody stuck for long (STUCK_LONGEST times 0.75 s in a row at most), nobody inside the map or below
+//               its floor, twice the same
 //
 // Every check of a map was once run against a map broken on purpose (docs/GAME1.md, "Tests").
 
@@ -30,6 +40,7 @@ use game::net::predict::Movement;
 use game::net::server::RoomSim;
 use game1_core::map::{fnv, load, Map, MapInfo, ModelData, FNV0, MAPS, PART_COLLIDE, PART_DRAW, SIDE_ANY, SIDE_BLUE, SIDE_RED};
 use game1_core::movement::Mover;
+use game1_core::nav::{HIGH, LINK_DROP, LINK_KINDS, LINK_NAMES, LINK_RAMP, LINK_STAIRS, LINK_WALK};
 use game1_core::rules::{MODE_FFA, MODE_TEAM, RATE, TEAM_BLUE, TEAM_RED};
 use game1_core::sim::{Event, Match, MatchConfig};
 use physics::{Filter, Iso, Shape, Vec3};
@@ -45,6 +56,12 @@ const TEAM_MIN: usize = 6;
 const FAIR: f64 = 0.05;
 /// the nearest two spawn points of different teams may be (m)
 const ENEMY_MIN: f64 = 18.0;
+/// a bot alone reaches each high place from a spawn point within this (s)
+const CLIMB_SECS: u32 = 30;
+/// the most times in a row a bot of the minute of eight may be stuck (0.75 s each)
+const STUCK_LONGEST: u32 = 4;
+/// a climb that is no link (a bot that jumped up somewhere, stuck): a kind of its own in the counts
+const CLIMB_OTHER: usize = LINK_KINDS;
 
 /// FNV-1a over `n` rays from random points inside the map's box (above its floor) in random directions: hit or not,
 /// t, the normal, the triangle
@@ -168,7 +185,7 @@ pub fn map_checks(c: &mut Ctx, info: &MapInfo, bytes: &[u8]) {
         map.spawns.len(),
         map.spawns.iter().filter(|s| s.side == SIDE_RED).count(),
         map.spawns.iter().filter(|s| s.side == SIDE_BLUE).count(),
-        map.points.len(),
+        map.nav.points.len(),
         map.data.links.len(),
         map.collision_sum(),
         rays
@@ -198,7 +215,7 @@ pub fn map_checks(c: &mut Ctx, info: &MapInfo, bytes: &[u8]) {
         for (j, o) in map.spawns.iter().enumerate().skip(k + 1) {
             c.check((o.feet - s.feet).length() >= 4.0, || format!("{}: spawns {} and {} are close", who, k, j));
         }
-        let seen = map.points.iter().any(|p| Vec3::new(p.x - s.feet.x, 0.0, p.z - s.feet.z).length() <= 15.0 && map.clear(s.feet + up, *p + up));
+        let seen = map.nav.points.iter().any(|p| Vec3::new(p.x - s.feet.x, 0.0, p.z - s.feet.z).length() <= 15.0 && map.clear(s.feet + up, *p + up));
         c.check(seen, || format!("{}: no way point in sight of spawn {} at {:?}", who, k, s.feet));
     }
     // the teams
@@ -218,33 +235,12 @@ pub fn map_checks(c: &mut Ctx, info: &MapInfo, bytes: &[u8]) {
         c.check((dr - db).abs() <= FAIR * dr.max(db), || format!("{}: unfair spawn points: {:.2} m against {:.2} m", who, dr, db));
         c.check(closest >= ENEMY_MIN, || format!("{}: two enemy spawn points {:.2} m apart", who, closest));
     }
-    // the way points: each on the ground with a neighbour, the graph connected
-    c.check(map.points.len() >= 20, || format!("{}: {} way points", who, map.points.len()));
-    for (k, p) in map.points.iter().enumerate() {
-        c.check(!map.neighbours[k].is_empty(), || format!("{}: way point {} at {:?} has no neighbour", who, k, p));
-        let ground = map.world.ray_cast(*p + up * 0.3, down, 0.6, &Filter::ALL);
-        c.check(ground.is_some(), || format!("{}: way point {} has no ground under it", who, k));
-    }
-    let mut seen = alloc::vec![false; map.points.len()];
-    let mut q = VecDeque::new();
-    if !seen.is_empty() {
-        seen[0] = true;
-        q.push_back(0usize);
-    }
-    while let Some(k) = q.pop_front() {
-        for &n in &map.neighbours[k] {
-            if !seen[n] {
-                seen[n] = true;
-                q.push_back(n);
-            }
-        }
-    }
-    let reached = seen.iter().filter(|s| **s).count();
-    c.check(reached == map.points.len(), || format!("{}: the way-point graph reaches {} of {} from the first", who, reached, map.points.len()));
+    // the bots' ways
+    ways(c, &who, &map);
     // the enclosure: no ray from where figures stand gets out
     let mut out = 0;
     let mut first = None;
-    for p in map.spawns.iter().map(|s| s.feet).chain(map.points.iter().copied()) {
+    for p in map.spawns.iter().map(|s| s.feet).chain(map.nav.points.iter().copied()) {
         for h in [0.5, 1.5, 2.5, 3.5] {
             for j in 0..24 {
                 let (sn, cs) = physics::math::sincos(j as f64 * core::f64::consts::TAU / 24.0);
@@ -324,6 +320,271 @@ pub fn map_checks(c: &mut Ctx, info: &MapInfo, bytes: &[u8]) {
     c.check(t.wrong_side == 0 && t.placed[0] >= 4 && t.placed[1] >= 4, || format!("{}: Team: {} of {:?} placements on another team's point", who, t.wrong_side, t.placed));
     c.check(t.team_kills == 0 && t.kills >= 2, || format!("{}: Team: {} kills, {} of them of a team mate", who, t.kills, t.team_kills));
     c.check(t.inside == 0 && t.below == 0, || format!("{}: Team: {} times a figure inside the map, {} below its floor", who, t.inside, t.below));
+    climbs(c, &who, &map, 31 + info.id as u64);
+}
+
+/// the bots' ways of a map (see the module header)
+fn ways(c: &mut Ctx, who: &str, map: &Map) {
+    let nav = &map.nav;
+    let n = nav.points.len();
+    let mover = Mover::default();
+    let up = Vec3::new(0.0, 1.0, 0.0);
+    c.check(n >= 20, || format!("{}: {} way points", who, n));
+    let low = nav.points.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
+    let mut hits = Vec::new();
+    for (k, p) in nav.points.iter().enumerate() {
+        c.check(!nav.links[k].is_empty(), || format!("{}: way point {} at {:?} has no link", who, k, p));
+        hits.clear();
+        map.world.overlap(&mover.shape(false), &Iso::at(*p + up * (0.5 * mover.height(false) + 0.02)), &Filter::ALL, &mut hits);
+        let ground = map.world.ray_cast(*p + up * 0.1, Vec3::new(0.0, -1.0, 0.0), 0.55, &Filter::ALL);
+        c.check(hits.is_empty() && ground.is_some(), || format!("{}: way point {} at {:?}: no room to stand ({} contacts) or no ground under it", who, k, p, hits.len()));
+        c.check(p.y - low < HIGH || nav.high(k), || format!("{}: way point {} at {:?} stands {:.1} m up without the name of its place (\"@weg NAME\")", who, k, p, p.y - low));
+    }
+    // every link's kind as it climbs
+    let mut kinds = [0usize; LINK_KINDS];
+    for (a, ls) in nav.links.iter().enumerate() {
+        for l in ls {
+            kinds[l.kind as usize] += 1;
+            let dy = nav.points[l.to].y - nav.points[a].y;
+            let back = nav.link(l.to, a).map(|b| b.kind);
+            let ok = match l.kind {
+                LINK_WALK => dy.abs() < 0.3 && back == Some(LINK_WALK),
+                LINK_STAIRS | LINK_RAMP => dy.abs() >= 0.3 && back == Some(l.kind),
+                _ => dy <= -0.6,
+            };
+            c.check(ok, || format!("{}: a link {} from {:?} to {:?} (back: {:?})", who, LINK_NAMES[l.kind as usize % LINK_KINDS], nav.points[a], nav.points[l.to], back));
+        }
+    }
+    // every point reaches every other: from the first forwards and backwards
+    for backwards in [false, true] {
+        let mut seen = alloc::vec![false; n];
+        let mut q = VecDeque::new();
+        if n > 0 {
+            seen[0] = true;
+            q.push_back(0usize);
+        }
+        while let Some(k) = q.pop_front() {
+            for j in 0..n {
+                let linked = if backwards { nav.link(j, k).is_some() } else { nav.link(k, j).is_some() };
+                if linked && !seen[j] {
+                    seen[j] = true;
+                    q.push_back(j);
+                }
+            }
+        }
+        let reached = seen.iter().filter(|s| **s).count();
+        c.check(reached == n, || format!("{}: {} of {} way points {} the first", who, reached, n, if backwards { "reach" } else { "are reached from" }));
+    }
+    // each high place, with those that level links join it to (a footbridge between two roofs): up by stairs or a ramp
+    let mut ups: Vec<String> = Vec::new();
+    for (pi, place) in nav.places.iter().enumerate() {
+        let mut area = alloc::vec![pi];
+        let mut k = 0;
+        while k < area.len() {
+            for (a, ls) in nav.links.iter().enumerate() {
+                for l in ls.iter().filter(|l| l.kind == LINK_WALK) {
+                    if let (Some(x), Some(y)) = (nav.place_of[a], nav.place_of[l.to]) {
+                        if x == area[k] && !area.contains(&y) {
+                            area.push(y);
+                        }
+                    }
+                }
+            }
+            k += 1;
+        }
+        let mut into = [0usize; LINK_KINDS];
+        for (a, ls) in nav.links.iter().enumerate() {
+            for l in ls.iter().filter(|l| nav.place_of[l.to] == Some(pi) && nav.points[l.to].y > nav.points[a].y + 0.3) {
+                into[l.kind as usize] += 1;
+            }
+        }
+        let climbs = |p: usize| nav.links.iter().enumerate().flat_map(|(a, ls)| ls.iter().map(move |l| (a, *l))).filter(|(a, l)| nav.place_of[l.to] == Some(p) && nav.place_of[*a].is_none() && (l.kind == LINK_STAIRS || l.kind == LINK_RAMP)).count();
+        let total: usize = area.iter().map(|p| climbs(*p)).sum();
+        c.check(total > 0, || format!("{}: {} ({:?}) has no way up by stairs or a ramp", who, place.name, area.iter().map(|p| &nav.places[*p].name).collect::<Vec<_>>()));
+        ups.push(format!("{} ({} points): {} stairs, {} ramps up", place.name, place.points.len(), into[LINK_STAIRS as usize], into[LINK_RAMP as usize]));
+    }
+    c.note(&format!("{}: {} way points, links {} level, {} stairs, {} ramps, {} drops (each way counted); {}", who, n, kinds[0], kinds[1], kinds[2], kinds[3], ups.join("; ")));
+}
+
+/// the bot of a room with one bot
+fn the_bot(m: &mut Match) -> Option<&mut game1_core::bot::Brain> {
+    m.figures_mut().values_mut().find_map(|f| f.bot.as_mut())
+}
+
+/// is a bot whose feet are at `feet` and which reached way point `from` last on high place `pi`
+fn on_place(map: &Map, pi: usize, from: Option<usize>, feet: Vec3) -> bool {
+    from.is_some_and(|k| map.nav.place_of[k] == Some(pi) && (feet.y - map.nav.points[k].y).abs() < 0.5)
+}
+
+/// the climbs of a bot's way: consecutive way points it reached (p, q), q higher by 0.3 m or more, by the kind of the
+/// link between them (CLIMB_OTHER: none)
+fn climb_kind(map: &Map, p: usize, q: usize) -> Option<usize> {
+    let nav = &map.nav;
+    (nav.points[q].y > nav.points[p].y + 0.3).then(|| nav.link(p, q).map_or(CLIMB_OTHER, |l| l.kind as usize))
+}
+
+/// a bot alone sent to each high place, then eight that fight for a minute (see the module header)
+fn climbs(c: &mut Ctx, who: &str, map: &Arc<Map>, seed: u64) {
+    let nav = &map.nav;
+    let dt = 1.0 / RATE as f64;
+    // alone, from a spawn point of each team
+    let mut times: Vec<String> = Vec::new();
+    for (pi, place) in nav.places.iter().enumerate() {
+        let mut line = Vec::new();
+        for side in [SIDE_RED, SIDE_BLUE] {
+            let Some(sp) = map.spawns.iter().find(|s| s.side == side).or(map.spawns.first()).copied() else { continue };
+            let mut m = Match::new(MatchConfig { bots: 1, bot_fire: false, seed, ..MatchConfig::default() }, map.clone());
+            let id = m.figures().keys().copied().next().unwrap_or(0);
+            crate::t_match::place(&mut m, id, sp.feet);
+            if let Some(b) = the_bot(&mut m) {
+                b.respawned(sp.yaw);
+                b.go_to(place.points[0]);
+            }
+            let (mut at, mut kinds, mut last) = (None, [0usize; LINK_KINDS + 1], None);
+            for t in 1..=CLIMB_SECS * RATE {
+                m.step(t, dt, &[]);
+                let feet = m.figures()[&id].state.feet();
+                let from = the_bot(&mut m).and_then(|b| b.leg().0);
+                if from != last {
+                    if let (Some(p), Some(q)) = (last, from) {
+                        if let Some(k) = climb_kind(map, p, q) {
+                            kinds[k] += 1;
+                        }
+                    }
+                    last = from;
+                }
+                if on_place(map, pi, from, feet) {
+                    at = Some(t);
+                    break;
+                }
+            }
+            let stuck = the_bot(&mut m).map_or((0, 0), |b| b.stuck());
+            let up = kinds[LINK_STAIRS as usize] + kinds[LINK_RAMP as usize];
+            c.check(at.is_some() && up > 0 && kinds[CLIMB_OTHER] == 0, || format!("{}: a bot from {} to {}: there after {:?} ticks, climbs by kind (level, stairs, ramp, drop, no link) {:?}, stuck {:?}", who, TEAM_NAME[side as usize % 3], place.name, at, kinds, stuck));
+            let how = if kinds[LINK_STAIRS as usize] > 0 && kinds[LINK_RAMP as usize] > 0 { "Treppe und Rampe" } else if kinds[LINK_STAIRS as usize] > 0 { "Treppe" } else { "Rampe" };
+            line.push(format!("{} {:.1} s ({})", TEAM_NAME[side as usize % 3], at.map_or(f64::NAN, |t| t as f64 / RATE as f64), how));
+        }
+        times.push(format!("{}: {}", place.name, line.join(", ")));
+    }
+    c.note(&format!("{}: a bot alone from a spawn point to each high place: {}", who, times.join("; ")));
+    // eight for a minute: each alone (their ways without a fight) every high place reached, nearly every climb by stairs
+    // or a ramp; in one room that fight most climbs so; nobody stuck for long, nobody in the map or below its floor
+    for fight in [false, true] {
+        let a = place_run(map, 8, 60 * RATE, seed, fight);
+        let b = place_run(map, 8, 10 * RATE, seed, fight);
+        let b2 = place_run(map, 8, 10 * RATE, seed, fight);
+        let how = if fight { "eight bots that fight" } else { "eight bots, each alone" };
+        c.check(b.hash == b2.hash, || format!("{}: {}, twice: other bits", who, how));
+        let missed: Vec<&str> = nav.places.iter().enumerate().filter(|(k, _)| a.first[*k].is_none()).map(|(_, p)| p.name.as_str()).collect();
+        c.check(fight || missed.is_empty(), || format!("{}: in a minute of {} nobody went up to {:?}", who, how, missed));
+        let up = a.kinds[LINK_STAIRS as usize] + a.kinds[LINK_RAMP as usize];
+        c.check(up > 0 && a.kinds[CLIMB_OTHER] * if fight { 4 } else { 10 } <= up, || format!("{}: {} climbed {} times by stairs or ramps, {} times by no link", who, how, up, a.kinds[CLIMB_OTHER]));
+        c.check(a.longest <= STUCK_LONGEST, || format!("{}: {}: a bot was stuck {} times in a row (0.75 s each)", who, how, a.longest));
+        c.check(a.inside == 0 && a.below == 0, || format!("{}: {}: {} times inside the map, {} below its floor", who, how, a.inside, a.below));
+        let firsts: Vec<String> = nav.places.iter().enumerate().map(|(k, p)| format!("{} {:.1} s ({}x)", p.name, a.first[k].map_or(f64::NAN, |t| t as f64 / RATE as f64), a.visits[k])).collect();
+        c.note(&format!(
+            "{}: {}, a minute: first up and how often: {}; climbs by stairs {}, ramps {}, no link {}; drops taken {}; stuck {} times (at most {} in a row); {} shots, {} kills",
+            who,
+            how,
+            firsts.join(", "),
+            a.kinds[LINK_STAIRS as usize],
+            a.kinds[LINK_RAMP as usize],
+            a.kinds[CLIMB_OTHER],
+            a.drops,
+            a.stuck,
+            a.longest,
+            a.shots,
+            a.kills
+        ));
+    }
+}
+
+/// the team's name for a spawn point's side
+const TEAM_NAME: [&str; 3] = ["ohne Team", "Rot", "Blau"];
+
+/// what a minute of bots that climb showed
+struct PlaceRun {
+    hash: u64,
+    /// the tick a bot first stood on each high place, and how often one came onto it
+    first: Vec<Option<u32>>,
+    visits: Vec<u32>,
+    /// the climbs between consecutive way points by the link's kind (CLIMB_OTHER: none), the drops taken
+    kinds: [usize; LINK_KINDS + 1],
+    drops: usize,
+    /// stuck (0.75 s each) in all, the most in a row of one bot
+    stuck: u32,
+    longest: u32,
+    inside: u32,
+    below: u32,
+    shots: u64,
+    kills: u64,
+}
+
+/// `bots` bots on `map` for `ticks` ticks: in one room that fights, or each alone in a room of its own (see climbs)
+fn place_run(map: &Arc<Map>, bots: usize, ticks: u32, seed: u64, fight: bool) -> PlaceRun {
+    let nav = &map.nav;
+    let mut run = PlaceRun { hash: FNV0, first: alloc::vec![None; nav.places.len()], visits: alloc::vec![0; nav.places.len()], kinds: [0; LINK_KINDS + 1], drops: 0, stuck: 0, longest: 0, inside: 0, below: 0, shots: 0, kills: 0 };
+    let rooms: Vec<(usize, u64)> = if fight { alloc::vec![(bots, seed)] } else { (0..bots as u64).map(|k| (1, seed + k)).collect() };
+    for (n, s) in rooms {
+        let m = Match::new(MatchConfig { bots: n, seed: s, ..MatchConfig::default() }, map.clone());
+        room_run(map, m, ticks, &mut run);
+    }
+    run
+}
+
+/// a room's ticks into what a minute of bots showed (see climbs)
+fn room_run(map: &Arc<Map>, mut m: Match, ticks: u32, run: &mut PlaceRun) {
+    let nav = &map.nav;
+    let mover = Mover::default();
+    let dt = 1.0 / RATE as f64;
+    let mut last: BTreeMap<u16, Option<usize>> = BTreeMap::new();
+    let mut fields = [0i32; Mover::FIELDS];
+    let mut hits = Vec::new();
+    let r = mover.ctrl.params().radius - 0.002;
+    for t in 1..=ticks {
+        m.step(t, dt, &[]);
+        for (id, f) in m.figures() {
+            Mover::to_fields(&f.state, &mut fields);
+            run.hash = fnv(run.hash, &id.to_le_bytes());
+            for v in fields {
+                run.hash = fnv(run.hash, &v.to_le_bytes());
+            }
+            let Some(b) = &f.bot else { continue };
+            let from = b.leg().0;
+            let was = last.insert(*id, from).flatten();
+            if f.state.dead() || from.is_none() || from == was {
+                continue;
+            }
+            if let (Some(p), Some(q)) = (was, from) {
+                if let Some(k) = climb_kind(map, p, q) {
+                    run.kinds[k] += 1;
+                }
+                run.drops += nav.link(p, q).is_some_and(|l| l.kind == LINK_DROP) as usize;
+            }
+            for pi in 0..nav.places.len() {
+                if on_place(map, pi, from, f.state.feet()) && was.is_none_or(|w| nav.place_of[w] != Some(pi)) {
+                    run.visits[pi] += 1;
+                    run.first[pi].get_or_insert(t);
+                }
+            }
+            if t % 30 == 0 {
+                hits.clear();
+                let half = 0.5 * mover.height(f.state.crouched()) - mover.ctrl.params().radius;
+                map.world.overlap(&Shape::capsule(half, r), &Iso::at(mover.centre(&f.state)), &Filter::ALL, &mut hits);
+                run.inside += !hits.is_empty() as u32;
+                run.below += map.world.ray_cast(mover.centre(&f.state), Vec3::new(0.0, -1.0, 0.0), 60.0, &Filter::ALL).is_none() as u32;
+            }
+        }
+    }
+    for f in m.figures().values() {
+        if let Some(b) = &f.bot {
+            let (n, longest) = b.stuck();
+            run.stuck += n;
+            run.longest = run.longest.max(longest);
+        }
+    }
+    run.shots += m.stats().shots;
+    run.kills += m.stats().kills;
 }
 
 /// what a short match of bots showed

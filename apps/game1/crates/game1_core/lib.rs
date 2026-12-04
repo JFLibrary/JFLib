@@ -14,7 +14,8 @@
 //   round      the room's state as the snapshots carry it (mode, map, phase, schedule, scores), the creator's choice,
 //              the maps of a room, what a client follows of it (the map of each tick, standing still)
 //   sim        Match (RoomSim), Figure, Event
-//   bot        Brain: a server-side player
+//   nav        the bots' ways: way points, links of a kind (walk, stairs, ramp, drop), high places, shortest ways
+//   bot        Brain: a server-side player with a difficulty (Skill::of)
 //   host       the server on a netchan::Server (Windows, Linux, Apple)
 #![no_std]
 #![forbid(unsafe_code)]
@@ -34,6 +35,8 @@ pub mod host;
 pub mod map;
 /// a figure's movement and weapon
 pub mod movement;
+/// the bots' ways over a map
+pub mod nav;
 /// game 1's numbers
 pub mod rules;
 /// the rounds: the room's state, the creator's choice, the maps of a room

@@ -2,24 +2,25 @@
 // binary form that the client and the server read without JFScript and without glTF (docs/GAME1.md, "Karte")
 //
 //   ModelData        materials, parts (triangles with normals, a material, flags), markers (named boxes: spawn
-//                    points, way points, a muzzle) and the links between way points; encode / decode
+//                    points, way points, a muzzle) and the links between way points with their kind; encode / decode
 //   Map              a map ready to play: its data, the static physics::World of its collidable parts (one
-//                    triangle mesh, the same bytes on every target), the spawn points, the way points and their
-//                    neighbours; collision_sum() is a checksum of exactly what collides
+//                    triangle mesh, the same bytes on every target), the spawn points, the bots' ways (nav.rs: the way
+//                    points, their links, the high places); collision_sum() is a checksum of exactly what collides
 //   MAPS, load       every map the game offers, each with a fixed id (a room names its map by it) and a name
 //                    for the menus; load(id) parses one
 //   WERFT            the map of part 1, baked from apps/game1/content/werft.jfs
 //
 // The file (little-endian): "G1M" 0x01, u32 version, a name; u16 materials (name, linear rgb as f32, flags); u16
 // parts (name, u16 material, u8 flags, u32 vertices, u32 indices, the positions and normals as f32, the indices as
-// u32); u16 markers (name, min and max of its box as f32); u16 links (two marker indices).  A string is a u16 length
-// and UTF-8.  The positions are modeltool's f32 as glTF carried them: the client draws and the server collides
+// u32); u16 markers (name, min and max of its box as f32); u16 links (two marker indices and a u8 kind, nav::LINK_*;
+// version 2, since the bots take stairs and ramps on purpose: version 1 had no kind).  A string is a u16 length and
+// UTF-8.  The positions are modeltool's f32 as glTF carried them: the client draws and the server collides
 // against the very same numbers.
 //
 // The names of modeltool's parts say what a part is (the bake in apps/game1/src/bake.rs reads them): "@NAME" a
 // marker (neither drawn nor collided: "@spawn 90" a spawn point looking 90 degrees left of -Z, "@spawn 90 rot" one
-// of the red team's ("blau": the blue team's; every spawn point serves free-for-all), "@weg" a way point of the bots,
-// "@muendung" a weapon's muzzle), tags after the name: "#deko" drawn but not collided, "#unsichtbar" collided but not
+// of the red team's ("blau": the blue team's; every spawn point serves free-for-all), "@weg" a way point of the bots
+// ("@weg Steg": one on the high place "Steg"), "@muendung" a weapon's muzzle), tags after the name: "#deko" drawn but not collided, "#unsichtbar" collided but not
 // drawn, "#rand" with the rim light of figures and props (walls and floors have none).
 
 use alloc::string::String;
@@ -27,6 +28,8 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use physics::{Filter, Iso, Shape, TriMesh, Vec3};
+
+use crate::nav::{Nav, LINK_KINDS};
 
 /// a part is drawn
 pub const PART_DRAW: u8 = 1;
@@ -36,7 +39,7 @@ pub const PART_COLLIDE: u8 = 2;
 pub const MAT_RIM: u8 = 1;
 
 const MAGIC: [u8; 4] = *b"G1M\x01";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// a material: linear rgb, flags
 #[derive(Clone, Debug, PartialEq)]
@@ -110,6 +113,11 @@ impl Marker {
     pub fn tag(&self) -> &str {
         self.name.split(' ').nth(2).unwrap_or("")
     }
+
+    /// what follows the first word ("weg Dachhaus West" -> "Dachhaus West": a way point's high place), else ""
+    pub fn rest(&self) -> &str {
+        self.name.split_once(' ').map_or("", |(_, r)| r.trim())
+    }
 }
 
 /// a baked model or map (see the module header)
@@ -119,7 +127,8 @@ pub struct ModelData {
     pub materials: Vec<MaterialData>,
     pub parts: Vec<PartData>,
     pub markers: Vec<Marker>,
-    pub links: Vec<(u16, u16)>,
+    /// the links between way points: two marker indices and the kind (nav::LINK_*)
+    pub links: Vec<(u16, u16, u8)>,
 }
 
 struct W(Vec<u8>);
@@ -221,9 +230,10 @@ impl ModelData {
             w.v3(m.max);
         }
         w.u16(self.links.len() as u16);
-        for (a, b) in &self.links {
+        for (a, b, kind) in &self.links {
             w.u16(*a);
             w.u16(*b);
+            w.u8(*kind);
         }
         w.0
     }
@@ -275,11 +285,14 @@ impl ModelData {
             m.markers.push(Marker { name: r.str()?, min: r.v3()?, max: r.v3()? });
         }
         for _ in 0..r.u16()? {
-            let (a, c) = (r.u16()?, r.u16()?);
+            let (a, c, kind) = (r.u16()?, r.u16()?, r.u8()?);
             if a as usize >= m.markers.len() || c as usize >= m.markers.len() {
                 return Err(String::from("a link names no marker"));
             }
-            m.links.push((a, c));
+            if kind as usize >= LINK_KINDS {
+                return Err(alloc::format!("a link of an unknown kind {}", kind));
+            }
+            m.links.push((a, c, kind));
         }
         if r.at != b.len() {
             return Err(String::from("bytes after the end"));
@@ -343,9 +356,8 @@ pub struct Map {
     /// the static world: one body, the triangle mesh of every collidable part
     pub world: physics::World,
     pub spawns: Vec<Spawn>,
-    /// the bots' way points (feet) and each one's neighbours (indices into `points`)
-    pub points: Vec<Vec3>,
-    pub neighbours: Vec<Vec<usize>>,
+    /// the bots' ways: the way points (feet), their links, the high places
+    pub nav: Nav,
     sum: u64,
     triangles: usize,
 }
@@ -378,18 +390,11 @@ impl Map {
         }
         let ways: Vec<usize> = (0..data.markers.len()).filter(|&k| data.markers[k].kind() == "weg").collect();
         let points: Vec<Vec3> = ways.iter().map(|&k| data.markers[k].foot()).collect();
-        let mut neighbours = alloc::vec![Vec::new(); points.len()];
-        for (a, b) in &data.links {
-            if let (Some(x), Some(y)) = (ways.iter().position(|&k| k == *a as usize), ways.iter().position(|&k| k == *b as usize)) {
-                neighbours[x].push(y);
-                neighbours[y].push(x);
-            }
-        }
-        for n in neighbours.iter_mut() {
-            n.sort_unstable();
-            n.dedup();
-        }
-        Ok(Map { triangles: i.len() / 3, data, world, spawns, points, neighbours, sum })
+        let names: Vec<&str> = ways.iter().map(|&k| data.markers[k].rest()).collect();
+        let at = |m: u16| ways.iter().position(|&k| k == m as usize);
+        let links: Vec<(usize, usize, u8)> = data.links.iter().filter_map(|(a, b, kind)| Some((at(*a)?, at(*b)?, *kind))).collect();
+        let nav = Nav::new(points, &names, &links);
+        Ok(Map { triangles: i.len() / 3, data, world, spawns, nav, sum })
     }
 
     /// a map from a .g1m file

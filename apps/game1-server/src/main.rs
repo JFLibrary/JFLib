@@ -2,15 +2,18 @@
 // rounds, server-side bots, the clients over UDP (desktop) and WebSocket (browser and desktop); one loop, the rooms of a
 // tick side by side on the worker pool (one room per core; `--threads N`), a static Linux program without libc, also
 // Windows.  Room codes and tickets from the system's random numbers.  The game's logic is game1_core
-// (apps/game1/crates/game1_core), the same the client predicts with.  A room's creator chooses its map and mode (a
-// client event in the first SETUP_TICKS); a room whose creator chose nothing plays --map and --mode.
+// (apps/game1/crates/game1_core), the same the client predicts with.  A room's creator chooses its map, mode and the
+// bots' difficulty (a client event in the first SETUP_TICKS); a room whose creator chose nothing plays --map, --mode and
+// --difficulty.
 //
-//   game1-server [--bind ADDR] [--port P] [--bots N] [--map ID] [--mode ffa|team] [--web DIR] [--secs S] [--log]
+//   game1-server [--bind ADDR] [--port P] [--bots N] [--map ID] [--mode ffa|team] [--difficulty easy|medium|hard]
+//                [--web DIR] [--secs S] [--log]
 //       --bind      the address to listen on (127.0.0.1 unless set: only this computer; 0.0.0.0 for a LAN, which
 //                   the system's firewall may ask about)
 //       --port      UDP and TCP port (27960)
 //       --bots      bots in every room while it has space (they make room for players; 0 unless set)
-//       --map, --mode   the defaults of a room (map 0, ffa unless set): a map id of map::MAPS, a mode
+//       --map, --mode, --difficulty   the defaults of a room (map 0, ffa, medium unless set): a map id of map::MAPS, a
+//                   mode, the bots' difficulty (rules::DIFF_KEYS: Leicht, Mittel, Schwer)
 //       --web DIR   also serve the files of the browser build (build/web/game1) on the same port: a browser opens
 //                   http://ADDR:PORT/ and plays over the WebSocket /game1 of the page's own server
 //       --secs S    stop after S seconds (tests)
@@ -18,8 +21,8 @@
 //                   player's counts as the server sees them (snapshots, inputs that came late or not at all: the
 //                   loss upwards, events) and the time of the loop's rounds with ticks (the measurements, NETCODE.md)
 //   game1-server --check     the self-check of tests/smoke.uis: a room with 16 bots for a minute of ticks, then the
-//                            server on 127.0.0.1 with a client over UDP that makes a room, chooses Team in it, and gets
-//                            snapshots of a room that plays Team
+//                            server on 127.0.0.1 with a client over UDP that makes a room, chooses Team and Schwer in it,
+//                            and gets snapshots of a room that plays Team with Schwer
 //   game1-server --version | --help
 #![no_std]
 #![no_main]
@@ -40,7 +43,7 @@ use game1_core::host::{Host, HostOptions};
 use game1_core::map::MAPS;
 use game1_core::movement::Mover;
 use game1_core::round::{MapSet, Room, Setup};
-use game1_core::rules::{schema, DEFAULT_PORT, EV_SETUP, GAME_NAME, MODE_KEYS, MODE_NAMES, MODE_TEAM, PHASE_PLAY, PROTOCOL, RATE, SETUP_TICKS, WS_PATH};
+use game1_core::rules::{schema, DEFAULT_PORT, DIFF_HARD, DIFF_KEYS, DIFF_MEDIUM, DIFF_NAMES, EV_SETUP, GAME_NAME, MODE_KEYS, MODE_NAMES, MODE_TEAM, PHASE_PLAY, PROTOCOL, RATE, SETUP_TICKS, WS_PATH};
 use game1_core::sim::{Match, MatchConfig};
 use netchan::{ClientConfig, Endpoint, ServerConfig};
 use netio::{Request, Response, ServerConfig as HttpConfig};
@@ -54,9 +57,10 @@ fn out(s: &str) {
 }
 
 fn usage() -> i32 {
-    out("Aufruf: game1-server [--bind ADRESSE] [--port P] [--bots N] [--map ID] [--mode ffa|team] [--web ORDNER] [--secs S] [--log] | --check | --version | --help\n");
+    out("Aufruf: game1-server [--bind ADRESSE] [--port P] [--bots N] [--map ID] [--mode ffa|team] [--difficulty easy|medium|hard] [--web ORDNER] [--secs S] [--log] | --check | --version | --help\n");
     let maps: Vec<String> = MAPS.iter().map(|m| format!("{} {}", m.id, m.name)).collect();
-    out(&format!("Karten: {}; Spielarten: ffa ({}), team ({})\n", maps.join(", "), MODE_NAMES[0], MODE_NAMES[1]));
+    let diffs: Vec<String> = DIFF_KEYS.iter().zip(DIFF_NAMES).map(|(k, n)| format!("{} ({})", k, n)).collect();
+    out(&format!("Karten: {}; Spielarten: ffa ({}), team ({}); Bots: {}\n", maps.join(", "), MODE_NAMES[0], MODE_NAMES[1], diffs.join(", ")));
     0
 }
 
@@ -149,12 +153,24 @@ fn serve(addr: SocketAddr, bots: usize, setup: Setup, web: Option<&str>, secs: O
         }
     };
     let maps = Arc::new(MapSet::all());
-    let room = MatchConfig { bots, seed: plat::random_u64(), mode: setup.mode, map: setup.map, setup: SETUP_TICKS, ..MatchConfig::default() };
+    let room = MatchConfig { bots, seed: plat::random_u64(), mode: setup.mode, map: setup.map, difficulty: setup.difficulty, setup: SETUP_TICKS, ..MatchConfig::default() };
     let opts = HostOptions { room, ..HostOptions::default() };
     let mut host = Host::with_maps(chan, ws_port, opts, maps);
     host.log = log;
     let name = MAPS.iter().find(|m| m.id == setup.map).map_or("?", |m| m.name);
-    out(&format!("game1-server {}: {} auf UDP {} und ws://{}:{}{}{}; Räume ohne Wahl: {}, {}\n", APP_VERSION, GAME_NAME, udp, udp.ip, ws_port, WS_PATH, if web.is_some() { format!(", die Seite auf http://{}:{}/", udp.ip, ws_port) } else { String::new() }, name, MODE_NAMES[setup.mode as usize]));
+    out(&format!(
+        "game1-server {}: {} auf UDP {} und ws://{}:{}{}{}; Räume ohne Wahl: {}, {}, Bots {}\n",
+        APP_VERSION,
+        GAME_NAME,
+        udp,
+        udp.ip,
+        ws_port,
+        WS_PATH,
+        if web.is_some() { format!(", die Seite auf http://{}:{}/", udp.ip, ws_port) } else { String::new() },
+        name,
+        MODE_NAMES[setup.mode as usize],
+        DIFF_NAMES[setup.difficulty as usize]
+    ));
     let t0 = plat::time_us();
     let mut last_report = t0;
     let mut last_log = t0;
@@ -259,7 +275,7 @@ fn check() -> i32 {
                         host.round(now);
                         link.pump(&map.world, now);
                         if !chose {
-                            chose = link.game.send_event(EV_SETUP, &Setup { map: 0, mode: MODE_TEAM }.encode());
+                            chose = link.game.send_event(EV_SETUP, &Setup { map: 0, mode: MODE_TEAM, difficulty: DIFF_HARD }.encode());
                         }
                         for _ in 0..link.game.advance(now) {
                             link.game.step(&map.world, NetInput::default());
@@ -272,7 +288,7 @@ fn check() -> i32 {
                     let room = newest.and_then(Room::of_snapshot);
                     out(&format!("game1-server: a client over UDP: {:?}, {} snapshots, {} figures seen, the room {:?}\n", link.game.phase(), link.game.stats().snapshots, figs, room));
                     ok(link.game.phase() == Phase::Playing && link.game.stats().snapshots > 30 && figs == 4, "the client over UDP");
-                    ok(room.is_some_and(|r| r.mode == MODE_TEAM && r.phase == PHASE_PLAY && r.round == 1), "the creator's choice (Team) over UDP");
+                    ok(room.is_some_and(|r| r.mode == MODE_TEAM && r.phase == PHASE_PLAY && r.round == 1 && r.difficulty == DIFF_HARD), "the creator's choice (Team, Schwer) over UDP");
                 }
                 Err(e) => ok(false, &format!("connect: {}", e)),
             }
@@ -329,10 +345,20 @@ fn run() -> i32 {
         },
         None => 0,
     };
+    let difficulty = match value("--difficulty") {
+        Some(d) => match DIFF_KEYS.iter().position(|k| *k == d) {
+            Some(k) => k as u8,
+            None => {
+                out(&format!("game1-server: {} ist keine Schwierigkeit (easy, medium, hard)\n", d));
+                return 2;
+            }
+        },
+        None => DIFF_MEDIUM,
+    };
     let secs = value("--secs").and_then(|s| s.parse::<u64>().ok());
     let web = value("--web");
     let log = args.iter().any(|a| a == "--log");
-    serve(SocketAddr::new(ip, port), bots, Setup { map, mode }, web.as_deref(), secs, log)
+    serve(SocketAddr::new(ip, port), bots, Setup { map, mode, difficulty }, web.as_deref(), secs, log)
 }
 
 rt::main!(run());

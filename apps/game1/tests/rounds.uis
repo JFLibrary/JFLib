@@ -1,16 +1,24 @@
-# game1's map and mode in the start menu by keyboard alone, kept in the settings (`cmd 2` reads them from their file
-# again as the next start would; mem:// in a script: the person's own are never touched), the practice in Team (its HUD
-# and the scoreboard by team: shots), the end of a round (`cmd 3` ends it as the kill limit would: the winner and the
-# scoreboard), the pause menu, back to the start, the mode back to free-for-all.  A script's run never sounds.
+# game1's map, mode and the bots' difficulty in the start menu by keyboard alone, kept in the settings (`cmd 2` reads them
+# from their file again as the next start would; mem:// in a script: the person's own are never touched), the practice in
+# Team with Schwer (its HUD and the scoreboard by team: shots), the end of a round (`cmd 3` ends it as the kill limit
+# would: the winner and the scoreboard), the pause menu with what the room plays, back to the start, the mode back to
+# free-for-all, the bots back to Mittel.  A script's run never sounds.
 expect text:"Karte" exists
 expect text:"Spielart" exists
+expect text:"Bots" exists
 expect #113 value 0
 expect #114 value 0
+expect #115 value 1
 # the keyboard alone: from the practice's button (the menu's focus) back over "Raum beitreten" and "Raum erstellen" to the
-# mode, an arrow chooses Team; back once more: the map, an arrow down and up (whatever maps there are) keeps the first
+# bots, an arrow chooses Schwer; back once more: the mode, an arrow chooses Team; back once more: the map, an arrow down
+# and up (whatever maps there are) keeps the first
 expect "Üben gegen Bots" focused
 key shift+tab
 key shift+tab
+key shift+tab
+expect #115 focused
+key down
+expect #115 value 2
 key shift+tab
 expect #114 focused
 key down
@@ -24,6 +32,7 @@ wait 600
 cmd 2
 wait 600
 expect #114 value 1
+expect #115 value 2
 click "Üben gegen Bots"
 expect text:"Karte" missing
 wait 1500
@@ -41,14 +50,23 @@ wait 1500
 shot build/game1_round_end.png
 key esc
 expect "Raum verlassen" exists
+expect text:"Werft · Team (Rot gegen Blau) · Bots: Schwer" exists
 click "Raum verlassen"
 expect text:"Karte" exists
 expect #114 value 1
+expect #115 value 2
 focus #114
 key up
 expect #114 value 0
+focus #115
+key up
+key up
+expect #115 value 0
+key down
+expect #115 value 1
 wait 600
 cmd 2
 wait 600
 expect #114 value 0
+expect #115 value 1
 expect_nowarn

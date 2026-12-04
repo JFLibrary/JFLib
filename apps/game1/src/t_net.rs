@@ -88,7 +88,9 @@ impl Drivers {
             self.brains[k].respawned(yaw);
         }
         seen_of(c, &self.mover, &mut self.rem, &mut self.seen);
-        let mut i = self.brains[k].think(c.tick(), &own, &self.mover, map, &self.seen);
+        // (its health from the newest snapshot: the minds' cover; Mittel's takes none)
+        let health = c.newest().and_then(|s| s.get(c.own_id())).map_or(HEALTH, |e| e.state.fields[F_HEALTH]);
+        let mut i = self.brains[k].think(c.tick(), &own, health, &self.mover, map, &self.seen);
         if !self.fire {
             i.buttons &= !BTN_FIRE;
         }
@@ -219,12 +221,18 @@ pub fn netsim(c: &mut Ctx) {
         l.set_weather(k, Weather::TYPICAL);
     }
     let m0 = mismatches(&l);
+    let from = ticks_now(&l);
     let secs = if c.quick { 4 } else { 10 };
     run_for(&mut l, &mut d, &map, secs * 1000, &mut first);
     let m1 = mismatches(&l);
     let corrected: u64 = m1.iter().zip(&m0).map(|(a, b)| a - b).sum();
     let per_min = corrected as f64 / 4.0 / (secs as f64 / 60.0);
-    c.check(per_min < 60.0, || format!("typical: {:.1} corrections a minute per client", per_min));
+    // (the weather's own corrections: those next to another figure apart, since figures block and a late input of one
+    // moves the figure it touches too; t_block measures those)
+    let (_, near_typ) = corrections(&l, &from);
+    let far_min = corrected.saturating_sub(near_typ) as f64 / 4.0 / (secs as f64 / 60.0);
+    c.check(far_min < 60.0, || format!("typical: {:.1} corrections a minute per client ({:.1} not next to another figure)", per_min, far_min));
+    c.note(&format!("typical {} s: {} of the corrections next to another figure", secs, near_typ));
     let errs: Vec<f32> = l.clients.iter().flat_map(|c| c.client.predictor().stats().errors.iter().copied()).collect();
     let max_err = errs.iter().fold(0.0f32, |a, b| a.max(*b));
     c.note(&format!("typical {} s: {} corrections ({:.1} a minute per client), largest error {:.3} m", secs, corrected, per_min, max_err));
