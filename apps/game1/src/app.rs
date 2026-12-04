@@ -321,7 +321,7 @@ impl Game1 {
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let web = cfg!(target_arch = "wasm32");
-        Game1::panel(ui, w, h, 380, (if web { 596 } else { 696 }) + if self.message.is_empty() { 0 } else { 24 });
+        Game1::panel(ui, w, h, 380, (if web { 540 } else { 640 }) + if self.message.is_empty() { 0 } else { 24 });
         ui.heading(1, TS_TITLE, GAME_NAME);
         ui.text(TS_BODY | TX_SECONDARY, "Ein schneller Cartoon-Shooter, auch im Team.");
         ui.spacer(6);
@@ -342,12 +342,22 @@ impl Game1 {
         ui.next_size(-1, 0);
         let names: alloc::vec::Vec<&str> = MAPS.iter().map(|m| m.name).collect();
         ui.combobox(ID_MAP, &mut self.map_pick, &names);
-        ui.text(TS_CAPTION, "Spielart");
+        // (the mode and the bots side by side: the menu fits a window of 720 pixels)
         ui.next_size(-1, 0);
-        ui.combobox(ID_MODE, &mut self.mode_pick, &MODE_NAMES);
-        ui.text(TS_CAPTION, "Bots");
-        ui.next_size(-1, 0);
-        ui.combobox(ID_DIFF, &mut self.diff_pick, &DIFF_NAMES);
+        ui.box_begin(0, BOX_H, 8);
+        for (id, caption) in [(ID_MODE, "Spielart"), (ID_DIFF, "Bots")] {
+            ui.next_size(-1, 0);
+            ui.box_begin(0, BOX_V, 8);
+            ui.text(TS_CAPTION, caption);
+            ui.next_size(-1, 0);
+            if id == ID_MODE {
+                ui.combobox(ID_MODE, &mut self.mode_pick, &MODE_NAMES);
+            } else {
+                ui.combobox(ID_DIFF, &mut self.diff_pick, &DIFF_NAMES);
+            }
+            ui.box_end();
+        }
+        ui.box_end();
         self.map_pick = self.map_pick.clamp(0, MAPS.len() as i32 - 1);
         self.mode_pick = self.mode_pick.clamp(0, MODES as i32 - 1);
         self.diff_pick = self.diff_pick.clamp(0, DIFFICULTIES as i32 - 1);
