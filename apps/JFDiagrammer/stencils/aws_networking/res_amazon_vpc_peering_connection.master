@@ -10,7 +10,7 @@ prompt.de: Amazon VPC Peering Connection: AWS-Ressource (Netzwerk und Auslieferu
 prompt.en: Amazon VPC Peering Connection: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon VPC Peering Connection: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon VPC Peering Connection: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon VPC Peering Connection: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Peering Connection : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon VPC Peering Connection, AWS, Netzwerk und Auslieferung, VPC, Peering, Connection
 keywords.en: Amazon VPC Peering Connection, AWS, Networking & Content Delivery, VPC, Peering, Connection
 keywords.es: Amazon VPC Peering Connection, AWS, Redes y entrega de contenido, VPC, Peering, Connection

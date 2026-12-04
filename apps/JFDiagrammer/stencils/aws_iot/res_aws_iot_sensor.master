@@ -10,7 +10,7 @@ prompt.de: AWS IoT Sensor: AWS-Ressource (Internet der Dinge). Offizielles AWS-S
 prompt.en: AWS IoT Sensor: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IoT Sensor: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IoT Sensor: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IoT Sensor: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IoT Sensor : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IoT Sensor, AWS, Internet der Dinge, IoT, Sensor
 keywords.en: AWS IoT Sensor, AWS, Internet of Things, IoT, Sensor
 keywords.es: AWS IoT Sensor, AWS, Internet de las cosas, IoT, Sensor

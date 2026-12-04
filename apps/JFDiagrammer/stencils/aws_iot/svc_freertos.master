@@ -10,7 +10,7 @@ prompt.de: FreeRTOS: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, un
 prompt.en: FreeRTOS: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: FreeRTOS: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: FreeRTOS: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: FreeRTOS: Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: FreeRTOS : Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: FreeRTOS, AWS, Internet der Dinge
 keywords.en: FreeRTOS, AWS, Internet of Things
 keywords.es: FreeRTOS, AWS, Internet de las cosas

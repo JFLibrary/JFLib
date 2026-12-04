@@ -10,7 +10,7 @@ prompt.de: Protokolle: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unver�
 prompt.en: Logs: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Registros: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Log: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Journaux: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Journaux : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Protokolle, AWS, Allgemein, Logs
 keywords.en: Logs, AWS, General
 keywords.es: Registros, AWS, General, Logs

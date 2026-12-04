@@ -10,7 +10,7 @@ prompt.de: Amazon Simple Storage Service Bucket With Objects: AWS-Ressource (Spe
 prompt.en: Amazon Simple Storage Service Bucket With Objects: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Simple Storage Service Bucket With Objects: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Simple Storage Service Bucket With Objects: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Simple Storage Service Bucket With Objects: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service Bucket With Objects : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Simple Storage Service Bucket With Objects, AWS, Speicher, Simple, Storage, Service, Bucket
 keywords.en: Amazon Simple Storage Service Bucket With Objects, AWS, Storage, Simple, Service, Bucket
 keywords.es: Amazon Simple Storage Service Bucket With Objects, AWS, Almacenamiento, Simple, Storage, Service, Bucket

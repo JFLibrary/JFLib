@@ -10,7 +10,7 @@ prompt.de: AWS CloudFormation: AWS-Dienst (Verwaltung und Steuerung). Offizielle
 prompt.en: AWS CloudFormation: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS CloudFormation: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS CloudFormation: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS CloudFormation: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS CloudFormation : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS CloudFormation, AWS, Verwaltung und Steuerung, CloudFormation
 keywords.en: AWS CloudFormation, AWS, Management & Governance, CloudFormation
 keywords.es: AWS CloudFormation, AWS, Administración y gobernanza, CloudFormation

@@ -10,7 +10,7 @@ prompt.de: AWS Organizations Organizational Unit: AWS-Ressource (Verwaltung und 
 prompt.en: AWS Organizations Organizational Unit: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Organizations Organizational Unit: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Organizations Organizational Unit: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Organizations Organizational Unit: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Organizations Organizational Unit : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Organizations Organizational Unit, AWS, Verwaltung und Steuerung, Organizations, Organizational, Unit
 keywords.en: AWS Organizations Organizational Unit, AWS, Management & Governance, Organizations, Organizational, Unit
 keywords.es: AWS Organizations Organizational Unit, AWS, Administración y gobernanza, Organizations, Organizational, Unit

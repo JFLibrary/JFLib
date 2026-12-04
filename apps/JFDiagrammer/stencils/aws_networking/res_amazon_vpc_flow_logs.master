@@ -10,7 +10,7 @@ prompt.de: Amazon VPC Flow Logs: AWS-Ressource (Netzwerk und Auslieferung). Offi
 prompt.en: Amazon VPC Flow Logs: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon VPC Flow Logs: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon VPC Flow Logs: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon VPC Flow Logs: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Flow Logs : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon VPC Flow Logs, AWS, Netzwerk und Auslieferung, VPC, Flow, Logs
 keywords.en: Amazon VPC Flow Logs, AWS, Networking & Content Delivery, VPC, Flow, Logs
 keywords.es: Amazon VPC Flow Logs, AWS, Redes y entrega de contenido, VPC, Flow, Logs

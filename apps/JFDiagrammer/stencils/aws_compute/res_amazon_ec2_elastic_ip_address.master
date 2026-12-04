@@ -10,7 +10,7 @@ prompt.de: Amazon EC2 Elastic IP Address: AWS-Ressource (Rechenleistung). Offizi
 prompt.en: Amazon EC2 Elastic IP Address: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon EC2 Elastic IP Address: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon EC2 Elastic IP Address: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon EC2 Elastic IP Address: Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 Elastic IP Address : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon EC2 Elastic IP Address, AWS, Rechenleistung, EC2, Elastic, Address
 keywords.en: Amazon EC2 Elastic IP Address, AWS, Compute, EC2, Elastic, Address
 keywords.es: Amazon EC2 Elastic IP Address, AWS, Computación, EC2, Elastic, Address

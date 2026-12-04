@@ -10,7 +10,7 @@ prompt.de: AWS Systems Manager Run Command: AWS-Ressource (Verwaltung und Steuer
 prompt.en: AWS Systems Manager Run Command: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Systems Manager Run Command: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Systems Manager Run Command: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Systems Manager Run Command: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Systems Manager Run Command : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Systems Manager Run Command, AWS, Verwaltung und Steuerung, Systems, Manager, Run, Command
 keywords.en: AWS Systems Manager Run Command, AWS, Management & Governance, Systems, Manager, Run, Command
 keywords.es: AWS Systems Manager Run Command, AWS, Administración y gobernanza, Systems, Manager, Run, Command

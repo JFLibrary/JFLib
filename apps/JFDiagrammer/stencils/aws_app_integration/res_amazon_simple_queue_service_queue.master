@@ -10,7 +10,7 @@ prompt.de: Amazon Simple Queue Service Queue: AWS-Ressource (Anwendungsintegrati
 prompt.en: Amazon Simple Queue Service Queue: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Simple Queue Service Queue: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Simple Queue Service Queue: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Simple Queue Service Queue: Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Queue Service Queue : Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Simple Queue Service Queue, AWS, Anwendungsintegration, Simple, Queue, Service
 keywords.en: Amazon Simple Queue Service Queue, AWS, Application Integration, Simple, Queue, Service
 keywords.es: Amazon Simple Queue Service Queue, AWS, Integración de aplicaciones, Simple, Queue, Service

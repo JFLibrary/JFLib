@@ -169,6 +169,8 @@
 //             points, the fishbone's glue
 //             (JD27, stencil_process.rs) stencils/process: BPMN, EPK and the workflow symbols:
 //             every type row of the context menu, BPMN's Disabled rows, the language, Kontrast
+//             (JD32, stencil_aws.rs) stencils/aws: the AWS stencils, every icon against its SVG
+//             file drawn by img_svg, Kontrast, every master dropped, frames as containers, glue
 //   structures  (JD10, structures.rs) a container, a list, a cross-functional flowchart and a
 //             callout built as JFDiagrammer builds them: relationships on both sides, written and
 //             read back unchanged, members, steps and callouts carried after reading

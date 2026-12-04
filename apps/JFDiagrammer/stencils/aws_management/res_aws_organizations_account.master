@@ -10,7 +10,7 @@ prompt.de: AWS Organizations Account: AWS-Ressource (Verwaltung und Steuerung). 
 prompt.en: AWS Organizations Account: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Organizations Account: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Organizations Account: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Organizations Account: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Organizations Account : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Organizations Account, AWS, Verwaltung und Steuerung, Organizations, Account
 keywords.en: AWS Organizations Account, AWS, Management & Governance, Organizations, Account
 keywords.es: AWS Organizations Account, AWS, Administración y gobernanza, Organizations, Account

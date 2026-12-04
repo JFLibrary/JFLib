@@ -10,7 +10,7 @@ prompt.de: AWS IoT Reported State: AWS-Ressource (Internet der Dinge). Offiziell
 prompt.en: AWS IoT Reported State: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IoT Reported State: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IoT Reported State: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IoT Reported State: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IoT Reported State : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IoT Reported State, AWS, Internet der Dinge, IoT, Reported, State
 keywords.en: AWS IoT Reported State, AWS, Internet of Things, IoT, Reported, State
 keywords.es: AWS IoT Reported State, AWS, Internet de las cosas, IoT, Reported, State

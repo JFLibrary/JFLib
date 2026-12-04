@@ -210,6 +210,8 @@ KIND = {
     "resource": ("AWS-Ressource", "AWS resource", "Recurso de AWS", "Risorsa AWS", "Ressource AWS"),
     "category": ("AWS-Kategoriesymbol", "AWS category icon", "Icono de categoría de AWS", "Icona di categoria AWS", "Icône de catégorie AWS"),
 }
+# French sets a space before the colon
+COLON = (": ", ": ", ": ", ": ", " : ")
 RESOURCE_WORD = ("Ressource", "resource", "recurso", "risorsa", "ressource")
 ORIGINAL = (
     "Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).",
@@ -559,9 +561,9 @@ def main():
             used_stem.add(ms)
             svg = copy(src, folder)
             if kind == "category":
-                prompts = [f"{nm[i]}: {KIND['category'][i]}. {ORIGINAL[i]}" for i in range(5)]
+                prompts = [f"{nm[i]}{COLON[i]}{KIND['category'][i]}. {ORIGINAL[i]}" for i in range(5)]
             else:
-                prompts = [f"{nm[i]}: {KIND[kind][i]} ({cname[i]}). {ORIGINAL[i]}" for i in range(5)]
+                prompts = [f"{nm[i]}{COLON[i]}{KIND[kind][i]} ({cname[i]}). {ORIGINAL[i]}" for i in range(5)]
             alias = ALIASES.get(nm[1], "")
             words = re.sub(r"[()]", "", nm[1]).split()
             kw = []

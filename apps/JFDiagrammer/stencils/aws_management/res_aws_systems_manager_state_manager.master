@@ -10,7 +10,7 @@ prompt.de: AWS Systems Manager State Manager: AWS-Ressource (Verwaltung und Steu
 prompt.en: AWS Systems Manager State Manager: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Systems Manager State Manager: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Systems Manager State Manager: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Systems Manager State Manager: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Systems Manager State Manager : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Systems Manager State Manager, AWS, Verwaltung und Steuerung, Systems, Manager, State
 keywords.en: AWS Systems Manager State Manager, AWS, Management & Governance, Systems, Manager, State
 keywords.es: AWS Systems Manager State Manager, AWS, Administración y gobernanza, Systems, Manager, State

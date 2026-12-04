@@ -10,7 +10,7 @@ prompt.de: Amazon ElastiCache for Memcached: AWS-Ressource (Datenbanken). Offizi
 prompt.en: Amazon ElastiCache for Memcached: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon ElastiCache for Memcached: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon ElastiCache for Memcached: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon ElastiCache for Memcached: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon ElastiCache for Memcached : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon ElastiCache for Memcached, AWS, Datenbanken, ElastiCache, for, Memcached
 keywords.en: Amazon ElastiCache for Memcached, AWS, Databases, ElastiCache, for, Memcached
 keywords.es: Amazon ElastiCache for Memcached, AWS, Bases de datos, ElastiCache, for, Memcached

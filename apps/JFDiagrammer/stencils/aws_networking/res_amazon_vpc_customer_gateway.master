@@ -10,7 +10,7 @@ prompt.de: Amazon VPC Customer Gateway: AWS-Ressource (Netzwerk und Auslieferung
 prompt.en: Amazon VPC Customer Gateway: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon VPC Customer Gateway: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon VPC Customer Gateway: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon VPC Customer Gateway: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Customer Gateway : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon VPC Customer Gateway, AWS, Netzwerk und Auslieferung, VPC, Customer, Gateway
 keywords.en: Amazon VPC Customer Gateway, AWS, Networking & Content Delivery, VPC, Customer, Gateway
 keywords.es: Amazon VPC Customer Gateway, AWS, Redes y entrega de contenido, VPC, Customer, Gateway

@@ -10,7 +10,7 @@ prompt.de: Amazon Aurora PostgreSQL Instance: AWS-Ressource (Datenbanken). Offiz
 prompt.en: Amazon Aurora PostgreSQL Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Aurora PostgreSQL Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Aurora PostgreSQL Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Aurora PostgreSQL Instance: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora PostgreSQL Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Aurora PostgreSQL Instance, AWS, Datenbanken, Aurora, PostgreSQL, Instance
 keywords.en: Amazon Aurora PostgreSQL Instance, AWS, Databases, Aurora, PostgreSQL, Instance
 keywords.es: Amazon Aurora PostgreSQL Instance, AWS, Bases de datos, Aurora, PostgreSQL, Instance

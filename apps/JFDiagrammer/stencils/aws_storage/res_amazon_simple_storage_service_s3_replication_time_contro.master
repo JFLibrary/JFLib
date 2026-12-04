@@ -10,7 +10,7 @@ prompt.de: Amazon Simple Storage Service S3 Replication Time Control: AWS-Ressou
 prompt.en: Amazon Simple Storage Service S3 Replication Time Control: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Simple Storage Service S3 Replication Time Control: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Simple Storage Service S3 Replication Time Control: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Simple Storage Service S3 Replication Time Control: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 Replication Time Control : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Simple Storage Service S3 Replication Time Control, AWS, Speicher, Simple, Storage, Service, Replication
 keywords.en: Amazon Simple Storage Service S3 Replication Time Control, AWS, Storage, Simple, Service, Replication
 keywords.es: Amazon Simple Storage Service S3 Replication Time Control, AWS, Almacenamiento, Simple, Storage, Service, Replication

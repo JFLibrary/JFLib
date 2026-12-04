@@ -10,7 +10,7 @@ prompt.de: AWS Certificate Manager Certificate Authority: AWS-Ressource (Sicherh
 prompt.en: AWS Certificate Manager Certificate Authority: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Certificate Manager Certificate Authority: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Certificate Manager Certificate Authority: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Certificate Manager Certificate Authority: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Certificate Manager Certificate Authority : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Certificate Manager Certificate Authority, AWS, Sicherheit und Identität, Certificate, Manager, Authority
 keywords.en: AWS Certificate Manager Certificate Authority, AWS, Security, Identity & Compliance, Certificate, Manager, Authority
 keywords.es: AWS Certificate Manager Certificate Authority, AWS, Seguridad e identidad, Certificate, Manager, Authority

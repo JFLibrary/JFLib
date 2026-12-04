@@ -10,7 +10,7 @@ prompt.de: Angemeldeter Benutzer: AWS-Ressource (Allgemein). Offizielles AWS-Sym
 prompt.en: Authenticated User: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Usuario autenticado: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Utente autenticato: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Utilisateur authentifié: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Utilisateur authentifié : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Angemeldeter Benutzer, AWS, Allgemein, Authenticated, User
 keywords.en: Authenticated User, AWS, General, Authenticated, User
 keywords.es: Usuario autenticado, AWS, General, Authenticated, User

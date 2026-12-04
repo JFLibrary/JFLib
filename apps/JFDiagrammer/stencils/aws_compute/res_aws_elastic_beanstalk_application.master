@@ -10,7 +10,7 @@ prompt.de: AWS Elastic Beanstalk Application: AWS-Ressource (Rechenleistung). Of
 prompt.en: AWS Elastic Beanstalk Application: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Elastic Beanstalk Application: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Elastic Beanstalk Application: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Elastic Beanstalk Application: Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Elastic Beanstalk Application : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Elastic Beanstalk Application, AWS, Rechenleistung, Elastic, Beanstalk, Application
 keywords.en: AWS Elastic Beanstalk Application, AWS, Compute, Elastic, Beanstalk, Application
 keywords.es: AWS Elastic Beanstalk Application, AWS, Computación, Elastic, Beanstalk, Application

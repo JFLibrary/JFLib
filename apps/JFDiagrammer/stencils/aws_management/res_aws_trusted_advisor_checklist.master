@@ -10,7 +10,7 @@ prompt.de: AWS Trusted Advisor Checklist: AWS-Ressource (Verwaltung und Steuerun
 prompt.en: AWS Trusted Advisor Checklist: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Trusted Advisor Checklist: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Trusted Advisor Checklist: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Trusted Advisor Checklist: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Trusted Advisor Checklist : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Trusted Advisor Checklist, AWS, Verwaltung und Steuerung, Trusted, Advisor, Checklist
 keywords.en: AWS Trusted Advisor Checklist, AWS, Management & Governance, Trusted, Advisor, Checklist
 keywords.es: AWS Trusted Advisor Checklist, AWS, Administración y gobernanza, Trusted, Advisor, Checklist

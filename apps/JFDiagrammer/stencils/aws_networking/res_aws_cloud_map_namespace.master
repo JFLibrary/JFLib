@@ -10,7 +10,7 @@ prompt.de: AWS Cloud Map Namespace: AWS-Ressource (Netzwerk und Auslieferung). O
 prompt.en: AWS Cloud Map Namespace: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Cloud Map Namespace: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Cloud Map Namespace: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Cloud Map Namespace: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Cloud Map Namespace : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Cloud Map Namespace, AWS, Netzwerk und Auslieferung, Cloud, Map, Namespace
 keywords.en: AWS Cloud Map Namespace, AWS, Networking & Content Delivery, Cloud, Map, Namespace
 keywords.es: AWS Cloud Map Namespace, AWS, Redes y entrega de contenido, Cloud, Map, Namespace

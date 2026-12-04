@@ -10,7 +10,7 @@ prompt.de: Amazon ElastiCache Cache Node: AWS-Ressource (Datenbanken). Offiziell
 prompt.en: Amazon ElastiCache Cache Node: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon ElastiCache Cache Node: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon ElastiCache Cache Node: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon ElastiCache Cache Node: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon ElastiCache Cache Node : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon ElastiCache Cache Node, AWS, Datenbanken, ElastiCache, Cache, Node
 keywords.en: Amazon ElastiCache Cache Node, AWS, Databases, ElastiCache, Cache, Node
 keywords.es: Amazon ElastiCache Cache Node, AWS, Bases de datos, ElastiCache, Cache, Node

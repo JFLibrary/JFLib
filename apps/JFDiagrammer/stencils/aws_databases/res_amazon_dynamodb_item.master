@@ -10,7 +10,7 @@ prompt.de: Amazon DynamoDB Item: AWS-Ressource (Datenbanken). Offizielles AWS-Sy
 prompt.en: Amazon DynamoDB Item: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon DynamoDB Item: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon DynamoDB Item: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon DynamoDB Item: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Item : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon DynamoDB Item, AWS, Datenbanken, DynamoDB, Item
 keywords.en: Amazon DynamoDB Item, AWS, Databases, DynamoDB, Item
 keywords.es: Amazon DynamoDB Item, AWS, Bases de datos, DynamoDB, Item

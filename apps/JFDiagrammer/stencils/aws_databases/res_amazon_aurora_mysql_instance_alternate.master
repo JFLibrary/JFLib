@@ -10,7 +10,7 @@ prompt.de: Amazon Aurora MySQL Instance Alternate: AWS-Ressource (Datenbanken). 
 prompt.en: Amazon Aurora MySQL Instance Alternate: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Aurora MySQL Instance Alternate: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Aurora MySQL Instance Alternate: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Aurora MySQL Instance Alternate: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora MySQL Instance Alternate : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Aurora MySQL Instance Alternate, AWS, Datenbanken, Aurora, MySQL, Instance, Alternate
 keywords.en: Amazon Aurora MySQL Instance Alternate, AWS, Databases, Aurora, MySQL, Instance, Alternate
 keywords.es: Amazon Aurora MySQL Instance Alternate, AWS, Bases de datos, Aurora, MySQL, Instance, Alternate

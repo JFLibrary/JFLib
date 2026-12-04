@@ -10,7 +10,7 @@ prompt.de: Amazon Elastic Container Registry Image: AWS-Ressource (Container). O
 prompt.en: Amazon Elastic Container Registry Image: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Elastic Container Registry Image: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Elastic Container Registry Image: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Elastic Container Registry Image: Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Registry Image : Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Elastic Container Registry Image, AWS, Container, Elastic, Registry, Image
 keywords.en: Amazon Elastic Container Registry Image, AWS, Containers, Elastic, Container, Registry, Image
 keywords.es: Amazon Elastic Container Registry Image, AWS, Contenedores, Elastic, Container, Registry, Image

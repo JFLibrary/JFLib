@@ -10,7 +10,7 @@ prompt.de: AWS Storage Gateway: AWS-Dienst (Speicher). Offizielles AWS-Symbol, u
 prompt.en: AWS Storage Gateway: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Storage Gateway: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Storage Gateway: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Storage Gateway: Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway : Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Storage Gateway, AWS, Speicher, Storage, Gateway
 keywords.en: AWS Storage Gateway, AWS, Storage, Gateway
 keywords.es: AWS Storage Gateway, AWS, Almacenamiento, Storage, Gateway

@@ -10,7 +10,7 @@ prompt.de: AWS CloudFormation Change Set: AWS-Ressource (Verwaltung und Steuerun
 prompt.en: AWS CloudFormation Change Set: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS CloudFormation Change Set: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS CloudFormation Change Set: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS CloudFormation Change Set: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS CloudFormation Change Set : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS CloudFormation Change Set, AWS, Verwaltung und Steuerung, CloudFormation, Change, Set
 keywords.en: AWS CloudFormation Change Set, AWS, Management & Governance, CloudFormation, Change, Set
 keywords.es: AWS CloudFormation Change Set, AWS, Administración y gobernanza, CloudFormation, Change, Set

@@ -9,7 +9,8 @@
 //                       img_svg (the icon's box at 120 px, a frame's icon at its place): at most
 //                       0.5 % of the pixels off by more than 24 after smoothing ("unverändert")
 //   stencils/aws/design   the icons of three stencils in the design Kontrast: as in NetLab (the
-//                       designs leave them alone)
+//                       designs leave them alone); design/names: the name below an icon stays
+//                       visible in Kontrast (the connector list's font, not white)
 //   stencils/aws/aspect   every icon master keeps its proportions (LockAspect)
 //   stencils/aws/drop   every master dropped in German and recalculated: no error values
 //   stencils/aws/frames   a frame is a container with its icon at the top left; an icon dropped

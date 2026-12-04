@@ -10,7 +10,7 @@ prompt.de: Amazon DynamoDB Global secondary index: AWS-Ressource (Datenbanken). 
 prompt.en: Amazon DynamoDB Global secondary index: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon DynamoDB Global secondary index: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon DynamoDB Global secondary index: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon DynamoDB Global secondary index: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Global secondary index : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon DynamoDB Global secondary index, AWS, Datenbanken, DynamoDB, Global, secondary, index
 keywords.en: Amazon DynamoDB Global secondary index, AWS, Databases, DynamoDB, Global, secondary, index
 keywords.es: Amazon DynamoDB Global secondary index, AWS, Bases de datos, DynamoDB, Global, secondary, index

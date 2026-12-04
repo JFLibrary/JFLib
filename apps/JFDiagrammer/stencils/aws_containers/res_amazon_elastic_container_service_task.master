@@ -10,7 +10,7 @@ prompt.de: Amazon Elastic Container Service Task: AWS-Ressource (Container). Off
 prompt.en: Amazon Elastic Container Service Task: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Elastic Container Service Task: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Elastic Container Service Task: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Elastic Container Service Task: Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Service Task : Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Elastic Container Service Task, AWS, Container, Elastic, Service, Task
 keywords.en: Amazon Elastic Container Service Task, AWS, Containers, Elastic, Container, Service, Task
 keywords.es: Amazon Elastic Container Service Task, AWS, Contenedores, Elastic, Container, Service, Task

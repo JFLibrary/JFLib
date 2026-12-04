@@ -10,7 +10,7 @@ prompt.de: AWS Backup Plan: AWS-Ressource (Speicher). Offizielles AWS-Symbol, un
 prompt.en: AWS Backup Plan: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup Plan: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup Plan: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup Plan: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup Plan : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup Plan, AWS, Speicher, Backup, Plan
 keywords.en: AWS Backup Plan, AWS, Storage, Backup, Plan
 keywords.es: AWS Backup Plan, AWS, Almacenamiento, Backup, Plan

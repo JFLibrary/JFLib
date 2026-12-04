@@ -10,7 +10,7 @@ prompt.de: AWS IAM Identity Center: AWS-Dienst (Sicherheit und Identität). Offi
 prompt.en: AWS IAM Identity Center: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IAM Identity Center: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IAM Identity Center: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IAM Identity Center: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IAM Identity Center : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Sicherheit und Identität, IAM, Identity, Center
 keywords.en: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Security, Identity & Compliance, IAM, Identity, Center
 keywords.es: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Seguridad e identidad, IAM, Identity, Center

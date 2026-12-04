@@ -10,7 +10,7 @@ prompt.de: AWS Storage Gateway Volume Gateway: AWS-Ressource (Speicher). Offizie
 prompt.en: AWS Storage Gateway Volume Gateway: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Storage Gateway Volume Gateway: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Storage Gateway Volume Gateway: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Storage Gateway Volume Gateway: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Volume Gateway : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Storage Gateway Volume Gateway, AWS, Speicher, Storage, Gateway, Volume
 keywords.en: AWS Storage Gateway Volume Gateway, AWS, Storage, Gateway, Volume
 keywords.es: AWS Storage Gateway Volume Gateway, AWS, Almacenamiento, Storage, Gateway, Volume

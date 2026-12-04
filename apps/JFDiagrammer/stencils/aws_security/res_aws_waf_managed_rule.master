@@ -10,7 +10,7 @@ prompt.de: AWS WAF Managed Rule: AWS-Ressource (Sicherheit und Identität). Offi
 prompt.en: AWS WAF Managed Rule: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS WAF Managed Rule: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS WAF Managed Rule: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS WAF Managed Rule: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS WAF Managed Rule : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS WAF Managed Rule, AWS, Sicherheit und Identität, WAF, Managed, Rule
 keywords.en: AWS WAF Managed Rule, AWS, Security, Identity & Compliance, WAF, Managed, Rule
 keywords.es: AWS WAF Managed Rule, AWS, Seguridad e identidad, WAF, Managed, Rule

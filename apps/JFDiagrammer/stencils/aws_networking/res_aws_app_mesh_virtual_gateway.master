@@ -10,7 +10,7 @@ prompt.de: AWS App Mesh Virtual Gateway: AWS-Ressource (Netzwerk und Auslieferun
 prompt.en: AWS App Mesh Virtual Gateway: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS App Mesh Virtual Gateway: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS App Mesh Virtual Gateway: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS App Mesh Virtual Gateway: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS App Mesh Virtual Gateway : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS App Mesh Virtual Gateway, AWS, Netzwerk und Auslieferung, App, Mesh, Virtual, Gateway
 keywords.en: AWS App Mesh Virtual Gateway, AWS, Networking & Content Delivery, App, Mesh, Virtual, Gateway
 keywords.es: AWS App Mesh Virtual Gateway, AWS, Redes y entrega de contenido, App, Mesh, Virtual, Gateway

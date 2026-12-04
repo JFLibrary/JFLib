@@ -10,7 +10,7 @@ prompt.de: Amazon API Gateway Endpoint: AWS-Ressource (Netzwerk und Auslieferung
 prompt.en: Amazon API Gateway Endpoint: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon API Gateway Endpoint: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon API Gateway Endpoint: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon API Gateway Endpoint: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon API Gateway Endpoint : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon API Gateway Endpoint, AWS, Netzwerk und Auslieferung, API, Gateway, Endpoint
 keywords.en: Amazon API Gateway Endpoint, AWS, Networking & Content Delivery, API, Gateway, Endpoint
 keywords.es: Amazon API Gateway Endpoint, AWS, Redes y entrega de contenido, API, Gateway, Endpoint

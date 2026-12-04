@@ -10,7 +10,7 @@ prompt.de: Amazon Aurora Oracle Instance: AWS-Ressource (Datenbanken). Offiziell
 prompt.en: Amazon Aurora Oracle Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Aurora Oracle Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Aurora Oracle Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Aurora Oracle Instance: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Oracle Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Aurora Oracle Instance, AWS, Datenbanken, Aurora, Oracle, Instance
 keywords.en: Amazon Aurora Oracle Instance, AWS, Databases, Aurora, Oracle, Instance
 keywords.es: Amazon Aurora Oracle Instance, AWS, Bases de datos, Aurora, Oracle, Instance

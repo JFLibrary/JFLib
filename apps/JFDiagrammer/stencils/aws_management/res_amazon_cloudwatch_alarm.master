@@ -10,7 +10,7 @@ prompt.de: Amazon CloudWatch Alarm: AWS-Ressource (Verwaltung und Steuerung). Of
 prompt.en: Amazon CloudWatch Alarm: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon CloudWatch Alarm: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon CloudWatch Alarm: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon CloudWatch Alarm: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Alarm : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon CloudWatch Alarm, AWS, Verwaltung und Steuerung, CloudWatch, Alarm
 keywords.en: Amazon CloudWatch Alarm, AWS, Management & Governance, CloudWatch, Alarm
 keywords.es: Amazon CloudWatch Alarm, AWS, Administración y gobernanza, CloudWatch, Alarm

@@ -10,7 +10,7 @@ prompt.de: AWS Backup Vault: AWS-Ressource (Speicher). Offizielles AWS-Symbol, u
 prompt.en: AWS Backup Vault: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup Vault: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup Vault: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup Vault: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup Vault : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup Vault, AWS, Speicher, Backup, Vault
 keywords.en: AWS Backup Vault, AWS, Storage, Backup, Vault
 keywords.es: AWS Backup Vault, AWS, Almacenamiento, Backup, Vault

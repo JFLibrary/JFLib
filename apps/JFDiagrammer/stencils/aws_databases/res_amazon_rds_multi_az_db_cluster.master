@@ -10,7 +10,7 @@ prompt.de: Amazon RDS Multi AZ DB Cluster: AWS-Ressource (Datenbanken). Offiziel
 prompt.en: Amazon RDS Multi AZ DB Cluster: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon RDS Multi AZ DB Cluster: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon RDS Multi AZ DB Cluster: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon RDS Multi AZ DB Cluster: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon RDS Multi AZ DB Cluster : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon RDS Multi AZ DB Cluster, AWS, Datenbanken, RDS, Multi, Cluster
 keywords.en: Amazon RDS Multi AZ DB Cluster, AWS, Databases, RDS, Multi, Cluster
 keywords.es: Amazon RDS Multi AZ DB Cluster, AWS, Bases de datos, RDS, Multi, Cluster

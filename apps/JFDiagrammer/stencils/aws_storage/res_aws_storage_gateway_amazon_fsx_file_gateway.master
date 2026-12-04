@@ -10,7 +10,7 @@ prompt.de: AWS Storage Gateway Amazon FSx File Gateway: AWS-Ressource (Speicher)
 prompt.en: AWS Storage Gateway Amazon FSx File Gateway: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Storage Gateway Amazon FSx File Gateway: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Storage Gateway Amazon FSx File Gateway: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Storage Gateway Amazon FSx File Gateway: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Amazon FSx File Gateway : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Storage Gateway Amazon FSx File Gateway, AWS, Speicher, Storage, Gateway, FSx, File
 keywords.en: AWS Storage Gateway Amazon FSx File Gateway, AWS, Storage, Gateway, FSx, File
 keywords.es: AWS Storage Gateway Amazon FSx File Gateway, AWS, Almacenamiento, Storage, Gateway, FSx, File

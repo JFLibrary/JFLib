@@ -10,7 +10,7 @@ prompt.de: AWS App Mesh Virtual Node: AWS-Ressource (Netzwerk und Auslieferung).
 prompt.en: AWS App Mesh Virtual Node: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS App Mesh Virtual Node: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS App Mesh Virtual Node: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS App Mesh Virtual Node: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS App Mesh Virtual Node : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS App Mesh Virtual Node, AWS, Netzwerk und Auslieferung, App, Mesh, Virtual, Node
 keywords.en: AWS App Mesh Virtual Node, AWS, Networking & Content Delivery, App, Mesh, Virtual, Node
 keywords.es: AWS App Mesh Virtual Node, AWS, Redes y entrega de contenido, App, Mesh, Virtual, Node

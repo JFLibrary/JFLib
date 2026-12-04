@@ -10,7 +10,7 @@ prompt.de: AWS Backup Vault Lock: AWS-Ressource (Speicher). Offizielles AWS-Symb
 prompt.en: AWS Backup Vault Lock: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup Vault Lock: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup Vault Lock: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup Vault Lock: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup Vault Lock : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup Vault Lock, AWS, Speicher, Backup, Vault, Lock
 keywords.en: AWS Backup Vault Lock, AWS, Storage, Backup, Vault, Lock
 keywords.es: AWS Backup Vault Lock, AWS, Almacenamiento, Backup, Vault, Lock

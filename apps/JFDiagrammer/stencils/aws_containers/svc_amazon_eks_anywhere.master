@@ -10,7 +10,7 @@ prompt.de: Amazon EKS Anywhere: AWS-Dienst (Container). Offizielles AWS-Symbol, 
 prompt.en: Amazon EKS Anywhere: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon EKS Anywhere: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon EKS Anywhere: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon EKS Anywhere: Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon EKS Anywhere : Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon EKS Anywhere, AWS, Container, EKS, Anywhere
 keywords.en: Amazon EKS Anywhere, AWS, Containers, EKS, Anywhere
 keywords.es: Amazon EKS Anywhere, AWS, Contenedores, EKS, Anywhere

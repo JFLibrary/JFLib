@@ -10,7 +10,7 @@ prompt.de: AWS Backup Restore: AWS-Ressource (Speicher). Offizielles AWS-Symbol,
 prompt.en: AWS Backup Restore: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup Restore: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup Restore: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup Restore: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup Restore : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup Restore, AWS, Speicher, Backup, Restore
 keywords.en: AWS Backup Restore, AWS, Storage, Backup, Restore
 keywords.es: AWS Backup Restore, AWS, Almacenamiento, Backup, Restore

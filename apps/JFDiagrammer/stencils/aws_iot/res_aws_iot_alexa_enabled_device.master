@@ -10,7 +10,7 @@ prompt.de: AWS IoT Alexa Enabled Device: AWS-Ressource (Internet der Dinge). Off
 prompt.en: AWS IoT Alexa Enabled Device: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IoT Alexa Enabled Device: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IoT Alexa Enabled Device: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IoT Alexa Enabled Device: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IoT Alexa Enabled Device : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IoT Alexa Enabled Device, AWS, Internet der Dinge, IoT, Alexa, Enabled, Device
 keywords.en: AWS IoT Alexa Enabled Device, AWS, Internet of Things, IoT, Alexa, Enabled, Device
 keywords.es: AWS IoT Alexa Enabled Device, AWS, Internet de las cosas, IoT, Alexa, Enabled, Device

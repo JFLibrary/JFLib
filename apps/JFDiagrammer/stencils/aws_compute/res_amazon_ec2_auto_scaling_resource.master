@@ -10,7 +10,7 @@ prompt.de: Amazon EC2 Auto Scaling (Ressource): AWS-Ressource (Rechenleistung). 
 prompt.en: Amazon EC2 Auto Scaling (resource): AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon EC2 Auto Scaling (recurso): Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon EC2 Auto Scaling (risorsa): Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon EC2 Auto Scaling (ressource): Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 Auto Scaling (ressource) : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon EC2 Auto Scaling (Ressource), AWS, Rechenleistung, EC2, Auto, Scaling, resource
 keywords.en: Amazon EC2 Auto Scaling (resource), AWS, Compute, EC2, Auto, Scaling, resource
 keywords.es: Amazon EC2 Auto Scaling (recurso), AWS, Computación, EC2, Auto, Scaling, resource

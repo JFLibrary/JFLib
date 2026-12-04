@@ -10,7 +10,7 @@ prompt.de: AWS IoT Greengrass Stream Manager: AWS-Ressource (Internet der Dinge)
 prompt.en: AWS IoT Greengrass Stream Manager: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IoT Greengrass Stream Manager: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IoT Greengrass Stream Manager: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IoT Greengrass Stream Manager: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Stream Manager : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IoT Greengrass Stream Manager, AWS, Internet der Dinge, IoT, Greengrass, Stream, Manager
 keywords.en: AWS IoT Greengrass Stream Manager, AWS, Internet of Things, IoT, Greengrass, Stream, Manager
 keywords.es: AWS IoT Greengrass Stream Manager, AWS, Internet de las cosas, IoT, Greengrass, Stream, Manager

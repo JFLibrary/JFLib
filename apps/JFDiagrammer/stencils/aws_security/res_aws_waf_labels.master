@@ -10,7 +10,7 @@ prompt.de: AWS WAF Labels: AWS-Ressource (Sicherheit und Identität). Offizielle
 prompt.en: AWS WAF Labels: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS WAF Labels: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS WAF Labels: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS WAF Labels: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS WAF Labels : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS WAF Labels, AWS, Sicherheit und Identität, WAF, Labels
 keywords.en: AWS WAF Labels, AWS, Security, Identity & Compliance, WAF, Labels
 keywords.es: AWS WAF Labels, AWS, Seguridad e identidad, WAF, Labels

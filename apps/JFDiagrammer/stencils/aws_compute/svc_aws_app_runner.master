@@ -10,7 +10,7 @@ prompt.de: AWS App Runner: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, 
 prompt.en: AWS App Runner: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS App Runner: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS App Runner: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS App Runner: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS App Runner : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS App Runner, AWS, Rechenleistung, App, Runner
 keywords.en: AWS App Runner, AWS, Compute, App, Runner
 keywords.es: AWS App Runner, AWS, Computación, App, Runner

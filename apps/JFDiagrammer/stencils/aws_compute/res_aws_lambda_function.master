@@ -10,7 +10,7 @@ prompt.de: AWS Lambda Function: AWS-Ressource (Rechenleistung). Offizielles AWS-
 prompt.en: AWS Lambda Function: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Lambda Function: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Lambda Function: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Lambda Function: Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Lambda Function : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Lambda Function, AWS, Rechenleistung, Lambda, Function
 keywords.en: AWS Lambda Function, AWS, Compute, Lambda, Function
 keywords.es: AWS Lambda Function, AWS, Computación, Lambda, Function

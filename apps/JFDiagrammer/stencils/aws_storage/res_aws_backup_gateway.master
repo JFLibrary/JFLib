@@ -10,7 +10,7 @@ prompt.de: AWS Backup Gateway: AWS-Ressource (Speicher). Offizielles AWS-Symbol,
 prompt.en: AWS Backup Gateway: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup Gateway: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup Gateway: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup Gateway: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup Gateway : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup Gateway, AWS, Speicher, Backup, Gateway
 keywords.en: AWS Backup Gateway, AWS, Storage, Backup, Gateway
 keywords.es: AWS Backup Gateway, AWS, Almacenamiento, Backup, Gateway

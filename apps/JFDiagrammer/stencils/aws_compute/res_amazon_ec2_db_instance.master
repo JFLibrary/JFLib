@@ -10,7 +10,7 @@ prompt.de: Amazon EC2 DB Instance: AWS-Ressource (Rechenleistung). Offizielles A
 prompt.en: Amazon EC2 DB Instance: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon EC2 DB Instance: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon EC2 DB Instance: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon EC2 DB Instance: Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 DB Instance : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon EC2 DB Instance, AWS, Rechenleistung, EC2, Instance
 keywords.en: Amazon EC2 DB Instance, AWS, Compute, EC2, Instance
 keywords.es: Amazon EC2 DB Instance, AWS, Computación, EC2, Instance

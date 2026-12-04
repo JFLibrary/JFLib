@@ -10,7 +10,7 @@ prompt.de: Amazon DynamoDB Standard Access Table Class: AWS-Ressource (Datenbank
 prompt.en: Amazon DynamoDB Standard Access Table Class: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon DynamoDB Standard Access Table Class: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon DynamoDB Standard Access Table Class: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon DynamoDB Standard Access Table Class: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Standard Access Table Class : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon DynamoDB Standard Access Table Class, AWS, Datenbanken, DynamoDB, Standard, Access, Table
 keywords.en: Amazon DynamoDB Standard Access Table Class, AWS, Databases, DynamoDB, Standard, Access, Table
 keywords.es: Amazon DynamoDB Standard Access Table Class, AWS, Bases de datos, DynamoDB, Standard, Access, Table

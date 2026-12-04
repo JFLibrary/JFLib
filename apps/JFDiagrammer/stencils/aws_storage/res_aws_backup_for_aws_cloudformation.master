@@ -10,7 +10,7 @@ prompt.de: AWS Backup for AWS CloudFormation: AWS-Ressource (Speicher). Offiziel
 prompt.en: AWS Backup for AWS CloudFormation: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup for AWS CloudFormation: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup for AWS CloudFormation: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup for AWS CloudFormation: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup for AWS CloudFormation : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup for AWS CloudFormation, AWS, Speicher, Backup, for, CloudFormation
 keywords.en: AWS Backup for AWS CloudFormation, AWS, Storage, Backup, for, CloudFormation
 keywords.es: AWS Backup for AWS CloudFormation, AWS, Almacenamiento, Backup, for, CloudFormation

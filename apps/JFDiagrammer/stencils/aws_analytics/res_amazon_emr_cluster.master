@@ -10,7 +10,7 @@ prompt.de: Amazon EMR Cluster: AWS-Ressource (Analyse). Offizielles AWS-Symbol, 
 prompt.en: Amazon EMR Cluster: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon EMR Cluster: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon EMR Cluster: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon EMR Cluster: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon EMR Cluster : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon EMR Cluster, AWS, Analyse, EMR, Cluster
 keywords.en: Amazon EMR Cluster, AWS, Analytics, EMR, Cluster
 keywords.es: Amazon EMR Cluster, AWS, Análisis, EMR, Cluster

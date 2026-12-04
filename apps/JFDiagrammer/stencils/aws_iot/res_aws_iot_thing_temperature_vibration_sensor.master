@@ -10,7 +10,7 @@ prompt.de: AWS IoT Thing Temperature Vibration Sensor: AWS-Ressource (Internet d
 prompt.en: AWS IoT Thing Temperature Vibration Sensor: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IoT Thing Temperature Vibration Sensor: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IoT Thing Temperature Vibration Sensor: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IoT Thing Temperature Vibration Sensor: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Temperature Vibration Sensor : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IoT Thing Temperature Vibration Sensor, AWS, Internet der Dinge, IoT, Thing, Temperature, Vibration
 keywords.en: AWS IoT Thing Temperature Vibration Sensor, AWS, Internet of Things, IoT, Thing, Temperature, Vibration
 keywords.es: AWS IoT Thing Temperature Vibration Sensor, AWS, Internet de las cosas, IoT, Thing, Temperature, Vibration

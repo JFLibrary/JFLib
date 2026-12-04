@@ -10,7 +10,7 @@ prompt.de: AWS Batch: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unver
 prompt.en: AWS Batch: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Batch: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Batch: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Batch: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Batch : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Batch, AWS, Rechenleistung, Batch
 keywords.en: AWS Batch, AWS, Compute, Batch
 keywords.es: AWS Batch, AWS, Computación, Batch

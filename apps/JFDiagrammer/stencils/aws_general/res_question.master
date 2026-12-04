@@ -10,7 +10,7 @@ prompt.de: Frage: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unveränder
 prompt.en: Question: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Pregunta: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Domanda: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Question: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Question : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Frage, AWS, Allgemein, Question
 keywords.en: Question, AWS, General
 keywords.es: Pregunta, AWS, General, Question

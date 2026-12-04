@@ -10,7 +10,7 @@ prompt.de: AWS Identity Access Management Temporary Security Credential: AWS-Res
 prompt.en: AWS Identity Access Management Temporary Security Credential: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Identity Access Management Temporary Security Credential: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Identity Access Management Temporary Security Credential: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Identity Access Management Temporary Security Credential: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management Temporary Security Credential : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Identity Access Management Temporary Security Credential, AWS, Sicherheit und Identität, Identity, Access, Management, Temporary
 keywords.en: AWS Identity Access Management Temporary Security Credential, AWS, Security, Identity & Compliance, Identity, Access, Management, Temporary
 keywords.es: AWS Identity Access Management Temporary Security Credential, AWS, Seguridad e identidad, Identity, Access, Management, Temporary

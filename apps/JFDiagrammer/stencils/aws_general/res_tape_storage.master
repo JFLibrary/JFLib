@@ -10,7 +10,7 @@ prompt.de: Bandspeicher: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unve
 prompt.en: Tape storage: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Almacenamiento en cinta: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Archiviazione su nastro: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Stockage sur bande: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Stockage sur bande : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Bandspeicher, AWS, Allgemein, Tape, storage
 keywords.en: Tape storage, AWS, General, Tape, storage
 keywords.es: Almacenamiento en cinta, AWS, General, Tape, storage

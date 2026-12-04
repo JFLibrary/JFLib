@@ -10,7 +10,7 @@ prompt.de: Amazon EventBridge Custom Event Bus: AWS-Ressource (Anwendungsintegra
 prompt.en: Amazon EventBridge Custom Event Bus: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon EventBridge Custom Event Bus: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon EventBridge Custom Event Bus: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon EventBridge Custom Event Bus: Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon EventBridge Custom Event Bus : Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon EventBridge Custom Event Bus, AWS, Anwendungsintegration, EventBridge, Custom, Event, Bus
 keywords.en: Amazon EventBridge Custom Event Bus, AWS, Application Integration, EventBridge, Custom, Event, Bus
 keywords.es: Amazon EventBridge Custom Event Bus, AWS, Integración de aplicaciones, EventBridge, Custom, Event, Bus

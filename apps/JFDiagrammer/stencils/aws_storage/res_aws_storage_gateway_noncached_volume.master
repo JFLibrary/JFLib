@@ -10,7 +10,7 @@ prompt.de: AWS Storage Gateway Noncached Volume: AWS-Ressource (Speicher). Offiz
 prompt.en: AWS Storage Gateway Noncached Volume: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Storage Gateway Noncached Volume: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Storage Gateway Noncached Volume: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Storage Gateway Noncached Volume: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Noncached Volume : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Storage Gateway Noncached Volume, AWS, Speicher, Storage, Gateway, Noncached, Volume
 keywords.en: AWS Storage Gateway Noncached Volume, AWS, Storage, Gateway, Noncached, Volume
 keywords.es: AWS Storage Gateway Noncached Volume, AWS, Almacenamiento, Storage, Gateway, Noncached, Volume

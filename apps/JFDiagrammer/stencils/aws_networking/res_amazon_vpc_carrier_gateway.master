@@ -10,7 +10,7 @@ prompt.de: Amazon VPC Carrier Gateway: AWS-Ressource (Netzwerk und Auslieferung)
 prompt.en: Amazon VPC Carrier Gateway: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon VPC Carrier Gateway: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon VPC Carrier Gateway: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon VPC Carrier Gateway: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Carrier Gateway : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon VPC Carrier Gateway, AWS, Netzwerk und Auslieferung, VPC, Carrier, Gateway
 keywords.en: Amazon VPC Carrier Gateway, AWS, Networking & Content Delivery, VPC, Carrier, Gateway
 keywords.es: Amazon VPC Carrier Gateway, AWS, Redes y entrega de contenido, VPC, Carrier, Gateway

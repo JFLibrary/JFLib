@@ -10,7 +10,7 @@ prompt.de: Amazon CloudWatch Logs: AWS-Ressource (Verwaltung und Steuerung). Off
 prompt.en: Amazon CloudWatch Logs: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon CloudWatch Logs: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon CloudWatch Logs: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon CloudWatch Logs: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Logs : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon CloudWatch Logs, AWS, Verwaltung und Steuerung, CloudWatch, Logs
 keywords.en: Amazon CloudWatch Logs, AWS, Management & Governance, CloudWatch, Logs
 keywords.es: Amazon CloudWatch Logs, AWS, Administración y gobernanza, CloudWatch, Logs

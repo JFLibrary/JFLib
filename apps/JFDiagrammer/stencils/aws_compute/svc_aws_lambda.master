@@ -10,7 +10,7 @@ prompt.de: AWS Lambda: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unve
 prompt.en: AWS Lambda: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Lambda: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Lambda: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Lambda: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Lambda : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Lambda, Serverless, Function, AWS, Rechenleistung, Lambda
 keywords.en: AWS Lambda, Serverless, Function, AWS, Compute, Lambda
 keywords.es: AWS Lambda, Serverless, Function, AWS, Computación, Lambda

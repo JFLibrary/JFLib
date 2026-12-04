@@ -10,7 +10,7 @@ prompt.de: AWS Elemental MediaConnect Gateway: AWS-Ressource (Mediendienste). Of
 prompt.en: AWS Elemental MediaConnect Gateway: AWS resource (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Elemental MediaConnect Gateway: Recurso de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Elemental MediaConnect Gateway: Risorsa AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Elemental MediaConnect Gateway: Ressource AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Elemental MediaConnect Gateway : Ressource AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Elemental MediaConnect Gateway, AWS, Mediendienste, Elemental, MediaConnect, Gateway
 keywords.en: AWS Elemental MediaConnect Gateway, AWS, Media Services, Elemental, MediaConnect, Gateway
 keywords.es: AWS Elemental MediaConnect Gateway, AWS, Servicios multimedia, Elemental, MediaConnect, Gateway

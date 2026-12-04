@@ -10,7 +10,7 @@ prompt.de: Amazon Aurora: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unve
 prompt.en: Amazon Aurora: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Aurora: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Aurora: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Aurora: Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora : Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Aurora, AWS, Datenbanken, Aurora
 keywords.en: Amazon Aurora, AWS, Databases, Aurora
 keywords.es: Amazon Aurora, AWS, Bases de datos, Aurora

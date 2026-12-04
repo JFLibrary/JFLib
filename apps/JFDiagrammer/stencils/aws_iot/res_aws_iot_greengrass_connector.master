@@ -10,7 +10,7 @@ prompt.de: AWS IoT Greengrass Connector: AWS-Ressource (Internet der Dinge). Off
 prompt.en: AWS IoT Greengrass Connector: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IoT Greengrass Connector: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IoT Greengrass Connector: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IoT Greengrass Connector: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Connector : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IoT Greengrass Connector, AWS, Internet der Dinge, IoT, Greengrass, Connector
 keywords.en: AWS IoT Greengrass Connector, AWS, Internet of Things, IoT, Greengrass, Connector
 keywords.es: AWS IoT Greengrass Connector, AWS, Internet de las cosas, IoT, Greengrass, Connector

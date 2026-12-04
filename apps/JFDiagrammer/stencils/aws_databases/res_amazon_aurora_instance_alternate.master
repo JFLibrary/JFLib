@@ -10,7 +10,7 @@ prompt.de: Amazon Aurora Instance alternate: AWS-Ressource (Datenbanken). Offizi
 prompt.en: Amazon Aurora Instance alternate: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Aurora Instance alternate: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Aurora Instance alternate: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Aurora Instance alternate: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Instance alternate : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Aurora Instance alternate, AWS, Datenbanken, Aurora, Instance, alternate
 keywords.en: Amazon Aurora Instance alternate, AWS, Databases, Aurora, Instance, alternate
 keywords.es: Amazon Aurora Instance alternate, AWS, Bases de datos, Aurora, Instance, alternate

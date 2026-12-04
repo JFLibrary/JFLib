@@ -10,7 +10,7 @@ prompt.de: Amazon VPC NAT Gateway: AWS-Ressource (Netzwerk und Auslieferung). Of
 prompt.en: Amazon VPC NAT Gateway: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon VPC NAT Gateway: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon VPC NAT Gateway: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon VPC NAT Gateway: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon VPC NAT Gateway : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon VPC NAT Gateway, AWS, Netzwerk und Auslieferung, VPC, NAT, Gateway
 keywords.en: Amazon VPC NAT Gateway, AWS, Networking & Content Delivery, VPC, NAT, Gateway
 keywords.es: Amazon VPC NAT Gateway, AWS, Redes y entrega de contenido, VPC, NAT, Gateway

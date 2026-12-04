@@ -10,7 +10,7 @@ prompt.de: AWS IoT Greengrass Artifact: AWS-Ressource (Internet der Dinge). Offi
 prompt.en: AWS IoT Greengrass Artifact: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS IoT Greengrass Artifact: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS IoT Greengrass Artifact: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS IoT Greengrass Artifact: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Artifact : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS IoT Greengrass Artifact, AWS, Internet der Dinge, IoT, Greengrass, Artifact
 keywords.en: AWS IoT Greengrass Artifact, AWS, Internet of Things, IoT, Greengrass, Artifact
 keywords.es: AWS IoT Greengrass Artifact, AWS, Internet de las cosas, IoT, Greengrass, Artifact

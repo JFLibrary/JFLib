@@ -10,7 +10,7 @@ prompt.de: AWS WAF Filtering Rule: AWS-Ressource (Sicherheit und Identität). Of
 prompt.en: AWS WAF Filtering Rule: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS WAF Filtering Rule: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS WAF Filtering Rule: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS WAF Filtering Rule: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS WAF Filtering Rule : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS WAF Filtering Rule, AWS, Sicherheit und Identität, WAF, Filtering, Rule
 keywords.en: AWS WAF Filtering Rule, AWS, Security, Identity & Compliance, WAF, Filtering, Rule
 keywords.es: AWS WAF Filtering Rule, AWS, Seguridad e identidad, WAF, Filtering, Rule

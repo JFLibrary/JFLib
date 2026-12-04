@@ -10,7 +10,7 @@ prompt.de: Amazon Aurora Amazon RDS Instance: AWS-Ressource (Datenbanken). Offiz
 prompt.en: Amazon Aurora Amazon RDS Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Aurora Amazon RDS Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Aurora Amazon RDS Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Aurora Amazon RDS Instance: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Amazon RDS Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Aurora Amazon RDS Instance, AWS, Datenbanken, Aurora, RDS, Instance
 keywords.en: Amazon Aurora Amazon RDS Instance, AWS, Databases, Aurora, RDS, Instance
 keywords.es: Amazon Aurora Amazon RDS Instance, AWS, Bases de datos, Aurora, RDS, Instance

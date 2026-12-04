@@ -10,7 +10,7 @@ prompt.de: EC2 Image Builder: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbo
 prompt.en: EC2 Image Builder: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: EC2 Image Builder: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: EC2 Image Builder: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: EC2 Image Builder: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: EC2 Image Builder : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: EC2 Image Builder, AWS, Rechenleistung, EC2, Image, Builder
 keywords.en: EC2 Image Builder, AWS, Compute, EC2, Image, Builder
 keywords.es: EC2 Image Builder, AWS, Computación, EC2, Image, Builder

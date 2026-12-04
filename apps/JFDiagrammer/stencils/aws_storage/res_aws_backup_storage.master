@@ -10,7 +10,7 @@ prompt.de: AWS Backup Storage: AWS-Ressource (Speicher). Offizielles AWS-Symbol,
 prompt.en: AWS Backup Storage: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup Storage: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup Storage: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup Storage: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup Storage : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup Storage, AWS, Speicher, Backup, Storage
 keywords.en: AWS Backup Storage, AWS, Storage, Backup
 keywords.es: AWS Backup Storage, AWS, Almacenamiento, Backup, Storage

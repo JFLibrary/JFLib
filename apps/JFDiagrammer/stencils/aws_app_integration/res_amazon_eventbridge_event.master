@@ -10,7 +10,7 @@ prompt.de: Amazon EventBridge Event: AWS-Ressource (Anwendungsintegration). Offi
 prompt.en: Amazon EventBridge Event: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon EventBridge Event: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon EventBridge Event: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon EventBridge Event: Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon EventBridge Event : Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon EventBridge Event, AWS, Anwendungsintegration, EventBridge, Event
 keywords.en: Amazon EventBridge Event, AWS, Application Integration, EventBridge, Event
 keywords.es: Amazon EventBridge Event, AWS, Integración de aplicaciones, EventBridge, Event

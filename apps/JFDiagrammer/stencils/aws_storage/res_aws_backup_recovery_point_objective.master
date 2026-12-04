@@ -10,7 +10,7 @@ prompt.de: AWS Backup Recovery Point Objective: AWS-Ressource (Speicher). Offizi
 prompt.en: AWS Backup Recovery Point Objective: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: AWS Backup Recovery Point Objective: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: AWS Backup Recovery Point Objective: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: AWS Backup Recovery Point Objective: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: AWS Backup Recovery Point Objective : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: AWS Backup Recovery Point Objective, AWS, Speicher, Backup, Recovery, Point, Objective
 keywords.en: AWS Backup Recovery Point Objective, AWS, Storage, Backup, Recovery, Point, Objective
 keywords.es: AWS Backup Recovery Point Objective, AWS, Almacenamiento, Backup, Recovery, Point, Objective

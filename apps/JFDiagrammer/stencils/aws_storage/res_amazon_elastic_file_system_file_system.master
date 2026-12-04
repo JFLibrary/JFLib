@@ -10,7 +10,7 @@ prompt.de: Amazon Elastic File System File System: AWS-Ressource (Speicher). Off
 prompt.en: Amazon Elastic File System File System: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon Elastic File System File System: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon Elastic File System File System: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon Elastic File System File System: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic File System File System : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon Elastic File System File System, AWS, Speicher, Elastic, File, System
 keywords.en: Amazon Elastic File System File System, AWS, Storage, Elastic, File, System
 keywords.es: Amazon Elastic File System File System, AWS, Almacenamiento, Elastic, File, System

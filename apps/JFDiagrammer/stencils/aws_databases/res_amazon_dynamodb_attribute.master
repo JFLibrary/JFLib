@@ -10,7 +10,7 @@ prompt.de: Amazon DynamoDB Attribute: AWS-Ressource (Datenbanken). Offizielles A
 prompt.en: Amazon DynamoDB Attribute: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
 prompt.es: Amazon DynamoDB Attribute: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
 prompt.it: Amazon DynamoDB Attribute: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
-prompt.fr: Amazon DynamoDB Attribute: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Attribute : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
 keywords.de: Amazon DynamoDB Attribute, AWS, Datenbanken, DynamoDB, Attribute
 keywords.en: Amazon DynamoDB Attribute, AWS, Databases, DynamoDB, Attribute
 keywords.es: Amazon DynamoDB Attribute, AWS, Bases de datos, DynamoDB, Attribute
