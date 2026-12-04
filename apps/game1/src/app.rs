@@ -105,6 +105,8 @@ pub struct Game1 {
     shown: u8,
     /// the frames drawn a second, counted twice a second: since when, from which frame, the number
     rate: (u64, u64, f64),
+    /// (--stats) the measurements of a room (stats.rs)
+    stats: Option<crate::stats::Stats>,
 }
 
 impl Game1 {
@@ -156,6 +158,7 @@ impl Game1 {
             pace: Pace::default(),
             shown: 0,
             rate: (0, 0, 0.0),
+            stats: crate::stats::Stats::wanted(),
         };
         g.apply();
         g
@@ -255,6 +258,9 @@ impl Game1 {
     }
 
     fn leave(&mut self, ui: &mut Ui) {
+        if let (Some(s), Some(p)) = (self.stats.as_mut(), self.play.as_ref()) {
+            s.end(plat::task::now_us(), self.view.borrow().stats.frames, p, ui.pointer_lock_state());
+        }
         if let Some(mut p) = self.play.take() {
             p.close();
         }
@@ -781,6 +787,9 @@ impl App for Game1 {
             }
         }
         self.input.end_frame();
+        if let (Some(s), Some(p)) = (self.stats.as_mut(), self.play.as_ref()) {
+            s.frame(now_us, drawn, p, ui.pointer_lock_state());
+        }
         self.hear(dt);
         ui.timer(TIMER_FRAME, if self.opts.fps == 0 { 1 } else { self.pace.wait_ms(now_us) });
         if in_room {

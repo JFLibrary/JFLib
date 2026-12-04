@@ -20,6 +20,8 @@
 //   game1 --bake IN.glb OUT.g1m    modeltool's glTF into the game's format (tools/content.py runs it)
 //   game1 --sounds DIR             every sound as a WAV file, a fight and liste.txt into DIR (src/sound.rs)
 //   game1 --mute                   the window without sound (a run with --script never sounds)
+//   game1 --stats                  the window measures while it plays in a room: a line on stdout every 10 s and on
+//                                  leaving (round trip, frames, snapshots, corrections, shots; src/stats.rs)
 //
 // The parts: game1_core (crates/game1_core: rules, map, movement, the room, bots, the server's loop; no GPU), the
 // client's connection and prediction (play.rs, local.rs), the scene (scene.rs, look.rs: render3d in a ui.gpu_view),
@@ -45,6 +47,7 @@ mod play;
 mod scene;
 mod shells;
 mod sound;
+mod stats;
 mod t_map;
 mod t_menu;
 mod t_match;

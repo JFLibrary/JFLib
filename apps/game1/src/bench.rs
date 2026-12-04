@@ -8,7 +8,11 @@
 //              server with 16 clients over the simulated network (typical weather): the time of NetServer::step
 //              (with the snapshots of every second tick)
 //   bandwidth  per client of that session: up and down, payload with netchan's header and with IPv4 and UDP
-//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame
+//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame; the
+//              same with the shadows low at 75 % (what a weak GPU could take)
+//   parts      (with frame and maps) where the GPU's time goes, p50 of each part on its own (render3d's timestamps):
+//              uploads and culling, the sun's cascades (culling and depth passes), the main pass, what follows it
+//              (the occlusion test's second phase, particles, FXAA)
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -31,6 +35,38 @@ fn stats(v: &mut [f64]) -> (f64, f64, f64, f64) {
     v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
     let mean = v.iter().sum::<f64>() / v.len() as f64;
     (mean, v[v.len() / 2], v[(v.len() * 99 / 100).min(v.len() - 1)], v[v.len() - 1])
+}
+
+/// where the GPU's time of these frames went: p50 of each part on its own (stamps: start, uploads, culling, end;
+/// cascades: culling and depth pass each; draw: the main passes, both phases; occlusion: pyramid, phase 2's culling,
+/// phase 2's pass with the particles and FXAA)
+fn parts(st: &[render3d::FrameStats]) -> alloc::string::String {
+    let mut front = Vec::new();
+    let mut cull = Vec::new();
+    let mut depth = Vec::new();
+    let mut main = Vec::new();
+    let mut after = Vec::new();
+    for f in st {
+        let Some(t) = f.stamps else { continue };
+        front.push(t[2] - t[0]);
+        cull.push(f.cascades.iter().map(|c| c[0]).sum::<f64>());
+        depth.push(f.cascades.iter().map(|c| c[1]).sum::<f64>());
+        main.push(f.draw - f.occlusion[2]);
+        after.push(f.occlusion.iter().sum::<f64>());
+    }
+    if front.is_empty() {
+        return alloc::string::String::from("no timestamps");
+    }
+    let p = |v: &mut Vec<f64>| stats(v).1;
+    format!(
+        "uploads and culling {:.2} ms, shadows {:.2} (culling {:.2}, depth {:.2}), main pass {:.2}, after it (FXAA, particles) {:.2}",
+        p(&mut front),
+        p(&mut cull.iter().zip(&depth).map(|(a, b)| a + b).collect()),
+        p(&mut cull),
+        p(&mut depth),
+        p(&mut main),
+        p(&mut after)
+    )
 }
 
 /// the weapon in hand in a frame of the measurement: another every second
@@ -113,13 +149,16 @@ fn frames(quick: bool) {
     let (mean, p50, p99, max) = stats(&mut times);
     // the GPU's own time
     let mut gpu = Vec::new();
+    let mut split = alloc::string::String::new();
     if let Some((_, s)) = v.parts_mut() {
         s.collect_stats();
-        for st in s.take_stats() {
+        let all = s.take_stats();
+        for st in &all {
             if let Some(t) = st.stamps {
                 gpu.push(t[3] - t[0]);
             }
         }
+        split = parts(&all);
     }
     let (_, g50, g99, _) = stats(&mut gpu);
     // two in flight: frames a second
@@ -145,6 +184,7 @@ fn frames(quick: bool) {
         gpu.len(),
         fps
     ));
+    out(&format!("bench frame, the GPU's parts p50: {}\n", split));
 }
 
 fn server(quick: bool) {
@@ -247,6 +287,8 @@ fn graphics(quick: bool) {
         ("67 %", Gfx { scale: 67, ..full }),
         ("50 %", Gfx { scale: 50, ..full }),
         ("shadows off, no FXAA, 50 %", Gfx { shadows: ShadowMode::Off, fxaa: false, scale: 50 }),
+        ("shadows low, 75 %", Gfx { shadows: ShadowMode::Low, fxaa: true, scale: 75 }),
+        ("shadows off, 75 %", Gfx { shadows: ShadowMode::Off, fxaa: true, scale: 75 }),
     ];
     let mut v = View::new(game1_core::map::werft());
     let (Ok(()), Ok(mut off)) = (v.attach_to(&dev), Off::new(&dev, 1920, 1080)) else {
@@ -302,10 +344,12 @@ pub fn maps(quick: bool) -> i32 {
             return 0;
         }
     };
-    for info in game1_core::map::MAPS {
+    let weak = Gfx { shadows: ShadowMode::Low, fxaa: true, scale: 75 };
+    for (info, gfx) in game1_core::map::MAPS.iter().map(|m| (m, Gfx::default())).chain(game1_core::map::MAPS.iter().map(|m| (m, weak))) {
         let Some(map) = game1_core::map::load(info.id) else { continue };
         let drawn: usize = map.data.parts.iter().filter(|p| p.flags & game1_core::map::PART_DRAW != 0).map(|p| p.indices.len() / 3).sum();
         let mut v = View::new(map.clone());
+        v.gfx = gfx;
         let (Ok(()), Ok(mut off)) = (v.attach_to(&dev), Off::new(&dev, 1920, 1080)) else {
             out("bench maps: no target\n");
             return 1;
@@ -331,20 +375,25 @@ pub fn maps(quick: bool) -> i32 {
             }
         }
         let mut gpu = Vec::new();
+        let mut split = alloc::string::String::new();
         if let Some((_, s)) = v.parts_mut() {
             s.collect_stats();
-            gpu.extend(s.take_stats().iter().filter_map(|st| st.stamps.map(|t| t[3] - t[0])));
+            let all = s.take_stats();
+            gpu.extend(all.iter().filter_map(|st| st.stamps.map(|t| t[3] - t[0])));
+            split = parts(&all);
         }
         out(&format!(
-            "map {} {:<11} {:>5} drawn, {:>5} collision triangles, {} instances: GPU p50 {:.2} ms, a frame waited for p50 {:.2} ms\n",
+            "map {} {:<11} {:>5} drawn, {:>5} collision triangles, {} instances{}: GPU p50 {:.2} ms, a frame waited for p50 {:.2} ms\n",
             info.id,
             info.name,
             drawn,
             map.triangles(),
             v.stats.instances,
+            if gfx == weak { ", shadows low, 75 %" } else { "" },
             stats(&mut gpu).1,
             stats(&mut times).1
         ));
+        out(&format!("  the GPU's parts p50: {}\n", split));
     }
     0
 }

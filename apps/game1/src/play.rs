@@ -235,6 +235,8 @@ pub struct Play {
     time: f64,
     last_ns: u64,
     pub ticks: u64,
+    /// (--stats, stats.rs) the own shots predicted, the hits and kills the server reported
+    pub counts: [u64; 3],
     /// the yaw the server gave the figure when it came back (applied once a life: the round and the deaths)
     spawned: Option<(u32, i32)>,
     /// the practice mode's time not yet run (us)
@@ -297,6 +299,7 @@ impl Play {
             time: 0.0,
             last_ns: 0,
             ticks: 0,
+            counts: [0; 3],
             spawned: None,
             carry_us: 0,
         }
@@ -537,6 +540,7 @@ impl Play {
         self.ears.keep(|id| rem.iter().any(|r| r.id == id));
         // the shells: the others' at the render time, the own ones from the predicted shots on
         let alpha = self.client().alpha();
+        self.counts[0] += fired.len() as u64;
         for (t, s) in fired.iter().filter(|(_, s)| s.held() == W_LAUNCHER) {
             self.shells.shot(&map.world, Shell::launch(own_id, *t, mover.eye(s), angle_q(self.yaw), pitch_q(self.pitch)));
         }
@@ -567,6 +571,8 @@ impl Play {
                     }
                 }
                 Some(GameEvent::Hit { head, kill, .. }) => {
+                    self.counts[1] += 1;
+                    self.counts[2] += kill as u64;
                     self.hud.hit = 0.25;
                     self.hud.hit_head = head;
                     self.hud.hit_kill = kill;
