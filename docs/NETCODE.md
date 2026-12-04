@@ -654,7 +654,8 @@ nehmen dem einen Thread der Schleife die Arbeit ab, wenn es viele werden. `gamet
   in WELCOME, über einen WebSocket ohne TLS geht FETCH im Klartext.
 - Extrapolation der anderen, wenn Schnappschüsse fehlen (sie halten).
 - Geschosse mit Flugzeit, Treffer auf Teile der Figur (Kopf: das Spiel), Figuren, die einander stoßen oder blockieren (die
-  Vorhersage kennt die anderen nicht), Requisiten, die die Figuren aufhalten.
+  Vorhersage kennt die anderen nicht; Spiel 1 blockiert über die Welt, die es `step` und `on_event` gibt, ohne Änderung
+  hier: [GAME1.md](GAME1.md#figuren-blockieren-einander)), Requisiten, die die Figuren aufhalten.
 - Deltas gegen eine Vorhersage (Position + Geschwindigkeit × Zeit) statt gegen den Stand: spart bei laufenden Figuren
   vielleicht ein Drittel.
 - Zuschauer, Wiedereinstieg nach einem Verbindungsabbruch mit derselben Figur, Teams, Runden: das ist Spiel 1 (G7h).
