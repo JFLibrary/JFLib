@@ -189,7 +189,7 @@ impl Run {
         for k in 0..self.clients {
             let Some(l) = self.links[k].as_mut() else { continue };
             let fw = &mut self.follows[k];
-            l.pump(&fw.map.world, now);
+            l.pump(fw.world(), now);
             fw.update(&l.game);
             if self.room.is_none() && l.game.phase() == Phase::Playing {
                 self.room = l.game.welcome().map(|w| w.room);
@@ -205,7 +205,7 @@ impl Run {
                 let t = l.game.tick();
                 let map = fw.at(t).clone();
                 let i = fw.input(t, self.d.input(&map, k, &l.game));
-                l.game.step(&map.world, i);
+                l.game.step(fw.world(), i);
             }
             l.flush();
             let p = &mut self.probes[k];

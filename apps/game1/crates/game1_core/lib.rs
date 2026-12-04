@@ -7,7 +7,9 @@
 //   rules      the numbers: tick, buttons, weapons, damage, health, the replicated entities, the protocol id
 //   map        the .g1m format (models and maps baked from JFScript by modeltool), Map with its physics world
 //   guns       Guns: the four weapons as a part of the predicted state; the Streuer's pellets
-//   movement   MoveState, Mover (Movement)
+//   movement   MoveState, Mover (Movement; step_among: among the other figures)
+//   crowd      the figures as capsules of a physics world, so that they block each other; a free place beside an
+//              occupied spawn point
 //   shell      Shell: the Werfer's shells, their way through a tick, the burst's damage
 //   round      the room's state as the snapshots carry it (mode, map, phase, schedule, scores), the creator's choice,
 //              the maps of a room, what a client follows of it (the map of each tick, standing still)
@@ -21,6 +23,8 @@ extern crate alloc;
 
 /// server-side bots
 pub mod bot;
+/// the figures as bodies of a world: they block each other
+pub mod crowd;
 /// the weapons of a figure
 pub mod guns;
 /// the server on real sockets

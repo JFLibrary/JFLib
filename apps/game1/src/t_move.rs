@@ -1,17 +1,19 @@
 // t_move -- the group "move": the figure's movement and weapons (game1_core::movement, guns) against the rules written out:
 // the state survives the trip through the fields, the same inputs give the same bits (and a run continued from the
 // fields of its middle gives the second half again: what a client does after a reconciliation), random figures stay
-// inside the map and above the floor, running and walking reach their speeds, a jump lands, crouching lowers the
+// inside the map and above the floor and never inside each other (they block: crowd.rs), running and walking reach their speeds, a jump lands, crouching lowers the
 // eye, every weapon fires every fire_ticks, an empty magazine reloads for reload_ticks, R reloads, a switch takes
 // SWITCH_TICKS, gives up a reload and does not shorten the cooldown of the weapon put away, random buttons against a
 // book of the weapons in absolute ticks, the Streuer's pattern, a dead figure stands
 
 use alloc::format;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game::net::input::NetInput;
 use game::net::predict::Movement;
 use game::net::quant::{angle_q, axis_q};
+use game1_core::crowd::{free_spot, gap, Crowd};
 use game1_core::map::{fnv, Map, FNV0};
 use game1_core::guns::{pellet, pellet_dir, Guns};
 use game1_core::movement::{MoveState, Mover, F_DEAD, F_FIRED, F_JUMPED, F_LANDED};
@@ -49,23 +51,48 @@ pub fn fold(h: u64, s: &MoveState) -> u64 {
     h
 }
 
-/// `figures` random figures over `ticks` ticks from the spawn points -> the checksum, and every state
-pub fn random_run(map: &Map, figures: usize, ticks: usize, seed: u64) -> (u64, Vec<Vec<MoveState>>) {
+/// `figures` random figures over `ticks` ticks from the spawn points (one beside a spawn point another stands on, as the
+/// room places them: crowd::free_spot) -> the checksum, and every state.  They move as the room moves its figures: one
+/// after the other, each among the others where they are at that moment (crowd.rs)
+pub fn random_run(map: &Arc<Map>, figures: usize, ticks: usize, seed: u64) -> (u64, Vec<Vec<MoveState>>) {
     let mover = Mover::default();
     let mut rng = Rng::new(seed);
-    let mut st: Vec<MoveState> = (0..figures).map(|k| MoveState::at(map.spawns[k % map.spawns.len()].feet)).collect();
+    let mut st: Vec<MoveState> = Vec::new();
+    for k in 0..figures {
+        let sp = map.spawns[k % map.spawns.len()];
+        let others: Vec<(Vec3, bool)> = st.iter().map(|s| (s.feet(), s.crouched())).collect();
+        st.push(MoveState::at(free_spot(map, &mover, sp.feet, sp.yaw, &others)));
+    }
     let mut yaw: Vec<f64> = (0..figures).map(|k| map.spawns[k % map.spawns.len()].yaw).collect();
+    let mut crowd = Crowd::new(map, &mover);
+    for (k, s) in st.iter().enumerate() {
+        crowd.put(k as u16, s);
+    }
     let mut all = Vec::new();
     let mut h = FNV0;
     for _ in 0..ticks {
         for k in 0..figures {
             let i = random_input(&mut rng, &mut yaw[k]);
-            st[k] = mover.step(&map.world, &st[k], &i, DT);
+            st[k] = mover.step_among(crowd.world(), crowd.body(k as u16), &st[k], &i, DT);
+            crowd.put(k as u16, &st[k]);
             h = fold(h, &st[k]);
         }
         all.push(st.clone());
     }
     (h, all)
+}
+
+/// the least gap between two of these figures' capsules (negative: inside each other)
+pub fn least_gap(mover: &Mover, st: &[MoveState]) -> f64 {
+    let mut least = f64::INFINITY;
+    for (k, a) in st.iter().enumerate() {
+        for b in &st[k + 1..] {
+            if !a.dead() && !b.dead() {
+                least = least.min(gap(mover, a.feet(), a.crouched(), b.feet(), b.crouched()));
+            }
+        }
+    }
+    least
 }
 
 fn on_floor(map: &Map, at: Vec3) -> MoveState {
@@ -131,14 +158,24 @@ pub fn run(c: &mut Ctx) {
         Mover::to_fields(s, &mut f);
         Mover::from_fields(&f)
     }).collect();
+    // (a new crowd: its bodies come in another order than in the run, which must not matter)
+    let mut crowd = Crowd::new(&map, &mover);
+    for (k, s) in st.iter().enumerate().rev() {
+        crowd.put(k as u16, s);
+    }
     let mut same = true;
     for (t, row) in inputs.iter().enumerate().skip(half) {
         for k in 0..figs {
-            st[k] = mover.step(&map.world, &st[k], &row[k], DT);
+            st[k] = mover.step_among(crowd.world(), crowd.body(k as u16), &st[k], &row[k], DT);
+            crowd.put(k as u16, &st[k]);
         }
         same &= st == a[t];
     }
     c.check(same, || "the run continued from the fields of its middle differs".into());
+    // never inside each other (by more than the grid's rounding and a little: the skin is 5 mm)
+    let least = a.iter().map(|row| least_gap(&mover, row)).fold(f64::INFINITY, f64::min);
+    c.check(least > -0.002, || format!("two random figures {:.4} m inside each other", -least));
+    c.note(&format!("{} random figures blocking each other: the least gap between two {:.4} m", figs, least));
     // inside the map, above the floor
     let mut out = 0;
     for row in &a {

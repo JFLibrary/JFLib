@@ -409,7 +409,7 @@ impl Play {
                 }
             }
             Conn::Online(link) => {
-                link.pump(&self.follow.map.world, now_ns);
+                link.pump(self.follow.world(), now_ns);
                 self.follow.update(&link.game);
                 if let Some(s) = self.choice {
                     if link.game.send_event(EV_SETUP, &s.encode()) {
@@ -419,9 +419,9 @@ impl Play {
                 let n = link.game.advance(now_ns);
                 for _ in 0..n {
                     let t = link.game.tick();
-                    let map = self.follow.at(t).clone();
+                    self.follow.at(t);
                     let i = self.follow.input(t, make(input));
-                    let t = link.game.step(&map.world, i);
+                    let t = link.game.step(self.follow.world(), i);
                     self.ticks += 1;
                     self.last_tick = Some(t);
                     if let Some(s) = link.game.predicted() {
