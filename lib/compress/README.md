@@ -97,9 +97,9 @@ and write into a buffer of the caller (`compress::stream`): `deflate::Decoder` a
 same for `zlib` and `gzip`, `zstd::Decoder` and `Encoder`, `lz4::FrameDecoder` and
 `FrameEncoder`, `brotli::Decoder` and `Encoder`. A call returns how much input it took, how much
 it wrote, and whether it wants more input, more room or is at the end. The memory stays bounded
-by the format: 32 KiB of window for DEFLATE, the frame's window for zstd and Brotli (the Brotli
-encoder's `with_window` makes it smaller, for decoders with little memory), 64 KiB and one block
-for LZ4. A small piece of input never makes more output than the buffer holds, so a compression
+by the format: 32 KiB of window for DEFLATE, the frame's window for zstd and Brotli (the DEFLATE
+and Brotli encoders' `with_window` makes it smaller, for decoders with little memory: a
+WebSocket's permessage-deflate asks for one), 64 KiB and one block for LZ4. A small piece of input never makes more output than the buffer holds, so a compression
 bomb is the caller's to stop, not a large allocation. Encoders can flush (`Flush::Sync`) so that
 a reader can decode everything so far, as for a log or a live connection. Up to 256 KiB, the
 DEFLATE, zlib and gzip encoders write the same bytes as `compress()`; the zstd, LZ4 and Brotli

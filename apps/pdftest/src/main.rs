@@ -4,7 +4,8 @@
 // functions, soft masks, patterns), and its pages, fonts, images, gradients, hatches, links and
 // outlines are checked against what was drawn; and the reader pdf::read (rcheck.rs: the read_*
 // groups) with its renderer (rdraw.rs: the render_* groups), and forms made, filled in and
-// flattened (rform.rs: form), files encrypted and written again in full (rcrypt.rs: crypt).
+// flattened (rform.rs: form), files encrypted and written again in full (rcrypt.rs: crypt),
+// documents signed and their signatures checked (rsign.rs: sign).
 // Console program; exit code 1 when a check fails.
 //
 //   python build_rs.py app pdftest
@@ -30,6 +31,14 @@
 //                                            IN written again in full (rcrypt.rs;
 //                                            tools/pdf_sign_check.py); another mode or
 //                                            cipher is an error
+//   build/win/pdftest.exe --sign IN --out OUT --p12 FILE --p12-password PW [--password PW]
+//                                            [--field F] [--format pades|pkcs7] [--certify N]
+//                                            [--reason R] [--visible] [--tsa-p12 FILE]
+//   build/win/pdftest.exe --verify IN [--password PW] [--anchor CERT.der ...]
+//   build/win/pdftest.exe --p12-make OUT --password PW
+//   build/win/pdftest.exe --ts-reply REQ --out RESP --tsa-p12 FILE --p12-password PW
+//                                            signing and checking (rsign.rs;
+//                                            tools/pdf_sign_check.py)
 //   build/win/pdftest.exe --cidmap NAME      a predefined CMap of lib/cidmap, a line
 //                                            "length code cid" per code (the code in hex), or
 //                                            the table Adobe-<Ordering>-UCS2, a line "cid text"
@@ -47,6 +56,7 @@ use alloc::string::String;
 mod checks;
 mod rcheck;
 mod rcrypt;
+mod rsign;
 mod rdraw;
 mod rdump;
 mod rform;
@@ -142,6 +152,18 @@ fn run() -> i32 {
     if let Some(path) = plat::arg_value("--rewrite") {
         return rcrypt::rewrite_cli(&path);
     }
+    if let Some(path) = plat::arg_value("--sign") {
+        return rsign::sign_cli(&path);
+    }
+    if let Some(path) = plat::arg_value("--verify") {
+        return rsign::verify_cli(&path);
+    }
+    if let Some(path) = plat::arg_value("--p12-make") {
+        return rsign::p12_make_cli(&path);
+    }
+    if let Some(path) = plat::arg_value("--ts-reply") {
+        return rsign::ts_reply_cli(&path);
+    }
     if let Some(path) = plat::arg_value("--sample") {
         let bytes = match sample::build() {
             Ok(b) => b,
@@ -160,7 +182,7 @@ fn run() -> i32 {
     let only = plat::arg_value("--only").map(String::from);
     let mut failed = 0;
     let mut total = 0;
-    for (group, f) in checks::GROUPS.iter().chain(rcheck::GROUPS).chain(rdraw::GROUPS).chain(rform::GROUPS).chain(rcrypt::GROUPS) {
+    for (group, f) in checks::GROUPS.iter().chain(rcheck::GROUPS).chain(rdraw::GROUPS).chain(rform::GROUPS).chain(rcrypt::GROUPS).chain(rsign::GROUPS) {
         if only.as_ref().is_some_and(|o| !group.starts_with(o.as_str())) {
             continue;
         }

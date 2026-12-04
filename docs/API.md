@@ -83,7 +83,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [crypto](#crypto) -- hashes, MACs, KDFs, Argon2id, AEAD, X25519, Ed25519, sealed boxes (no randomness inside)
   <br>[lib.rs](#crypto-crate-root) · [aead.rs](#cryptoaeadrs) · [aes.rs](#cryptoaesrs) · [argon2.rs](#cryptoargon2rs) · [b64.rs](#cryptob64rs) · [blake2b.rs](#cryptoblake2brs) · [blake3.rs](#cryptoblake3rs) · [bn.rs](#cryptobnrs) · [chacha.rs](#cryptochachars) · [ecdsa.rs](#cryptoecdsars) · [ed25519.rs](#cryptoed25519rs) · [ed448.rs](#cryptoed448rs) · [gcm.rs](#cryptogcmrs) · [hmac.rs](#cryptohmacrs) · [p256.rs](#cryptop256rs) · [p384.rs](#cryptop384rs) · [poly1305.rs](#cryptopoly1305rs) · [rsa.rs](#cryptorsars) · [sealbox.rs](#cryptosealboxrs) · [sha2.rs](#cryptosha2rs) · [sha3.rs](#cryptosha3rs) · [x25519.rs](#cryptox25519rs) · [sha1.rs](#cryptosha1rs) · [keywrap.rs](#cryptokeywraprs) · [cmac.rs](#cryptocmacrs) · [md5.rs](#cryptomd5rs) · [mlkem.rs](#cryptomlkemrs) · [eappwd.rs](#cryptoeappwdrs)
 - [x509](#x509) -- X.509 certificates: strict parsing, path validation with name constraints, a private Ed25519 CA's builder, the DER reader and writer (netio::x509 and netpkt::x509 are this crate)
-  <br>[lib.rs](#x509-crate-root) · [csr.rs](#x509csrrs) · [der.rs](#x509derrs) · [ip.rs](#x509iprs) · [key.rs](#x509keyrs) · [ocsp.rs](#x509ocsprs)
+  <br>[lib.rs](#x509-crate-root) · [cms.rs](#x509cmsrs) · [csr.rs](#x509csrrs) · [der.rs](#x509derrs) · [ip.rs](#x509iprs) · [key.rs](#x509keyrs) · [ocsp.rs](#x509ocsprs) · [pkcs12.rs](#x509pkcs12rs)
 - [compress](#compress) -- DEFLATE, zlib, gzip, Brotli, LZ4, Zstandard, CRC-32, Adler-32 and xxHash, codec ids
   <br>[lib.rs](#compress-crate-root) · [brotli/mod.rs](#compressbrotlimodrs) · [brotli/enc.rs](#compressbrotliencrs) · [brotli/sdec.rs](#compressbrotlisdecrs) · [brotli/senc.rs](#compressbrotlisencrs) · [checksum.rs](#compresschecksumrs) · [deflate/mod.rs](#compressdeflatemodrs) · [deflate/dec.rs](#compressdeflatedecrs) · [deflate/enc.rs](#compressdeflateencrs) · [deflate/sdec.rs](#compressdeflatesdecrs) · [gzip.rs](#compressgziprs) · [lz4.rs](#compresslz4rs) · [stream.rs](#compressstreamrs) · [xxh.rs](#compressxxhrs) · [zlib.rs](#compresszlibrs) · [zstd/mod.rs](#compresszstdmodrs) · [zstd/dec.rs](#compresszstddecrs) · [zstd/dict.rs](#compresszstddictrs) · [zstd/enc.rs](#compresszstdencrs) · [zstd/sdec.rs](#compresszstdsdecrs) · [zstd/senc.rs](#compresszstdsencrs)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
@@ -115,7 +115,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
-  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/shading.rs](#pdfsrcshadingrs)
+  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
   <br>[src/export/mod.rs](#diagram_viewsrcexportmodrs) · [src/export/pdf.rs](#diagram_viewsrcexportpdfrs) · [src/export/raster.rs](#diagram_viewsrcexportrasterrs) · [src/export/svg.rs](#diagram_viewsrcexportsvgrs) · [src/fonts.rs](#diagram_viewsrcfontsrs) · [src/image.rs](#diagram_viewsrcimagers) · [src/measure.rs](#diagram_viewsrcmeasurers) · [src/view.rs](#diagram_viewsrcviewrs)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
@@ -34884,6 +34884,11 @@ wait, presentation, cursors                                     [src/plat/win/wi
   win_get_rect(w) -> [x, y, w, h]   client origin + client size (None: no window)
   win_work_area(w) -> [x, y, w, h]  work area of the window's monitor
   win_set_title(w, utf8)            win_state(w) -> WST_* (WST_ACTIVE: the app is active)
+  set_frame_dark(dark)              asks DWM for dark or light frames around every window (a
+                                    system caption, Windows 11's border): now and for the
+                                    windows made later, before they are shown
+                                    (DWMWA_USE_IMMERSIVE_DARK_MODE; the border's colour stays the
+                                    system's; nothing where DWM refuses it)
   win_cmd(w, WCMD_*)                win_begin_move(w)  win_begin_resize(w, edges)
                                     (L7) WCMD_FULLSCREEN: without caption and border over the
                                     window's monitor (WS_POPUP; the placement and the styles
@@ -35003,6 +35008,17 @@ callbacks (refresh, hit hook) never hold a reference across a Win32 call.
   work area (without the taskbar) of the monitor the window is on: x, y, w, h (screen px)
 
 - **`fn win_set_title(w: i32, title: &str)`**
+
+- **`fn set_frame_dark(dark: bool)`**
+  asks DWM to draw the frames around the app's windows (the caption of a window with the system
+  frame, Windows 11's border) in a dark theme's colours (true) or a light one's
+  (DWMWA_USE_IMMERSIVE_DARK_MODE, 19 before Windows 10 20H1).  It applies to every window now and
+  to the windows made later before they are shown, so where DWM takes it a window made in a dark
+  theme is shown with a dark frame from the start.  How the frame looks stays DWM's: the border's
+  colour is the system's (an accent colour the user chose for title bars and borders wins), and
+  Windows 10 repaints a visible system caption only at the next activation change.  Where DWM
+  refuses both attributes (before Windows 10 1809) the frames stay as they are.  The other
+  systems: nothing (pwin0.rs).
 
 - **`fn win_state(w: i32) -> u32`**
   WST_\* bits (WST_ACTIVE: one of the app's windows is active)
@@ -35485,6 +35501,12 @@ and poke our own windows only (no input is injected into the system)
                   child -> 2, another window (of any program) -> 0
     WT_SHOW       ShowWindow(w, a[0]) (SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE: a test that leaves the
                   keyboard and the other windows alone) -> 1
+    WT_DARK       the frame attribute DWM holds for window w (set_frame_dark): set (dark) -> 1,
+                  clear (light) -> 0, -1 where DWM does not say (DWMWA_USE_IMMERSIVE_DARK_MODE,
+                  19 before Windows 10 20H1; older systems).  The attribute, not the colour on
+                  the screen (the border's is the system's)
+    WT_OS_BUILD   (no window) the build number of Windows (RtlGetVersion: the real one, whatever
+                  the manifest says; 0 unknown), what a test expects of the system by
   win_test_image(w) -> (w, h, px)   the client area as the window shows it (BitBlt from its DC)
   win_test_composed(w) -> (w, h, px)  the client area as the system composes it, without what
                   lies on top (PrintWindow, PW_RENDERFULLCONTENT: the GPU child's swapchain too)
@@ -35515,6 +35537,8 @@ WT_SCROLL: u32 = 15
 WT_NOANIM: u32 = 16
 WT_FROM_POINT: u32 = 17
 WT_SHOW: u32 = 18
+WT_DARK: u32 = 19
+WT_OS_BUILD: u32 = 20
 ```
 
 - **`fn win_test(op: u32, w: i32, a: [i32; 4]) -> i64`**
@@ -41206,6 +41230,8 @@ pwin0 -- the single-window platform API on top of the window-indexed win_* funct
   set_cursor(shape)  window_state() -> WST_*  window_cmd(cmd)  begin_move()
   begin_resize(edges)              the current window
   present_time() -> (frames, us)   what showing frames cost so far (every window)
+  set_frame_dark(dark)             (Windows, win_api.rs) asks DWM for dark or light frames
+                                   (the border's colour stays the system's); nothing elsewhere
 
 The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* calls.
 ```
@@ -41270,6 +41296,11 @@ The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* c
 - **`fn wait_refresh(deadline_us: u64, _refresh: &mut dyn FnMut()) -> u32`**
   wait(deadline) with a redraw closure for a modal move / size loop (Windows); the Linux
   backends have no modal loop: there it is wait()  [main agent]
+
+- **`fn set_frame_dark(_dark: bool)`**
+  the frames the system draws around the app's windows follow a dark theme (true) or a light
+  one: Windows' DWM frames (win_api.rs); the other systems draw their frames as they are
+  set up, so nothing happens here
 
 ### `plat/plib.rs`
 
@@ -44887,11 +44918,23 @@ TLS_FEATURE_STATUS_REQUEST: u16 = 5
 KU_DIGITAL_SIGNATURE: u8 = 0x80
 KU_KEY_CERT_SIGN: u8 = 0x04
 KU_CRL_SIGN: u8 = 0x02
+KU_NON_REPUDIATION: u8 = 0x40
 ```
 
 - **`enum Usage`**
-  - `Server`
-  - `Client`
+  what a certificate is checked for (verify_chain, check_leaf)
+  - `Server` -- a TLS server (serverAuth)
+  - `Client` -- a TLS client (clientAuth)
+  - `Document` -- signing documents (PDF signatures, CMS): no extended key usage, or one of
+    documentSigning (RFC 9336), emailProtection, Adobe's authenticDocumentsTrust, Microsoft's
+    document signing, anyExtendedKeyUsage; a key usage extension, when there is one, with
+    digitalSignature or nonRepudiation (the qualified certificates of the EU often have only
+    the latter); a certificate without that extension passes
+  - `TimeStamp` -- a time-stamping authority (RFC 3161 2.3): exactly one extended key usage,
+    id-kp-timeStamping, and the extension critical; a key usage extension, when there is
+    one, with digitalSignature or nonRepudiation (without it: passes).  A CA above it has
+    either no extended key usage extension, or one that holds anyExtendedKeyUsage or
+    timeStamping
 
 - **`enum PubKey`**
   a public key
@@ -44968,6 +45011,7 @@ KU_CRL_SIGN: u8 = 0x02
   - `ocsp_nocheck: bool` -- id-pkix-ocsp-nocheck (RFC 6960 4.2.2.2.1): an OCSP responder's certificate that is not
     checked for revocation itself
   - `unknown_critical: bool` -- a critical extension this code does not understand (such a certificate is rejected)
+  - `eku_critical: bool` -- the extended key usage extension is marked critical (Usage::TimeStamp wants it)
 
 **`impl Cert`**
 
@@ -44999,7 +45043,8 @@ KU_CRL_SIGN: u8 = 0x02
 - **`fn signed_by(&self, issuer: &Cert) -> bool`**
   whether `issuer` signed this certificate
 - **`fn eku_allows(&self, u: Usage) -> bool`**
-  whether the extended key usage allows this purpose (no extended key usage: every purpose)
+  whether the extended key usage allows this purpose (no extended key usage: every purpose
+  but TimeStamp, which wants exactly timeStamping, critical)
 - **`fn names(&self, host: &str) -> bool`**
   whether the certificate names this host (DNS name, case-insensitive; IP address)
 
@@ -45014,10 +45059,13 @@ KU_CRL_SIGN: u8 = 0x02
 
 - **`fn check_leaf(leaf: &Cert, now: i64, name: Option<&str>, usage: Usage) -> Result<(), String>`**
   the checks of verify_chain that concern the leaf alone: no unknown critical extension,
-  valid at `now`, for this usage (extended key usage), allowed to sign (key usage
-  digitalSignature), no CA's extensions on a certificate that is no CA (keyCertSign, name
-  constraints: RFC 5280 4.2.1.9, 4.2.1.10), and the name.  netio::roots asks them after a
-  system's verifier said yes to the path, so the leaf follows the same rules everywhere
+  valid at `now`, for this usage (extended key usage), allowed to sign (a key usage
+  extension, when the certificate has one, with digitalSignature; for Usage::Document and
+  Usage::TimeStamp digitalSignature or nonRepudiation, either alone is enough; without the
+  extension nothing is asked of it), no CA's extensions on a certificate that is no CA
+  (keyCertSign, name constraints: RFC 5280 4.2.1.9, 4.2.1.10), and the name.  netio::roots
+  asks them after a system's verifier said yes to the path, so the leaf follows the same
+  rules everywhere
 
 - **`struct CertBuilder`**
   what a new certificate says
@@ -45062,6 +45110,246 @@ KU_CRL_SIGN: u8 = 0x02
 
 - **`fn ed25519_from_pkcs8(b: &[u8]) -> Option<[u8; 32]>`**
   the seed of a PKCS#8 Ed25519 private key
+
+### `x509/cms.rs`
+
+Source: [`lib/x509/cms.rs`](../lib/x509/cms.rs)
+
+```text
+cms -- CMS SignedData (RFC 5652) over detached or attached content: what document signatures
+(PDF's adbe.pkcs7.detached and ETSI.CAdES.detached, PAdES) and time stamps (RFC 3161) are
+made of, with the ESS signing-certificate attributes (RFC 5035) that tie a signature to its
+certificate.
+
+  let mut b = SignedDataBuilder::new(HashAlg::Sha256, &digest, &signer);   // detached content
+  b.certs.push(intermediate.der.clone());                                   // signer's first
+  let tbs = b.signed_attrs();             // DER of the signed attributes, what is signed
+  let sig = key.sign(alg, &tbs, &rand)?;   // PrivateKey, or a smartcard, an HSM
+  let cms = b.finish(alg, &sig, &[signature_timestamp(&token)])?;   // ContentInfo DER
+
+  let sd = SignedData::parse(&cms)?;     // DER or BER (indefinite lengths, pieces), bounded;
+                                         // zero bytes after it are taken (PDF pads with them)
+  let si = &sd.signers[0];
+  si.verify(&cert, OID_DATA, &digest, None)?    // contentType, messageDigest, ESS, signature
+
+  timestamp_request(hash, &digest, nonce, cert_req) -> TimeStampReq DER (None: digest)
+  TimeStampResp::parse(der) -> status and token; TstInfo::parse(econtent)
+  verify_timestamp(token, hash, &digest, &extra_certs, &anchors) -> Verified { info, signer, trust, path }
+  TimeStampBuilder::new(now, serial).respond(req, &tsa, &chain, &key, rand)   a private TSA
+
+Digests: SHA-256, SHA-384, SHA-512 (SHA-1 is known and refused).  Signatures: RSA PKCS #1 v1.5
+(sha*WithRSAEncryption, or rsaEncryption with the digest algorithm), RSA-PSS, ECDSA (P-256,
+P-384; ecdsa-with-SHA*, or id-ecPublicKey with the digest algorithm), Ed25519 (RFC 8419: over
+the signed attributes themselves).  The signer is found by issuer and serial number or by
+subject key identifier.  Signed attributes are written as DER (SET OF sorted); a signature
+over them is checked over the bytes as the signer encoded them, made a SET.  What a parse
+takes is bounded: 16 signers, 256 certificates and CRLs, 64 attributes of 16 values each,
+nesting 48 deep, elements under 16 MiB.
+```
+
+```rust
+OID_DATA: &[u64] = &[1, 2, 840, 113549, 1, 7, 1]
+OID_SIGNED_DATA: &[u64] = &[1, 2, 840, 113549, 1, 7, 2]
+OID_TST_INFO: &[u64] = &[1, 2, 840, 113549, 1, 9, 16, 1, 4]
+OID_CONTENT_TYPE: &[u64] = &[1, 2, 840, 113549, 1, 9, 3]
+OID_MESSAGE_DIGEST: &[u64] = &[1, 2, 840, 113549, 1, 9, 4]
+OID_SIGNING_TIME: &[u64] = &[1, 2, 840, 113549, 1, 9, 5]
+OID_SIGNING_CERT: &[u64] = &[1, 2, 840, 113549, 1, 9, 16, 2, 12]
+OID_SIGNING_CERT_V2: &[u64] = &[1, 2, 840, 113549, 1, 9, 16, 2, 47]
+OID_SIGNATURE_TIMESTAMP: &[u64] = &[1, 2, 840, 113549, 1, 9, 16, 2, 14]
+/// Adobe's revocation information in the signed attributes (crls, ocsp responses)
+OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
+```
+
+- **`fn normalize(b: &[u8]) -> Option<(Vec<u8>, usize)>`**
+  one BER element at the start of `b` in DER's form: definite lengths in their shortest form,
+  a constructed OCTET STRING as one; the length of the element in `b`.  None for what BER does
+  not allow, multi-byte tags, nesting deeper than MAX_DEPTH, a length of 16 MiB or more, an
+  output past MAX_DER.  The output is written in place (a length goes in front of its content
+  once that is known) and grows as it is written: what follows the element (a PDF's zeros
+  after a signature) costs nothing
+
+- **`fn digest_alg_id(h: HashAlg) -> Option<Vec<u8>>`**
+  a digest AlgorithmIdentifier (parameters absent, RFC 5754); None for a digest not named
+
+- **`fn set_of(mut parts: Vec<Vec<u8>>) -> Vec<u8>`**
+  a SET OF in DER: its elements sorted by their encodings
+
+- **`fn attribute(oid: &[u64], values: &[&[u8]]) -> Vec<u8>`**
+  an Attribute: its type and values (each a DER element)
+
+- **`fn signature_timestamp(token: &[u8]) -> Vec<u8>`**
+  the signatureTimeStampToken attribute of a token (unsigned, RFC 3161 Appendix A)
+
+- **`fn time(t: i64) -> Vec<u8>`**
+  a Time of Unix seconds as RFC 5280 and RFC 5652's signingTime want it: UTCTime from 1950 to
+  2049, GeneralizedTime before and after
+
+- **`fn gen_time(t: i64) -> Vec<u8>`**
+  a GeneralizedTime of Unix seconds (Z)
+
+- **`fn signing_certificate_v2(cert: &Cert) -> Vec<u8>`**
+  the signingCertificateV2 attribute of a certificate
+
+- **`struct SignedDataBuilder`**
+  a SignedData with one signer: the signed attributes are built here, the signature comes from
+  the caller (`signed_attrs` is what to sign, `finish` puts it together)
+  - `hash: HashAlg` -- the digest algorithm (of the content and of the signed attributes; SHA-512 for Ed25519)
+  - `digest: Vec<u8>` -- the digest of the content (detached), or of `econtent`
+  - `signer: Cert` -- the signer's certificate (it names the signer and goes into the ESS attribute)
+  - `certs: Vec<Vec<u8>>` -- the certificates to include (DER), the signer's first; empty: none
+  - `content_type: Vec<u64>` -- the content's type (id-data; id-ct-TSTInfo for a time stamp)
+  - `econtent: Option<Vec<u8>>` -- attached content (a time stamp's TSTInfo); None: detached
+  - `signing_time: Option<i64>` -- a signingTime attribute (PAdES leaves it out: the signature dictionary's /M has the time)
+  - `ess: bool` -- a signingCertificateV2 attribute (true; CAdES and RFC 3161 want one)
+  - `extra: Vec<Vec<u8>>` -- further signed attributes (each from attribute())
+
+**`impl SignedDataBuilder`**
+
+- **`fn new(hash: HashAlg, digest: &[u8], signer: &Cert) -> SignedDataBuilder`**
+  detached content of this digest, signed by `signer`, with its certificate
+- **`fn attached(hash: HashAlg, content_type: &[u64], econtent: &[u8], signer: &Cert) -> SignedDataBuilder`**
+  attached content of a type
+- **`fn signed_attrs(&self) -> Vec<u8>`**
+  the signed attributes in DER (a SET OF Attribute): what the signer signs
+- **`fn finish(&self, alg: SigAlg, signature: &[u8], unsigned: &[Vec<u8>]) -> Option<Vec<u8>>`**
+  the ContentInfo of the SignedData: `signature` over signed_attrs() with `alg`, the
+  unsigned attributes (each from attribute(): a time stamp); None for an algorithm it
+  cannot name, a digest it cannot name, or an algorithm whose digest is not `hash`
+  (Ed25519: SHA-512, RFC 8419)
+- **`fn sign(&self, key: &PrivateKey, alg: Option<SigAlg>, random: &[u8], unsigned: &[Vec<u8>]) -> Option<Vec<u8>>`**
+  signed with a key of this program: its algorithm for certificates (key.cert_alg()), or
+  `alg`; `random` for PSS salts and ECDSA's hedging (empty: deterministic ECDSA)
+
+- **`enum SignerId`**
+  who signed: issuer and serial number, or the subject key identifier
+  - `IssuerSerial(Vec<u8>, Vec<u8>)` -- the issuer's Name (DER) and the serial number (INTEGER content)
+  - `SubjectKeyId(Vec<u8>)`
+
+- **`type Attr = (Vec<u8>, Vec<Vec<u8>>)`**
+  one attribute: its type (OID content) and values (DER elements)
+
+- **`enum Ess`**
+  which ESS attribute tied the signature to the certificate
+  - `None` -- none in the signed attributes
+  - `V1` -- signingCertificate (SHA-1 of the certificate)
+  - `V2` -- signingCertificateV2
+
+- **`struct SignerInfo`**
+  - `sid: SignerId`
+  - `digest_alg: Vec<u8>` -- the digest algorithm's AlgorithmIdentifier content
+  - `signed_der: Option<Vec<u8>>` -- the signed attributes as a SET (what the signature is over), when there are any
+  - `signed: Vec<Attr>`
+  - `sig_alg: Vec<u8>` -- the signature algorithm's AlgorithmIdentifier content
+  - `signature: Vec<u8>`
+  - `unsigned: Vec<Attr>`
+
+- **`struct SignedData`**
+  a SignedData: the content's type and (when attached) the content, the certificates and
+  revocation data it carries, its signers
+  - `content_type: Vec<u8>` -- eContentType (OID content)
+  - `econtent: Option<Vec<u8>>`
+  - `certs: Vec<Vec<u8>>` -- the certificates (DER; other choices left out)
+  - `crls: Vec<Vec<u8>>` -- CRLs and other revocation information (DER as it is)
+  - `signers: Vec<SignerInfo>`
+
+**`impl SignedData`**
+
+- **`fn parse(b: &[u8]) -> Option<SignedData>`**
+  a ContentInfo with SignedData (DER or BER), the zero bytes after it taken
+- **`fn certificates(&self) -> Vec<Cert>`**
+  the certificates it carries, parsed (those that do not parse left out)
+
+**`impl SignerInfo`**
+
+- **`fn is_for(&self, cert: &Cert) -> bool`**
+  whether `cert` is the signer's
+- **`fn attr(&self, oid: &[u64]) -> Option<&[u8]>`**
+  the first value of a signed attribute
+- **`fn unsigned_attr(&self, oid: &[u64]) -> Option<&[u8]>`**
+  the first value of an unsigned attribute
+- **`fn hash(&self) -> Result<HashAlg, &'static str>`**
+  the digest algorithm
+- **`fn alg(&self) -> Result<SigAlg, &'static str>`**
+  the signature algorithm
+- **`fn signing_time(&self) -> Option<i64>`**
+  the signingTime attribute
+- **`fn timestamp_token(&self) -> Option<&[u8]>`**
+  the time stamp token over the signature (signatureTimeStampToken), a ContentInfo
+- **`fn verify(&self, cert: &Cert, content_type: &[u64], digest: &[u8], data: Option<&[u8]>) -> Result<Ess, &'static str>`**
+  the signature checked with `cert`: with signed attributes, their contentType is
+  `content_type` (OID arcs), their messageDigest `digest` (of the content, with hash()),
+  an ESS attribute names `cert` (when there is one), and the signature is over them;
+  without, the signature is over `data`, the content itself
+
+- **`fn revocation_info_archival(v: &[u8]) -> (Vec<Vec<u8>>, Vec<Vec<u8>>)`**
+  Adobe's revocationInfoArchival value: (CRLs, OCSP responses), each DER
+
+- **`fn timestamp_request(hash: HashAlg, digest: &[u8], nonce: Option<&[u8]>, cert_req: bool) -> Option<Vec<u8>>`**
+  a TimeStampReq (RFC 3161 2.4.1) for data of this digest; `nonce` (big-endian bytes) and
+  `cert_req` (the TSA puts its certificate into the token); None for a digest it cannot name
+
+- **`struct TimeStampResp`**
+  a TimeStampResp: the status (0 granted, 1 granted with modifications, 2 rejection, 3
+  waiting, 4 and 5 revocation), its text, and the token (a ContentInfo)
+  - `status: u64`
+  - `text: Option<String>`
+  - `token: Option<Vec<u8>>`
+
+**`impl TimeStampResp`**
+
+- **`fn parse(b: &[u8]) -> Option<TimeStampResp>`**
+- **`fn granted(&self) -> bool`**
+
+- **`struct TstInfo`**
+  what a time stamp says (TSTInfo, RFC 3161 2.4.2)
+  - `policy: Vec<u8>` -- the policy (OID content)
+  - `hash: HashAlg` -- the imprint: of what data (its digest and the hash)
+  - `imprint: Vec<u8>`
+  - `serial: Vec<u8>`
+  - `gen_time: i64` -- Unix seconds (fractions dropped)
+  - `accuracy_ms: Option<u64>` -- the accuracy in milliseconds (microseconds rounded up: never less than it says)
+  - `nonce: Option<Vec<u8>>`
+
+**`impl TstInfo`**
+
+- **`fn parse(b: &[u8]) -> Option<TstInfo>`**
+
+- **`struct Verified`**
+  a time stamp checked: what it says, who signed it, and whether that TSA is trusted at the
+  time it names
+  - `info: TstInfo`
+  - `signer: Cert`
+  - `trust: Result<(), String>` -- verify_chain(.., Usage::TimeStamp) at the time stamp's time
+  - `path: Vec<Cert>` -- the path it found (verify_path: the TSA, the CAs, the anchor); empty when not trusted
+
+- **`fn verify_timestamp(token: &[u8], hash: HashAlg, digest: &[u8], extra: &[Cert], anchors: &[Cert]) -> Result<Verified, String>`**
+  a time stamp token (a ContentInfo) over data of this digest: a SignedData of a TSTInfo whose
+  imprint is `digest` with `hash`, signed by a certificate it carries or of `extra`, with an
+  ESS attribute naming it (RFC 3161 2.4.2); its chain to `anchors` at its time.  Err for a
+  token that is not one of this data; trust tells whether the TSA is one of the anchors'
+
+- **`struct TimeStampBuilder`**
+  a private time-stamping authority: what its tokens say
+  - `policy: Vec<u64>` -- the policy (2.999.1, the arc of examples, unless set)
+  - `serial: Vec<u8>` -- the serial number of the next token (big-endian)
+  - `gen_time: i64`
+  - `accuracy_s: Option<u64>` -- the accuracy in seconds
+
+**`impl TimeStampBuilder`**
+
+- **`fn new(now: i64, serial: u64) -> TimeStampBuilder`**
+- **`fn tst_info(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>) -> Option<Vec<u8>>`**
+  the TSTInfo of an imprint; `nonce` big-endian, unsigned (None for a digest it cannot
+  name)
+- **`fn token(&self, hash: HashAlg, imprint: &[u8], nonce: Option<&[u8]>, tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Option<Vec<u8>>`**
+  a token over an imprint, signed by `tsa` (its certificate and `chain` in it) with `key`;
+  `nonce` big-endian, unsigned
+- **`fn respond(&self, req: &[u8], tsa: &Cert, chain: &[Cert], key: &PrivateKey, random: &[u8]) -> Vec<u8>`**
+  the answer to a TimeStampReq (RFC 3161 2.4): granted with a token, its certificates in
+  it when certReq asks for them; or a rejection with its failInfo: badRequest for one it
+  cannot read, badAlg for a digest it does not take, unacceptedPolicy for a reqPolicy other
+  than its own, unacceptedExtension for any extension (it knows none)
 
 ### `x509/csr.rs`
 
@@ -45438,6 +45726,66 @@ UNAUTHORIZED: u8 = 6
   an unsuccessful OCSPResponse (MALFORMED_REQUEST, INTERNAL_ERROR, TRY_LATER, SIG_REQUIRED,
   UNAUTHORIZED): no responseBytes, nothing signed
 
+### `x509/pkcs12.rs`
+
+Source: [`lib/x509/pkcs12.rs`](../lib/x509/pkcs12.rs)
+
+```text
+pkcs12 -- PKCS #12 files (.p12, .pfx; RFC 7292): a private key with its certificate and chain,
+as CAs hand out certificates for signing documents and as systems export them
+
+  let p = pkcs12::parse(&bytes, "password")?;    // Pkcs12 { key, cert, chain, name, authenticated }
+  let bytes = pkcs12::build(&key, &cert, &chain, "password", Some("name"), &mut rand)?;
+
+Read: the integrity MAC (HMAC with the key of RFC 7292's Appendix B over SHA-1, SHA-256,
+SHA-384 or SHA-512, or PBMAC1 of RFC 9579), the authenticated safe of plain and encrypted
+contents, shrouded and plain key bags and X.509 certificate bags.  Encryption: PBES2 (RFC 8018)
+with PBKDF2 (HMAC-SHA-1, -224, -256, -384, -512) and AES-128, -192 or -256 in CBC.  The key and
+its certificate are paired by localKeyId, else by the public key.  The old schemes of PKCS #12
+itself (3DES, RC2: `openssl pkcs12 -legacy`, older Windows exports) are refused with an error
+that says so; `openssl pkcs12 -in old.p12 -legacy -nodes | openssl pkcs12 -export -out new.p12`
+converts such a file.  At most 2 000 000 iterations are taken, 8 000 000 for all the key
+derivations of a file together (a file asking for more would keep a program busy): the
+MAC's first, then what its encrypted contents ask, all counted before the first of them is
+derived, then the shrouded keys'; 16 MiB, 256 bags, 4 private keys (the first with a
+certificate is taken; a kind not supported is passed over).  A file without a
+MAC is read, and says so (`authenticated` false): nothing protects its certificates then.
+
+Written: the key in a shrouded key bag (PBES2: PBKDF2-HMAC-SHA-256, AES-256-CBC), the
+certificates in plain bags, localKeyId the SHA-1 of the certificate, the MAC HMAC-SHA-256;
+DEFAULT_ITERATIONS for both (build_with takes others).  OpenSSL 3, Windows from 10 1709 and
+Python's cryptography read it.  Passwords: UTF-8 for PBES2 and PBMAC1, the BMPString
+(UTF-16BE with two zero bytes) for the MAC of Appendix B.
+```
+
+```rust
+/// iterations of build()
+DEFAULT_ITERATIONS: u32 = 100_000
+/// the most a file may ask for
+MAX_ITERATIONS: u64 = 2_000_000
+```
+
+- **`struct Pkcs12`**
+  what a PKCS #12 file holds: the private key, its certificate, the other certificates (the
+  chain, as the file lists them), the key's friendly name
+  - `key: PrivateKey`
+  - `cert: Cert`
+  - `chain: Vec<Cert>`
+  - `name: Option<String>`
+  - `authenticated: bool` -- the file had a MAC and it matched: false for a file without one (openssl -nomac),
+    whose unencrypted parts (the certificates) anyone may have changed
+
+- **`fn parse(b: &[u8], password: &str) -> Result<Pkcs12, String>`**
+  the key, its certificate and the others of a PKCS #12 file, opened with `password`
+
+- **`fn build(key: &PrivateKey, cert: &Cert, chain: &[Cert], password: &str, name: Option<&str>, random: &mut dyn FnMut(&mut [u8])) -> Option<Vec<u8>>`**
+  a key with its certificate and chain as a PKCS #12 file, DEFAULT_ITERATIONS
+
+- **`fn build_with(key: &PrivateKey, cert: &Cert, chain: &[Cert], password: &str, name: Option<&str>, iterations: u32, random: &mut dyn FnMut(&mut [u8])) -> Option<Vec<u8>>`**
+  build with this many iterations (of PBKDF2 and of the MAC's key); None as well for a chain
+  of more than MAX_BAGS - 2 certificates (parse takes no more bags) and a file of 16 MiB or
+  more (DER's lengths here have three bytes)
+
 ## compress
 
 *DEFLATE, zlib, gzip, Brotli, LZ4, Zstandard, CRC-32, Adler-32 and xxHash, codec ids* -- crate root [`lib/compress/lib.rs`](../lib/compress/lib.rs)
@@ -45698,6 +46046,8 @@ deflate -- raw DEFLATE data (RFC 1951), the compressed format inside zlib, gzip,
                                            same bytes and errors as a fresh one
   Decoder / Encoder                        the same in pieces (stream::Decode / Encode):
                                            sdec.rs, senc.rs (zlib and gzip wrap them)
+  Encoder::with_window(level, bits)        matches at most 2^bits bytes back (8..=15), for
+                                           a decoder with a smaller window (RFC 7692)
 
 The decoder checks every write against the output buffer and every back reference against
 the bytes produced so far, so a corrupt or hostile stream ends with an Error, never with a
@@ -45748,14 +46098,19 @@ LEVEL_MAX: i32 = 9
   the stream at the start of `data` into `dst`: (bytes written, input bytes of the stream)
 
 - **`struct Encoder`**
-  a raw DEFLATE encoder that takes its input in pieces (stream::Encode), about 900 KB of
-  state: pieces of 256 KiB with the 32 KiB before each as their window; the same bytes as
-  compress() for a stream of at most 256 KiB
+  a raw DEFLATE encoder that takes its input in pieces (stream::Encode): pieces of 256 KiB
+  with the 32 KiB before each as their window; the same bytes as compress() for a stream of
+  at most 256 KiB.  About 330 KB of state, and up to 550 KB more for the input and output of
+  the largest piece so far (short pieces between Flush::Sync points need little of it)
 
 **`impl Encoder`**
 
 - **`fn new(level: i32) -> Encoder`**
   an encoder at `level` (as compress: 0..=9, &lt; 0 = 6)
+- **`fn with_window(level: i32, bits: u8) -> Encoder`**
+  an encoder whose matches reach at most 2^bits bytes back (`bits` 8..=15, outside
+  clamped; 15 is new()'s 32 KiB): a decoder with a window of 2^bits bytes reads the
+  stream (RFC 7692's max_window_bits, zlib's windowBits).  It keeps only that much input
 - **`fn reset(&mut self)`**
   start a new stream at the same level (the memory stays)
 
@@ -45879,6 +46234,13 @@ and the last 32 KiB afterwards: the same checks as for a whole input.
 - **`fn new() -> Decoder`**
 - **`fn reset(&mut self)`**
   start a new stream (the memory stays)
+- **`fn between_blocks(&self) -> bool`**
+  whether the input so far ends between two blocks, nothing of a next one taken and all
+  output given back: where a sync flush (00 00 FF FF) leaves a stream, and where RFC 7692's
+  messages end
+- **`fn restart(&mut self)`**
+  after the last block (Status::End): a new stream whose back references may reach into
+  the output of the one before (its last 32 KiB stay the window; RFC 7692 7.2.3.4)
 
 ### `compress/gzip.rs`
 
@@ -49415,22 +49777,42 @@ dropped (it never goes to a server).
 Source: [`lib/netio/ws.rs`](../lib/netio/ws.rs)
 
 ```text
-ws -- WebSocket (RFC 6455): the frame codec, the server side in netio's HTTP server, a client (G7d)
+ws -- WebSocket (RFC 6455): the frame codec, the server side in netio's HTTP server, a client (G7d);
+permessage-deflate (RFC 7692)
 
-  Acceptor::new(Limits) [.origins(..)] [.protocols(..)]   shared by a Server's handler
+  Acceptor::new(Limits) [.origins(..)] [.protocols(..)] [.deflate(Deflate)]   shared by a Server's
+                                    handler
   acceptor.accept(&req, |ws| ..) -> Response    101 with the upgrade (on_open runs on a thread
                                     of its own until it returns), or 400 / 403 / 426 / 503
-  connect(url, &ClientConfig) -> WebSocket       ws://host[:port]/path (wss:// with a connector)
+  connect(url, &ClientConfig) -> WebSocket       ws://host[:port]/path (wss:// with a connector);
+                                    ClientConfig::deflate offers permessage-deflate
   WebSocket: recv() / recv_timeout(ms) -> Message; send_text / send_binary / ping / close(code,
-             reason); &self everywhere: one thread reads while others send (Arc<WebSocket>)
-  Decoder: untrusted bytes -> Frame events, no I/O (the fuzzing in apps/nettest drives it)
+             reason); &self everywhere: one thread reads while others send (Arc<WebSocket>);
+             deflate() -> what was agreed
+  Decoder: untrusted bytes -> Frame events, no I/O (the fuzzing in apps/nettest drives it);
+           Decoder::with_deflate reads compressed messages too, next_charged checks each
+           compressed frame's growth (bytes_per_s)
   encode_frame(out, opcode, fin, payload, mask)
+  Deflate::offer() / accept(values) / agreed(answer)   permessage-deflate's negotiation
 
 Limits: a frame's and a message's size, frames per message, messages and bytes a second
 (token buckets with a burst of two seconds), idle and handshake timeouts, connections per
 Acceptor.  A malformed or excessive peer gets the close code RFC 6455 gives it (1002 protocol,
 1007 bad UTF-8 in text, 1008 rate, 1009 too big) and the connection ends; nothing panics, no
-allocation goes past the limits.  No extensions (permessage-deflate) are offered or accepted.
+allocation goes past the limits.
+
+permessage-deflate is off unless both sides turn it on (Deflate::enabled).  The client offers
+it, the Acceptor takes the first offer it can meet; an unknown, repeated or invalid parameter
+declines an offer (server) or fails the handshake (client), a header that is no extension
+list is 400.  Windows of 8 to 15 bits and
+context takeover are negotiated both ways: the encoder (compress::deflate::Encoder::
+with_window) keeps to the window agreed, the inflater reads any.  RSV1 marks the first frame of
+a compressed message (on any other frame, or without the extension: 1002); control frames go
+uncompressed.  max_message counts the inflated bytes (inflating stops there: 1009), max_frame
+and max_fragments the frames as they come, bytes_per_s also what each frame grew by when
+inflated, as it comes (1008); damaged DEFLATE data is 1007.  Memory per connection: the
+inflater (about 150 KB) from the first compressed message received, the deflater (about 330 KB
+and buffers that grow with the largest message sent) from the first one sent.
 ```
 
 ```rust
@@ -49470,12 +49852,14 @@ CLOSE_INTERNAL: u16 = 1011
 
 - **`struct Limits`**
   the limits of one connection
-  - `max_message: usize` -- the largest message (all its frames together)
-  - `max_frame: usize` -- the largest frame
+  - `max_message: usize` -- the largest message (all its frames together; a compressed one inflated)
+  - `max_frame: usize` -- the largest frame (a compressed one as it comes)
   - `max_fragments: usize` -- frames per message
   - `send_frame: usize` -- outgoing messages longer than this go as several frames
   - `messages_per_s: u32` -- messages (and control frames) a second from the peer, on average; bursts of two seconds
-  - `bytes_per_s: u32` -- bytes a second from the peer, on average; bursts of two seconds
+  - `bytes_per_s: u32` -- bytes a second from the peer, on average; bursts of two seconds (with permessage-deflate
+    also what each compressed frame grew by when inflated, as it comes; that may go past the
+    level while the bucket is at least half full, a debt the rate pays off)
   - `idle_ms: u32` -- nothing received for this long ends the connection (1001)
   - `ping_ms: u32` -- a ping goes out after this long without anything received (0: none)
   - `handshake_ms: u32` -- (client) the connection and the server's answer within this long
@@ -49529,13 +49913,26 @@ CLOSE_INTERNAL: u16 = 1011
 
 - **`struct Decoder`**
   the frames of untrusted bytes: feed what arrives, take events until next() says it needs
-  more.  Memory stays below one frame (max_frame) plus one feed (64 KiB) plus one message
-  (max_message); a feed beyond that, or anything malformed, is an error with the close code
+  more.  Memory stays below two frames (max_frame: the one buffered and its payload's copy)
+  plus one feed (64 KiB) plus one message (max_message), with permessage-deflate plus the
+  inflater (about 150 KB, from the first compressed message on); a feed beyond that, or
+  anything malformed, is an error with the close code
 
 **`impl Decoder`**
 
 - **`fn new(role: Role, lim: Limits) -> Decoder`**
   a decoder for frames a `role` reads, within `lim`
+- **`fn with_deflate(role: Role, lim: Limits, p: DeflateParams) -> Decoder`**
+  a decoder for a connection with permessage-deflate as agreed in `p`: RSV1 on the first
+  frame of a message marks it compressed, max_message counts its inflated bytes (inflating
+  stops there, 1009), max_frame the compressed bytes of a frame; damaged DEFLATE data is
+  1007
+- **`fn take_inflated(&mut self) -> u64`**
+  the bytes compressed frames grew by when inflated, each frame on its own (its inflated
+  bytes less its compressed bytes; a frame that shrank gives no credit to later ones), as
+  they come -- also of a message not complete yet, and of the frame that failed one: the
+  work is done -- counted once, since the last call.  (next() counts here, next_charged()
+  hands each frame's growth to its check instead)
 - **`fn feed(&mut self, data: &[u8]) -> Result<(), u16>`**
   bytes from the peer; Err(1009) when that would buffer more than one frame and a feed
   (the caller fed again before next() asked for more)
@@ -49546,6 +49943,10 @@ CLOSE_INTERNAL: u16 = 1011
 - **`fn next(&mut self) -> Result<Option<Frame>, u16>`**
   the next event: Ok(None) when more bytes are needed, Err(close code) for a malformed or
   excessive stream (the decoder takes nothing more then)
+- **`fn next_charged(&mut self, charge: &mut dyn FnMut(u64) -> bool) -> Result<Option<Frame>, u16>`**
+  next(), with each compressed frame's growth (see take_inflated) handed to `charge` as
+  soon as the frame is inflated, before the next frame is looked at: false ends the
+  stream with 1008 (a rate a caller keeps frame by frame, whatever arrived together)
 
 - **`struct WebSocket`**
   one end of a WebSocket connection.  `&self` everywhere: one thread may block in recv while
@@ -49559,6 +49960,8 @@ CLOSE_INTERNAL: u16 = 1011
   the subprotocol both sides agreed on (Sec-WebSocket-Protocol)
 - **`fn limits(&self) -> &Limits`**
   the limits of this connection
+- **`fn deflate(&self) -> Option<DeflateParams>`**
+  permessage-deflate as both sides agreed on it (None: messages go uncompressed)
 - **`fn is_open(&self) -> bool`**
   whether the connection is open (no close sent or received)
 - **`fn recv(&self) -> Result<Message, WsError>`**
@@ -49578,6 +49981,57 @@ CLOSE_INTERNAL: u16 = 1011
   close the connection: our close frame with `code` (1000, 3000-4999 ...) and a reason of at
   most 123 bytes, then (when no other thread reads) wait up to a second for the peer's close
 
+- **`struct Deflate`**
+  permessage-deflate (RFC 7692): messages compressed with DEFLATE.  Off unless `enabled`; a
+  client offers it with these settings (ClientConfig::deflate), an Acceptor takes the first
+  offer it can meet (Acceptor::deflate).  Memory per connection while it is on: the inflater
+  (about 150 KB) from the first compressed message received, the deflater from the first one
+  sent: about 330 KB, and buffers that grow with the largest message (its input in pieces of
+  up to 288 KiB, the output of a piece, the compressed message and its frames)
+  - `enabled: bool` -- offer it (client) or accept offers (server); false: neither, the default
+  - `level: u8` -- the compression level of what this side sends (0..=9; 0: stored blocks)
+  - `threshold: usize` -- messages shorter than this go uncompressed
+  - `window_bits: u8` -- the largest window this side compresses with, 8..=15 bits: a client offers
+    client_max_window_bits with it, a server answers server_max_window_bits with it
+  - `peer_window_bits: u8` -- the largest window asked of the peer, 8..=15 bits: a client offers
+    server_max_window_bits with it, a server answers client_max_window_bits with it when the
+    client offered that parameter.  This side reads any window; a smaller one only spares
+    the peer memory
+  - `no_context_takeover: bool` -- this side starts every message with an empty window (client_no_context_takeover /
+    server_no_context_takeover of its own): no message's bytes depend on earlier ones, a
+    stream of similar messages compresses worse
+  - `peer_no_context_takeover: bool` -- ask the peer to start every message with an empty window
+
+- **`struct DeflateParams`**
+  permessage-deflate as both sides agreed on it (WebSocket::deflate)
+  - `window_bits: u8` -- the window this side compresses with (bits, 8..=15)
+  - `no_context_takeover: bool` -- this side starts every message with an empty window
+  - `peer_window_bits: u8` -- the largest window the peer said it compresses with (15: it did not say)
+  - `peer_no_context_takeover: bool` -- the peer starts every message with an empty window (so does this side's inflater)
+
+**`impl Deflate`**
+
+- **`fn on() -> Deflate`**
+  on, with the other defaults (level 6, every message, 32 KiB windows, context takeover)
+- **`fn offer(&self) -> String`**
+  (client) the offer: the value of Sec-WebSocket-Extensions.  client_max_window_bits is
+  always in it (without a value for 15), so a server may ask for a smaller window
+- **`fn accept(&self, values: &[&str]) -> Result<Option<(DeflateParams, String)>, String>`**
+  (server) the first permessage-deflate offer in a request's Sec-WebSocket-Extensions
+  values (several offers, several header lines) that this side takes -> Ok(what was agreed
+  and the value of the answer's header), Ok(None) when it is off or nothing it can meet
+  was offered, Err when a header line is not a valid extension list (RFC 6455 9.1: the
+  handshake fails, also while this is off).  An offer with an unknown, repeated or invalid
+  parameter is declined and the next one looked at (RFC 7692 5, 7.1).  Every valid offer
+  is met: the window the client allows this side, its server_no_context_takeover, and this
+  side's own settings
+- **`fn agreed(&self, answer: &str) -> Result<DeflateParams, String>`**
+  (client) the server's answer to offer(), when it has Sec-WebSocket-Extensions at all:
+  its values joined with commas -> what was agreed, or why the connection fails (RFC 7692
+  7.1): an empty list, an extension that was not offered (any while this is off), more
+  than one, an unknown, repeated or invalid parameter, a window larger than offered, a
+  server_no_context_takeover that was asked for and is missing
+
 - **`struct Acceptor`**
   the server side's check of upgrade requests, shared by a Server's handler: limits for its
   connections, the origins and subprotocols it takes, the count of open connections
@@ -49586,6 +50040,9 @@ CLOSE_INTERNAL: u16 = 1011
 
 - **`fn new(lim: Limits) -> Acceptor`**
   connections with these limits (max_connections at once)
+- **`fn deflate(mut self, d: Deflate) -> Acceptor`**
+  permessage-deflate: with `d.enabled` the first offer this side takes is accepted (see
+  Deflate::accept); off by default
 - **`fn origins(mut self, list: &[&str]) -> Acceptor`**
   take only requests with one of these Origin headers ("https://game.example.org"; a page
   on another site cannot open a connection with its visitor's cookies then).  Empty: any
@@ -49596,7 +50053,8 @@ CLOSE_INTERNAL: u16 = 1011
 - **`fn accept(&self, req: &Request, on_open: impl FnOnce(WebSocket) + Send + 'static) -> Response`**
   answer an upgrade request: 101 with `on_open` running on a thread of the server's own
   once the answer is out (the connection ends when it returns), or 400 (not a WebSocket
-  request), 403 (an origin not on the list), 426 (another version) or 503 (max_connections)
+  request, a malformed Sec-WebSocket-Extensions), 403 (an origin not on the list), 426
+  (another version) or 503 (max_connections)
 
 - **`fn accept_key(key: &str) -> String`**
   Sec-WebSocket-Accept for a key: base64 of SHA-1 over the key and the GUID
@@ -49609,13 +50067,16 @@ CLOSE_INTERNAL: u16 = 1011
   - `origin: Option<String>` -- an Origin header (a browser always sends one; servers with an origin list check it)
   - `headers: Headers` -- further headers of the upgrade request (Authorization, cookies)
   - `connector: Option<Connector>` -- the TLS layer for wss:// (the same as Client::with_connector's)
+  - `deflate: Deflate` -- permessage-deflate: offered with `deflate.enabled` (off by default)
 
 - **`fn parse_url(url: &str) -> Option<Url>`**
   a ws:// or wss:// URL as netio's Url (scheme http / https)
 
 - **`fn connect(url: &str, cfg: &ClientConfig) -> Result<WebSocket, WsError>`**
   connect to a WebSocket server: TCP (and TLS for wss:// through `cfg.connector`), the upgrade
-  request, the server's 101 with the right Sec-WebSocket-Accept, all within handshake_ms
+  request, the server's 101 with the right Sec-WebSocket-Accept, all within handshake_ms.
+  Sec-WebSocket-Extensions is cfg.deflate's: in cfg.headers it is refused (Handshake) before
+  anything is sent
 
 ## netpkt
 
@@ -73112,7 +73573,8 @@ AES-256 or AES-128 (encrypt.rs).  PDF 1.7 with a classic xref table; the same do
 same options always gives the same bytes (an encrypted one with the same Encryption::with_seed).  Not here: PDF/A.  And a
 reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
 (below); pdf::edit changes what it read and saves it as an incremental update (forms filled in
-and flattened) or writes it again in full (encrypted, decrypted, with another password).
+and flattened) or writes it again in full (encrypted, decrypted, with another password);
+pdf::sign signs a document (PAdES B-B to B-LTA) and checks its signatures.
 
   let mut doc = Document::new();
   let page = doc.add_page(A4.0, A4.1);              // points (1/72 inch); mm(210.0) converts
@@ -74014,9 +74476,11 @@ Composite fonts: every predefined CMap of ISO 32000-1 Table 118 (lib/cidmap: the
 code -> CID), and without a ToUnicode the text of Adobe's four CJK collections through their
 CID -> Unicode tables (9.10.2); both unpacked once per document.
 
-Not here: the image filters for decode_until_image (it stops before DCT, JPX, JBIG2 and
-CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures.  pdf::edit
-changes a document and saves it as an incremental update (forms filled in and flattened).
+Revisions: revision_ends gives where each incremental update ends, revision(end) the document
+as it was there (same password).  Not here: the image filters for decode_until_image (it
+stops before DCT, JPX, JBIG2 and CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2).
+pdf::edit changes a document and saves it as an incremental update (forms filled in and
+flattened); pdf::sign signs it and checks its signatures.
 ```
 
 - **`struct Options`**
@@ -74069,6 +74533,14 @@ changes a document and saves it as an incremental update (forms filled in and fl
   the revision of the standard security handler (2 to 6) of an encrypted file
 - **`fn opened_as_owner(&self) -> bool`**
   the password given was the owner password
+- **`fn revision_ends(&self) -> Vec<usize>`**
+  where each revision of the file ends: after the %%EOF of each of its cross-reference
+  sections (the first "startxref" after the section, naming one of the file's sections,
+  then %%EOF), and the end of line after it; in order, the last the file's end or before
+  it.  A file whose cross-reference was rebuilt: after each %%EOF that follows a startxref
+- **`fn revision(&self, end: usize) -> Result<Document, Error>`**
+  the file as it was up to `end` (a revision's end, revision_ends), opened with the same
+  password and limits
 - **`fn was_repaired(&self) -> bool`**
   the cross-reference was rebuilt from the objects of the file
 - **`fn trailer(&self) -> &Dict`**
@@ -74134,7 +74606,7 @@ Source: [`lib/pdf/src/read/nav.rs`](../lib/pdf/src/read/nav.rs)
 What a document holds besides its pages' content (ISO 32000-1, 12): the outline
 (bookmarks), destinations (explicit and named, through the /Dests dictionary or the name
 tree), actions, annotations with links, the fields of an interactive form with their values
-and signatures (read, not verified), embedded files and page labels.  Trees and lists are
+and signatures (read here; pdf::sign::verify checks them), embedded files and page labels.  Trees and lists are
 walked with a set of the objects seen and a budget, so a loop or a huge tree ends.
 ```
 
@@ -74482,6 +74954,322 @@ left to right in reading order.
 - **`fn text(&self) -> String`**
   the text: lines in the order the page draws them, words apart where the glyphs are,
   right-to-left runs in reading order
+
+### `pdf/src/sign/mod.rs`
+
+Source: [`lib/pdf/src/sign/mod.rs`](../lib/pdf/src/sign/mod.rs)
+
+```text
+pdf::sign -- signing PDF documents (ISO 32000-2, 12.8; PAdES, ETSI EN 319 142-1) in an
+incremental update, and checking their signatures (verify.rs, diff.rs)
+
+  let signer = KeySigner::from_pkcs12(&p12, "password")?;      // or KeySigner::new(key, cert, chain)
+  let doc = read::Document::open(bytes)?;
+  let up = edit::Update::new(&doc);                           // set_field etc. first, if any
+  let signed = up.sign(&signer, &SignOptions { field: "Signature1", reason: Some("approved"),
+                       timestamp: Some(&tsa), ..SignOptions::default() })?;
+  // B-LT and B-LTA, in a later update:
+  let signed = read::Document::open(signed)?;
+  let mut up = edit::Update::new(&signed);
+  up.add_dss(&Dss { certs, ocsps, crls })?;
+  let archived = up.timestamp(&tsa, &TimestampOptions::default())?;
+
+  Signer         certs, alg, sign: a key here (KeySigner), a smartcard, an HSM, a service
+  SignOptions    field (an empty signature field, or a new one), visible (page, rect, text),
+                 reason, location, contact, name, time, hash (None: the signer's algorithm's),
+                 format (Pades: ETSI.CAdES.detached, Pkcs7: adbe.pkcs7.detached), certify
+                 (DocMDP), lock (FieldMDP), timestamp (a function that sends a TimeStampReq to
+                 a TSA and gives its TimeStampResp), reserve
+  Update::prepare(opts, certs) -> Prepared: digest(), to_sign(), finish(signature, alg, token),
+                 finish_cms(cms): signing in two steps (a remote signer, a smartcard later)
+  Update::add_dss(Dss), Update::timestamp(tsa, opts)  the document security store and a
+                 document time stamp (ETSI.RFC3161)
+  dss_needs(&doc) -> Needs { certs, pairs }   what the signatures need for B-LT
+
+The signature dictionary is written last in the update with a /ByteRange of fixed width and a
+/Contents of `reserve` zero bytes (in hex); the ranges then cover the whole file but that hex
+string, their digest is signed in a CMS SignedData (x509::cms: contentType, messageDigest,
+signingCertificateV2; signingTime only in the Pkcs7 format, PAdES has /M), and the CMS goes
+into /Contents.  A time stamp is over the signature's value (signatureTimeStampToken).  A
+certification (DocMDP: Mdp::NoChanges, FormFill, Annotate) must be the first signature and
+goes into the catalog's /Perms; a FieldMDP lock goes into the field's /Lock and the signature's
+/Reference.  In an encrypted file the signature's strings are encrypted, its /Contents not.
+PAdES in a file below PDF 2.0 adds the ESIC extension (level 1) to the catalog.
+```
+
+Re-exports: `crypto::HashAlg`
+
+Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
+
+- **`trait Signer`**
+  what signs: the certificates (the signer's first, then the chain to put into the signature),
+  the algorithm, and the signature over the DER it is given (the signed attributes)
+  - `fn certs(&self) -> &[Cert]`
+  - `fn alg(&self) -> SigAlg`
+  - `fn sign(&self, data: &[u8]) -> Option<Vec<u8>>`
+    None when it could not sign
+
+- **`struct KeySigner`**
+  a private key of this program as a Signer
+
+**`impl KeySigner`**
+
+- **`fn new(key: PrivateKey, cert: Cert, chain: Vec<Cert>) -> Result<KeySigner, Error>`**
+  the key, its certificate and the chain above it; Error::Invalid when the certificate is
+  not of the key
+- **`fn from_pkcs12(bytes: &[u8], password: &str) -> Result<KeySigner, String>`**
+  the key and certificates of a PKCS #12 file (x509::pkcs12); the error says why not.  A
+  file without a MAC is refused: its certificates are not protected (x509::pkcs12::parse
+  and KeySigner::new take it, for whoever has checked them otherwise)
+- **`fn with_alg(mut self, alg: SigAlg) -> KeySigner`**
+  another algorithm the key makes (RSA-PSS, ECDSA with another hash)
+- **`fn with_seed(mut self, seed: [u8; 32]) -> KeySigner`**
+  the random bytes of RSA-PSS's salt and ECDSA's hedging from this seed and the data (the
+  same signature each time); without one the system's random numbers (in the browser,
+  which has none: deterministic ECDSA, no PSS)
+
+- **`enum Format`**
+  the format of the signature
+  - `Pades` -- ETSI.CAdES.detached (PAdES): an ESS signing certificate, no signingTime
+  - `Pkcs7` -- adbe.pkcs7.detached: for readers older than PDF 2.0's, with signingTime
+
+- **`enum Mdp`**
+  what a certification allows after it (DocMDP /P)
+  - `NoChanges = 1`
+  - `FormFill = 2` -- filling in forms, instantiating templates, signing
+  - `Annotate = 3` -- and annotations
+
+- **`enum Lock<'a>`**
+  which fields a signature locks (FieldMDP); a name stands for that field and the fields below
+  it (verify reads "grp" as "grp" and "grp.kid")
+  - `All`
+  - `Include(&'a [&'a str])`
+  - `Exclude(&'a [&'a str])`
+
+- **`struct Visible<'a>`**
+  the widget of a new signature field that shows: page (from 0), rectangle in the page's space,
+  its text (None: who signed, when, the reason)
+  - `page: usize`
+  - `rect: [f64; 4]`
+  - `text: Option<&'a str>`
+
+- **`type Tsa<'a> = &'a dyn Fn(&[u8]) -> Result<Vec<u8>, String>`**
+  a time-stamping authority: gets a TimeStampReq (DER) and gives its TimeStampResp (DER), e.g.
+  posted over HTTP as application/timestamp-query (netio::http)
+
+- **`struct SignOptions<'a>`**
+  how a document is signed
+  - `field: &'a str` -- the signature field: an empty one of this full name, or a new one at the top of the form
+    (a name without a period; else Error::Invalid)
+  - `visible: Option<Visible<'a>>` -- a new field's widget that shows (None: one of no size on the first page)
+  - `reason: Option<&'a str>`
+  - `location: Option<&'a str>`
+  - `contact: Option<&'a str>`
+  - `name: Option<&'a str>` -- /Name (None: the certificate's common name)
+  - `time: Option<i64>` -- Unix seconds (None: now)
+  - `hash: Option<HashAlg>` -- the digest: SHA-256, SHA-384 or SHA-512 (another is Error::Invalid); None: the signer's
+    algorithm's (sign), else that of the certificate's key (prepare: SHA-384 for P-384,
+    SHA-256 otherwise).  One named must be the digest of the signer's algorithm (ECDSA with
+    SHA-256 and Some(Sha384): sign is Error::Invalid without calling the signer).  With an
+    Ed25519 key always SHA-512, as RFC 8419 wants (one named is not used)
+  - `format: Format`
+  - `certify: Option<Mdp>`
+  - `lock: Option<Lock<'a>>`
+  - `timestamp: Option<Tsa<'a>>`
+  - `reserve: usize` -- bytes kept for the CMS in /Contents (0: enough for the certificates and a time stamp; at
+    most 64 MiB, more is Error::Limit)
+
+- **`struct TimestampOptions<'a>`**
+  a document time stamp
+  - `field: &'a str` -- a new signature field of this name, at the top of the form (no period in it)
+  - `hash: HashAlg` -- SHA-256, SHA-384 or SHA-512 (another is Error::Invalid)
+  - `reserve: usize` -- bytes kept for the token (0: 16 KiB; at most 64 MiB)
+
+- **`struct Dss`**
+  the document security store's additions (DER): certificates, OCSP responses, CRLs
+  - `certs: Vec<Vec<u8>>`
+  - `ocsps: Vec<Vec<u8>>`
+  - `crls: Vec<Vec<u8>>`
+
+- **`struct Prepared`**
+  a signature prepared: the file with the placeholder, the digest of its byte ranges, the
+  signed attributes to sign
+
+**`impl Prepared`**
+
+- **`fn digest(&self) -> &[u8]`**
+  the digest of the byte ranges (of SignOptions::hash, or the one of the key)
+- **`fn to_sign(&self) -> Vec<u8>`**
+  the DER the signer signs (the signed attributes)
+- **`fn finish(self, signature: &[u8], alg: SigAlg, token: Option<&[u8]>) -> Result<Vec<u8>, Error>`**
+  the file signed: the signature over to_sign() with `alg`, a time stamp token of it
+- **`fn finish_cms(mut self, der: &[u8]) -> Result<Vec<u8>, Error>`**
+  the file signed with a CMS (ContentInfo DER) made elsewhere
+
+- **`struct Needs`**
+  what B-LT needs of the signatures and time stamps of a document: their certificates (the
+  signers', the chains in their CMS, the TSAs') and each that has its issuer among them
+  - `certs: Vec<Cert>`
+  - `pairs: Vec<(Cert, Cert)>` -- (certificate, its issuer): ask the issuer's OCSP responder about it (netio::ocsp)
+
+- **`fn dss_needs(doc: &Document) -> Needs`**
+
+**`impl Update<'_>`**
+
+- **`fn sign(self, signer: &dyn Signer, opts: &SignOptions) -> Result<Vec<u8>, Error>`**
+  the document signed (see pdf::sign): the update's changes, a signature field and the
+  signature, in one incremental update
+- **`fn prepare(mut self, opts: &SignOptions, certs: &[Cert]) -> Result<Prepared, Error>`**
+  the document with the signature's place kept (see pdf::sign); `certs`: the signer's
+  certificate first, then those to put into the signature
+- **`fn add_dss(&mut self, dss: &Dss) -> Result<(), Error>`**
+  the document security store gets these (catalog /DSS: /Certs, /OCSPs, /CRLs as streams;
+  what it has already is not added again)
+- **`fn timestamp(mut self, tsa: Tsa, opts: &TimestampOptions) -> Result<Vec<u8>, Error>`**
+  the document with a document time stamp (ETSI.RFC3161, PAdES B-LTA) in a new invisible
+  field, over the update's changes too
+
+### `pdf/src/sign/verify.rs`
+
+Source: [`lib/pdf/src/sign/verify.rs`](../lib/pdf/src/sign/verify.rs)
+
+```text
+sign::verify -- the signatures of a document checked (ISO 32000-2, 12.8; PAdES)
+
+  let report = sign::verify(&doc, &Trust { anchors: &roots, ..Trust::default() });
+  for s in &report.signatures { s.field, s.kind, s.status, s.signer, s.timestamp, s.changes .. }
+
+The signature fields: /FT /Sig (inherited too) with a signature dictionary as /V.  Each
+signature, in this order (the first failure decides):
+
+  structure    /ByteRange four integers not below 0: two ranges from 0, in order, within the
+               file; the gap between them exactly the hex string token of /Contents of this
+               signature dictionary (found by lexing the dictionary's object where the
+               cross-reference puts it, a key once), the ranges ending where a revision ends
+               (against universal signature forgery and signature wrapping, Mladenov et al.
+               2019).  Failing: Invalid
+  format       adbe.pkcs7.detached, ETSI.CAdES.detached (a CMS SignedData of one signer),
+               ETSI.RFC3161 (a document time stamp); adbe.pkcs7.sha1, adbe.x509.rsa_sha1 and
+               SHA-1 digests: Unknown (not supported)
+  content      the digest of the ranges, the signer's certificate (in the CMS, the DSS or
+               Trust::extra), the signature over the signed attributes, the ESS attribute
+               naming that certificate (CAdES requires one): Invalid when wrong
+  time stamp   signatureTimeStampToken over the signature's value: its imprint, the TSA's
+               signature and ESS, its chain to the anchors (Usage::TimeStamp); a time after
+               the check's time (and CLOCK_SKEW) is not trusted, nor one of a TSA whose
+               certificate or a CA on its path was revoked by then (with
+               Trust::require_revocation: without an answer about each for that time).  One
+               not trusted (Timestamp::trust an Err) gives no time: the signature is checked
+               at Trust::now and may still be Valid; who needs the time proven checks
+               Timestamp::trust
+  chain        x509::verify_path(.., Usage::Document) at the time stamp's time when it holds,
+               else at Trust::now; no path to an anchor: Unknown
+  revocation   OCSP responses of the DSS (the DSS of a revision a document time stamp that
+               holds signs too: one taken out later still counts), of Adobe's
+               revocationInfoArchival attribute and of Trust::ocsp about the signer, its issuer that of the path, checked with
+               x509::ocsp::check: revoked (the earliest time any says) at or before that time:
+               Invalid; none: reported (Unknown with Trust::require_revocation, which
+               takes a Good answer or a revocation after that time as one); CRLs are
+               reported, not checked.  The CAs between it and the anchor alike (revoked:
+               Invalid, whatever the signer's answer; Trust::require_revocation wants an
+               answer for each).  A document time stamp's TSA and its CAs alike.  A response
+               is judged at Trust::now, else at that time, else at the time of a document time
+               stamp that holds whose revision's DSS has it (it existed then; one after that
+               time): the document time stamps are checked first, the latest first, so an
+               answer fetched after signing and expired since still counts (PAdES B-LTA)
+  changes      the revision it signs against the document now (diff.rs); a change above what
+               the document's certification allows (approval signatures without one: 3,
+               annotations) or touching a field its FieldMDP lock covers (the /Reference of
+               the signature, and the field's /Lock in the signed revision): Invalid; a
+               comparison too large to finish without such a change: Unknown
+
+Valid: all of that holds.  The claimed time (/M) is reported, not trusted.  What the DSS holds
+is read up to DSS_BUDGET bytes decoded, the DSS of the revisions document time stamps sign up
+to DSS_BUDGET more in all (a stream read before is not read again); past it a signature that
+would be Valid is Unknown.
+```
+
+```rust
+/// how far a time stamp may lie after the time of the check (clocks differ)
+CLOCK_SKEW: i64 = 300
+```
+
+- **`struct Trust<'a>`**
+  what the signatures are checked against
+  - `anchors: &'a [Cert]` -- the trusted roots
+  - `extra: &'a [Cert]` -- more intermediate certificates
+  - `ocsp: &'a [Vec<u8>]` -- more OCSP responses (DER)
+  - `now: Option<i64>` -- Unix seconds (None: now)
+  - `require_revocation: bool` -- no revocation information makes a signature Unknown (a document time stamp's TSA too)
+
+- **`enum Status`**
+  the verdict of a check
+  - `Valid`
+  - `Invalid(String)` -- a signature that does not hold: why
+  - `Unknown(String)` -- one that cannot be decided (no trusted root, an algorithm not supported, ...): why
+
+- **`enum SigKind`**
+  what kind of signature
+  - `Approval`
+  - `Certification(u8)` -- a certification with its DocMDP permission (1 to 3)
+  - `DocTimeStamp`
+
+- **`enum Revocation`**
+  what was learned of the signer's certificate being revoked
+  - `Good(i64)` -- an OCSP response said good (its thisUpdate)
+  - `Revoked(i64)` -- revoked since
+  - `Unknown` -- no OCSP response about it
+  - `CrlsOnly` -- only CRLs, which are not checked
+
+- **`enum Change`**
+  a change after a signature (diff.rs)
+  - `Dss`
+  - `FormFill(String)`
+  - `Signature(String)`
+  - `Annotation(String)`
+  - `Other(String)`
+
+**`impl Change`**
+
+- **`fn level(&self) -> u8`**
+  the DocMDP permission that allows it (0: always)
+
+- **`struct Timestamp`**
+  a time stamp checked
+  - `time: i64` -- Unix seconds
+  - `tsa: Cert`
+  - `trust: Result<(), String>` -- whether the time is proven: the TSA's chain reaches an anchor, the time lies at most
+    CLOCK_SKEW after the time of the check, and the TSA and the CAs on its path were not
+    revoked by then.  A signature time stamp's: also an answer about each with
+    Trust::require_revocation; an Err leaves the signature checked at Trust::now instead,
+    which may still be Valid, so who needs a proven time checks this.  A document time
+    stamp's: no fallback (an Err makes it Unknown, or Invalid when revoked), and its time is
+    proven only when SignatureCheck::status is Valid (which also wants the answers
+    Trust::require_revocation asks for)
+
+- **`struct SignatureCheck`**
+  - `field: String`
+  - `kind: SigKind`
+  - `sub_filter: String`
+  - `status: Status`
+  - `signer: Option<Cert>`
+  - `claimed_time: Option<Date>` -- /M as the file says (not checked)
+  - `timestamp: Option<Timestamp>`
+  - `chain: Result<(), String>` -- the signer's chain at the time it was checked
+  - `revocation: Revocation`
+  - `revision: usize` -- the revision it signs (1: the first) and how many the file has
+  - `revisions: usize`
+  - `covers_file: bool` -- the whole file is signed (no revision after it)
+  - `changes: Vec<Change>` -- what changed after it.  When the comparison ran out, those found from then on may be
+    ones it could not compare: the status is Invalid when a change it found before decides,
+    else Unknown
+
+- **`struct Report`**
+  the signatures of a document checked, in the order of their revisions
+  - `signatures: Vec<SignatureCheck>`
+  - `complete: bool` -- every signature field was found (false: a form deeper or larger than is walked)
+
+- **`fn verify(doc: &Document, trust: &Trust) -> Report`**
 
 ### `pdf/src/shading.rs`
 

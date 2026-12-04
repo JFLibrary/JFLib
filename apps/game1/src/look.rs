@@ -1,10 +1,12 @@
 // look -- how game 1 shows its figures, without a GPU: the figure baked from content/figur.jfs, its rigid parts posed
 // (legs swing about the hips, arms, hands and weapon turn with the view's pitch about the shoulder, the head
-// follows half of it, crouching squashes the legs and lowers the rest), the weapon in front of the camera (with
-// bobbing and a kick), the muzzle in the world and in the camera's space, the players' colours
+// follows half of it, crouching squashes the legs and lowers the rest), the four weapons (the Funkenwerfer is part
+// of the figure, the others have models of their own in the figure's coordinates), the weapon in front of the camera
+// (with bobbing, a kick, lowered for a reload or a switch), the muzzle in the world and in the camera's space, the
+// players' colours
 //
-//   FIGURE           the baked figure (.g1m)
-//   Pose             what a frame knows of a figure: feet, yaw, pitch, crouched, on the ground, walk phase, dead
+//   Models           the baked files (.g1m): the figure, the weapons, the Werfer's shell; GunView of each weapon
+//   Pose             what a frame knows of a figure: feet, yaw, pitch, crouched, on the ground, walk phase, weapon
 //   part_transform   a part's transform in the world (game::Transform: position, rotation, scale)
 //   VM_LAYOUT        the weapon's size and place in front of the camera (one of VM_VARIANTS), right and down on
 //                    every shape of window
@@ -15,10 +17,75 @@
 // The figure looks along +Z (modeltool's front); yaw 0 looks along -Z, so a figure turns by yaw + pi.
 
 use game::{Quat, Transform, Vec3};
-use game1_core::map::ModelData;
+use game1_core::map::{bounds_of, ModelData};
+use game1_core::rules::{WEAPONS, W_SPARK};
 
 /// the baked figure (content/figur.jfs)
 pub const FIGURE: &[u8] = include_bytes!("../content/figur.g1m");
+/// the baked weapons 1 ..= 3 (content/streuer.jfs, werfer.jfs, praezision.jfs)
+pub const GUN_FILES: [&[u8]; WEAPONS - 1] = [include_bytes!("../content/streuer.g1m"), include_bytes!("../content/werfer.g1m"), include_bytes!("../content/praezision.g1m")];
+/// the baked shell (content/geschoss.jfs): around the origin, its tip towards +Z
+pub const SHELL_FILE: &[u8] = include_bytes!("../content/geschoss.g1m");
+
+/// a weapon in front of the camera: the middle of its box (VmLayout places it; GUN_BACK) and its muzzle (both in the model's
+/// coordinates), and its size there against VmLayout's scale (a long one is drawn smaller)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GunView {
+    pub anchor: Vec3,
+    pub muzzle: Vec3,
+    pub size: f64,
+}
+
+/// the size of each weapon in front of the camera against VmLayout's scale
+const GUN_SIZE: [f64; WEAPONS] = [1.0, 1.0, 1.0, 0.9];
+/// how far behind the middle of its box each weapon is held there (m, in the model): a long one lies further ahead, so
+/// its back does not spread towards the ammunition
+const GUN_BACK: [f64; WEAPONS] = [0.0, 0.0, 0.0, 0.16];
+/// how fast the kick of each weapon's shot decays (a second)
+pub const KICK_DECAY: [f64; WEAPONS] = [9.0, 3.5, 3.5, 2.5];
+
+/// the baked models (see the module header)
+#[derive(Clone, Debug, Default)]
+pub struct Models {
+    pub figure: ModelData,
+    /// the weapons 1 ..= 3
+    pub guns: [ModelData; WEAPONS - 1],
+    pub shell: ModelData,
+}
+
+impl Models {
+    /// decoded (the build's own files: the group map checks them; a broken one is empty)
+    pub fn load() -> Models {
+        let d = |b: &[u8]| ModelData::decode(b).unwrap_or_default();
+        Models { figure: d(FIGURE), guns: GUN_FILES.map(d), shell: d(SHELL_FILE) }
+    }
+
+    /// the four weapons in front of the camera
+    pub fn views(&self) -> [GunView; WEAPONS] {
+        let mut v = [gun_view(&self.figure, 0, &["waffe"]); WEAPONS];
+        for (k, m) in self.guns.iter().enumerate() {
+            v[k + 1] = gun_view(m, k + 1, &[]);
+        }
+        v
+    }
+
+    /// the parts of weapon w drawn in front of the camera: the weapon's and the hands
+    pub fn vm_parts(&self, w: u8) -> alloc::vec::Vec<&game1_core::map::PartData> {
+        let mut v: alloc::vec::Vec<_> = self.figure.parts.iter().filter(|p| in_viewmodel(&p.name) && (w == W_SPARK || !is_spark(&p.name))).collect();
+        if let Some(m) = (w as usize).checked_sub(1).and_then(|k| self.guns.get(k)) {
+            v.extend(m.parts.iter());
+        }
+        v
+    }
+}
+
+/// weapon w of a model: the middle of the box of these parts (none named: of all), the marker of its muzzle
+fn gun_view(m: &ModelData, w: usize, parts: &[&str]) -> GunView {
+    let p: alloc::vec::Vec<[f32; 3]> = m.parts.iter().filter(|p| parts.is_empty() || parts.contains(&p.name.as_str())).flat_map(|p| p.positions.iter().copied()).collect();
+    let (lo, hi) = bounds_of(&p);
+    let mid = |k: usize| (lo[k] as f64 + hi[k] as f64) * 0.5;
+    GunView { anchor: Vec3::new(mid(0), mid(1), mid(2) - GUN_BACK[w]), muzzle: m.marker("muendung").map_or(Vec3::new(-0.12, 1.23, 0.96), |k| k.centre()), size: GUN_SIZE[w] }
+}
 
 /// the jacket of each player (linear rgb), by net id
 pub const PALETTE: [[f32; 3]; 8] = [
@@ -43,6 +110,8 @@ pub struct Pose {
     /// the walk cycle (radians) and how strongly it swings (0 ..= 1)
     pub phase: f64,
     pub swing: f64,
+    /// the weapon in hand
+    pub weapon: u8,
 }
 
 /// which group a part belongs to: how it moves
@@ -66,9 +135,14 @@ pub fn group(name: &str) -> Group {
     }
 }
 
-/// the parts drawn in front of the camera
+/// the figure's parts drawn in front of the camera
 pub fn in_viewmodel(name: &str) -> bool {
-    matches!(name, "waffe" | "tank" | "haende")
+    is_spark(name) || name == "haende"
+}
+
+/// the figure's parts that are the Funkenwerfer
+pub fn is_spark(name: &str) -> bool {
+    matches!(name, "waffe" | "tank")
 }
 
 const HIP_Y: f64 = 0.82;
@@ -153,9 +227,9 @@ pub fn vm_fit(aspect: f64) -> f64 {
     (aspect_or(aspect) / VM_NARROW).min(1.0)
 }
 
-/// the weapon's scale on a window of this width / height
-pub fn vm_scale(aspect: f64) -> f64 {
-    VM_LAYOUT.scale * vm_fit(aspect)
+/// a weapon's scale on a window of this width / height
+pub fn vm_scale(g: &GunView, aspect: f64) -> f64 {
+    VM_LAYOUT.scale * g.size * vm_fit(aspect)
 }
 
 fn tan_half(fov: f64) -> f64 {
@@ -173,6 +247,8 @@ pub struct VmState {
     pub bob_amount: f64,
     /// lowered while reloading (0 ..= 1)
     pub reload: f64,
+    /// put away or not yet drawn (1: below the window)
+    pub draw: f64,
 }
 
 /// where the anchor rests in the camera's space on a window of this width / height (VmLayout): the lens shows a
@@ -185,13 +261,15 @@ fn vm_rest(aspect: f64) -> Vec3 {
 }
 
 /// the viewmodel's transform (and its scale in f64): see viewmodel
-fn vm_transform(anchor: Vec3, v: &VmState, aspect: f64) -> (Transform, f64) {
-    let scale = vm_scale(aspect);
+fn vm_transform(g: &GunView, v: &VmState, aspect: f64) -> (Transform, f64) {
+    let anchor = g.anchor;
+    let scale = vm_scale(g, aspect);
     let m = scale / VM_TUNED;
     let (s, c) = physics::math::sincos(v.bob);
     let bob = Vec3::new(s * 0.012 * v.bob_amount, -(c * c) * 0.010 * v.bob_amount, 0.0) * m;
-    let back = Vec3::new(0.0, -0.10 * v.reload, 0.06 * v.kick) * m;
-    let rx = rot_x(0.10 * v.kick - 0.6 * v.reload);
+    let back = Vec3::new(0.0, -0.10 * v.reload - 0.50 * v.draw, 0.06 * v.kick) * m;
+    // (the model looks along +Z: a turn about X by a negative angle lifts the muzzle, the kick's and the reload's both)
+    let rx = rot_x(-0.10 * v.kick - 0.6 * v.reload);
     let ry = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
     // on a window wider than 16:9 the anchor lies further off the axis: the weapon turns outward by as much more
     // (about its anchor, around the camera's up), so the eye sees the same side of it as on 16:9 and its back does
@@ -205,21 +283,21 @@ fn vm_transform(anchor: Vec3, v: &VmState, aspect: f64) -> (Transform, f64) {
 }
 
 /// a viewmodel part's transform in the camera's space (x right, y up, -z forward) on a window of this width /
-/// height; anchor: the weapon's middle (VmLayout: right and down in every shape of window)
-pub fn viewmodel(anchor: Vec3, v: &VmState, aspect: f64) -> Transform {
-    vm_transform(anchor, v, aspect).0
+/// height (VmLayout: right and down in every shape of window)
+pub fn viewmodel(g: &GunView, v: &VmState, aspect: f64) -> Transform {
+    vm_transform(g, v, aspect).0
 }
 
 /// a point of the model (q) in the camera's space through the viewmodel's transform
-pub fn viewmodel_point(anchor: Vec3, v: &VmState, aspect: f64, q: Vec3) -> Vec3 {
-    let (t, scale) = vm_transform(anchor, v, aspect);
+pub fn viewmodel_point(g: &GunView, v: &VmState, aspect: f64, q: Vec3) -> Vec3 {
+    let (t, scale) = vm_transform(g, v, aspect);
     t.pos + t.rot.rotate(q * scale)
 }
 
 /// where the weapon in front of the camera points (the model's forward, +Z, in the camera's space): its muzzle
 /// flash's direction
-pub fn viewmodel_dir(anchor: Vec3, v: &VmState, aspect: f64) -> Vec3 {
-    vm_transform(anchor, v, aspect).0.rot.rotate(Vec3::new(0.0, 0.0, 1.0))
+pub fn viewmodel_dir(g: &GunView, v: &VmState, aspect: f64) -> Vec3 {
+    vm_transform(g, v, aspect).0.rot.rotate(Vec3::new(0.0, 0.0, 1.0))
 }
 
 /// a point of the viewmodel's camera space (seen through its lens VM_FOV) -> the point of the world that the
@@ -232,12 +310,7 @@ pub fn vm_to_world(p: Vec3, eye: Vec3, yaw: f64, pitch: f64, fov: f64) -> Vec3 {
     eye + right * (p.x * k) + up * (p.y * k) + dir * -p.z
 }
 
-/// the anchor of the viewmodel and the muzzle of a baked figure (model space)
-pub fn weapon_points(m: &ModelData) -> (Vec3, Vec3) {
-    let anchor = m.part("waffe").map_or(Vec3::new(0.12, 1.2, 0.5), |p| {
-        let (lo, hi) = p.bounds();
-        Vec3::new((lo[0] as f64 + hi[0] as f64) * 0.5, (lo[1] as f64 + hi[1] as f64) * 0.5, (lo[2] as f64 + hi[2] as f64) * 0.5)
-    });
-    let muzzle = m.marker("muendung").map_or(Vec3::new(-0.12, 1.23, 0.96), |k| k.centre());
-    (anchor, muzzle)
+/// the vertical field of view fov with the picture `zoom` times larger
+pub fn zoomed(fov: f64, zoom: f64) -> f64 {
+    2.0 * physics::math::atan2(tan_half(fov) / zoom.max(1.0), 1.0)
 }

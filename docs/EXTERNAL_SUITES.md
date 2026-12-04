@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -23,6 +23,7 @@ python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 co
 python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
 python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
 python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
+python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
 ```
@@ -48,6 +49,8 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
 | mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
+| WebSocket against Node's ws and Python's websockets (2026-12-03) | 34 pairs of settings, 68 checks | 68 | 0 | 0 | 3 s |
+| Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 13 + 8 min |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -680,6 +683,57 @@ coretest's `mdns` group checks that on the simulated link (the service withdrawn
 question and its delayed answer); on the real link it checks that a Browser that found the
 service sees it go after the goodbye (Lost), which shows the goodbye taken, not a waiting answer
 held back.
+
+## WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite
+
+`python tools/ws_check.py` runs netio's WebSocket through `nettest` (`--ws-echo PORT`, an echo
+server; `--ws-peer URL`, a client that sends 64 messages and wants them back the same;
+`--autobahn URL`, the client of Autobahn's fuzzing server; `apps/nettest/src/interop.rs`) against
+other implementations, with permessage-deflate (RFC 7692) on. `--deflate SPEC` sets netio's side
+(`on,level=N,window=N,peer_window=N,nct,peer_nct,threshold=N`), the peers get their own settings.
+
+| Part | Cases |
+| --- | --- |
+| python-server, python-client | websockets 15.0.1's echo server against netio's client with 10 pairs of settings, websockets' client against netio's echo server with 8: the defaults, windows of 8 to 12 bits asked by either side, no context takeover asked by either side, levels 0, 1 and 9, a threshold, one side without the extension |
+| node-server, node-client | the same with ws 8.19.0 (Node), 9 and 7 pairs |
+| autobahn | `--autobahn`: the AutobahnTestSuite 25.10.1 in Docker (`crossbario/autobahn-testsuite`, pinned by digest): its fuzzing client against `nettest --ws-echo --deflate on`, its fuzzing server against `nettest --autobahn --deflate on`, every case: framing, pings, reserved bits, opcodes, fragments, UTF-8, the close, limits and performance, and 12 and 13, permessage-deflate with every parameter it knows |
+
+Each pair checks that every message comes back (text with umlauts, empty messages, noise, 1 MiB
+of zeros, a match 23 KB back, frames of 7 and 1000 bytes, 50 similar JSON messages through the
+shared window, noise repeated in the next message 3000, 600 and 200 bytes back), and that both
+ends saw the same agreement: nettest prints what netio agreed on, the peer what the server
+answered in Sec-WebSocket-Extensions, netio stayed within what each side asked for, and the
+extension was agreed exactly when both sides had it on (a quiet fall back to uncompressed echoes
+fails). Autobahn's verdicts: a case fails when its behaviour or its close is FAILED, UNCLEAN or
+FAILED BY CLIENT (NON-STRICT, WRONG CODE and INFORMATIONAL do not), and in 12 and 13 also when
+it is UNIMPLEMENTED (the extension was not agreed, so the case did not run); each report must hold exactly
+the ids of the image's own case set (517, read from it with `pypy -c`: its index lists only the
+cases that were recorded).
+
+Results here (2026-12-03, Linux x86-64; again after both rounds of CodeRabbit's review of PR #67,
+with the stricter checks above): Node and Python 68 of 68. Autobahn: 517 cases against
+netio's server and 517 against its client, none failed; on each side 510 OK, 3 informational
+(7.1.6, a 256 KiB message, the close and a ping after it; 7.13.1 and 7.13.2, close codes 5000
+and 65535, which netio refuses with 1002) and 4 non-strict (below). Cases 12 and 13 (216 on each side) all negotiated
+the extension and passed: as a server netio took Autobahn's offers with client_no_context_takeover,
+server_no_context_takeover, server_max_window_bits 9 and 15 and three offers in one header (the
+first that it can meet); as a client it was answered with client_max_window_bits 9 and 15 and
+client_no_context_takeover, and kept to them.
+
+- **Non-strict: UTF-8 is checked when a text message ends** (6.4.1 to 6.4.4). A text message
+  whose second fragment makes it invalid UTF-8 gets 1007 when its last fragment comes, not as
+  soon as the bad one does ("fail fast"). That is the frame decoder's behaviour since G7d, not
+  permessage-deflate's; RFC 6455 8.1 allows either.
+- **zlib keeps the agreed window only between calls.** Inflating with windowBits 10, zlib takes
+  a match 23 KB back inside one call (it reaches back into its own output) and refuses one into
+  the data of an earlier call ("invalid distance too far back"). websockets and ws inflate each
+  frame in a call of its own, so a window netio exceeded shows only where a message reaches back
+  into an earlier one; the messages include such noise for that. Negative control: with the
+  encoder's window at 32 KiB whatever was agreed, 12 of the 34 pairs fail, websockets with 1002
+  ("decompression failed"), ws with 1007.
+- **Found while building it:** the encoder's kept history and its match distance must shrink
+  together: with only the history at 2^bits, a match into what was dropped panics
+  (`deflate::Encoder::with_window` sets both).
 
 ## SerenityOS's JPEG 2000 images
 

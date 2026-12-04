@@ -31,6 +31,12 @@
 //                   child -> 2, another window (of any program) -> 0
 //     WT_SHOW       ShowWindow(w, a[0]) (SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE: a test that leaves the
 //                   keyboard and the other windows alone) -> 1
+//     WT_DARK       the frame attribute DWM holds for window w (set_frame_dark): set (dark) -> 1,
+//                   clear (light) -> 0, -1 where DWM does not say (DWMWA_USE_IMMERSIVE_DARK_MODE,
+//                   19 before Windows 10 20H1; older systems).  The attribute, not the colour on
+//                   the screen (the border's is the system's)
+//     WT_OS_BUILD   (no window) the build number of Windows (RtlGetVersion: the real one, whatever
+//                   the manifest says; 0 unknown), what a test expects of the system by
 //   win_test_image(w) -> (w, h, px)   the client area as the window shows it (BitBlt from its DC)
 //   win_test_composed(w) -> (w, h, px)  the client area as the system composes it, without what
 //                   lies on top (PrintWindow, PW_RENDERFULLCONTENT: the GPU child's swapchain too)
@@ -74,6 +80,7 @@ unsafe extern "system" {
 
 crate::win_dll::system_dll! { "dwmapi.dll" {
     fn DwmSetWindowAttribute(h: isize, attr: u32, value: *const u32, size: u32) -> i32 = crate::win_dll::E_FAIL;
+    fn DwmGetWindowAttribute(h: isize, attr: u32, value: *mut u32, size: u32) -> i32 = crate::win_dll::E_FAIL;
 } }
 
 #[link(name = "kernel32", kind = "raw-dylib")]
@@ -102,6 +109,8 @@ pub const WT_SCROLL: u32 = 15;
 pub const WT_NOANIM: u32 = 16;
 pub const WT_FROM_POINT: u32 = 17;
 pub const WT_SHOW: u32 = 18;
+pub const WT_DARK: u32 = 19;
+pub const WT_OS_BUILD: u32 = 20;
 
 const RDW_INVALIDATE: u32 = 1;
 const RDW_UPDATENOW: u32 = 0x100;
@@ -169,6 +178,7 @@ pub fn win_test(op: u32, w: i32, a: [i32; 4]) -> i64 {
                 }
             }
         }
+        WT_OS_BUILD => super::os_build() as i64,
         WT_CURSOR_IS => {
             // SAFETY: no arguments.
             (unsafe { GetCursor() } == cur_handle(a[0] as u32, rec(w).map_or(96, |r| r.dpi.get()))) as i64
@@ -221,6 +231,16 @@ pub fn win_test(op: u32, w: i32, a: [i32; 4]) -> i64 {
                     WT_SHOW => {
                         super::ShowWindow(h, a[0]);
                         1
+                    }
+                    WT_DARK => {
+                        let mut v = 0u32;
+                        if DwmGetWindowAttribute(h, super::DWMWA_USE_IMMERSIVE_DARK_MODE, &mut v, 4) == 0
+                            || DwmGetWindowAttribute(h, super::DWMWA_DARK_MODE_OLD, &mut v, 4) == 0
+                        {
+                            (v != 0) as i64
+                        } else {
+                            -1
+                        }
                     }
                     WT_VISIBLE => (IsWindowVisible(h) != 0) as i64,
                     WT_ENABLED => (IsWindowEnabled(h) != 0) as i64,

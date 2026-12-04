@@ -1,4 +1,4 @@
-# Spiel 1 -- der spielbare Kern (G7h Teil 1)
+# Spiel 1 -- der spielbare Kern (G7h)
 
 Spiel 1 ist das erste Spiel der Spiel-Engine ([GAME.md](GAME.md), Stufe G7h): ein schneller Mehrspieler-Shooter in
 Cartoon-Grafik, jeder gegen jeden, im Browser und auf dem Desktop. „Spiel 1“ und `game1` sind Arbeitsnamen; den Namen
@@ -6,25 +6,33 @@ wählt der Nutzer vor der ersten Veröffentlichung (entschieden am 24.11.2026; o
 heruntergeladen: Karte und Figur sind JFScript für [`apps/modeltool`](../apps/modeltool/README.md), alles andere ist
 Code.
 
-Stand: Teil 1 (dieser Lauf). Spielbar sind eine Karte, eine Waffe, Räume per Code, Bots auf dem Server, das Üben gegen
+Stand: Teil 1 und von Teil 2 die Welle 1 (2026-12-03: Waffen, Klang, Einstellungen). Spielbar sind eine Karte, vier Waffen (eine davon mit
+fliegenden Geschossen), Räume per Code, Bots auf dem Server, das Üben gegen
 Bots ohne Server, HUD, Start-, Pausen- und Einstellungsmenü, im Fenster unter Windows, Linux und macOS und im Browser.
-Was Teil 2 bringt, steht unter [Für Teil 2](#für-teil-2). Seit G7e Teil 2 (Netcode): Abschussliste und Treffermarke als
+Was Teil 2 noch bringt, steht unter [Für Teil 2](#für-teil-2). Seit G7e Teil 2 (Netcode): Abschussliste und Treffermarke als
 zuverlässige Ereignisse, Raum verlassen mit LEAVE, die eigene Figur mit geglätteten Korrekturen, die Räume des Servers auf
-Threads, Clients ohne Fenster für Messungen (`--client`), der Browser als Client gegen den Server geprüft.
+Threads, Clients ohne Fenster für Messungen (`--client`), der Browser als Client gegen den Server geprüft. Seit
+Teil 2, Welle 1b: [Klang](#klang), im Programm berechnet, und [Einstellungen](#einstellungen) für Tasten, Grafik
+und Ton.
 
 | Teil | Wo |
 | --- | --- |
 | Regeln: alle Zahlen | [`rules.rs`](../apps/game1/crates/game1_core/rules.rs) |
 | Karte und Modelle (`.g1m`), die Physik-Welt der Karte | [`map.rs`](../apps/game1/crates/game1_core/map.rs) |
-| Bewegung und Waffe hinter `Movement` | [`movement.rs`](../apps/game1/crates/game1_core/movement.rs) |
+| Bewegung und Waffen hinter `Movement` | [`movement.rs`](../apps/game1/crates/game1_core/movement.rs) |
+| Die vier Waffen einer Figur, das Muster des Streuers | [`guns.rs`](../apps/game1/crates/game1_core/guns.rs) |
+| Geschosse und Explosionen | [`shell.rs`](../apps/game1/crates/game1_core/shell.rs), im Bild [`shells.rs`](../apps/game1/src/shells.rs) |
 | Der Raum (`RoomSim`): Treffer, Tod, Rückkehr | [`sim.rs`](../apps/game1/crates/game1_core/sim.rs) |
 | Bots auf dem Server | [`bot.rs`](../apps/game1/crates/game1_core/bot.rs) |
 | Der Server auf echten Sockets | [`host.rs`](../apps/game1/crates/game1_core/host.rs), [`apps/game1-server`](../apps/game1-server/README.md) |
 | Der Client: Verbindung, Vorhersage, Effekte, HUD-Zustand | [`play.rs`](../apps/game1/src/play.rs), [`local.rs`](../apps/game1/src/local.rs) |
 | Das Bild: Look C, Figuren, Waffe, Partikel | [`scene.rs`](../apps/game1/src/scene.rs), [`look.rs`](../apps/game1/src/look.rs) |
-| Fenster, Menüs, HUD | [`app.rs`](../apps/game1/src/app.rs) |
-| Karte und Figur in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
-| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
+| Fenster, Menüs, HUD | [`app.rs`](../apps/game1/src/app.rs), die Einstellungen [`settings.rs`](../apps/game1/src/settings.rs) |
+| Klang: Synthese und Abspielen, was ein Client hört | [`sound.rs`](../apps/game1/src/sound.rs), [`ears.rs`](../apps/game1/src/ears.rs) |
+| Die kleinere 3D-Ansicht, gestreckt | [`upscale.rs`](../apps/game1/src/upscale.rs), [`upscale.wgsl`](../apps/game1/src/upscale.wgsl), [`tools/shaders.py`](../apps/game1/tools/shaders.py) |
+| Karte, Figur, Waffen und Geschoss in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
+| Bilder der Waffen zur Wahl (`--pictures`) | [`pictures.rs`](../apps/game1/src/pictures.rs) |
+| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
 
 ## Spielen
 
@@ -34,13 +42,20 @@ build/win/game1-server.exe --bots 4                 # Server auf 127.0.0.1:27960
 build/win/game1-server.exe --bind 0.0.0.0 --web build/web/game1   # im LAN, dazu die Browser-Ausgabe auf http://…:27960/
 build/linux/game1-server --bind 192.0.2.10 --port 47320 --log     # mit Zählern je Spieler alle 10 s (Messungen)
 build/win/game1.exe --client 192.0.2.10:47320 --clients 3 --secs 60   # Clients ohne Fenster: Umlauf, Schwankung, Verlust, Korrekturen
+build/win/game1.exe --pictures ORDNER               # die Waffen, ein Geschoss, eine Explosion als PNG (ohne Fenster)
+build/win/game1.exe --mute                          # das Fenster ohne Klang
+build/win/game1.exe --sounds ORDNER                 # jeder Klang als WAV, dazu ein Gefecht und liste.txt (zum Anhören)
 ```
 
 Im Startmenü: Name, Server (Adresse:Port; im Browser spielt man auf dem Server, von dem die Seite kam), Raumcode.
 „Raum erstellen“ macht einen Raum, sein Code steht oben links und im Pausenmenü; „Raum beitreten“ nimmt den Code (auch
 als Link: `#CODE`, `?room=CODE`). Steuerung: ein Klick in die Ansicht fängt den Zeiger (der Klick schießt nicht), WASD
-nach der Lage der Tasten, die Maus schaut, linke Taste schießt, R lädt nach, Leertaste springt (gehalten bei jeder
+nach der Lage der Tasten, die Maus schaut, linke Taste schießt, 1 bis 4 oder das Mausrad wechseln die Waffe, die rechte
+Taste hält den Zoom des Präzisionsgewehrs, R lädt nach, Leertaste springt (gehalten bei jeder
 Landung), Strg oder C duckt, Umschalt geht leise, Tab hält die Punktetafel, Esc pausiert (der Lock endet: Pausenmenü).
+Alles sind Aktionen der `ActionMap` (`weapon1` … `weapon4`, `next_weapon`, `prev_weapon`, `zoom`, …); das sind die Vorgaben,
+jede Taste lässt sich in den Einstellungen ändern. Die Menüs gehen auch ohne Maus (Tab, Pfeile, Enter, Esc geht aus den
+Einstellungen zurück).
 
 ## Crates
 
@@ -93,18 +108,39 @@ Spiel bewegt die Teile: die Beine um die Hüfte (Gehen, in der Luft angezogen), 
 mit dem Nicken, der Kopf mit 40 % davon; geduckt werden die Beine gestaucht und der Rest sinkt um 0,6 m. Die Jacke
 bekommt je Spieler eine von acht Farben.
 
+**Die Waffen** ([`streuer.jfs`](../apps/game1/content/streuer.jfs), [`werfer.jfs`](../apps/game1/content/werfer.jfs),
+[`praezision.jfs`](../apps/game1/content/praezision.jfs)): eigene Entwürfe in den Koordinaten der Figur (die rechte Hand am
+Griff, die linke darunter), jede mit ihrer Farbe: der Streuer ein kurzer Kasten mit gelb gesäumtem Trichter und drei
+Kugeln oben (1404 Dreiecke, 49 KB), der Werfer ein grünes Rohr mit roten Ringen und einem Topf an der Seite (1788, 62 KB), das
+Präzisionsgewehr lang und blau mit offenem Schaft, Zielrohr und grünen Linsen (712, 30 KB). Der Funkenwerfer bleibt ein
+Teil der Figur. [`geschoss.jfs`](../apps/game1/content/geschoss.jfs) ist das Geschoss des Werfers: ein roter Kopf von 0,2 m
+mit Ring und vier Flossen (792, 27 KB). Jeder Name eines Teils ist frei; `waffe` gehört dazu, `@muendung` ist die Mündung.
+
 ## Bewegung
 
 `movement::Mover` setzt den `CharacterController` aus `lib/physics` (G7c Teil 2) hinter `game::net::Movement`
-(NETCODE.md: „der Controller aus G7c kommt mit G7h“). Der Zustand `MoveState` sind 8 ganze Zahlen: Füße und
+(NETCODE.md: „der Controller aus G7c kommt mit G7h“). Der Zustand `MoveState` sind 9 ganze Zahlen: Füße und
 Geschwindigkeit auf dem Raster von 1/1024 m und 1/1024 m/s, Flags (geduckt, am Boden, tot, geschossen, gesprungen,
-gelandet; die Knöpfe des Ticks für die Kante von R) und die Waffe (Patronen, Abklingen, Nachladen, ein Zähler der
-Schüsse). Nach jedem Tick wird gerundet; der Controller liest nur Lage, Geschwindigkeit und Ducken, und eine Rundung
-unter einem Millimeter steckt die Kapsel nie in etwas (ihre Haut ist 5 mm). **Die Waffe gehört zum vorhergesagten
-Zustand**: Abklingen, Magazin und Nachladen rechnet der Client Bit für Bit wie der Server, sein Mündungsfeuer kommt also
+gelandet; der Zähler der Schüsse; die Knöpfe des Ticks für die Kante von R) und zwei für die Waffen. Nach jedem Tick wird
+gerundet; der Controller liest nur Lage, Geschwindigkeit und Ducken, und eine Rundung
+unter einem Millimeter steckt die Kapsel nie in etwas (ihre Haut ist 5 mm). **Die Waffen gehören zum vorhergesagten
+Zustand**: Welche in der Hand ist, die Patronen und das Abklingen jeder, Nachladen und Wechsel rechnet der Client Bit für
+Bit wie der Server, sein Mündungsfeuer kommt also
 sofort und stimmt mit dem Schuss des Servers überein; ob er trifft, entscheidet der Server. Eine tote Figur steht in
 `Mover::step` still (Flag im Zustand), also sagt der Client auch den Tod ohne Abweichungen voraus, bis der Server sie
 zurückbringt.
+
+Wie die Waffen gepackt sind ([`guns.rs`](../apps/game1/crates/game1_core/guns.rs), `Guns`), so, dass sich im Schnappschuss
+wenige niedrige Bits ändern:
+
+| Feld | Bits |
+| --- | --- |
+| `flags` | 0–5 wie bisher; 6: „beschäftigt“ ist ein Wechsel (sonst ein Nachladen); 8–15 der Zähler der Schüsse; 16–31 die Knöpfe |
+| `gun` | je 7 Bits das Abklingen der Waffen 0 bis 3 in Ticks, 28–29 die Waffe in der Hand |
+| `mags` | 0–7 beschäftigt (Ticks, die Nachladen oder Wechsel noch dauern), dann je 5 Bits die Patronen der Waffen 0 bis 3 |
+
+Was eine Waffe höchstens haben darf (31 Patronen, 127 Ticks je Schuss, 255 Ticks Nachladen), prüft der Compiler an der
+Tabelle in `rules.rs`.
 
 Startwerte (die Vorgaben von `CharacterParams`, „für einen schnellen Cartoon-Arena-Shooter gestimmt“; der Nutzer
 stimmt sie von Hand):
@@ -119,57 +155,128 @@ stimmt sie von Hand):
 | Stufen, Rampen | 0,4 m, 45° | |
 | Sprung gehalten | springt bei jeder Landung | Bunny-Hopping |
 
-## Waffe und Raum
+## Waffen und Raum
 
-Startwerte ([`rules.rs`](../apps/game1/crates/game1_core/rules.rs)):
+Startwerte ([`rules.rs`](../apps/game1/crates/game1_core/rules.rs), `GUNS`; der Nutzer stimmt sie von Hand). Jede Figur hat
+alle vier von Anfang an, der Vorrat hat kein Ende, Gegenstände gibt es nicht:
+
+| | 1 Funkenwerfer | 2 Streuer | 3 Werfer | 4 Präzisionsgewehr |
+| --- | --- | --- | --- | --- |
+| Art | Hitscan, 150 m | 8 Kugeln auf einmal, Hitscan, im Kegel von 5° um die Blickrichtung | ein Geschoss, 25 m/s, gerade, 0,1 m Radius | Hitscan, 150 m, Zoom 3-fach |
+| Schaden Körper / Kopf (obere Halbkugel der Kapsel) | 18 / 36 | 9 je Kugel, kein Kopftreffer | 70 (direkt) | 70 / 140 |
+| ein Schuss alle | 7 Ticks (0,12 s) | 54 Ticks (0,9 s) | 48 Ticks (0,8 s) | 75 Ticks (1,25 s) |
+| Magazin, Nachladen (automatisch bei 0, R jederzeit) | 20, 1,4 s | 6, 1,8 s | 4, 2 s | 5, 1,8 s |
 
 | Wert | Start |
 | --- | --- |
-| Leben | 100 |
-| Schaden Körper / Kopf (obere Halbkugel der Kapsel) | 18 / 36 (6 bzw. 3 Treffer) |
-| Schüsse | alle 7 Ticks (8,6 je Sekunde), Hitscan, ohne Streuung, 150 m |
-| Magazin, Nachladen | 20, 1,4 s (automatisch bei 0, R jederzeit); Vorrat ohne Ende |
-| Rückkehr nach dem Tod | 2 s, am Startplatz mit dem größten Abstand zu den Lebenden |
+| Leben | 100 (gezählt in Zehnteln: 1000) |
+| Treffer eines Bots auf einen Spieler | ein Zehntel: `BOT_ON_PLAYER_TENTHS = 1` (10 wäre der ganze Schaden); Bots untereinander und Spieler machen den ganzen |
+| Wechsel der Waffe | 0,4 s (24 Ticks), bis die neue schießen kann |
+| Explosion | bis 60 direkt daneben, linear auf 0 bei 3 m von der Kapsel, nur mit Sichtlinie; auf den Schützen selbst die Hälfte |
+| Rückkehr nach dem Tod | 2 s, am Startplatz mit dem größten Abstand zu den Lebenden, mit der Waffe in der Hand, die sie hatte |
 | Schutz nach der Rückkehr | 1,5 s oder bis zum ersten Schuss |
-| Lag-Ausgleich | höchstens 300 ms (18 Ticks), wie entschieden |
+| Lag-Ausgleich | höchstens 300 ms (18 Ticks), wie entschieden; nur für Hitscan |
 | Figuren je Raum | 16 (Spieler und Bots) |
+
+**Schaden ist immer eine ganze Zahl von Punkten, das Leben zählt in Zehnteln.** So ist ein Zehntel jedes Treffers genau, auch
+von einer Explosion: 18 Punkte eines Bots nehmen einem Spieler 1,8, ein Splitter von 7 Punkten 0,7. `rules::damage` ist die
+eine Stelle dafür. Die HUD zeigt ganze Punkte, aufgerundet (wer steht, hat nie 0). Der rote Rand ist bei einem Zehntel
+entsprechend blasser.
+
+**Wechseln und Nachladen** (`Guns::step`): Die Eingabe sagt, welche Waffe gewünscht ist (3 Bits der Knöpfe, ein Zustand und
+kein Druck: eine verlorene Eingabe verliert keinen Wechsel). Die neue ist sofort in der Hand, ein Nachladen wird
+aufgegeben, 24 Ticks lang geht nichts. Das Abklingen **jeder** Waffe läuft weiter, auch in der Tasche: Wegstecken und
+Wiederholen bringt nichts, und wer mit dem Präzisionsgewehr danebenschoss, kann nach dem Wechsel gleich mit dem Streuer schießen.
+
+**Der Streuer**: Kugel `k` des Schusses `n` (der Zähler im Zustand) liegt auf einer Sonnenblumen-Spirale im Kegel, die sich mit
+jedem Schuss um den goldenen Schnitt weiterdreht (`guns::pellet`). Das Muster folgt allein aus dem Zähler, ist also beim Client
+und beim Server dasselbe, und die Leuchtspuren zeigen, wo die Kugeln wirklich lagen. „5°“ ist der halbe Öffnungswinkel (auf 8 m
+ein Kreis von 0,7 m Radius). Was mehrere Kugeln einer Figur tun, zählt als ein Treffer.
+
+### Geschosse
+
+Ein Geschoss (`shell::Shell`) ist die dritte Art von replizierter Entität (Id ab 1024, 8 Felder): Start und Geschwindigkeit auf
+dem Raster von 1/1024 m, der Tick des Schusses, der Schütze und ob es explodiert ist. **Solange es fliegt, ändert sich kein Feld**:
+Es kostet einen Schnappschuss lang rund 20 Bytes und danach nichts, bis es explodiert; wo es ist, rechnet jeder aus dem Alter
+(in ganzen Zahlen, also ohne Fehler, der sich aufsummiert). Nach der Explosion steht es noch 18 Ticks mit ihrem Ort im
+Schnappschuss und geht dann: Die Explosion gehört wie das Mündungsfeuer der anderen zum Bild, das 100 ms zurückliegt, und
+kommt ohne Ereignis an.
+
+- **Nichts wird übersprungen** (`shell::first_hit`): Jeden Tick fährt eine Kugel von 0,1 m den Weg des Ticks ab, gegen die Karte
+  und gegen jede Kapsel auf deren eigenem Weg durch den Tick; der erste Kontakt zählt. Es startet am Auge (es fliegt, wohin
+  das Fadenkreuz zeigt, und liegt dort in der eigenen Kapsel, nie in einer Wand); den eigenen Schützen trifft es nie direkt.
+- **Die Explosion** (`shell::burst_points`): die getroffene Figur nimmt die 70 des direkten Treffers, jede andere nach dem
+  Abstand ihrer Kapsel, wenn die Karte nicht zwischen der Explosion und ihrem Kopf, ihrer Mitte und ihren Beinen steht (eine
+  der drei Linien genügt). Kein Rückstoß in dieser Welle. Wer geht, nimmt seine Geschosse mit.
+- **Kein Lag-Ausgleich für Geschosse.** Ein Geschoss fliegt in der Gegenwart des Servers und trifft, wer dort steht. Beim
+  Hitscan ist der Ausgleich richtig, weil der Schuss in dem Augenblick entschieden ist, den der Schütze sah. Ein Geschoss ist eine
+  halbe Sekunde und länger unterwegs, jeder sieht es kommen und kann ausweichen; die anderen dafür zurückzustellen hieße,
+  jemanden zu treffen, der schon weg ist. Das Geschoss stattdessen um den Umlauf vorzuspulen hieße, dass es für die
+  anderen mitten im Flug erscheint. Der Preis: Auf ein Ziel, das quer läuft, hält man um die Flugzeit **und** um das eigene Bild
+  (rund Umlauf + 140 ms) vor.
+- **Das eigene Geschoss** zeigt der Client sofort ([`shells.rs`](../apps/game1/src/shells.rs)): Er kennt Auge, Blick und Tick und
+  damit dasselbe Geschoss wie der Server (geprüft, Feld für Feld). Es startet in seiner vorhergesagten Zeit und fällt in den
+  ersten 30 Ticks auf die Zeit der anderen zurück, fliegt dabei also etwas langsamer, damit die Explosion (das Wort des
+  Servers) es dort findet; an einer Wand wartet es so lange.
+
+### Ein Tick
 
 Ein Tick des Raums (`sim::Match`, ein `RoomSim`): Wer an der Reihe ist, kommt zurück; jeder Bot denkt (aus dem Stand
 am Anfang des Ticks); jede Figur bewegt sich mit ihrer Eingabe (nach Id); die Trefferzonen nach dem Tick werden
 gemerkt, stehende und geduckte Kapseln getrennt (`HitHistory` kennt nur eine Form); dann jeder Schuss des Ticks (Flag
-im Zustand) nach Id: die anderen auf die Sichtzeit des Schützen zurückgestellt, ein Strahl gegen Karte und Kapseln,
-der nächste Treffer zählt. Wer unter `KILL_Y` fällt, ist auch raus.
+im Zustand) nach Id: die anderen auf die Sichtzeit des Schützen zurückgestellt, ein Strahl (der Streuer: acht) gegen Karte
+und Kapseln, der nächste Treffer zählt; der Werfer schickt ein Geschoss los. Dann fliegt jedes Geschoss, das schon unterwegs
+war, sein Stück des Ticks. Wer unter `KILL_Y` fällt, ist auch raus.
 
-**Was der Client davon sieht**, steht in den Feldern der Figur (14): die 8 der Bewegung, Gier, Nicken, Leben,
-Abschüsse, Tode und ein Feld, ob sie geschützt ist und in welche Richtung der Startplatz blickt (der Client dreht seine
-Kamera einmal je Leben dorthin). **Was geschieht**, kommt seit G7e Teil 2 als zuverlässiges Ereignis des Netcodes (je
-einmal, in Reihenfolge, über UDP und WebSocket; `rules::GameEvent`): jeder Abschuss an alle (Täter, Opfer, Kopf: die
+**Was der Client davon sieht**, steht in den Feldern der Figur (15 der 16, die eine Entität haben darf): die 9 der Bewegung,
+Gier, Nicken, Leben, Abschüsse, Tode und ein Feld, ob sie geschützt ist und in welche Richtung der Startplatz blickt (der Client
+dreht seine Kamera einmal je Leben dorthin). **Was geschieht**, kommt seit G7e Teil 2 als zuverlässiges Ereignis des Netcodes (je
+einmal, in Reihenfolge, über UDP und WebSocket; `rules::GameEvent`): jeder Abschuss an alle (Täter, Opfer, Waffe, Kopf: die
 Abschussliste, „X hat dich erwischt“), jeder Treffer an seinen Schützen (Opfer, Kopf, Abschuss: die Treffermarke), Spieler,
-die kommen und gehen (mit Namen). Vorher standen Treffer, Kopftreffer und der Täter als Zähler im Feld der Figur (zwei
+die kommen und gehen (mit Namen). Täter = Opfer heißt: von der eigenen Explosion erwischt oder, ohne Waffe, abgestürzt. Vorher
+standen Treffer, Kopftreffer und der Täter als Zähler im Feld der Figur (zwei
 Ereignisse zwischen zwei Schnappschüssen fielen zusammen). **Namen** sind Entitäten einer zweiten Art (16 Felder, 60
 Bytes UTF-8, Id 512 + Figur): Sie ändern sich nie und kosten nach dem ersten Schnappschuss nichts. Die Bots haben
-ausgedachte Namen („Bot Kiesel“, „Bot Pfeffer“, …).
+ausgedachte Namen („Bot Kiesel“, „Bot Pfeffer“, …). Das Protokoll von netchan ist Version 3 (`rules::PROTOCOL`).
 
 **Bots** (`bot::Brain`, auf dem Server): wandern zwischen den Wegpunkten (nie zurück, wenn es einen anderen Nachbarn
 gibt), bemerken eine Figur in Sicht (Strahl durch die Karte) und im Blickfeld (±69°) bis 60 m, reagieren nach 14 bis
 24 Ticks (233–400 ms), drehen mit höchstens 7 rad/s auf sie zu, mit einem Zielfehler von anfangs bis zu ±5,7° (Nicken
 die Hälfte), der je Tick auf 94 % schrumpft, dazu ±0,23° Zittern; sie schießen, wenn sie innerhalb von 1,4° zielen,
-weichen seitlich aus, halten 8–18 m Abstand, springen manchmal, laden in ruhigen Momenten nach, und wer festhängt
+weichen seitlich aus, halten Abstand, springen manchmal, laden in ruhigen Momenten nach, und wer festhängt
 (0,75 s kaum bewegt), springt und nimmt einen anderen Wegpunkt. Ihr Zufall kommt aus ihrem Seed: Ein Spiel mit Bots ist
 auf jedem Ziel dasselbe. Der Server füllt jeden Raum mit `--bots N`, ein Spieler nimmt den Platz eines Bots, der Bot
 kommt zurück, wenn der Spieler geht.
+
+Mit den vier Waffen: Für jeden neuen Gegner mag ein Bot eine Waffe (von 20 Gegnern 7-mal den Funkenwerfer, 5-mal den Streuer,
+4-mal den Werfer, 4-mal das Präzisionsgewehr) und nimmt sie, solange der Abstand passt und sie Patronen hat, sonst die beste für
+den Abstand (unter 7 m der Streuer, über 24 m das Präzisionsgewehr). Ein leeres Magazin heißt: eine andere Waffe. Mit dem
+Streuer geht er auf 2,5 bis 5 m heran, mit dem Präzisionsgewehr hält er 18 bis 40 m (sonst 8 bis 18 m) und zielt doppelt so
+genau, bevor er schießt. Mit dem Werfer zielt er auf die Beine dorthin, wo der Gegner sein wird, nicht unter 5,5 m Abstand und
+nicht, wenn die Karte in seiner Blickrichtung näher als 4,5 m ist. Sieht er eine Sekunde niemanden, füllt er die Magazine, die
+unter der Hälfte sind, und nimmt wieder den Funkenwerfer.
 
 ## Client
 
 - **Bild**: `render3d` in einer `ui.gpu_view` über das ganze Fenster (der Weg von `apps/gamedemo`), HUD und Menüs mit
   `ui` darüber. Look C, wie entschieden: `Toon { bands: 4, softness: 0.5, rim: 0.2, rim_width: 0.35 }` auf Figuren,
   Waffe und den Teilen mit `#rand`, Randlicht 0 auf Boden und Wänden, keine Umrisse, FXAA, Schatten der Sonne nach der
-  Stufe des Geräts. Die Waffe und die Hände der Figur vor der Kamera (render3ds Viewmodel, eigene Linse 57°), klein
+  Stufe des Geräts. Die Waffe in der Hand und die Hände der Figur vor der Kamera (render3ds Viewmodel, eigene Linse 57°), klein
   unten rechts auf jedem Fensterformat ([Die Waffe vor der Kamera](#die-waffe-vor-der-kamera)), mit Wippen beim Laufen,
-  Rückstoß und Senken beim Nachladen. Partikel: Mündungsfeuer (vor der Kamera und an den Waffen der anderen),
-  Leuchtspuren, Funken und Staub, wo ein Schuss die Karte trifft, eine Wolke in der Farbe der Figur, wenn sie raus ist.
-- **HUD**: Leben (Zahl und Balken), Munition („17 / 20“, „lädt …“), Fadenkreuz, Treffermarke (weiß, gelb für Kopf,
-  rot für einen Abschuss), roter Rand bei Schaden, Abschussliste oben rechts (6 s; auch „X ist dabei“, „X hat den Raum
+  Rückstoß und Senken beim Nachladen; beim Wechsel sinkt die alte aus dem Bild und die neue kommt hoch. Die anderen tragen die
+  Waffe, die sie halten. Partikel: Mündungsfeuer (vor der Kamera und an den Waffen der anderen, je Waffe anders groß),
+  Leuchtspuren (acht beim Streuer, eine dicke beim Präzisionsgewehr), Funken und Staub, wo ein Schuss die Karte trifft, Rauch und
+  Glut hinter jedem Geschoss (gleich dicht bei jeder Bildrate), die Explosion (Blitz, Feuer, Rauch, Splitter; näher als 4 m am
+  Auge ohne Blitz und dünner, damit sie das Bild nicht weiß macht), eine Wolke in der Farbe der Figur, wenn sie raus ist. Die Partikel
+  schneiden Boden und Wände hart (render3d hat keine weichen Partikel): Der Rauch einer Explosion am Boden zeigt dort eine Kante.
+- **Zoom** (rechte Maustaste gehalten, nur mit dem Präzisionsgewehr, nicht beim Nachladen oder Wechseln): nur beim Client; das Bild
+  wird in 0,1 s dreimal so groß, die Maus dreht um denselben Faktor langsamer, die Waffe vor der Kamera verschwindet. Der
+  Server weiß nichts davon.
+- **Wo Klang ansetzt**: `Play::fx` (`scene::Fx`) bekommt je Schuss ein `MuzzleOwn { weapon }` oder `Muzzle { at, dir, weapon }` und je
+  Explosion ein `Burst { at }`, im selben Bild, das sie zeigt.
+- **HUD**: Leben (Zahl und Balken), Munition („17 / 20“, „lädt …“) mit dem Namen der Waffe und den vier Waffen nach ihren Tasten
+  darüber (die in der Hand hell, eine leere rot), Fadenkreuz, Treffermarke (weiß, gelb für Kopf,
+  rot für einen Abschuss), roter Rand bei Schaden (blasser bei weniger als 10 Punkten), Abschussliste oben rechts (mit der Waffe; 6 s; auch „X ist dabei“, „X hat den Raum
   verlassen“), Raumcode und Umlauf oben links, „X hat dich erwischt“, Punktetafel mit Tab. Treffermarke und Abschussliste
   kommen aus den Ereignissen des Raums.
 - **Die eigene Figur** zeigt das Bild zwischen den letzten zwei vorhergesagten Ticks und mit dem abklingenden Rest einer
@@ -178,10 +285,9 @@ kommt zurück, wenn der Spieler geht.
 - **Raum verlassen** (Pausenmenü) schickt LEAVE: Der Server nimmt die Figur sofort heraus, die anderen lesen es in der
   Abschussliste.
 - **Menüs**: Start (Name, Server, Code; erstellen, beitreten, üben, Einstellungen, beenden), Pause (weiter,
-  Einstellungen, Raum verlassen), Einstellungen (Empfindlichkeit 0,05–10, Sichtfeld 70–120° waagrecht bei 16:9,
-  Maus umkehren). Gespeichert in `config://settings.ini`: die Belegung und die Maus mit `Input::store` (lib/game), Name,
-  Server und Sichtfeld im Abschnitt `game1`. Ein Lauf mit `--script` nimmt `mem://` und liest und schreibt die
-  Einstellungen der Person nie.
+  Einstellungen, Raum verlassen), [Einstellungen](#einstellungen). Jedes nimmt beim Öffnen den Fokus der Tastatur, misst in
+  DIP (Skalierung des Bildschirms) und rollt in einem zu kleinen Fenster. Das Fenster ist immer dunkel (`AF_DARK`): Mit dem
+  hellen Thema des Systems standen die Texte schwarz auf den dunklen Platten.
 - **Üben**: ein Server mit sieben Bots im selben Prozess über die simulierte Leitung (1 ms je Richtung) – derselbe
   Weg wie online (Vorhersage, Schnappschüsse), überall, auch im Browser.
 - **Browser**: der Client baut für den Browser und spricht dort über den WebSocket `/game1` des Servers, von dem die
@@ -195,10 +301,102 @@ kommt zurück, wenn der Spieler geht.
   Nachrichten wie auf einem Thread) und zieht Raumcodes und Tickets aus dem Zufall des Systems; `--log` schreibt
   Verbindungen und die Zähler je Spieler.
 
+### Klang
+
+**Alles im Programm berechnet** (entschieden am 2026-12-03: kein Download, keine Aufnahmen). [`sound.rs`](../apps/game1/src/sound.rs)
+rechnet beim Start einmal jeden der 21 Klänge (`Cue`; zusammen 6,3 s, 48 kHz mono): Töne mit gleitender Höhe (Sinus, Dreieck,
+hohl, Säge), gefiltertes Rauschen aus einem festen Startwert, Hüllkurven, ein Echo, eine weiche Begrenzung; nur `+ − × ÷`,
+also auf jedem Ziel dieselben Proben (Prüfsumme `f4910ff805343cc0`: gleich unter Windows, Linux in WSL und in Node, drei
+Bündel). Jeder Klang beginnt und endet bei 0, sein lautester Wert ist 1; wie laut er im Spiel ist, steht in `Cue::spec`: ein
+Pegel am eigenen Ohr, einer an einem Ort der Welt, die Reichweite.
+
+| Klang | Idee | Wer ihn hört |
+| --- | --- | --- |
+| Schuss 0 Funkenwerfer, 1 Streuer, 2 Werfer, 3 Präzisionsgewehr | schneller Funke (fällt von 3200 auf 420 Hz); breiter Schlag mit „tschak-tschak“; Korken („Plopp“) und Luft; scharfer Knall mit Nachhall | alle, der eigene nicht räumlich |
+| Explosion, Einschlag | Grollen mit Trümmern; Klack mit Staub | alle am Ort |
+| Treffer, Kopftreffer, Abschuss | Tock; kleine Glocke; vier Töne aufwärts | nur der Schütze |
+| selbst getroffen | „Uff“, so laut, wie der Treffer schwer war (ab 10 Punkten voll, ein Zehntel-Treffer eines Bots leise) | nur man selbst |
+| Tod, Rückkehr | Kolbenflöte abwärts mit Plopp; Akkord aufwärts | alle am Ort, der eigene nicht räumlich |
+| Schritt links / rechts, Sprung, Landung | nach dem Tempo: still unter 6 m/s, mit Umschalt, geduckt und in der Luft; die Landung nach der Fallhöhe | alle am Ort (Schritte bis 22 m) |
+| Nachladen Anfang / Ende, Abzug ohne Munition, Waffenwechsel | Klicks, ein Tank, der lädt | Nachladen auch bei anderen (bis 16 m), der Rest nur man selbst |
+| Menü-Klick | | |
+
+- **Was ein Client hört**, sammelt [`ears.rs`](../apps/game1/src/ears.rs) je Bild in `Play::ears.cues`; die App gibt es an den `Player`
+  weiter. `Play` sagt mit einer Zeile, was geschieht: `self.ears.own(Cue::Hit)`, `self.ears.at(Cue::Explosion, ort)`; den Rest
+  (Schritte, Sprung, Nachladen, Wechsel) liest `ears.rs` aus den Zuständen.
+- **Vorhersage**: Der eigene Schuss klingt sofort, aus dem vorhergesagten Tick. `own_tick` sieht nur neu gerechnete Ticks, eine
+  Wiederholung nach einer Korrektur bleibt also von selbst still. Verschiebt die Korrektur einen Schuss in einen Tick, der noch
+  kommt, erreicht der Zähler der Schüsse dieselbe Zahl noch einmal: innerhalb von 6 Ticks ist es derselbe Schuss (keine Waffe
+  schießt schneller als alle 7) und bleibt still. Die Schüsse der anderen kommen aus ihrem Zähler wie ihr Mündungsfeuer.
+- **Räumlich** ist `game::SpatialAudio` ([GAMECORE.md](GAMECORE.md#raumklang)): eine Entität mit `Emitter` je Stimme, der Hörer ist
+  die Kamera. Eigenes spielt ohne Ort in die Mitte.
+- **Viele Stimmen**: an Orten höchstens 24, je Klasse 8 Schüsse, 4 Explosionen, 5 Einschläge, 5 Schritte, 6 andere, am eigenen Ohr 8.
+  Ist eine Klasse voll, weicht die Stimme, die am wenigsten zu sagen hat (Verstärkung beim Hörer mal lautester Wert, der noch
+  kommt), oder der neue Klang fällt aus, wenn er leiser wäre. Unter −48 dB beginnt keiner. Dieselben Klänge im selben
+  Augenblick näher als 1,5 m zählen einmal (die Kugeln des Streuers).
+- **Nichts übersteuert**: Zu jedem Klang ist bekannt, wie laut er alle 10 ms noch werden kann. Daraus schätzt der
+  Spieler, wie laut beide Kanäle werden können (die eigenen Klänge als Summe, die der Welt wie unabhängiges Rauschen mit dem
+  1,6-Fachen der Wurzel der Quadrate, Gleiches zur selben Zeit als Summe), und senkt zwei Regler: die eigenen zusammen
+  höchstens 0,55, die der Welt höchstens, was bis 0,95 bleibt. Sie fallen sofort und kommen in etwa einer Sekunde zurück. Im
+  Test mit 16 Figuren, die um den Hörer schießen, wäre die Summe 3,3 bis 4,1; gemessen 0,81 (3 bis 24 m) und 0,77 (alle
+  innerhalb von 6 m). Der eigene Schuss behält dabei mindestens 0,2. Eine Schätzung, kein Beweis: Dahinter steht weiter die
+  Klemme des Mischers bei 1.
+- **Das Gerät** öffnet der erste Klang (das Startmenü ist bis zum ersten Klick still); in einem Raum hält eine stumme Stimme es
+  offen, weil `plat` es nach 2 s Stille schließt und das Öffnen auf die Antwort des Geräts wartet (das Bild stünde so lange). Ohne Gerät oder Recht (`audio.output`) läuft
+  das Spiel weiter und versucht es nach 5, 10, 20 … höchstens 60 s wieder. Ein Gerät, das steht, erkennt der Spieler daran,
+  dass die stumme Stimme nicht endet: Dann beginnt nichts, und nichts klingt später auf einmal.
+- **Browser**: Vor der ersten Geste gibt es keinen Ton-Kontext; `web/audio.js` legt ihn beim ersten Klang an und weckt ihn bei
+  jeder Geste. Geprüft: `tests/sound_web.mjs`.
+- **macOS**: `plat::audio` hat dort keine Ausgabe, Spiel 1 ist auf dem Mac stumm (die Seite „Ton“ sagt es).
+- **Ein Lauf mit `--script` oder `--mute` spielt nie** etwas über die Lautsprecher.
+
+### Einstellungen
+
+[`settings.rs`](../apps/game1/src/settings.rs): vier Seiten, jede rollt, alles geht mit der Tastatur; jede Änderung gilt sofort.
+
+- **Maus**: Empfindlichkeit 0,05–10, Sichtfeld 70–120° waagrecht bei 16:9, umkehren.
+- **Tasten**: Die Liste kommt aus der `ActionMap` (eine Achse sind zwei Zeilen: vorwärts, rückwärts); eine neue Aktion steht von
+  selbst darin, mit ihrem Namen aus `action_label` oder, ohne Eintrag dort, mit dem internen. Zwei Plätze je Zeile: klicken
+  oder Enter, dann Taste, Maustaste oder Mausrad (`Input::start_capture`); Rücktaste leert den Platz, Esc bricht ab (beide
+  lassen sich darum nicht belegen; Esc gehört ohnehin dem Lock). Doppelt Belegtes steht oben mit beiden
+  Namen und trägt „!“; nichts wird von selbst weggenommen. Ein Knopf setzt alles auf den Standard. Gamepads: nicht in dieser
+  Welle; was sie belegen, bleibt.
+- **Grafik**: Schatten (automatisch nach der Stufe des Geräts, aus, niedrig: 2 × 1024, hoch: 4 × 2048), Auflösung der 3D-Ansicht
+  (100, 75, 67, 50 %; die Szene in ein kleineres Bild und bilinear über das Fenster, [`upscale.rs`](../apps/game1/src/upscale.rs);
+  HUD und Menüs bleiben scharf), Bildrate begrenzen (240, 144, 120, 60, 30; `Pace`: die Ansicht wird nur neu gezeichnet, wenn
+  ihr Bild fällig ist, auch wenn die Maus das Fenster öfter weckt), FXAA; darunter, wie viele Bilder gerade gezeichnet werden.
+  `lib/` blieb unverändert: Ein Begrenzer in `lib/game` und eine Auflösung in `render3d` gibt es nicht, beides steht in Spiel 1.
+- **Ton**: gesamt, Effekte, Menü, je 0–100 %; die Verstärkung ist das Quadrat, 0 ist stumm (es beginnt keine Stimme). Beim
+  Loslassen eines Reglers klingt eine Probe.
+- **Gespeichert** in `config://settings.ini`: Belegung und Maus mit `Input::store` (lib/game), der Rest im Abschnitt `game1`
+  (`name`, `server`, `fov`, `shadows`, `fxaa`, `scale`, `fps`, `volume`, `volume_effects`, `volume_menu`), geschrieben mit jeder
+  neuen Taste, beim Verlassen des Menüs und beim Schließen des Fensters. Ein Lauf mit `--script` nimmt `mem://` und liest und
+  schreibt die Einstellungen der Person nie.
+
+Was die Wahl der Grafik kostet (`game1 --bench`, Entwicklungs-Build vom 2026-12-03, 1920 × 1080, 16 Figuren, RTX 2070 SUPER, der
+Rechner mitbenutzt; „GPU“ ist die Zeit der Szene aus ihren Zeitstempeln, ohne den Durchgang, der ein kleineres Bild streckt):
+
+| Wahl | GPU, p50 | ein Bild für sich (CPU und GPU), p50 |
+| --- | ---: | ---: |
+| Schatten hoch, FXAA, 100 % (die Vorgabe auf Voll) | 0,59 ms | 0,99 ms |
+| Schatten niedrig | 0,40 ms | 0,71 ms |
+| Schatten aus | 0,32 ms | 0,62 ms |
+| ohne FXAA | 0,51 ms | 0,83 ms |
+| Auflösung 75 % | 0,49 ms | 0,87 ms |
+| Auflösung 67 % | 0,47 ms | 0,85 ms |
+| Auflösung 50 % | 0,42 ms | 0,78 ms |
+| Schatten aus, ohne FXAA, 50 % | 0,15 ms | 0,46 ms |
+
+Auf der RTX 2070 SUPER kosten in 1080p die Schatten am meisten, die Auflösung wenig; auf schwachen GPUs (Iris Xe, HD 610), für
+die diese Wahl da ist, ist nichts gemessen. Ein Lauf unter Last davor streute bis zum Doppelten. Die Begrenzung der Bildrate
+lief in der Schleife eines Browsers ohne Fenster (Chromium 158 mit der GPU): ohne 161–165 Bilder/s, mit 30 sind es 30, mit 60
+59 bis 60; im echten Fenster unter Windows ist sie nur durch die Gruppe `menu` geprüft.
+
 ### Die Waffe vor der Kamera
 
 Entschieden am 2026-11-24: kleiner und weiter rechts unten, die Mitte (Fadenkreuz, Ziele) bleibt frei; Look C und die
-Figur, wie die anderen sie sehen, bleiben. Gezeichnet werden die Teile `waffe`, `tank` und `haende` der Figur mit
+Figur, wie die anderen sie sehen, bleiben. Gezeichnet werden die Hände und die Waffe in der Hand (vom Funkenwerfer die Teile
+`waffe` und `tank` der Figur, sonst das ganze Modell) mit
 render3ds Viewmodel und seiner eigenen Linse (57° senkrecht, `look::VM_FOV`): Das Sichtfeld der Einstellungen
 ändert die Waffe nicht. Ihren Platz beschreibt `VmLayout` in [`look.rs`](../apps/game1/src/look.rs): ein Maßstab und
 wo die Mitte ihres Kastens auf dem Bildschirm liegt, `right` vom rechten und `bottom` über dem unteren Rand, gemessen
@@ -208,8 +406,12 @@ in Bildschirmhöhen, 0,62 m vor dem Auge.
   4:3 (hoch, ein schmales Browserfenster) misst in Breite / (4/3): Die Waffe wird mit der Breite kleiner und bleibt in
   der Ecke. Breiter als 16:9 liegt sie weiter außen und dreht sich um so viel nach außen, dass man sie von derselben
   Seite sieht wie auf 16:9 (sonst wüchse ihr hinteres Ende auf 21:9 in die Munitionsanzeige).
+- **Alle vier am selben Platz** (Variante B): Jede Waffe hat ihre Mitte (`look::GunView`), ihre Größe und wie weit hinter der Mitte
+  sie gehalten wird; das Präzisionsgewehr ist 0,9-mal so groß und liegt 0,16 m weiter vorn, sonst reichte sein Schaft auf
+  21:9 in die Munitionsanzeige.
 - **Bewegung**: Wippen, Rückstoß und Senken wachsen und schrumpfen mit dem Maßstab (gestimmt waren sie für 0,55), das
-  Mündungsfeuer auch; es kommt aus der Mündung (`@muendung`) in Richtung des Laufs.
+  Mündungsfeuer auch; es kommt aus der Mündung (`@muendung`) in Richtung des Laufs. Der Rückstoß hebt die Mündung (bis
+  2026-12-03 kippte er sie nach unten) und klingt bei den drei neuen Waffen langsamer ab.
 - **Leuchtspur**: Die eigene beginnt an dem Punkt der Welt, den das Bild an der Mündung zeigt (`look::vm_to_world`,
   auf jedem Format und bei jedem Sichtfeld). Getroffen wird weiter vom Auge aus (Hitscan): Am Spiel, am vorhergesagten
   Zustand und an den fünf Prüfsummen ändert sich nichts.
@@ -223,23 +425,40 @@ in Bildschirmhöhen, 0,62 m vor dem Auge.
 
 Eine andere Variante ist eine Zeile: `VM_LAYOUT = VM_VARIANTS[i].1` in `look.rs`; die Gruppe `render` hält alle drei.
 Die Bilder zur Wahl (derselbe Moment der Übung: heute, A, B, C; B auf 16:10, 4:3, 21:9 und 540 × 960; Nachladen)
-liegen außerhalb des Repositorys. Offen: In einem schmalen hohen Fenster liegt die Munitionsanzeige (die HUD misst
-in Höhen) über der kleinen Waffe.
+liegen außerhalb des Repositorys. In einem Fenster schmaler als 4:3 steht die Munitionsanzeige über der kleinen Waffe
+(seit dem 2026-12-03; vorher lag sie auf ihr): `app::ammo_base`, 0,35 ihres Maßes über dem unteren Rand, geprüft in `render`.
 
 ## Tests
 
-`python build_rs.py test game1` führt `tests/check.uis` (`--check`: sechs Gruppen), `tests/loopback.uis` (echte Sockets
-auf 127.0.0.1) und `tests/shot.uis` (das Fenster ohne Bildschirm: Startmenü, Üben, gehen, schießen, Pause, zurück) aus;
-`python build_rs.py test game1-server` dessen `--check`.
+`python build_rs.py test game1` führt `tests/check.uis` (`--check`: acht Gruppen), `tests/loopback.uis` (echte Sockets
+auf 127.0.0.1), `tests/shot.uis` (das Fenster ohne Bildschirm: Startmenü, Üben, gehen, schießen, Pause, zurück) und
+`tests/settings.uis` (die Einstellungen: Tasten neu belegen mit Taste, Maustaste und Mausrad, abbrechen, leeren, doppelt belegt,
+zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) aus;
+`python build_rs.py test game1-server` dessen `--check`. Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
+Fenster und stumm: Der Pegel wird in der Seite gemessen).
 
 | Gruppe | Prüft |
 | --- | --- |
-| `map` | die eingebackene Karte und Figur Byte für Byte zurück, ihre Teile und Marker; jeder Startplatz frei (stehende Kapsel) und auf dem Boden, je 4 m auseinander; jeder Wegpunkt auf dem Boden mit einem Nachbarn, der Graph zusammenhängend; Prüfsumme des Kollisionsnetzes gegen den festen Wert; 20 000 Strahlen als Prüfsumme; 2000 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik |
-| `move` | 20 000 Zustände durch die Felder und zurück; 16 zufällige Figuren über 1200 Ticks zweimal gleich, und ab den Feldern der Mitte weitergerechnet wieder gleich (was ein Client nach einem Abgleich tut); im Hof und über dem Boden; laufen 9 und gehen 5 m/s (10⁻²); ein Sprung landet nach 38–45 Ticks; ducken senkt das Auge um 0,6 m; die Schüsse genau alle 7 Ticks, nach dem 20. das Nachladen und der 21. Schuss genau 85 Ticks danach; R lädt nach; eine tote Figur steht und schießt nicht |
-| `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze, keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazin und Schutz; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht |
-| `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur; typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, jeder Treffer bei seinem Schützen (gegen das Buch des Raums) |
+| `map` | die eingebackene Karte, Figur, Waffen und das Geschoss Byte für Byte zurück, ihre Teile und Marker, jede Waffe in der rechten Hand mit der Mündung vorn; jeder Startplatz frei (stehende Kapsel) und auf dem Boden, je 4 m auseinander; jeder Wegpunkt auf dem Boden mit einem Nachbarn, der Graph zusammenhängend; Prüfsumme des Kollisionsnetzes gegen den festen Wert; 20 000 Strahlen als Prüfsumme; 2000 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik |
+| `move` | 20 000 Zustände durch die Felder und zurück; 16 zufällige Figuren über 1200 Ticks zweimal gleich, und ab den Feldern der Mitte weitergerechnet wieder gleich (was ein Client nach einem Abgleich tut); im Hof und über dem Boden; laufen 9 und gehen 5 m/s (10⁻²); ein Sprung landet nach 38–45 Ticks; ducken senkt das Auge um 0,6 m; eine tote Figur steht, schießt und wechselt nicht. Die Waffen: 20 000 gepackte Stände zurück, der Rest der Flags bleibt; jede schießt genau in ihrem Takt, lädt nach dem letzten Schuss nach und schießt genau einen Tick danach; R lädt nach; der Wechsel dauert 24 Ticks, gibt ein Nachladen auf und verkürzt kein Abklingen; 120 000 Ticks zufälliger Knöpfe gegen ein **Buch in absoluten Ticks** (eine zweite Schreibweise der Regeln): jeder Schuss, jede Patrone, jede Waffe in der Hand gleich; das Muster des Streuers über alle 256 Zähler: im Kegel, verteilt, jeder Schuss anders |
+| `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze, keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; die Bots benutzen alle vier Waffen nach dem Abstand, wechseln bei leerem Magazin, schießen den Werfer nie gegen etwas Nahes; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazinen, Waffe und Schutz; **jede Waffe von Spieler und Bot auf Spieler und Bot**: ein Bot nimmt einem Spieler genau ein Zehntel (18, 9 je Kugel, 70, 70 Zehntel), alle anderen das Ganze, die Kugeln des Streuers gegen eine zweite Rechnung an der Kapsel; die eigene Explosion halb; **Geschosse gegen Referenzen ohne `lib/physics`**: 300 Flüge durch die Karte gegen Kugelverfolgung über alle 1472 Dreiecke (auch mit 250 m/s), 4000 gegen drei bewegte Kapseln gegen 2000 kleine Schritte; 4000 **Explosionen gegen die Formel** mit Sichtlinien über alle Dreiecke; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht |
+| `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur; typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, mit seiner Waffe, jeder Treffer bei seinem Schützen (gegen das Buch des Raums). **Alle Waffen auf klarer Leitung**: 4 Clients schießen dauernd, wechseln und laden zufällig nach, Geschosse fliegen (Treffer tun nicht weh) – jede erste Vorhersage gleich dem Server, keine Korrektur, jedes Geschoss des Servers Feld für Feld, wie sein Client es vorhersagte. Im Üben ohne Bild: Taste 3, ein Schuss, das eigene Geschoss ist im selben Bild da, springt nie, ein Mündungsfeuer, eine Explosion am Ort des Servers; das Mausrad; der Zoom |
 | `lagcomp` | ein Client schießt auf einen anderen, der mit 9 m/s hin und her läuft, und zielt dorthin, wo er ihn sieht: Umlauf 50, 100, 150, 200, 250 ms, mit und ohne Lag-Ausgleich |
-| `render` | ohne GPU: jede Ecke der Waffe durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, die Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel zeigen sich (kein Bezugsbild) |
+| `sound` | ohne Gerät, über `plat::audio::MixTest` (den Mischer der Lautsprecher): jeder Klang in seiner Länge, nicht still, lautester Wert 1, beginnt und endet bei 0 ohne Knack, kein Versatz, feste Prüfsumme aller Proben; je zwei klingen verschieden (40 Scheiben von 10 ms in 20 Bändern, Abstand mindestens 0,45; das engste Paar 0,53); 16 Figuren um den Hörer, auch alle innerhalb von 6 m: unter 0,95, höchstens 24 + 8 Stimmen, ohne die Grenze wäre es mehr als 1; von links lauter links, rechts das Spiegelbild, fern leiser; acht Kugeln ein Einschlag; stumm (gesamt, Effekte, Menü, ohne Ausgabe) sind Nullen und keine Stimme; ein Mischer, der ablehnt, und einer, der steht; ein Client, dessen Server ihm ständig widerspricht, während er schießt (315 Schüsse, 105 Korrekturen): jeder Schuss einmal; Schritte nach Tempo; die vier Waffen im Üben: je ein Wechsel, ein Schuss der richtigen Waffe, Einschläge, beim Werfer eine Explosion, und unter Bots hat jedes Mündungsfeuer und jede Explosion des Bildes genau ihren Klang am selben Ort |
+| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück, Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
+| `render` | ohne GPU: jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe |
+
+Ergebnisse mit den vier Waffen (2026-12-03, Windows): Klar: 1423 erste Vorhersagen verglichen, 0 verschieden, 0 Korrekturen.
+Typisch 10 s: 11 Korrekturen (16,5 je Minute und Client), größter Fehler 21 mm, alle geglättet. Verlassen: 21 ms. Mit Schießen,
+typisch 15 s: 134 Schüsse (97 Funkenwerfer, 9 Streuer, 17 Werfer, 11 Präzisionsgewehr), 89 Treffer, 12 Abschüsse, 16 Explosionen,
+Schnappschüsse bis 390 Bytes. Alle Waffen auf klarer Leitung: 2863 erste Vorhersagen, 0 verschieden, 0 Korrekturen, bei 98 Schüssen,
+42 Wechseln und 18 Nachladen; alle 14 Geschosse Feld für Feld wie vorhergesagt. Geschosse gegen die Kugelverfolgung: 264 trafen
+dort, wo sie es sagt (auf 2,9 mm), 36 flogen frei; gegen bewegte Kapseln 1685 Treffer und 1071 Fehlschüsse gleich. 16 Bots eine Minute:
+992 Schüsse (772, 85, 93, 42), 168 Abschüsse (111, 27, 15, 15), keiner durch die eigene Explosion; sie treffen im Mittel auf 6,5 m
+mit dem Streuer, 11,5 m mit dem Funkenwerfer, 20,1 m mit dem Präzisionsgewehr. **Jede neue Prüfung wurde einmal gegen einen Bruch
+ihrer Regel gestellt** (23 Brüche, einer nach dem anderen gebaut: zwei Zehntel statt einem, ein Wechsel, der das Abklingen löscht,
+kein Abfahren des Wegs, eine Explosion durch Wände, sieben Kugeln, ein Takt mehr Abklingen beim Server, der Rückstoß nach unten, …):
+Alle werden gefunden; „sieben Kugeln“ erst, seit der Streuer auch auf 2,5 m geprüft wird.
 
 Ergebnisse nach G7e Teil 2 (auf Windows, Linux, macOS und in Node dieselben Zahlen): Klar: 1423 erste Vorhersagen
 verglichen, 0 verschieden, 0 Korrekturen. Typisch 10 s: 9 Korrekturen (13,5 je Minute und Client), größter Fehler 4 mm, alle
@@ -270,27 +489,36 @@ erste Vorhersage jedes Clients, jeder Zustand des Servers, die Zähler der Clien
 
 | Ziel | Build | map | rays | move | match | net |
 | --- | --- | --- | --- | --- | --- | --- |
-| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `296751e538edff1f` | `864f3a7a354afce4` | `3df4a4fc907f338d` | `af3bbdb5e2f09a90` | `06883afe1ce5a42d` |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `296751e538edff1f` | `864f3a7a354afce4` | `8a89df95a0fa7684` | `fb5bc56e7317b2fa` | `3b932e55374c317b` |
 | Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
-| macOS ARM64 (Mac mini M2, macOS 27.2), Rust 1.98.1 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
+| macOS ARM64 (Mac mini M2) | | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen |
 | WebAssembly in Node 22.17: einfach, SIMD, Threads (`tests/web.mjs`) | Entwicklung | gleich (alle drei) | gleich | gleich | gleich | gleich |
 
-Die Summen der Partie: 1492 Schüsse, 1144 Treffer, 198 Abschüsse; die Sitzung faltet 6942 Werte (seit G7e Teil 2 auch jedes
+Die Summen der Partie: 992 Schüsse, 768 Treffer, 168 Abschüsse; die Sitzung faltet 6929 Werte (seit G7e Teil 2 auch jedes
 Ereignis, das ein Client bekam).
+
+**Die vier Waffen (2026-12-03) änderten drei Summen**, aus echten Gründen; `map` und `rays` blieben (an Karte und `lib/physics` hat
+sich nichts geändert):
+
+| Summe | Teil 1 (nach G7e Teil 2) | jetzt | warum |
+| --- | --- | --- | --- |
+| `move` | `3df4a4fc907f338d` | `8a89df95a0fa7684` | der Zustand hat ein Feld mehr und die Waffen sind anders gepackt; die zufälligen Eingaben wechseln jetzt auch die Waffe (die Bewegung selbst ist dieselbe) |
+| `match` | `af3bbdb5e2f09a90` | `fb5bc56e7317b2fa` | eine andere Partie: vier Waffen, Geschosse, Bots, die sie wählen; 15 statt 14 Felder je Figur, Leben in Zehnteln, die Geschosse im Schnappschuss |
+| `net` | `06883afe1ce5a42d` | `3b932e55374c317b` | dasselbe über die Leitung, dazu die Waffe im Ereignis jedes Abschusses und Protokoll 3 |
 
 **G7e Teil 2 änderte zwei Summen**, aus echten Gründen: `match` von `d64fd476dd466992` zu `af3bbdb5e2f09a90`, weil das Feld
 `F_INFO` keine Zähler mehr trägt (die Partie selbst ist dieselbe: 1492 / 1144 / 198); `net` von `834566b66cd092bc` zu
 `06883afe1ce5a42d`: dasselbe Feld, die Ereignisse in den Schnappschüssen und gefaltet, die Marge von 3 Ticks des
-WebSocket-Clients. `map`, `rays`, `move` blieben. Die neuen Werte gleich auf Windows, Linux (WSL), macOS (M2, macOS 27.2.1)
+WebSocket-Clients. `map`, `rays`, `move` blieben. Die damals neuen Werte gleich auf Windows, Linux (WSL), macOS (M2, macOS 27.2.1)
 und in Node (drei Bündel).
 
 | Ziel | `--check` | Skripte |
 | --- | --- | --- |
-| Windows x86-64 | `check.uis` bestanden (Teil 1: 20 240 von 20 240) | `check`, `loopback`, `shot` bestanden; `game1-server --check` bestanden |
+| Windows x86-64 | `check.uis` bestanden (54 136 von 54 136; Teil 1: 20 240) | `check`, `loopback`, `shot` bestanden; `game1-server --check` bestanden |
 | Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
-| macOS ARM64 (M2) | `--test map,move,match,netsim,lagcomp`: 20 248 von 20 248 | – ; `game1-server --check` bestanden |
-| Node (drei Bündel) | `--test map,move,match,netsim,lagcomp`: 20 248 von 20 248 | – |
-| Chrome 157, Firefox 153 (headless) | `tests/browser.mjs`: zwei Clients im Browser gegen `game1-server --web` bestanden | – |
+| macOS ARM64 (M2) | mit den vier Waffen nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
+| Node (drei Bündel) | `--test map,move,match,netsim,lagcomp`: 52 541 von 52 541 (alle drei; G7e Teil 2: 20 248) | – |
+| Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit den vier Waffen nicht gemessen (G7e Teil 2: bestanden) | – |
 
 Ein echtes Fenster lief einmal (Windows, `gpu on` ohne Aktivierung, das Skript startet das Üben, geht, schießt,
 pausiert): die Ansicht über die Swapchain, 13 dargestellte Bilder zurückgelesen, keins anders als der Framebuffer.
@@ -314,12 +542,37 @@ mitbenutzt, drei Läufe, die Spannen stehen da.
 - **Bandbreite je Spieler** (16 Clients, typisch): aufwärts **2,75 KB/s** in 60 Paketen/s (mit IPv4 und UDP 4,43 KB/s),
   abwärts **4,97 KB/s** in 30 Paketen/s (5,81 KB/s); Schnappschüsse bis 612 Bytes, keiner geschnitten.
 
+**Mit den vier Waffen** (2026-12-03, `--bench` im **Entwicklungs-Build** auf demselben Rechner, Teil 1 im selben Build daneben
+gemessen; der Rechner war stark belegt, die Zeiten schwanken, die Bytes nicht):
+
+| | Teil 1 | vier Waffen |
+| --- | --- | --- |
+| größter Schnappschuss, 16 Clients, Geschosse im Flug | 612 Bytes | **733 Bytes** (Grenze 1200, keiner geschnitten) |
+| abwärts je Client | 5,36 KB/s (6,20 mit IPv4 und UDP) | 6,20 KB/s (7,04) |
+| aufwärts je Client | 3,60 KB/s (5,28) | 3,64 KB/s (5,32) |
+| Bild 1920 × 1080, 16 Figuren | 198 Instanzen, GPU p50 0,71 ms | 258 Instanzen mit 8 Geschossen und Explosionen, GPU p50 0,72 ms |
+| ein Raum mit 16 Bots, ein Tick p50 | 148 µs | 168 µs |
+
+Woher die 0,84 KB/s kommen (16 Bots, je Schnappschuss gemessen): Die drei Felder der Waffen (Flags, `gun`, `mags`) kosten zusammen
+rund 18 von 97 Bytes, die Geschosse rund 2 (122 in einer Minute, je rund 20 Bytes beim Start); der größte Teil ist die andere
+Partie: weniger Abschüsse, also mehr Figuren, die sich bewegen, und mehr Wechsel der Richtung.
+
 Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 
 ## Entscheidungen
 
 - **Die Waffe im vorhergesagten Zustand** (siehe [Bewegung](#bewegung)): Mündungsfeuer ohne Verzögerung, ohne eigenen
   Abgleich für Munition und Abklingen. Gegenweg: Munition nur aus den Schnappschüssen, das Feuer erst nach einem Umlauf.
+- **Ein Abklingen je Waffe, nicht eines für alle** (Welle 1a): Mit einem gemeinsamen müsste man nach dem Präzisionsgewehr 1,25 s
+  warten, bis der Streuer schießt, oder könnte es durch Hin- und Herwechseln löschen. Es passt in die zwei Felder, weil
+  Nachladen und Wechsel sich einen Zähler teilen und der Zähler der Schüsse in die Flags zog.
+- **Die Waffe als gewünschter Zustand in der Eingabe** statt als Druck: kein verlorener Wechsel bei verlorenen Paketen.
+- **Geschosse als Entität ohne Änderung** statt einer Lage je Schnappschuss: rund 20 Bytes je Geschoss statt rund 9 je
+  Schnappschuss und Geschoss; der Preis ist, dass ein Geschoss, das die Richtung ändert (Abprallen, Lenken), ein Feld
+  mehr oder eine neue Entität braucht. **Kein Lag-Ausgleich** für sie ([oben](#geschosse)).
+- **Schaden in ganzen Punkten, Leben in Zehnteln**, damit das Zehntel der Bots genau ist, auch bei Explosionen.
+- **Ein Treffer je Schuss und Figur**: Wen mehrere Kugeln eines Schusses treffen, der zählt als ein Treffer
+  (eine Treffermarke, ein Ereignis, der ganze Schaden auf einmal).
 - **Der Tod im Zustand der Bewegung**: Die tote Figur steht still, auch in der Vorhersage; ohne das gäbe es während
   der 2 s jeden Schnappschuss eine Korrektur.
 - **Ereignisse als Ereignisse** (G7e Teil 2): Abschüsse, Treffer und wer kommt und geht über den zuverlässigen Kanal des
@@ -337,9 +590,22 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 
 ## Was nicht getestet ist
 
-- **Von Hand gespielt**: niemand. Gefühl der Bewegung, Empfindlichkeit, Treffermarke, Bots: das prüft der Nutzer.
-  Ein echtes Fenster lief einmal mit einem Skript (oben); die Punktetafel (Tab) und die Einstellungen sah niemand im
-  Bild.
+- **Die vier Waffen von Hand**: Niemand hat sie gespielt. Alle Werte sind Startwerte; ob der Streuer nah genug ist, der
+  Werfer zu langsam, der Zoom zu stark, das Zehntel zu wenig, sagt das Spielen. Das eigene Geschoss, der Wechsel und der Zoom
+  liefen nur ohne Fenster (Skript, Bilder, Gruppe `netsim`), der Browser nur in Node.
+- **Von Hand gespielt**: zum ersten Mal am 2026-12-03 (der Nutzer, Release-Build unter Windows, Üben gegen Bots): läuft sehr
+  gut und sehr flüssig; man starb zu schnell (seit Welle 1 macht ein Bot am Spieler ein Zehntel Schaden). Zu Bewegung, Empfindlichkeit, Treffermarke und
+  Größe der Karte gibt es noch kein eigenes Urteil.
+  Ein echtes Fenster lief einmal mit einem Skript (oben); die Punktetafel (Tab) sah niemand im Bild. Die Einstellungen
+  sind an Bildern geprüft (1280 × 720, 540 × 960, 480 × 320; im Browser ohne Fenster), nicht von Hand.
+- **Der Klang von Hand**: Niemand hat ihn im Spiel gehört (kein Lauf spielte über Lautsprecher); geprüft sind Proben, Pegel,
+  Spektren und der Mischer. Zum Anhören: `game1 --sounds ORDNER`. Ob die Klänge gefallen und wie laut sie zueinander sein sollen,
+  entscheidet das Ohr des Nutzers.
+- **Schießen im Browser von Hand**: Bis zum 2026-12-03 ging es nicht. Mit gefangenem Zeiger warf
+  `canvas.setPointerCapture` in `web/loader.js` („InvalidStateError“), bevor der Druck der Maustaste ans Programm ging; nach
+  0,6 s gehaltener Taste standen weiter 20 / 20 Patronen da. Behoben: Die Seite fängt den Zeiger nur, wenn er nicht schon
+  gefangen ist. Geprüft mit Playwrights eigener Maus ohne Fenster (`tests/sound_web.mjs`, `tools/tests/web_input.mjs`),
+  nicht mit einer echten.
 - **Der Browser als Client gegen den Server** (G7e Teil 2): Chrome und Firefox headless spielten ohne Fenster gegen
   `game1-server --web` (`tests/browser.mjs`, oben); das Fenster mit dem Bild im Browser gegen den Server noch nicht. Bis
   dahin: gebaut, die Prüfsummen in Node; im Browser selbst gespielt hat ihn
@@ -352,8 +618,8 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 
 ## Für Teil 2
 
-Aus GAME.md (G7h): zwei weitere Karten, drei weitere Waffen (auch Geschosse mit Flugzeit), Teams und Runden, ein Menü
-für die Tasten, Grafik und Lautstärke, Klang; dazu aus diesem Lauf:
+Aus GAME.md (G7h): zwei weitere Karten, Teams und Runden (die Waffen, der Klang und die Menüs für Tasten, Grafik und
+Lautstärke sind da: Welle 1); dazu aus Teil 1:
 
 - die Messungen auf der Iris Xe, der HD 610 und dem Mac;
 - Figuren, die einander blockieren (heute laufen sie durcheinander); das Glätten der Korrekturen kam mit G7e Teil 2;
@@ -363,16 +629,55 @@ für die Tasten, Grafik und Lautstärke, Klang; dazu aus diesem Lauf:
   Fenster lief er mit G7e Teil 2);
 - der Server auf einem eigenen Rechner (nur mit einem Ja des Nutzers).
 
+**Entschieden am 2026-12-03 (der Nutzer):**
+
+- **Erst anspielen**: Der Nutzer spielt Teil 1 von Hand gegen Bots, bevor Karten gebaut werden; die Maße der Karten
+  hängen an Lauftempo, Sprunghöhe und dem Gefühl der Waffe. Waffen, Klang und Menüs dürfen vorher beginnen.
+- **Alle vier Waffen von Anfang an**: Jede Figur hat den Funkenwerfer, einen Streuer (nah), einen Werfer mit
+  fliegenden Geschossen und Flächenschaden und ein Präzisionsgewehr (weit); Wechsel mit 1 bis 4 oder dem Mausrad. Keine
+  Gegenstände auf der Karte.
+- **Klang im Code erzeugt**: Cartoonhafte Geräusche, vom Programm berechnet, kein Download. Umgesetzt am 2026-12-03 (Welle 1b:
+  [Klang](#klang), [Einstellungen](#einstellungen)).
+
+**Aus Welle 1b offen**: die Pegel und der Charakter der Klänge nach dem Ohr des Nutzers; Varianten je Schuss (heute klingt jeder
+Schuss einer Waffe gleich); Klang auf dem Mac (`plat::audio`); Gamepads in den Menüs; Vollbild als Einstellung.
+
+**Nach dem ersten Anspielen (der Nutzer, 2026-12-03), gebaut mit Welle 1a** (`rules::BOT_ON_PLAYER_TENTHS`; Bots untereinander machen
+den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
+
+- **Gegner machen nur ein Zehntel des Schadens**: Gegen die Bots war man in Teil 1 nach 1 bis 10 Sekunden raus. Ein Treffer eines
+  Bots zählt also 1,8 statt 18 am Körper und 3,6 statt 36 am Kopf; das Leben zählt dafür in Zehnteln
+  ([oben](#waffen-und-raum)). Der Faktor ist die eine Zahl in `rules.rs`, damit er sich leicht ändern lässt,
+  und wird später ein Teil der Schwierigkeit der Bots. Für Bots untereinander gilt er nicht, sonst
+  beendeten sie einander kaum noch. Treffer von Spielern bleiben, wie sie sind.
+
+**Aufteilung** (Vorschlag, jede Welle beginnt mit einem Ja des Nutzers; Opus 5.5 auf xhigh, höchstens drei auf einmal):
+
+| Welle | Inhalt | Wartet auf |
+| --- | --- | --- |
+| 1 | **gebaut** (2026-12-03). a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen; ein Zehntel Schaden von Bots (oben). b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
+| 2 | a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen. b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums | Welle 1 und das Anspielen |
+| 3 | Figuren, die einander blockieren; Bots mit Schwierigkeit, die Rampen und Treppen nehmen; Messungen auf Iris Xe, HD 610 und dem Mac; der Browser im echten Fenster gegen den Server | Welle 2 |
+| Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 3 |
+
+`lib/` soll dabei unverändert bleiben: Die Karte geht bei jedem Aufruf an `NetClient`, also kann ein Raum sie wechseln;
+die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients kommen. Braucht eine Welle doch eine
+Änderung in `lib/`, wird vorher gefragt.
+
 ## Fragen an den Nutzer
 
 - **Lag-Ausgleich bei 250 ms Umlauf**: Die Sicht liegt dort rund 390 ms hinter dem Tick, die Grenze von 300 ms zieht
-  sie, und ein seitlich laufendes Ziel wird meist verfehlt (23 %). Bleibt es bei 300 ms (wer so weit weg spielt, zielt
-  vor), oder soll die Grenze auf rund 400 ms?
+  sie, und ein seitlich laufendes Ziel wird meist verfehlt (23 %). Entschieden am 24.11.2026: Es bleibt bei 300 ms bis
+  zu Tests im echten Netz.
 - **Name** des Spiels (und damit die App-Id statt `org.jfreund.game1`).
 - **Die Figur und die Karte** an den Bildern (`build/game1-content/*/sheet.png` nach `tools/content.py`, im Spiel
   `build/game1_play.png`): Proportionen, Farben.
 - **Die Waffe vor der Kamera**: B ist eingebaut; bleibt es dabei, oder A oder C ([oben](#die-waffe-vor-der-kamera))?
-- **Die Startwerte** von Bewegung und Waffe (Tabellen oben) nach dem ersten Spielen von Hand.
+- **Die Startwerte** von Bewegung und Waffen (Tabellen oben) nach dem Spielen von Hand.
+- **Die drei neuen Waffen** an den Bildern (`game1 --pictures`: vor der Kamera, in der Hand, Schuss, Geschoss, Explosion): Formen,
+  Farben, Größe vor der Kamera.
+- **Bots untereinander**: Sie machen den ganzen Schaden (sonst beenden sie einander kaum). Bleibt es dabei?
+- **„5° Kegel“ des Streuers** ist als halber Winkel gebaut (bis 5° neben der Mitte); gemeint sein könnte auch der ganze.
 
 ## Name
 

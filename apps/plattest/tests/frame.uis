@@ -1,0 +1,6 @@
+#!args --test frame
+#!lock desktop
+# (Rust only) The frames DWM draws around windows, dark or light (t_frame.rs, Windows; the other
+# systems print a note): hidden windows of plat, then a window of ui::run shown without activation
+# whose theme switches its frame. The whole test runs in on_init and ends the process with the
+# number of failures; nothing below is executed.

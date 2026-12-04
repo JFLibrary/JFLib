@@ -23,6 +23,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
 - `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
+- Windows: the frame DWM draws around a window (the caption of a window with the system's frame, Windows 11's border) stayed light in the dark theme. The OS windows ask DWM for frames as dark as the theme now (`plat::set_frame_dark`; the border's colour stays the system's, and where DWM has no dark frames nothing changes) and switch with it (`theme_set`, the system's setting, high contrast). A theme known before the main window is made (`AF_DARK` / `AF_LIGHT`, `--theme`, the system's setting with high contrast and `jfgui_THEME`, which are read before the window on Windows now) gives it its frame before it is shown; one `App::init` chooses (a saved theme) comes after the window is shown, so its first frame can still be light.
 
 ## [0.2.2] - 2026-12-02
 

@@ -18,6 +18,8 @@
 //                                            same bytes and errors as a fresh one
 //   Decoder / Encoder                        the same in pieces (stream::Decode / Encode):
 //                                            sdec.rs, senc.rs (zlib and gzip wrap them)
+//   Encoder::with_window(level, bits)        matches at most 2^bits bytes back (8..=15), for
+//                                            a decoder with a smaller window (RFC 7692)
 //
 // The decoder checks every write against the output buffer and every back reference against
 // the bytes produced so far, so a corrupt or hostile stream ends with an Error, never with a
@@ -139,9 +141,10 @@ pub(crate) fn grow(input: usize, max_out: usize, mut run: impl FnMut(&mut [u8]) 
     }
 }
 
-/// a raw DEFLATE encoder that takes its input in pieces (stream::Encode), about 900 KB of
-/// state: pieces of 256 KiB with the 32 KiB before each as their window; the same bytes as
-/// compress() for a stream of at most 256 KiB
+/// a raw DEFLATE encoder that takes its input in pieces (stream::Encode): pieces of 256 KiB
+/// with the 32 KiB before each as their window; the same bytes as compress() for a stream of
+/// at most 256 KiB.  About 330 KB of state, and up to 550 KB more for the input and output of
+/// the largest piece so far (short pieces between Flush::Sync points need little of it)
 pub struct Encoder {
     core: senc::Core,
 }
@@ -150,6 +153,15 @@ impl Encoder {
     /// an encoder at `level` (as compress: 0..=9, < 0 = 6)
     pub fn new(level: i32) -> Encoder {
         Encoder { core: senc::Core::new(level, senc::Wrap::Raw) }
+    }
+
+    /// an encoder whose matches reach at most 2^bits bytes back (`bits` 8..=15, outside
+    /// clamped; 15 is new()'s 32 KiB): a decoder with a window of 2^bits bytes reads the
+    /// stream (RFC 7692's max_window_bits, zlib's windowBits).  It keeps only that much input
+    pub fn with_window(level: i32, bits: u8) -> Encoder {
+        let mut core = senc::Core::new(level, senc::Wrap::Raw);
+        core.set_window(bits as u32);
+        Encoder { core }
     }
 
     /// start a new stream at the same level (the memory stays)

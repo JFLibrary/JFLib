@@ -1817,7 +1817,8 @@ Fensterrand hinaus.
 - **P3** · *erledigt* (2026-11-20) · G7a Teil 2 ([GAME.md](GAME.md), [GAMECORE.md](GAMECORE.md)): Gamepads in der Standard-Belegung des W3C auf Windows (XInput), Linux (evdev), macOS (GameController) und im Browser (Gamepad API), `plat::pads()`, `ui.gamepads()`, in `lib/game` Quellen, Totzone, Schauen mit dem Stick und eigene Einstellungen; ein Pad spielt ohne Pointer-Lock. Geprüft mit eingespeisten Eingaben auf allen vier Zielen.
 - **P3** · *fehlt* · G7a: die Prüfung von Hand auf Windows, Linux (Wayland und X11), macOS und im Browser, mit Maus und echten Pads (Checkliste in `apps/inputtest/README.md`); der PERMISSIONS-Schlüssel `gamepad` ist da (2026-11-24, Flatpak `--device=input` nur damit; Spiel 1 braucht ihn, sobald es Pads liest; ob ein sandboxtes macOS-Programm Pads sieht, ist ungeprüft); Vibration (später, eigener Schritt für alle Systeme); Pads ohne XInput unter Windows (PlayStation heute nur über Steam Input); Gamepads auf Android und iOS (mit der Touch-Steuerung).
 - **P3** · *erledigt* (2026-11-20) · G7h Teil 1 ([GAME1.md](GAME1.md)): Spiel 1 spielbar (Arbeitsname `game1`): Client für Fenster und Browser, Server ohne Fenster, eine Karte und die Figur aus JFScript, der Character-Controller über den Netzcode, eine Hitscan-Waffe mit Lag-Ausgleich, jeder gegen jeden, Bots, Look C, HUD und Menüs; Prüfsummen gleich auf Windows, Linux, macOS und in Node; `lib/` unverändert.
-- **P3** · *fehlt* · G7h Teil 2: weitere Karten und Waffen (auch Geschosse), Teams und Runden, Tastenbelegung, Klang; Figuren gehen durcheinander durch, Bots mit Schwierigkeit (Glätten und Abmelden kamen mit G7e Teil 2); die Karte mit Booleschen Operationen (G7g Teil 2, entschieden 2026-11-24); die kleinere Waffe rechts unten (entschieden und umgesetzt 2026-11-24, Variante B; offen: im schmalen Fenster liegt die Munitionsanzeige über ihr, der Rückstoß kippt die Mündung nach unten statt oben, ein „?“ zwischen den Namen der Abschussmeldung); Messungen auf Iris Xe, HD 610 und dem Mac; ein echter Browser gegen den Server; der Name des Spiels (vor der ersten Veröffentlichung, bis dahin `game1`); die Runde des Nutzers mit Mitspielern (Browser und Desktop gemischt).
+- **P3** · *erledigt* (2026-12-03) · G7h Teil 2, Welle 1 ([GAME1.md](GAME1.md)): vier Waffen von Anfang an (der Werfer mit fliegenden Geschossen als dritte Art von Entität), Bots machen am Spieler ein Zehntel Schaden, Klang im Programm berechnet, Einstellungen für Maus, Tasten, Grafik und Ton; der Rückstoß hebt die Mündung, die Munitionsanzeige steht im schmalen Fenster über der Waffe, kein „?“ mehr in der Abschussmeldung; im Browser kommt der Druck einer Maustaste auch bei gefangenem Zeiger an (`web/loader.js`), sonst `lib/` unverändert.
+- **P3** · *fehlt* · G7h Teil 2: weitere Karten, Teams und Runden; Figuren gehen durcheinander durch, Bots mit Schwierigkeit (Glätten und Abmelden kamen mit G7e Teil 2); die Karte mit Booleschen Operationen (G7g Teil 2, entschieden 2026-11-24); die kleinere Waffe rechts unten (entschieden und umgesetzt 2026-11-24, Variante B); Klang auf dem Mac (`plat::audio`); Messungen auf Iris Xe, HD 610 und dem Mac; ein echter Browser gegen den Server; der Name des Spiels (vor der ersten Veröffentlichung, bis dahin `game1`); die Runde des Nutzers mit Mitspielern (Browser und Desktop gemischt).
 - **P3** · *erledigt* (2026-11-20) · G7b Teil 2 ([GAME.md](GAME.md), [GAMECORE.md](GAMECORE.md)): die Wege des Spielfensters gemessen (Vorschlag Weg a), „Schleier“ in der GPU-Ausgabe von `lib/ui` statt Zurücklesen unter einer HUD, Assets mit Handles, `Models` / `Textures` in `lib/game_render3d`, Raumklang über den Mischer von `plat::audio` (`Voice::set_gains`).
 - **P3** · *fehlt* · G7b (entschieden 2026-11-24: Weg a, die `gpu_view` mit der UI darüber): im Browser zeichnete eine Ansicht nur rund 30 Bilder/s (behoben 2026-11-24: die Seite gibt die Runde zur nächsten Frist der App, eine App in Ruhe wird nicht öfter geweckt); für Spiele `MIN_PRESENT_US` und das Halten von G5e3 abstimmen, ein Begrenzer in `lib/game`; auf dem Mac ist die GPU-Ausgabe der UI aus (Ansichten lesen zurück; für Weg a nötig); Messungen auf Iris Xe, HD 610 und in echten Linux-Fenstern; der Test „passt“ in `gp_split_draw` legt bei dünnen Rahmen jedes Bild neu an; von Hand: die Faktoren der Mausbewegung, der Raumklang der Demo.
 - **P3** · *erledigt* (2026-11-20) · G7g Teil 2 ([GEOM.md](GEOM.md)): Boolesche Operationen auf konvexen Körpern mit exakten Prädikaten, Abschrägen, `modeltool --watch`, Importe nur aus dem Ordner des Skripts, der Bewertungslauf (fünf Objekte nur nach Bildern).
@@ -2656,7 +2657,7 @@ Grundbausteine am falschen Ort oder mehrfach:
 
 Crates, die einer JF-App folgen:
 
-- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22, U23 und U24a) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
+- **P2** · *teilweise* (2026-11-23, U15 und U16; 2026-11-26, U19; 2026-11-27, U20; 2026-11-28, U21; 2026-11-29, U22, U23, U24a und U24b) · `pdf`: Lesen ist da ([`pdf/src/read/`](../lib/pdf/src/read/mod.rs),
   `pdf::read::Document`). PDF 1.0 bis 2.0 mit klassischen Tabellen, Querverweis- und Objektströmen,
   inkrementellen Updates und hybriden Dateien; beschädigte, abgeschnittene und Dateien ohne Tabelle
   werden aus ihren Objekten neu aufgebaut. Verschlüsselung mit dem Standard-Handler (RC4 40 bis
@@ -2849,11 +2850,34 @@ Crates, die einer JF-App folgen:
       verschlüsselt und Ströme nicht, behält ihren Schutz; ein abgeschnittener AES-Strom (auch nur der IV) ist
       beim Entschlüsseln ein Fehler
 
+  Signieren und Prüfen (U24b): [`pdf::sign`](../lib/pdf/src/sign/mod.rs) signiert in einem
+  inkrementellen Update, in ein leeres oder ein neues Signaturfeld (unsichtbar oder sichtbar), als
+  PAdES (`ETSI.CAdES.detached`) oder `adbe.pkcs7.detached`, mit einem Schlüssel des Programms, aus
+  PKCS #12 oder einem `Signer` (Smartcard, HSM, Dienst), auch in zwei Schritten. Ein Zeitstempel
+  (der Aufrufer schickt die Anfrage an den TSA) macht B-T, DSS und Dokument-Zeitstempel B-LT und
+  B-LTA; Zertifizierung (DocMDP) und FieldMDP-Sperren. `sign::verify` prüft Aufbau und Lage der
+  Byte-Bereiche, das CMS, den Zeitstempel, die Kette zu den Ankern des Aufrufers zur Zeit des
+  Zeitstempels, OCSP aus dem DSS und die Änderungen nach der signierten Fassung
+  ([`sign/diff.rs`](../lib/pdf/src/sign/diff.rs)) gegen die Zertifizierung und die Sperren. Dazu in
+  x509: CMS, Zeitstempel (RFC 3161, ein privater TSA), PKCS #12, `Usage::Document` und
+  `Usage::TimeStamp`.
+  - **Geprüft:**
+    - coretest-Gruppe `cms` (110 Prüfungen) mit Testdaten von OpenSSL (DER, BER, CAdES,
+      Zeitstempel; keine privaten Schlüssel im Repository)
+    - pdftest-Gruppe `sign` (88 Prüfungen): alle Schlüsselarten, Zeitstempel, abgelaufene und
+      widerrufene Zertifikate, DocMDP 1 bis 3, FieldMDP, die Angriffe von Mladenov et al. (USF,
+      ISA, SWA) und die Shadow-Angriffe von Mainka et al. (hide, replace, hide-and-replace),
+      B-LTA, 300 veränderte signierte Dateien
+    - `tools/pdf_sign_check.py`, Fall `sign` (101 Prüfungen): pdfsig und `openssl cms -verify`
+      finden unsere Signaturen gültig, jede PKCS-#12-Datei von OpenSSL und cryptography signiert
+      (die alte mit 3DES abgelehnt), `openssl ts -verify` prüft unseren TSA, von OpenSSL und
+      cryptography signierte Dateien prüfen wir als gültig, eine Byte-Änderung als ungültig
+
   Offen: Knockout- und nicht
   isolierte Gruppen (wie isolierte gezeichnet), Überdrucken, Gruppen in ihrem `/CS` überblenden,
-  PDF/A und Signaturen beim Schreiben, Signaturen prüfen und erzeugen (U24b), JavaScript der
-  Formulare (Format, Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte Formen, die nur
-  das `vert`-Feature einer Ersatzschrift kennt (ー).
+  PDF/A, CRLs beim Prüfen (sie werden gemeldet), SHA-1-Signaturen (`adbe.pkcs7.sha1`), VRI im DSS,
+  JavaScript der Formulare (Format, Berechnung), Rich Text in Feldern (`/RV`), XFA, senkrechte
+  Formen, die nur das `vert`-Feature einer Ersatzschrift kennt (ー).
 - **P2** · *erledigt* (2026-11-24, U18) · `physics`: Starrkörper mit Kontakten, Gelenken und einem Löser
   ([`physics/src/sim.rs`](../lib/physics/src/sim.rs), [PHYSICS.md](PHYSICS.md) „Starrkörper“). `Simulation` bewegt statische,
   kinematische und dynamische Körper in ihrer `World`, Strahlen, Casts und der Character-Controller sehen sie; Masse aus Form

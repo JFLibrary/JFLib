@@ -35,14 +35,16 @@
 // code -> CID), and without a ToUnicode the text of Adobe's four CJK collections through their
 // CID -> Unicode tables (9.10.2); both unpacked once per document.
 //
-// Not here: the image filters for decode_until_image (it stops before DCT, JPX, JBIG2 and
-// CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2), verifying signatures.  pdf::edit
-// changes a document and saves it as an incremental update (forms filled in and flattened).
+// Revisions: revision_ends gives where each incremental update ends, revision(end) the document
+// as it was there (same password).  Not here: the image filters for decode_until_image (it
+// stops before DCT, JPX, JBIG2 and CCITTFax; drawing decodes DCT, CCITTFax, JPX and JBIG2).
+// pdf::edit changes a document and saves it as an incremental update (forms filled in and
+// flattened); pdf::sign signs it and checks its signatures.
 
 mod cmap;
 mod content;
 pub(crate) mod crypt;
-mod filter;
+pub(crate) mod filter;
 pub(crate) mod font;
 pub(crate) mod lex;
 mod nav;
@@ -190,6 +192,8 @@ pub struct Document {
     /// the predefined CMaps of lib/cidmap and the CID -> Unicode tables, unpacked once
     cidmaps: RefCell<BTreeMap<Vec<u8>, Option<Rc<cidmap::CMap>>>>,
     cid_texts: RefCell<BTreeMap<cidmap::Collection, Rc<cidmap::ToUnicode>>>,
+    /// the password it was opened with: an earlier revision opens with it (revision())
+    password: String,
 }
 
 impl Document {
@@ -229,6 +233,7 @@ impl Document {
             render: render::Cache::default(),
             cidmaps: RefCell::new(BTreeMap::new()),
             cid_texts: RefCell::new(BTreeMap::new()),
+            password: opt.password.clone(),
         };
         doc.setup_crypt(&opt.password)?;
         // a catalog that does not load: rebuild from the objects
@@ -317,6 +322,70 @@ impl Document {
     /// the password given was the owner password
     pub fn opened_as_owner(&self) -> bool {
         self.crypt.as_ref().is_some_and(|c| c.owner)
+    }
+
+    /// where each revision of the file ends: after the %%EOF of each of its cross-reference
+    /// sections (the first "startxref" after the section, naming one of the file's sections,
+    /// then %%EOF), and the end of line after it; in order, the last the file's end or before
+    /// it.  A file whose cross-reference was rebuilt: after each %%EOF that follows a startxref
+    pub fn revision_ends(&self) -> Vec<usize> {
+        self.revision_spans().into_iter().map(|(_, e)| e).collect()
+    }
+
+    /// revision_ends, each with where its %%EOF ends (before the end of line: a file that ended
+    /// there got one only with the next update, after its signature was made)
+    pub(crate) fn revision_spans(&self) -> Vec<(usize, usize)> {
+        let d = &self.data;
+        let span = |p: usize| {
+            let mut end = p + 5;
+            if d.get(end) == Some(&b'\r') {
+                end += 1;
+            }
+            if d.get(end) == Some(&b'\n') {
+                end += 1;
+            }
+            (p + 5, end)
+        };
+        let mut out = Vec::new();
+        if self.xref.repaired || self.xref.sections_at.is_empty() {
+            let mut i = 0;
+            while let Some(p) = lex::find(d, b"%%EOF", i) {
+                i = p + 5;
+                let before = &d[p.saturating_sub(64)..p];
+                if before.windows(9).any(|w| w == b"startxref") {
+                    out.push(span(p));
+                }
+            }
+            return out;
+        }
+        // a "startxref ... %%EOF" inside a stream is no revision's end: only the first after
+        // a section that the chain of /Prev reached counts
+        let starts: BTreeSet<usize> = self.xref.sections_at.iter().map(|&(o, _)| o).collect();
+        for &(_, after) in &self.xref.sections_at {
+            let Some(p) = startxref_after(d, after) else { continue };
+            let mut lx = lex::Lexer::new(d, p);
+            let lex::Tok::Int(n) = lx.next() else { continue };
+            if !usize::try_from(n).is_ok_and(|n| starts.contains(&n)) {
+                continue;
+            }
+            let mut q = lx.pos;
+            while q < d.len() && lex::is_ws(d[q]) {
+                q += 1;
+            }
+            if d[q..].starts_with(b"%%EOF") {
+                out.push(span(q));
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// the file as it was up to `end` (a revision's end, revision_ends), opened with the same
+    /// password and limits
+    pub fn revision(&self, end: usize) -> Result<Document, Error> {
+        let end = end.min(self.data.len());
+        Document::open_with(self.data[..end].to_vec(), &Options { password: self.password.clone(), max_stream: self.max_stream })
     }
 
     /// the cross-reference was rebuilt from the objects of the file
@@ -431,7 +500,7 @@ impl Document {
             if left == 0 {
                 return None;
             }
-            let decoded = self.decode_d(s, depth + 1);
+            let decoded = self.decode_d(s, depth + 1, self.max_stream);
             // one that went past max_stream decoded that much (the filters fail early otherwise)
             let used = match &decoded {
                 Ok(d) => d.0.len(),
@@ -533,8 +602,19 @@ impl Document {
     }
 
     pub fn decode(&self, s: &Stream) -> Result<Vec<u8>, Error> {
-        match self.decode_d(s, 0)? {
+        match self.decode_d(s, 0, self.max_stream)? {
             (d, None) => Ok(d),
+            (_, Some(_)) => Err(Error::Unsupported("an image filter (decode_until_image)")),
+        }
+    }
+
+    /// decode with at most `max` bytes (and at most Options::max_stream): Error::Limit past it,
+    /// whatever the filters (each filter stops there; a stream without one is measured after)
+    pub(crate) fn decode_max(&self, s: &Stream, max: usize) -> Result<Vec<u8>, Error> {
+        let max = max.min(self.max_stream);
+        match self.decode_d(s, 0, max)? {
+            (d, None) if d.len() <= max => Ok(d),
+            (_, None) => Err(Error::Limit("a stream is larger than its budget")),
             (_, Some(_)) => Err(Error::Unsupported("an image filter (decode_until_image)")),
         }
     }
@@ -542,10 +622,32 @@ impl Document {
     /// a stream's data with its filters applied up to an image filter: the data, and the image
     /// filter with its parameters (DCTDecode is a JPEG file then, JPXDecode a JPEG 2000 one)
     pub fn decode_until_image(&self, s: &Stream) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
-        self.decode_d(s, 0)
+        self.decode_d(s, 0, self.max_stream)
     }
 
-    fn decode_d(&self, s: &Stream, depth: u32) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
+    /// decode_until_image with at most `max` bytes (and at most Options::max_stream): Error::Limit
+    /// past it, whatever the filters
+    pub(crate) fn decode_until_image_max(&self, s: &Stream, max: usize) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
+        let max = max.min(self.max_stream);
+        match self.decode_d(s, 0, max)? {
+            (d, _) if d.len() > max => Err(Error::Limit("a stream is larger than its budget")),
+            r => Ok(r),
+        }
+    }
+
+    /// a stream's data as the file has it, decrypted, before its filters (Error::Damaged when it
+    /// lies outside the file)
+    pub(crate) fn encoded(&self, s: &Stream) -> Result<Vec<u8>, Error> {
+        self.decrypted(s, 0).map(|(_, d)| d)
+    }
+
+    fn decode_d(&self, s: &Stream, depth: u32, max: usize) -> Result<(Vec<u8>, Option<(Name, Dict)>), Error> {
+        let (chain, data) = self.decrypted(s, depth)?;
+        filter::apply(&chain, data, max)
+    }
+
+    /// the filters of a stream and its data decrypted
+    fn decrypted(&self, s: &Stream, depth: u32) -> Result<(Vec<(Name, Dict)>, Vec<u8>), Error> {
         let raw = self.data.get(s.start..s.end).ok_or(Error::Damaged("a stream outside the file"))?;
         // the filters and their parameters may be references
         let mut fd = Dict::new();
@@ -570,7 +672,7 @@ impl Document {
                 data = c.stream(r, &data, cf, s.dict.is("Type", "EmbeddedFile"));
             }
         }
-        filter::apply(&chain, data, self.max_stream)
+        Ok((chain, data))
     }
 
     fn resolve_d(&self, o: &Object, depth: u32) -> Object {
@@ -765,6 +867,37 @@ impl Document {
             Object::String(b) => Some(text_string(&b)),
             _ => None,
         }
+    }
+}
+
+/// where the keyword startxref ends after a cross-reference section that ends at `after`: as
+/// the lexer meets it (comments skipped to their end of line, strings whole) among the next
+/// few tokens ("endstream endobj" after a stream's data); else the first one after it outside
+/// a comment (a % before it on its line), in one pass
+fn startxref_after(d: &[u8], after: usize) -> Option<usize> {
+    let mut lx = lex::Lexer::new(d, after);
+    for _ in 0..8 {
+        match lx.next() {
+            lex::Tok::Kw(k) if k == b"startxref" => return Some(lx.pos),
+            lex::Tok::Eof => break,
+            _ => {}
+        }
+    }
+    let (mut i, mut comment) = (after, false);
+    loop {
+        let p = lex::find(d, b"startxref", i)?;
+        for &c in &d[i..p] {
+            match c {
+                b'\r' | b'\n' => comment = false,
+                b'%' => comment = true,
+                _ => {}
+            }
+        }
+        if !comment {
+            return Some(p + 9);
+        }
+        // the word holds no % and no end of line
+        i = p + 9;
     }
 }
 
