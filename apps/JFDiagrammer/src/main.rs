@@ -134,6 +134,9 @@
 //                     superior, the markers, typed text into Name and Title, the dialogs),
 //                     orgchart_cmds (the register's commands, a card's menu rows),
 //                     orgchart_wizard (the organization chart assistant)
+//   src/timeline_ui.rs (JD33) timelines (diagram_core::timeline): the register Zeitachsen-Tools ›
+//                     Zeitachse and its dialogs, markers dropped or moved onto a timeline, a dropped
+//                     timeline's dates and ticks
 //   build.rs, build_steps.rs, stencils/   (JD9) the stencil sources and their build into .vssx
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
@@ -263,6 +266,8 @@ mod orgchart_ui;
 mod orgchart_wizard;
 // (JD28) the assistant's work: the sample table, the problems, the photos, the chart built
 mod orgchart_wizard_build;
+// (JD33) timelines: the register Zeitachse, markers set onto timelines (diagram_core::timeline)
+mod timeline_ui;
 // (JD22) the modules with commands of their own (owned_cmds.rs)
 mod backgrounds;
 mod format_more;
@@ -286,6 +291,8 @@ mod reports_export;
 mod reports_wizard;
 // (JD13) equipment snaps onto the units of a rack
 mod rack;
+// (JD31) walls, doors and windows
+mod plan_ui;
 mod ribbon;
 mod select_type;
 // (JD21) Vorgänge: Gesamtmenge, Kombinieren, In Einzelmengen zerlegen, Schnittmenge bilden,
@@ -462,6 +469,8 @@ pub(crate) struct Diagrammer {
     pub addons: addons::Addons,
     /// (JD28) the register Organigramm and its dialogs (orgchart_ui.rs)
     pub org: orgchart_ui::OrgState,
+    /// (JD33) the register Zeitachse and its dialogs (timeline_ui.rs)
+    pub tl: timeline_ui::TlState,
     /// (JD28) the organization chart assistant (orgchart_wizard.rs)
     pub owiz: orgchart_wizard::WizardState,
     /// (JD21 groups) the open group, the ungroup warning, Verhalten, Shape ändern's gallery
@@ -562,6 +571,7 @@ impl Diagrammer {
             autoconn: autoconn::AutoConn::default(),
             addons: addons::Addons::default(),
             org: orgchart_ui::OrgState::default(),
+            tl: timeline_ui::TlState::default(),
             owiz: orgchart_wizard::WizardState::default(),
             groups: groups_cmds::GroupsState::default(),
             route: route_ui::RouteState::default(),
@@ -725,6 +735,8 @@ impl App for Diagrammer {
         structures_cff::menu_states(self, ui);
         // (JD21 jumps) Verbinder-Verhalten in a connector's menu only
         jumps_ui::menu_states(self, ui);
+        // (JD33) the timeline entries in a timeline's or marker's menu only
+        timeline_ui::menu_states(self, ui);
         // (JD19) Bericht aktualisieren in a report table's menu only (DA-13)
         reports::menu_states(self, ui);
         ui.tooltips_set(self.opts.get(&options::TIPS) != 2);
@@ -781,6 +793,8 @@ impl App for Diagrammer {
         // (JD28) the Organigramm dialogs, the organization chart assistant
         orgchart_ui::dialogs(self, ui);
         orgchart_wizard::dialog(self, ui);
+        // (JD33) the register Zeitachse's dialogs, a dropped timeline's
+        timeline_ui::dialogs(self, ui);
         // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
         // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
         a11y_check::frame(self, ui);

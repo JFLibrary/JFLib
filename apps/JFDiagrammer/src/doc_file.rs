@@ -374,6 +374,11 @@ pub(crate) fn props_page(app: &mut Diagrammer, ui: &mut Ui) {
     if p != before {
         if let Some(o) = app.opened.as_mut() {
             props::write(&mut o.doc, &p);
+            // (JD31) fields that show the properties (title blocks: TITLE(), CREATOR() ...) follow
+            let _ = crate::edit_doc::edit(o, &t("Eigenschaften"), true, |tx, eng| {
+                let cells = diagram_core::field::document_fields(tx.doc());
+                eng.recalc_cells(tx, &cells).map(|_| ())
+            });
         }
     }
     app.docfile.shown = Some((serial, p));

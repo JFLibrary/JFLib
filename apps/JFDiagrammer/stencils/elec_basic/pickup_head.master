@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Tonkopf, Tonabnehmer: Ringkern 6 mm mit Spalt unten (zum Tonträger), die Anschlüsse links und rechts;
+# unter dem Spalt der Pfeil zum Kopf (Wiedergabe) oder zum Tonträger (Aufnahme, Kontextmenü).
+# Unsicherheit: angelehnt an die Köpfe in IEC 60617-9 (Kreissegment und Pfeile), die genaue Normform
+# nicht nachgeprüft.  Visios Löschen, lichtempfindlich und magnetisch entfallen.
+master: Pickup head
+name.de: Tonabnehmer
+name.en: Pickup head
+name.es: Cabezal magnético
+name.it: Testina magnetica
+name.fr: Tête magnétique
+prompt.de: Tonkopf (Tonabnehmer) nach IEC 60617: ein Ringkern mit Spalt; der Pfeil zeigt Wiedergabe oder Aufnahme. Varianten im Kontextmenü.
+prompt.en: Pickup head to IEC 60617: a ring core with a gap; the arrow shows playback or recording. Variants in the context menu.
+prompt.es: Cabezal magnético según IEC 60617: un núcleo de anillo con entrehierro; la flecha indica reproducción o grabación. Variantes en el menú contextual.
+prompt.it: Testina magnetica secondo IEC 60617: un nucleo ad anello con traferro; la freccia indica riproduzione o registrazione. Varianti nel menu contestuale.
+prompt.fr: Tête magnétique selon la CEI 60617 : un noyau en anneau avec entrefer ; la flèche indique lecture ou enregistrement. Variantes dans le menu contextuel.
+keywords.de: Tonabnehmer, Tonkopf, Magnetkopf, Pickupkopf, Lesekopf, Schreibkopf, Wiedergabe, Aufnahme, IEC 60617
+keywords.en: pickup head, magnetic head, tape head, read head, write head, playback, recording, IEC 60617
+keywords.es: cabezal magnético, cabezal de lectura, cabezal de grabación, reproducción, grabación, IEC 60617
+keywords.it: testina magnetica, testina di lettura, testina di registrazione, riproduzione, registrazione, IEC 60617
+keywords.fr: tête magnétique, tête de lecture, tête d'enregistrement, lecture, enregistrement, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Function:  Value = MAX(0,LOOKUP(Prop.Function,Prop.Function.Format))
+
+[Property]
+Function:  Type = 1
+        Label.de = "Funktion"
+        Label.en = "Function"
+        Label.es = "Función"
+        Label.it = "Funzione"
+        Label.fr = "Fonction"
+        Prompt.de = "Wiedergabe (Lesen vom Tonträger) oder Aufnahme (Schreiben auf den Tonträger)"
+        Prompt.en = "Playback (reading from the medium) or recording (writing to the medium)"
+        Prompt.es = "Reproducción (lectura del soporte) o grabación (escritura en el soporte)"
+        Prompt.it = "Riproduzione (lettura dal supporto) o registrazione (scrittura sul supporto)"
+        Prompt.fr = "Lecture (depuis le support) ou enregistrement (sur le support)"
+        Format.de = "Wiedergabe;Aufnahme"
+        Format.en = "Playback;Recording"
+        Format.es = "Reproducción;Grabación"
+        Format.it = "Riproduzione;Registrazione"
+        Format.fr = "Lecture;Enregistrement"
+        Value = INDEX(0,Prop.Function.Format)
+
+[Actions]
+Function:  Action = 0
+        Menu.de = "Funktion"
+        Menu.en = "Function"
+        Menu.es = "Función"
+        Menu.it = "Funzione"
+        Menu.fr = "Fonction"
+Function0:  Action = SETF(GETREF(Prop.Function),"INDEX(0,Prop.Function.Format)")
+        Checked = User.Function=0; FlyoutChild = TRUE
+        Menu.de = "Wiedergabe"
+        Menu.en = "Playback"
+        Menu.es = "Reproducción"
+        Menu.it = "Riproduzione"
+        Menu.fr = "Lecture"
+Function1:  Action = SETF(GETREF(Prop.Function),"INDEX(1,Prop.Function.Format)")
+        Checked = User.Function=1; FlyoutChild = TRUE
+        Menu.de = "Aufnahme"
+        Menu.en = "Recording"
+        Menu.es = "Grabación"
+        Menu.it = "Registrazione"
+        Menu.fr = "Enregistrement"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3586; Y = Height*0.5
+MoveTo  X = Width*0.6414; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5464; Y = Height*0.3147
+EllipticalArcTo  X = Width*0.4536; Y = Height*0.3147; A = Width*0.5; B = Height*0.9; C = 0 deg; D = Width/Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Function=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.025
+LineTo  X = Width*0.5; Y = Height*0.156
+
+[Geometry]
+NoShow = NOT(User.Function=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.169
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=0)
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.4675; Y = Height*0.14
+LineTo  X = Width*0.5325; Y = Height*0.14
+LineTo  X = Width*0.5; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=1)
+MoveTo  X = Width*0.5; Y = Height*0.025
+LineTo  X = Width*0.5325; Y = Height*0.185
+LineTo  X = Width*0.4675; Y = Height*0.185
+LineTo  X = Width*0.5; Y = Height*0.025

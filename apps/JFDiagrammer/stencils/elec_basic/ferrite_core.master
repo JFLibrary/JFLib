@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Ferritkern (IEC 60617-4, Ferritkerne): der Kern als dicker Strich 8 mm (Teil Ink), die Leitung
+# kreuzt ihn; im Kontextmenü der Spiegel (Schrägstrich unter 45 Grad, Wicklungssinn), Visios
+# „Reflektor“.  Unsicher: Strichstärke des Kerns in der Normzeichnung.
+master: Ferrite core
+name.de: Ferritkern
+name.en: Ferrite core
+name.es: Núcleo de ferrita
+name.it: Nucleo di ferrite
+name.fr: Tore de ferrite
+prompt.de: Ferritkern nach IEC 60617: ein dicker Strich, den die Leitung kreuzt; mit dem Spiegel für den Wicklungssinn. Varianten im Kontextmenü.
+prompt.en: Ferrite core to IEC 60617: a thick bar crossed by the wire; with the mirror for the winding sense. Variants in the context menu.
+prompt.es: Núcleo de ferrita según IEC 60617: una barra gruesa que cruza el conductor; con el espejo para el sentido del devanado. Variantes en el menú contextual.
+prompt.it: Nucleo di ferrite secondo IEC 60617: una barra spessa attraversata dal conduttore; con lo specchio per il senso dell'avvolgimento. Varianti nel menu contestuale.
+prompt.fr: Tore de ferrite selon la CEI 60617 : une barre épaisse traversée par le conducteur ; avec le miroir pour le sens d'enroulement. Variantes dans le menu contextuel.
+keywords.de: Ferritkern, Ringkern, Kern, Spiegelsymbol, Reflektor, Kernspeicher, IEC 60617
+keywords.en: ferrite core, toroidal core, core, mirror symbol, core memory, IEC 60617
+keywords.es: núcleo de ferrita, núcleo toroidal, núcleo, símbolo de espejo, memoria de núcleos, IEC 60617
+keywords.it: nucleo di ferrite, nucleo toroidale, nucleo, simbolo a specchio, memoria a nuclei, IEC 60617
+keywords.fr: tore de ferrite, noyau de ferrite, tore, symbole miroir, mémoire à tores, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Mirror:  Value = IF(Prop.Mirror,1,0)
+
+[Property]
+Mirror:  Type = 3
+        Label.de = "Spiegel"
+        Label.en = "Mirror"
+        Label.es = "Espejo"
+        Label.it = "Specchio"
+        Label.fr = "Miroir"
+        Prompt.de = "Spiegelsymbol: der Wicklungssinn als Schrägstrich am Kern"
+        Prompt.en = "Mirror symbol: the winding sense as a slanted stroke at the core"
+        Prompt.es = "Símbolo de espejo: el sentido del devanado como trazo oblicuo en el núcleo"
+        Prompt.it = "Simbolo a specchio: il senso dell'avvolgimento come tratto obliquo sul nucleo"
+        Prompt.fr = "Symbole miroir : le sens d'enroulement comme trait oblique sur le tore"
+        Value = FALSE
+
+[Actions]
+Mirror:  Action = SETF(GETREF(Prop.Mirror),NOT(Prop.Mirror))
+        Checked = User.Mirror=1
+        Menu.de = "Spiegel anzeigen"
+        Menu.en = "Show mirror"
+        Menu.es = "Mostrar espejo"
+        Menu.it = "Mostra specchio"
+        Menu.fr = "Afficher le miroir"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Mirror=1)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.7
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.46; Y = Height*0.1
+LineTo  X = Width*0.54; Y = Height*0.1
+LineTo  X = Width*0.54; Y = Height*0.9
+LineTo  X = Width*0.46; Y = Height*0.9
+LineTo  X = Width*0.46; Y = Height*0.1

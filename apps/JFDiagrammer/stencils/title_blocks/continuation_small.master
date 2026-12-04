@@ -1,0 +1,203 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Fortsetzung klein (SH-276, ISO 7200): Schriftfeld für Folgeblätter, 110 x 9 mm; Sachnummer, Änderungsindex
+# und Blatt wie im Titelblock groß rechts unten.
+master: Continuation small
+name.de: Fortsetzung klein
+name.en: Continuation small
+name.es: Continuación pequeña
+name.it: Continuazione piccola
+name.fr: Suite petit
+prompt.de: Schriftfeld für Folgeblätter nach ISO 7200: Sachnummer, Änderungsindex und Blatt.
+prompt.en: Title block for subsequent sheets after ISO 7200: identification number, revision index and sheet.
+prompt.es: Cuadro de rotulación para hojas siguientes según ISO 7200: número, índice de revisión y hoja.
+prompt.it: Cartiglio per i fogli successivi secondo ISO 7200: numero, indice di revisione e foglio.
+prompt.fr: Cartouche des feuilles suivantes selon ISO 7200 : numéro, indice de révision et feuille.
+keywords.de: Fortsetzung klein, Folgeblatt, Schriftfeld, Titelblock, ISO 7200
+keywords.en: continuation, subsequent sheet, title block, ISO 7200
+keywords.es: continuación, hoja siguiente, cajetín, ISO 7200
+keywords.it: continuazione, foglio successivo, cartiglio, ISO 7200
+keywords.fr: suite, feuille suivante, cartouche, ISO 7200
+
+[Shape]
+Width = 110 mm
+Width.us = 4.33071 in
+Height = 9 mm
+Height.us = 0.35433 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0
+LineTo  X = Width*0.5; Y = Height*1
+MoveTo  X = Width*0.7; Y = Height*0
+LineTo  X = Width*0.7; Y = Height*1
+
+[User]
+# Höhe des Beschriftungsstreifens über einem Platzhalter
+LH: Value = 3 mm
+    Value.us = 0.12 in
+
+[Part Number]
+text.de: Sachnummer\n{cp 1}{fld 0}
+text.en: Identification number\n{cp 1}{fld 0}
+text.es: Número de identificación\n{cp 1}{fld 0}
+text.it: Numero di identificazione\n{cp 1}{fld 0}
+text.fr: Numéro d'identification\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.5)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.25)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = SUBJECT(); Format = "@"; Type = 0
+
+[Part RevLabel]
+text.de: Änderungsindex
+text.en: Revision index
+text.es: Índice de revisión
+text.it: Indice di revisione
+text.fr: Indice de révision
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.2)
+Height = GUARD(Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.6)
+PinY = GUARD(Sheet.1!Height*1-Sheet.1!User.LH*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Rev]
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.2)
+Height = GUARD(Sheet.1!Height*1-Sheet.1!User.LH)
+PinX = GUARD(Sheet.1!Width*0.6)
+PinY = GUARD(Sheet.1!Height*0+(Sheet.1!Height*1-Sheet.1!User.LH)*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0 mm
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LinePattern = 0
+ShdwPattern = 0
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Sheet]
+text.de: Blatt\n{cp 1}{fld 0}
+text.en: Sheet\n{cp 1}{fld 0}
+text.es: Hoja\n{cp 1}{fld 0}
+text.it: Foglio\n{cp 1}{fld 0}
+text.fr: Feuille\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.85)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = PAGENUMBER()&"/"&PAGECOUNT(); Format = "@"; Type = 0

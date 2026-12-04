@@ -461,6 +461,8 @@ Gemergt wird nach grünen gezielten Prüfungen, gepusht nach Rückfrage.
 - **Formel und Wert gehören zusammen.** Eine Formel mit unbekannter Funktion bleibt samt
   gespeichertem Wert erhalten und wird markiert, sie erzeugt keinen Fehler. Eigene Werte werden
   nie ohne passende Formel geschrieben.
+- **Textfelder:** Visio zählt die Feldmarken eines Texts und liest ihr `IX` nicht: die n-te Marke zeigt
+  die n-te Feldzeile. Texte mit Feldern deshalb über `ops::set_text` setzen, das ordnet die Zeilen.
 - **Koordinaten:** In der Datei stehen alle Längen in Zoll, die Anzeigeeinheit steht im Attribut
   `U`. Die y-Achse zeigt nach oben, der Ursprung liegt unten links.
 - **Drehen und Spiegeln in Gruppen:** Die Transformationen müssen in Visios Reihenfolge

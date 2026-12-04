@@ -267,6 +267,7 @@ pub(crate) fn rasterize(drawing: &Drawing, bx: [f64; 4]) -> Vec<u8> {
                         let x = argb(*color);
                         [x[0] * 0.5, x[1] * 0.5, x[2] * 0.5, x[3] * 0.5]
                     }
+                    Paint::Pattern { fore, back, .. } => argb(render::blend(*back, *fore, 0.5)),
                     Paint::Gradient(g) => argb(g.at(0.5)),
                 };
                 let polys = cv.polylines(path, true);
@@ -300,7 +301,7 @@ pub(crate) fn rasterize(drawing: &Drawing, bx: [f64; 4]) -> Vec<u8> {
                     }
                 }
             }
-            // (JD22) a blurred shadow: too soft for an icon
+            // (JD22) a blurred or transparent shadow: too soft for an icon
             ItemKind::Image(_) | ItemKind::Soft(_) => {}
         }
     }

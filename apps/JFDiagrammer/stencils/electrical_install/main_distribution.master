@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Hauptverteilung (SH-E03): wie der Verteiler, Text „HV“.
+master: Main distribution board
+name.de: Hauptverteilung
+name.en: Main distribution board
+name.es: Cuadro general
+name.it: Quadro generale
+name.fr: Tableau général
+prompt.de: Hauptverteilung nach DIN EN 60617-11, wie der Verteiler; der Text nennt sie.
+prompt.en: Main distribution board after DIN EN 60617-11, like the distribution board; the text names it.
+prompt.es: Cuadro general según DIN EN 60617-11, como el cuadro de distribución; el texto lo identifica.
+prompt.it: Quadro generale secondo DIN EN 60617-11, come il quadro di distribuzione; il testo lo identifica.
+prompt.fr: Tableau général selon DIN EN 60617-11, comme le tableau de distribution ; le texte le désigne.
+keywords.de: Hauptverteilung, HV, Hauptverteiler, Zählerschrank, Elektro, Verteilung, Installation
+keywords.en: main distribution board, main panel, MDB, electrical, distribution, installation
+keywords.es: cuadro general, cuadro principal, eléctrico, distribución, instalación
+keywords.it: quadro generale, quadro principale, elettrico, distribuzione, impianto
+keywords.fr: tableau général, TGBT, électrique, distribution, installation
+text.de: HV
+text.en: HV
+text.es: HV
+text.it: HV
+text.fr: HV
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+TxtWidth = Width*0.5
+TxtPinX = Width*0.25
+TxtHeight = Height
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# gefüllte Hälfte
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = 0

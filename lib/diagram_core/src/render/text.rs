@@ -328,6 +328,9 @@ impl Builder<'_, '_> {
         let mut runs = Vec::new();
         let mut decos: Vec<(Sub, u32, f64)> = Vec::new();
         let mut ext: Option<[f64; 4]> = None;
+        // the lines' box: from the top of the first to the bottom of the last, as wide as the
+        // widest (bullets too, trailing spaces not)
+        let mut block: Option<[f64; 4]> = None;
         let mut y = top;
         for (pf, ls, bullet) in &lines {
             y -= pf.sp_before;
@@ -340,6 +343,9 @@ impl Builder<'_, '_> {
                     2 => avail - l.width,
                     _ => 0.0,
                 };
+                let left = if let (true, Some((_, _, bx, _))) = (l.first, bullet) { ml + bx } else { x0 };
+                let b = if l.width > 0.0 { [left, y - l.height, x0 + l.width, y] } else { [f64::MAX, y - l.height, f64::MIN, y] };
+                block = Some(block.map_or(b, |e| super::union(e, b)));
                 if let (true, Some((fi, b, bx, bw))) = (l.first, bullet) {
                     runs.push(make_run(&chars[*fi], [ml + bx, base], b.clone(), *bw));
                 }
@@ -400,9 +406,8 @@ impl Builder<'_, '_> {
         if runs.is_empty() {
             return;
         }
-        // the text background behind the text and its margins
-        if let (Some(bg), Some(e)) = (self.text_background(sheet).map(|bg| layer_color.map_or(bg, |c| c.paper)), ext) {
-            let q = [e[0] - ml, e[1] - mb, e[2] + mr, e[3] + mt];
+        // the text's ground: its lines' box, without the margins (Visio 16, 2026-12-03)
+        if let (Some(bg), Some(q)) = (self.text_background(sheet).map(|bg| layer_color.map_or(bg, |c| c.paper)), block.filter(|b| b[2] > b[0])) {
             let sub = Sub { start: [q[0], q[1]], segs: alloc::vec![Seg::Line([q[2], q[1]]), Seg::Line([q[2], q[3]]), Seg::Line([q[0], q[3]]), Seg::Line([q[0], q[1]])], closed: true };
             let path = Path { subs: alloc::vec![sub] }.map(&frame);
             self.push_fill(r, super::Role::Text, path, Paint::Solid(bg));

@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Sturm (SH-274): drei Windlinien (Breite 0,05), deren rechtes Ende sich im Halbkreis nach oben zurückrollt.
+master: Storm
+name.de: Sturm
+name.en: Storm
+name.es: Tormenta
+name.it: Tempesta
+name.fr: Tempête
+prompt.de: Wettersymbol Sturm: drei Windlinien mit eingerollten Enden.
+prompt.en: Weather symbol storm: three wind lines with curled ends.
+prompt.es: Símbolo meteorológico tormenta: tres líneas de viento con extremos enrollados.
+prompt.it: Simbolo meteo tempesta: tre linee di vento con estremità arricciate.
+prompt.fr: Symbole météo tempête : trois lignes de vent aux extrémités enroulées.
+keywords.de: Sturm, Wind, Orkan, Böen, Wetter, Wettersymbol
+keywords.en: storm, wind, gale, gusts, weather, weather symbol
+keywords.es: tormenta, viento, vendaval, ráfagas, tiempo, meteorología
+keywords.it: tempesta, vento, burrasca, raffiche, meteo, tempo
+keywords.fr: tempête, vent, rafales, météo, temps
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+
+# Windlinien
+[Geometry]
+MoveTo  X = Width*0.14; Y = Height*0.635
+LineTo  X = Width*0.62; Y = Height*0.635
+EllipticalArcTo  X = Width*0.62; Y = Height*0.805; A = Width*0.705; B = Height*0.72; C = 0 deg; D = 1
+LineTo  X = Width*0.56; Y = Height*0.805
+LineTo  X = Width*0.56; Y = Height*0.755
+LineTo  X = Width*0.62; Y = Height*0.755
+EllipticalArcTo  X = Width*0.62; Y = Height*0.685; A = Width*0.655; B = Height*0.72; C = 0 deg; D = 1
+LineTo  X = Width*0.14; Y = Height*0.685
+LineTo  X = Width*0.14; Y = Height*0.635
+
+[Geometry]
+MoveTo  X = Width*0.22; Y = Height*0.415
+LineTo  X = Width*0.74; Y = Height*0.415
+EllipticalArcTo  X = Width*0.74; Y = Height*0.585; A = Width*0.825; B = Height*0.5; C = 0 deg; D = 1
+LineTo  X = Width*0.68; Y = Height*0.585
+LineTo  X = Width*0.68; Y = Height*0.535
+LineTo  X = Width*0.74; Y = Height*0.535
+EllipticalArcTo  X = Width*0.74; Y = Height*0.465; A = Width*0.775; B = Height*0.5; C = 0 deg; D = 1
+LineTo  X = Width*0.22; Y = Height*0.465
+LineTo  X = Width*0.22; Y = Height*0.415
+
+[Geometry]
+MoveTo  X = Width*0.14; Y = Height*0.195
+LineTo  X = Width*0.52; Y = Height*0.195
+EllipticalArcTo  X = Width*0.52; Y = Height*0.365; A = Width*0.605; B = Height*0.28; C = 0 deg; D = 1
+LineTo  X = Width*0.46; Y = Height*0.365
+LineTo  X = Width*0.46; Y = Height*0.315
+LineTo  X = Width*0.52; Y = Height*0.315
+EllipticalArcTo  X = Width*0.52; Y = Height*0.245; A = Width*0.555; B = Height*0.28; C = 0 deg; D = 1
+LineTo  X = Width*0.14; Y = Height*0.245
+LineTo  X = Width*0.14; Y = Height*0.195

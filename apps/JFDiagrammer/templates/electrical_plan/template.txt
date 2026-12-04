@@ -1,0 +1,33 @@
+# Erzeugt von templates/make_plan_templates.py (JD31) -- nicht von Hand ändern.
+# Elektro- und Telekommunikationsplan (VL-61, JD31): A3 quer 1:50, Elektro-Hausinstallation (SH-E03) vorn, dazu
+# Wände, Bemaßung, Anmerkungen und Titelblöcke; ein Startdiagramm mit der Wohnung aus dem Grundriss.
+template: Electrical and Telecom Plan
+file: electrical_plan
+name.de: Elektro- und Telekommunikationsplan
+name.en: Electrical and Telecom Plan
+name.es: Plano eléctrico y de telecomunicaciones
+name.it: Schema elettrico e di telecomunicazione
+name.fr: Plan électrique et télécom
+description.de: Installationspläne nach DIN EN 60617-11 im Maßstab 1:50: Steckdosen, Schalter, Leuchten, Verteiler und Leitungen im Grundriss.
+description.en: Installation plans after DIN EN 60617-11 at a scale of 1:50: sockets, switches, lights, distribution boards and lines on the floor plan.
+description.es: Planos de instalación según DIN EN 60617-11 a escala 1:50: tomas, interruptores, luces, cuadros y líneas sobre el plano.
+description.it: Schemi di installazione secondo DIN EN 60617-11 in scala 1:50: prese, interruttori, luci, quadri e linee sulla pianta.
+description.fr: Plans d'installation selon DIN EN 60617-11 à l'échelle 1:50 : prises, interrupteurs, points lumineux, tableaux et lignes sur le plan.
+category: maps
+order: 83
+stencils: electrical_install, walls, dimensions, annotations, title_blocks
+active: electrical_install
+starters: sample
+
+[PageSheet]
+PageWidth = 21000 mm
+PageHeight = 14850 mm
+PageScale = 1 mm
+DrawingScale = 50 mm
+DrawingScaleType = 4
+PageWidth.us = 816 in
+PageHeight.us = 528 in
+PageScale.us = 0.25 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

@@ -22,6 +22,9 @@ use crate::{
 };
 
 const PI: f64 = core::f64::consts::PI;
+// half the page's AvenueSize (7.5 mm): between two points Visio 16 bends a Z this far after the begin
+// (route_points.rs)
+const STUB: f64 = 3.75 / 25.4;
 
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * (1.0 + b.abs())
@@ -98,6 +101,18 @@ impl Fx {
     // `deg`: connection points in the middle of the left, right, bottom and top side facing
     // in (rows 0-3, with Visio's formulas), one in the middle without direction (row 4)
     fn rect(&mut self, parent: Option<ShapeRef>, id: u32, at: [f64; 2], size: [f64; 2], deg: f64) -> ShapeRef {
+        let d = self.rect_data(at, size, deg);
+        self.insert(parent, id, d)
+    }
+
+    // the same without connection points
+    fn bare(&mut self, id: u32, at: [f64; 2], size: [f64; 2]) -> ShapeRef {
+        let mut d = self.rect_data(at, size, 0.0);
+        d.sheet.sections.pop();
+        self.insert(None, id, d)
+    }
+
+    fn rect_data(&mut self, at: [f64; 2], size: [f64; 2], deg: f64) -> ShapeData {
         let doc = &mut self.doc;
         let mut d = ShapeData::new(ShapeKind::Shape);
         xform(doc, &mut d, at, size, deg);
@@ -121,7 +136,7 @@ impl Fx {
             con.rows.push(row(i as u32, None, cells));
         }
         d.sheet.sections.push(con);
-        self.insert(parent, id, d)
+        d
     }
 
     fn group(&mut self, id: u32, at: [f64; 2], size: [f64; 2], deg: f64) -> ShapeRef {
@@ -267,7 +282,7 @@ fn static_glue_writes_visio_cells_and_follows() {
     assert_path(&path(&f.doc, c), &[[2.5, 2.0], [5.5, 2.0]]);
     assert_eq!(f.value(c, "Width"), 3.0);
 
-    // B moves up: the engine's recalculation moves the end, update routes a Z bending halfway
+    // B moves up: the engine's recalculation moves the end, update routes a Z bending one stub after A
     let mut tx = f.doc.transaction("Verschieben");
     let (sb, py) = (SheetRef::Shape(b), CellAddr::single(names::PIN_Y));
     tx.set_length(sb, &py, 4.0, Unit::Inches).unwrap();
@@ -277,15 +292,15 @@ fn static_glue_writes_visio_cells_and_follows() {
     assert_eq!(deps, vec![c]);
     update(&mut tx, &mut f.eng, &deps).unwrap();
     tx.commit().unwrap();
-    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [4.0, 2.0], [4.0, 4.0], [5.5, 4.0]]);
+    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [2.5 + STUB, 2.0], [2.5 + STUB, 4.0], [5.5, 4.0]]);
     assert_eq!(f.formula(c, "EndX"), "PAR(PNT(Sheet.2!Connections.X1,Sheet.2!Connections.Y1))");
-    // the text goes to the middle of the way, in local coordinates (origin at Begin)
+    // the text goes to the middle of the way (3, 4), in local coordinates (origin at Begin)
     let tp = f.doc.sym("TextPosition").unwrap();
     let ctl = SecKey::one(names::CONTROL);
     let tx_ = |cell| f.doc.resolve(SheetRef::Shape(c), &CellAddr::row(ctl, RowKey::Named(tp), cell)).num().unwrap();
-    assert!(close(tx_(names::X), 1.5) && close(tx_(names::Y), 1.0), "{} {}", tx_(names::X), tx_(names::Y));
-    assert!(close(f.value(c, "TxtPinX"), 1.5));
-    assert!(close(f.value(c, "TxtPinY"), 1.0));
+    assert!(close(tx_(names::X), 0.5) && close(tx_(names::Y), 2.0), "{} {}", tx_(names::X), tx_(names::Y));
+    assert!(close(f.value(c, "TxtPinX"), 0.5));
+    assert!(close(f.value(c, "TxtPinY"), 2.0));
 }
 
 #[test]
@@ -408,13 +423,20 @@ fn dynamic_glue_lines_up_when_it_can() {
     // B is a little to the right of A's top point: the end docks straight above it
     let mut f = fx();
     let a = f.rect(None, 1, [2.0, 2.0], [1.0, 1.0], 0.0);
-    let b = f.rect(None, 2, [2.3, 6.0], [1.0, 1.0], 0.0);
+    let b = f.bare(2, [2.3, 6.0], [1.0, 1.0]);
     let c = f.connector(([2.0, 2.5], Target::Point { shape: a, row: 3 }), ([2.3, 6.0], Target::Shape(b)));
     assert_path(&path(&f.doc, c), &[[2.0, 2.5], [2.0, 5.5]]);
+    // (route_walk) at a shape with connection points the end walks to the one on that side
+    let e = f.rect(None, 43, [2.3, -2.0], [1.0, 1.0], 0.0);
+    let w = f.connector(([2.0, 1.5], Target::Point { shape: a, row: 2 }), ([2.3, -2.0], Target::Shape(e)));
+    assert_path(&path(&f.doc, w), &[[2.0, 1.5], [2.0, 1.5 - STUB], [2.3, 1.5 - STUB], [2.3, -1.5]]);
     // both dynamic, the boxes overlap in x from 1.8 to 2.5: straight up in the middle of the part
     // the first connector (at x = 2, glued to the same shapes) leaves free, as Visio spreads them
-    let d = f.connector(([2.0, 2.0], Target::Shape(a)), ([2.3, 6.0], Target::Shape(b)));
-    assert_path(&path(&f.doc, d), &[[2.25, 2.5], [2.25, 5.5]]);
+    let a = f.bare(41, [2.0, 10.0], [1.0, 1.0]);
+    let g = f.bare(42, [2.3, 14.0], [1.0, 1.0]);
+    let _ = f.connector(([2.0, 10.5], Target::None), ([2.3, 14.0], Target::Shape(g)));
+    let d = f.connector(([2.0, 10.0], Target::Shape(a)), ([2.3, 14.0], Target::Shape(g)));
+    assert_path(&path(&f.doc, d), &[[2.25, 10.5], [2.25, 13.5]]);
     // out of reach: the middle of the side again
     f.move_to(b, [5.0, 6.0]).unwrap();
     let p = path(&f.doc, c);
@@ -791,7 +813,7 @@ fn styles_straight_and_curved() {
     let a = f.rect(None, 1, [2.0, 2.0], [1.0, 1.0], 0.0);
     let b = f.rect(None, 2, [6.0, 4.0], [1.0, 1.0], 0.0);
     let c = f.connector(([2.5, 2.0], Target::Point { shape: a, row: 1 }), ([5.5, 4.0], Target::Point { shape: b, row: 0 }));
-    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [4.0, 2.0], [4.0, 4.0], [5.5, 4.0]]);
+    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [2.5 + STUB, 2.0], [2.5 + STUB, 4.0], [5.5, 4.0]]);
     let geo = SecKey::one(names::GEOMETRY);
     let kinds = |doc: &Document| doc.rows(SheetRef::Shape(c), geo).iter().map(|r| r.kind.map_or("", |k| doc.str(k)).len()).collect::<Vec<_>>();
     // curved: MoveTo and one NURBSTo over the corners
@@ -824,7 +846,7 @@ fn styles_straight_and_curved() {
     let mut tx = f.doc.transaction("Rechtwinklig");
     set_style(&mut tx, &mut f.eng, &[c], Style::RightAngle).unwrap();
     tx.commit().unwrap();
-    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [4.0, 2.0], [4.0, 4.0], [5.5, 4.0]]);
+    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [2.5 + STUB, 2.0], [2.5 + STUB, 4.0], [5.5, 4.0]]);
     assert_eq!(kinds(&f.doc), vec![6, 6, 6, 6]);
 }
 
@@ -877,7 +899,7 @@ fn rows_of_a_master_are_kept_or_marked() {
         s.section(geo).map_or(Vec::new(), |sec| sec.rows.iter().map(|r| (match r.key { RowKey::Index(i) => i, _ => 0 }, r.del, r.kind)).collect())
     };
     // a Z: the master's three rows and one of its own
-    assert_path(&path(&f.doc, c), &[[1.0, 1.0], [2.25, 1.0], [2.25, 3.0], [3.5, 3.0]]);
+    assert_path(&path(&f.doc, c), &[[1.0, 1.0], [1.0 + STUB, 1.0], [1.0 + STUB, 3.0], [3.5, 3.0]]);
     assert_eq!(own(&f.doc), vec![(1, false, None), (2, false, None), (3, false, None), (4, false, Some(names::LINE_TO))]);
     // straight: (JD27) never fewer rows than the master's (Visio overrides rows by index and
     // ignores Del marks on inherited Geometry rows): a point in the middle, row 4 goes
@@ -902,7 +924,7 @@ fn rows_of_a_master_are_kept_or_marked() {
     let mut tx = f.doc.transaction("Rechtwinklig");
     set_style(&mut tx, &mut f.eng, &[c], Style::RightAngle).unwrap();
     tx.commit().unwrap();
-    assert_path(&path(&f.doc, c), &[[1.0, 1.0], [2.25, 1.0], [2.25, 3.0], [3.5, 3.0]]);
+    assert_path(&path(&f.doc, c), &[[1.0, 1.0], [1.0 + STUB, 1.0], [1.0 + STUB, 3.0], [3.5, 3.0]]);
     let rows = f.doc.rows(SheetRef::Shape(c), geo);
     assert_eq!(rows.iter().map(|r| (r.key, r.kind)).collect::<Vec<_>>(), vec![
         (RowKey::Index(1), Some(names::MOVE_TO)),
@@ -922,14 +944,14 @@ fn a_fixed_route_keeps_its_corners() {
     let fc = tx.single("ConFixedCode");
     tx.set_constant(SheetRef::Shape(c), &fc, Value::Num(2.0), None).unwrap();
     tx.commit().unwrap();
-    // B moves up and right: the middle piece stays at x = 4
-    f.move_to(b, [7.0, 5.0]).unwrap();
-    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [4.0, 2.0], [4.0, 5.0], [6.5, 5.0]]);
-    // reset: routed anew, bending halfway
+    // B moves over A: the middle piece stays, the last one now runs through B
+    f.move_to(b, [2.0, 5.0]).unwrap();
+    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [2.5 + STUB, 2.0], [2.5 + STUB, 5.0], [1.5, 5.0]]);
+    // reset: routed anew, between the two to B's left side
     let mut tx = f.doc.transaction("Zurücksetzen");
     reset(&mut tx, &mut f.eng, &[c]).unwrap();
     tx.commit().unwrap();
-    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [4.5, 2.0], [4.5, 5.0], [6.5, 5.0]]);
+    assert_path(&path(&f.doc, c), &[[2.5, 2.0], [2.5 + STUB, 2.0], [2.5 + STUB, 4.5 - STUB], [1.5 - STUB, 4.5 - STUB], [1.5 - STUB, 5.0], [1.5, 5.0]]);
 }
 
 #[test]

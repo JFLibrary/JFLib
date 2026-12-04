@@ -1,0 +1,144 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Leitung (SH-E03): 1D-Linie in Papiermaß; Prop.Concealed: Unterputz gestrichelt (LinePattern 2), sonst
+# durchgezogen; Prop.Conductors (0 bis 5): schräge Striche in der Mitte (gefüllte schmale Balken, damit
+# eine gestrichelte Leitung sie ganz zeigt).
+master: Wiring
+name.de: Leitung
+name.en: Wiring
+name.es: Línea
+name.it: Linea
+name.fr: Ligne
+prompt.de: Elektrische Leitung zwischen den Symbolen; Unterputz gestrichelt und die Zahl der Adern in den Shape-Daten.
+prompt.en: Electrical wiring between the symbols; concealed (dashed) and the number of conductors in the shape data.
+prompt.es: Línea eléctrica entre los símbolos; empotrada (discontinua) y el número de conductores en los datos de la forma.
+prompt.it: Linea elettrica tra i simboli; sotto traccia (tratteggiata) e il numero di conduttori nei dati della forma.
+prompt.fr: Ligne électrique entre les symboles ; encastrée (en tirets) et le nombre de conducteurs dans les données de la forme.
+keywords.de: Leitung, Kabel, Aufputz, Unterputz, Adern, Installationsleitung, Elektro, Installation, DIN EN 60617-11
+keywords.en: wiring, cable, line, concealed, surface, conductors, electrical, installation
+keywords.es: línea, cable, empotrada, conductores, eléctrico, instalación
+keywords.it: linea, cavo, sotto traccia, conduttori, elettrico, impianto
+keywords.fr: ligne, câble, encastrée, conducteurs, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 2.5 mm
+BeginX.us = 0.1 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 42.5 mm
+EndX.us = 1.7 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+FillForegnd = LineColor
+FillPattern = 1
+ShdwPattern = 0
+LinePattern = IF(Prop.Concealed,2,1)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Zeichnungs- zu Papiermaß
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Striche (Adern), 0 bis 5
+N: Value = INT(MAX(0,MIN(5,Prop.Conductors)))
+# halbe Höhe und Abstand der Striche
+D: Value = 1.2 mm*User.S
+   Value.us = 0.05 in*User.S
+# halbe Dicke eines Strichs
+T: Value = 0.18 mm*User.S
+   Value.us = 0.007 in*User.S
+
+[Property]
+Concealed: Type = 3
+           Label.de = "Unter Putz"
+           Label.en = "Concealed"
+           Label.es = "Empotrada"
+           Label.it = "Sotto traccia"
+           Label.fr = "Encastrée"
+           Prompt.de = "Ja: die Leitung liegt unter Putz (gestrichelt)"
+           Prompt.en = "Yes: the wiring is concealed (dashed)"
+           Prompt.es = "Sí: la línea va empotrada (discontinua)"
+           Prompt.it = "Sì: la linea è sotto traccia (tratteggiata)"
+           Prompt.fr = "Oui : la ligne est encastrée (en tirets)"
+           Value = FALSE
+Conductors: Type = 2
+            Label.de = "Adern"
+            Label.en = "Conductors"
+            Label.es = "Conductores"
+            Label.it = "Conduttori"
+            Label.fr = "Conducteurs"
+            Prompt.de = "Anzahl der Adern als Striche (0: keine Striche, bis 5)"
+            Prompt.en = "Number of conductors as strokes (0: no strokes, up to 5)"
+            Prompt.es = "Número de conductores como trazos (0: ninguno, hasta 5)"
+            Prompt.it = "Numero di conduttori come tratti (0: nessuno, fino a 5)"
+            Prompt.fr = "Nombre de conducteurs en traits (0 : aucun, jusqu'à 5)"
+            Format = "0"
+            Value = 3
+
+[Actions]
+Concealed: Action = SETF(GETREF(Prop.Concealed),NOT(Prop.Concealed))
+           Checked = Prop.Concealed
+           Menu.de = "Unter Putz"
+           Menu.en = "Concealed"
+           Menu.es = "Empotrada"
+           Menu.it = "Sotto traccia"
+           Menu.fr = "Encastrée"
+
+# die Leitung
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# Striche der Adern
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<1
+MoveTo  X = Width*0.5+(0-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+LineTo  X = Width*0.5+(0-(User.N-1)*0.5)*User.D*0.9-User.D*0.5+User.T; Y = -User.D
+LineTo  X = Width*0.5+(0-(User.N-1)*0.5)*User.D*0.9+User.D*0.5+User.T; Y = User.D
+LineTo  X = Width*0.5+(0-(User.N-1)*0.5)*User.D*0.9+User.D*0.5-User.T; Y = User.D
+LineTo  X = Width*0.5+(0-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<2
+MoveTo  X = Width*0.5+(1-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+LineTo  X = Width*0.5+(1-(User.N-1)*0.5)*User.D*0.9-User.D*0.5+User.T; Y = -User.D
+LineTo  X = Width*0.5+(1-(User.N-1)*0.5)*User.D*0.9+User.D*0.5+User.T; Y = User.D
+LineTo  X = Width*0.5+(1-(User.N-1)*0.5)*User.D*0.9+User.D*0.5-User.T; Y = User.D
+LineTo  X = Width*0.5+(1-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<3
+MoveTo  X = Width*0.5+(2-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+LineTo  X = Width*0.5+(2-(User.N-1)*0.5)*User.D*0.9-User.D*0.5+User.T; Y = -User.D
+LineTo  X = Width*0.5+(2-(User.N-1)*0.5)*User.D*0.9+User.D*0.5+User.T; Y = User.D
+LineTo  X = Width*0.5+(2-(User.N-1)*0.5)*User.D*0.9+User.D*0.5-User.T; Y = User.D
+LineTo  X = Width*0.5+(2-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<4
+MoveTo  X = Width*0.5+(3-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+LineTo  X = Width*0.5+(3-(User.N-1)*0.5)*User.D*0.9-User.D*0.5+User.T; Y = -User.D
+LineTo  X = Width*0.5+(3-(User.N-1)*0.5)*User.D*0.9+User.D*0.5+User.T; Y = User.D
+LineTo  X = Width*0.5+(3-(User.N-1)*0.5)*User.D*0.9+User.D*0.5-User.T; Y = User.D
+LineTo  X = Width*0.5+(3-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<5
+MoveTo  X = Width*0.5+(4-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D
+LineTo  X = Width*0.5+(4-(User.N-1)*0.5)*User.D*0.9-User.D*0.5+User.T; Y = -User.D
+LineTo  X = Width*0.5+(4-(User.N-1)*0.5)*User.D*0.9+User.D*0.5+User.T; Y = User.D
+LineTo  X = Width*0.5+(4-(User.N-1)*0.5)*User.D*0.9+User.D*0.5-User.T; Y = User.D
+LineTo  X = Width*0.5+(4-(User.N-1)*0.5)*User.D*0.9-User.D*0.5-User.T; Y = -User.D

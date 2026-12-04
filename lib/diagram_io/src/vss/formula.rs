@@ -294,12 +294,13 @@ fn trim_zeros(s: &str) -> String {
     }
 }
 
-// a number token as formula text: its value in the unit it names, the unit's code after it
+// a number token as formula text: its value in the unit it names, the unit's code after it; DT, DP, DL and
+// DA stand before internal units (Unit::from_formula)
 fn number(code: u8, v: f64) -> Option<String> {
     let (k, unit) = match code {
         0x20 => (1.0, ""),
         0x21 => return Some(format!("{}%", fnum(v * 100.0))),
-        0x30 => (72.0, "DT"),
+        0x30 => (1.0, "DT"),
         0x32 => (72.0, "PT"),
         0x3F => (1.0, "DP"),
         0x40 => (1.0, "DL"),
@@ -307,7 +308,7 @@ fn number(code: u8, v: f64) -> Option<String> {
         0x45 => (2.54, "CM"),
         0x46 => (25.4, "MM"),
         0x47 => (0.0254, "M"),
-        0x50 => (180.0 / core::f64::consts::PI, "DA"),
+        0x50 => (1.0, "DA"),
         0x51 => (180.0 / core::f64::consts::PI, "DEG"),
         0x53 => (1.0, "RAD"),
         _ => return None,
@@ -456,4 +457,27 @@ pub(super) fn is_literal(f: &str) -> bool {
 pub(super) fn literal_text(f: &str) -> Option<String> {
     let inner = f.strip_prefix('"')?.strip_suffix('"')?;
     Some(inner.replace("\"\"", "\""))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // what a number token becomes is what the formula engine reads back as its value
+    #[test]
+    fn numbers_keep_their_internal_value() {
+        let cx = Ctx { names: &[], own: 1 };
+        for (code, want) in [
+            (0x20, "0.5"), (0x21, "50%"), (0x30, "0.5DT"), (0x32, "36PT"), (0x3F, "0.5DP"), (0x40, "0.5DL"), (0x41, "0.5IN"),
+            (0x46, "12.7MM"), (0x50, "0.5DA"), (0x53, "0.5RAD"),
+        ] {
+            let mut t = alloc::vec![code];
+            t.extend_from_slice(&0.5f64.to_le_bytes());
+            t.push(0xFE);
+            let f = decode(&t, &cx, 100).unwrap();
+            assert_eq!(f, want);
+            let (x, _) = diagram_core::formula::text_number(&f).unwrap();
+            assert!((x - 0.5).abs() < 1e-12, "{f}: {x}");
+        }
+    }
 }

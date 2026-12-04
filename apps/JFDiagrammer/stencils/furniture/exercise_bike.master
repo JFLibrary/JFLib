@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Heimtrainer (SH-192, Ergometer): man sitzt hinten und sieht nach oben; zwei Standfüße, Sattel, Pedale,
+# Abdeckung des Schwungrads, Lenker.
+master: Exercise bike
+name.de: Heimtrainer
+name.en: Exercise bike
+name.es: Bicicleta estática
+name.it: Cyclette
+name.fr: Vélo d'appartement
+prompt.de: Heimtrainer (Ergometer) in Draufsicht, maßstäblich (55 x 100 cm).
+prompt.en: Exercise bike in top view, to scale (55 x 100 cm).
+prompt.es: Bicicleta estática en planta, a escala (55 x 100 cm).
+prompt.it: Cyclette in pianta, in scala (55 x 100 cm).
+prompt.fr: Vélo d'appartement vu de dessus, à l'échelle (55 x 100 cm).
+keywords.de: Ergometer, Heimtrainer, Fahrradergometer, Fitness, Sport, Trainingsgerät
+keywords.en: exercise bike, stationary bike, ergometer, fitness, sport, exercise machine
+keywords.es: bicicleta estática, ergómetro, fitness, deporte, aparato
+keywords.it: cyclette, ergometro, fitness, sport, attrezzo
+keywords.fr: vélo d'appartement, ergomètre, fitness, sport, appareil
+scale: 1:50
+
+[Shape]
+Width = 550 mm
+Width.us = 21.65354 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+# Standfüße
+[Geometry]
+MoveTo  X = Width*0.05; Y = 0
+LineTo  X = Width*0.95; Y = 0
+LineTo  X = Width*0.95; Y = Height*0.06
+LineTo  X = Width*0.05; Y = Height*0.06
+LineTo  X = Width*0.05; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.05; Y = Height*0.94
+LineTo  X = Width*0.95; Y = Height*0.94
+LineTo  X = Width*0.95; Y = Height
+LineTo  X = Width*0.05; Y = Height
+LineTo  X = Width*0.05; Y = Height*0.94
+
+# Sattel
+[Geometry]
+MoveTo  X = Width*0.28; Y = Height*0.14
+LineTo  X = Width*0.72; Y = Height*0.14
+LineTo  X = Width*0.72; Y = Height*0.26
+LineTo  X = Width*0.56; Y = Height*0.38
+LineTo  X = Width*0.44; Y = Height*0.38
+LineTo  X = Width*0.28; Y = Height*0.26
+LineTo  X = Width*0.28; Y = Height*0.14
+
+# Pedale
+[Geometry]
+MoveTo  X = 0; Y = Height*0.44
+LineTo  X = Width*0.2; Y = Height*0.44
+LineTo  X = Width*0.2; Y = Height*0.52
+LineTo  X = 0; Y = Height*0.52
+LineTo  X = 0; Y = Height*0.44
+
+[Geometry]
+MoveTo  X = Width*0.8; Y = Height*0.44
+LineTo  X = Width; Y = Height*0.44
+LineTo  X = Width; Y = Height*0.52
+LineTo  X = Width*0.8; Y = Height*0.52
+LineTo  X = Width*0.8; Y = Height*0.44
+
+# Schwungrad
+[Geometry]
+MoveTo  X = Width*0.36; Y = Height*0.42
+LineTo  X = Width*0.64; Y = Height*0.42
+LineTo  X = Width*0.64; Y = Height*0.72
+LineTo  X = Width*0.36; Y = Height*0.72
+LineTo  X = Width*0.36; Y = Height*0.42
+
+# Lenker
+[Geometry]
+MoveTo  X = Width*0.06; Y = Height*0.78
+LineTo  X = Width*0.94; Y = Height*0.78
+LineTo  X = Width*0.94; Y = Height*0.86
+LineTo  X = Width*0.06; Y = Height*0.86
+LineTo  X = Width*0.06; Y = Height*0.78

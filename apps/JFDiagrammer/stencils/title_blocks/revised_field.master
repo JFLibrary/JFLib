@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Überarbeitet (SH-276): Einzelfeld 35 x 9 mm, DOCLASTSAVE().
+master: Revised
+name.de: Überarbeitet
+name.en: Revised
+name.es: Revisado
+name.it: Revisionato
+name.fr: Révisé
+prompt.de: Einzelfeld mit dem Datum der letzten Überarbeitung (letztes Speichern).
+prompt.en: Single field with the date of the last revision (last save).
+prompt.es: Campo con la fecha de la última revisión (último guardado).
+prompt.it: Campo con la data dell'ultima revisione (ultimo salvataggio).
+prompt.fr: Champ avec la date de la dernière révision (dernier enregistrement).
+keywords.de: Überarbeitet, Revision, geändert, Änderungsdatum, Feld, Schriftfeld, Titelblock
+keywords.en: revised, revision, changed, modified, field, title block
+keywords.es: revisado, revisión, modificado, campo, cajetín
+keywords.it: revisionato, revisione, modificato, campo, cartiglio
+keywords.fr: révisé, révision, modifié, champ, cartouche
+
+[Shape]
+Width = 35 mm
+Width.us = 1.37795 in
+Height = 9 mm
+Height.us = 0.35433 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+
+[Part Revised]
+text.de: Überarbeitet\n{cp 1}{fld 0}
+text.en: Revised\n{cp 1}{fld 0}
+text.es: Revisado\n{cp 1}{fld 0}
+text.it: Revisionato\n{cp 1}{fld 0}
+text.fr: Révisé\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*1)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = DOCLASTSAVE(); Unit = date; Format = "ddddd"; Type = 5

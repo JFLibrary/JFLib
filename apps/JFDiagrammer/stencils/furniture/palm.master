@@ -1,0 +1,50 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Palme (SH-192): acht spitze Wedel als ein Stern um den runden Topf (Loch in der Mitte).
+master: Palm
+name.de: Palme
+name.en: Palm
+name.es: Palmera
+name.it: Palma
+name.fr: Palmier
+prompt.de: Zimmerpalme in Draufsicht: Topf und Wedel.
+prompt.en: Indoor palm in top view: pot and fronds.
+prompt.es: Palmera de interior en planta: maceta y hojas.
+prompt.it: Palma da interno in pianta: vaso e fronde.
+prompt.fr: Palmier d'intérieur vu de dessus : pot et palmes.
+keywords.de: Palme, Pflanze, Topfpflanze, Grün, Dekoration
+keywords.en: palm, plant, pot plant, green, decoration
+keywords.es: palmera, planta, maceta, decoración
+keywords.it: palma, pianta, pianta in vaso, decorazione
+keywords.fr: palmier, plante, plante en pot, décoration
+scale: 1:50
+
+[Shape]
+Width = 900 mm
+Width.us = 35.43307 in
+Height = 900 mm
+Height.us = 35.43307 in
+
+# Wedel (Stern) mit dem Topf als Loch
+[Geometry]
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.68478; Y = Height*0.57654
+LineTo  X = Width*0.85355; Y = Height*0.85355
+LineTo  X = Width*0.57654; Y = Height*0.68478
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.42346; Y = Height*0.68478
+LineTo  X = Width*0.14645; Y = Height*0.85355
+LineTo  X = Width*0.31522; Y = Height*0.57654
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.31522; Y = Height*0.42346
+LineTo  X = Width*0.14645; Y = Height*0.14645
+LineTo  X = Width*0.42346; Y = Height*0.31522
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.57654; Y = Height*0.31522
+LineTo  X = Width*0.85355; Y = Height*0.14645
+LineTo  X = Width*0.68478; Y = Height*0.42346
+LineTo  X = Width; Y = Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12
+
+# Topf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12-0.5 mm*ThePage!DrawingScale/ThePage!PageScale; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12-0.5 mm*ThePage!DrawingScale/ThePage!PageScale

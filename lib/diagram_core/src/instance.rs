@@ -636,6 +636,14 @@ pub fn place(tx: &mut Transaction, page: PageRef, master: MasterRef, x: f64, y: 
         // the paper
         let f = scale_factor(tx.doc(), page, master);
         one_d_ends(tx, master, shape, x, y, f)?;
+        // (JD31) a pin the master guards stays the master's formula, as in Visio (a drawing frame
+        // the size of the page: PinX = GUARD(ThePage!PageWidth*0.5))
+        for name in ["PinX", "PinY"] {
+            if master_guards(tx.doc(), master, name) {
+                let a = tx.single(name);
+                tx.inherit_cell(SheetRef::Shape(shape), &a)?;
+            }
+        }
         if f != 1.0 {
             rescale(tx, shape, f)?;
         }
@@ -730,6 +738,18 @@ pub fn localize_parts(tx: &mut Transaction, shape: ShapeRef, lang: usize) -> Res
 // master's moved so that its pin lands on (x, y), and PinX / PinY inherit the master's formulas
 // again (GUARD((BeginX+EndX)/2) ...), so pin, width and angle follow the ends as in Visio;
 // add_instance alone would put the pin there and leave the ends where the master page has them;
+// (JD31) whether the master shape's own cell `name` is a formula under GUARD
+fn master_guards(doc: &Document, master: MasterRef, name: &str) -> bool {
+    let Some(slot) = doc.master(master).and_then(|m| m.master_shape()) else { return false };
+    let (Some(sheet), Some(sym)) = (doc.sheet(SheetRef::Shape(ShapeRef { owner: Owner::Master(master), slot })), doc.sym(name)) else {
+        return false;
+    };
+    match sheet.find(&CellAddr::single(sym)) {
+        crate::sheet::Local::Cell(c) => matches!(c.formula, Formula::Expr(f) if crate::inherit::guarded(doc.str(f))),
+        _ => false,
+    }
+}
+
 // (JD15, MS-10) `f` scales the ends' distance from the pin (1: the master's)
 fn one_d_ends(tx: &mut Transaction, master: MasterRef, shape: ShapeRef, x: f64, y: f64, f: f64) -> Result<(), EditError> {
     let Some(slot) = tx.doc().master(master).and_then(|m| m.master_shape()) else { return Ok(()) };

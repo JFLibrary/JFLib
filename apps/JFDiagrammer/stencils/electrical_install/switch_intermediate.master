@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Kreuzschalter (SH-E03): Kreis (gefüllt) mit vier Hebeln in den Diagonalen, je mit Querstrich (der
+# Wechselschalter in beide Richtungen gekreuzt).
+master: Intermediate switch
+name.de: Kreuzschalter
+name.en: Intermediate switch
+name.es: Conmutador de cruce
+name.it: Invertitore
+name.fr: Permutateur
+prompt.de: Kreuzschalter (zwischen zwei Wechselschaltern) nach DIN EN 60617-11.
+prompt.en: Intermediate switch (between two two-way switches) after DIN EN 60617-11.
+prompt.es: Conmutador de cruce (entre dos conmutadores) según DIN EN 60617-11.
+prompt.it: Invertitore (tra due deviatori) secondo DIN EN 60617-11.
+prompt.fr: Permutateur (entre deux va-et-vient) selon DIN EN 60617-11.
+keywords.de: Kreuzschalter, Zwischenschalter, Schalter, Lichtschalter, Elektro, Installation
+keywords.en: intermediate switch, cross switch, switch, light switch, electrical, installation
+keywords.es: conmutador de cruce, interruptor, eléctrico, instalación
+keywords.it: invertitore, interruttore, elettrico, impianto
+keywords.fr: permutateur, inverseur, interrupteur, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis (gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12
+
+# vier Hebel mit Querstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5799; Y = Height*0.5799
+LineTo  X = Width*0.87972; Y = Height*0.87972
+LineTo  X = Width*0.97942; Y = Height*0.78001
+MoveTo  X = Width*0.4201; Y = Height*0.5799
+LineTo  X = Width*0.12028; Y = Height*0.87972
+LineTo  X = Width*0.21999; Y = Height*0.97942
+MoveTo  X = Width*0.4201; Y = Height*0.4201
+LineTo  X = Width*0.12028; Y = Height*0.12028
+LineTo  X = Width*0.02058; Y = Height*0.21999
+MoveTo  X = Width*0.5799; Y = Height*0.4201
+LineTo  X = Width*0.87972; Y = Height*0.12028
+LineTo  X = Width*0.78001; Y = Height*0.02058

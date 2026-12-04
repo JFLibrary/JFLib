@@ -90,6 +90,7 @@ use diagram_core::formula::{self, Engine};
 use diagram_core::glue::{self, Target};
 use diagram_core::instance::{self, join_fields, split_fields, MasterTexts, LANGS};
 use diagram_core::orgchart;
+use diagram_core::plan;
 use diagram_core::structure::{self, cff};
 use diagram_core::{
     CellAddr, Dimension, DocKind, Document, EditError, Owner, PageRef, Part, RowKey, SecKey, ShapeRef, SheetRef, StyleRefs, Text,
@@ -779,14 +780,23 @@ struct Starter {
 }
 
 // (JD28) a starter shape's shape data or User cell: "Prop.<Row>" / "User.<Row>" -> (VSDX
-// section, row name); None for other names and row names that are none (letters, digits, _)
-fn data_cell(name: &str) -> Option<(&'static str, &str)> {
-    let (sec, row) = match name.strip_prefix("Prop.") {
-        Some(r) => ("Property", r),
-        None => ("User", name.strip_prefix("User.")?),
+// section, row name, cell); (JD31) also a control point's place, "Controls.<Row>.X" / ".Y" (a
+// dimension line's distance); None for other names and row names that are none (letters, digits, _)
+fn data_cell(name: &str) -> Option<(&'static str, &str, &'static str)> {
+    let (sec, row, cell) = if let Some(r) = name.strip_prefix("Prop.") {
+        ("Property", r, "Value")
+    } else if let Some(r) = name.strip_prefix("User.") {
+        ("User", r, "Value")
+    } else {
+        let r = name.strip_prefix("Controls.")?;
+        match (r.strip_suffix(".X"), r.strip_suffix(".Y")) {
+            (Some(x), _) => ("Control", x, "X"),
+            (_, Some(y)) => ("Control", y, "Y"),
+            _ => return None,
+        }
     };
     let ok = !row.is_empty() && !row.starts_with(|c: char| c.is_ascii_digit()) && row.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    ok.then_some((sec, row))
+    ok.then_some((sec, row, cell))
 }
 
 const SHAPE_CELLS: &[&str] = &[
@@ -1205,8 +1215,17 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
                 // (JD28) shape data (a row the master has; in five languages: the build
                 // language's, all five in the shape's JFD_TrN for to_drawing) and User cells
                 for c in &s.data {
-                    let Some((sec, row)) = data_cell(&c.name) else { continue };
+                    let Some((sec, row, cell_name)) = data_cell(&c.name) else { continue };
                     let sheet = SheetRef::Shape(shape);
+                    // (JD31) a control point the master has: its X or Y as a length
+                    if sec == "Control" {
+                        let addr = CellAddr::row(SecKey::one(tx.intern(sec)), RowKey::Named(tx.intern(row)), tx.intern(cell_name));
+                        if !tx.doc().resolve(sheet, &addr).exists() {
+                            return Err(err(file, c.line, format!("{}: {master} hat keinen Steuerpunkt {row}", c.name)));
+                        }
+                        put(&mut tx, sheet, &addr, c, lang, file)?;
+                        continue;
+                    }
                     if sec == "User" {
                         let (v, u) = match &c.val {
                             CellVal::Plain(Value0::Num(x, u)) => (Value::Num(*x), *u),
@@ -1311,6 +1330,16 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
             }
         };
         made.push(shape);
+    }
+    // (JD31) as a drop in the app does (diagram_core::plan, plan_ui.rs): a wall whose free end lies
+    // on another wall is glued there, a door or window lying on a wall goes into it (walls first;
+    // reach 1 mm on paper)
+    {
+        let doc = tx.doc();
+        let mut order: Vec<ShapeRef> = made.iter().copied().filter(|&s| plan::opening_kind(doc, s).is_none()).collect();
+        order.extend(made.iter().copied().filter(|&s| plan::opening_kind(doc, s).is_some()));
+        let reach = diagram_core::dock::reach(doc, owner, 1.0 / 25.4);
+        plan::docked(&mut tx, &mut eng, owner, &order, reach).map_err(|e| fail(file, 0, "Wände, Türen und Fenster", e))?;
     }
     // (JD28) `layout: orgchart`: each organization chart of the page laid out under its root, as
     // Organigramm > Neu layouten does (the roots stay where the file puts them; the reporting

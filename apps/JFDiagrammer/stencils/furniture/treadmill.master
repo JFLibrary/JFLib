@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Laufband (SH-192): das Band zwischen zwei Trittleisten, vorn (oben) Motorhaube und Bedienteil, je eine Fuge.
+master: Treadmill
+name.de: Laufband
+name.en: Treadmill
+name.es: Cinta de correr
+name.it: Tapis roulant
+name.fr: Tapis de course
+prompt.de: Laufband in Draufsicht, maßstäblich (80 x 190 cm).
+prompt.en: Treadmill in top view, to scale (80 x 190 cm).
+prompt.es: Cinta de correr en planta, a escala (80 x 190 cm).
+prompt.it: Tapis roulant in pianta, in scala (80 x 190 cm).
+prompt.fr: Tapis de course vu de dessus, à l'échelle (80 x 190 cm).
+keywords.de: Laufband, Fitness, Sport, Trainingsgerät, Laufen
+keywords.en: treadmill, running machine, fitness, sport, exercise machine
+keywords.es: cinta de correr, fitness, deporte, aparato
+keywords.it: tapis roulant, fitness, sport, attrezzo
+keywords.fr: tapis de course, fitness, sport, appareil
+scale: 1:50
+
+[Shape]
+Width = 800 mm
+Width.us = 31.49606 in
+Height = 1900 mm
+Height.us = 74.80315 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Band
+[Geometry]
+MoveTo  X = Width*0.12+User.J*0.5; Y = 0
+LineTo  X = Width*0.88-User.J*0.5; Y = 0
+LineTo  X = Width*0.88-User.J*0.5; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.12+User.J*0.5; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.12+User.J*0.5; Y = 0
+
+# Trittleisten
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.12-User.J*0.5; Y = 0
+LineTo  X = Width*0.12-User.J*0.5; Y = Height*0.8-User.J*0.5
+LineTo  X = 0; Y = Height*0.8-User.J*0.5
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.88+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.88+User.J*0.5; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.88+User.J*0.5; Y = 0
+
+# Motorhaube
+[Geometry]
+MoveTo  X = 0; Y = Height*0.8+User.J*0.5
+LineTo  X = Width; Y = Height*0.8+User.J*0.5
+LineTo  X = Width; Y = Height*0.9-User.J*0.5
+LineTo  X = 0; Y = Height*0.9-User.J*0.5
+LineTo  X = 0; Y = Height*0.8+User.J*0.5
+
+# Bedienteil
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.9+User.J*0.5
+LineTo  X = Width*0.9; Y = Height*0.9+User.J*0.5
+LineTo  X = Width*0.9; Y = Height
+LineTo  X = Width*0.1; Y = Height
+LineTo  X = Width*0.1; Y = Height*0.9+User.J*0.5

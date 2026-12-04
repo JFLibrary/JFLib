@@ -1,0 +1,32 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Referenz Kreis (SH-267): Kreis mit Text.
+master: Reference circle
+name.de: Referenz Kreis
+name.en: Reference circle
+name.es: Referencia círculo
+name.it: Riferimento cerchio
+name.fr: Repère cercle
+prompt.de: Positionsnummer im Kreis.
+prompt.en: Item number in a circle.
+prompt.es: Número de posición en un círculo.
+prompt.it: Numero di posizione in un cerchio.
+prompt.fr: Numéro de repère dans un cercle.
+keywords.de: Referenz, Positionsnummer, Kreis, Kennzeichen
+keywords.en: reference, item number, circle, tag
+keywords.es: referencia, número, círculo
+keywords.it: riferimento, numero, cerchio
+keywords.fr: repère, numéro, cercle
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+Width = 8 mm
+Width.us = 0.3 in
+Height = 8 mm
+Height.us = 0.3 in
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Einzelbett (SH-192): wie das Doppelbett, ein Kissen.
+master: Single bed
+name.de: Einzelbett
+name.en: Single bed
+name.es: Cama individual
+name.it: Letto singolo
+name.fr: Lit simple
+prompt.de: Einzelbett (90 x 200 cm) in Draufsicht, maßstäblich.
+prompt.en: Single bed (90 x 200 cm) in top view, to scale.
+prompt.es: Cama individual (90 x 200 cm) en planta, a escala.
+prompt.it: Letto singolo (90 x 200 cm) in pianta, in scala.
+prompt.fr: Lit simple (90 x 200 cm) vu de dessus, à l'échelle.
+keywords.de: Einzelbett, Bett, Schlafzimmer, Gästezimmer, Möbel
+keywords.en: single bed, bed, bedroom, guest room, furniture
+keywords.es: cama individual, cama, dormitorio, mueble
+keywords.it: letto singolo, letto, camera da letto, mobile
+keywords.fr: lit simple, lit, chambre, mobilier
+scale: 1:50
+
+[Shape]
+Width = 900 mm
+Width.us = 35.43307 in
+Height = 2100 mm
+Height.us = 82.67717 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Kopfteil
+[Geometry]
+MoveTo  X = 0; Y = Height*0.95+User.J*0.5
+LineTo  X = Width; Y = Height*0.95+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.95+User.J*0.5
+
+# Kissen
+[Geometry]
+MoveTo  X = Width*0.12; Y = Height*0.8+User.J*0.5
+LineTo  X = Width*0.88; Y = Height*0.8+User.J*0.5
+LineTo  X = Width*0.88; Y = Height*0.95-User.J*0.5
+LineTo  X = Width*0.12; Y = Height*0.95-User.J*0.5
+LineTo  X = Width*0.12; Y = Height*0.8+User.J*0.5
+
+# Decke
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.8-User.J*0.5
+LineTo  X = 0; Y = Height*0.8-User.J*0.5
+LineTo  X = 0; Y = 0

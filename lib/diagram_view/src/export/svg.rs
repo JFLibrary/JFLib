@@ -15,8 +15,9 @@
 // colour and the measured width as textLength (lengthAdjust spacingAndGlyphs, so a reader with
 // another font keeps the layout), pictures as <image> with the file's own PNG / JPEG / GIF /
 // BMP bytes (data: URI) cut at the shape's box, metafiles as the screen's placeholder; (JD22)
-// blurred shadows as their fill or line in a group with a feGaussianBlur filter (standard
-// deviation blur / 2, the filter's region the item's box).
+// blurred and transparent shadows as their parts in a group with the shadow's opacity and, for a
+// blur, a feGaussianBlur filter (SoftItem::sigma, the filter's region the item's box); one with
+// a picture floods its alpha with the shadow's colour.
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -228,30 +229,41 @@ impl Svg {
             ItemKind::Stroke { path, stroke } => self.stroke(path, stroke),
             ItemKind::Text(t) => self.text(t),
             ItemKind::Image(img) => self.image(doc, img),
-            ItemKind::Soft(s) => self.soft(s, it.bbox),
+            ItemKind::Soft(s) => self.soft(doc, it, s),
         }
     }
 
-    /// (JD22) a blurred shadow: its fill or line inside a group with a Gaussian blur
-    fn soft(&mut self, s: &SoftItem, bbox: [f64; 4]) {
-        if !(s.blur.is_finite() && s.blur > 0.0) {
-            return;
+    /// (JD22) a shadow as one coverage: its parts in a group with the shadow's opacity, blurred by
+    /// a filter; a picture among them: the filter floods the group's alpha with the colour
+    fn soft(&mut self, doc: &Document, it: &Item, s: &SoftItem) {
+        let blur = s.sigma();
+        let flood = s.parts.iter().any(|p| matches!(p, ItemKind::Image(_)));
+        let mut attrs = String::new();
+        if blur > 0.0 || flood {
+            let id = self.id("blur");
+            let (a, b) = (self.p([it.bbox[0], it.bbox[3]]), self.p([it.bbox[2], it.bbox[1]]));
+            let _ = write!(
+                self.o,
+                "<filter id=\"{id}\" filterUnits=\"userSpaceOnUse\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\">",
+                n(a[0]),
+                n(a[1]),
+                n((b[0] - a[0]).max(0.0)),
+                n((b[1] - a[1]).max(0.0)),
+            );
+            if blur > 0.0 {
+                let _ = write!(self.o, "<feGaussianBlur stdDeviation=\"{}\" result=\"a\"/>", n(blur * 72.0));
+            }
+            if flood {
+                let of = if blur > 0.0 { "a" } else { "SourceGraphic" };
+                let _ = write!(self.o, "<feFlood flood-color=\"{}\" result=\"c\"/><feComposite in=\"c\" in2=\"{of}\" operator=\"in\"/>", hex(s.color));
+            }
+            self.o.push_str("</filter>\n");
+            let _ = write!(attrs, " filter=\"url(#{id})\"");
         }
-        let id = self.id("blur");
-        let (a, b) = (self.p([bbox[0], bbox[3]]), self.p([bbox[2], bbox[1]]));
-        let _ = writeln!(
-            self.o,
-            "<filter id=\"{id}\" filterUnits=\"userSpaceOnUse\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"><feGaussianBlur stdDeviation=\"{}\"/></filter>",
-            n(a[0]),
-            n(a[1]),
-            n((b[0] - a[0]).max(0.0)),
-            n((b[1] - a[1]).max(0.0)),
-            n(s.blur * 0.5 * 72.0)
-        );
-        let _ = writeln!(self.o, "<g filter=\"url(#{id})\">");
-        match &s.stroke {
-            None => self.fill(&s.path, &Paint::Solid(s.color)),
-            Some(st) => self.stroke(&s.path, &Stroke { color: s.color, ..st.clone() }),
+        opacity(&mut attrs, "opacity", s.color);
+        let _ = writeln!(self.o, "<g{attrs}>");
+        for p in &s.parts {
+            self.item(doc, &Item { kind: p.clone(), ..it.clone() });
         }
         self.o.push_str("</g>\n");
     }
@@ -314,6 +326,12 @@ impl Svg {
                 }
                 let _ = writeln!(self.o, " fill=\"url(#{id})\" fill-rule=\"evenodd\"/>");
             }
+            Paint::Pattern { fore, back, lines } => {
+                self.gaps(path, *back, lines);
+                if fore >> 24 != 0 {
+                    self.fill(path, &Paint::Hatch { color: *fore, lines: lines.clone() });
+                }
+            }
             Paint::Hatch { color, lines } => {
                 for &(angle, spacing) in lines {
                     if !(spacing.is_finite() && spacing > 1e-4 && angle.is_finite()) {
@@ -330,6 +348,23 @@ impl Svg {
                 }
             }
         }
+    }
+
+    /// what lies between a hatch's lines: the area without them (a mask)
+    fn gaps(&mut self, path: &Path, color: u32, lines: &[(f64, f64)]) {
+        let Some(b) = path.hull().filter(|_| color >> 24 != 0) else { return };
+        let ids: Vec<String> = lines.iter().filter(|l| l.1.is_finite() && l.1 > 1e-4 && l.0.is_finite()).map(|l| self.hatch(0xFF00_0000, l.0, l.1)).collect();
+        let id = self.id("gaps");
+        let (p, q) = (self.p([b[0], b[3]]), self.p([b[2], b[1]]));
+        let at = alloc::format!("x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"", n(p[0] - 1.0), n(p[1] - 1.0), n(q[0] - p[0] + 2.0), n(q[1] - p[1] + 2.0));
+        let _ = write!(self.o, "<mask id=\"{id}\" maskUnits=\"userSpaceOnUse\" {at}><rect {at} fill=\"#ffffff\"/>");
+        for h in ids {
+            let _ = write!(self.o, "<rect {at} fill=\"url(#{h})\"/>");
+        }
+        self.o.push_str("</mask>\n");
+        let _ = writeln!(self.o, "<g mask=\"url(#{id})\">");
+        self.fill(path, &Paint::Solid(color));
+        self.o.push_str("</g>\n");
     }
 
     fn gradient(&mut self, g: &Gradient) -> String {

@@ -1,0 +1,100 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Referenzbeschriftung 2 (SH-267, ISO 128-22): Positionskreis wie Referenz Kreis als Gruppe, das Teil Leader
+# zeichnet die Bezugslinie vom Kreis zur Spitze mit einer Pfeilspitze (Ziel auf einer Kante).
+master: Reference callout 2
+name.de: Referenzbeschriftung 2
+name.en: Reference callout 2
+name.es: Llamada de referencia 2
+name.it: Richiamo di riferimento 2
+name.fr: Annotation de repère 2
+prompt.de: Positionsnummer im Kreis mit Zeigerlinie und Pfeil (Ziel auf einer Kante). Ziehen Sie den gelben Punkt auf das Ziel.
+prompt.en: Item number in a circle with a leader and arrow (target on an edge). Drag the yellow handle onto the target.
+prompt.es: Número de posición en un círculo con línea guía y flecha (destino sobre un borde). Arrastre el punto amarillo hasta el destino.
+prompt.it: Numero di posizione in un cerchio con linea guida e freccia (destinazione su uno spigolo). Trascina il punto giallo sulla destinazione.
+prompt.fr: Numéro de repère dans un cercle avec ligne de repère et flèche (cible sur une arête). Faites glisser la poignée jaune sur la cible.
+keywords.de: Referenzbeschriftung, Referenzbeschriftung 2, Positionsnummer, Positionskreis, Zeiger, Stückliste
+keywords.en: reference callout, item number, balloon, leader, parts list
+keywords.es: llamada de referencia, número de posición, globo, línea guía, lista de piezas
+keywords.it: richiamo di riferimento, numero di posizione, bolla, linea guida, distinta
+keywords.fr: annotation de repère, numéro de repère, bulle, ligne de repère, nomenclature
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+Width = 8 mm
+Width.us = 0.3 in
+Height = 8 mm
+Height.us = 0.3 in
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvStructureType: Value = "Callout"
+msvShapeCategories: Value = "Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+Ax: Value = Controls.Association
+Ay: Value = Controls.Association.Y
+# die Lage der Spitze zur Ellipse: über 1 außerhalb
+Q: Value = POW((User.Ax-Width*0.5)/MAX(Width*0.5,0.001),2)+POW((User.Ay-Height*0.5)/MAX(Height*0.5,0.001),2)
+Out: Value = User.Q>1
+# der Punkt des Rands auf dem Weg von der Mitte zur Spitze
+Px: Value = Width*0.5+(User.Ax-Width*0.5)/SQRT(MAX(User.Q,0.000001))
+Py: Value = Height*0.5+(User.Ay-Height*0.5)/SQRT(MAX(User.Q,0.000001))
+L: Value = SQRT((User.Ax-User.Px)^2+(User.Ay-User.Py)^2)
+Ux: Value = IF(User.L>0,(User.Ax-User.Px)/User.L,1)
+Uy: Value = IF(User.L>0,(User.Ay-User.Py)/User.L,0)
+# Länge und halbe Breite der Pfeilspitze
+A: Value = 2.5 mm
+   Value.us = 0.1 in
+Aw: Value = 0.7 mm
+    Value.us = 0.028 in
+
+# der Kreis
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Controls]
+Association: X = -15 mm; Y = -12 mm
+             X.us = -0.6 in
+             Y.us = -0.5 in
+             XDyn = User.Px; YDyn = User.Py
+             XCon = 2; YCon = 2; CanGlue = FALSE
+             Tip.de = "Zeiger auf das Ziel ziehen"
+             Tip.en = "Drag the pointer onto the target"
+             Tip.es = "Arrastre el puntero hasta el destino"
+             Tip.it = "Trascina il puntatore sulla destinazione"
+             Tip.fr = "Faites glisser le pointeur sur la cible"
+
+[Part Leader]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+
+# die Bezugslinie vom Rand zur Spitze
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+MoveTo  X = Sheet.1!User.Px; Y = Sheet.1!User.Py
+LineTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay
+
+# die Pfeilspitze
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+MoveTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay
+LineTo  X = Sheet.1!User.Ax-Sheet.1!User.Ux*Sheet.1!User.A-Sheet.1!User.Uy*Sheet.1!User.Aw; Y = Sheet.1!User.Ay-Sheet.1!User.Uy*Sheet.1!User.A+Sheet.1!User.Ux*Sheet.1!User.Aw
+LineTo  X = Sheet.1!User.Ax-Sheet.1!User.Ux*Sheet.1!User.A+Sheet.1!User.Uy*Sheet.1!User.Aw; Y = Sheet.1!User.Ay-Sheet.1!User.Uy*Sheet.1!User.A-Sheet.1!User.Ux*Sheet.1!User.Aw
+LineTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay

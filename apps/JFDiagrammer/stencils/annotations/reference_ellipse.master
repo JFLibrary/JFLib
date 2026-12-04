@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Referenz Ellipse (SH-267): Ellipse mit Text.
+master: Reference ellipse
+name.de: Referenz Ellipse
+name.en: Reference ellipse
+name.es: Referencia elipse
+name.it: Riferimento ellisse
+name.fr: Repère ellipse
+prompt.de: Positionsnummer in einer Ellipse.
+prompt.en: Item number in an ellipse.
+prompt.es: Número de posición en una elipse.
+prompt.it: Numero di posizione in un'ellisse.
+prompt.fr: Numéro de repère dans une ellipse.
+keywords.de: Referenz, Positionsnummer, Ellipse, Kennzeichen
+keywords.en: reference, item number, ellipse, tag
+keywords.es: referencia, número, elipse
+keywords.it: riferimento, numero, ellisse
+keywords.fr: repère, numéro, ellipse
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 8 mm
+Height.us = 0.32 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

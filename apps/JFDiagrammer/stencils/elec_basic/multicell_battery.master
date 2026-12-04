@@ -1,0 +1,151 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Batterie aus mehreren Zellen (IEC 60617-6): zwei Zellen, dazwischen gestrichelt (Strich 1,2, Lücke
+# 0,8 mm) die weiteren; Pluszeichen am positiven Pol (Polarität im Kontextmenü).  Visios Name
+# „Mehrzellenakku“.
+master: Multicell battery
+name.de: Batterie aus mehreren Zellen
+name.en: Multicell battery
+name.es: Batería de varios elementos
+name.it: Batteria a più celle
+name.fr: Batterie de plusieurs éléments
+prompt.de: Batterie aus mehreren Zellen nach IEC 60617: zwei Zellen, dazwischen eine gestrichelte Linie für die weiteren. Varianten im Kontextmenü.
+prompt.en: Multicell battery to IEC 60617: two cells with a dashed line between them for the others. Variants in the context menu.
+prompt.es: Batería de varios elementos según IEC 60617: dos células con una línea discontinua entre ellas para las demás. Variantes en el menú contextual.
+prompt.it: Batteria a più celle secondo IEC 60617: due celle con una linea tratteggiata tra di esse per le altre. Varianti nel menu contestuale.
+prompt.fr: Batterie de plusieurs éléments selon la CEI 60617 : deux éléments reliés par un trait interrompu pour les autres. Variantes dans le menu contextuel.
+keywords.de: Batterie, mehrzellig, Zellen, Akku, Akkupack, Reihenschaltung, Mehrzellenakku, IEC 60617
+keywords.en: battery, multicell, cells, battery pack, series, accumulator, IEC 60617
+keywords.es: batería, varios elementos, células, paquete de baterías, serie, acumulador, IEC 60617
+keywords.it: batteria, più celle, celle, pacco batteria, serie, accumulatore, IEC 60617
+keywords.fr: batterie, plusieurs éléments, éléments, pack de batteries, série, accumulateur, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Polarity:  Value = IF(Prop.Polarity,1,0)
+
+[Property]
+Polarity:  Type = 3
+        Label.de = "Polarität"
+        Label.en = "Polarity"
+        Label.es = "Polaridad"
+        Label.it = "Polarità"
+        Label.fr = "Polarité"
+        Prompt.de = "Pluszeichen am positiven Pol"
+        Prompt.en = "Plus sign at the positive pole"
+        Prompt.es = "Signo más en el polo positivo"
+        Prompt.it = "Segno più sul polo positivo"
+        Prompt.fr = "Signe plus au pôle positif"
+        Value = TRUE
+
+[Actions]
+Polarity:  Action = SETF(GETREF(Prop.Polarity),NOT(Prop.Polarity))
+        Checked = User.Polarity=1
+        Menu.de = "Polarität anzeigen"
+        Menu.en = "Show polarity"
+        Menu.es = "Mostrar polaridad"
+        Menu.it = "Mostra polarità"
+        Menu.fr = "Afficher la polarité"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.2; Y = Height*0.1
+LineTo  X = Width*0.2; Y = Height*0.9
+MoveTo  X = Width*0.32; Y = Height*0.5
+LineTo  X = Width*0.38; Y = Height*0.5
+MoveTo  X = Width*0.42; Y = Height*0.5
+LineTo  X = Width*0.48; Y = Height*0.5
+MoveTo  X = Width*0.52; Y = Height*0.5
+LineTo  X = Width*0.58; Y = Height*0.5
+MoveTo  X = Width*0.62; Y = Height*0.5
+LineTo  X = Width*0.68; Y = Height*0.5
+MoveTo  X = Width*0.68; Y = Height*0.1
+LineTo  X = Width*0.68; Y = Height*0.9
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Polarity=1)
+NoFill = TRUE
+MoveTo  X = Width*0.0425; Y = Height*0.8
+LineTo  X = Width*0.1325; Y = Height*0.8
+MoveTo  X = Width*0.0875; Y = Height*0.71
+LineTo  X = Width*0.0875; Y = Height*0.89
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.28; Y = Height*0.3
+LineTo  X = Width*0.32; Y = Height*0.3
+LineTo  X = Width*0.32; Y = Height*0.7
+LineTo  X = Width*0.28; Y = Height*0.7
+LineTo  X = Width*0.28; Y = Height*0.3
+
+[Geometry]
+MoveTo  X = Width*0.76; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.7
+LineTo  X = Width*0.76; Y = Height*0.7
+LineTo  X = Width*0.76; Y = Height*0.3

@@ -243,7 +243,8 @@ fn units_codes_and_conversion() {
     assert!(close(Unit::Centimeters.from_internal(1.0), 2.54));
     assert!(close(Unit::Picas.from_internal(1.0), 6.0));
     assert!(close(Unit::Ciceros.to_internal(1.0), 12.0 * Unit::Didots.to_internal(1.0)));
-    assert!((Unit::Didots.to_internal(1.0) * 25.4 - 0.376065).abs() < 1e-6);
+    // (2026-12-03) Visio 16 stores 0.01476377952755906 for "1d"
+    assert!((Unit::Didots.to_internal(1.0) - 0.01476377952755906).abs() < 1e-15);
     assert!(close(Unit::Weeks.to_internal(1.0), 7.0));
     assert!(close(Unit::Hours.to_internal(36.0), 1.5));
     assert!(close(Unit::Percent.to_internal(50.0), 0.5));

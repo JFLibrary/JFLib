@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - (JD22) Blurred shadows on the CPU path, in PNG and JPEG, as `feGaussianBlur` in SVG and as a picture in PDF; `PageView::from_drawing` (a display list made elsewhere), `pdf::Sheets::overlay` (a second drawing over a sheet, unclipped: print headers and footers), `Metrics::line`
+- (after JD22, Visio check) Shadows as one coverage (blurred, transparent, of pictures) are drawn from all their parts: texts by their glyph outlines, lines with joins, ends and dashes, pictures by their alpha; on the screen, in PNG and JPEG, as a picture in PDF (300 DPI without a blur) and as a group with an opacity and a filter in SVG; texts that lean or grow (oblique and magnified shadows)
+- (after JD22, Visio check) `Paint::Pattern` on the screen, in PNG and JPEG (gfx), in PDF (clipped bands) and SVG (a mask)
 
 ## [0.2.2] - 2026-12-02
 

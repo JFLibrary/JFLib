@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Schnitt 2 (SH-267, DIN 1356-1 / ISO 7519): Strich der Schnittlinie bis zu einem Kreis (Radius 5 mm), der
+# waagrecht geteilt ist: oben der Kennbuchstabe (Text der Gruppe), unten die Blattnummer (Teil Sheet); auf
+# dem Kreis das gefüllte Dreieck in Blickrichtung (unten vom Kreisbogen begrenzt, keine Überdeckung).
+master: Section 2
+name.de: Schnitt 2
+name.en: Section 2
+name.es: Sección 2
+name.it: Sezione 2
+name.fr: Coupe 2
+prompt.de: Schnittkennzeichen: geteilter Kreis mit Buchstabe und Blattnummer, Pfeil in Blickrichtung, Strich der Schnittlinie.
+prompt.en: Section mark: divided circle with letter and sheet number, arrow in the viewing direction, stroke of the section line.
+prompt.es: Marca de sección: círculo dividido con letra y número de hoja, flecha en la dirección de vista, trazo de la línea de corte.
+prompt.it: Segno di sezione: cerchio diviso con lettera e numero di foglio, freccia nella direzione di vista, tratto della linea di sezione.
+prompt.fr: Repère de coupe : cercle divisé avec lettre et numéro de feuille, flèche dans la direction de vue, trait de la ligne de coupe.
+keywords.de: Schnitt, Abschnitt, Schnittkennzeichen, Schnittlinie, Blattnummer, DIN 1356
+keywords.en: section, section mark, section line, sheet number, reference, ISO 7519
+keywords.es: sección, marca de sección, línea de corte, número de hoja, ISO 7519
+keywords.it: sezione, segno di sezione, linea di sezione, numero di foglio, ISO 7519
+keywords.fr: coupe, repère de coupe, ligne de coupe, numéro de feuille, ISO 7519
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 16 mm
+Height.us = 0.64 in
+FillForegnd = LineColor
+QuickStyleFillMatrix = 100
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+TxtPinX = Width*0.7
+TxtPinY = Height*0.34375+Width*0.115
+TxtWidth = Width*0.35
+TxtHeight = Width*0.2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+SelectMode = 0
+DisplayMode = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Character]
+Row  Style = 1; Size = 9 pt
+
+# Kreis und Teilung
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.7; Y = Height*0.34375; A = Width*0.7+Width*0.25; B = Height*0.34375; C = Width*0.7; D = Height*0.34375+Width*0.25
+MoveTo  X = Width*0.45; Y = Height*0.34375
+LineTo  X = Width*0.95; Y = Height*0.34375
+
+# Strich der Schnittlinie
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.34375-Width*0.03
+LineTo  X = Width*0.45; Y = Height*0.34375-Width*0.03
+LineTo  X = Width*0.45; Y = Height*0.34375+Width*0.03
+LineTo  X = 0; Y = Height*0.34375+Width*0.03
+LineTo  X = 0; Y = Height*0.34375-Width*0.03
+
+# Pfeil in Blickrichtung, unten der Kreisbogen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7; Y = Height*0.34375+Width*0.4
+LineTo  X = Width*0.87678; Y = Height*0.34375+Width*0.17678
+EllipticalArcTo  X = Width*0.52322; Y = Height*0.34375+Width*0.17678; A = Width*0.7; B = Height*0.34375+Width*0.25; C = 0 deg; D = 1
+LineTo  X = Width*0.7; Y = Height*0.34375+Width*0.4
+
+[Part Sheet]
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+TxtPinX = Width*0.7
+TxtPinY = Height*0.34375-Width*0.115
+TxtWidth = Width*0.35
+TxtHeight = Width*0.2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Character]
+Row  Size = 7 pt

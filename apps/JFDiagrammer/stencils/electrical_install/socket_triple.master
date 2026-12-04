@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Dreifachsteckdose (SH-E03): wie die Doppelsteckdose, drei Striche über dem Anschluss.
+master: Triple socket outlet
+name.de: Dreifachsteckdose mit Schutzkontakt
+name.en: Triple socket outlet with protective contact
+name.es: Toma triple con contacto de protección
+name.it: Presa tripla con contatto di terra
+name.fr: Prise triple avec contact de terre
+prompt.de: Dreifach-Schutzkontaktsteckdose nach DIN EN 60617-11 (drei Striche); die flache Seite zur Wand.
+prompt.en: Triple socket outlet with protective contact after DIN EN 60617-11 (three strokes); the flat side towards the wall.
+prompt.es: Toma triple con contacto de protección según DIN EN 60617-11 (tres trazos); el lado plano hacia la pared.
+prompt.it: Presa tripla con contatto di terra secondo DIN EN 60617-11 (tre tratti); il lato piatto verso la parete.
+prompt.fr: Prise triple avec contact de terre selon DIN EN 60617-11 (trois traits) ; le côté plat vers le mur.
+keywords.de: Dreifachsteckdose, dreifach, Schuko, Steckdose, Elektro, Installation, Installationsplan, DIN EN 60617-11
+keywords.en: triple socket, three-gang, socket outlet, electrical, installation, installation plan
+keywords.es: toma triple, toma de corriente, eléctrico, instalación, plano de instalación
+keywords.it: presa tripla, presa, elettrico, impianto, schema di installazione
+keywords.fr: prise triple, prise de courant, électrique, installation, plan d'installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Halbkreis und Schutzkontakt
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.3
+EllipticalArcTo  X = Width*0.9; Y = Height*0.3; A = Width*0.5; B = Height*0.3+Width*0.4; C = 0 deg; D = 1
+MoveTo  X = Width*0.1; Y = Height*0.3
+LineTo  X = Width*0.9; Y = Height*0.3
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+
+# drei Striche: dreifach
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.05
+LineTo  X = Width*0.35; Y = Height*0.25
+MoveTo  X = Width*0.425; Y = Height*0.05
+LineTo  X = Width*0.575; Y = Height*0.25
+MoveTo  X = Width*0.65; Y = Height*0.05
+LineTo  X = Width*0.8; Y = Height*0.25

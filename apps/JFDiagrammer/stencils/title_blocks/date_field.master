@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Datum (SH-276): Einzelfeld 35 x 9 mm, DOCCREATION().
+master: Date
+name.de: Datum
+name.en: Date
+name.es: Fecha
+name.it: Data
+name.fr: Date
+prompt.de: Einzelfeld mit dem Datum, an dem die Zeichnung angelegt wurde.
+prompt.en: Single field with the date the drawing was created.
+prompt.es: Campo con la fecha de creación del dibujo.
+prompt.it: Campo con la data di creazione del disegno.
+prompt.fr: Champ avec la date de création du dessin.
+keywords.de: Datum, Erstellungsdatum, Feld, Schriftfeld, Titelblock
+keywords.en: date, creation date, field, title block
+keywords.es: fecha, campo, cajetín
+keywords.it: data, campo, cartiglio
+keywords.fr: date, champ, cartouche
+
+[Shape]
+Width = 35 mm
+Width.us = 1.37795 in
+Height = 9 mm
+Height.us = 0.35433 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+
+[Part Created]
+text.de: Datum\n{cp 1}{fld 0}
+text.en: Date\n{cp 1}{fld 0}
+text.es: Fecha\n{cp 1}{fld 0}
+text.it: Data\n{cp 1}{fld 0}
+text.fr: Date\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*1)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = DOCCREATION(); Unit = date; Format = "ddddd"; Type = 5

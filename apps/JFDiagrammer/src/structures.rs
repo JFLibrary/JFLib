@@ -106,11 +106,15 @@ fn collect(doc: &Document, s: ShapeRef, out: &mut Vec<SheetRef>) {
 /// are laid out and containers sized
 pub(crate) fn move_shapes(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef], d: [f64; 2], done: bool) -> Result<(), EditError> {
     let along = structure::carried(tx.doc(), shapes);
+    // (JD31) a door, window or wall dragged lets go of the wall it was glued to (docked again below)
+    diagram_core::plan::loosen(tx, eng, &along)?;
     ops::move_shapes(tx, eng, &along, d)?;
     edit_canvas::follow(tx, eng, owner, &along)?;
     if done {
         // (JD13) equipment snaps onto the units of a rack before it joins it
         crate::rack::docked(tx, eng, owner, shapes)?;
+        // (JD31) doors and windows go into walls, walls join walls
+        crate::plan_ui::docked(tx, eng, owner, shapes)?;
         settle(tx, eng, owner, shapes, true)?;
     }
     Ok(())
@@ -212,6 +216,8 @@ pub(crate) fn dropped(tx: &mut Transaction, eng: &mut Engine, m: &Masters, owner
         }
     }
     crate::rack::docked(tx, eng, owner, &[s])?;
+    // (JD31) a door or window dropped on a wall goes into it, a wall joins the walls it touches
+    crate::plan_ui::docked(tx, eng, owner, &[s])?;
     settle(tx, eng, owner, &[s], true)?;
     // (JD21 tools) Beim Ablegen weiterzählen: the page's next number (dlg_number.rs)
     diagram_core::tools::number::dropped(tx, eng, s)?;

@@ -503,6 +503,26 @@ pub fn add_point(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, at: [f
     number_of(tx.doc(), shape, rk)
 }
 
+/// (JD31) a new connection point of `shape` whose X and Y are the formulas `x` and `y` (local
+/// coordinates; DirX, DirY and Type 0, inward) -> its number (plan.rs: points on a wall's axis)
+pub fn add_point_formulas(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, x: &str, y: &str) -> Result<u32, EditError> {
+    let sheet = SheetRef::Shape(shape);
+    tx.doc().shape(shape).ok_or(EditError::NoShape)?;
+    let key = new_point_key(tx, sheet).ok_or(EditError::Invalid)?;
+    let rk = tx.add_row(sheet, conn_key(), key, None)?;
+    let mut cells = Vec::new();
+    for (c, f) in [(names::X, x), (names::Y, y)] {
+        let a = CellAddr::row(conn_key(), rk, c);
+        tx.set_formula(sheet, &a, f)?;
+        cells.push((sheet, a));
+    }
+    for c in [names::DIR_X, names::DIR_Y, names::TYPE] {
+        tx.set_constant(sheet, &CellAddr::row(conn_key(), rk, c), Value::Num(0.0), None)?;
+    }
+    eng.recalc_cells(tx, &cells)?;
+    number_of(tx.doc(), shape, rk)
+}
+
 /// move connection point `row` to the page point `at`: X and Y keep the form of their formulas
 /// (Width*k stays proportional, a value stays a value); what is glued to it follows with the
 /// recalculation (ends through glue::update in the app)

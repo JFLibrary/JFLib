@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# SI-Symbol (SH-276): eigene Gestaltung, ein Doppelrahmen (Linienfarbe wie die Projektionsmethode) mit „SI“
+# fett in der Mitte.
+master: SI symbol
+name.de: SI-Symbol
+name.en: SI symbol
+name.es: Símbolo SI
+name.it: Simbolo SI
+name.fr: Symbole SI
+prompt.de: Kennzeichen „SI-Einheiten“: die Maße der Zeichnung sind in Einheiten des internationalen Einheitensystems.
+prompt.en: Mark “SI units”: the drawing's dimensions are in units of the International System of Units.
+prompt.es: Marca «unidades SI»: las cotas del dibujo están en unidades del Sistema Internacional.
+prompt.it: Marchio «unità SI»: le quote del disegno sono in unità del Sistema internazionale.
+prompt.fr: Marque « unités SI » : les cotes du dessin sont en unités du Système international.
+keywords.de: SI-Symbol, SI, Einheiten, metrisch, Millimeter, Kennzeichen
+keywords.en: SI symbol, SI, units, metric, millimetres, mark
+keywords.es: símbolo SI, unidades, métrico, milímetros
+keywords.it: simbolo SI, unità, metrico, millimetri
+keywords.fr: symbole SI, unités, métrique, millimètres
+text.de: SI
+text.en: SI
+text.es: SI
+text.it: SI
+text.fr: SI
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 14 mm
+Width.us = 0.55 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+FillPattern = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+BeginArrow = 0
+EndArrow = 0
+
+[Character]
+Row  Size = 14 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Doppelrahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.08; Y = Height*0.11
+LineTo  X = Width*0.92; Y = Height*0.11
+LineTo  X = Width*0.92; Y = Height*0.89
+LineTo  X = Width*0.08; Y = Height*0.89
+LineTo  X = Width*0.08; Y = Height*0.11

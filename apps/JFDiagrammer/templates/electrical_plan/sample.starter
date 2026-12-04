@@ -1,0 +1,113 @@
+# Erzeugt von templates/make_plan_templates.py (JD31) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Elektroplan“ (VL-61, JD31): die Wohnung aus dem Grundriss, Installationssymbole
+# an den Innenseiten der Wände (Symbole in Papiergröße).
+starter: sample
+name.de: Beispiel: Elektroplan
+name.en: Sample: Electrical plan
+name.es: Ejemplo: plano eléctrico
+name.it: Esempio: schema elettrico
+name.fr: Exemple : plan électrique
+description.de: Dieselbe kleine Wohnung mit Steckdosen, Schaltern, Leuchten, Verteiler und Zähler nach DIN EN 60617-11.
+description.en: The same small flat with sockets, switches, lights, distribution board and meter after DIN EN 60617-11.
+description.es: La misma vivienda con tomas, interruptores, puntos de luz, cuadro y contador según DIN EN 60617-11.
+description.it: Lo stesso appartamento con prese, interruttori, punti luce, quadro e contatore secondo DIN EN 60617-11.
+description.fr: Le même appartement avec prises, interrupteurs, points lumineux, tableau et compteur selon DIN EN 60617-11.
+
+[Shapes]
+wall1: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 3700 mm; EndY.us = 131.102 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 3700 mm; EndY.us = 131.102 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+inner: Stencil = "walls"; Master = "Wall"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+door1: Stencil = "walls"; Master = "Door"
+       BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 5010 mm; EndX.us = 177.52 in; EndY = 3700 mm; EndY.us = 131.102 in
+door2: Stencil = "walls"; Master = "Door"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 7300 mm; BeginY.us = 258.661 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 8185 mm; EndY.us = 290.02 in
+win1: Stencil = "walls"; Master = "Window"
+      BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+      EndX = 6010 mm; EndX.us = 212.953 in; EndY = 10200 mm; EndY.us = 361.417 in
+win2: Stencil = "walls"; Master = "Window"
+      BeginX = 9000 mm; BeginX.us = 318.898 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+      EndX = 10260 mm; EndX.us = 363.543 in; EndY = 10200 mm; EndY.us = 361.417 in
+win3: Stencil = "walls"; Master = "Window"
+      BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 6200 mm; BeginY.us = 219.685 in
+      EndX = 2500 mm; EndX.us = 88.583 in; EndY = 7960 mm; EndY.us = 282.047 in
+terrace: Stencil = "walls"; Master = "Double door"
+         BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 7200 mm; BeginY.us = 255.118 in
+         EndX = 11500 mm; EndX.us = 407.48 in; EndY = 8710 mm; EndY.us = 308.622 in
+         Prop.OtherSide = TRUE
+store: Stencil = "walls"; Master = "Room"
+       PinX = 14000 mm; PinX.us = 496.063 in; PinY = 8700 mm; PinY.us = 308.268 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 3000 mm; Height.us = 106.299 in
+door3: Stencil = "walls"; Master = "Door"
+       BeginX = 13885 mm; BeginX.us = 491.988 in; BeginY = 7200 mm; BeginY.us = 255.118 in
+       EndX = 13000 mm; EndX.us = 460.63 in; EndY = 7200 mm; EndY.us = 255.118 in
+s1: Stencil = "electrical_install"; Master = "Socket outlet"
+    PinX = 6500 mm; PinX.us = 230.315 in; PinY = 4032.5 mm; PinY.us = 142.884 in
+s2: Stencil = "electrical_install"; Master = "Double socket outlet"
+    PinX = 3500 mm; PinX.us = 124.016 in; PinY = 9867.5 mm; PinY.us = 349.636 in
+    Angle = 180 deg
+s3: Stencil = "electrical_install"; Master = "Double socket outlet"
+    PinX = 10500 mm; PinX.us = 372.047 in; PinY = 9867.5 mm; PinY.us = 349.636 in
+    Angle = 180 deg
+s4: Stencil = "electrical_install"; Master = "Socket outlet"
+    PinX = 11167.5 mm; PinX.us = 395.699 in; PinY = 8200 mm; PinY.us = 290.551 in
+    Angle = 90 deg
+sw1: Stencil = "electrical_install"; Master = "Switch"
+     PinX = 5400 mm; PinX.us = 191.339 in; PinY = 4032.5 mm; PinY.us = 142.884 in
+sw2: Stencil = "electrical_install"; Master = "Two-way switch"
+     PinX = 7792 mm; PinX.us = 276.094 in; PinY = 8500 mm; PinY.us = 301.181 in
+     Angle = 90 deg
+l1: Stencil = "electrical_install"; Master = "Light outlet"
+    PinX = 5250 mm; PinX.us = 186.024 in; PinY = 6950 mm; PinY.us = 246.26 in
+l2: Stencil = "electrical_install"; Master = "Light outlet"
+    PinX = 9750 mm; PinX.us = 345.472 in; PinY = 6950 mm; PinY.us = 246.26 in
+uv: Stencil = "electrical_install"; Master = "Distribution board"
+    PinX = 3400 mm; PinX.us = 120.472 in; PinY = 4032.5 mm; PinY.us = 142.884 in
+meter: Stencil = "electrical_install"; Master = "Electricity meter"
+       PinX = 13000 mm; PinX.us = 460.63 in; PinY = 9600 mm; PinY.us = 340.157 in
+frame: Stencil = "title_blocks"; Master = "Frame"
+       PinX = 10500 mm; PinX.us = 372.047 in; PinY = 7425 mm; PinY.us = 263.091 in
+titleblock: Stencil = "title_blocks"; Master = "Title block small"
+            PinX = 16000 mm; PinX.us = 566.929 in; PinY = 1175 mm; PinY.us = 41.634 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 17000 mm; PinX.us = 602.362 in; PinY = 11700 mm; PinY.us = 414.567 in
+     Width = 4500 mm; Width.us = 159.449 in; Height = 1700 mm; Height.us = 60.236 in
+     Text.de = "Tipp: Legen Sie Steckdosen und Schalter mit der flachen Seite an die Wand und drehen Sie sie mit ihr. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Put sockets and switches with their flat side against the wall and turn them with it. You can delete this note."
+     Text.es = "Consejo: coloque tomas e interruptores con su lado plano contra el muro y gírelos con él. Puede eliminar esta nota."
+     Text.it = "Suggerimento: posizionare prese e interruttori con il lato piatto contro il muro e ruotarli con esso. È possibile eliminare questa nota."
+     Text.fr = "Astuce : placez prises et interrupteurs côté plat contre le mur et faites-les pivoter avec lui. Vous pouvez supprimer cette note."
+t_living: Stencil = "standard"; Master = "Text box"
+          PinX = 5250 mm; PinX.us = 186.024 in; PinY = 7850 mm; PinY.us = 278.15 in
+          Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+          Text.de = "Wohnen"
+          Text.en = "Living"
+          Text.es = "Salón"
+          Text.it = "Soggiorno"
+          Text.fr = "Séjour"
+t_office: Stencil = "standard"; Master = "Text box"
+          PinX = 9750 mm; PinX.us = 345.472 in; PinY = 7850 mm; PinY.us = 278.15 in
+          Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+          Text.de = "Büro"
+          Text.en = "Office"
+          Text.es = "Despacho"
+          Text.it = "Ufficio"
+          Text.fr = "Bureau"

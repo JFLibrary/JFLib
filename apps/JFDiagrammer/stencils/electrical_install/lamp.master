@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Leuchte (SH-E03): Kreis, darin ein Kreuz in den Diagonalen.
+master: Light outlet
+name.de: Leuchte
+name.en: Light outlet
+name.es: Punto de luz
+name.it: Punto luce
+name.fr: Point lumineux
+prompt.de: Leuchte (Auslass) nach DIN EN 60617-11: Kreis mit Kreuz.
+prompt.en: Light outlet after DIN EN 60617-11: circle with a cross.
+prompt.es: Punto de luz según DIN EN 60617-11: círculo con una cruz.
+prompt.it: Punto luce secondo DIN EN 60617-11: cerchio con croce.
+prompt.fr: Point lumineux selon DIN EN 60617-11 : cercle avec une croix.
+keywords.de: Leuchte, Lampe, Licht, Auslass, Elektro
+keywords.en: light, lamp, light outlet, luminaire, electrical
+keywords.es: luz, lámpara, punto de luz
+keywords.it: luce, lampada, punto luce
+keywords.fr: lumière, lampe, luminaire
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# Kreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(0.5-0.35355); Y = Height*(0.5-0.35355)
+LineTo  X = Width*(0.5+0.35355); Y = Height*(0.5+0.35355)
+MoveTo  X = Width*(0.5-0.35355); Y = Height*(0.5+0.35355)
+LineTo  X = Width*(0.5+0.35355); Y = Height*(0.5-0.35355)

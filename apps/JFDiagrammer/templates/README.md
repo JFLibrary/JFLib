@@ -72,6 +72,8 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `[Pages]` | weitere Seiten nach der ersten (siehe unten) |
 
 Maßstab: `PageScale` ist die Länge auf dem Papier, `DrawingScale` die Länge in der Wirklichkeit.
+(JD31) Pläne (Kategorie `maps`) liegen auf A3 bzw. Tabloid (Grundriss 1:50 und Schriftfeld), die übrigen
+Vorlagen auf A4 bzw. Letter; diagramiotest `templates/page` prüft das.
 1:20 metrisch also `PageScale = 1 mm; DrawingScale = 20 mm; DrawingScaleType = 3`, in US etwa
 `PageScale.us = 1 in; DrawingScale.us = 20 in`. Einheit der Anzeige ist die Einheit, in der
 `PageWidth` geschrieben ist (`U="MM"`, `U="IN"`).
@@ -131,6 +133,11 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `Actions` | (JD27) Zeilen der `[Actions]` des Masters, `;`-getrennt (`"Type1;Trig2"`), nach dem Ablegen der Reihe nach ausgeführt wie ein Klick im Kontextmenü (`Engine::run_action`): so setzt ein Startdiagramm den Typ eines Shapes (Nachrichten-Startereignis, Sendeaufgabe, bedingter Fluss). Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiele: `bpmn/sample.starter` |
 | `Prop.<Zeile>` | (JD28) der Wert der Shape-Daten `<Zeile>` eines Master-Shapes (`Prop.Name = "Dr. Anna Berger"`): ein Text oder eine Zahl; mit Sprachendungen in allen fünf Sprachen (`Prop.Title.de = "Leitung"` …), dann steht der Text der Bausprache im Shape und alle fünf in seinem `User.JFD_TrN` (`Property.Title.Value\|de\|en\|es\|it\|fr`), aus dem `to_drawing` die Sprache nimmt. Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `orgchart/sample.starter` (die Karten zeigen Name und Titel über Textfelder) |
 | `User.<Zeile>` | (JD28) eine User-Zelle des Shapes als Konstante (Zahl, `TRUE`/`FALSE`, Text), angelegt, wenn der Master sie nicht hat (`User.JFD_OrgLayout = 4`: die Untergebenen dieser Karte untereinander) |
+| `Controls.<Zeile>.X`, `.Y` | (JD31) die Lage eines Steuerpunkts, den der Master hat, als Länge (`Controls.Line.Y = -700 mm`: der Abstand einer Maßlinie) |
+
+(JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
+Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
+Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).
 
 ```
 [Shapes]

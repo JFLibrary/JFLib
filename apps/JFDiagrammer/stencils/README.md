@@ -186,7 +186,8 @@ Reihenfolge der Datei übereinander (ein späteres oben).
   der aktuellen Sprache, solange es einen der fünf (oder keinen) zeigt. Instanzen erben
   `JFD_Text` vom Master, sie schreiben ihn nicht.
 - **Nicht erlaubt:** Zellen mit Sprachendung in Teilen (übersetzte Zellen wie `Tip` oder Shape-Daten
-  gehören ans Master-Shape), Teile zusammen mit `svg:` und Teile an 1D-Mastern.
+  gehören ans Master-Shape) und Teile zusammen mit `svg:`. (JD33) Teile an 1D-Mastern gehen: sie liegen im
+  gedrehten Kasten des 1D-Shapes (x von 0 bis zur Länge), wie bei Visios eigenen Zeitachsen.
 - Klicken wählt erst die Gruppe, ein zweiter Klick das Teil (Visios `SelectMode` 1, nicht gesetzt).
 
 ### Eingebundene Dateien (`include:`, JD13)
@@ -639,6 +640,146 @@ Vierzehn Schablonen der Kategorie `software`. UML 2.5: `uml_class` (SH-253), `um
 - `ObjType = 1` dort, wo Visios Gegenstück platzierbar ist (Umfrage visio-obst-1); Fragmente und Rahmen 4.
 - Prüfen: `diagramiotest --check --only stencils/software`; Ansicht `diagramiotest --write-jd29-overview DIR`
   (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `diagramiotest --write-jd29-probe DIR`.
+
+## Elektrotechnik (JD30)
+
+Zwei Schablonen der Kategorie `engineering`: `elec_basic` „Grundlegende Elemente (Elektro)“ (SH-061, dazu Leitung
+und Verbindungsstelle) und `elec_semi` „Halbleiter“ (SH-063). Die Symbole folgen IEC 60617 in der DIN-EN-Fassung
+(F14), neu gezeichnet; keine IEEE-315-/ANSI-Formen. Wo IEC 60617 kein Symbol hat (Zündkapseln), steht im
+Kopfkommentar „eigene Darstellung“. Die Master schreibt `make_electrical.py` aus den Symboltabellen
+`elec_common/sym_*.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht
+von Hand ändern; `make_electrical.py MODUL` schreibt nur die Master eines Moduls).
+
+- **Raster:** Kästen in Vielfachen von 10 mm (US 0,4 in), Anschlüsse auf dem Rand in Vielfachen von 5 mm (US
+  0,2 in; die US-Fassung rechnet 25 mm je Zoll). Ob ein Symbol mit der Ecke oder der Mitte einrastet, die Anschlüsse
+  liegen auf dem Raster. Zweipole waagrecht 20 x 10 mm mit Anschlüssen links und rechts auf halber Höhe, Transistoren
+  20 x 20 mm (Basis bzw. Gate links, die anderen oben und unten).
+- **Anschlüsse:** ein Verbindungspunkt je Anschluss, die Richtung ins Symbol. Wandert ein Anschluss mit der Variante
+  (Schleifer des Potentiometers, Gate des Thyristors), folgt sein Punkt per Formel; ohne Schleifer liegt der Punkt
+  auf dem linken Anschluss.
+- **Linien aus der Verbinder-Liste** (`line_style: Connector`, `QuickStyleType 3`, `QuickStyleLineMatrix 2`,
+  `QuickStyleLineColor 100`): 1 pt in der Variantenfarbe, auch in Designs ohne Shape-Linien (Kontrast) sichtbar;
+  `BeginArrow`/`EndArrow 0`. Geschlossene Körper (Widerstand, Dreieck der Diode, Gehäusekreis) tragen eine helle
+  Tönung derselben Farbe (`FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))`, Füllstil 1 der
+  Verbinder-Liste). Was die Norm voll zeichnet (Pfeilspitzen, kurze dicke Platte, Punkte), liegt im Teil `Ink`, gefüllt
+  in der Linienfarbe des Symbols (`Sheet.1!LineColor`); solche Master sind Gruppen mit `SelectMode 0` und
+  `DisplayMode 1`. Keine festen Farben, keine Linienstärken.
+- **Beschriftung** (R1, 10 kΩ) neben dem Symbol, nicht darin: `TxtPinX`/`TxtPinY` folgen dem gelben Steuerpunkt
+  `Controls.Row_1`, der Textblock ist so breit wie der Text (`TEXTWIDTH` mit Spielraum für fette Schrift) und
+  bleibt beim Drehen aufrecht (`TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle`, wie Visios Elektro-Shapes);
+  der Steuerpunkt rückt um den halben gedrehten Textblock vom Symbol ab. Die Schrift ist die dunkle Schrift 1
+  der Verbinder-Liste.
+- **Varianten im Kontextmenü**, wo Visios Gegenstück sie anbietet und IEC sie kennt (fest/einstellbar/
+  Potentiometer/Trimmer, Kern der Spule, Spannungs- oder Stromquelle, NPN/PNP, Kanal, Anreicherung/Verarmung, Gate,
+  Licht ein oder aus, Polarität, Gehäuse): Shape-Daten (Liste oder Ja/Nein) und `[Actions]`-Zeilen wie bei BPMN; eine
+  Liste als Untermenü (`FlyoutChild`), ein Ja/Nein-Schalter als Zeile mit Häkchen; die Zeilen schreiben
+  `INDEX(k,Prop.X.Format)` bzw. `NOT(Prop.X)`, `User`-Zellen lesen die Wahl, die Geometrie folgt mit `NoShow`.
+  Visios Add-on-Befehle („… konfigurieren…“) und die „Alternativsymbole“ (IEEE-Formen) gibt es nicht.
+- **Leitung** (`Wire`): ein dynamischer Verbinder wie der aus Verbinder, ohne Linienenden und in der Linie der
+  Symbole; ihre Enden kleben an die Anschlüsse. **Verbindungsstelle** (`Junction`): ein Punkt in der Linienfarbe mit
+  einem Verbindungspunkt in der Mitte, für Abzweige.
+- Vorlage: `templates/electrical` (VL-40 Grundlagen Elektrotechnik, Startdiagramm „Beispiel: Transistorschalter“).
+- Prüfen: `diagramiotest --check --only stencils/electrical` (Raster, Ablegen, jede Kontextmenü-Zeile, wandernde
+  Anschlüsse, aufrechter Text, Leitung); Probeblatt `diagramiotest --write-jd30-probe DIR`, Visio-Gegenprobe
+  `diagramiotest --write-jd30-gegenprobe DIR` (Schablonen, Probeblatt, alle Master in NetLab und Kontrast).
+
+## Pläne und Grundrisse (JD31)
+
+Acht Schablonen: `walls` (SH-213 Wände, Türen und Fenster), `office_furniture` (SH-171), `furniture` (SH-192)
+und `electrical_install` (SH-E03 Elektro-Hausinstallation, eigene Kategorie) in der Kategorie `maps`,
+`annotations` (SH-267), `dimensions` (SH-268), `signs` (SH-274) und `title_blocks` (SH-276) in `extras`. Die
+Master schreiben Generatoren (`make_walls.py`, `make_furniture.py`, `make_install.py`, `make_annotations.py`,
+`make_dimensions.py`, `make_signs.py`, `make_title_blocks.py`, gemeinsame Hilfen in `plans_common.py`; nach einer
+Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern).
+
+- **Maßstab:** Maßstäbliche Dinge (Wände, Türen, Möbel, Bemaßung) in echten Maßen auf Masterseiten 1:50
+  (`scale:`); auf einer Seite eines anderen Maßstabs in Visios Achterbereich behalten sie ihre echte Größe. Symbole,
+  Anmerkungen und Titelblöcke sind Papiermaß (Masterseite 1:1): auf einer Seite 1:50 behalten sie per Achterregel ihre
+  Größe auf dem Papier (`instance::place`). Was im Shape auf dem Papier gleich groß bleiben soll (Pfeile, Überstände,
+  Textblöcke), rechnet `User.S = ThePage!DrawingScale/ThePage!PageScale`. **Textränder sind immer Papiermaß**, nie mit
+  `User.S` multiplizieren.
+- **Wände** sind 1D-Shapes auf ihrer Achse (Anfang und Ende auf der Achse, `Height` = Dicke = `Prop.Thickness`),
+  gezeichnet eine halbe Dicke länger an beiden Enden, damit sich Ecken schließen, gefüllt ohne Umriss in der
+  Designfarbe `Dark` (die geschwärzte Schnittfläche nach DIN 1356-1); schraffiert oder als Umriss über Shape-Daten und
+  Kontextmenü. Räume (Raum, „L“-Raum, „T“-Raum) sind 2D: Width und Height sind das Achsmaß, die Wände liegen eine halbe
+  Dicke außen und innen, der Text zeigt die Fläche innerhalb der Wände (`m²`, US `ft²`).
+- **Achse:** Wände und Räume nennen sie in `User.JFD_WallAxis` (die Nummer eines nicht angezeigten
+  Geometrieabschnitts) und ihre Dicke in `User.JFD_WallThickness`. Die App findet die Achse daran
+  (`diagram_core::plan`), nicht am Master.
+- **Türen, Fenster und Öffnungen** sind 1D-Shapes quer über die Öffnung (`User.JFD_Opening` 1, 2, 3). Abgelegt oder
+  verschoben auf eine Wand klebt die App beide Enden an Verbindungspunkte, die sie auf der Achse anlegt (Visios
+  statisches Kleben `PAR(PNT(…))`; der Punkt hält seinen Abstand vom Anfang des Achsstücks:
+  `GeometryN.Xa + d*(Xb-Xa)/|b-a|`), und setzt `Height = GUARD(Sheet.N!User.JFD_WallThickness)`: sie wandern und drehen
+  mit der Wand und nehmen ihre Dicke an, in JFDiagrammer wie in Visio. Weggezogen lösen sie sich (`plan::loosen`), die
+  Wand behält keine Punkte, an denen nichts klebt (`plan::tidy`); wird die Wand gelöscht, bleibt die Dicke als Wert
+  (`plan::forget` aus `glue::detach`). Tür: Flügel senkrecht zur Wand mit Viertelkreis (DIN 1356-1), Anschlag und
+  Aufschlagseite im Kontextmenü; Fenster: Laibungen, Wandflächen und Glas.
+- **Wände untereinander:** Ein freies Wandende auf einer anderen Wand klebt an deren Endpunkt oder an einem neuen
+  Punkt auf ihrer Achse (T-Stoß, `plan::join`); Kleben im Kreis wird vermieden. Die gekrümmte Wand hat eine Bogenachse:
+  Türen rasten nur in gerade Achsstücke ein.
+- **Bemaßung:** 1D-Shapes, deren Enden auf das Gemessene kleben. Der Wert ist ein Textfeld in der Einheit, mit den
+  Nachkommastellen und mit oder ohne Einheit aus den Shape-Daten (`Prop.Unit`, `Prop.Precision`, `Prop.ShowUnit`);
+  Begrenzung (Pfeil gefüllt/offen, Schrägstrich, Punkt) in Shape-Daten und Kontextmenü (ISO 129-1, DIN 406).
+  Grundlinien- und Ordinaten-Reihen sind Gruppen mit bis zu fünf Punkten (gelbe Punkte, `Prop.Count`) und einem Teil
+  je Wert. „Gewichtetes Trapping“ (Bedeutung unklar, FEATURES 4.13) ist nicht gebaut.
+- **Was Visio anders liest** (Visio-Gegenprobe JD31): Eine User-Zelle mit einer Länge speichert ihren Wert ohne
+  Einheit, Visio liest ihn beim späteren Neurechnen als Zahl. Darum teilt keine Feldformel durch eine User-Länge
+  (`Width/(1 mm)/User.F` mit `User.F` als reiner Zahl). Sonderzeichen in Formatbildern in Anführungszeichen
+  (`"+"0.00;"-"0.00;"±"0.00`), Einheiten außerhalb des Felds (`{fld 0}°`); ein Formatbild aus einer Formel bekommt
+  `U='STR'` (`formula/cellkind.rs`). `⌀` fehlt in den Schriften: `Ø`.
+- **Titelblöcke:** Rahmen nach ISO 5457 (seitengroß über `../pages_common/page.inc`, Achsen gesperrt; `instance::place`
+  lässt einen mit GUARD geschützten Pin des Masters stehen), Schriftfelder nach ISO 7200 als Gruppen
+  (`DisplayMode 1`: die Gruppenfläche hinter den Feldern) mit einem Teil je Feld: kleine Beschriftung über dem Wert, der
+  aus den Dokumenteigenschaften kommt (`TITLE()`, `CREATOR()`, `DOCLASTSAVE()` …), dem Seitenmaßstab und der Blattzahl.
+  Nach Datei › Eigenschaften rechnet die App diese Felder neu (`field::document_fields`).
+- **Symbole (SH-274):** eigene Piktogramme (Entscheidung des Nutzers, keine Nachzeichnung der ISO-7000/7001/7010-Grafiken),
+  Sicherheitszeichen nur als Grundformen und Farben nach ISO 3864-1 (feste Farben = Bedeutung, begründete Ausnahme);
+  „Recycling 1“ ist nicht gebaut.
+- **Elektro (SH-E03):** Installationsschaltzeichen nach DIN EN 60617-11 in Papiergröße; die Wandseite ist unten (der
+  Verbindungspunkt „Wand“), gedreht wird mit der Wand.
+- Vorlagen: `templates/floor_plan`, `home_plan`, `office_plan` (VL-60) und `electrical_plan` (VL-61), geschrieben von
+  `templates/make_plan_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/plans`; Ansicht `diagramiotest --write-jd31-overview DIR`
+  (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd31-probe DIR`, Visio-Gegenprobe
+  `--write-jd31-gegenprobe DIR`.
+
+## Zeitachse (JD33)
+
+Die Schablone `timeline` (SH-266 Zeitachsen-Shapes, Kategorie `schedule`) schreibt `make_timeline.py` aus
+Tabellen (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand
+ändern). Die App liest die Zellen über `diagram_core::timeline`. Reihenfolge: drei Zeitachsen (Block, Linie,
+Röhre), acht Meilensteine, drei Intervalle, Heute-Markierung, vergangene Zeit, erweiterte Zeitachse,
+synchronisierter Meilenstein und synchronisiertes Intervall; der Teilstrich ist verborgen. Schnell-Shapes: die
+ersten sechs.
+
+- **Zellnamen Visios, Formeln eigene** (gemessen in Visio 16, Notiz jd33-zeitachse.md): Daten als Tage seit
+  30.12.1899 in `User.visBeginDate`/`visEndDate` (Shape-Daten `Prop.…` mit `SETATREF`), Skala `User.visTimeScale`
+  (0 Sekunden … 7 Jahre), Formate `User.visBEMask`/`visIntmMask`/`visMask` (FORMAT-Bilder), Kennung
+  `User.visTimeline = "v1.0"` an der Zeitachse, `User.solsh` und `User.visShapeType` (10 Zeitachse, 11 Intervall,
+  12 synchronisiertes Intervall, 13 Meilenstein, 14 synchronisierter Meilenstein, 15 Heute, 16 vergangene Zeit) an
+  allen, `User.visTLShape` (0 Block, 1 Linie, 4 Röhre; eine Zahl, kein Text: Visio vergleicht „1“ und 1 als
+  verschieden). Visios Add-on erkennt daran Zeitachsen und Marker.
+- **Zeitachse:** eine 1D-Gruppe (Enden ziehbar, senkrecht = gedreht); Balken, Linie oder Röhre per `Prop.visType`
+  und Kontextmenü, Pfeilspitzen `User.visArrowhead`. Die Teile zeichnen die Endstriche, Anfangs- und Enddatum
+  (Datumsfelder) und das Röhrenende. `Scratch.X1/Y1` ist der Anfangspunkt auf der Seite (Visios eigene Marker
+  lesen ihn). In Visio abgelegt setzt `EventDrop` die Daten auf diesen Monat und sechs Monate weiter (`SETF`).
+  `User.JFD_TickMaster = USE("Timeline tick")` nimmt den Teilstrich-Master mit.
+- **Teilstriche:** Untershapes der Zeitachse, die die App legt (`timeline::relayout_ticks`); ihr PinX ist eine Formel
+  ihres Datums (`User.JFD_TickDate`), sie folgen also auch in Visio den Daten und verstecken sich außerhalb.
+- **Marker:** die App setzt sie auf eine Zeitachse (`timeline::attach`) und schreibt dabei Formeln: PinX/PinY von den
+  Enden der Zeitachse nach `User.JFD_TLFrac`, Intervallbreite `Sheet.N!Width*User.JFD_TLSpan`, `Angle = Sheet.N!Angle`,
+  `User.JFD_TLHeight = Sheet.N!Height`, `User.visTLShape = Sheet.N!User.visTLShape` (die Verbindung). Lose zeigen sie
+  ihre Daten. Meilensteine: Symbol auf der Oberkante (auf einer Linie mittig), Linie zur Beschriftung am gelben
+  Punkt, Datum fett über der Beschreibung (`Prop.visName`), acht Formen per `Prop.Type`. Intervalle: Block über der
+  Zeitachse (Schrift hell) oder Klammer darüber. Heute: `DATEVALUE(NOW())`. Vergangene Zeit: vom Anfang der
+  Zeitachse bis heute, gleich über der Zeitachse. Synchronisierte Marker: Datum als Formel auf einen anderen Marker;
+  Linie bzw. Rand gestrichelt.
+- **Erweiterte Zeitachse:** `User.visParentTL = Sheet.N!Height` (wie Visio), `visTLType 2`, das Teil `Leaders` zieht
+  gestrichelte Linien von den Enden zu `User.JFD_PB`/`JFD_PE`, den Punkten ihrer Daten auf der anderen Zeitachse.
+- **Farben:** Variantenfarben (Meilensteine 102, Intervalle 101, Heute 103, vergangene Zeit 104), Linien aus den
+  Verbinder-Listen (Kontrast hat keine Shape-Linien).
+- Prüfen: `diagramiotest --check --only stencils/timeline`; Ansicht `diagramiotest --write-jd33-probe DIR`
+  (`probeblatt-jd33*.png`, `timeline-alle.png`), Visio-Gegenprobe `diagramiotest --write-jd33-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

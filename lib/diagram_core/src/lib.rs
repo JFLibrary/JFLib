@@ -30,7 +30,7 @@
 //   render::build(..) -> Drawing  (JD4) a page as a display list: fills, lines, line ends,
 //                                 texts laid out, pictures, in painter's order with a grid;
 //                                 render::rebuild (JD7) builds some top-level shapes again;
-//                                 (JD22) shadows (render::Shadow, blurred ones as Soft items)
+//                                 (JD22) shadows (render::Shadow, blurred and transparent ones as Soft items)
 //                                 and tab stops (render::tab_stops)
 //   ops::*                        (JD7) gestures as cell writes: move, resize, rotate, flip,
 //                                 pin, control points, vertices, groups, z-order, new shapes,
@@ -159,14 +159,19 @@ pub mod ops;
 pub mod orgchart;
 mod page;
 pub mod pagesetup;
+// (JD31) walls, rooms and the openings in them
+pub mod plan;
 pub mod pointglue;
 pub mod render;
 pub mod replace;
 pub mod report;
 pub mod route;
 pub mod route_edit;
+mod route_points;
+mod route_walk;
 pub mod route_styles;
 pub mod shapeops;
+pub mod timeline;
 mod shape;
 pub mod structure;
 mod sheet;

@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Abzweigdose (SH-E03): Kreis mit drei kurzen Abgängen (links, rechts, zur Wand).
+master: Junction box
+name.de: Abzweigdose
+name.en: Junction box
+name.es: Caja de derivación
+name.it: Scatola di derivazione
+name.fr: Boîte de dérivation
+prompt.de: Abzweigdose nach DIN EN 60617-11; die Leitungen enden an ihrem Mittelpunkt.
+prompt.en: Junction box after DIN EN 60617-11; the wiring ends at its centre.
+prompt.es: Caja de derivación según DIN EN 60617-11; las líneas terminan en su centro.
+prompt.it: Scatola di derivazione secondo DIN EN 60617-11; le linee terminano nel suo centro.
+prompt.fr: Boîte de dérivation selon DIN EN 60617-11 ; les lignes aboutissent à son centre.
+keywords.de: Abzweigdose, Verteilerdose, Dose, Klemmdose, Elektro, Verteilung, Installation
+keywords.en: junction box, connection box, box, electrical, distribution, installation
+keywords.es: caja de derivación, caja de empalme, eléctrico, distribución, instalación
+keywords.it: scatola di derivazione, cassetta, elettrico, distribuzione, impianto
+keywords.fr: boîte de dérivation, boîte de jonction, électrique, distribution, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.3; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.3
+
+# Abgänge
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.2

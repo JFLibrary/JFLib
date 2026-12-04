@@ -38,6 +38,11 @@
 //                                         the probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
 //                                         and database stencils (stencil_software.rs)
+//   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
+//                                         stencils and a small circuit (stencil_electrical.rs)
+//   diagramiotest --write-jd30-gegenprobe DIR   (JD30) the electrical stencils, the template
+//                                         electrical, the probe sheet and every master for the
+//                                         Visio counter-check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -53,6 +58,13 @@
 //                                         chart cards, the helper shapes and a small chart
 //                                         (stencil_orgchart.rs); orgchart-alle.png and
 //                                         -alle-kontrast.png every master of the stencil
+//   diagramiotest --write-jd33-probe DIR   (JD33) probeblatt-jd33.png and .vsdx: the timelines,
+//                                         milestones, intervals, today, elapsed time and an example
+//                                         with an expanded timeline (stencil_timeline.rs);
+//                                         timeline-alle.png every master of the stencil
+//   diagramiotest --write-jd33-gegenprobe DIR   (JD33) the timeline stencil (metric, US), the probe
+//                                         sheet and its copy in the design Kontrast for the
+//                                         Visio counter-check
 //   diagramiotest --write-jd28-gegenprobe DIR   (JD28) the organization chart stencil, the
 //                                         template orgchart, a drawing from its starter, the
 //                                         probe sheet, every master and a chart built from data
@@ -106,12 +118,17 @@
 //                                         accessibility scripts (a11y.rs)
 //   diagramiotest --write-jd21-groups DIR (JD21) jd21-gruppen.vsdx: Shape ändern, a group with its
 //                                         behaviour cells, boundary members (groups.rs)
+//   diagramiotest --write-fields DIR      feldreihenfolge.vsdx: text fields put in, taken out and
+//                                         doubled, for the Visio counter-check (fields.rs)
 //   diagramiotest --write-jd21-route DIR  (JD21) JD21-Gegenprobe-Routing.vsdx (a page per routing
 //                                         style and direction, permeable shapes, a way by hand)
 //                                         and a PNG of each page (route.rs)
 //   diagramiotest --write-named-points DIR  (JD28 follow-up) named_points.vsdx (the fixture of
 //                                         JFDiagrammer's glue_named.uis) and named_points-edited.vsdx
 //                                         for the Visio counter-check (namedpoints.rs)
+//   diagramiotest --write-point-routes DIR  (JD28 follow-up) jd28-wege-an-punkten.vsdx (connectors at
+//                                         connection points, a page per routing style) and the ways
+//                                         expected of Visio (pointroutes.rs)
 //
 // Groups:
 //   samples   self-built files of all six formats: what lands where in the model (fields,
@@ -183,6 +200,9 @@
 //   groups    (JD21, groups.rs) the Group Properties cells, IsDropSource and the double click
 //             read back, boundary members (Relationships 7 .. 10), Change Shape Behavior cells
 //             and shapes replaced by a master's instances (text, data, copied cells, glue)
+//   fields    (fields.rs) text fields: the Field rows in the order of the text's marks, as Visio
+//             counts them, in shapes, instances and changed shapes, written and read back; marks
+//             out of order read as Visio shows them
 //   route     (JD21, route.rs) routing styles with directions, permeable shapes, a way by hand:
 //             the sides the ways use, the routing cells and ways written and read back, routed
 //             again after reading; the local corpus' connectors (right angles, ConFixedCode 0, 3 .. 6)
@@ -192,6 +212,9 @@
 //             reading
 //   namedpoints (JD28 follow-up, namedpoints.rs) connection points with names, inherited, deleted and
 //             added: glued, edited, written and read back, following after reading
+//   pointroutes (JD28 follow-up, pointroutes.rs) the ways of connectors at connection points in five
+//             routing styles: not along the shapes, at named points as at numbered ones, written and
+//             read back, after a move
 //
 // Why an app of its own and not codectest: codectest is the image codecs' runner (with the
 // assembly-parity protocol and every image codec linked); the diagram codecs grow with JD5
@@ -223,6 +246,8 @@ mod drawings;
 mod dump;
 mod edit_view;
 mod export;
+// text fields: the order of their rows
+mod fields;
 mod formulas;
 mod gegenprobe;
 mod hostile;
@@ -233,6 +258,8 @@ mod jumps;
 mod pointglue;
 // (JD28 follow-up) named connection points
 mod namedpoints;
+// (JD28 follow-up) the ways at connection points
+mod pointroutes;
 mod pkg;
 // (JD22 pages)
 mod pages_probe;
@@ -251,10 +278,14 @@ mod shapeops;
 // (JD21) groups, boundary members, Shape ändern
 mod groups;
 mod stencil_business;
+// (JD30) the electrical stencils
+mod stencil_electrical;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
+mod stencil_timeline;
 mod stencil_overview;
+mod stencil_plans;
 mod stencil_shapes;
 mod stencil_software;
 mod stencil_structs;
@@ -371,6 +402,14 @@ fn run() -> i32 {
         // (JD27) the stencils and the probe sheet for the Visio counter-check
         return stencil_process::gegenprobe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd33-gegenprobe") {
+        // (JD33) the stencil, the probe sheet and its Kontrast copy for the Visio counter-check
+        return stencil_timeline::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd33-probe") {
+        // (JD33) probeblatt-jd33.png and .vsdx: timelines, milestones, intervals; every master
+        return stencil_timeline::previews(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd28-probe") {
         // (JD28) probeblatt-jd28.png and .vsdx: the organization chart; every master
         return stencil_orgchart::previews(&dir);
@@ -401,9 +440,29 @@ fn run() -> i32 {
         }
         return if ok { 0 } else { 1 };
     }
+    if let Some(dir) = arg(&args, "--write-jd31-overview") {
+        // (JD31) <folder>-alle.png and -alle-kontrast.png of the plan stencils
+        return stencil_plans::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd31-gegenprobe") {
+        // (JD31) the stencils, templates and drawings for the Visio counter-check
+        return stencil_plans::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd31-probe") {
+        // (JD31) probeblatt-jd31.vsdx and a PNG per page
+        return stencil_plans::probe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd29-gegenprobe") {
         // (JD29) the stencils, templates and drawings for the Visio counter-check
         return stencil_software::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd30-probe") {
+        // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
+        return stencil_electrical::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd30-gegenprobe") {
+        // (JD30) the stencils, the template and drawings for the Visio counter-check
+        return stencil_electrical::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd29-probe") {
         // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
@@ -497,6 +556,10 @@ fn run() -> i32 {
         // (JD21) groups, boundary members, Shape ändern for the Visio counter-check
         return groups::write(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-fields") {
+        // the text fields' drawing for the Visio counter-check
+        return fields::write(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd21-route") {
         // (JD21) the routing styles drawing for the Visio counter-check, a PNG per page
         return route::write(&dir);
@@ -504,6 +567,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-named-points") {
         // (JD28 follow-up) named connection points: JFDiagrammer's fixture, the Visio counter-check
         return namedpoints::write(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-point-routes") {
+        // (JD28 follow-up) ways at connection points for the Visio counter-check
+        return pointroutes::write(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd21-ops") {
         // (JD21) the shape operations for the Visio counter-check
@@ -567,9 +634,21 @@ fn run() -> i32 {
         if h.on("stencils/software") {
             stencil_software::run(&mut h);
         }
+        // (JD30) the electrical stencils
+        if h.on("stencils/electrical") {
+            stencil_electrical::run(&mut h);
+        }
+        // (JD31) the plan stencils: walls, doors and windows, furniture, dimensions, title blocks
+        if h.on("stencils/plans") {
+            stencil_plans::run(&mut h);
+        }
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {
             stencil_orgchart::run(&mut h);
+        }
+        // (JD33) the timeline stencil and diagram_core::timeline
+        if h.under("stencils/timeline") {
+            stencil_timeline::run(&mut h);
         }
         if h.on("templates") {
             templates::run(&mut h);
@@ -589,6 +668,10 @@ fn run() -> i32 {
         // (JD21) groups, boundary members, Shape ändern
         if h.on("groups") {
             groups::check(&mut h);
+        }
+        // the order of text fields
+        if h.on("fields") {
+            fields::check(&mut h);
         }
         // (JD19) data graphics
         if h.on("datagraphics") {
@@ -618,6 +701,10 @@ fn run() -> i32 {
         // (JD28 follow-up) named connection points
         if h.on("namedpoints") {
             namedpoints::check(&mut h);
+        }
+        // (JD28 follow-up) the ways at connection points
+        if h.on("pointroutes") {
+            pointroutes::check(&mut h);
         }
     }
     if h.on("corpus") {

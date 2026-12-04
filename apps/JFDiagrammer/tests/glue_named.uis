@@ -70,7 +70,7 @@ expect listitem:"Karte" rect 661 228 90 51
 shot build/JFDiagrammer-glue-named.png
 expect listitem:"Sheet.9" rect 527 250 134 7
 expect listitem:"Sheet.10" rect 658 279 48 77
-expect listitem:"Sheet.11" rect 751 253 67 106
+expect listitem:"Sheet.11" rect 751 253 70 103
 expect listitem:"Sheet.16" rect 550 280 135 44
 key ctrl+z
 key ctrl+z

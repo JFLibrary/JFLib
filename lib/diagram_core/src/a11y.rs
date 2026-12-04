@@ -291,6 +291,8 @@ fn under(d: &Drawing, before: usize, p: [f64; 2], near: &[u32]) -> Option<u32> {
                     Paint::Gradient(g) => g.at(0.5),
                     // lines over a background item of their own: that one counts
                     Paint::Hatch { .. } => continue,
+                    // thin lines on a ground of its own: the ground counts
+                    Paint::Pattern { back, .. } => *back,
                 };
                 if top >> 24 == 255 {
                     c = Some(top & 0xFF_FFFF);

@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_timeline.py (JD33) -- nicht von Hand ändern.
+# Zeitachsen-Shapes (SH-266, JD33): Zeitachsen, Meilensteine, Intervalle, Heute, vergangene Zeit, erweiterte Zeitachse,
+# synchronisierte Marker; der Teilstrich ist verborgen (die App legt ihn in die Zeitachse).  Schnell-Shapes: die ersten sechs.
+stencil: Timeline Shapes
+file: timeline
+name.de: Zeitachsen-Shapes
+name.en: Timeline Shapes
+name.es: Formas de escala de tiempo
+name.it: Forme per sequenze temporali
+name.fr: Formes de chronologie
+category: schedule
+masters: block_timeline, line_timeline, tube_timeline, diamond_milestone, line_milestone, pin_milestone, triangle_milestone, double_triangle_milestone, cross_milestone, square_milestone, circle_milestone, block_interval, square_bracket_interval, curly_bracket_interval, today_marker, elapsed_time, expanded_timeline, synchronized_milestone, synchronized_interval, timeline_tick
+quick: 6

@@ -1,0 +1,163 @@
+// Gassen: eine Karte von Spiel 1 (seit G7h Teil 2) -- ein Viertel aus Häusern, 52 x 40 m zwischen hohen Fassaden.
+// Drei mal drei Blöcke mit Gassen von 3 und 4 m dazwischen, in der Mitte statt eines Blocks ein Platz mit Brunnen.
+// Nah und hoch: Ecken für den Streuer und den Werfer, zwei Höfe mit vier Türen (Hofhäuser), ein Durchgang unter
+// jedem Block am Platz, Dächer auf 3,2 m mit Brüstungen über Treppen und Brücken, zwei hohe Häuser lenken die Sicht.
+// Eine lange Linie für das Präzisionsgewehr: von Hof zu Hof durch die Türen der Hofhäuser über den Platz (der
+// Brunnen steht in der Mitte).  Die Teams in den Höfen am Rand: Rot im Westen, Blau im Osten; die Karte ist
+// punktsymmetrisch um die Mitte (beide Teams haben dieselben Wege), jeder Startplatz gilt auch für jeder gegen jeden.
+// Boolesche Schnitte (geom.difference): die Brüstungen der Dächer und ihre Lücken, die Höfe und Türen der Hofhäuser,
+// die Durchgänge, der Brunnen.  Innen sind Durchgänge und Höfe ausgekleidet (nur gezeichnet): ohne Umrisse sähe man
+// eine Öffnung sonst nicht.
+// Gebaut mit modeltool (apps/game1/tools/content.py backt daraus gassen.g1m); Namen der Teile wie in werft.jfs.
+// Meter, Y oben, der Boden bei y = 0.
+
+model.name("Gassen")
+model.material("pflaster", {color: "#8f8577", roughness: 0.95})
+model.material("putz_sand", {color: "#e0c497", roughness: 0.9})
+model.material("putz_rot", {color: "#cf8f6d", roughness: 0.9})
+model.material("putz_gruen", {color: "#b9c9a8", roughness: 0.9})
+model.material("putz_blau", {color: "#a3bccf", roughness: 0.9})
+model.material("putz_hell", {color: "#eadfca", roughness: 0.9})
+model.material("hof", {color: "#c7b49a", roughness: 0.9})
+model.material("dunkel", {color: "#6e675f", roughness: 0.9})
+model.material("fenster", {color: "#3d4a5c", roughness: 0.4})
+model.material("ziegel", {color: "#a8553f", roughness: 0.85})
+model.material("stein", {color: "#9fa3a6", roughness: 0.9})
+model.material("holz", {color: "#9a6a3a", roughness: 0.8})
+model.material("wasser", {color: "#3f7fa6", roughness: 0.3})
+model.material("kiste", {color: "#b98546", roughness: 0.8})
+model.material("fass", {color: "#4f7f5a", roughness: 0.6})
+model.material("markierung", {color: "#f2c230", roughness: 0.6})
+
+/// ein Quader von (x0, y0, z0) bis (x1, y1, z1)
+fn quader(x0, x1, y0, y1, z0, z1) {
+  return geom.box(x1 - x0, y1 - y0, z1 - z0).move((x0 + x1) / 2.0, y0, (z0 + z1) / 2.0)
+}
+/// das Teil und sein Gegenstück um die Mitte gedreht (die Karte ist punktsymmetrisch)
+fn beide(m) {
+  return geom.merge(m, m.rotate_y(180))
+}
+
+let hd = 3.2          // Höhe der begehbaren Dächer
+let bh = 1.0          // Höhe der Brüstungen
+let bs = 0.3          // ihre Stärke
+let HR = 8.0          // Höhe der Fassaden am Rand
+
+// Boden, die Fassaden am Rand (52 x 40 innen); darüber eine unsichtbare Sperre bis 12 m
+model.add(quader(-27, 27, -0.5, 0, -21, 21), "pflaster", "boden")
+let rand_n = quader(-27, 27, 0, HR, -21, -20)
+let rand_w = quader(-27, -26, 0, HR, -20, 20)
+model.add(beide(geom.merge(rand_n, rand_w)), "putz_hell", "fassaden")
+model.add(beide(geom.merge(quader(-27.1, 27.1, HR, HR + 0.3, -21.1, -19.8), quader(-27.1, -25.8, HR, HR + 0.3, -19.8, 19.8))), "ziegel", "gesims")
+if !params.get("bild", false) {       // (die Bilder von tools/content.py zeigen, was das Spiel zeichnet)
+  model.add(beide(geom.merge(quader(-27, 27, HR, 12, -21, -20), quader(-27, -26, HR, 12, -20, 20))), "putz_hell", "sperre #unsichtbar")
+}
+// Fenster auf den Fassaden (eine Reihe über dem Erdgeschoss), nur gezeichnet
+let fz = geom.box(1.0, 1.3, 0.08)                     // ein Fenster in einer Wand quer zu z
+let fx = geom.box(0.08, 1.3, 1.0)                     // ... quer zu x
+let fenster = []
+for i in 0..13 {
+  let x = -24 + i * 4
+  fenster.push(fz.move(x, 4.2, -19.96))
+}
+for i in 0..10 {
+  let z = -18 + i * 4
+  fenster.push(fx.move(-25.96, 4.2, z))
+}
+
+// die Blöcke der Westspalte und am Platz; die Ostspalte ist ihr Gegenstück
+// -- das hohe Haus im Nordwesten (6,5 m, ein Satteldach darüber): lenkt die Sicht aus dem Hof
+model.add(beide(quader(-17, -10, 0, 6.5, -16, -9)), "putz_blau", "hohes haus")
+let giebel = geom.extrude([[-3.7, 0], [3.7, 0], [0, 1.6]], 7.2).move(-13.5, 6.5, -12.5)
+model.add(beide(giebel), "ziegel", "dach hohes haus")
+for z in [-14.5, -10.5] {
+  fenster.push(fx.move(-17.04, 3.6, z), fx.move(-9.96, 3.6, z))
+}
+for x in [-15, -12] {
+  fenster.push(fz.move(x, 3.6, -16.04), fz.move(x, 3.6, -8.96))
+}
+// -- das Hofhaus am Hof: vier Mauern von 4 m (0,6 m stark) um einen offenen Hof, in jeder eine Tür (2 m breit, ein
+//    Bogen bis 3 m); innen andersfarbig ausgekleidet (die Auskleidung mit eckigen Öffnungen)
+let hh = 4.0
+let ms = 0.6
+let bogen = geom.union(quader(-1, 1, -0.1, 2.0, -1, 1), geom.cylinder(1.0, 2.0, 12).rotate_x(90).move(0, 2.0, -1.0))   // durch eine Wand entlang x
+let mauer_x = geom.difference(quader(-16.4, -10.6, 0, hh, -0.3, 0.3), bogen.move(-13.5, 0, 0))                     // Nord- und Südmauer
+let mauer_z = geom.difference(quader(-0.3, 0.3, 0, hh, -6, 6), bogen.rotate_y(90))                                  // West- und Ostmauer
+model.add(beide(geom.merge(mauer_z.move(-16.7, 0, 0), mauer_z.move(-10.3, 0, 0), mauer_x.move(0, 0, -5.7), mauer_x.move(0, 0, 5.7))), "putz_sand", "hofhaus")
+let loch_x = quader(-14.5, -12.5, -0.1, 3.0, -0.5, 0.5)
+let futter_x = geom.difference(quader(-16.38, -10.62, 0, hh - 0.01, -0.01, 0.01), loch_x)
+let futter_z = geom.difference(quader(-0.01, 0.01, 0, hh - 0.01, -5.4, 5.4), quader(-0.5, 0.5, -0.1, 3.0, -1, 1))
+model.add(beide(geom.merge(futter_z.move(-16.39, 0, 0), futter_z.move(-10.61, 0, 0), futter_x.move(0, 0, -5.39), futter_x.move(0, 0, 5.39))), "hof", "hofhaus innen #deko")
+model.add(beide(geom.merge(quader(-14.3, -12.7, 0, 1.0, -0.8, 0.8), quader(-16.2, -15.0, 0, 1.2, 3.6, 4.8))), "kiste", "hofhaus kisten #rand")
+// -- der Block mit Dach am Südwesthof: Brüstung mit Lücken für die Treppe vom Hof und die Brücke zum Platzblock
+fn dach_block(x0, x1, z0, z1, luecken) {
+  let innen = quader(x0 + bs, x1 - bs, hd, hd + bh + 0.1, z0 + bs, z1 - bs)
+  return geom.difference([quader(x0, x1, 0, hd + bh, z0, z1), innen] + luecken)
+}
+let ws = dach_block(-17, -10, 9, 16, [quader(-17.1, -16.6, hd, hd + bh + 0.1, 11.5, 13.5), quader(-10.4, -9.9, hd, hd + bh + 0.1, 11.5, 13.5)])
+model.add(beide(ws), "putz_rot", "dachhaus")
+for z in [10.5, 14.5] {
+  fenster.push(fx.move(-9.96, 1.0, z))
+}
+fenster.push(fz.move(-15.5, 1.0, 16.04), fz.move(-11.5, 1.0, 16.04))
+// -- der Block am Platz: Dach mit Brüstung (Lücken für die Treppe vom Platz und die Brücke), ein Durchgang
+//    (2,4 x 2,6 m) unter ihm von Norden nach Süden, innen dunkel
+let durch = quader(1.8, 4.2, -0.1, 2.6, 5, 17)
+let platz_s = dach_block(-7, 7, 6, 16, [quader(-5, -3, hd, hd + bh + 0.1, 5.9, 6.4), quader(-7.1, -6.6, hd, hd + bh + 0.1, 11.5, 13.5), durch])
+model.add(beide(platz_s), "putz_gruen", "platzhaus")
+model.add(beide(geom.difference(quader(1.8, 4.2, 0, 2.6, 6, 16), quader(1.82, 4.18, -0.5, 2.58, 5.5, 16.5))), "dunkel", "durchgang innen #deko")
+for x in [-5.5, -1.5] {
+  fenster.push(fz.move(x, 1.0, 5.96), fz.move(x, 1.0, 16.04))
+}
+fenster.push(fz.move(5.5, 1.0, 5.96), fz.move(5.5, 1.0, 16.04))
+
+// Treppen: vom Hof auf das Dachhaus (an seiner Westseite, oben ein Absatz), vom Platz auf den Platzblock
+let tr = geom.stairs(2.0, hd, 4.5, 16)
+model.add(beide(geom.merge(tr.move(-18, 0, 15.75), quader(-19, -17, 0, hd, 11.5, 13.5), tr.rotate_y(180).move(-4, 0, 3.75))), "stein", "treppen")
+// Brücken vom Dachhaus zum Platzblock über die Gasse, mit Geländer
+model.add(beide(quader(-10, -7, hd - 0.3, hd, 11.5, 13.5)), "holz", "brücken")
+model.add(beide(geom.merge(quader(-10, -7, hd, hd + 1.0, 11.4, 11.5), quader(-10, -7, hd, hd + 1.0, 13.5, 13.6))), "holz", "brückengeländer")
+
+// der Brunnen in der Mitte: ein Becken (0,95 m) mit Wasser
+model.add(geom.difference(geom.cylinder(1.5, 0.95, 20), geom.cylinder(1.2, 1.0, 20).move(0, 0.7, 0)), "stein", "brunnen")
+model.add(geom.cylinder(1.21, 0.05, 20).move(0, 0.68, 0), "wasser", "wasser #deko")
+
+// Kisten und Fässer: Deckung in den Höfen und Gassen
+let k = geom.box(1.2, 1.2, 1.2)
+let f = geom.cylinder(0.4, 1.0, 12)
+model.add(beide(geom.merge(k.move(-23.5, 0, -11.5), k.move(-22.3, 0, -11.5), k.move(-22.9, 1.2, -11.5), k.move(-20.5, 0, -4.5), k.move(-24.5, 0, 6),
+                           k.move(-20.8, 0, 13), k.move(-15.5, 0, -19.0), k.move(-8.5, 0, -3.5), k.move(-5.5, 0, -18.2), k.rotate_y(25).move(5.8, 0, 2.8))), "kiste", "kisten #rand")
+model.add(beide(geom.merge(f.move(-25.2, 0, -19.2), f.move(-9.5, 0, 7.5), f.move(-11.5, 0, -7.5), f.move(-16.4, 0, 19.3))), "fass", "fässer #rand")
+
+model.add(geom.merge(fenster), "fenster", "fenster #deko")
+model.add(geom.merge(fenster).rotate_y(180), "fenster", "fenster gegenüber #deko")
+
+// Startplätze: sieben je Team im Hof, Rot im Westen, Blau gegenüber (um die Mitte gedreht); jeder blickt zur Mitte
+let mk = geom.box(0.4, 0.1, 0.4)
+let rot = [[-23.5, -17], [-19.5, -14], [-24, -7], [-19.5, -1], [-23.5, 3.5], [-20, 9], [-23.5, 17]]
+for s in rot {
+  let g = math.round(math.atan2(s[0], s[1]) * 1800 / math.pi) / 10
+  model.add(mk.move(s[0], 0, s[1]), "markierung", "@spawn ${g} rot")
+  model.add(mk.move(-s[0], 0, -s[1]), "markierung", "@spawn ${g + 180} blau")
+}
+
+// Wegpunkte der Bots (je einer und sein Gegenstück): Hof, Hofhaus, Gassen, Platz, Durchgang, Treppen, Dächer, Brücke
+let wege = [[-21.5, 0, -17.5], [-21.5, 0, -9], [-21.5, 0, 0], [-21.5, 0, 8], [-22, 0, 17.5],
+            [-18.5, 0, 0], [-8.5, 0, 0], [-13.5, 0, -7.5], [-13.5, 0, 7.5], [-13.5, 0, 3.5], [-13.5, 0, -3.5],
+            [-13.5, 0, -18], [-8.5, 0, -18], [-2, 0, -18], [-8.5, 0, -12.5], [-8.5, 0, -7.5], [-8.5, 0, 7.5], [-8.5, 0, 12.5], [-8.5, 0, 18],
+            [-18.5, 0, 7.5], [-18.5, 0, -7.5], [-13.5, 0, 18],
+            [-4.5, 0, -4], [-5.5, 0, 0], [0, 0, -4], [3, 0, 4.5], [3, 0, 11], [3, 0, 17.5],
+            [-18, 0, 18.5], [-18, hd, 12.5], [-13.5, hd, 12.5], [-8.5, hd, 12.5], [-4, hd, 12.5], [-4, hd, 8], [-4, 0, 0.8], [-0.5, hd, 10], [4.5, hd, 13.5]]
+for w in wege {
+  model.add(mk.move(w[0], w[1], w[2]), "markierung", "@weg")
+  model.add(mk.move(-w[0], w[1], -w[2]), "markierung", "@weg")
+}
+
+// Blickpunkte für die Bilder (game1 --map-pictures): "@bild GRAD NICKEN", das Auge in der Mitte des Markers
+let bilder = [[-24.5, 1.65, 0, -90, 0], [-1, hd + 1.65, 6.75, 0, -12], [-8.0, 1.65, -5.5, 0, 3], [3, 1.65, -0.5, 180, 0], [-18.5, hd + 1.65, 12.5, -60, -8]]
+for b in bilder {
+  model.add(mk.move(b[0], b[1] - 0.05, b[2]), "markierung", "@bild ${b[3]} ${b[4]}")
+}
+
+model.budget(6000)
+model.expect_size(54.2, nil, 42.2, 0.001)

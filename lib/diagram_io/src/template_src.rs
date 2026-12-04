@@ -108,9 +108,18 @@ fn parse_cells(file: &str, line: u32, s: &str, out: &mut Vec<Entry>) -> Result<(
         if value.is_empty() {
             return Err(err(file, line, format!("{name}: Wert fehlt")));
         }
-        let (prefix, rest) = match ROW_PREFIXES.iter().find(|p| name.starts_with(**p)) {
-            Some(p) => (*p, &name[p.len()..]),
-            None => ("", name),
+        // (JD31) a starter shape's control point: Controls.<Row>.X / .Y (the row name, then the cell)
+        let ctl;
+        let (prefix, rest) = match (ROW_PREFIXES.iter().find(|p| name.starts_with(**p)), name.strip_prefix("Controls.")) {
+            (Some(p), _) => (*p, &name[p.len()..]),
+            (None, Some(r)) => match r.split_once('.') {
+                Some((row, cell)) => {
+                    ctl = format!("Controls.{row}.");
+                    (ctl.as_str(), cell)
+                }
+                None => return Err(err(file, line, format!("{name}: erwartet Controls.<Zeile>.X oder .Y"))),
+            },
+            (None, None) => ("", name),
         };
         let (n, lang, variant) = stencil_src::suffixes(file, line, rest)?;
         if out.len() >= MAX_ITEMS {

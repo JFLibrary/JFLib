@@ -1,0 +1,188 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Fotothyristor (aus IEC 60617 zusammengesetzt): der Thyristor (05-04-04 bis -06, Gate im Kontextmenü
+# wie dort) mit zwei Pfeilen für einfallende Strahlung schräg von oben rechts wie bei der Fotodiode
+# (05-06-02).
+master: Photothyristor
+name.de: Fotothyristor
+name.en: Photothyristor
+name.es: Fototiristor
+name.it: Fototiristore
+name.fr: Photothyristor
+prompt.de: Fotothyristor (lichtgezündeter Thyristor) nach IEC 60617: Thyristor mit zwei Pfeilen, die auf ihn zeigen, Gate-Anschluss unten. Varianten im Kontextmenü.
+prompt.en: Photothyristor (light-activated thyristor) to IEC 60617: a thyristor with two arrows pointing at it, the gate terminal at the bottom. Variants in the context menu.
+prompt.es: Fototiristor (tiristor activado por luz) según IEC 60617: un tiristor con dos flechas hacia él, terminal de puerta abajo. Variantes en el menú contextual.
+prompt.it: Fototiristore (tiristore attivato dalla luce) secondo IEC 60617: un tiristore con due frecce rivolte verso di esso, terminale di gate in basso. Varianti nel menu contestuale.
+prompt.fr: Photothyristor (thyristor déclenché par la lumière) selon la CEI 60617 : un thyristor avec deux flèches pointées vers lui, gâchette en bas. Variantes dans le menu contextuel.
+keywords.de: Fotothyristor, Photothyristor, lichtgezündeter Thyristor, LASCR, Licht, Optokoppler, Gate, IEC 60617
+keywords.en: photothyristor, light-activated thyristor, LASCR, light-activated SCR, light, optocoupler, gate, IEC 60617
+keywords.es: fototiristor, tiristor activado por luz, LASCR, luz, optoacoplador, puerta, IEC 60617
+keywords.it: fototiristore, tiristore attivato dalla luce, LASCR, luce, optoaccoppiatore, gate, IEC 60617
+keywords.fr: photothyristor, thyristor photodéclenché, LASCR, lumière, optocoupleur, gâchette, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Gate:  Value = MAX(0,LOOKUP(Prop.Gate,Prop.Gate.Format))
+
+[Property]
+Gate:  Type = 1
+        Label.de = "Gate"
+        Label.en = "Gate"
+        Label.es = "Puerta"
+        Label.it = "Gate"
+        Label.fr = "Gâchette"
+        Prompt.de = "Gate nicht angegeben, an der Kathode (P-Gate) oder an der Anode (N-Gate)"
+        Prompt.en = "Gate not specified, at the cathode (P gate) or at the anode (N gate)"
+        Prompt.es = "Puerta no especificada, en el cátodo (puerta P) o en el ánodo (puerta N)"
+        Prompt.it = "Gate non specificato, sul catodo (gate P) o sull'anodo (gate N)"
+        Prompt.fr = "Gâchette non précisée, côté cathode (gâchette P) ou côté anode (gâchette N)"
+        Format.de = "Nicht angegeben;P-Gate (Kathode);N-Gate (Anode)"
+        Format.en = "Not specified;P gate (cathode);N gate (anode)"
+        Format.es = "No especificada;Puerta P (cátodo);Puerta N (ánodo)"
+        Format.it = "Non specificato;Gate P (catodo);Gate N (anodo)"
+        Format.fr = "Non précisée;Gâchette P (cathode);Gâchette N (anode)"
+        Value = INDEX(1,Prop.Gate.Format)
+
+[Actions]
+Gate:  Action = 0
+        Menu.de = "Gate"
+        Menu.en = "Gate"
+        Menu.es = "Puerta"
+        Menu.it = "Gate"
+        Menu.fr = "Gâchette"
+Gate0:  Action = SETF(GETREF(Prop.Gate),"INDEX(0,Prop.Gate.Format)")
+        Checked = User.Gate=0; FlyoutChild = TRUE
+        Menu.de = "Nicht angegeben"
+        Menu.en = "Not specified"
+        Menu.es = "No especificada"
+        Menu.it = "Non specificato"
+        Menu.fr = "Non précisée"
+Gate1:  Action = SETF(GETREF(Prop.Gate),"INDEX(1,Prop.Gate.Format)")
+        Checked = User.Gate=1; FlyoutChild = TRUE
+        Menu.de = "P-Gate (Kathode)"
+        Menu.en = "P gate (cathode)"
+        Menu.es = "Puerta P (cátodo)"
+        Menu.it = "Gate P (catodo)"
+        Menu.fr = "Gâchette P (cathode)"
+Gate2:  Action = SETF(GETREF(Prop.Gate),"INDEX(2,Prop.Gate.Format)")
+        Checked = User.Gate=2; FlyoutChild = TRUE
+        Menu.de = "N-Gate (Anode)"
+        Menu.en = "N gate (anode)"
+        Menu.es = "Puerta N (ánodo)"
+        Menu.it = "Gate N (anodo)"
+        Menu.fr = "Gâchette N (anode)"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = IF(User.Gate=1,Width*0.75,IF(User.Gate=2,Width*0.25,Width*0.5)); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.35
+LineTo  X = Width*0.61; Y = Height*0.65
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Gate=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.4365
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Gate=1)
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.425
+LineTo  X = Width*0.75; Y = Height*0.285
+LineTo  X = Width*0.75; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Gate=2)
+NoFill = TRUE
+MoveTo  X = Width*0.41; Y = Height*0.3845
+LineTo  X = Width*0.25; Y = Height*0.225
+LineTo  X = Width*0.25; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.725; Y = Height*0.95
+LineTo  X = Width*0.6073; Y = Height*0.8323
+MoveTo  X = Width*0.875; Y = Height*0.95
+LineTo  X = Width*0.7573; Y = Height*0.8323
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.55; Y = Height*0.775
+LineTo  X = Width*0.6366; Y = Height*0.8157
+LineTo  X = Width*0.5907; Y = Height*0.8616
+LineTo  X = Width*0.55; Y = Height*0.775
+
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.775
+LineTo  X = Width*0.7866; Y = Height*0.8157
+LineTo  X = Width*0.7407; Y = Height*0.8616
+LineTo  X = Width*0.7; Y = Height*0.775

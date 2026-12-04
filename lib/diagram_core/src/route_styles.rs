@@ -15,7 +15,7 @@
 //   (crate) shape(doc, target) -> Option<Shape>   a dynamic end's shape: box, middle, outline
 //   (crate) route(style, [shapes], &a_ports, &b_ports, ..) -> Routed   the way of a connector in its
 //                                       style and whether Visio's right-angle router lays it
-//   (crate) mark(tx, connector, router) ConFixedCode afterwards as Visio writes it (6 / 0)
+//   (crate) mark(tx, connector, router, whole)   ConFixedCode afterwards as Visio writes it (6, 5, 4 or 0)
 //
 // Visio's rules -- belegt (Microsoft Learn: the cells RouteStyle, ShapeRouteStyle, ConFixedCode,
 // ShapePermeableX/Y/Place, DynamicsOff, CtrlAsInput, LineAdjustFrom/To, LineRouteExt; the archived
@@ -85,10 +85,16 @@
 //   or bottom (22), into B's top or bottom (21) or its side (22), through the middles; B beside A
 //   (no L): one line when the middles line up, else a Z -- above or below A bending one stub before
 //   B, to its left or right one stub after A (both styles alike); obstacles do not matter (0).
+// * (p6 of 2026-12-03, Documents\JFLib-point-route-visio-check) Shapes that share little of their height
+//   (width): under 0.075 of the sum of both an L, out of the side (the top or bottom), not the straight line
+//   (thin).  Organization chart and flowchart past a corner with a gap along the axis under the AvenueSize: no
+//   Z (crowded).  Shapes with connection points: the ends walk to them (route_walk.rs).
 // * After routing Visio writes ConFixedCode 6 where its right-angle router laid the way and 0 where
-//   a style laid its own (also over 4, 5, 6 and 0 set before); 1, 2 and 3 stay (mark).
-// Angenommen: ends glued to connection points or free keep the rules from before (the sides of
-// the direction, the right-angle search); a stub longer than the gap gives the middle; Visio's only
+//   a style laid its own (also over 4, 5, 6 and 0 set before); 1, 2 and 3 stay (mark; 5 and 4 with one
+//   end at a connection point).
+// * Ends glued to connection points or free: route_points.rs.
+// Angenommen: past an obstacle such ends keep the rules from before (by_ports: the sides of the
+// direction, the right-angle search); a stub longer than the gap gives the middle; Visio's only
 // data had the parent at the begin (organization chart before B, flowchart after A are taken as
 // before the end and after the begin).  Not here: in our own drawings Visio laid the stubs of
 // organization chart and flowchart larger (0.264 in for our connectors, 0.189 in for its own
@@ -217,7 +223,7 @@ impl RouteStyle {
     }
 
     // the axis of the style's direction: 0 x (left to right, right to left), 1 y
-    fn axis(self) -> usize {
+    pub(crate) fn axis(self) -> usize {
         match self.dir {
             Some(Dir::Right | Dir::Left) => 0,
             _ => 1,
@@ -275,14 +281,16 @@ pub fn dynamics_off(doc: &Document, owner: Owner) -> bool {
 /// (JD21v) the shape of a dynamically glued end: its box and middle on the page, its outline
 /// (where the end docks)
 pub(crate) struct Shape {
-    bx: [f64; 4],
-    mid: [f64; 2],
+    pub(crate) bx: [f64; 4],
+    pub(crate) mid: [f64; 2],
+    /// its connection points a dynamic end may walk to (not the outward ones)
+    pub(crate) pts: Vec<[f64; 2]>,
     segs: Vec<[[f64; 2]; 2]>,
 }
 
 impl Shape {
     // where the end docks on side `d` (an axis direction, outward) at coordinate t across it
-    fn side(&self, d: [f64; 2], t: f64) -> [f64; 2] {
+    pub(crate) fn side(&self, d: [f64; 2], t: f64) -> [f64; 2] {
         let mut o = self.mid;
         o[if d[0] != 0.0 { 1 } else { 0 }] = t;
         glue::dock(&self.segs, o, d, Some(self.bx))
@@ -297,7 +305,7 @@ impl Shape {
 /// (JD21v) the shape of an end glued to a whole shape (None: glued to a point, or free)
 pub(crate) fn shape(doc: &Document, t: Target) -> Option<Shape> {
     match t {
-        Target::Shape(s) => Some(Shape { bx: glue::page_box(doc, s)?, mid: glue::centre(doc, s), segs: glue::outline(doc, s) }),
+        Target::Shape(s) => Some(Shape { bx: glue::page_box(doc, s)?, mid: glue::centre(doc, s), pts: glue::connection_points(doc, s).iter().filter(|p| p.kind != 1).map(|p| p.at).collect(), segs: glue::outline(doc, s) }),
         _ => None,
     }
 }
@@ -310,16 +318,23 @@ pub(crate) struct Routed {
     pub(crate) router: bool,
 }
 
-fn routed(way: Vec<[f64; 2]>, router: bool) -> Routed {
+pub(crate) fn routed(way: Vec<[f64; 2]>, router: bool) -> Routed {
     Routed { way, router }
 }
 
-/// (JD21v) ConFixedCode after routing, as Visio writes it: 6 where its right-angle router laid the
-/// way, 0 where the style laid its own; 1, 2 (kept ways) and 3 (reroute on crossover) stay
-pub(crate) fn mark(tx: &mut Transaction, c: ShapeRef, router: bool) -> Result<(), EditError> {
+/// (JD21v) ConFixedCode after routing, as Visio writes it: where its right-angle router laid the way 6
+/// between two whole shapes, 5 from a connection point to a whole shape, 4 from a whole shape to a
+/// point; 0 between two points and where the style laid its own; 1, 2 (kept ways) and 3 (reroute on
+/// crossover) stay.  `whole`: whether Begin and End are glued to whole shapes
+pub(crate) fn mark(tx: &mut Transaction, c: ShapeRef, router: bool, whole: [bool; 2]) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(c);
     let now = num(tx.doc(), sheet, "ConFixedCode").map_or(0, |v| v as i64);
-    let want = if router { 6 } else { 0 };
+    let want = match (router, whole) {
+        (true, [true, true]) => 6,
+        (true, [false, true]) => 5,
+        (true, [true, false]) => 4,
+        _ => 0,
+    };
     if matches!(now, 1..=3) || now == want {
         return Ok(());
     }
@@ -333,7 +348,7 @@ fn tol(v: f64) -> f64 {
 }
 
 // the unit vector along axis k with sign s
-fn unit(k: usize, s: f64) -> [f64; 2] {
+pub(crate) fn unit(k: usize, s: f64) -> [f64; 2] {
     if k == 0 { [s, 0.0] } else { [0.0, s] }
 }
 
@@ -342,23 +357,23 @@ fn neg(d: [f64; 2]) -> [f64; 2] {
 }
 
 // the side of box b facing direction s along axis k
-fn edge(b: &[f64; 4], k: usize, s: f64) -> f64 {
+pub(crate) fn edge(b: &[f64; 4], k: usize, s: f64) -> f64 {
     if s > 0.0 { b[k + 2] } else { b[k] }
 }
 
 // the stretch two boxes share along axis k (None: none of positive length)
-fn overlap(a: &[f64; 4], b: &[f64; 4], k: usize) -> Option<(f64, f64)> {
+pub(crate) fn overlap(a: &[f64; 4], b: &[f64; 4], k: usize) -> Option<(f64, f64)> {
     let (l, h) = (a[k].max(b[k]), a[k + 2].min(b[k + 2]));
     (h - l > tol(h)).then_some((l, h))
 }
 
 // +1 when b's middle lies further along axis k than a's, else -1
-fn toward(a: &Shape, b: &Shape, k: usize) -> f64 {
+pub(crate) fn toward(a: &Shape, b: &Shape, k: usize) -> f64 {
     if b.mid[k] < a.mid[k] { -1.0 } else { 1.0 }
 }
 
 // a box from a stretch on axis k and one on the other axis
-fn rect(k: usize, on: (f64, f64), across: (f64, f64)) -> [f64; 4] {
+pub(crate) fn rect(k: usize, on: (f64, f64), across: (f64, f64)) -> [f64; 4] {
     let (l0, h0) = (on.0.min(on.1), on.0.max(on.1));
     let (l1, h1) = (across.0.min(across.1), across.0.max(across.1));
     if k == 0 { [l0, l1, h0, h1] } else { [l1, l0, h1, h0] }
@@ -375,8 +390,9 @@ fn holds(b: &[f64; 4], p: [f64; 2]) -> bool {
 }
 
 // the obstacles that count between two shapes: not the shapes, not what holds them (a container)
-fn others(a: &Shape, b: &Shape, boxes: &[[f64; 4]], pass: &[u8]) -> (Vec<[f64; 4]>, Vec<u8>) {
-    let keep: Vec<usize> = (0..boxes.len()).filter(|&n| !holds(&boxes[n], a.mid) && !holds(&boxes[n], b.mid)).collect();
+pub(crate) fn others(a: &[f64; 4], b: &[f64; 4], boxes: &[[f64; 4]], pass: &[u8]) -> (Vec<[f64; 4]>, Vec<u8>) {
+    let mid = |b: &[f64; 4]| [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
+    let keep: Vec<usize> = (0..boxes.len()).filter(|&n| !holds(&boxes[n], mid(a)) && !holds(&boxes[n], mid(b))).collect();
     (keep.iter().map(|&n| boxes[n]).collect(), keep.iter().map(|&n| pass.get(n).copied().unwrap_or(0)).collect())
 }
 
@@ -384,7 +400,7 @@ fn others(a: &Shape, b: &Shape, boxes: &[[f64; 4]], pass: &[u8]) -> (Vec<[f64; 4
 // obstacle with the flag `through` lets the way cross it (PASS_Y for a vertical way).  (JD21v)
 // The pieces of related connectors that run along the way (across k) split the band where they
 // lie in it (Visio spreads connectors leaving one side so)
-fn free(band: (f64, f64), k: usize, region: [f64; 4], ob: &[[f64; 4]], op: &[u8], through: u8, lines: &[[[f64; 2]; 2]]) -> Vec<(f64, f64)> {
+pub(crate) fn free(band: (f64, f64), k: usize, region: [f64; 4], ob: &[[f64; 4]], op: &[u8], through: u8, lines: &[[[f64; 2]; 2]]) -> Vec<(f64, f64)> {
     let mut parts = alloc::vec![band];
     let along = lines.iter().filter(|l| (l[0][k] - l[1][k]).abs() <= tol(l[0][k])).map(|l| rect(k, (l[0][k], l[1][k]), (l[0][1 - k], l[1][1 - k])));
     let cover: Vec<([f64; 4], u8)> = ob.iter().enumerate().map(|(n, o)| (*o, op.get(n).copied().unwrap_or(0))).chain(along.map(|b| (b, 0))).collect();
@@ -413,7 +429,7 @@ fn free(band: (f64, f64), k: usize, region: [f64; 4], ob: &[[f64; 4]], op: &[u8]
 }
 
 // the middle of the free part nearest to `def`, then nearest to `other`, then the higher one
-fn pick(parts: &[(f64, f64)], def: f64, other: f64) -> Option<f64> {
+pub(crate) fn pick(parts: &[(f64, f64)], def: f64, other: f64) -> Option<f64> {
     let dist = |p: &(f64, f64), x: f64| if x < p.0 { p.0 - x } else if x > p.1 { x - p.1 } else { 0.0 };
     let key = |p: &(f64, f64)| [dist(p, def), ((p.0 + p.1) * 0.5 - other).abs(), -(p.0 + p.1)];
     // distances the same but for rounding count as the same
@@ -428,7 +444,7 @@ fn pick(parts: &[(f64, f64)], def: f64, other: f64) -> Option<f64> {
 }
 
 // whether a way runs through an obstacle where it may not
-fn blocked(way: &[[f64; 2]], ob: &[[f64; 4]], op: &[u8]) -> bool {
+pub(crate) fn blocked(way: &[[f64; 2]], ob: &[[f64; 4]], op: &[u8]) -> bool {
     way.windows(2).any(|s| ob.iter().enumerate().any(|(n, o)| route::hits_pass(s[0], s[1], o, op.get(n).copied().unwrap_or(0))))
 }
 
@@ -544,6 +560,9 @@ fn right_angle(a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8], lines: &[[[f64;
     if tangled(a, b) {
         return routed(route::best_through(ca, cb, boxes, pass, opts).2, true);
     }
+    if let Some(w) = thin(a, b).filter(|_| !both).and_then(|v| l_channel(a, b, v, ob, op, lines)) {
+        return routed(w, true);
+    }
     if let Some(w) = straight_channel(a, b, ob, op, lines).or_else(|| l_channel(a, b, 1, ob, op, lines)).or_else(|| l_channel(a, b, 0, ob, op, lines)) {
         return routed(w, true);
     }
@@ -590,14 +609,70 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
     if ca.is_empty() || cb.is_empty() {
         return routed(Vec::new(), true);
     }
-    let [Some(a), Some(b)] = shapes else { return by_ports(style, ca, cb, boxes, pass, opts) };
+    let [Some(a), Some(b)] = shapes else {
+        // an end at a point: out of the side of the shape it lies on, where it has no direction of its own
+        let out = |ports: &[Port]| -> Vec<Port> { ports.iter().map(|p| Port { dir: crate::route_points::out_dir(p.at, p.own, p.dir), ..*p }).collect() };
+        let (ca, cb) = (out(ca), out(cb));
+        return crate::route_points::lay(style, shapes, &ca[0], &cb[0], boxes, pass, opts).unwrap_or_else(|| by_ports(style, &ca, &cb, boxes, pass, opts));
+    };
     if tangled(a, b) {
         return routed(route::best_through(ca, cb, boxes, pass, opts).2, true);
     }
-    let (ob, op) = others(a, b, boxes, pass);
+    let (ob, op) = others(&a.bx, &b.bx, boxes, pass);
+    let base = outlines(style, a, b, &ob, &op, lines, ca, cb, boxes, pass, opts);
+    // where the shapes have connection points the ends walk to them
+    crate::route_walk::both(style, a, b, &base, &ob, &op, lines, boxes, pass, opts).unwrap_or(base)
+}
+
+// organization chart and flowchart between shapes past each other's corner whose gap along the axis is under
+// the AvenueSize (two stubs; also a little overlap): no room for the Z (p6 in Visio 16: -0.19 .. 0.19 in so,
+// -0.31 and 0.31 in not).  Flowchart: one corner into the middle of B's side; organization chart and simple: over a
+// lane by A, between the two and by B, unless they share more than ORG_THIN of the sum of their sizes
+fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64) -> Option<Vec<[f64; 2]>> {
+    let k = style.axis();
+    let j = 1 - k;
+    let s = toward(a, b, k);
+    let (far, near) = (edge(&a.bx, k, s), edge(&b.bx, k, -s));
+    if overlap(&a.bx, &b.bx, j).is_some() || (near - far).abs() >= 2.0 * stub {
+        return None;
+    }
+    let d = unit(k, s);
+    let p = a.side(d, a.mid[j]);
+    if style.kind == Kind::Flowchart {
+        if (b.mid[k] - far) * s < stub {
+            return None;
+        }
+        let mut c = a.mid;
+        c[k] = b.mid[k];
+        return Some(alloc::vec![p, c, b.side(unit(j, -toward(a, b, j)), b.mid[k])]);
+    }
+    if (far - near) * s > ORG_THIN * (a.bx[k + 2] - a.bx[k] + b.bx[k + 2] - b.bx[k]) {
+        return None;
+    }
+    let q = b.side(neg(d), b.mid[j]);
+    crate::route_points::between(style, (p, crate::route_points::dir_of(d), a.bx), (q, crate::route_points::dir_of(neg(d)), b.bx), stub).into_iter().next()
+}
+
+// whether the right-angle router lays an L though the shapes share a little of their height or width: out of
+// the side where it is the height, out of the top or bottom where it is the width -> the axis of A's leg
+fn thin(a: &Shape, b: &Shape) -> Option<usize> {
+    (0..2).find_map(|k| overlap(&a.bx, &b.bx, k).map(|(l, h)| (k, h - l))).filter(|(k, w)| *w < THIN * (a.bx[k + 2] - a.bx[*k] + b.bx[k + 2] - b.bx[*k])).map(|(k, _)| 1 - k)
+}
+
+/// what two shapes past each other's corner may share of the sum of their sizes along the axis of an
+/// organization chart for the way over the lanes (p6, g2 in Visio 16: 0.031 .. 0.042 did, 0.056 not)
+pub(crate) const ORG_THIN: f64 = 0.05;
+
+/// what two shapes must share of the sum of their heights (widths) for a straight line (p6 in Visio 16:
+/// 0.02 .. 0.071 did not, 0.083 and more did)
+pub(crate) const THIN: f64 = 0.075;
+
+// the way between two whole shapes from outline to outline
+#[allow(clippy::too_many_arguments)]
+fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8], lines: &[[[f64; 2]; 2]], ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Routed {
     let stub = opts.clearance;
     match style.kind {
-        Kind::RightAngle | Kind::Network => right_angle(a, b, &ob, &op, lines, ca, cb, boxes, pass, opts, false),
+        Kind::RightAngle | Kind::Network => right_angle(a, b, ob, op, lines, ca, cb, boxes, pass, opts, false),
         Kind::CentreToCentre => routed(alloc::vec![a.toward(b.mid), b.toward(a.mid)], true),
         Kind::Straight => {
             for k in 0..2 {
@@ -612,8 +687,11 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
         }
         Kind::OrgChart | Kind::Flowchart => {
             let k = style.axis();
+            if let Some(w) = crowded(style, a, b, stub).filter(|w| !blocked(w, ob, op)) {
+                return routed(w, false);
+            }
             if overlap(&a.bx, &b.bx, k).is_some() {
-                return right_angle(a, b, &ob, &op, lines, ca, cb, boxes, pass, opts, true);
+                return right_angle(a, b, ob, op, lines, ca, cb, boxes, pass, opts, true);
             }
             let (j, s) = (1 - k, toward(a, b, k));
             let d = unit(k, s);
@@ -622,7 +700,7 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
             let order = if style.kind == Kind::OrgChart { [near_b, near_a] } else { [near_a, near_b] };
             for t in order {
                 let w = zed(p0, p3, k, t);
-                if !blocked(&w, &ob, &op) {
+                if !blocked(&w, ob, op) {
                     return routed(w, false);
                 }
             }
@@ -630,6 +708,9 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
         }
         Kind::Tree | Kind::Simple => {
             let k0 = style.axis();
+            if let Some(w) = crowded(style, a, b, stub).filter(|_| style.kind == Kind::Simple && overlap(&a.bx, &b.bx, k0).is_some()) {
+                return routed(w, false);
+            }
             let k = if overlap(&a.bx, &b.bx, k0).is_some() { 1 - k0 } else { k0 };
             let (j, s) = (1 - k, toward(a, b, k));
             let d = unit(k, s);
@@ -688,10 +769,10 @@ fn bend_early(way: Vec<[f64; 2]>, d: [f64; 2], begin: &[f64; 4], boxes: &[[f64; 
     }
 }
 
-// an end glued to a connection point or free (no Visio data): the right-angle search; a style with
-// a direction keeps to the sides of its direction (organization chart and tree always, flowchart
-// where the end's shape lies two clearances further along it), simple around nothing; straight
-// styles one line
+// an end glued to a connection point or free where route_points finds no way past the obstacles (and
+// centre to centre, which has no other rules): the right-angle search; a style with a direction keeps to
+// the sides of its direction (organization chart and tree always, flowchart where the end's shape lies two
+// clearances further along it), simple around nothing; straight styles one line
 fn by_ports(style: RouteStyle, ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Routed {
     let horizontal = |v: [f64; 2]| v[0] != 0.0 && v[1] == 0.0;
     let vertical = |v: [f64; 2]| v[0] == 0.0 && v[1] != 0.0;
