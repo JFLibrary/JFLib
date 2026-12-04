@@ -956,8 +956,8 @@ die fünf Schlüssel der ersten Zeile blieben.
 | --- | --- | --- | --- | --- | --- | --- |
 | Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `2eead625e3b8f4d5` | `8e9fd596fc6aed37` | `dda3bec67d2539ce` | `7e391d771ddd2eaf` | `00f4db8c6eb25df6` |
 | Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
-| macOS ARM64 (Mac mini M2), Rust 1.98.1 | Release (`f062f200`, 2026-12-04) | gleich | gleich | gleich | gleich | gleich |
-| Linux x86-64 (glibc), Fedora 44, Pentium G4560T, Rust 1.98.1 | Release (`f062f200`, 2026-12-04) | gleich | gleich | gleich | gleich | gleich |
+| macOS ARM64 (Mac mini M2), Rust 1.98.1 | Entwicklung (Welle 3 zusammengeführt, 2026-12-04; Welle 2 auch als Release) | gleich | gleich | gleich | gleich | gleich |
+| Linux x86-64 (glibc), Fedora 44, Pentium G4560T, Rust 1.98.1 | Release (`f062f200`: Welle 2, 2026-12-04) | gleich | gleich | gleich wie Welle 2, Welle 3 nicht gemessen | gleich wie Welle 2, Welle 3 nicht gemessen | gleich wie Welle 2, Welle 3 nicht gemessen |
 | WebAssembly in Node 22.17: einfach, SIMD, Threads (`tests/web.mjs`) | Entwicklung | gleich (alle drei) | gleich | gleich | gleich | gleich |
 
 | Karte | map | rays | Linux (WSL) | Node (drei Bündel) | macOS (M2), Fedora |
@@ -1031,7 +1031,7 @@ und in Node (drei Bündel).
 | --- | --- | --- |
 | Windows x86-64 | `check.uis` bestanden (57 645 von 57 645 mit Welle 3: die Gruppe `block`, die Wege, die Schwierigkeit; Welle 2: 56 142; die vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden, `start` seit Welle 3; `game1-server --check` bestanden (sein Client wählt Team und Schwer) |
 | Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden, `start` seit Welle 3; der Server statisch ohne libc, `--check` bestanden |
-| macOS ARM64 (M2) | mit Welle 2 nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
+| macOS ARM64 (M2) | `--test map,move,block,match,round,netsim,lagcomp`: 55 379 von 55 379 (Welle 3; G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
 | Node (drei Bündel) | `--test map,move,block,match,round,netsim,lagcomp`: 55 379 von 55 379 (alle drei, mit Welle 3; Welle 2: 53 880; die vier Waffen: 52 541) | – |
 | Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit Welle 2 nicht gemessen (G7e Teil 2: bestanden) | – |
 
