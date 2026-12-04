@@ -1,0 +1,116 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Container: Mobile App (SH-E02, C4): ein Smartphone (Lautsprecher und Knopf als Löcher).
+master: Mobile app container
+name.de: Container: Mobile App
+name.en: Container: mobile app
+name.es: Contenedor: aplicación móvil
+name.it: Container: app mobile
+name.fr: Conteneur : application mobile
+prompt.de: Ein Container, der auf einem Smartphone oder Tablet läuft: eine App. Im Kontextmenü: Extern.
+prompt.en: A container that runs on a phone or a tablet: an app. In the context menu: External.
+prompt.es: Un contenedor que se ejecuta en un teléfono o una tableta: una aplicación. En el menú contextual: Externo.
+prompt.it: Un container che gira su uno smartphone o un tablet: un'app. Nel menu contestuale: Esterno.
+prompt.fr: Un conteneur qui s'exécute sur un téléphone ou une tablette : une application. Dans le menu contextuel : Externe.
+keywords.de: C4, Container, Mobile App, App, Smartphone, Tablet
+keywords.en: C4, container, mobile app, app, phone, tablet
+keywords.es: C4, contenedor, aplicación móvil, app, teléfono, tableta
+keywords.it: C4, container, app mobile, app, smartphone, tablet
+keywords.fr: C4, conteneur, application mobile, app, téléphone, tablette
+text.de: Mobile App\n{cp 1}[Container: Technologie]\nBeschreibung
+text.en: Mobile App\n{cp 1}[Container: Technology]\nDescription
+text.es: Aplicación móvil\n{cp 1}[Contenedor: Tecnología]\nDescripción
+text.it: App mobile\n{cp 1}[Container: Tecnologia]\nDescrizione
+text.fr: Application mobile\n{cp 1}[Conteneur : Technologie]\nDescription
+
+[Shape]
+Width = 35 mm
+Width.us = 1.5 in
+Height = 55 mm
+Height.us = 2.25 in
+ObjType = 1
+# die Farbe der Ebene: Variantenfarbe 1 (extern: 7) in der Tönung der Ebene, die Linie dunkler;
+# die Schrift hell auf dunklen, dunkel auf hellen Flächen
+QuickStyleFillColor = IF(Prop.External,106,100)
+QuickStyleLineColor = IF(Prop.External,106,100)
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint-35))
+VerticalAlign = 1
+TxtWidth = Width
+TxtHeight = MAX(Height-User.E*2,0.04 in)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "C4;Container;MobileApp"
+# Ebene: Tönung der Variantenfarbe (negativ dunkler)
+Tint:  Value = 30
+External:  Value = IF(Prop.External,1,0)
+# Radius der Ecken, Rand oben und unten (Lautsprecher, Knopf), Durchmesser des Knopfs
+R:  Value = MIN(Width,Height)*0.12
+E:  Value = 7 mm
+    Value.us = 0.28 in
+K:  Value = User.E*0.45
+
+[Property]
+External:  Type = 3
+        Label.de = "Extern"
+        Label.en = "External"
+        Label.es = "Externo"
+        Label.it = "Esterno"
+        Label.fr = "Externe"
+        Prompt.de = "Außerhalb des betrachteten Systems (grau gezeichnet)"
+        Prompt.en = "Outside the system in scope (drawn grey)"
+        Prompt.es = "Fuera del sistema considerado (dibujado en gris)"
+        Prompt.it = "Fuori dal sistema considerato (disegnato in grigio)"
+        Prompt.fr = "En dehors du système étudié (dessiné en gris)"
+        Value = FALSE
+
+[Actions]
+External:  Action = SETF(GETREF(Prop.External),NOT(Prop.External))
+        Checked = User.External=1
+        Menu.de = "Extern"
+        Menu.en = "External"
+        Menu.es = "Externo"
+        Menu.it = "Esterno"
+        Menu.fr = "Externe"
+
+[Character]
+Row  Style = 1; Size = 10 pt; Color = THEMEGUARD(IF(User.Tint>=50,THEMEVAL("Dark"),THEMEVAL("Light")))
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# 1 das Gehäuse
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+EllipticalArcTo  X = Width; Y = User.R; A = Width-User.R*0.29289; B = User.R*0.29289; C = 0 deg; D = 1
+LineTo  X = Width; Y = Height-User.R
+EllipticalArcTo  X = Width-User.R; Y = Height; A = Width-User.R*0.29289; B = Height-User.R*0.29289; C = 0 deg; D = 1
+LineTo  X = User.R; Y = Height
+EllipticalArcTo  X = 0; Y = Height-User.R; A = User.R*0.29289; B = Height-User.R*0.29289; C = 0 deg; D = 1
+LineTo  X = 0; Y = User.R
+EllipticalArcTo  X = User.R; Y = 0; A = User.R*0.29289; B = User.R*0.29289; C = 0 deg; D = 1
+
+# 2 der Lautsprecher (Loch)
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height-User.E*0.45
+LineTo  X = Width*0.65; Y = Height-User.E*0.45
+LineTo  X = Width*0.65; Y = Height-User.E*0.3
+LineTo  X = Width*0.35; Y = Height-User.E*0.3
+LineTo  X = Width*0.35; Y = Height-User.E*0.45
+
+# 3 der Knopf (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = User.E*0.5; A = Width*0.5+User.K*0.5; B = User.E*0.5; C = Width*0.5; D = User.E*0.5+User.K*0.5
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

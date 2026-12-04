@@ -1,0 +1,130 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Container: Webbrowser (SH-E02, C4): ein Fenster mit Titelleiste (Knöpfe und Adressfeld als Löcher).
+master: Web browser container
+name.de: Container: Webbrowser
+name.en: Container: web browser
+name.es: Contenedor: navegador web
+name.it: Container: browser web
+name.fr: Conteneur : navigateur web
+prompt.de: Ein Container, der im Webbrowser läuft: eine Single-Page-App, eine Weboberfläche. Im Kontextmenü: Extern.
+prompt.en: A container that runs in a web browser: a single-page app, a web front end. In the context menu: External.
+prompt.es: Un contenedor que se ejecuta en el navegador web: una aplicación de página única, una interfaz web. En el menú contextual: Externo.
+prompt.it: Un container che gira nel browser web: un'app a pagina singola, un'interfaccia web. Nel menu contestuale: Esterno.
+prompt.fr: Un conteneur qui s'exécute dans le navigateur web : une application monopage, une interface web. Dans le menu contextuel : Externe.
+keywords.de: C4, Container, Webbrowser, Browser, Single-Page-App, Weboberfläche
+keywords.en: C4, container, web browser, browser, single-page app, web front end
+keywords.es: C4, contenedor, navegador web, navegador, aplicación de página única, interfaz web
+keywords.it: C4, container, browser web, browser, app a pagina singola, interfaccia web
+keywords.fr: C4, conteneur, navigateur web, navigateur, application monopage, interface web
+text.de: Web-App\n{cp 1}[Container: Technologie]\nBeschreibung
+text.en: Web App\n{cp 1}[Container: Technology]\nDescription
+text.es: Aplicación web\n{cp 1}[Contenedor: Tecnología]\nDescripción
+text.it: App web\n{cp 1}[Container: Tecnologia]\nDescrizione
+text.fr: Application web\n{cp 1}[Conteneur : Technologie]\nDescription
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 35 mm
+Height.us = 1.5 in
+ObjType = 1
+# die Farbe der Ebene: Variantenfarbe 1 (extern: 7) in der Tönung der Ebene, die Linie dunkler;
+# die Schrift hell auf dunklen, dunkel auf hellen Flächen
+QuickStyleFillColor = IF(Prop.External,106,100)
+QuickStyleLineColor = IF(Prop.External,106,100)
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint-35))
+VerticalAlign = 1
+TxtWidth = Width
+TxtHeight = MAX(Height-User.BH-User.G,0.04 in)
+TxtPinX = Width*0.5
+TxtPinY = TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "C4;Container;WebBrowser"
+# Ebene: Tönung der Variantenfarbe (negativ dunkler)
+Tint:  Value = 30
+External:  Value = IF(Prop.External,1,0)
+# Höhe der Titelleiste, Abstand zur Seite
+BH:  Value = 5 mm
+     Value.us = 0.2 in
+G:  Value = 1 mm
+    Value.us = 0.04 in
+# Durchmesser der Knöpfe
+K:  Value = User.BH*0.4
+
+[Property]
+External:  Type = 3
+        Label.de = "Extern"
+        Label.en = "External"
+        Label.es = "Externo"
+        Label.it = "Esterno"
+        Label.fr = "Externe"
+        Prompt.de = "Außerhalb des betrachteten Systems (grau gezeichnet)"
+        Prompt.en = "Outside the system in scope (drawn grey)"
+        Prompt.es = "Fuera del sistema considerado (dibujado en gris)"
+        Prompt.it = "Fuori dal sistema considerato (disegnato in grigio)"
+        Prompt.fr = "En dehors du système étudié (dessiné en gris)"
+        Value = FALSE
+
+[Actions]
+External:  Action = SETF(GETREF(Prop.External),NOT(Prop.External))
+        Checked = User.External=1
+        Menu.de = "Extern"
+        Menu.en = "External"
+        Menu.es = "Externo"
+        Menu.it = "Esterno"
+        Menu.fr = "Externe"
+
+[Character]
+Row  Style = 1; Size = 10 pt; Color = THEMEGUARD(IF(User.Tint>=50,THEMEVAL("Dark"),THEMEVAL("Light")))
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# 1 die Seite
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.BH-User.G
+LineTo  X = 0; Y = Height-User.BH-User.G
+LineTo  X = 0; Y = 0
+
+# 2 die Titelleiste
+[Geometry]
+MoveTo  X = 0; Y = Height-User.BH
+LineTo  X = Width; Y = Height-User.BH
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-User.BH
+
+# 3 Knopf 1 (Loch)
+[Geometry]
+Ellipse  X = User.BH*0.6; Y = Height-User.BH*0.5; A = User.BH*0.6+User.K*0.5; B = Height-User.BH*0.5; C = User.BH*0.6; D = Height-User.BH*0.5+User.K*0.5
+
+# 4 Knopf 2 (Loch)
+[Geometry]
+Ellipse  X = User.BH*1.2; Y = Height-User.BH*0.5; A = User.BH*1.2+User.K*0.5; B = Height-User.BH*0.5; C = User.BH*1.2; D = Height-User.BH*0.5+User.K*0.5
+
+# 5 Knopf 3 (Loch)
+[Geometry]
+Ellipse  X = User.BH*1.8; Y = Height-User.BH*0.5; A = User.BH*1.8+User.K*0.5; B = Height-User.BH*0.5; C = User.BH*1.8; D = Height-User.BH*0.5+User.K*0.5
+
+# 6 das Adressfeld (Loch)
+[Geometry]
+MoveTo  X = User.BH*2.6; Y = Height-User.BH*0.75
+LineTo  X = Width-User.BH*0.6; Y = Height-User.BH*0.75
+LineTo  X = Width-User.BH*0.6; Y = Height-User.BH*0.25
+LineTo  X = User.BH*2.6; Y = Height-User.BH*0.25
+LineTo  X = User.BH*2.6; Y = Height-User.BH*0.75
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

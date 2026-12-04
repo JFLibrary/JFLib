@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Beziehung (SH-E02, C4): ein dynamischer Verbinder (ObjType 2), gestrichelt mit Pfeilspitze am
+# Ende, wie C4 sie zeichnet; der Text ist die Beschreibung über der Technologie in Klammern.  Linie,
+# Farbe und Größe aus "Connector"; Muster und Spitze sind die Bedeutung (begründete Ausnahme).
+master: Relationship
+name.de: Beziehung
+name.en: Relationship
+name.es: Relación
+name.it: Relazione
+name.fr: Relation
+prompt.de: Eine Beziehung: wer wen nutzt, beschriftet mit Zweck und Technologie. Kleben Sie die Enden an die Elemente.
+prompt.en: A relationship: who uses whom, labelled with purpose and technology. Glue its ends to the elements.
+prompt.es: Una relación: quién usa a quién, rotulada con propósito y tecnología. Pegue sus extremos a los elementos.
+prompt.it: Una relazione: chi usa chi, etichettata con scopo e tecnologia. Incolla le estremità agli elementi.
+prompt.fr: Une relation : qui utilise qui, avec le but et la technologie. Collez ses extrémités aux éléments.
+keywords.de: C4, Beziehung, nutzt, Verbindung, Pfeil, Aufruf
+keywords.en: C4, relationship, uses, connection, arrow, call
+keywords.es: C4, relación, usa, conexión, flecha, llamada
+keywords.it: C4, relazione, usa, collegamento, freccia, chiamata
+keywords.fr: C4, relation, utilise, connexion, flèche, appel
+text.de: Nutzt\n{cp 1}[Technologie]
+text.en: Uses\n{cp 1}[Technology]
+text.es: Usa\n{cp 1}[Tecnología]
+text.it: Usa\n{cp 1}[Tecnologia]
+text.fr: Utilise\n{cp 1}[Technologie]
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+ShapeSplittable = 1
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 2
+TxtWidth = 35 mm
+TxtWidth.us = 1.375 in
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "C4;Relationship"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 8 pt
+Row  Size = 7 pt; Color = Char.Color; Font = Char.Font

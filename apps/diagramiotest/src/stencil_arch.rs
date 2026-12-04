@@ -1,0 +1,589 @@
+// stencil_arch -- (JD34) the architecture stencils of apps/JFDiagrammer/stencils: "C4-Modell" (c4,
+// SH-E02), written by stencils/make_c4.py; own sources only
+//
+//   stencils/architecture/<folder>/<measure>   both measures build; write -> read is the same; names
+//                       and QuickInfos in five languages, the category software; the engine keeps
+//                       nothing
+//   stencils/architecture/drop   every master dropped in French and recalculated: no error values
+//   stencils/architecture/levels   the C4 levels darken from component to person; light text on the
+//                       dark fills, dark text on the light ones
+//   stencils/architecture/external/<master>   the menu row "Extern" turns the element grey and back
+//   stencils/architecture/boundary   a container dropped into a system boundary joins it, the
+//                       boundary grows round it; its name sits at the bottom left
+//   stencils/architecture/relationship   a relationship glued to two elements: both ends glued,
+//                       dashed, an arrowhead at the end only
+//
+//   diagramiotest --write-jd34a-probe DIR   probeblatt-jd34a.png (and .vsdx): every C4 element, a
+//                       small system context and a container diagram; control points as yellow
+//                       diamonds, connection points as blue dots; -zeileN.png enlarged, -kontur.png
+//                       and -kontrast.png in the other designs
+//   diagramiotest --write-jd34a-gegenprobe DIR   the files of the Visio counter-check
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use diagram_core::design::apply::{self as design_apply, Scope};
+use diagram_core::design::catalog;
+use diagram_core::formula::Engine;
+use diagram_core::glue::{self, Target};
+use diagram_core::instance::{self, MasterTexts};
+use diagram_core::render::Options;
+use diagram_core::{field, ops, structure, CellAddr, Document, Owner, PageRef, RowKey, SecKey, ShapeRef, SheetRef, Transaction, Value};
+use diagram_io::stencil;
+use diagram_io::vsdx::Measure;
+use diagram_view::export::raster;
+use diagram_view::PageView;
+
+use crate::stencil_business::paint as paint_marker;
+use crate::stencil_software::{link, metrics_engine};
+use crate::stencil_structs::{none, put};
+use crate::templates::files_of;
+use crate::{out, H};
+
+const MM: f64 = 1.0 / 25.4;
+
+/// the stencils of JD34a (folder names)
+pub(crate) const FOLDERS: [&str; 1] = ["c4"];
+
+fn built(folder: &'static str) -> Result<Document, String> {
+    stencil::build(&files_of("stencils", folder), Measure::Metric).map(|b| b.doc).map_err(|e| format!("stencils/{folder}/{e}"))
+}
+
+fn all_built() -> Vec<(&'static str, Document)> {
+    let mut v = Vec::new();
+    for f in FOLDERS {
+        match built(f) {
+            Ok(d) => v.push((f, d)),
+            Err(e) if e.contains("stencil.txt fehlt") => {}
+            Err(e) => out(&format!("error: {e}\n")),
+        }
+    }
+    v
+}
+
+fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
+    docs.iter().find(|(n, _)| *n == f).map(|(_, d)| d)
+}
+
+fn kids(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
+    let mut out = Vec::new();
+    let mut stack = alloc::vec![s];
+    while let Some(c) = stack.pop() {
+        if let Some(sh) = doc.shape(c) {
+            for k in sh.children() {
+                out.push(k);
+                stack.push(k);
+            }
+        }
+    }
+    out
+}
+
+fn recalc_shape(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
+    let sheets: Vec<SheetRef> = core::iter::once(s).chain(kids(tx.doc(), s)).map(SheetRef::Shape).collect();
+    let _ = eng.recalc(tx, &sheets);
+}
+
+fn num(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+    crate::stencils::cell(doc, SheetRef::Shape(s), None, None, n).and_then(|c| c.value.num()).unwrap_or(f64::NAN)
+}
+
+// a colour cell of a shape (a single cell, or a cell of row 0 of a section) as r, g, b
+fn colour(doc: &Document, s: ShapeRef, sec: Option<&str>, n: &str) -> Option<(u8, u8, u8)> {
+    let c = match sec {
+        None => crate::stencils::cell(doc, SheetRef::Shape(s), None, None, n)?,
+        Some(sec) => crate::stencils::cell(doc, SheetRef::Shape(s), Some((sec, 0)), Some(RowKey::Index(0)), n)?,
+    };
+    let Value::Text(t) = c.value else { return None };
+    let t = doc.str(t);
+    let h = t.strip_prefix('#')?;
+    if h.len() != 6 {
+        return None;
+    }
+    let p = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
+    Some((p(0)?, p(2)?, p(4)?))
+}
+
+fn luma(c: (u8, u8, u8)) -> f64 {
+    0.2126 * c.0 as f64 + 0.7152 * c.1 as f64 + 0.0722 * c.2 as f64
+}
+
+// a drawing with an instance of folder/nu at (100, 100) mm, computed
+fn one(docs: &[(&str, Document)], folder: &str, nu: &str) -> Option<(Document, PageRef, ShapeRef)> {
+    let src = find(docs, folder)?;
+    let m = src.masters().find(|&m| MasterTexts::of(src, m).name_u == nu)?;
+    let (mut doc, page) = crate::stencil_structs::sheet_doc(300.0, 200.0)?;
+    let s = {
+        let mut tx = doc.transaction("drop");
+        let local = instance::import_master(&mut tx, src, m).ok()?;
+        let s = instance::place(&mut tx, page, local, 100.0 * MM, 100.0 * MM, 0).ok()?;
+        let mut eng = Engine::new();
+        recalc_shape(&mut tx, &mut eng, s);
+        let _ = tx.commit();
+        s
+    };
+    Some((doc, page, s))
+}
+
+fn run_action(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str) -> bool {
+    let a = CellAddr::row(SecKey::one(tx.intern("Actions")), RowKey::Named(tx.intern(row)), tx.intern("Action"));
+    let ok = eng.run_action(tx, SheetRef::Shape(s), &a).is_ok();
+    recalc_shape(tx, eng, s);
+    ok
+}
+
+/// the group "stencils/architecture"
+pub fn run(h: &mut H) {
+    let mut docs: Vec<(&'static str, Document)> = Vec::new();
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            let tag = format!("stencils/architecture/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
+            let bytes = match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((_, b)) => b,
+                Err(e) => {
+                    h.check(&tag, false, format!("{e}"));
+                    continue;
+                }
+            };
+            let Some(doc) = crate::stencils::read_back(h, &format!("{tag}/roundtrip"), &bytes) else { continue };
+            let n = doc.masters().count();
+            let five = doc.masters().all(|mr| {
+                let t = MasterTexts::of(&doc, mr);
+                t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
+            });
+            let st = diagram_core::instance::StencilTexts::of(&doc);
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "software" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
+            if m == Measure::Metric {
+                docs.push((folder, doc));
+            }
+        }
+    }
+    if docs.len() != FOLDERS.len() {
+        return;
+    }
+    drop_all(h, &docs);
+    levels(h, &docs);
+    external(h, &docs);
+    boundary(h, &docs);
+    relationship(h, &docs);
+}
+
+// every master dropped in French and recalculated: no error values, nothing kept
+fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
+    let Some((mut doc, page)) = crate::stencil_structs::sheet_doc(600.0, 400.0) else { return };
+    let fr = instance::lang_index("fr").unwrap_or(4);
+    let mut tx = doc.transaction("drop");
+    let mut eng = Engine::new();
+    let (mut placed, mut kept, mut fail) = (0usize, 0usize, String::new());
+    for (k, (_, src)) in docs.iter().enumerate() {
+        for (i, m) in src.masters().enumerate() {
+            let nu = MasterTexts::of(src, m).name_u;
+            match instance::import_master(&mut tx, src, m).and_then(|local| instance::place(&mut tx, page, local, 1.0 + 2.5 * (i % 8) as f64, 1.0 + 3.5 * (k * 4 + i / 8) as f64, fr)) {
+                Ok(s) => {
+                    let sheets: Vec<SheetRef> = core::iter::once(s).chain(kids(tx.doc(), s)).map(SheetRef::Shape).collect();
+                    kept += eng.recalc(&mut tx, &sheets).map_or(usize::MAX / 2, |r| r.kept.len());
+                    placed += 1;
+                }
+                Err(e) => fail.push_str(&format!(" {nu}: {e:?}")),
+            }
+        }
+    }
+    let _ = tx.commit();
+    let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+    let want: usize = docs.iter().map(|(_, d)| d.masters().count()).sum();
+    h.check("stencils/architecture/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+}
+
+// the C4 levels: person darker than software system darker than container darker than component;
+// the text light on the first three, dark on the component
+fn levels(h: &mut H, docs: &[(&str, Document)]) {
+    let mut seen = Vec::new();
+    for nu in ["Person", "Software system", "Container", "Component"] {
+        let Some((doc, _, s)) = one(docs, "c4", nu) else {
+            h.check("stencils/architecture/levels", false, format!("no master {nu}"));
+            return;
+        };
+        let fill = colour(&doc, s, None, "FillForegnd");
+        let text = colour(&doc, s, Some("Character"), "Color");
+        seen.push((nu, fill, text));
+    }
+    let l: Vec<f64> = seen.iter().map(|(_, f, _)| f.map_or(f64::NAN, luma)).collect();
+    let darker = l.windows(2).all(|w| w[0] < w[1]);
+    let text_ok = seen.iter().all(|(nu, f, t)| match (f, t) {
+        (Some(f), Some(t)) => {
+            let light_fill = *nu == "Component";
+            if light_fill { luma(*t) < luma(*f) - 80.0 } else { luma(*t) > luma(*f) + 80.0 }
+        }
+        _ => false,
+    });
+    h.check("stencils/architecture/levels", darker && text_ok, format!("{seen:?}"));
+}
+
+// "Extern" turns an element grey (variant colour 7) and back
+fn external(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(src) = find(docs, "c4") else { return };
+    let mut n = 0;
+    for m in src.masters() {
+        let nu = MasterTexts::of(src, m).name_u;
+        let Some((mut doc, _, s)) = one(docs, "c4", &nu) else { continue };
+        let Some(sec) = doc.sym("Actions") else { continue };
+        let Some(r) = doc.sym("External") else { continue };
+        if !doc.has_row(SheetRef::Shape(s), SecKey::one(sec), RowKey::Named(r)) {
+            continue;
+        }
+        n += 1;
+        let before = colour(&doc, s, None, "FillForegnd");
+        let ext0 = num(&doc, s, "QuickStyleFillColor");
+        let mut tx = doc.transaction("extern");
+        let mut eng = Engine::new();
+        let a = run_action(&mut tx, &mut eng, s, "External");
+        let _ = tx.commit();
+        let mid = colour(&doc, s, None, "FillForegnd");
+        let ext1 = num(&doc, s, "QuickStyleFillColor");
+        let mut tx = doc.transaction("extern");
+        let b = run_action(&mut tx, &mut eng, s, "External");
+        let _ = tx.commit();
+        let after = colour(&doc, s, None, "FillForegnd");
+        let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+        let ok = a && b && bad.is_empty() && before.is_some() && before != mid && before == after && (ext0 == 100.0) != (ext1 == 100.0) && (ext0 == 106.0 || ext1 == 106.0);
+        h.check(&format!("stencils/architecture/external/{nu}"), ok, format!("ran {a} {b}, fill {before:?} -> {mid:?} -> {after:?}, QuickStyleFillColor {ext0} -> {ext1}, errors {bad:?}"));
+    }
+    h.check("stencils/architecture/external", n >= 8, format!("{n} elements with the menu row"));
+}
+
+// a container dropped into a system boundary joins it; moved partly out it stays a member and the
+// boundary grows round it (JD10); the name at the bottom
+fn boundary(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(src) = find(docs, "c4") else { return };
+    let Some((mut doc, page)) = crate::stencil_structs::sheet_doc(300.0, 200.0) else { return };
+    let mut tx = doc.transaction("boundary");
+    let mut eng = metrics_engine();
+    let Some(b) = put(&mut tx, src, page, "Software system boundary", (100.0, 100.0), (0.0, 0.0), None, &none) else { return };
+    recalc_shape(&mut tx, &mut eng, b);
+    let Some(c) = put(&mut tx, src, page, "Container", (100.0, 110.0), (0.0, 0.0), None, &none) else { return };
+    recalc_shape(&mut tx, &mut eng, c);
+    let _ = structure::settle(&mut tx, &mut eng, Owner::Page(page), &[c], true);
+    let joined = structure::members(tx.doc(), b) == alloc::vec![c];
+    let before = structure::shape_box(tx.doc(), b);
+    // 50 mm to the right: over the right edge
+    let _ = ops::move_shapes(&mut tx, &mut eng, &[c], [50.0 * MM, 0.0]);
+    let _ = structure::settle(&mut tx, &mut eng, Owner::Page(page), &[c], true);
+    recalc_shape(&mut tx, &mut eng, b);
+    let _ = tx.commit();
+    let members = structure::members(&doc, b);
+    let (bb, cb) = (structure::shape_box(&doc, b), structure::shape_box(&doc, c));
+    let round = bb[0] < cb[0] && bb[2] > cb[2] && bb[1] < cb[1] && bb[3] > cb[3] && bb[2] > before[2];
+    let (ty, th) = (num(&doc, b, "TxtPinY"), num(&doc, b, "TxtHeight"));
+    let bottom = (ty - th * 0.5).abs() < 1e-6;
+    h.check("stencils/architecture/boundary", joined && members == alloc::vec![c] && round && bottom, format!("joined {joined}, members {members:?}, boundary {before:?} -> {bb:?} round the container {cb:?}: {round}, text at the bottom {bottom}"));
+}
+
+// a relationship glued to two elements: both ends glued, dashed, an arrowhead at the end
+fn relationship(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(src) = find(docs, "c4") else { return };
+    let Some((mut doc, page)) = crate::stencil_structs::sheet_doc(300.0, 200.0) else { return };
+    let mut tx = doc.transaction("relationship");
+    let mut eng = metrics_engine();
+    let a = put(&mut tx, src, page, "Person", (50.0, 120.0), (0.0, 0.0), None, &none);
+    let b = put(&mut tx, src, page, "Software system", (150.0, 60.0), (0.0, 0.0), None, &none);
+    let (Some(a), Some(b)) = (a, b) else { return };
+    recalc_shape(&mut tx, &mut eng, a);
+    recalc_shape(&mut tx, &mut eng, b);
+    let r = link(&mut tx, &mut eng, src, page, "Relationship", a, b, None);
+    let _ = tx.commit();
+    let Some(r) = r else {
+        h.check("stencils/architecture/relationship", false, String::from("no relationship"));
+        return;
+    };
+    let g = glue::glued(&doc, r);
+    let both = matches!(g[0], Target::Shape(s) if s == a) && matches!(g[1], Target::Shape(s) if s == b);
+    let look = (num(&doc, r, "LinePattern"), num(&doc, r, "BeginArrow"), num(&doc, r, "EndArrow"));
+    h.check("stencils/architecture/relationship", both && look == (2.0, 0.0, 13.0), format!("glued {g:?}, pattern and line ends {look:?}"));
+}
+
+// ---------------------------------------------------------------- the probe sheet
+
+const PW: f64 = 420.0;
+const PH: f64 = 340.0;
+
+// a text with run marks ("Name\n{cp 1}[Type]\nDescription")
+fn marked(tx: &mut Transaction, s: ShapeRef, t: &str) {
+    let _ = tx.set_text(s, Some(field::marked(t)));
+}
+
+/// the probe sheet as a drawing: the page and the shapes to mark
+fn probe_doc() -> Option<(Document, PageRef, Vec<ShapeRef>)> {
+    let docs = all_built();
+    let c4 = find(&docs, "c4")?;
+    let st = crate::stencil_business::built("standard").ok()?;
+    let (mut doc, page) = crate::stencil_structs::sheet_doc(PW, PH)?;
+    let mut marked_shapes: Vec<ShapeRef> = Vec::new();
+    let mut tx = doc.transaction("probe");
+    let mut eng = metrics_engine();
+    let eng = &mut eng;
+    let label = |tx: &mut Transaction, x: f64, y: f64, w: f64, t: &str| {
+        put(tx, &st, page, "Text box", (x, y), (w, 5.0), Some(t), &crate::stencil_business::centred);
+    };
+    let title = |tx: &mut Transaction, x: f64, y: f64, t: &str| {
+        put(tx, &st, page, "Text box", (x + 100.0, y), (200.0, 6.0), Some(t), &none);
+    };
+    put(&mut tx, &st, page, "Text box", (210.0, PH - 8.0), (400.0, 8.0), Some("JD34a Probeblatt: C4-Modell im NetLab-Stil (Design NetLab) – gelbe Raute = Steuerpunkt, blauer Punkt = Verbindungspunkt"), &none);
+    let mut m = |s: Option<ShapeRef>| -> Option<ShapeRef> {
+        marked_shapes.extend(s);
+        s
+    };
+
+    // ---- every element: (NameU, menu rows, text, caption)
+    title(&mut tx, 10.0, PH - 18.0, "C4-Elemente: die Ebenen von dunkel (Person) bis hell (Komponente); extern grau (Kontextmenü „Extern“)");
+    let row1: [(&str, &[&str], &str, &str); 7] = [
+        ("Person", &[], "", "Person"),
+        ("External person", &[], "", "Externe Person"),
+        ("Software system", &[], "", "Softwaresystem"),
+        ("External software system", &[], "", "Externes Softwaresystem"),
+        ("Container", &[], "", "Container"),
+        ("Container", &["External"], "", "Container, Extern"),
+        ("Component", &[], "", "Komponente"),
+    ];
+    for (k, (nu, rows, text, cap)) in row1.iter().enumerate() {
+        let x = 35.0 + 58.0 * k as f64;
+        let Some(s) = m(put(&mut tx, c4, page, nu, (x, 290.0), (0.0, 0.0), None, &none)) else {
+            out(&format!("error: no master {nu}\n"));
+            continue;
+        };
+        if !text.is_empty() {
+            marked(&mut tx, s, text);
+        }
+        recalc_shape(&mut tx, eng, s);
+        for r in rows.iter() {
+            run_action(&mut tx, eng, s, r);
+        }
+        label(&mut tx, x, 258.0, 56.0, cap);
+    }
+    let row2: [(&str, &str); 6] = [
+        ("Database container", "Container: Datenbank"),
+        ("Queue container", "Container: Warteschlange"),
+        ("Web browser container", "Container: Webbrowser"),
+        ("Mobile app container", "Container: Mobile App"),
+        ("Relationship", "Beziehung"),
+        ("Diagram title", "Diagrammtitel"),
+    ];
+    for (k, (nu, cap)) in row2.iter().enumerate() {
+        let x = 35.0 + 58.0 * k as f64;
+        let s = if *nu == "Relationship" {
+            crate::stencil_business::put_1d(&mut tx, c4, page, nu, (x - 22.0, 215.0), (x + 22.0, 235.0))
+        } else if *nu == "Diagram title" {
+            put(&mut tx, c4, page, nu, (x + 35.0, 225.0), (0.0, 0.0), None, &none)
+        } else {
+            put(&mut tx, c4, page, nu, (x, 225.0), (0.0, 0.0), None, &none)
+        };
+        let Some(s) = m(s) else {
+            out(&format!("error: no master {nu}\n"));
+            continue;
+        };
+        recalc_shape(&mut tx, eng, s);
+        label(&mut tx, x, 192.0, 56.0, cap);
+    }
+
+    // ---- a system context diagram (left)
+    title(&mut tx, 10.0, 183.0, "Systemkontext: Unternehmensgrenze, Personen, Systeme, Beziehungen (an den Elementen geklebt)");
+    let dt = m(put(&mut tx, c4, page, "Diagram title", (70.0, 170.0), (0.0, 0.0), None, &none));
+    if let Some(s) = dt {
+        marked(&mut tx, s, "[Systemkontext] Onlinebanking\n{cp 1}Wer das Onlinebanking nutzt und womit es spricht");
+    }
+    let ent = m(put(&mut tx, c4, page, "Enterprise boundary", (139.0, 81.0), (138.0, 148.0), None, &none));
+    if let Some(s) = ent {
+        marked(&mut tx, s, "Musterbank AG\n{cp 1}[Unternehmen]");
+        recalc_shape(&mut tx, eng, s);
+    }
+    let cust = put(&mut tx, c4, page, "Person", (35.0, 125.0), (0.0, 0.0), None, &none);
+    let staff = put(&mut tx, c4, page, "Person", (180.0, 125.0), (0.0, 0.0), None, &none);
+    let sys = put(&mut tx, c4, page, "Software system", (110.0, 120.0), (0.0, 0.0), None, &none);
+    let core_sys = put(&mut tx, c4, page, "External software system", (175.0, 45.0), (0.0, 0.0), None, &none);
+    let mail = put(&mut tx, c4, page, "External software system", (110.0, 45.0), (0.0, 0.0), None, &none);
+    for (s, t) in [
+        (cust, "Bankkunde\n{cp 1}[Person]\nPrivatkunde mit Girokonto"),
+        (staff, "Kundenberater\n{cp 1}[Person]\nBetreut die Kunden"),
+        (sys, "Onlinebanking\n{cp 1}[Softwaresystem]\nKonten ansehen, Überweisungen"),
+        (core_sys, "Kernbankensystem\n{cp 1}[Softwaresystem]\nKonten, Buchungen"),
+        (mail, "E-Mail-System\n{cp 1}[Softwaresystem]\nVersendet Nachrichten"),
+    ] {
+        if let Some(s) = s {
+            marked(&mut tx, s, t);
+        }
+    }
+    for s in [cust, staff, sys, core_sys, mail] {
+        let s = m(s);
+        if let Some(s) = s {
+            recalc_shape(&mut tx, eng, s);
+            let _ = structure::settle(&mut tx, eng, Owner::Page(page), &[s], true);
+        }
+    }
+    for (a, b, t) in [
+        (cust, sys, "Sieht Konten an, überweist\n{cp 1}[HTTPS]"),
+        (staff, sys, "Hilft Kunden\n{cp 1}[HTTPS]"),
+        (sys, core_sys, "Liest und bucht\n{cp 1}[REST/JSON]"),
+        (sys, mail, "Sendet Nachrichten\n{cp 1}[SMTP]"),
+        (mail, cust, "Schickt E-Mails an"),
+    ] {
+        if let (Some(a), Some(b)) = (a, b) {
+            if let Some(r) = m(link(&mut tx, eng, c4, page, "Relationship", a, b, None)) {
+                marked(&mut tx, r, t);
+                recalc_shape(&mut tx, eng, r);
+            }
+        }
+    }
+
+    // ---- a container diagram (right)
+    title(&mut tx, 220.0, 183.0, "Container: Systemgrenze mit Webbrowser, Mobile App, API, Datenbank und Warteschlange");
+    let sb = m(put(&mut tx, c4, page, "Software system boundary", (341.5, 88.5), (147.0, 163.0), None, &none));
+    if let Some(s) = sb {
+        marked(&mut tx, s, "Onlinebanking\n{cp 1}[Softwaresystem]");
+        recalc_shape(&mut tx, eng, s);
+    }
+    let user = put(&mut tx, c4, page, "Person", (235.0, 135.0), (0.0, 0.0), None, &none);
+    let web = put(&mut tx, c4, page, "Web browser container", (300.0, 140.0), (0.0, 0.0), None, &none);
+    let app = put(&mut tx, c4, page, "Mobile app container", (385.0, 135.0), (0.0, 0.0), None, &none);
+    let api = put(&mut tx, c4, page, "Container", (340.0, 90.0), (0.0, 0.0), None, &none);
+    let db = put(&mut tx, c4, page, "Database container", (380.0, 40.0), (0.0, 0.0), None, &none);
+    let q = put(&mut tx, c4, page, "Queue container", (300.0, 40.0), (0.0, 0.0), None, &none);
+    for (s, t) in [
+        (user, "Bankkunde\n{cp 1}[Person]"),
+        (web, "Web-App\n{cp 1}[Container: TypeScript]\nOberfläche im Browser"),
+        (app, "Banking-App\n{cp 1}[Container: Kotlin]\nFür Android"),
+        (api, "API-Anwendung\n{cp 1}[Container: Rust]\nJSON über HTTPS"),
+        (db, "Datenbank\n{cp 1}[Container: PostgreSQL]\nNutzer, Sitzungen"),
+        (q, "Ereignisse\n{cp 1}[Container: Kafka]"),
+    ] {
+        if let Some(s) = s {
+            marked(&mut tx, s, t);
+        }
+    }
+    for s in [user, web, app, api, db, q] {
+        if let Some(s) = m(s) {
+            recalc_shape(&mut tx, eng, s);
+            let _ = structure::settle(&mut tx, eng, Owner::Page(page), &[s], true);
+        }
+    }
+    for (a, b, t) in [
+        (user, web, "Nutzt\n{cp 1}[HTTPS]"),
+        (web, api, "Ruft auf\n{cp 1}[JSON/HTTPS]"),
+        (app, api, "Ruft auf\n{cp 1}[JSON/HTTPS]"),
+        (api, db, "Liest, schreibt\n{cp 1}[SQL]"),
+        (api, q, "Meldet\n{cp 1}[Kafka]"),
+    ] {
+        if let (Some(a), Some(b)) = (a, b) {
+            if let Some(r) = m(link(&mut tx, eng, c4, page, "Relationship", a, b, None)) {
+                marked(&mut tx, r, t);
+                recalc_shape(&mut tx, eng, r);
+            }
+        }
+    }
+
+    let tops: Vec<ShapeRef> = tx.doc().top_shapes(Owner::Page(page)).collect();
+    for s in tops {
+        recalc_shape(&mut tx, eng, s);
+    }
+    let _ = tx.commit();
+    Some((doc, page, marked_shapes))
+}
+
+// the page as PNG at `dpi`, computed with the fonts' metrics
+fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
+    {
+        let mut tx = doc.transaction("recalc");
+        let sheets: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
+        let _ = metrics_engine().recalc(&mut tx, &sheets);
+        let _ = tx.commit();
+    }
+    render_region(doc, page, path, dpi, None)
+}
+
+fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: Option<[f64; 4]>) -> bool {
+    let mut fonts = crate::render::fonts();
+    let mut v = PageView::new(doc, page, &mut fonts, &Options::default());
+    let ro = raster::RasterOptions { dpi, region: r.map(|r| r.map(|x| x * MM)), ..Default::default() };
+    let Some(img) = raster::render(&mut v, &ro) else { return false };
+    let ok = plat::write_file(path, &crate::render::png(&img));
+    out(&format!("{} {path} ({} x {})\n", if ok { "wrote" } else { "error: cannot write" }, img.w, img.h));
+    ok
+}
+
+// the parts of the sheet shown enlarged (mm, y up: x0, y0, x1, y1)
+const REGIONS: [[f64; 4]; 4] = [[0.0, 252.0, 420.0, 328.0], [0.0, 186.0, 420.0, 256.0], [0.0, 0.0, 215.0, 188.0], [205.0, 0.0, 420.0, 188.0]];
+
+/// diagramiotest --write-jd34a-probe DIR
+pub fn previews(dir: &str) -> i32 {
+    let Ok(st) = crate::stencil_business::built("standard") else { return 1 };
+    let Some((mut doc, page, marked)) = probe_doc() else { return 1 };
+    let ok_vsdx = crate::stencil_business::save(&doc, &format!("{dir}/probeblatt-jd34a.vsdx"));
+    let mut plain = doc.clone();
+    let mut marks: Vec<([f64; 2], bool)> = Vec::new();
+    for &s in &marked {
+        marks.extend(ops::controls(&doc, s).into_iter().map(|c| (c.at, true)));
+        marks.extend(glue::connection_points(&doc, s).into_iter().map(|p| (p.at, false)));
+    }
+    let mut tx = doc.transaction("markers");
+    for (p, ctl) in marks {
+        let (x, y) = (p[0] / MM, p[1] / MM);
+        if ctl {
+            put(&mut tx, &st, page, "Diamond", (x, y), (2.0, 2.0), None, &|tx, s| paint_marker(tx, s, "#FFD21F", Some("#6B5600")));
+        } else {
+            put(&mut tx, &st, page, "Ellipse", (x, y), (1.4, 1.4), None, &|tx, s| paint_marker(tx, s, "#2F7FD8", None));
+        }
+    }
+    let _ = tx.commit();
+    let mut ok = ok_vsdx && render_page(&mut doc, page, &format!("{dir}/probeblatt-jd34a.png"), 150.0);
+    for (k, r) in REGIONS.iter().enumerate() {
+        ok &= render_region(&mut doc, page, &format!("{dir}/probeblatt-jd34a-zeile{}.png", k + 1), 250.0, Some(*r));
+    }
+    ok &= render_page(&mut plain, page, &format!("{dir}/probeblatt-jd34a-ohne-marken.png"), 150.0);
+    for (id, file) in [(catalog::CONTOUR, "probeblatt-jd34a-kontur.png"), (catalog::CONTRAST, "probeblatt-jd34a-kontrast.png")] {
+        let Some(d) = catalog::all().into_iter().find(|d| d.id == id) else { continue };
+        let mut other = plain.clone();
+        let mut tx = other.transaction("design");
+        let mut eng = metrics_engine();
+        if design_apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), Scope::All, 0).is_ok() {
+            let _ = tx.commit();
+            ok &= render_page(&mut other, page, &format!("{dir}/{file}"), 150.0);
+        }
+    }
+    if ok { 0 } else { 1 }
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+/// diagramiotest --write-jd34a-gegenprobe DIR: schablonen/ (the stencils, metric and US),
+/// JD34a-Probeblatt.vsdx and the same in the design Kontrast, each with a PNG
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let Some((mut doc, page, _)) = probe_doc() else { return 1 };
+    ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD34a-Probeblatt.vsdx"));
+    ok &= render_page(&mut doc, page, &format!("{dir}/JD34a-Probeblatt.png"), 110.0);
+    if let Some(d) = catalog::all().into_iter().find(|d| d.id == catalog::CONTRAST) {
+        let mut other = doc.clone();
+        let mut tx = other.transaction("design");
+        let mut eng = metrics_engine();
+        if design_apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), Scope::All, 0).is_ok() {
+            let _ = tx.commit();
+            ok &= crate::stencil_business::save(&other, &format!("{dir}/JD34a-Probeblatt-Kontrast.vsdx"));
+            ok &= render_page(&mut other, page, &format!("{dir}/JD34a-Probeblatt-Kontrast.png"), 110.0);
+        }
+    }
+    if ok { 0 } else { 1 }
+}
+

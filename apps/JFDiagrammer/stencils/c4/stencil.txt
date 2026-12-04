@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# C4-Modell (SH-E02, JD34): Person, Softwaresystem, Container in fünf Formen, Komponente, Beziehung,
+# Grenzen (Systemkontext-Rahmen) und Deployment-Knoten als Container, Diagrammtitel.  Schnell-Shapes: die
+# ersten sechs.
+stencil: C4 Model
+file: c4
+name.de: C4-Modell
+name.en: C4 model
+name.es: Modelo C4
+name.it: Modello C4
+name.fr: Modèle C4
+category: software
+masters: person, software_system, container, container_database, component, system_boundary, external_person, external_system, container_queue, container_web_browser, container_mobile_app, container_boundary, enterprise_boundary, deployment_node, relationship, diagram_title
+quick: 6

@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Person (SH-E02, C4): wer das System nutzt; Kopf über einem Körper mit runden Schultern.
+master: Person
+name.de: Person
+name.en: Person
+name.es: Persona
+name.it: Persona
+name.fr: Personne
+prompt.de: Eine Person, die das System nutzt: ein Kunde, eine Rolle, ein Team. Im Kontextmenü: Extern.
+prompt.en: A person who uses the system: a customer, a role, a team. In the context menu: External.
+prompt.es: Una persona que usa el sistema: un cliente, un rol, un equipo. En el menú contextual: Externo.
+prompt.it: Una persona che usa il sistema: un cliente, un ruolo, un team. Nel menu contestuale: Esterno.
+prompt.fr: Une personne qui utilise le système : un client, un rôle, une équipe. Dans le menu contextuel : Externe.
+keywords.de: C4, Person, Nutzer, Akteur, Rolle, Kunde
+keywords.en: C4, person, user, actor, role, customer
+keywords.es: C4, persona, usuario, actor, rol, cliente
+keywords.it: C4, persona, utente, attore, ruolo, cliente
+keywords.fr: C4, personne, utilisateur, acteur, rôle, client
+text.de: Person\n{cp 1}[Person]\nBeschreibung
+text.en: Person\n{cp 1}[Person]\nDescription
+text.es: Persona\n{cp 1}[Persona]\nDescripción
+text.it: Persona\n{cp 1}[Persona]\nDescrizione
+text.fr: Personne\n{cp 1}[Personne]\nDescription
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 45 mm
+Height.us = 1.75 in
+ObjType = 1
+# die Farbe der Ebene: Variantenfarbe 1 (extern: 7) in der Tönung der Ebene, die Linie dunkler;
+# die Schrift hell auf dunklen, dunkel auf hellen Flächen
+QuickStyleFillColor = IF(Prop.External,106,100)
+QuickStyleLineColor = IF(Prop.External,106,100)
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint-35))
+VerticalAlign = 1
+TxtWidth = Width
+TxtHeight = User.BH
+TxtPinX = Width*0.5
+TxtPinY = User.BH*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "C4;Person"
+# Ebene: Tönung der Variantenfarbe (negativ dunkler)
+Tint:  Value = -30
+External:  Value = IF(Prop.External,1,0)
+# Durchmesser des Kopfs, Abstand zum Körper, Höhe des Körpers, Radius der Schultern
+D:  Value = MIN(Width*0.4,Height*0.32)
+G:  Value = 1 mm
+    Value.us = 0.04 in
+BH:  Value = MAX(Height-User.D-User.G,0)
+R:  Value = MIN(Width*0.25,User.BH*0.4)
+
+[Property]
+External:  Type = 3
+        Label.de = "Extern"
+        Label.en = "External"
+        Label.es = "Externo"
+        Label.it = "Esterno"
+        Label.fr = "Externe"
+        Prompt.de = "Außerhalb des betrachteten Systems (grau gezeichnet)"
+        Prompt.en = "Outside the system in scope (drawn grey)"
+        Prompt.es = "Fuera del sistema considerado (dibujado en gris)"
+        Prompt.it = "Fuori dal sistema considerato (disegnato in grigio)"
+        Prompt.fr = "En dehors du système étudié (dessiné en gris)"
+        Value = FALSE
+
+[Actions]
+External:  Action = SETF(GETREF(Prop.External),NOT(Prop.External))
+        Checked = User.External=1
+        Menu.de = "Extern"
+        Menu.en = "External"
+        Menu.es = "Externo"
+        Menu.it = "Esterno"
+        Menu.fr = "Externe"
+
+[Character]
+Row  Style = 1; Size = 10 pt; Color = THEMEGUARD(IF(User.Tint>=50,THEMEVAL("Dark"),THEMEVAL("Light")))
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# 1 der Körper mit runden Schultern
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = User.BH-User.R
+EllipticalArcTo  X = Width-User.R; Y = User.BH; A = Width-User.R*0.29289; B = User.BH-User.R*0.29289; C = 0 deg; D = 1
+LineTo  X = User.R; Y = User.BH
+EllipticalArcTo  X = 0; Y = User.BH-User.R; A = User.R*0.29289; B = User.BH-User.R*0.29289; C = 0 deg; D = 1
+LineTo  X = 0; Y = 0
+
+# 2 der Kopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height-User.D*0.5; A = Width*0.5+User.D*0.5; B = Height-User.D*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = User.BH*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = User.BH*0.5; DirX = 1; DirY = 0

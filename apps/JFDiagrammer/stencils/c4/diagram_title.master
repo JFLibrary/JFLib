@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Diagrammtitel (SH-E02, C4): die Art des Diagramms und der Name fett über einer Beschreibung, Text ohne
+# Rahmen (Text Only), links oben ausgerichtet; der Kasten ohne Linie und Fläche ist das Ziel für den Klick.
+master: Diagram title
+name.de: Diagrammtitel
+name.en: Diagram title
+name.es: Título del diagrama
+name.it: Titolo del diagramma
+name.fr: Titre du diagramme
+prompt.de: Der Titel eines C4-Diagramms: Art und Name, darunter eine Beschreibung.
+prompt.en: The title of a C4 diagram: its kind and name, a description below.
+prompt.es: El título de un diagrama C4: tipo y nombre, debajo una descripción.
+prompt.it: Il titolo di un diagramma C4: tipo e nome, sotto una descrizione.
+prompt.fr: Le titre d'un diagramme C4 : type et nom, en dessous une description.
+keywords.de: C4, Titel, Diagrammtitel, Überschrift, Systemkontext, Legende
+keywords.en: C4, title, diagram title, heading, system context, key
+keywords.es: C4, título, título del diagrama, encabezado, contexto del sistema, leyenda
+keywords.it: C4, titolo, titolo del diagramma, intestazione, contesto del sistema, legenda
+keywords.fr: C4, titre, titre du diagramme, en-tête, contexte du système, légende
+text.de: [Systemkontext] Name des Systems\n{cp 1}Beschreibung des Diagramms
+text.en: [System Context] System name\n{cp 1}Description of the diagram
+text.es: [Contexto del sistema] Nombre del sistema\n{cp 1}Descripción del diagrama
+text.it: [Contesto del sistema] Nome del sistema\n{cp 1}Descrizione del diagramma
+text.fr: [Contexte du système] Nom du système\n{cp 1}Description du diagramme
+style: Text Only
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+
+[User]
+msvShapeCategories:  Value = "C4;Title"
+
+[Character]
+Row  Style = 1; Size = 14 pt
+Row  Style = 0; Size = 9 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

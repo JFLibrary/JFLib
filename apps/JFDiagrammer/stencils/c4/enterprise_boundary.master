@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Unternehmensgrenze (SH-E02, C4): ein Container (JD10) ohne Fläche, gestrichelt; Name und Art unten links
+# (JFD_HeadingEdge "Bottom").  Ein reines Linien-Shape (style Connector, QuickStyleType 3, Linie 2 der
+# Verbinder-Liste in Variantenfarbe 7): in Designs ohne Shape-Linien (Kontrast) bleibt sie sichtbar.
+# ObjType 4: Beziehungen laufen über sie hinweg.
+master: Enterprise boundary
+name.de: Unternehmensgrenze
+name.en: Enterprise boundary
+name.es: Límite de la empresa
+name.it: Confine dell'azienda
+name.fr: Limite de l'entreprise
+prompt.de: Die Grenze eines Unternehmens: was darin liegt, gehört ihm. Sie wächst mit, der Name steht unten links.
+prompt.en: The boundary of an enterprise: what lies inside belongs to it. It grows with its contents, the name is at the bottom left.
+prompt.es: El límite de una empresa: lo que hay dentro le pertenece. Crece con su contenido, el nombre está abajo a la izquierda.
+prompt.it: Il confine di un'azienda: ciò che sta dentro le appartiene. Cresce con il contenuto, il nome è in basso a sinistra.
+prompt.fr: La limite d'une entreprise : ce qui s'y trouve lui appartient. Elle s'agrandit avec son contenu, le nom est en bas à gauche.
+keywords.de: C4, Unternehmensgrenze, Unternehmen, Organisation, Grenze, Rahmen
+keywords.en: C4, enterprise boundary, enterprise, organisation, boundary, frame
+keywords.es: C4, límite de la empresa, empresa, organización, límite, marco
+keywords.it: C4, confine dell'azienda, azienda, organizzazione, confine, cornice
+keywords.fr: C4, limite de l'entreprise, entreprise, organisation, limite, cadre
+text.de: Unternehmensname\n{cp 1}[Unternehmen]
+text.en: Enterprise name\n{cp 1}[Enterprise]
+text.es: Nombre de la empresa\n{cp 1}[Empresa]
+text.it: Nome dell'azienda\n{cp 1}[Azienda]
+text.fr: Nom de l'entreprise\n{cp 1}[Entreprise]
+style: Connector
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+ObjType = 4
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 2
+TxtWidth = MAX(Width-User.Pad*2,0.04 in)
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "C4;EnterpriseBoundary"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Bottom"
+JFD_HeadingSize:                  Value = GUARD(MAX(10 mm,TEXTHEIGHT(TheText,Width)))
+                                  Value.us = GUARD(MAX(0.4 in,TEXTHEIGHT(TheText,Width)))
+# der Abstand des Texts zum Rahmen
+Pad:                              Value = 2 mm
+                                  Value.us = 0.08 in
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1; Size = 10 pt
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kopf unten als Teil wie bei Visios Containern (msvStructureType "Heading", die Innenseite oben):
+# Visio misst den Container aus Mitgliedern und Kopf-Teil, sonst legt es beim Anpassen Mitglieder auf den
+# Namen.  Der Teil zeichnet nichts; der Text gehört der Gruppe.
+[Part Heading]
+style: Connector
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Top"
