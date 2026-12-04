@@ -1389,7 +1389,7 @@ den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
 | --- | --- | --- |
 | 1 | **gebaut** (2026-12-03). a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen; ein Zehntel Schaden von Bots (oben). b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
 | 2 | **gebaut** (2026-12-03). a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen ([Karte](#karte)). b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums ([Spielarten und Runden](#spielarten-und-runden)) | Welle 1 und das Anspielen |
-| 3 | Figuren, die einander blockieren; Bots mit Schwierigkeit, die Rampen und Treppen nehmen; Messungen auf Iris Xe, HD 610 und dem Mac; der Browser im echten Fenster gegen den Server | Welle 2 |
+| 3 | **gebaut** (2026-12-04). a) Figuren, die einander blockieren ([Bewegung](#figuren-blockieren-einander)). b) Bots mit Wegen über Treppen und Rampen zu den hohen Orten und drei Schwierigkeiten ([Bots](#bots), [Schwierigkeit](#schwierigkeit)). c) Messungen auf Iris Xe, HD 610, T500 und dem M2, der Browser im echten Fenster gegen den Server ([Messwerte](#auf-anderen-rechnern-welle-3)); Lock und Schießen im Browserfenster bleiben ein Test von Hand | Welle 2 |
 | Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 3 |
 
 `lib/` soll dabei unverändert bleiben: Die Karte geht bei jedem Aufruf an `NetClient`, also kann ein Raum sie wechseln;
