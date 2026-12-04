@@ -11,7 +11,8 @@
 // drawings: Documents\JFLib-point-route-visio-check p1 .. p6, 9158 ways with boxes, ellipses and
 // diamonds, turned shapes, 1180 random pairs; ours are the same in 8752 of them, a selection and the
 // known differences in route_points_tests.rs).  A is the shape of the begin, B of the end, "the stub"
-// half the page's AvenueSize:
+// half the page's AvenueSize (Visio's connectors there have no line ends; with them the stub is longer,
+// glue::opts_of):
 // * The side a way leaves a point by is the side of the box round its shape (on the page: also of a
 //   turned shape, an ellipse, a diamond) the point lies on, or inside of it by less than a sixth of the
 //   width (height): the nearest by that measure.  A corner belongs to the side going round clockwise:
@@ -267,8 +268,9 @@ impl Search {
 // the cheapest ways (length and a small cost per bend: twice the stub; Visio's measured ways allow
 // 0.05 .. 0.35 in) from a to b on the lanes, equal ones in Visio's order
 fn lanes(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
-    // too little room between the shapes: half the stub, a quarter, an eighth
-    [1.0, 0.5, 0.25, 0.125].iter().map(|f| lanes_at(style, a, b, stub * f)).find(|w| !w.is_empty()).unwrap_or_default()
+    // too little room between the shapes: half the stub, a quarter, an eighth ... (JD28 follow-up: with
+    // the stub of the line ends, 0.264 in, Visio went down to a sixteenth)
+    [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625].iter().map(|f| lanes_at(style, a, b, stub * f)).find(|w| !w.is_empty()).unwrap_or_default()
 }
 
 // how close a piece on one shape's lane may come to the other shape, of the stub (Visio took 0.68, not 0.58)
@@ -423,6 +425,8 @@ struct ToWhole<'a> {
     mid: P,
     begin: bool,
     stub: f64,
+    // half the AvenueSize (crowded)
+    half: f64,
     t: f64,
     // whether A and B share a stretch of x / y, where B's middle lies (+1 right / above)
     share: [bool; 2],
@@ -614,13 +618,13 @@ impl ToWhole<'_> {
     fn crowded(&self, d: usize, across: usize) -> Option<Vec<P>> {
         let (k, dirs) = (d / 2, &self.p.dirs);
         let gap = (edge(&self.bx, d ^ 1) - edge(&self.p.bx, d)) * sign(d);
-        if self.share[1 - k] || gap.abs() >= 2.0 * self.stub || !dirs.contains(&d) {
+        if self.share[1 - k] || gap.abs() >= 2.0 * self.half || !dirs.contains(&d) {
             return None;
         }
         if self.style.kind == Kind::Flowchart {
             let mut c = self.p.at;
             c[k] = self.mid[k];
-            return ((self.mid[k] - edge(&self.p.bx, d)) * sign(d) >= self.stub).then(|| alloc::vec![self.p.at, c, self.dock(across ^ 1, self.mid[k])]);
+            return ((self.mid[k] - edge(&self.p.bx, d)) * sign(d) >= self.half).then(|| alloc::vec![self.p.at, c, self.dock(across ^ 1, self.mid[k])]);
         }
         let (a, b) = (&self.p.bx, &self.bx);
         (-gap <= ORG_THIN * (a[k + 2] - a[k] + b[k + 2] - b[k])).then(|| self.middle(d ^ 1)).flatten()
@@ -770,7 +774,7 @@ fn stand(p: &Plug) -> Plug {
 }
 
 // the way between a point end and a whole shape (or a point inside of one), the point first
-fn to_whole(style: RouteStyle, p: &Plug, b: Goal, begin: bool, stub: f64) -> Option<(Vec<P>, bool)> {
+fn to_whole(style: RouteStyle, p: &Plug, b: Goal, begin: bool, stub: f64, half: f64) -> Option<(Vec<P>, bool)> {
     let (bx, bm) = match b {
         Goal::Whole(s) => (s.bx, s.mid),
         Goal::Inner(q, b) => (b, q),
@@ -779,14 +783,14 @@ fn to_whole(style: RouteStyle, p: &Plug, b: Goal, begin: bool, stub: f64) -> Opt
     let to = [0, 1].map(|k| if bm[k] < m[k] - t { -1.0 } else { 1.0 });
     // (a free end has no width: whether it lies within B's)
     let share = [0, 1].map(|k| overlap(&p.bx, &bx, k, t) || (p.lies == Lies::Free && p.at[k] >= bx[k] - t && p.at[k] <= bx[k + 2] + t));
-    let (way, router) = ToWhole { style, p, b, bx, mid: bm, begin, stub, t, share, to }.lay();
+    let (way, router) = ToWhole { style, p, b, bx, mid: bm, begin, stub, half, t, share, to }.lay();
     Some((way?, router))
 }
 
 // the way between a point end and a whole shape whose end walks to a connection point on the side it comes
 // to (route_walk); the point first
-fn walked(style: RouteStyle, p: &Plug, s: &Shape, begin: bool, stub: f64) -> Option<(Vec<P>, bool)> {
-    let (w, router) = to_whole(style, p, Goal::Whole(s), begin, stub)?;
+fn walked(style: RouteStyle, p: &Plug, s: &Shape, begin: bool, stub: f64, half: f64) -> Option<(Vec<P>, bool)> {
+    let (w, router) = to_whole(style, p, Goal::Whole(s), begin, stub, half)?;
     if s.pts.is_empty() {
         return Some((w, router));
     }
@@ -847,7 +851,7 @@ fn leave(style: RouteStyle, a: &B, b: &B, e: usize, free: bool) -> usize {
 // the way from a point to a free end: straight, else from the side beside A and from above or below where
 // the end lies above, below (A shares its x); past a corner from the side, unless one corner does it.  A
 // style with an axis first lays its own Z along it
-fn to_free(style: RouteStyle, p: &Plug, q: P, stub: f64) -> Option<Vec<P>> {
+fn to_free(style: RouteStyle, p: &Plug, q: P, stub: f64, half: f64) -> Option<Vec<P>> {
     let (a, b) = (&p.bx, [q[0], q[1], q[0], q[1]]);
     let t = tol(a, &b);
     let m = mid(a);
@@ -866,7 +870,7 @@ fn to_free(style: RouteStyle, p: &Plug, q: P, stub: f64) -> Option<Vec<P>> {
         _ if styled => {
             let d = if k == 0 { level } else { upright };
             if p.dirs.contains(&d) {
-                return to_whole(style, p, Goal::Inner(q, b), false, stub).map(|(w, _)| w);
+                return to_whole(style, p, Goal::Inner(q, b), false, stub, half).map(|(w, _)| w);
             }
             if k == 0 { [UP, DOWN] } else { [LEFT, RIGHT] }
         }
@@ -910,7 +914,7 @@ fn line(style: RouteStyle, p: &Plug, b: Option<&Shape>, q: P) -> (P, bool) {
 /// whole shapes, `a`, `b` the ports of the ends; None: the style has other rules, or an obstacle is in
 /// the way (the searches of route_styles::by_ports)
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &Port, boxes: &[B], pass: &[u8], opts: &Opts) -> Option<Routed> {
+pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &Port, boxes: &[B], pass: &[u8], opts: &Opts, half: f64) -> Option<Routed> {
     let stub = opts.clearance;
     let (pa, pb) = (plug(a), plug(b));
     if matches!(style.kind, Kind::Straight | Kind::Tree) {
@@ -934,8 +938,8 @@ pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &
     let clear = |w: &Vec<P>| !blocked(w, &ob, &op);
     let (mut sa, sb) = (stand(&pa), stand(&pb));
     let (mut w, router) = match shapes {
-        [None, None] if pb.lies == Lies::Free => (to_free(style, &sa, pb.at, stub)?, false),
-        [None, None] if pb.lies == Lies::Inside => to_whole(style, &sa, Goal::Inner(pb.at, pb.bx), false, stub)?,
+        [None, None] if pb.lies == Lies::Free => (to_free(style, &sa, pb.at, stub, half)?, false),
+        [None, None] if pb.lies == Lies::Inside => to_whole(style, &sa, Goal::Inner(pb.at, pb.bx), false, stub, half)?,
         [None, None] => {
             // from a point inside: straight or with one corner, else by the side of leave()
             let inside = matches!(pa.lies, Lies::Inside | Lies::Free);
@@ -948,9 +952,9 @@ pub(crate) fn lay(style: RouteStyle, shapes: [Option<&Shape>; 2], a: &Port, b: &
                 None => (lanes(style, &sa, &sb, stub).into_iter().find(clear)?, false),
             }
         }
-        [None, Some(s)] => walked(style, &sa, s, false, stub)?,
+        [None, Some(s)] => walked(style, &sa, s, false, stub, half)?,
         [Some(s), None] => {
-            let (mut w, r) = walked(style, &sb, s, true, stub)?;
+            let (mut w, r) = walked(style, &sb, s, true, stub, half)?;
             w.reverse();
             (w, r)
         }
