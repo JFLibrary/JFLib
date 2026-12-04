@@ -934,7 +934,7 @@ und in Node (drei Bündel).
 | Windows x86-64 | `check.uis` bestanden (57 609 von 57 609 mit Welle 3: die Wege, die Schwierigkeit; Welle 2: 56 142; die vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; `game1-server --check` bestanden (sein Client wählt Team und Schwer) |
 | Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
 | macOS ARM64 (M2) | mit Welle 2 nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
-| Node (drei Bündel) | `--test map,move,match,round,netsim,lagcomp`: 55 342 von 55 342 (alle drei, mit Welle 3; Welle 2: 53 880; die vier Waffen: 52 541) | – |
+| Node (drei Bündel) | `--test map,move,match,round,netsim,lagcomp`: 55 343 von 55 343 (alle drei, mit Welle 3; Welle 2: 53 880; die vier Waffen: 52 541) | – |
 | Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit Welle 2 nicht gemessen (G7e Teil 2: bestanden) | – |
 
 Ein echtes Fenster lief einmal (Windows, `gpu on` ohne Aktivierung, das Skript startet das Üben, geht, schießt,
