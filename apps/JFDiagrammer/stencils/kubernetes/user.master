@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# User (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: User
+name.de: User
+name.en: User
+name.es: User
+name.it: User
+name.fr: User
+prompt.de: User: Kubernetes-Ressource. Ein Mensch, der auf den Cluster zugreift. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: User: Kubernetes resource. A person who accesses the cluster. Official Kubernetes icon (Apache-2.0).
+prompt.es: User: Recurso de Kubernetes. Una persona que accede al clúster. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: User: Risorsa Kubernetes. Una persona che accede al cluster. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: User: Ressource Kubernetes. Une personne qui accède au cluster. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: User, Kubernetes, k8s, Nutzer, Benutzer, Person
+keywords.en: User, Kubernetes, k8s, user, person
+keywords.es: User, Kubernetes, k8s, usuario, persona
+keywords.it: User, Kubernetes, k8s, utente, persona
+keywords.fr: User, Kubernetes, k8s, utilisateur, personne
+text.de: User
+text.en: User
+text.es: User
+text.it: User
+text.fr: User
+line_style: Connector
+svg: user.svg
+include: ../k8s_common/icon.inc

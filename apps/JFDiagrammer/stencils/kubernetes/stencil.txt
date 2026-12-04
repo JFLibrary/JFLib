@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Kubernetes (SH-E01, JD34): die offiziellen Kubernetes-Symbole (Apache-2.0, k8s_common/README.md),
+# Rahmen für Cluster, Namespace und Knoten als Container, ein eigenes Helm-Chart.  Schnell-Shapes: die
+# ersten sechs Symbole.
+stencil: Kubernetes
+file: kubernetes
+name.de: Kubernetes
+name.en: Kubernetes
+name.es: Kubernetes
+name.it: Kubernetes
+name.fr: Kubernetes
+category: software
+masters: pod, deployment, service, ingress, configmap, secret, cluster_frame, namespace_frame, node_frame, replicaset, statefulset, daemonset, job, cronjob, hpa, vpa, volume, persistentvolume, persistentvolumeclaim, storageclass, namespace, endpoints, networkpolicy, serviceaccount, role, clusterrole, rolebinding, clusterrolebinding, user, group, resourcequota, limitrange, crd, node, control_plane_node, etcd, kube_apiserver, kube_scheduler, kube_controller_manager, cloud_controller_manager, kubelet, kube_proxy, helm_chart
+quick: 6

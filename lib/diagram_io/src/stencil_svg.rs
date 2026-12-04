@@ -7,10 +7,11 @@
 //                                 layers keep the document's order
 //
 // What it takes: path (M L H V C S Q T A Z, both cases), rect (rx, ry), circle, ellipse, line,
-// polyline, polygon, g; transform on any of them (translate, scale, matrix, rotate, skewX,
-// skewY); fill, stroke, stroke-width, fill-opacity, stroke-opacity, opacity, stroke-linecap,
-// display as attributes or in style="..."; colours #rgb, #rrggbb, rgb(), a few names.  title,
-// desc, metadata and elements of other namespaces (editor data) are skipped; everything else
+// polyline, polygon, g, (JD34) a (a link drawn as a group); transform on any of them (translate,
+// scale, matrix, rotate, skewX, skewY); fill, stroke, stroke-width, fill-opacity, stroke-opacity,
+// opacity, stroke-linecap, display as attributes or in style="..."; colours #rgb, #rrggbb, rgb(),
+// a few names.  title, desc, metadata, (JD34) defs (what would use it, a gradient or `use`, is an
+// error anyway) and elements of other namespaces (editor data) are skipped; everything else
 // (text, image, use, gradients ...) is an error naming the line.  Quadratic curves are raised
 // to cubic ones exactly, arcs are split into pieces of at most 90 degrees (the usual cubic
 // approximation, error below 0.03 % of the radius).  A sub-path that is filled and stroked but
@@ -775,14 +776,14 @@ pub(crate) fn import(file: &str, text: &str) -> Result<Art, SourceError> {
                     stack.push(st);
                     continue;
                 };
-                if foreign || matches!(s.local, "title" | "desc" | "metadata") {
+                if foreign || matches!(s.local, "title" | "desc" | "metadata" | "defs") {
                     let _ = r.skip(&s).map_err(|(e, at)| fail(at, format!("SVG nicht wohlgeformt ({e:?})")))?;
                     continue;
                 }
                 let mut st = parent;
                 let shown = style(&s, &mut st).map_err(|m| fail(s.at, m))?;
                 match s.local {
-                    "g" => {
+                    "g" | "a" => {
                         if !shown {
                             let _ = r.skip(&s).map_err(|(e, at)| fail(at, format!("SVG nicht wohlgeformt ({e:?})")))?;
                             continue;

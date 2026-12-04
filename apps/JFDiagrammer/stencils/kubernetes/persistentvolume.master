@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# PersistentVolume (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: PersistentVolume
+name.de: PersistentVolume
+name.en: PersistentVolume
+name.es: PersistentVolume
+name.it: PersistentVolume
+name.fr: PersistentVolume
+prompt.de: PersistentVolume: Kubernetes-Ressource. Ein Speicher im Cluster, der Pods überdauert. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: PersistentVolume: Kubernetes resource. Storage in the cluster that outlives pods. Official Kubernetes icon (Apache-2.0).
+prompt.es: PersistentVolume: Recurso de Kubernetes. Almacenamiento del clúster que sobrevive a los pods. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: PersistentVolume: Risorsa Kubernetes. Memoria nel cluster che sopravvive ai pod. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: PersistentVolume: Ressource Kubernetes. Un stockage du cluster qui survit aux pods. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: PersistentVolume, Kubernetes, k8s, Speicher, dauerhaft, pv
+keywords.en: PersistentVolume, Kubernetes, k8s, storage, persistent, pv
+keywords.es: PersistentVolume, Kubernetes, k8s, almacenamiento, persistente, pv
+keywords.it: PersistentVolume, Kubernetes, k8s, memoria, persistente, pv
+keywords.fr: PersistentVolume, Kubernetes, k8s, stockage, persistant, pv
+text.de: PersistentVolume
+text.en: PersistentVolume
+text.es: PersistentVolume
+text.it: PersistentVolume
+text.fr: PersistentVolume
+line_style: Connector
+svg: pv.svg
+include: ../k8s_common/icon.inc

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Group (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Group
+name.de: Group
+name.en: Group
+name.es: Group
+name.it: Group
+name.fr: Group
+prompt.de: Group: Kubernetes-Ressource. Eine Gruppe von Nutzern. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Group: Kubernetes resource. A group of users. Official Kubernetes icon (Apache-2.0).
+prompt.es: Group: Recurso de Kubernetes. Un grupo de usuarios. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Group: Risorsa Kubernetes. Un gruppo di utenti. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Group: Ressource Kubernetes. Un groupe d'utilisateurs. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Group, Kubernetes, k8s, Gruppe, Nutzer, Team
+keywords.en: Group, Kubernetes, k8s, group, users, team
+keywords.es: Group, Kubernetes, k8s, grupo, usuarios, equipo
+keywords.it: Group, Kubernetes, k8s, gruppo, utenti, team
+keywords.fr: Group, Kubernetes, k8s, groupe, utilisateurs, équipe
+text.de: Group
+text.en: Group
+text.es: Group
+text.it: Group
+text.fr: Group
+line_style: Connector
+svg: group.svg
+include: ../k8s_common/icon.inc

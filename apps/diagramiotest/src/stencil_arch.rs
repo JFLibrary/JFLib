@@ -1,5 +1,6 @@
 // stencil_arch -- (JD34) the architecture stencils of apps/JFDiagrammer/stencils: "C4-Modell" (c4,
-// SH-E02), written by stencils/make_c4.py; own sources only
+// SH-E02), written by stencils/make_c4.py from own sources; "Kubernetes" (kubernetes, SH-E01),
+// written by stencils/make_kubernetes.py from the official Kubernetes icons (Apache-2.0)
 //
 //   stencils/architecture/<folder>/<measure>   both measures build; write -> read is the same; names
 //                       and QuickInfos in five languages, the category software; the engine keeps
@@ -12,11 +13,16 @@
 //                       boundary grows round it; its name sits at the bottom left
 //   stencils/architecture/relationship   a relationship glued to two elements: both ends glued,
 //                       dashed, an arrowhead at the end only
+//   stencils/architecture/k8s/icons   every Kubernetes icon in the aspect of its drawing (18.035 x
+//                       17.500), only evenly scalable, its name under it, four connection points
+//   stencils/architecture/k8s/frames   a pod dropped into a namespace frame in a cluster frame joins
+//                       the namespace; the name at the top
 //
 //   diagramiotest --write-jd34a-probe DIR   probeblatt-jd34a.png (and .vsdx): every C4 element, a
 //                       small system context and a container diagram; control points as yellow
 //                       diamonds, connection points as blue dots; -zeileN.png enlarged, -kontur.png
-//                       and -kontrast.png in the other designs
+//                       and -kontrast.png in the other designs; (page 2) probeblatt-jd34a-k8s.png:
+//                       every Kubernetes icon and a small cluster
 //   diagramiotest --write-jd34a-gegenprobe DIR   the files of the Visio counter-check
 
 use alloc::format;
@@ -44,7 +50,7 @@ use crate::{out, H};
 const MM: f64 = 1.0 / 25.4;
 
 /// the stencils of JD34a (folder names)
-pub(crate) const FOLDERS: [&str; 1] = ["c4"];
+pub(crate) const FOLDERS: [&str; 2] = ["c4", "kubernetes"];
 
 fn built(folder: &'static str) -> Result<Document, String> {
     stencil::build(&files_of("stencils", folder), Measure::Metric).map(|b| b.doc).map_err(|e| format!("stencils/{folder}/{e}"))
@@ -169,6 +175,53 @@ pub fn run(h: &mut H) {
     external(h, &docs);
     boundary(h, &docs);
     relationship(h, &docs);
+    k8s_icons(h, &docs);
+    k8s_frames(h, &docs);
+}
+
+// every Kubernetes icon: the aspect of its drawing, LockAspect, the name under it, four points
+fn k8s_icons(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(src) = find(docs, "kubernetes") else { return };
+    let (mut n, mut bad) = (0, Vec::new());
+    for m in src.masters() {
+        let nu = MasterTexts::of(src, m).name_u;
+        let Some(s) = src.master(m).and_then(|x| x.master_shape()).map(|slot| ShapeRef { owner: Owner::Master(m), slot }) else { continue };
+        if structure::kind(src, s).is_some() {
+            continue;
+        }
+        n += 1;
+        let (w, hh) = (num(src, s, "Width"), num(src, s, "Height"));
+        let aspect = (w / hh - 18.035334 / 17.500378).abs() < 1e-3;
+        let lock = num(src, s, "LockAspect") == 1.0;
+        let below = num(src, s, "TxtPinY") == 0.0 && num(src, s, "TxtLocPinY") > 0.0;
+        let points = glue::connection_points(src, s).len() == 4;
+        if !(aspect && lock && below && points) {
+            bad.push(format!("{nu}: aspect {aspect}, LockAspect {lock}, text below {below}, four points {points}"));
+        }
+    }
+    h.check("stencils/architecture/k8s/icons", n >= 40 && bad.is_empty(), format!("{n} icons, {bad:?}"));
+}
+
+// a pod dropped into a namespace frame inside a cluster frame joins the namespace and the cluster
+// (every container round it whose categories fit, as in Visio, JD10); the namespace's name at the top
+fn k8s_frames(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(src) = find(docs, "kubernetes") else { return };
+    let Some((mut doc, page)) = crate::stencil_structs::sheet_doc(300.0, 200.0) else { return };
+    let mut tx = doc.transaction("frames");
+    let mut eng = metrics_engine();
+    let Some(c) = put(&mut tx, src, page, "Cluster frame", (120.0, 100.0), (200.0, 150.0), None, &none) else { return };
+    recalc_shape(&mut tx, &mut eng, c);
+    let Some(ns) = put(&mut tx, src, page, "Namespace frame", (110.0, 95.0), (120.0, 90.0), None, &none) else { return };
+    recalc_shape(&mut tx, &mut eng, ns);
+    let _ = structure::settle(&mut tx, &mut eng, Owner::Page(page), &[ns], true);
+    let Some(pod) = put(&mut tx, src, page, "Pod", (110.0, 90.0), (0.0, 0.0), None, &none) else { return };
+    recalc_shape(&mut tx, &mut eng, pod);
+    let _ = structure::settle(&mut tx, &mut eng, Owner::Page(page), &[pod], true);
+    let _ = tx.commit();
+    let (in_ns, in_c) = (structure::members(&doc, ns), structure::members(&doc, c));
+    let (ty, th, hh) = (num(&doc, ns, "TxtPinY"), num(&doc, ns, "TxtHeight"), num(&doc, ns, "Height"));
+    let top = (ty + th * 0.5 - hh).abs() < 1e-6;
+    h.check("stencils/architecture/k8s/frames", in_ns == alloc::vec![pod] && in_c.contains(&ns) && in_c.contains(&pod) && top, format!("namespace holds {in_ns:?}, cluster holds {in_c:?}, name at the top {top}"));
 }
 
 // every master dropped in French and recalculated: no error values, nothing kept
@@ -486,8 +539,81 @@ fn probe_doc() -> Option<(Document, PageRef, Vec<ShapeRef>)> {
     for s in tops {
         recalc_shape(&mut tx, eng, s);
     }
+    // ---- page 2: Kubernetes
+    if let Some(k8s) = find(&docs, "kubernetes") {
+        let conn = crate::stencil_business::built("connectors").ok()?;
+        if let Ok(p2) = tx.add_page_like(page, "Kubernetes", "Kubernetes", false, None) {
+            k8s_page(&mut tx, eng, &st, k8s, &conn, p2, &mut marked_shapes);
+            let tops: Vec<ShapeRef> = tx.doc().top_shapes(Owner::Page(p2)).collect();
+            for s in tops {
+                recalc_shape(&mut tx, eng, s);
+            }
+        }
+    }
     let _ = tx.commit();
     Some((doc, page, marked_shapes))
+}
+
+// the second page of the probe sheet: every Kubernetes icon, the frames and a small cluster
+fn k8s_page(tx: &mut Transaction, eng: &mut Engine, st: &Document, k8s: &Document, conn: &Document, page: PageRef, marked: &mut Vec<ShapeRef>) {
+    put(tx, st, page, "Text box", (210.0, PH - 8.0), (400.0, 8.0), Some("JD34a Probeblatt 2: Kubernetes – offizielle Symbole (Apache-2.0), Rahmen als Container, Helm-Chart als eigene Zeichnung"), &none);
+    put(tx, st, page, "Text box", (110.0, PH - 18.0), (200.0, 6.0), Some("Alle Symbole (15 mm breit, nur gleichmäßig skalierbar, Name darunter)"), &none);
+    let icons: Vec<String> = k8s.masters().filter(|&m| !MasterTexts::of(k8s, m).name_u.ends_with(" frame")).map(|m| MasterTexts::of(k8s, m).name_u).collect();
+    for (i, nu) in icons.iter().enumerate() {
+        let (x, y) = (24.0 + 41.0 * (i % 10) as f64, PH - 40.0 - 32.0 * (i / 10) as f64);
+        if let Some(s) = put(tx, k8s, page, nu, (x, y), (0.0, 0.0), None, &none) {
+            recalc_shape(tx, eng, s);
+            if i < 6 {
+                marked.push(s);
+            }
+        }
+    }
+    // a small cluster: a namespace with the workload, a node with its agents, the control plane
+    put(tx, st, page, "Text box", (110.0, 143.0), (200.0, 6.0), Some("Ein kleiner Cluster: Rahmen als Container, Verbinder an den Symbolen geklebt"), &none);
+    let frame = |tx: &mut Transaction, eng: &mut Engine, nu: &str, at: (f64, f64), size: (f64, f64), text: &str| -> Option<ShapeRef> {
+        let s = put(tx, k8s, page, nu, at, size, Some(text), &none)?;
+        recalc_shape(tx, eng, s);
+        let _ = structure::settle(tx, eng, Owner::Page(page), &[s], true);
+        Some(s)
+    };
+    let cluster = frame(tx, eng, "Cluster frame", (230.0, 72.0), (370.0, 130.0), "Cluster: produktion");
+    let ns = frame(tx, eng, "Namespace frame", (142.0, 66.0), (175.0, 110.0), "Namespace: shop");
+    let node = frame(tx, eng, "Node frame", (330.0, 90.0), (150.0, 50.0), "Knoten: worker-1");
+    marked.extend([cluster, ns, node].into_iter().flatten());
+    let icon = |tx: &mut Transaction, eng: &mut Engine, nu: &str, at: (f64, f64), text: &str| -> Option<ShapeRef> {
+        let s = put(tx, k8s, page, nu, at, (0.0, 0.0), if text.is_empty() { None } else { Some(text) }, &none)?;
+        recalc_shape(tx, eng, s);
+        let _ = structure::settle(tx, eng, Owner::Page(page), &[s], true);
+        Some(s)
+    };
+    let user = icon(tx, eng, "User", (22.0, 100.0), "Kundin");
+    let helm = icon(tx, eng, "Helm chart", (22.0, 66.0), "shop-chart");
+    let ing = icon(tx, eng, "Ingress", (80.0, 100.0), "shop.example");
+    let svc = icon(tx, eng, "Service", (130.0, 100.0), "shop");
+    let pod1 = icon(tx, eng, "Pod", (195.0, 100.0), "shop-7d4f-a");
+    let pod2 = icon(tx, eng, "Pod", (195.0, 66.0), "shop-7d4f-b");
+    let dep = icon(tx, eng, "Deployment", (80.0, 66.0), "shop");
+    let rs = icon(tx, eng, "ReplicaSet", (130.0, 66.0), "shop-7d4f");
+    let cm = icon(tx, eng, "ConfigMap", (80.0, 32.0), "shop-config");
+    let sec = icon(tx, eng, "Secret", (130.0, 32.0), "shop-db");
+    let pvc = icon(tx, eng, "PersistentVolumeClaim", (195.0, 32.0), "daten");
+    let pv = icon(tx, eng, "PersistentVolume", (260.0, 32.0), "pv-0042");
+    let kubelet = icon(tx, eng, "kubelet", (285.0, 88.0), "");
+    let proxy = icon(tx, eng, "kube-proxy", (330.0, 88.0), "");
+    let nodei = icon(tx, eng, "Node", (375.0, 88.0), "worker-1");
+    let api = icon(tx, eng, "kube-apiserver", (300.0, 32.0), "");
+    let etcd = icon(tx, eng, "etcd", (345.0, 32.0), "");
+    let sched = icon(tx, eng, "kube-scheduler", (390.0, 32.0), "");
+    for s in [user, helm, ing, svc, pod1, pod2, dep, rs, cm, sec, pvc, pv, kubelet, proxy, nodei, api, etcd, sched].into_iter().flatten().take(4) {
+        marked.push(s);
+    }
+    for (a, b) in [(user, ing), (ing, svc), (svc, pod1), (helm, dep), (dep, rs), (rs, pod2), (pvc, pv), (api, etcd)] {
+        if let (Some(a), Some(b)) = (a, b) {
+            if let Some(c) = link(tx, eng, conn, page, "Dynamic connector", a, b, None) {
+                recalc_shape(tx, eng, c);
+            }
+        }
+    }
 }
 
 // the page as PNG at `dpi`, computed with the fonts' metrics
@@ -540,14 +666,23 @@ pub fn previews(dir: &str) -> i32 {
         ok &= render_region(&mut doc, page, &format!("{dir}/probeblatt-jd34a-zeile{}.png", k + 1), 250.0, Some(*r));
     }
     ok &= render_page(&mut plain, page, &format!("{dir}/probeblatt-jd34a-ohne-marken.png"), 150.0);
-    for (id, file) in [(catalog::CONTOUR, "probeblatt-jd34a-kontur.png"), (catalog::CONTRAST, "probeblatt-jd34a-kontrast.png")] {
+    let p2 = plain.pages().nth(1);
+    if let Some(p2) = p2 {
+        ok &= render_page(&mut plain, p2, &format!("{dir}/probeblatt-jd34a-k8s.png"), 150.0);
+        ok &= render_region(&mut plain, p2, &format!("{dir}/probeblatt-jd34a-k8s-zeile1.png"), 250.0, Some([0.0, 160.0, 420.0, 290.0]));
+        ok &= render_region(&mut plain, p2, &format!("{dir}/probeblatt-jd34a-k8s-zeile2.png"), 250.0, Some([0.0, 0.0, 420.0, 170.0]));
+    }
+    for (id, file) in [(catalog::CONTOUR, "probeblatt-jd34a-kontur"), (catalog::CONTRAST, "probeblatt-jd34a-kontrast")] {
         let Some(d) = catalog::all().into_iter().find(|d| d.id == id) else { continue };
         let mut other = plain.clone();
         let mut tx = other.transaction("design");
         let mut eng = metrics_engine();
         if design_apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), Scope::All, 0).is_ok() {
             let _ = tx.commit();
-            ok &= render_page(&mut other, page, &format!("{dir}/{file}"), 150.0);
+            ok &= render_page(&mut other, page, &format!("{dir}/{file}.png"), 150.0);
+            if let Some(p2) = p2 {
+                ok &= render_page(&mut other, p2, &format!("{dir}/{file}-k8s.png"), 150.0);
+            }
         }
     }
     if ok { 0 } else { 1 }
@@ -574,6 +709,10 @@ pub fn gegenprobe(dir: &str) -> i32 {
     let Some((mut doc, page, _)) = probe_doc() else { return 1 };
     ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD34a-Probeblatt.vsdx"));
     ok &= render_page(&mut doc, page, &format!("{dir}/JD34a-Probeblatt.png"), 110.0);
+    let p2 = doc.pages().nth(1);
+    if let Some(p2) = p2 {
+        ok &= render_page(&mut doc, p2, &format!("{dir}/JD34a-Probeblatt-k8s.png"), 110.0);
+    }
     if let Some(d) = catalog::all().into_iter().find(|d| d.id == catalog::CONTRAST) {
         let mut other = doc.clone();
         let mut tx = other.transaction("design");
@@ -635,8 +774,8 @@ pub fn gegenprobe(dir: &str) -> i32 {
 /// the templates of JD34a (folder names)
 const TEMPLATES: [&str; 1] = ["c4"];
 
-// every shown master of the stencils, a page per stencil (420 x 297 mm), seven to a row 58 mm
-// apart, each with its German name as text (a container with its name and type)
+// every shown master of the stencils, a page per stencil (420 x 297 mm): C4 seven to a row 58 mm
+// apart, Kubernetes ten icons to a row 41 mm apart and the frames below, each with its master text
 fn all_shapes_doc(docs: &[(&str, Document)], design: Option<u32>) -> Option<(Document, bool)> {
     let mut ok = true;
     let (mut doc, first) = crate::stencil_structs::sheet_doc(420.0, 297.0)?;
@@ -663,9 +802,19 @@ fn all_shapes_doc(docs: &[(&str, Document)], design: Option<u32>) -> Option<(Doc
                 }
             }
         }
+        let mut frames = 0;
         for (i, m) in src.masters().enumerate() {
             let nu = MasterTexts::of(src, m).name_u;
-            let (x, y) = (35.0 + 58.0 * (i % 7) as f64, 260.0 - 70.0 * (i / 7) as f64);
+            // C4: seven to a row; Kubernetes: ten icons to a row, the frames in a row of their own
+            let (x, y) = if *folder != "kubernetes" {
+                (35.0 + 58.0 * (i % 7) as f64, 260.0 - 70.0 * (i / 7) as f64)
+            } else if nu.ends_with(" frame") {
+                frames += 1;
+                (75.0 + 135.0 * (frames - 1) as f64, 60.0)
+            } else {
+                let k = i - frames;
+                (24.0 + 41.0 * (k % 10) as f64, 270.0 - 34.0 * (k / 10) as f64)
+            };
             let s = if nu == "Relationship" {
                 crate::stencil_business::put_1d(&mut tx, src, page, &nu, (x - 22.0, y - 10.0), (x + 22.0, y + 10.0))
             } else {

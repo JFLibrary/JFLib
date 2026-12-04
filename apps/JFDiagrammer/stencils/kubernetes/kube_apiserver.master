@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# kube-apiserver (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: kube-apiserver
+name.de: kube-apiserver
+name.en: kube-apiserver
+name.es: kube-apiserver
+name.it: kube-apiserver
+name.fr: kube-apiserver
+prompt.de: kube-apiserver: Komponente der Steuerungsebene. Die Schnittstelle der Steuerungsebene: nimmt alle Anfragen an den Cluster an. Offizielles Kubernetes-Symbol ohne seine Kurzbeschriftung (Apache-2.0).
+prompt.en: kube-apiserver: Control plane component. The front end of the control plane: takes every request to the cluster. Official Kubernetes icon without its short label (Apache-2.0).
+prompt.es: kube-apiserver: Componente del plano de control. La interfaz del plano de control: recibe todas las peticiones al clúster. Icono oficial de Kubernetes sin su etiqueta corta (Apache-2.0).
+prompt.it: kube-apiserver: Componente del piano di controllo. L'interfaccia del piano di controllo: riceve tutte le richieste al cluster. Icona ufficiale di Kubernetes senza la sua etichetta breve (Apache-2.0).
+prompt.fr: kube-apiserver: Composant du plan de contrôle. L'interface du plan de contrôle : reçoit toutes les requêtes au cluster. Icône officielle de Kubernetes sans son étiquette courte (Apache-2.0).
+keywords.de: kube-apiserver, Kubernetes, k8s, API-Server, api, Steuerungsebene
+keywords.en: kube-apiserver, Kubernetes, k8s, API server, api, control plane
+keywords.es: kube-apiserver, Kubernetes, k8s, servidor API, api, plano de control
+keywords.it: kube-apiserver, Kubernetes, k8s, server API, api, piano di controllo
+keywords.fr: kube-apiserver, Kubernetes, k8s, serveur API, api, plan de contrôle
+text.de: kube-apiserver
+text.en: kube-apiserver
+text.es: kube-apiserver
+text.it: kube-apiserver
+text.fr: kube-apiserver
+line_style: Connector
+svg: api-nolabel.svg
+include: ../k8s_common/icon.inc

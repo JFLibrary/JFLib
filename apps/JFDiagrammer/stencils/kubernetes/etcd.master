@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# etcd (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: etcd
+name.de: etcd
+name.en: etcd
+name.es: etcd
+name.it: etcd
+name.fr: etcd
+prompt.de: etcd: Kubernetes-Infrastruktur. Der Schlüssel-Wert-Speicher, in dem der Cluster seinen Zustand hält. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: etcd: Kubernetes infrastructure. The key-value store in which the cluster keeps its state. Official Kubernetes icon (Apache-2.0).
+prompt.es: etcd: Infraestructura de Kubernetes. El almacén clave-valor donde el clúster guarda su estado. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: etcd: Infrastruttura Kubernetes. L'archivio chiave-valore in cui il cluster conserva il suo stato. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: etcd: Infrastructure Kubernetes. Le magasin clé-valeur où le cluster conserve son état. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: etcd, Kubernetes, k8s, etcd, Datenbank, Zustand, Speicher
+keywords.en: etcd, Kubernetes, k8s, etcd, database, state, store
+keywords.es: etcd, Kubernetes, k8s, etcd, base de datos, estado, almacén
+keywords.it: etcd, Kubernetes, k8s, etcd, database, stato, archivio
+keywords.fr: etcd, Kubernetes, k8s, etcd, base de données, état, stockage
+text.de: etcd
+text.en: etcd
+text.es: etcd
+text.it: etcd
+text.fr: etcd
+line_style: Connector
+svg: etcd.svg
+include: ../k8s_common/icon.inc

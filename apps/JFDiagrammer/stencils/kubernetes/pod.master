@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Pod (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Pod
+name.de: Pod
+name.en: Pod
+name.es: Pod
+name.it: Pod
+name.fr: Pod
+prompt.de: Pod: Kubernetes-Ressource. Die kleinste Einheit: ein oder mehrere Container, die zusammen laufen. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Pod: Kubernetes resource. The smallest unit: one or more containers that run together. Official Kubernetes icon (Apache-2.0).
+prompt.es: Pod: Recurso de Kubernetes. La unidad más pequeña: uno o varios contenedores que se ejecutan juntos. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Pod: Risorsa Kubernetes. L'unità più piccola: uno o più container eseguiti insieme. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Pod: Ressource Kubernetes. La plus petite unité : un ou plusieurs conteneurs exécutés ensemble. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Pod, Kubernetes, k8s, Container, Workload
+keywords.en: Pod, Kubernetes, k8s, container, workload
+keywords.es: Pod, Kubernetes, k8s, contenedor, carga de trabajo
+keywords.it: Pod, Kubernetes, k8s, container, carico di lavoro
+keywords.fr: Pod, Kubernetes, k8s, conteneur, charge de travail
+text.de: Pod
+text.en: Pod
+text.es: Pod
+text.it: Pod
+text.fr: Pod
+line_style: Connector
+svg: pod.svg
+include: ../k8s_common/icon.inc

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# ConfigMap (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: ConfigMap
+name.de: ConfigMap
+name.en: ConfigMap
+name.es: ConfigMap
+name.it: ConfigMap
+name.fr: ConfigMap
+prompt.de: ConfigMap: Kubernetes-Ressource. Einstellungen als Schlüssel und Werte für Pods. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: ConfigMap: Kubernetes resource. Settings as keys and values for pods. Official Kubernetes icon (Apache-2.0).
+prompt.es: ConfigMap: Recurso de Kubernetes. Ajustes como claves y valores para los pods. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: ConfigMap: Risorsa Kubernetes. Impostazioni come chiavi e valori per i pod. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: ConfigMap: Ressource Kubernetes. Paramètres sous forme de clés et de valeurs pour les pods. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: ConfigMap, Kubernetes, k8s, Konfiguration, Einstellungen, cm
+keywords.en: ConfigMap, Kubernetes, k8s, configuration, settings, cm
+keywords.es: ConfigMap, Kubernetes, k8s, configuración, ajustes, cm
+keywords.it: ConfigMap, Kubernetes, k8s, configurazione, impostazioni, cm
+keywords.fr: ConfigMap, Kubernetes, k8s, configuration, paramètres, cm
+text.de: ConfigMap
+text.en: ConfigMap
+text.es: ConfigMap
+text.it: ConfigMap
+text.fr: ConfigMap
+line_style: Connector
+svg: cm.svg
+include: ../k8s_common/icon.inc
