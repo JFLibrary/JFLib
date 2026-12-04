@@ -56,6 +56,12 @@ const ID_LEAVE: u32 = 126;
 const ID_BACK: u32 = 127;
 const ID_PANEL: u32 = 140;
 const ID_ROLL: u32 = 141;
+/// what the start menu's text boxes hold (lib/ui's textbox: bytes with the closing NUL; 0 held nothing, until
+/// 2026-12-04 none of the three took a character): a name (the room keeps MAX_NAME characters of it, more may be typed),
+/// an address with its port, a code or a link with one
+const CAP_NAME: u32 = 4 * game::net::room::MAX_NAME as u32 + 32;
+const CAP_SERVER: u32 = 300;
+const CAP_CODE: u32 = 300;
 pub const TIMER_FRAME: u32 = 1;
 pub const CMD_QUIT: u32 = 1;
 /// (scripts: `cmd 2`) the settings from their file again, as at the next start
@@ -259,7 +265,7 @@ impl Game1 {
 
     fn leave(&mut self, ui: &mut Ui) {
         if let (Some(s), Some(p)) = (self.stats.as_mut(), self.play.as_ref()) {
-            s.end(plat::task::now_us(), self.view.borrow().stats.frames, p, ui.pointer_lock_state());
+            s.end(ui, ID_VIEW, plat::task::now_us(), self.view.borrow().stats.frames, p);
         }
         if let Some(mut p) = self.play.take() {
             p.close();
@@ -327,15 +333,15 @@ impl Game1 {
         ui.spacer(6);
         ui.text(TS_CAPTION, "Name");
         ui.next_size(-1, 0);
-        ui.textbox(ID_NAME, Some("Spieler"), &mut self.name, 0);
+        ui.textbox(ID_NAME, Some("Spieler"), &mut self.name, CAP_NAME);
         if !web {
             ui.text(TS_CAPTION, "Server (Adresse:Port)");
             ui.next_size(-1, 0);
-            ui.textbox(ID_SERVER, Some("127.0.0.1"), &mut self.server, 0);
+            ui.textbox(ID_SERVER, Some("127.0.0.1"), &mut self.server, CAP_SERVER);
         }
         ui.text(TS_CAPTION, "Raumcode zum Beitreten");
         ui.next_size(-1, 0);
-        ui.textbox(ID_CODE, Some("z. B. K7QX3M"), &mut self.code, 0);
+        ui.textbox(ID_CODE, Some("z. B. K7QX3M"), &mut self.code, CAP_CODE);
         // the map and the mode of a new room (kept in the settings as soon as they change)
         let (map_was, mode_was) = (self.map_pick, self.mode_pick);
         ui.text(TS_CAPTION, "Karte");
@@ -788,7 +794,7 @@ impl App for Game1 {
         }
         self.input.end_frame();
         if let (Some(s), Some(p)) = (self.stats.as_mut(), self.play.as_ref()) {
-            s.frame(now_us, drawn, p, ui.pointer_lock_state());
+            s.frame(ui, ID_VIEW, now_us, drawn, p);
         }
         self.hear(dt);
         ui.timer(TIMER_FRAME, if self.opts.fps == 0 { 1 } else { self.pace.wait_ms(now_us) });
