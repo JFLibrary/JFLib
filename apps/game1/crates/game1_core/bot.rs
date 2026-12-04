@@ -7,9 +7,10 @@
 //   Skill        how good a bot is, by the difficulty (Skill::of, rules::DIFF_*): reaction (ticks), aiming error at
 //                first (radians) and how fast it shrinks, turn rate, the angle within which it fires, how far it sees,
 //                which weapons it likes, how often it goes up to high ground and how long it holds it, whether it goes
-//                after an enemy it lost from sight, whether it reloads in cover
+//                after an enemy it lost from sight, whether it takes cover (hurt, or to reload)
 //   SUITS        from which to which distance a bot uses each weapon, KEEP the distance it seeks with it
-//   Brain::think the input of one tick (NetInput, as a client would send it; view 0: no lag to compensate)
+//   Brain::think the input of one tick (NetInput, as a client would send it; view 0: no lag to compensate) from its
+//                state and health
 //
 // Weapons: for every opponent it likes one of the four (Skill::likes; none at Schwer), and takes that while the distance
 // suits it and it has rounds, else what is best at that distance (near the Streuer, far the Praezisionsgewehr); an empty
@@ -23,9 +24,10 @@
 // times of 100 (a place at random, then one of its points), else any way point.  At a high place it stands Skill::hold
 // ticks and up to as long again and looks at way points it can see.  Half a second after it lost an enemy from sight it
 // takes the nearest way point in sight anew (a fight leaves it anywhere), and its destination is the way point nearest
-// to where it saw the enemy last (Skill::chase; not when the enemy died).  Reloading in a fight with an enemy 5 m away
-// or more (Skill::cover), it goes to the nearest way point (by way, at most COVER_WAY) from which the enemy cannot be
-// seen, still aiming, and waits there until the reload is over.  Stuck (it barely moved for 0.75 s while it wanted to):
+// to where it saw the enemy last (Skill::chase; not when the enemy died).  In a fight with an enemy 5 m away or more
+// (Skill::cover), hurt below COVER_HEALTH (once a life) or reloading, it goes to the nearest way point (by way, at most
+// COVER_WAY) from which the enemy cannot be seen, still aiming, and waits there: COVER_TICKS, a reload until it is over.
+// Stuck (it barely moved for 0.75 s while it wanted to):
 // it jumps and takes the nearest way point in sight anew; stuck again at once, a neighbour of its next point at random.
 // On a map without way points it walks towards the middle.  Mittel fights bit for bit as the bots before the ways
 // (t_match: the duel on a map without way points).
@@ -42,7 +44,7 @@ use crate::guns::Guns;
 use crate::map::Map;
 use crate::movement::{MoveState, Mover};
 use crate::nav::{axes, Nav};
-use crate::rules::{want_weapon, BTN_FIRE, BTN_JUMP, BTN_RELOAD, DIFF_EASY, DIFF_HARD, DIFF_MEDIUM, GUNS, SHELL_SPEED, SPLASH_RADIUS, WEAPONS, W_LAUNCHER, W_RIFLE, W_SCATTER, W_SPARK};
+use crate::rules::{want_weapon, BTN_FIRE, BTN_JUMP, BTN_RELOAD, DIFF_EASY, DIFF_HARD, DIFF_MEDIUM, GUNS, HEALTH, SHELL_SPEED, SPLASH_RADIUS, WEAPONS, W_LAUNCHER, W_RIFLE, W_SCATTER, W_SPARK};
 
 /// the distances (m) at which a bot keeps each weapon: the Funkenwerfer, the Streuer, the Werfer (never so near that
 /// its own burst reaches it), the Praezisionsgewehr
@@ -55,10 +57,12 @@ const CLEAR_AHEAD: f64 = SPLASH_RADIUS + 1.5;
 const NO_LIKE: u8 = u8::MAX;
 /// ticks after it lost an enemy from sight that it plans its way anew (and goes after the enemy)
 const LOST_TICKS: u32 = 30;
-/// the farthest a bot goes for cover (m, by way), the closest enemy it leaves for it (m), and the longest it stays (ticks)
+/// the farthest a bot goes for cover (m, by way), the closest enemy it leaves for it (m), the longest it stays (ticks),
+/// the health under which it goes there (of HEALTH: 40 points)
 const COVER_WAY: f64 = 16.0;
 const COVER_NEAR: f64 = 5.0;
 const COVER_TICKS: u32 = 180;
+const COVER_HEALTH: i32 = HEALTH * 2 / 5;
 /// the eye over a way point (m): what it sees from there
 const EYE_UP: f64 = 1.65;
 
@@ -88,7 +92,7 @@ pub struct Skill {
     pub hold: u32,
     /// it goes where it lost an enemy from sight
     pub chase: bool,
-    /// it reloads in cover
+    /// it takes cover: hurt, or to reload
     pub cover: bool,
 }
 
@@ -140,8 +144,10 @@ pub struct Brain {
     hold: Option<u32>,
     look: f64,
     look_until: u32,
-    /// the way point it takes cover at while it reloads, and the tick it gives up at the latest
-    cover: Option<(usize, u32)>,
+    /// the way point it takes cover at, the tick it leaves it at the latest, whether it leaves when its reload is over;
+    /// whether it was there hurt in this life
+    cover: Option<(usize, u32, bool)>,
+    hurt_cover: bool,
     anchor: Vec3,
     anchor_tick: u32,
     enemy: Option<u16>,
@@ -194,6 +200,7 @@ impl Brain {
             look: yaw,
             look_until: 0,
             cover: None,
+            hurt_cover: false,
             anchor: Vec3::ZERO,
             anchor_tick: 0,
             enemy: None,
@@ -242,6 +249,7 @@ impl Brain {
         self.dest = None;
         self.hold = None;
         self.cover = None;
+        self.hurt_cover = false;
         self.enemy = None;
         self.streak = 0;
     }
@@ -281,7 +289,7 @@ impl Brain {
         self.hold.is_some()
     }
 
-    /// the way point it takes cover at (while it reloads)
+    /// the way point it takes cover at
     pub fn cover(&self) -> Option<usize> {
         self.cover.map(|c| c.0)
     }
@@ -374,8 +382,8 @@ impl Brain {
     /// where to run this tick (None: stand: it holds a high place, or waits in cover) -- see the module header
     fn way(&mut self, map: &Map, feet: Vec3, tick: u32, reloading: bool) -> Option<Vec3> {
         let nav = &map.nav;
-        if let Some((_, until)) = self.cover {
-            if !reloading || reached_tick(tick, until) {
+        if let Some((_, until, reload)) = self.cover {
+            if (reload && !reloading) || reached_tick(tick, until) {
                 self.cover = None;
             }
         }
@@ -397,7 +405,7 @@ impl Brain {
             return Some(nav.points[goal]);
         }
         self.from = Some(goal);
-        if let Some((k, _)) = self.cover {
+        if let Some((k, _, _)) = self.cover {
             if k == goal {
                 return None;
             }
@@ -471,7 +479,7 @@ impl Brain {
     }
 
     /// the input of one tick (see the module header)
-    pub fn think(&mut self, tick: u32, me: &MoveState, mover: &Mover, map: &Map, others: &[Seen]) -> NetInput {
+    pub fn think(&mut self, tick: u32, me: &MoveState, health: i32, mover: &Mover, map: &Map, others: &[Seen]) -> NetInput {
         let s = self.skill;
         let feet = me.feet();
         let eye = mover.eye(me);
@@ -557,11 +565,13 @@ impl Brain {
                 self.dest = Brain::nearest_any(&map.nav, self.seen_at - Vec3::new(0.0, 1.15, 0.0));
             }
         }
-        // reloading in a fight: cover (Skill::cover)
+        // hurt or reloading in a fight: cover (Skill::cover)
         let reloading = guns.reload() > 0;
-        if ways && s.cover && reacting && self.cover.is_none() && reloading && fight.is_some_and(|d| d >= COVER_NEAR) {
+        let hurt = health < COVER_HEALTH && !self.hurt_cover;
+        if ways && s.cover && reacting && self.cover.is_none() && (reloading || hurt) && fight.is_some_and(|d| d >= COVER_NEAR) {
             if let Some(k) = Brain::find_cover(map, feet, self.seen_at) {
-                self.cover = Some((k, tick.wrapping_add(COVER_TICKS)));
+                self.cover = Some((k, tick.wrapping_add(COVER_TICKS), !hurt));
+                self.hurt_cover |= hurt;
                 self.goal = None;
                 self.hold = None;
             }

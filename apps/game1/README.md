@@ -19,8 +19,8 @@ Wave 3 gave the bots their ways and a difficulty: they go to a destination by th
 points, whose links have a kind (level, stairs, ramp, a drop down a ledge; baked from the maps and checked with the
 movement itself), climb stairs and ramps to the high places on purpose (the Steg and the Plattform, the roofs of the
 Gassen, the quarry's terraces and ridge), hold them a while, go after an enemy they lost from sight; the difficulty
-(Leicht, Mittel, Schwer) changes their reaction, aim, tracking, weapons, how often they climb, cover (Schwer reloads out
-of sight) and what a bot's hit does to a player (a tenth at Leicht and Mittel, two at Schwer). Mittel fights as the bots
+(Leicht, Mittel, Schwer) changes their reaction, aim, tracking, weapons, how often they climb, cover (Schwer, hurt or
+reloading, goes out of sight) and what a bot's hit does to a player (a tenth at Leicht and Mittel, two at Schwer). Mittel fights as the bots
 before did.
 
 ## Run

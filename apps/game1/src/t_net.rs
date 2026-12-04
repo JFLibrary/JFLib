@@ -84,7 +84,9 @@ impl Drivers {
             self.brains[k].respawned(yaw);
         }
         seen_of(c, &self.mover, &mut self.rem, &mut self.seen);
-        let mut i = self.brains[k].think(c.tick(), &own, &self.mover, map, &self.seen);
+        // (its health from the newest snapshot: the minds' cover; Mittel's takes none)
+        let health = c.newest().and_then(|s| s.get(c.own_id())).map_or(HEALTH, |e| e.state.fields[F_HEALTH]);
+        let mut i = self.brains[k].think(c.tick(), &own, health, &self.mover, map, &self.seen);
         if !self.fire {
             i.buttons &= !BTN_FIRE;
         }

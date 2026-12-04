@@ -1052,7 +1052,7 @@ impl RoomSim for Match {
             let (map, mover, seen) = (&self.map, &self.mover, &self.seen);
             if let Some(f) = self.figs.get_mut(&id) {
                 if let Some(b) = &mut f.bot {
-                    let mut i = b.think(tick, &f.state, mover, map, seen);
+                    let mut i = b.think(tick, &f.state, f.health, mover, map, seen);
                     if !fire {
                         i.buttons &= !BTN_FIRE;
                     }

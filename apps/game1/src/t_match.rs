@@ -309,17 +309,26 @@ fn difficulty(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
     c.note(&format!("a bot against a player who strafes 16 m in front of it, a minute (the mean of three): {}; {}; {}", rate(0), rate(1), rate(2)));
     // on the Werft: three bots of a difficulty and a player who stands in the open (they fight each other too), a minute
     let mut werft = [[0u64; 3]; DIFFICULTIES];
+    // (and how often a bot went into cover, hurt or to reload, and the ticks it spent there: Schwer only)
+    let mut cover = [[0u64; 2]; DIFFICULTIES];
     for seed in [3u64, 4, 5] {
         for d in 0..DIFFICULTIES as u8 {
             let mut r = Match::new(MatchConfig { bots: 3, seed, difficulty: d, ..MatchConfig::default() }, map.clone());
             let p = r.join_player("Ziel").unwrap_or(0);
             r.set_record(true);
             let still = NetInput::default();
+            let mut was: alloc::collections::BTreeMap<u16, bool> = alloc::collections::BTreeMap::new();
             for t in 1..=3600u32 {
                 if t == 1 {
                     place(&mut r, p, Vec3::new(0.0, 0.0, 14.5));
                 }
                 r.step(t, DT, &[(p, still, true)]);
+                for (id, f) in r.figures() {
+                    let now = f.bot.as_ref().is_some_and(|b| b.cover().is_some());
+                    cover[d as usize][0] += (now && !was.get(id).copied().unwrap_or(false)) as u64;
+                    cover[d as usize][1] += now as u64;
+                    was.insert(*id, now);
+                }
                 for e in r.take_events() {
                     match e {
                         Event::Hit { victim, taken, .. } if victim == p => {
@@ -335,7 +344,8 @@ fn difficulty(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
     }
     let worder = |k: usize| werft[0][k] < werft[1][k] && werft[1][k] < werft[2][k];
     c.check(worder(0) && worder(1), || format!("three bots and a player on the Werft, three minutes (hits on it, tenths taken, kills): Leicht {:?}, Mittel {:?}, Schwer {:?}", werft[0], werft[1], werft[2]));
-    let wrate = |d: usize| format!("{} {:.1} hits, {:.1} points, {:.2} kills", DIFF_NAMES[d], werft[d][0] as f64 / 3.0, werft[d][1] as f64 / 3.0 / HEALTH_UNIT as f64, werft[d][2] as f64 / 3.0);
+    c.check(cover[0][0] == 0 && cover[1][0] == 0 && cover[2][0] > 0, || format!("into cover (times, ticks): Leicht {:?}, Mittel {:?}, Schwer {:?}", cover[0], cover[1], cover[2]));
+    let wrate = |d: usize| format!("{} {:.1} hits, {:.1} points, {:.2} kills, into cover {} times ({:.1} s)", DIFF_NAMES[d], werft[d][0] as f64 / 3.0, werft[d][1] as f64 / 3.0 / HEALTH_UNIT as f64, werft[d][2] as f64 / 3.0, cover[d][0], cover[d][1] as f64 / RATE as f64);
     c.note(&format!("three bots and a player who stands in the open on the Werft, a minute (the mean of three): {}; {}; {}", wrate(0), wrate(1), wrate(2)));
     // a bot's hit on a player at each difficulty; on a bot, and a player's, all of it
     let mut line = String::new();
