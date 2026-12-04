@@ -163,6 +163,19 @@ fn children(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
     crate::stencil_business::children(doc, s)
 }
 
+// the design NetLab on every page (Visio colours a page without a theme of its own with its default
+// theme: the variant colours of the areas came out red, green and teal there)
+fn netlab(doc: &mut Document) {
+    use diagram_core::design::apply::{self as design_apply, Scope};
+    use diagram_core::design::catalog;
+    let Some(d) = catalog::all().into_iter().find(|d| d.id == catalog::NETLAB) else { return };
+    let mut tx = doc.transaction("design");
+    let mut eng = Engine::new();
+    if design_apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), Scope::All, 0).is_ok() {
+        let _ = tx.commit();
+    }
+}
+
 // ---------------------------------------------------------------- the probe sheet
 
 fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
@@ -201,6 +214,7 @@ fn probe_doc() -> Option<Document> {
     let p2 = add_page(&mut doc, false, "Fluchtplan 1:100", 420.0, 297.0, 100.0)?;
     let p3 = add_page(&mut doc, false, "Patchfeld", 420.0, 297.0, 1.0)?;
     let p4 = add_page(&mut doc, false, "WLAN 1:100", 420.0, 297.0, 100.0)?;
+    netlab(&mut doc);
     let mut eng = crate::stencil_software::metrics_engine();
     let eng = &mut eng;
     let mut tx = doc.transaction("probe");
@@ -909,12 +923,14 @@ fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)>
     let mut ok = true;
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let mut eng = Engine::new();
-    let mut first = true;
-    for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
+    let mut pages = Vec::new();
+    for (k, (folder, src)) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)).enumerate() {
         let scale = if *folder == "escape_plan" { 100.0 } else { 1.0 };
         let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
-        let page = add_page(&mut doc, first, &title, 420.0, 297.0, scale)?;
-        first = false;
+        pages.push((add_page(&mut doc, k == 0, &title, 420.0, 297.0, scale)?, title, scale));
+    }
+    netlab(&mut doc);
+    for ((folder, src), (page, title, scale)) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)).zip(pages) {
         let mut tx = doc.transaction("Alle Shapes");
         let _ = tx.rename_page(page, &title, folder);
         let (mut x, mut y, mut row_h) = (10.0 * scale, 287.0 * scale, 0.0f64);

@@ -51,6 +51,8 @@ JFLib, das die Dateien für `ui::Symbol` übersetzt):
   einen Umriss, sonst verschwindet es.
 - Dateiname = Name des Symbols (Kleinbuchstaben, `_`); JFNetworker spricht Symbole über ihn an.
 
+(JD34) Neu in `network/`: `poe_injector.svg` (PoE-Injektor, Netzwerk-Farbton) für die Netzwerk-Dokumentation.
+
 ## building/: Gebäudeautomation (JD34)
 
 Dieselben Regeln wie `network/` (Raster 64 x 48, Rollen und Farben), für die Schablone Smart Home und

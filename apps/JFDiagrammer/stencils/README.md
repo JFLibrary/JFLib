@@ -783,9 +783,9 @@ ersten sechs.
 
 ## Gebäude und Netz (JD34)
 
-Drei eigene Kategorien aus FEATURES 4.14: `smart_home` (SH-E05 Smart Home und Gebäudeautomation) und `net_docs`
-(SH-E13 Netzwerk-Dokumentation im JFNetworker-Stil) in der Kategorie `network`, `escape_plan` (SH-E08 Flucht- und
-Rettungspläne) in `maps`. Die Master schreiben `make_smart_home.py`, `make_escape_plan.py` und `make_net_docs.py` mit den
+Drei eigene Kategorien aus FEATURES 4.14: `smart_home` (SH-E05 Smart Home und Gebäudeautomation, 34 Master) und
+`net_docs` (SH-E13 Netzwerk-Dokumentation im JFNetworker-Stil, 21) in der Kategorie `network`, `escape_plan` (SH-E08
+Flucht- und Rettungspläne, 32) in `maps`. Die Master schreiben `make_smart_home.py`, `make_escape_plan.py` und `make_net_docs.py` mit den
 Hilfen aus `plans_common.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von
 Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
 
@@ -794,7 +794,9 @@ Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
   der physischen Adresse (Feld aus `Prop.Address`) darunter; der Farbton nennt die Rolle: Sensoren Petrol, Aktoren Ocker,
   Systemgeräte und Gateways Netzwerk-Blau. Bereiche und Linien sind Container (JD10) mit einem Band, das Adresse und Namen
   aus den Shape-Daten zeigt. Die Busleitung ist ein dynamischer Verbinder im Grün des Buskabels (eine Konvention, fest),
-  Funkverbindungen sind gestrichelt, ihr Protokoll (Shape-Daten und Kontextmenü) wählt das Muster.
+  Funkverbindungen sind gestrichelt, ihr Protokoll (Shape-Daten und Kontextmenü) wählt das Muster. Der Name unter einem
+  Gerät nimmt wie die Arbeitsfluss-Symbole (JD27) die Linien-Formatvorlage `Connector` und Schriftmatrix 100: im Design
+  Kontrast bliebe er sonst weiß auf weißer Seite. Gruppenadresse: ein Schild „Haupt/Mittel/Unter“ aus den Shape-Daten.
 - **Flucht- und Rettungspläne** nach der Systematik von DIN ISO 23601: Plankopf, Rettungswege (Flächen in echter Größe,
   erster und zweiter Rettungsweg), Fluchtrichtung (Pfeil nach der Art von ISO 3864-3), Standort, Treppe und Aufzug in echter
   Größe, Legende, Hinweise für Brand und Unfälle, Übersichtsplan mit Planausschnitt, Planangaben (Felder aus den
@@ -803,13 +805,19 @@ Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
   (Entscheidung des Nutzers, JD31 und JD34): keine Nachzeichnung der Grafiken von ISO 7010; Formen und Sicherheitsfarben
   nach ISO 3864-1 (Rettungszeichen weiß auf Grün `#237F52`, Brandschutzzeichen weiß auf Rot `#C1121C`, fest, weil die Farbe
   die Bedeutung ist). DIN ISO 23601 verlangt Zeichen nach ISO 7010 (5 k): ein Plan aus diesen Shapes folgt der Systematik
-  der Norm, seine Zeichen sind eigene.
+  der Norm, seine Zeichen sind eigene. Die Richtungsangabe dreht nur ihren Pfeil (`Prop.Direction`, acht Richtungen,
+  Kontextmenü), das Feld bleibt gerade; der Planausschnitt ist schraffiert auf durchsichtigem Grund (begründete Durchsicht:
+  der Grundriss darunter bleibt sichtbar).
 - **Netzwerk-Dokumentation:** Patchfelder und Switch sind Gruppen: Front, Ohren, je Port ein Teil `P<k>` (Buchse, Nummer
   als Feld, Shape-Daten des Ports) und ein Teil `L<k>` (Beschriftung: das Ziel des Ports um 90° gedreht, ein Balken in der
   Farbe des Status). Teile tragen keine übersetzten Zellen: Bezeichnung, QuickInfo und Listen ihrer Shape-Daten sind Formeln
   auf übersetzte `User`-Zellen des Master-Shapes (`Label = Sheet.1!User.LTarget`). Die Ports haben dieselbe Teilung in
   Patchfeld und Switch (Sechsergruppen); die Beschriftung liegt über oder unter der Front (`Prop.Labels`), Buchse und Nummer
-  tauschen mit ihr die Seite, so kreuzt kein Patchkabel eine Nummer. Je Port ein Verbindungspunkt an der Buchse.
+  tauschen mit ihr die Seite, so kreuzt kein Patchkabel eine Nummer. Je Port ein Verbindungspunkt an der Buchse. Listenwerte
+  übersetzt Visio nicht: Status, Beschriftungsseite und Kabelart werden deshalb in den Listen aller fünf Sprachen gesucht
+  (ein „Belegt“ zeigt auch in einer französischen Zeichnung den Balken). Das LWL-Patchfeld hat LC-Duplex-Kupplungen
+  (Standard 12 Ports), dazu ein einzelner Port mit Daten, die Datendose (A und B) für Grundrisse, PoE-Injektor und
+  PoE-Kennzeichnung.
   VLAN-, Subnetz- und Zonenbereiche sind Container mit einem Band aus den Shape-Daten in der Variantenfarbe `Prop.Color`.
   Kabel sind dynamische Verbinder, deren Art (Shape-Daten, Kontextmenü) Farbe, Muster und Stärke wie JFNetworker setzt (fest:
   die Farbe nennt die Art). Die WLAN-Ausleuchtung ist maßstäblich (Masterseite 1:50, drei Ringe um den Radius).
