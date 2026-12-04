@@ -218,7 +218,7 @@ impl Themes {
 }
 
 impl Themes {
-    fn all(&mut self, doc: &Document) -> Vec<Rc<Theme>> {
+    pub(crate) fn all(&mut self, doc: &Document) -> Vec<Rc<Theme>> {
         if self.done && !self.checked {
             let same = self.src.len() == doc.themes.len() && self.src.iter().zip(&doc.themes).all(|(a, t)| *a == t.data);
             if !same {
@@ -1015,51 +1015,7 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
             };
             face_of("minorFont").or_else(|| face_of("majorFont")).map(|face| Val::Font(Rc::from(face)))
         }
-        Prop::Line(cell, conn) => {
-            let i = cx.matrix(0);
-            if i == 0 {
-                return None;
-            }
-            let _ = conn;
-            let (t, f) = cx.scheme_for()?;
-            let is_conn = cx.conn.as_ref().is_some_and(|c| Rc::ptr_eq(&c.0, t) && c.1 == *f);
-            let l = t.tree.child(*f, "lnStyleLst")?;
-            let ln = t.tree.children(l, "ln").nth(i as usize - 1)?;
-            // Visio's lists have an entry for matrix 0 first: matrix i is entry i
-            let ex = t.ext_list(if is_conn { "fmtConnectorSchemeLineStyles" } else { "fmtSchemeLineStyles" });
-            let line_ex = ex.get(i as usize).and_then(|&ls| t.tree.child(ls, "lineEx"));
-            let tr = &t.tree;
-            let exn = |a: &str| line_ex.and_then(|e| attr_num(tr, e, a));
-            match cell {
-                "LineWeight" => attr_num(tr, ln, "w").map(|w| Val::Num(w / EMU)),
-                // Visio: 0 round, 1 square (ends at the point), 2 extended (half the weight beyond)
-                // [MS-VSDX] 0 rounded, 1 square (ends at the point), 2 extended; a missing cap
-                // is flat (Office's notes on ECMA-376)
-                "LineCap" => Some(Val::Num(match tr.attr(ln, "cap").unwrap_or("flat") {
-                    "rnd" => 0.0,
-                    "sq" => 2.0,
-                    _ => 1.0,
-                })),
-                "CompoundType" => tr.attr(ln, "cmpd").map(|c| Val::Num(match c {
-                    "dbl" => 1.0,
-                    "thickThin" => 2.0,
-                    "thinThick" => 3.0,
-                    "tri" => 4.0,
-                    _ => 0.0,
-                })),
-                "LineColorTrans" => {
-                    Some(Val::Num(fill_color_el(tr, ln).map_or(0.0, |el| 1.0 - alpha_of(tr, el))))
-                }
-                "LinePattern" => exn("pattern").map(Val::Num),
-                "Rounding" => exn("rndg").map(|r| Val::Num(r / EMU)),
-                "BeginArrow" | "EndArrow" if cx.connector && !cx.ends => Some(Val::Num(0.0)),
-                "BeginArrow" => exn("start").map(Val::Num),
-                "EndArrow" => exn("end").map(Val::Num),
-                "BeginArrowSize" => exn("startSize").map(Val::Num),
-                "EndArrowSize" => exn("endSize").map(Val::Num),
-                _ => None,
-            }
-        }
+        Prop::Line(cell, _) => line_value(cx, cell),
         Prop::Fill(cell) => {
             let i = cx.matrix(1);
             if i == 0 {
@@ -1159,6 +1115,132 @@ fn themed_value(ev: &mut Ev, cx: &Ctx, p: Prop) -> Option<Val> {
         }
         Prop::Root(_) => None,
     }
+}
+
+// a line cell of the entry of the line lists the shape's matrix chooses (Prop::Line)
+fn line_value(cx: &Ctx, cell: &str) -> Option<Val> {
+    let i = cx.matrix(0);
+    if i == 0 {
+        return None;
+    }
+    let (t, f) = cx.scheme_for()?;
+    let is_conn = cx.conn.as_ref().is_some_and(|c| Rc::ptr_eq(&c.0, t) && c.1 == *f);
+    let l = t.tree.child(*f, "lnStyleLst")?;
+    let ln = t.tree.children(l, "ln").nth(i as usize - 1)?;
+    // Visio's lists have an entry for matrix 0 first: matrix i is entry i
+    let ex = t.ext_list(if is_conn { "fmtConnectorSchemeLineStyles" } else { "fmtSchemeLineStyles" });
+    let line_ex = ex.get(i as usize).and_then(|&ls| t.tree.child(ls, "lineEx"));
+    let tr = &t.tree;
+    let exn = |a: &str| line_ex.and_then(|e| attr_num(tr, e, a));
+    match cell {
+        "LineWeight" => attr_num(tr, ln, "w").map(|w| Val::Num(w / EMU)),
+        // Visio: 0 round, 1 square (ends at the point), 2 extended (half the weight beyond)
+        // [MS-VSDX] 0 rounded, 1 square (ends at the point), 2 extended; a missing cap
+        // is flat (Office's notes on ECMA-376)
+        "LineCap" => Some(Val::Num(match tr.attr(ln, "cap").unwrap_or("flat") {
+            "rnd" => 0.0,
+            "sq" => 2.0,
+            _ => 1.0,
+        })),
+        "CompoundType" => tr.attr(ln, "cmpd").map(|c| Val::Num(match c {
+            "dbl" => 1.0,
+            "thickThin" => 2.0,
+            "thinThick" => 3.0,
+            "tri" => 4.0,
+            _ => 0.0,
+        })),
+        "LineColorTrans" => {
+            Some(Val::Num(fill_color_el(tr, ln).map_or(0.0, |el| 1.0 - alpha_of(tr, el))))
+        }
+        "LinePattern" => exn("pattern").map(Val::Num),
+        "Rounding" => exn("rndg").map(|r| Val::Num(r / EMU)),
+        "BeginArrow" | "EndArrow" if cx.connector && !cx.ends => Some(Val::Num(0.0)),
+        "BeginArrow" => exn("start").map(Val::Num),
+        "EndArrow" => exn("end").map(Val::Num),
+        "BeginArrowSize" => exn("startSize").map(Val::Num),
+        "EndArrowSize" => exn("endSize").map(Val::Num),
+        _ => None,
+    }
+}
+
+/// (JD28 follow-up) the line of the document's style "Connector" on `page`, as a dynamic connector
+/// shows it there: BeginArrow, BeginArrowSize, EndArrow, EndArrowSize and LineWeight (inches).
+/// Visio's router keeps bends and obstacles off by these line ends (glue::opts_for), whatever a
+/// connector's own cells say (measured in Visio 16, 2026-12-03).  A cell of the style that is
+/// THEMEVAL() takes the page's connector scheme -- the entry of the style's QuickStyleLineMatrix
+/// -- unthemed (a theme index 0, no theme part) or without an entry the root style's value; any
+/// other cell its value.  None: the document has no style "Connector".  `parts` gives the
+/// document's theme parts, asked only when a cell is themed.
+pub(crate) fn connector_line(doc: &Document, page: SheetRef, parts: &mut dyn FnMut() -> Vec<Rc<Theme>>) -> Option<[f64; 5]> {
+    const CELLS: [&str; 5] = ["BeginArrow", "BeginArrowSize", "EndArrow", "EndArrowSize", "LineWeight"];
+    let style = SheetRef::Style(doc.style_by_name_u("Connector")?);
+    let num_of = |sheet: SheetRef, name: &str| doc.sym(name).and_then(|c| doc.resolve(sheet, &CellAddr::single(c)).num());
+    let root = |name: &str| doc.style_by_id(0).and_then(|r| num_of(SheetRef::Style(r), name));
+    let mut cx: Option<Option<Ctx>> = None;
+    let mut out = [0.0, 2.0, 0.0, 2.0, 0.0];
+    for (k, name) in CELLS.into_iter().enumerate() {
+        let Some(sym) = doc.sym(name) else { continue };
+        let r = doc.resolve(style, &CellAddr::single(sym));
+        let themed = match r.formula() {
+            Formula::Expr(f) => is_plain_themeval(doc.str(f)),
+            _ => false,
+        };
+        let v = if themed {
+            let cx = cx.get_or_insert_with(|| page_ctx(doc, page, style, parts()));
+            cx.as_ref().and_then(|cx| line_value(cx, name)).and_then(|v| v.num(Axis::X).ok()).or_else(|| root(name))
+        } else {
+            r.num()
+        };
+        if let Some(v) = v.filter(|v| v.is_finite()) {
+            out[k] = v;
+        }
+    }
+    Some(out)
+}
+
+// "THEMEVAL()", spaces and case aside
+fn is_plain_themeval(f: &str) -> bool {
+    let t: String = f.chars().filter(|c| !c.is_whitespace()).collect();
+    t.eq_ignore_ascii_case("THEMEVAL()")
+}
+
+// the theme context of a dynamic connector of the style `style` on `page` (None: unthemed), as
+// make_ctx_with makes it for a sheet, without a calculation
+fn page_ctx(doc: &Document, page: SheetRef, style: SheetRef, parts: Vec<Rc<Theme>>) -> Option<Ctx> {
+    let num_of = |sheet: SheetRef, name: &str| doc.sym(name).and_then(|c| doc.resolve(sheet, &CellAddr::single(c)).num());
+    let index = |name: &str| match num_of(page, name).unwrap_or(0.0) {
+        v if v == 65534.0 => 0,
+        v => v.clamp(0.0, 65535.0) as u32,
+    };
+    let ids = [index("ThemeIndex"), index("ColorSchemeIndex"), index("EffectSchemeIndex"), index("ConnectorSchemeIndex"), index("FontSchemeIndex")];
+    if ids.contains(&0) || parts.is_empty() {
+        return None;
+    }
+    let exact = parts.iter().find(|p| p.is_exactly(&ids, None)).cloned();
+    let of = |get: fn(&Theme) -> Option<u32>| exact.as_ref().and_then(|p| get(p).map(|el| (p.clone(), el)));
+    let mut q = [0u32; 10];
+    q[4] = num_of(style, "QuickStyleLineMatrix").unwrap_or(0.0).clamp(0.0, 65535.0) as u32;
+    Some(Ctx {
+        themed: true,
+        clr: of(|t| t.clr).or_else(|| pick(&parts, ids[1], |t| (t.clr, t.clr_id))),
+        custom: None,
+        font: None,
+        fmt: of(|t| t.fmt).or_else(|| pick(&parts, ids[2], |t| (t.fmt, t.fmt_id))),
+        conn: of(|t| t.conn).or_else(|| pick(&parts, ids[3], |t| (t.conn, t.conn_id))),
+        effect: ids[2],
+        connectors: ids[3],
+        var_color: index("VariationColorIndex"),
+        var_style: index("VariationStyleIndex"),
+        embellishment: index("EmbellishmentIndex"),
+        q,
+        connector: true,
+        ends: true,
+    })
+}
+
+/// (JD28 follow-up) the document's theme parts, parsed (for connector_line without an engine)
+pub(crate) fn parse_parts(doc: &Document) -> Vec<Rc<Theme>> {
+    doc.themes.iter().map(|t| Rc::new(Theme::parse(&t.data))).collect()
 }
 
 fn font_props(cx: &Ctx, i: u32) -> Option<(Rc<Theme>, u32)> {

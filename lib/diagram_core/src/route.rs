@@ -45,8 +45,9 @@
 //    Arriving at the far end against its direction costs a bend, turning back two.
 // 5. Only the obstacles near the two ends take part at first (a window around them); when the
 //    way crosses one left out, the window grows to hold the way and the search runs again (the
-//    third round takes all).  A way that cannot be found (an end inside an obstacle) comes from
-//    the glued boxes alone, else from a plain L.
+//    third round takes all).  (JD28 follow-up) No way: half the clearance, a quarter, an eighth.
+//    A way that cannot be found (an end inside an obstacle) comes from the glued boxes alone (at
+//    the full clearance), else from a plain L.
 // 6. Points on one line merge: the result has the two ends and the corners only; the middle
 //    piece of a Z moves halfway between the pieces around it where that stays clear.
 
@@ -688,6 +689,26 @@ fn route_with(a: &[Port], b: &[Port], obstacles: &[[f64; 4]], pass: &[u8], opts:
     if a.is_empty() || b.is_empty() {
         return (0, 0, Vec::new());
     }
+    match route_at(a, b, obstacles, pass, opts, informed) {
+        Ok(found) => found,
+        Err(fallback) => {
+            // (JD28 follow-up) no way at the clearance: half of it, a quarter, an eighth (as the stubs
+            // at connection points halve, route_points.rs), before the obstacles are left out -- the
+            // clearance of the line ends (0.264 in) left no way between close shapes that half the
+            // AvenueSize had (edit_golden.uis)
+            for f in [0.5, 0.25, 0.125] {
+                let o = Opts { clearance: opts.clearance * f, ..*opts };
+                if let Ok(found) = route_at(a, b, obstacles, pass, &o, informed) {
+                    return found;
+                }
+            }
+            fallback
+        }
+    }
+}
+
+// route_with at one clearance: Err with the way of the fallback where none is found among the obstacles
+fn route_at(a: &[Port], b: &[Port], obstacles: &[[f64; 4]], pass: &[u8], opts: &Opts, informed: bool) -> Result<Found, Found> {
     let c = if opts.clearance.is_finite() { opts.clearance.max(0.0) } else { 0.0 };
     // the own boxes: obstacles unless one holds an end of the other side inside (not on its
     // edge: both ends on one shape)
@@ -754,7 +775,7 @@ fn route_with(a: &[Port], b: &[Port], obstacles: &[[f64; 4]], pass: &[u8], opts:
         let Some((pa, pb, path)) = search(a, b, &starts, &goals, &grown, &gpass, opts, informed) else { break };
         let crossed = path.windows(2).any(|s| left_out.iter().any(|(o, p)| hits_pass(s[0], s[1], o, *p)));
         if !crossed {
-            return (pa, pb, centre(path, &grown[fixed.len()..], &gpass[fixed.len()..], &own, co));
+            return Ok((pa, pb, centre(path, &grown[fixed.len()..], &gpass[fixed.len()..], &own, co)));
         }
         let mut bb = win;
         for p in &path {
@@ -764,7 +785,7 @@ fn route_with(a: &[Port], b: &[Port], obstacles: &[[f64; 4]], pass: &[u8], opts:
     }
     // no way among the obstacles: around the glued shapes alone, else a plain L
     if let Some((pa, pb, p)) = search(a, b, &starts, &goals, &fixed, &[], opts, informed) {
-        return (pa, pb, centre(p, &[], &[], &own, co));
+        return Err((pa, pb, centre(p, &[], &[], &own, co)));
     }
-    plain(a, b, &starts[0], &goals[0])
+    Err(plain(a, b, &starts[0], &goals[0]))
 }

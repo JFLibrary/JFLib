@@ -797,6 +797,11 @@ impl Engine {
         r
     }
 
+    /// (JD28 follow-up) the document's theme parts, parsed once per change of them (connector_line)
+    pub(crate) fn theme_parts(&mut self, doc: &Document) -> Vec<Rc<super::theme::Theme>> {
+        self.themes.all(doc)
+    }
+
     /// compute one cell from the stored values of its inputs (nothing else is recomputed); the value
     /// is what the cell holds (a LineWeight of INDEX(0,"1pt;2pt"): the number; with an error: the value
     /// it had)

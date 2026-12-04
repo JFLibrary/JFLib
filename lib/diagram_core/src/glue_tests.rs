@@ -965,6 +965,29 @@ fn the_page_scale_and_spacing_count() {
     assert!(close(o.clearance, 2.5) && close(o.bend, 5.0), "{o:?}");
 }
 
+// (JD28 follow-up) the line ends of the style "Connector" set the clearance as in Visio 16: 1.8 times
+// the longer end (13 medium on 1 pt: 0.264 in), not less than half the AvenueSize
+#[test]
+fn the_line_ends_of_the_style_connector_count() {
+    let mut f = fx();
+    assert!(close(opts_for(&f.doc, f.owner).clearance, 3.75 / 25.4));
+    let mut st = crate::Style::default();
+    st.header.id = 7;
+    st.header.name_u = Some(f.doc.intern("Connector"));
+    st.sheet.cells = vec![cnum(&mut f.doc, "EndArrow", 13.0), cnum(&mut f.doc, "EndArrowSize", 2.0), cnum(&mut f.doc, "LineWeight", 1.0 / 72.0)];
+    let r = f.doc.insert_style(st).unwrap();
+    let unit = (2.52 + 1.0) / 72.0;
+    assert!(close(opts_for(&f.doc, f.owner).clearance, 1.8 * 3.0 * unit), "{:?}", opts_for(&f.doc, f.owner));
+    // the begin's end counts the same: 22 is 4.5 units long
+    let c = cnum(&mut f.doc, "BeginArrow", 22.0);
+    f.doc.sheet_mut(SheetRef::Style(r)).unwrap().cells.push(c);
+    assert!(close(opts_for(&f.doc, f.owner).clearance, 1.8 * 4.5 * unit));
+    // half an AvenueSize of 0.8 in is more
+    let cells = vec![cnum(&mut f.doc, "AvenueSizeX", 0.8)];
+    f.doc.page_mut(f.page).unwrap().sheet.cells = cells;
+    assert!(close(opts_for(&f.doc, f.owner).clearance, 0.4));
+}
+
 #[test]
 #[ignore = "timing: run alone with --ignored and measure the process (100 gestures)"]
 fn update_bench() {

@@ -203,7 +203,7 @@ impl Pair<'_> {
 /// the way between two whole shapes where at least one has connection points on the side it comes to;
 /// `base`: the way without points
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn both(style: RouteStyle, a: &Shape, b: &Shape, base: &Routed, ob: &[[f64; 4]], op: &[u8], lines: &[[P; 2]], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Option<Routed> {
+pub(crate) fn both(style: RouteStyle, a: &Shape, b: &Shape, base: &Routed, ob: &[[f64; 4]], op: &[u8], lines: &[[P; 2]], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts, half: f64) -> Option<Routed> {
     let w = &base.way;
     let n = w.len();
     if (a.pts.is_empty() && b.pts.is_empty()) || n < 2 || style.kind == Kind::CentreToCentre {
@@ -262,7 +262,17 @@ pub(crate) fn both(style: RouteStyle, a: &Shape, b: &Shape, base: &Routed, ob: &
     }
     let simple = matches!(style.kind, Kind::Simple | Kind::SimpleHV | Kind::SimpleVH);
     let clear = |w: &Vec<P>| simple || !blocked(w, ob, op);
-    let way = route_points::between(style, (qa, da, a.bx), (qb, db, b.bx), opts.clearance).into_iter().find(clear).unwrap_or_else(|| {
+    // (JD28 follow-up) organization chart and flowchart: half the AvenueSize where it fits and the stub of
+    // the line ends does not (route_styles::fitting)
+    let stub = match style.kind {
+        Kind::OrgChart | Kind::Flowchart => {
+            let k = style.axis();
+            let s = toward(a, b, k);
+            crate::route_styles::fitting((edge(&b.bx, k, -s) - edge(&a.bx, k, s)) * s, opts.clearance, half)
+        }
+        _ => opts.clearance,
+    };
+    let way = route_points::between(style, (qa, da, a.bx), (qb, db, b.bx), stub).into_iter().find(clear).unwrap_or_else(|| {
         let port = |at: P, d: usize, bx: [f64; 4]| Port { at, dir: Some(route_points::vec_of(d)), own: Some(bx) };
         route::best_through(&[port(qa, da, a.bx)], &[port(qb, db, b.bx)], boxes, pass, opts).2
     });

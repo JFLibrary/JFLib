@@ -427,3 +427,49 @@ fn a_permeable_shape_is_no_place_to_turn() {
     assert!(!route::hits_pass([0.0, 0.0], [6.0, 0.0], &wall[0], route::PASS_X));
     assert!(!route::hits_pass([3.0, -2.0], [3.0, 2.0], &wall[0], route::PASS_Y));
 }
+
+// (JD28 follow-up) the stub of organization chart and flowchart: the stub of the line ends, half the
+// AvenueSize where only that fits (fitting; Visio 16 g12 and q6)
+#[test]
+fn the_stub_that_fits() {
+    let (s, h) = (0.264, STUB);
+    assert!(close(fitting(0.3937, s, h), h));
+    for g in [-0.1, 0.0625, 0.1875, 0.3125, 0.4375, 1.0] {
+        assert!(close(fitting(g, s, h), s), "{g}");
+    }
+    for g in [0.1, 0.3937] {
+        assert!(close(fitting(g, h, h), h), "{g}");
+    }
+}
+
+// (JD28 follow-up) our organization chart cards 0.394 in apart, the style "Connector" ending in 13 on 1 pt
+// (a stub of 0.264 in): Visio 16 lays the Z half the AvenueSize before the lower card (g12), not a detour
+#[test]
+fn org_chart_cards_close_together_take_half_the_avenue_size() {
+    let mut f = fx();
+    for c in ["AvenueSizeX", "AvenueSizeY"] {
+        f.set(None, c, 7.5 / 25.4);
+    }
+    f.set(None, "RouteStyle", 3.0);
+    let mut st = crate::Style::default();
+    st.header.id = 7;
+    st.header.name_u = Some(f.doc.intern("Connector"));
+    for (n, v) in [("EndArrow", 13.0), ("EndArrowSize", 2.0), ("LineWeight", 1.0 / 72.0)] {
+        let c = crate::Cell::constant(f.doc.intern(n), Value::Num(v), None);
+        st.sheet.cells.push(c);
+    }
+    f.doc.insert_style(st).unwrap();
+    let (w, h) = (1.968503937007874, 0.7874015748031495);
+    // the cards' points, pointing in (as the stencil Organigramm has them)
+    let pts = [[w / 2.0, 0.0, 0.0, 1.0, 0.0], [w, h / 2.0, -1.0, 0.0, 0.0], [w / 2.0, h, 0.0, -1.0, 0.0], [0.0, h / 2.0, 1.0, 0.0, 0.0]];
+    let (ya, yb) = (7.453471708798346, 6.272369346593622);
+    let a = f.rect_points(1, [3.7638686498006186, ya], [w, h], &pts);
+    let b = f.rect_points(2, [2.6615064450762094, yb], [w, h], &pts);
+    let o = f.rect_points(3, [4.866230854525028, yb], [w, h], &pts);
+    for s in [a, b, o] {
+        f.set(Some(s), "ObjType", 1.0);
+    }
+    let c = f.connect_ends((glue::centre(&f.doc, a), Target::Shape(a)), (glue::centre(&f.doc, b), Target::Shape(b)));
+    let (bottom, top) = (ya - h / 2.0, yb + h / 2.0);
+    assert_path(&f.path(c), &[[3.7638686498006186, bottom], [3.7638686498006186, top + STUB], [2.6615064450762094, top + STUB], [2.6615064450762094, top]]);
+}

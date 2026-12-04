@@ -348,3 +348,36 @@ fn theme_tests_without_a_design() {
         assert_eq!(color(&doc, sh, &format!("THEMEVAL(\"VariantColor{}\")", k + 1)), *w);
     }
 }
+
+// (JD28 follow-up) the line of the style "Connector" as a dynamic connector shows it on the page: the
+// NetLab connector scheme's entry 1 (end 13, medium, 1 pt); unthemed the root style's values
+#[test]
+fn theme_tests_connector_style_line() {
+    let (mut doc, sh) = themed(netlab(), catalog::NETLAB);
+    let SheetRef::Shape(s) = sh else { unreachable!() };
+    let crate::Owner::Page(p) = s.owner else { unreachable!() };
+    let page = SheetRef::Page(p);
+    assert_eq!(connector_line(&doc, page, &mut || parse_parts(&doc)), None);
+    let mut st = crate::Style::default();
+    st.header.id = 7;
+    st.header.name_u = Some(doc.intern("Connector"));
+    st.sheet.cells.push(Cell::constant(doc.intern("QuickStyleLineMatrix"), Value::Num(1.0), None));
+    for n in ["BeginArrow", "BeginArrowSize", "EndArrow", "EndArrowSize", "LineWeight"] {
+        let (name, f) = (doc.intern(n), doc.intern("THEMEVAL()"));
+        let v = Value::Text(doc.intern("Themed"));
+        st.sheet.cells.push(Cell { name, value: v, formula: crate::Formula::Expr(f), unit: None, error: None, stale: false });
+    }
+    let r = doc.insert_style(st).unwrap();
+    let got = connector_line(&doc, page, &mut || parse_parts(&doc)).unwrap();
+    assert_eq!(got[..4], [0.0, 2.0, 13.0, 2.0]);
+    assert!((got[4] - 1.0 / 72.0).abs() < 1e-9, "{got:?}");
+    // a constant of the style counts as it is
+    let c = doc.intern("EndArrow");
+    doc.sheet_mut(SheetRef::Style(r)).unwrap().cells.iter_mut().find(|x| x.name == c).unwrap().formula = crate::Formula::Absent;
+    doc.sheet_mut(SheetRef::Style(r)).unwrap().cells.iter_mut().find(|x| x.name == c).unwrap().value = Value::Num(4.0);
+    assert_eq!(connector_line(&doc, page, &mut || parse_parts(&doc)).unwrap()[2], 4.0);
+    // unthemed: no root style, the defaults (no ends)
+    let ci = doc.intern("ConnectorSchemeIndex");
+    doc.page_mut(p).unwrap().sheet.cells.iter_mut().find(|x| x.name == ci).unwrap().value = Value::Num(0.0);
+    assert_eq!(connector_line(&doc, page, &mut || parse_parts(&doc)).unwrap(), [0.0, 2.0, 4.0, 2.0, 0.0]);
+}

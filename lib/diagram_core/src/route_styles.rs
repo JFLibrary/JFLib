@@ -96,12 +96,11 @@
 // Angenommen: past an obstacle such ends keep the rules from before (by_ports: the sides of the
 // direction, the right-angle search); a stub longer than the gap gives the middle; Visio's only
 // data had the parent at the begin (organization chart before B, flowchart after A are taken as
-// before the end and after the begin).  Not here: in our own drawings Visio laid the stubs of
-// organization chart and flowchart larger (0.264 in for our connectors, 0.189 in for its own
-// there; 0.148 in in its drawings, half the AvenueSize): Visio reads our page's AvenueSize as
-// 7.5 mm, and 0.264 stayed with AvenueSize 0.375 in, LineToNode 0.4 in and without arrows
-// (visio-obst-2 [stub]) -- unexplained, the drawing's theme is left; the counter-check of our
-// drawing after the moves: 76 of 100 ways the same, the other 24 these stubs.  Two connectors
+// before the end and after the begin).  (JD28 follow-up) In our own drawings Visio laid the stubs
+// larger, 0.264 in instead of half the AvenueSize (visio-obst-2 [stub]: after the moves 76 of 100
+// ways the same, the other 24 these stubs): the line ends of the document's style "Connector" --
+// in the NetLab design 13, medium, on 1 pt -- make the stub and the distance from obstacles 1.8
+// times the longer end, whatever a connector's own ends are (glue::opts_for).  Two connectors
 // between the same two shapes: when one end moves Visio left the first where it was (the second
 // avoided it), here both are routed again.
 
@@ -603,9 +602,10 @@ fn middles(ports: &[Port], s: &Shape) -> Vec<usize> {
 /// (JD21v) the way of a connector in its style: `shapes` the shapes its two ends are glued to as a
 /// whole (shape()), `ca`, `cb` the ports glue offers for them (glue::candidates), the obstacles with
 /// how they may be crossed, `lines` the straight pieces of the other connectors glued to the same
-/// shapes (the right-angle router lays its legs between them)
+/// shapes (the right-angle router lays its legs between them); `half` half the page's AvenueSize (the
+/// thresholds measured as the AvenueSize; opts.clearance may be longer for the line ends)
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], lines: &[[[f64; 2]; 2]], opts: &Opts) -> Routed {
+pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], lines: &[[[f64; 2]; 2]], opts: &Opts, half: f64) -> Routed {
     if ca.is_empty() || cb.is_empty() {
         return routed(Vec::new(), true);
     }
@@ -613,33 +613,36 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
         // an end at a point: out of the side of the shape it lies on, where it has no direction of its own
         let out = |ports: &[Port]| -> Vec<Port> { ports.iter().map(|p| Port { dir: crate::route_points::out_dir(p.at, p.own, p.dir), ..*p }).collect() };
         let (ca, cb) = (out(ca), out(cb));
-        return crate::route_points::lay(style, shapes, &ca[0], &cb[0], boxes, pass, opts).unwrap_or_else(|| by_ports(style, &ca, &cb, boxes, pass, opts));
+        return crate::route_points::lay(style, shapes, &ca[0], &cb[0], boxes, pass, opts, half).unwrap_or_else(|| by_ports(style, &ca, &cb, boxes, pass, opts));
     };
     if tangled(a, b) {
         return routed(route::best_through(ca, cb, boxes, pass, opts).2, true);
     }
     let (ob, op) = others(&a.bx, &b.bx, boxes, pass);
-    let base = outlines(style, a, b, &ob, &op, lines, ca, cb, boxes, pass, opts);
+    let base = outlines(style, a, b, &ob, &op, lines, ca, cb, boxes, pass, opts, half);
     // where the shapes have connection points the ends walk to them
-    crate::route_walk::both(style, a, b, &base, &ob, &op, lines, boxes, pass, opts).unwrap_or(base)
+    crate::route_walk::both(style, a, b, &base, &ob, &op, lines, boxes, pass, opts, half).unwrap_or(base)
 }
 
 // organization chart and flowchart between shapes past each other's corner whose gap along the axis is under
-// the AvenueSize (two stubs; also a little overlap): no room for the Z (p6 in Visio 16: -0.19 .. 0.19 in so,
+// the AvenueSize (two halves; also a little overlap): no room for the Z (p6 in Visio 16: -0.19 .. 0.19 in so,
 // -0.31 and 0.31 in not).  Flowchart: one corner into the middle of B's side; organization chart and simple: over a
-// lane by A, between the two and by B, unless they share more than ORG_THIN of the sum of their sizes
-fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64) -> Option<Vec<[f64; 2]>> {
+// lane by A, between the two and by B, unless they share more than ORG_THIN of the sum of their sizes.  (JD28
+// follow-up) The AvenueSize, not the stub, where line ends make the stub longer: in our drawings (stub 0.264
+// in) Visio laid the Z at a gap of 0.4 in (JD21v, diagramiotest route) and the corner with B's middle 0.25 in
+// past A (g10 "Knapp")
+fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64, half: f64) -> Option<Vec<[f64; 2]>> {
     let k = style.axis();
     let j = 1 - k;
     let s = toward(a, b, k);
     let (far, near) = (edge(&a.bx, k, s), edge(&b.bx, k, -s));
-    if overlap(&a.bx, &b.bx, j).is_some() || (near - far).abs() >= 2.0 * stub {
+    if overlap(&a.bx, &b.bx, j).is_some() || (near - far).abs() >= 2.0 * half {
         return None;
     }
     let d = unit(k, s);
     let p = a.side(d, a.mid[j]);
     if style.kind == Kind::Flowchart {
-        if (b.mid[k] - far) * s < stub {
+        if (b.mid[k] - far) * s < half {
             return None;
         }
         let mut c = a.mid;
@@ -651,6 +654,21 @@ fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64) -> Option<Vec<[f6
     }
     let q = b.side(neg(d), b.mid[j]);
     crate::route_points::between(style, (p, crate::route_points::dir_of(d), a.bx), (q, crate::route_points::dir_of(neg(d)), b.bx), stub).into_iter().next()
+}
+
+/// (JD28 follow-up) the stub of organization chart and flowchart between two shapes `gap` apart along
+/// the style's axis: the stub of the line ends (`stub`), but half the AvenueSize where the middle piece of
+/// the Z, one stub before B, would come closer to A than NEAR of the stub and with half the AvenueSize
+/// would not.  Visio 16, g12: our org chart cards 0.394 in apart, the Z 0.1476 in before B with a stub of
+/// 0.264 in; q6: 0.0625, 0.1875 and 0.3125 in apart the stub of 0.264 in (lanes crossing), 0.4375 in a Z
+/// 0.264 in before B.  Angenommen: the bound between 0.3125 and 0.394 in (not measured: WS33 was away)
+pub(crate) fn fitting(gap: f64, stub: f64, half: f64) -> f64 {
+    let near = crate::route_points::NEAR * stub;
+    if half < stub && gap > 0.0 && gap - stub < near && gap - half >= near {
+        half
+    } else {
+        stub
+    }
 }
 
 // whether the right-angle router lays an L though the shapes share a little of their height or width: out of
@@ -669,7 +687,7 @@ pub(crate) const THIN: f64 = 0.075;
 
 // the way between two whole shapes from outline to outline
 #[allow(clippy::too_many_arguments)]
-fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8], lines: &[[[f64; 2]; 2]], ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts) -> Routed {
+fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8], lines: &[[[f64; 2]; 2]], ca: &[Port], cb: &[Port], boxes: &[[f64; 4]], pass: &[u8], opts: &Opts, half: f64) -> Routed {
     let stub = opts.clearance;
     match style.kind {
         Kind::RightAngle | Kind::Network => right_angle(a, b, ob, op, lines, ca, cb, boxes, pass, opts, false),
@@ -687,7 +705,7 @@ fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8],
         }
         Kind::OrgChart | Kind::Flowchart => {
             let k = style.axis();
-            if let Some(w) = crowded(style, a, b, stub).filter(|w| !blocked(w, ob, op)) {
+            if let Some(w) = crowded(style, a, b, stub, half).filter(|w| !blocked(w, ob, op)) {
                 return routed(w, false);
             }
             if overlap(&a.bx, &b.bx, k).is_some() {
@@ -696,6 +714,7 @@ fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8],
             let (j, s) = (1 - k, toward(a, b, k));
             let d = unit(k, s);
             let (p0, p3) = (a.side(d, a.mid[j]), b.side(neg(d), b.mid[j]));
+            let stub = fitting((p3[k] - p0[k]) * s, stub, half);
             let (near_b, near_a) = (between(p3[k] - s * stub, p0[k], p3[k]), between(p0[k] + s * stub, p0[k], p3[k]));
             let order = if style.kind == Kind::OrgChart { [near_b, near_a] } else { [near_a, near_b] };
             for t in order {
@@ -708,7 +727,7 @@ fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8],
         }
         Kind::Tree | Kind::Simple => {
             let k0 = style.axis();
-            if let Some(w) = crowded(style, a, b, stub).filter(|_| style.kind == Kind::Simple && overlap(&a.bx, &b.bx, k0).is_some()) {
+            if let Some(w) = crowded(style, a, b, stub, half).filter(|_| style.kind == Kind::Simple && overlap(&a.bx, &b.bx, k0).is_some()) {
                 return routed(w, false);
             }
             let k = if overlap(&a.bx, &b.bx, k0).is_some() { 1 - k0 } else { k0 };
