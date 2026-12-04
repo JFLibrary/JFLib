@@ -244,20 +244,21 @@ pub struct Play {
 impl Play {
     /// the practice mode on `map` in free-for-all (see practice_with)
     pub fn practice(name: &str, bots: usize, map: Arc<Map>, seed: u64) -> Play {
-        Play::practice_with(name, bots, Setup { map: 0, mode: MODE_FFA }, Arc::new(MapSet::one(0, map)), seed)
+        Play::practice_with(name, bots, Setup::default(), Arc::new(MapSet::one(0, map)), seed)
     }
 
-    /// the practice mode: a server with `bots` bots in this process (its room plays the map and the mode chosen, from
-    /// the first tick), the player over a millisecond of network
+    /// the practice mode: a server with `bots` bots in this process (its room plays the map, the mode and the
+    /// difficulty chosen, from the first tick), the player over a millisecond of network
     pub fn practice_with(name: &str, bots: usize, setup: Setup, maps: Arc<MapSet>, seed: u64) -> Play {
-        let cfg = MatchConfig { bots, seed, mode: setup.mode, map: setup.map, ..MatchConfig::default() };
+        let cfg = MatchConfig { bots, seed, mode: setup.mode, map: setup.map, difficulty: setup.difficulty, ..MatchConfig::default() };
         let mut l = Local::with_maps(seed, ServerOptions::default(), cfg, maps.clone());
         l.add_client(name, false, LOCAL, 0);
         Play::with(Conn::Local(Box::new(l)), maps, None)
     }
 
     /// a server over the network: UDP (desktop) or a WebSocket ("ws://host:port/game1", in the browser "/game1"); with
-    /// no room code it makes one and sends `choice` (the creator's map and mode), else it joins and plays the room's
+    /// no room code it makes one and sends `choice` (the creator's map, mode and difficulty), else it joins and plays the
+    /// room's
     pub fn online(ep: netchan::Endpoint, name: &str, room: Option<RoomCode>, choice: Option<Setup>, maps: Arc<MapSet>) -> Result<Play, String> {
         let opts = game::net::client::ClientOptions { name: String::from(name), room, ..Default::default() };
         let nc = NetClient::new(opts, Mover::default(), schema(), game1_core::sim::Match::empty_baseline());

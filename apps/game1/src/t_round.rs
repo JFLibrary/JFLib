@@ -4,7 +4,7 @@
 // found by its own loop, angles to every figure, a game without the room entity.
 //
 //   schedule   the room entity there and back, still(t) and map_at(t) at their edges (also across the wrap of u32), the
-//              choice's two bytes, the neutral input
+//              choice's three bytes, the neutral input
 //   limits     free-for-all: a round ends with the 20th kill, in Team with the team's 40th, and at the time limit (a draw,
 //              a leader) in both; kills count for the team, one's own end does not; the end phase: a shot does nothing,
 //              from still_from every input is the neutral one (against Mover::step with it: the view turns, nothing else),
@@ -15,12 +15,13 @@
 //              other team as in free-for-all, no hit for the hit marker; sixteen bots in Team never aim at a team mate;
 //              spawn points of the own team, the one farthest from the enemies and not where a team mate stands, all of
 //              them on a map without the team's
-//   choice     only the creator, only in the setup phase, once; a map the room lacks, a mode the game lacks: refused;
-//              without a choice the defaults; round 1 on the chosen map in the chosen mode, the teams dealt
-//   network    the creator chooses a mirrored Werft and Team; a map switch and three round starts (the choice, the kill
+//   choice     only the creator, only in the setup phase, once; a map the room lacks, a mode or a difficulty the game
+//              lacks, the two bytes of protocol 4: refused; without a choice the defaults; round 1 on the chosen map in the
+//              chosen mode with the chosen difficulty (every bot's Skill, a bot's tenths on a player), the teams dealt
+//   network    the creator chooses a mirrored Werft, Team and Schwer; a map switch and three round starts (the choice, the kill
 //              limit's way, the time limit) on a clean line: every first prediction outside the ticks a placement takes
 //              to arrive equals the server's, the only corrections are the placements, none in the frozen end phase; a
-//              late joiner (typical weather) learns mode, map, phase, schedule, scores and the winner; the practice's HUD,
+//              late joiner (typical weather) learns mode, map, phase, schedule, scores, the winner and the difficulty; the practice's HUD,
 //              scoreboard and picture in Team
 //   sizes      snapshots with 16 figures in Team and free-for-all against the same game without the room entity and the
 //              team bits (what the snapshots carried before the rounds), and the largest snapshot of a session
@@ -40,6 +41,7 @@ use game::net::server::{RoomEvent, RoomSim, ServerOptions};
 use game::net::sim::Weather;
 use game::net::snapshot::{full_bits, tick_diff, Snapshot};
 use game::net::NetEvent;
+use game1_core::bot::Skill;
 use game1_core::guns::Guns;
 use game1_core::map::{Map, SIDE_ANY, SIDE_BLUE, SIDE_RED};
 use game1_core::movement::{MoveState, Mover};
@@ -134,22 +136,28 @@ fn schedule(c: &mut Ctx) {
             red: (u() % 2000) as i32 - 50,
             blue: (u() % 2000) as i32 - 50,
             winner: u() as u16,
-            next: Setup { map: u() as u8, mode: (u() % 2) as u8 },
+            next: Setup { map: u() as u8, mode: (u() % 2) as u8, difficulty: (u() % 3) as u8 },
             limit: (u() % 100) as i32,
+            difficulty: (u() % 3) as u8,
         };
         bad += (Room::of(&r.state()) != Some(r)) as u32;
     }
     c.check(bad == 0, || format!("{} room states did not come back from their entity", bad));
     // the schedule at its edges, also where the ticks wrap
     for base in [5u32, u32::MAX - 3] {
-        let r = Room { map: 1, still_from: base, start_at: base.wrapping_add(10), next: Setup { map: 2, mode: MODE_TEAM }, ..Room::default() };
+        let r = Room { map: 1, still_from: base, start_at: base.wrapping_add(10), next: Setup { map: 2, mode: MODE_TEAM, ..Setup::default() }, ..Room::default() };
         let still: Vec<bool> = [-1i32, 0, 9, 10].iter().map(|d| r.still(base.wrapping_add(*d as u32))).collect();
         let maps: Vec<u8> = [-1i32, 9, 10, 400].iter().map(|d| r.map_at(base.wrapping_add(*d as u32))).collect();
         c.check(still == [false, true, true, false] && maps == [1, 1, 2, 2], || format!("from {}: still {:?}, maps {:?}", base, still, maps));
     }
     c.check(!Room::default().still(0) && !Room::default().still(123_456) && Room::default().map_at(99) == 0, || "a room before its first tick stands still".into());
-    let s = Setup { map: 7, mode: MODE_TEAM };
-    c.check(Setup::decode(&s.encode()) == Some(s) && Setup::decode(&[1]).is_none() && Setup::decode(&[1, MODES as u8]).is_none() && Setup::decode(&[1, 1, 1]).is_none(), || "the choice's bytes".into());
+    for d in 0..DIFFICULTIES as u8 {
+        let s = Setup { map: 7, mode: MODE_TEAM, difficulty: d };
+        c.check(Setup::decode(&s.encode()) == Some(s) && s.encode() == [7, MODE_TEAM, d], || format!("the choice's bytes: {:?}", s.encode()));
+    }
+    let bad: [&[u8]; 5] = [&[1], &[1, 1], &[1, MODES as u8, 1], &[1, 1, DIFFICULTIES as u8], &[1, 1, 1, 1]];
+    c.check(bad.iter().all(|b| Setup::decode(b).is_none()), || "the choice's bytes: one, two (protocol 4), an unknown mode or difficulty, four".into());
+    c.check(Room::default().difficulty == DIFF_MEDIUM && Room::default().next == Setup::default(), || format!("a room's defaults: {:?}", Room::default()));
     let i = NetInput { buttons: 0xffff, move_x: 127, move_z: -127, yaw: 1234, pitch: -55, view: 99 };
     c.check(neutral(i) == NetInput { yaw: 1234, pitch: -55, view: 99, ..NetInput::default() }, || format!("neutral: {:?}", neutral(i)));
 }
@@ -605,20 +613,21 @@ fn choice(c: &mut Ctx, werft: &Arc<Map>) {
     }
     let room = *r.room();
     c.check(room.phase == PHASE_SETUP && room.still(tick) && room.start_at == 1 + SETUP_TICKS && r.creator() == Some(a), || format!("the setup phase: {:?}, creator {:?}", room, r.creator()));
-    let team = Setup { map: 1, mode: MODE_TEAM };
-    for (who, e) in [(b, ev(EV_SETUP, &team.encode())), (a, ev(EV_SETUP, &[9, MODE_TEAM])), (a, ev(EV_SETUP, &[1, 7])), (a, ev(EV_SETUP, &[1]))] {
+    let team = Setup { map: 1, mode: MODE_TEAM, difficulty: DIFF_HARD };
+    for (who, e) in [(b, ev(EV_SETUP, &team.encode())), (a, ev(EV_SETUP, &[9, MODE_TEAM, 1])), (a, ev(EV_SETUP, &[1, 7, 1])), (a, ev(EV_SETUP, &[1])), (a, ev(EV_SETUP, &[1, MODE_TEAM, 3])), (a, ev(EV_SETUP, &[1, MODE_TEAM]))] {
         r.on_event(who, &e);
     }
     step(&mut r, &mut tick, &[]);
-    c.check(r.stats().refused == 4 && r.stats().choices == 0 && r.room().next == Setup { map: 0, mode: MODE_FFA }, || format!("refused {} (another player, map 9, mode 7, one byte), taken {}: next {:?}", r.stats().refused, r.stats().choices, r.room().next));
+    c.check(r.stats().refused == 6 && r.stats().choices == 0 && r.room().next == Setup::default(), || format!("refused {} (another player, map 9, mode 7, one byte, difficulty 3, two bytes), taken {}: next {:?}", r.stats().refused, r.stats().choices, r.room().next));
     // the creator's: round 1 ROUND_LEAD later on the mirrored map in Team; a second one is refused
     r.on_event(a, &ev(EV_SETUP, &team.encode()));
     step(&mut r, &mut tick, &[]);
     let chose = tick;
-    r.on_event(a, &ev(EV_SETUP, &Setup { map: 0, mode: MODE_FFA }.encode()));
+    r.on_event(a, &ev(EV_SETUP, &Setup::default().encode()));
     r.on_event(a, &ev(EV_KILL, &[1, 2, 3]));
     step(&mut r, &mut tick, &[]);
-    c.check(r.stats().choices == 1 && r.stats().refused == 5 && r.room().next == team && r.room().start_at == chose + ROUND_LEAD && r.room().phase == PHASE_SETUP, || format!("the choice: {:?}, taken {} refused {}", r.room(), r.stats().choices, r.stats().refused));
+    let medium = r.figures().values().filter_map(|f| f.bot.as_ref()).all(|b| b.skill() == Skill::of(DIFF_MEDIUM));
+    c.check(r.stats().choices == 1 && r.stats().refused == 7 && r.room().next == team && r.room().difficulty == DIFF_MEDIUM && medium && r.room().start_at == chose + ROUND_LEAD && r.room().phase == PHASE_SETUP, || format!("the choice: {:?}, taken {} refused {}", r.room(), r.stats().choices, r.stats().refused));
     r.set_record(true);
     let start = r.room().start_at;
     let ev1 = run_until(&mut r, &mut tick, start.wrapping_add(1), &[]);
@@ -626,12 +635,17 @@ fn choice(c: &mut Ctx, werft: &Arc<Map>) {
     let n = counts(&r);
     c.check(begun == Some((start, 1, MODE_TEAM)) && Arc::ptr_eq(r.map(), &other) && r.room().map == 1 && r.room().mode == MODE_TEAM && n[1].0 == 3 && n[2].0 == 2 && r.team_of(a) != r.team_of(b), || format!("round 1: {:?}, teams {:?}, A {} B {}", begun, n, r.team_of(a), r.team_of(b)));
     fresh(c, &r, "round 1 on the chosen map");
+    // the difficulty: every bot's Skill (what a bot's hit does at each difficulty: the group match)
+    let hard = r.figures().values().filter_map(|f| f.bot.as_ref()).all(|b| b.skill() == Skill::of(DIFF_HARD));
+    let bots = r.figures().values().filter(|f| f.is_bot()).count();
+    c.check(r.room().difficulty == DIFF_HARD && r.room().next.difficulty == DIFF_HARD && hard && bots == 3, || format!("round 1 is Schwer: {:?}, every bot's skill {} ({} bots)", r.room(), hard, bots));
     // after the setup phase: refused, the room keeps its own
-    r.on_event(a, &ev(EV_SETUP, &Setup { map: 0, mode: MODE_FFA }.encode()));
+    r.on_event(a, &ev(EV_SETUP, &Setup::default().encode()));
     step(&mut r, &mut tick, &[]);
-    c.check(r.stats().refused == 6 && r.room().map == 1 && r.room().mode == MODE_TEAM, || format!("a choice in round 1: {:?}", r.room()));
-    // nobody chooses: round 1 after SETUP_TICKS with the defaults; a room without a setup phase takes no choice
-    let mut r = Match::with_maps(MatchConfig { mode: MODE_TEAM, map: 1, ..cfg }, maps.clone());
+    c.check(r.stats().refused == 8 && r.room().map == 1 && r.room().mode == MODE_TEAM && r.room().difficulty == DIFF_HARD, || format!("a choice in round 1: {:?}", r.room()));
+    // nobody chooses: round 1 after SETUP_TICKS with the defaults (the server's --difficulty: Leicht); a room without a
+    // setup phase takes no choice
+    let mut r = Match::with_maps(MatchConfig { mode: MODE_TEAM, map: 1, difficulty: DIFF_EASY, ..cfg }, maps.clone());
     r.set_record(true);
     let a = r.join_player("A").unwrap_or(0);
     let mut tick = 0;
@@ -642,7 +656,8 @@ fn choice(c: &mut Ctx, werft: &Arc<Map>) {
     s.on_event(sa, &ev(EV_SETUP, &team.encode()));
     let mut st = 0;
     step(&mut s, &mut st, &[]);
-    c.check(begun == Some((1 + SETUP_TICKS, 1, MODE_TEAM)) && s.stats().refused == 1 && s.room().mode == MODE_FFA && s.room().phase == PHASE_PLAY, || format!("no choice: {:?}; no setup phase: refused {}, {:?}", begun, s.stats().refused, s.room()));
+    let easy = r.figures().values().filter_map(|f| f.bot.as_ref()).all(|b| b.skill() == Skill::of(DIFF_EASY));
+    c.check(begun == Some((1 + SETUP_TICKS, 1, MODE_TEAM)) && r.room().difficulty == DIFF_EASY && easy && s.stats().refused == 1 && s.room().mode == MODE_FFA && s.room().difficulty == DIFF_MEDIUM && s.room().phase == PHASE_PLAY, || format!("no choice: {:?} {:?}; no setup phase: refused {}, {:?}", begun, r.room(), s.stats().refused, s.room()));
 }
 
 /// the first prediction of every tick a client stepped
@@ -707,12 +722,13 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     c.check(l.playing() == 4 && l.room_match().is_some_and(|m| m.room().phase == PHASE_SETUP), || format!("{} of 4 in the room, {:?}", l.playing(), l.room_match().map(|m| *m.room())));
     let from: BTreeMap<usize, u32> = l.clients.iter().enumerate().map(|(k, c)| (k, c.client.tick())).collect();
     let m0 = mism(&l);
-    // the creator chooses the mirrored Werft and Team: round 1 begins there
-    l.choose(0, Setup { map: 1, mode: MODE_TEAM });
+    // the creator chooses the mirrored Werft, Team and Schwer: round 1 begins there
+    l.choose(0, Setup { map: 1, mode: MODE_TEAM, difficulty: DIFF_HARD });
     run(&mut l, 3000, &mut first);
     let room = l.room_match().map(|m| *m.room()).unwrap_or_default();
     let follows: Vec<(u8, u32)> = l.clients.iter().map(|c| (c.follow.id, c.follow.switches)).collect();
-    c.check(room.round == 1 && room.map == 1 && room.mode == MODE_TEAM && follows.iter().all(|f| *f == (1, 1)), || format!("{}: the switch: {:?}, the clients' maps (id, switches) {:?}", name, room, follows));
+    let told: Vec<Option<u8>> = l.clients.iter().map(|c| c.follow.room.map(|r| r.difficulty)).collect();
+    c.check(room.round == 1 && room.map == 1 && room.mode == MODE_TEAM && room.difficulty == DIFF_HARD && follows.iter().all(|f| *f == (1, 1)) && told.iter().all(|d| *d == Some(DIFF_HARD)), || format!("{}: the switch: {:?}, the clients' maps (id, switches) {:?}, their difficulty {:?}", name, room, follows, told));
     // round 1 ends as at the kill limit (red ahead), a late joiner comes in the end phase
     if let Some(m) = l.room_match_mut() {
         m.room_mut().red = 7;
@@ -727,7 +743,7 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     let own = l.clients[late].client.own_id();
     let team = l.clients[late].client.newest().and_then(|s| s.get(own)).map_or(0, |e| info_team(e.state.fields[F_INFO]));
     let want_team = l.room_match().map_or(9, |m| m.team_of(own));
-    c.check(server.is_some() && knows == server && knows.is_some_and(|r| r.phase == PHASE_END && r.winner == TEAM_RED as u16 && (r.red, r.blue) == (7, 5) && r.map == 1 && r.mode == MODE_TEAM) && l.clients[late].follow.id == 1 && team == want_team && team != 0, || format!("{}: the late joiner knows {:?}, the server {:?}; its map {}, its team {} of {}", name, knows, server, l.clients[late].follow.id, team, want_team));
+    c.check(server.is_some() && knows == server && knows.is_some_and(|r| r.phase == PHASE_END && r.winner == TEAM_RED as u16 && (r.red, r.blue) == (7, 5) && r.map == 1 && r.mode == MODE_TEAM && r.difficulty == DIFF_HARD) && l.clients[late].follow.id == 1 && team == want_team && team != 0, || format!("{}: the late joiner knows {:?}, the server {:?}; its map {}, its team {} of {}", name, knows, server, l.clients[late].follow.id, team, want_team));
     let start = server.map_or(0, |r| r.start_at);
     // the rest of the end phase (until a second before round 2), round 2; its time runs out three seconds on (the
     // clients learn it in time), round 3
@@ -779,7 +795,7 @@ fn practice(c: &mut Ctx, werft: &Arc<Map>) {
     let (amap, _) = crate::play::Controls::map();
     let mut input = Input::new(amap);
     input.set_require_lock(false);
-    let mut p = Play::practice_with("Ich", 7, Setup { map: 0, mode: MODE_TEAM }, Arc::new(MapSet::one(0, werft.clone())), 9);
+    let mut p = Play::practice_with("Ich", 7, Setup { map: 0, mode: MODE_TEAM, ..Setup::default() }, Arc::new(MapSet::one(0, werft.clone())), 9);
     let mut now = 1_000_000_000u64;
     let mut sides = [0u32; 3];
     for _ in 0..240 {

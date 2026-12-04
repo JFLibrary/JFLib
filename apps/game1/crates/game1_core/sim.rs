@@ -1,8 +1,9 @@
 // sim -- a room of game 1 on the server: game::net's RoomSim for free-for-all or two teams, in rounds, with four weapons
 // (rules::GUNS)
 //
-//   MatchConfig   bots, figures at most, the seed, the lag compensation's limit, whether bots shoot; the mode and the
-//                 map of the first round, the setup phase (how long a room waits for its creator's choice)
+//   MatchConfig   bots, figures at most, the seed, the lag compensation's limit, whether bots shoot; the mode, the map
+//                 and the bots' difficulty of the first round, the setup phase (how long a room waits for its creator's
+//                 choice)
 //   Match         the RoomSim: join (a figure at the spawn point farthest from the others, in Team of its own team, which
 //                 is the smaller one; a bot makes room), leave (a bot takes the place again, the teams stay even), step,
 //                 snapshot (figures, their name tags, the room entity, the shells), priority, on_event (the choice)
@@ -13,8 +14,8 @@
 //                 (the kill feed), every hit to its shooter (the hit marker), players coming and going
 //
 // A tick (step): the room's phase (round.rs: a round ends at the kill limit or the time limit, the next one begins
-// after END_TICKS: scores 0, every figure at a spawn point, full health and magazines, the creator's map and mode
-// once); figures whose time has come are back at a spawn point (not while a round is over); every bot thinks (from the
+// after END_TICKS: scores 0, every figure at a spawn point, full health and magazines, the creator's map, mode and
+// difficulty once: every bot takes the difficulty's Skill); figures whose time has come are back at a spawn point (not while a round is over); every bot thinks (from the
 // state at the start of the tick); every figure moves with its input in id order (Mover::step: body and weapons; a
 // neutral input while the room stands still, round.rs); the hit volumes after the tick are remembered (standing and
 // crouched capsules apart); then every shot of the tick (F_FIRED) in id order: the Funkenwerfer and the
@@ -22,8 +23,8 @@
 // time (game::net::lagcomp, at most MAX_REWIND ticks; bots see without lag), against the map and the capsules, the
 // nearest hit counts; a hit on the upper half sphere is a head shot.  The Werfer sends off a shell.  Then every shell
 // that was already under way flies its piece of the tick (shell.rs, without lag compensation) and bursts at the first
-// contact.  Damage (hurt) is rules::damage of whole points: a bot does a tenth of it to a player; only while a round is
-// played.  A figure at 0 health is dead (F_DEAD in its movement state: its client predicts it standing still) and
+// contact.  Damage (hurt) is rules::damage of whole points: a bot does a tenth of it to a player (two at Schwer: the
+// room's difficulty); only while a round is played.  A figure at 0 health is dead (F_DEAD in its movement state: its client predicts it standing still) and
 // comes back after RESPAWN_TICKS with the weapon it held.  Falling below KILL_Y ends a figure too.
 //
 // Teams (MODE_TEAM): a team mate is not there for a figure's shots, pellets and shells (they pass it, it takes nothing,
@@ -74,10 +75,11 @@ pub struct MatchConfig {
     pub rate: u32,
     /// hits hurt (false: they are counted and nothing else; the lag compensation's test)
     pub damage: bool,
-    /// the mode (MODE_*) and the map (an id of the room's maps) of the first round: the server's defaults, the practice's
-    /// choice
+    /// the mode (MODE_*), the map (an id of the room's maps) and the bots' difficulty (DIFF_*) of the first round: the
+    /// server's defaults, the practice's choice
     pub mode: u8,
     pub map: u8,
+    pub difficulty: u8,
     /// ticks a room waits for its creator's choice before round 1 (0: no setup phase, round 1 from the first tick: the
     /// practice, the tests; a server's room: SETUP_TICKS)
     pub setup: u32,
@@ -85,7 +87,7 @@ pub struct MatchConfig {
 
 impl Default for MatchConfig {
     fn default() -> Self {
-        MatchConfig { bots: 0, max_figures: MAX_FIGURES, seed: 1, max_rewind: MAX_REWIND, bot_fire: true, rate: RATE, damage: true, mode: MODE_FFA, map: 0, setup: 0 }
+        MatchConfig { bots: 0, max_figures: MAX_FIGURES, seed: 1, max_rewind: MAX_REWIND, bot_fire: true, rate: RATE, damage: true, mode: MODE_FFA, map: 0, difficulty: DIFF_MEDIUM, setup: 0 }
     }
 }
 
@@ -178,7 +180,7 @@ pub struct Match {
     cfg: MatchConfig,
     maps: Arc<MapSet>,
     map: Arc<Map>,
-    /// the room's state: mode, map, phase, schedule, scores (the replicated room entity)
+    /// the room's state: mode, map, phase, schedule, scores, difficulty (the replicated room entity)
     room: Room,
     /// the first step came (the room's clock began)
     started: bool,
@@ -224,7 +226,8 @@ impl Match {
             None => (maps.first().0, maps.first().1.clone()),
         };
         let mode = if (cfg.mode as usize) < MODES { cfg.mode } else { MODE_FFA };
-        let room = Room { mode, map: id, next: Setup { map: id, mode }, limit: KILL_LIMIT[mode as usize], ..Room::default() };
+        let difficulty = if (cfg.difficulty as usize) < DIFFICULTIES { cfg.difficulty } else { DIFF_MEDIUM };
+        let room = Room { mode, map: id, next: Setup { map: id, mode, difficulty }, limit: KILL_LIMIT[mode as usize], difficulty, ..Room::default() };
         let mut m = Match {
             cfg,
             maps,
@@ -537,7 +540,7 @@ impl Match {
             self.bot_names += 1;
             let name = format!("Bot {}", BOT_NAMES[k as usize % BOT_NAMES.len()]);
             let seed = self.cfg.seed.wrapping_mul(0x2545_f491).wrapping_add(k as u64 * 7919 + 1);
-            let brain = Brain::new(seed, Skill::default(), 0.0, self.cfg.rate);
+            let brain = Brain::new(seed, Skill::of(self.room.difficulty), 0.0, self.cfg.rate);
             if self.add_figure(name, Some(brain)).is_none() {
                 break;
             }
@@ -663,8 +666,9 @@ impl Match {
         }
     }
 
-    /// a round begins in tick t: the map and the mode of Room::next, scores 0, the shells gone; with `place` every figure
-    /// at a spawn point with full health and magazines (the first round without a setup phase: they stand where they came)
+    /// a round begins in tick t: the map, the mode and the difficulty of Room::next (every bot takes its Skill), scores 0,
+    /// the shells gone; with `place` every figure at a spawn point with full health and magazines (the first round without
+    /// a setup phase: they stand where they came)
     fn begin(&mut self, t: u32, place: bool) {
         let next = self.room.next;
         if next.map != self.room.map {
@@ -674,6 +678,12 @@ impl Match {
             }
         }
         let changed = next.mode != self.room.mode;
+        if next.difficulty != self.room.difficulty && (next.difficulty as usize) < DIFFICULTIES {
+            for b in self.figs.values_mut().filter_map(|f| f.bot.as_mut()) {
+                b.set_skill(Skill::of(next.difficulty));
+            }
+        }
+        let difficulty = if (next.difficulty as usize) < DIFFICULTIES { next.difficulty } else { self.room.difficulty };
         let rate = self.cfg.rate;
         let until = t.wrapping_add(ROUND_TICKS * rate / RATE);
         self.room = Room {
@@ -688,8 +698,9 @@ impl Match {
             red: 0,
             blue: 0,
             winner: 0,
-            next: Setup { map: self.room.map, mode: next.mode },
+            next: Setup { map: self.room.map, mode: next.mode, difficulty },
             limit: KILL_LIMIT[next.mode as usize % MODES],
+            difficulty,
         };
         self.shells.clear();
         let cap = self.cfg.max_rewind as usize + 8;
@@ -748,8 +759,9 @@ impl Match {
         let from_bot = self.figs.get(&shooter).is_some_and(|s| s.is_bot());
         let own = victim == shooter;
         let hurts = self.cfg.damage;
+        let difficulty = self.room.difficulty;
         let Some(v) = self.figs.get_mut(&victim).filter(|v| !v.state.dead() && (tick.wrapping_sub(v.safe_until) as i32) >= 0) else { return false };
-        let taken = if hurts { damage(points, from_bot, v.is_bot(), own) } else { 0 };
+        let taken = if hurts { damage(points, from_bot, v.is_bot(), own, difficulty) } else { 0 };
         v.health -= taken;
         let kill = v.health <= 0;
         if !own {
@@ -966,8 +978,9 @@ impl RoomSim for Match {
         self.balance();
     }
 
-    /// the creator's choice of map and mode (EV_SETUP), taken at the next step: only from the creator, only in the setup
-    /// phase, once, a map of the room's set and a mode the game has; anything else is refused and the room keeps its own
+    /// the creator's choice of map, mode and difficulty (EV_SETUP), taken at the next step: only from the creator, only in
+    /// the setup phase, once, a map of the room's set, a mode and a difficulty the game has; anything else is refused and
+    /// the room keeps its own
     fn on_event(&mut self, player: u16, e: &NetEvent) {
         if e.channel != EV_SETUP {
             return;

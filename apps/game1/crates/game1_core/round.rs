@@ -1,10 +1,10 @@
 // round -- the rounds of a room of game 1 and what a client follows of them: the room's state as the snapshots carry it
-// (one entity of KIND_ROOM: the mode, the map, the phase and its schedule, the team scores, the winner), the creator's
-// choice of map and mode (a client event), the maps a room may play, and on a client the map it predicts each tick with
-// and the input it predicts with
+// (one entity of KIND_ROOM: the mode, the map, the phase and its schedule, the team scores, the winner, the bots'
+// difficulty), the creator's choice of map, mode and difficulty (a client event), the maps a room may play, and on a
+// client the map it predicts each tick with and the input it predicts with
 //
 //   MapSet    the maps by id: every map of map::MAPS parsed once (a server shares it between its rooms), or a test's own
-//   Setup     the creator's choice: a map id and a mode (two bytes on EV_SETUP)
+//   Setup     the creator's choice: a map id, a mode and the bots' difficulty (three bytes on EV_SETUP)
 //   Room      the replicated room state: state() / of(); still(t) and map_at(t), the schedule both sides apply
 //   still     from `still_from` until `start_at` every input is neutral (no buttons, no axes; the view still turns): the
 //             server applies it to every figure, a client that knows the schedule to its own input
@@ -71,29 +71,38 @@ impl MapSet {
     }
 }
 
-/// the creator's choice of map and mode (EV_SETUP)
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// the creator's choice of map, mode and the bots' difficulty (EV_SETUP)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Setup {
     pub map: u8,
     pub mode: u8,
+    /// DIFF_*
+    pub difficulty: u8,
+}
+
+impl Default for Setup {
+    /// map 0, free-for-all, Mittel
+    fn default() -> Self {
+        Setup { map: 0, mode: MODE_FFA, difficulty: DIFF_MEDIUM }
+    }
 }
 
 impl Setup {
-    pub fn encode(&self) -> [u8; 2] {
-        [self.map, self.mode]
+    pub fn encode(&self) -> [u8; 3] {
+        [self.map, self.mode, self.difficulty]
     }
 
-    /// two bytes, a mode the game has (whether the map exists the room decides: its MapSet)
+    /// three bytes, a mode and a difficulty the game has (whether the map exists the room decides: its MapSet)
     pub fn decode(d: &[u8]) -> Option<Setup> {
         match d {
-            [map, mode] if (*mode as usize) < MODES => Some(Setup { map: *map, mode: *mode }),
+            [map, mode, difficulty] if (*mode as usize) < MODES && (*difficulty as usize) < DIFFICULTIES => Some(Setup { map: *map, mode: *mode, difficulty: *difficulty }),
             _ => None,
         }
     }
 }
 
 /// the room's state (see the module header): the fields of its entity in this order
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Room {
     /// the mode and the map of the round (MODE_*, a map id)
     pub mode: u8,
@@ -115,10 +124,19 @@ pub struct Room {
     pub blue: i32,
     /// who won the last round: a figure (free-for-all) or a team (TEAM_*); 0: a draw, or none yet
     pub winner: u16,
-    /// the map and the mode of the round that begins at start_at
+    /// the map, the mode and the difficulty of the round that begins at start_at
     pub next: Setup,
     /// the kills that end this round
     pub limit: i32,
+    /// the bots' difficulty this round (DIFF_*)
+    pub difficulty: u8,
+}
+
+impl Default for Room {
+    /// before its first tick: setting up, everything 0, Mittel
+    fn default() -> Self {
+        Room { mode: MODE_FFA, map: 0, phase: PHASE_SETUP, round: 0, began: 0, until: 0, still_from: 0, start_at: 0, red: 0, blue: 0, winner: 0, next: Setup::default(), limit: 0, difficulty: DIFF_MEDIUM }
+    }
 }
 
 impl Room {
@@ -136,8 +154,9 @@ impl Room {
             self.red,
             self.blue,
             self.winner as i32,
-            self.next.map as i32 | (self.next.mode as i32) << 8,
+            self.next.map as i32 | (self.next.mode as i32) << 8 | (self.next.difficulty as i32) << 16,
             self.limit,
+            self.difficulty as i32,
         ];
         NetState::new(KIND_ROOM, &f)
     }
@@ -157,8 +176,9 @@ impl Room {
             red: f[8],
             blue: f[9],
             winner: f[10] as u16,
-            next: Setup { map: f[11] as u8, mode: (f[11] >> 8) as u8 },
+            next: Setup { map: f[11] as u8, mode: (f[11] >> 8) as u8, difficulty: (f[11] >> 16) as u8 },
             limit: f[12],
+            difficulty: f[13] as u8,
         })
     }
 

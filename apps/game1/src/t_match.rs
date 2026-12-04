@@ -5,8 +5,12 @@
 // protection after it; lag compensation in the room: a shot at where the target was ten ticks ago hits with that
 // view and misses without it.  The weapons against second ways to compute them: the Streuer's pellets on a capsule, a
 // bot's hits on a player exactly a tenth of everybody else's, shells through the map (sphere tracing over every
-// triangle) and against moving capsules (small steps), a burst's damage against the formula written out.  Also the
-// determinism line of --sums (map, rays, movement, match, networked session).
+// triangle) and against moving capsules (small steps), a burst's damage against the formula written out.  The bots'
+// difficulty: Mittel fights bit for bit as the bots before the difficulty and the ways (a duel on a flat map without way
+// points against the checksums taken before them), with their numbers and their tenth; Leicht, Mittel and Schwer one
+// after the other in hits and damage on a player who strafes in front of them, and on the Werft; a bot's hit on a player
+// at each difficulty, on a bot all of it.  Also the determinism line of --sums (map, rays, movement, match, networked
+// session).
 
 use alloc::format;
 use alloc::string::String;
@@ -15,6 +19,7 @@ use alloc::vec::Vec;
 use game::net::input::NetInput;
 use game::net::quant::{angle_q, axis_q, pitch_q, vec_f};
 use game::net::server::RoomSim;
+use game1_core::bot::Skill;
 use game1_core::guns::{pellet_dir, Guns};
 use game1_core::map::{fnv, Map, FNV0};
 use game1_core::movement::{MoveState, Mover};
@@ -268,8 +273,87 @@ pub fn run(c: &mut Ctx) {
     c.check(results == [(2560, true), (0, false)], || format!("lag compensated shots (view, hit): {:?}", results));
 
     weapons(c, &map);
+    difficulty(c, &map);
     shells(c, &map);
     bursts(c, &map);
+}
+
+/// the duel's checksums of the bots before the difficulty and the ways (taken with the code of f062f200, 2026-12-04):
+/// (seed, hash) of duel_run for a minute
+const DUEL_BEFORE: [(u64, u64); 3] = [(1, 0xda01_e1d2_37fc_685c), (2, 0xce52_ada4_ae1d_d72e), (3, 0x605c_4d40_34b7_0dc4)];
+
+/// the bots' difficulty (see the module header)
+fn difficulty(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
+    // Mittel: the numbers of the bots before, the tenth, the default everywhere
+    let m = Skill::of(DIFF_MEDIUM);
+    let before = Skill { react: 14, react_spread: 10, error: 0.10, settle: 0.94, jitter: 0.004, turn: 7.0, fire_cone: 0.025, sight: 60.0, fov: 1.2, likes: [7, 5, 4, 4], ..m };
+    c.check(m == before && Skill::default() == m && BOT_ON_PLAYER_TENTHS[DIFF_MEDIUM as usize] == 1 && MatchConfig::default().difficulty == DIFF_MEDIUM, || format!("Mittel is not the bot before: {:?}, {} tenths", m, BOT_ON_PLAYER_TENTHS[DIFF_MEDIUM as usize]));
+    // the duel: Mittel bit for bit the bot before; hits, damage and kills of each difficulty
+    let mut got = [[0u64; 4]; DIFFICULTIES];
+    for (seed, want) in DUEL_BEFORE {
+        for d in 0..DIFFICULTIES as u8 {
+            let r = duel_run(MatchConfig { seed, difficulty: d, ..MatchConfig::default() }, 3600);
+            if d == DIFF_MEDIUM {
+                c.check(r.hash == want, || format!("the duel of seed {} with Mittel: {:016x}, the bots before gave {:016x} ({:?})", seed, r.hash, want, r));
+            }
+            for (k, v) in [r.shots, r.hits, r.taken as u64, r.kills].into_iter().enumerate() {
+                got[d as usize][k] += v;
+            }
+        }
+    }
+    // (hits of the shots: Schwer takes the weapon for the distance and shoots no more often)
+    let order = |k: usize| got[0][k] < got[1][k] && got[1][k] < got[2][k];
+    let share = |d: usize| got[d][1] as f64 / got[d][0].max(1) as f64;
+    c.check(share(0) < share(1) && share(1) < share(2) && order(2) && order(3), || format!("the duel, three minutes (shots, hits, tenths taken, kills): Leicht {:?}, Mittel {:?}, Schwer {:?}", got[0], got[1], got[2]));
+    let rate = |d: usize| format!("{} {:.0} hits a minute ({:.0} % of {:.0} shots), {:.1} points of damage, {:.1} kills", DIFF_NAMES[d], got[d][1] as f64 / 3.0, 100.0 * got[d][1] as f64 / got[d][0].max(1) as f64, got[d][0] as f64 / 3.0, got[d][2] as f64 / 3.0 / HEALTH_UNIT as f64, got[d][3] as f64 / 3.0);
+    c.note(&format!("a bot against a player who strafes 16 m in front of it, a minute (the mean of three): {}; {}; {}", rate(0), rate(1), rate(2)));
+    // on the Werft: three bots of a difficulty and a player who stands in the open (they fight each other too), a minute
+    let mut werft = [[0u64; 3]; DIFFICULTIES];
+    for seed in [3u64, 4, 5] {
+        for d in 0..DIFFICULTIES as u8 {
+            let mut r = Match::new(MatchConfig { bots: 3, seed, difficulty: d, ..MatchConfig::default() }, map.clone());
+            let p = r.join_player("Ziel").unwrap_or(0);
+            r.set_record(true);
+            let still = NetInput::default();
+            for t in 1..=3600u32 {
+                if t == 1 {
+                    place(&mut r, p, Vec3::new(0.0, 0.0, 14.5));
+                }
+                r.step(t, DT, &[(p, still, true)]);
+                for e in r.take_events() {
+                    match e {
+                        Event::Hit { victim, taken, .. } if victim == p => {
+                            werft[d as usize][0] += 1;
+                            werft[d as usize][1] += taken as u64;
+                        }
+                        Event::Kill { victim, killer, .. } if victim == p && killer != p => werft[d as usize][2] += 1,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    let worder = |k: usize| werft[0][k] < werft[1][k] && werft[1][k] < werft[2][k];
+    c.check(worder(0) && worder(1), || format!("three bots and a player on the Werft, three minutes (hits on it, tenths taken, kills): Leicht {:?}, Mittel {:?}, Schwer {:?}", werft[0], werft[1], werft[2]));
+    let wrate = |d: usize| format!("{} {:.1} hits, {:.1} points, {:.2} kills", DIFF_NAMES[d], werft[d][0] as f64 / 3.0, werft[d][1] as f64 / 3.0 / HEALTH_UNIT as f64, werft[d][2] as f64 / 3.0);
+    c.note(&format!("three bots and a player who stands in the open on the Werft, a minute (the mean of three): {}; {}; {}", wrate(0), wrate(1), wrate(2)));
+    // a bot's hit on a player at each difficulty; on a bot, and a player's, all of it
+    let mut line = String::new();
+    for d in 0..DIFFICULTIES as u8 {
+        let mut r = Match::new(MatchConfig { bots: 2, bot_fire: false, difficulty: d, ..MatchConfig::default() }, map.clone());
+        let bots: Vec<u16> = r.figures().keys().copied().collect();
+        let p = [r.join_player("P").unwrap_or(0), r.join_player("Q").unwrap_or(0)];
+        let mut tick = 100;
+        let (on_player, _, _) = duel(&mut r, &mut tick, bots[0], p[0], W_SPARK, 9.0);
+        let (on_bot, _, _) = duel(&mut r, &mut tick, bots[0], bots[1], W_SPARK, 9.0);
+        let (player, _, _) = duel(&mut r, &mut tick, p[1], p[0], W_SPARK, 9.0);
+        let (head, _, _) = duel(&mut r, &mut tick, bots[0], p[1], W_RIFLE, 9.0);
+        let tenths = BOT_ON_PLAYER_TENTHS[d as usize];
+        c.check(on_player == 18 * tenths && head == 70 * tenths && on_bot == 180 && player == 180, || format!("{}: a bot's hit took {} and {} of a player ({} tenths), {} of a bot, a player's {}", DIFF_NAMES[d as usize], on_player, head, tenths, on_bot, player));
+        line += &format!(" {} {} and {} ({} tenths);", DIFF_NAMES[d as usize], on_player, head, tenths);
+    }
+    c.check(BOT_ON_PLAYER_TENTHS[0] <= BOT_ON_PLAYER_TENTHS[1] && BOT_ON_PLAYER_TENTHS[1] < BOT_ON_PLAYER_TENTHS[2], || format!("the tenths {:?}", BOT_ON_PLAYER_TENTHS));
+    c.note(&format!("a bot's hit with the Funkenwerfer and the Praezisionsgewehr on a player in tenths of a point:{} on a bot 180 at each", line));
 }
 
 /// the distance from a point to an upright capsule's axis (half: from its centre to the middle of a cap)
@@ -642,7 +726,7 @@ fn bursts(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
     };
     let (mut hurt, mut far, mut hidden, mut most) = (0, 0, 0, 0);
     for _ in 0..c.n(4000) {
-        let p = map.points[rng.below(map.points.len())];
+        let p = map.nav.points[rng.below(map.nav.points.len())];
         let crouched = rng.f() < 0.3;
         let centre = p + Vec3::new(0.0, 0.5 * mover.height(crouched), 0.0);
         let at = centre + Vec3::new(rng.range(-3.6, 3.6), rng.range(-0.8, 2.4), rng.range(-3.6, 3.6));
@@ -667,6 +751,78 @@ fn bursts(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
     }
     c.check(hurt > 100 && far > 100 && hidden > 20 && most <= 60 && most > 50, || format!("bursts: {} hurt, {} too far, {} behind the map, {} points at most", hurt, far, hidden, most));
     c.note(&format!("bursts against the formula: {} hurt, {} too far, {} behind the map", hurt, far, hidden));
+}
+
+/// a flat floor of 400 x 400 m without walls and without way points, one spawn point 16 m north of the middle
+pub fn flat_map() -> alloc::sync::Arc<Map> {
+    use game1_core::map::{Marker, MaterialData, ModelData, PartData, PART_COLLIDE, PART_DRAW};
+    let (a, b) = (200.0f32, 0.5f32);
+    let positions: Vec<[f32; 3]> = (0..8).map(|k| [if k & 1 == 0 { -a } else { a }, if k & 2 == 0 { -b } else { 0.0 }, if k & 4 == 0 { -a } else { a }]).collect();
+    let indices = alloc::vec![2, 6, 7, 2, 7, 3, 0, 1, 5, 0, 5, 4, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6];
+    let normals = alloc::vec![[0.0, 1.0, 0.0]; 8];
+    let data = ModelData {
+        name: String::from("Ebene"),
+        materials: alloc::vec![MaterialData { name: String::from("boden"), color: [0.5, 0.5, 0.5], flags: 0 }],
+        parts: alloc::vec![PartData { name: String::from("boden"), material: 0, flags: PART_DRAW | PART_COLLIDE, positions, normals, indices }],
+        markers: alloc::vec![Marker { name: String::from("spawn 0"), min: [-0.2, 0.0, -16.2], max: [0.2, 0.1, -15.8] }],
+        links: Vec::new(),
+    };
+    match Map::new(data) {
+        Ok(m) => alloc::sync::Arc::new(m),
+        Err(e) => panic!("the flat map: {}", e),
+    }
+}
+
+/// what one bot did to a player who strafes in front of it
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DuelRun {
+    /// every tick: both figures' states and the player's health
+    pub hash: u64,
+    pub shots: u64,
+    pub hits: u64,
+    /// the player's health it took (tenths of a point) and how often it ended the player
+    pub taken: i64,
+    pub kills: u64,
+}
+
+/// a bot (cfg: its room) at the middle of the flat map looking north at a player 16 m away who strafes left and right at
+/// full speed (a turn every 0.75 s) and never shoots, for `ticks` ticks; the map has no way points, so what the bot does
+/// is its fight alone: noticing, reacting, aiming, tracking, strafing, keeping its distance, its weapons, firing
+pub fn duel_run(cfg: MatchConfig, ticks: u32) -> DuelRun {
+    let map = flat_map();
+    let mut m = Match::new(MatchConfig { bots: 1, ..cfg }, map.clone());
+    let bot = m.figures().keys().copied().next().unwrap_or(0);
+    let p = m.join_player("Ziel").unwrap_or(0);
+    place(&mut m, bot, Vec3::ZERO);
+    place(&mut m, p, Vec3::new(0.0, 0.0, -16.0));
+    m.set_record(true);
+    let mut run = DuelRun { hash: FNV0, ..DuelRun::default() };
+    let mut fields = [0i32; 9];
+    for t in 1..=ticks {
+        let side = if (t / 45) % 2 == 0 { 1.0 } else { -1.0 };
+        let i = NetInput { move_x: axis_q(side), yaw: angle_q(core::f64::consts::PI), ..NetInput::default() };
+        m.step(t, DT, &[(p, i, true)]);
+        for e in m.take_events() {
+            match e {
+                Event::Shot { shooter, .. } if shooter == bot => run.shots += 1,
+                Event::Hit { shooter, victim, taken, .. } if shooter == bot && victim == p => {
+                    run.hits += 1;
+                    run.taken += taken as i64;
+                }
+                Event::Kill { killer, victim, .. } if killer == bot && victim == p => run.kills += 1,
+                _ => {}
+            }
+        }
+        for (id, f) in m.figures() {
+            <Mover as game::net::predict::Movement>::to_fields(&f.state, &mut fields);
+            run.hash = fnv(run.hash, &id.to_le_bytes());
+            for v in fields {
+                run.hash = fnv(run.hash, &v.to_le_bytes());
+            }
+            run.hash = fnv(run.hash, &f.health.to_le_bytes());
+        }
+    }
+    run
 }
 
 fn rules_hits(r: &Match, id: u16) -> u8 {

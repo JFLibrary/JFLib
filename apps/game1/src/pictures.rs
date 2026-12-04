@@ -191,7 +191,7 @@ fn map_set(dev: &Device, map: Arc<Map>, dir: &str) -> u32 {
     let mut s = Studio { dev: dev.clone(), v, off, dir: String::from(dir), failed: 0 };
     // figures on every third way point at least 9 m from the eye (for the scale), half of them turned to the camera,
     // each with another weapon
-    let points = map.points.clone();
+    let points = map.nav.points.clone();
     let mut time = 10.0;
     let mut shot = |s: &mut Studio, name: &str, eye: Vec3, yaw: f64, pitch: f64, fov: f64| {
         time += 1.0;
