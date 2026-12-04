@@ -3,7 +3,8 @@
 // gives the same pixels, figures change the picture where they stand, the weapon in front of the camera changes its
 // lower right quarter only and leaves the crosshair's surroundings free (all four weapons, 16:9, 4:3, 21:9 and a narrow
 // window), an impact's, a shell's and a burst's particles show; every choice of the settings' graphics page changes the
-// picture as it should and back again to the same pixels.  Without Vulkan or a usable GPU: SKIP; before that, without a
+// picture as it should and back again to the same pixels; a figure of the red team is redder than one of the blue team
+// (the jacket changes on the same instances); another map changes the picture, the first one again gives its pixels.  Without Vulkan or a usable GPU: SKIP; before that, without a
 // GPU, the place of each weapon through its lens on windows from 9:21 to 32:9 in rest, kicking, lowered and bobbing, on
 // narrow ones the ammunition above it, the kick lifting the muzzle, a weapon put away below the window, and the own
 // tracer's start on the screen at the muzzle for fields of view of 70 to 120 degrees.  Also the offscreen target the
@@ -16,7 +17,7 @@ use alloc::vec::Vec;
 use game::Vec3;
 use gpu::{Access, Buffer, BufferDesc, BufferUsage, ColorAttachment, DataLayout, Device, DeviceDesc, GpuError, Layout, Load, MemoryKind, Texture, TextureDesc, TextureRegion, TextureUsage};
 
-use game1_core::rules::{GUNS, WEAPONS, W_SPARK};
+use game1_core::rules::{GUNS, TEAM_BLUE, TEAM_NONE, TEAM_RED, WEAPONS, W_SPARK};
 
 use crate::look::{self, Pose, VmState};
 use crate::scene::{Frame, Fx, Gfx, ShadowMode, View};
@@ -405,6 +406,45 @@ pub fn run(c: &mut Ctx) {
     let same = (0..WEAPONS).flat_map(|a| (a + 1..WEAPONS).map(move |b| (a, b))).filter(|(a, b)| diff(&held[*a], &held[*b], w, [0, 0, w, h]) < 5).count();
     c.check(same == 0, || format!("{} pairs of weapons look the same in a figure's hand", same));
     c.note(&format!("a shell {} px, with its trail {} px, a burst {} px", ds, dt, db));
+    // the teams' jackets: one figure as red, as blue, as nobody's (PALETTE): how much redder than blue its pixels are
+    let mut t = test_frame();
+    t.time = 70.0;
+    let bare = shot(&mut v, t.clone(), c);
+    t.figures = vec![(3, test_figures(1, 0.0)[0].1)];
+    let mut tints = Vec::new();
+    for side in [TEAM_RED, TEAM_BLUE, TEAM_NONE, TEAM_RED] {
+        t.sides = if side == TEAM_NONE { Vec::new() } else { vec![(3, side)] };
+        let img = shot(&mut v, t.clone(), c);
+        let (mut rb, mut n) = (0i64, 0i64);
+        // (B G R x)
+        for i in (0..img.len()).step_by(4) {
+            if (0..3).any(|k| (img[i + k] as i32 - bare[i + k] as i32).abs() > 12) {
+                rb += img[i + 2] as i64 - img[i] as i64;
+                n += 1;
+            }
+        }
+        tints.push((rb / n.max(1), n));
+    }
+    c.check(tints[0].1 > 100 && tints[0].0 > tints[1].0 + 40 && tints[2] != tints[0] && tints[2] != tints[1] && tints[3] == tints[0], || format!("the jackets, red minus blue of the figure's pixels (and how many): red team {:?}, blue team {:?}, none {:?}, red again {:?}", tints[0], tints[1], tints[2], tints[3]));
+    c.note(&format!("a figure's pixels, red minus blue on the average: red team {}, blue team {}, without a team {} ({} pixels)", tints[0].0, tints[1].0, tints[2].0, tints[0].1));
+    // another map: the picture changes; the first one again: the same pixels
+    let first = v.map.clone();
+    t.figures.clear();
+    let before = shot(&mut v, t.clone(), c);
+    match crate::t_round::variant(&first, true, 0.0, |_| "") {
+        Some(other) => {
+            v.set_map(&other);
+            let mirrored = shot(&mut v, t.clone(), c);
+            v.set_map(&first);
+            let back = shot(&mut v, t.clone(), c);
+            let dm = diff(&before, &mirrored, w, [0, 0, w, h]);
+            c.check(dm > 2000 && back == before, || format!("another map changed {} pixels, the first one again {}", dm, diff(&before, &back, w, [0, 0, w, h])));
+            c.note(&format!("the mirrored Werft changed {} pixels, the Werft again none", dm));
+        }
+        None => {
+            c.check(false, || "the mirrored Werft did not build".into());
+        }
+    }
     // each weapon on other shapes of window: 16:9, 4:3, 21:9, narrow
     for gun in 0..WEAPONS as u8 {
         for size in [(480, 270), (360, 270), (630, 270), (150, 270)] {

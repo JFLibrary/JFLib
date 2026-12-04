@@ -65,16 +65,24 @@ pub struct Drivers {
     rem: Vec<Remote>,
     seen: Vec<Seen>,
     mover: Mover,
+    /// the map each mind walked last (another one: it forgets its way points)
+    maps: Vec<usize>,
 }
 
 impl Drivers {
     pub fn new(n: usize, seed: u64, fire: bool) -> Drivers {
-        Drivers { brains: (0..n).map(|k| Brain::new(seed.wrapping_mul(31).wrapping_add(k as u64 + 1), Skill::default(), 0.0, RATE)).collect(), fire, rem: Vec::new(), seen: Vec::new(), mover: Mover::default() }
+        Drivers { brains: (0..n).map(|k| Brain::new(seed.wrapping_mul(31).wrapping_add(k as u64 + 1), Skill::default(), 0.0, RATE)).collect(), fire, rem: Vec::new(), seen: Vec::new(), mover: Mover::default(), maps: alloc::vec![0; n] }
     }
 
-    /// the input of client k's tick from what it sees
+    /// the input of client k's tick from what it sees on `map`
     pub fn input(&mut self, map: &Map, k: usize, c: &NetClient<Mover>) -> NetInput {
         let Some(own) = c.predicted().filter(|_| c.predictor().known()) else { return NetInput::default() };
+        let at = map as *const Map as usize;
+        if self.maps[k] != at {
+            self.maps[k] = at;
+            let yaw = self.brains[k].view().0;
+            self.brains[k].respawned(yaw);
+        }
         seen_of(c, &self.mover, &mut self.rem, &mut self.seen);
         let mut i = self.brains[k].think(c.tick(), &own, &self.mover, map, &self.seen);
         if !self.fire {

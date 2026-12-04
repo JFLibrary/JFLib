@@ -1,9 +1,14 @@
-// Werft: die Karte von Spiel 1, Teil 1 -- ein Werfthof 56 x 40 m zwischen Ziegelmauern: in der Mitte eine Plattform
-// mit zwei Rampen, im Norden ein Steg auf 3 m mit Treppen an beiden Enden, Container, Kisten, Fässer, niedrige
-// Deckungsmauern.  Gebaut mit modeltool (apps/game1/tools/content.py backt daraus werft.g1m):
+// Werft: die erste Karte von Spiel 1 -- ein Werfthof 56 x 40 m zwischen Ziegelmauern: in der Mitte eine Plattform
+// mit zwei Rampen, im Norden ein Steg auf 3 m mit Treppen an beiden Enden, fünf Container, Kisten, Fässer, niedrige
+// Deckungsmauern.  Seit G7h Teil 2 mit Booleschen Schnitten (geom.difference), wo sie das Spiel ändern: zwei Container
+// sind Röhren zum Durchlaufen, zwei haben ein offenes Ende und eine Tür (Nischen für den Streuer), unter dem Steg
+// tragen ihn zwei Stützen mit Bögen (ein Gang mit Deckung unter dem Platz der Präzisionsgewehre).  Startplätze für zwei
+// Teams: Rot im Westen, Blau im Osten (gespiegelt); jeder gilt auch für jeder gegen jeden.
+// Gebaut mit modeltool (apps/game1/tools/content.py backt daraus werft.g1m):
 //   modeltool apps/game1/content/werft.jfs --out build/game1-content/werft
-// Namen der Teile (apps/game1/src/bake.rs): "@spawn GRAD" ein Startplatz (Blick GRAD links von -Z), "@weg" ein
-// Wegpunkt der Bots; "#rand" Randlicht (Requisiten), "#deko" ohne Kollision.  Meter, Y oben, der Boden bei y = 0.
+// Namen der Teile (apps/game1/src/bake.rs): "@spawn GRAD TEAM" ein Startplatz (Blick GRAD links von -Z, TEAM rot oder
+// blau), "@weg" ein Wegpunkt der Bots; "#rand" Randlicht (Requisiten), "#deko" ohne Kollision, "#unsichtbar" nur
+// Kollision.  Meter, Y oben, der Boden bei y = 0.
 
 model.name("Werft")
 model.material("asphalt", {color: "#5d6473", roughness: 0.9})
@@ -18,6 +23,7 @@ model.material("container_rot", {color: "#c8412f", roughness: 0.7})
 model.material("container_blau", {color: "#2f6db3", roughness: 0.7})
 model.material("container_gruen", {color: "#3d9150", roughness: 0.7})
 model.material("container_orange", {color: "#e57a25", roughness: 0.7})
+model.material("container_innen", {color: "#80838c", roughness: 0.9})
 model.material("kiste", {color: "#b98546", roughness: 0.8})
 model.material("fass", {color: "#d23c3c", roughness: 0.6})
 
@@ -26,7 +32,7 @@ let W = 40.0          // Hof entlang z
 let H = 4.5           // Mauerhöhe
 let D = 0.8           // Mauerstärke
 
-// Boden und Mauern
+// Boden und Mauern; über den Mauern eine unsichtbare Sperre bis 10 m (vom Geländer des Stegs käme man sonst hinauf)
 model.add(geom.box(L + 2 * D, 0.5, W + 2 * D).move(0, -0.5, 0), "asphalt", "boden")
 let nord = geom.box(L + 2 * D, H, D).move(0, 0, -W / 2 - D / 2)
 let ost = geom.box(D, H, W).move(L / 2 + D / 2, 0, 0)
@@ -34,6 +40,11 @@ model.add(geom.merge(nord, nord.mirror("z"), ost, ost.mirror("x")), "mauer", "ma
 let kopf_n = geom.box(L + 2 * D + 0.2, 0.25, D + 0.2).move(0, H, -W / 2 - D / 2)
 let kopf_o = geom.box(D + 0.2, 0.25, W).move(L / 2 + D / 2, H, 0)
 model.add(geom.merge(kopf_n, kopf_n.mirror("z"), kopf_o, kopf_o.mirror("x")), "mauerkopf", "mauerkopf")
+let sperre_n = geom.box(L + 2 * D, 10 - H, D).move(0, H, -W / 2 - D / 2)
+let sperre_o = geom.box(D, 10 - H, W).move(L / 2 + D / 2, H, 0)
+if !params.get("bild", false) {       // (die Bilder von tools/content.py zeigen, was das Spiel zeichnet)
+  model.add(geom.merge(sperre_n, sperre_n.mirror("z"), sperre_o, sperre_o.mirror("x")), "mauer", "sperre #unsichtbar")
+}
 
 // die Plattform in der Mitte (1,6 m) mit Rampen nach Norden und Süden, oben eine niedrige Deckung
 let ph = 1.6
@@ -49,25 +60,42 @@ let linie_x = geom.box(pb + 4, 0.02, 0.15)
 let linie_z = geom.box(0.15, 0.02, pb + 4)
 model.add(geom.merge(linie_x.move(0, 0, pb / 2 + 2), linie_x.move(0, 0, -pb / 2 - 2), linie_z.move(pb / 2 + 2, 0, 0), linie_z.move(-pb / 2 - 2, 0, 0)), "markierung", "linien #deko")
 
-// der Steg im Norden auf 3 m: Deck, Geländer, Pfeiler, Treppen an beiden Enden
+// der Steg im Norden auf 3 m: Deck, Geländer, Treppen an beiden Enden; darunter zwei Stützen quer zum Deck, durch
+// jede ein Bogen (1,5 m breit, 2,45 m hoch): unter dem Deck ein Gang mit drei Abschnitten, offen nach Norden und Süden
 let sz = -14.0        // Mitte des Stegs in z
 let sh = 3.0          // Höhe des Decks oben
 let sl = 16.0         // Länge des Decks
 model.add(geom.box(sl, 0.3, 2.4).move(0, sh - 0.3, sz), "steg", "steg")
 let gel = geom.box(sl, 1.0, 0.1)
 model.add(geom.merge(gel.move(0, sh, sz - 1.15), gel.move(0, sh, sz + 1.15)), "gelaender", "geländer")
-model.add(geom.cylinder(0.3, sh - 0.3, 16).array(3, 4.0, 0, 0).move(-4.0, 0, sz), "beton", "pfeiler")
+let bw = 1.5          // Breite eines Bogens
+let bh = 1.7          // Höhe der geraden Seiten
+let stuetze = geom.difference(geom.box(0.5, sh - 0.3, 2.4),
+                              geom.box(0.9, bh + 0.1, bw).move(0, -0.1, 0),
+                              geom.cylinder(bw / 2, 0.9, 24).rotate_z(90).move(0.45, bh, 0))
+model.add(geom.merge(stuetze.move(-4.0, 0, sz), stuetze.move(4.0, 0, sz)), "beton", "stützen")
 let tt = 4.5          // Tiefe einer Treppe
 let treppe = geom.stairs(2.0, sh, tt, 15)
 model.add(geom.merge(treppe.rotate_y(-90).move(-sl / 2 - tt / 2, 0, sz), treppe.rotate_y(90).move(sl / 2 + tt / 2, 0, sz)), "steg", "treppen")
 
-// Container: 6 x 2,6 x 2,4, einer auf einem anderen
+// Container: 6 x 2,6 x 2,4 (entlang x), Blech 0,2 m, innen 2 m breit und 2,25 m hoch über einem Boden von 0,12 m; innen
+// dunkel ausgekleidet (nur gezeichnet, 2 cm stark): ohne Umrisse sähe man eine Öffnung sonst nicht, die Wände innen
+// haben dasselbe Licht wie außen
 let cont = geom.box(6.0, 2.6, 2.4)
-model.add(cont.move(-14, 0, -6), "container_rot", "container rot")
+let innen = geom.box(6.4, 2.25, 2.0).move(0, 0.12, 0)               // durch beide Enden
+let halb = geom.box(6.0, 2.25, 2.0).move(0.2, 0.12, 0)              // durch das Ende bei +x, das andere bleibt zu
+let tuer = geom.box(1.6, 2.25, 1.0).move(-1.0, 0.12, -1.2)          // eine Tür in der Seite bei -z
+let roehre = geom.difference(cont, innen)
+let nische = geom.difference(cont, halb, tuer)
+let futter_r = geom.difference(geom.box(6.0, 2.25, 2.0).move(0, 0.12, 0), geom.box(6.4, 2.21, 1.96).move(0, 0.14, 0))
+let futter_n = geom.difference(geom.box(5.8, 2.25, 2.0).move(0.1, 0.12, 0), geom.box(5.9, 2.21, 1.96).move(0.17, 0.14, 0), tuer)
+model.add(roehre.move(-14, 0, -6), "container_rot", "container rot")
 model.add(cont.move(-14.5, 2.6, -6), "container_blau", "container blau oben")
-model.add(cont.rotate_y(90).move(-17, 0, 10), "container_blau", "container blau")
-model.add(cont.move(14, 0, 12), "container_gruen", "container grün")
-model.add(cont.rotate_y(90).move(17, 0, -6), "container_orange", "container orange")
+model.add(nische.rotate_y(-90).move(-17, 0, 10), "container_blau", "container blau")      // offen nach Süden, Tür nach Osten
+model.add(roehre.move(14, 0, 12), "container_gruen", "container grün")
+model.add(nische.rotate_y(90).move(17, 0, -6), "container_orange", "container orange")    // offen nach Norden, Tür nach Westen
+model.add(geom.merge(futter_r.move(-14, 0, -6), futter_r.move(14, 0, 12), futter_n.rotate_y(-90).move(-17, 0, 10), futter_n.rotate_y(90).move(17, 0, -6)),
+          "container_innen", "container innen #deko")
 
 // niedrige Deckungsmauern (1,2 m)
 let deck = geom.box(3.0, 1.2, 0.6)
@@ -80,23 +108,37 @@ model.add(geom.merge(k.move(-11, 0, -2.5), k.move(-11, 1.2, -2.5), k.move(-9.7, 
 let f = geom.cylinder(0.4, 1.0, 20)
 model.add(geom.merge(f.move(25, 0, 17), f.move(25.9, 0, 17.4), f.move(25.3, 0, 18.3), f.move(-25, 0, -17), f.move(-25.8, 0, -17.6), f.move(4, 0, -18.5), f.move(-3, 0, 9.5)), "fass", "fässer #rand")
 
-// Startplätze: zwölf am Rand, jeder blickt zur Mitte
+// Startplätze: sieben je Team am Rand, Rot im Westen, Blau gespiegelt im Osten; jeder blickt zur Mitte
 let mk = geom.box(0.4, 0.1, 0.4)
-let starts = [[-24, -16, -123.7], [-25.5, 4, -99], [-24, 16, -56.3], [24, -16, 123.7], [25.5, -4, 81], [24, 16, 56.3],
-              [-8, -18, -156], [8, -18, 156], [-8, 18, -24], [8, 18, 24], [0, 18, 0], [0, -18, 180]]
-for s in starts {
-  model.add(mk.move(s[0], 0, s[1]), "markierung", "@spawn ${s[2]}")
+let rot = [[-24, -16], [-25.5, -5], [-25.5, 5], [-24, 16], [-10, -18], [-12, 18], [-19, -11]]
+for s in rot {
+  for t in [[s[0], s[1], "rot"], [-s[0], s[1], "blau"]] {
+    let grad = math.round(math.atan2(t[0], t[1]) * 1800 / math.pi) / 10
+    model.add(mk.move(t[0], 0, t[1]), "markierung", "@spawn ${grad} ${t[2]}")
+  }
 }
 
-// Wegpunkte der Bots: ein Ring am Rand, ein innerer Ring, die Plattform, der Steg mit seinen Treppen
+// Wegpunkte der Bots: ein Ring am Rand, ein innerer Ring, die Plattform, der Steg mit seinen Treppen und der Gang
+// darunter, durch jeden Container
 let wege = [[-22, 0, -14], [-22, 0, 0], [-22, 0, 14], [-10, 0, 17], [0, 0, 17], [10, 0, 17], [22, 0, 14], [22, 0, 0], [22, 0, -14],
             [10, 0, -17.5], [0, 0, -17.5], [-10, 0, -17.5],
             [-9, 0, -1], [9, 0, -1], [-6, 0, 10], [6, 0, 10], [-5, 0, -10], [5, 0, -10], [0, 0, 11], [0, 0, -11],
             [0, ph, 2.5], [0, ph, -2.5], [-3.5, ph, 0], [3.5, ph, 0],
             [-13.5, 0, sz], [13.5, 0, sz], [-8.5, sh, sz], [8.5, sh, sz], [0, sh, sz],
-            [-17, 0, -10], [19, 0, 8], [-14, 0, 2], [14, 0, 6]]
+            [-17, 0, -10], [19, 0, 8], [-14, 0, 2], [14, 0, 6],
+            [-6, 0, sz], [0, 0, sz], [6, 0, sz],
+            [-19.5, 0, -6], [-14, 0.12, -6], [-8.5, 0, -6],
+            [8.5, 0, 12], [14, 0.12, 12], [19.5, 0, 12],
+            [17, 0, -11], [17, 0.12, -6.5], [13.5, 0, -5],
+            [-17, 0, 15], [-17, 0.12, 10.5], [-13.5, 0, 9]]
 for w in wege {
   model.add(mk.move(w[0], w[1], w[2]), "markierung", "@weg")
+}
+
+// Blickpunkte für die Bilder (game1 --map-pictures): "@bild GRAD NICKEN", das Auge in der Mitte des Markers
+let bilder = [[-22, 1.65, -6, -90, 0], [10, 1.65, -9.8, 65.8, 4], [12, 1.65, -12.5, -140, -2], [0, sh + 1.65, -13, 180, -8]]
+for b in bilder {
+  model.add(mk.move(b[0], b[1] - 0.05, b[2]), "markierung", "@bild ${b[3]} ${b[4]}")
 }
 
 model.budget(6000)

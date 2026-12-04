@@ -1,6 +1,7 @@
 // rules -- the numbers of game 1 in one place: the tick, the buttons of NetInput, the four weapons (GUNS and the
-// numbers around it), health and respawn, the replicated entities (their kinds and fields), the events (kill feed, hit
-// marker, players coming and going: game::net's reliable events), the netchan protocol id, the bots' names.
+// numbers around it), health and respawn, the modes and the rounds (kill limits, the round's time, the end phase), the
+// teams, the replicated entities (their kinds and fields), the events (kill feed, hit marker, players coming and going:
+// game::net's reliable events; the creator's choice of map and mode), the netchan protocol id, the bots' names.
 // The feel of the movement is physics::CharacterParams (movement.rs); everything here is a start value the
 // user tunes by hand (docs/GAME1.md lists them).
 //
@@ -14,9 +15,10 @@ use game::net::snapshot::Schema;
 
 /// the working name of the game in the UI (the user picks the real one later: GAME_NAME is the one place)
 pub const GAME_NAME: &str = "Spiel 1";
-/// netchan's protocol id of game 1 ("G1", version 2 since the events of G7e part 2, 3 since the four weapons): a client
-/// of another game or version is refused
-pub const PROTOCOL: u32 = 0x4731_0003;
+/// netchan's protocol id of game 1 ("G1", version 2 since the events of G7e part 2, 3 since the four weapons, 4 since
+/// the rounds: the room entity, the teams in the info field, the creator's choice): a client of another game or version
+/// is refused
+pub const PROTOCOL: u32 = 0x4731_0004;
 /// the WebSocket path of the server (and of the browser's client: the page's own server)
 pub const WS_PATH: &str = "/game1";
 /// the server's port unless set (UDP and the WebSocket's TCP)
@@ -150,6 +152,48 @@ pub const RESPAWN_TICKS: u32 = 120;
 pub const PROTECT_TICKS: u32 = 90;
 /// below this height a figure has fallen out of the map (m)
 pub const KILL_Y: f64 = -20.0;
+
+/// a mode: everybody against everybody (a figure's kills count)
+pub const MODE_FFA: u8 = 0;
+/// a mode: two teams, Rot and Blau (the kills of a team's figures count for the team; no damage between team mates)
+pub const MODE_TEAM: u8 = 1;
+/// the modes
+pub const MODES: usize = 2;
+/// each mode's name in the menus
+pub const MODE_NAMES: [&str; MODES] = ["Jeder gegen jeden", "Team (Rot gegen Blau)"];
+/// each mode's word in the settings' file and on the server's command line (--mode)
+pub const MODE_KEYS: [&str; MODES] = ["ffa", "team"];
+
+/// a figure's team: none (free-for-all)
+pub const TEAM_NONE: u8 = 0;
+/// the red team (the spawn points "@spawn GRAD rot" are its: map::SIDE_RED)
+pub const TEAM_RED: u8 = crate::map::SIDE_RED;
+/// the blue team ("@spawn GRAD blau": map::SIDE_BLUE)
+pub const TEAM_BLUE: u8 = crate::map::SIDE_BLUE;
+/// each team's name by its number (0: none)
+pub const TEAM_NAMES: [&str; 3] = ["", "Rot", "Blau"];
+
+/// the kills that end a round in each mode: a figure's (free-for-all), a team's (Team)
+pub const KILL_LIMIT: [i32; MODES] = [20, 40];
+/// the longest a round lasts: 6 minutes (then the one with the most kills wins; the same number is a draw)
+pub const ROUND_TICKS: u32 = 6 * 60 * RATE;
+/// the end of a round: the winner shown, the scoreboard open, nobody moves or shoots, no damage: 8 s; then the next round
+/// (scores 0, everybody at a spawn point with full health and magazines)
+pub const END_TICKS: u32 = 8 * RATE;
+/// a room a HELLO made waits this long for its creator's choice of map and mode (frozen); without one, round 1 plays
+/// the server's defaults: 2 s (a choice comes a round trip after the room was made)
+pub const SETUP_TICKS: u32 = 2 * RATE;
+/// from a decision of the room (the kill limit reached, the creator's choice) to the tick it takes effect (everybody
+/// stands still, the next round begins): 0.5 s.  A client learns the schedule from a snapshot; while its lead (round
+/// trip and margin) is shorter, its prediction applies it in the same tick as the server (round.rs: no correction)
+pub const ROUND_LEAD: u32 = 30;
+
+/// a room's phase: right after it was made, waiting for its creator's choice (everybody stands still)
+pub const PHASE_SETUP: u8 = 0;
+/// a round is played
+pub const PHASE_PLAY: u8 = 1;
+/// the round is over: the winner, no damage; from Room::still_from nobody moves or shoots
+pub const PHASE_END: u8 = 2;
 /// the eye below the top of the capsule (m)
 pub const EYE_BELOW_TOP: f64 = 0.15;
 
@@ -159,6 +203,13 @@ pub const KIND_FIG: u8 = 1;
 pub const KIND_TAG: u8 = 2;
 /// the kind of a shell (shell.rs): nothing of it changes while it flies, the clients compute where it is
 pub const KIND_SHELL: u8 = 3;
+/// the kind of the room entity (round.rs: Room): the mode, the map, the phase and its schedule, the team scores, the
+/// winner; one per room under ROOM_ID, so a client that joins late learns it with its first snapshot
+pub const KIND_ROOM: u8 = 4;
+/// the room entity's fields (round.rs)
+pub const ROOM_FIELDS: usize = 13;
+/// the room entity's net id (between the tags and the shells)
+pub const ROOM_ID: u16 = 1000;
 /// a figure's fields: the movement's 9 (movement::MoveState), then F_YAW ..= F_INFO (15 of snapshot::MAX_FIELDS 16)
 pub const FIG_FIELDS: usize = 15;
 /// a tag's fields: the figure's id, then 15 x 4 bytes of the name
@@ -175,8 +226,8 @@ pub const F_HEALTH: usize = 11;
 pub const F_KILLS: usize = 12;
 /// how often it was ended
 pub const F_DEATHS: usize = 13;
-/// bit 17: it cannot be hurt now (just came back), bits 18-23: the spawn point's direction (hits, kills and who
-/// ended whom are events since G7e part 2: EV_KILL, EV_HIT)
+/// bit 17: it cannot be hurt now (just came back), bits 18-23: the spawn point's direction, bits 24-25: its team (hits,
+/// kills and who ended whom are events since G7e part 2: EV_KILL, EV_HIT)
 pub const F_INFO: usize = 14;
 /// a tag's net id: TAG_BASE + the figure's id (figures have 1 ..= 255)
 pub const TAG_BASE: u16 = 512;
@@ -188,6 +239,13 @@ pub const INFO_PROTECTED: i32 = 1 << 17;
 /// bits 18-23 of the info field: the yaw of the spawn point it came back at, in 64ths of a turn (the client turns
 /// its camera that way once per life)
 pub const INFO_SPAWN_SHIFT: u32 = 18;
+/// bits 24-25 of the info field: the figure's team (TEAM_*; 0 in free-for-all, so nothing changes there)
+pub const INFO_TEAM_SHIFT: u32 = 24;
+
+/// the team of an info field
+pub fn info_team(info: i32) -> u8 {
+    ((info >> INFO_TEAM_SHIFT) & 3) as u8
+}
 
 /// the spawn point's yaw of an info field (radians)
 pub fn info_spawn_yaw(info: i32) -> f64 {
@@ -205,7 +263,7 @@ pub fn spawn_dir(yaw: f64) -> i32 {
 
 /// the replicated entities of game 1
 pub fn schema() -> Schema {
-    Schema::new().with(KIND_FIG, FIG_FIELDS).with(KIND_TAG, TAG_FIELDS).with(KIND_SHELL, SHELL_FIELDS)
+    Schema::new().with(KIND_FIG, FIG_FIELDS).with(KIND_TAG, TAG_FIELDS).with(KIND_SHELL, SHELL_FIELDS).with(KIND_ROOM, ROOM_FIELDS)
 }
 
 /// the channel of an event: a figure was ended (to everybody in the room)
@@ -214,6 +272,8 @@ pub const EV_KILL: u8 = 1;
 pub const EV_HIT: u8 = 2;
 /// the channel of an event: a player came or went (to everybody)
 pub const EV_ROOM: u8 = 3;
+/// the channel of a client's event: the creator's choice of map and mode (round.rs: Setup; only in the setup phase)
+pub const EV_SETUP: u8 = 4;
 
 /// game 1's events (game::net::event: each delivered once, in order)
 #[derive(Clone, Debug, PartialEq, Eq)]

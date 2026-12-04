@@ -6,6 +6,8 @@
 //   Map              a map ready to play: its data, the static physics::World of its collidable parts (one
 //                    triangle mesh, the same bytes on every target), the spawn points, the way points and their
 //                    neighbours; collision_sum() is a checksum of exactly what collides
+//   MAPS, load       every map the game offers, each with a fixed id (a room names its map by it) and a name
+//                    for the menus; load(id) parses one
 //   WERFT            the map of part 1, baked from apps/game1/content/werft.jfs
 //
 // The file (little-endian): "G1M" 0x01, u32 version, a name; u16 materials (name, linear rgb as f32, flags); u16
@@ -15,9 +17,10 @@
 // against the very same numbers.
 //
 // The names of modeltool's parts say what a part is (the bake in apps/game1/src/bake.rs reads them): "@NAME" a
-// marker (neither drawn nor collided: "@spawn 90" a spawn point looking 90 degrees left of -Z, "@weg" a way point of
-// the bots, "@muendung" a weapon's muzzle), tags after the name: "#deko" drawn but not collided, "#unsichtbar"
-// collided but not drawn, "#rand" with the rim light of figures and props (walls and floors have none).
+// marker (neither drawn nor collided: "@spawn 90" a spawn point looking 90 degrees left of -Z, "@spawn 90 rot" one
+// of the red team's ("blau": the blue team's; every spawn point serves free-for-all), "@weg" a way point of the bots,
+// "@muendung" a weapon's muzzle), tags after the name: "#deko" drawn but not collided, "#unsichtbar" collided but not
+// drawn, "#rand" with the rim light of figures and props (walls and floors have none).
 
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -101,6 +104,11 @@ impl Marker {
     /// the number after the first word ("spawn 90" -> 90), else 0
     pub fn arg(&self) -> f64 {
         self.name.split(' ').nth(1).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0)
+    }
+
+    /// the word after the number ("spawn 90 rot" -> "rot"), else ""
+    pub fn tag(&self) -> &str {
+        self.name.split(' ').nth(2).unwrap_or("")
     }
 }
 
@@ -314,11 +322,19 @@ pub fn fnv(h: u64, b: &[u8]) -> u64 {
 /// FNV-1a's start
 pub const FNV0: u64 = 0xcbf2_9ce4_8422_2325;
 
-/// a spawn point: where the feet stand, the yaw it looks along
+/// no team: a spawn point for free-for-all only
+pub const SIDE_ANY: u8 = 0;
+/// the red team's spawn point ("@spawn 90 rot"; free-for-all uses it too)
+pub const SIDE_RED: u8 = 1;
+/// the blue team's spawn point ("@spawn 90 blau"; free-for-all uses it too)
+pub const SIDE_BLUE: u8 = 2;
+
+/// a spawn point: where the feet stand, the yaw it looks along, the team it belongs to (SIDE_*)
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spawn {
     pub feet: Vec3,
     pub yaw: f64,
+    pub side: u8,
 }
 
 /// a map ready to play (see the module header)
@@ -351,7 +367,12 @@ impl Map {
         let mut world = physics::World::new();
         world.add(Shape::mesh(mesh), Iso::IDENTITY);
         let deg = core::f64::consts::PI / 180.0;
-        let spawns: Vec<Spawn> = data.markers.iter().filter(|m| m.kind() == "spawn").map(|m| Spawn { feet: m.foot(), yaw: m.arg() * deg }).collect();
+        let side = |m: &Marker| match m.tag() {
+            "rot" => SIDE_RED,
+            "blau" => SIDE_BLUE,
+            _ => SIDE_ANY,
+        };
+        let spawns: Vec<Spawn> = data.markers.iter().filter(|m| m.kind() == "spawn").map(|m| Spawn { feet: m.foot(), yaw: m.arg() * deg, side: side(m) }).collect();
         if spawns.is_empty() {
             return Err(String::from("the map has no spawn point (@spawn)"));
         }
@@ -399,12 +420,39 @@ impl Map {
 
 /// the map of part 1 (apps/game1/content/werft.jfs, baked by tools/content.py)
 pub const WERFT: &[u8] = include_bytes!("../../content/werft.g1m");
+/// a quarter of houses, alleys and roofs (apps/game1/content/gassen.jfs)
+pub const GASSEN: &[u8] = include_bytes!("../../content/gassen.g1m");
+/// a long open quarry with terraces (apps/game1/content/steinbruch.jfs)
+pub const STEINBRUCH: &[u8] = include_bytes!("../../content/steinbruch.g1m");
 
-/// the map of part 1, parsed once per call (a server parses it once and shares it)
-pub fn werft() -> Arc<Map> {
-    match Map::parse(WERFT) {
-        Ok(m) => Arc::new(m),
+/// a map the game offers
+#[derive(Clone, Copy, Debug)]
+pub struct MapInfo {
+    /// its number on the wire and in the settings: never changes, never reused for another map
+    pub id: u8,
+    /// its name in the menus
+    pub name: &'static str,
+    /// the baked file
+    pub data: &'static [u8],
+}
+
+/// every map the game offers, in the menus' order (the first one is the default)
+pub const MAPS: &[MapInfo] = &[MapInfo { id: 0, name: "Werft", data: WERFT }, MapInfo { id: 1, name: "Gassen", data: GASSEN }, MapInfo { id: 2, name: "Steinbruch", data: STEINBRUCH }];
+
+/// the map with this id (None: no such map), parsed once per call (a server parses each once and shares it)
+pub fn load(id: u8) -> Option<Arc<Map>> {
+    let info = MAPS.iter().find(|m| m.id == id)?;
+    match Map::parse(info.data) {
+        Ok(m) => Some(Arc::new(m)),
         // (the build's own file: a broken one fails the tests long before anybody plays)
-        Err(e) => panic!("werft.g1m: {}", e),
+        Err(e) => panic!("map {} ({}): {}", info.id, info.name, e),
+    }
+}
+
+/// the map of part 1, parsed once per call
+pub fn werft() -> Arc<Map> {
+    match load(0) {
+        Some(m) => m,
+        None => panic!("no map 0"),
     }
 }

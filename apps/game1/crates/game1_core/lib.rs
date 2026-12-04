@@ -1,7 +1,7 @@
 // game1_core -- game 1's logic without a GPU, shared by the client (apps/game1) and the server (apps/game1-server):
 // the rules, the baked map, the movement behind game::net's Movement (lib/physics' CharacterController and the
-// weapons' timing), the room (game::net's RoomSim: free-for-all, four weapons, hitscan with lag compensation, flying
-// shells), the bots, and on the desktop the server's loop on real sockets.  It never names render3d or gpu: the server
+// weapons' timing), the room (game::net's RoomSim: free-for-all or two teams in rounds, four weapons, hitscan with lag
+// compensation, flying shells), the bots, and on the desktop the server's loop on real sockets.  It never names render3d or gpu: the server
 // stays a static Linux program without libc (docs/GAME1.md, "Crates").
 //
 //   rules      the numbers: tick, buttons, weapons, damage, health, the replicated entities, the protocol id
@@ -9,6 +9,8 @@
 //   guns       Guns: the four weapons as a part of the predicted state; the Streuer's pellets
 //   movement   MoveState, Mover (Movement)
 //   shell      Shell: the Werfer's shells, their way through a tick, the burst's damage
+//   round      the room's state as the snapshots carry it (mode, map, phase, schedule, scores), the creator's choice,
+//              the maps of a room, what a client follows of it (the map of each tick, standing still)
 //   sim        Match (RoomSim), Figure, Event
 //   bot        Brain: a server-side player
 //   host       the server on a netchan::Server (Windows, Linux, Apple)
@@ -30,7 +32,9 @@ pub mod map;
 pub mod movement;
 /// game 1's numbers
 pub mod rules;
+/// the rounds: the room's state, the creator's choice, the maps of a room
+pub mod round;
 /// the Werfer's shells
 pub mod shell;
-/// a room: free-for-all with four weapons
+/// a room: free-for-all or two teams, in rounds, with four weapons
 pub mod sim;

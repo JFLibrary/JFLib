@@ -1,21 +1,25 @@
-// game1-server -- the server of Spiel 1 (working name; docs/GAME1.md): rooms by code, free for all, server-side bots,
-// the clients over UDP (desktop) and WebSocket (browser and desktop); one loop, the rooms of a tick side by side on the
-// worker pool (one room per core; `--threads N`), a static Linux program without libc, also Windows.  Room codes and
-// tickets from the system's random numbers.  The game's logic is game1_core (apps/game1/crates/game1_core), the same the client predicts with.
+// game1-server -- the server of Spiel 1 (working name; docs/GAME1.md): rooms by code, free for all or two teams in
+// rounds, server-side bots, the clients over UDP (desktop) and WebSocket (browser and desktop); one loop, the rooms of a
+// tick side by side on the worker pool (one room per core; `--threads N`), a static Linux program without libc, also
+// Windows.  Room codes and tickets from the system's random numbers.  The game's logic is game1_core
+// (apps/game1/crates/game1_core), the same the client predicts with.  A room's creator chooses its map and mode (a
+// client event in the first SETUP_TICKS); a room whose creator chose nothing plays --map and --mode.
 //
-//   game1-server [--bind ADDR] [--port P] [--bots N] [--web DIR] [--secs S] [--log]
+//   game1-server [--bind ADDR] [--port P] [--bots N] [--map ID] [--mode ffa|team] [--web DIR] [--secs S] [--log]
 //       --bind      the address to listen on (127.0.0.1 unless set: only this computer; 0.0.0.0 for a LAN, which
 //                   the system's firewall may ask about)
 //       --port      UDP and TCP port (27960)
 //       --bots      bots in every room while it has space (they make room for players; 0 unless set)
+//       --map, --mode   the defaults of a room (map 0, ffa unless set): a map id of map::MAPS, a mode
 //       --web DIR   also serve the files of the browser build (build/web/game1) on the same port: a browser opens
 //                   http://ADDR:PORT/ and plays over the WebSocket /game1 of the page's own server
 //       --secs S    stop after S seconds (tests)
 //       --log       every connection that comes and goes (netchan's reason), and every 10 s and at the end each
 //                   player's counts as the server sees them (snapshots, inputs that came late or not at all: the
 //                   loss upwards, events) and the time of the loop's rounds with ticks (the measurements, NETCODE.md)
-//   game1-server --check     the self-check of tests/check.uis: a room with 16 bots for a minute of ticks, then the
-//                            server on 127.0.0.1 with a client over UDP that joins a room and gets snapshots
+//   game1-server --check     the self-check of tests/smoke.uis: a room with 16 bots for a minute of ticks, then the
+//                            server on 127.0.0.1 with a client over UDP that makes a room, chooses Team in it, and gets
+//                            snapshots of a room that plays Team
 //   game1-server --version | --help
 #![no_std]
 #![no_main]
@@ -33,8 +37,10 @@ use game::net::input::NetInput;
 use game::net::link::NetLink;
 use game::net::server::RoomSim;
 use game1_core::host::{Host, HostOptions};
+use game1_core::map::MAPS;
 use game1_core::movement::Mover;
-use game1_core::rules::{schema, DEFAULT_PORT, GAME_NAME, PROTOCOL, RATE, WS_PATH};
+use game1_core::round::{MapSet, Room, Setup};
+use game1_core::rules::{schema, DEFAULT_PORT, EV_SETUP, GAME_NAME, MODE_KEYS, MODE_NAMES, MODE_TEAM, PHASE_PLAY, PROTOCOL, RATE, SETUP_TICKS, WS_PATH};
 use game1_core::sim::{Match, MatchConfig};
 use netchan::{ClientConfig, Endpoint, ServerConfig};
 use netio::{Request, Response, ServerConfig as HttpConfig};
@@ -48,7 +54,9 @@ fn out(s: &str) {
 }
 
 fn usage() -> i32 {
-    out("Aufruf: game1-server [--bind ADRESSE] [--port P] [--bots N] [--web ORDNER] [--secs S] [--log] | --check | --version | --help\n");
+    out("Aufruf: game1-server [--bind ADRESSE] [--port P] [--bots N] [--map ID] [--mode ffa|team] [--web ORDNER] [--secs S] [--log] | --check | --version | --help\n");
+    let maps: Vec<String> = MAPS.iter().map(|m| format!("{} {}", m.id, m.name)).collect();
+    out(&format!("Karten: {}; Spielarten: ffa ({}), team ({})\n", maps.join(", "), MODE_NAMES[0], MODE_NAMES[1]));
     0
 }
 
@@ -132,7 +140,7 @@ fn bind_on(addr: SocketAddr, web: Option<&str>) -> Result<Bound, String> {
 }
 
 /// the server's loop -> exit code
-fn serve(addr: SocketAddr, bots: usize, web: Option<&str>, secs: Option<u64>, log: bool) -> i32 {
+fn serve(addr: SocketAddr, bots: usize, setup: Setup, web: Option<&str>, secs: Option<u64>, log: bool) -> i32 {
     let (chan, http, udp, ws_port) = match bind(addr, web) {
         Ok(x) => x,
         Err(e) => {
@@ -140,11 +148,13 @@ fn serve(addr: SocketAddr, bots: usize, web: Option<&str>, secs: Option<u64>, lo
             return 1;
         }
     };
-    let map = game1_core::map::werft();
-    let opts = HostOptions { room: MatchConfig { bots, seed: plat::random_u64(), ..MatchConfig::default() }, ..HostOptions::default() };
-    let mut host = Host::new(chan, ws_port, opts, map);
+    let maps = Arc::new(MapSet::all());
+    let room = MatchConfig { bots, seed: plat::random_u64(), mode: setup.mode, map: setup.map, setup: SETUP_TICKS, ..MatchConfig::default() };
+    let opts = HostOptions { room, ..HostOptions::default() };
+    let mut host = Host::with_maps(chan, ws_port, opts, maps);
     host.log = log;
-    out(&format!("game1-server {}: {} auf UDP {} und ws://{}:{}{}{}\n", APP_VERSION, GAME_NAME, udp, udp.ip, ws_port, WS_PATH, if web.is_some() { format!(", die Seite auf http://{}:{}/", udp.ip, ws_port) } else { String::new() }));
+    let name = MAPS.iter().find(|m| m.id == setup.map).map_or("?", |m| m.name);
+    out(&format!("game1-server {}: {} auf UDP {} und ws://{}:{}{}{}; Räume ohne Wahl: {}, {}\n", APP_VERSION, GAME_NAME, udp, udp.ip, ws_port, WS_PATH, if web.is_some() { format!(", die Seite auf http://{}:{}/", udp.ip, ws_port) } else { String::new() }, name, MODE_NAMES[setup.mode as usize]));
     let t0 = plat::time_us();
     let mut last_report = t0;
     let mut last_log = t0;
@@ -232,29 +242,37 @@ fn check() -> i32 {
     let st = m.stats();
     out(&format!("game1-server: 16 bots, 60 s: {} shots, {} hits, {} kills\n", st.shots, st.hits, st.kills));
     ok(m.figures().len() == 16 && st.kills > 0, "the bots' match");
-    // the server on 127.0.0.1 with one client over UDP
+    // the server on 127.0.0.1 with one client over UDP, which makes a room and chooses Team for it (the server's rooms
+    // wait SETUP_TICKS for that, as in game1-server itself)
     let lo = SocketAddr::new(IpAddr::LOCALHOST_V4, 0);
     match bind(lo, None) {
         Ok((chan, _, udp, ws)) => {
-            let opts = HostOptions { room: MatchConfig { bots: 3, ..MatchConfig::default() }, ..HostOptions::default() };
-            let mut host = Host::new(chan, ws, opts, map.clone());
+            let opts = HostOptions { room: MatchConfig { bots: 3, setup: SETUP_TICKS, ..MatchConfig::default() }, ..HostOptions::default() };
+            let mut host = Host::with_maps(chan, ws, opts, Arc::new(MapSet::all()));
             let nc = NetClient::new(ClientOptions { name: String::from("Prüfer"), ..ClientOptions::default() }, Mover::default(), schema(), Match::empty_baseline());
             match NetLink::connect(Endpoint::Udp(udp), ClientConfig { protocol: PROTOCOL, ..ClientConfig::default() }, nc, WS_PATH) {
                 Ok(mut link) => {
                     let t0 = plat::time_us();
-                    while plat::time_us() - t0 < 2_000_000 {
+                    let mut chose = false;
+                    while plat::time_us() - t0 < 2_500_000 {
                         let now = plat::time_us() * 1000;
                         host.round(now);
                         link.pump(&map.world, now);
+                        if !chose {
+                            chose = link.game.send_event(EV_SETUP, &Setup { map: 0, mode: MODE_TEAM }.encode());
+                        }
                         for _ in 0..link.game.advance(now) {
                             link.game.step(&map.world, NetInput::default());
                         }
                         link.flush();
                         host.wait(1);
                     }
-                    let figs = link.game.newest().map_or(0, |s| s.ents.iter().filter(|e| e.state.kind == game1_core::rules::KIND_FIG).count());
-                    out(&format!("game1-server: a client over UDP: {:?}, {} snapshots, {} figures seen\n", link.game.phase(), link.game.stats().snapshots, figs));
+                    let newest = link.game.newest();
+                    let figs = newest.map_or(0, |s| s.ents.iter().filter(|e| e.state.kind == game1_core::rules::KIND_FIG).count());
+                    let room = newest.and_then(Room::of_snapshot);
+                    out(&format!("game1-server: a client over UDP: {:?}, {} snapshots, {} figures seen, the room {:?}\n", link.game.phase(), link.game.stats().snapshots, figs, room));
                     ok(link.game.phase() == Phase::Playing && link.game.stats().snapshots > 30 && figs == 4, "the client over UDP");
+                    ok(room.is_some_and(|r| r.mode == MODE_TEAM && r.phase == PHASE_PLAY && r.round == 1), "the creator's choice (Team) over UDP");
                 }
                 Err(e) => ok(false, &format!("connect: {}", e)),
             }
@@ -290,10 +308,31 @@ fn run() -> i32 {
     };
     let port = value("--port").and_then(|p| p.parse::<u16>().ok()).unwrap_or(DEFAULT_PORT);
     let bots = value("--bots").and_then(|b| b.parse::<usize>().ok()).unwrap_or(0).min(game1_core::rules::MAX_FIGURES);
+    // the defaults of a room whose creator chooses nothing
+    let map = match value("--map") {
+        Some(m) => match m.parse::<u8>().ok().filter(|id| MAPS.iter().any(|x| x.id == *id)) {
+            Some(id) => id,
+            None => {
+                out(&format!("game1-server: {} ist keine Karte (--help nennt sie)\n", m));
+                return 2;
+            }
+        },
+        None => MAPS[0].id,
+    };
+    let mode = match value("--mode") {
+        Some(m) => match MODE_KEYS.iter().position(|k| *k == m) {
+            Some(k) => k as u8,
+            None => {
+                out(&format!("game1-server: {} ist keine Spielart (ffa, team)\n", m));
+                return 2;
+            }
+        },
+        None => 0,
+    };
     let secs = value("--secs").and_then(|s| s.parse::<u64>().ok());
     let web = value("--web");
     let log = args.iter().any(|a| a == "--log");
-    serve(SocketAddr::new(ip, port), bots, web.as_deref(), secs, log)
+    serve(SocketAddr::new(ip, port), bots, Setup { map, mode }, web.as_deref(), secs, log)
 }
 
 rt::main!(run());
