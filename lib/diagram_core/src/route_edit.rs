@@ -391,7 +391,7 @@ pub fn set_way(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, pts: &[[f64;
 pub fn edit(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, e: Edit, snap: f64) -> Result<bool, EditError> {
     let doc = tx.doc();
     let Some(w) = way(doc, c) else { return Err(EditError::Invalid) };
-    let stub = glue::opts_for(doc, c.owner).clearance;
+    let stub = glue::opts_of(doc, c).clearance;
     let n = w.pts.len();
     let new = match e {
         Edit::Piece(i, to) if i + 1 < n => Some(move_piece(&w.pts, i, to, w.right, stub, snap)),

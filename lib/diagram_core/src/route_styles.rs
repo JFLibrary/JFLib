@@ -46,7 +46,7 @@
 // visio-route-3, our drawing after a move: 63 of 100 ways the same; visio-obst-1 / -2, what Visio
 // routes around and how it spreads connectors, then 76 of 100, the rest below under "Not here").
 // A is the connector's begin shape, B its end shape (both glued dynamically); "the stub" is half
-// the page's AvenueSize (route clearance, glue::opts_for: 3.75 mm by default;
+// the page's AvenueSize (route clearance, glue::opts_of: 3.75 mm by default;
 // AvenueSize 0.5 in gave 0.25 in, LineToNode 0.4 in nothing); "overlap" means the two boxes share
 // a stretch along an axis:
 // * The direction of a style decides nothing but its axis: bottom to top lays the same ways as top
@@ -98,9 +98,9 @@
 // data had the parent at the begin (organization chart before B, flowchart after A are taken as
 // before the end and after the begin).  (JD28 follow-up) In our own drawings Visio laid the stubs
 // larger, 0.264 in instead of half the AvenueSize (visio-obst-2 [stub]: after the moves 76 of 100
-// ways the same, the other 24 these stubs): the line ends of the document's style "Connector" --
-// in the NetLab design 13, medium, on 1 pt -- make the stub and the distance from obstacles 1.8
-// times the longer end, whatever a connector's own ends are (glue::opts_for).  Two connectors
+// ways the same, the other 24 these stubs): the connector's line ends -- in the NetLab design 13,
+// medium, on 1 pt -- make the stub and the distance from obstacles 1.8 times the longer end
+// (glue::opts_of).  Two connectors
 // between the same two shapes: when one end moves Visio left the first where it was (the second
 // avoided it), here both are routed again.
 
@@ -621,7 +621,7 @@ pub(crate) fn route(style: RouteStyle, shapes: [Option<&Shape>; 2], ca: &[Port],
     let (ob, op) = others(&a.bx, &b.bx, boxes, pass);
     let base = outlines(style, a, b, &ob, &op, lines, ca, cb, boxes, pass, opts, half);
     // where the shapes have connection points the ends walk to them
-    crate::route_walk::both(style, a, b, &base, &ob, &op, lines, boxes, pass, opts, half).unwrap_or(base)
+    crate::route_walk::both(style, a, b, &base, &ob, &op, lines, boxes, pass, opts).unwrap_or(base)
 }
 
 // organization chart and flowchart between shapes past each other's corner whose gap along the axis is under
@@ -654,21 +654,6 @@ fn crowded(style: RouteStyle, a: &Shape, b: &Shape, stub: f64, half: f64) -> Opt
     }
     let q = b.side(neg(d), b.mid[j]);
     crate::route_points::between(style, (p, crate::route_points::dir_of(d), a.bx), (q, crate::route_points::dir_of(neg(d)), b.bx), stub).into_iter().next()
-}
-
-/// (JD28 follow-up) the stub of organization chart and flowchart between two shapes `gap` apart along
-/// the style's axis: the stub of the line ends (`stub`), but half the AvenueSize where the middle piece of
-/// the Z, one stub before B, would come closer to A than NEAR of the stub and with half the AvenueSize
-/// would not.  Visio 16, g12: our org chart cards 0.394 in apart, the Z 0.1476 in before B with a stub of
-/// 0.264 in; q6: 0.0625, 0.1875 and 0.3125 in apart the stub of 0.264 in (lanes crossing), 0.4375 in a Z
-/// 0.264 in before B.  Angenommen: the bound between 0.3125 and 0.394 in (not measured: WS33 was away)
-pub(crate) fn fitting(gap: f64, stub: f64, half: f64) -> f64 {
-    let near = crate::route_points::NEAR * stub;
-    if half < stub && gap > 0.0 && gap - stub < near && gap - half >= near {
-        half
-    } else {
-        stub
-    }
 }
 
 // whether the right-angle router lays an L though the shapes share a little of their height or width: out of
@@ -714,7 +699,6 @@ fn outlines(style: RouteStyle, a: &Shape, b: &Shape, ob: &[[f64; 4]], op: &[u8],
             let (j, s) = (1 - k, toward(a, b, k));
             let d = unit(k, s);
             let (p0, p3) = (a.side(d, a.mid[j]), b.side(neg(d), b.mid[j]));
-            let stub = fitting((p3[k] - p0[k]) * s, stub, half);
             let (near_b, near_a) = (between(p3[k] - s * stub, p0[k], p3[k]), between(p0[k] + s * stub, p0[k], p3[k]));
             let order = if style.kind == Kind::OrgChart { [near_b, near_a] } else { [near_a, near_b] };
             for t in order {

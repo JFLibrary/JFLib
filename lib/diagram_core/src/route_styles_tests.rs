@@ -428,22 +428,8 @@ fn a_permeable_shape_is_no_place_to_turn() {
     assert!(!route::hits_pass([3.0, -2.0], [3.0, 2.0], &wall[0], route::PASS_Y));
 }
 
-// (JD28 follow-up) the stub of organization chart and flowchart: the stub of the line ends, half the
-// AvenueSize where only that fits (fitting; Visio 16 g12 and q6)
-#[test]
-fn the_stub_that_fits() {
-    let (s, h) = (0.264, STUB);
-    assert!(close(fitting(0.3937, s, h), h));
-    for g in [-0.1, 0.0625, 0.1875, 0.3125, 0.4375, 1.0] {
-        assert!(close(fitting(g, s, h), s), "{g}");
-    }
-    for g in [0.1, 0.3937] {
-        assert!(close(fitting(g, h, h), h), "{g}");
-    }
-}
-
-// (JD28 follow-up) our organization chart cards 0.394 in apart, the style "Connector" ending in 13 on 1 pt
-// (a stub of 0.264 in): Visio 16 lays the Z half the AvenueSize before the lower card (g12), not a detour
+// (JD28 follow-up) our organization chart cards 0.394 in apart, a reporting line without line ends: Visio
+// 16 lays the Z half the AvenueSize before the lower card at every gap from 0.25 to 0.6 in (g12, g13)
 #[test]
 fn org_chart_cards_close_together_take_half_the_avenue_size() {
     let mut f = fx();
@@ -451,14 +437,6 @@ fn org_chart_cards_close_together_take_half_the_avenue_size() {
         f.set(None, c, 7.5 / 25.4);
     }
     f.set(None, "RouteStyle", 3.0);
-    let mut st = crate::Style::default();
-    st.header.id = 7;
-    st.header.name_u = Some(f.doc.intern("Connector"));
-    for (n, v) in [("EndArrow", 13.0), ("EndArrowSize", 2.0), ("LineWeight", 1.0 / 72.0)] {
-        let c = crate::Cell::constant(f.doc.intern(n), Value::Num(v), None);
-        st.sheet.cells.push(c);
-    }
-    f.doc.insert_style(st).unwrap();
     let (w, h) = (1.968503937007874, 0.7874015748031495);
     // the cards' points, pointing in (as the stencil Organigramm has them)
     let pts = [[w / 2.0, 0.0, 0.0, 1.0, 0.0], [w, h / 2.0, -1.0, 0.0, 0.0], [w / 2.0, h, 0.0, -1.0, 0.0], [0.0, h / 2.0, 1.0, 0.0, 0.0]];

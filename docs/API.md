@@ -64764,8 +64764,7 @@ the other end lies within a side's reach, the point straight opposite it is offe
 (JD15, SS-18) WalkPreference changes none of these ways in Visio: kept, not read.  Obstacles
 are, as in Visio 16 (JD21v), the placeable shapes (ObjType with bit 1, not 4; a group with 8 by
 its placeable members; obstacles()), and for each connector the shapes its ends are glued to;
-the clearance is half the page's AvenueSize, or more for the line ends of the style
-"Connector" (opts_for).  The legs of Visio's right-angle router
+the clearance is half the page's AvenueSize, or more for the connector's line ends (opts_of).  The legs of Visio's right-angle router
 keep out of the way of the other connectors glued to the same shapes (related_lines: Visio
 spreads connectors leaving one side); after a move the connectors a placeable shape now crowds
 route again (crowded).  After routing ConFixedCode becomes 6, 5, 4 or 0
@@ -64896,7 +64895,7 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
 
 - **`fn crowded(doc: &Document, owner: Owner, shapes: &[ShapeRef]) -> Vec<ShapeRef>`**
   (JD21v) the dynamic connectors whose way runs through one of these shapes, or closer to it than
-  the clearance (half the page's AvenueSize or the reach of the connectors' line ends), where the shape keeps connectors out (an obstacle:
+  its clearance (half the page's AvenueSize or the reach of its line ends: opts_of), where the shape keeps connectors out (an obstacle:
   placeable, ObjType 1; a group with 8 by its placeable members): after the shapes moved Visio
   routes them again (the counter-check visio-obst-1 [sprd] "beside": a way 0.05 in under a shape
   moved next to it went round it anew); the shapes themselves are not in the list
@@ -68997,7 +68996,7 @@ drawings with obstacles, permeable shapes, WalkPreference, ConFixedCode; visio-r
 visio-route-3, our drawing after a move: 63 of 100 ways the same; visio-obst-1 / -2, what Visio
 routes around and how it spreads connectors, then 76 of 100, the rest below under "Not here").
 A is the connector's begin shape, B its end shape (both glued dynamically); "the stub" is half
-the page's AvenueSize (route clearance, glue::opts_for: 3.75 mm by default;
+the page's AvenueSize (route clearance, glue::opts_of: 3.75 mm by default;
 AvenueSize 0.5 in gave 0.25 in, LineToNode 0.4 in nothing); "overlap" means the two boxes share
 a stretch along an axis:
 * The direction of a style decides nothing but its axis: bottom to top lays the same ways as top
@@ -69049,9 +69048,9 @@ direction, the right-angle search); a stub longer than the gap gives the middle;
 data had the parent at the begin (organization chart before B, flowchart after A are taken as
 before the end and after the begin).  (JD28 follow-up) In our own drawings Visio laid the stubs
 larger, 0.264 in instead of half the AvenueSize (visio-obst-2 [stub]: after the moves 76 of 100
-ways the same, the other 24 these stubs): the line ends of the document's style "Connector" --
-in the NetLab design 13, medium, on 1 pt -- make the stub and the distance from obstacles 1.8
-times the longer end, whatever a connector's own ends are (glue::opts_for).  Two connectors
+ways the same, the other 24 these stubs): the connector's line ends -- in the NetLab design 13,
+medium, on 1 pt -- make the stub and the distance from obstacles 1.8 times the longer end
+(glue::opts_of).  Two connectors
 between the same two shapes: when one end moves Visio left the first where it was (the second
 avoided it), here both are routed again.
 ```

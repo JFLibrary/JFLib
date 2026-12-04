@@ -60,8 +60,7 @@
 // (JD15, SS-18) WalkPreference changes none of these ways in Visio: kept, not read.  Obstacles
 // are, as in Visio 16 (JD21v), the placeable shapes (ObjType with bit 1, not 4; a group with 8 by
 // its placeable members; obstacles()), and for each connector the shapes its ends are glued to;
-// the clearance is half the page's AvenueSize, or more for the line ends of the style
-// "Connector" (opts_for).  The legs of Visio's right-angle router
+// the clearance is half the page's AvenueSize, or more for the connector's line ends (opts_of).  The legs of Visio's right-angle router
 // keep out of the way of the other connectors glued to the same shapes (related_lines: Visio
 // spreads connectors leaving one side); after a move the connectors a placeable shape now crowds
 // route again (crowded).  After routing ConFixedCode becomes 6, 5, 4 or 0
@@ -911,7 +910,7 @@ fn obstacle_into(doc: &Document, s: ShapeRef, out: &mut Vec<(ShapeRef, [f64; 4])
 }
 
 /// (JD21v) the dynamic connectors whose way runs through one of these shapes, or closer to it than
-/// the clearance (half the page's AvenueSize or the reach of the connectors' line ends), where the shape keeps connectors out (an obstacle:
+/// its clearance (half the page's AvenueSize or the reach of its line ends: opts_of), where the shape keeps connectors out (an obstacle:
 /// placeable, ObjType 1; a group with 8 by its placeable members): after the shapes moved Visio
 /// routes them again (the counter-check visio-obst-1 [sprd] "beside": a way 0.05 in under a shape
 /// moved next to it went round it anew); the shapes themselves are not in the list
@@ -923,9 +922,17 @@ pub fn crowded(doc: &Document, owner: Owner, shapes: &[ShapeRef]) -> Vec<ShapeRe
     if boxes.is_empty() {
         return Vec::new();
     }
-    let c = opts_for(doc, owner).clearance;
-    let grown: Vec<[f64; 4]> = boxes.iter().map(|(_, b)| [b[0] - c, b[1] - c, b[2] + c, b[3] + c]).collect();
-    doc.top_shapes(owner).filter(|&k| !shapes.contains(&k) && is_connector(doc, k) && path(doc, k).windows(2).any(|w| grown.iter().any(|b| route::hits_box(w[0], w[1], b)))).collect()
+    let mut eng = Engine::new();
+    doc.top_shapes(owner)
+        .filter(|&k| {
+            if shapes.contains(&k) || !is_connector(doc, k) {
+                return false;
+            }
+            let c = opts_in(doc, owner, Some(k), Some(&mut eng)).clearance;
+            let grown: Vec<[f64; 4]> = boxes.iter().map(|(_, b)| [b[0] - c, b[1] - c, b[2] + c, b[3] + c]).collect();
+            path(doc, k).windows(2).any(|w| grown.iter().any(|b| route::hits_box(w[0], w[1], b)))
+        })
+        .collect()
 }
 
 // whether a shape may keep connectors out at all: not ObjType 4, not a container, not permeable
@@ -979,24 +986,30 @@ fn related_lines(doc: &Document, c: ShapeRef, targets: &[Target; 2]) -> Vec<[[f6
 // clearance is half the page's AvenueSizeX/Y (Visio's default 7.5 mm where the page has none):
 // Visio keeps that much from obstacles and lays the stubs of its styles so (route_styles.rs;
 // AvenueSize 0.5 in gave 0.25 in, 0.1 in 0.05 in; LineToNode 0.4 in changed nothing, so it is
-// not read here).  (JD28 follow-up) Or more for the line ends of the document's style
-// "Connector" (reach): 1.8 times the longer of its two ends, whatever a connector's own cells say
-// -- Visio 16, 2026-12-03, our drawings with their theme and Visio's connector
-// (Documents\JFLib-point-route-visio-check, g7 .. g9): the NetLab ends (13, medium, 1 pt) 0.264
-// in, no end half the AvenueSize, the begin's end as the end's, the larger of AvenueSize/2 and
-// the reach (AvenueSize 0.8 in: 0.4 in; 0.2 in: 0.264 in), the same distance from obstacles; the
-// style "Connector" with ends 0 instead of THEMEVAL() half the AvenueSize again.
-pub(crate) fn opts_for(doc: &Document, owner: Owner) -> Opts {
-    opts_in(doc, owner, None)
+// not read here).  With a connector: opts_of.
+
+/// (JD28 follow-up) the clearance of connector `c`: half the AvenueSize, or more for its line ends
+/// (reach): 1.8 times the longer of its two ends.  Visio 16, 2026-12-03/04
+/// (Documents\JFLib-point-route-visio-check g7 .. g9, g13, g15): the NetLab ends (13, medium, 1 pt) 0.264 in,
+/// no end half the AvenueSize, the begin's end as the end's, the larger of AvenueSize/2 and the reach
+/// (AvenueSize 0.8 in: 0.4 in; 0.2 in: 0.264 in), the same distance from obstacles.  The ends are the
+/// connector's own, as its cells give them (its master, its style, THEMEVAL from the page's connector
+/// scheme): our organization chart's reporting lines (no ends) keep half the AvenueSize in a drawing
+/// whose style "Connector" has ends.  Visio reads them when it opens the drawing or makes the
+/// connector: ends changed afterwards count in Visio after saving and opening again, here at once.
+pub(crate) fn opts_of(doc: &Document, c: ShapeRef) -> Opts {
+    opts_in(doc, c.owner, Some(c), None)
 }
 
-// opts_for with the engine's parsed theme parts
-pub(crate) fn opts_in(doc: &Document, owner: Owner, eng: Option<&mut Engine>) -> Opts {
+// the page's clearance, with connector c's reach (its themed cells through `eng`, else an engine of
+// its own)
+pub(crate) fn opts_in(doc: &Document, owner: Owner, c: Option<ShapeRef>, eng: Option<&mut Engine>) -> Opts {
     let Owner::Page(p) = owner else { return Opts::default() };
     let sh = SheetRef::Page(p);
     let (half, scale) = avenue(doc, sh);
     let d = Opts::default();
-    Opts { clearance: half.max(reach(doc, sh, eng)) * scale, bend: d.bend * scale }
+    let r = c.map_or(0.0, |c| reach(doc, c, eng));
+    Opts { clearance: half.max(r) * scale, bend: d.bend * scale }
 }
 
 // half the page's AvenueSize on paper (Visio's default 7.5 mm where the page has none) and the
@@ -1029,15 +1042,37 @@ const REACH: [f64; 46] = [
     3.0, 3.75, 6.0, 2.25, 3.0, 3.75, 6.0, 4.0, 4.0, 1.5, 1.5, 4.0, 3.0, 5.0,
 ];
 
-// how far Visio keeps bends and obstacles off for the line ends of the style "Connector" on the
-// page, in inches on paper: 1.8 times the longer end (0: no such style, no ends)
-fn reach(doc: &Document, page: SheetRef, eng: Option<&mut Engine>) -> f64 {
+// how far Visio keeps bends and obstacles off for the line ends of connector c, in inches on paper:
+// 1.8 times the longer end (0: no ends)
+fn reach(doc: &Document, c: ShapeRef, eng: Option<&mut Engine>) -> f64 {
+    let sheet = SheetRef::Shape(c);
     let mut eng = eng;
-    let mut parts = || match eng.as_deref_mut() {
-        Some(e) => e.theme_parts(doc),
-        None => crate::formula::parse_parts(doc),
+    let mut own: Option<Engine> = None;
+    // a cell's value; a themed one (THEMEVAL: "Themed" stored) worked out by the engine
+    let mut val = |name: &str, dflt: f64| -> f64 {
+        let Some(sym) = doc.sym(name) else { return dflt };
+        let a = CellAddr::single(sym);
+        let r = doc.resolve(sheet, &a);
+        if let Some(v) = r.num() {
+            return v;
+        }
+        if !r.exists() {
+            return dflt;
+        }
+        let e = match eng.as_deref_mut() {
+            Some(e) => e,
+            None => own.get_or_insert_with(Engine::new),
+        };
+        match e.evaluate(doc, sheet, &a) {
+            crate::formula::Outcome::Value(v) => v.num(crate::formula::Axis::X).ok().filter(|v| v.is_finite()).unwrap_or(dflt),
+            crate::formula::Outcome::Kept(_) => dflt,
+        }
     };
-    let Some([bk, bs, ek, es, w]) = crate::formula::connector_line(doc, page, &mut parts) else { return 0.0 };
+    let (bk, ek) = (val("BeginArrow", 0.0), val("EndArrow", 0.0));
+    if bk == 0.0 && ek == 0.0 {
+        return 0.0;
+    }
+    let (bs, es, w) = (val("BeginArrowSize", 2.0), val("EndArrowSize", 2.0), val("LineWeight", 0.0));
     let one = |kind: f64, size: f64| {
         let k = if kind.is_finite() && kind >= 0.0 { kind as usize } else { 0 };
         // an unknown number draws the standard filled triangle (render::style::arrow)
@@ -1206,7 +1241,7 @@ fn route_one(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, force: bool, b
     let targets = glued(doc, c);
     let Some((bp, ep)) = ends(doc, c) else { return Ok(()) };
     let style = style(doc, c);
-    let opts = opts_in(doc, c.owner, Some(&mut *eng));
+    let opts = opts_in(doc, c.owner, Some(c), Some(&mut *eng));
     let half = half_avenue(doc, c.owner);
     // (JD21, CN-04) ConFixedCode 1 and 2 keep the way (route_edit::kept; 3 .. 6 are what Visio
     // writes for the connectors it routes itself: free)

@@ -11,8 +11,8 @@
 // drawings: Documents\JFLib-point-route-visio-check p1 .. p6, 9158 ways with boxes, ellipses and
 // diamonds, turned shapes, 1180 random pairs; ours are the same in 8752 of them, a selection and the
 // known differences in route_points_tests.rs).  A is the shape of the begin, B of the end, "the stub"
-// half the page's AvenueSize (Visio's drawings have no line ends in the style "Connector"; with them
-// the stub is longer, glue::opts_for):
+// half the page's AvenueSize (Visio's connectors there have no line ends; with them the stub is longer,
+// glue::opts_of):
 // * The side a way leaves a point by is the side of the box round its shape (on the page: also of a
 //   turned shape, an ellipse, a diamond) the point lies on, or inside of it by less than a sixth of the
 //   width (height): the nearest by that measure.  A corner belongs to the side going round clockwise:
@@ -274,7 +274,7 @@ fn lanes(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
 }
 
 // how close a piece on one shape's lane may come to the other shape, of the stub (Visio took 0.68, not 0.58)
-pub(crate) const NEAR: f64 = 0.63;
+const NEAR: f64 = 0.63;
 
 fn lanes_at(style: RouteStyle, a: &Plug, b: &Plug, stub: f64) -> Vec<Vec<P>> {
     let t = tol(&a.bx, &b.bx);

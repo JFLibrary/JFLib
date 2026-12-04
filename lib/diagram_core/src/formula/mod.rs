@@ -65,8 +65,6 @@ pub use textnum::text_number;
 pub use theme::Theme;
 // (JD22 designs) custom colour schemes (design::parts)
 pub use theme::{same_guid, use_argument, CUSTOM, MASTER_ROWS};
-// (JD28 follow-up) the line ends of the style "Connector" (glue::opts_for)
-pub(crate) use theme::{connector_line, parse_parts};
 pub use val::{close, Axis, Stored, Target, Val};
 pub(crate) use val::fmt_num;
 pub use xml::{Elem, Tree};
