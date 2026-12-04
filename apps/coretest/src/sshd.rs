@@ -114,11 +114,39 @@ pub(crate) fn run_command(cmd: &str, stdin: &[u8]) -> (Vec<u8>, Vec<u8>, u32) {
     if let Some(t) = cmd.strip_prefix("echo ") {
         return (format!("{}\n", t).into_bytes(), Vec::new(), 0);
     }
+    // "both N": N bytes on stdout and N on stderr (at most 16 MiB)
+    if let Some(n) = cmd.strip_prefix("both ").and_then(|n| n.parse::<usize>().ok()) {
+        let n = n.min(16 << 20);
+        return (alloc::vec![b'o'; n], alloc::vec![b'e'; n], 0);
+    }
     match cmd {
         "sha256" => (format!("{} {}\n", crypto::hex(&crypto::sha256(stdin)), stdin.len()).into_bytes(), Vec::new(), 0),
         "fail" => (Vec::new(), b"boom\n".to_vec(), 3),
         _ => (Vec::new(), format!("{}: not found\n", cmd).into_bytes(), 127),
     }
+}
+
+/// what a finished command still has to send: stderr that send_ext could not take yet (it does
+/// not wait as send's data does), then its exit status
+pub(crate) struct Tail {
+    pub err: Vec<u8>,
+    pub code: u32,
+}
+
+/// sends what of a tail's stderr goes now; once all of it went, the exit status, EOF and close
+/// -> whether the tail is done
+pub(crate) fn send_tail(core: &mut netpkt::ssh::Core, id: u32, t: &mut Tail) -> bool {
+    while !t.err.is_empty() {
+        let n = core.send_ext(id, 1, &t.err);
+        if n == 0 {
+            return false;
+        }
+        t.err.drain(..n);
+    }
+    core.request(id, &netpkt::ssh::Request::ExitStatus(t.code), false);
+    core.eof(id);
+    core.close(id);
+    true
 }
 
 /// one connection of the test server, on netpkt::ssh's core: logins (USER with PASSWORD or a
@@ -131,13 +159,15 @@ pub fn serve_conn(s: Box<dyn Stream>, host: &Keypair, logins: &Logins) -> Result
     let mut cfg = netpkt::ssh::Config::default();
     cfg.ident = String::from("SSH-2.0-coretest_sshd");
     let mut core = Core::server(cfg, alloc::vec![netpkt::ssh::KeyPair::Ed25519(host.clone())], &plat::random_bytes());
-    // per channel: the command, its stdin, a shell's line, spewing; relays of direct-tcpip
+    // per channel: the command, its stdin, a shell's line, spewing, what a finished command
+    // still sends; relays of direct-tcpip
     struct Ch {
         cmd: Option<String>,
         stdin: Vec<u8>,
         shell: bool,
         line: Vec<u8>,
         spew: bool,
+        tail: Option<Tail>,
     }
     let mut chans: alloc::collections::BTreeMap<u32, Ch> = alloc::collections::BTreeMap::new();
     let mut relays: alloc::collections::BTreeMap<u32, TcpStream> = alloc::collections::BTreeMap::new();
@@ -164,13 +194,14 @@ pub fn serve_conn(s: Box<dyn Stream>, host: &Keypair, logins: &Logins) -> Result
                     _ => core.auth_reject(),
                 },
                 Event::ChannelOpen { channel, kind } if kind == "session" => {
-                    chans.insert(channel, Ch { cmd: None, stdin: Vec::new(), shell: false, line: Vec::new(), spew: false });
+                    chans.insert(channel, Ch { cmd: None, stdin: Vec::new(), shell: false, line: Vec::new(), spew: false, tail: None });
                     core.accept_channel(channel);
                 }
                 Event::ChannelOpen { channel, kind } if kind == "direct-tcpip" => {
                     let target = core.channel_target(channel).map(|(h, p, _, _)| (String::from(h), p));
+                    // (a port past 65535 is refused, not cut down to another one)
                     let conn = match target {
-                        Some((h, p)) if h == "127.0.0.1" || h == "localhost" => TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, p as u16), 3000).ok(),
+                        Some((h, p)) if h == "127.0.0.1" || h == "localhost" => u16::try_from(p).ok().and_then(|p| TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, p), 3000).ok()),
                         _ => None,
                     };
                     match conn {
@@ -237,13 +268,11 @@ pub fn serve_conn(s: Box<dyn Stream>, host: &Keypair, logins: &Logins) -> Result
                     if let Some(r) = relays.get(&channel) {
                         r.shutdown();
                     } else if let Some(c) = chans.get_mut(&channel) {
-                        if let (Some(cmd), false) = (&c.cmd, c.spew) {
+                        if let (Some(cmd), false, None) = (&c.cmd, c.spew, &c.tail) {
                             let (out, err, code) = run_command(cmd, &c.stdin);
                             core.send(channel, &out);
-                            core.send_ext(channel, 1, &err);
-                            core.request(channel, &Request::ExitStatus(code), false);
-                            core.eof(channel);
-                            core.close(channel);
+                            // stderr and the end go below, as the window takes them
+                            c.tail = Some(Tail { err, code });
                         }
                     }
                 }
@@ -254,10 +283,13 @@ pub fn serve_conn(s: Box<dyn Stream>, host: &Keypair, logins: &Logins) -> Result
                 _ => {}
             }
         }
-        // output without end, as the window takes it
-        for (id, c) in chans.iter() {
+        // output without end, as the window takes it; finished commands' stderr and end
+        for (id, c) in chans.iter_mut() {
             if c.spew && core.channel_pending(*id) < 65536 {
                 core.send(*id, &[b'x'; 32768]);
+            }
+            if c.tail.as_mut().is_some_and(|t| send_tail(&mut core, *id, t)) {
+                c.tail = None;
             }
         }
         // what the relayed connections sent
@@ -582,6 +614,10 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
     t.check("direct-tcpip: a port nobody listens on is refused", matches!(c.forward("127.0.0.1", 1), Err(SshError::Protocol(_))));
     c.rekey();
     t.eq("after a new key exchange", c.exec("echo neu", b"", 64).map(|x| x.stdout).unwrap_or_default(), b"neu\n".to_vec());
+    // stderr after more stdout than the window takes: none of it lost, the status after it
+    let x = c.exec("both 3000000", b"", 4 << 20);
+    t.check(&format!("3 MB on stdout and on stderr: all of both ({:?})", x.as_ref().map(|x| (x.stdout.len(), x.stderr.len(), x.status))),
+            x.as_ref().is_ok_and(|x| x.stdout.len() == 3_000_000 && x.stderr.len() == 3_000_000 && x.stderr.iter().all(|&b| b == b'e') && x.status == Some(0)));
     c.close();
     // a socket write that fails is the write's error (not Ok because the core took the bytes)
     let flaky = || Flaky::connect(port).and_then(|(f, k)| Ok((Client::connect(Box::new(f), HostKeyCheck::Pinned(host_fp.clone()))?, k)));

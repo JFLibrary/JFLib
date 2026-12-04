@@ -837,12 +837,15 @@ fn dissector(t: &mut T) {
 
 /// runs a core over a socket until it is dead or the socket ends
 #[cfg(not(target_os = "android"))]
-fn drive(s: &TcpStream, core: &mut Core, on: &mut dyn FnMut(&mut Core, Event)) -> bool {
+/// the core on a socket until it ends; `on` gets each event and None once a round (what waits
+/// for the window may go then) -> whether the core ended (not the socket)
+fn drive(s: &TcpStream, core: &mut Core, on: &mut dyn FnMut(&mut Core, Option<Event>)) -> bool {
     let mut buf = alloc::vec![0u8; 65536];
     loop {
         for e in core.take_events() {
-            on(core, e);
+            on(core, Some(e));
         }
+        on(core, None);
         let out = core.take_out();
         if !out.is_empty() && s.write_all(&out).is_err() {
             return false;
@@ -880,7 +883,15 @@ pub fn serve_core_keys(s: TcpStream, logins: &crate::sshd::Logins, ciphers: &[&s
     let mut stdin: Vec<u8> = Vec::new();
     let mut cmd = String::new();
     let mut shell = false;
-    let mut on = |c: &mut Core, e: Event| match e {
+    // a finished command's stderr and end, as the window takes them
+    let mut tail: Option<(u32, crate::sshd::Tail)> = None;
+    let mut on = |c: &mut Core, e: Option<Event>| match e {
+        None => {
+            if tail.as_mut().is_some_and(|(id, t)| crate::sshd::send_tail(c, *id, t)) {
+                tail = None;
+            }
+        }
+        Some(e) => match e {
         Event::AuthRequest { user, method } => match method {
             AuthMethod::Password(p) if user == crate::sshd::USER && p == crate::sshd::PASSWORD => c.auth_accept(),
             AuthMethod::PublicKey { alg, blob, signed, valid } if user == crate::sshd::USER && logins.keys.contains(&blob) => {
@@ -929,14 +940,10 @@ pub fn serve_core_keys(s: TcpStream, logins: &crate::sshd::Logins, ciphers: &[&s
         Event::Eof { channel } => {
             let (out, err, code) = crate::sshd::run_command(&cmd, &stdin);
             c.send(channel, &out);
-            for part in err.chunks(1024) {
-                c.send_ext(channel, 1, part);
-            }
-            c.request(channel, &Request::ExitStatus(code), false);
-            c.eof(channel);
-            c.close(channel);
+            tail = Some((channel, crate::sshd::Tail { err, code }));
         }
         _ => {}
+        },
     };
     drive(&s, &mut core, &mut on);
 }
@@ -955,20 +962,20 @@ fn tcp(t: &mut T) {
     let mut core = Core::client(cfg(&["chacha20-poly1305@openssh.com"]), &seed(5));
     let (mut out, mut status, mut hk, mut chan) = (Vec::new(), None, None, 0u32);
     let u = user_ed();
-    let mut on = |c: &mut Core, e: Event| match e {
-        Event::HostKey { blob, .. } => {
+    let mut on = |c: &mut Core, e: Option<Event>| match e {
+        Some(Event::HostKey { blob, .. }) => {
             hk = Some(ssh::fingerprint(&blob));
             c.host_key_verdict(true);
         }
-        Event::AuthReady => c.auth_key(crate::sshd::USER, &u),
-        Event::AuthSuccess => chan = c.open_session(),
-        Event::ChannelOpened { channel } => {
+        Some(Event::AuthReady) => c.auth_key(crate::sshd::USER, &u),
+        Some(Event::AuthSuccess) => chan = c.open_session(),
+        Some(Event::ChannelOpened { channel }) => {
             c.request(channel, &Request::Exec(String::from("echo hallo netio")), true);
             c.eof(channel);
         }
-        Event::Data { data, .. } => out.extend_from_slice(&data),
-        Event::ChannelRequest { request: Request::ExitStatus(n), .. } => status = Some(n),
-        Event::Closed { .. } => c.disconnect(ssh::DISC_BY_APPLICATION, "fertig"),
+        Some(Event::Data { data, .. }) => out.extend_from_slice(&data),
+        Some(Event::ChannelRequest { request: Request::ExitStatus(n), .. }) => status = Some(n),
+        Some(Event::Closed { .. }) => c.disconnect(ssh::DISC_BY_APPLICATION, "fertig"),
         _ => {}
     };
     let ended = drive(&s, &mut core, &mut on);
@@ -977,6 +984,35 @@ fn tcp(t: &mut T) {
     t.eq("its command ran", out, Vec::from(&b"hallo netio\n"[..]));
     t.eq("with its exit status", status, Some(0));
     let _ = chan;
+
+    // direct-tcpip to a port past 65535 at netio's test server: refused, not cut down to a port
+    // that listens (P + 65536 would be P)
+    let listening = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)).ok();
+    let lp = listening.as_ref().and_then(|l| l.local_addr().ok()).map_or(0, |a| a.port);
+    let port = crate::sshd::spawn(1, logins.clone());
+    match TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), 3000) {
+        Ok(s) => {
+            s.set_read_timeout(Some(10_000));
+            let mut core = Core::client(cfg(&["chacha20-poly1305@openssh.com"]), &seed(6));
+            let mut opened = None;
+            let mut on = |c: &mut Core, e: Option<Event>| match e {
+                Some(Event::HostKey { .. }) => c.host_key_verdict(true),
+                Some(Event::AuthReady) => c.auth_key(crate::sshd::USER, &u),
+                Some(Event::AuthSuccess) => {
+                    c.open_direct_tcpip("127.0.0.1", lp as u32 + 65536, "127.0.0.1", 0);
+                }
+                Some(Event::ChannelOpened { .. }) | Some(Event::ChannelRefused { .. }) => {
+                    opened = Some(matches!(e, Some(Event::ChannelOpened { .. })));
+                    c.disconnect(ssh::DISC_BY_APPLICATION, "fertig");
+                }
+                _ => {}
+            };
+            drive(&s, &mut core, &mut on);
+            t.eq(&format!("direct-tcpip to port {} (past 65535): refused", lp as u32 + 65536), opened, Some(false));
+        }
+        Err(_) => t.check("netio's test server for the port", false),
+    }
+    drop(listening);
 
     // netio's client against the core as a server
     let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else {
@@ -1000,6 +1036,12 @@ fn tcp(t: &mut T) {
             match c.exec("fail", b"", 1 << 16) {
                 Ok(x) => t.eq("exit code and stderr", (x.status, x.stderr), (Some(3), Vec::from(&b"boom\n"[..]))),
                 Err(e) => t.check(&format!("exec: {}", e), false),
+            }
+            // stderr after more stdout than the window takes: kept until it goes, the status after it
+            match c.exec("both 3000000", b"", 4 << 20) {
+                Ok(x) => t.check(&format!("the core server: 3 MB on stdout and on stderr, all of both ({}, {}, {:?})", x.stdout.len(), x.stderr.len(), x.status),
+                                 x.stdout.len() == 3_000_000 && x.stderr.len() == 3_000_000 && x.status == Some(0)),
+                Err(e) => t.check(&format!("exec both: {}", e), false),
             }
             c.close();
         }
