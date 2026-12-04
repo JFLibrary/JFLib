@@ -10,5 +10,5 @@ name.es: Modelo C4
 name.it: Modello C4
 name.fr: Modèle C4
 category: software
-masters: person, software_system, container, container_database, component, system_boundary, external_person, external_system, container_queue, container_web_browser, container_mobile_app, container_boundary, enterprise_boundary, deployment_node, relationship, diagram_title
+masters: person, software_system, container, container_database, component, system_boundary, external_person, external_system, container_queue, container_web_browser, container_mobile_app, container_boundary, enterprise_boundary, deployment_node, infrastructure_node, relationship, diagram_title
 quick: 6

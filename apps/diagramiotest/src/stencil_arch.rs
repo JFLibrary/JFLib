@@ -584,6 +584,100 @@ pub fn gegenprobe(dir: &str) -> i32 {
             ok &= render_page(&mut other, page, &format!("{dir}/JD34a-Probeblatt-Kontrast.png"), 110.0);
         }
     }
+    // the templates of JD34a in both measures, blank and with their starters; a drawing made in
+    // German from each starter (template::to_drawing) with a PNG beside it
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !TEMPLATES.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD34a-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
+            }
+        }
+    }
+    let docs = all_built();
+    for (design, name) in [(None, "JD34a-Alle-Shapes"), (Some(catalog::CONTRAST), "JD34a-Alle-Shapes-Kontrast")] {
+        let Some((mut doc, good)) = all_shapes_doc(&docs, design) else { return 1 };
+        ok &= good;
+        ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            if let Some((f, _)) = docs.get(k) {
+                ok &= render_page(&mut doc, p, &format!("{dir}/{name}-{f}.png"), 110.0);
+            }
+        }
+    }
     if ok { 0 } else { 1 }
+}
+
+/// the templates of JD34a (folder names)
+const TEMPLATES: [&str; 1] = ["c4"];
+
+// every shown master of the stencils, a page per stencil (420 x 297 mm), seven to a row 58 mm
+// apart, each with its German name as text (a container with its name and type)
+fn all_shapes_doc(docs: &[(&str, Document)], design: Option<u32>) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let (mut doc, first) = crate::stencil_structs::sheet_doc(420.0, 297.0)?;
+    if let Some(id) = design {
+        let d = catalog::all().into_iter().find(|d| d.id == id)?;
+        let mut tx = doc.transaction("design");
+        let mut eng = Engine::new();
+        design_apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), Scope::All, 0).ok()?;
+        let _ = tx.commit();
+    }
+    let mut tx = doc.transaction("Alle Shapes");
+    let mut eng = metrics_engine();
+    let mut page = first;
+    for (k, (folder, src)) in docs.iter().enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        if k == 0 {
+            let _ = tx.rename_page(page, &title, folder);
+        } else {
+            match tx.add_page_like(first, &title, folder, false, None) {
+                Ok(p) => page = p,
+                Err(_) => {
+                    ok = false;
+                    continue;
+                }
+            }
+        }
+        for (i, m) in src.masters().enumerate() {
+            let nu = MasterTexts::of(src, m).name_u;
+            let (x, y) = (35.0 + 58.0 * (i % 7) as f64, 260.0 - 70.0 * (i / 7) as f64);
+            let s = if nu == "Relationship" {
+                crate::stencil_business::put_1d(&mut tx, src, page, &nu, (x - 22.0, y - 10.0), (x + 22.0, y + 10.0))
+            } else {
+                put(&mut tx, src, page, &nu, (x, y), (0.0, 0.0), None, &none)
+            };
+            match s {
+                Some(s) => recalc_shape(&mut tx, &mut eng, s),
+                None => ok = false,
+            }
+        }
+    }
+    let _ = tx.commit();
+    Some((doc, ok))
 }
 

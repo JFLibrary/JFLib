@@ -358,6 +358,17 @@ ELEMENTS = [
        "C4, componente, pieza, módulo, interfaz, servicio", "C4, componente, elemento, modulo, interfaccia, servizio",
        "C4, composant, brique, module, interface, service"),
      text3(T("Komponente", "Component", "Componente", "Componente", "Composant"), K_COMPONENT, DESC)),
+    ("infrastructure_node", "Infrastructure node", "box", "infra", False, "InfrastructureNode", ((50, 30), (2, 1.25)),
+     T("Infrastrukturknoten", "Infrastructure node", "Nodo de infraestructura", "Nodo di infrastruttura", "Nœud d'infrastructure"),
+     T("Ein Baustein der Infrastruktur in einem Deployment-Bild: Lastverteiler, Firewall, DNS, Zertifikatsdienst. Im Kontextmenü: Extern.",
+       "A piece of infrastructure in a deployment view: load balancer, firewall, DNS, certificate service. In the context menu: External.",
+       "Una pieza de infraestructura en una vista de despliegue: balanceador de carga, cortafuegos, DNS, servicio de certificados. En el menú contextual: Externo.",
+       "Un elemento di infrastruttura in una vista di deployment: bilanciatore di carico, firewall, DNS, servizio di certificati. Nel menu contestuale: Esterno.",
+       "Un élément d'infrastructure dans une vue de déploiement : répartiteur de charge, pare-feu, DNS, service de certificats. Dans le menu contextuel : Externe."),
+     T("C4, Infrastrukturknoten, Lastverteiler, Firewall, DNS, Deployment", "C4, infrastructure node, load balancer, firewall, DNS, deployment",
+       "C4, nodo de infraestructura, balanceador de carga, cortafuegos, DNS, despliegue", "C4, nodo di infrastruttura, bilanciatore di carico, firewall, DNS, deployment",
+       "C4, nœud d'infrastructure, répartiteur de charge, pare-feu, DNS, déploiement"),
+     text3(T("Infrastrukturknoten", "Infrastructure Node", "Nodo de infraestructura", "Nodo di infrastruttura", "Nœud d'infrastructure"), K_INFRA, DESC)),
 ]
 
 # the external copies: (file, NameU, of, names, prompts, keywords)
@@ -431,6 +442,7 @@ ELEMENT_COMMENT = {
     "container_web_browser": "# Container: Webbrowser (SH-E02, C4): ein Fenster mit Titelleiste (Knöpfe und Adressfeld als Löcher).\n",
     "container_mobile_app": "# Container: Mobile App (SH-E02, C4): ein Smartphone (Lautsprecher und Knopf als Löcher).\n",
     "component": "# Komponente (SH-E02, C4): ein Baustein in einem Container; ein heller Kasten mit dunkler Schrift.\n",
+    "infrastructure_node": "# Infrastrukturknoten (SH-E02, C4): Lastverteiler, Firewall, DNS in Deployment-Bildern; ein sehr heller Kasten.\n",
 }
 
 # ---------------------------------------------------------------- relationship, boundaries, title
@@ -643,13 +655,13 @@ def title():
 
 ORDER = ["person", "software_system", "container", "container_database", "component", "system_boundary",
          "external_person", "external_system", "container_queue", "container_web_browser", "container_mobile_app",
-         "container_boundary", "enterprise_boundary", "deployment_node", "relationship", "diagram_title"]
+         "container_boundary", "enterprise_boundary", "deployment_node", "infrastructure_node", "relationship", "diagram_title"]
 
 
 def stencil_txt():
     out = GEN + ("# C4-Modell (SH-E02, JD34): Person, Softwaresystem, Container in fünf Formen, Komponente, Beziehung,\n"
-                 "# Grenzen (Systemkontext-Rahmen) und Deployment-Knoten als Container, Diagrammtitel.  Schnell-Shapes: die\n"
-                 "# ersten sechs.\n")
+                 "# Grenzen (Systemkontext-Rahmen) und Deployment-Knoten als Container, Infrastrukturknoten, Diagrammtitel.\n"
+                 "# Schnell-Shapes: die ersten sechs.\n")
     out += "stencil: C4 Model\nfile: c4\n"
     out += tr(T("C4-Modell", "C4 model", "Modelo C4", "Modello C4", "Modèle C4"), "name")
     out += "category: software\n"
