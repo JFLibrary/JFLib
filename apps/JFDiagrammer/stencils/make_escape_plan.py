@@ -850,8 +850,10 @@ def overview_frame():
 
 
 def legend():
-    return frame("legend", "Legend",
-                 kw("Legende", "Legend", "Leyenda", "Legenda", "Légende"),
+    # (JD34) „Legendenrahmen“, nicht „Legende“: die Netzwerk-Schablonen haben schon eine Legende (zählt Geräte), zwei
+    # Master gleichen Namens wären in der Shape-Suche nicht zu unterscheiden
+    return frame("legend", "Legend frame",
+                 kw("Legendenrahmen", "Legend frame", "Marco de leyenda", "Cornice della legenda", "Cadre de légende"),
                  kw("Rahmen der Legende (DIN ISO 23601): die Zeichen des Plans hineinlegen, je mit einem Legendentext daneben; "
                     "wächst nach Bedarf.",
                     "Frame of the legend (ISO 23601): drop the plan's signs into it, each with a legend text beside it; grows as "

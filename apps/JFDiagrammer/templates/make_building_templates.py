@@ -158,7 +158,7 @@ def escape_starter():
     # header and the right column
     st.at("header", ep, "Escape plan header", (21000, 27650), sized(40000, 2100))
     cx = 35000
-    st.at("legend", ep, "Legend", (cx, 21600), sized(9500, 7400))
+    st.at("legend", ep, "Legend frame", (cx, 21600), sized(9500, 7400))
     rows = ["Emergency exit", "First aid", "Fire extinguisher", "Fire alarm call point", "Assembly point", "You are here", "Escape direction",
             "route1", "route2"]
     for i, key in enumerate(rows):

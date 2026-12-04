@@ -220,7 +220,7 @@ room8: Stencil = "standard"; Master = "Text box"
 header: Stencil = "escape_plan"; Master = "Escape plan header"
         PinX = 21000 mm; PinX.us = 744.094 in; PinY = 27650 mm; PinY.us = 979.724 in
         Width = 40000 mm; Width.us = 1417.323 in; Height = 2100 mm; Height.us = 74.409 in
-legend: Stencil = "escape_plan"; Master = "Legend"
+legend: Stencil = "escape_plan"; Master = "Legend frame"
         PinX = 35000 mm; PinX.us = 1240.157 in; PinY = 21600 mm; PinY.us = 765.354 in
         Width = 9500 mm; Width.us = 336.614 in; Height = 7400 mm; Height.us = 262.205 in
 lg1: Stencil = "escape_plan"; Master = "Emergency exit"

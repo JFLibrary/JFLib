@@ -1,12 +1,12 @@
 # Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
 # Legende (SH-E08, DIN ISO 23601): Container (JD10) wie der Übersichtsplan, Titel „Legende“ oben links;
 # Zeichen und Legendentexte legt der Nutzer hinein, der Rahmen erweitert sich nach Bedarf (Resize 1).
-master: Legend
-name.de: Legende
-name.en: Legend
-name.es: Leyenda
-name.it: Legenda
-name.fr: Légende
+master: Legend frame
+name.de: Legendenrahmen
+name.en: Legend frame
+name.es: Marco de leyenda
+name.it: Cornice della legenda
+name.fr: Cadre de légende
 prompt.de: Rahmen der Legende (DIN ISO 23601): die Zeichen des Plans hineinlegen, je mit einem Legendentext daneben; wächst nach Bedarf.
 prompt.en: Frame of the legend (ISO 23601): drop the plan's signs into it, each with a legend text beside it; grows as needed.
 prompt.es: Marco de la leyenda (ISO 23601): coloque dentro las señales del plano, cada una con un texto de leyenda al lado.
