@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud Digital Interface
+name.de: AWS Cloud Digital Interface
+name.en: AWS Cloud Digital Interface
+name.es: AWS Cloud Digital Interface
+name.it: AWS Cloud Digital Interface
+name.fr: AWS Cloud Digital Interface
+prompt.de: AWS Cloud Digital Interface: AWS-Ressource (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud Digital Interface: AWS resource (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud Digital Interface: Recurso de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud Digital Interface: Risorsa AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud Digital Interface: Ressource AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud Digital Interface, AWS, Mediendienste, Cloud, Digital, Interface
+keywords.en: AWS Cloud Digital Interface, AWS, Media Services, Cloud, Digital, Interface
+keywords.es: AWS Cloud Digital Interface, AWS, Servicios multimedia, Cloud, Digital, Interface
+keywords.it: AWS Cloud Digital Interface, AWS, Servizi multimediali, Cloud, Digital, Interface
+keywords.fr: AWS Cloud Digital Interface, AWS, Services multimédias, Cloud, Digital, Interface
+text.de: AWS Cloud Digital Interface
+text.en: AWS Cloud Digital Interface
+text.es: AWS Cloud Digital Interface
+text.it: AWS Cloud Digital Interface
+text.fr: AWS Cloud Digital Interface
+line_style: Connector
+svg: Res_AWS-Cloud-Digital-Interface_48.svg
+include: ../aws_common/icon.inc

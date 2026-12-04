@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Lambda Function
+name.de: AWS Lambda Function
+name.en: AWS Lambda Function
+name.es: AWS Lambda Function
+name.it: AWS Lambda Function
+name.fr: AWS Lambda Function
+prompt.de: AWS Lambda Function: AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Lambda Function: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Lambda Function: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Lambda Function: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Lambda Function: Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Lambda Function, AWS, Rechenleistung, Lambda, Function
+keywords.en: AWS Lambda Function, AWS, Compute, Lambda, Function
+keywords.es: AWS Lambda Function, AWS, Computación, Lambda, Function
+keywords.it: AWS Lambda Function, AWS, Calcolo, Lambda, Function
+keywords.fr: AWS Lambda Function, AWS, Calcul, Lambda, Function
+text.de: AWS Lambda Function
+text.en: AWS Lambda Function
+text.es: AWS Lambda Function
+text.it: AWS Lambda Function
+text.fr: AWS Lambda Function
+line_style: Connector
+svg: Res_AWS-Lambda_Lambda-Function_48.svg
+include: ../aws_common/icon.inc

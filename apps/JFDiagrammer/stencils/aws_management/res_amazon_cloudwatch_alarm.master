@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Alarm
+name.de: Amazon CloudWatch Alarm
+name.en: Amazon CloudWatch Alarm
+name.es: Amazon CloudWatch Alarm
+name.it: Amazon CloudWatch Alarm
+name.fr: Amazon CloudWatch Alarm
+prompt.de: Amazon CloudWatch Alarm: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Alarm: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Alarm: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Alarm: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Alarm: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Alarm, AWS, Verwaltung und Steuerung, CloudWatch, Alarm
+keywords.en: Amazon CloudWatch Alarm, AWS, Management & Governance, CloudWatch, Alarm
+keywords.es: Amazon CloudWatch Alarm, AWS, Administración y gobernanza, CloudWatch, Alarm
+keywords.it: Amazon CloudWatch Alarm, AWS, Gestione e governance, CloudWatch, Alarm
+keywords.fr: Amazon CloudWatch Alarm, AWS, Gestion et gouvernance, CloudWatch, Alarm
+text.de: Amazon CloudWatch Alarm
+text.en: Amazon CloudWatch Alarm
+text.es: Amazon CloudWatch Alarm
+text.it: Amazon CloudWatch Alarm
+text.fr: Amazon CloudWatch Alarm
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Alarm_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Gateway
+name.de: AWS Backup Gateway
+name.en: AWS Backup Gateway
+name.es: AWS Backup Gateway
+name.it: AWS Backup Gateway
+name.fr: AWS Backup Gateway
+prompt.de: AWS Backup Gateway: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Gateway: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Gateway: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Gateway: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Gateway: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Gateway, AWS, Speicher, Backup, Gateway
+keywords.en: AWS Backup Gateway, AWS, Storage, Backup, Gateway
+keywords.es: AWS Backup Gateway, AWS, Almacenamiento, Backup, Gateway
+keywords.it: AWS Backup Gateway, AWS, Archiviazione, Backup, Gateway
+keywords.fr: AWS Backup Gateway, AWS, Stockage, Backup, Gateway
+text.de: AWS Backup Gateway
+text.en: AWS Backup Gateway
+text.es: AWS Backup Gateway
+text.it: AWS Backup Gateway
+text.fr: AWS Backup Gateway
+line_style: Connector
+svg: Res_AWS-Backup_Gateway_48.svg
+include: ../aws_common/icon.inc

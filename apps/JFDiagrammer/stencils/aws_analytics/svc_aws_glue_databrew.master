@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Glue DataBrew
+name.de: AWS Glue DataBrew
+name.en: AWS Glue DataBrew
+name.es: AWS Glue DataBrew
+name.it: AWS Glue DataBrew
+name.fr: AWS Glue DataBrew
+prompt.de: AWS Glue DataBrew: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Glue DataBrew: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Glue DataBrew: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Glue DataBrew: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Glue DataBrew: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Glue DataBrew, AWS, Analyse, Glue, DataBrew
+keywords.en: AWS Glue DataBrew, AWS, Analytics, Glue, DataBrew
+keywords.es: AWS Glue DataBrew, AWS, Análisis, Glue, DataBrew
+keywords.it: AWS Glue DataBrew, AWS, Analisi, Glue, DataBrew
+keywords.fr: AWS Glue DataBrew, AWS, Analytique, Glue, DataBrew
+text.de: AWS Glue DataBrew
+text.en: AWS Glue DataBrew
+text.es: AWS Glue DataBrew
+text.it: AWS Glue DataBrew
+text.fr: AWS Glue DataBrew
+line_style: Connector
+svg: Arch_AWS-Glue-DataBrew_48.svg
+include: ../aws_common/icon.inc

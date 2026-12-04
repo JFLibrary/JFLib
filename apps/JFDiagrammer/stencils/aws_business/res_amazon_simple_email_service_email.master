@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Email Service Email
+name.de: Amazon Simple Email Service Email
+name.en: Amazon Simple Email Service Email
+name.es: Amazon Simple Email Service Email
+name.it: Amazon Simple Email Service Email
+name.fr: Amazon Simple Email Service Email
+prompt.de: Amazon Simple Email Service Email: AWS-Ressource (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Email Service Email: AWS resource (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Email Service Email: Recurso de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Email Service Email: Risorsa AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Email Service Email: Ressource AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Email Service Email, AWS, Geschäftsanwendungen, Simple, Email, Service
+keywords.en: Amazon Simple Email Service Email, AWS, Business Applications, Simple, Email, Service
+keywords.es: Amazon Simple Email Service Email, AWS, Aplicaciones empresariales, Simple, Email, Service
+keywords.it: Amazon Simple Email Service Email, AWS, Applicazioni aziendali, Simple, Email, Service
+keywords.fr: Amazon Simple Email Service Email, AWS, Applications d'entreprise, Simple, Email, Service
+text.de: Amazon Simple Email Service Email
+text.en: Amazon Simple Email Service Email
+text.es: Amazon Simple Email Service Email
+text.it: Amazon Simple Email Service Email
+text.fr: Amazon Simple Email Service Email
+line_style: Connector
+svg: Res_Amazon-Simple-Email-Service_Email_48.svg
+include: ../aws_common/icon.inc

@@ -52,6 +52,7 @@ Portions of this software are copyright © 1996-2026 The FreeType Project
 | tz database | – | public domain | `lib/datetime/zones.rs` | none needed |
 | DejaVu fonts | 2.37 | Bitstream Vera / Arev license, public domain changes | `lib/doc_view`, `apps/termtest`, styles `kde`, `classic` | `DejaVu-LICENSE.txt` |
 | Inter font | – | SIL Open Font License 1.1 | styles `jfoffice`, `backupcraft`, `netlab`, `apps/officeicontest` | `styles/*/assets/OFL-Inter.txt` |
+| AWS Architecture Icons | Icon package 2026-07-31 | CC BY-ND 2.0 | `apps/JFDiagrammer/stencils/aws_*` (JFDiagrammer's AWS stencils) | `apps/JFDiagrammer/stencils/aws_common/README.md` (names the licence by its URI) |
 | WordCraft icon motifs | 2026 | MIT | style `jfoffice` (`icons.bin`, also used by `backupcraft` and `netlab`) | `styles/jfoffice/LICENSE-icons.txt`, `styles/netlab/LICENSE-icons.txt` |
 | HarfRust and its crates | see notice | MIT, Apache-2.0, Zlib, Unicode-3.0 | `lib/text_shape` | `lib/text_shape/NOTICE.md` |
 
@@ -311,6 +312,14 @@ is in the public domain.
   contributors): the office icon artwork of `styles/jfoffice/icon_art.py` and
   `styles/jfoffice/assets/icons.bin`, which the styles `backupcraft` and `netlab` embed too
   (`netlab` from its own copy in `assets/`); `styles/jfoffice/LICENSE-icons.txt`, `styles/netlab/LICENSE-icons.txt`.
+- AWS Architecture Icons (© Amazon Web Services, Inc. or its affiliates; Creative Commons
+  Attribution-NoDerivs 2.0 Generic, https://creativecommons.org/licenses/by-nd/2.0/): the SVG files
+  in `apps/JFDiagrammer/stencils/aws_*/`, copied unchanged from AWS's official icon package
+  (release 2026-07-31) and built into JFDiagrammer's AWS stencils, which carry the attribution in
+  their document properties; JFDiagrammer shows it under Datei › Info. The package names no licence
+  itself; AWS publishes the same icons under CC BY-ND 2.0 in github.com/awslabs/aws-icons-for-plantuml.
+  AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates. Details, the source and
+  the checksums: `apps/JFDiagrammer/stencils/aws_common/README.md` and `manifest.txt`.
 - The fonts and icons of the other styles: see each style's license files in
   `styles/<style>/` and `styles/<style>/assets/` and `styles/NOTICE.md`.
 

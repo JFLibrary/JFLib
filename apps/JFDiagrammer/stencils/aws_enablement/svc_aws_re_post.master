@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS re:Post
+name.de: AWS re:Post
+name.en: AWS re:Post
+name.es: AWS re:Post
+name.it: AWS re:Post
+name.fr: AWS re:Post
+prompt.de: AWS re:Post: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS re:Post: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS re:Post: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS re:Post: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS re:Post: Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS re:Post, AWS, Kundenunterstützung, re:Post
+keywords.en: AWS re:Post, AWS, Customer Enablement, re:Post
+keywords.es: AWS re:Post, AWS, Habilitación de clientes, re:Post
+keywords.it: AWS re:Post, AWS, Supporto ai clienti, re:Post
+keywords.fr: AWS re:Post, AWS, Accompagnement des clients, re:Post
+text.de: AWS re:Post
+text.en: AWS re:Post
+text.es: AWS re:Post
+text.it: AWS re:Post
+text.fr: AWS re:Post
+line_style: Connector
+svg: Arch_AWS-rePost_48.svg
+include: ../aws_common/icon.inc

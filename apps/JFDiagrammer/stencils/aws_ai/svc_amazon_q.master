@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Q
+name.de: Amazon Q
+name.en: Amazon Q
+name.es: Amazon Q
+name.it: Amazon Q
+name.fr: Amazon Q
+prompt.de: Amazon Q: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Q: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Q: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Q: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Q: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Q, AWS, Künstliche Intelligenz
+keywords.en: Amazon Q, AWS, Artificial Intelligence
+keywords.es: Amazon Q, AWS, Inteligencia artificial
+keywords.it: Amazon Q, AWS, Intelligenza artificiale
+keywords.fr: Amazon Q, AWS, Intelligence artificielle
+text.de: Amazon Q
+text.en: Amazon Q
+text.es: Amazon Q
+text.it: Amazon Q
+text.fr: Amazon Q
+line_style: Connector
+svg: Arch_Amazon-Q_48.svg
+include: ../aws_common/icon.inc

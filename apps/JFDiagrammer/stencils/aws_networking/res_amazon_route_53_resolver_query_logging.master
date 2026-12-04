@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Route 53 Resolver Query Logging
+name.de: Amazon Route 53 Resolver Query Logging
+name.en: Amazon Route 53 Resolver Query Logging
+name.es: Amazon Route 53 Resolver Query Logging
+name.it: Amazon Route 53 Resolver Query Logging
+name.fr: Amazon Route 53 Resolver Query Logging
+prompt.de: Amazon Route 53 Resolver Query Logging: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Route 53 Resolver Query Logging: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Route 53 Resolver Query Logging: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Route 53 Resolver Query Logging: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Route 53 Resolver Query Logging: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Route 53 Resolver Query Logging, AWS, Netzwerk und Auslieferung, Route, Resolver, Query, Logging
+keywords.en: Amazon Route 53 Resolver Query Logging, AWS, Networking & Content Delivery, Route, Resolver, Query, Logging
+keywords.es: Amazon Route 53 Resolver Query Logging, AWS, Redes y entrega de contenido, Route, Resolver, Query, Logging
+keywords.it: Amazon Route 53 Resolver Query Logging, AWS, Reti e distribuzione di contenuti, Route, Resolver, Query, Logging
+keywords.fr: Amazon Route 53 Resolver Query Logging, AWS, Réseau et diffusion de contenu, Route, Resolver, Query, Logging
+text.de: Amazon Route 53 Resolver Query Logging
+text.en: Amazon Route 53 Resolver Query Logging
+text.es: Amazon Route 53 Resolver Query Logging
+text.it: Amazon Route 53 Resolver Query Logging
+text.fr: Amazon Route 53 Resolver Query Logging
+line_style: Connector
+svg: Res_Amazon-Route-53_Resolver-Query-Logging_48.svg
+include: ../aws_common/icon.inc

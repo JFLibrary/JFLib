@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon RDS Trusted Language Extensions for PostgreSQL
+name.de: Amazon RDS Trusted Language Extensions for PostgreSQL
+name.en: Amazon RDS Trusted Language Extensions for PostgreSQL
+name.es: Amazon RDS Trusted Language Extensions for PostgreSQL
+name.it: Amazon RDS Trusted Language Extensions for PostgreSQL
+name.fr: Amazon RDS Trusted Language Extensions for PostgreSQL
+prompt.de: Amazon RDS Trusted Language Extensions for PostgreSQL: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon RDS Trusted Language Extensions for PostgreSQL: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon RDS Trusted Language Extensions for PostgreSQL: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon RDS Trusted Language Extensions for PostgreSQL: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon RDS Trusted Language Extensions for PostgreSQL: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon RDS Trusted Language Extensions for PostgreSQL, AWS, Datenbanken, RDS, Trusted, Language, Extensions
+keywords.en: Amazon RDS Trusted Language Extensions for PostgreSQL, AWS, Databases, RDS, Trusted, Language, Extensions
+keywords.es: Amazon RDS Trusted Language Extensions for PostgreSQL, AWS, Bases de datos, RDS, Trusted, Language, Extensions
+keywords.it: Amazon RDS Trusted Language Extensions for PostgreSQL, AWS, Database, RDS, Trusted, Language, Extensions
+keywords.fr: Amazon RDS Trusted Language Extensions for PostgreSQL, AWS, Bases de données, RDS, Trusted, Language, Extensions
+text.de: Amazon RDS Trusted Language Extensions for PostgreSQL
+text.en: Amazon RDS Trusted Language Extensions for PostgreSQL
+text.es: Amazon RDS Trusted Language Extensions for PostgreSQL
+text.it: Amazon RDS Trusted Language Extensions for PostgreSQL
+text.fr: Amazon RDS Trusted Language Extensions for PostgreSQL
+line_style: Connector
+svg: Res_Amazon-RDS_Trusted-Language-Extensions-for-PostgreSQL_48.svg
+include: ../aws_common/icon.inc

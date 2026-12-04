@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Question
+name.de: Frage
+name.en: Question
+name.es: Pregunta
+name.it: Domanda
+name.fr: Question
+prompt.de: Frage: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Question: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Pregunta: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Domanda: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Question: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Frage, AWS, Allgemein, Question
+keywords.en: Question, AWS, General
+keywords.es: Pregunta, AWS, General, Question
+keywords.it: Domanda, AWS, Generale, Question
+keywords.fr: Question, AWS, Général
+text.de: Frage
+text.en: Question
+text.es: Pregunta
+text.it: Domanda
+text.fr: Question
+line_style: Connector
+svg: Res_Question_48_Light.svg
+include: ../aws_common/icon.inc

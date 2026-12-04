@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon API Gateway
+name.de: Amazon API Gateway
+name.en: Amazon API Gateway
+name.es: Amazon API Gateway
+name.it: Amazon API Gateway
+name.fr: Amazon API Gateway
+prompt.de: Amazon API Gateway: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon API Gateway: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon API Gateway: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon API Gateway: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon API Gateway: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon API Gateway, AWS, Netzwerk und Auslieferung, API, Gateway
+keywords.en: Amazon API Gateway, AWS, Networking & Content Delivery, API, Gateway
+keywords.es: Amazon API Gateway, AWS, Redes y entrega de contenido, API, Gateway
+keywords.it: Amazon API Gateway, AWS, Reti e distribuzione di contenuti, API, Gateway
+keywords.fr: Amazon API Gateway, AWS, Réseau et diffusion de contenu, API, Gateway
+text.de: Amazon API Gateway
+text.en: Amazon API Gateway
+text.es: Amazon API Gateway
+text.it: Amazon API Gateway
+text.fr: Amazon API Gateway
+line_style: Connector
+svg: Arch_Amazon-API-Gateway_48.svg
+include: ../aws_common/icon.inc

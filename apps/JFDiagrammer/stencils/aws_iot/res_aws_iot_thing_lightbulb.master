@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Lightbulb
+name.de: AWS IoT Thing Lightbulb
+name.en: AWS IoT Thing Lightbulb
+name.es: AWS IoT Thing Lightbulb
+name.it: AWS IoT Thing Lightbulb
+name.fr: AWS IoT Thing Lightbulb
+prompt.de: AWS IoT Thing Lightbulb: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Lightbulb: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Lightbulb: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Lightbulb: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Lightbulb: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Lightbulb, AWS, Internet der Dinge, IoT, Thing, Lightbulb
+keywords.en: AWS IoT Thing Lightbulb, AWS, Internet of Things, IoT, Thing, Lightbulb
+keywords.es: AWS IoT Thing Lightbulb, AWS, Internet de las cosas, IoT, Thing, Lightbulb
+keywords.it: AWS IoT Thing Lightbulb, AWS, Internet delle cose, IoT, Thing, Lightbulb
+keywords.fr: AWS IoT Thing Lightbulb, AWS, Internet des objets, IoT, Thing, Lightbulb
+text.de: AWS IoT Thing Lightbulb
+text.en: AWS IoT Thing Lightbulb
+text.es: AWS IoT Thing Lightbulb
+text.it: AWS IoT Thing Lightbulb
+text.fr: AWS IoT Thing Lightbulb
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Lightbulb_48.svg
+include: ../aws_common/icon.inc

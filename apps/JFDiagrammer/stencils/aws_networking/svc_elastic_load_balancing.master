@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Elastic Load Balancing
+name.de: Elastic Load Balancing
+name.en: Elastic Load Balancing
+name.es: Elastic Load Balancing
+name.it: Elastic Load Balancing
+name.fr: Elastic Load Balancing
+prompt.de: Elastic Load Balancing: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Elastic Load Balancing: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Elastic Load Balancing: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Elastic Load Balancing: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Elastic Load Balancing: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Elastic Load Balancing, ELB, Load Balancer, AWS, Netzwerk und Auslieferung, Elastic, Load, Balancing
+keywords.en: Elastic Load Balancing, ELB, Load Balancer, AWS, Networking & Content Delivery, Elastic, Load, Balancing
+keywords.es: Elastic Load Balancing, ELB, Load Balancer, AWS, Redes y entrega de contenido, Elastic, Load, Balancing
+keywords.it: Elastic Load Balancing, ELB, Load Balancer, AWS, Reti e distribuzione di contenuti, Elastic, Load, Balancing
+keywords.fr: Elastic Load Balancing, ELB, Load Balancer, AWS, Réseau et diffusion de contenu, Elastic, Load, Balancing
+text.de: Elastic Load Balancing
+text.en: Elastic Load Balancing
+text.es: Elastic Load Balancing
+text.it: Elastic Load Balancing
+text.fr: Elastic Load Balancing
+line_style: Connector
+svg: Arch_Elastic-Load-Balancing_48.svg
+include: ../aws_common/icon.inc

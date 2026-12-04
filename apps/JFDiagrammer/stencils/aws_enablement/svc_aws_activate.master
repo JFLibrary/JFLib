@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Activate
+name.de: AWS Activate
+name.en: AWS Activate
+name.es: AWS Activate
+name.it: AWS Activate
+name.fr: AWS Activate
+prompt.de: AWS Activate: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Activate: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Activate: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Activate: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Activate: Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Activate, AWS, Kundenunterstützung, Activate
+keywords.en: AWS Activate, AWS, Customer Enablement, Activate
+keywords.es: AWS Activate, AWS, Habilitación de clientes, Activate
+keywords.it: AWS Activate, AWS, Supporto ai clienti, Activate
+keywords.fr: AWS Activate, AWS, Accompagnement des clients, Activate
+text.de: AWS Activate
+text.en: AWS Activate
+text.es: AWS Activate
+text.it: AWS Activate
+text.fr: AWS Activate
+line_style: Connector
+svg: Arch_AWS-Activate_48.svg
+include: ../aws_common/icon.inc

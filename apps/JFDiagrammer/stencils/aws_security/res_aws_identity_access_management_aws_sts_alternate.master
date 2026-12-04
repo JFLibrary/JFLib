@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management AWS STS Alternate
+name.de: AWS Identity Access Management AWS STS Alternate
+name.en: AWS Identity Access Management AWS STS Alternate
+name.es: AWS Identity Access Management AWS STS Alternate
+name.it: AWS Identity Access Management AWS STS Alternate
+name.fr: AWS Identity Access Management AWS STS Alternate
+prompt.de: AWS Identity Access Management AWS STS Alternate: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management AWS STS Alternate: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management AWS STS Alternate: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management AWS STS Alternate: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management AWS STS Alternate: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management AWS STS Alternate, AWS, Sicherheit und Identität, Identity, Access, Management, STS
+keywords.en: AWS Identity Access Management AWS STS Alternate, AWS, Security, Identity & Compliance, Identity, Access, Management, STS
+keywords.es: AWS Identity Access Management AWS STS Alternate, AWS, Seguridad e identidad, Identity, Access, Management, STS
+keywords.it: AWS Identity Access Management AWS STS Alternate, AWS, Sicurezza e identità, Identity, Access, Management, STS
+keywords.fr: AWS Identity Access Management AWS STS Alternate, AWS, Sécurité et identité, Identity, Access, Management, STS
+text.de: AWS Identity Access Management AWS STS Alternate
+text.en: AWS Identity Access Management AWS STS Alternate
+text.es: AWS Identity Access Management AWS STS Alternate
+text.it: AWS Identity Access Management AWS STS Alternate
+text.fr: AWS Identity Access Management AWS STS Alternate
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_AWS-STS-Alternate_48.svg
+include: ../aws_common/icon.inc

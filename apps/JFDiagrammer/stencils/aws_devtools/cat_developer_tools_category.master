@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Developer Tools (category)
+name.de: Entwicklerwerkzeuge
+name.en: Developer Tools
+name.es: Herramientas para desarrolladores
+name.it: Strumenti per sviluppatori
+name.fr: Outils pour développeurs
+prompt.de: Entwicklerwerkzeuge: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Developer Tools: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Herramientas para desarrolladores: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Strumenti per sviluppatori: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Outils pour développeurs: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Entwicklerwerkzeuge, AWS, Developer, Tools
+keywords.en: Developer Tools, AWS, Developer, Tools
+keywords.es: Herramientas para desarrolladores, AWS, Developer, Tools
+keywords.it: Strumenti per sviluppatori, AWS, Developer, Tools
+keywords.fr: Outils pour développeurs, AWS, Developer, Tools
+text.de: Entwicklerwerkzeuge
+text.en: Developer Tools
+text.es: Herramientas para desarrolladores
+text.it: Strumenti per sviluppatori
+text.fr: Outils pour développeurs
+line_style: Connector
+svg: Arch-Category_Developer-Tools_48.svg
+include: ../aws_common/icon.inc

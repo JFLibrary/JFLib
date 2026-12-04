@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Coffee Pot
+name.de: AWS IoT Thing Coffee Pot
+name.en: AWS IoT Thing Coffee Pot
+name.es: AWS IoT Thing Coffee Pot
+name.it: AWS IoT Thing Coffee Pot
+name.fr: AWS IoT Thing Coffee Pot
+prompt.de: AWS IoT Thing Coffee Pot: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Coffee Pot: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Coffee Pot: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Coffee Pot: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Coffee Pot: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Coffee Pot, AWS, Internet der Dinge, IoT, Thing, Coffee, Pot
+keywords.en: AWS IoT Thing Coffee Pot, AWS, Internet of Things, IoT, Thing, Coffee, Pot
+keywords.es: AWS IoT Thing Coffee Pot, AWS, Internet de las cosas, IoT, Thing, Coffee, Pot
+keywords.it: AWS IoT Thing Coffee Pot, AWS, Internet delle cose, IoT, Thing, Coffee, Pot
+keywords.fr: AWS IoT Thing Coffee Pot, AWS, Internet des objets, IoT, Thing, Coffee, Pot
+text.de: AWS IoT Thing Coffee Pot
+text.en: AWS IoT Thing Coffee Pot
+text.es: AWS IoT Thing Coffee Pot
+text.it: AWS IoT Thing Coffee Pot
+text.fr: AWS IoT Thing Coffee Pot
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Coffee-Pot_48.svg
+include: ../aws_common/icon.inc

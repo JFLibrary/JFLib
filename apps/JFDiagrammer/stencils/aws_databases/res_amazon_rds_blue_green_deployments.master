@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon RDS Blue Green Deployments
+name.de: Amazon RDS Blue Green Deployments
+name.en: Amazon RDS Blue Green Deployments
+name.es: Amazon RDS Blue Green Deployments
+name.it: Amazon RDS Blue Green Deployments
+name.fr: Amazon RDS Blue Green Deployments
+prompt.de: Amazon RDS Blue Green Deployments: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon RDS Blue Green Deployments: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon RDS Blue Green Deployments: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon RDS Blue Green Deployments: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon RDS Blue Green Deployments: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon RDS Blue Green Deployments, AWS, Datenbanken, RDS, Blue, Green, Deployments
+keywords.en: Amazon RDS Blue Green Deployments, AWS, Databases, RDS, Blue, Green, Deployments
+keywords.es: Amazon RDS Blue Green Deployments, AWS, Bases de datos, RDS, Blue, Green, Deployments
+keywords.it: Amazon RDS Blue Green Deployments, AWS, Database, RDS, Blue, Green, Deployments
+keywords.fr: Amazon RDS Blue Green Deployments, AWS, Bases de données, RDS, Blue, Green, Deployments
+text.de: Amazon RDS Blue Green Deployments
+text.en: Amazon RDS Blue Green Deployments
+text.es: Amazon RDS Blue Green Deployments
+text.it: Amazon RDS Blue Green Deployments
+text.fr: Amazon RDS Blue Green Deployments
+line_style: Connector
+svg: Res_Amazon-RDS_Blue-Green-Deployments_48.svg
+include: ../aws_common/icon.inc

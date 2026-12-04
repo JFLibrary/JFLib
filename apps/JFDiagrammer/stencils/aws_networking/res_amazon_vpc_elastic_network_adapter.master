@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC Elastic Network Adapter
+name.de: Amazon VPC Elastic Network Adapter
+name.en: Amazon VPC Elastic Network Adapter
+name.es: Amazon VPC Elastic Network Adapter
+name.it: Amazon VPC Elastic Network Adapter
+name.fr: Amazon VPC Elastic Network Adapter
+prompt.de: Amazon VPC Elastic Network Adapter: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC Elastic Network Adapter: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC Elastic Network Adapter: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC Elastic Network Adapter: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Elastic Network Adapter: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC Elastic Network Adapter, AWS, Netzwerk und Auslieferung, VPC, Elastic, Network, Adapter
+keywords.en: Amazon VPC Elastic Network Adapter, AWS, Networking & Content Delivery, VPC, Elastic, Network, Adapter
+keywords.es: Amazon VPC Elastic Network Adapter, AWS, Redes y entrega de contenido, VPC, Elastic, Network, Adapter
+keywords.it: Amazon VPC Elastic Network Adapter, AWS, Reti e distribuzione di contenuti, VPC, Elastic, Network, Adapter
+keywords.fr: Amazon VPC Elastic Network Adapter, AWS, Réseau et diffusion de contenu, VPC, Elastic, Network, Adapter
+text.de: Amazon VPC Elastic Network Adapter
+text.en: Amazon VPC Elastic Network Adapter
+text.es: Amazon VPC Elastic Network Adapter
+text.it: Amazon VPC Elastic Network Adapter
+text.fr: Amazon VPC Elastic Network Adapter
+line_style: Connector
+svg: Res_Amazon-VPC_Elastic-Network-Adapter_48.svg
+include: ../aws_common/icon.inc

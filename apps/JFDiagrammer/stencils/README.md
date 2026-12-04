@@ -54,10 +54,11 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras` |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
+| `notice` | nein | (JD32) ein Vermerk, der mit der Datei reist (Namensnennung und Lizenz fremder Symbole): die Dokumenteigenschaft „Kommentare“ (`dc:description`); `\n` ist ein Zeilenumbruch |
 
 ## Master-Dateien (`*.master`)
 
@@ -170,6 +171,7 @@ Reihenfolge der Datei übereinander (ein späteres oben).
 | Kopfzeile eines Teils | Bedeutung |
 |---|---|
 | `text.<sprache>` | sein Text, alle fünf oder keiner |
+| `svg` | (JD32) eine Grafik für das Teil (das AWS-Gruppensymbol oben links im Rahmen): ein Format auf dem Teil, mehrere als Untershapes so groß wie das Teil (`GUARD(Sheet.N!Width)`), das Teil dann eine Gruppe mit `SelectMode 0` |
 | `style`, `line_style`, `fill_style`, `text_style` | seine Formatvorlagen (Standard `Normal`) |
 
 - **Bezüge:** In allen Formeln des Masters zählt `Sheet.N!` logisch: `Sheet.1!` ist das
@@ -186,7 +188,7 @@ Reihenfolge der Datei übereinander (ein späteres oben).
   der aktuellen Sprache, solange es einen der fünf (oder keinen) zeigt. Instanzen erben
   `JFD_Text` vom Master, sie schreiben ihn nicht.
 - **Nicht erlaubt:** Zellen mit Sprachendung in Teilen (übersetzte Zellen wie `Tip` oder Shape-Daten
-  gehören ans Master-Shape) und Teile zusammen mit `svg:`. (JD33) Teile an 1D-Mastern gehen: sie liegen im
+  gehören ans Master-Shape) und Teile zusammen mit `svg:` im Kopf des Masters (`svg:` im Kopf eines Teils geht, JD32). (JD33) Teile an 1D-Mastern gehen: sie liegen im
   gedrehten Kasten des 1D-Shapes (x von 0 bis zur Länge), wie bei Visios eigenen Zeitachsen.
 - Klicken wählt erst die Gruppe, ein zweiter Klick das Teil (Visios `SelectMode` 1, nicht gesetzt).
 
@@ -388,6 +390,10 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   `polygon`, `g`; `transform` (`translate`, `scale`, `matrix`, `rotate`, `skewX`, `skewY`) an
   jedem davon. `title`, `desc`, `metadata` und Elemente fremder Namensräume (Editordaten)
   werden übergangen, alles andere (`text`, `image`, `use`, Verläufe …) ist ein Fehler mit Zeile.
+  (JD32) `defs` und `clipPath`: Ein `clip-path="url(#id)"`, das nichts abschneidet (Export aus einem
+  Zeichenprogramm: ein Rechteck um alles Gezeichnete, 0,1 % Spielraum für Rundung), wird angenommen und
+  übergangen; ein Clip, der etwas abschneiden würde, ein Clip aus anderen Formen und ein Verweis ins Leere
+  sind Fehler. Was sonst in `defs` steht, wird übergangen (wer es nutzt, ist ohnehin ein Fehler).
 - Pfadbefehle: `M L H V C S Q T A Z` groß und klein. Strecken werden `LineTo`, Kurven werden
   exakte kubische `NURBSTo`-Zeilen (quadratische angehoben, Bögen in Stücke bis 90° zerlegt).
   Eine `NURBSTo`-Zeile ist ein Bézier-Stück: Grad 3, Knoten 0 0 0 0 1 1 1 1, alle Gewichte 1
@@ -780,6 +786,39 @@ ersten sechs.
   Verbinder-Listen (Kontrast hat keine Shape-Linien).
 - Prüfen: `diagramiotest --check --only stencils/timeline`; Ansicht `diagramiotest --write-jd33-probe DIR`
   (`probeblatt-jd33*.png`, `timeline-alle.png`), Visio-Gegenprobe `diagramiotest --write-jd33-gegenprobe DIR`.
+
+## AWS-Architektur (JD32)
+
+Fünfundzwanzig Schablonen der Kategorie `aws` (Weitere Shapes › Netzwerk › AWS): je AWS-Kategorie eine
+(`aws_general` SH-095, `aws_compute` und `aws_containers` SH-097, `aws_end_user` SH-098, `aws_iot` SH-099,
+`aws_ai` SH-100, `aws_frontend` SH-101, `aws_networking` SH-102, `aws_quantum` SH-103, `aws_analytics`
+SH-104, `aws_app_integration` SH-105, `aws_blockchain` SH-106, `aws_databases` SH-108, `aws_devtools`
+SH-109, `aws_security` SH-110, `aws_cost` SH-111, `aws_enablement` SH-112, `aws_management` SH-114,
+`aws_media` SH-115, `aws_migration` SH-116, `aws_satellite` SH-118, `aws_storage` SH-119, `aws_games`
+SH-120, `aws_business` SH-121 und SH-113) und die Gruppenrahmen `aws_groups` (SH-107). Die Symbole sind
+die **AWS-Originale** (Entscheidung F3, CC BY-ND 2.0): `make_aws.py PAKET` kopiert die SVG-Dateien des
+offiziellen Icon-Pakets byte-gleich in die Ordner und schreibt die Master (nach einer neuen Ausgabe
+aufrufen und das Ergebnis committen, nichts von Hand ändern). Lizenz, Namensnennung und Quelle:
+`aws_common/README.md`; die Prüfsummen: `aws_common/manifest.txt`.
+
+- **Reihenfolge:** Dienste (die üblichsten zuerst, sie sind die Schnell-Shapes), dann Ressourcen, das
+  Kategoriesymbol zuletzt; in `aws_general` die allgemeinen Ressourcen zuerst. Namen sind AWS' englische
+  Namen in allen Sprachen (Produktnamen), die allgemeinen Ressourcen und die Rahmen übersetzt; die
+  QuickInfo sagt Art, Kategorie und „offizielles AWS-Symbol, unverändert“.
+- **Symbole** (`aws_common/icon.inc`): 15 × 15 mm (US 0,6 in), `LockAspect` (nur gleichmäßig skalierbar),
+  Name darunter, vier Verbindungspunkte auf den Seitenmitten. Keine Designfarben: Die Farben stehen fest
+  im Master, Designs ändern sie nicht (`stencils/aws/design`).
+- **Gruppenrahmen** (`aws_common/frame.inc`): Container wie der Teamrahmen (JD28), Rahmen und Name in der
+  Farbe der AWS-Gruppe (aus dem Gruppensymbol gelesen; Verfügbarkeitszone, Sicherheitsgruppe und
+  allgemeine Gruppe ohne Symbol), Region, Verfügbarkeitszone, Auto Scaling und allgemeine Gruppe
+  gestrichelt, Subnetze mit heller Fläche. Das Gruppensymbol ist das Teil `Icon` (8 mm, oben links,
+  unverändert), `DisplayMode 1` (Fläche hinter dem Symbol), `ObjType 4`.
+- **Laden:** Die App liest die AWS-Schablonen erst, wenn eine geöffnet wird oder die Suche zum ersten
+  Mal etwas sucht (`stencils.rs`, `AWS`), nicht beim Start.
+- Vorlage: `templates/aws` (VL-54 AWS-Architektur, Startdiagramm „Beispiel: Webanwendung“ mit
+  verschachtelten Rahmen).
+- Prüfen: `diagramiotest --check --only stencils/aws` (u. a. jedes Symbol gegen sein SVG, gezeichnet von
+  `lib/img_svg`); Probeblatt `--write-jd32-probe DIR`, Visio-Gegenprobe `--write-jd32-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

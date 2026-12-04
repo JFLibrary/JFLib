@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: SDK
+name.de: SDK
+name.en: SDK
+name.es: SDK
+name.it: SDK
+name.fr: SDK
+prompt.de: SDK: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: SDK: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: SDK: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: SDK: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: SDK: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: SDK, AWS, Allgemein
+keywords.en: SDK, AWS, General
+keywords.es: SDK, AWS, General
+keywords.it: SDK, AWS, Generale
+keywords.fr: SDK, AWS, Général
+text.de: SDK
+text.en: SDK
+text.es: SDK
+text.it: SDK
+text.fr: SDK
+line_style: Connector
+svg: Res_SDK_48_Light.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS PrivateLink
+name.de: AWS PrivateLink
+name.en: AWS PrivateLink
+name.es: AWS PrivateLink
+name.it: AWS PrivateLink
+name.fr: AWS PrivateLink
+prompt.de: AWS PrivateLink: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS PrivateLink: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS PrivateLink: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS PrivateLink: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS PrivateLink: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS PrivateLink, AWS, Netzwerk und Auslieferung, PrivateLink
+keywords.en: AWS PrivateLink, AWS, Networking & Content Delivery, PrivateLink
+keywords.es: AWS PrivateLink, AWS, Redes y entrega de contenido, PrivateLink
+keywords.it: AWS PrivateLink, AWS, Reti e distribuzione di contenuti, PrivateLink
+keywords.fr: AWS PrivateLink, AWS, Réseau et diffusion de contenu, PrivateLink
+text.de: AWS PrivateLink
+text.en: AWS PrivateLink
+text.es: AWS PrivateLink
+text.it: AWS PrivateLink
+text.fr: AWS PrivateLink
+line_style: Connector
+svg: Arch_AWS-PrivateLink_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Pinpoint
+name.de: Amazon Pinpoint
+name.en: Amazon Pinpoint
+name.es: Amazon Pinpoint
+name.it: Amazon Pinpoint
+name.fr: Amazon Pinpoint
+prompt.de: Amazon Pinpoint: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Pinpoint: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Pinpoint: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Pinpoint: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Pinpoint: Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Pinpoint, AWS, Geschäftsanwendungen, Pinpoint
+keywords.en: Amazon Pinpoint, AWS, Business Applications, Pinpoint
+keywords.es: Amazon Pinpoint, AWS, Aplicaciones empresariales, Pinpoint
+keywords.it: Amazon Pinpoint, AWS, Applicazioni aziendali, Pinpoint
+keywords.fr: Amazon Pinpoint, AWS, Applications d'entreprise, Pinpoint
+text.de: Amazon Pinpoint
+text.en: Amazon Pinpoint
+text.es: Amazon Pinpoint
+text.it: Amazon Pinpoint
+text.fr: Amazon Pinpoint
+line_style: Connector
+svg: Arch_Amazon-Pinpoint_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Connect
+name.de: Amazon Connect
+name.en: Amazon Connect
+name.es: Amazon Connect
+name.it: Amazon Connect
+name.fr: Amazon Connect
+prompt.de: Amazon Connect: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Connect: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Connect: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Connect: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Connect: Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Connect, AWS, Geschäftsanwendungen, Connect
+keywords.en: Amazon Connect, AWS, Business Applications, Connect
+keywords.es: Amazon Connect, AWS, Aplicaciones empresariales, Connect
+keywords.it: Amazon Connect, AWS, Applicazioni aziendali, Connect
+keywords.fr: Amazon Connect, AWS, Applications d'entreprise, Connect
+text.de: Amazon Connect
+text.en: Amazon Connect
+text.es: Amazon Connect
+text.it: Amazon Connect
+text.fr: Amazon Connect
+line_style: Connector
+svg: Arch_Amazon-Connect_48.svg
+include: ../aws_common/icon.inc

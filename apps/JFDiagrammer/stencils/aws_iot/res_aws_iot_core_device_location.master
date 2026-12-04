@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Core Device Location
+name.de: AWS IoT Core Device Location
+name.en: AWS IoT Core Device Location
+name.es: AWS IoT Core Device Location
+name.it: AWS IoT Core Device Location
+name.fr: AWS IoT Core Device Location
+prompt.de: AWS IoT Core Device Location: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Core Device Location: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Core Device Location: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Core Device Location: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Core Device Location: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Core Device Location, AWS, Internet der Dinge, IoT, Core, Device, Location
+keywords.en: AWS IoT Core Device Location, AWS, Internet of Things, IoT, Core, Device, Location
+keywords.es: AWS IoT Core Device Location, AWS, Internet de las cosas, IoT, Core, Device, Location
+keywords.it: AWS IoT Core Device Location, AWS, Internet delle cose, IoT, Core, Device, Location
+keywords.fr: AWS IoT Core Device Location, AWS, Internet des objets, IoT, Core, Device, Location
+text.de: AWS IoT Core Device Location
+text.en: AWS IoT Core Device Location
+text.es: AWS IoT Core Device Location
+text.it: AWS IoT Core Device Location
+text.fr: AWS IoT Core Device Location
+line_style: Connector
+svg: Res_AWS-IoT-Core_Device-Location_48.svg
+include: ../aws_common/icon.inc

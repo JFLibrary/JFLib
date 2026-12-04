@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS AppSync
+name.de: AWS AppSync
+name.en: AWS AppSync
+name.es: AWS AppSync
+name.it: AWS AppSync
+name.fr: AWS AppSync
+prompt.de: AWS AppSync: AWS-Dienst (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS AppSync: AWS service (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS AppSync: Servicio de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS AppSync: Servizio AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS AppSync: Service AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS AppSync, AWS, Anwendungsintegration, AppSync
+keywords.en: AWS AppSync, AWS, Application Integration, AppSync
+keywords.es: AWS AppSync, AWS, Integración de aplicaciones, AppSync
+keywords.it: AWS AppSync, AWS, Integrazione delle applicazioni, AppSync
+keywords.fr: AWS AppSync, AWS, Intégration d'applications, AppSync
+text.de: AWS AppSync
+text.en: AWS AppSync
+text.es: AWS AppSync
+text.it: AWS AppSync
+text.fr: AWS AppSync
+line_style: Connector
+svg: Arch_AWS-AppSync_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Gear
+name.de: Zahnrad
+name.en: Gear
+name.es: Engranaje
+name.it: Ingranaggio
+name.fr: Engrenage
+prompt.de: Zahnrad: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Gear: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Engranaje: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Ingranaggio: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Engrenage: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Zahnrad, AWS, Allgemein, Gear
+keywords.en: Gear, AWS, General
+keywords.es: Engranaje, AWS, General, Gear
+keywords.it: Ingranaggio, AWS, Generale, Gear
+keywords.fr: Engrenage, AWS, Général, Gear
+text.de: Zahnrad
+text.en: Gear
+text.es: Engranaje
+text.it: Ingranaggio
+text.fr: Engrenage
+line_style: Connector
+svg: Res_Gear_48_Light.svg
+include: ../aws_common/icon.inc

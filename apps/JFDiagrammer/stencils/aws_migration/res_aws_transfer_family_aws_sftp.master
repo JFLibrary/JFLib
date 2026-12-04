@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Transfer Family AWS SFTP
+name.de: AWS Transfer Family AWS SFTP
+name.en: AWS Transfer Family AWS SFTP
+name.es: AWS Transfer Family AWS SFTP
+name.it: AWS Transfer Family AWS SFTP
+name.fr: AWS Transfer Family AWS SFTP
+prompt.de: AWS Transfer Family AWS SFTP: AWS-Ressource (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Transfer Family AWS SFTP: AWS resource (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Transfer Family AWS SFTP: Recurso de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Transfer Family AWS SFTP: Risorsa AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Transfer Family AWS SFTP: Ressource AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Transfer Family AWS SFTP, AWS, Migration und Modernisierung, Transfer, Family, SFTP
+keywords.en: AWS Transfer Family AWS SFTP, AWS, Migration & Modernization, Transfer, Family, SFTP
+keywords.es: AWS Transfer Family AWS SFTP, AWS, Migración y modernización, Transfer, Family, SFTP
+keywords.it: AWS Transfer Family AWS SFTP, AWS, Migrazione e modernizzazione, Transfer, Family, SFTP
+keywords.fr: AWS Transfer Family AWS SFTP, AWS, Migration et modernisation, Transfer, Family, SFTP
+text.de: AWS Transfer Family AWS SFTP
+text.en: AWS Transfer Family AWS SFTP
+text.es: AWS Transfer Family AWS SFTP
+text.it: AWS Transfer Family AWS SFTP
+text.fr: AWS Transfer Family AWS SFTP
+line_style: Connector
+svg: Res_AWS-Transfer-Family_AWS-SFTP_48.svg
+include: ../aws_common/icon.inc

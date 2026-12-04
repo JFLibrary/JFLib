@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental MediaTailor
+name.de: AWS Elemental MediaTailor
+name.en: AWS Elemental MediaTailor
+name.es: AWS Elemental MediaTailor
+name.it: AWS Elemental MediaTailor
+name.fr: AWS Elemental MediaTailor
+prompt.de: AWS Elemental MediaTailor: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental MediaTailor: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental MediaTailor: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental MediaTailor: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental MediaTailor: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental MediaTailor, AWS, Mediendienste, Elemental, MediaTailor
+keywords.en: AWS Elemental MediaTailor, AWS, Media Services, Elemental, MediaTailor
+keywords.es: AWS Elemental MediaTailor, AWS, Servicios multimedia, Elemental, MediaTailor
+keywords.it: AWS Elemental MediaTailor, AWS, Servizi multimediali, Elemental, MediaTailor
+keywords.fr: AWS Elemental MediaTailor, AWS, Services multimédias, Elemental, MediaTailor
+text.de: AWS Elemental MediaTailor
+text.en: AWS Elemental MediaTailor
+text.es: AWS Elemental MediaTailor
+text.it: AWS Elemental MediaTailor
+text.fr: AWS Elemental MediaTailor
+line_style: Connector
+svg: Arch_AWS-Elemental-MediaTailor_48.svg
+include: ../aws_common/icon.inc

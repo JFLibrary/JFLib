@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 One Zone IA
+name.de: Amazon Simple Storage Service S3 One Zone IA
+name.en: Amazon Simple Storage Service S3 One Zone IA
+name.es: Amazon Simple Storage Service S3 One Zone IA
+name.it: Amazon Simple Storage Service S3 One Zone IA
+name.fr: Amazon Simple Storage Service S3 One Zone IA
+prompt.de: Amazon Simple Storage Service S3 One Zone IA: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 One Zone IA: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 One Zone IA: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 One Zone IA: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 One Zone IA: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 One Zone IA, AWS, Speicher, Simple, Storage, Service, One
+keywords.en: Amazon Simple Storage Service S3 One Zone IA, AWS, Storage, Simple, Service, One
+keywords.es: Amazon Simple Storage Service S3 One Zone IA, AWS, Almacenamiento, Simple, Storage, Service, One
+keywords.it: Amazon Simple Storage Service S3 One Zone IA, AWS, Archiviazione, Simple, Storage, Service, One
+keywords.fr: Amazon Simple Storage Service S3 One Zone IA, AWS, Stockage, Simple, Storage, Service, One
+text.de: Amazon Simple Storage Service S3 One Zone IA
+text.en: Amazon Simple Storage Service S3 One Zone IA
+text.es: Amazon Simple Storage Service S3 One Zone IA
+text.it: Amazon Simple Storage Service S3 One Zone IA
+text.fr: Amazon Simple Storage Service S3 One Zone IA
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-One-Zone-IA_48.svg
+include: ../aws_common/icon.inc

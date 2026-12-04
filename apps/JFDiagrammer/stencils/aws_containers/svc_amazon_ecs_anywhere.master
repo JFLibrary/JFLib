@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon ECS Anywhere
+name.de: Amazon ECS Anywhere
+name.en: Amazon ECS Anywhere
+name.es: Amazon ECS Anywhere
+name.it: Amazon ECS Anywhere
+name.fr: Amazon ECS Anywhere
+prompt.de: Amazon ECS Anywhere: AWS-Dienst (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon ECS Anywhere: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon ECS Anywhere: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon ECS Anywhere: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon ECS Anywhere: Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon ECS Anywhere, AWS, Container, ECS, Anywhere
+keywords.en: Amazon ECS Anywhere, AWS, Containers, ECS, Anywhere
+keywords.es: Amazon ECS Anywhere, AWS, Contenedores, ECS, Anywhere
+keywords.it: Amazon ECS Anywhere, AWS, Container, ECS, Anywhere
+keywords.fr: Amazon ECS Anywhere, AWS, Conteneurs, ECS, Anywhere
+text.de: Amazon ECS Anywhere
+text.en: Amazon ECS Anywhere
+text.es: Amazon ECS Anywhere
+text.it: Amazon ECS Anywhere
+text.fr: Amazon ECS Anywhere
+line_style: Connector
+svg: Arch_Amazon-ECS-Anywhere_48.svg
+include: ../aws_common/icon.inc

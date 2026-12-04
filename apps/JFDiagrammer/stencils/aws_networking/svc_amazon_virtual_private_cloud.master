@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Virtual Private Cloud
+name.de: Amazon Virtual Private Cloud
+name.en: Amazon Virtual Private Cloud
+name.es: Amazon Virtual Private Cloud
+name.it: Amazon Virtual Private Cloud
+name.fr: Amazon Virtual Private Cloud
+prompt.de: Amazon Virtual Private Cloud: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Virtual Private Cloud: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Virtual Private Cloud: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Virtual Private Cloud: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Virtual Private Cloud: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Virtual Private Cloud, VPC, AWS, Netzwerk und Auslieferung, Virtual, Private, Cloud
+keywords.en: Amazon Virtual Private Cloud, VPC, AWS, Networking & Content Delivery, Virtual, Private, Cloud
+keywords.es: Amazon Virtual Private Cloud, VPC, AWS, Redes y entrega de contenido, Virtual, Private, Cloud
+keywords.it: Amazon Virtual Private Cloud, VPC, AWS, Reti e distribuzione di contenuti, Virtual, Private, Cloud
+keywords.fr: Amazon Virtual Private Cloud, VPC, AWS, Réseau et diffusion de contenu, Virtual, Private, Cloud
+text.de: Amazon Virtual Private Cloud
+text.en: Amazon Virtual Private Cloud
+text.es: Amazon Virtual Private Cloud
+text.it: Amazon Virtual Private Cloud
+text.fr: Amazon Virtual Private Cloud
+line_style: Connector
+svg: Arch_Amazon-Virtual-Private-Cloud_48.svg
+include: ../aws_common/icon.inc

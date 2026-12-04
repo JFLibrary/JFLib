@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon FSx for Lustre
+name.de: Amazon FSx for Lustre
+name.en: Amazon FSx for Lustre
+name.es: Amazon FSx for Lustre
+name.it: Amazon FSx for Lustre
+name.fr: Amazon FSx for Lustre
+prompt.de: Amazon FSx for Lustre: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon FSx for Lustre: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon FSx for Lustre: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon FSx for Lustre: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon FSx for Lustre: Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon FSx for Lustre, AWS, Speicher, FSx, for, Lustre
+keywords.en: Amazon FSx for Lustre, AWS, Storage, FSx, for, Lustre
+keywords.es: Amazon FSx for Lustre, AWS, Almacenamiento, FSx, for, Lustre
+keywords.it: Amazon FSx for Lustre, AWS, Archiviazione, FSx, for, Lustre
+keywords.fr: Amazon FSx for Lustre, AWS, Stockage, FSx, for, Lustre
+text.de: Amazon FSx for Lustre
+text.en: Amazon FSx for Lustre
+text.es: Amazon FSx for Lustre
+text.it: Amazon FSx for Lustre
+text.fr: Amazon FSx for Lustre
+line_style: Connector
+svg: Arch_Amazon-FSx-for-Lustre_48.svg
+include: ../aws_common/icon.inc

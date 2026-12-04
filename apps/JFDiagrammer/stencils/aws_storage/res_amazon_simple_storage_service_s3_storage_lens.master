@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 Storage Lens
+name.de: Amazon Simple Storage Service S3 Storage Lens
+name.en: Amazon Simple Storage Service S3 Storage Lens
+name.es: Amazon Simple Storage Service S3 Storage Lens
+name.it: Amazon Simple Storage Service S3 Storage Lens
+name.fr: Amazon Simple Storage Service S3 Storage Lens
+prompt.de: Amazon Simple Storage Service S3 Storage Lens: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 Storage Lens: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 Storage Lens: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 Storage Lens: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 Storage Lens: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 Storage Lens, AWS, Speicher, Simple, Storage, Service
+keywords.en: Amazon Simple Storage Service S3 Storage Lens, AWS, Storage, Simple, Service
+keywords.es: Amazon Simple Storage Service S3 Storage Lens, AWS, Almacenamiento, Simple, Storage, Service
+keywords.it: Amazon Simple Storage Service S3 Storage Lens, AWS, Archiviazione, Simple, Storage, Service
+keywords.fr: Amazon Simple Storage Service S3 Storage Lens, AWS, Stockage, Simple, Storage, Service
+text.de: Amazon Simple Storage Service S3 Storage Lens
+text.en: Amazon Simple Storage Service S3 Storage Lens
+text.es: Amazon Simple Storage Service S3 Storage Lens
+text.it: Amazon Simple Storage Service S3 Storage Lens
+text.fr: Amazon Simple Storage Service S3 Storage Lens
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-Storage-Lens_48.svg
+include: ../aws_common/icon.inc

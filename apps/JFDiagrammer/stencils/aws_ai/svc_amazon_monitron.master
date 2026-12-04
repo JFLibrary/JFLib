@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Monitron
+name.de: Amazon Monitron
+name.en: Amazon Monitron
+name.es: Amazon Monitron
+name.it: Amazon Monitron
+name.fr: Amazon Monitron
+prompt.de: Amazon Monitron: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Monitron: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Monitron: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Monitron: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Monitron: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Monitron, AWS, Künstliche Intelligenz, Monitron
+keywords.en: Amazon Monitron, AWS, Artificial Intelligence, Monitron
+keywords.es: Amazon Monitron, AWS, Inteligencia artificial, Monitron
+keywords.it: Amazon Monitron, AWS, Intelligenza artificiale, Monitron
+keywords.fr: Amazon Monitron, AWS, Intelligence artificielle, Monitron
+text.de: Amazon Monitron
+text.en: Amazon Monitron
+text.es: Amazon Monitron
+text.it: Amazon Monitron
+text.fr: Amazon Monitron
+line_style: Connector
+svg: Arch_Amazon-Monitron_48.svg
+include: ../aws_common/icon.inc

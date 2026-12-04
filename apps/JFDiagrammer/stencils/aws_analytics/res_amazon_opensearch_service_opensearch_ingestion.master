@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon OpenSearch Service OpenSearch Ingestion
+name.de: Amazon OpenSearch Service OpenSearch Ingestion
+name.en: Amazon OpenSearch Service OpenSearch Ingestion
+name.es: Amazon OpenSearch Service OpenSearch Ingestion
+name.it: Amazon OpenSearch Service OpenSearch Ingestion
+name.fr: Amazon OpenSearch Service OpenSearch Ingestion
+prompt.de: Amazon OpenSearch Service OpenSearch Ingestion: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon OpenSearch Service OpenSearch Ingestion: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon OpenSearch Service OpenSearch Ingestion: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon OpenSearch Service OpenSearch Ingestion: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon OpenSearch Service OpenSearch Ingestion: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon OpenSearch Service OpenSearch Ingestion, AWS, Analyse, OpenSearch, Service, Ingestion
+keywords.en: Amazon OpenSearch Service OpenSearch Ingestion, AWS, Analytics, OpenSearch, Service, Ingestion
+keywords.es: Amazon OpenSearch Service OpenSearch Ingestion, AWS, Análisis, OpenSearch, Service, Ingestion
+keywords.it: Amazon OpenSearch Service OpenSearch Ingestion, AWS, Analisi, OpenSearch, Service, Ingestion
+keywords.fr: Amazon OpenSearch Service OpenSearch Ingestion, AWS, Analytique, OpenSearch, Service, Ingestion
+text.de: Amazon OpenSearch Service OpenSearch Ingestion
+text.en: Amazon OpenSearch Service OpenSearch Ingestion
+text.es: Amazon OpenSearch Service OpenSearch Ingestion
+text.it: Amazon OpenSearch Service OpenSearch Ingestion
+text.fr: Amazon OpenSearch Service OpenSearch Ingestion
+line_style: Connector
+svg: Res_Amazon-OpenSearch-Service_OpenSearch-Ingestion_48.svg
+include: ../aws_common/icon.inc

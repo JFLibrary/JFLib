@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker AI Canvas
+name.de: Amazon SageMaker AI Canvas
+name.en: Amazon SageMaker AI Canvas
+name.es: Amazon SageMaker AI Canvas
+name.it: Amazon SageMaker AI Canvas
+name.fr: Amazon SageMaker AI Canvas
+prompt.de: Amazon SageMaker AI Canvas: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker AI Canvas: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker AI Canvas: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker AI Canvas: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker AI Canvas: Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker AI Canvas, AWS, Künstliche Intelligenz, SageMaker, Canvas
+keywords.en: Amazon SageMaker AI Canvas, AWS, Artificial Intelligence, SageMaker, Canvas
+keywords.es: Amazon SageMaker AI Canvas, AWS, Inteligencia artificial, SageMaker, Canvas
+keywords.it: Amazon SageMaker AI Canvas, AWS, Intelligenza artificiale, SageMaker, Canvas
+keywords.fr: Amazon SageMaker AI Canvas, AWS, Intelligence artificielle, SageMaker, Canvas
+text.de: Amazon SageMaker AI Canvas
+text.en: Amazon SageMaker AI Canvas
+text.es: Amazon SageMaker AI Canvas
+text.it: Amazon SageMaker AI Canvas
+text.fr: Amazon SageMaker AI Canvas
+line_style: Connector
+svg: Res_Amazon-SageMaker-AI_Canvas_48.svg
+include: ../aws_common/icon.inc

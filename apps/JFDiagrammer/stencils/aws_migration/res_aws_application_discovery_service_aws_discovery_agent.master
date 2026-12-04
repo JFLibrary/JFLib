@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Application Discovery Service AWS Discovery Agent
+name.de: AWS Application Discovery Service AWS Discovery Agent
+name.en: AWS Application Discovery Service AWS Discovery Agent
+name.es: AWS Application Discovery Service AWS Discovery Agent
+name.it: AWS Application Discovery Service AWS Discovery Agent
+name.fr: AWS Application Discovery Service AWS Discovery Agent
+prompt.de: AWS Application Discovery Service AWS Discovery Agent: AWS-Ressource (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Application Discovery Service AWS Discovery Agent: AWS resource (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Application Discovery Service AWS Discovery Agent: Recurso de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Application Discovery Service AWS Discovery Agent: Risorsa AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Application Discovery Service AWS Discovery Agent: Ressource AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Application Discovery Service AWS Discovery Agent, AWS, Migration und Modernisierung, Application, Discovery, Service
+keywords.en: AWS Application Discovery Service AWS Discovery Agent, AWS, Migration & Modernization, Application, Discovery, Service
+keywords.es: AWS Application Discovery Service AWS Discovery Agent, AWS, Migración y modernización, Application, Discovery, Service
+keywords.it: AWS Application Discovery Service AWS Discovery Agent, AWS, Migrazione e modernizzazione, Application, Discovery, Service
+keywords.fr: AWS Application Discovery Service AWS Discovery Agent, AWS, Migration et modernisation, Application, Discovery, Service
+text.de: AWS Application Discovery Service AWS Discovery Agent
+text.en: AWS Application Discovery Service AWS Discovery Agent
+text.es: AWS Application Discovery Service AWS Discovery Agent
+text.it: AWS Application Discovery Service AWS Discovery Agent
+text.fr: AWS Application Discovery Service AWS Discovery Agent
+line_style: Connector
+svg: Res_AWS-Application-Discovery-Service_AWS-Discovery-Agent_48.svg
+include: ../aws_common/icon.inc

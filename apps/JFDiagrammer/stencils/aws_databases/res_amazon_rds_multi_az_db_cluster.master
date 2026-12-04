@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon RDS Multi AZ DB Cluster
+name.de: Amazon RDS Multi AZ DB Cluster
+name.en: Amazon RDS Multi AZ DB Cluster
+name.es: Amazon RDS Multi AZ DB Cluster
+name.it: Amazon RDS Multi AZ DB Cluster
+name.fr: Amazon RDS Multi AZ DB Cluster
+prompt.de: Amazon RDS Multi AZ DB Cluster: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon RDS Multi AZ DB Cluster: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon RDS Multi AZ DB Cluster: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon RDS Multi AZ DB Cluster: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon RDS Multi AZ DB Cluster: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon RDS Multi AZ DB Cluster, AWS, Datenbanken, RDS, Multi, Cluster
+keywords.en: Amazon RDS Multi AZ DB Cluster, AWS, Databases, RDS, Multi, Cluster
+keywords.es: Amazon RDS Multi AZ DB Cluster, AWS, Bases de datos, RDS, Multi, Cluster
+keywords.it: Amazon RDS Multi AZ DB Cluster, AWS, Database, RDS, Multi, Cluster
+keywords.fr: Amazon RDS Multi AZ DB Cluster, AWS, Bases de données, RDS, Multi, Cluster
+text.de: Amazon RDS Multi AZ DB Cluster
+text.en: Amazon RDS Multi AZ DB Cluster
+text.es: Amazon RDS Multi AZ DB Cluster
+text.it: Amazon RDS Multi AZ DB Cluster
+text.fr: Amazon RDS Multi AZ DB Cluster
+line_style: Connector
+svg: Res_Amazon-RDS_Multi-AZ-DB-Cluster_48.svg
+include: ../aws_common/icon.inc

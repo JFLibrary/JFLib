@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Outposts Family
+name.de: AWS Outposts Family
+name.en: AWS Outposts Family
+name.es: AWS Outposts Family
+name.it: AWS Outposts Family
+name.fr: AWS Outposts Family
+prompt.de: AWS Outposts Family: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Outposts Family: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Outposts Family: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Outposts Family: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Outposts Family: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Outposts Family, AWS, Rechenleistung, Outposts, Family
+keywords.en: AWS Outposts Family, AWS, Compute, Outposts, Family
+keywords.es: AWS Outposts Family, AWS, Computación, Outposts, Family
+keywords.it: AWS Outposts Family, AWS, Calcolo, Outposts, Family
+keywords.fr: AWS Outposts Family, AWS, Calcul, Outposts, Family
+text.de: AWS Outposts Family
+text.en: AWS Outposts Family
+text.es: AWS Outposts Family
+text.it: AWS Outposts Family
+text.fr: AWS Outposts Family
+line_style: Connector
+svg: Arch_AWS-Outposts-family_48.svg
+include: ../aws_common/icon.inc

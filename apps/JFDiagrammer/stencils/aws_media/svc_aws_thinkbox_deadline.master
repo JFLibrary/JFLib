@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Thinkbox Deadline
+name.de: AWS Thinkbox Deadline
+name.en: AWS Thinkbox Deadline
+name.es: AWS Thinkbox Deadline
+name.it: AWS Thinkbox Deadline
+name.fr: AWS Thinkbox Deadline
+prompt.de: AWS Thinkbox Deadline: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Thinkbox Deadline: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Thinkbox Deadline: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Thinkbox Deadline: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Thinkbox Deadline: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Thinkbox Deadline, AWS, Mediendienste, Thinkbox, Deadline
+keywords.en: AWS Thinkbox Deadline, AWS, Media Services, Thinkbox, Deadline
+keywords.es: AWS Thinkbox Deadline, AWS, Servicios multimedia, Thinkbox, Deadline
+keywords.it: AWS Thinkbox Deadline, AWS, Servizi multimediali, Thinkbox, Deadline
+keywords.fr: AWS Thinkbox Deadline, AWS, Services multimédias, Thinkbox, Deadline
+text.de: AWS Thinkbox Deadline
+text.en: AWS Thinkbox Deadline
+text.es: AWS Thinkbox Deadline
+text.it: AWS Thinkbox Deadline
+text.fr: AWS Thinkbox Deadline
+line_style: Connector
+svg: Arch_AWS-Thinkbox-Deadline_48.svg
+include: ../aws_common/icon.inc

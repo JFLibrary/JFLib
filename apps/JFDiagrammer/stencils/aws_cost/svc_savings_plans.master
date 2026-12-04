@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Savings Plans
+name.de: Savings Plans
+name.en: Savings Plans
+name.es: Savings Plans
+name.it: Savings Plans
+name.fr: Savings Plans
+prompt.de: Savings Plans: AWS-Dienst (Kostenmanagement). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Savings Plans: AWS service (Cloud Financial Management). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Savings Plans: Servicio de AWS (Gestión de costes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Savings Plans: Servizio AWS (Gestione dei costi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Savings Plans: Service AWS (Gestion des coûts). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Savings Plans, AWS, Kostenmanagement, Savings, Plans
+keywords.en: Savings Plans, AWS, Cloud Financial Management, Savings, Plans
+keywords.es: Savings Plans, AWS, Gestión de costes, Savings, Plans
+keywords.it: Savings Plans, AWS, Gestione dei costi, Savings, Plans
+keywords.fr: Savings Plans, AWS, Gestion des coûts, Savings, Plans
+text.de: Savings Plans
+text.en: Savings Plans
+text.es: Savings Plans
+text.it: Savings Plans
+text.fr: Savings Plans
+line_style: Connector
+svg: Arch_Savings-Plans_48.svg
+include: ../aws_common/icon.inc

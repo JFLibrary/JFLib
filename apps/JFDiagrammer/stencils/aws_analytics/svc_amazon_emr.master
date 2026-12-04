@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EMR
+name.de: Amazon EMR
+name.en: Amazon EMR
+name.es: Amazon EMR
+name.it: Amazon EMR
+name.fr: Amazon EMR
+prompt.de: Amazon EMR: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EMR: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EMR: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EMR: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EMR: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EMR, AWS, Analyse, EMR
+keywords.en: Amazon EMR, AWS, Analytics, EMR
+keywords.es: Amazon EMR, AWS, Análisis, EMR
+keywords.it: Amazon EMR, AWS, Analisi, EMR
+keywords.fr: Amazon EMR, AWS, Analytique, EMR
+text.de: Amazon EMR
+text.en: Amazon EMR
+text.es: Amazon EMR
+text.it: Amazon EMR
+text.fr: Amazon EMR
+line_style: Connector
+svg: Arch_Amazon-EMR_48.svg
+include: ../aws_common/icon.inc

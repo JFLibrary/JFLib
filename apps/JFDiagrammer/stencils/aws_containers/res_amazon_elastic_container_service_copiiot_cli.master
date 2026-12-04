@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Service CopiIoT CLI
+name.de: Amazon Elastic Container Service CopiIoT CLI
+name.en: Amazon Elastic Container Service CopiIoT CLI
+name.es: Amazon Elastic Container Service CopiIoT CLI
+name.it: Amazon Elastic Container Service CopiIoT CLI
+name.fr: Amazon Elastic Container Service CopiIoT CLI
+prompt.de: Amazon Elastic Container Service CopiIoT CLI: AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Service CopiIoT CLI: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Service CopiIoT CLI: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Service CopiIoT CLI: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Service CopiIoT CLI: Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Service CopiIoT CLI, AWS, Container, Elastic, Service, CopiIoT
+keywords.en: Amazon Elastic Container Service CopiIoT CLI, AWS, Containers, Elastic, Container, Service, CopiIoT
+keywords.es: Amazon Elastic Container Service CopiIoT CLI, AWS, Contenedores, Elastic, Container, Service, CopiIoT
+keywords.it: Amazon Elastic Container Service CopiIoT CLI, AWS, Container, Elastic, Service, CopiIoT
+keywords.fr: Amazon Elastic Container Service CopiIoT CLI, AWS, Conteneurs, Elastic, Container, Service, CopiIoT
+text.de: Amazon Elastic Container Service CopiIoT CLI
+text.en: Amazon Elastic Container Service CopiIoT CLI
+text.es: Amazon Elastic Container Service CopiIoT CLI
+text.it: Amazon Elastic Container Service CopiIoT CLI
+text.fr: Amazon Elastic Container Service CopiIoT CLI
+line_style: Connector
+svg: Res_Amazon-Elastic-Container-Service_CopiIoT-CLI_48.svg
+include: ../aws_common/icon.inc

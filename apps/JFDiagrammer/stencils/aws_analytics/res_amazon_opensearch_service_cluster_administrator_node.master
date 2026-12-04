@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon OpenSearch Service Cluster Administrator Node
+name.de: Amazon OpenSearch Service Cluster Administrator Node
+name.en: Amazon OpenSearch Service Cluster Administrator Node
+name.es: Amazon OpenSearch Service Cluster Administrator Node
+name.it: Amazon OpenSearch Service Cluster Administrator Node
+name.fr: Amazon OpenSearch Service Cluster Administrator Node
+prompt.de: Amazon OpenSearch Service Cluster Administrator Node: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon OpenSearch Service Cluster Administrator Node: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon OpenSearch Service Cluster Administrator Node: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon OpenSearch Service Cluster Administrator Node: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon OpenSearch Service Cluster Administrator Node: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon OpenSearch Service Cluster Administrator Node, AWS, Analyse, OpenSearch, Service, Cluster, Administrator
+keywords.en: Amazon OpenSearch Service Cluster Administrator Node, AWS, Analytics, OpenSearch, Service, Cluster, Administrator
+keywords.es: Amazon OpenSearch Service Cluster Administrator Node, AWS, Análisis, OpenSearch, Service, Cluster, Administrator
+keywords.it: Amazon OpenSearch Service Cluster Administrator Node, AWS, Analisi, OpenSearch, Service, Cluster, Administrator
+keywords.fr: Amazon OpenSearch Service Cluster Administrator Node, AWS, Analytique, OpenSearch, Service, Cluster, Administrator
+text.de: Amazon OpenSearch Service Cluster Administrator Node
+text.en: Amazon OpenSearch Service Cluster Administrator Node
+text.es: Amazon OpenSearch Service Cluster Administrator Node
+text.it: Amazon OpenSearch Service Cluster Administrator Node
+text.fr: Amazon OpenSearch Service Cluster Administrator Node
+line_style: Connector
+svg: Res_Amazon-OpenSearch-Service_Cluster-Administrator-Node_48.svg
+include: ../aws_common/icon.inc

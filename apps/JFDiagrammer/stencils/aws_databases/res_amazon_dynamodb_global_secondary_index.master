@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DynamoDB Global secondary index
+name.de: Amazon DynamoDB Global secondary index
+name.en: Amazon DynamoDB Global secondary index
+name.es: Amazon DynamoDB Global secondary index
+name.it: Amazon DynamoDB Global secondary index
+name.fr: Amazon DynamoDB Global secondary index
+prompt.de: Amazon DynamoDB Global secondary index: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DynamoDB Global secondary index: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DynamoDB Global secondary index: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DynamoDB Global secondary index: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Global secondary index: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DynamoDB Global secondary index, AWS, Datenbanken, DynamoDB, Global, secondary, index
+keywords.en: Amazon DynamoDB Global secondary index, AWS, Databases, DynamoDB, Global, secondary, index
+keywords.es: Amazon DynamoDB Global secondary index, AWS, Bases de datos, DynamoDB, Global, secondary, index
+keywords.it: Amazon DynamoDB Global secondary index, AWS, Database, DynamoDB, Global, secondary, index
+keywords.fr: Amazon DynamoDB Global secondary index, AWS, Bases de données, DynamoDB, Global, secondary, index
+text.de: Amazon DynamoDB Global secondary index
+text.en: Amazon DynamoDB Global secondary index
+text.es: Amazon DynamoDB Global secondary index
+text.it: Amazon DynamoDB Global secondary index
+text.fr: Amazon DynamoDB Global secondary index
+line_style: Connector
+svg: Res_Amazon-DynamoDB_Global-secondary-index_48.svg
+include: ../aws_common/icon.inc

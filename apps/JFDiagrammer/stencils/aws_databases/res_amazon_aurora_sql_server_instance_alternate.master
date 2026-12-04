@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora SQL Server Instance Alternate
+name.de: Amazon Aurora SQL Server Instance Alternate
+name.en: Amazon Aurora SQL Server Instance Alternate
+name.es: Amazon Aurora SQL Server Instance Alternate
+name.it: Amazon Aurora SQL Server Instance Alternate
+name.fr: Amazon Aurora SQL Server Instance Alternate
+prompt.de: Amazon Aurora SQL Server Instance Alternate: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora SQL Server Instance Alternate: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora SQL Server Instance Alternate: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora SQL Server Instance Alternate: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora SQL Server Instance Alternate: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora SQL Server Instance Alternate, AWS, Datenbanken, Aurora, SQL, Server, Instance
+keywords.en: Amazon Aurora SQL Server Instance Alternate, AWS, Databases, Aurora, SQL, Server, Instance
+keywords.es: Amazon Aurora SQL Server Instance Alternate, AWS, Bases de datos, Aurora, SQL, Server, Instance
+keywords.it: Amazon Aurora SQL Server Instance Alternate, AWS, Database, Aurora, SQL, Server, Instance
+keywords.fr: Amazon Aurora SQL Server Instance Alternate, AWS, Bases de données, Aurora, SQL, Server, Instance
+text.de: Amazon Aurora SQL Server Instance Alternate
+text.en: Amazon Aurora SQL Server Instance Alternate
+text.es: Amazon Aurora SQL Server Instance Alternate
+text.it: Amazon Aurora SQL Server Instance Alternate
+text.fr: Amazon Aurora SQL Server Instance Alternate
+line_style: Connector
+svg: Res_Amazon-Aurora-SQL-Server-Instance-Alternate_48.svg
+include: ../aws_common/icon.inc

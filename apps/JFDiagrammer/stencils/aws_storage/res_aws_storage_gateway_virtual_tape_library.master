@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Storage Gateway Virtual Tape Library
+name.de: AWS Storage Gateway Virtual Tape Library
+name.en: AWS Storage Gateway Virtual Tape Library
+name.es: AWS Storage Gateway Virtual Tape Library
+name.it: AWS Storage Gateway Virtual Tape Library
+name.fr: AWS Storage Gateway Virtual Tape Library
+prompt.de: AWS Storage Gateway Virtual Tape Library: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Storage Gateway Virtual Tape Library: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Storage Gateway Virtual Tape Library: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Storage Gateway Virtual Tape Library: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Virtual Tape Library: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Storage Gateway Virtual Tape Library, AWS, Speicher, Storage, Gateway, Virtual, Tape
+keywords.en: AWS Storage Gateway Virtual Tape Library, AWS, Storage, Gateway, Virtual, Tape
+keywords.es: AWS Storage Gateway Virtual Tape Library, AWS, Almacenamiento, Storage, Gateway, Virtual, Tape
+keywords.it: AWS Storage Gateway Virtual Tape Library, AWS, Archiviazione, Storage, Gateway, Virtual, Tape
+keywords.fr: AWS Storage Gateway Virtual Tape Library, AWS, Stockage, Storage, Gateway, Virtual, Tape
+text.de: AWS Storage Gateway Virtual Tape Library
+text.en: AWS Storage Gateway Virtual Tape Library
+text.es: AWS Storage Gateway Virtual Tape Library
+text.it: AWS Storage Gateway Virtual Tape Library
+text.fr: AWS Storage Gateway Virtual Tape Library
+line_style: Connector
+svg: Res_AWS-Storage-Gateway_Virtual-Tape-Library_48.svg
+include: ../aws_common/icon.inc

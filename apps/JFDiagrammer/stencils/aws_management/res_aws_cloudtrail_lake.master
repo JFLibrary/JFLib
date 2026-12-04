@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CloudTrail Lake
+name.de: AWS CloudTrail Lake
+name.en: AWS CloudTrail Lake
+name.es: AWS CloudTrail Lake
+name.it: AWS CloudTrail Lake
+name.fr: AWS CloudTrail Lake
+prompt.de: AWS CloudTrail Lake: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CloudTrail Lake: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CloudTrail Lake: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CloudTrail Lake: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CloudTrail Lake: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CloudTrail Lake, AWS, Verwaltung und Steuerung, CloudTrail, Lake
+keywords.en: AWS CloudTrail Lake, AWS, Management & Governance, CloudTrail, Lake
+keywords.es: AWS CloudTrail Lake, AWS, Administración y gobernanza, CloudTrail, Lake
+keywords.it: AWS CloudTrail Lake, AWS, Gestione e governance, CloudTrail, Lake
+keywords.fr: AWS CloudTrail Lake, AWS, Gestion et gouvernance, CloudTrail, Lake
+text.de: AWS CloudTrail Lake
+text.en: AWS CloudTrail Lake
+text.es: AWS CloudTrail Lake
+text.it: AWS CloudTrail Lake
+text.fr: AWS CloudTrail Lake
+line_style: Connector
+svg: Res_AWS-CloudTrail_CloudTrail-Lake_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Braket Managed Simulator
+name.de: Amazon Braket Managed Simulator
+name.en: Amazon Braket Managed Simulator
+name.es: Amazon Braket Managed Simulator
+name.it: Amazon Braket Managed Simulator
+name.fr: Amazon Braket Managed Simulator
+prompt.de: Amazon Braket Managed Simulator: AWS-Ressource (Quantentechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Braket Managed Simulator: AWS resource (Quantum Technologies). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Braket Managed Simulator: Recurso de AWS (Tecnologías cuánticas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Braket Managed Simulator: Risorsa AWS (Tecnologie quantistiche). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Braket Managed Simulator: Ressource AWS (Technologies quantiques). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Braket Managed Simulator, AWS, Quantentechnik, Braket, Managed, Simulator
+keywords.en: Amazon Braket Managed Simulator, AWS, Quantum Technologies, Braket, Managed, Simulator
+keywords.es: Amazon Braket Managed Simulator, AWS, Tecnologías cuánticas, Braket, Managed, Simulator
+keywords.it: Amazon Braket Managed Simulator, AWS, Tecnologie quantistiche, Braket, Managed, Simulator
+keywords.fr: Amazon Braket Managed Simulator, AWS, Technologies quantiques, Braket, Managed, Simulator
+text.de: Amazon Braket Managed Simulator
+text.en: Amazon Braket Managed Simulator
+text.es: Amazon Braket Managed Simulator
+text.it: Amazon Braket Managed Simulator
+text.fr: Amazon Braket Managed Simulator
+line_style: Connector
+svg: Res_Amazon-Braket_Managed-Simulator_48.svg
+include: ../aws_common/icon.inc

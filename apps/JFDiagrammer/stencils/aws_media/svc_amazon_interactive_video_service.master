@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Interactive Video Service
+name.de: Amazon Interactive Video Service
+name.en: Amazon Interactive Video Service
+name.es: Amazon Interactive Video Service
+name.it: Amazon Interactive Video Service
+name.fr: Amazon Interactive Video Service
+prompt.de: Amazon Interactive Video Service: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Interactive Video Service: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Interactive Video Service: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Interactive Video Service: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Interactive Video Service: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Interactive Video Service, AWS, Mediendienste, Interactive, Video, Service
+keywords.en: Amazon Interactive Video Service, AWS, Media Services, Interactive, Video, Service
+keywords.es: Amazon Interactive Video Service, AWS, Servicios multimedia, Interactive, Video, Service
+keywords.it: Amazon Interactive Video Service, AWS, Servizi multimediali, Interactive, Video, Service
+keywords.fr: Amazon Interactive Video Service, AWS, Services multimédias, Interactive, Video, Service
+text.de: Amazon Interactive Video Service
+text.en: Amazon Interactive Video Service
+text.es: Amazon Interactive Video Service
+text.it: Amazon Interactive Video Service
+text.fr: Amazon Interactive Video Service
+line_style: Connector
+svg: Arch_Amazon-Interactive-Video-Service_48.svg
+include: ../aws_common/icon.inc

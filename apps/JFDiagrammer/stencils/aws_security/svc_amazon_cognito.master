@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Cognito
+name.de: Amazon Cognito
+name.en: Amazon Cognito
+name.es: Amazon Cognito
+name.it: Amazon Cognito
+name.fr: Amazon Cognito
+prompt.de: Amazon Cognito: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Cognito: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Cognito: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Cognito: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Cognito: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Cognito, AWS, Sicherheit und Identität, Cognito
+keywords.en: Amazon Cognito, AWS, Security, Identity & Compliance, Cognito
+keywords.es: Amazon Cognito, AWS, Seguridad e identidad, Cognito
+keywords.it: Amazon Cognito, AWS, Sicurezza e identità, Cognito
+keywords.fr: Amazon Cognito, AWS, Sécurité et identité, Cognito
+text.de: Amazon Cognito
+text.en: Amazon Cognito
+text.es: Amazon Cognito
+text.it: Amazon Cognito
+text.fr: Amazon Cognito
+line_style: Connector
+svg: Arch_Amazon-Cognito_48.svg
+include: ../aws_common/icon.inc

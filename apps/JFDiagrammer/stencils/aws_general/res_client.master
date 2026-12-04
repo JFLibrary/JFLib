@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Client
+name.de: Client
+name.en: Client
+name.es: Cliente
+name.it: Client
+name.fr: Client
+prompt.de: Client: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Client: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Cliente: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Client: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Client: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Client, AWS, Allgemein
+keywords.en: Client, AWS, General
+keywords.es: Cliente, AWS, General, Client
+keywords.it: Client, AWS, Generale
+keywords.fr: Client, AWS, Général
+text.de: Client
+text.en: Client
+text.es: Cliente
+text.it: Client
+text.fr: Client
+line_style: Connector
+svg: Res_Client_48_Light.svg
+include: ../aws_common/icon.inc

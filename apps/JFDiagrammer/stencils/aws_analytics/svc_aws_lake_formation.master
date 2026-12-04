@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Lake Formation
+name.de: AWS Lake Formation
+name.en: AWS Lake Formation
+name.es: AWS Lake Formation
+name.it: AWS Lake Formation
+name.fr: AWS Lake Formation
+prompt.de: AWS Lake Formation: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Lake Formation: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Lake Formation: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Lake Formation: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Lake Formation: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Lake Formation, AWS, Analyse, Lake, Formation
+keywords.en: AWS Lake Formation, AWS, Analytics, Lake, Formation
+keywords.es: AWS Lake Formation, AWS, Análisis, Lake, Formation
+keywords.it: AWS Lake Formation, AWS, Analisi, Lake, Formation
+keywords.fr: AWS Lake Formation, AWS, Analytique, Lake, Formation
+text.de: AWS Lake Formation
+text.en: AWS Lake Formation
+text.es: AWS Lake Formation
+text.it: AWS Lake Formation
+text.fr: AWS Lake Formation
+line_style: Connector
+svg: Arch_AWS-Lake-Formation_48.svg
+include: ../aws_common/icon.inc

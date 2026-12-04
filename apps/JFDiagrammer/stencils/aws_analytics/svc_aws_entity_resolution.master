@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Entity Resolution
+name.de: AWS Entity Resolution
+name.en: AWS Entity Resolution
+name.es: AWS Entity Resolution
+name.it: AWS Entity Resolution
+name.fr: AWS Entity Resolution
+prompt.de: AWS Entity Resolution: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Entity Resolution: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Entity Resolution: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Entity Resolution: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Entity Resolution: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Entity Resolution, AWS, Analyse, Entity, Resolution
+keywords.en: AWS Entity Resolution, AWS, Analytics, Entity, Resolution
+keywords.es: AWS Entity Resolution, AWS, Análisis, Entity, Resolution
+keywords.it: AWS Entity Resolution, AWS, Analisi, Entity, Resolution
+keywords.fr: AWS Entity Resolution, AWS, Analytique, Entity, Resolution
+text.de: AWS Entity Resolution
+text.en: AWS Entity Resolution
+text.es: AWS Entity Resolution
+text.it: AWS Entity Resolution
+text.fr: AWS Entity Resolution
+line_style: Connector
+svg: Arch_AWS-Entity-Resolution_48.svg
+include: ../aws_common/icon.inc

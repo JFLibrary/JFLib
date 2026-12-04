@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Legal Hold
+name.de: AWS Backup Legal Hold
+name.en: AWS Backup Legal Hold
+name.es: AWS Backup Legal Hold
+name.it: AWS Backup Legal Hold
+name.fr: AWS Backup Legal Hold
+prompt.de: AWS Backup Legal Hold: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Legal Hold: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Legal Hold: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Legal Hold: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Legal Hold: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Legal Hold, AWS, Speicher, Backup, Legal, Hold
+keywords.en: AWS Backup Legal Hold, AWS, Storage, Backup, Legal, Hold
+keywords.es: AWS Backup Legal Hold, AWS, Almacenamiento, Backup, Legal, Hold
+keywords.it: AWS Backup Legal Hold, AWS, Archiviazione, Backup, Legal, Hold
+keywords.fr: AWS Backup Legal Hold, AWS, Stockage, Backup, Legal, Hold
+text.de: AWS Backup Legal Hold
+text.en: AWS Backup Legal Hold
+text.es: AWS Backup Legal Hold
+text.it: AWS Backup Legal Hold
+text.fr: AWS Backup Legal Hold
+line_style: Connector
+svg: Res_AWS-Backup_Legal-Hold_48.svg
+include: ../aws_common/icon.inc

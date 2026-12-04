@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Amplify Studio
+name.de: AWS Amplify Studio
+name.en: AWS Amplify Studio
+name.es: AWS Amplify Studio
+name.it: AWS Amplify Studio
+name.fr: AWS Amplify Studio
+prompt.de: AWS Amplify Studio: AWS-Ressource (Web und Mobil). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Amplify Studio: AWS resource (Front-End Web & Mobile). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Amplify Studio: Recurso de AWS (Web y móvil). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Amplify Studio: Risorsa AWS (Web e mobile). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Amplify Studio: Ressource AWS (Web et mobile). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Amplify Studio, AWS, Web und Mobil, Amplify, Studio
+keywords.en: AWS Amplify Studio, AWS, Front-End Web & Mobile, Amplify, Studio
+keywords.es: AWS Amplify Studio, AWS, Web y móvil, Amplify, Studio
+keywords.it: AWS Amplify Studio, AWS, Web e mobile, Amplify, Studio
+keywords.fr: AWS Amplify Studio, AWS, Web et mobile, Amplify, Studio
+text.de: AWS Amplify Studio
+text.en: AWS Amplify Studio
+text.es: AWS Amplify Studio
+text.it: AWS Amplify Studio
+text.fr: AWS Amplify Studio
+line_style: Connector
+svg: Res_AWS-Amplify_AWS-Amplify-Studio_48.svg
+include: ../aws_common/icon.inc

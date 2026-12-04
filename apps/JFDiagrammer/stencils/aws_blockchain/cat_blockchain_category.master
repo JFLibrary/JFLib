@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Blockchain (category)
+name.de: Blockchain
+name.en: Blockchain
+name.es: Cadena de bloques
+name.it: Blockchain
+name.fr: Chaîne de blocs
+prompt.de: Blockchain: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Blockchain: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Cadena de bloques: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Blockchain: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Chaîne de blocs: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Blockchain, AWS
+keywords.en: Blockchain, AWS
+keywords.es: Cadena de bloques, AWS, Blockchain
+keywords.it: Blockchain, AWS
+keywords.fr: Chaîne de blocs, AWS, Blockchain
+text.de: Blockchain
+text.en: Blockchain
+text.es: Cadena de bloques
+text.it: Blockchain
+text.fr: Chaîne de blocs
+line_style: Connector
+svg: Arch-Category_Blockchain_48.svg
+include: ../aws_common/icon.inc

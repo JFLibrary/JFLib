@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Car
+name.de: AWS IoT Thing Car
+name.en: AWS IoT Thing Car
+name.es: AWS IoT Thing Car
+name.it: AWS IoT Thing Car
+name.fr: AWS IoT Thing Car
+prompt.de: AWS IoT Thing Car: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Car: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Car: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Car: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Car: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Car, AWS, Internet der Dinge, IoT, Thing, Car
+keywords.en: AWS IoT Thing Car, AWS, Internet of Things, IoT, Thing, Car
+keywords.es: AWS IoT Thing Car, AWS, Internet de las cosas, IoT, Thing, Car
+keywords.it: AWS IoT Thing Car, AWS, Internet delle cose, IoT, Thing, Car
+keywords.fr: AWS IoT Thing Car, AWS, Internet des objets, IoT, Thing, Car
+text.de: AWS IoT Thing Car
+text.en: AWS IoT Thing Car
+text.es: AWS IoT Thing Car
+text.it: AWS IoT Thing Car
+text.fr: AWS IoT Thing Car
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Car_48.svg
+include: ../aws_common/icon.inc

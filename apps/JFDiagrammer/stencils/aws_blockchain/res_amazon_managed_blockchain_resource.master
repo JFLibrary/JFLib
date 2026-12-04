@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Managed Blockchain (resource)
+name.de: Amazon Managed Blockchain (Ressource)
+name.en: Amazon Managed Blockchain (resource)
+name.es: Amazon Managed Blockchain (recurso)
+name.it: Amazon Managed Blockchain (risorsa)
+name.fr: Amazon Managed Blockchain (ressource)
+prompt.de: Amazon Managed Blockchain (Ressource): AWS-Ressource (Blockchain). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Managed Blockchain (resource): AWS resource (Blockchain). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Managed Blockchain (recurso): Recurso de AWS (Cadena de bloques). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Managed Blockchain (risorsa): Risorsa AWS (Blockchain). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Managed Blockchain (ressource): Ressource AWS (Chaîne de blocs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Managed Blockchain (Ressource), AWS, Blockchain, Managed, resource
+keywords.en: Amazon Managed Blockchain (resource), AWS, Blockchain, Managed, resource
+keywords.es: Amazon Managed Blockchain (recurso), AWS, Cadena de bloques, Managed, Blockchain, resource
+keywords.it: Amazon Managed Blockchain (risorsa), AWS, Blockchain, Managed, resource
+keywords.fr: Amazon Managed Blockchain (ressource), AWS, Chaîne de blocs, Managed, Blockchain, resource
+text.de: Amazon Managed Blockchain (Ressource)
+text.en: Amazon Managed Blockchain (resource)
+text.es: Amazon Managed Blockchain (recurso)
+text.it: Amazon Managed Blockchain (risorsa)
+text.fr: Amazon Managed Blockchain (ressource)
+line_style: Connector
+svg: Res_Amazon-Managed-Blockchain_Blockchain_48.svg
+include: ../aws_common/icon.inc

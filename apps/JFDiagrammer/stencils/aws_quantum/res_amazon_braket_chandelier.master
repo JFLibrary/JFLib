@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Braket Chandelier
+name.de: Amazon Braket Chandelier
+name.en: Amazon Braket Chandelier
+name.es: Amazon Braket Chandelier
+name.it: Amazon Braket Chandelier
+name.fr: Amazon Braket Chandelier
+prompt.de: Amazon Braket Chandelier: AWS-Ressource (Quantentechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Braket Chandelier: AWS resource (Quantum Technologies). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Braket Chandelier: Recurso de AWS (Tecnologías cuánticas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Braket Chandelier: Risorsa AWS (Tecnologie quantistiche). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Braket Chandelier: Ressource AWS (Technologies quantiques). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Braket Chandelier, AWS, Quantentechnik, Braket, Chandelier
+keywords.en: Amazon Braket Chandelier, AWS, Quantum Technologies, Braket, Chandelier
+keywords.es: Amazon Braket Chandelier, AWS, Tecnologías cuánticas, Braket, Chandelier
+keywords.it: Amazon Braket Chandelier, AWS, Tecnologie quantistiche, Braket, Chandelier
+keywords.fr: Amazon Braket Chandelier, AWS, Technologies quantiques, Braket, Chandelier
+text.de: Amazon Braket Chandelier
+text.en: Amazon Braket Chandelier
+text.es: Amazon Braket Chandelier
+text.it: Amazon Braket Chandelier
+text.fr: Amazon Braket Chandelier
+line_style: Connector
+svg: Res_Amazon-Braket_Chandelier_48.svg
+include: ../aws_common/icon.inc

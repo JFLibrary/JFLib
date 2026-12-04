@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Block Store Volume gp3
+name.de: Amazon Elastic Block Store Volume gp3
+name.en: Amazon Elastic Block Store Volume gp3
+name.es: Amazon Elastic Block Store Volume gp3
+name.it: Amazon Elastic Block Store Volume gp3
+name.fr: Amazon Elastic Block Store Volume gp3
+prompt.de: Amazon Elastic Block Store Volume gp3: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Block Store Volume gp3: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Block Store Volume gp3: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Block Store Volume gp3: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Block Store Volume gp3: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Block Store Volume gp3, AWS, Speicher, Elastic, Block, Store, Volume
+keywords.en: Amazon Elastic Block Store Volume gp3, AWS, Storage, Elastic, Block, Store, Volume
+keywords.es: Amazon Elastic Block Store Volume gp3, AWS, Almacenamiento, Elastic, Block, Store, Volume
+keywords.it: Amazon Elastic Block Store Volume gp3, AWS, Archiviazione, Elastic, Block, Store, Volume
+keywords.fr: Amazon Elastic Block Store Volume gp3, AWS, Stockage, Elastic, Block, Store, Volume
+text.de: Amazon Elastic Block Store Volume gp3
+text.en: Amazon Elastic Block Store Volume gp3
+text.es: Amazon Elastic Block Store Volume gp3
+text.it: Amazon Elastic Block Store Volume gp3
+text.fr: Amazon Elastic Block Store Volume gp3
+line_style: Connector
+svg: Res_Amazon-Elastic-Block-Store_Volume-gp3_48.svg
+include: ../aws_common/icon.inc

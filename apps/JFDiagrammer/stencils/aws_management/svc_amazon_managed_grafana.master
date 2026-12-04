@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Managed Grafana
+name.de: Amazon Managed Grafana
+name.en: Amazon Managed Grafana
+name.es: Amazon Managed Grafana
+name.it: Amazon Managed Grafana
+name.fr: Amazon Managed Grafana
+prompt.de: Amazon Managed Grafana: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Managed Grafana: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Managed Grafana: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Managed Grafana: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Managed Grafana: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Managed Grafana, AWS, Verwaltung und Steuerung, Managed, Grafana
+keywords.en: Amazon Managed Grafana, AWS, Management & Governance, Managed, Grafana
+keywords.es: Amazon Managed Grafana, AWS, Administración y gobernanza, Managed, Grafana
+keywords.it: Amazon Managed Grafana, AWS, Gestione e governance, Managed, Grafana
+keywords.fr: Amazon Managed Grafana, AWS, Gestion et gouvernance, Managed, Grafana
+text.de: Amazon Managed Grafana
+text.en: Amazon Managed Grafana
+text.es: Amazon Managed Grafana
+text.it: Amazon Managed Grafana
+text.fr: Amazon Managed Grafana
+line_style: Connector
+svg: Arch_Amazon-Managed-Grafana_48.svg
+include: ../aws_common/icon.inc

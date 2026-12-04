@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Thinkbox XMesh
+name.de: AWS Thinkbox XMesh
+name.en: AWS Thinkbox XMesh
+name.es: AWS Thinkbox XMesh
+name.it: AWS Thinkbox XMesh
+name.fr: AWS Thinkbox XMesh
+prompt.de: AWS Thinkbox XMesh: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Thinkbox XMesh: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Thinkbox XMesh: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Thinkbox XMesh: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Thinkbox XMesh: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Thinkbox XMesh, AWS, Mediendienste, Thinkbox, XMesh
+keywords.en: AWS Thinkbox XMesh, AWS, Media Services, Thinkbox, XMesh
+keywords.es: AWS Thinkbox XMesh, AWS, Servicios multimedia, Thinkbox, XMesh
+keywords.it: AWS Thinkbox XMesh, AWS, Servizi multimediali, Thinkbox, XMesh
+keywords.fr: AWS Thinkbox XMesh, AWS, Services multimédias, Thinkbox, XMesh
+text.de: AWS Thinkbox XMesh
+text.en: AWS Thinkbox XMesh
+text.es: AWS Thinkbox XMesh
+text.it: AWS Thinkbox XMesh
+text.fr: AWS Thinkbox XMesh
+line_style: Connector
+svg: Arch_AWS-Thinkbox-XMesh_48.svg
+include: ../aws_common/icon.inc

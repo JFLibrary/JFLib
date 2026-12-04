@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Cloud Financial Management (category)
+name.de: Kostenmanagement
+name.en: Cloud Financial Management
+name.es: Gestión de costes
+name.it: Gestione dei costi
+name.fr: Gestion des coûts
+prompt.de: Kostenmanagement: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Cloud Financial Management: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Gestión de costes: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Gestione dei costi: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Gestion des coûts: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Kostenmanagement, AWS, Cloud, Financial, Management
+keywords.en: Cloud Financial Management, AWS, Cloud, Financial, Management
+keywords.es: Gestión de costes, AWS, Cloud, Financial, Management
+keywords.it: Gestione dei costi, AWS, Cloud, Financial, Management
+keywords.fr: Gestion des coûts, AWS, Cloud, Financial, Management
+text.de: Kostenmanagement
+text.en: Cloud Financial Management
+text.es: Gestión de costes
+text.it: Gestione dei costi
+text.fr: Gestion des coûts
+line_style: Connector
+svg: Arch-Category_Cloud-Financial-Management_48.svg
+include: ../aws_common/icon.inc

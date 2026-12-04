@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Generic Application
+name.de: Anwendung
+name.en: Generic Application
+name.es: Aplicación genérica
+name.it: Applicazione generica
+name.fr: Application générique
+prompt.de: Anwendung: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Generic Application: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Aplicación genérica: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Applicazione generica: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Application générique: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Anwendung, AWS, Allgemein, Generic, Application
+keywords.en: Generic Application, AWS, General, Generic, Application
+keywords.es: Aplicación genérica, AWS, General, Generic, Application
+keywords.it: Applicazione generica, AWS, Generale, Generic, Application
+keywords.fr: Application générique, AWS, Général, Generic, Application
+text.de: Anwendung
+text.en: Generic Application
+text.es: Aplicación genérica
+text.it: Applicazione generica
+text.fr: Application générique
+line_style: Connector
+svg: Res_Generic-Application_48_Light.svg
+include: ../aws_common/icon.inc

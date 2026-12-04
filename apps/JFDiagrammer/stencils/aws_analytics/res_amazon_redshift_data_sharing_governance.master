@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift Data Sharing Governance
+name.de: Amazon Redshift Data Sharing Governance
+name.en: Amazon Redshift Data Sharing Governance
+name.es: Amazon Redshift Data Sharing Governance
+name.it: Amazon Redshift Data Sharing Governance
+name.fr: Amazon Redshift Data Sharing Governance
+prompt.de: Amazon Redshift Data Sharing Governance: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift Data Sharing Governance: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift Data Sharing Governance: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift Data Sharing Governance: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift Data Sharing Governance: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift Data Sharing Governance, AWS, Analyse, Redshift, Data, Sharing, Governance
+keywords.en: Amazon Redshift Data Sharing Governance, AWS, Analytics, Redshift, Data, Sharing, Governance
+keywords.es: Amazon Redshift Data Sharing Governance, AWS, Análisis, Redshift, Data, Sharing, Governance
+keywords.it: Amazon Redshift Data Sharing Governance, AWS, Analisi, Redshift, Data, Sharing, Governance
+keywords.fr: Amazon Redshift Data Sharing Governance, AWS, Analytique, Redshift, Data, Sharing, Governance
+text.de: Amazon Redshift Data Sharing Governance
+text.en: Amazon Redshift Data Sharing Governance
+text.es: Amazon Redshift Data Sharing Governance
+text.it: Amazon Redshift Data Sharing Governance
+text.fr: Amazon Redshift Data Sharing Governance
+line_style: Connector
+svg: Res_Amazon-Redshift_Data-Sharing-Governance_48.svg
+include: ../aws_common/icon.inc

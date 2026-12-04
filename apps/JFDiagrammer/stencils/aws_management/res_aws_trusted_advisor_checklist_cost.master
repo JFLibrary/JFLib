@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Trusted Advisor Checklist Cost
+name.de: AWS Trusted Advisor Checklist Cost
+name.en: AWS Trusted Advisor Checklist Cost
+name.es: AWS Trusted Advisor Checklist Cost
+name.it: AWS Trusted Advisor Checklist Cost
+name.fr: AWS Trusted Advisor Checklist Cost
+prompt.de: AWS Trusted Advisor Checklist Cost: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Trusted Advisor Checklist Cost: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Trusted Advisor Checklist Cost: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Trusted Advisor Checklist Cost: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Trusted Advisor Checklist Cost: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Trusted Advisor Checklist Cost, AWS, Verwaltung und Steuerung, Trusted, Advisor, Checklist, Cost
+keywords.en: AWS Trusted Advisor Checklist Cost, AWS, Management & Governance, Trusted, Advisor, Checklist, Cost
+keywords.es: AWS Trusted Advisor Checklist Cost, AWS, Administración y gobernanza, Trusted, Advisor, Checklist, Cost
+keywords.it: AWS Trusted Advisor Checklist Cost, AWS, Gestione e governance, Trusted, Advisor, Checklist, Cost
+keywords.fr: AWS Trusted Advisor Checklist Cost, AWS, Gestion et gouvernance, Trusted, Advisor, Checklist, Cost
+text.de: AWS Trusted Advisor Checklist Cost
+text.en: AWS Trusted Advisor Checklist Cost
+text.es: AWS Trusted Advisor Checklist Cost
+text.it: AWS Trusted Advisor Checklist Cost
+text.fr: AWS Trusted Advisor Checklist Cost
+line_style: Connector
+svg: Res_AWS-Trusted-Advisor_Checklist-Cost_48.svg
+include: ../aws_common/icon.inc

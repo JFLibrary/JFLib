@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon File Cache
+name.de: Amazon File Cache
+name.en: Amazon File Cache
+name.es: Amazon File Cache
+name.it: Amazon File Cache
+name.fr: Amazon File Cache
+prompt.de: Amazon File Cache: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon File Cache: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon File Cache: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon File Cache: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon File Cache: Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon File Cache, AWS, Speicher, File, Cache
+keywords.en: Amazon File Cache, AWS, Storage, File, Cache
+keywords.es: Amazon File Cache, AWS, Almacenamiento, File, Cache
+keywords.it: Amazon File Cache, AWS, Archiviazione, File, Cache
+keywords.fr: Amazon File Cache, AWS, Stockage, File, Cache
+text.de: Amazon File Cache
+text.en: Amazon File Cache
+text.es: Amazon File Cache
+text.it: Amazon File Cache
+text.fr: Amazon File Cache
+line_style: Connector
+svg: Arch_Amazon-File-Cache_48.svg
+include: ../aws_common/icon.inc

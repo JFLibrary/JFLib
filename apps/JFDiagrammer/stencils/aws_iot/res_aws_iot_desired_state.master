@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Desired State
+name.de: AWS IoT Desired State
+name.en: AWS IoT Desired State
+name.es: AWS IoT Desired State
+name.it: AWS IoT Desired State
+name.fr: AWS IoT Desired State
+prompt.de: AWS IoT Desired State: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Desired State: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Desired State: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Desired State: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Desired State: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Desired State, AWS, Internet der Dinge, IoT, Desired, State
+keywords.en: AWS IoT Desired State, AWS, Internet of Things, IoT, Desired, State
+keywords.es: AWS IoT Desired State, AWS, Internet de las cosas, IoT, Desired, State
+keywords.it: AWS IoT Desired State, AWS, Internet delle cose, IoT, Desired, State
+keywords.fr: AWS IoT Desired State, AWS, Internet des objets, IoT, Desired, State
+text.de: AWS IoT Desired State
+text.en: AWS IoT Desired State
+text.es: AWS IoT Desired State
+text.it: AWS IoT Desired State
+text.fr: AWS IoT Desired State
+line_style: Connector
+svg: Res_AWS-IoT_Desired-State_48.svg
+include: ../aws_common/icon.inc

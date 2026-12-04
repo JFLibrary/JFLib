@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Security Hub Finding
+name.de: AWS Security Hub Finding
+name.en: AWS Security Hub Finding
+name.es: AWS Security Hub Finding
+name.it: AWS Security Hub Finding
+name.fr: AWS Security Hub Finding
+prompt.de: AWS Security Hub Finding: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Security Hub Finding: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Security Hub Finding: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Security Hub Finding: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Security Hub Finding: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Security Hub Finding, AWS, Sicherheit und Identität, Security, Hub, Finding
+keywords.en: AWS Security Hub Finding, AWS, Security, Identity & Compliance, Security, Hub, Finding
+keywords.es: AWS Security Hub Finding, AWS, Seguridad e identidad, Security, Hub, Finding
+keywords.it: AWS Security Hub Finding, AWS, Sicurezza e identità, Security, Hub, Finding
+keywords.fr: AWS Security Hub Finding, AWS, Sécurité et identité, Security, Hub, Finding
+text.de: AWS Security Hub Finding
+text.en: AWS Security Hub Finding
+text.es: AWS Security Hub Finding
+text.it: AWS Security Hub Finding
+text.fr: AWS Security Hub Finding
+line_style: Connector
+svg: Res_AWS-Security-Hub_Finding_48.svg
+include: ../aws_common/icon.inc

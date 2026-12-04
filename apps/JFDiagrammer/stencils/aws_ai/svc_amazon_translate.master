@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Translate
+name.de: Amazon Translate
+name.en: Amazon Translate
+name.es: Amazon Translate
+name.it: Amazon Translate
+name.fr: Amazon Translate
+prompt.de: Amazon Translate: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Translate: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Translate: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Translate: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Translate: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Translate, AWS, Künstliche Intelligenz, Translate
+keywords.en: Amazon Translate, AWS, Artificial Intelligence, Translate
+keywords.es: Amazon Translate, AWS, Inteligencia artificial, Translate
+keywords.it: Amazon Translate, AWS, Intelligenza artificiale, Translate
+keywords.fr: Amazon Translate, AWS, Intelligence artificielle, Translate
+text.de: Amazon Translate
+text.en: Amazon Translate
+text.es: Amazon Translate
+text.it: Amazon Translate
+text.fr: Amazon Translate
+line_style: Connector
+svg: Arch_Amazon-Translate_48.svg
+include: ../aws_common/icon.inc

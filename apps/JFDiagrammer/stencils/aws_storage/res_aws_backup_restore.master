@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Restore
+name.de: AWS Backup Restore
+name.en: AWS Backup Restore
+name.es: AWS Backup Restore
+name.it: AWS Backup Restore
+name.fr: AWS Backup Restore
+prompt.de: AWS Backup Restore: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Restore: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Restore: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Restore: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Restore: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Restore, AWS, Speicher, Backup, Restore
+keywords.en: AWS Backup Restore, AWS, Storage, Backup, Restore
+keywords.es: AWS Backup Restore, AWS, Almacenamiento, Backup, Restore
+keywords.it: AWS Backup Restore, AWS, Archiviazione, Backup, Restore
+keywords.fr: AWS Backup Restore, AWS, Stockage, Backup, Restore
+text.de: AWS Backup Restore
+text.en: AWS Backup Restore
+text.es: AWS Backup Restore
+text.it: AWS Backup Restore
+text.fr: AWS Backup Restore
+line_style: Connector
+svg: Res_AWS-Backup_Backup-Restore_48.svg
+include: ../aws_common/icon.inc

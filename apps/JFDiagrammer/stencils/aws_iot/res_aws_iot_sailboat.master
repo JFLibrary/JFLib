@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Sailboat
+name.de: AWS IoT Sailboat
+name.en: AWS IoT Sailboat
+name.es: AWS IoT Sailboat
+name.it: AWS IoT Sailboat
+name.fr: AWS IoT Sailboat
+prompt.de: AWS IoT Sailboat: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Sailboat: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Sailboat: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Sailboat: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Sailboat: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Sailboat, AWS, Internet der Dinge, IoT, Sailboat
+keywords.en: AWS IoT Sailboat, AWS, Internet of Things, IoT, Sailboat
+keywords.es: AWS IoT Sailboat, AWS, Internet de las cosas, IoT, Sailboat
+keywords.it: AWS IoT Sailboat, AWS, Internet delle cose, IoT, Sailboat
+keywords.fr: AWS IoT Sailboat, AWS, Internet des objets, IoT, Sailboat
+text.de: AWS IoT Sailboat
+text.en: AWS IoT Sailboat
+text.es: AWS IoT Sailboat
+text.it: AWS IoT Sailboat
+text.fr: AWS IoT Sailboat
+line_style: Connector
+svg: Res_AWS-IoT_Sailboat_48.svg
+include: ../aws_common/icon.inc

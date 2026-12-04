@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CloudShell
+name.de: AWS CloudShell
+name.en: AWS CloudShell
+name.es: AWS CloudShell
+name.it: AWS CloudShell
+name.fr: AWS CloudShell
+prompt.de: AWS CloudShell: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CloudShell: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CloudShell: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CloudShell: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CloudShell: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CloudShell, AWS, Entwicklerwerkzeuge, CloudShell
+keywords.en: AWS CloudShell, AWS, Developer Tools, CloudShell
+keywords.es: AWS CloudShell, AWS, Herramientas para desarrolladores, CloudShell
+keywords.it: AWS CloudShell, AWS, Strumenti per sviluppatori, CloudShell
+keywords.fr: AWS CloudShell, AWS, Outils pour développeurs, CloudShell
+text.de: AWS CloudShell
+text.en: AWS CloudShell
+text.es: AWS CloudShell
+text.it: AWS CloudShell
+text.fr: AWS CloudShell
+line_style: Connector
+svg: Arch_AWS-CloudShell_48.svg
+include: ../aws_common/icon.inc

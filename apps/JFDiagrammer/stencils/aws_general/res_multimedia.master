@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Multimedia
+name.de: Multimedia
+name.en: Multimedia
+name.es: Multimedia
+name.it: Multimedia
+name.fr: Multimédia
+prompt.de: Multimedia: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Multimedia: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Multimedia: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Multimedia: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Multimédia: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Multimedia, AWS, Allgemein
+keywords.en: Multimedia, AWS, General
+keywords.es: Multimedia, AWS, General
+keywords.it: Multimedia, AWS, Generale
+keywords.fr: Multimédia, AWS, Général, Multimedia
+text.de: Multimedia
+text.en: Multimedia
+text.es: Multimedia
+text.it: Multimedia
+text.fr: Multimédia
+line_style: Connector
+svg: Res_Multimedia_48_Light.svg
+include: ../aws_common/icon.inc

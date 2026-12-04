@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS End User Messaging
+name.de: AWS End User Messaging
+name.en: AWS End User Messaging
+name.es: AWS End User Messaging
+name.it: AWS End User Messaging
+name.fr: AWS End User Messaging
+prompt.de: AWS End User Messaging: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS End User Messaging: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS End User Messaging: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS End User Messaging: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS End User Messaging: Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS End User Messaging, AWS, Geschäftsanwendungen, End, User, Messaging
+keywords.en: AWS End User Messaging, AWS, Business Applications, End, User, Messaging
+keywords.es: AWS End User Messaging, AWS, Aplicaciones empresariales, End, User, Messaging
+keywords.it: AWS End User Messaging, AWS, Applicazioni aziendali, End, User, Messaging
+keywords.fr: AWS End User Messaging, AWS, Applications d'entreprise, End, User, Messaging
+text.de: AWS End User Messaging
+text.en: AWS End User Messaging
+text.es: AWS End User Messaging
+text.it: AWS End User Messaging
+text.fr: AWS End User Messaging
+line_style: Connector
+svg: Arch_AWS-End-User-Messaging_48.svg
+include: ../aws_common/icon.inc

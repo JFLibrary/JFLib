@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Security Hub
+name.de: AWS Security Hub
+name.en: AWS Security Hub
+name.es: AWS Security Hub
+name.it: AWS Security Hub
+name.fr: AWS Security Hub
+prompt.de: AWS Security Hub: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Security Hub: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Security Hub: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Security Hub: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Security Hub: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Security Hub, AWS, Sicherheit und Identität, Security, Hub
+keywords.en: AWS Security Hub, AWS, Security, Identity & Compliance, Security, Hub
+keywords.es: AWS Security Hub, AWS, Seguridad e identidad, Security, Hub
+keywords.it: AWS Security Hub, AWS, Sicurezza e identità, Security, Hub
+keywords.fr: AWS Security Hub, AWS, Sécurité et identité, Security, Hub
+text.de: AWS Security Hub
+text.en: AWS Security Hub
+text.es: AWS Security Hub
+text.it: AWS Security Hub
+text.fr: AWS Security Hub
+line_style: Connector
+svg: Arch_AWS-Security-Hub_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Managed Blockchain
+name.de: Amazon Managed Blockchain
+name.en: Amazon Managed Blockchain
+name.es: Amazon Managed Blockchain
+name.it: Amazon Managed Blockchain
+name.fr: Amazon Managed Blockchain
+prompt.de: Amazon Managed Blockchain: AWS-Dienst (Blockchain). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Managed Blockchain: AWS service (Blockchain). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Managed Blockchain: Servicio de AWS (Cadena de bloques). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Managed Blockchain: Servizio AWS (Blockchain). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Managed Blockchain: Service AWS (Chaîne de blocs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Managed Blockchain, AWS, Blockchain, Managed
+keywords.en: Amazon Managed Blockchain, AWS, Blockchain, Managed
+keywords.es: Amazon Managed Blockchain, AWS, Cadena de bloques, Managed, Blockchain
+keywords.it: Amazon Managed Blockchain, AWS, Blockchain, Managed
+keywords.fr: Amazon Managed Blockchain, AWS, Chaîne de blocs, Managed, Blockchain
+text.de: Amazon Managed Blockchain
+text.en: Amazon Managed Blockchain
+text.es: Amazon Managed Blockchain
+text.it: Amazon Managed Blockchain
+text.fr: Amazon Managed Blockchain
+line_style: Connector
+svg: Arch_Amazon-Managed-Blockchain_48.svg
+include: ../aws_common/icon.inc

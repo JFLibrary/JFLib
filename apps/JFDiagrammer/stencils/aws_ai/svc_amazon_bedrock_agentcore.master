@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Bedrock AgentCore
+name.de: Amazon Bedrock AgentCore
+name.en: Amazon Bedrock AgentCore
+name.es: Amazon Bedrock AgentCore
+name.it: Amazon Bedrock AgentCore
+name.fr: Amazon Bedrock AgentCore
+prompt.de: Amazon Bedrock AgentCore: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Bedrock AgentCore: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Bedrock AgentCore: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Bedrock AgentCore: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Bedrock AgentCore: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Bedrock AgentCore, AWS, Künstliche Intelligenz, Bedrock, AgentCore
+keywords.en: Amazon Bedrock AgentCore, AWS, Artificial Intelligence, Bedrock, AgentCore
+keywords.es: Amazon Bedrock AgentCore, AWS, Inteligencia artificial, Bedrock, AgentCore
+keywords.it: Amazon Bedrock AgentCore, AWS, Intelligenza artificiale, Bedrock, AgentCore
+keywords.fr: Amazon Bedrock AgentCore, AWS, Intelligence artificielle, Bedrock, AgentCore
+text.de: Amazon Bedrock AgentCore
+text.en: Amazon Bedrock AgentCore
+text.es: Amazon Bedrock AgentCore
+text.it: Amazon Bedrock AgentCore
+text.fr: Amazon Bedrock AgentCore
+line_style: Connector
+svg: Arch_Amazon-Bedrock-AgentCore_48.svg
+include: ../aws_common/icon.inc

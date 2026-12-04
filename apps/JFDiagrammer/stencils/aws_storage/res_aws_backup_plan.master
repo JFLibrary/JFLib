@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Plan
+name.de: AWS Backup Plan
+name.en: AWS Backup Plan
+name.es: AWS Backup Plan
+name.it: AWS Backup Plan
+name.fr: AWS Backup Plan
+prompt.de: AWS Backup Plan: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Plan: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Plan: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Plan: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Plan: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Plan, AWS, Speicher, Backup, Plan
+keywords.en: AWS Backup Plan, AWS, Storage, Backup, Plan
+keywords.es: AWS Backup Plan, AWS, Almacenamiento, Backup, Plan
+keywords.it: AWS Backup Plan, AWS, Archiviazione, Backup, Plan
+keywords.fr: AWS Backup Plan, AWS, Stockage, Backup, Plan
+text.de: AWS Backup Plan
+text.en: AWS Backup Plan
+text.es: AWS Backup Plan
+text.it: AWS Backup Plan
+text.fr: AWS Backup Plan
+line_style: Connector
+svg: Res_AWS-Backup_Backup-Plan_48.svg
+include: ../aws_common/icon.inc

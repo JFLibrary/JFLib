@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Application Recovery Controller
+name.de: Amazon Application Recovery Controller
+name.en: Amazon Application Recovery Controller
+name.es: Amazon Application Recovery Controller
+name.it: Amazon Application Recovery Controller
+name.fr: Amazon Application Recovery Controller
+prompt.de: Amazon Application Recovery Controller: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Application Recovery Controller: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Application Recovery Controller: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Application Recovery Controller: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Application Recovery Controller: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Application Recovery Controller, AWS, Netzwerk und Auslieferung, Application, Recovery, Controller
+keywords.en: Amazon Application Recovery Controller, AWS, Networking & Content Delivery, Application, Recovery, Controller
+keywords.es: Amazon Application Recovery Controller, AWS, Redes y entrega de contenido, Application, Recovery, Controller
+keywords.it: Amazon Application Recovery Controller, AWS, Reti e distribuzione di contenuti, Application, Recovery, Controller
+keywords.fr: Amazon Application Recovery Controller, AWS, Réseau et diffusion de contenu, Application, Recovery, Controller
+text.de: Amazon Application Recovery Controller
+text.en: Amazon Application Recovery Controller
+text.es: Amazon Application Recovery Controller
+text.it: Amazon Application Recovery Controller
+text.fr: Amazon Application Recovery Controller
+line_style: Connector
+svg: Arch_Amazon-Application-Recovery-Controller_48.svg
+include: ../aws_common/icon.inc

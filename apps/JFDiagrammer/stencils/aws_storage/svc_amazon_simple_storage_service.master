@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service
+name.de: Amazon Simple Storage Service
+name.en: Amazon Simple Storage Service
+name.es: Amazon Simple Storage Service
+name.it: Amazon Simple Storage Service
+name.fr: Amazon Simple Storage Service
+prompt.de: Amazon Simple Storage Service: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service: Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service, S3, AWS, Speicher, Simple, Storage, Service
+keywords.en: Amazon Simple Storage Service, S3, AWS, Storage, Simple, Service
+keywords.es: Amazon Simple Storage Service, S3, AWS, Almacenamiento, Simple, Storage, Service
+keywords.it: Amazon Simple Storage Service, S3, AWS, Archiviazione, Simple, Storage, Service
+keywords.fr: Amazon Simple Storage Service, S3, AWS, Stockage, Simple, Storage, Service
+text.de: Amazon Simple Storage Service
+text.en: Amazon Simple Storage Service
+text.es: Amazon Simple Storage Service
+text.it: Amazon Simple Storage Service
+text.fr: Amazon Simple Storage Service
+line_style: Connector
+svg: Arch_Amazon-Simple-Storage-Service_48.svg
+include: ../aws_common/icon.inc

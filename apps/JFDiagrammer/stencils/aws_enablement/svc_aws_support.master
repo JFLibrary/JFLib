@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Support
+name.de: AWS Support
+name.en: AWS Support
+name.es: AWS Support
+name.it: AWS Support
+name.fr: AWS Support
+prompt.de: AWS Support: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Support: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Support: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Support: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Support: Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Support, AWS, Kundenunterstützung, Support
+keywords.en: AWS Support, AWS, Customer Enablement, Support
+keywords.es: AWS Support, AWS, Habilitación de clientes, Support
+keywords.it: AWS Support, AWS, Supporto ai clienti, Support
+keywords.fr: AWS Support, AWS, Accompagnement des clients, Support
+text.de: AWS Support
+text.en: AWS Support
+text.es: AWS Support
+text.it: AWS Support
+text.fr: AWS Support
+line_style: Connector
+svg: Arch_AWS-Support_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Budgets
+name.de: AWS Budgets
+name.en: AWS Budgets
+name.es: AWS Budgets
+name.it: AWS Budgets
+name.fr: AWS Budgets
+prompt.de: AWS Budgets: AWS-Dienst (Kostenmanagement). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Budgets: AWS service (Cloud Financial Management). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Budgets: Servicio de AWS (Gestión de costes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Budgets: Servizio AWS (Gestione dei costi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Budgets: Service AWS (Gestion des coûts). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Budgets, AWS, Kostenmanagement, Budgets
+keywords.en: AWS Budgets, AWS, Cloud Financial Management, Budgets
+keywords.es: AWS Budgets, AWS, Gestión de costes, Budgets
+keywords.it: AWS Budgets, AWS, Gestione dei costi, Budgets
+keywords.fr: AWS Budgets, AWS, Gestion des coûts, Budgets
+text.de: AWS Budgets
+text.en: AWS Budgets
+text.es: AWS Budgets
+text.it: AWS Budgets
+text.fr: AWS Budgets
+line_style: Connector
+svg: Arch_AWS-Budgets_48.svg
+include: ../aws_common/icon.inc

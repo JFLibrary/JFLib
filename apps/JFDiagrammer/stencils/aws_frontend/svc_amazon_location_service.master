@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Location Service
+name.de: Amazon Location Service
+name.en: Amazon Location Service
+name.es: Amazon Location Service
+name.it: Amazon Location Service
+name.fr: Amazon Location Service
+prompt.de: Amazon Location Service: AWS-Dienst (Web und Mobil). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Location Service: AWS service (Front-End Web & Mobile). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Location Service: Servicio de AWS (Web y móvil). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Location Service: Servizio AWS (Web e mobile). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Location Service: Service AWS (Web et mobile). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Location Service, AWS, Web und Mobil, Location, Service
+keywords.en: Amazon Location Service, AWS, Front-End Web & Mobile, Location, Service
+keywords.es: Amazon Location Service, AWS, Web y móvil, Location, Service
+keywords.it: Amazon Location Service, AWS, Web e mobile, Location, Service
+keywords.fr: Amazon Location Service, AWS, Web et mobile, Location, Service
+text.de: Amazon Location Service
+text.en: Amazon Location Service
+text.es: Amazon Location Service
+text.it: Amazon Location Service
+text.fr: Amazon Location Service
+line_style: Connector
+svg: Arch_Amazon-Location-Service_48.svg
+include: ../aws_common/icon.inc

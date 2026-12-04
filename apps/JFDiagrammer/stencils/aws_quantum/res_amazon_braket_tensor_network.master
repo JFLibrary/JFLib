@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Braket Tensor Network
+name.de: Amazon Braket Tensor Network
+name.en: Amazon Braket Tensor Network
+name.es: Amazon Braket Tensor Network
+name.it: Amazon Braket Tensor Network
+name.fr: Amazon Braket Tensor Network
+prompt.de: Amazon Braket Tensor Network: AWS-Ressource (Quantentechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Braket Tensor Network: AWS resource (Quantum Technologies). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Braket Tensor Network: Recurso de AWS (Tecnologías cuánticas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Braket Tensor Network: Risorsa AWS (Tecnologie quantistiche). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Braket Tensor Network: Ressource AWS (Technologies quantiques). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Braket Tensor Network, AWS, Quantentechnik, Braket, Tensor, Network
+keywords.en: Amazon Braket Tensor Network, AWS, Quantum Technologies, Braket, Tensor, Network
+keywords.es: Amazon Braket Tensor Network, AWS, Tecnologías cuánticas, Braket, Tensor, Network
+keywords.it: Amazon Braket Tensor Network, AWS, Tecnologie quantistiche, Braket, Tensor, Network
+keywords.fr: Amazon Braket Tensor Network, AWS, Technologies quantiques, Braket, Tensor, Network
+text.de: Amazon Braket Tensor Network
+text.en: Amazon Braket Tensor Network
+text.es: Amazon Braket Tensor Network
+text.it: Amazon Braket Tensor Network
+text.fr: Amazon Braket Tensor Network
+line_style: Connector
+svg: Res_Amazon-Braket_Tensor-Network_48.svg
+include: ../aws_common/icon.inc

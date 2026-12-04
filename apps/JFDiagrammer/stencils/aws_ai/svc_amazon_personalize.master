@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Personalize
+name.de: Amazon Personalize
+name.en: Amazon Personalize
+name.es: Amazon Personalize
+name.it: Amazon Personalize
+name.fr: Amazon Personalize
+prompt.de: Amazon Personalize: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Personalize: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Personalize: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Personalize: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Personalize: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Personalize, AWS, Künstliche Intelligenz, Personalize
+keywords.en: Amazon Personalize, AWS, Artificial Intelligence, Personalize
+keywords.es: Amazon Personalize, AWS, Inteligencia artificial, Personalize
+keywords.it: Amazon Personalize, AWS, Intelligenza artificiale, Personalize
+keywords.fr: Amazon Personalize, AWS, Intelligence artificielle, Personalize
+text.de: Amazon Personalize
+text.en: Amazon Personalize
+text.es: Amazon Personalize
+text.it: Amazon Personalize
+text.fr: Amazon Personalize
+line_style: Connector
+svg: Arch_Amazon-Personalize_48.svg
+include: ../aws_common/icon.inc

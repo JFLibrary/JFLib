@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon OpenSearch Service UltraWarm Node
+name.de: Amazon OpenSearch Service UltraWarm Node
+name.en: Amazon OpenSearch Service UltraWarm Node
+name.es: Amazon OpenSearch Service UltraWarm Node
+name.it: Amazon OpenSearch Service UltraWarm Node
+name.fr: Amazon OpenSearch Service UltraWarm Node
+prompt.de: Amazon OpenSearch Service UltraWarm Node: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon OpenSearch Service UltraWarm Node: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon OpenSearch Service UltraWarm Node: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon OpenSearch Service UltraWarm Node: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon OpenSearch Service UltraWarm Node: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon OpenSearch Service UltraWarm Node, AWS, Analyse, OpenSearch, Service, UltraWarm, Node
+keywords.en: Amazon OpenSearch Service UltraWarm Node, AWS, Analytics, OpenSearch, Service, UltraWarm, Node
+keywords.es: Amazon OpenSearch Service UltraWarm Node, AWS, Análisis, OpenSearch, Service, UltraWarm, Node
+keywords.it: Amazon OpenSearch Service UltraWarm Node, AWS, Analisi, OpenSearch, Service, UltraWarm, Node
+keywords.fr: Amazon OpenSearch Service UltraWarm Node, AWS, Analytique, OpenSearch, Service, UltraWarm, Node
+text.de: Amazon OpenSearch Service UltraWarm Node
+text.en: Amazon OpenSearch Service UltraWarm Node
+text.es: Amazon OpenSearch Service UltraWarm Node
+text.it: Amazon OpenSearch Service UltraWarm Node
+text.fr: Amazon OpenSearch Service UltraWarm Node
+line_style: Connector
+svg: Res_Amazon-OpenSearch-Service_UltraWarm-Node_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS App Mesh (resource)
+name.de: AWS App Mesh (Ressource)
+name.en: AWS App Mesh (resource)
+name.es: AWS App Mesh (recurso)
+name.it: AWS App Mesh (risorsa)
+name.fr: AWS App Mesh (ressource)
+prompt.de: AWS App Mesh (Ressource): AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS App Mesh (resource): AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS App Mesh (recurso): Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS App Mesh (risorsa): Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS App Mesh (ressource): Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS App Mesh (Ressource), AWS, Netzwerk und Auslieferung, App, Mesh, resource
+keywords.en: AWS App Mesh (resource), AWS, Networking & Content Delivery, App, Mesh, resource
+keywords.es: AWS App Mesh (recurso), AWS, Redes y entrega de contenido, App, Mesh, resource
+keywords.it: AWS App Mesh (risorsa), AWS, Reti e distribuzione di contenuti, App, Mesh, resource
+keywords.fr: AWS App Mesh (ressource), AWS, Réseau et diffusion de contenu, App, Mesh, resource
+text.de: AWS App Mesh (Ressource)
+text.en: AWS App Mesh (resource)
+text.es: AWS App Mesh (recurso)
+text.it: AWS App Mesh (risorsa)
+text.fr: AWS App Mesh (ressource)
+line_style: Connector
+svg: Res_AWS-App-Mesh_Mesh_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Wavelength
+name.de: AWS Wavelength
+name.en: AWS Wavelength
+name.es: AWS Wavelength
+name.it: AWS Wavelength
+name.fr: AWS Wavelength
+prompt.de: AWS Wavelength: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Wavelength: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Wavelength: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Wavelength: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Wavelength: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Wavelength, AWS, Rechenleistung, Wavelength
+keywords.en: AWS Wavelength, AWS, Compute, Wavelength
+keywords.es: AWS Wavelength, AWS, Computación, Wavelength
+keywords.it: AWS Wavelength, AWS, Calcolo, Wavelength
+keywords.fr: AWS Wavelength, AWS, Calcul, Wavelength
+text.de: AWS Wavelength
+text.en: AWS Wavelength
+text.es: AWS Wavelength
+text.it: AWS Wavelength
+text.fr: AWS Wavelength
+line_style: Connector
+svg: Arch_AWS-Wavelength_48.svg
+include: ../aws_common/icon.inc

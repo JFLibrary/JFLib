@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Transfer Family AWS FTPS
+name.de: AWS Transfer Family AWS FTPS
+name.en: AWS Transfer Family AWS FTPS
+name.es: AWS Transfer Family AWS FTPS
+name.it: AWS Transfer Family AWS FTPS
+name.fr: AWS Transfer Family AWS FTPS
+prompt.de: AWS Transfer Family AWS FTPS: AWS-Ressource (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Transfer Family AWS FTPS: AWS resource (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Transfer Family AWS FTPS: Recurso de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Transfer Family AWS FTPS: Risorsa AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Transfer Family AWS FTPS: Ressource AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Transfer Family AWS FTPS, AWS, Migration und Modernisierung, Transfer, Family, FTPS
+keywords.en: AWS Transfer Family AWS FTPS, AWS, Migration & Modernization, Transfer, Family, FTPS
+keywords.es: AWS Transfer Family AWS FTPS, AWS, Migración y modernización, Transfer, Family, FTPS
+keywords.it: AWS Transfer Family AWS FTPS, AWS, Migrazione e modernizzazione, Transfer, Family, FTPS
+keywords.fr: AWS Transfer Family AWS FTPS, AWS, Migration et modernisation, Transfer, Family, FTPS
+text.de: AWS Transfer Family AWS FTPS
+text.en: AWS Transfer Family AWS FTPS
+text.es: AWS Transfer Family AWS FTPS
+text.it: AWS Transfer Family AWS FTPS
+text.fr: AWS Transfer Family AWS FTPS
+line_style: Connector
+svg: Res_AWS-Transfer-Family_AWS-FTPS_48.svg
+include: ../aws_common/icon.inc

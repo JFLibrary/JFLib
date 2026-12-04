@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS FinOps Agent
+name.de: AWS FinOps Agent
+name.en: AWS FinOps Agent
+name.es: AWS FinOps Agent
+name.it: AWS FinOps Agent
+name.fr: AWS FinOps Agent
+prompt.de: AWS FinOps Agent: AWS-Dienst (Kostenmanagement). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS FinOps Agent: AWS service (Cloud Financial Management). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS FinOps Agent: Servicio de AWS (Gestión de costes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS FinOps Agent: Servizio AWS (Gestione dei costi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS FinOps Agent: Service AWS (Gestion des coûts). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS FinOps Agent, AWS, Kostenmanagement, FinOps, Agent
+keywords.en: AWS FinOps Agent, AWS, Cloud Financial Management, FinOps, Agent
+keywords.es: AWS FinOps Agent, AWS, Gestión de costes, FinOps, Agent
+keywords.it: AWS FinOps Agent, AWS, Gestione dei costi, FinOps, Agent
+keywords.fr: AWS FinOps Agent, AWS, Gestion des coûts, FinOps, Agent
+text.de: AWS FinOps Agent
+text.en: AWS FinOps Agent
+text.es: AWS FinOps Agent
+text.it: AWS FinOps Agent
+text.fr: AWS FinOps Agent
+line_style: Connector
+svg: Arch_AWS-FinOps-Agent_48.svg
+include: ../aws_common/icon.inc

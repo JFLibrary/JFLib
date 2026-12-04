@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Factory
+name.de: AWS IoT Thing Factory
+name.en: AWS IoT Thing Factory
+name.es: AWS IoT Thing Factory
+name.it: AWS IoT Thing Factory
+name.fr: AWS IoT Thing Factory
+prompt.de: AWS IoT Thing Factory: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Factory: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Factory: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Factory: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Factory: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Factory, AWS, Internet der Dinge, IoT, Thing, Factory
+keywords.en: AWS IoT Thing Factory, AWS, Internet of Things, IoT, Thing, Factory
+keywords.es: AWS IoT Thing Factory, AWS, Internet de las cosas, IoT, Thing, Factory
+keywords.it: AWS IoT Thing Factory, AWS, Internet delle cose, IoT, Thing, Factory
+keywords.fr: AWS IoT Thing Factory, AWS, Internet des objets, IoT, Thing, Factory
+text.de: AWS IoT Thing Factory
+text.en: AWS IoT Thing Factory
+text.es: AWS IoT Thing Factory
+text.it: AWS IoT Thing Factory
+text.fr: AWS IoT Thing Factory
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Factory_48.svg
+include: ../aws_common/icon.inc

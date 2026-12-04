@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Managed Service for Prometheus
+name.de: Amazon Managed Service for Prometheus
+name.en: Amazon Managed Service for Prometheus
+name.es: Amazon Managed Service for Prometheus
+name.it: Amazon Managed Service for Prometheus
+name.fr: Amazon Managed Service for Prometheus
+prompt.de: Amazon Managed Service for Prometheus: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Managed Service for Prometheus: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Managed Service for Prometheus: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Managed Service for Prometheus: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Managed Service for Prometheus: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Managed Service for Prometheus, AWS, Verwaltung und Steuerung, Managed, Service, for, Prometheus
+keywords.en: Amazon Managed Service for Prometheus, AWS, Management & Governance, Managed, Service, for, Prometheus
+keywords.es: Amazon Managed Service for Prometheus, AWS, Administración y gobernanza, Managed, Service, for, Prometheus
+keywords.it: Amazon Managed Service for Prometheus, AWS, Gestione e governance, Managed, Service, for, Prometheus
+keywords.fr: Amazon Managed Service for Prometheus, AWS, Gestion et gouvernance, Managed, Service, for, Prometheus
+text.de: Amazon Managed Service for Prometheus
+text.en: Amazon Managed Service for Prometheus
+text.es: Amazon Managed Service for Prometheus
+text.it: Amazon Managed Service for Prometheus
+text.fr: Amazon Managed Service for Prometheus
+line_style: Connector
+svg: Arch_Amazon-Managed-Service-for-Prometheus_48.svg
+include: ../aws_common/icon.inc

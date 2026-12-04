@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker Studio Lab
+name.de: Amazon SageMaker Studio Lab
+name.en: Amazon SageMaker Studio Lab
+name.es: Amazon SageMaker Studio Lab
+name.it: Amazon SageMaker Studio Lab
+name.fr: Amazon SageMaker Studio Lab
+prompt.de: Amazon SageMaker Studio Lab: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker Studio Lab: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker Studio Lab: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker Studio Lab: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker Studio Lab: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker Studio Lab, AWS, Künstliche Intelligenz, SageMaker, Studio, Lab
+keywords.en: Amazon SageMaker Studio Lab, AWS, Artificial Intelligence, SageMaker, Studio, Lab
+keywords.es: Amazon SageMaker Studio Lab, AWS, Inteligencia artificial, SageMaker, Studio, Lab
+keywords.it: Amazon SageMaker Studio Lab, AWS, Intelligenza artificiale, SageMaker, Studio, Lab
+keywords.fr: Amazon SageMaker Studio Lab, AWS, Intelligence artificielle, SageMaker, Studio, Lab
+text.de: Amazon SageMaker Studio Lab
+text.en: Amazon SageMaker Studio Lab
+text.es: Amazon SageMaker Studio Lab
+text.it: Amazon SageMaker Studio Lab
+text.fr: Amazon SageMaker Studio Lab
+line_style: Connector
+svg: Arch_Amazon-SageMaker-Studio-Lab_48.svg
+include: ../aws_common/icon.inc

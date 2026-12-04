@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Block Store Multiple Volumes
+name.de: Amazon Elastic Block Store Multiple Volumes
+name.en: Amazon Elastic Block Store Multiple Volumes
+name.es: Amazon Elastic Block Store Multiple Volumes
+name.it: Amazon Elastic Block Store Multiple Volumes
+name.fr: Amazon Elastic Block Store Multiple Volumes
+prompt.de: Amazon Elastic Block Store Multiple Volumes: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Block Store Multiple Volumes: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Block Store Multiple Volumes: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Block Store Multiple Volumes: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Block Store Multiple Volumes: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Block Store Multiple Volumes, AWS, Speicher, Elastic, Block, Store, Multiple
+keywords.en: Amazon Elastic Block Store Multiple Volumes, AWS, Storage, Elastic, Block, Store, Multiple
+keywords.es: Amazon Elastic Block Store Multiple Volumes, AWS, Almacenamiento, Elastic, Block, Store, Multiple
+keywords.it: Amazon Elastic Block Store Multiple Volumes, AWS, Archiviazione, Elastic, Block, Store, Multiple
+keywords.fr: Amazon Elastic Block Store Multiple Volumes, AWS, Stockage, Elastic, Block, Store, Multiple
+text.de: Amazon Elastic Block Store Multiple Volumes
+text.en: Amazon Elastic Block Store Multiple Volumes
+text.es: Amazon Elastic Block Store Multiple Volumes
+text.it: Amazon Elastic Block Store Multiple Volumes
+text.fr: Amazon Elastic Block Store Multiple Volumes
+line_style: Connector
+svg: Res_Amazon-Elastic-Block-Store_Multiple-Volumes_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Systems Manager Distributor
+name.de: AWS Systems Manager Distributor
+name.en: AWS Systems Manager Distributor
+name.es: AWS Systems Manager Distributor
+name.it: AWS Systems Manager Distributor
+name.fr: AWS Systems Manager Distributor
+prompt.de: AWS Systems Manager Distributor: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Systems Manager Distributor: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Systems Manager Distributor: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Systems Manager Distributor: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Systems Manager Distributor: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Systems Manager Distributor, AWS, Verwaltung und Steuerung, Systems, Manager, Distributor
+keywords.en: AWS Systems Manager Distributor, AWS, Management & Governance, Systems, Manager, Distributor
+keywords.es: AWS Systems Manager Distributor, AWS, Administración y gobernanza, Systems, Manager, Distributor
+keywords.it: AWS Systems Manager Distributor, AWS, Gestione e governance, Systems, Manager, Distributor
+keywords.fr: AWS Systems Manager Distributor, AWS, Gestion et gouvernance, Systems, Manager, Distributor
+text.de: AWS Systems Manager Distributor
+text.en: AWS Systems Manager Distributor
+text.es: AWS Systems Manager Distributor
+text.it: AWS Systems Manager Distributor
+text.fr: AWS Systems Manager Distributor
+line_style: Connector
+svg: Res_AWS-Systems-Manager_Distributor_48.svg
+include: ../aws_common/icon.inc

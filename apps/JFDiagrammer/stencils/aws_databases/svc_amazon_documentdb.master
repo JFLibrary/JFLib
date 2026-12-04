@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DocumentDB
+name.de: Amazon DocumentDB
+name.en: Amazon DocumentDB
+name.es: Amazon DocumentDB
+name.it: Amazon DocumentDB
+name.fr: Amazon DocumentDB
+prompt.de: Amazon DocumentDB: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DocumentDB: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DocumentDB: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DocumentDB: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DocumentDB: Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DocumentDB, AWS, Datenbanken, DocumentDB
+keywords.en: Amazon DocumentDB, AWS, Databases, DocumentDB
+keywords.es: Amazon DocumentDB, AWS, Bases de datos, DocumentDB
+keywords.it: Amazon DocumentDB, AWS, Database, DocumentDB
+keywords.fr: Amazon DocumentDB, AWS, Bases de données, DocumentDB
+text.de: Amazon DocumentDB
+text.en: Amazon DocumentDB
+text.es: Amazon DocumentDB
+text.it: Amazon DocumentDB
+text.fr: Amazon DocumentDB
+line_style: Connector
+svg: Arch_Amazon-DocumentDB_48.svg
+include: ../aws_common/icon.inc

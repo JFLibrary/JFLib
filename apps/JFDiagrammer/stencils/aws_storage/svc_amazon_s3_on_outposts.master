@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon S3 on Outposts
+name.de: Amazon S3 on Outposts
+name.en: Amazon S3 on Outposts
+name.es: Amazon S3 on Outposts
+name.it: Amazon S3 on Outposts
+name.fr: Amazon S3 on Outposts
+prompt.de: Amazon S3 on Outposts: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon S3 on Outposts: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon S3 on Outposts: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon S3 on Outposts: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon S3 on Outposts: Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon S3 on Outposts, AWS, Speicher, Outposts
+keywords.en: Amazon S3 on Outposts, AWS, Storage, Outposts
+keywords.es: Amazon S3 on Outposts, AWS, Almacenamiento, Outposts
+keywords.it: Amazon S3 on Outposts, AWS, Archiviazione, Outposts
+keywords.fr: Amazon S3 on Outposts, AWS, Stockage, Outposts
+text.de: Amazon S3 on Outposts
+text.en: Amazon S3 on Outposts
+text.es: Amazon S3 on Outposts
+text.it: Amazon S3 on Outposts
+text.fr: Amazon S3 on Outposts
+line_style: Connector
+svg: Arch_Amazon-S3-on-Outposts_48.svg
+include: ../aws_common/icon.inc

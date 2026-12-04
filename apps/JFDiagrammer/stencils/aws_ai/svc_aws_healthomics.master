@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS HealthOmics
+name.de: AWS HealthOmics
+name.en: AWS HealthOmics
+name.es: AWS HealthOmics
+name.it: AWS HealthOmics
+name.fr: AWS HealthOmics
+prompt.de: AWS HealthOmics: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS HealthOmics: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS HealthOmics: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS HealthOmics: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS HealthOmics: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS HealthOmics, AWS, Künstliche Intelligenz, HealthOmics
+keywords.en: AWS HealthOmics, AWS, Artificial Intelligence, HealthOmics
+keywords.es: AWS HealthOmics, AWS, Inteligencia artificial, HealthOmics
+keywords.it: AWS HealthOmics, AWS, Intelligenza artificiale, HealthOmics
+keywords.fr: AWS HealthOmics, AWS, Intelligence artificielle, HealthOmics
+text.de: AWS HealthOmics
+text.en: AWS HealthOmics
+text.es: AWS HealthOmics
+text.it: AWS HealthOmics
+text.fr: AWS HealthOmics
+line_style: Connector
+svg: Arch_AWS-HealthOmics_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Greengrass Component Nucleus
+name.de: AWS IoT Greengrass Component Nucleus
+name.en: AWS IoT Greengrass Component Nucleus
+name.es: AWS IoT Greengrass Component Nucleus
+name.it: AWS IoT Greengrass Component Nucleus
+name.fr: AWS IoT Greengrass Component Nucleus
+prompt.de: AWS IoT Greengrass Component Nucleus: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Greengrass Component Nucleus: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Greengrass Component Nucleus: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Greengrass Component Nucleus: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Component Nucleus: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Greengrass Component Nucleus, AWS, Internet der Dinge, IoT, Greengrass, Component, Nucleus
+keywords.en: AWS IoT Greengrass Component Nucleus, AWS, Internet of Things, IoT, Greengrass, Component, Nucleus
+keywords.es: AWS IoT Greengrass Component Nucleus, AWS, Internet de las cosas, IoT, Greengrass, Component, Nucleus
+keywords.it: AWS IoT Greengrass Component Nucleus, AWS, Internet delle cose, IoT, Greengrass, Component, Nucleus
+keywords.fr: AWS IoT Greengrass Component Nucleus, AWS, Internet des objets, IoT, Greengrass, Component, Nucleus
+text.de: AWS IoT Greengrass Component Nucleus
+text.en: AWS IoT Greengrass Component Nucleus
+text.es: AWS IoT Greengrass Component Nucleus
+text.it: AWS IoT Greengrass Component Nucleus
+text.fr: AWS IoT Greengrass Component Nucleus
+line_style: Connector
+svg: Res_AWS-IoT-Greengrass_Component-Nucleus_48.svg
+include: ../aws_common/icon.inc

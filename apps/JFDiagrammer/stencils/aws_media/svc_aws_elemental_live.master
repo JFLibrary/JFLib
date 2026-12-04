@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental Live
+name.de: AWS Elemental Live
+name.en: AWS Elemental Live
+name.es: AWS Elemental Live
+name.it: AWS Elemental Live
+name.fr: AWS Elemental Live
+prompt.de: AWS Elemental Live: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental Live: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental Live: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental Live: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental Live: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental Live, AWS, Mediendienste, Elemental, Live
+keywords.en: AWS Elemental Live, AWS, Media Services, Elemental, Live
+keywords.es: AWS Elemental Live, AWS, Servicios multimedia, Elemental, Live
+keywords.it: AWS Elemental Live, AWS, Servizi multimediali, Elemental, Live
+keywords.fr: AWS Elemental Live, AWS, Services multimédias, Elemental, Live
+text.de: AWS Elemental Live
+text.en: AWS Elemental Live
+text.es: AWS Elemental Live
+text.it: AWS Elemental Live
+text.fr: AWS Elemental Live
+line_style: Connector
+svg: Arch_AWS-Elemental-Live_48.svg
+include: ../aws_common/icon.inc

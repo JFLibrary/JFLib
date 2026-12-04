@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Transit Gateway Attachment
+name.de: AWS Transit Gateway Attachment
+name.en: AWS Transit Gateway Attachment
+name.es: AWS Transit Gateway Attachment
+name.it: AWS Transit Gateway Attachment
+name.fr: AWS Transit Gateway Attachment
+prompt.de: AWS Transit Gateway Attachment: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Transit Gateway Attachment: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Transit Gateway Attachment: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Transit Gateway Attachment: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Transit Gateway Attachment: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Transit Gateway Attachment, AWS, Netzwerk und Auslieferung, Transit, Gateway, Attachment
+keywords.en: AWS Transit Gateway Attachment, AWS, Networking & Content Delivery, Transit, Gateway, Attachment
+keywords.es: AWS Transit Gateway Attachment, AWS, Redes y entrega de contenido, Transit, Gateway, Attachment
+keywords.it: AWS Transit Gateway Attachment, AWS, Reti e distribuzione di contenuti, Transit, Gateway, Attachment
+keywords.fr: AWS Transit Gateway Attachment, AWS, Réseau et diffusion de contenu, Transit, Gateway, Attachment
+text.de: AWS Transit Gateway Attachment
+text.en: AWS Transit Gateway Attachment
+text.es: AWS Transit Gateway Attachment
+text.it: AWS Transit Gateway Attachment
+text.fr: AWS Transit Gateway Attachment
+line_style: Connector
+svg: Res_AWS-Transit-Gateway_Attachment_48.svg
+include: ../aws_common/icon.inc

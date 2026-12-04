@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud Map
+name.de: AWS Cloud Map
+name.en: AWS Cloud Map
+name.es: AWS Cloud Map
+name.it: AWS Cloud Map
+name.fr: AWS Cloud Map
+prompt.de: AWS Cloud Map: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud Map: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud Map: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud Map: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud Map: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud Map, AWS, Netzwerk und Auslieferung, Cloud, Map
+keywords.en: AWS Cloud Map, AWS, Networking & Content Delivery, Cloud, Map
+keywords.es: AWS Cloud Map, AWS, Redes y entrega de contenido, Cloud, Map
+keywords.it: AWS Cloud Map, AWS, Reti e distribuzione di contenuti, Cloud, Map
+keywords.fr: AWS Cloud Map, AWS, Réseau et diffusion de contenu, Cloud, Map
+text.de: AWS Cloud Map
+text.en: AWS Cloud Map
+text.es: AWS Cloud Map
+text.it: AWS Cloud Map
+text.fr: AWS Cloud Map
+line_style: Connector
+svg: Arch_AWS-Cloud-Map_48.svg
+include: ../aws_common/icon.inc

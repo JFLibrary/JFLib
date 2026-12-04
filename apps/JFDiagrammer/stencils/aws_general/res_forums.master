@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Forums
+name.de: Foren
+name.en: Forums
+name.es: Foros
+name.it: Forum
+name.fr: Forums
+prompt.de: Foren: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Forums: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Foros: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Forum: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Forums: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Foren, AWS, Allgemein, Forums
+keywords.en: Forums, AWS, General
+keywords.es: Foros, AWS, General, Forums
+keywords.it: Forum, AWS, Generale, Forums
+keywords.fr: Forums, AWS, Général
+text.de: Foren
+text.en: Forums
+text.es: Foros
+text.it: Forum
+text.fr: Forums
+line_style: Connector
+svg: Res_Forums_48_Light.svg
+include: ../aws_common/icon.inc

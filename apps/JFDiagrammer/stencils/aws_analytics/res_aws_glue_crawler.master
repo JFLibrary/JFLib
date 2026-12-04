@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Glue Crawler
+name.de: AWS Glue Crawler
+name.en: AWS Glue Crawler
+name.es: AWS Glue Crawler
+name.it: AWS Glue Crawler
+name.fr: AWS Glue Crawler
+prompt.de: AWS Glue Crawler: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Glue Crawler: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Glue Crawler: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Glue Crawler: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Glue Crawler: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Glue Crawler, AWS, Analyse, Glue, Crawler
+keywords.en: AWS Glue Crawler, AWS, Analytics, Glue, Crawler
+keywords.es: AWS Glue Crawler, AWS, Análisis, Glue, Crawler
+keywords.it: AWS Glue Crawler, AWS, Analisi, Glue, Crawler
+keywords.fr: AWS Glue Crawler, AWS, Analytique, Glue, Crawler
+text.de: AWS Glue Crawler
+text.en: AWS Glue Crawler
+text.es: AWS Glue Crawler
+text.it: AWS Glue Crawler
+text.fr: AWS Glue Crawler
+line_style: Connector
+svg: Res_AWS-Glue_Crawler_48.svg
+include: ../aws_common/icon.inc

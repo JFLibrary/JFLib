@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Recovery Point Objective
+name.de: AWS Backup Recovery Point Objective
+name.en: AWS Backup Recovery Point Objective
+name.es: AWS Backup Recovery Point Objective
+name.it: AWS Backup Recovery Point Objective
+name.fr: AWS Backup Recovery Point Objective
+prompt.de: AWS Backup Recovery Point Objective: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Recovery Point Objective: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Recovery Point Objective: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Recovery Point Objective: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Recovery Point Objective: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Recovery Point Objective, AWS, Speicher, Backup, Recovery, Point, Objective
+keywords.en: AWS Backup Recovery Point Objective, AWS, Storage, Backup, Recovery, Point, Objective
+keywords.es: AWS Backup Recovery Point Objective, AWS, Almacenamiento, Backup, Recovery, Point, Objective
+keywords.it: AWS Backup Recovery Point Objective, AWS, Archiviazione, Backup, Recovery, Point, Objective
+keywords.fr: AWS Backup Recovery Point Objective, AWS, Stockage, Backup, Recovery, Point, Objective
+text.de: AWS Backup Recovery Point Objective
+text.en: AWS Backup Recovery Point Objective
+text.es: AWS Backup Recovery Point Objective
+text.it: AWS Backup Recovery Point Objective
+text.fr: AWS Backup Recovery Point Objective
+line_style: Connector
+svg: Res_AWS-Backup_Recovery-Point-Objective_48.svg
+include: ../aws_common/icon.inc

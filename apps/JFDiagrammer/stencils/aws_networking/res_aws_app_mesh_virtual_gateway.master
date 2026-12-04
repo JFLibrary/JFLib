@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS App Mesh Virtual Gateway
+name.de: AWS App Mesh Virtual Gateway
+name.en: AWS App Mesh Virtual Gateway
+name.es: AWS App Mesh Virtual Gateway
+name.it: AWS App Mesh Virtual Gateway
+name.fr: AWS App Mesh Virtual Gateway
+prompt.de: AWS App Mesh Virtual Gateway: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS App Mesh Virtual Gateway: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS App Mesh Virtual Gateway: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS App Mesh Virtual Gateway: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS App Mesh Virtual Gateway: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS App Mesh Virtual Gateway, AWS, Netzwerk und Auslieferung, App, Mesh, Virtual, Gateway
+keywords.en: AWS App Mesh Virtual Gateway, AWS, Networking & Content Delivery, App, Mesh, Virtual, Gateway
+keywords.es: AWS App Mesh Virtual Gateway, AWS, Redes y entrega de contenido, App, Mesh, Virtual, Gateway
+keywords.it: AWS App Mesh Virtual Gateway, AWS, Reti e distribuzione di contenuti, App, Mesh, Virtual, Gateway
+keywords.fr: AWS App Mesh Virtual Gateway, AWS, Réseau et diffusion de contenu, App, Mesh, Virtual, Gateway
+text.de: AWS App Mesh Virtual Gateway
+text.en: AWS App Mesh Virtual Gateway
+text.es: AWS App Mesh Virtual Gateway
+text.it: AWS App Mesh Virtual Gateway
+text.fr: AWS App Mesh Virtual Gateway
+line_style: Connector
+svg: Res_AWS-App-Mesh_Virtual-Gateway_48.svg
+include: ../aws_common/icon.inc

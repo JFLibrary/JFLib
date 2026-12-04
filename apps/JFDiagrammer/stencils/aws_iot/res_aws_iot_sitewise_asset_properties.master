@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT SiteWise Asset Properties
+name.de: AWS IoT SiteWise Asset Properties
+name.en: AWS IoT SiteWise Asset Properties
+name.es: AWS IoT SiteWise Asset Properties
+name.it: AWS IoT SiteWise Asset Properties
+name.fr: AWS IoT SiteWise Asset Properties
+prompt.de: AWS IoT SiteWise Asset Properties: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT SiteWise Asset Properties: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT SiteWise Asset Properties: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT SiteWise Asset Properties: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT SiteWise Asset Properties: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT SiteWise Asset Properties, AWS, Internet der Dinge, IoT, SiteWise, Asset, Properties
+keywords.en: AWS IoT SiteWise Asset Properties, AWS, Internet of Things, IoT, SiteWise, Asset, Properties
+keywords.es: AWS IoT SiteWise Asset Properties, AWS, Internet de las cosas, IoT, SiteWise, Asset, Properties
+keywords.it: AWS IoT SiteWise Asset Properties, AWS, Internet delle cose, IoT, SiteWise, Asset, Properties
+keywords.fr: AWS IoT SiteWise Asset Properties, AWS, Internet des objets, IoT, SiteWise, Asset, Properties
+text.de: AWS IoT SiteWise Asset Properties
+text.en: AWS IoT SiteWise Asset Properties
+text.es: AWS IoT SiteWise Asset Properties
+text.it: AWS IoT SiteWise Asset Properties
+text.fr: AWS IoT SiteWise Asset Properties
+line_style: Connector
+svg: Res_AWS-IoT-SiteWise_Asset-Properties_48.svg
+include: ../aws_common/icon.inc

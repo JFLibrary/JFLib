@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Kinesis Data Streams
+name.de: Amazon Kinesis Data Streams
+name.en: Amazon Kinesis Data Streams
+name.es: Amazon Kinesis Data Streams
+name.it: Amazon Kinesis Data Streams
+name.fr: Amazon Kinesis Data Streams
+prompt.de: Amazon Kinesis Data Streams: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Kinesis Data Streams: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Kinesis Data Streams: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Kinesis Data Streams: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Kinesis Data Streams: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Kinesis Data Streams, AWS, Analyse, Kinesis, Data, Streams
+keywords.en: Amazon Kinesis Data Streams, AWS, Analytics, Kinesis, Data, Streams
+keywords.es: Amazon Kinesis Data Streams, AWS, Análisis, Kinesis, Data, Streams
+keywords.it: Amazon Kinesis Data Streams, AWS, Analisi, Kinesis, Data, Streams
+keywords.fr: Amazon Kinesis Data Streams, AWS, Analytique, Kinesis, Data, Streams
+text.de: Amazon Kinesis Data Streams
+text.en: Amazon Kinesis Data Streams
+text.es: Amazon Kinesis Data Streams
+text.it: Amazon Kinesis Data Streams
+text.fr: Amazon Kinesis Data Streams
+line_style: Connector
+svg: Arch_Amazon-Kinesis-Data-Streams_48.svg
+include: ../aws_common/icon.inc

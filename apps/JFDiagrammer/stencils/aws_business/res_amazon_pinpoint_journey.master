@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Pinpoint Journey
+name.de: Amazon Pinpoint Journey
+name.en: Amazon Pinpoint Journey
+name.es: Amazon Pinpoint Journey
+name.it: Amazon Pinpoint Journey
+name.fr: Amazon Pinpoint Journey
+prompt.de: Amazon Pinpoint Journey: AWS-Ressource (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Pinpoint Journey: AWS resource (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Pinpoint Journey: Recurso de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Pinpoint Journey: Risorsa AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Pinpoint Journey: Ressource AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Pinpoint Journey, AWS, Geschäftsanwendungen, Pinpoint, Journey
+keywords.en: Amazon Pinpoint Journey, AWS, Business Applications, Pinpoint, Journey
+keywords.es: Amazon Pinpoint Journey, AWS, Aplicaciones empresariales, Pinpoint, Journey
+keywords.it: Amazon Pinpoint Journey, AWS, Applicazioni aziendali, Pinpoint, Journey
+keywords.fr: Amazon Pinpoint Journey, AWS, Applications d'entreprise, Pinpoint, Journey
+text.de: Amazon Pinpoint Journey
+text.en: Amazon Pinpoint Journey
+text.es: Amazon Pinpoint Journey
+text.it: Amazon Pinpoint Journey
+text.fr: Amazon Pinpoint Journey
+line_style: Connector
+svg: Res_Amazon-Pinpoint_Journey_48.svg
+include: ../aws_common/icon.inc

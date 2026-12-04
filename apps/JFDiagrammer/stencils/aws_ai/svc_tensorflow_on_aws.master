@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: TensorFlow on AWS
+name.de: TensorFlow on AWS
+name.en: TensorFlow on AWS
+name.es: TensorFlow on AWS
+name.it: TensorFlow on AWS
+name.fr: TensorFlow on AWS
+prompt.de: TensorFlow on AWS: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: TensorFlow on AWS: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: TensorFlow on AWS: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: TensorFlow on AWS: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: TensorFlow on AWS: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: TensorFlow on AWS, AWS, Künstliche Intelligenz, TensorFlow
+keywords.en: TensorFlow on AWS, AWS, Artificial Intelligence, TensorFlow
+keywords.es: TensorFlow on AWS, AWS, Inteligencia artificial, TensorFlow
+keywords.it: TensorFlow on AWS, AWS, Intelligenza artificiale, TensorFlow
+keywords.fr: TensorFlow on AWS, AWS, Intelligence artificielle, TensorFlow
+text.de: TensorFlow on AWS
+text.en: TensorFlow on AWS
+text.es: TensorFlow on AWS
+text.it: TensorFlow on AWS
+text.fr: TensorFlow on AWS
+line_style: Connector
+svg: Arch_TensorFlow-on-AWS_48.svg
+include: ../aws_common/icon.inc

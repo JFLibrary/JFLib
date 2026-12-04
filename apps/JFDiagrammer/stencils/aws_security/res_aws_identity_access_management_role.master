@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management Role
+name.de: AWS Identity Access Management Role
+name.en: AWS Identity Access Management Role
+name.es: AWS Identity Access Management Role
+name.it: AWS Identity Access Management Role
+name.fr: AWS Identity Access Management Role
+prompt.de: AWS Identity Access Management Role: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management Role: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management Role: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management Role: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management Role: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management Role, AWS, Sicherheit und Identität, Identity, Access, Management, Role
+keywords.en: AWS Identity Access Management Role, AWS, Security, Identity & Compliance, Identity, Access, Management, Role
+keywords.es: AWS Identity Access Management Role, AWS, Seguridad e identidad, Identity, Access, Management, Role
+keywords.it: AWS Identity Access Management Role, AWS, Sicurezza e identità, Identity, Access, Management, Role
+keywords.fr: AWS Identity Access Management Role, AWS, Sécurité et identité, Identity, Access, Management, Role
+text.de: AWS Identity Access Management Role
+text.en: AWS Identity Access Management Role
+text.es: AWS Identity Access Management Role
+text.it: AWS Identity Access Management Role
+text.fr: AWS Identity Access Management Role
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_Role_48.svg
+include: ../aws_common/icon.inc

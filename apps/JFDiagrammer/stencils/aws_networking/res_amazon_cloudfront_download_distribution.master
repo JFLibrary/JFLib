@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudFront Download Distribution
+name.de: Amazon CloudFront Download Distribution
+name.en: Amazon CloudFront Download Distribution
+name.es: Amazon CloudFront Download Distribution
+name.it: Amazon CloudFront Download Distribution
+name.fr: Amazon CloudFront Download Distribution
+prompt.de: Amazon CloudFront Download Distribution: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudFront Download Distribution: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudFront Download Distribution: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudFront Download Distribution: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudFront Download Distribution: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudFront Download Distribution, AWS, Netzwerk und Auslieferung, CloudFront, Download, Distribution
+keywords.en: Amazon CloudFront Download Distribution, AWS, Networking & Content Delivery, CloudFront, Download, Distribution
+keywords.es: Amazon CloudFront Download Distribution, AWS, Redes y entrega de contenido, CloudFront, Download, Distribution
+keywords.it: Amazon CloudFront Download Distribution, AWS, Reti e distribuzione di contenuti, CloudFront, Download, Distribution
+keywords.fr: Amazon CloudFront Download Distribution, AWS, Réseau et diffusion de contenu, CloudFront, Download, Distribution
+text.de: Amazon CloudFront Download Distribution
+text.en: Amazon CloudFront Download Distribution
+text.es: Amazon CloudFront Download Distribution
+text.it: Amazon CloudFront Download Distribution
+text.fr: Amazon CloudFront Download Distribution
+line_style: Connector
+svg: Res_Amazon-CloudFront_Download-Distribution_48.svg
+include: ../aws_common/icon.inc

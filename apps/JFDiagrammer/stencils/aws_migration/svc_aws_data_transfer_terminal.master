@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Data Transfer Terminal
+name.de: AWS Data Transfer Terminal
+name.en: AWS Data Transfer Terminal
+name.es: AWS Data Transfer Terminal
+name.it: AWS Data Transfer Terminal
+name.fr: AWS Data Transfer Terminal
+prompt.de: AWS Data Transfer Terminal: AWS-Dienst (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Data Transfer Terminal: AWS service (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Data Transfer Terminal: Servicio de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Data Transfer Terminal: Servizio AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Data Transfer Terminal: Service AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Data Transfer Terminal, AWS, Migration und Modernisierung, Data, Transfer, Terminal
+keywords.en: AWS Data Transfer Terminal, AWS, Migration & Modernization, Data, Transfer, Terminal
+keywords.es: AWS Data Transfer Terminal, AWS, Migración y modernización, Data, Transfer, Terminal
+keywords.it: AWS Data Transfer Terminal, AWS, Migrazione e modernizzazione, Data, Transfer, Terminal
+keywords.fr: AWS Data Transfer Terminal, AWS, Migration et modernisation, Data, Transfer, Terminal
+text.de: AWS Data Transfer Terminal
+text.en: AWS Data Transfer Terminal
+text.es: AWS Data Transfer Terminal
+text.it: AWS Data Transfer Terminal
+text.fr: AWS Data Transfer Terminal
+line_style: Connector
+svg: Arch_AWS-Data-Transfer-Terminal_48.svg
+include: ../aws_common/icon.inc

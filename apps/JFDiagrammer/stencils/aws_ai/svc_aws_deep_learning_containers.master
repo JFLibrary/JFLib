@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Deep Learning Containers
+name.de: AWS Deep Learning Containers
+name.en: AWS Deep Learning Containers
+name.es: AWS Deep Learning Containers
+name.it: AWS Deep Learning Containers
+name.fr: AWS Deep Learning Containers
+prompt.de: AWS Deep Learning Containers: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Deep Learning Containers: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Deep Learning Containers: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Deep Learning Containers: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Deep Learning Containers: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Deep Learning Containers, AWS, Künstliche Intelligenz, Deep, Learning, Containers
+keywords.en: AWS Deep Learning Containers, AWS, Artificial Intelligence, Deep, Learning, Containers
+keywords.es: AWS Deep Learning Containers, AWS, Inteligencia artificial, Deep, Learning, Containers
+keywords.it: AWS Deep Learning Containers, AWS, Intelligenza artificiale, Deep, Learning, Containers
+keywords.fr: AWS Deep Learning Containers, AWS, Intelligence artificielle, Deep, Learning, Containers
+text.de: AWS Deep Learning Containers
+text.en: AWS Deep Learning Containers
+text.es: AWS Deep Learning Containers
+text.it: AWS Deep Learning Containers
+text.fr: AWS Deep Learning Containers
+line_style: Connector
+svg: Arch_AWS-Deep-Learning-Containers_48.svg
+include: ../aws_common/icon.inc

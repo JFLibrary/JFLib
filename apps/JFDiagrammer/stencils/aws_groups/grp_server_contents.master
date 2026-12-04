@@ -1,0 +1,59 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Gruppenrahmen; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Server contents
+name.de: Inhalt des Servers
+name.en: Server contents
+name.es: Contenido del servidor
+name.it: Contenuto del server
+name.fr: Contenu du serveur
+prompt.de: Gruppenrahmen der AWS-Architektur (Inhalt des Servers): Legen Sie Shapes hinein, er wächst mit. Das Symbol oben links ist das offizielle AWS-Symbol.
+prompt.en: AWS architecture group frame (Server contents): drop shapes into it and it grows with them. The icon at the top left is the official AWS icon.
+prompt.es: Marco de grupo de la arquitectura de AWS (Contenido del servidor): coloque formas dentro y crecerá con ellas. El icono de arriba a la izquierda es el icono oficial de AWS.
+prompt.it: Cornice di gruppo dell'architettura AWS (Contenuto del server): rilascia le forme al suo interno e cresce con esse. L'icona in alto a sinistra è l'icona ufficiale AWS.
+prompt.fr: Cadre de groupe de l'architecture AWS (Contenu du serveur) : déposez-y des formes, il s'agrandit avec elles. L'icône en haut à gauche est l'icône officielle AWS.
+keywords.de: Inhalt des Servers, AWS, Gruppe, Rahmen, Container
+keywords.en: Server contents, AWS, group, frame, container
+keywords.es: Contenido del servidor, AWS, grupo, marco, contenedor
+keywords.it: Contenuto del server, AWS, gruppo, cornice, contenitore
+keywords.fr: Contenu du serveur, AWS, groupe, cadre, conteneur
+text.de: Inhalt des Servers
+text.en: Server contents
+text.es: Contenido del servidor
+text.it: Contenuto del server
+text.fr: Contenu du serveur
+include: ../aws_common/frame.inc
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+LineColor = #7D8998
+LinePattern = 1
+
+[User]
+Icon:                             Value = 8 mm
+                                  Value.us = 0.3 in
+
+[Character]
+Row  Color = #7D8998; Size = 9 pt
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Part Icon]
+svg: Server-contents_32.svg
+
+[Shape]
+PinX = GUARD(Sheet.1!User.Icon*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Icon*0.5)
+Width = GUARD(Sheet.1!User.Icon)
+Height = GUARD(Sheet.1!User.Icon)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)

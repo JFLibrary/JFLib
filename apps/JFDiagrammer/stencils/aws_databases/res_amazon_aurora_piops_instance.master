@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora PIOPS Instance
+name.de: Amazon Aurora PIOPS Instance
+name.en: Amazon Aurora PIOPS Instance
+name.es: Amazon Aurora PIOPS Instance
+name.it: Amazon Aurora PIOPS Instance
+name.fr: Amazon Aurora PIOPS Instance
+prompt.de: Amazon Aurora PIOPS Instance: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora PIOPS Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora PIOPS Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora PIOPS Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora PIOPS Instance: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora PIOPS Instance, AWS, Datenbanken, Aurora, PIOPS, Instance
+keywords.en: Amazon Aurora PIOPS Instance, AWS, Databases, Aurora, PIOPS, Instance
+keywords.es: Amazon Aurora PIOPS Instance, AWS, Bases de datos, Aurora, PIOPS, Instance
+keywords.it: Amazon Aurora PIOPS Instance, AWS, Database, Aurora, PIOPS, Instance
+keywords.fr: Amazon Aurora PIOPS Instance, AWS, Bases de données, Aurora, PIOPS, Instance
+text.de: Amazon Aurora PIOPS Instance
+text.en: Amazon Aurora PIOPS Instance
+text.es: Amazon Aurora PIOPS Instance
+text.it: Amazon Aurora PIOPS Instance
+text.fr: Amazon Aurora PIOPS Instance
+line_style: Connector
+svg: Res_Amazon-Aurora-PIOPS-Instance_48.svg
+include: ../aws_common/icon.inc

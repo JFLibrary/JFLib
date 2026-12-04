@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Support for VMware Workloads
+name.de: AWS Backup Support for VMware Workloads
+name.en: AWS Backup Support for VMware Workloads
+name.es: AWS Backup Support for VMware Workloads
+name.it: AWS Backup Support for VMware Workloads
+name.fr: AWS Backup Support for VMware Workloads
+prompt.de: AWS Backup Support for VMware Workloads: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Support for VMware Workloads: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Support for VMware Workloads: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Support for VMware Workloads: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Support for VMware Workloads: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Support for VMware Workloads, AWS, Speicher, Backup, Support, for, VMware
+keywords.en: AWS Backup Support for VMware Workloads, AWS, Storage, Backup, Support, for, VMware
+keywords.es: AWS Backup Support for VMware Workloads, AWS, Almacenamiento, Backup, Support, for, VMware
+keywords.it: AWS Backup Support for VMware Workloads, AWS, Archiviazione, Backup, Support, for, VMware
+keywords.fr: AWS Backup Support for VMware Workloads, AWS, Stockage, Backup, Support, for, VMware
+text.de: AWS Backup Support for VMware Workloads
+text.en: AWS Backup Support for VMware Workloads
+text.es: AWS Backup Support for VMware Workloads
+text.it: AWS Backup Support for VMware Workloads
+text.fr: AWS Backup Support for VMware Workloads
+line_style: Connector
+svg: Res_AWS-Backup_AWS-Backup-Support-for-VMware-Workloads_48.svg
+include: ../aws_common/icon.inc

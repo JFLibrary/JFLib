@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon ElastiCache for Redis
+name.de: Amazon ElastiCache for Redis
+name.en: Amazon ElastiCache for Redis
+name.es: Amazon ElastiCache for Redis
+name.it: Amazon ElastiCache for Redis
+name.fr: Amazon ElastiCache for Redis
+prompt.de: Amazon ElastiCache for Redis: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon ElastiCache for Redis: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon ElastiCache for Redis: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon ElastiCache for Redis: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon ElastiCache for Redis: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon ElastiCache for Redis, AWS, Datenbanken, ElastiCache, for, Redis
+keywords.en: Amazon ElastiCache for Redis, AWS, Databases, ElastiCache, for, Redis
+keywords.es: Amazon ElastiCache for Redis, AWS, Bases de datos, ElastiCache, for, Redis
+keywords.it: Amazon ElastiCache for Redis, AWS, Database, ElastiCache, for, Redis
+keywords.fr: Amazon ElastiCache for Redis, AWS, Bases de données, ElastiCache, for, Redis
+text.de: Amazon ElastiCache for Redis
+text.en: Amazon ElastiCache for Redis
+text.es: Amazon ElastiCache for Redis
+text.it: Amazon ElastiCache for Redis
+text.fr: Amazon ElastiCache for Redis
+line_style: Connector
+svg: Res_Amazon-ElastiCache_ElastiCache-for-Redis_48.svg
+include: ../aws_common/icon.inc

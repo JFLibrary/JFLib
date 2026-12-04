@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Glue for Ray
+name.de: AWS Glue for Ray
+name.en: AWS Glue for Ray
+name.es: AWS Glue for Ray
+name.it: AWS Glue for Ray
+name.fr: AWS Glue for Ray
+prompt.de: AWS Glue for Ray: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Glue for Ray: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Glue for Ray: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Glue for Ray: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Glue for Ray: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Glue for Ray, AWS, Analyse, Glue, for, Ray
+keywords.en: AWS Glue for Ray, AWS, Analytics, Glue, for, Ray
+keywords.es: AWS Glue for Ray, AWS, Análisis, Glue, for, Ray
+keywords.it: AWS Glue for Ray, AWS, Analisi, Glue, for, Ray
+keywords.fr: AWS Glue for Ray, AWS, Analytique, Glue, for, Ray
+text.de: AWS Glue for Ray
+text.en: AWS Glue for Ray
+text.es: AWS Glue for Ray
+text.it: AWS Glue for Ray
+text.fr: AWS Glue for Ray
+line_style: Connector
+svg: Res_AWS-Glue_AWS-Glue-for-Ray_48.svg
+include: ../aws_common/icon.inc

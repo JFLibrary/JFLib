@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Server
+name.de: Server
+name.en: Server
+name.es: Servidor
+name.it: Server
+name.fr: Serveur
+prompt.de: Server: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Server: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Servidor: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Server: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Serveur: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Server, AWS, Allgemein
+keywords.en: Server, AWS, General
+keywords.es: Servidor, AWS, General, Server
+keywords.it: Server, AWS, Generale
+keywords.fr: Serveur, AWS, Général, Server
+text.de: Server
+text.en: Server
+text.es: Servidor
+text.it: Server
+text.fr: Serveur
+line_style: Connector
+svg: Res_Server_48_Light.svg
+include: ../aws_common/icon.inc

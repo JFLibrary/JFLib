@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon RDS
+name.de: Amazon RDS
+name.en: Amazon RDS
+name.es: Amazon RDS
+name.it: Amazon RDS
+name.fr: Amazon RDS
+prompt.de: Amazon RDS: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon RDS: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon RDS: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon RDS: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon RDS: Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon RDS, Relational Database Service, SQL, AWS, Datenbanken, RDS
+keywords.en: Amazon RDS, Relational Database Service, SQL, AWS, Databases, RDS
+keywords.es: Amazon RDS, Relational Database Service, SQL, AWS, Bases de datos, RDS
+keywords.it: Amazon RDS, Relational Database Service, SQL, AWS, Database, RDS
+keywords.fr: Amazon RDS, Relational Database Service, SQL, AWS, Bases de données, RDS
+text.de: Amazon RDS
+text.en: Amazon RDS
+text.es: Amazon RDS
+text.it: Amazon RDS
+text.fr: Amazon RDS
+line_style: Connector
+svg: Arch_Amazon-RDS_48.svg
+include: ../aws_common/icon.inc

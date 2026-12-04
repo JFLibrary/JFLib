@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Global Accelerator
+name.de: AWS Global Accelerator
+name.en: AWS Global Accelerator
+name.es: AWS Global Accelerator
+name.it: AWS Global Accelerator
+name.fr: AWS Global Accelerator
+prompt.de: AWS Global Accelerator: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Global Accelerator: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Global Accelerator: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Global Accelerator: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Global Accelerator: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Global Accelerator, AWS, Netzwerk und Auslieferung, Global, Accelerator
+keywords.en: AWS Global Accelerator, AWS, Networking & Content Delivery, Global, Accelerator
+keywords.es: AWS Global Accelerator, AWS, Redes y entrega de contenido, Global, Accelerator
+keywords.it: AWS Global Accelerator, AWS, Reti e distribuzione di contenuti, Global, Accelerator
+keywords.fr: AWS Global Accelerator, AWS, Réseau et diffusion de contenu, Global, Accelerator
+text.de: AWS Global Accelerator
+text.en: AWS Global Accelerator
+text.es: AWS Global Accelerator
+text.it: AWS Global Accelerator
+text.fr: AWS Global Accelerator
+line_style: Connector
+svg: Arch_AWS-Global-Accelerator_48.svg
+include: ../aws_common/icon.inc

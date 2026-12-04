@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Directory Service Simple AD
+name.de: AWS Directory Service Simple AD
+name.en: AWS Directory Service Simple AD
+name.es: AWS Directory Service Simple AD
+name.it: AWS Directory Service Simple AD
+name.fr: AWS Directory Service Simple AD
+prompt.de: AWS Directory Service Simple AD: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Directory Service Simple AD: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Directory Service Simple AD: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Directory Service Simple AD: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Directory Service Simple AD: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Directory Service Simple AD, AWS, Sicherheit und Identität, Directory, Service, Simple
+keywords.en: AWS Directory Service Simple AD, AWS, Security, Identity & Compliance, Directory, Service, Simple
+keywords.es: AWS Directory Service Simple AD, AWS, Seguridad e identidad, Directory, Service, Simple
+keywords.it: AWS Directory Service Simple AD, AWS, Sicurezza e identità, Directory, Service, Simple
+keywords.fr: AWS Directory Service Simple AD, AWS, Sécurité et identité, Directory, Service, Simple
+text.de: AWS Directory Service Simple AD
+text.en: AWS Directory Service Simple AD
+text.es: AWS Directory Service Simple AD
+text.it: AWS Directory Service Simple AD
+text.fr: AWS Directory Service Simple AD
+line_style: Connector
+svg: Res_AWS-Directory-Service_Simple-AD_48.svg
+include: ../aws_common/icon.inc

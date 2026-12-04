@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CodePipeline
+name.de: AWS CodePipeline
+name.en: AWS CodePipeline
+name.es: AWS CodePipeline
+name.it: AWS CodePipeline
+name.fr: AWS CodePipeline
+prompt.de: AWS CodePipeline: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CodePipeline: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CodePipeline: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CodePipeline: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CodePipeline: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CodePipeline, AWS, Entwicklerwerkzeuge, CodePipeline
+keywords.en: AWS CodePipeline, AWS, Developer Tools, CodePipeline
+keywords.es: AWS CodePipeline, AWS, Herramientas para desarrolladores, CodePipeline
+keywords.it: AWS CodePipeline, AWS, Strumenti per sviluppatori, CodePipeline
+keywords.fr: AWS CodePipeline, AWS, Outils pour développeurs, CodePipeline
+text.de: AWS CodePipeline
+text.en: AWS CodePipeline
+text.es: AWS CodePipeline
+text.it: AWS CodePipeline
+text.fr: AWS CodePipeline
+line_style: Connector
+svg: Arch_AWS-CodePipeline_48.svg
+include: ../aws_common/icon.inc

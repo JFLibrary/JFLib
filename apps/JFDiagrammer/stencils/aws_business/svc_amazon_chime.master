@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Chime
+name.de: Amazon Chime
+name.en: Amazon Chime
+name.es: Amazon Chime
+name.it: Amazon Chime
+name.fr: Amazon Chime
+prompt.de: Amazon Chime: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Chime: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Chime: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Chime: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Chime: Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Chime, AWS, Geschäftsanwendungen, Chime
+keywords.en: Amazon Chime, AWS, Business Applications, Chime
+keywords.es: Amazon Chime, AWS, Aplicaciones empresariales, Chime
+keywords.it: Amazon Chime, AWS, Applicazioni aziendali, Chime
+keywords.fr: Amazon Chime, AWS, Applications d'entreprise, Chime
+text.de: Amazon Chime
+text.en: Amazon Chime
+text.es: Amazon Chime
+text.it: Amazon Chime
+text.fr: Amazon Chime
+line_style: Connector
+svg: Arch_Amazon-Chime_48.svg
+include: ../aws_common/icon.inc

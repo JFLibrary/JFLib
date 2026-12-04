@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Tools and SDKs
+name.de: AWS Tools and SDKs
+name.en: AWS Tools and SDKs
+name.es: AWS Tools and SDKs
+name.it: AWS Tools and SDKs
+name.fr: AWS Tools and SDKs
+prompt.de: AWS Tools and SDKs: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Tools and SDKs: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Tools and SDKs: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Tools and SDKs: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Tools and SDKs: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Tools and SDKs, AWS, Entwicklerwerkzeuge, Tools, and, SDKs
+keywords.en: AWS Tools and SDKs, AWS, Developer Tools, Tools, and, SDKs
+keywords.es: AWS Tools and SDKs, AWS, Herramientas para desarrolladores, Tools, and, SDKs
+keywords.it: AWS Tools and SDKs, AWS, Strumenti per sviluppatori, Tools, and, SDKs
+keywords.fr: AWS Tools and SDKs, AWS, Outils pour développeurs, Tools, and, SDKs
+text.de: AWS Tools and SDKs
+text.en: AWS Tools and SDKs
+text.es: AWS Tools and SDKs
+text.it: AWS Tools and SDKs
+text.fr: AWS Tools and SDKs
+line_style: Connector
+svg: Arch_AWS-Tools-and-SDKs_48.svg
+include: ../aws_common/icon.inc

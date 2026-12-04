@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Fraud Detector
+name.de: Amazon Fraud Detector
+name.en: Amazon Fraud Detector
+name.es: Amazon Fraud Detector
+name.it: Amazon Fraud Detector
+name.fr: Amazon Fraud Detector
+prompt.de: Amazon Fraud Detector: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Fraud Detector: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Fraud Detector: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Fraud Detector: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Fraud Detector: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Fraud Detector, AWS, Künstliche Intelligenz, Fraud, Detector
+keywords.en: Amazon Fraud Detector, AWS, Artificial Intelligence, Fraud, Detector
+keywords.es: Amazon Fraud Detector, AWS, Inteligencia artificial, Fraud, Detector
+keywords.it: Amazon Fraud Detector, AWS, Intelligenza artificiale, Fraud, Detector
+keywords.fr: Amazon Fraud Detector, AWS, Intelligence artificielle, Fraud, Detector
+text.de: Amazon Fraud Detector
+text.en: Amazon Fraud Detector
+text.es: Amazon Fraud Detector
+text.it: Amazon Fraud Detector
+text.fr: Amazon Fraud Detector
+line_style: Connector
+svg: Arch_Amazon-Fraud-Detector_48.svg
+include: ../aws_common/icon.inc

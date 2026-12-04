@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker AI Train
+name.de: Amazon SageMaker AI Train
+name.en: Amazon SageMaker AI Train
+name.es: Amazon SageMaker AI Train
+name.it: Amazon SageMaker AI Train
+name.fr: Amazon SageMaker AI Train
+prompt.de: Amazon SageMaker AI Train: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker AI Train: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker AI Train: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker AI Train: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker AI Train: Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker AI Train, AWS, Künstliche Intelligenz, SageMaker, Train
+keywords.en: Amazon SageMaker AI Train, AWS, Artificial Intelligence, SageMaker, Train
+keywords.es: Amazon SageMaker AI Train, AWS, Inteligencia artificial, SageMaker, Train
+keywords.it: Amazon SageMaker AI Train, AWS, Intelligenza artificiale, SageMaker, Train
+keywords.fr: Amazon SageMaker AI Train, AWS, Intelligence artificielle, SageMaker, Train
+text.de: Amazon SageMaker AI Train
+text.en: Amazon SageMaker AI Train
+text.es: Amazon SageMaker AI Train
+text.it: Amazon SageMaker AI Train
+text.fr: Amazon SageMaker AI Train
+line_style: Connector
+svg: Res_Amazon-SageMaker-AI_Train_48.svg
+include: ../aws_common/icon.inc

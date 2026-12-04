@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Billing Conductor
+name.de: AWS Billing Conductor
+name.en: AWS Billing Conductor
+name.es: AWS Billing Conductor
+name.it: AWS Billing Conductor
+name.fr: AWS Billing Conductor
+prompt.de: AWS Billing Conductor: AWS-Dienst (Kostenmanagement). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Billing Conductor: AWS service (Cloud Financial Management). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Billing Conductor: Servicio de AWS (Gestión de costes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Billing Conductor: Servizio AWS (Gestione dei costi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Billing Conductor: Service AWS (Gestion des coûts). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Billing Conductor, AWS, Kostenmanagement, Billing, Conductor
+keywords.en: AWS Billing Conductor, AWS, Cloud Financial Management, Billing, Conductor
+keywords.es: AWS Billing Conductor, AWS, Gestión de costes, Billing, Conductor
+keywords.it: AWS Billing Conductor, AWS, Gestione dei costi, Billing, Conductor
+keywords.fr: AWS Billing Conductor, AWS, Gestion des coûts, Billing, Conductor
+text.de: AWS Billing Conductor
+text.en: AWS Billing Conductor
+text.es: AWS Billing Conductor
+text.it: AWS Billing Conductor
+text.fr: AWS Billing Conductor
+line_style: Connector
+svg: Arch_AWS-Billing-Conductor_48.svg
+include: ../aws_common/icon.inc

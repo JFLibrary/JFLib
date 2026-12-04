@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental Conductor
+name.de: AWS Elemental Conductor
+name.en: AWS Elemental Conductor
+name.es: AWS Elemental Conductor
+name.it: AWS Elemental Conductor
+name.fr: AWS Elemental Conductor
+prompt.de: AWS Elemental Conductor: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental Conductor: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental Conductor: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental Conductor: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental Conductor: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental Conductor, AWS, Mediendienste, Elemental, Conductor
+keywords.en: AWS Elemental Conductor, AWS, Media Services, Elemental, Conductor
+keywords.es: AWS Elemental Conductor, AWS, Servicios multimedia, Elemental, Conductor
+keywords.it: AWS Elemental Conductor, AWS, Servizi multimediali, Elemental, Conductor
+keywords.fr: AWS Elemental Conductor, AWS, Services multimédias, Elemental, Conductor
+text.de: AWS Elemental Conductor
+text.en: AWS Elemental Conductor
+text.es: AWS Elemental Conductor
+text.it: AWS Elemental Conductor
+text.fr: AWS Elemental Conductor
+line_style: Connector
+svg: Arch_AWS-Elemental-Conductor_48.svg
+include: ../aws_common/icon.inc

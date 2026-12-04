@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora Oracle Instance Alternate
+name.de: Amazon Aurora Oracle Instance Alternate
+name.en: Amazon Aurora Oracle Instance Alternate
+name.es: Amazon Aurora Oracle Instance Alternate
+name.it: Amazon Aurora Oracle Instance Alternate
+name.fr: Amazon Aurora Oracle Instance Alternate
+prompt.de: Amazon Aurora Oracle Instance Alternate: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora Oracle Instance Alternate: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora Oracle Instance Alternate: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora Oracle Instance Alternate: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Oracle Instance Alternate: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora Oracle Instance Alternate, AWS, Datenbanken, Aurora, Oracle, Instance, Alternate
+keywords.en: Amazon Aurora Oracle Instance Alternate, AWS, Databases, Aurora, Oracle, Instance, Alternate
+keywords.es: Amazon Aurora Oracle Instance Alternate, AWS, Bases de datos, Aurora, Oracle, Instance, Alternate
+keywords.it: Amazon Aurora Oracle Instance Alternate, AWS, Database, Aurora, Oracle, Instance, Alternate
+keywords.fr: Amazon Aurora Oracle Instance Alternate, AWS, Bases de données, Aurora, Oracle, Instance, Alternate
+text.de: Amazon Aurora Oracle Instance Alternate
+text.en: Amazon Aurora Oracle Instance Alternate
+text.es: Amazon Aurora Oracle Instance Alternate
+text.it: Amazon Aurora Oracle Instance Alternate
+text.fr: Amazon Aurora Oracle Instance Alternate
+line_style: Connector
+svg: Res_Amazon-Aurora-Oracle-Instance-Alternate_48.svg
+include: ../aws_common/icon.inc

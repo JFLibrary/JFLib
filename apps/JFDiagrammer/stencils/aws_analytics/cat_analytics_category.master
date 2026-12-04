@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Analytics (category)
+name.de: Analyse
+name.en: Analytics
+name.es: Análisis
+name.it: Analisi
+name.fr: Analytique
+prompt.de: Analyse: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Analytics: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Análisis: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Analisi: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Analytique: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Analyse, AWS, Analytics
+keywords.en: Analytics, AWS
+keywords.es: Análisis, AWS, Analytics
+keywords.it: Analisi, AWS, Analytics
+keywords.fr: Analytique, AWS, Analytics
+text.de: Analyse
+text.en: Analytics
+text.es: Análisis
+text.it: Analisi
+text.fr: Analytique
+line_style: Connector
+svg: Arch-Category_Analytics_48.svg
+include: ../aws_common/icon.inc

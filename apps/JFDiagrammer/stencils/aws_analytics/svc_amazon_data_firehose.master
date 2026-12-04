@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Data Firehose
+name.de: Amazon Data Firehose
+name.en: Amazon Data Firehose
+name.es: Amazon Data Firehose
+name.it: Amazon Data Firehose
+name.fr: Amazon Data Firehose
+prompt.de: Amazon Data Firehose: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Data Firehose: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Data Firehose: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Data Firehose: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Data Firehose: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Data Firehose, AWS, Analyse, Data, Firehose
+keywords.en: Amazon Data Firehose, AWS, Analytics, Data, Firehose
+keywords.es: Amazon Data Firehose, AWS, Análisis, Data, Firehose
+keywords.it: Amazon Data Firehose, AWS, Analisi, Data, Firehose
+keywords.fr: Amazon Data Firehose, AWS, Analytique, Data, Firehose
+text.de: Amazon Data Firehose
+text.en: Amazon Data Firehose
+text.es: Amazon Data Firehose
+text.it: Amazon Data Firehose
+text.fr: Amazon Data Firehose
+line_style: Connector
+svg: Arch_Amazon-Data-Firehose_48.svg
+include: ../aws_common/icon.inc

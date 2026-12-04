@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Wickr
+name.de: AWS Wickr
+name.en: AWS Wickr
+name.es: AWS Wickr
+name.it: AWS Wickr
+name.fr: AWS Wickr
+prompt.de: AWS Wickr: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Wickr: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Wickr: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Wickr: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Wickr: Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Wickr, AWS, Geschäftsanwendungen, Wickr
+keywords.en: AWS Wickr, AWS, Business Applications, Wickr
+keywords.es: AWS Wickr, AWS, Aplicaciones empresariales, Wickr
+keywords.it: AWS Wickr, AWS, Applicazioni aziendali, Wickr
+keywords.fr: AWS Wickr, AWS, Applications d'entreprise, Wickr
+text.de: AWS Wickr
+text.en: AWS Wickr
+text.es: AWS Wickr
+text.it: AWS Wickr
+text.fr: AWS Wickr
+line_style: Connector
+svg: Arch_AWS-Wickr_48.svg
+include: ../aws_common/icon.inc

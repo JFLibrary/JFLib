@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Mainframe Modernization Analyzer
+name.de: AWS Mainframe Modernization Analyzer
+name.en: AWS Mainframe Modernization Analyzer
+name.es: AWS Mainframe Modernization Analyzer
+name.it: AWS Mainframe Modernization Analyzer
+name.fr: AWS Mainframe Modernization Analyzer
+prompt.de: AWS Mainframe Modernization Analyzer: AWS-Ressource (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Mainframe Modernization Analyzer: AWS resource (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Mainframe Modernization Analyzer: Recurso de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Mainframe Modernization Analyzer: Risorsa AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Mainframe Modernization Analyzer: Ressource AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Mainframe Modernization Analyzer, AWS, Migration und Modernisierung, Mainframe, Modernization, Analyzer
+keywords.en: AWS Mainframe Modernization Analyzer, AWS, Migration & Modernization, Mainframe, Modernization, Analyzer
+keywords.es: AWS Mainframe Modernization Analyzer, AWS, Migración y modernización, Mainframe, Modernization, Analyzer
+keywords.it: AWS Mainframe Modernization Analyzer, AWS, Migrazione e modernizzazione, Mainframe, Modernization, Analyzer
+keywords.fr: AWS Mainframe Modernization Analyzer, AWS, Migration et modernisation, Mainframe, Modernization, Analyzer
+text.de: AWS Mainframe Modernization Analyzer
+text.en: AWS Mainframe Modernization Analyzer
+text.es: AWS Mainframe Modernization Analyzer
+text.it: AWS Mainframe Modernization Analyzer
+text.fr: AWS Mainframe Modernization Analyzer
+line_style: Connector
+svg: Res_AWS-Mainframe-Modernization_Analyzer_48.svg
+include: ../aws_common/icon.inc

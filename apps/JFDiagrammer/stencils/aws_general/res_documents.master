@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Documents
+name.de: Dokumente
+name.en: Documents
+name.es: Documentos
+name.it: Documenti
+name.fr: Documents
+prompt.de: Dokumente: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Documents: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Documentos: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Documenti: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Documents: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Dokumente, AWS, Allgemein, Documents
+keywords.en: Documents, AWS, General
+keywords.es: Documentos, AWS, General, Documents
+keywords.it: Documenti, AWS, Generale, Documents
+keywords.fr: Documents, AWS, Général
+text.de: Dokumente
+text.en: Documents
+text.es: Documentos
+text.it: Documenti
+text.fr: Documents
+line_style: Connector
+svg: Res_Documents_48_Light.svg
+include: ../aws_common/icon.inc

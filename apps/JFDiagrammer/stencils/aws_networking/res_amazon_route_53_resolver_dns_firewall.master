@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Route 53 Resolver DNS Firewall
+name.de: Amazon Route 53 Resolver DNS Firewall
+name.en: Amazon Route 53 Resolver DNS Firewall
+name.es: Amazon Route 53 Resolver DNS Firewall
+name.it: Amazon Route 53 Resolver DNS Firewall
+name.fr: Amazon Route 53 Resolver DNS Firewall
+prompt.de: Amazon Route 53 Resolver DNS Firewall: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Route 53 Resolver DNS Firewall: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Route 53 Resolver DNS Firewall: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Route 53 Resolver DNS Firewall: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Route 53 Resolver DNS Firewall: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Route 53 Resolver DNS Firewall, AWS, Netzwerk und Auslieferung, Route, Resolver, DNS, Firewall
+keywords.en: Amazon Route 53 Resolver DNS Firewall, AWS, Networking & Content Delivery, Route, Resolver, DNS, Firewall
+keywords.es: Amazon Route 53 Resolver DNS Firewall, AWS, Redes y entrega de contenido, Route, Resolver, DNS, Firewall
+keywords.it: Amazon Route 53 Resolver DNS Firewall, AWS, Reti e distribuzione di contenuti, Route, Resolver, DNS, Firewall
+keywords.fr: Amazon Route 53 Resolver DNS Firewall, AWS, Réseau et diffusion de contenu, Route, Resolver, DNS, Firewall
+text.de: Amazon Route 53 Resolver DNS Firewall
+text.en: Amazon Route 53 Resolver DNS Firewall
+text.es: Amazon Route 53 Resolver DNS Firewall
+text.it: Amazon Route 53 Resolver DNS Firewall
+text.fr: Amazon Route 53 Resolver DNS Firewall
+line_style: Connector
+svg: Res_Amazon-Route-53_Resolver-DNS-Firewall_48.svg
+include: ../aws_common/icon.inc

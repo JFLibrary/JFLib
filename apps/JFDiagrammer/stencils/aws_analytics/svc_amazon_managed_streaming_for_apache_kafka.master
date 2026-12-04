@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Managed Streaming for Apache Kafka
+name.de: Amazon Managed Streaming for Apache Kafka
+name.en: Amazon Managed Streaming for Apache Kafka
+name.es: Amazon Managed Streaming for Apache Kafka
+name.it: Amazon Managed Streaming for Apache Kafka
+name.fr: Amazon Managed Streaming for Apache Kafka
+prompt.de: Amazon Managed Streaming for Apache Kafka: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Managed Streaming for Apache Kafka: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Managed Streaming for Apache Kafka: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Managed Streaming for Apache Kafka: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Managed Streaming for Apache Kafka: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Managed Streaming for Apache Kafka, MSK, Kafka, AWS, Analyse, Managed, Streaming, for, Apache
+keywords.en: Amazon Managed Streaming for Apache Kafka, MSK, Kafka, AWS, Analytics, Managed, Streaming, for, Apache
+keywords.es: Amazon Managed Streaming for Apache Kafka, MSK, Kafka, AWS, Análisis, Managed, Streaming, for, Apache
+keywords.it: Amazon Managed Streaming for Apache Kafka, MSK, Kafka, AWS, Analisi, Managed, Streaming, for, Apache
+keywords.fr: Amazon Managed Streaming for Apache Kafka, MSK, Kafka, AWS, Analytique, Managed, Streaming, for, Apache
+text.de: Amazon Managed Streaming for Apache Kafka
+text.en: Amazon Managed Streaming for Apache Kafka
+text.es: Amazon Managed Streaming for Apache Kafka
+text.it: Amazon Managed Streaming for Apache Kafka
+text.fr: Amazon Managed Streaming for Apache Kafka
+line_style: Connector
+svg: Arch_Amazon-Managed-Streaming-for-Apache-Kafka_48.svg
+include: ../aws_common/icon.inc

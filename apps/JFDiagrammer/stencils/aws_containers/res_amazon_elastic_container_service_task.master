@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Service Task
+name.de: Amazon Elastic Container Service Task
+name.en: Amazon Elastic Container Service Task
+name.es: Amazon Elastic Container Service Task
+name.it: Amazon Elastic Container Service Task
+name.fr: Amazon Elastic Container Service Task
+prompt.de: Amazon Elastic Container Service Task: AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Service Task: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Service Task: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Service Task: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Service Task: Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Service Task, AWS, Container, Elastic, Service, Task
+keywords.en: Amazon Elastic Container Service Task, AWS, Containers, Elastic, Container, Service, Task
+keywords.es: Amazon Elastic Container Service Task, AWS, Contenedores, Elastic, Container, Service, Task
+keywords.it: Amazon Elastic Container Service Task, AWS, Container, Elastic, Service, Task
+keywords.fr: Amazon Elastic Container Service Task, AWS, Conteneurs, Elastic, Container, Service, Task
+text.de: Amazon Elastic Container Service Task
+text.en: Amazon Elastic Container Service Task
+text.es: Amazon Elastic Container Service Task
+text.it: Amazon Elastic Container Service Task
+text.fr: Amazon Elastic Container Service Task
+line_style: Connector
+svg: Res_Amazon-Elastic-Container-Service_Task_48.svg
+include: ../aws_common/icon.inc

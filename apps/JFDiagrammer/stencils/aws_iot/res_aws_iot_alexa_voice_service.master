@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Alexa Voice Service
+name.de: AWS IoT Alexa Voice Service
+name.en: AWS IoT Alexa Voice Service
+name.es: AWS IoT Alexa Voice Service
+name.it: AWS IoT Alexa Voice Service
+name.fr: AWS IoT Alexa Voice Service
+prompt.de: AWS IoT Alexa Voice Service: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Alexa Voice Service: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Alexa Voice Service: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Alexa Voice Service: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Alexa Voice Service: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Alexa Voice Service, AWS, Internet der Dinge, IoT, Alexa, Voice, Service
+keywords.en: AWS IoT Alexa Voice Service, AWS, Internet of Things, IoT, Alexa, Voice, Service
+keywords.es: AWS IoT Alexa Voice Service, AWS, Internet de las cosas, IoT, Alexa, Voice, Service
+keywords.it: AWS IoT Alexa Voice Service, AWS, Internet delle cose, IoT, Alexa, Voice, Service
+keywords.fr: AWS IoT Alexa Voice Service, AWS, Internet des objets, IoT, Alexa, Voice, Service
+text.de: AWS IoT Alexa Voice Service
+text.en: AWS IoT Alexa Voice Service
+text.es: AWS IoT Alexa Voice Service
+text.it: AWS IoT Alexa Voice Service
+text.fr: AWS IoT Alexa Voice Service
+line_style: Connector
+svg: Res_AWS-IoT_Alexa_Voice-Service_48.svg
+include: ../aws_common/icon.inc

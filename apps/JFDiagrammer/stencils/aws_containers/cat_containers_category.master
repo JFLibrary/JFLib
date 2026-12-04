@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Containers (category)
+name.de: Container
+name.en: Containers
+name.es: Contenedores
+name.it: Container
+name.fr: Conteneurs
+prompt.de: Container: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Containers: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Contenedores: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Container: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Conteneurs: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Container, AWS, Containers
+keywords.en: Containers, AWS
+keywords.es: Contenedores, AWS, Containers
+keywords.it: Container, AWS, Containers
+keywords.fr: Conteneurs, AWS, Containers
+text.de: Container
+text.en: Containers
+text.es: Contenedores
+text.it: Container
+text.fr: Conteneurs
+line_style: Connector
+svg: Arch-Category_Containers_48.svg
+include: ../aws_common/icon.inc

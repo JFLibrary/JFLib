@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Interconnect
+name.de: AWS Interconnect
+name.en: AWS Interconnect
+name.es: AWS Interconnect
+name.it: AWS Interconnect
+name.fr: AWS Interconnect
+prompt.de: AWS Interconnect: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Interconnect: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Interconnect: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Interconnect: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Interconnect: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Interconnect, AWS, Netzwerk und Auslieferung, Interconnect
+keywords.en: AWS Interconnect, AWS, Networking & Content Delivery, Interconnect
+keywords.es: AWS Interconnect, AWS, Redes y entrega de contenido, Interconnect
+keywords.it: AWS Interconnect, AWS, Reti e distribuzione di contenuti, Interconnect
+keywords.fr: AWS Interconnect, AWS, Réseau et diffusion de contenu, Interconnect
+text.de: AWS Interconnect
+text.en: AWS Interconnect
+text.es: AWS Interconnect
+text.it: AWS Interconnect
+text.fr: AWS Interconnect
+line_style: Connector
+svg: Arch_AWS-Interconnect_48.svg
+include: ../aws_common/icon.inc

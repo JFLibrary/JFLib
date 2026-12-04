@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Marketplace
+name.de: AWS Marketplace
+name.en: AWS Marketplace
+name.es: AWS Marketplace
+name.it: AWS Marketplace
+name.fr: AWS Marketplace
+prompt.de: AWS Marketplace: AWS-Dienst (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Marketplace: AWS service (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Marketplace: Servicio de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Marketplace: Servizio AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Marketplace: Service AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Marketplace, AWS, Allgemein, Marketplace
+keywords.en: AWS Marketplace, AWS, General, Marketplace
+keywords.es: AWS Marketplace, AWS, General, Marketplace
+keywords.it: AWS Marketplace, AWS, Generale, Marketplace
+keywords.fr: AWS Marketplace, AWS, Général, Marketplace
+text.de: AWS Marketplace
+text.en: AWS Marketplace
+text.es: AWS Marketplace
+text.it: AWS Marketplace
+text.fr: AWS Marketplace
+line_style: Connector
+svg: Arch_AWS-Marketplace_Light_48.svg
+include: ../aws_common/icon.inc

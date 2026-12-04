@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS DataSync
+name.de: AWS DataSync
+name.en: AWS DataSync
+name.es: AWS DataSync
+name.it: AWS DataSync
+name.fr: AWS DataSync
+prompt.de: AWS DataSync: AWS-Dienst (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS DataSync: AWS service (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS DataSync: Servicio de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS DataSync: Servizio AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS DataSync: Service AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS DataSync, AWS, Migration und Modernisierung, DataSync
+keywords.en: AWS DataSync, AWS, Migration & Modernization, DataSync
+keywords.es: AWS DataSync, AWS, Migración y modernización, DataSync
+keywords.it: AWS DataSync, AWS, Migrazione e modernizzazione, DataSync
+keywords.fr: AWS DataSync, AWS, Migration et modernisation, DataSync
+text.de: AWS DataSync
+text.en: AWS DataSync
+text.es: AWS DataSync
+text.it: AWS DataSync
+text.fr: AWS DataSync
+line_style: Connector
+svg: Arch_AWS-DataSync_48.svg
+include: ../aws_common/icon.inc

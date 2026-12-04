@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Mainframe Modernization Converter
+name.de: AWS Mainframe Modernization Converter
+name.en: AWS Mainframe Modernization Converter
+name.es: AWS Mainframe Modernization Converter
+name.it: AWS Mainframe Modernization Converter
+name.fr: AWS Mainframe Modernization Converter
+prompt.de: AWS Mainframe Modernization Converter: AWS-Ressource (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Mainframe Modernization Converter: AWS resource (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Mainframe Modernization Converter: Recurso de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Mainframe Modernization Converter: Risorsa AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Mainframe Modernization Converter: Ressource AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Mainframe Modernization Converter, AWS, Migration und Modernisierung, Mainframe, Modernization, Converter
+keywords.en: AWS Mainframe Modernization Converter, AWS, Migration & Modernization, Mainframe, Modernization, Converter
+keywords.es: AWS Mainframe Modernization Converter, AWS, Migración y modernización, Mainframe, Modernization, Converter
+keywords.it: AWS Mainframe Modernization Converter, AWS, Migrazione e modernizzazione, Mainframe, Modernization, Converter
+keywords.fr: AWS Mainframe Modernization Converter, AWS, Migration et modernisation, Mainframe, Modernization, Converter
+text.de: AWS Mainframe Modernization Converter
+text.en: AWS Mainframe Modernization Converter
+text.es: AWS Mainframe Modernization Converter
+text.it: AWS Mainframe Modernization Converter
+text.fr: AWS Mainframe Modernization Converter
+line_style: Connector
+svg: Res_AWS-Mainframe-Modernization_Converter_48.svg
+include: ../aws_common/icon.inc

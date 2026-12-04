@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Queue Service
+name.de: Amazon Simple Queue Service
+name.en: Amazon Simple Queue Service
+name.es: Amazon Simple Queue Service
+name.it: Amazon Simple Queue Service
+name.fr: Amazon Simple Queue Service
+prompt.de: Amazon Simple Queue Service: AWS-Dienst (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Queue Service: AWS service (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Queue Service: Servicio de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Queue Service: Servizio AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Queue Service: Service AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Queue Service, SQS, AWS, Anwendungsintegration, Simple, Queue, Service
+keywords.en: Amazon Simple Queue Service, SQS, AWS, Application Integration, Simple, Queue, Service
+keywords.es: Amazon Simple Queue Service, SQS, AWS, Integración de aplicaciones, Simple, Queue, Service
+keywords.it: Amazon Simple Queue Service, SQS, AWS, Integrazione delle applicazioni, Simple, Queue, Service
+keywords.fr: Amazon Simple Queue Service, SQS, AWS, Intégration d'applications, Simple, Queue, Service
+text.de: Amazon Simple Queue Service
+text.en: Amazon Simple Queue Service
+text.es: Amazon Simple Queue Service
+text.it: Amazon Simple Queue Service
+text.fr: Amazon Simple Queue Service
+line_style: Connector
+svg: Arch_Amazon-Simple-Queue-Service_48.svg
+include: ../aws_common/icon.inc

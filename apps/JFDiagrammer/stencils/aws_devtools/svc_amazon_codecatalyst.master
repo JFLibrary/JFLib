@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CodeCatalyst
+name.de: Amazon CodeCatalyst
+name.en: Amazon CodeCatalyst
+name.es: Amazon CodeCatalyst
+name.it: Amazon CodeCatalyst
+name.fr: Amazon CodeCatalyst
+prompt.de: Amazon CodeCatalyst: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CodeCatalyst: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CodeCatalyst: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CodeCatalyst: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CodeCatalyst: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CodeCatalyst, AWS, Entwicklerwerkzeuge, CodeCatalyst
+keywords.en: Amazon CodeCatalyst, AWS, Developer Tools, CodeCatalyst
+keywords.es: Amazon CodeCatalyst, AWS, Herramientas para desarrolladores, CodeCatalyst
+keywords.it: Amazon CodeCatalyst, AWS, Strumenti per sviluppatori, CodeCatalyst
+keywords.fr: Amazon CodeCatalyst, AWS, Outils pour développeurs, CodeCatalyst
+text.de: Amazon CodeCatalyst
+text.en: Amazon CodeCatalyst
+text.es: Amazon CodeCatalyst
+text.it: Amazon CodeCatalyst
+text.fr: Amazon CodeCatalyst
+line_style: Connector
+svg: Arch_Amazon-CodeCatalyst_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Glue Data Quality
+name.de: AWS Glue Data Quality
+name.en: AWS Glue Data Quality
+name.es: AWS Glue Data Quality
+name.it: AWS Glue Data Quality
+name.fr: AWS Glue Data Quality
+prompt.de: AWS Glue Data Quality: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Glue Data Quality: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Glue Data Quality: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Glue Data Quality: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Glue Data Quality: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Glue Data Quality, AWS, Analyse, Glue, Data, Quality
+keywords.en: AWS Glue Data Quality, AWS, Analytics, Glue, Data, Quality
+keywords.es: AWS Glue Data Quality, AWS, Análisis, Glue, Data, Quality
+keywords.it: AWS Glue Data Quality, AWS, Analisi, Glue, Data, Quality
+keywords.fr: AWS Glue Data Quality, AWS, Analytique, Glue, Data, Quality
+text.de: AWS Glue Data Quality
+text.en: AWS Glue Data Quality
+text.es: AWS Glue Data Quality
+text.it: AWS Glue Data Quality
+text.fr: AWS Glue Data Quality
+line_style: Connector
+svg: Res_AWS-Glue_Data-Quality_48.svg
+include: ../aws_common/icon.inc

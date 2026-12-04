@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Elastic Load Balancing Gateway Load Balancer
+name.de: Elastic Load Balancing Gateway Load Balancer
+name.en: Elastic Load Balancing Gateway Load Balancer
+name.es: Elastic Load Balancing Gateway Load Balancer
+name.it: Elastic Load Balancing Gateway Load Balancer
+name.fr: Elastic Load Balancing Gateway Load Balancer
+prompt.de: Elastic Load Balancing Gateway Load Balancer: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Elastic Load Balancing Gateway Load Balancer: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Elastic Load Balancing Gateway Load Balancer: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Elastic Load Balancing Gateway Load Balancer: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Elastic Load Balancing Gateway Load Balancer: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Elastic Load Balancing Gateway Load Balancer, AWS, Netzwerk und Auslieferung, Elastic, Load, Balancing, Gateway
+keywords.en: Elastic Load Balancing Gateway Load Balancer, AWS, Networking & Content Delivery, Elastic, Load, Balancing, Gateway
+keywords.es: Elastic Load Balancing Gateway Load Balancer, AWS, Redes y entrega de contenido, Elastic, Load, Balancing, Gateway
+keywords.it: Elastic Load Balancing Gateway Load Balancer, AWS, Reti e distribuzione di contenuti, Elastic, Load, Balancing, Gateway
+keywords.fr: Elastic Load Balancing Gateway Load Balancer, AWS, Réseau et diffusion de contenu, Elastic, Load, Balancing, Gateway
+text.de: Elastic Load Balancing Gateway Load Balancer
+text.en: Elastic Load Balancing Gateway Load Balancer
+text.es: Elastic Load Balancing Gateway Load Balancer
+text.it: Elastic Load Balancing Gateway Load Balancer
+text.fr: Elastic Load Balancing Gateway Load Balancer
+line_style: Connector
+svg: Res_Elastic-Load-Balancing_Gateway-Load-Balancer_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Lookout for Equipment
+name.de: Amazon Lookout for Equipment
+name.en: Amazon Lookout for Equipment
+name.es: Amazon Lookout for Equipment
+name.it: Amazon Lookout for Equipment
+name.fr: Amazon Lookout for Equipment
+prompt.de: Amazon Lookout for Equipment: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Lookout for Equipment: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Lookout for Equipment: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Lookout for Equipment: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Lookout for Equipment: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Lookout for Equipment, AWS, Künstliche Intelligenz, Lookout, for, Equipment
+keywords.en: Amazon Lookout for Equipment, AWS, Artificial Intelligence, Lookout, for, Equipment
+keywords.es: Amazon Lookout for Equipment, AWS, Inteligencia artificial, Lookout, for, Equipment
+keywords.it: Amazon Lookout for Equipment, AWS, Intelligenza artificiale, Lookout, for, Equipment
+keywords.fr: Amazon Lookout for Equipment, AWS, Intelligence artificielle, Lookout, for, Equipment
+text.de: Amazon Lookout for Equipment
+text.en: Amazon Lookout for Equipment
+text.es: Amazon Lookout for Equipment
+text.it: Amazon Lookout for Equipment
+text.fr: Amazon Lookout for Equipment
+line_style: Connector
+svg: Arch_Amazon-Lookout-for-Equipment_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift Auto copy
+name.de: Amazon Redshift Auto copy
+name.en: Amazon Redshift Auto copy
+name.es: Amazon Redshift Auto copy
+name.it: Amazon Redshift Auto copy
+name.fr: Amazon Redshift Auto copy
+prompt.de: Amazon Redshift Auto copy: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift Auto copy: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift Auto copy: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift Auto copy: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift Auto copy: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift Auto copy, AWS, Analyse, Redshift, Auto, copy
+keywords.en: Amazon Redshift Auto copy, AWS, Analytics, Redshift, Auto, copy
+keywords.es: Amazon Redshift Auto copy, AWS, Análisis, Redshift, Auto, copy
+keywords.it: Amazon Redshift Auto copy, AWS, Analisi, Redshift, Auto, copy
+keywords.fr: Amazon Redshift Auto copy, AWS, Analytique, Redshift, Auto, copy
+text.de: Amazon Redshift Auto copy
+text.en: Amazon Redshift Auto copy
+text.es: Amazon Redshift Auto copy
+text.it: Amazon Redshift Auto copy
+text.fr: Amazon Redshift Auto copy
+line_style: Connector
+svg: Res_Amazon-Redshift_Auto-copy_48.svg
+include: ../aws_common/icon.inc

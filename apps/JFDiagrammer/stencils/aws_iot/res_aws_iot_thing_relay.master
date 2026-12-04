@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Relay
+name.de: AWS IoT Thing Relay
+name.en: AWS IoT Thing Relay
+name.es: AWS IoT Thing Relay
+name.it: AWS IoT Thing Relay
+name.fr: AWS IoT Thing Relay
+prompt.de: AWS IoT Thing Relay: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Relay: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Relay: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Relay: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Relay: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Relay, AWS, Internet der Dinge, IoT, Thing, Relay
+keywords.en: AWS IoT Thing Relay, AWS, Internet of Things, IoT, Thing, Relay
+keywords.es: AWS IoT Thing Relay, AWS, Internet de las cosas, IoT, Thing, Relay
+keywords.it: AWS IoT Thing Relay, AWS, Internet delle cose, IoT, Thing, Relay
+keywords.fr: AWS IoT Thing Relay, AWS, Internet des objets, IoT, Thing, Relay
+text.de: AWS IoT Thing Relay
+text.en: AWS IoT Thing Relay
+text.es: AWS IoT Thing Relay
+text.it: AWS IoT Thing Relay
+text.fr: AWS IoT Thing Relay
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Relay_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Database
+name.de: Datenbank
+name.en: Database
+name.es: Base de datos
+name.it: Database
+name.fr: Base de données
+prompt.de: Datenbank: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Database: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Base de datos: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Database: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Base de données: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Datenbank, AWS, Allgemein, Database
+keywords.en: Database, AWS, General
+keywords.es: Base de datos, AWS, General, Database
+keywords.it: Database, AWS, Generale
+keywords.fr: Base de données, AWS, Général, Database
+text.de: Datenbank
+text.en: Database
+text.es: Base de datos
+text.it: Database
+text.fr: Base de données
+line_style: Connector
+svg: Res_Database_48_Light.svg
+include: ../aws_common/icon.inc

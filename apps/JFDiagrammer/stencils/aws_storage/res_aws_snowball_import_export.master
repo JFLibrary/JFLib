@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Snowball Import Export
+name.de: AWS Snowball Import Export
+name.en: AWS Snowball Import Export
+name.es: AWS Snowball Import Export
+name.it: AWS Snowball Import Export
+name.fr: AWS Snowball Import Export
+prompt.de: AWS Snowball Import Export: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Snowball Import Export: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Snowball Import Export: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Snowball Import Export: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Snowball Import Export: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Snowball Import Export, AWS, Speicher, Snowball, Import, Export
+keywords.en: AWS Snowball Import Export, AWS, Storage, Snowball, Import, Export
+keywords.es: AWS Snowball Import Export, AWS, Almacenamiento, Snowball, Import, Export
+keywords.it: AWS Snowball Import Export, AWS, Archiviazione, Snowball, Import, Export
+keywords.fr: AWS Snowball Import Export, AWS, Stockage, Snowball, Import, Export
+text.de: AWS Snowball Import Export
+text.en: AWS Snowball Import Export
+text.es: AWS Snowball Import Export
+text.it: AWS Snowball Import Export
+text.fr: AWS Snowball Import Export
+line_style: Connector
+svg: Res_AWS-Snowball_Snowball-Import-Export_48.svg
+include: ../aws_common/icon.inc

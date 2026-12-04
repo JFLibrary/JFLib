@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Security Incident Response
+name.de: AWS Security Incident Response
+name.en: AWS Security Incident Response
+name.es: AWS Security Incident Response
+name.it: AWS Security Incident Response
+name.fr: AWS Security Incident Response
+prompt.de: AWS Security Incident Response: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Security Incident Response: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Security Incident Response: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Security Incident Response: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Security Incident Response: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Security Incident Response, AWS, Sicherheit und Identität, Security, Incident, Response
+keywords.en: AWS Security Incident Response, AWS, Security, Identity & Compliance, Security, Incident, Response
+keywords.es: AWS Security Incident Response, AWS, Seguridad e identidad, Security, Incident, Response
+keywords.it: AWS Security Incident Response, AWS, Sicurezza e identità, Security, Incident, Response
+keywords.fr: AWS Security Incident Response, AWS, Sécurité et identité, Security, Incident, Response
+text.de: AWS Security Incident Response
+text.en: AWS Security Incident Response
+text.es: AWS Security Incident Response
+text.it: AWS Security Incident Response
+text.fr: AWS Security Incident Response
+line_style: Connector
+svg: Arch_AWS-Security-Incident-Response_48.svg
+include: ../aws_common/icon.inc

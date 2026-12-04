@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Auto Scaling
+name.de: AWS Auto Scaling
+name.en: AWS Auto Scaling
+name.es: AWS Auto Scaling
+name.it: AWS Auto Scaling
+name.fr: AWS Auto Scaling
+prompt.de: AWS Auto Scaling: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Auto Scaling: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Auto Scaling: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Auto Scaling: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Auto Scaling: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Auto Scaling, AWS, Verwaltung und Steuerung, Auto, Scaling
+keywords.en: AWS Auto Scaling, AWS, Management & Governance, Auto, Scaling
+keywords.es: AWS Auto Scaling, AWS, Administración y gobernanza, Auto, Scaling
+keywords.it: AWS Auto Scaling, AWS, Gestione e governance, Auto, Scaling
+keywords.fr: AWS Auto Scaling, AWS, Gestion et gouvernance, Auto, Scaling
+text.de: AWS Auto Scaling
+text.en: AWS Auto Scaling
+text.es: AWS Auto Scaling
+text.it: AWS Auto Scaling
+text.fr: AWS Auto Scaling
+line_style: Connector
+svg: Arch_AWS-Auto-Scaling_48.svg
+include: ../aws_common/icon.inc

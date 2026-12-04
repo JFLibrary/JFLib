@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Partner Central
+name.de: AWS Partner Central
+name.en: AWS Partner Central
+name.es: AWS Partner Central
+name.it: AWS Partner Central
+name.fr: AWS Partner Central
+prompt.de: AWS Partner Central: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Partner Central: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Partner Central: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Partner Central: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Partner Central: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Partner Central, AWS, Verwaltung und Steuerung, Partner, Central
+keywords.en: AWS Partner Central, AWS, Management & Governance, Partner, Central
+keywords.es: AWS Partner Central, AWS, Administración y gobernanza, Partner, Central
+keywords.it: AWS Partner Central, AWS, Gestione e governance, Partner, Central
+keywords.fr: AWS Partner Central, AWS, Gestion et gouvernance, Partner, Central
+text.de: AWS Partner Central
+text.en: AWS Partner Central
+text.es: AWS Partner Central
+text.it: AWS Partner Central
+text.fr: AWS Partner Central
+line_style: Connector
+svg: Arch_AWS-Partner-Central_48.svg
+include: ../aws_common/icon.inc

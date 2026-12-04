@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Logs
+name.de: Protokolle
+name.en: Logs
+name.es: Registros
+name.it: Log
+name.fr: Journaux
+prompt.de: Protokolle: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Logs: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Registros: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Log: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Journaux: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Protokolle, AWS, Allgemein, Logs
+keywords.en: Logs, AWS, General
+keywords.es: Registros, AWS, General, Logs
+keywords.it: Log, AWS, Generale, Logs
+keywords.fr: Journaux, AWS, Général, Logs
+text.de: Protokolle
+text.en: Logs
+text.es: Registros
+text.it: Log
+text.fr: Journaux
+line_style: Connector
+svg: Res_Logs_48_Light.svg
+include: ../aws_common/icon.inc

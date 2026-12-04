@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Programming Language
+name.de: Programmiersprache
+name.en: Programming Language
+name.es: Lenguaje de programación
+name.it: Linguaggio di programmazione
+name.fr: Langage de programmation
+prompt.de: Programmiersprache: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Programming Language: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Lenguaje de programación: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Linguaggio di programmazione: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Langage de programmation: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Programmiersprache, AWS, Allgemein, Programming, Language
+keywords.en: Programming Language, AWS, General, Programming, Language
+keywords.es: Lenguaje de programación, AWS, General, Programming, Language
+keywords.it: Linguaggio di programmazione, AWS, Generale, Programming, Language
+keywords.fr: Langage de programmation, AWS, Général, Programming, Language
+text.de: Programmiersprache
+text.en: Programming Language
+text.es: Lenguaje de programación
+text.it: Linguaggio di programmazione
+text.fr: Langage de programmation
+line_style: Connector
+svg: Res_Programming-Language_48_Light.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudSearch
+name.de: Amazon CloudSearch
+name.en: Amazon CloudSearch
+name.es: Amazon CloudSearch
+name.it: Amazon CloudSearch
+name.fr: Amazon CloudSearch
+prompt.de: Amazon CloudSearch: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudSearch: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudSearch: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudSearch: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudSearch: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudSearch, AWS, Analyse, CloudSearch
+keywords.en: Amazon CloudSearch, AWS, Analytics, CloudSearch
+keywords.es: Amazon CloudSearch, AWS, Análisis, CloudSearch
+keywords.it: Amazon CloudSearch, AWS, Analisi, CloudSearch
+keywords.fr: Amazon CloudSearch, AWS, Analytique, CloudSearch
+text.de: Amazon CloudSearch
+text.en: Amazon CloudSearch
+text.es: Amazon CloudSearch
+text.it: Amazon CloudSearch
+text.fr: Amazon CloudSearch
+line_style: Connector
+svg: Arch_Amazon-CloudSearch_48.svg
+include: ../aws_common/icon.inc

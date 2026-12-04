@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Directory Service AWS Managed Microsoft AD
+name.de: AWS Directory Service AWS Managed Microsoft AD
+name.en: AWS Directory Service AWS Managed Microsoft AD
+name.es: AWS Directory Service AWS Managed Microsoft AD
+name.it: AWS Directory Service AWS Managed Microsoft AD
+name.fr: AWS Directory Service AWS Managed Microsoft AD
+prompt.de: AWS Directory Service AWS Managed Microsoft AD: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Directory Service AWS Managed Microsoft AD: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Directory Service AWS Managed Microsoft AD: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Directory Service AWS Managed Microsoft AD: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Directory Service AWS Managed Microsoft AD: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Directory Service AWS Managed Microsoft AD, AWS, Sicherheit und Identität, Directory, Service, Managed, Microsoft
+keywords.en: AWS Directory Service AWS Managed Microsoft AD, AWS, Security, Identity & Compliance, Directory, Service, Managed, Microsoft
+keywords.es: AWS Directory Service AWS Managed Microsoft AD, AWS, Seguridad e identidad, Directory, Service, Managed, Microsoft
+keywords.it: AWS Directory Service AWS Managed Microsoft AD, AWS, Sicurezza e identità, Directory, Service, Managed, Microsoft
+keywords.fr: AWS Directory Service AWS Managed Microsoft AD, AWS, Sécurité et identité, Directory, Service, Managed, Microsoft
+text.de: AWS Directory Service AWS Managed Microsoft AD
+text.en: AWS Directory Service AWS Managed Microsoft AD
+text.es: AWS Directory Service AWS Managed Microsoft AD
+text.it: AWS Directory Service AWS Managed Microsoft AD
+text.fr: AWS Directory Service AWS Managed Microsoft AD
+line_style: Connector
+svg: Res_AWS-Directory-Service_AWS-Managed-Microsoft-AD_48.svg
+include: ../aws_common/icon.inc

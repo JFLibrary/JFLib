@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Shield
+name.de: Schild
+name.en: Shield
+name.es: Escudo
+name.it: Scudo
+name.fr: Bouclier
+prompt.de: Schild: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Shield: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Escudo: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Scudo: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Bouclier: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Schild, AWS, Allgemein, Shield
+keywords.en: Shield, AWS, General
+keywords.es: Escudo, AWS, General, Shield
+keywords.it: Scudo, AWS, Generale, Shield
+keywords.fr: Bouclier, AWS, Général, Shield
+text.de: Schild
+text.en: Shield
+text.es: Escudo
+text.it: Scudo
+text.fr: Bouclier
+line_style: Connector
+svg: Res_Shield_48_Light.svg
+include: ../aws_common/icon.inc

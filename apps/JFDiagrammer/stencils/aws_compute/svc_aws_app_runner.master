@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS App Runner
+name.de: AWS App Runner
+name.en: AWS App Runner
+name.es: AWS App Runner
+name.it: AWS App Runner
+name.fr: AWS App Runner
+prompt.de: AWS App Runner: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS App Runner: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS App Runner: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS App Runner: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS App Runner: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS App Runner, AWS, Rechenleistung, App, Runner
+keywords.en: AWS App Runner, AWS, Compute, App, Runner
+keywords.es: AWS App Runner, AWS, Computación, App, Runner
+keywords.it: AWS App Runner, AWS, Calcolo, App, Runner
+keywords.fr: AWS App Runner, AWS, Calcul, App, Runner
+text.de: AWS App Runner
+text.en: AWS App Runner
+text.es: AWS App Runner
+text.it: AWS App Runner
+text.fr: AWS App Runner
+line_style: Connector
+svg: Arch_AWS-App-Runner_48.svg
+include: ../aws_common/icon.inc

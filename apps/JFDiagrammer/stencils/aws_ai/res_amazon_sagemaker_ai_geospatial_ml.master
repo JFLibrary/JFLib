@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker AI Geospatial ML
+name.de: Amazon SageMaker AI Geospatial ML
+name.en: Amazon SageMaker AI Geospatial ML
+name.es: Amazon SageMaker AI Geospatial ML
+name.it: Amazon SageMaker AI Geospatial ML
+name.fr: Amazon SageMaker AI Geospatial ML
+prompt.de: Amazon SageMaker AI Geospatial ML: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker AI Geospatial ML: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker AI Geospatial ML: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker AI Geospatial ML: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker AI Geospatial ML: Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker AI Geospatial ML, AWS, Künstliche Intelligenz, SageMaker, Geospatial
+keywords.en: Amazon SageMaker AI Geospatial ML, AWS, Artificial Intelligence, SageMaker, Geospatial
+keywords.es: Amazon SageMaker AI Geospatial ML, AWS, Inteligencia artificial, SageMaker, Geospatial
+keywords.it: Amazon SageMaker AI Geospatial ML, AWS, Intelligenza artificiale, SageMaker, Geospatial
+keywords.fr: Amazon SageMaker AI Geospatial ML, AWS, Intelligence artificielle, SageMaker, Geospatial
+text.de: Amazon SageMaker AI Geospatial ML
+text.en: Amazon SageMaker AI Geospatial ML
+text.es: Amazon SageMaker AI Geospatial ML
+text.it: Amazon SageMaker AI Geospatial ML
+text.fr: Amazon SageMaker AI Geospatial ML
+line_style: Connector
+svg: Res_Amazon-SageMaker-AI_Geospatial-ML_48.svg
+include: ../aws_common/icon.inc

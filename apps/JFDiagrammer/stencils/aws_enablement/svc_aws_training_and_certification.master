@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Training and Certification
+name.de: AWS Training and Certification
+name.en: AWS Training and Certification
+name.es: AWS Training and Certification
+name.it: AWS Training and Certification
+name.fr: AWS Training and Certification
+prompt.de: AWS Training and Certification: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Training and Certification: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Training and Certification: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Training and Certification: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Training and Certification: Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Training and Certification, AWS, Kundenunterstützung, Training, and, Certification
+keywords.en: AWS Training and Certification, AWS, Customer Enablement, Training, and, Certification
+keywords.es: AWS Training and Certification, AWS, Habilitación de clientes, Training, and, Certification
+keywords.it: AWS Training and Certification, AWS, Supporto ai clienti, Training, and, Certification
+keywords.fr: AWS Training and Certification, AWS, Accompagnement des clients, Training, and, Certification
+text.de: AWS Training and Certification
+text.en: AWS Training and Certification
+text.es: AWS Training and Certification
+text.it: AWS Training and Certification
+text.fr: AWS Training and Certification
+line_style: Connector
+svg: Arch_AWS-Training-Certification_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Resilience Hub
+name.de: AWS Resilience Hub
+name.en: AWS Resilience Hub
+name.es: AWS Resilience Hub
+name.it: AWS Resilience Hub
+name.fr: AWS Resilience Hub
+prompt.de: AWS Resilience Hub: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Resilience Hub: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Resilience Hub: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Resilience Hub: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Resilience Hub: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Resilience Hub, AWS, Verwaltung und Steuerung, Resilience, Hub
+keywords.en: AWS Resilience Hub, AWS, Management & Governance, Resilience, Hub
+keywords.es: AWS Resilience Hub, AWS, Administración y gobernanza, Resilience, Hub
+keywords.it: AWS Resilience Hub, AWS, Gestione e governance, Resilience, Hub
+keywords.fr: AWS Resilience Hub, AWS, Gestion et gouvernance, Resilience, Hub
+text.de: AWS Resilience Hub
+text.en: AWS Resilience Hub
+text.es: AWS Resilience Hub
+text.it: AWS Resilience Hub
+text.fr: AWS Resilience Hub
+line_style: Connector
+svg: Arch_AWS-Resilience-Hub_48.svg
+include: ../aws_common/icon.inc

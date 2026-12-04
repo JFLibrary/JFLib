@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service Bucket With Objects
+name.de: Amazon Simple Storage Service Bucket With Objects
+name.en: Amazon Simple Storage Service Bucket With Objects
+name.es: Amazon Simple Storage Service Bucket With Objects
+name.it: Amazon Simple Storage Service Bucket With Objects
+name.fr: Amazon Simple Storage Service Bucket With Objects
+prompt.de: Amazon Simple Storage Service Bucket With Objects: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service Bucket With Objects: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service Bucket With Objects: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service Bucket With Objects: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service Bucket With Objects: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service Bucket With Objects, AWS, Speicher, Simple, Storage, Service, Bucket
+keywords.en: Amazon Simple Storage Service Bucket With Objects, AWS, Storage, Simple, Service, Bucket
+keywords.es: Amazon Simple Storage Service Bucket With Objects, AWS, Almacenamiento, Simple, Storage, Service, Bucket
+keywords.it: Amazon Simple Storage Service Bucket With Objects, AWS, Archiviazione, Simple, Storage, Service, Bucket
+keywords.fr: Amazon Simple Storage Service Bucket With Objects, AWS, Stockage, Simple, Storage, Service, Bucket
+text.de: Amazon Simple Storage Service Bucket With Objects
+text.en: Amazon Simple Storage Service Bucket With Objects
+text.es: Amazon Simple Storage Service Bucket With Objects
+text.it: Amazon Simple Storage Service Bucket With Objects
+text.fr: Amazon Simple Storage Service Bucket With Objects
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_Bucket-With-Objects_48.svg
+include: ../aws_common/icon.inc

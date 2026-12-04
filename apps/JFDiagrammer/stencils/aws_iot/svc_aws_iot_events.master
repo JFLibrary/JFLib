@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Events
+name.de: AWS IoT Events
+name.en: AWS IoT Events
+name.es: AWS IoT Events
+name.it: AWS IoT Events
+name.fr: AWS IoT Events
+prompt.de: AWS IoT Events: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Events: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Events: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Events: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Events: Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Events, AWS, Internet der Dinge, IoT, Events
+keywords.en: AWS IoT Events, AWS, Internet of Things, IoT, Events
+keywords.es: AWS IoT Events, AWS, Internet de las cosas, IoT, Events
+keywords.it: AWS IoT Events, AWS, Internet delle cose, IoT, Events
+keywords.fr: AWS IoT Events, AWS, Internet des objets, IoT, Events
+text.de: AWS IoT Events
+text.en: AWS IoT Events
+text.es: AWS IoT Events
+text.it: AWS IoT Events
+text.fr: AWS IoT Events
+line_style: Connector
+svg: Arch_AWS-IoT-Events_48.svg
+include: ../aws_common/icon.inc

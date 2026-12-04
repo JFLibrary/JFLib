@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Quick
+name.de: Amazon Quick
+name.en: Amazon Quick
+name.es: Amazon Quick
+name.it: Amazon Quick
+name.fr: Amazon Quick
+prompt.de: Amazon Quick: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Quick: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Quick: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Quick: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Quick: Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Quick, AWS, Geschäftsanwendungen, Quick
+keywords.en: Amazon Quick, AWS, Business Applications, Quick
+keywords.es: Amazon Quick, AWS, Aplicaciones empresariales, Quick
+keywords.it: Amazon Quick, AWS, Applicazioni aziendali, Quick
+keywords.fr: Amazon Quick, AWS, Applications d'entreprise, Quick
+text.de: Amazon Quick
+text.en: Amazon Quick
+text.es: Amazon Quick
+text.it: Amazon Quick
+text.fr: Amazon Quick
+line_style: Connector
+svg: Arch_Amazon-Quick_48.svg
+include: ../aws_common/icon.inc

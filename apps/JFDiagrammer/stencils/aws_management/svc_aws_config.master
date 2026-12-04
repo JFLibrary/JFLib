@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Config
+name.de: AWS Config
+name.en: AWS Config
+name.es: AWS Config
+name.it: AWS Config
+name.fr: AWS Config
+prompt.de: AWS Config: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Config: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Config: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Config: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Config: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Config, AWS, Verwaltung und Steuerung, Config
+keywords.en: AWS Config, AWS, Management & Governance, Config
+keywords.es: AWS Config, AWS, Administración y gobernanza, Config
+keywords.it: AWS Config, AWS, Gestione e governance, Config
+keywords.fr: AWS Config, AWS, Gestion et gouvernance, Config
+text.de: AWS Config
+text.en: AWS Config
+text.es: AWS Config
+text.it: AWS Config
+text.fr: AWS Config
+line_style: Connector
+svg: Arch_AWS-Config_48.svg
+include: ../aws_common/icon.inc

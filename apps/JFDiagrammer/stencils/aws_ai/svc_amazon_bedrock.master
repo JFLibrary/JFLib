@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Bedrock
+name.de: Amazon Bedrock
+name.en: Amazon Bedrock
+name.es: Amazon Bedrock
+name.it: Amazon Bedrock
+name.fr: Amazon Bedrock
+prompt.de: Amazon Bedrock: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Bedrock: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Bedrock: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Bedrock: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Bedrock: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Bedrock, AWS, Künstliche Intelligenz, Bedrock
+keywords.en: Amazon Bedrock, AWS, Artificial Intelligence, Bedrock
+keywords.es: Amazon Bedrock, AWS, Inteligencia artificial, Bedrock
+keywords.it: Amazon Bedrock, AWS, Intelligenza artificiale, Bedrock
+keywords.fr: Amazon Bedrock, AWS, Intelligence artificielle, Bedrock
+text.de: Amazon Bedrock
+text.en: Amazon Bedrock
+text.es: Amazon Bedrock
+text.it: Amazon Bedrock
+text.fr: Amazon Bedrock
+line_style: Connector
+svg: Arch_Amazon-Bedrock_48.svg
+include: ../aws_common/icon.inc

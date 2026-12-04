@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EventBridge Scheduler
+name.de: Amazon EventBridge Scheduler
+name.en: Amazon EventBridge Scheduler
+name.es: Amazon EventBridge Scheduler
+name.it: Amazon EventBridge Scheduler
+name.fr: Amazon EventBridge Scheduler
+prompt.de: Amazon EventBridge Scheduler: AWS-Ressource (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EventBridge Scheduler: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EventBridge Scheduler: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EventBridge Scheduler: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EventBridge Scheduler: Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EventBridge Scheduler, AWS, Anwendungsintegration, EventBridge, Scheduler
+keywords.en: Amazon EventBridge Scheduler, AWS, Application Integration, EventBridge, Scheduler
+keywords.es: Amazon EventBridge Scheduler, AWS, Integración de aplicaciones, EventBridge, Scheduler
+keywords.it: Amazon EventBridge Scheduler, AWS, Integrazione delle applicazioni, EventBridge, Scheduler
+keywords.fr: Amazon EventBridge Scheduler, AWS, Intégration d'applications, EventBridge, Scheduler
+text.de: Amazon EventBridge Scheduler
+text.en: Amazon EventBridge Scheduler
+text.es: Amazon EventBridge Scheduler
+text.it: Amazon EventBridge Scheduler
+text.fr: Amazon EventBridge Scheduler
+line_style: Connector
+svg: Res_Amazon-EventBridge_Scheduler_48.svg
+include: ../aws_common/icon.inc

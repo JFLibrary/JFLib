@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EC2 Spot Instance
+name.de: Amazon EC2 Spot Instance
+name.en: Amazon EC2 Spot Instance
+name.es: Amazon EC2 Spot Instance
+name.it: Amazon EC2 Spot Instance
+name.fr: Amazon EC2 Spot Instance
+prompt.de: Amazon EC2 Spot Instance: AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EC2 Spot Instance: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EC2 Spot Instance: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EC2 Spot Instance: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 Spot Instance: Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EC2 Spot Instance, AWS, Rechenleistung, EC2, Spot, Instance
+keywords.en: Amazon EC2 Spot Instance, AWS, Compute, EC2, Spot, Instance
+keywords.es: Amazon EC2 Spot Instance, AWS, Computación, EC2, Spot, Instance
+keywords.it: Amazon EC2 Spot Instance, AWS, Calcolo, EC2, Spot, Instance
+keywords.fr: Amazon EC2 Spot Instance, AWS, Calcul, EC2, Spot, Instance
+text.de: Amazon EC2 Spot Instance
+text.en: Amazon EC2 Spot Instance
+text.es: Amazon EC2 Spot Instance
+text.it: Amazon EC2 Spot Instance
+text.fr: Amazon EC2 Spot Instance
+line_style: Connector
+svg: Res_Amazon-EC2_Spot-Instance_48.svg
+include: ../aws_common/icon.inc

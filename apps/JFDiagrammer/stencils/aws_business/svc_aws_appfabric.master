@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS AppFabric
+name.de: AWS AppFabric
+name.en: AWS AppFabric
+name.es: AWS AppFabric
+name.it: AWS AppFabric
+name.fr: AWS AppFabric
+prompt.de: AWS AppFabric: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS AppFabric: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS AppFabric: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS AppFabric: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS AppFabric: Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS AppFabric, AWS, Geschäftsanwendungen, AppFabric
+keywords.en: AWS AppFabric, AWS, Business Applications, AppFabric
+keywords.es: AWS AppFabric, AWS, Aplicaciones empresariales, AppFabric
+keywords.it: AWS AppFabric, AWS, Applicazioni aziendali, AppFabric
+keywords.fr: AWS AppFabric, AWS, Applications d'entreprise, AppFabric
+text.de: AWS AppFabric
+text.en: AWS AppFabric
+text.es: AWS AppFabric
+text.it: AWS AppFabric
+text.fr: AWS AppFabric
+line_style: Connector
+svg: Arch_AWS-AppFabric_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Internet alt2
+name.de: Internet (Variante 2)
+name.en: Internet alt2
+name.es: Internet (variante 2)
+name.it: Internet (variante 2)
+name.fr: Internet (variante 2)
+prompt.de: Internet (Variante 2): AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Internet alt2: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Internet (variante 2): Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Internet (variante 2): Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Internet (variante 2): Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Internet (Variante 2), AWS, Allgemein, Internet, alt2
+keywords.en: Internet alt2, AWS, General, Internet, alt2
+keywords.es: Internet (variante 2), AWS, General, Internet, alt2
+keywords.it: Internet (variante 2), AWS, Generale, Internet, alt2
+keywords.fr: Internet (variante 2), AWS, Général, Internet, alt2
+text.de: Internet (Variante 2)
+text.en: Internet alt2
+text.es: Internet (variante 2)
+text.it: Internet (variante 2)
+text.fr: Internet (variante 2)
+line_style: Connector
+svg: Res_Internet-alt2_48_Light.svg
+include: ../aws_common/icon.inc

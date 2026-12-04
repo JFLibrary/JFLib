@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Resource Access Manager
+name.de: AWS Resource Access Manager
+name.en: AWS Resource Access Manager
+name.es: AWS Resource Access Manager
+name.it: AWS Resource Access Manager
+name.fr: AWS Resource Access Manager
+prompt.de: AWS Resource Access Manager: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Resource Access Manager: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Resource Access Manager: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Resource Access Manager: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Resource Access Manager: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Resource Access Manager, AWS, Sicherheit und Identität, Resource, Access, Manager
+keywords.en: AWS Resource Access Manager, AWS, Security, Identity & Compliance, Resource, Access, Manager
+keywords.es: AWS Resource Access Manager, AWS, Seguridad e identidad, Resource, Access, Manager
+keywords.it: AWS Resource Access Manager, AWS, Sicurezza e identità, Resource, Access, Manager
+keywords.fr: AWS Resource Access Manager, AWS, Sécurité et identité, Resource, Access, Manager
+text.de: AWS Resource Access Manager
+text.en: AWS Resource Access Manager
+text.es: AWS Resource Access Manager
+text.it: AWS Resource Access Manager
+text.fr: AWS Resource Access Manager
+line_style: Connector
+svg: Arch_AWS-Resource-Access-Manager_48.svg
+include: ../aws_common/icon.inc

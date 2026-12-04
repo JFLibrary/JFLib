@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Verified Access
+name.de: AWS Verified Access
+name.en: AWS Verified Access
+name.es: AWS Verified Access
+name.it: AWS Verified Access
+name.fr: AWS Verified Access
+prompt.de: AWS Verified Access: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Verified Access: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Verified Access: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Verified Access: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Verified Access: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Verified Access, AWS, Netzwerk und Auslieferung, Verified, Access
+keywords.en: AWS Verified Access, AWS, Networking & Content Delivery, Verified, Access
+keywords.es: AWS Verified Access, AWS, Redes y entrega de contenido, Verified, Access
+keywords.it: AWS Verified Access, AWS, Reti e distribuzione di contenuti, Verified, Access
+keywords.fr: AWS Verified Access, AWS, Réseau et diffusion de contenu, Verified, Access
+text.de: AWS Verified Access
+text.en: AWS Verified Access
+text.es: AWS Verified Access
+text.it: AWS Verified Access
+text.fr: AWS Verified Access
+line_style: Connector
+svg: Arch_AWS-Verified-Access_48.svg
+include: ../aws_common/icon.inc

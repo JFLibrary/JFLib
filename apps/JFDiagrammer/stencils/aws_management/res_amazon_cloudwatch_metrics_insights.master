@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Metrics Insights
+name.de: Amazon CloudWatch Metrics Insights
+name.en: Amazon CloudWatch Metrics Insights
+name.es: Amazon CloudWatch Metrics Insights
+name.it: Amazon CloudWatch Metrics Insights
+name.fr: Amazon CloudWatch Metrics Insights
+prompt.de: Amazon CloudWatch Metrics Insights: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Metrics Insights: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Metrics Insights: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Metrics Insights: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Metrics Insights: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Metrics Insights, AWS, Verwaltung und Steuerung, CloudWatch, Metrics, Insights
+keywords.en: Amazon CloudWatch Metrics Insights, AWS, Management & Governance, CloudWatch, Metrics, Insights
+keywords.es: Amazon CloudWatch Metrics Insights, AWS, Administración y gobernanza, CloudWatch, Metrics, Insights
+keywords.it: Amazon CloudWatch Metrics Insights, AWS, Gestione e governance, CloudWatch, Metrics, Insights
+keywords.fr: Amazon CloudWatch Metrics Insights, AWS, Gestion et gouvernance, CloudWatch, Metrics, Insights
+text.de: Amazon CloudWatch Metrics Insights
+text.en: Amazon CloudWatch Metrics Insights
+text.es: Amazon CloudWatch Metrics Insights
+text.it: Amazon CloudWatch Metrics Insights
+text.fr: Amazon CloudWatch Metrics Insights
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Metrics-Insights_48.svg
+include: ../aws_common/icon.inc

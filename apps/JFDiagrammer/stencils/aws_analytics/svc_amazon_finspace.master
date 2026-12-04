@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon FinSpace
+name.de: Amazon FinSpace
+name.en: Amazon FinSpace
+name.es: Amazon FinSpace
+name.it: Amazon FinSpace
+name.fr: Amazon FinSpace
+prompt.de: Amazon FinSpace: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon FinSpace: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon FinSpace: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon FinSpace: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon FinSpace: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon FinSpace, AWS, Analyse, FinSpace
+keywords.en: Amazon FinSpace, AWS, Analytics, FinSpace
+keywords.es: Amazon FinSpace, AWS, Análisis, FinSpace
+keywords.it: Amazon FinSpace, AWS, Analisi, FinSpace
+keywords.fr: Amazon FinSpace, AWS, Analytique, FinSpace
+text.de: Amazon FinSpace
+text.en: Amazon FinSpace
+text.es: Amazon FinSpace
+text.it: Amazon FinSpace
+text.fr: Amazon FinSpace
+line_style: Connector
+svg: Arch_Amazon-FinSpace_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Customer Experience (category)
+name.de: Kundenerlebnis
+name.en: Customer Experience
+name.es: Experiencia del cliente
+name.it: Esperienza del cliente
+name.fr: Expérience client
+prompt.de: Kundenerlebnis: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Customer Experience: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Experiencia del cliente: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Esperienza del cliente: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Expérience client: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Kundenerlebnis, AWS, Geschäftsanwendungen, Customer, Experience
+keywords.en: Customer Experience, AWS, Business Applications, Customer, Experience
+keywords.es: Experiencia del cliente, AWS, Aplicaciones empresariales, Customer, Experience
+keywords.it: Esperienza del cliente, AWS, Applicazioni aziendali, Customer, Experience
+keywords.fr: Expérience client, AWS, Applications d'entreprise, Customer, Experience
+text.de: Kundenerlebnis
+text.en: Customer Experience
+text.es: Experiencia del cliente
+text.it: Esperienza del cliente
+text.fr: Expérience client
+line_style: Connector
+svg: Arch-Category_Customer-Experience_48.svg
+include: ../aws_common/icon.inc

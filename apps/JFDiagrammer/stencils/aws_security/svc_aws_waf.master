@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS WAF
+name.de: AWS WAF
+name.en: AWS WAF
+name.es: AWS WAF
+name.it: AWS WAF
+name.fr: AWS WAF
+prompt.de: AWS WAF: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS WAF: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS WAF: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS WAF: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS WAF: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS WAF, AWS, Sicherheit und Identität, WAF
+keywords.en: AWS WAF, AWS, Security, Identity & Compliance, WAF
+keywords.es: AWS WAF, AWS, Seguridad e identidad, WAF
+keywords.it: AWS WAF, AWS, Sicurezza e identità, WAF
+keywords.fr: AWS WAF, AWS, Sécurité et identité, WAF
+text.de: AWS WAF
+text.en: AWS WAF
+text.es: AWS WAF
+text.it: AWS WAF
+text.fr: AWS WAF
+line_style: Connector
+svg: Arch_AWS-WAF_48.svg
+include: ../aws_common/icon.inc

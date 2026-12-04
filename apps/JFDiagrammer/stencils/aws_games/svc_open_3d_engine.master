@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Open 3D Engine
+name.de: Open 3D Engine
+name.en: Open 3D Engine
+name.es: Open 3D Engine
+name.it: Open 3D Engine
+name.fr: Open 3D Engine
+prompt.de: Open 3D Engine: AWS-Dienst (Spieletechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Open 3D Engine: AWS service (Games). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Open 3D Engine: Servicio de AWS (Videojuegos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Open 3D Engine: Servizio AWS (Videogiochi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Open 3D Engine: Service AWS (Jeux vidéo). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Open 3D Engine, AWS, Spieletechnik, Open, Engine
+keywords.en: Open 3D Engine, AWS, Games, Open, Engine
+keywords.es: Open 3D Engine, AWS, Videojuegos, Open, Engine
+keywords.it: Open 3D Engine, AWS, Videogiochi, Open, Engine
+keywords.fr: Open 3D Engine, AWS, Jeux vidéo, Open, Engine
+text.de: Open 3D Engine
+text.en: Open 3D Engine
+text.es: Open 3D Engine
+text.it: Open 3D Engine
+text.fr: Open 3D Engine
+line_style: Connector
+svg: Arch_Open-3D-Engine_48.svg
+include: ../aws_common/icon.inc

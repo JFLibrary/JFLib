@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Red Hat OpenShift Service on AWS
+name.de: Red Hat OpenShift Service on AWS
+name.en: Red Hat OpenShift Service on AWS
+name.es: Red Hat OpenShift Service on AWS
+name.it: Red Hat OpenShift Service on AWS
+name.fr: Red Hat OpenShift Service on AWS
+prompt.de: Red Hat OpenShift Service on AWS: AWS-Dienst (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Red Hat OpenShift Service on AWS: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Red Hat OpenShift Service on AWS: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Red Hat OpenShift Service on AWS: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Red Hat OpenShift Service on AWS: Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Red Hat OpenShift Service on AWS, AWS, Container, Red, Hat, OpenShift, Service
+keywords.en: Red Hat OpenShift Service on AWS, AWS, Containers, Red, Hat, OpenShift, Service
+keywords.es: Red Hat OpenShift Service on AWS, AWS, Contenedores, Red, Hat, OpenShift, Service
+keywords.it: Red Hat OpenShift Service on AWS, AWS, Container, Red, Hat, OpenShift, Service
+keywords.fr: Red Hat OpenShift Service on AWS, AWS, Conteneurs, Red, Hat, OpenShift, Service
+text.de: Red Hat OpenShift Service on AWS
+text.en: Red Hat OpenShift Service on AWS
+text.es: Red Hat OpenShift Service on AWS
+text.it: Red Hat OpenShift Service on AWS
+text.fr: Red Hat OpenShift Service on AWS
+line_style: Connector
+svg: Arch_Red-Hat-OpenShift-Service-on-AWS_48.svg
+include: ../aws_common/icon.inc

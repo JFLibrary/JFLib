@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Lightsail
+name.de: Amazon Lightsail
+name.en: Amazon Lightsail
+name.es: Amazon Lightsail
+name.it: Amazon Lightsail
+name.fr: Amazon Lightsail
+prompt.de: Amazon Lightsail: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Lightsail: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Lightsail: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Lightsail: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Lightsail: Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Lightsail, AWS, Rechenleistung, Lightsail
+keywords.en: Amazon Lightsail, AWS, Compute, Lightsail
+keywords.es: Amazon Lightsail, AWS, Computación, Lightsail
+keywords.it: Amazon Lightsail, AWS, Calcolo, Lightsail
+keywords.fr: Amazon Lightsail, AWS, Calcul, Lightsail
+text.de: Amazon Lightsail
+text.en: Amazon Lightsail
+text.es: Amazon Lightsail
+text.it: Amazon Lightsail
+text.fr: Amazon Lightsail
+line_style: Connector
+svg: Arch_Amazon-Lightsail_48.svg
+include: ../aws_common/icon.inc

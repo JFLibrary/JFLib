@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Signer
+name.de: AWS Signer
+name.en: AWS Signer
+name.es: AWS Signer
+name.it: AWS Signer
+name.fr: AWS Signer
+prompt.de: AWS Signer: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Signer: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Signer: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Signer: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Signer: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Signer, AWS, Sicherheit und Identität, Signer
+keywords.en: AWS Signer, AWS, Security, Identity & Compliance, Signer
+keywords.es: AWS Signer, AWS, Seguridad e identidad, Signer
+keywords.it: AWS Signer, AWS, Sicurezza e identità, Signer
+keywords.fr: AWS Signer, AWS, Sécurité et identité, Signer
+text.de: AWS Signer
+text.en: AWS Signer
+text.es: AWS Signer
+text.it: AWS Signer
+text.fr: AWS Signer
+line_style: Connector
+svg: Arch_AWS-Signer_48.svg
+include: ../aws_common/icon.inc

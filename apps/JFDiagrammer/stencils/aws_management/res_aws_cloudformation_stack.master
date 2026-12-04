@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CloudFormation Stack
+name.de: AWS CloudFormation Stack
+name.en: AWS CloudFormation Stack
+name.es: AWS CloudFormation Stack
+name.it: AWS CloudFormation Stack
+name.fr: AWS CloudFormation Stack
+prompt.de: AWS CloudFormation Stack: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CloudFormation Stack: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CloudFormation Stack: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CloudFormation Stack: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CloudFormation Stack: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CloudFormation Stack, AWS, Verwaltung und Steuerung, CloudFormation, Stack
+keywords.en: AWS CloudFormation Stack, AWS, Management & Governance, CloudFormation, Stack
+keywords.es: AWS CloudFormation Stack, AWS, Administración y gobernanza, CloudFormation, Stack
+keywords.it: AWS CloudFormation Stack, AWS, Gestione e governance, CloudFormation, Stack
+keywords.fr: AWS CloudFormation Stack, AWS, Gestion et gouvernance, CloudFormation, Stack
+text.de: AWS CloudFormation Stack
+text.en: AWS CloudFormation Stack
+text.es: AWS CloudFormation Stack
+text.it: AWS CloudFormation Stack
+text.fr: AWS CloudFormation Stack
+line_style: Connector
+svg: Res_AWS-CloudFormation_Stack_48.svg
+include: ../aws_common/icon.inc

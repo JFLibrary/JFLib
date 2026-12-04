@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DevOps Guru
+name.de: Amazon DevOps Guru
+name.en: Amazon DevOps Guru
+name.es: Amazon DevOps Guru
+name.it: Amazon DevOps Guru
+name.fr: Amazon DevOps Guru
+prompt.de: Amazon DevOps Guru: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DevOps Guru: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DevOps Guru: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DevOps Guru: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DevOps Guru: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DevOps Guru, AWS, Künstliche Intelligenz, DevOps, Guru
+keywords.en: Amazon DevOps Guru, AWS, Artificial Intelligence, DevOps, Guru
+keywords.es: Amazon DevOps Guru, AWS, Inteligencia artificial, DevOps, Guru
+keywords.it: Amazon DevOps Guru, AWS, Intelligenza artificiale, DevOps, Guru
+keywords.fr: Amazon DevOps Guru, AWS, Intelligence artificielle, DevOps, Guru
+text.de: Amazon DevOps Guru
+text.en: Amazon DevOps Guru
+text.es: Amazon DevOps Guru
+text.it: Amazon DevOps Guru
+text.fr: Amazon DevOps Guru
+line_style: Connector
+svg: Arch_Amazon-DevOps-Guru_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC Traffic Mirroring
+name.de: Amazon VPC Traffic Mirroring
+name.en: Amazon VPC Traffic Mirroring
+name.es: Amazon VPC Traffic Mirroring
+name.it: Amazon VPC Traffic Mirroring
+name.fr: Amazon VPC Traffic Mirroring
+prompt.de: Amazon VPC Traffic Mirroring: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC Traffic Mirroring: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC Traffic Mirroring: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC Traffic Mirroring: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Traffic Mirroring: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC Traffic Mirroring, AWS, Netzwerk und Auslieferung, VPC, Traffic, Mirroring
+keywords.en: Amazon VPC Traffic Mirroring, AWS, Networking & Content Delivery, VPC, Traffic, Mirroring
+keywords.es: Amazon VPC Traffic Mirroring, AWS, Redes y entrega de contenido, VPC, Traffic, Mirroring
+keywords.it: Amazon VPC Traffic Mirroring, AWS, Reti e distribuzione di contenuti, VPC, Traffic, Mirroring
+keywords.fr: Amazon VPC Traffic Mirroring, AWS, Réseau et diffusion de contenu, VPC, Traffic, Mirroring
+text.de: Amazon VPC Traffic Mirroring
+text.en: Amazon VPC Traffic Mirroring
+text.es: Amazon VPC Traffic Mirroring
+text.it: Amazon VPC Traffic Mirroring
+text.fr: Amazon VPC Traffic Mirroring
+line_style: Connector
+svg: Res_Amazon-VPC_Traffic-Mirroring_48.svg
+include: ../aws_common/icon.inc

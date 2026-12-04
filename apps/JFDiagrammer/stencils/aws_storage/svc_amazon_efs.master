@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EFS
+name.de: Amazon EFS
+name.en: Amazon EFS
+name.es: Amazon EFS
+name.it: Amazon EFS
+name.fr: Amazon EFS
+prompt.de: Amazon EFS: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EFS: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EFS: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EFS: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EFS: Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EFS, Elastic File System, AWS, Speicher, EFS
+keywords.en: Amazon EFS, Elastic File System, AWS, Storage, EFS
+keywords.es: Amazon EFS, Elastic File System, AWS, Almacenamiento, EFS
+keywords.it: Amazon EFS, Elastic File System, AWS, Archiviazione, EFS
+keywords.fr: Amazon EFS, Elastic File System, AWS, Stockage, EFS
+text.de: Amazon EFS
+text.en: Amazon EFS
+text.es: Amazon EFS
+text.it: Amazon EFS
+text.fr: Amazon EFS
+line_style: Connector
+svg: Arch_Amazon-EFS_48.svg
+include: ../aws_common/icon.inc

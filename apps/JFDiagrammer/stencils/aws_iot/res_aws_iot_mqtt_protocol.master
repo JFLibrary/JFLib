@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT MQTT Protocol
+name.de: AWS IoT MQTT Protocol
+name.en: AWS IoT MQTT Protocol
+name.es: AWS IoT MQTT Protocol
+name.it: AWS IoT MQTT Protocol
+name.fr: AWS IoT MQTT Protocol
+prompt.de: AWS IoT MQTT Protocol: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT MQTT Protocol: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT MQTT Protocol: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT MQTT Protocol: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT MQTT Protocol: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT MQTT Protocol, AWS, Internet der Dinge, IoT, MQTT, Protocol
+keywords.en: AWS IoT MQTT Protocol, AWS, Internet of Things, IoT, MQTT, Protocol
+keywords.es: AWS IoT MQTT Protocol, AWS, Internet de las cosas, IoT, MQTT, Protocol
+keywords.it: AWS IoT MQTT Protocol, AWS, Internet delle cose, IoT, MQTT, Protocol
+keywords.fr: AWS IoT MQTT Protocol, AWS, Internet des objets, IoT, MQTT, Protocol
+text.de: AWS IoT MQTT Protocol
+text.en: AWS IoT MQTT Protocol
+text.es: AWS IoT MQTT Protocol
+text.it: AWS IoT MQTT Protocol
+text.fr: AWS IoT MQTT Protocol
+line_style: Connector
+svg: Res_AWS-IoT_MQTT_Protocol_48.svg
+include: ../aws_common/icon.inc

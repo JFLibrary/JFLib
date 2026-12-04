@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EventBridge Default Event Bus
+name.de: Amazon EventBridge Default Event Bus
+name.en: Amazon EventBridge Default Event Bus
+name.es: Amazon EventBridge Default Event Bus
+name.it: Amazon EventBridge Default Event Bus
+name.fr: Amazon EventBridge Default Event Bus
+prompt.de: Amazon EventBridge Default Event Bus: AWS-Ressource (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EventBridge Default Event Bus: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EventBridge Default Event Bus: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EventBridge Default Event Bus: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EventBridge Default Event Bus: Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EventBridge Default Event Bus, AWS, Anwendungsintegration, EventBridge, Default, Event, Bus
+keywords.en: Amazon EventBridge Default Event Bus, AWS, Application Integration, EventBridge, Default, Event, Bus
+keywords.es: Amazon EventBridge Default Event Bus, AWS, Integración de aplicaciones, EventBridge, Default, Event, Bus
+keywords.it: Amazon EventBridge Default Event Bus, AWS, Integrazione delle applicazioni, EventBridge, Default, Event, Bus
+keywords.fr: Amazon EventBridge Default Event Bus, AWS, Intégration d'applications, EventBridge, Default, Event, Bus
+text.de: Amazon EventBridge Default Event Bus
+text.en: Amazon EventBridge Default Event Bus
+text.es: Amazon EventBridge Default Event Bus
+text.it: Amazon EventBridge Default Event Bus
+text.fr: Amazon EventBridge Default Event Bus
+line_style: Connector
+svg: Res_Amazon-EventBridge_Default-Event-Bus_48.svg
+include: ../aws_common/icon.inc

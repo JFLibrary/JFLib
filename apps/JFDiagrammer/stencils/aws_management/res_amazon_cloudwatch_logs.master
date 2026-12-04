@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Logs
+name.de: Amazon CloudWatch Logs
+name.en: Amazon CloudWatch Logs
+name.es: Amazon CloudWatch Logs
+name.it: Amazon CloudWatch Logs
+name.fr: Amazon CloudWatch Logs
+prompt.de: Amazon CloudWatch Logs: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Logs: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Logs: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Logs: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Logs: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Logs, AWS, Verwaltung und Steuerung, CloudWatch, Logs
+keywords.en: Amazon CloudWatch Logs, AWS, Management & Governance, CloudWatch, Logs
+keywords.es: Amazon CloudWatch Logs, AWS, Administración y gobernanza, CloudWatch, Logs
+keywords.it: Amazon CloudWatch Logs, AWS, Gestione e governance, CloudWatch, Logs
+keywords.fr: Amazon CloudWatch Logs, AWS, Gestion et gouvernance, CloudWatch, Logs
+text.de: Amazon CloudWatch Logs
+text.en: Amazon CloudWatch Logs
+text.es: Amazon CloudWatch Logs
+text.it: Amazon CloudWatch Logs
+text.fr: Amazon CloudWatch Logs
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Logs_48.svg
+include: ../aws_common/icon.inc

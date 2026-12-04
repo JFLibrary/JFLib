@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC Endpoints
+name.de: Amazon VPC Endpoints
+name.en: Amazon VPC Endpoints
+name.es: Amazon VPC Endpoints
+name.it: Amazon VPC Endpoints
+name.fr: Amazon VPC Endpoints
+prompt.de: Amazon VPC Endpoints: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC Endpoints: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC Endpoints: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC Endpoints: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Endpoints: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC Endpoints, AWS, Netzwerk und Auslieferung, VPC, Endpoints
+keywords.en: Amazon VPC Endpoints, AWS, Networking & Content Delivery, VPC, Endpoints
+keywords.es: Amazon VPC Endpoints, AWS, Redes y entrega de contenido, VPC, Endpoints
+keywords.it: Amazon VPC Endpoints, AWS, Reti e distribuzione di contenuti, VPC, Endpoints
+keywords.fr: Amazon VPC Endpoints, AWS, Réseau et diffusion de contenu, VPC, Endpoints
+text.de: Amazon VPC Endpoints
+text.en: Amazon VPC Endpoints
+text.es: Amazon VPC Endpoints
+text.it: Amazon VPC Endpoints
+text.fr: Amazon VPC Endpoints
+line_style: Connector
+svg: Res_Amazon-VPC_Endpoints_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Organizations Management Account
+name.de: AWS Organizations Management Account
+name.en: AWS Organizations Management Account
+name.es: AWS Organizations Management Account
+name.it: AWS Organizations Management Account
+name.fr: AWS Organizations Management Account
+prompt.de: AWS Organizations Management Account: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Organizations Management Account: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Organizations Management Account: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Organizations Management Account: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Organizations Management Account: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Organizations Management Account, AWS, Verwaltung und Steuerung, Organizations, Management, Account
+keywords.en: AWS Organizations Management Account, AWS, Management & Governance, Organizations, Management, Account
+keywords.es: AWS Organizations Management Account, AWS, Administración y gobernanza, Organizations, Management, Account
+keywords.it: AWS Organizations Management Account, AWS, Gestione e governance, Organizations, Management, Account
+keywords.fr: AWS Organizations Management Account, AWS, Gestion et gouvernance, Organizations, Management, Account
+text.de: AWS Organizations Management Account
+text.en: AWS Organizations Management Account
+text.es: AWS Organizations Management Account
+text.it: AWS Organizations Management Account
+text.fr: AWS Organizations Management Account
+line_style: Connector
+svg: Res_AWS-Organizations_Management-Account_48.svg
+include: ../aws_common/icon.inc

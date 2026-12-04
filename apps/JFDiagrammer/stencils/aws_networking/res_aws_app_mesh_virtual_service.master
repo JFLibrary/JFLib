@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS App Mesh Virtual Service
+name.de: AWS App Mesh Virtual Service
+name.en: AWS App Mesh Virtual Service
+name.es: AWS App Mesh Virtual Service
+name.it: AWS App Mesh Virtual Service
+name.fr: AWS App Mesh Virtual Service
+prompt.de: AWS App Mesh Virtual Service: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS App Mesh Virtual Service: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS App Mesh Virtual Service: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS App Mesh Virtual Service: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS App Mesh Virtual Service: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS App Mesh Virtual Service, AWS, Netzwerk und Auslieferung, App, Mesh, Virtual, Service
+keywords.en: AWS App Mesh Virtual Service, AWS, Networking & Content Delivery, App, Mesh, Virtual, Service
+keywords.es: AWS App Mesh Virtual Service, AWS, Redes y entrega de contenido, App, Mesh, Virtual, Service
+keywords.it: AWS App Mesh Virtual Service, AWS, Reti e distribuzione di contenuti, App, Mesh, Virtual, Service
+keywords.fr: AWS App Mesh Virtual Service, AWS, Réseau et diffusion de contenu, App, Mesh, Virtual, Service
+text.de: AWS App Mesh Virtual Service
+text.en: AWS App Mesh Virtual Service
+text.es: AWS App Mesh Virtual Service
+text.it: AWS App Mesh Virtual Service
+text.fr: AWS App Mesh Virtual Service
+line_style: Connector
+svg: Res_AWS-App-Mesh_Virtual-Service_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud9 (resource)
+name.de: AWS Cloud9 (Ressource)
+name.en: AWS Cloud9 (resource)
+name.es: AWS Cloud9 (recurso)
+name.it: AWS Cloud9 (risorsa)
+name.fr: AWS Cloud9 (ressource)
+prompt.de: AWS Cloud9 (Ressource): AWS-Ressource (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud9 (resource): AWS resource (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud9 (recurso): Recurso de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud9 (risorsa): Risorsa AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud9 (ressource): Ressource AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud9 (Ressource), AWS, Entwicklerwerkzeuge, Cloud9, resource
+keywords.en: AWS Cloud9 (resource), AWS, Developer Tools, Cloud9, resource
+keywords.es: AWS Cloud9 (recurso), AWS, Herramientas para desarrolladores, Cloud9, resource
+keywords.it: AWS Cloud9 (risorsa), AWS, Strumenti per sviluppatori, Cloud9, resource
+keywords.fr: AWS Cloud9 (ressource), AWS, Outils pour développeurs, Cloud9, resource
+text.de: AWS Cloud9 (Ressource)
+text.en: AWS Cloud9 (resource)
+text.es: AWS Cloud9 (recurso)
+text.it: AWS Cloud9 (risorsa)
+text.fr: AWS Cloud9 (ressource)
+line_style: Connector
+svg: Res_AWS-Cloud9_Cloud9_48.svg
+include: ../aws_common/icon.inc

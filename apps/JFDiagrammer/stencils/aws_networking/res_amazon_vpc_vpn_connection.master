@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC VPN Connection
+name.de: Amazon VPC VPN Connection
+name.en: Amazon VPC VPN Connection
+name.es: Amazon VPC VPN Connection
+name.it: Amazon VPC VPN Connection
+name.fr: Amazon VPC VPN Connection
+prompt.de: Amazon VPC VPN Connection: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC VPN Connection: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC VPN Connection: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC VPN Connection: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC VPN Connection: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC VPN Connection, AWS, Netzwerk und Auslieferung, VPC, VPN, Connection
+keywords.en: Amazon VPC VPN Connection, AWS, Networking & Content Delivery, VPC, VPN, Connection
+keywords.es: Amazon VPC VPN Connection, AWS, Redes y entrega de contenido, VPC, VPN, Connection
+keywords.it: Amazon VPC VPN Connection, AWS, Reti e distribuzione di contenuti, VPC, VPN, Connection
+keywords.fr: Amazon VPC VPN Connection, AWS, Réseau et diffusion de contenu, VPC, VPN, Connection
+text.de: Amazon VPC VPN Connection
+text.en: Amazon VPC VPN Connection
+text.es: Amazon VPC VPN Connection
+text.it: Amazon VPC VPN Connection
+text.fr: Amazon VPC VPN Connection
+line_style: Connector
+svg: Res_Amazon-VPC_VPN-Connection_48.svg
+include: ../aws_common/icon.inc

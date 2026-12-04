@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker AI Model
+name.de: Amazon SageMaker AI Model
+name.en: Amazon SageMaker AI Model
+name.es: Amazon SageMaker AI Model
+name.it: Amazon SageMaker AI Model
+name.fr: Amazon SageMaker AI Model
+prompt.de: Amazon SageMaker AI Model: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker AI Model: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker AI Model: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker AI Model: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker AI Model: Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker AI Model, AWS, Künstliche Intelligenz, SageMaker, Model
+keywords.en: Amazon SageMaker AI Model, AWS, Artificial Intelligence, SageMaker, Model
+keywords.es: Amazon SageMaker AI Model, AWS, Inteligencia artificial, SageMaker, Model
+keywords.it: Amazon SageMaker AI Model, AWS, Intelligenza artificiale, SageMaker, Model
+keywords.fr: Amazon SageMaker AI Model, AWS, Intelligence artificielle, SageMaker, Model
+text.de: Amazon SageMaker AI Model
+text.en: Amazon SageMaker AI Model
+text.es: Amazon SageMaker AI Model
+text.it: Amazon SageMaker AI Model
+text.fr: Amazon SageMaker AI Model
+line_style: Connector
+svg: Res_Amazon-SageMaker-AI_Model_48.svg
+include: ../aws_common/icon.inc

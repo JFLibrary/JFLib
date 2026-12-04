@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Security Agent
+name.de: AWS Security Agent
+name.en: AWS Security Agent
+name.es: AWS Security Agent
+name.it: AWS Security Agent
+name.fr: AWS Security Agent
+prompt.de: AWS Security Agent: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Security Agent: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Security Agent: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Security Agent: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Security Agent: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Security Agent, AWS, Sicherheit und Identität, Security, Agent
+keywords.en: AWS Security Agent, AWS, Security, Identity & Compliance, Security, Agent
+keywords.es: AWS Security Agent, AWS, Seguridad e identidad, Security, Agent
+keywords.it: AWS Security Agent, AWS, Sicurezza e identità, Security, Agent
+keywords.fr: AWS Security Agent, AWS, Sécurité et identité, Security, Agent
+text.de: AWS Security Agent
+text.en: AWS Security Agent
+text.es: AWS Security Agent
+text.it: AWS Security Agent
+text.fr: AWS Security Agent
+line_style: Connector
+svg: Arch_AWS-Security-Agent_48.svg
+include: ../aws_common/icon.inc

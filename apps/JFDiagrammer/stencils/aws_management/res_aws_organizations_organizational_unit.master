@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Organizations Organizational Unit
+name.de: AWS Organizations Organizational Unit
+name.en: AWS Organizations Organizational Unit
+name.es: AWS Organizations Organizational Unit
+name.it: AWS Organizations Organizational Unit
+name.fr: AWS Organizations Organizational Unit
+prompt.de: AWS Organizations Organizational Unit: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Organizations Organizational Unit: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Organizations Organizational Unit: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Organizations Organizational Unit: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Organizations Organizational Unit: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Organizations Organizational Unit, AWS, Verwaltung und Steuerung, Organizations, Organizational, Unit
+keywords.en: AWS Organizations Organizational Unit, AWS, Management & Governance, Organizations, Organizational, Unit
+keywords.es: AWS Organizations Organizational Unit, AWS, Administración y gobernanza, Organizations, Organizational, Unit
+keywords.it: AWS Organizations Organizational Unit, AWS, Gestione e governance, Organizations, Organizational, Unit
+keywords.fr: AWS Organizations Organizational Unit, AWS, Gestion et gouvernance, Organizations, Organizational, Unit
+text.de: AWS Organizations Organizational Unit
+text.en: AWS Organizations Organizational Unit
+text.es: AWS Organizations Organizational Unit
+text.it: AWS Organizations Organizational Unit
+text.fr: AWS Organizations Organizational Unit
+line_style: Connector
+svg: Res_AWS-Organizations_Organizational-Unit_48.svg
+include: ../aws_common/icon.inc

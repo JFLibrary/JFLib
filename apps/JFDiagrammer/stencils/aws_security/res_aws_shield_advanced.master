@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Shield Advanced
+name.de: AWS Shield Advanced
+name.en: AWS Shield Advanced
+name.es: AWS Shield Advanced
+name.it: AWS Shield Advanced
+name.fr: AWS Shield Advanced
+prompt.de: AWS Shield Advanced: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Shield Advanced: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Shield Advanced: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Shield Advanced: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Shield Advanced: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Shield Advanced, AWS, Sicherheit und Identität, Shield, Advanced
+keywords.en: AWS Shield Advanced, AWS, Security, Identity & Compliance, Shield, Advanced
+keywords.es: AWS Shield Advanced, AWS, Seguridad e identidad, Shield, Advanced
+keywords.it: AWS Shield Advanced, AWS, Sicurezza e identità, Shield, Advanced
+keywords.fr: AWS Shield Advanced, AWS, Sécurité et identité, Shield, Advanced
+text.de: AWS Shield Advanced
+text.en: AWS Shield Advanced
+text.es: AWS Shield Advanced
+text.it: AWS Shield Advanced
+text.fr: AWS Shield Advanced
+line_style: Connector
+svg: Res_AWS-Shield_AWS-Shield-Advanced_48.svg
+include: ../aws_common/icon.inc

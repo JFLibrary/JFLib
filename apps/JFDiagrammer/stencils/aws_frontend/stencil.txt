@@ -1,0 +1,14 @@
+# AWS Web und Mobil (SH-101, JD32): AWS-Original (CC BY-ND 2.0), geschrieben von make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31; nicht von Hand ändern.
+stencil: AWS Front-End Web & Mobile
+file: awsweb
+name.de: AWS Web und Mobil
+name.en: AWS Front-End Web & Mobile
+name.es: AWS Web y móvil
+name.it: AWS Web e mobile
+name.fr: AWS Web et mobile
+category: aws
+masters: svc_amazon_location_service, svc_aws_amplify, svc_aws_device_farm, res_amazon_location_service_geofence, res_amazon_location_service_map, res_amazon_location_service_place, res_amazon_location_service_routes, res_amazon_location_service_track, res_aws_amplify_studio, cat_front_end_web_mobile_category
+quick: 3
+language: en
+notice: AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates.

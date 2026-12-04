@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Storage Gateway Volume Gateway
+name.de: AWS Storage Gateway Volume Gateway
+name.en: AWS Storage Gateway Volume Gateway
+name.es: AWS Storage Gateway Volume Gateway
+name.it: AWS Storage Gateway Volume Gateway
+name.fr: AWS Storage Gateway Volume Gateway
+prompt.de: AWS Storage Gateway Volume Gateway: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Storage Gateway Volume Gateway: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Storage Gateway Volume Gateway: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Storage Gateway Volume Gateway: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Volume Gateway: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Storage Gateway Volume Gateway, AWS, Speicher, Storage, Gateway, Volume
+keywords.en: AWS Storage Gateway Volume Gateway, AWS, Storage, Gateway, Volume
+keywords.es: AWS Storage Gateway Volume Gateway, AWS, Almacenamiento, Storage, Gateway, Volume
+keywords.it: AWS Storage Gateway Volume Gateway, AWS, Archiviazione, Storage, Gateway, Volume
+keywords.fr: AWS Storage Gateway Volume Gateway, AWS, Stockage, Storage, Gateway, Volume
+text.de: AWS Storage Gateway Volume Gateway
+text.en: AWS Storage Gateway Volume Gateway
+text.es: AWS Storage Gateway Volume Gateway
+text.it: AWS Storage Gateway Volume Gateway
+text.fr: AWS Storage Gateway Volume Gateway
+line_style: Connector
+svg: Res_AWS-Storage-Gateway_Volume-Gateway_48.svg
+include: ../aws_common/icon.inc

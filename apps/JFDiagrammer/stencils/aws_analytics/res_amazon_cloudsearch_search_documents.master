@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudSearch Search Documents
+name.de: Amazon CloudSearch Search Documents
+name.en: Amazon CloudSearch Search Documents
+name.es: Amazon CloudSearch Search Documents
+name.it: Amazon CloudSearch Search Documents
+name.fr: Amazon CloudSearch Search Documents
+prompt.de: Amazon CloudSearch Search Documents: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudSearch Search Documents: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudSearch Search Documents: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudSearch Search Documents: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudSearch Search Documents: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudSearch Search Documents, AWS, Analyse, CloudSearch, Search, Documents
+keywords.en: Amazon CloudSearch Search Documents, AWS, Analytics, CloudSearch, Search, Documents
+keywords.es: Amazon CloudSearch Search Documents, AWS, Análisis, CloudSearch, Search, Documents
+keywords.it: Amazon CloudSearch Search Documents, AWS, Analisi, CloudSearch, Search, Documents
+keywords.fr: Amazon CloudSearch Search Documents, AWS, Analytique, CloudSearch, Search, Documents
+text.de: Amazon CloudSearch Search Documents
+text.en: Amazon CloudSearch Search Documents
+text.es: Amazon CloudSearch Search Documents
+text.it: Amazon CloudSearch Search Documents
+text.fr: Amazon CloudSearch Search Documents
+line_style: Connector
+svg: Res_Amazon-CloudSearch_Search-Documents_48.svg
+include: ../aws_common/icon.inc

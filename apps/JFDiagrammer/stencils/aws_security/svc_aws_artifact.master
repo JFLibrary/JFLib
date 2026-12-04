@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Artifact
+name.de: AWS Artifact
+name.en: AWS Artifact
+name.es: AWS Artifact
+name.it: AWS Artifact
+name.fr: AWS Artifact
+prompt.de: AWS Artifact: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Artifact: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Artifact: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Artifact: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Artifact: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Artifact, AWS, Sicherheit und Identität, Artifact
+keywords.en: AWS Artifact, AWS, Security, Identity & Compliance, Artifact
+keywords.es: AWS Artifact, AWS, Seguridad e identidad, Artifact
+keywords.it: AWS Artifact, AWS, Sicurezza e identità, Artifact
+keywords.fr: AWS Artifact, AWS, Sécurité et identité, Artifact
+text.de: AWS Artifact
+text.en: AWS Artifact
+text.es: AWS Artifact
+text.it: AWS Artifact
+text.fr: AWS Artifact
+line_style: Connector
+svg: Arch_AWS-Artifact_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Shadow
+name.de: AWS IoT Shadow
+name.en: AWS IoT Shadow
+name.es: AWS IoT Shadow
+name.it: AWS IoT Shadow
+name.fr: AWS IoT Shadow
+prompt.de: AWS IoT Shadow: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Shadow: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Shadow: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Shadow: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Shadow: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Shadow, AWS, Internet der Dinge, IoT, Shadow
+keywords.en: AWS IoT Shadow, AWS, Internet of Things, IoT, Shadow
+keywords.es: AWS IoT Shadow, AWS, Internet de las cosas, IoT, Shadow
+keywords.it: AWS IoT Shadow, AWS, Internet delle cose, IoT, Shadow
+keywords.fr: AWS IoT Shadow, AWS, Internet des objets, IoT, Shadow
+text.de: AWS IoT Shadow
+text.en: AWS IoT Shadow
+text.es: AWS IoT Shadow
+text.it: AWS IoT Shadow
+text.fr: AWS IoT Shadow
+line_style: Connector
+svg: Res_AWS-IoT_Shadow_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Alert
+name.de: Warnung
+name.en: Alert
+name.es: Alerta
+name.it: Avviso
+name.fr: Alerte
+prompt.de: Warnung: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Alert: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Alerta: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Avviso: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Alerte: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Warnung, AWS, Allgemein, Alert
+keywords.en: Alert, AWS, General
+keywords.es: Alerta, AWS, General, Alert
+keywords.it: Avviso, AWS, Generale, Alert
+keywords.fr: Alerte, AWS, Général, Alert
+text.de: Warnung
+text.en: Alert
+text.es: Alerta
+text.it: Avviso
+text.fr: Alerte
+line_style: Connector
+svg: Res_Alert_48_Light.svg
+include: ../aws_common/icon.inc

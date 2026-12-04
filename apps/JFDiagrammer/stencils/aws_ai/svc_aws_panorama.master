@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Panorama
+name.de: AWS Panorama
+name.en: AWS Panorama
+name.es: AWS Panorama
+name.it: AWS Panorama
+name.fr: AWS Panorama
+prompt.de: AWS Panorama: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Panorama: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Panorama: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Panorama: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Panorama: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Panorama, AWS, Künstliche Intelligenz, Panorama
+keywords.en: AWS Panorama, AWS, Artificial Intelligence, Panorama
+keywords.es: AWS Panorama, AWS, Inteligencia artificial, Panorama
+keywords.it: AWS Panorama, AWS, Intelligenza artificiale, Panorama
+keywords.fr: AWS Panorama, AWS, Intelligence artificielle, Panorama
+text.de: AWS Panorama
+text.en: AWS Panorama
+text.es: AWS Panorama
+text.it: AWS Panorama
+text.fr: AWS Panorama
+line_style: Connector
+svg: Arch_AWS-Panorama_48.svg
+include: ../aws_common/icon.inc

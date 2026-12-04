@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT ExpressLink
+name.de: AWS IoT ExpressLink
+name.en: AWS IoT ExpressLink
+name.es: AWS IoT ExpressLink
+name.it: AWS IoT ExpressLink
+name.fr: AWS IoT ExpressLink
+prompt.de: AWS IoT ExpressLink: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT ExpressLink: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT ExpressLink: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT ExpressLink: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT ExpressLink: Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT ExpressLink, AWS, Internet der Dinge, IoT, ExpressLink
+keywords.en: AWS IoT ExpressLink, AWS, Internet of Things, IoT, ExpressLink
+keywords.es: AWS IoT ExpressLink, AWS, Internet de las cosas, IoT, ExpressLink
+keywords.it: AWS IoT ExpressLink, AWS, Internet delle cose, IoT, ExpressLink
+keywords.fr: AWS IoT ExpressLink, AWS, Internet des objets, IoT, ExpressLink
+text.de: AWS IoT ExpressLink
+text.en: AWS IoT ExpressLink
+text.es: AWS IoT ExpressLink
+text.it: AWS IoT ExpressLink
+text.fr: AWS IoT ExpressLink
+line_style: Connector
+svg: Arch_AWS-IoT-ExpressLink_48.svg
+include: ../aws_common/icon.inc

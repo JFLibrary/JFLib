@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Kubernetes Service EKS on Outposts
+name.de: Amazon Elastic Kubernetes Service EKS on Outposts
+name.en: Amazon Elastic Kubernetes Service EKS on Outposts
+name.es: Amazon Elastic Kubernetes Service EKS on Outposts
+name.it: Amazon Elastic Kubernetes Service EKS on Outposts
+name.fr: Amazon Elastic Kubernetes Service EKS on Outposts
+prompt.de: Amazon Elastic Kubernetes Service EKS on Outposts: AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Kubernetes Service EKS on Outposts: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Kubernetes Service EKS on Outposts: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Kubernetes Service EKS on Outposts: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Kubernetes Service EKS on Outposts: Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Kubernetes Service EKS on Outposts, AWS, Container, Elastic, Kubernetes, Service, EKS
+keywords.en: Amazon Elastic Kubernetes Service EKS on Outposts, AWS, Containers, Elastic, Kubernetes, Service, EKS
+keywords.es: Amazon Elastic Kubernetes Service EKS on Outposts, AWS, Contenedores, Elastic, Kubernetes, Service, EKS
+keywords.it: Amazon Elastic Kubernetes Service EKS on Outposts, AWS, Container, Elastic, Kubernetes, Service, EKS
+keywords.fr: Amazon Elastic Kubernetes Service EKS on Outposts, AWS, Conteneurs, Elastic, Kubernetes, Service, EKS
+text.de: Amazon Elastic Kubernetes Service EKS on Outposts
+text.en: Amazon Elastic Kubernetes Service EKS on Outposts
+text.es: Amazon Elastic Kubernetes Service EKS on Outposts
+text.it: Amazon Elastic Kubernetes Service EKS on Outposts
+text.fr: Amazon Elastic Kubernetes Service EKS on Outposts
+line_style: Connector
+svg: Res_Amazon-Elastic-Kubernetes-Service_EKS-on-Outposts_48.svg
+include: ../aws_common/icon.inc

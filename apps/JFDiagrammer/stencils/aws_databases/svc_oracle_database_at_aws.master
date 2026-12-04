@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Oracle Database at AWS
+name.de: Oracle Database at AWS
+name.en: Oracle Database at AWS
+name.es: Oracle Database at AWS
+name.it: Oracle Database at AWS
+name.fr: Oracle Database at AWS
+prompt.de: Oracle Database at AWS: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Oracle Database at AWS: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Oracle Database at AWS: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Oracle Database at AWS: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Oracle Database at AWS: Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Oracle Database at AWS, AWS, Datenbanken, Oracle, Database
+keywords.en: Oracle Database at AWS, AWS, Databases, Oracle, Database
+keywords.es: Oracle Database at AWS, AWS, Bases de datos, Oracle, Database
+keywords.it: Oracle Database at AWS, AWS, Database, Oracle
+keywords.fr: Oracle Database at AWS, AWS, Bases de données, Oracle, Database
+text.de: Oracle Database at AWS
+text.en: Oracle Database at AWS
+text.es: Oracle Database at AWS
+text.it: Oracle Database at AWS
+text.fr: Oracle Database at AWS
+line_style: Connector
+svg: Arch_Oracle-Database-at-AWS_48.svg
+include: ../aws_common/icon.inc

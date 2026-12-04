@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Device Farm
+name.de: AWS Device Farm
+name.en: AWS Device Farm
+name.es: AWS Device Farm
+name.it: AWS Device Farm
+name.fr: AWS Device Farm
+prompt.de: AWS Device Farm: AWS-Dienst (Web und Mobil). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Device Farm: AWS service (Front-End Web & Mobile). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Device Farm: Servicio de AWS (Web y móvil). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Device Farm: Servizio AWS (Web e mobile). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Device Farm: Service AWS (Web et mobile). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Device Farm, AWS, Web und Mobil, Device, Farm
+keywords.en: AWS Device Farm, AWS, Front-End Web & Mobile, Device, Farm
+keywords.es: AWS Device Farm, AWS, Web y móvil, Device, Farm
+keywords.it: AWS Device Farm, AWS, Web e mobile, Device, Farm
+keywords.fr: AWS Device Farm, AWS, Web et mobile, Device, Farm
+text.de: AWS Device Farm
+text.en: AWS Device Farm
+text.es: AWS Device Farm
+text.it: AWS Device Farm
+text.fr: AWS Device Farm
+line_style: Connector
+svg: Arch_AWS-Device-Farm_48.svg
+include: ../aws_common/icon.inc

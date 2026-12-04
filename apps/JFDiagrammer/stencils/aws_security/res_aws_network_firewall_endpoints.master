@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Network Firewall Endpoints
+name.de: AWS Network Firewall Endpoints
+name.en: AWS Network Firewall Endpoints
+name.es: AWS Network Firewall Endpoints
+name.it: AWS Network Firewall Endpoints
+name.fr: AWS Network Firewall Endpoints
+prompt.de: AWS Network Firewall Endpoints: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Network Firewall Endpoints: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Network Firewall Endpoints: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Network Firewall Endpoints: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Network Firewall Endpoints: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Network Firewall Endpoints, AWS, Sicherheit und Identität, Network, Firewall, Endpoints
+keywords.en: AWS Network Firewall Endpoints, AWS, Security, Identity & Compliance, Network, Firewall, Endpoints
+keywords.es: AWS Network Firewall Endpoints, AWS, Seguridad e identidad, Network, Firewall, Endpoints
+keywords.it: AWS Network Firewall Endpoints, AWS, Sicurezza e identità, Network, Firewall, Endpoints
+keywords.fr: AWS Network Firewall Endpoints, AWS, Sécurité et identité, Network, Firewall, Endpoints
+text.de: AWS Network Firewall Endpoints
+text.en: AWS Network Firewall Endpoints
+text.es: AWS Network Firewall Endpoints
+text.it: AWS Network Firewall Endpoints
+text.fr: AWS Network Firewall Endpoints
+line_style: Connector
+svg: Res_AWS-Network-Firewall_Endpoints_48.svg
+include: ../aws_common/icon.inc

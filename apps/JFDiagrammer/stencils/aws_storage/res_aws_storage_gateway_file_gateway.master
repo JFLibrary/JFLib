@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Storage Gateway File Gateway
+name.de: AWS Storage Gateway File Gateway
+name.en: AWS Storage Gateway File Gateway
+name.es: AWS Storage Gateway File Gateway
+name.it: AWS Storage Gateway File Gateway
+name.fr: AWS Storage Gateway File Gateway
+prompt.de: AWS Storage Gateway File Gateway: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Storage Gateway File Gateway: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Storage Gateway File Gateway: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Storage Gateway File Gateway: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway File Gateway: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Storage Gateway File Gateway, AWS, Speicher, Storage, Gateway, File
+keywords.en: AWS Storage Gateway File Gateway, AWS, Storage, Gateway, File
+keywords.es: AWS Storage Gateway File Gateway, AWS, Almacenamiento, Storage, Gateway, File
+keywords.it: AWS Storage Gateway File Gateway, AWS, Archiviazione, Storage, Gateway, File
+keywords.fr: AWS Storage Gateway File Gateway, AWS, Stockage, Storage, Gateway, File
+text.de: AWS Storage Gateway File Gateway
+text.en: AWS Storage Gateway File Gateway
+text.es: AWS Storage Gateway File Gateway
+text.it: AWS Storage Gateway File Gateway
+text.fr: AWS Storage Gateway File Gateway
+line_style: Connector
+svg: Res_AWS-Storage-Gateway_File-Gateway_48.svg
+include: ../aws_common/icon.inc

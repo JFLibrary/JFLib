@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Route 53
+name.de: Amazon Route 53
+name.en: Amazon Route 53
+name.es: Amazon Route 53
+name.it: Amazon Route 53
+name.fr: Amazon Route 53
+prompt.de: Amazon Route 53: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Route 53: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Route 53: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Route 53: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Route 53: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Route 53, DNS, AWS, Netzwerk und Auslieferung, Route
+keywords.en: Amazon Route 53, DNS, AWS, Networking & Content Delivery, Route
+keywords.es: Amazon Route 53, DNS, AWS, Redes y entrega de contenido, Route
+keywords.it: Amazon Route 53, DNS, AWS, Reti e distribuzione di contenuti, Route
+keywords.fr: Amazon Route 53, DNS, AWS, Réseau et diffusion de contenu, Route
+text.de: Amazon Route 53
+text.en: Amazon Route 53
+text.es: Amazon Route 53
+text.it: Amazon Route 53
+text.fr: Amazon Route 53
+line_style: Connector
+svg: Arch_Amazon-Route-53_48.svg
+include: ../aws_common/icon.inc

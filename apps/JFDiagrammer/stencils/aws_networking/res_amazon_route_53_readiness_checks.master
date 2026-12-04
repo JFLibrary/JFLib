@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Route 53 Readiness Checks
+name.de: Amazon Route 53 Readiness Checks
+name.en: Amazon Route 53 Readiness Checks
+name.es: Amazon Route 53 Readiness Checks
+name.it: Amazon Route 53 Readiness Checks
+name.fr: Amazon Route 53 Readiness Checks
+prompt.de: Amazon Route 53 Readiness Checks: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Route 53 Readiness Checks: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Route 53 Readiness Checks: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Route 53 Readiness Checks: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Route 53 Readiness Checks: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Route 53 Readiness Checks, AWS, Netzwerk und Auslieferung, Route, Readiness, Checks
+keywords.en: Amazon Route 53 Readiness Checks, AWS, Networking & Content Delivery, Route, Readiness, Checks
+keywords.es: Amazon Route 53 Readiness Checks, AWS, Redes y entrega de contenido, Route, Readiness, Checks
+keywords.it: Amazon Route 53 Readiness Checks, AWS, Reti e distribuzione di contenuti, Route, Readiness, Checks
+keywords.fr: Amazon Route 53 Readiness Checks, AWS, Réseau et diffusion de contenu, Route, Readiness, Checks
+text.de: Amazon Route 53 Readiness Checks
+text.en: Amazon Route 53 Readiness Checks
+text.es: Amazon Route 53 Readiness Checks
+text.it: Amazon Route 53 Readiness Checks
+text.fr: Amazon Route 53 Readiness Checks
+line_style: Connector
+svg: Res_Amazon-Route-53_Readiness-Checks_48.svg
+include: ../aws_common/icon.inc

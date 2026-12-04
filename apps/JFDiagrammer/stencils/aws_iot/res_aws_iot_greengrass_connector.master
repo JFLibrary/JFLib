@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Greengrass Connector
+name.de: AWS IoT Greengrass Connector
+name.en: AWS IoT Greengrass Connector
+name.es: AWS IoT Greengrass Connector
+name.it: AWS IoT Greengrass Connector
+name.fr: AWS IoT Greengrass Connector
+prompt.de: AWS IoT Greengrass Connector: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Greengrass Connector: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Greengrass Connector: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Greengrass Connector: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Connector: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Greengrass Connector, AWS, Internet der Dinge, IoT, Greengrass, Connector
+keywords.en: AWS IoT Greengrass Connector, AWS, Internet of Things, IoT, Greengrass, Connector
+keywords.es: AWS IoT Greengrass Connector, AWS, Internet de las cosas, IoT, Greengrass, Connector
+keywords.it: AWS IoT Greengrass Connector, AWS, Internet delle cose, IoT, Greengrass, Connector
+keywords.fr: AWS IoT Greengrass Connector, AWS, Internet des objets, IoT, Greengrass, Connector
+text.de: AWS IoT Greengrass Connector
+text.en: AWS IoT Greengrass Connector
+text.es: AWS IoT Greengrass Connector
+text.it: AWS IoT Greengrass Connector
+text.fr: AWS IoT Greengrass Connector
+line_style: Connector
+svg: Res_AWS-IoT-Greengrass_Connector_48.svg
+include: ../aws_common/icon.inc

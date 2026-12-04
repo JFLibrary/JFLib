@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Actuator
+name.de: AWS IoT Actuator
+name.en: AWS IoT Actuator
+name.es: AWS IoT Actuator
+name.it: AWS IoT Actuator
+name.fr: AWS IoT Actuator
+prompt.de: AWS IoT Actuator: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Actuator: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Actuator: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Actuator: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Actuator: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Actuator, AWS, Internet der Dinge, IoT, Actuator
+keywords.en: AWS IoT Actuator, AWS, Internet of Things, IoT, Actuator
+keywords.es: AWS IoT Actuator, AWS, Internet de las cosas, IoT, Actuator
+keywords.it: AWS IoT Actuator, AWS, Internet delle cose, IoT, Actuator
+keywords.fr: AWS IoT Actuator, AWS, Internet des objets, IoT, Actuator
+text.de: AWS IoT Actuator
+text.en: AWS IoT Actuator
+text.es: AWS IoT Actuator
+text.it: AWS IoT Actuator
+text.fr: AWS IoT Actuator
+line_style: Connector
+svg: Res_AWS-IoT_Actuator_48.svg
+include: ../aws_common/icon.inc

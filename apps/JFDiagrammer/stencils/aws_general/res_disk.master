@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Disk
+name.de: Datenträger
+name.en: Disk
+name.es: Disco
+name.it: Disco
+name.fr: Disque
+prompt.de: Datenträger: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Disk: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Disco: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Disco: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Disque: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Datenträger, AWS, Allgemein, Disk
+keywords.en: Disk, AWS, General
+keywords.es: Disco, AWS, General, Disk
+keywords.it: Disco, AWS, Generale, Disk
+keywords.fr: Disque, AWS, Général, Disk
+text.de: Datenträger
+text.en: Disk
+text.es: Disco
+text.it: Disco
+text.fr: Disque
+line_style: Connector
+svg: Res_Disk_48_Light.svg
+include: ../aws_common/icon.inc

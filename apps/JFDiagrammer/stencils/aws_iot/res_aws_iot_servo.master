@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Servo
+name.de: AWS IoT Servo
+name.en: AWS IoT Servo
+name.es: AWS IoT Servo
+name.it: AWS IoT Servo
+name.fr: AWS IoT Servo
+prompt.de: AWS IoT Servo: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Servo: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Servo: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Servo: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Servo: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Servo, AWS, Internet der Dinge, IoT, Servo
+keywords.en: AWS IoT Servo, AWS, Internet of Things, IoT, Servo
+keywords.es: AWS IoT Servo, AWS, Internet de las cosas, IoT, Servo
+keywords.it: AWS IoT Servo, AWS, Internet delle cose, IoT, Servo
+keywords.fr: AWS IoT Servo, AWS, Internet des objets, IoT, Servo
+text.de: AWS IoT Servo
+text.en: AWS IoT Servo
+text.es: AWS IoT Servo
+text.it: AWS IoT Servo
+text.fr: AWS IoT Servo
+line_style: Connector
+svg: Res_AWS-IoT_Servo_48.svg
+include: ../aws_common/icon.inc

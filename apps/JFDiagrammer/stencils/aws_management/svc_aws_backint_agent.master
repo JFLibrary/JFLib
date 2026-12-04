@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backint Agent
+name.de: AWS Backint Agent
+name.en: AWS Backint Agent
+name.es: AWS Backint Agent
+name.it: AWS Backint Agent
+name.fr: AWS Backint Agent
+prompt.de: AWS Backint Agent: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backint Agent: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backint Agent: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backint Agent: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backint Agent: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backint Agent, AWS, Verwaltung und Steuerung, Backint, Agent
+keywords.en: AWS Backint Agent, AWS, Management & Governance, Backint, Agent
+keywords.es: AWS Backint Agent, AWS, Administración y gobernanza, Backint, Agent
+keywords.it: AWS Backint Agent, AWS, Gestione e governance, Backint, Agent
+keywords.fr: AWS Backint Agent, AWS, Gestion et gouvernance, Backint, Agent
+text.de: AWS Backint Agent
+text.en: AWS Backint Agent
+text.es: AWS Backint Agent
+text.it: AWS Backint Agent
+text.fr: AWS Backint Agent
+line_style: Connector
+svg: Arch_AWS-Backint-Agent_48.svg
+include: ../aws_common/icon.inc

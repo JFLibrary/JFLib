@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EMR HDFS Cluster
+name.de: Amazon EMR HDFS Cluster
+name.en: Amazon EMR HDFS Cluster
+name.es: Amazon EMR HDFS Cluster
+name.it: Amazon EMR HDFS Cluster
+name.fr: Amazon EMR HDFS Cluster
+prompt.de: Amazon EMR HDFS Cluster: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EMR HDFS Cluster: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EMR HDFS Cluster: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EMR HDFS Cluster: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EMR HDFS Cluster: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EMR HDFS Cluster, AWS, Analyse, EMR, HDFS, Cluster
+keywords.en: Amazon EMR HDFS Cluster, AWS, Analytics, EMR, HDFS, Cluster
+keywords.es: Amazon EMR HDFS Cluster, AWS, Análisis, EMR, HDFS, Cluster
+keywords.it: Amazon EMR HDFS Cluster, AWS, Analisi, EMR, HDFS, Cluster
+keywords.fr: Amazon EMR HDFS Cluster, AWS, Analytique, EMR, HDFS, Cluster
+text.de: Amazon EMR HDFS Cluster
+text.en: Amazon EMR HDFS Cluster
+text.es: Amazon EMR HDFS Cluster
+text.it: Amazon EMR HDFS Cluster
+text.fr: Amazon EMR HDFS Cluster
+line_style: Connector
+svg: Res_Amazon-EMR_HDFS-Cluster_48.svg
+include: ../aws_common/icon.inc

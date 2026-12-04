@@ -645,3 +645,65 @@ fn text_only_is_top_left() {
         assert_eq!(get(other), [1.0, 1.0, m, m, m, m], "{other}");
     }
 }
+
+// (JD32) a clipPath that clips nothing (an editor's export) is accepted, measured by the curves'
+// true extent (not their control points); one that would cut off, one of another shape and a
+// reference to nothing are refused; the rest of defs is skipped
+#[test]
+fn svg_clip_paths() {
+    use crate::stencil_svg::import;
+    let svg = |clip: &str, body: &str| {
+        alloc::format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" fill=\"none\"><g clip-path=\"url(#c)\">{body}</g><defs><clipPath id=\"c\">{clip}</clipPath><linearGradient id=\"g\"/></defs></svg>")
+    };
+    // the arch's control points reach y = -2, the curve itself only 4.5
+    let arch = "<path d=\"M4 24C4 -2 44 -2 44 24Z\" fill=\"#123456\"/>";
+    let ok = import("a.svg", &svg("<rect x=\"4\" y=\"4\" width=\"40\" height=\"40\"/>", arch)).expect("a clip around everything");
+    assert_eq!(ok.layers.len(), 1);
+    assert!(import("a.svg", &svg("<rect width=\"48\" height=\"48\" transform=\"translate(2 2)\"/>", arch)).is_ok());
+    let refused = |clip: &str, body: &str, what: &str| import("a.svg", &svg(clip, body)).err().is_some_and(|e| e.message.contains(what));
+    assert!(refused("<rect width=\"30\" height=\"48\"/>", arch, "schneidet etwas ab"));
+    assert!(refused("<rect x=\"4\" y=\"6\" width=\"40\" height=\"40\"/>", arch, "schneidet etwas ab"));
+    assert!(refused("<circle cx=\"24\" cy=\"24\" r=\"30\"/>", arch, "nur ein Rechteck"));
+    assert!(refused("<rect width=\"48\" height=\"48\" rx=\"4\"/>", arch, "nur ein Rechteck"));
+    let missing = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><g clip-path=\"url(#x)\"><rect width=\"4\" height=\"4\"/></g></svg>";
+    assert!(import("a.svg", missing).err().is_some_and(|e| e.message.contains("das es nicht gibt")));
+}
+
+// (JD32) svg: in a part's header (an SVG of two formats: the part a group of two subshapes as large
+// as the part) and notice: in stencil.txt (the document property Kommentare); the category aws
+#[test]
+fn stencil_part_svg_and_notice() {
+    use crate::stencil;
+    use diagram_core::{CellAddr, Owner, ShapeKind, ShapeRef, SheetRef};
+
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: aws\nmasters: frame\nnotice: Icons (c) Someone, CC BY-ND 2.0\n";
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let master = alloc::format!("master: Frame\n{names}\n[Shape]\nWidth = 80 mm\nHeight = 40 mm\n\n[Geometry]\nNoFill = TRUE\nMoveTo  X = 0; Y = 0\nLineTo  X = Width; Y = 0\nLineTo  X = Width; Y = Height\nLineTo  X = Geometry1.X1; Y = Geometry1.Y1\n\n[Part Icon]\nsvg: b.svg\n\n[Shape]\nPinX = GUARD(4 mm)\nPinY = GUARD(Sheet.1!Height-4 mm)\nWidth = GUARD(8 mm)\nHeight = GUARD(8 mm)\n");
+    let files = move |f: &str| match f {
+        "stencil.txt" => Some(alloc::string::String::from(ST)),
+        "frame.master" => Some(master.clone()),
+        "b.svg" => Some(alloc::string::String::from("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#ED7100\"/><path d=\"M2 2H8V8H2Z\" fill=\"#FFFFFF\"/></svg>")),
+        _ => None,
+    };
+    let built = stencil::build(&files, Measure::Metric).expect("a frame with an icon part builds");
+    assert_eq!(built.category, "aws");
+    assert_eq!(built.names[1], "T");
+    let doc = &built.doc;
+    assert_eq!(crate::props::read(doc).description, "Icons (c) Someone, CC BY-ND 2.0");
+    let m = doc.masters().next().expect("the master");
+    let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+    let group = ShapeRef { owner: Owner::Master(m), slot };
+    let part = doc.shape(group).and_then(|s| s.children().next()).expect("the icon part");
+    assert_eq!(doc.shape(part).map(|s| s.header().kind), Some(ShapeKind::Group));
+    let leaves: alloc::vec::Vec<ShapeRef> = doc.shape(part).map(|s| s.children().collect()).unwrap_or_default();
+    assert_eq!(leaves.len(), 2);
+    let pid = doc.shape(part).map_or(0, |s| s.id());
+    let formula = |s: ShapeRef, n: &str| doc.sym(n).and_then(|c| doc.resolve(SheetRef::Shape(s), &CellAddr::single(c)).formula().expr()).map(|f| alloc::string::String::from(doc.str(f))).unwrap_or_default();
+    assert_eq!(formula(leaves[0], "Width"), alloc::format!("GUARD(Sheet.{pid}!Width)"));
+    let num = |s: ShapeRef, n: &str| doc.sym(n).and_then(|c| doc.resolve(SheetRef::Shape(s), &CellAddr::single(c)).num()).unwrap_or(f64::NAN);
+    assert!((num(leaves[1], "Width") * 25.4 - 8.0).abs() < 1e-9);
+    // the written file keeps the notice
+    let (_, bytes) = stencil::build_vssx(&files, Measure::Metric).expect("the .vssx");
+    let back = vsdx::read(&bytes, &vsdx::Limits::VSDX).expect("read back");
+    assert_eq!(crate::props::read(&back.doc).description, "Icons (c) Someone, CC BY-ND 2.0");
+}

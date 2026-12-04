@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Database Migration Service
+name.de: AWS Database Migration Service
+name.en: AWS Database Migration Service
+name.es: AWS Database Migration Service
+name.it: AWS Database Migration Service
+name.fr: AWS Database Migration Service
+prompt.de: AWS Database Migration Service: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Database Migration Service: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Database Migration Service: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Database Migration Service: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Database Migration Service: Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Database Migration Service, AWS, Datenbanken, Database, Migration, Service
+keywords.en: AWS Database Migration Service, AWS, Databases, Database, Migration, Service
+keywords.es: AWS Database Migration Service, AWS, Bases de datos, Database, Migration, Service
+keywords.it: AWS Database Migration Service, AWS, Database, Migration, Service
+keywords.fr: AWS Database Migration Service, AWS, Bases de données, Database, Migration, Service
+text.de: AWS Database Migration Service
+text.en: AWS Database Migration Service
+text.es: AWS Database Migration Service
+text.it: AWS Database Migration Service
+text.fr: AWS Database Migration Service
+line_style: Connector
+svg: Arch_AWS-Database-Migration-Service_48.svg
+include: ../aws_common/icon.inc

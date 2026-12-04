@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora Oracle Instance
+name.de: Amazon Aurora Oracle Instance
+name.en: Amazon Aurora Oracle Instance
+name.es: Amazon Aurora Oracle Instance
+name.it: Amazon Aurora Oracle Instance
+name.fr: Amazon Aurora Oracle Instance
+prompt.de: Amazon Aurora Oracle Instance: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora Oracle Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora Oracle Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora Oracle Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Oracle Instance: Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora Oracle Instance, AWS, Datenbanken, Aurora, Oracle, Instance
+keywords.en: Amazon Aurora Oracle Instance, AWS, Databases, Aurora, Oracle, Instance
+keywords.es: Amazon Aurora Oracle Instance, AWS, Bases de datos, Aurora, Oracle, Instance
+keywords.it: Amazon Aurora Oracle Instance, AWS, Database, Aurora, Oracle, Instance
+keywords.fr: Amazon Aurora Oracle Instance, AWS, Bases de données, Aurora, Oracle, Instance
+text.de: Amazon Aurora Oracle Instance
+text.en: Amazon Aurora Oracle Instance
+text.es: Amazon Aurora Oracle Instance
+text.it: Amazon Aurora Oracle Instance
+text.fr: Amazon Aurora Oracle Instance
+line_style: Connector
+svg: Res_Amazon-Aurora-Oracle-Instance_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Device Defender IoT Device Jobs
+name.de: AWS IoT Device Defender IoT Device Jobs
+name.en: AWS IoT Device Defender IoT Device Jobs
+name.es: AWS IoT Device Defender IoT Device Jobs
+name.it: AWS IoT Device Defender IoT Device Jobs
+name.fr: AWS IoT Device Defender IoT Device Jobs
+prompt.de: AWS IoT Device Defender IoT Device Jobs: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Device Defender IoT Device Jobs: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Device Defender IoT Device Jobs: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Device Defender IoT Device Jobs: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Device Defender IoT Device Jobs: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Device Defender IoT Device Jobs, AWS, Internet der Dinge, IoT, Device, Defender
+keywords.en: AWS IoT Device Defender IoT Device Jobs, AWS, Internet of Things, IoT, Device, Defender
+keywords.es: AWS IoT Device Defender IoT Device Jobs, AWS, Internet de las cosas, IoT, Device, Defender
+keywords.it: AWS IoT Device Defender IoT Device Jobs, AWS, Internet delle cose, IoT, Device, Defender
+keywords.fr: AWS IoT Device Defender IoT Device Jobs, AWS, Internet des objets, IoT, Device, Defender
+text.de: AWS IoT Device Defender IoT Device Jobs
+text.en: AWS IoT Device Defender IoT Device Jobs
+text.es: AWS IoT Device Defender IoT Device Jobs
+text.it: AWS IoT Device Defender IoT Device Jobs
+text.fr: AWS IoT Device Defender IoT Device Jobs
+line_style: Connector
+svg: Res_AWS-IoT-Device-Defender_IoT-Device-Jobs_48.svg
+include: ../aws_common/icon.inc

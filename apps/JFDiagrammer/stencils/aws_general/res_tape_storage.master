@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Tape storage
+name.de: Bandspeicher
+name.en: Tape storage
+name.es: Almacenamiento en cinta
+name.it: Archiviazione su nastro
+name.fr: Stockage sur bande
+prompt.de: Bandspeicher: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Tape storage: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Almacenamiento en cinta: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Archiviazione su nastro: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Stockage sur bande: Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Bandspeicher, AWS, Allgemein, Tape, storage
+keywords.en: Tape storage, AWS, General, Tape, storage
+keywords.es: Almacenamiento en cinta, AWS, General, Tape, storage
+keywords.it: Archiviazione su nastro, AWS, Generale, Tape, storage
+keywords.fr: Stockage sur bande, AWS, Général, Tape, storage
+text.de: Bandspeicher
+text.en: Tape storage
+text.es: Almacenamiento en cinta
+text.it: Archiviazione su nastro
+text.fr: Stockage sur bande
+line_style: Connector
+svg: Res_Tape-storage_48_Light.svg
+include: ../aws_common/icon.inc

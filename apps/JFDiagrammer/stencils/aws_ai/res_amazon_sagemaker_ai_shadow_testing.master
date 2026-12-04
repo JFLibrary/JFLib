@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker AI Shadow Testing
+name.de: Amazon SageMaker AI Shadow Testing
+name.en: Amazon SageMaker AI Shadow Testing
+name.es: Amazon SageMaker AI Shadow Testing
+name.it: Amazon SageMaker AI Shadow Testing
+name.fr: Amazon SageMaker AI Shadow Testing
+prompt.de: Amazon SageMaker AI Shadow Testing: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker AI Shadow Testing: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker AI Shadow Testing: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker AI Shadow Testing: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker AI Shadow Testing: Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker AI Shadow Testing, AWS, Künstliche Intelligenz, SageMaker, Shadow, Testing
+keywords.en: Amazon SageMaker AI Shadow Testing, AWS, Artificial Intelligence, SageMaker, Shadow, Testing
+keywords.es: Amazon SageMaker AI Shadow Testing, AWS, Inteligencia artificial, SageMaker, Shadow, Testing
+keywords.it: Amazon SageMaker AI Shadow Testing, AWS, Intelligenza artificiale, SageMaker, Shadow, Testing
+keywords.fr: Amazon SageMaker AI Shadow Testing, AWS, Intelligence artificielle, SageMaker, Shadow, Testing
+text.de: Amazon SageMaker AI Shadow Testing
+text.en: Amazon SageMaker AI Shadow Testing
+text.es: Amazon SageMaker AI Shadow Testing
+text.it: Amazon SageMaker AI Shadow Testing
+text.fr: Amazon SageMaker AI Shadow Testing
+line_style: Connector
+svg: Res_Amazon-SageMaker-AI_Shadow-Testing_48.svg
+include: ../aws_common/icon.inc

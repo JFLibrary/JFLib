@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Augmented AI (A2I)
+name.de: Amazon Augmented AI (A2I)
+name.en: Amazon Augmented AI (A2I)
+name.es: Amazon Augmented AI (A2I)
+name.it: Amazon Augmented AI (A2I)
+name.fr: Amazon Augmented AI (A2I)
+prompt.de: Amazon Augmented AI (A2I): AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Augmented AI (A2I): AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Augmented AI (A2I): Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Augmented AI (A2I): Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Augmented AI (A2I): Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Augmented AI (A2I), AWS, Künstliche Intelligenz, Augmented, A2I
+keywords.en: Amazon Augmented AI (A2I), AWS, Artificial Intelligence, Augmented, A2I
+keywords.es: Amazon Augmented AI (A2I), AWS, Inteligencia artificial, Augmented, A2I
+keywords.it: Amazon Augmented AI (A2I), AWS, Intelligenza artificiale, Augmented, A2I
+keywords.fr: Amazon Augmented AI (A2I), AWS, Intelligence artificielle, Augmented, A2I
+text.de: Amazon Augmented AI (A2I)
+text.en: Amazon Augmented AI (A2I)
+text.es: Amazon Augmented AI (A2I)
+text.it: Amazon Augmented AI (A2I)
+text.fr: Amazon Augmented AI (A2I)
+line_style: Connector
+svg: Arch_Amazon-Augmented-AI-A2I_48.svg
+include: ../aws_common/icon.inc

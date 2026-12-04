@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS WAF Bot
+name.de: AWS WAF Bot
+name.en: AWS WAF Bot
+name.es: AWS WAF Bot
+name.it: AWS WAF Bot
+name.fr: AWS WAF Bot
+prompt.de: AWS WAF Bot: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS WAF Bot: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS WAF Bot: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS WAF Bot: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS WAF Bot: Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS WAF Bot, AWS, Sicherheit und Identität, WAF, Bot
+keywords.en: AWS WAF Bot, AWS, Security, Identity & Compliance, WAF, Bot
+keywords.es: AWS WAF Bot, AWS, Seguridad e identidad, WAF, Bot
+keywords.it: AWS WAF Bot, AWS, Sicurezza e identità, WAF, Bot
+keywords.fr: AWS WAF Bot, AWS, Sécurité et identité, WAF, Bot
+text.de: AWS WAF Bot
+text.en: AWS WAF Bot
+text.es: AWS WAF Bot
+text.it: AWS WAF Bot
+text.fr: AWS WAF Bot
+line_style: Connector
+svg: Res_AWS-WAF_Bot_48.svg
+include: ../aws_common/icon.inc

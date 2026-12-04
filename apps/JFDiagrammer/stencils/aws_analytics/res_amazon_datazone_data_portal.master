@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DataZone Data Portal
+name.de: Amazon DataZone Data Portal
+name.en: Amazon DataZone Data Portal
+name.es: Amazon DataZone Data Portal
+name.it: Amazon DataZone Data Portal
+name.fr: Amazon DataZone Data Portal
+prompt.de: Amazon DataZone Data Portal: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DataZone Data Portal: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DataZone Data Portal: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DataZone Data Portal: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DataZone Data Portal: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DataZone Data Portal, AWS, Analyse, DataZone, Data, Portal
+keywords.en: Amazon DataZone Data Portal, AWS, Analytics, DataZone, Data, Portal
+keywords.es: Amazon DataZone Data Portal, AWS, Análisis, DataZone, Data, Portal
+keywords.it: Amazon DataZone Data Portal, AWS, Analisi, DataZone, Data, Portal
+keywords.fr: Amazon DataZone Data Portal, AWS, Analytique, DataZone, Data, Portal
+text.de: Amazon DataZone Data Portal
+text.en: Amazon DataZone Data Portal
+text.es: Amazon DataZone Data Portal
+text.it: Amazon DataZone Data Portal
+text.fr: Amazon DataZone Data Portal
+line_style: Connector
+svg: Res_Amazon-DataZone_Data-Portal_48.svg
+include: ../aws_common/icon.inc

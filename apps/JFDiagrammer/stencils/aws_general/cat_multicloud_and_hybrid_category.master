@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Multicloud and Hybrid (category)
+name.de: Multi-Cloud und Hybrid
+name.en: Multicloud and Hybrid
+name.es: Multinube e híbrida
+name.it: Multicloud e ibrido
+name.fr: Multicloud et hybride
+prompt.de: Multi-Cloud und Hybrid: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Multicloud and Hybrid: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Multinube e híbrida: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Multicloud e ibrido: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Multicloud et hybride: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Multi-Cloud und Hybrid, AWS, Allgemein, Multicloud, and, Hybrid
+keywords.en: Multicloud and Hybrid, AWS, General, Multicloud, and, Hybrid
+keywords.es: Multinube e híbrida, AWS, General, Multicloud, and, Hybrid
+keywords.it: Multicloud e ibrido, AWS, Generale, Multicloud, and, Hybrid
+keywords.fr: Multicloud et hybride, AWS, Général, Multicloud, and, Hybrid
+text.de: Multi-Cloud und Hybrid
+text.en: Multicloud and Hybrid
+text.es: Multinube e híbrida
+text.it: Multicloud e ibrido
+text.fr: Multicloud et hybride
+line_style: Connector
+svg: Arch-Category_Multicloud-and-Hybrid_48.svg
+include: ../aws_common/icon.inc

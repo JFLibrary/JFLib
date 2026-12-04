@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS X-Ray
+name.de: AWS X-Ray
+name.en: AWS X-Ray
+name.es: AWS X-Ray
+name.it: AWS X-Ray
+name.fr: AWS X-Ray
+prompt.de: AWS X-Ray: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS X-Ray: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS X-Ray: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS X-Ray: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS X-Ray: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS X-Ray, AWS, Entwicklerwerkzeuge, X-Ray
+keywords.en: AWS X-Ray, AWS, Developer Tools, X-Ray
+keywords.es: AWS X-Ray, AWS, Herramientas para desarrolladores, X-Ray
+keywords.it: AWS X-Ray, AWS, Strumenti per sviluppatori, X-Ray
+keywords.fr: AWS X-Ray, AWS, Outils pour développeurs, X-Ray
+text.de: AWS X-Ray
+text.en: AWS X-Ray
+text.es: AWS X-Ray
+text.it: AWS X-Ray
+text.fr: AWS X-Ray
+line_style: Connector
+svg: Arch_AWS-X-Ray_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental MediaStore
+name.de: AWS Elemental MediaStore
+name.en: AWS Elemental MediaStore
+name.es: AWS Elemental MediaStore
+name.it: AWS Elemental MediaStore
+name.fr: AWS Elemental MediaStore
+prompt.de: AWS Elemental MediaStore: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental MediaStore: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental MediaStore: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental MediaStore: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental MediaStore: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental MediaStore, AWS, Mediendienste, Elemental, MediaStore
+keywords.en: AWS Elemental MediaStore, AWS, Media Services, Elemental, MediaStore
+keywords.es: AWS Elemental MediaStore, AWS, Servicios multimedia, Elemental, MediaStore
+keywords.it: AWS Elemental MediaStore, AWS, Servizi multimediali, Elemental, MediaStore
+keywords.fr: AWS Elemental MediaStore, AWS, Services multimédias, Elemental, MediaStore
+text.de: AWS Elemental MediaStore
+text.en: AWS Elemental MediaStore
+text.es: AWS Elemental MediaStore
+text.it: AWS Elemental MediaStore
+text.fr: AWS Elemental MediaStore
+line_style: Connector
+svg: Arch_AWS-Elemental-MediaStore_48.svg
+include: ../aws_common/icon.inc

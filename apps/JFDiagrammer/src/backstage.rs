@@ -263,7 +263,7 @@ fn info_page(ui: &mut Ui) {
     ui.spacer(8);
     ui.text(TS_BODY_STRONG, t("Namensnennungen"));
     ui.next_size(520, 0);
-    ui.text(TS_BODY | TX_WRAP | TX_SECONDARY, t("Hier stehen die Namensnennungen mitgelieferter Symbole, sobald Schablonen dazukommen (etwa die AWS-Architektursymbole)."));
+    ui.text(TS_BODY | TX_WRAP | TX_SECONDARY, t("AWS-Architektursymbole (Weitere Shapes › Netzwerk › AWS): AWS Architecture Icons, © Amazon Web Services, Inc. oder verbundene Unternehmen, unter der Lizenz CC BY-ND 2.0 (creativecommons.org/licenses/by-nd/2.0). Die Symbole sind unverändert. AWS und die AWS-Symbole sind Marken von Amazon.com, Inc. oder verbundenen Unternehmen."));
 }
 
 fn options_page(app: &mut Diagrammer, ui: &mut Ui) {

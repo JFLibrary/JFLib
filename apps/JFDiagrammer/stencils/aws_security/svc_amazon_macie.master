@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Macie
+name.de: Amazon Macie
+name.en: Amazon Macie
+name.es: Amazon Macie
+name.it: Amazon Macie
+name.fr: Amazon Macie
+prompt.de: Amazon Macie: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Macie: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Macie: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Macie: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Macie: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Macie, AWS, Sicherheit und Identität, Macie
+keywords.en: Amazon Macie, AWS, Security, Identity & Compliance, Macie
+keywords.es: Amazon Macie, AWS, Seguridad e identidad, Macie
+keywords.it: Amazon Macie, AWS, Sicurezza e identità, Macie
+keywords.fr: Amazon Macie, AWS, Sécurité et identité, Macie
+text.de: Amazon Macie
+text.en: Amazon Macie
+text.es: Amazon Macie
+text.it: Amazon Macie
+text.fr: Amazon Macie
+line_style: Connector
+svg: Arch_Amazon-Macie_48.svg
+include: ../aws_common/icon.inc

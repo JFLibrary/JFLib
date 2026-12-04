@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Corretto
+name.de: Amazon Corretto
+name.en: Amazon Corretto
+name.es: Amazon Corretto
+name.it: Amazon Corretto
+name.fr: Amazon Corretto
+prompt.de: Amazon Corretto: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Corretto: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Corretto: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Corretto: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Corretto: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Corretto, AWS, Entwicklerwerkzeuge, Corretto
+keywords.en: Amazon Corretto, AWS, Developer Tools, Corretto
+keywords.es: Amazon Corretto, AWS, Herramientas para desarrolladores, Corretto
+keywords.it: Amazon Corretto, AWS, Strumenti per sviluppatori, Corretto
+keywords.fr: Amazon Corretto, AWS, Outils pour développeurs, Corretto
+text.de: Amazon Corretto
+text.en: Amazon Corretto
+text.es: Amazon Corretto
+text.it: Amazon Corretto
+text.fr: Amazon Corretto
+line_style: Connector
+svg: Arch_Amazon-Corretto_48.svg
+include: ../aws_common/icon.inc

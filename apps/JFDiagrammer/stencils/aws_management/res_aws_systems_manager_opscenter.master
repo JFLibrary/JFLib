@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Systems Manager OpsCenter
+name.de: AWS Systems Manager OpsCenter
+name.en: AWS Systems Manager OpsCenter
+name.es: AWS Systems Manager OpsCenter
+name.it: AWS Systems Manager OpsCenter
+name.fr: AWS Systems Manager OpsCenter
+prompt.de: AWS Systems Manager OpsCenter: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Systems Manager OpsCenter: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Systems Manager OpsCenter: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Systems Manager OpsCenter: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Systems Manager OpsCenter: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Systems Manager OpsCenter, AWS, Verwaltung und Steuerung, Systems, Manager, OpsCenter
+keywords.en: AWS Systems Manager OpsCenter, AWS, Management & Governance, Systems, Manager, OpsCenter
+keywords.es: AWS Systems Manager OpsCenter, AWS, Administración y gobernanza, Systems, Manager, OpsCenter
+keywords.it: AWS Systems Manager OpsCenter, AWS, Gestione e governance, Systems, Manager, OpsCenter
+keywords.fr: AWS Systems Manager OpsCenter, AWS, Gestion et gouvernance, Systems, Manager, OpsCenter
+text.de: AWS Systems Manager OpsCenter
+text.en: AWS Systems Manager OpsCenter
+text.es: AWS Systems Manager OpsCenter
+text.it: AWS Systems Manager OpsCenter
+text.fr: AWS Systems Manager OpsCenter
+line_style: Connector
+svg: Res_AWS-Systems-Manager_OpsCenter_48.svg
+include: ../aws_common/icon.inc

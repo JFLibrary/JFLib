@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS App Mesh
+name.de: AWS App Mesh
+name.en: AWS App Mesh
+name.es: AWS App Mesh
+name.it: AWS App Mesh
+name.fr: AWS App Mesh
+prompt.de: AWS App Mesh: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS App Mesh: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS App Mesh: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS App Mesh: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS App Mesh: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS App Mesh, AWS, Netzwerk und Auslieferung, App, Mesh
+keywords.en: AWS App Mesh, AWS, Networking & Content Delivery, App, Mesh
+keywords.es: AWS App Mesh, AWS, Redes y entrega de contenido, App, Mesh
+keywords.it: AWS App Mesh, AWS, Reti e distribuzione di contenuti, App, Mesh
+keywords.fr: AWS App Mesh, AWS, Réseau et diffusion de contenu, App, Mesh
+text.de: AWS App Mesh
+text.en: AWS App Mesh
+text.es: AWS App Mesh
+text.it: AWS App Mesh
+text.fr: AWS App Mesh
+line_style: Connector
+svg: Arch_AWS-App-Mesh_48.svg
+include: ../aws_common/icon.inc

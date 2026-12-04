@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Sensor
+name.de: AWS IoT Sensor
+name.en: AWS IoT Sensor
+name.es: AWS IoT Sensor
+name.it: AWS IoT Sensor
+name.fr: AWS IoT Sensor
+prompt.de: AWS IoT Sensor: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Sensor: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Sensor: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Sensor: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Sensor: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Sensor, AWS, Internet der Dinge, IoT, Sensor
+keywords.en: AWS IoT Sensor, AWS, Internet of Things, IoT, Sensor
+keywords.es: AWS IoT Sensor, AWS, Internet de las cosas, IoT, Sensor
+keywords.it: AWS IoT Sensor, AWS, Internet delle cose, IoT, Sensor
+keywords.fr: AWS IoT Sensor, AWS, Internet des objets, IoT, Sensor
+text.de: AWS IoT Sensor
+text.en: AWS IoT Sensor
+text.es: AWS IoT Sensor
+text.it: AWS IoT Sensor
+text.fr: AWS IoT Sensor
+line_style: Connector
+svg: Res_AWS-IoT_Sensor_48.svg
+include: ../aws_common/icon.inc

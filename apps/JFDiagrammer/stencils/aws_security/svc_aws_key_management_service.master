@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Key Management Service
+name.de: AWS Key Management Service
+name.en: AWS Key Management Service
+name.es: AWS Key Management Service
+name.it: AWS Key Management Service
+name.fr: AWS Key Management Service
+prompt.de: AWS Key Management Service: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Key Management Service: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Key Management Service: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Key Management Service: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Key Management Service: Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Key Management Service, KMS, AWS, Sicherheit und Identität, Key, Management, Service
+keywords.en: AWS Key Management Service, KMS, AWS, Security, Identity & Compliance, Key, Management, Service
+keywords.es: AWS Key Management Service, KMS, AWS, Seguridad e identidad, Key, Management, Service
+keywords.it: AWS Key Management Service, KMS, AWS, Sicurezza e identità, Key, Management, Service
+keywords.fr: AWS Key Management Service, KMS, AWS, Sécurité et identité, Key, Management, Service
+text.de: AWS Key Management Service
+text.en: AWS Key Management Service
+text.es: AWS Key Management Service
+text.it: AWS Key Management Service
+text.fr: AWS Key Management Service
+line_style: Connector
+svg: Arch_AWS-Key-Management-Service_48.svg
+include: ../aws_common/icon.inc

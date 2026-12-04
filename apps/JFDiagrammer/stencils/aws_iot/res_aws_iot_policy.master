@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Policy
+name.de: AWS IoT Policy
+name.en: AWS IoT Policy
+name.es: AWS IoT Policy
+name.it: AWS IoT Policy
+name.fr: AWS IoT Policy
+prompt.de: AWS IoT Policy: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Policy: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Policy: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Policy: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Policy: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Policy, AWS, Internet der Dinge, IoT, Policy
+keywords.en: AWS IoT Policy, AWS, Internet of Things, IoT, Policy
+keywords.es: AWS IoT Policy, AWS, Internet de las cosas, IoT, Policy
+keywords.it: AWS IoT Policy, AWS, Internet delle cose, IoT, Policy
+keywords.fr: AWS IoT Policy, AWS, Internet des objets, IoT, Policy
+text.de: AWS IoT Policy
+text.en: AWS IoT Policy
+text.es: AWS IoT Policy
+text.it: AWS IoT Policy
+text.fr: AWS IoT Policy
+line_style: Connector
+svg: Res_AWS-IoT_Policy_48.svg
+include: ../aws_common/icon.inc

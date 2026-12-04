@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Trusted Advisor
+name.de: AWS Trusted Advisor
+name.en: AWS Trusted Advisor
+name.es: AWS Trusted Advisor
+name.it: AWS Trusted Advisor
+name.fr: AWS Trusted Advisor
+prompt.de: AWS Trusted Advisor: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Trusted Advisor: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Trusted Advisor: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Trusted Advisor: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Trusted Advisor: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Trusted Advisor, AWS, Verwaltung und Steuerung, Trusted, Advisor
+keywords.en: AWS Trusted Advisor, AWS, Management & Governance, Trusted, Advisor
+keywords.es: AWS Trusted Advisor, AWS, Administración y gobernanza, Trusted, Advisor
+keywords.it: AWS Trusted Advisor, AWS, Gestione e governance, Trusted, Advisor
+keywords.fr: AWS Trusted Advisor, AWS, Gestion et gouvernance, Trusted, Advisor
+text.de: AWS Trusted Advisor
+text.en: AWS Trusted Advisor
+text.es: AWS Trusted Advisor
+text.it: AWS Trusted Advisor
+text.fr: AWS Trusted Advisor
+line_style: Connector
+svg: Arch_AWS-Trusted-Advisor_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon OpenSearch Service Traces
+name.de: Amazon OpenSearch Service Traces
+name.en: Amazon OpenSearch Service Traces
+name.es: Amazon OpenSearch Service Traces
+name.it: Amazon OpenSearch Service Traces
+name.fr: Amazon OpenSearch Service Traces
+prompt.de: Amazon OpenSearch Service Traces: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon OpenSearch Service Traces: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon OpenSearch Service Traces: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon OpenSearch Service Traces: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon OpenSearch Service Traces: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon OpenSearch Service Traces, AWS, Analyse, OpenSearch, Service, Traces
+keywords.en: Amazon OpenSearch Service Traces, AWS, Analytics, OpenSearch, Service, Traces
+keywords.es: Amazon OpenSearch Service Traces, AWS, Análisis, OpenSearch, Service, Traces
+keywords.it: Amazon OpenSearch Service Traces, AWS, Analisi, OpenSearch, Service, Traces
+keywords.fr: Amazon OpenSearch Service Traces, AWS, Analytique, OpenSearch, Service, Traces
+text.de: Amazon OpenSearch Service Traces
+text.en: Amazon OpenSearch Service Traces
+text.es: Amazon OpenSearch Service Traces
+text.it: Amazon OpenSearch Service Traces
+text.fr: Amazon OpenSearch Service Traces
+line_style: Connector
+svg: Res_Amazon-OpenSearch-Service_Traces_48.svg
+include: ../aws_common/icon.inc

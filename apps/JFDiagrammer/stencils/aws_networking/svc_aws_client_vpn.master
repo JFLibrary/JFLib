@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Client VPN
+name.de: AWS Client VPN
+name.en: AWS Client VPN
+name.es: AWS Client VPN
+name.it: AWS Client VPN
+name.fr: AWS Client VPN
+prompt.de: AWS Client VPN: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Client VPN: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Client VPN: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Client VPN: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Client VPN: Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Client VPN, AWS, Netzwerk und Auslieferung, Client, VPN
+keywords.en: AWS Client VPN, AWS, Networking & Content Delivery, Client, VPN
+keywords.es: AWS Client VPN, AWS, Redes y entrega de contenido, Client, VPN
+keywords.it: AWS Client VPN, AWS, Reti e distribuzione di contenuti, Client, VPN
+keywords.fr: AWS Client VPN, AWS, Réseau et diffusion de contenu, Client, VPN
+text.de: AWS Client VPN
+text.en: AWS Client VPN
+text.es: AWS Client VPN
+text.it: AWS Client VPN
+text.fr: AWS Client VPN
+line_style: Connector
+svg: Arch_AWS-Client-VPN_48.svg
+include: ../aws_common/icon.inc

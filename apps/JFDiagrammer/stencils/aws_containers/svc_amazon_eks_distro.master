@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EKS Distro
+name.de: Amazon EKS Distro
+name.en: Amazon EKS Distro
+name.es: Amazon EKS Distro
+name.it: Amazon EKS Distro
+name.fr: Amazon EKS Distro
+prompt.de: Amazon EKS Distro: AWS-Dienst (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EKS Distro: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EKS Distro: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EKS Distro: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EKS Distro: Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EKS Distro, AWS, Container, EKS, Distro
+keywords.en: Amazon EKS Distro, AWS, Containers, EKS, Distro
+keywords.es: Amazon EKS Distro, AWS, Contenedores, EKS, Distro
+keywords.it: Amazon EKS Distro, AWS, Container, EKS, Distro
+keywords.fr: Amazon EKS Distro, AWS, Conteneurs, EKS, Distro
+text.de: Amazon EKS Distro
+text.en: Amazon EKS Distro
+text.es: Amazon EKS Distro
+text.it: Amazon EKS Distro
+text.fr: Amazon EKS Distro
+line_style: Connector
+svg: Arch_Amazon-EKS-Distro_48.svg
+include: ../aws_common/icon.inc

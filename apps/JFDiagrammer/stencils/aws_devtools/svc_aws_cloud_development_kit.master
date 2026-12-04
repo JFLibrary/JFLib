@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud Development Kit
+name.de: AWS Cloud Development Kit
+name.en: AWS Cloud Development Kit
+name.es: AWS Cloud Development Kit
+name.it: AWS Cloud Development Kit
+name.fr: AWS Cloud Development Kit
+prompt.de: AWS Cloud Development Kit: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud Development Kit: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud Development Kit: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud Development Kit: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud Development Kit: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud Development Kit, CDK, AWS, Entwicklerwerkzeuge, Cloud, Development, Kit
+keywords.en: AWS Cloud Development Kit, CDK, AWS, Developer Tools, Cloud, Development, Kit
+keywords.es: AWS Cloud Development Kit, CDK, AWS, Herramientas para desarrolladores, Cloud, Development, Kit
+keywords.it: AWS Cloud Development Kit, CDK, AWS, Strumenti per sviluppatori, Cloud, Development, Kit
+keywords.fr: AWS Cloud Development Kit, CDK, AWS, Outils pour développeurs, Cloud, Development, Kit
+text.de: AWS Cloud Development Kit
+text.en: AWS Cloud Development Kit
+text.es: AWS Cloud Development Kit
+text.it: AWS Cloud Development Kit
+text.fr: AWS Cloud Development Kit
+line_style: Connector
+svg: Arch_AWS-Cloud-Development-Kit_48.svg
+include: ../aws_common/icon.inc

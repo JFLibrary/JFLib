@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Quantum Technologies (category)
+name.de: Quantentechnik
+name.en: Quantum Technologies
+name.es: Tecnologías cuánticas
+name.it: Tecnologie quantistiche
+name.fr: Technologies quantiques
+prompt.de: Quantentechnik: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Quantum Technologies: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Tecnologías cuánticas: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Tecnologie quantistiche: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Technologies quantiques: Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Quantentechnik, AWS, Quantum, Technologies
+keywords.en: Quantum Technologies, AWS, Quantum, Technologies
+keywords.es: Tecnologías cuánticas, AWS, Quantum, Technologies
+keywords.it: Tecnologie quantistiche, AWS, Quantum, Technologies
+keywords.fr: Technologies quantiques, AWS, Quantum, Technologies
+text.de: Quantentechnik
+text.en: Quantum Technologies
+text.es: Tecnologías cuánticas
+text.it: Tecnologie quantistiche
+text.fr: Technologies quantiques
+line_style: Connector
+svg: Arch-Category_Quantum-Technologies_48.svg
+include: ../aws_common/icon.inc

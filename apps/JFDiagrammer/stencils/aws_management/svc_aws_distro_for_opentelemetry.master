@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Distro for OpenTelemetry
+name.de: AWS Distro for OpenTelemetry
+name.en: AWS Distro for OpenTelemetry
+name.es: AWS Distro for OpenTelemetry
+name.it: AWS Distro for OpenTelemetry
+name.fr: AWS Distro for OpenTelemetry
+prompt.de: AWS Distro for OpenTelemetry: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Distro for OpenTelemetry: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Distro for OpenTelemetry: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Distro for OpenTelemetry: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Distro for OpenTelemetry: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Distro for OpenTelemetry, AWS, Verwaltung und Steuerung, Distro, for, OpenTelemetry
+keywords.en: AWS Distro for OpenTelemetry, AWS, Management & Governance, Distro, for, OpenTelemetry
+keywords.es: AWS Distro for OpenTelemetry, AWS, Administración y gobernanza, Distro, for, OpenTelemetry
+keywords.it: AWS Distro for OpenTelemetry, AWS, Gestione e governance, Distro, for, OpenTelemetry
+keywords.fr: AWS Distro for OpenTelemetry, AWS, Gestion et gouvernance, Distro, for, OpenTelemetry
+text.de: AWS Distro for OpenTelemetry
+text.en: AWS Distro for OpenTelemetry
+text.es: AWS Distro for OpenTelemetry
+text.it: AWS Distro for OpenTelemetry
+text.fr: AWS Distro for OpenTelemetry
+line_style: Connector
+svg: Arch_AWS-Distro-for-OpenTelemetry_48.svg
+include: ../aws_common/icon.inc

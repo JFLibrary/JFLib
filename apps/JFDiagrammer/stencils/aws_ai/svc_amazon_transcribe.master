@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Transcribe
+name.de: Amazon Transcribe
+name.en: Amazon Transcribe
+name.es: Amazon Transcribe
+name.it: Amazon Transcribe
+name.fr: Amazon Transcribe
+prompt.de: Amazon Transcribe: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Transcribe: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Transcribe: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Transcribe: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Transcribe: Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Transcribe, AWS, Künstliche Intelligenz, Transcribe
+keywords.en: Amazon Transcribe, AWS, Artificial Intelligence, Transcribe
+keywords.es: Amazon Transcribe, AWS, Inteligencia artificial, Transcribe
+keywords.it: Amazon Transcribe, AWS, Intelligenza artificiale, Transcribe
+keywords.fr: Amazon Transcribe, AWS, Intelligence artificielle, Transcribe
+text.de: Amazon Transcribe
+text.en: Amazon Transcribe
+text.es: Amazon Transcribe
+text.it: Amazon Transcribe
+text.fr: Amazon Transcribe
+line_style: Connector
+svg: Arch_Amazon-Transcribe_48.svg
+include: ../aws_common/icon.inc

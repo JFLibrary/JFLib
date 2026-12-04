@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker
+name.de: Amazon SageMaker
+name.en: Amazon SageMaker
+name.es: Amazon SageMaker
+name.it: Amazon SageMaker
+name.fr: Amazon SageMaker
+prompt.de: Amazon SageMaker: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker: Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker, AWS, Analyse, SageMaker
+keywords.en: Amazon SageMaker, AWS, Analytics, SageMaker
+keywords.es: Amazon SageMaker, AWS, Análisis, SageMaker
+keywords.it: Amazon SageMaker, AWS, Analisi, SageMaker
+keywords.fr: Amazon SageMaker, AWS, Analytique, SageMaker
+text.de: Amazon SageMaker
+text.en: Amazon SageMaker
+text.es: Amazon SageMaker
+text.it: Amazon SageMaker
+text.fr: Amazon SageMaker
+line_style: Connector
+svg: Arch_Amazon-SageMaker_48.svg
+include: ../aws_common/icon.inc

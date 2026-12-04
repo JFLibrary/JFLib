@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Systems Manager Inventory
+name.de: AWS Systems Manager Inventory
+name.en: AWS Systems Manager Inventory
+name.es: AWS Systems Manager Inventory
+name.it: AWS Systems Manager Inventory
+name.fr: AWS Systems Manager Inventory
+prompt.de: AWS Systems Manager Inventory: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Systems Manager Inventory: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Systems Manager Inventory: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Systems Manager Inventory: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Systems Manager Inventory: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Systems Manager Inventory, AWS, Verwaltung und Steuerung, Systems, Manager, Inventory
+keywords.en: AWS Systems Manager Inventory, AWS, Management & Governance, Systems, Manager, Inventory
+keywords.es: AWS Systems Manager Inventory, AWS, Administración y gobernanza, Systems, Manager, Inventory
+keywords.it: AWS Systems Manager Inventory, AWS, Gestione e governance, Systems, Manager, Inventory
+keywords.fr: AWS Systems Manager Inventory, AWS, Gestion et gouvernance, Systems, Manager, Inventory
+text.de: AWS Systems Manager Inventory
+text.en: AWS Systems Manager Inventory
+text.es: AWS Systems Manager Inventory
+text.it: AWS Systems Manager Inventory
+text.fr: AWS Systems Manager Inventory
+line_style: Connector
+svg: Res_AWS-Systems-Manager_Inventory_48.svg
+include: ../aws_common/icon.inc

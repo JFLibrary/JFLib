@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS re:Post Private
+name.de: AWS re:Post Private
+name.en: AWS re:Post Private
+name.es: AWS re:Post Private
+name.it: AWS re:Post Private
+name.fr: AWS re:Post Private
+prompt.de: AWS re:Post Private: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS re:Post Private: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS re:Post Private: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS re:Post Private: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS re:Post Private: Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS re:Post Private, AWS, Kundenunterstützung, re:Post, Private
+keywords.en: AWS re:Post Private, AWS, Customer Enablement, re:Post, Private
+keywords.es: AWS re:Post Private, AWS, Habilitación de clientes, re:Post, Private
+keywords.it: AWS re:Post Private, AWS, Supporto ai clienti, re:Post, Private
+keywords.fr: AWS re:Post Private, AWS, Accompagnement des clients, re:Post, Private
+text.de: AWS re:Post Private
+text.en: AWS re:Post Private
+text.es: AWS re:Post Private
+text.it: AWS re:Post Private
+text.fr: AWS re:Post Private
+line_style: Connector
+svg: Arch_AWS-rePost-Private_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon MQ
+name.de: Amazon MQ
+name.en: Amazon MQ
+name.es: Amazon MQ
+name.it: Amazon MQ
+name.fr: Amazon MQ
+prompt.de: Amazon MQ: AWS-Dienst (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon MQ: AWS service (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon MQ: Servicio de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon MQ: Servizio AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon MQ: Service AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon MQ, AWS, Anwendungsintegration
+keywords.en: Amazon MQ, AWS, Application Integration
+keywords.es: Amazon MQ, AWS, Integración de aplicaciones
+keywords.it: Amazon MQ, AWS, Integrazione delle applicazioni
+keywords.fr: Amazon MQ, AWS, Intégration d'applications
+text.de: Amazon MQ
+text.en: Amazon MQ
+text.es: Amazon MQ
+text.it: Amazon MQ
+text.fr: Amazon MQ
+line_style: Connector
+svg: Arch_Amazon-MQ_48.svg
+include: ../aws_common/icon.inc

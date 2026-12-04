@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental Link
+name.de: AWS Elemental Link
+name.en: AWS Elemental Link
+name.es: AWS Elemental Link
+name.it: AWS Elemental Link
+name.fr: AWS Elemental Link
+prompt.de: AWS Elemental Link: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental Link: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental Link: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental Link: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental Link: Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental Link, AWS, Mediendienste, Elemental, Link
+keywords.en: AWS Elemental Link, AWS, Media Services, Elemental, Link
+keywords.es: AWS Elemental Link, AWS, Servicios multimedia, Elemental, Link
+keywords.it: AWS Elemental Link, AWS, Servizi multimediali, Elemental, Link
+keywords.fr: AWS Elemental Link, AWS, Services multimédias, Elemental, Link
+text.de: AWS Elemental Link
+text.en: AWS Elemental Link
+text.es: AWS Elemental Link
+text.it: AWS Elemental Link
+text.fr: AWS Elemental Link
+line_style: Connector
+svg: Arch_AWS-Elemental-Link_48.svg
+include: ../aws_common/icon.inc

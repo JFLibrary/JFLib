@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Systems Manager Patch Manager
+name.de: AWS Systems Manager Patch Manager
+name.en: AWS Systems Manager Patch Manager
+name.es: AWS Systems Manager Patch Manager
+name.it: AWS Systems Manager Patch Manager
+name.fr: AWS Systems Manager Patch Manager
+prompt.de: AWS Systems Manager Patch Manager: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Systems Manager Patch Manager: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Systems Manager Patch Manager: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Systems Manager Patch Manager: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Systems Manager Patch Manager: Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Systems Manager Patch Manager, AWS, Verwaltung und Steuerung, Systems, Manager, Patch
+keywords.en: AWS Systems Manager Patch Manager, AWS, Management & Governance, Systems, Manager, Patch
+keywords.es: AWS Systems Manager Patch Manager, AWS, Administración y gobernanza, Systems, Manager, Patch
+keywords.it: AWS Systems Manager Patch Manager, AWS, Gestione e governance, Systems, Manager, Patch
+keywords.fr: AWS Systems Manager Patch Manager, AWS, Gestion et gouvernance, Systems, Manager, Patch
+text.de: AWS Systems Manager Patch Manager
+text.en: AWS Systems Manager Patch Manager
+text.es: AWS Systems Manager Patch Manager
+text.it: AWS Systems Manager Patch Manager
+text.fr: AWS Systems Manager Patch Manager
+line_style: Connector
+svg: Res_AWS-Systems-Manager_Patch-Manager_48.svg
+include: ../aws_common/icon.inc

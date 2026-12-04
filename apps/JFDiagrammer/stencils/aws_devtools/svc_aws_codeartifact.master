@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CodeArtifact
+name.de: AWS CodeArtifact
+name.en: AWS CodeArtifact
+name.es: AWS CodeArtifact
+name.it: AWS CodeArtifact
+name.fr: AWS CodeArtifact
+prompt.de: AWS CodeArtifact: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CodeArtifact: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CodeArtifact: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CodeArtifact: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CodeArtifact: Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CodeArtifact, AWS, Entwicklerwerkzeuge, CodeArtifact
+keywords.en: AWS CodeArtifact, AWS, Developer Tools, CodeArtifact
+keywords.es: AWS CodeArtifact, AWS, Herramientas para desarrolladores, CodeArtifact
+keywords.it: AWS CodeArtifact, AWS, Strumenti per sviluppatori, CodeArtifact
+keywords.fr: AWS CodeArtifact, AWS, Outils pour développeurs, CodeArtifact
+text.de: AWS CodeArtifact
+text.en: AWS CodeArtifact
+text.es: AWS CodeArtifact
+text.it: AWS CodeArtifact
+text.fr: AWS CodeArtifact
+line_style: Connector
+svg: Arch_AWS-CodeArtifact_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT SiteWise Asset Hierarchy
+name.de: AWS IoT SiteWise Asset Hierarchy
+name.en: AWS IoT SiteWise Asset Hierarchy
+name.es: AWS IoT SiteWise Asset Hierarchy
+name.it: AWS IoT SiteWise Asset Hierarchy
+name.fr: AWS IoT SiteWise Asset Hierarchy
+prompt.de: AWS IoT SiteWise Asset Hierarchy: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT SiteWise Asset Hierarchy: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT SiteWise Asset Hierarchy: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT SiteWise Asset Hierarchy: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT SiteWise Asset Hierarchy: Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT SiteWise Asset Hierarchy, AWS, Internet der Dinge, IoT, SiteWise, Asset, Hierarchy
+keywords.en: AWS IoT SiteWise Asset Hierarchy, AWS, Internet of Things, IoT, SiteWise, Asset, Hierarchy
+keywords.es: AWS IoT SiteWise Asset Hierarchy, AWS, Internet de las cosas, IoT, SiteWise, Asset, Hierarchy
+keywords.it: AWS IoT SiteWise Asset Hierarchy, AWS, Internet delle cose, IoT, SiteWise, Asset, Hierarchy
+keywords.fr: AWS IoT SiteWise Asset Hierarchy, AWS, Internet des objets, IoT, SiteWise, Asset, Hierarchy
+text.de: AWS IoT SiteWise Asset Hierarchy
+text.en: AWS IoT SiteWise Asset Hierarchy
+text.es: AWS IoT SiteWise Asset Hierarchy
+text.it: AWS IoT SiteWise Asset Hierarchy
+text.fr: AWS IoT SiteWise Asset Hierarchy
+line_style: Connector
+svg: Res_AWS-IoT-SiteWise_Asset-Hierarchy_48.svg
+include: ../aws_common/icon.inc

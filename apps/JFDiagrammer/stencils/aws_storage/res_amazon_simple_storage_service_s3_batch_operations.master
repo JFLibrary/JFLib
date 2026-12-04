@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 Batch Operations
+name.de: Amazon Simple Storage Service S3 Batch Operations
+name.en: Amazon Simple Storage Service S3 Batch Operations
+name.es: Amazon Simple Storage Service S3 Batch Operations
+name.it: Amazon Simple Storage Service S3 Batch Operations
+name.fr: Amazon Simple Storage Service S3 Batch Operations
+prompt.de: Amazon Simple Storage Service S3 Batch Operations: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 Batch Operations: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 Batch Operations: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 Batch Operations: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 Batch Operations: Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 Batch Operations, AWS, Speicher, Simple, Storage, Service, Batch
+keywords.en: Amazon Simple Storage Service S3 Batch Operations, AWS, Storage, Simple, Service, Batch
+keywords.es: Amazon Simple Storage Service S3 Batch Operations, AWS, Almacenamiento, Simple, Storage, Service, Batch
+keywords.it: Amazon Simple Storage Service S3 Batch Operations, AWS, Archiviazione, Simple, Storage, Service, Batch
+keywords.fr: Amazon Simple Storage Service S3 Batch Operations, AWS, Stockage, Simple, Storage, Service, Batch
+text.de: Amazon Simple Storage Service S3 Batch Operations
+text.en: Amazon Simple Storage Service S3 Batch Operations
+text.es: Amazon Simple Storage Service S3 Batch Operations
+text.it: Amazon Simple Storage Service S3 Batch Operations
+text.fr: Amazon Simple Storage Service S3 Batch Operations
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-Batch-Operations_48.svg
+include: ../aws_common/icon.inc

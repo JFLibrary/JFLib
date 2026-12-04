@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift Query Editor v2.0
+name.de: Amazon Redshift Query Editor v2.0
+name.en: Amazon Redshift Query Editor v2.0
+name.es: Amazon Redshift Query Editor v2.0
+name.it: Amazon Redshift Query Editor v2.0
+name.fr: Amazon Redshift Query Editor v2.0
+prompt.de: Amazon Redshift Query Editor v2.0: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift Query Editor v2.0: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift Query Editor v2.0: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift Query Editor v2.0: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift Query Editor v2.0: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift Query Editor v2.0, AWS, Analyse, Redshift, Query, Editor, v2.0
+keywords.en: Amazon Redshift Query Editor v2.0, AWS, Analytics, Redshift, Query, Editor, v2.0
+keywords.es: Amazon Redshift Query Editor v2.0, AWS, Análisis, Redshift, Query, Editor, v2.0
+keywords.it: Amazon Redshift Query Editor v2.0, AWS, Analisi, Redshift, Query, Editor, v2.0
+keywords.fr: Amazon Redshift Query Editor v2.0, AWS, Analytique, Redshift, Query, Editor, v2.0
+text.de: Amazon Redshift Query Editor v2.0
+text.en: Amazon Redshift Query Editor v2.0
+text.es: Amazon Redshift Query Editor v2.0
+text.it: Amazon Redshift Query Editor v2.0
+text.fr: Amazon Redshift Query Editor v2.0
+line_style: Connector
+svg: Res_Amazon-Redshift_Query-Editor-v2.0_48.svg
+include: ../aws_common/icon.inc

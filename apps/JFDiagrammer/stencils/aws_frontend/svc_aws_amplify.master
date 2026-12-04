@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Amplify
+name.de: AWS Amplify
+name.en: AWS Amplify
+name.es: AWS Amplify
+name.it: AWS Amplify
+name.fr: AWS Amplify
+prompt.de: AWS Amplify: AWS-Dienst (Web und Mobil). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Amplify: AWS service (Front-End Web & Mobile). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Amplify: Servicio de AWS (Web y móvil). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Amplify: Servizio AWS (Web e mobile). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Amplify: Service AWS (Web et mobile). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Amplify, AWS, Web und Mobil, Amplify
+keywords.en: AWS Amplify, AWS, Front-End Web & Mobile, Amplify
+keywords.es: AWS Amplify, AWS, Web y móvil, Amplify
+keywords.it: AWS Amplify, AWS, Web e mobile, Amplify
+keywords.fr: AWS Amplify, AWS, Web et mobile, Amplify
+text.de: AWS Amplify
+text.en: AWS Amplify
+text.es: AWS Amplify
+text.it: AWS Amplify
+text.fr: AWS Amplify
+line_style: Connector
+svg: Arch_AWS-Amplify_48.svg
+include: ../aws_common/icon.inc

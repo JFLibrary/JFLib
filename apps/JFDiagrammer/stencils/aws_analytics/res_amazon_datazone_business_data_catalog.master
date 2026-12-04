@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DataZone Business Data Catalog
+name.de: Amazon DataZone Business Data Catalog
+name.en: Amazon DataZone Business Data Catalog
+name.es: Amazon DataZone Business Data Catalog
+name.it: Amazon DataZone Business Data Catalog
+name.fr: Amazon DataZone Business Data Catalog
+prompt.de: Amazon DataZone Business Data Catalog: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DataZone Business Data Catalog: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DataZone Business Data Catalog: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DataZone Business Data Catalog: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DataZone Business Data Catalog: Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DataZone Business Data Catalog, AWS, Analyse, DataZone, Business, Data, Catalog
+keywords.en: Amazon DataZone Business Data Catalog, AWS, Analytics, DataZone, Business, Data, Catalog
+keywords.es: Amazon DataZone Business Data Catalog, AWS, Análisis, DataZone, Business, Data, Catalog
+keywords.it: Amazon DataZone Business Data Catalog, AWS, Analisi, DataZone, Business, Data, Catalog
+keywords.fr: Amazon DataZone Business Data Catalog, AWS, Analytique, DataZone, Business, Data, Catalog
+text.de: Amazon DataZone Business Data Catalog
+text.en: Amazon DataZone Business Data Catalog
+text.es: Amazon DataZone Business Data Catalog
+text.it: Amazon DataZone Business Data Catalog
+text.fr: Amazon DataZone Business Data Catalog
+line_style: Connector
+svg: Res_Amazon-DataZone_Business-Data-Catalog_48.svg
+include: ../aws_common/icon.inc

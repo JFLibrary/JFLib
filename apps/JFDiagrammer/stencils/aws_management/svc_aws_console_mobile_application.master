@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Console Mobile Application
+name.de: AWS Console Mobile Application
+name.en: AWS Console Mobile Application
+name.es: AWS Console Mobile Application
+name.it: AWS Console Mobile Application
+name.fr: AWS Console Mobile Application
+prompt.de: AWS Console Mobile Application: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Console Mobile Application: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Console Mobile Application: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Console Mobile Application: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Console Mobile Application: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Console Mobile Application, AWS, Verwaltung und Steuerung, Console, Mobile, Application
+keywords.en: AWS Console Mobile Application, AWS, Management & Governance, Console, Mobile, Application
+keywords.es: AWS Console Mobile Application, AWS, Administración y gobernanza, Console, Mobile, Application
+keywords.it: AWS Console Mobile Application, AWS, Gestione e governance, Console, Mobile, Application
+keywords.fr: AWS Console Mobile Application, AWS, Gestion et gouvernance, Console, Mobile, Application
+text.de: AWS Console Mobile Application
+text.en: AWS Console Mobile Application
+text.es: AWS Console Mobile Application
+text.it: AWS Console Mobile Application
+text.fr: AWS Console Mobile Application
+line_style: Connector
+svg: Arch_AWS-Console-Mobile-Application_48.svg
+include: ../aws_common/icon.inc

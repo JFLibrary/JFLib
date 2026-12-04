@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Elastic Load Balancing Network Load Balancer
+name.de: Elastic Load Balancing Network Load Balancer
+name.en: Elastic Load Balancing Network Load Balancer
+name.es: Elastic Load Balancing Network Load Balancer
+name.it: Elastic Load Balancing Network Load Balancer
+name.fr: Elastic Load Balancing Network Load Balancer
+prompt.de: Elastic Load Balancing Network Load Balancer: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Elastic Load Balancing Network Load Balancer: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Elastic Load Balancing Network Load Balancer: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Elastic Load Balancing Network Load Balancer: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Elastic Load Balancing Network Load Balancer: Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Elastic Load Balancing Network Load Balancer, AWS, Netzwerk und Auslieferung, Elastic, Load, Balancing, Network
+keywords.en: Elastic Load Balancing Network Load Balancer, AWS, Networking & Content Delivery, Elastic, Load, Balancing, Network
+keywords.es: Elastic Load Balancing Network Load Balancer, AWS, Redes y entrega de contenido, Elastic, Load, Balancing, Network
+keywords.it: Elastic Load Balancing Network Load Balancer, AWS, Reti e distribuzione di contenuti, Elastic, Load, Balancing, Network
+keywords.fr: Elastic Load Balancing Network Load Balancer, AWS, Réseau et diffusion de contenu, Elastic, Load, Balancing, Network
+text.de: Elastic Load Balancing Network Load Balancer
+text.en: Elastic Load Balancing Network Load Balancer
+text.es: Elastic Load Balancing Network Load Balancer
+text.it: Elastic Load Balancing Network Load Balancer
+text.fr: Elastic Load Balancing Network Load Balancer
+line_style: Connector
+svg: Res_Elastic-Load-Balancing_Network-Load-Balancer_48.svg
+include: ../aws_common/icon.inc

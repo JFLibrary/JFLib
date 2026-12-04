@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Service Management Connector
+name.de: AWS Service Management Connector
+name.en: AWS Service Management Connector
+name.es: AWS Service Management Connector
+name.it: AWS Service Management Connector
+name.fr: AWS Service Management Connector
+prompt.de: AWS Service Management Connector: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Service Management Connector: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Service Management Connector: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Service Management Connector: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Service Management Connector: Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Service Management Connector, AWS, Verwaltung und Steuerung, Service, Management, Connector
+keywords.en: AWS Service Management Connector, AWS, Management & Governance, Service, Management, Connector
+keywords.es: AWS Service Management Connector, AWS, Administración y gobernanza, Service, Management, Connector
+keywords.it: AWS Service Management Connector, AWS, Gestione e governance, Service, Management, Connector
+keywords.fr: AWS Service Management Connector, AWS, Gestion et gouvernance, Service, Management, Connector
+text.de: AWS Service Management Connector
+text.en: AWS Service Management Connector
+text.es: AWS Service Management Connector
+text.it: AWS Service Management Connector
+text.fr: AWS Service Management Connector
+line_style: Connector
+svg: Arch_AWS-Service-Management-Connector_48.svg
+include: ../aws_common/icon.inc
