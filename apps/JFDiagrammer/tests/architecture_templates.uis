@@ -1,0 +1,49 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD34: the templates C4-Architektur and Kubernetes-Architektur in Datei › Neu -- the
+# category Software und Datenbank shows both; "Beispiel: Systemkontext" opens with the C4 stencil and
+# its elements (the first line of their text is their name); the software system's context menu has
+# "Extern" unchecked, a click checks it, undo unchecks it again; "Beispiel: Webanwendung im Cluster"
+# opens with the Kubernetes stencil, its icons and its frames
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Software und Datenbank"
+expect button:"C4-Architektur" exists
+expect button:"Kubernetes-Architektur" exists
+click button:"C4-Architektur"
+expect button:"Beispiel: Systemkontext" exists
+expect button:"Beispiel: Container" exists
+click button:"Beispiel: Systemkontext"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"C4-Modell" selected
+expect listitem:"Onlinebanking" exists
+expect listitem:"Bankkunde" exists
+expect listitem:"Kernbankensystem" exists
+expect listitem:"Musterbank" exists
+shot build/JFDiagrammer-c4-context.png
+# the context menu row Extern (Prop.External) checks and unchecks
+rclick listitem:"Onlinebanking"
+expect menuitem:"Extern" unchecked
+click menuitem:"Extern"
+move 900,650
+rclick listitem:"Onlinebanking"
+expect menuitem:"Extern" checked
+key esc
+key ctrl+z
+rclick listitem:"Onlinebanking"
+expect menuitem:"Extern" unchecked
+key esc
+# the Kubernetes template
+click tab:"Datei"
+click button:"Neu"
+click button:"Software und Datenbank"
+click button:"Kubernetes-Architektur"
+expect button:"Beispiel: Webanwendung im Cluster" exists
+click button:"Beispiel: Webanwendung im Cluster"
+click button:"Erstellen"
+expect tab:"Kubernetes" selected
+expect tab:"C4-Modell" exists
+expect listitem:"shop.example" exists
+expect listitem:"Cluster: produktion" exists
+expect listitem:"Namespace: shop" exists
+shot build/JFDiagrammer-k8s-web-app.png

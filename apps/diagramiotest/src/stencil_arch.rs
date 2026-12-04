@@ -772,7 +772,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
 }
 
 /// the templates of JD34a (folder names)
-const TEMPLATES: [&str; 1] = ["c4"];
+const TEMPLATES: [&str; 2] = ["c4", "kubernetes"];
 
 // every shown master of the stencils, a page per stencil (420 x 297 mm): C4 seven to a row 58 mm
 // apart, Kubernetes ten icons to a row 41 mm apart and the frames below, each with its master text

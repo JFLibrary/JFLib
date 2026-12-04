@@ -1,4 +1,4 @@
-# Erzeugt von templates/make_c4_templates.py (JD34) -- nicht von Hand ändern.
+# Erzeugt von templates/make_arch_templates.py (JD34) -- nicht von Hand ändern.
 starter: context
 name.de: Beispiel: Systemkontext
 name.en: Sample: system context

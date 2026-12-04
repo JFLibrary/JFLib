@@ -824,7 +824,7 @@ committen, die `.master`-Dateien nicht von Hand ändern).
   - **Rahmen** Cluster, Namespace (gestrichelt), Knoten (`k8s_common/frame.inc`): Container wie die C4-Grenzen,
     in Variantenfarbe 1, der Name oben links, Kopf-Teil mit der Innenseite unten.
 - Vorlage: `templates/c4` (C4-Architektur, Startdiagramme Systemkontext und Container), geschrieben von
-  `templates/make_c4_templates.py`.
+  `templates/make_arch_templates.py`.
 - Prüfen: `diagramiotest --check --only stencils/architecture`; Probeblatt `--write-jd34a-probe DIR` (Seite 1
   C4, Seite 2 Kubernetes), Visio-Gegenprobe `--write-jd34a-gegenprobe DIR`.
 
