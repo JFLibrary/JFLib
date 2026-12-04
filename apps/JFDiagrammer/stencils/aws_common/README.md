@@ -6,7 +6,8 @@ from the official "Icon package" of <https://aws.amazon.com/architecture/icons/>
 
 - © Amazon Web Services, Inc. or its affiliates.
 - Licensed under the **Creative Commons Attribution-NoDerivs 2.0 Generic** licence
-  (CC BY-ND 2.0): <https://creativecommons.org/licenses/by-nd/2.0/>. The package itself names no
+  (CC BY-ND 2.0): <https://creativecommons.org/licenses/by-nd/2.0/>, the text in the repository's
+  `licenses/CC-BY-ND-2.0.txt`. The package itself names no
   licence; AWS publishes the same icons under CC BY-ND 2.0 in its repository
   <https://github.com/awslabs/aws-icons-for-plantuml> (README "License Summary" and `LICENSE`).
 - AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates. JFDiagrammer is not

@@ -30,6 +30,8 @@ click button:"AWS-Architektur"
 expect button:"Beispiel: Webanwendung" exists
 click button:"Beispiel: Webanwendung"
 click button:"Erstellen"
+# the drawing with the dropped EC2 asks first
+click button:"Nicht speichern"
 expect tab:"Start" selected
 expect tab:"AWS Gruppen" selected
 expect tab:"AWS Rechenleistung" exists

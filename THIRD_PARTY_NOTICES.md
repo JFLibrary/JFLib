@@ -52,7 +52,7 @@ Portions of this software are copyright © 1996-2026 The FreeType Project
 | tz database | – | public domain | `lib/datetime/zones.rs` | none needed |
 | DejaVu fonts | 2.37 | Bitstream Vera / Arev license, public domain changes | `lib/doc_view`, `apps/termtest`, styles `kde`, `classic` | `DejaVu-LICENSE.txt` |
 | Inter font | – | SIL Open Font License 1.1 | styles `jfoffice`, `backupcraft`, `netlab`, `apps/officeicontest` | `styles/*/assets/OFL-Inter.txt` |
-| AWS Architecture Icons | Icon package 2026-07-31 | CC BY-ND 2.0 | `apps/JFDiagrammer/stencils/aws_*` (JFDiagrammer's AWS stencils) | `apps/JFDiagrammer/stencils/aws_common/README.md` (names the licence by its URI) |
+| AWS Architecture Icons | Icon package 2026-07-31 | CC BY-ND 2.0 | `apps/JFDiagrammer/stencils/aws_*` (JFDiagrammer's AWS stencils) | `CC-BY-ND-2.0.txt` |
 | WordCraft icon motifs | 2026 | MIT | style `jfoffice` (`icons.bin`, also used by `backupcraft` and `netlab`) | `styles/jfoffice/LICENSE-icons.txt`, `styles/netlab/LICENSE-icons.txt` |
 | HarfRust and its crates | see notice | MIT, Apache-2.0, Zlib, Unicode-3.0 | `lib/text_shape` | `lib/text_shape/NOTICE.md` |
 
@@ -319,7 +319,10 @@ is in the public domain.
   their document properties; JFDiagrammer shows it under Datei › Info. The package names no licence
   itself; AWS publishes the same icons under CC BY-ND 2.0 in github.com/awslabs/aws-icons-for-plantuml.
   AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates. Details, the source and
-  the checksums: `apps/JFDiagrammer/stencils/aws_common/README.md` and `manifest.txt`.
+  the checksums: `apps/JFDiagrammer/stencils/aws_common/README.md` and `manifest.txt`. The licence:
+  `licenses/CC-BY-ND-2.0.txt`, the legal code as creativecommons.org publishes it on
+  https://creativecommons.org/licenses/by-nd/2.0/legalcode (only as a web page there: its words
+  taken as plain text, unchanged).
 - The fonts and icons of the other styles: see each style's license files in
   `styles/<style>/` and `styles/<style>/assets/` and `styles/NOTICE.md`.
 

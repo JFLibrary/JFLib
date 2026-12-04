@@ -45,8 +45,6 @@ use crate::Diagrammer;
 pub(crate) struct Builtin {
     /// the output file stem ("standard")
     pub file: &'static str,
-    /// the stencil's universal name ("Basic Shapes")
-    pub stencil: &'static str,
     /// its category in "Weitere Shapes" (general, flowchart ...)
     pub category: &'static str,
     /// (JD32) its title in de, en, es, it, fr (a menu row before the stencil is read)
@@ -657,7 +655,6 @@ fn list_rows(app: &Diagrammer, ui: &mut Ui, base: u32, ks: &[usize]) {
 /// every pass: the rows of the submenus (their titles in the current language, checked while
 /// open)
 pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
-    let l = lang();
     // Meine Shapes: Favoriten, then the own stencil files
     let mut mine: Vec<String> = alloc::vec![String::from(t("Favoriten"))];
     let files = my_files(ui);

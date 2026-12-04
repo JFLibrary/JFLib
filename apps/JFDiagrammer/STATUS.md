@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-12-03, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22 und JD26 bis JD31 und JD33. Diese Datei hält für
+Stand 2026-12-04, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22 und JD26 bis JD33. Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -28,7 +28,7 @@ Leseschlüssel:
   Makro-Teile, Dokumenteigenschaften, Fensterzustand), JD17 (binäre Schablonen), JD18 (Datenquellen und
   Verknüpfung), JD19 (Datengrafiken und Berichte), JD20 (Kommentare, Prüfen und Sprache), JD22 (Seiten, Format und Ansicht), JD26 (Geschäftsgrafiken),
   JD27 (Prozessnotationen), JD28 (Organigramm), JD29 (Software und Datenbank), JD30 (Elektrotechnik), JD31
-  (Pläne, Bemaßung, Titelblöcke) und JD33 (Zeitachse) sind eingetragen.
+  (Pläne, Bemaßung, Titelblöcke), JD32 (AWS-Architektur) und JD33 (Zeitachse) sind eingetragen.
 
 ## Zusammenfassung
 
@@ -70,15 +70,15 @@ Leseschlüssel:
 | 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 1 | 0 | 0 |
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 |
-| 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 0 | 0 | 2 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 37 | 1 | 27 |
+| 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 1 | 0 | 5 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 8 | 4 | 1 |
+| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 9 | 4 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 |
-| **zusammen** | **200** | **80** | **1** | **142** | **43** | **72** |
+| **zusammen** | **200** | **80** | **1** | **169** | **43** | **45** |
 
-P2-Zeilen, die schon fertig sind (142): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E03, VL-22, VL-30, VL-32, VL-38, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (169): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E03, VL-22, VL-30, VL-32, VL-38, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -482,7 +482,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | UI-08 | Speichern / Speichern unter | P1 | fertig | tests/edit_save.uis, tests/templates_own.uis, tests/file_save_as.uis (Dateitypen, zuletzt genutzte Ordner) | – |
 | UI-09 | Drucken (Backstage) | P1 | fertig | tests/print.uis (Einzelheiten 3.15) | – |
 | UI-11 | Exportieren | P1 | fertig | tests/export.uis (PDF, SVG, PNG, JPEG, Seiten, Zwischenablage), tests/file_save_as.uis (Dateityp ändern) | – (Webseite ist P2, EX-09; XPS P3) |
-| UI-12 | Schließen, Info | P1 | fertig | tests/file_ask_save.uis (Rückfrage bei Schließen, Strg+W, Neu, Öffnen, Fenster schließen; Abbrechen), tests/backstage.uis (Info) | – (die AWS-Namensnennung in Info kommt mit den AWS-Icons, JD32) |
+| UI-12 | Schließen, Info | P1 | fertig | tests/file_ask_save.uis (Rückfrage bei Schließen, Strg+W, Neu, Öffnen, Fenster schließen; Abbrechen), tests/backstage.uis (Info), aws.uis (AWS-Namensnennung in Info) | – |
 | UI-13 | Optionen – Allgemein | P1 | teilweise | tests/options.uis (Hell/Dunkel), tests/status_ribbon_2.uis (Livevorschau aus), tests/file_options.uis („Keine QuickInfos“ wirkt), view_mini.uis (Option Minisymbolleiste) | QuickInfos „mit Beschreibung“ (Texte, UI-34), Startbildschirm (UI-03), Benutzername/Initialen (mit Kommentaren, JD20) |
 | UI-14 | Optionen – Dokumentprüfung | P2 | fertig | spell_options.uis (Ausnahmen, AutoKorrektur-Optionen, Benutzerwörterbücher, Prüfer je Sprache), spell_editor.uis (Rechtschreibung während der Eingabe aus); spell tests::exceptions | – |
 | UI-15 | Optionen – Speichern | P1 | teilweise | tests/options.uis, tests/templates_own.uis (Ort persönlicher Vorlagen), tests/file_options.uis (Standardspeicherort für Zeichnungen) | AutoWiederherstellen (DM-10, JD25) |
@@ -765,7 +765,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-G03 | Schablonen als Dateien | P1 | fertig | dio stencils, stencils_lang.uis | – |
 | SH-G04 | Schnell-Shapes je Schablone | P1 | fertig | stencils.uis, dio stencils/masters, dio stencils/structure/callouts/*/quick (Beschriftungen mit vier Schnell-Shapes) | – (Nutzung für AutoVerbinden: CN-07, JD21) |
 | SH-G05 | Fremde Master anzeigen | P1 | fertig | dio render (lokaler Korpus), viewer.uis | – („Shape ändern“ wechselt auf eigene Shapes: SP-11, groups_change_shape.uis) |
-| SH-G06 | AWS-Icons ausliefern | P2 | fehlt | – | → JD32 |
+| SH-G06 | AWS-Icons ausliefern (Paket 2026-07-31 unverändert, `make_aws.py` spielt neue Ausgaben ein; Namensnennung in Info, Schablonen, THIRD_PARTY_NOTICES) | P2 | fertig | dio stencils/aws (jedes Symbol gegen sein SVG, Kontrast), aws.uis | – |
 | SH-G08 | Eigene Ergänzungen | P2 | fehlt | – | → JD34 |
 | SH-G09 | Gemeinsamer Netzwerk-Symbolsatz | P1 | teilweise | network_devices.uis, dio stencils/network | liegt in `apps/JFDiagrammer/symbols/`; eigenes Repo + Submodule, JFNetworker noch auf eigenem `icons/` |
 
@@ -794,33 +794,33 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-049 | Karten – Organigramm-Shapes (`orgchart`, 15) | P2 | fertig | dio stencils/orgchart, orgchart_drop.uis, orgchart_markers.uis, orgchart_templates.uis; Aussehen, Kleben, Fotos und Ablegen aller 15 in Visio 16 geprüft (Gegenproben 2026-12-02 und 2026-12-03: Kopfzeile der Mitarbeitenden, Randfarben in NetLab, Kontur, Kontrast) | – |
 | SH-061 | Grundlegende Elemente (Elektro) (`elec_basic`, 56 nach IEC 60617 und Leitung, Verbindungsstelle; Varianten im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
 | SH-063 | Halbleiter (`elec_semi`, 30 nach IEC 60617-5; Typ, Kanal, Gate und Gehäuse im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
-| SH-095 | AWS Allgemein | P2 | fehlt | – | – |
-| SH-096 | AWS AR VR | P2 | fehlt | – | – |
-| SH-097 | AWS Compute | P2 | fehlt | – | – |
-| SH-098 | AWS Endbenutzer-Computing | P2 | fehlt | – | – |
-| SH-099 | AWS Internet der Dinge | P2 | fehlt | – | – |
-| SH-100 | AWS Machine Learning | P2 | fehlt | – | – |
-| SH-101 | AWS Mobile | P2 | fehlt | – | – |
-| SH-102 | AWS Networking und Inhaltsbereitstellung | P2 | fehlt | – | – |
-| SH-103 | AWS Quantum-Technologien | P2 | fehlt | – | – |
-| SH-104 | AWS-Analysen | P2 | fehlt | – | – |
-| SH-105 | AWS-Anwendungsintegration | P2 | fehlt | – | – |
-| SH-106 | AWS-Blockchain | P2 | fehlt | – | – |
-| SH-107 | AWS-Container | P2 | fehlt | – | – |
-| SH-108 | AWS-Datenbank | P2 | fehlt | – | – |
-| SH-109 | AWS-Entwicklertools | P2 | fehlt | – | – |
-| SH-110 | AWS-Konformität der Sicherheitsidentität | P2 | fehlt | – | – |
-| SH-111 | AWS-Kostenmanagement | P2 | fehlt | – | – |
-| SH-112 | AWS-Kundenbefähigung | P2 | fehlt | – | – |
-| SH-113 | AWS-Kundenbindung | P2 | fehlt | – | – |
-| SH-114 | AWS-Management Governance | P2 | fehlt | – | – |
-| SH-115 | AWS-Mediendienste | P2 | fehlt | – | – |
-| SH-116 | AWS-Migrationsübertragung | P2 | fehlt | – | – |
-| SH-117 | AWS-Robotik | P2 | fehlt | – | – |
-| SH-118 | AWS-Satellite | P2 | fehlt | – | – |
-| SH-119 | AWS-Speicher | P2 | fehlt | – | – |
-| SH-120 | AWS-Spieltechnologie | P2 | fehlt | – | – |
-| SH-121 | AWS-Unternehmensanwendungen | P2 | fehlt | – | – |
+| SH-095 | AWS Allgemein (`aws_general`, 49: allgemeine Ressourcen, AWS Marketplace, Kategoriesymbol Multi-Cloud) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-096 | AWS AR VR | P2 | fehlt | – | entfällt: das offizielle AWS-Paket (2026-07-31) hat keine Kategorie AR/VR mehr (Amazon Sumerian eingestellt), JD32 |
+| SH-097 | AWS Compute (`aws_compute`, 39; die Container-Dienste in `aws_containers`, 19) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-098 | AWS Endbenutzer-Computing (`aws_end_user`, 2) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-099 | AWS Internet der Dinge (`aws_iot`, 86) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-100 | AWS Machine Learning (`aws_ai` „AWS Künstliche Intelligenz“, 52) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-101 | AWS Mobile (`aws_frontend` „AWS Web und Mobil“, 10) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-102 | AWS Networking und Inhaltsbereitstellung (`aws_networking`, 66) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-103 | AWS Quantum-Technologien (`aws_quantum`, 15) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-104 | AWS-Analysen (`aws_analytics`, 52) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-105 | AWS-Anwendungsintegration (`aws_app_integration`, 26) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-106 | AWS-Blockchain (`aws_blockchain`, 3) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-107 | AWS-Container: die Gruppenrahmen (`aws_groups` „AWS Gruppen“, 16 Container mit dem AWS-Gruppensymbol) | P2 | fertig | dio stencils/aws, aws.uis, dio stencils/aws/frames | – |
+| SH-108 | AWS-Datenbank (`aws_databases`, 51) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-109 | AWS-Entwicklertools (`aws_devtools`, 18) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-110 | AWS-Konformität der Sicherheitsidentität (`aws_security`, 57) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-111 | AWS-Kostenmanagement (`aws_cost`, 8) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-112 | AWS-Kundenbefähigung (`aws_enablement`, 9) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-113 | AWS-Kundenbindung (Amazon Connect, Pinpoint, SES in `aws_business`: AWS führt die Kategorie nicht mehr eigens) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-114 | AWS-Management Governance (`aws_management`, 75) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-115 | AWS-Mediendienste (`aws_media`, 23) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-116 | AWS-Migrationsübertragung (`aws_migration`, 23) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-117 | AWS-Robotik | P2 | fehlt | – | entfällt: das offizielle AWS-Paket (2026-07-31) hat keine Kategorie Robotik mehr (AWS RoboMaker eingestellt), JD32 |
+| SH-118 | AWS-Satellite (`aws_satellite`, 2) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-119 | AWS-Speicher (`aws_storage`, 89) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-120 | AWS-Spieltechnologie (`aws_games`, 4) | P2 | fertig | dio stencils/aws, aws.uis | – |
+| SH-121 | AWS-Unternehmensanwendungen (`aws_business`, 18) | P2 | fertig | dio stencils/aws, aws.uis | – |
 | SH-140 | Computer und Monitore (`net_computers`, 11) | P1 | fertig | dio stencils/network | – |
 | SH-142 | Detailliertes Netzwerkdiagramm (`net_detailed`, 15) | P1 | fertig | dio stencils/network | – |
 | SH-145 | Freistehende Gestelle (`rack_freestanding`, 9; Titel „Freistehende Geräte“) | P1 | fertig | dio stencils/network | – |
@@ -896,7 +896,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-50 | Standardnetzwerk (2D/3D) | P1 | fertig | network_templates.uis, network_devices.uis, dio templates | – (3D-Form braucht P3-Schablonen) |
 | VL-51 | Detailliertes Netzwerk (2D/3D) | P1 | teilweise | network_templates.uis, dio templates, reports.uis (Netzwerkgeräte, Netzwerkausstattung mitgeliefert) | Raumelemente (SH-155) und 3D sind P3 |
 | VL-52 | Rack-Diagramm | P1 | fertig | network_templates.uis, network_rack.uis | – (Startdiagramm nur mit leerem Gestell) |
-| VL-54 | AWS-Architektur | P2 | fehlt | – | → JD32 |
+| VL-54 | AWS-Architektur (Startdiagramm „Beispiel: Webanwendung“) | P2 | fertig | aws.uis, dio templates | – |
 | VL-60 | Grundriss, Hausplan, Büroplan (`floor_plan`, `home_plan`, `office_plan`) | P2 | fertig | dio templates; in Visio 16 geprüft (JD31-Gegenprobe) | – (Bad/Küche SH-165 ist P3) |
 | VL-61 | Elektro- und Telekommunikationsplan (`electrical_plan`) | P2 | fertig | dio templates; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | VL-70 | UML (Klasse, Sequenz, Anwendungsfall, Aktivität, Komponente, Verteilung, Zustand, Kommunikation) | P2 | fertig | software_templates.uis, dio templates | – |
