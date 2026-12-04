@@ -11,7 +11,8 @@
 //   stencils/aws/design   the icons of three stencils in the design Kontrast: as in NetLab (the
 //                       designs leave them alone); design/names: the name below an icon stays
 //                       visible in Kontrast (the connector list's font, not white)
-//   stencils/aws/aspect   every icon master keeps its proportions (LockAspect)
+//   stencils/aws/aspect   every icon master keeps its proportions (LockAspect); theme_effects: every
+//                       shape of every master locks the design's effects (LockThemeEffects)
 //   stencils/aws/drop   every master dropped in German and recalculated: no error values
 //   stencils/aws/frames   a frame is a container with its icon at the top left; an icon dropped
 //                       into it becomes a member, nested frames too
@@ -290,6 +291,24 @@ fn aspect(h: &mut H, docs: &[(&'static str, Document)]) {
         }
     }
     h.check("stencils/aws/aspect", n > 0 && bad.is_empty(), format!("{n} icon masters with LockAspect 1, without: {bad:?}"));
+    // (Visio gave the icons its design's shadow) every shape of every master, the subshapes of the
+    // drawings and the frames' icon parts too, locks the design's effects
+    let (mut shapes, mut open) = (0usize, Vec::new());
+    for (folder, src) in docs {
+        for m in src.masters() {
+            let Some(slot) = src.master(m).and_then(|x| x.master_shape()) else { continue };
+            let mut stack = alloc::vec![ShapeRef { owner: Owner::Master(m), slot }];
+            while let Some(s) = stack.pop() {
+                shapes += 1;
+                if crate::stencils::cell(src, SheetRef::Shape(s), None, None, "LockThemeEffects").and_then(|c| c.value.num()) != Some(1.0) {
+                    open.push(format!("{folder}/{}", MasterTexts::of(src, m).name_u));
+                }
+                stack.extend(src.shape(s).map(|x| x.children().collect::<Vec<_>>()).unwrap_or_default());
+            }
+        }
+    }
+    open.dedup();
+    h.check("stencils/aws/theme_effects", shapes > 0 && open.is_empty(), format!("{shapes} shapes lock the design's effects, not: {open:?}"));
 }
 
 // every master dropped in German and recalculated

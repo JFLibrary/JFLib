@@ -696,6 +696,17 @@ fn sections_of<'s>(file: &str, secs: impl Iterator<Item = &'s stencil_src::SrcSe
 // the cells that make a master 1-D (README: 1D-Shapes)
 const ENDS: [&str; 4] = ["BeginX", "BeginY", "EndX", "EndY"];
 
+// (JD32) the theme locks a shape sets (LockThemeColors, LockThemeEffects ... LockVariation) onto
+// the subshapes of its SVG drawing: a design changes no subshape of a drawing its shape keeps from
+// designs (the AWS icons, F3: Visio gave them its design's shadow)
+fn theme_locks(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, cells: &[Cell0]) -> Result<(), SourceError> {
+    for c in cells.iter().filter(|c| c.name.starts_with("LockTheme") || c.name == "LockVariation") {
+        let a = single_addr(tx, &c.name);
+        sink.put(tx, sheet, &a, c, None)?;
+    }
+    Ok(())
+}
+
 // (JD32) the size of a part for its drawing's line weights: a length constant or GUARD(length)
 fn part_length(shape: &[Cell0], n: &str) -> Option<f64> {
     let c = shape.iter().find(|c| c.name == n)?;
@@ -1192,6 +1203,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                         let a = single_addr(tx, name);
                         sink.formula(tx, ls, &a, &f, *svg_line)?;
                     }
+                    theme_locks(tx, &mut sink, ls, &p.shape)?;
                     emit_layer(tx, &mut sink, ls, layer, lw, &[], *svg_line)?;
                 }
             }
@@ -1247,6 +1259,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                     let a = single_addr(tx, name);
                     sink.formula(tx, ss, &a, &f, *svg_line)?;
                 }
+                theme_locks(tx, &mut sink, ss, &mi.shape)?;
                 emit_layer(tx, &mut sink, ss, layer, lw, &[], *svg_line)?;
             }
         }
