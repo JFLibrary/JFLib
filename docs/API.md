@@ -72068,9 +72068,9 @@ and a .vssx file
 
   stencil::build(&files, Measure::Metric) -> Result<Built, SourceError>
   stencil::build_vssx(&files, Measure::Us) -> Result<(Built, Vec<u8>), SourceError>
-  Built { doc, stencil, file, category, names, measure }   the stencil document
+  Built { doc, stencil, file, category, names, notice, measure }   the stencil document
                                   (DocKind::Stencil), its universal name, the output stem, the
-                                  category, (JD32) its title in five languages
+                                  category, (JD32) its title in five languages and its notice
   built.vssx_name()               "jfd_standard_m.vssx" / "jfd_standard_u.vssx"
   file_name(stem, Measure) / parse_file_name(name)   (JD13) the file names of JFDiagrammer's
                                   own stencils: the prefix "jfd_" keeps them apart from
@@ -72147,6 +72147,9 @@ counts bounded, no recursion.
   - `file: String` -- the stem of the output files (stencil.txt `file`)
   - `category: String` -- the category in "Weitere Shapes" (stencil.txt `category`)
   - `names: [String; 5]` -- (JD32) its title in de, en, es, it, fr (stencil.txt `name.*`)
+  - `notice: Option<String>` -- (JD32) the notice that travels with it (stencil.txt `notice`: attribution and licence of
+    foreign icons), also in its document properties (Kommentare); the app lists the built-in
+    stencils' notices under Datei › Info
   - `measure: Measure` -- the measure it was built for
 
 **`impl Built`**

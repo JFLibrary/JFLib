@@ -3,8 +3,8 @@
 # Weitere Shapes › Netzwerk › AWS lists the AWS stencils; AWS Rechenleistung opens and Amazon EC2 is
 # dropped with its name; the search finds Lambda in a stencil that is not open (the AWS stencils are
 # read on the first search, not at start-up); Datei › Neu › Netzwerk: AWS-Architektur with the sample
-# "Webanwendung" opens with the group frames and the AWS stencils; Datei › Info names the AWS icons'
-# licence.  #24577 is the panel's search box (stencils_panel.rs ID_PANEL + 1)
+# "Webanwendung" opens with the group frames and the AWS stencils; Datei › Info lists the AWS
+# stencils' notice (attribution and licence, stencil.txt notice:).  #24577 is the panel's search box (stencils_panel.rs ID_PANEL + 1)
 click button:"Weitere Shapes"
 click "Netzwerk"
 click "AWS"
@@ -42,5 +42,6 @@ shot build/JFDiagrammer-aws-sample.png
 click tab:"Datei"
 click button:"Info"
 expect text:"Namensnennungen" exists
-expect text:"AWS-Architektursymbole (Weitere Shapes › Netzwerk › AWS): AWS Architecture Icons, © Amazon Web Services, Inc. oder verbundene Unternehmen, unter der Lizenz CC BY-ND 2.0 (creativecommons.org/licenses/by-nd/2.0). Die Symbole sind unverändert. AWS und die AWS-Symbole sind Marken von Amazon.com, Inc. oder verbundenen Unternehmen." exists
+expect text:"Die mitgelieferten Schablonen enthalten Symbole anderer Urheber:" exists
+expect text:"AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates." exists
 key esc

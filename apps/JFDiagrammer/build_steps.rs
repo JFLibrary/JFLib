@@ -52,19 +52,19 @@ fn stencils(app: &Path) -> [Vec<Built>; 2] {
         let folder = dir.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
         let files = |name: &str| fs::read_to_string(dir.join(name)).ok();
         let mut stem = String::new();
-        let mut info = (String::new(), [String::new(), String::new(), String::new(), String::new(), String::new()]);
+        let mut info = (String::new(), [String::new(), String::new(), String::new(), String::new(), String::new()], None);
         for (measure, suffix) in [(Measure::Metric, "m"), (Measure::Us, "u")] {
             let (built, bytes) = diagram_io::stencil::build_vssx(&files, measure).unwrap_or_else(|e| panic!("stencils/{folder}/{e}"));
             let path = out.join(format!("{}_{suffix}.vssx", built.file));
             fs::write(&path, &bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
             stem = built.file.clone();
-            info = (built.category.clone(), built.names.clone());
+            info = (built.category.clone(), built.names.clone(), built.notice.clone());
             docs[usize::from(measure == Measure::Us)].push(built);
         }
         let _ = writeln!(
             table,
-            "    Builtin {{ file: {stem:?}, category: {:?}, names: {:?}, metric: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{stem}_m.vssx\")), us: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{stem}_u.vssx\")) }},",
-            info.0, info.1
+            "    Builtin {{ file: {stem:?}, category: {:?}, names: {:?}, notice: {:?}, metric: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{stem}_m.vssx\")), us: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{stem}_u.vssx\")) }},",
+            info.0, info.1, info.2
         );
     }
     table.push_str("]\n");

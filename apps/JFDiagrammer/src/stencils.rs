@@ -49,6 +49,9 @@ pub(crate) struct Builtin {
     pub category: &'static str,
     /// (JD32) its title in de, en, es, it, fr (a menu row before the stencil is read)
     pub names: [&'static str; 5],
+    /// (JD32) its notice (stencil.txt `notice`: attribution and licence of foreign icons), shown
+    /// under Datei › Info
+    pub notice: Option<&'static str>,
     /// the metric and the US .vssx
     pub metric: &'static [u8],
     pub us: &'static [u8],
@@ -56,6 +59,18 @@ pub(crate) struct Builtin {
 
 /// the built-in stencils
 pub(crate) static BUILTIN: &[Builtin] = include!(concat!(env!("OUT_DIR"), "/stencils.rs"));
+
+/// (JD32) the notices of the built-in stencils (attribution and licence of the foreign icons some
+/// carry, stencil.txt `notice`), each once, in the stencils' order: Datei › Info lists them
+pub(crate) fn notices() -> Vec<&'static str> {
+    let mut v: Vec<&'static str> = Vec::new();
+    for n in BUILTIN.iter().filter_map(|b| b.notice) {
+        if !v.contains(&n) {
+            v.push(n);
+        }
+    }
+    v
+}
 
 /// where a stencil comes from
 #[derive(Clone, PartialEq, Debug)]

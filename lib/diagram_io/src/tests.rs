@@ -670,7 +670,7 @@ fn svg_clip_paths() {
 }
 
 // (JD32) svg: in a part's header (an SVG of two formats: the part a group of two subshapes as large
-// as the part) and notice: in stencil.txt (the document property Kommentare); the category aws
+// as the part) and notice: in stencil.txt (Built::notice and the document property Kommentare)
 #[test]
 fn stencil_part_svg_and_notice() {
     use crate::stencil;
@@ -688,6 +688,7 @@ fn stencil_part_svg_and_notice() {
     let built = stencil::build(&files, Measure::Metric).expect("a frame with an icon part builds");
     assert_eq!(built.category, "aws");
     assert_eq!(built.names[1], "T");
+    assert_eq!(built.notice.as_deref(), Some("Icons (c) Someone, CC BY-ND 2.0"));
     let doc = &built.doc;
     assert_eq!(crate::props::read(doc).description, "Icons (c) Someone, CC BY-ND 2.0");
     let m = doc.masters().next().expect("the master");

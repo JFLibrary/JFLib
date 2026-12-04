@@ -3,9 +3,9 @@
 //
 //   stencil::build(&files, Measure::Metric) -> Result<Built, SourceError>
 //   stencil::build_vssx(&files, Measure::Us) -> Result<(Built, Vec<u8>), SourceError>
-//   Built { doc, stencil, file, category, names, measure }   the stencil document
+//   Built { doc, stencil, file, category, names, notice, measure }   the stencil document
 //                                   (DocKind::Stencil), its universal name, the output stem, the
-//                                   category, (JD32) its title in five languages
+//                                   category, (JD32) its title in five languages and its notice
 //   built.vssx_name()               "jfd_standard_m.vssx" / "jfd_standard_u.vssx"
 //   file_name(stem, Measure) / parse_file_name(name)   (JD13) the file names of JFDiagrammer's
 //                                   own stencils: the prefix "jfd_" keeps them apart from
@@ -107,6 +107,10 @@ pub struct Built {
     pub category: String,
     /// (JD32) its title in de, en, es, it, fr (stencil.txt `name.*`)
     pub names: [String; 5],
+    /// (JD32) the notice that travels with it (stencil.txt `notice`: attribution and licence of
+    /// foreign icons), also in its document properties (Kommentare); the app lists the built-in
+    /// stencils' notices under Datei › Info
+    pub notice: Option<String>,
     /// the measure it was built for
     pub measure: Measure,
 }
@@ -1732,7 +1736,7 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result
             master.icon = Some(sym);
         }
     }
-    Ok(Built { doc, stencil: st.stencil, file: st.file, category: st.category, names: st.names, measure })
+    Ok(Built { doc, stencil: st.stencil, file: st.file, category: st.category, names: st.names, notice: st.notice, measure })
 }
 
 /// build the stencil and write it as .vssx bytes (vsdx::write with the default options)
