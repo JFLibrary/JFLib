@@ -25,8 +25,9 @@ build/win/game1-server.exe --bots 4                # a server whose rooms have f
 build/win/game1-server.exe --mode team --map 0     # rooms whose creator chooses nothing play Team on map 0
 python build_rs.py app game1 --target web          # the browser build, served by the server:
 build/win/game1-server.exe --web build/web/game1   #   http://127.0.0.1:27960/
-python build_rs.py test game1                      # tests/check.uis, loopback.uis, rounds.uis, shot.uis, settings.uis
+python build_rs.py test game1                      # tests/check.uis, loopback.uis, rounds.uis, shot.uis, settings.uis, start.uis
 build/win/game1.exe --mute                         # the window without sound (a run with --script never sounds)
+build/win/game1.exe --stats                        # the window measures in a room: a line every 10 s (src/stats.rs)
 build/win/game1.exe --sounds DIR                   # every sound as a WAV file, a fight and liste.txt, to listen to
 build/win/game1.exe --sums                         # the determinism checksums (the same on every target)
 build/win/game1.exe --bench                        # the measurements (release build)
@@ -39,6 +40,7 @@ build/win/game1.exe --pictures DIR                 # the weapons, a shell and a 
 build/win/game1.exe --map-pictures DIR             # every map in the game's look as PNG files (offscreen; DIR/werft/ ...)
 build/win/game1.exe --bench-maps                   # every map's triangles and the time of a frame on it
 node apps/game1/tests/sound_web.mjs                # the sound in headless, muted Chromium (measured inside the page)
+node apps/game1/tests/browser_window.mjs           # by hand: Chrome, Firefox and game1 in real windows against the server
 python apps/game1/tools/shaders.py [--check]       # src/upscale.wgsl as SPIR-V words again (src/upscale_spv.rs)
 python apps/game1/tools/content.py [--check]       # the maps, figure, weapons and shell from JFScript again (byte for byte)
 ```
@@ -69,4 +71,5 @@ alone.
 | `src/pictures.rs` | `--pictures DIR`: the weapons in front of the camera and in a figure's hand, a shot of each, the zoom, a shell, a burst; `--map-pictures DIR`: every map from both teams' spawn points, from above and from its own viewpoints |
 | `src/t_*.rs`, `src/bench.rs`, `src/loopback.rs` | the test groups, the measurements, real sockets on 127.0.0.1 |
 | `src/client.rs` | `--client`: headless clients played by the bots' minds against a server, on the desktop and in the browser (the measurements of docs/NETCODE.md "Echtes Netz") |
-| `tests/` | the scripts `build_rs.py test game1` runs; `web.mjs` runs the console paths in Node; `browser.mjs` the browser as a client of game1-server, `sound_web.mjs` the sound in the browser |
+| `src/stats.rs` | `--stats`: what the window measures while it plays in a room (a line every 10 s) |
+| `tests/` | the scripts `build_rs.py test game1` runs; `web.mjs` runs the console paths in Node; `browser.mjs` the browser as a client of game1-server, `sound_web.mjs` the sound in the browser; `browser_window.mjs` (by hand) real browser windows and a desktop window against the server |
