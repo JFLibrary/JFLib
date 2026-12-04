@@ -60,3 +60,4 @@ Height = GUARD(Sheet.1!User.Icon)
 LocPinX = GUARD(Width*0.5)
 LocPinY = GUARD(Height*0.5)
 LockThemeEffects = 1
+ShdwPattern = 0

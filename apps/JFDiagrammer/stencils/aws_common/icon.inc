@@ -8,9 +8,10 @@ Width.us = 0.6 in
 Height = 15 mm
 Height.us = 0.6 in
 LockAspect = 1
-# Designs ändern die Symbole nicht (F3): Visio gab ihnen sonst den Schatten seines Designs; das
-# Bauwerkzeug gibt die Sperre an die Untershapes der Grafik weiter
+# Designs ändern die Symbole nicht (F3): Visio gab ihnen sonst den Schatten seines Designs (über die
+# Formatvorlage, deshalb auch ShdwPattern 0); das Bauwerkzeug gibt beides an die Untershapes weiter
 LockThemeEffects = 1
+ShdwPattern = 0
 # der Name in der Schrift der Verbinder-Liste: dunkel auf der Seite auch in Designs, die auf Shapes
 # weiß schreiben (Kontrast; wie die Arbeitsfluss-Symbole, JD27); keine Pfeilspitzen
 QuickStyleType = 3

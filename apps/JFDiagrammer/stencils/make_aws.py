@@ -377,9 +377,10 @@ Width.us = 0.6 in
 Height = 15 mm
 Height.us = 0.6 in
 LockAspect = 1
-# Designs ändern die Symbole nicht (F3): Visio gab ihnen sonst den Schatten seines Designs; das
-# Bauwerkzeug gibt die Sperre an die Untershapes der Grafik weiter
+# Designs ändern die Symbole nicht (F3): Visio gab ihnen sonst den Schatten seines Designs (über die
+# Formatvorlage, deshalb auch ShdwPattern 0); das Bauwerkzeug gibt beides an die Untershapes weiter
 LockThemeEffects = 1
+ShdwPattern = 0
 # der Name in der Schrift der Verbinder-Liste: dunkel auf der Seite auch in Designs, die auf Shapes
 # weiß schreiben (Kontrast; wie die Arbeitsfluss-Symbole, JD27); keine Pfeilspitzen
 QuickStyleType = 3
@@ -417,6 +418,7 @@ DisplayMode = 1
 SelectMode = 0
 # kein Schatten aus dem Design (Rahmen und Gruppensymbol bleiben, wie AWS sie zeigt)
 LockThemeEffects = 1
+ShdwPattern = 0
 LineWeight = 1 pt
 TxtWidth = MAX(Width-User.Icon-User.Pad*2,0.04 in)
 TxtHeight = User.JFD_HeadingSize
@@ -495,7 +497,7 @@ def frame_master(release, f, color, icon_file):
         out.append(f"\n[Part Icon]\nsvg: {icon_file}\n\n[Shape]\n"
                    "PinX = GUARD(Sheet.1!User.Icon*0.5)\nPinY = GUARD(Sheet.1!Height-Sheet.1!User.Icon*0.5)\n"
                    "Width = GUARD(Sheet.1!User.Icon)\nHeight = GUARD(Sheet.1!User.Icon)\n"
-                   "LocPinX = GUARD(Width*0.5)\nLocPinY = GUARD(Height*0.5)\nLockThemeEffects = 1\n")
+                   "LocPinX = GUARD(Width*0.5)\nLocPinY = GUARD(Height*0.5)\nLockThemeEffects = 1\nShdwPattern = 0\n")
     return "".join(out)
 
 

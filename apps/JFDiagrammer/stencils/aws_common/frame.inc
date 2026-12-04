@@ -9,6 +9,7 @@ DisplayMode = 1
 SelectMode = 0
 # kein Schatten aus dem Design (Rahmen und Gruppensymbol bleiben, wie AWS sie zeigt)
 LockThemeEffects = 1
+ShdwPattern = 0
 LineWeight = 1 pt
 TxtWidth = MAX(Width-User.Icon-User.Pad*2,0.04 in)
 TxtHeight = User.JFD_HeadingSize

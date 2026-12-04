@@ -424,6 +424,10 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   `Connector` (für den Text unter dem Symbol) gäbe ihren offenen Pfaden Pfeilspitzen.
 - Farben werden als `#RRGGBB` übernommen (`FillForegnd`, `FillBkgnd`, `LineColor`, Deckkraft
   als `…Trans`), die Linienbreite im Verhältnis viewBox zu Shape-Größe (`LineWeight` in pt).
+- (JD32) Sperren gegen Designs (`LockThemeColors`, `LockThemeEffects` … `LockVariation`) und den
+  Schatten-Schalter `ShdwPattern`, die das Master-Shape oder ein Teil setzt, bekommen auch die
+  Untershapes seiner Grafik: Ein Design von Visio gab den AWS-Symbolen sonst über die Formatvorlage
+  einen Schatten (die Sperre allein hielt ihn nicht ab; Visio-Gegenprobe mit `Page.SetTheme`).
 
 ## Strukturen: Container, Listen, Beschriftungen (JD10)
 

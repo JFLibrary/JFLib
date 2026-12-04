@@ -696,11 +696,12 @@ fn sections_of<'s>(file: &str, secs: impl Iterator<Item = &'s stencil_src::SrcSe
 // the cells that make a master 1-D (README: 1D-Shapes)
 const ENDS: [&str; 4] = ["BeginX", "BeginY", "EndX", "EndY"];
 
-// (JD32) the theme locks a shape sets (LockThemeColors, LockThemeEffects ... LockVariation) onto
-// the subshapes of its SVG drawing: a design changes no subshape of a drawing its shape keeps from
-// designs (the AWS icons, F3: Visio gave them its design's shadow)
+// (JD32) the theme locks a shape sets (LockThemeColors, LockThemeEffects ... LockVariation) and its
+// shadow switch (ShdwPattern) onto the subshapes of its SVG drawing: a design changes no subshape of
+// a drawing its shape keeps from designs (the AWS icons, F3: a design of Visio's gave them a shadow
+// through the styles, the lock alone did not keep it off)
 fn theme_locks(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, cells: &[Cell0]) -> Result<(), SourceError> {
-    for c in cells.iter().filter(|c| c.name.starts_with("LockTheme") || c.name == "LockVariation") {
+    for c in cells.iter().filter(|c| c.name.starts_with("LockTheme") || c.name == "LockVariation" || c.name == "ShdwPattern") {
         let a = single_addr(tx, &c.name);
         sink.put(tx, sheet, &a, c, None)?;
     }
