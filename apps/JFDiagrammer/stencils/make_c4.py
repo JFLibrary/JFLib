@@ -409,16 +409,19 @@ def element(file, nu, form, level, external, category, size, names, prompts, key
             "# die Schrift hell auf dunklen, dunkel auf hellen Flächen\n"
             "QuickStyleFillColor = IF(Prop.External,106,100)\n"
             "QuickStyleLineColor = IF(Prop.External,106,100)\n"
-            "FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint))\n"
+            "FillForegnd = THEMEGUARD(MSOTINT(User.Base,User.Tint))\n"
             "FillBkgnd = FillForegnd\n"
             "FillPattern = 1\n"
-            "LineColor = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint-35))\n"
+            "LineColor = THEMEGUARD(MSOTINT(User.Base,User.Tint-35))\n"
             "VerticalAlign = 1\n")
     out += shape
     out += "\n[User]\n"
     out += f'msvShapeCategories:  Value = "C4;{category}"\n'
     out += f"# Ebene: Tönung der Variantenfarbe (negativ dunkler)\nTint:  Value = {tint}\n"
     out += "External:  Value = IF(Prop.External,1,0)\n"
+    out += ("# die Grundfarbe: die Variantenfarbe; ohne Design (der Master in der Schablone und ihr Symbol, eine Visio-Seite\n"
+            "# ohne Design) NetLabs Blau bzw. Schiefer statt Visios Farben für „Kein Design“\n"
+            "Base:  Value = IF(ISTHEMED(),THEMEVAL(QuickStyleFillColor),IF(Prop.External,RGB(77,85,96),RGB(31,95,168)))\n")
     out += user
     out += "\n[Property]\nExternal:  Type = 3\n" + cells5("Label", EXTERNAL_LABEL) + cells5("Prompt", EXTERNAL_PROMPT)
     out += f"        Value = {'TRUE' if external else 'FALSE'}\n"
@@ -488,7 +491,7 @@ def relationship():
             + cells5("Tip", T("Text verschieben", "Move the text", "Mover el texto", "Sposta il testo", "Déplacer le texte"))
             + "\n[Character]\n"
             "Row  Size = 8 pt\n"
-            "Row  Size = 7 pt; Color = Char.Color; Font = Char.Font\n")
+            "Row  Size = 8 pt; Color = Char.Color; Font = Char.Font\n")
     return out
 
 

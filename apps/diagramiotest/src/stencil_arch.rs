@@ -8,6 +8,8 @@
 //   stencils/architecture/drop   every master dropped in French and recalculated: no error values
 //   stencils/architecture/levels   the C4 levels darken from component to person; light text on the
 //                       dark fills, dark text on the light ones
+//   stencils/architecture/unthemed   without a theme (the master in the stencil, its icon) the
+//                       elements are NetLab blue and slate, not the colours of "No Theme"
 //   stencils/architecture/external/<master>   the menu row "Extern" turns the element grey and back
 //   stencils/architecture/boundary   a container dropped into a system boundary joins it, the
 //                       boundary grows round it; its name sits at the bottom left
@@ -172,6 +174,7 @@ pub fn run(h: &mut H) {
     }
     drop_all(h, &docs);
     levels(h, &docs);
+    unthemed(h, &docs);
     external(h, &docs);
     boundary(h, &docs);
     relationship(h, &docs);
@@ -273,6 +276,25 @@ fn levels(h: &mut H, docs: &[(&str, Document)]) {
         _ => false,
     });
     h.check("stencils/architecture/levels", darker && text_ok, format!("{seen:?}"));
+}
+
+// without a theme (the master in the stencil, which its icon shows; a page without a design) the
+// elements take NetLab's blue and, external, its slate instead of the colours of "No Theme"
+fn unthemed(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(src) = find(docs, "c4") else { return };
+    let mut seen = Vec::new();
+    for nu in ["Person", "Software system", "Container", "Component", "External software system"] {
+        let Some(m) = src.masters().find(|&m| MasterTexts::of(src, m).name_u == nu) else { continue };
+        let Some(s) = src.master(m).and_then(|x| x.master_shape()).map(|slot| ShapeRef { owner: Owner::Master(m), slot }) else { continue };
+        seen.push((nu, colour(src, s, None, "FillForegnd")));
+    }
+    let ok = seen.len() == 5
+        && seen.iter().all(|(nu, c)| match c {
+            Some((r, g, b)) if nu.starts_with("External") => (*r as i32 - *b as i32).abs() < 30 && (*g as i32 - *b as i32).abs() < 30,
+            Some((r, _, b)) => b > r,
+            None => false,
+        });
+    h.check("stencils/architecture/unthemed", ok, format!("{seen:?}"));
 }
 
 // "Extern" turns an element grey (variant colour 7) and back

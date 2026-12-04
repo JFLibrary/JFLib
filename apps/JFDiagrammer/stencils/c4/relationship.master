@@ -77,4 +77,4 @@ TextPosition:  X = Width*0.5; Y = Height*0.5
 
 [Character]
 Row  Size = 8 pt
-Row  Size = 7 pt; Color = Char.Color; Font = Char.Font
+Row  Size = 8 pt; Color = Char.Color; Font = Char.Font

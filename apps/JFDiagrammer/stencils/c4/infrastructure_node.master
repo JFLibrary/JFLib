@@ -32,10 +32,10 @@ ObjType = 1
 # die Schrift hell auf dunklen, dunkel auf hellen Flächen
 QuickStyleFillColor = IF(Prop.External,106,100)
 QuickStyleLineColor = IF(Prop.External,106,100)
-FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint))
+FillForegnd = THEMEGUARD(MSOTINT(User.Base,User.Tint))
 FillBkgnd = FillForegnd
 FillPattern = 1
-LineColor = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint-35))
+LineColor = THEMEGUARD(MSOTINT(User.Base,User.Tint-35))
 VerticalAlign = 1
 TxtWidth = Width
 TxtHeight = Height
@@ -49,6 +49,9 @@ msvShapeCategories:  Value = "C4;InfrastructureNode"
 # Ebene: Tönung der Variantenfarbe (negativ dunkler)
 Tint:  Value = 75
 External:  Value = IF(Prop.External,1,0)
+# die Grundfarbe: die Variantenfarbe; ohne Design (der Master in der Schablone und ihr Symbol, eine Visio-Seite
+# ohne Design) NetLabs Blau bzw. Schiefer statt Visios Farben für „Kein Design“
+Base:  Value = IF(ISTHEMED(),THEMEVAL(QuickStyleFillColor),IF(Prop.External,RGB(77,85,96),RGB(31,95,168)))
 
 [Property]
 External:  Type = 3
