@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Job (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Job
+name.de: Job
+name.en: Job
+name.es: Job
+name.it: Job
+name.fr: Job
+prompt.de: Job: Kubernetes-Ressource. Führt Pods aus, bis eine Aufgabe erledigt ist. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Job: Kubernetes resource. Runs pods until a task is done. Official Kubernetes icon (Apache-2.0).
+prompt.es: Job: Recurso de Kubernetes. Ejecuta pods hasta que una tarea termina. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Job: Risorsa Kubernetes. Esegue pod finché un'attività è completata. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Job: Ressource Kubernetes. Exécute des pods jusqu'à ce qu'une tâche soit terminée. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Job, Kubernetes, k8s, Aufgabe, Stapel, Batch
+keywords.en: Job, Kubernetes, k8s, task, batch
+keywords.es: Job, Kubernetes, k8s, tarea, lote, batch
+keywords.it: Job, Kubernetes, k8s, attività, batch
+keywords.fr: Job, Kubernetes, k8s, tâche, lot, batch
+text.de: Job
+text.en: Job
+text.es: Job
+text.it: Job
+text.fr: Job
+line_style: Connector
+svg: job.svg
+include: ../k8s_common/icon.inc

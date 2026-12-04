@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# StorageClass (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: StorageClass
+name.de: StorageClass
+name.en: StorageClass
+name.es: StorageClass
+name.it: StorageClass
+name.fr: StorageClass
+prompt.de: StorageClass: Kubernetes-Ressource. Eine Art von Speicher, aus der Volumes bei Bedarf entstehen. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: StorageClass: Kubernetes resource. A kind of storage from which volumes are created on demand. Official Kubernetes icon (Apache-2.0).
+prompt.es: StorageClass: Recurso de Kubernetes. Un tipo de almacenamiento del que se crean volúmenes a demanda. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: StorageClass: Risorsa Kubernetes. Un tipo di memoria da cui i volumi vengono creati su richiesta. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: StorageClass: Ressource Kubernetes. Un type de stockage à partir duquel les volumes sont créés à la demande. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: StorageClass, Kubernetes, k8s, Speicherklasse, Speicher, sc
+keywords.en: StorageClass, Kubernetes, k8s, storage class, storage, sc
+keywords.es: StorageClass, Kubernetes, k8s, clase de almacenamiento, almacenamiento, sc
+keywords.it: StorageClass, Kubernetes, k8s, classe di memoria, memoria, sc
+keywords.fr: StorageClass, Kubernetes, k8s, classe de stockage, stockage, sc
+text.de: StorageClass
+text.en: StorageClass
+text.es: StorageClass
+text.it: StorageClass
+text.fr: StorageClass
+line_style: Connector
+svg: sc.svg
+include: ../k8s_common/icon.inc

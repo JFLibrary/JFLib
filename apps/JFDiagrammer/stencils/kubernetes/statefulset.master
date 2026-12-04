@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# StatefulSet (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: StatefulSet
+name.de: StatefulSet
+name.en: StatefulSet
+name.es: StatefulSet
+name.it: StatefulSet
+name.fr: StatefulSet
+prompt.de: StatefulSet: Kubernetes-Ressource. Pods mit fester Identität und eigenem Speicher, etwa für Datenbanken. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: StatefulSet: Kubernetes resource. Pods with a fixed identity and their own storage, e.g. for databases. Official Kubernetes icon (Apache-2.0).
+prompt.es: StatefulSet: Recurso de Kubernetes. Pods con identidad fija y almacenamiento propio, p. ej. para bases de datos. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: StatefulSet: Risorsa Kubernetes. Pod con identità fissa e memoria propria, ad es. per i database. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: StatefulSet: Ressource Kubernetes. Pods à identité fixe avec leur propre stockage, p. ex. pour les bases de données. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: StatefulSet, Kubernetes, k8s, zustandsbehaftet, Datenbank, Workload, sts
+keywords.en: StatefulSet, Kubernetes, k8s, stateful, database, workload, sts
+keywords.es: StatefulSet, Kubernetes, k8s, con estado, base de datos, carga de trabajo, sts
+keywords.it: StatefulSet, Kubernetes, k8s, con stato, database, carico di lavoro, sts
+keywords.fr: StatefulSet, Kubernetes, k8s, avec état, base de données, charge de travail, sts
+text.de: StatefulSet
+text.en: StatefulSet
+text.es: StatefulSet
+text.it: StatefulSet
+text.fr: StatefulSet
+line_style: Connector
+svg: sts.svg
+include: ../k8s_common/icon.inc

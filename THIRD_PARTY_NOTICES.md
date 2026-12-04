@@ -53,6 +53,7 @@ Portions of this software are copyright © 1996-2026 The FreeType Project
 | DejaVu fonts | 2.37 | Bitstream Vera / Arev license, public domain changes | `lib/doc_view`, `apps/termtest`, styles `kde`, `classic` | `DejaVu-LICENSE.txt` |
 | Inter font | – | SIL Open Font License 1.1 | styles `jfoffice`, `backupcraft`, `netlab`, `apps/officeicontest` | `styles/*/assets/OFL-Inter.txt` |
 | AWS Architecture Icons | Icon package 2026-07-31 | CC BY-ND 2.0 | `apps/JFDiagrammer/stencils/aws_*` (JFDiagrammer's AWS stencils) | `CC-BY-ND-2.0.txt` |
+| Kubernetes icons | kubernetes/community `icons/` a620d469 (2026-11-18) | Apache-2.0 (or CC BY 4.0) | `apps/JFDiagrammer/stencils/kubernetes` (JFDiagrammer's Kubernetes stencil) | `apps/JFDiagrammer/stencils/k8s_common/LICENSE-Apache-2.0.txt`, `README.md` |
 | WordCraft icon motifs | 2026 | MIT | style `jfoffice` (`icons.bin`, also used by `backupcraft` and `netlab`) | `styles/jfoffice/LICENSE-icons.txt`, `styles/netlab/LICENSE-icons.txt` |
 | HarfRust and its crates | see notice | MIT, Apache-2.0, Zlib, Unicode-3.0 | `lib/text_shape` | `lib/text_shape/NOTICE.md` |
 
@@ -323,6 +324,15 @@ is in the public domain.
   `licenses/CC-BY-ND-2.0.txt`, the legal code as creativecommons.org publishes it on
   https://creativecommons.org/licenses/by-nd/2.0/legalcode (only as a web page there: its words
   taken as plain text, unchanged).
+- Kubernetes icons (© The Kubernetes Authors; Apache License 2.0, the icon set is offered under
+  Apache-2.0 or CC BY 4.0): the SVG files in `apps/JFDiagrammer/stencils/kubernetes/`, from
+  github.com/kubernetes/community, folder `icons/`, commit a620d469, built into JFDiagrammer's
+  Kubernetes stencil. The resource and infrastructure icons are unchanged; the six control plane
+  icons (`*-nolabel.svg`) have their text label removed, which a comment in each file states;
+  `helm-chart.svg` is an own drawing on the heptagon of `pod.svg`. Kubernetes and Helm are
+  trademarks of The Linux Foundation. Details, the source and the checksums:
+  `apps/JFDiagrammer/stencils/k8s_common/README.md` and `manifest.txt`; the licence text:
+  `apps/JFDiagrammer/stencils/k8s_common/LICENSE-Apache-2.0.txt`.
 - The fonts and icons of the other styles: see each style's license files in
   `styles/<style>/` and `styles/<style>/assets/` and `styles/NOTICE.md`.
 

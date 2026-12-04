@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# kube-proxy (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: kube-proxy
+name.de: kube-proxy
+name.en: kube-proxy
+name.es: kube-proxy
+name.it: kube-proxy
+name.fr: kube-proxy
+prompt.de: kube-proxy: Komponente der Steuerungsebene. Setzt auf jedem Knoten die Netzwerkregeln für Services um. Offizielles Kubernetes-Symbol ohne seine Kurzbeschriftung (Apache-2.0).
+prompt.en: kube-proxy: Control plane component. Applies the network rules for services on every node. Official Kubernetes icon without its short label (Apache-2.0).
+prompt.es: kube-proxy: Componente del plano de control. Aplica en cada nodo las reglas de red de los servicios. Icono oficial de Kubernetes sin su etiqueta corta (Apache-2.0).
+prompt.it: kube-proxy: Componente del piano di controllo. Applica su ogni nodo le regole di rete dei servizi. Icona ufficiale di Kubernetes senza la sua etichetta breve (Apache-2.0).
+prompt.fr: kube-proxy: Composant du plan de contrôle. Applique sur chaque nœud les règles réseau des services. Icône officielle de Kubernetes sans son étiquette courte (Apache-2.0).
+keywords.de: kube-proxy, Kubernetes, k8s, Proxy, k-proxy, Netzwerk, Knoten
+keywords.en: kube-proxy, Kubernetes, k8s, proxy, k-proxy, network, node
+keywords.es: kube-proxy, Kubernetes, k8s, proxy, k-proxy, red, nodo
+keywords.it: kube-proxy, Kubernetes, k8s, proxy, k-proxy, rete, nodo
+keywords.fr: kube-proxy, Kubernetes, k8s, proxy, k-proxy, réseau, nœud
+text.de: kube-proxy
+text.en: kube-proxy
+text.es: kube-proxy
+text.it: kube-proxy
+text.fr: kube-proxy
+line_style: Connector
+svg: k-proxy-nolabel.svg
+include: ../k8s_common/icon.inc

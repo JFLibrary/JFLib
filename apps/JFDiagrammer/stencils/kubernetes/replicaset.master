@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# ReplicaSet (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: ReplicaSet
+name.de: ReplicaSet
+name.en: ReplicaSet
+name.es: ReplicaSet
+name.it: ReplicaSet
+name.fr: ReplicaSet
+prompt.de: ReplicaSet: Kubernetes-Ressource. Sorgt dafür, dass eine Anzahl gleicher Pods läuft; meist von einem Deployment verwaltet. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: ReplicaSet: Kubernetes resource. Makes sure a number of identical pods runs; usually managed by a deployment. Official Kubernetes icon (Apache-2.0).
+prompt.es: ReplicaSet: Recurso de Kubernetes. Garantiza que se ejecute un número de pods iguales; normalmente lo gestiona un deployment. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: ReplicaSet: Risorsa Kubernetes. Garantisce che giri un numero di pod uguali; di solito gestito da un deployment. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: ReplicaSet: Ressource Kubernetes. Garantit qu'un nombre de pods identiques s'exécute ; géré en général par un deployment. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: ReplicaSet, Kubernetes, k8s, Replikate, Workload, rs
+keywords.en: ReplicaSet, Kubernetes, k8s, replicas, workload, rs
+keywords.es: ReplicaSet, Kubernetes, k8s, réplicas, carga de trabajo, rs
+keywords.it: ReplicaSet, Kubernetes, k8s, repliche, carico di lavoro, rs
+keywords.fr: ReplicaSet, Kubernetes, k8s, réplicas, charge de travail, rs
+text.de: ReplicaSet
+text.en: ReplicaSet
+text.es: ReplicaSet
+text.it: ReplicaSet
+text.fr: ReplicaSet
+line_style: Connector
+svg: rs.svg
+include: ../k8s_common/icon.inc

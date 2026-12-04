@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# NetworkPolicy (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: NetworkPolicy
+name.de: NetworkPolicy
+name.en: NetworkPolicy
+name.es: NetworkPolicy
+name.it: NetworkPolicy
+name.fr: NetworkPolicy
+prompt.de: NetworkPolicy: Kubernetes-Ressource. Regeln, welche Pods miteinander sprechen dürfen. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: NetworkPolicy: Kubernetes resource. Rules for which pods may talk to each other. Official Kubernetes icon (Apache-2.0).
+prompt.es: NetworkPolicy: Recurso de Kubernetes. Reglas sobre qué pods pueden comunicarse entre sí. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: NetworkPolicy: Risorsa Kubernetes. Regole su quali pod possono comunicare tra loro. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: NetworkPolicy: Ressource Kubernetes. Règles indiquant quels pods peuvent communiquer entre eux. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: NetworkPolicy, Kubernetes, k8s, Netzwerkrichtlinie, Firewall, netpol
+keywords.en: NetworkPolicy, Kubernetes, k8s, network policy, firewall, netpol
+keywords.es: NetworkPolicy, Kubernetes, k8s, política de red, cortafuegos, netpol
+keywords.it: NetworkPolicy, Kubernetes, k8s, criterio di rete, firewall, netpol
+keywords.fr: NetworkPolicy, Kubernetes, k8s, règle réseau, pare-feu, netpol
+text.de: NetworkPolicy
+text.en: NetworkPolicy
+text.es: NetworkPolicy
+text.it: NetworkPolicy
+text.fr: NetworkPolicy
+line_style: Connector
+svg: netpol.svg
+include: ../k8s_common/icon.inc

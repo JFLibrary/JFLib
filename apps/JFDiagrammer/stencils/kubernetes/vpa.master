@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# VerticalPodAutoscaler (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: VerticalPodAutoscaler
+name.de: VerticalPodAutoscaler
+name.en: VerticalPodAutoscaler
+name.es: VerticalPodAutoscaler
+name.it: VerticalPodAutoscaler
+name.fr: VerticalPodAutoscaler
+prompt.de: VerticalPodAutoscaler: Kubernetes-Ressource. Passt CPU und Speicher der Pods ihrem Bedarf an. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: VerticalPodAutoscaler: Kubernetes resource. Adjusts the pods' CPU and memory to their needs. Official Kubernetes icon (Apache-2.0).
+prompt.es: VerticalPodAutoscaler: Recurso de Kubernetes. Ajusta la CPU y la memoria de los pods a sus necesidades. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: VerticalPodAutoscaler: Risorsa Kubernetes. Adatta CPU e memoria dei pod al loro fabbisogno. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: VerticalPodAutoscaler: Ressource Kubernetes. Adapte le processeur et la mémoire des pods à leurs besoins. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: VerticalPodAutoscaler, Kubernetes, k8s, Skalierung, Ressourcen, vpa
+keywords.en: VerticalPodAutoscaler, Kubernetes, k8s, scaling, resources, vpa
+keywords.es: VerticalPodAutoscaler, Kubernetes, k8s, escalado, recursos, vpa
+keywords.it: VerticalPodAutoscaler, Kubernetes, k8s, scalabilità, risorse, vpa
+keywords.fr: VerticalPodAutoscaler, Kubernetes, k8s, mise à l'échelle, ressources, vpa
+text.de: VerticalPodAutoscaler
+text.en: VerticalPodAutoscaler
+text.es: VerticalPodAutoscaler
+text.it: VerticalPodAutoscaler
+text.fr: VerticalPodAutoscaler
+line_style: Connector
+svg: vpa.svg
+include: ../k8s_common/icon.inc

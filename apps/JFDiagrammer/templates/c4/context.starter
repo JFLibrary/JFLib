@@ -1,0 +1,69 @@
+# Erzeugt von templates/make_arch_templates.py (JD34) -- nicht von Hand ändern.
+starter: context
+name.de: Beispiel: Systemkontext
+name.en: Sample: system context
+name.es: Ejemplo: contexto del sistema
+name.it: Esempio: contesto del sistema
+name.fr: Exemple : contexte du système
+description.de: Ein Softwaresystem in seiner Umgebung: wer es nutzt und mit welchen Systemen es spricht, zum Abwandeln.
+description.en: A software system in its surroundings: who uses it and which systems it talks to, to adapt.
+description.es: Un sistema de software en su entorno: quién lo usa y con qué sistemas se comunica, para adaptar.
+description.it: Un sistema software nel suo ambiente: chi lo usa e con quali sistemi comunica, da adattare.
+description.fr: Un système logiciel dans son environnement : qui l'utilise et avec quels systèmes il communique, à adapter.
+
+[Shapes]
+title:  Stencil = "c4"; Master = "Diagram title"
+        PinX = 80 mm; PinY = 195 mm; PinX.us = 3.15 in; PinY.us = 7.7 in
+        Width = 140 mm; Height = 15 mm; Width.us = 5.5 in; Height.us = 0.6 in
+        Text.de = "[Systemkontext] Onlinebanking\n{cp 1}Wer das Onlinebanking nutzt und womit es spricht"; Text.en = "[System Context] Online banking\n{cp 1}Who uses online banking and what it talks to"; Text.es = "[Contexto del sistema] Banca en línea\n{cp 1}Quién usa la banca en línea y con qué se comunica"
+        Text.it = "[Contesto del sistema] Home banking\n{cp 1}Chi usa l'home banking e con cosa comunica"; Text.fr = "[Contexte du système] Banque en ligne\n{cp 1}Qui utilise la banque en ligne et avec quoi elle communique"
+bank:   Stencil = "c4"; Master = "Enterprise boundary"
+        PinX = 167 mm; PinY = 98 mm; PinX.us = 6.55 in; PinY.us = 3.85 in
+        Width = 190 mm; Height = 160 mm; Width.us = 7.5 in; Height.us = 6.3 in
+        Text.de = "Musterbank\n{cp 1}[Unternehmen]"; Text.en = "Sample Bank\n{cp 1}[Enterprise]"; Text.es = "Banco Ejemplo\n{cp 1}[Empresa]"
+        Text.it = "Banca Esempio\n{cp 1}[Azienda]"; Text.fr = "Banque Exemple\n{cp 1}[Entreprise]"
+cust:   Stencil = "c4"; Master = "Person"
+        PinX = 35 mm; PinY = 138 mm; PinX.us = 1.4 in; PinY.us = 5.45 in
+        Text.de = "Bankkunde\n{cp 1}[Person]\nPrivatkunde mit Girokonto"; Text.en = "Bank customer\n{cp 1}[Person]\nPersonal customer with a current account"; Text.es = "Cliente del banco\n{cp 1}[Persona]\nCliente particular con cuenta corriente"
+        Text.it = "Cliente della banca\n{cp 1}[Persona]\nCliente privato con conto corrente"; Text.fr = "Client de la banque\n{cp 1}[Personne]\nClient particulier avec un compte courant"
+sys:    Stencil = "c4"; Master = "Software system"
+        PinX = 130 mm; PinY = 140 mm; PinX.us = 5.1 in; PinY.us = 5.5 in
+        In = "bank"
+        Text.de = "Onlinebanking\n{cp 1}[Softwaresystem]\nKonten ansehen, überweisen"; Text.en = "Online banking\n{cp 1}[Software System]\nView accounts, transfer money"; Text.es = "Banca en línea\n{cp 1}[Sistema de software]\nVer cuentas, transferir"
+        Text.it = "Home banking\n{cp 1}[Sistema software]\nVedere i conti, bonificare"; Text.fr = "Banque en ligne\n{cp 1}[Système logiciel]\nConsulter les comptes, virer"
+staff:  Stencil = "c4"; Master = "Person"
+        PinX = 225 mm; PinY = 143 mm; PinX.us = 8.85 in; PinY.us = 5.65 in
+        In = "bank"
+        Text.de = "Kundenberater\n{cp 1}[Person]\nBetreut die Kunden"; Text.en = "Customer adviser\n{cp 1}[Person]\nLooks after the customers"; Text.es = "Asesor de clientes\n{cp 1}[Persona]\nAtiende a los clientes"
+        Text.it = "Consulente clienti\n{cp 1}[Persona]\nSegue i clienti"; Text.fr = "Conseiller clientèle\n{cp 1}[Personne]\nSuit les clients"
+mail:   Stencil = "c4"; Master = "External software system"
+        PinX = 130 mm; PinY = 62 mm; PinX.us = 5.1 in; PinY.us = 2.45 in
+        In = "bank"
+        Text.de = "E-Mail-System\n{cp 1}[Softwaresystem]\nVersendet Nachrichten"; Text.en = "E-mail system\n{cp 1}[Software System]\nSends messages"; Text.es = "Sistema de correo\n{cp 1}[Sistema de software]\nEnvía mensajes"
+        Text.it = "Sistema di posta\n{cp 1}[Sistema software]\nInvia messaggi"; Text.fr = "Système de messagerie\n{cp 1}[Système logiciel]\nEnvoie les messages"
+core:   Stencil = "c4"; Master = "External software system"
+        PinX = 225 mm; PinY = 62 mm; PinX.us = 8.85 in; PinY.us = 2.45 in
+        In = "bank"
+        Text.de = "Kernbankensystem\n{cp 1}[Softwaresystem]\nKonten und Buchungen"; Text.en = "Core banking system\n{cp 1}[Software System]\nAccounts and transactions"; Text.es = "Sistema bancario central\n{cp 1}[Sistema de software]\nCuentas y movimientos"
+        Text.it = "Sistema bancario centrale\n{cp 1}[Sistema software]\nConti e movimenti"; Text.fr = "Système bancaire central\n{cp 1}[Système logiciel]\nComptes et opérations"
+r1:     Stencil = "c4"; Master = "Relationship"; From = "cust"; To = "sys"
+        Text.de = "Sieht Konten an, überweist\n{cp 1}[HTTPS]"; Text.en = "Views accounts, transfers money\n{cp 1}[HTTPS]"; Text.es = "Ve cuentas, transfiere\n{cp 1}[HTTPS]"
+        Text.it = "Vede i conti, bonifica\n{cp 1}[HTTPS]"; Text.fr = "Consulte ses comptes, vire\n{cp 1}[HTTPS]"
+r2:     Stencil = "c4"; Master = "Relationship"; From = "staff"; To = "sys"
+        Text.de = "Hilft Kunden\n{cp 1}[HTTPS]"; Text.en = "Helps customers\n{cp 1}[HTTPS]"; Text.es = "Ayuda a los clientes\n{cp 1}[HTTPS]"
+        Text.it = "Aiuta i clienti\n{cp 1}[HTTPS]"; Text.fr = "Aide les clients\n{cp 1}[HTTPS]"
+r3:     Stencil = "c4"; Master = "Relationship"; From = "sys"; To = "core"
+        Text.de = "Liest und bucht\n{cp 1}[REST/JSON]"; Text.en = "Reads and posts\n{cp 1}[REST/JSON]"; Text.es = "Lee y contabiliza\n{cp 1}[REST/JSON]"
+        Text.it = "Legge e registra\n{cp 1}[REST/JSON]"; Text.fr = "Lit et comptabilise\n{cp 1}[REST/JSON]"
+r4:     Stencil = "c4"; Master = "Relationship"; From = "sys"; To = "mail"
+        Text.de = "Sendet Nachrichten\n{cp 1}[SMTP]"; Text.en = "Sends messages\n{cp 1}[SMTP]"; Text.es = "Envía mensajes\n{cp 1}[SMTP]"
+        Text.it = "Invia messaggi\n{cp 1}[SMTP]"; Text.fr = "Envoie des messages\n{cp 1}[SMTP]"
+r5:     Stencil = "c4"; Master = "Relationship"; From = "mail"; To = "cust"
+        Text.de = "Schickt E-Mails an"; Text.en = "Sends e-mails to"; Text.es = "Envía correos a"
+        Text.it = "Invia e-mail a"; Text.fr = "Envoie des e-mails à"
+tip:    Stencil = "callouts"; Master = "Tip"
+        PinX = 37 mm; PinY = 28 mm; PinX.us = 1.45 in; PinY.us = 1.1 in
+        Width = 50 mm; Height = 42 mm; Width.us = 1.95 in; Height.us = 1.65 in
+        Tip = TRUE
+        Text.de = "Tipp: Legen Sie Elemente in die Grenze, sie wächst mit. Im Kontextmenü macht „Extern“ ein Element grau. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drop elements into the boundary; it grows with them. In the context menu, External turns an element grey. You can delete this note."; Text.es = "Consejo: coloque elementos en el límite; crece con ellos. En el menú contextual, Externo pone un elemento en gris. Puede eliminar esta nota."
+        Text.it = "Suggerimento: rilasciare gli elementi nel confine; cresce con essi. Nel menu contestuale, Esterno rende grigio un elemento. È possibile eliminare questa nota."; Text.fr = "Conseil : déposez des éléments dans la limite ; elle s'agrandit avec eux. Dans le menu contextuel, Externe grise un élément. Vous pouvez supprimer cette note."

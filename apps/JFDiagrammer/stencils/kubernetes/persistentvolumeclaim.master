@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# PersistentVolumeClaim (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: PersistentVolumeClaim
+name.de: PersistentVolumeClaim
+name.en: PersistentVolumeClaim
+name.es: PersistentVolumeClaim
+name.it: PersistentVolumeClaim
+name.fr: PersistentVolumeClaim
+prompt.de: PersistentVolumeClaim: Kubernetes-Ressource. Die Anforderung eines Pods an dauerhaften Speicher. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: PersistentVolumeClaim: Kubernetes resource. A pod's request for persistent storage. Official Kubernetes icon (Apache-2.0).
+prompt.es: PersistentVolumeClaim: Recurso de Kubernetes. La solicitud de almacenamiento persistente de un pod. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: PersistentVolumeClaim: Risorsa Kubernetes. La richiesta di memoria persistente di un pod. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: PersistentVolumeClaim: Ressource Kubernetes. La demande de stockage persistant d'un pod. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: PersistentVolumeClaim, Kubernetes, k8s, Speicher, Anforderung, pvc
+keywords.en: PersistentVolumeClaim, Kubernetes, k8s, storage, claim, pvc
+keywords.es: PersistentVolumeClaim, Kubernetes, k8s, almacenamiento, solicitud, pvc
+keywords.it: PersistentVolumeClaim, Kubernetes, k8s, memoria, richiesta, pvc
+keywords.fr: PersistentVolumeClaim, Kubernetes, k8s, stockage, demande, pvc
+text.de: PersistentVolumeClaim
+text.en: PersistentVolumeClaim
+text.es: PersistentVolumeClaim
+text.it: PersistentVolumeClaim
+text.fr: PersistentVolumeClaim
+line_style: Connector
+svg: pvc.svg
+include: ../k8s_common/icon.inc

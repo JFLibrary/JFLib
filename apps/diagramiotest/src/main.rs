@@ -47,6 +47,10 @@
 //                                         the group frames and a small architecture (stencil_aws.rs)
 //   diagramiotest --write-jd32-gegenprobe DIR   (JD32) the AWS stencils, the template aws, the probe
 //                                         sheet and every master for the Visio counter-check
+//   diagramiotest --write-jd34a-probe DIR   (JD34) probeblatt-jd34a.png and .vsdx: the C4 elements,
+//                                         a system context and a container diagram (stencil_arch.rs)
+//   diagramiotest --write-jd34a-gegenprobe DIR   (JD34) the architecture stencils and the probe
+//                                         sheet (NetLab, Kontrast) for the Visio counter-check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -284,6 +288,8 @@ mod shapeops;
 // (JD21) groups, boundary members, Shape ändern
 mod groups;
 mod stencil_aws;
+// (JD34) the architecture stencils: C4
+mod stencil_arch;
 mod stencil_business;
 // (JD30) the electrical stencils
 mod stencil_electrical;
@@ -479,6 +485,14 @@ fn run() -> i32 {
         // (JD30) the stencils, the template and drawings for the Visio counter-check
         return stencil_electrical::gegenprobe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd34a-probe") {
+        // (JD34) probeblatt-jd34a.png and .vsdx: the C4 stencil
+        return stencil_arch::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34a-gegenprobe") {
+        // (JD34) the architecture stencils and the probe sheet for the Visio counter-check
+        return stencil_arch::gegenprobe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd29-probe") {
         // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
         return stencil_software::previews(&dir);
@@ -656,6 +670,10 @@ fn run() -> i32 {
         // (JD32) the AWS architecture stencils (the official icons, unchanged)
         if h.under("stencils/aws") {
             stencil_aws::run(&mut h);
+        }
+        // (JD34) the architecture stencils: C4
+        if h.on("stencils/architecture") {
+            stencil_arch::run(&mut h);
         }
         // (JD31) the plan stencils: walls, doors and windows, furniture, dimensions, title blocks
         if h.on("stencils/plans") {

@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Deployment-Knoten (SH-E02, C4): ein Container (JD10) ohne Fläche mit durchgezogenem Rahmen, Name und
+# Art unten links; Knoten lassen sich ineinander legen.  Ein reines Linien-Shape wie die Grenzen.
+master: Deployment node
+name.de: Deployment-Knoten
+name.en: Deployment node
+name.es: Nodo de despliegue
+name.it: Nodo di deployment
+name.fr: Nœud de déploiement
+prompt.de: Ein Ort, an dem Container laufen: ein Server, eine virtuelle Maschine, ein Cluster. Knoten lassen sich ineinander legen.
+prompt.en: A place where containers run: a server, a virtual machine, a cluster. Nodes can be nested.
+prompt.es: Un lugar donde se ejecutan contenedores: un servidor, una máquina virtual, un clúster. Los nodos se pueden anidar.
+prompt.it: Un luogo dove girano i container: un server, una macchina virtuale, un cluster. I nodi si possono annidare.
+prompt.fr: Un endroit où s'exécutent des conteneurs : un serveur, une machine virtuelle, un cluster. Les nœuds s'imbriquent.
+keywords.de: C4, Deployment-Knoten, Knoten, Server, Verteilung, Infrastruktur
+keywords.en: C4, deployment node, node, server, deployment, infrastructure
+keywords.es: C4, nodo de despliegue, nodo, servidor, despliegue, infraestructura
+keywords.it: C4, nodo di deployment, nodo, server, distribuzione, infrastruttura
+keywords.fr: C4, nœud de déploiement, nœud, serveur, déploiement, infrastructure
+text.de: Knotenname\n{cp 1}[Deployment-Knoten: Technologie]
+text.en: Node name\n{cp 1}[Deployment Node: Technology]
+text.es: Nombre del nodo\n{cp 1}[Nodo de despliegue: Tecnología]
+text.it: Nome del nodo\n{cp 1}[Nodo di deployment: Tecnologia]
+text.fr: Nom du nœud\n{cp 1}[Nœud de déploiement : Technologie]
+style: Connector
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+ObjType = 4
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+TxtWidth = MAX(Width-User.Pad*2,0.04 in)
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "C4;DeploymentNode"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Bottom"
+JFD_HeadingSize:                  Value = GUARD(MAX(10 mm,TEXTHEIGHT(TheText,Width)))
+                                  Value.us = GUARD(MAX(0.4 in,TEXTHEIGHT(TheText,Width)))
+# der Abstand des Texts zum Rahmen
+Pad:                              Value = 2 mm
+                                  Value.us = 0.08 in
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1; Size = 10 pt
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kopf unten als Teil wie bei Visios Containern (msvStructureType "Heading", die Innenseite oben):
+# Visio misst den Container aus Mitgliedern und Kopf-Teil, sonst legt es beim Anpassen Mitglieder auf den
+# Namen.  Der Teil zeichnet nichts; der Text gehört der Gruppe.
+[Part Heading]
+style: Connector
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Top"

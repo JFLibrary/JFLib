@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Service (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Service
+name.de: Service
+name.en: Service
+name.es: Service
+name.it: Service
+name.fr: Service
+prompt.de: Service: Kubernetes-Ressource. Eine feste Adresse für eine Gruppe von Pods, verteilt die Last. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Service: Kubernetes resource. A stable address for a group of pods; spreads the load. Official Kubernetes icon (Apache-2.0).
+prompt.es: Service: Recurso de Kubernetes. Una dirección estable para un grupo de pods; reparte la carga. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Service: Risorsa Kubernetes. Un indirizzo stabile per un gruppo di pod; distribuisce il carico. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Service: Ressource Kubernetes. Une adresse stable pour un groupe de pods ; répartit la charge. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Service, Kubernetes, k8s, Dienst, Lastverteilung, Netzwerk, svc
+keywords.en: Service, Kubernetes, k8s, load balancing, network, svc
+keywords.es: Service, Kubernetes, k8s, servicio, balanceo de carga, red, svc
+keywords.it: Service, Kubernetes, k8s, servizio, bilanciamento del carico, rete, svc
+keywords.fr: Service, Kubernetes, k8s, service, répartition de charge, réseau, svc
+text.de: Service
+text.en: Service
+text.es: Service
+text.it: Service
+text.fr: Service
+line_style: Connector
+svg: svc.svg
+include: ../k8s_common/icon.inc

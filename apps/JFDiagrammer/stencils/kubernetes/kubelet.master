@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# kubelet (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: kubelet
+name.de: kubelet
+name.en: kubelet
+name.es: kubelet
+name.it: kubelet
+name.fr: kubelet
+prompt.de: kubelet: Komponente der Steuerungsebene. Der Agent auf jedem Knoten, der die Pods startet und überwacht. Offizielles Kubernetes-Symbol ohne seine Kurzbeschriftung (Apache-2.0).
+prompt.en: kubelet: Control plane component. The agent on every node that starts and watches the pods. Official Kubernetes icon without its short label (Apache-2.0).
+prompt.es: kubelet: Componente del plano de control. El agente de cada nodo que inicia y vigila los pods. Icono oficial de Kubernetes sin su etiqueta corta (Apache-2.0).
+prompt.it: kubelet: Componente del piano di controllo. L'agente su ogni nodo che avvia e sorveglia i pod. Icona ufficiale di Kubernetes senza la sua etichetta breve (Apache-2.0).
+prompt.fr: kubelet: Composant du plan de contrôle. L'agent de chaque nœud qui démarre et surveille les pods. Icône officielle de Kubernetes sans son étiquette courte (Apache-2.0).
+keywords.de: kubelet, Kubernetes, k8s, kubelet, Agent, Knoten
+keywords.en: kubelet, Kubernetes, k8s, kubelet, agent, node
+keywords.es: kubelet, Kubernetes, k8s, kubelet, agente, nodo
+keywords.it: kubelet, Kubernetes, k8s, kubelet, agente, nodo
+keywords.fr: kubelet, Kubernetes, k8s, kubelet, agent, nœud
+text.de: kubelet
+text.en: kubelet
+text.es: kubelet
+text.it: kubelet
+text.fr: kubelet
+line_style: Connector
+svg: kubelet-nolabel.svg
+include: ../k8s_common/icon.inc

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Deployment (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Deployment
+name.de: Deployment
+name.en: Deployment
+name.es: Deployment
+name.it: Deployment
+name.fr: Deployment
+prompt.de: Deployment: Kubernetes-Ressource. Hält eine Anzahl gleicher Pods am Laufen und rollt neue Versionen aus. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Deployment: Kubernetes resource. Keeps a number of identical pods running and rolls out new versions. Official Kubernetes icon (Apache-2.0).
+prompt.es: Deployment: Recurso de Kubernetes. Mantiene en marcha un número de pods iguales y despliega nuevas versiones. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Deployment: Risorsa Kubernetes. Mantiene in esecuzione un numero di pod uguali e distribuisce nuove versioni. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Deployment: Ressource Kubernetes. Maintient un nombre de pods identiques en marche et déploie les nouvelles versions. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Deployment, Kubernetes, k8s, Bereitstellung, Rollout, Workload
+keywords.en: Deployment, Kubernetes, k8s, rollout, workload, release
+keywords.es: Deployment, Kubernetes, k8s, despliegue, rollout, carga de trabajo
+keywords.it: Deployment, Kubernetes, k8s, rilascio, rollout, carico di lavoro
+keywords.fr: Deployment, Kubernetes, k8s, déploiement, rollout, charge de travail
+text.de: Deployment
+text.en: Deployment
+text.es: Deployment
+text.it: Deployment
+text.fr: Deployment
+line_style: Connector
+svg: deploy.svg
+include: ../k8s_common/icon.inc

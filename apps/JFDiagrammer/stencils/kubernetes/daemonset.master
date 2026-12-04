@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# DaemonSet (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: DaemonSet
+name.de: DaemonSet
+name.en: DaemonSet
+name.es: DaemonSet
+name.it: DaemonSet
+name.fr: DaemonSet
+prompt.de: DaemonSet: Kubernetes-Ressource. Ein Pod auf jedem Knoten, etwa für Protokolle oder Überwachung. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: DaemonSet: Kubernetes resource. One pod on every node, e.g. for logging or monitoring. Official Kubernetes icon (Apache-2.0).
+prompt.es: DaemonSet: Recurso de Kubernetes. Un pod en cada nodo, p. ej. para registros o supervisión. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: DaemonSet: Risorsa Kubernetes. Un pod su ogni nodo, ad es. per log o monitoraggio. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: DaemonSet: Ressource Kubernetes. Un pod sur chaque nœud, p. ex. pour la journalisation ou la surveillance. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: DaemonSet, Kubernetes, k8s, Daemon, Knoten, Überwachung, ds
+keywords.en: DaemonSet, Kubernetes, k8s, daemon, node, monitoring, ds
+keywords.es: DaemonSet, Kubernetes, k8s, daemon, nodo, supervisión, ds
+keywords.it: DaemonSet, Kubernetes, k8s, daemon, nodo, monitoraggio, ds
+keywords.fr: DaemonSet, Kubernetes, k8s, démon, nœud, surveillance, ds
+text.de: DaemonSet
+text.en: DaemonSet
+text.es: DaemonSet
+text.it: DaemonSet
+text.fr: DaemonSet
+line_style: Connector
+svg: ds.svg
+include: ../k8s_common/icon.inc

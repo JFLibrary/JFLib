@@ -412,7 +412,8 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   ohne `Z` wird zwei Abschnitte: ein geschlossener mit `NoLine` (die Füllung, die SVG
   stillschweigend schließt) und der offene mit `NoFill`.
 - Attribute: `fill`, `stroke`, `stroke-width`, `fill-opacity`, `stroke-opacity`, `opacity`,
-  `stroke-linecap`, `display`, auch in `style="…"`, von `g` geerbt. Farben: `#rgb`, `#rrggbb`,
+  `stroke-linecap`, `display`, auch in `style="…"`, von `g` geerbt. (JD34) `defs` wird übergangen (wer es
+  nutzt, `use` oder ein Verlauf, ist ohnehin ein Fehler), `a` gilt als Gruppe. Farben: `#rgb`, `#rrggbb`,
   `rgb()`, ein paar Namen (`black`, `white`, `red` …).
 - Haben alle Elemente dieselbe Füllung, Linie und Linienbreite, trägt das Master-Shape selbst
   die Geometrie und diese Formate (außer den Zellen, die `[Shape]` selbst setzt). Sonst wird es
@@ -823,6 +824,54 @@ aufrufen und das Ergebnis committen, nichts von Hand ändern). Lizenz, Namensnen
   verschachtelten Rahmen).
 - Prüfen: `diagramiotest --check --only stencils/aws` (u. a. jedes Symbol gegen sein SVG, gezeichnet von
   `lib/img_svg`); Probeblatt `--write-jd32-probe DIR`, Visio-Gegenprobe `--write-jd32-gegenprobe DIR`.
+
+## Architektur: C4-Modell und Kubernetes (JD34)
+
+Zwei Schablonen der Kategorie `software`: `c4` „C4-Modell“ (SH-E02) und `kubernetes` „Kubernetes“ (SH-E01).
+Die Master schreiben `make_c4.py` und `make_kubernetes.py` (nach einer Änderung dort aufrufen und das Ergebnis
+committen, die `.master`-Dateien nicht von Hand ändern).
+
+- **C4** (Simon Browns offene Methode, eigene Zeichnung): Person, Softwaresystem, Container in fünf Formen
+  (Kasten, Datenbank, Warteschlange, Webbrowser, Mobile App), Komponente, Infrastrukturknoten, Beziehung,
+  Systemgrenze, Containergrenze, Unternehmensgrenze, Deployment-Knoten, Diagrammtitel; dazu Externe Person und
+  Externes Softwaresystem. Schnell-Shapes: die ersten sechs.
+  - **Ebenen als Tönung:** Die Fläche ist Variantenfarbe 1 in der Tönung der Ebene
+    (`FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),User.Tint))`, Person −30, System 0,
+    Container 30, Komponente 60, Infrastrukturknoten 75), die Linie 35 dunkler; die Schrift hell auf dunklen,
+    dunkel auf hellen Flächen (`THEMEVAL("Light")`/`"Dark"`). **Extern** (`Prop.External`, Kontextmenü
+    „Extern“ mit Häkchen) nimmt Variantenfarbe 7 (`QuickStyleFillColor = IF(Prop.External,106,100)`).
+  - **Text:** Name fett (Zeile 0 von `[Character]`, 10 pt) über Art in Klammern und Beschreibung
+    (`{cp 1}`, 8 pt): `Name\n{cp 1}[Container: Technologie]\nBeschreibung`.
+  - **Formen:** Wo zwei Flächen aneinanderstoßen (Deckel der Datenbank, Ende der Warteschlange, Titelleiste des
+    Browsers), trennt sie eine Fuge von 1 mm; kleine Teile (Knöpfe, Adressfeld, Lautsprecher) sind Löcher.
+  - **Grenzen und Deployment-Knoten:** Container (JD10) als reine Linien-Shapes (`style: Connector`,
+    QuickStyleType 3, Linie 2 der Verbinder-Liste in Variantenfarbe 7, `ObjType 4`), Grenzen gestrichelt; Name
+    und Art unten links (`JFD_HeadingEdge "Bottom"`). Die Kopfzeile ist zugleich ein Teil `[Part Heading]` mit
+    `msvStructureType "Heading"` und `msvSDContainerHeadingEdge "Top"` (die Innenseite oben): Visio passt einen
+    Container an Mitglieder und Kopf-Teil an; ohne ihn legte es beim Anpassen und bei `AddMember` Mitglieder auf
+    den Namen (Visio-Gegenprobe JD34).
+  - **Beziehung:** dynamischer Verbinder (`ObjType 2`), gestrichelt (`LinePattern 2`), Spitze 13 am Ende;
+    Text Beschreibung über `[Technologie]`.
+- **Kubernetes** (Originale, Entscheidung des Nutzers 2026-12-04): die Symbole von github.com/kubernetes/community
+  (`icons/`, Apache-2.0; Lizenz, Namensnennung, Quelle und Prüfsummen in `k8s_common/README.md` und
+  `manifest.txt`, die SVG-Dateien byte-gleich, `.gitattributes` `-text`). Reihenfolge: die sechs häufigsten
+  Ressourcen (Schnell-Shapes), die Rahmen, die übrigen Ressourcen, Infrastruktur, Komponenten, Helm-Chart.
+  - **Symbole** (`k8s_common/icon.inc`, wie JD32s AWS-Symbole): 15 mm breit, die Höhe im Seitenverhältnis der
+    viewBox, `LockAspect`; keine Designfarben (das Kubernetes-Blau gehört zum Symbol), `LockThemeEffects 1` und
+    `ShdwPattern 0` (ein Design von Visio gab fremden Symbolen sonst einen Schatten). Die Namensnennung steht als
+    `notice:` in `stencil.txt` (Dokumenteigenschaft „Kommentare“, Datei › Info). Der Name steht darunter
+    (Textblock 50 mm breit: `CustomResourceDefinition` ohne Umbruch im Wort).
+  - **Komponenten** (kube-apiserver, kube-scheduler, kube-controller-manager, cloud-controller-manager, kubelet,
+    kube-proxy): im Satz gibt es sie nur mit einer Kurzbeschriftung als SVG-Text; `<name>-nolabel.svg` ist das
+    Symbol ohne sie (Vermerk in der Datei), der volle Name steht darunter.
+  - **Helm-Chart:** eigene Zeichnung auf dem Siebeneck von `pod.svg` (offenes Paket mit Blatt), nicht das
+    Helm-Logo.
+  - **Rahmen** Cluster, Namespace (gestrichelt), Knoten (`k8s_common/frame.inc`): Container wie die C4-Grenzen,
+    in Variantenfarbe 1, der Name oben links, Kopf-Teil mit der Innenseite unten.
+- Vorlage: `templates/c4` (C4-Architektur, Startdiagramme Systemkontext und Container), geschrieben von
+  `templates/make_arch_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/architecture`; Probeblatt `--write-jd34a-probe DIR` (Seite 1
+  C4, Seite 2 Kubernetes), Visio-Gegenprobe `--write-jd34a-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

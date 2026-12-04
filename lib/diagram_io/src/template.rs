@@ -93,8 +93,8 @@ use diagram_core::orgchart;
 use diagram_core::plan;
 use diagram_core::structure::{self, cff};
 use diagram_core::{
-    CellAddr, Dimension, DocKind, Document, EditError, Owner, PageRef, Part, RowKey, SecKey, ShapeRef, SheetRef, StyleRefs, Text,
-    Transaction, Unit, Value,
+    CellAddr, Dimension, DocKind, Document, EditError, Owner, PageRef, Part, RowKey, SecKey, ShapeRef, SheetRef, StyleRefs,
+    TextItem, Transaction, Unit, Value,
 };
 
 use crate::stencil::{self, SourceError, CATEGORIES};
@@ -1160,10 +1160,29 @@ fn doc_metric(doc: &Document) -> bool {
     doc.resolve(SheetRef::Page(page), &CellAddr::single(sym)).unit() != Some(Unit::Inches)
 }
 
-// a text in five languages on a shape: the build language's as its text, all in JFD_Text
+// a text in five languages on a shape: the build language's as its text, all in JFD_Text; (JD34)
+// with the marks of a master's text ("{cp 1}" starts the run of Character row 1), each naming a
+// row the shape has
 fn shape_text(tx: &mut Transaction, s: ShapeRef, t: &[String; 5], lang: usize, file: &str, line: u32) -> Result<(), SourceError> {
-    tx.set_text(s, Some(Text::plain(&t[lang]))).map_err(|e| fail(file, line, "der Text", e))?;
+    let ck = SecKey::one(tx.intern("Character"));
+    let size = tx.intern("Size");
+    for x in t {
+        for item in diagram_core::field::marked(x).items {
+            if let TextItem::Cp(ix) = item {
+                if tx.doc().resolve(SheetRef::Shape(s), &CellAddr::row(ck, RowKey::Index(ix), size)).cell.is_none() {
+                    return Err(err(file, line, format!("Text: die Formatmarke {}{ix}{} hat keine Zeile {ix} in [Character] des Masters", diagram_core::field::CP_OPEN, diagram_core::field::MARK_CLOSE)));
+                }
+            }
+        }
+    }
+    tx.set_text(s, Some(diagram_core::field::marked(&t[lang]))).map_err(|e| fail(file, line, "der Text", e))?;
     user_text(tx, SheetRef::Shape(s), instance::JFD_TEXT, &join5(t), file, line)
+}
+
+// (JD34) a text as the shape shows it: the characters of a text with marks
+fn shown(t: &str) -> String {
+    let c = diagram_core::field::marked(t).chars();
+    String::from(c.trim_end_matches('\n'))
 }
 
 // the shapes of a starter diagram on the first page (step 3 of the module comment)
@@ -1716,7 +1735,7 @@ fn localize_shape(tx: &mut Transaction, s: ShapeRef, lang: usize) -> bool {
     if let Some(t) = &own {
         let v = pick(&five_of(t), lang);
         if !v.is_empty() {
-            let _ = tx.set_text(s, Some(Text::plain(&v)));
+            let _ = tx.set_text(s, Some(diagram_core::field::marked(&v)));
         }
         drop_user(tx, sheet, instance::JFD_TEXT);
         changed = true;
@@ -1760,8 +1779,9 @@ fn localize_shape(tx: &mut Transaction, s: ShapeRef, lang: usize) -> bool {
         if let Some(mt) = &texts.text {
             let cur = tx.doc().shape(s).and_then(|x| x.text()).map(|t| t.chars()).unwrap_or_default();
             let cur = cur.trim_end_matches('\n');
+            // (JD34) compared as shown: a master's text may carry marks ("{cp 1}", "{fld 0}")
             let want = pick(mt, lang);
-            if !want.is_empty() && cur != want && mt.iter().any(|x| !x.is_empty() && x == cur) && tx.set_text(s, Some(Text::plain(&want))).is_ok() {
+            if !want.is_empty() && cur != shown(&want) && mt.iter().any(|x| !x.is_empty() && shown(x) == cur) && tx.set_text(s, Some(diagram_core::field::marked(&want))).is_ok() {
                 changed = true;
             }
         }

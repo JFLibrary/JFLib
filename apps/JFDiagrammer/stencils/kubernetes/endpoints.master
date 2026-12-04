@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Endpoints (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Endpoints
+name.de: Endpoints
+name.en: Endpoints
+name.es: Endpoints
+name.it: Endpoints
+name.fr: Endpoints
+prompt.de: Endpoints: Kubernetes-Ressource. Die Adressen der Pods hinter einem Service. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Endpoints: Kubernetes resource. The addresses of the pods behind a service. Official Kubernetes icon (Apache-2.0).
+prompt.es: Endpoints: Recurso de Kubernetes. Las direcciones de los pods detrás de un servicio. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Endpoints: Risorsa Kubernetes. Gli indirizzi dei pod dietro un servizio. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Endpoints: Ressource Kubernetes. Les adresses des pods derrière un service. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Endpoints, Kubernetes, k8s, Endpunkte, Adressen, ep
+keywords.en: Endpoints, Kubernetes, k8s, addresses, ep
+keywords.es: Endpoints, Kubernetes, k8s, puntos finales, direcciones, ep
+keywords.it: Endpoints, Kubernetes, k8s, endpoint, indirizzi, ep
+keywords.fr: Endpoints, Kubernetes, k8s, points de terminaison, adresses, ep
+text.de: Endpoints
+text.en: Endpoints
+text.es: Endpoints
+text.it: Endpoints
+text.fr: Endpoints
+line_style: Connector
+svg: ep.svg
+include: ../k8s_common/icon.inc

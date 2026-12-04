@@ -669,6 +669,28 @@ fn svg_clip_paths() {
     assert!(import("a.svg", missing).err().is_some_and(|e| e.message.contains("das es nicht gibt")));
 }
 
+// (JD34) a link (<a>, the Kubernetes icon cm.svg wraps a path in one) is drawn as a group: its
+// children are drawn with its transform and its style; hidden with it; its href does not matter
+#[test]
+fn svg_link_is_a_group() {
+    use crate::stencil_svg::{import, Seg};
+    let svg = |link: &str| {
+        alloc::format!("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 10 10\"><rect width=\"2\" height=\"2\" fill=\"#326CE5\"/>{link}</svg>")
+    };
+    let art = import("a.svg", &svg("<a id=\"a1\" xlink:href=\"https://example.org\" transform=\"translate(5 5)\" fill=\"#FFFFFF\"><path d=\"M0 0H2V2H0Z\"/></a>")).expect("a link reads");
+    assert_eq!(art.layers.len(), 2, "the link's path in its own format: {:?}", art.layers);
+    let white = &art.layers[1];
+    assert_eq!(white.fmt.fill.as_deref(), Some("#FFFFFF"));
+    // translated by (5, 5) in a 10 x 10 viewBox: x from 0.5 to 0.7, y (up) from 0.3 to 0.5
+    let sec = &white.sections[0];
+    let near = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).abs() < 1e-9 && (p[1] - q[1]).abs() < 1e-9;
+    assert!(near(sec.start, [0.5, 0.5]), "{:?}", sec.start);
+    assert!(sec.segs.iter().any(|s| matches!(s, Seg::Line(p) if near(*p, [0.7, 0.3]))), "{:?}", sec.segs);
+    // a hidden link hides what it holds
+    let hidden = import("a.svg", &svg("<a display=\"none\"><path d=\"M0 0H2V2H0Z\" fill=\"#FFFFFF\"/></a>")).expect("a hidden link reads");
+    assert_eq!(hidden.layers.len(), 1);
+}
+
 // (JD32) svg: in a part's header (an SVG of two formats: the part a group of two subshapes as large
 // as the part) and notice: in stencil.txt (Built::notice and the document property Kommentare)
 #[test]

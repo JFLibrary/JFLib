@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# CustomResourceDefinition (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: CustomResourceDefinition
+name.de: CustomResourceDefinition
+name.en: CustomResourceDefinition
+name.es: CustomResourceDefinition
+name.it: CustomResourceDefinition
+name.fr: CustomResourceDefinition
+prompt.de: CustomResourceDefinition: Kubernetes-Ressource. Erweitert Kubernetes um eigene Ressourcenarten. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: CustomResourceDefinition: Kubernetes resource. Extends Kubernetes with resource kinds of your own. Official Kubernetes icon (Apache-2.0).
+prompt.es: CustomResourceDefinition: Recurso de Kubernetes. Amplía Kubernetes con tipos de recursos propios. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: CustomResourceDefinition: Risorsa Kubernetes. Estende Kubernetes con tipi di risorse propri. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: CustomResourceDefinition: Ressource Kubernetes. Étend Kubernetes avec vos propres types de ressources. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: CustomResourceDefinition, Kubernetes, k8s, eigene Ressource, Erweiterung, Operator, crd
+keywords.en: CustomResourceDefinition, Kubernetes, k8s, custom resource, extension, operator, crd
+keywords.es: CustomResourceDefinition, Kubernetes, k8s, recurso propio, extensión, operador, crd
+keywords.it: CustomResourceDefinition, Kubernetes, k8s, risorsa personalizzata, estensione, operatore, crd
+keywords.fr: CustomResourceDefinition, Kubernetes, k8s, ressource personnalisée, extension, opérateur, crd
+text.de: CustomResourceDefinition
+text.en: CustomResourceDefinition
+text.es: CustomResourceDefinition
+text.it: CustomResourceDefinition
+text.fr: CustomResourceDefinition
+line_style: Connector
+svg: crd.svg
+include: ../k8s_common/icon.inc

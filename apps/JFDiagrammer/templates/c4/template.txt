@@ -1,0 +1,20 @@
+# Erzeugt von templates/make_arch_templates.py (JD34) -- nicht von Hand ändern.
+# C4-Architektur (JD34, SH-E02): Softwarearchitektur nach dem C4-Modell mit der Schablone C4-Modell, A4
+# bzw. Letter quer.  Zwei Startdiagramme: Systemkontext (Grenze des Unternehmens, Personen, Systeme) und
+# Container (Systemgrenze mit Webbrowser, App, API, Datenbank, Warteschlange).  Quellformat: ../README.md
+template: C4 Architecture
+file: c4
+name.de: C4-Architektur
+name.en: C4 architecture
+name.es: Arquitectura C4
+name.it: Architettura C4
+name.fr: Architecture C4
+description.de: Softwarearchitektur nach dem C4-Modell: Systemkontext, Container, Komponenten und Deployment.
+description.en: Software architecture after the C4 model: system context, containers, components and deployment.
+description.es: Arquitectura de software según el modelo C4: contexto del sistema, contenedores, componentes y despliegue.
+description.it: Architettura software secondo il modello C4: contesto del sistema, container, componenti e deployment.
+description.fr: Architecture logicielle selon le modèle C4 : contexte du système, conteneurs, composants et déploiement.
+category: software
+order: 92
+stencils: c4
+starters: context, containers
