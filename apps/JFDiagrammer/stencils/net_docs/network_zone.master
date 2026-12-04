@@ -1,0 +1,169 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# Netzzone (SH-E13): Container wie das VLAN in Variantenfarbe 4 (NetLab: Ziegelrot, wie Sicherheit im
+# Symbolsatz); das Band zeigt Art (Liste) und Name.
+master: Network zone
+name.de: Netzzone
+name.en: Network zone
+name.es: Zona de red
+name.it: Zona di rete
+name.fr: Zone réseau
+prompt.de: Netzzone (DMZ, Gäste, Verwaltung …): ein Container in der Variantenfarbe Prop.Color; das Band zeigt Art und Name aus den Shape-Daten.
+prompt.en: Network zone (DMZ, guest, management …): a container in the variant colour Prop.Color; the band shows kind and name from the shape data.
+prompt.es: Zona de red (DMZ, invitados, gestión …): un contenedor en el color de variante Prop.Color; la banda muestra tipo y nombre.
+prompt.it: Zona di rete (DMZ, ospiti, gestione …): un contenitore nel colore di variante Prop.Color; la fascia mostra tipo e nome.
+prompt.fr: Zone réseau (DMZ, invités, administration …) : un conteneur dans la couleur de variante Prop.Color ; le bandeau montre type et nom.
+keywords.de: Netzzone, Sicherheitszone, DMZ, Gästenetz, Verwaltungsnetz, Container, Firewall
+keywords.en: network zone, security zone, DMZ, guest network, management network, container, firewall
+keywords.es: zona de red, zona de seguridad, DMZ, red de invitados, red de gestión, contenedor, cortafuegos
+keywords.it: zona di rete, zona di sicurezza, DMZ, rete ospiti, rete di gestione, contenitore, firewall
+keywords.fr: zone réseau, zone de sécurité, DMZ, réseau invités, réseau d'administration, conteneur, pare-feu
+
+[Shape]
+Width = 160 mm
+Width.us = 6.25 in
+Height = 90 mm
+Height.us = 3.5 in
+DisplayMode = 1
+ObjType = 4
+QuickStyleFillColor = 99+User.C
+QuickStyleLineColor = 99+User.C
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+HideText = TRUE
+
+[User]
+# die Variantenfarbe des Designs (Prop.Color, 1 bis 7)
+C: Value = MAX(1,MIN(7,ROUND(Prop.Color,0)))
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Network;Networkzone"
+msvSDContainerMargin:             Value = 5 mm*User.S
+                                  Value.us = 0.2 in*User.S
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = 7 mm*User.S
+                                  Value.us = 0.28 in*User.S
+# Zeichnungseinheiten je Papiereinheit: Band und Rand in Papiermaß auch auf einem Grundriss
+S:                                Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+ZoneKind: Type = 1
+          Label.de = "Art"
+          Label.en = "Kind"
+          Label.es = "Tipo"
+          Label.it = "Tipo"
+          Label.fr = "Type"
+          Prompt.de = "Art der Zone: DMZ, intern, Gäste, Verwaltung, Server, IoT oder extern"
+          Prompt.en = "Kind of the zone: DMZ, internal, guest, management, servers, IoT or external"
+          Prompt.es = "Tipo de zona: DMZ, interna, invitados, gestión, servidores, IoT o externa"
+          Prompt.it = "Tipo di zona: DMZ, interna, ospiti, gestione, server, IoT o esterna"
+          Prompt.fr = "Type de zone : DMZ, interne, invités, administration, serveurs, IoT ou externe"
+          Format.de = "DMZ;Intern;Gäste;Verwaltung;Server;IoT;Extern"
+          Format.en = "DMZ;Internal;Guest;Management;Servers;IoT;External"
+          Format.es = "DMZ;Interna;Invitados;Gestión;Servidores;IoT;Externa"
+          Format.it = "DMZ;Interna;Ospiti;Gestione;Server;IoT;Esterna"
+          Format.fr = "DMZ;Interne;Invités;Administration;Serveurs;IoT;Externe"
+          Value.de = "DMZ"
+          Value.en = "DMZ"
+          Value.es = "DMZ"
+          Value.it = "DMZ"
+          Value.fr = "DMZ"
+ZoneName: Type = 0
+          Label.de = "Name"
+          Label.en = "Name"
+          Label.es = "Nombre"
+          Label.it = "Nome"
+          Label.fr = "Nom"
+          Prompt.de = "Name der Zone"
+          Prompt.en = "Name of the zone"
+          Prompt.es = "Nombre de la zona"
+          Prompt.it = "Nome della zona"
+          Prompt.fr = "Nom de la zone"
+          Value.de = "Webdienste"
+          Value.en = "Web services"
+          Value.es = "Servicios web"
+          Value.it = "Servizi web"
+          Value.fr = "Services web"
+Color: Type = 2
+       Label.de = "Farbe"
+       Label.en = "Colour"
+       Label.es = "Color"
+       Label.it = "Colore"
+       Label.fr = "Couleur"
+       Prompt.de = "Variantenfarbe des Designs, 1 bis 7"
+       Prompt.en = "Variant colour of the design, 1 to 7"
+       Prompt.es = "Color de variante del tema, 1 a 7"
+       Prompt.it = "Colore di variante del tema, da 1 a 7"
+       Prompt.fr = "Couleur de variante du thème, 1 à 7"
+       Format = "0"
+       Value = 4
+
+# die Fläche
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Heading]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.ZoneKind&IF(STRSAME(Sheet.1!Prop.ZoneName,""),""," · "&Sheet.1!Prop.ZoneName); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

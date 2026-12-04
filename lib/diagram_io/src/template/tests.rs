@@ -559,3 +559,79 @@ fn faults_name_file_and_line() {
     let e = build_test(Measure::Metric, &table).unwrap_err();
     assert_eq!((e.file.as_str(), e.line), ("template.txt", line_of(TEMPLATE, "starters:")), "{e}");
 }
+
+// (JD34) a group master whose parts carry shape data (the ports of a patch panel)
+const STRIP: &str = "\
+master: Strip
+name.de: S
+name.en: S
+name.es: S
+name.it: S
+name.fr: S
+prompt.de: p
+prompt.en: p
+prompt.es: p
+prompt.it: p
+prompt.fr: p
+
+[Shape]
+Width = 20 mm
+Width.us = 1 in
+Height = 10 mm
+Height.us = 0.5 in
+
+[Part P1]
+
+[Property]
+Target: Type = 0; Label = \"Ziel\"; Value = \"\"
+
+[Part P2]
+
+[Property]
+Target: Type = 0; Label = \"Ziel\"; Value = \"\"
+Watts: Type = 2; Label = \"W\"; Value = 0\n";
+
+const STRIP_STARTER: &str = "\
+starter: strip
+name.de: Beispiel
+name.en: Sample
+name.es: Ejemplo
+name.it: Esempio
+name.fr: Exemple
+
+[Shapes]
+s: Stencil = \"o\"; Master = \"Strip\"; PinX = 20 mm; PinY = 20 mm; PinX.us = 1 in; PinY.us = 1 in
+   Sub.2.Prop.Target = \"1.01\"; Sub.2.Prop.Watts = 30\n";
+
+fn strip_build(starter: &str) -> Result<Vec<BuiltTemplate>, SourceError> {
+    let files = |n: &str| match n {
+        "stencil.txt" => Some(String::from("stencil: O\nfile: o\nname.de: O\nname.en: O\nname.es: O\nname.it: O\nname.fr: O\ncategory: network\nmasters: strip\n")),
+        "strip.master" => Some(String::from(STRIP)),
+        _ => None,
+    };
+    let st = stencil::build(&files, Measure::Metric).expect("the strip stencil builds");
+    let stencils = move |stem: &str| (stem == "o").then(|| st.doc.clone());
+    let template = ORG_TEMPLATE.replace("registers: orgchart\n", "").replace("starters: chart", "starters: strip");
+    let table = [("template.txt", template.as_str()), ("strip.starter", starter)];
+    build(&files_of(&table), Measure::Metric, &stencils)
+}
+
+#[test]
+fn a_starter_sets_the_shape_data_of_parts() {
+    let forms = strip_build(STRIP_STARTER).unwrap();
+    let doc = &forms[1].doc;
+    let p1 = page_named(doc, "Page-1");
+    let s = doc.top_shapes(Owner::Page(p1)).next().unwrap();
+    let ch: Vec<ShapeRef> = doc.shape(s).unwrap().children().collect();
+    assert_eq!(ch.len(), 2);
+    assert_eq!(prop_text(doc, ch[1], "Target").as_deref(), Some("1.01"));
+    assert_eq!(prop_text(doc, ch[0], "Target").as_deref(), Some(""));
+    let (p, r, v) = (doc.sym("Property").unwrap(), doc.sym("Watts").unwrap(), doc.sym("Value").unwrap());
+    assert_eq!(doc.resolve(SheetRef::Shape(ch[1]), &CellAddr::row(SecKey::one(p), RowKey::Named(r), v)).num(), Some(30.0));
+    // faults: a part the master lacks, a row the part lacks, languages on a part's data
+    let e = strip_build(&STRIP_STARTER.replace("Sub.2.Prop.Watts", "Sub.3.Prop.Watts")).unwrap_err();
+    assert!(e.message.contains("Teil 3") && e.line == 10, "{e}");
+    let e = strip_build(&STRIP_STARTER.replace("Sub.2.Prop.Watts", "Sub.1.Prop.Watts")).unwrap_err();
+    assert!(e.message.contains("Watts"), "{e}");
+    assert!(strip_build(&STRIP_STARTER.replace("Sub.2.Prop.Target = ", "Sub.2.Prop.Target.de = ")).is_err());
+}

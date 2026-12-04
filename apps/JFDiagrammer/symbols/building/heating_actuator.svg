@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Heating actuator: a valve drive on the valve of a radiator, its stroke shown in a slot</title>
+  <path class="tint" d="M11 27C9 24 13 21 11 18S13 12 11 9M53 27C51 24 55 21 53 18S55 12 53 9" stroke="#A0703C" stroke-width="1.5"/>
+  <rect class="port" x="5" y="35" width="54" height="5" rx="1" fill="#4F555D" stroke="none"/>
+  <rect class="shade" x="23" y="30" width="18" height="13" rx="1.5" fill="#DCDFE3"/>
+  <rect class="body" x="19" y="5" width="26" height="25" rx="4" fill="#F7F8FA"/>
+  <rect class="shade" x="29" y="10" width="6" height="15" rx="1" fill="#DCDFE3" stroke-width="1"/>
+  <rect class="tint" x="30.5" y="16.5" width="3" height="7" rx="0.5" fill="#A0703C" stroke="none"/>
+  <circle class="ok" cx="40" cy="10" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

@@ -1,0 +1,230 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# WLAN-Ausleuchtung (SH-E13): Gruppe in echter Größe (Masterseite 1:50); drei durchscheinende Scheiben
+# (Radius 100 %, 70 %, 45 %) im Funk-Farbton des Symbolsatzes, die Marke des Access Points in Papiergröße
+# (User.S).  Der Radius kommt aus den Shape-Daten.
+master: WLAN coverage
+name.de: WLAN-Ausleuchtung
+name.en: WLAN coverage
+name.es: Cobertura WLAN
+name.it: Copertura WLAN
+name.fr: Couverture WLAN
+prompt.de: Ausleuchtung eines Access Points in echter Größe: drei Ringe (stark, gut, schwach) mit dem Radius Prop.Radius; auf einen Grundriss legen.
+prompt.en: Coverage of an access point in real size: three rings (strong, good, weak) of the radius Prop.Radius; place it on a floor plan.
+prompt.es: Cobertura de un punto de acceso a tamaño real: tres anillos (fuerte, buena, débil) de radio Prop.Radius.
+prompt.it: Copertura di un access point in scala reale: tre anelli (forte, buona, debole) di raggio Prop.Radius.
+prompt.fr: Couverture d'un point d'accès en taille réelle : trois anneaux (fort, bon, faible) de rayon Prop.Radius.
+keywords.de: WLAN, Ausleuchtung, Funkabdeckung, Access Point, Reichweite, Heatmap
+keywords.en: WLAN, Wi-Fi, coverage, access point, range, heat map
+keywords.es: WLAN, Wi-Fi, cobertura, punto de acceso, alcance
+keywords.it: WLAN, Wi-Fi, copertura, access point, portata
+keywords.fr: WLAN, Wi-Fi, couverture, point d'accès, portée
+text.de: {fld 0}\n{fld 1} · r = {fld 2}
+text.en: {fld 0}\n{fld 1} · r = {fld 2}
+text.es: {fld 0}\n{fld 1} · r = {fld 2}
+text.it: {fld 0}\n{fld 1} · r = {fld 2}
+text.fr: {fld 0}\n{fld 1} · r = {fld 2}
+scale: 1:50
+
+[Shape]
+Width = GUARD(Prop.Radius*2)
+Width.us = GUARD(Prop.Radius*2)
+Height = GUARD(Prop.Radius*2)
+Height.us = GUARD(Prop.Radius*2)
+LockWidth = 1
+LockHeight = 1
+DisplayMode = 1
+FillPattern = 0
+LinePattern = 0
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5-4 mm*User.S
+TxtWidth = 40 mm*User.S
+TxtHeight = 8 mm*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marke in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Name des Access Points"
+      Prompt.en = "Name of the access point"
+      Prompt.es = "Nombre del punto de acceso"
+      Prompt.it = "Nome dell'access point"
+      Prompt.fr = "Nom du point d'accès"
+      Value = "AP-01"
+Band: Type = 1
+      Label.de = "Frequenzband"
+      Label.en = "Band"
+      Label.es = "Banda"
+      Label.it = "Banda"
+      Label.fr = "Bande"
+      Prompt.de = "Frequenzband der Ausleuchtung"
+      Prompt.en = "Frequency band of the coverage"
+      Prompt.es = "Banda de frecuencia"
+      Prompt.it = "Banda di frequenza"
+      Prompt.fr = "Bande de fréquence"
+      Format.de = "2,4 GHz;5 GHz;6 GHz"
+      Format.en = "2.4 GHz;5 GHz;6 GHz"
+      Format.es = "2,4 GHz;5 GHz;6 GHz"
+      Format.it = "2,4 GHz;5 GHz;6 GHz"
+      Format.fr = "2,4 GHz;5 GHz;6 GHz"
+      Value.de = "5 GHz"
+      Value.en = "5 GHz"
+      Value.es = "5 GHz"
+      Value.it = "5 GHz"
+      Value.fr = "5 GHz"
+Channel: Type = 0
+         Label.de = "Kanal"
+         Label.en = "Channel"
+         Label.es = "Canal"
+         Label.it = "Canale"
+         Label.fr = "Canal"
+         Prompt.de = "Funkkanal"
+         Prompt.en = "Radio channel"
+         Prompt.es = "Canal de radio"
+         Prompt.it = "Canale radio"
+         Prompt.fr = "Canal radio"
+         Value = ""
+Radius: Type = 2
+        Label.de = "Radius"
+        Label.en = "Radius"
+        Label.es = "Radio"
+        Label.it = "Raggio"
+        Label.fr = "Rayon"
+        Prompt.de = "Reichweite bis zum schwachen Signal"
+        Prompt.en = "Range up to the weak signal"
+        Prompt.es = "Alcance hasta la señal débil"
+        Prompt.it = "Portata fino al segnale debole"
+        Prompt.fr = "Portée jusqu'au signal faible"
+        Format = "0.# u"
+        Value = 8 m
+        Value.us = 25 ft
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+Row  Value = Prop.Band; Format = "@"; Type = 0
+Row  Value = Prop.Radius; Unit = m; Format = "0.# u"; Type = 2
+     Unit.us = ft
+
+[Character]
+Row  Size = 7 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Weak]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width*1)
+Height = GUARD(Sheet.1!Height*1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #3E8A86
+FillBkgnd = #3E8A86
+FillPattern = 1
+FillForegndTrans = 80%
+FillBkgndTrans = 80%
+LineColor = #3E8A86
+LineWeight = 0.5 pt
+LinePattern = 2
+ShdwPattern = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Good]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.7)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #3E8A86
+FillBkgnd = #3E8A86
+FillPattern = 1
+FillForegndTrans = 75%
+FillBkgndTrans = 75%
+LineColor = #3E8A86
+LineWeight = 0.5 pt
+LinePattern = 2
+ShdwPattern = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Strong]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width*0.45)
+Height = GUARD(Sheet.1!Height*0.45)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #3E8A86
+FillBkgnd = #3E8A86
+FillPattern = 1
+FillForegndTrans = 70%
+FillBkgndTrans = 70%
+LineColor = #3E8A86
+LineWeight = 0.5 pt
+LinePattern = 1
+ShdwPattern = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Mark]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(5 mm*Sheet.1!User.S)
+Height = GUARD(5 mm*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #F7F8FA
+FillBkgnd = #F7F8FA
+FillPattern = 1
+LineColor = #3E8A86
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+
+# die Marke des Access Points: Scheibe mit Punkt
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Dot]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(2 mm*Sheet.1!User.S)
+Height = GUARD(2 mm*Sheet.1!User.S)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #3E8A86
+FillBkgnd = #3E8A86
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

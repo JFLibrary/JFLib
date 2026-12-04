@@ -1,0 +1,116 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Notausstieg (SH-E08): eigenes Piktogramm, ein Fenster mit Fensterbank (Rahmen eine Fläche, die rechte Laibung
+# mit Fugen um den Schaft), der Pfeil aus der Öffnung nach draußen; Grün nach ISO 3864-1.
+master: Emergency exit window
+name.de: Notausstieg
+name.en: Emergency exit window
+name.es: Ventana de evacuación
+name.it: Finestra di emergenza
+name.fr: Fenêtre de secours
+prompt.de: Rettungszeichen: ein Pfeil aus einem Fenster; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: an arrow out of a window; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: una flecha que sale por una ventana; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: una freccia che esce da una finestra; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: une flèche qui sort par une fenêtre; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Notausstieg, Rettungsausstieg, Fenster, Ausstieg, Rettungsweg, Rettungszeichen
+keywords.en: emergency exit window, rescue window, window, exit, escape route, safety sign
+keywords.es: ventana de evacuación, ventana de rescate, ventana, salida, evacuación, señal
+keywords.it: finestra di emergenza, finestra di soccorso, finestra, uscita, via di fuga, segnale
+keywords.fr: fenêtre de secours, fenêtre d'évacuation, fenêtre, sortie, évacuation, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Fensterrahmen mit Kreuz, die vier Scheiben Löcher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.11; Y = Height*0.34
+LineTo  X = Width*0.57; Y = Height*0.34
+LineTo  X = Width*0.57; Y = Height*0.78
+LineTo  X = Width*0.11; Y = Height*0.78
+LineTo  X = Width*0.11; Y = Height*0.34
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.17; Y = Height*0.59
+LineTo  X = Width*0.31; Y = Height*0.59
+LineTo  X = Width*0.31; Y = Height*0.72
+LineTo  X = Width*0.17; Y = Height*0.72
+LineTo  X = Width*0.17; Y = Height*0.59
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.59
+LineTo  X = Width*0.51; Y = Height*0.59
+LineTo  X = Width*0.51; Y = Height*0.72
+LineTo  X = Width*0.37; Y = Height*0.72
+LineTo  X = Width*0.37; Y = Height*0.59
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.17; Y = Height*0.4
+LineTo  X = Width*0.31; Y = Height*0.4
+LineTo  X = Width*0.31; Y = Height*0.53
+LineTo  X = Width*0.17; Y = Height*0.53
+LineTo  X = Width*0.17; Y = Height*0.4
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.4
+LineTo  X = Width*0.51; Y = Height*0.4
+LineTo  X = Width*0.51; Y = Height*0.53
+LineTo  X = Width*0.37; Y = Height*0.53
+LineTo  X = Width*0.37; Y = Height*0.4
+
+# Fensterbank
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.07; Y = Height*0.23
+LineTo  X = Width*0.61; Y = Height*0.23
+LineTo  X = Width*0.61; Y = Height*0.29
+LineTo  X = Width*0.07; Y = Height*0.29
+LineTo  X = Width*0.07; Y = Height*0.23
+
+# Pfeil auf der Höhe des Kämpfers
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.51
+LineTo  X = Width*0.76; Y = Height*0.51
+LineTo  X = Width*0.76; Y = Height*0.43
+LineTo  X = Width*0.9; Y = Height*0.56
+LineTo  X = Width*0.76; Y = Height*0.69
+LineTo  X = Width*0.76; Y = Height*0.61
+LineTo  X = Width*0.61; Y = Height*0.61
+LineTo  X = Width*0.61; Y = Height*0.51

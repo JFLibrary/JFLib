@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Sirene (SH-E05): Gehäuse mit Blitzleuchte oben, Lautsprechergitter und Schallwellen.
+# Rolle: Aktor, Ocker.
+master: Siren
+name.de: Sirene
+name.en: Siren
+name.es: Sirena
+name.it: Sirena
+name.fr: Sirène
+prompt.de: Sirene mit Blitzleuchte: warnt laut und sichtbar bei Einbruch, Rauch oder Wasser.
+prompt.en: Siren with a flashing light: warns loud and visibly of intrusion, smoke or water.
+prompt.es: Sirena con luz destellante: avisa de forma audible y visible de intrusión, humo o agua.
+prompt.it: Sirena con lampeggiante: avvisa in modo udibile e visibile di intrusione, fumo o acqua.
+prompt.fr: Sirène avec flash : avertit de façon sonore et visible d'une intrusion, de fumée ou d'eau.
+keywords.de: Sirene, Alarm, Blitzleuchte, Warnung, Einbruch, Aktor
+keywords.en: siren, alarm, flashing light, warning, intrusion, actuator
+keywords.es: sirena, alarma, luz destellante, aviso, intrusión
+keywords.it: sirena, allarme, lampeggiante, avviso, intrusione
+keywords.fr: sirène, alarme, flash, avertissement, intrusion
+text.de: Sirene\n{fld 0}
+text.en: Siren\n{fld 0}
+text.es: Sirena\n{fld 0}
+text.it: Sirena\n{fld 0}
+text.fr: Sirène\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/siren.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Zigbee"
+        Value.en = "Zigbee"
+        Value.es = "Zigbee"
+        Value.it = "Zigbee"
+        Value.fr = "Zigbee"

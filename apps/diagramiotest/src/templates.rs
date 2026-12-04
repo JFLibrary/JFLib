@@ -198,7 +198,9 @@ fn check_forms(h: &mut H, folder: &'static str, m: Measure, forms: &[(BuiltTempl
             let unit = doc.sym("PageWidth").and_then(|c| doc.page(p).and_then(|pg| pg.sheet.cell(c)).and_then(|c| c.unit));
             let (mut want_w, mut want_h, want_u) = if m == Measure::Us { (11.0, 8.5, Unit::Inches) } else { (297.0 / 25.4, 210.0 / 25.4, Unit::Millimeters) };
             // (JD31) plans (category maps) are A3 or Tabloid on paper: a plan at 1:50 and its title block
-            if i.category == "maps" {
+            // (JD34) and the network documentation and building automation: a 19-inch strip of 24 ports
+            // with its labels is wider than A4
+            if i.category == "maps" || matches!(i.template.as_str(), "Network Documentation" | "Building Automation") {
                 (want_w, want_h) = if m == Measure::Us { (17.0, 11.0) } else { (420.0 / 25.4, 297.0 / 25.4) };
             }
             let orient = num(&doc, ps, "PrintPageOrientation");

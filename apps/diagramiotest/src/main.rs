@@ -51,6 +51,14 @@
 //                                         a system context and a container diagram (stencil_arch.rs)
 //   diagramiotest --write-jd34a-gegenprobe DIR   (JD34) the architecture stencils and the probe
 //                                         sheet (NetLab, Kontrast) for the Visio counter-check
+//   diagramiotest --write-jd34-overview DIR   (JD34) <folder>-alle.png and -alle-kontrast.png of the
+//                                         smart home, escape plan and network documentation stencils
+//   diagramiotest --write-jd34-probe DIR   (JD34) probeblatt-jd34.vsdx and a PNG per page: shapes, an
+//                                         escape plan at 1:100, a patch panel over a switch, WLAN
+//                                         coverage (stencil_building.rs)
+//   diagramiotest --write-jd34-gegenprobe DIR   (JD34) the three stencils, the templates escape_plan,
+//                                         smart_home and net_docs, a drawing from each starter, the
+//                                         probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -290,6 +298,7 @@ mod groups;
 mod stencil_aws;
 // (JD34) the architecture stencils: C4
 mod stencil_arch;
+mod stencil_building;
 mod stencil_business;
 // (JD30) the electrical stencils
 mod stencil_electrical;
@@ -452,6 +461,18 @@ fn run() -> i32 {
             ok &= stencil_overview::write(&dir, f);
         }
         return if ok { 0 } else { 1 };
+    }
+    if let Some(dir) = arg(&args, "--write-jd34-overview") {
+        // (JD34) <folder>-alle.png and -alle-kontrast.png of the building and network stencils
+        return stencil_building::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34-gegenprobe") {
+        // (JD34) the stencils, templates and drawings for the Visio counter-check
+        return stencil_building::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34-probe") {
+        // (JD34) probeblatt-jd34.vsdx and a PNG per page
+        return stencil_building::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd31-overview") {
         // (JD31) <folder>-alle.png and -alle-kontrast.png of the plan stencils
@@ -678,6 +699,10 @@ fn run() -> i32 {
         // (JD31) the plan stencils: walls, doors and windows, furniture, dimensions, title blocks
         if h.on("stencils/plans") {
             stencil_plans::run(&mut h);
+        }
+        // (JD34) smart home, escape plans, network documentation
+        if h.on("stencils/building") {
+            stencil_building::run(&mut h);
         }
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {

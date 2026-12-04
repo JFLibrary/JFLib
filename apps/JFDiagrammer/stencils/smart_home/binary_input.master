@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Binäreingang (SH-E05): Reiheneinbaugerät mit Eingangsklemmen oben, Busanschluss unten und einem Rechtecksignal.
+# Rolle: Sensor, Petrol.
+master: Binary input
+name.de: Binäreingang
+name.en: Binary input
+name.es: Entrada binaria
+name.it: Ingresso binario
+name.fr: Entrée binaire
+prompt.de: Binäreingang im Verteiler: liest potentialfreie Kontakte ein (Taster, Fensterkontakte, Meldungen).
+prompt.en: Binary input in the distribution board: reads potential-free contacts (buttons, window contacts, signals).
+prompt.es: Entrada binaria en el cuadro: lee contactos libres de potencial (pulsadores, contactos de ventana, avisos).
+prompt.it: Ingresso binario nel quadro: legge contatti puliti (pulsanti, contatti finestra, segnalazioni).
+prompt.fr: Entrée binaire dans le tableau : lit des contacts secs (boutons, contacts de fenêtre, signaux).
+keywords.de: Binäreingang, Eingang, potentialfrei, Kontakt, Reiheneinbau, KNX
+keywords.en: binary input, input, potential-free, contact, DIN rail, KNX
+keywords.es: entrada binaria, entrada, contacto, carril DIN, KNX
+keywords.it: ingresso binario, ingresso, contatto, guida DIN, KNX
+keywords.fr: entrée binaire, entrée, contact sec, rail DIN, KNX
+text.de: Binäreingang\n{fld 0}
+text.en: Binary input\n{fld 0}
+text.es: Entrada binaria\n{fld 0}
+text.it: Ingresso binario\n{fld 0}
+text.fr: Entrée binaire\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/binary_input.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

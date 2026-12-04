@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Logic module: a DIN-rail module with a bus terminal and a logic gate with two inputs</title>
+  <rect class="body" x="14" y="4" width="36" height="40" rx="2" fill="#F7F8FA"/>
+  <rect class="port" x="29" y="37.5" width="6" height="4" rx="0.5" fill="#4F555D" stroke="none"/>
+  <rect class="shade" x="18" y="14" width="28" height="20" rx="1" fill="#DCDFE3" stroke-width="1"/>
+  <path class="tint" d="M27 18.5H31.5A5.5 5.5 0 0 1 31.5 29.5H27ZM21.5 21.5H27M21.5 26.5H27M37 24H42.5" stroke="#4F7396" stroke-width="1.75"/>
+  <circle class="ok" cx="42.5" cy="9" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

@@ -12,6 +12,7 @@ Submodule getauscht.
 
 ```
 network/       Symbole im Raster 64 x 48 (Netzwerkpläne, JFNetworkers Geräte)
+building/      (JD34) Geräte der Gebäudeautomation im selben Raster (Sensoren, Aktoren, Koppler, Gateways)
 rack/          19-Zoll-Geräte in Frontansicht, Maße in mm (Rack-Diagramme, Maßstab 1:20)
 roles/         Piktogramme der Serverrollen (12 x 12, weiß)
 make_roles.py  erzeugt daraus network/server_<rolle>.svg und rack/server_<rolle>.svg
@@ -49,6 +50,16 @@ JFLib, das die Dateien für `ui::Symbol` übersetzt):
   Bauwerkzeug seit JD13); ein gefülltes Piktogramm auf einer Fläche gleicher Farbe braucht trotzdem
   einen Umriss, sonst verschwindet es.
 - Dateiname = Name des Symbols (Kleinbuchstaben, `_`); JFNetworker spricht Symbole über ihn an.
+
+(JD34) Neu in `network/`: `poe_injector.svg` (PoE-Injektor, Netzwerk-Farbton) für die Netzwerk-Dokumentation.
+
+## building/: Gebäudeautomation (JD34)
+
+Dieselben Regeln wie `network/` (Raster 64 x 48, Rollen und Farben), für die Schablone Smart Home und
+Gebäudeautomation (SH-E05) und für JFNetworker, wenn er Geräte eines Hauses zeigt. Herstellerneutral: kein Gerät eines
+Herstellers, keine Logos. Der Farbton (`tint`) nennt die Rolle: Sensoren (Eingänge) `#3E8A86`, Aktoren (Ausgänge)
+`#A0703C`, Systemgeräte und Gateways `#4F7396`. Reiheneinbaugeräte teilen ein Gehäuse mit Klemmen oben und unten,
+Wandgeräte sind Platten, Deckengeräte Kuppeln.
 
 ## rack/: Frontansichten
 

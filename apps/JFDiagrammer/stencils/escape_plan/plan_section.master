@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Planausschnitt (SH-E08, DIN ISO 23601 7.2): Rechteck in Papiergröße mit Schraffur 45° (Muster 2) in Grau,
+# der Grund durchsichtig (der Grundriss darunter bleibt sichtbar), Rand schwarz gestrichelt 1 pt; feste
+# neutrale Farben wie die Welt des Plans.
+master: Plan section
+name.de: Planausschnitt
+name.en: Plan section
+name.es: Sección del plano
+name.it: Sezione del piano
+name.fr: Partie du plan
+prompt.de: Markiert im Übersichtsplan den Ausschnitt, den der Flucht- und Rettungsplan zeigt: leichte Schraffur, gestrichelter Rand.
+prompt.en: Marks the section of the escape plan in the overview plan: a light hatch, a dashed border.
+prompt.es: Marca en el plano general la sección que muestra el plano de evacuación: rayado ligero, borde discontinuo.
+prompt.it: Segna nella planimetria generale la sezione mostrata dal piano di evacuazione: tratteggio leggero, bordo tratteggiato.
+prompt.fr: Marque dans le plan de situation la partie montrée par le plan d'évacuation : hachure légère, bord en tirets.
+keywords.de: Planausschnitt, Ausschnitt, Übersichtsplan, Markierung, Schraffur, Fluchtplan
+keywords.en: plan section, section, overview plan, marking, hatch, escape plan
+keywords.es: sección del plano, sección, plano general, marca, rayado, plano de evacuación
+keywords.it: sezione del piano, sezione, planimetria generale, evidenziazione, tratteggio, piano di evacuazione
+keywords.fr: partie du plan, extrait, plan de situation, repère, hachure, plan d'évacuation
+
+[Shape]
+Width = 25 mm
+Width.us = 1 in
+Height = 15 mm
+Height.us = 0.6 in
+FillForegnd = #808080
+FillBkgnd = #FFFFFF
+FillBkgndTrans = 100%
+FillPattern = 2
+LineColor = #1E1E1E
+LineWeight = 1 pt
+LinePattern = 2
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "EscapePlan"
+
+[Character]
+Row  Size = 7.5 pt; Color = #1E1E1E
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0

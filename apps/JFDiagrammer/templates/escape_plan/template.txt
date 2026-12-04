@@ -1,0 +1,33 @@
+# Erzeugt von templates/make_building_templates.py (JD34) -- nicht von Hand ändern.
+# Flucht- und Rettungsplan (SH-E08, JD34): A3 quer 1:100 (US: Tabloid, 1/8" = 1'-0"), Flucht- und Rettungspläne
+# vorn, dazu Wände und Anmerkungen; ein Startdiagramm mit einem Bürogeschoss.
+template: Escape Plan
+file: escape_plan
+name.de: Flucht- und Rettungsplan
+name.en: Escape Plan
+name.es: Plano de evacuación
+name.it: Piano di evacuazione
+name.fr: Plan d'évacuation
+description.de: Flucht- und Rettungspläne nach der Systematik von DIN ISO 23601 im Maßstab 1:100: Rettungswege, Fluchtrichtung, Standort, Rettungs- und Brandschutzzeichen (eigene Piktogramme), Legende und Hinweise.
+description.en: Escape plans after the system of ISO 23601 at a scale of 1:100: escape routes, escape direction, location, safe condition and fire equipment signs (own pictograms), legend and notices.
+description.es: Planos de evacuación según el sistema de ISO 23601 a escala 1:100: vías, dirección, ubicación, señales (pictogramas propios), leyenda y avisos.
+description.it: Piani di evacuazione secondo il sistema della ISO 23601 in scala 1:100: vie di fuga, direzione, posizione, segnali (pittogrammi propri), legenda e avvisi.
+description.fr: Plans d'évacuation selon le système de l'ISO 23601 à l'échelle 1:100 : chemins, sens, position, signaux (pictogrammes propres), légende et consignes.
+category: maps
+order: 84
+stencils: escape_plan, walls, annotations
+active: escape_plan
+starters: sample
+
+[PageSheet]
+PageWidth = 42000 mm
+PageHeight = 29700 mm
+PageScale = 1 mm
+DrawingScale = 100 mm
+DrawingScaleType = 4
+PageWidth.us = 1632 in
+PageHeight.us = 1056 in
+PageScale.us = 0.125 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2
