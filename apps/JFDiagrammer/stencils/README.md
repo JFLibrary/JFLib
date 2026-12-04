@@ -58,6 +58,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
+| `notice` | nein | (JD32) ein Vermerk, der mit der Datei reist (Namensnennung und Lizenz fremder Symbole): die Dokumenteigenschaft „Kommentare“ (`dc:description`) und `Built::notice`; JFDiagrammer zeigt die Vermerke der eingebauten Schablonen unter Datei › Info; `\n` ist ein Zeilenumbruch |
 
 ## Master-Dateien (`*.master`)
 
@@ -170,6 +171,7 @@ Reihenfolge der Datei übereinander (ein späteres oben).
 | Kopfzeile eines Teils | Bedeutung |
 |---|---|
 | `text.<sprache>` | sein Text, alle fünf oder keiner |
+| `svg` | (JD32) eine Grafik für das Teil (ein fremdes Symbol oben links in einem Rahmen): ein Format auf dem Teil, mehrere als Untershapes so groß wie das Teil (`GUARD(Sheet.N!Width)`), das Teil dann eine Gruppe mit `SelectMode 0` |
 | `style`, `line_style`, `fill_style`, `text_style` | seine Formatvorlagen (Standard `Normal`) |
 
 - **Bezüge:** In allen Formeln des Masters zählt `Sheet.N!` logisch: `Sheet.1!` ist das
@@ -186,7 +188,7 @@ Reihenfolge der Datei übereinander (ein späteres oben).
   der aktuellen Sprache, solange es einen der fünf (oder keinen) zeigt. Instanzen erben
   `JFD_Text` vom Master, sie schreiben ihn nicht.
 - **Nicht erlaubt:** Zellen mit Sprachendung in Teilen (übersetzte Zellen wie `Tip` oder Shape-Daten
-  gehören ans Master-Shape) und Teile zusammen mit `svg:`. (JD33) Teile an 1D-Mastern gehen: sie liegen im
+  gehören ans Master-Shape) und Teile zusammen mit `svg:` im Kopf des Masters (`svg:` im Kopf eines Teils geht, JD32). (JD33) Teile an 1D-Mastern gehen: sie liegen im
   gedrehten Kasten des 1D-Shapes (x von 0 bis zur Länge), wie bei Visios eigenen Zeitachsen.
 - Klicken wählt erst die Gruppe, ein zweiter Klick das Teil (Visios `SelectMode` 1, nicht gesetzt).
 
@@ -388,6 +390,10 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   `polygon`, `g`; `transform` (`translate`, `scale`, `matrix`, `rotate`, `skewX`, `skewY`) an
   jedem davon. `title`, `desc`, `metadata` und Elemente fremder Namensräume (Editordaten)
   werden übergangen, alles andere (`text`, `image`, `use`, Verläufe …) ist ein Fehler mit Zeile.
+  (JD32) `defs` und `clipPath`: Ein `clip-path="url(#id)"`, das nichts abschneidet (Export aus einem
+  Zeichenprogramm: ein Rechteck um alles Gezeichnete, 0,1 % Spielraum für Rundung), wird angenommen und
+  übergangen; ein Clip, der etwas abschneiden würde, ein Clip aus anderen Formen und ein Verweis ins Leere
+  sind Fehler. Was sonst in `defs` steht, wird übergangen (wer es nutzt, ist ohnehin ein Fehler).
 - Pfadbefehle: `M L H V C S Q T A Z` groß und klein. Strecken werden `LineTo`, Kurven werden
   exakte kubische `NURBSTo`-Zeilen (quadratische angehoben, Bögen in Stücke bis 90° zerlegt).
   Eine `NURBSTo`-Zeile ist ein Bézier-Stück: Grad 3, Knoten 0 0 0 0 1 1 1 1, alle Gewichte 1
@@ -419,6 +425,12 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   `Connector` (für den Text unter dem Symbol) gäbe ihren offenen Pfaden Pfeilspitzen.
 - Farben werden als `#RRGGBB` übernommen (`FillForegnd`, `FillBkgnd`, `LineColor`, Deckkraft
   als `…Trans`), die Linienbreite im Verhältnis viewBox zu Shape-Größe (`LineWeight` in pt).
+- (JD32) Sperren gegen Designs (`LockThemeColors`, `LockThemeEffects` … `LockVariation`) und den
+  Schatten-Schalter `ShdwPattern`, die das Master-Shape oder ein Teil setzt, bekommen auch die
+  Untershapes seiner Grafik: Ein Design von Visio gab fremden Symbolen (AWS) sonst über die
+  Formatvorlage einen Schatten (die Sperre allein hielt ihn nicht ab; Visio-Gegenprobe mit
+  `Page.SetTheme`). Fremde Symbole, die unverändert bleiben müssen, setzen `LockThemeEffects = 1` und
+  `ShdwPattern = 0`.
 
 ## Strukturen: Container, Listen, Beschriftungen (JD10)
 
