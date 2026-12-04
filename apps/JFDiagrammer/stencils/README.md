@@ -826,7 +826,9 @@ committen, die `.master`-Dateien nicht von Hand ändern).
   `manifest.txt`, die SVG-Dateien byte-gleich, `.gitattributes` `-text`). Reihenfolge: die sechs häufigsten
   Ressourcen (Schnell-Shapes), die Rahmen, die übrigen Ressourcen, Infrastruktur, Komponenten, Helm-Chart.
   - **Symbole** (`k8s_common/icon.inc`, wie JD32s AWS-Symbole): 15 mm breit, die Höhe im Seitenverhältnis der
-    viewBox, `LockAspect`; keine Designfarben (das Kubernetes-Blau gehört zum Symbol). Der Name steht darunter
+    viewBox, `LockAspect`; keine Designfarben (das Kubernetes-Blau gehört zum Symbol), `LockThemeEffects 1` und
+    `ShdwPattern 0` (ein Design von Visio gab fremden Symbolen sonst einen Schatten). Die Namensnennung steht als
+    `notice:` in `stencil.txt` (Dokumenteigenschaft „Kommentare“, Datei › Info). Der Name steht darunter
     (Textblock 50 mm breit: `CustomResourceDefinition` ohne Umbruch im Wort).
   - **Komponenten** (kube-apiserver, kube-scheduler, kube-controller-manager, cloud-controller-manager, kubelet,
     kube-proxy): im Satz gibt es sie nur mit einer Kurzbeschriftung als SVG-Text; `<name>-nolabel.svg` ist das

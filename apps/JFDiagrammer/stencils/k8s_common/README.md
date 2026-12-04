@@ -31,8 +31,10 @@ heptagon and white ring of `pod.svg` (Apache-2.0, see above) with a new sign: an
 with a sheet, the chart's templates. It is not the Helm logo.
 
 **Not part of JFLib's own licence terms.** The icon files stay under Apache-2.0 with the notices
-above; JFLib's MIT / Apache-2.0 licence covers the rest of the repository. The frames (Cluster,
-Namespace, Knoten) and everything in the `.master` files are JFDiagrammer's own.
+above; JFLib's MIT / Apache-2.0 licence covers the rest of the repository. The attribution travels
+with every built stencil (`notice:` in `stencil.txt`: the document property "Kommentare") and is
+shown under Datei › Info. The frames (Cluster, Namespace, Knoten) and everything in the `.master`
+files are JFDiagrammer's own.
 
 **Updates.** A newer commit goes in with
 `python -I apps/JFDiagrammer/stencils/make_kubernetes.py ICONS` (the folder layout is in the

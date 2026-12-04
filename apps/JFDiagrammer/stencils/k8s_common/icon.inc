@@ -9,6 +9,11 @@ Width.us = 0.6 in
 Height = 14.555 mm
 Height.us = 0.5730 in
 LockAspect = 1
+# kein Design ändert das Symbol: ein Design von Visio gab fremden Symbolen sonst einen Schatten (über die
+# Formatvorlage, deshalb auch ShdwPattern 0; JD32s Gegenprobe); das Bauwerkzeug gibt beides an die Untershapes
+# weiter
+LockThemeEffects = 1
+ShdwPattern = 0
 # der Name in der Schrift der Verbinder-Liste: dunkel auf der Seite auch in Designs, die auf Shapes weiß
 # schreiben (Kontrast); keine Pfeilspitzen
 QuickStyleType = 3

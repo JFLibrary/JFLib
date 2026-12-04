@@ -16,7 +16,10 @@
 //   stencils/architecture/relationship   a relationship glued to two elements: both ends glued,
 //                       dashed, an arrowhead at the end only
 //   stencils/architecture/k8s/icons   every Kubernetes icon in the aspect of its drawing (18.035 x
-//                       17.500), only evenly scalable, its name under it, four connection points
+//                       17.500), only evenly scalable, no design changes it (LockThemeEffects, no
+//                       shadow), its name under it, four connection points
+//   stencils/architecture/k8s/notice   the Kubernetes stencil's attribution in notice: and the
+//                       document property Kommentare; none for C4
 //   stencils/architecture/k8s/frames   a pod dropped into a namespace frame in a cluster frame joins
 //                       the namespace; the name at the top
 //
@@ -173,6 +176,7 @@ pub fn run(h: &mut H) {
         return;
     }
     drop_all(h, &docs);
+    notices(h);
     levels(h, &docs);
     unthemed(h, &docs);
     external(h, &docs);
@@ -182,7 +186,18 @@ pub fn run(h: &mut H) {
     k8s_frames(h, &docs);
 }
 
-// every Kubernetes icon: the aspect of its drawing, LockAspect, the name under it, four points
+// (JD32's notice:) the Kubernetes stencil carries its attribution (document property Kommentare,
+// Datei › Info), C4 (own drawings) none
+fn notices(h: &mut H) {
+    let n = |f: &'static str| stencil::build(&files_of("stencils", f), Measure::Metric).ok().map(|b| (b.notice.clone(), diagram_io::props::read(&b.doc).description));
+    let (k8s, c4) = (n("kubernetes"), n("c4"));
+    let ok = matches!(&k8s, Some((Some(t), d)) if t.contains("The Kubernetes Authors") && t.contains("Apache-2.0") && d == t)
+        && matches!(&c4, Some((None, _)));
+    h.check("stencils/architecture/k8s/notice", ok, format!("kubernetes {k8s:?}, c4 {c4:?}"));
+}
+
+// every Kubernetes icon: the aspect of its drawing, LockAspect and the design locks, the name under
+// it, four points
 fn k8s_icons(h: &mut H, docs: &[(&str, Document)]) {
     let Some(src) = find(docs, "kubernetes") else { return };
     let (mut n, mut bad) = (0, Vec::new());
@@ -195,11 +210,12 @@ fn k8s_icons(h: &mut H, docs: &[(&str, Document)]) {
         n += 1;
         let (w, hh) = (num(src, s, "Width"), num(src, s, "Height"));
         let aspect = (w / hh - 18.035334 / 17.500378).abs() < 1e-3;
-        let lock = num(src, s, "LockAspect") == 1.0;
+        // (JD32's mechanism) no design changes the icon, no shadow from a style
+        let lock = num(src, s, "LockAspect") == 1.0 && num(src, s, "LockThemeEffects") == 1.0 && num(src, s, "ShdwPattern") == 0.0;
         let below = num(src, s, "TxtPinY") == 0.0 && num(src, s, "TxtLocPinY") > 0.0;
         let points = glue::connection_points(src, s).len() == 4;
         if !(aspect && lock && below && points) {
-            bad.push(format!("{nu}: aspect {aspect}, LockAspect {lock}, text below {below}, four points {points}"));
+            bad.push(format!("{nu}: aspect {aspect}, LockAspect, LockThemeEffects and no shadow {lock}, text below {below}, four points {points}"));
         }
     }
     h.check("stencils/architecture/k8s/icons", n >= 40 && bad.is_empty(), format!("{n} icons, {bad:?}"));

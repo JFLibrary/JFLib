@@ -2,7 +2,7 @@
 """make_kubernetes.py -- the Kubernetes stencil of JFDiagrammer (JD34, SH-E01) from the official
 Kubernetes icon set.
 
-    python -I apps/JFDiagrammer/stencils/make_kubernetes.py ICONS [--notice]
+    python -I apps/JFDiagrammer/stencils/make_kubernetes.py ICONS
 
 ICONS is a folder with the files of github.com/kubernetes/community, folder icons/, at the commit
 named in SOURCE below:
@@ -25,8 +25,8 @@ The script
   - writes the masters, stencil.txt and k8s_common/ (icon.inc, frame.inc, manifest.txt with the
     SHA-256 of every file and where it came from; LICENSE-Apache-2.0.txt is copied from ICONS).
 
---notice writes the attribution into stencil.txt (`notice:`, the stencil build's key from JD32: the
-document property that JFDiagrammer shows under Datei › Info).
+stencil.txt carries the attribution as `notice:` (the stencil build's key from JD32: the document
+property "Kommentare" of the built stencil, which JFDiagrammer shows under Datei › Info).
 
 Run it again with a newer commit to bring a new release in: it removes what it wrote (every file in
 stencils/kubernetes/, the generated files of k8s_common/) and writes everything anew.  Do not edit
@@ -336,6 +336,11 @@ Width.us = 0.6 in
 Height = {h_mm} mm
 Height.us = {h_in} in
 LockAspect = 1
+# kein Design ändert das Symbol: ein Design von Visio gab fremden Symbolen sonst einen Schatten (über die
+# Formatvorlage, deshalb auch ShdwPattern 0; JD32s Gegenprobe); das Bauwerkzeug gibt beides an die Untershapes
+# weiter
+LockThemeEffects = 1
+ShdwPattern = 0
 # der Name in der Schrift der Verbinder-Liste: dunkel auf der Seite auch in Designs, die auf Shapes weiß
 # schreiben (Kontrast); keine Pfeilspitzen
 QuickStyleType = 3
@@ -451,13 +456,12 @@ CP_NOTICE = ("<!-- Modified by JFDiagrammer (make_kubernetes.py, JD34): this is 
              "     The control plane icons have no unlabeled form; the component's name is the shape's text. -->\n")
 
 NOTICE = ("Kubernetes icons © The Kubernetes Authors, licensed under Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0), "
-          "from " + SOURCE + ". The control plane icon is shown without its short label; the Helm chart is an own drawing on "
-          "the heptagon of the pod icon. Kubernetes and Helm are trademarks of The Linux Foundation.")
+          "from " + SOURCE + ". The six component icons are shown without their short label; the Helm chart is an own "
+          "drawing on the heptagon of the pod icon. Kubernetes and Helm are trademarks of The Linux Foundation.")
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    notice = "--notice" in sys.argv[1:]
+    args = sys.argv[1:]
     if len(args) != 1:
         print(__doc__)
         return 2
@@ -510,8 +514,7 @@ def main():
     st += "stencil: Kubernetes\nfile: kubernetes\n" + tr(same("Kubernetes"), "name")
     st += "category: software\n"
     st += "masters: " + ", ".join(order) + f"\nquick: {QUICK}\n"
-    if notice:
-        st += "notice: " + NOTICE + "\n"
+    st += "notice: " + NOTICE + "\n"
     write(FOLDER / "stencil.txt", st)
     h = VB_H / VB_W * 15.0
     write(COMMON / "icon.inc", ICON_INC.replace("{h_mm}", f"{h:.3f}").replace("{h_in}", f"{h / 25.4:.4f}"))
