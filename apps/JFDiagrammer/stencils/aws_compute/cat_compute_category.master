@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Compute (category)
+name.de: Rechenleistung
+name.en: Compute
+name.es: Computación
+name.it: Calcolo
+name.fr: Calcul
+prompt.de: Rechenleistung: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Compute: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Computación: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Calcolo: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Calcul : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Rechenleistung, AWS, Compute
+keywords.en: Compute, AWS
+keywords.es: Computación, AWS, Compute
+keywords.it: Calcolo, AWS, Compute
+keywords.fr: Calcul, AWS, Compute
+text.de: Rechenleistung
+text.en: Compute
+text.es: Computación
+text.it: Calcolo
+text.fr: Calcul
+line_style: Connector
+svg: Arch-Category_Compute_48.svg
+include: ../aws_common/icon.inc

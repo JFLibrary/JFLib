@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud WAN Segment Network
+name.de: AWS Cloud WAN Segment Network
+name.en: AWS Cloud WAN Segment Network
+name.es: AWS Cloud WAN Segment Network
+name.it: AWS Cloud WAN Segment Network
+name.fr: AWS Cloud WAN Segment Network
+prompt.de: AWS Cloud WAN Segment Network: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud WAN Segment Network: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud WAN Segment Network: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud WAN Segment Network: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud WAN Segment Network : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud WAN Segment Network, AWS, Netzwerk und Auslieferung, Cloud, WAN, Segment, Network
+keywords.en: AWS Cloud WAN Segment Network, AWS, Networking & Content Delivery, Cloud, WAN, Segment, Network
+keywords.es: AWS Cloud WAN Segment Network, AWS, Redes y entrega de contenido, Cloud, WAN, Segment, Network
+keywords.it: AWS Cloud WAN Segment Network, AWS, Reti e distribuzione di contenuti, Cloud, WAN, Segment, Network
+keywords.fr: AWS Cloud WAN Segment Network, AWS, Réseau et diffusion de contenu, Cloud, WAN, Segment, Network
+text.de: AWS Cloud WAN Segment Network
+text.en: AWS Cloud WAN Segment Network
+text.es: AWS Cloud WAN Segment Network
+text.it: AWS Cloud WAN Segment Network
+text.fr: AWS Cloud WAN Segment Network
+line_style: Connector
+svg: Res_AWS-Cloud-WAN_Segment-Network_48.svg
+include: ../aws_common/icon.inc

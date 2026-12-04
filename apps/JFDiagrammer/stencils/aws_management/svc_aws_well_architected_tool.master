@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Well Architected Tool
+name.de: AWS Well Architected Tool
+name.en: AWS Well Architected Tool
+name.es: AWS Well Architected Tool
+name.it: AWS Well Architected Tool
+name.fr: AWS Well Architected Tool
+prompt.de: AWS Well Architected Tool: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Well Architected Tool: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Well Architected Tool: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Well Architected Tool: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Well Architected Tool : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Well Architected Tool, AWS, Verwaltung und Steuerung, Well, Architected, Tool
+keywords.en: AWS Well Architected Tool, AWS, Management & Governance, Well, Architected, Tool
+keywords.es: AWS Well Architected Tool, AWS, Administración y gobernanza, Well, Architected, Tool
+keywords.it: AWS Well Architected Tool, AWS, Gestione e governance, Well, Architected, Tool
+keywords.fr: AWS Well Architected Tool, AWS, Gestion et gouvernance, Well, Architected, Tool
+text.de: AWS Well Architected Tool
+text.en: AWS Well Architected Tool
+text.es: AWS Well Architected Tool
+text.it: AWS Well Architected Tool
+text.fr: AWS Well Architected Tool
+line_style: Connector
+svg: Arch_AWS-Well-Architected-Tool_48.svg
+include: ../aws_common/icon.inc

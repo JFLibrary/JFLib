@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Service ECS Service Connect
+name.de: Amazon Elastic Container Service ECS Service Connect
+name.en: Amazon Elastic Container Service ECS Service Connect
+name.es: Amazon Elastic Container Service ECS Service Connect
+name.it: Amazon Elastic Container Service ECS Service Connect
+name.fr: Amazon Elastic Container Service ECS Service Connect
+prompt.de: Amazon Elastic Container Service ECS Service Connect: AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Service ECS Service Connect: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Service ECS Service Connect: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Service ECS Service Connect: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Service ECS Service Connect : Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Service ECS Service Connect, AWS, Container, Elastic, Service, ECS
+keywords.en: Amazon Elastic Container Service ECS Service Connect, AWS, Containers, Elastic, Container, Service, ECS
+keywords.es: Amazon Elastic Container Service ECS Service Connect, AWS, Contenedores, Elastic, Container, Service, ECS
+keywords.it: Amazon Elastic Container Service ECS Service Connect, AWS, Container, Elastic, Service, ECS
+keywords.fr: Amazon Elastic Container Service ECS Service Connect, AWS, Conteneurs, Elastic, Container, Service, ECS
+text.de: Amazon Elastic Container Service ECS Service Connect
+text.en: Amazon Elastic Container Service ECS Service Connect
+text.es: Amazon Elastic Container Service ECS Service Connect
+text.it: Amazon Elastic Container Service ECS Service Connect
+text.fr: Amazon Elastic Container Service ECS Service Connect
+line_style: Connector
+svg: Res_Amazon-Elastic-Container-Service_ECS-Service-Connect_48.svg
+include: ../aws_common/icon.inc

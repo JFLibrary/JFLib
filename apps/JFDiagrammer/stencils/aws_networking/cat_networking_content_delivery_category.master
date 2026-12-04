@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Networking & Content Delivery (category)
+name.de: Netzwerk und Auslieferung
+name.en: Networking & Content Delivery
+name.es: Redes y entrega de contenido
+name.it: Reti e distribuzione di contenuti
+name.fr: Réseau et diffusion de contenu
+prompt.de: Netzwerk und Auslieferung: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Networking & Content Delivery: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Redes y entrega de contenido: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Reti e distribuzione di contenuti: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Réseau et diffusion de contenu : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Netzwerk und Auslieferung, AWS, Networking, Content, Delivery
+keywords.en: Networking & Content Delivery, AWS, Networking, Content, Delivery
+keywords.es: Redes y entrega de contenido, AWS, Networking, Content, Delivery
+keywords.it: Reti e distribuzione di contenuti, AWS, Networking, Content, Delivery
+keywords.fr: Réseau et diffusion de contenu, AWS, Networking, Content, Delivery
+text.de: Netzwerk und Auslieferung
+text.en: Networking & Content Delivery
+text.es: Redes y entrega de contenido
+text.it: Reti e distribuzione di contenuti
+text.fr: Réseau et diffusion de contenu
+line_style: Connector
+svg: Arch-Category_Networking-Content-Delivery_48.svg
+include: ../aws_common/icon.inc

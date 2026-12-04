@@ -45,10 +45,13 @@ use crate::Diagrammer;
 pub(crate) struct Builtin {
     /// the output file stem ("standard")
     pub file: &'static str,
-    /// the stencil's universal name ("Basic Shapes")
-    pub stencil: &'static str,
     /// its category in "Weitere Shapes" (general, flowchart ...)
     pub category: &'static str,
+    /// (JD32) its title in de, en, es, it, fr (a menu row before the stencil is read)
+    pub names: [&'static str; 5],
+    /// (JD32) its notice (stencil.txt `notice`: attribution and licence of foreign icons), shown
+    /// under Datei › Info
+    pub notice: Option<&'static str>,
     /// the metric and the US .vssx
     pub metric: &'static [u8],
     pub us: &'static [u8],
@@ -56,6 +59,18 @@ pub(crate) struct Builtin {
 
 /// the built-in stencils
 pub(crate) static BUILTIN: &[Builtin] = include!(concat!(env!("OUT_DIR"), "/stencils.rs"));
+
+/// (JD32) the notices of the built-in stencils (attribution and licence of the foreign icons some
+/// carry, stencil.txt `notice`), each once, in the stencils' order: Datei › Info lists them
+pub(crate) fn notices() -> Vec<&'static str> {
+    let mut v: Vec<&'static str> = Vec::new();
+    for n in BUILTIN.iter().filter_map(|b| b.notice) {
+        if !v.contains(&n) {
+            v.push(n);
+        }
+    }
+    v
+}
 
 /// where a stencil comes from
 #[derive(Clone, PartialEq, Debug)]
@@ -233,11 +248,27 @@ pub(crate) fn measure(app: &Diagrammer) -> Measure {
     if tag == "en-US" { Measure::Us } else { Measure::Metric }
 }
 
+/// (JD32) the category of the AWS architecture stencils: a submenu of Netzwerk, read only when
+/// one is opened or the search first looks for something (25 stencils of some 800 masters made
+/// start-up slow and the memory large)
+pub(crate) const AWS: &str = "aws";
+
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
-/// shows them once opened
+/// shows them once opened; (JD32) the AWS stencils wait for load_lazy
 pub(crate) fn init(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
-        load_builtin(app, k);
+        if BUILTIN[k].category != AWS {
+            load_builtin(app, k);
+        }
+    }
+}
+
+/// (JD32) read the built-in stencils init leaves out (the search looks into every stencil)
+fn load_lazy(app: &mut Diagrammer) {
+    for k in 0..BUILTIN.len() {
+        if BUILTIN[k].category == AWS && app.stencils.find(&Origin::Builtin(k)).is_none() {
+            load_builtin(app, k);
+        }
     }
 }
 
@@ -546,9 +577,13 @@ pub(crate) fn my_files(ui: &Ui) -> Vec<String> {
 pub(crate) fn search(app: &mut Diagrammer) -> &[(u32, usize)] {
     // (JD15, SL-04) every word or one of them (Optionen › Erweitert); the cache knows which
     let any = app.opts.get(&crate::options::SEARCH_ANY);
-    let st = &mut app.stencils;
-    let words_of = st.panel.query.trim().to_string();
+    let words_of = app.stencils.panel.query.trim().to_string();
     let q = if any { format!("\u{1}{words_of}") } else { words_of.clone() };
+    // (JD32) the first search reads the stencils init left out
+    if q != app.stencils.hits_for && !words_of.is_empty() {
+        load_lazy(app);
+    }
+    let st = &mut app.stencils;
     if q != st.hits_for {
         st.hits.clear();
         let words: Vec<String> = words_of.split_whitespace().map(instance::fold).collect();
@@ -577,6 +612,8 @@ pub(crate) fn search(app: &mut Diagrammer) -> &[(u32, usize)] {
 pub(crate) const ML_MINE: u32 = 0x7100;
 const ML_CATEGORY: u32 = 0x7140; // + 0x40 per category
 const ML_ROWS: u16 = 48;
+/// (JD32) the rows of Netzwerk › AWS (the stencils of category AWS)
+const ML_AWS: u32 = 0x7400;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -590,7 +627,7 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Flussdiagramm", &[Mi::List(ML_CATEGORY + 0x40, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version")]),
+    Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Software und Datenbank", &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Terminplan", &[Mi::List(ML_CATEGORY + 0x1C0, ML_ROWS, "Folgt in einer späteren Version")]),
@@ -603,7 +640,11 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
 
 // the built-in stencils of category c (indices into BUILTIN)
 fn of_category(c: usize) -> Vec<usize> {
-    let key = CATEGORIES[c];
+    of_key(CATEGORIES[c])
+}
+
+// the built-in stencils of a category key (indices into BUILTIN)
+fn of_key(key: &str) -> Vec<usize> {
     // (JD19) the hidden stencil of the data graphics' callouts is not offered, (JD22 pages) nor
     // the backgrounds' and borders'
     (0..BUILTIN.len())
@@ -611,10 +652,24 @@ fn of_category(c: usize) -> Vec<usize> {
         .collect()
 }
 
+// (JD32) the rows of a submenu: the stencils' titles (the built-in name until one is read), checked
+// while open
+fn list_rows(app: &Diagrammer, ui: &mut Ui, base: u32, ks: &[usize]) {
+    let l = lang();
+    let rows: Vec<String> = ks
+        .iter()
+        .map(|&k| app.stencils.find(&Origin::Builtin(k)).and_then(|key| app.stencils.get(key)).map_or_else(|| String::from(BUILTIN[k].names[l.min(4)]), |s| s.title(l)))
+        .collect();
+    for (i, &k) in ks.iter().enumerate() {
+        let open = app.stencils.find(&Origin::Builtin(k)).is_some_and(|key| app.stencils.is_open(key));
+        ui.cmd_state(base + i as u32, if open { CF_CHECKED } else { 0 });
+    }
+    ui.menu_list(base, &rows);
+}
+
 /// every pass: the rows of the submenus (their titles in the current language, checked while
 /// open)
 pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
-    let l = lang();
     // Meine Shapes: Favoriten, then the own stencil files
     let mut mine: Vec<String> = alloc::vec![String::from(t("Favoriten"))];
     let files = my_files(ui);
@@ -630,18 +685,10 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     }
     ui.menu_list(ML_MINE, &mine);
     for c in 0..CATEGORIES.len() {
-        let base = ML_CATEGORY + 0x40 * c as u32;
-        let ks = of_category(c);
-        let rows: Vec<String> = ks
-            .iter()
-            .map(|&k| app.stencils.find(&Origin::Builtin(k)).and_then(|key| app.stencils.get(key)).map_or_else(|| String::from(BUILTIN[k].stencil), |s| s.title(l)))
-            .collect();
-        for (i, &k) in ks.iter().enumerate() {
-            let open = app.stencils.find(&Origin::Builtin(k)).is_some_and(|key| app.stencils.is_open(key));
-            ui.cmd_state(base + i as u32, if open { CF_CHECKED } else { 0 });
-        }
-        ui.menu_list(base, &rows);
+        list_rows(app, ui, ML_CATEGORY + 0x40 * c as u32, &of_category(c));
     }
+    // (JD32) Netzwerk › AWS: the stencils of category AWS
+    list_rows(app, ui, ML_AWS, &of_key(AWS));
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -672,10 +719,16 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         }
         return true;
     }
-    if (ML_CATEGORY..ML_CATEGORY + 0x40 * CATEGORIES.len() as u32).contains(&id) {
+    let row = if (ML_CATEGORY..ML_CATEGORY + 0x40 * CATEGORIES.len() as u32).contains(&id) {
         let c = ((id - ML_CATEGORY) / 0x40) as usize;
-        let i = ((id - ML_CATEGORY) % 0x40) as usize;
-        if let Some(&k) = of_category(c).get(i) {
+        Some(of_category(c).get(((id - ML_CATEGORY) % 0x40) as usize).copied())
+    } else if (ML_AWS..ML_AWS + ML_ROWS as u32).contains(&id) {
+        Some(of_key(AWS).get((id - ML_AWS) as usize).copied())
+    } else {
+        None
+    };
+    if let Some(row) = row {
+        if let Some(k) = row {
             match app.stencils.find(&Origin::Builtin(k)) {
                 Some(key) if app.stencils.is_open(key) => close(app, ui, key),
                 _ => open_builtin(app, ui, k),

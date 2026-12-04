@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC Peering Connection
+name.de: Amazon VPC Peering Connection
+name.en: Amazon VPC Peering Connection
+name.es: Amazon VPC Peering Connection
+name.it: Amazon VPC Peering Connection
+name.fr: Amazon VPC Peering Connection
+prompt.de: Amazon VPC Peering Connection: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC Peering Connection: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC Peering Connection: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC Peering Connection: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Peering Connection : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC Peering Connection, AWS, Netzwerk und Auslieferung, VPC, Peering, Connection
+keywords.en: Amazon VPC Peering Connection, AWS, Networking & Content Delivery, VPC, Peering, Connection
+keywords.es: Amazon VPC Peering Connection, AWS, Redes y entrega de contenido, VPC, Peering, Connection
+keywords.it: Amazon VPC Peering Connection, AWS, Reti e distribuzione di contenuti, VPC, Peering, Connection
+keywords.fr: Amazon VPC Peering Connection, AWS, Réseau et diffusion de contenu, VPC, Peering, Connection
+text.de: Amazon VPC Peering Connection
+text.en: Amazon VPC Peering Connection
+text.es: Amazon VPC Peering Connection
+text.it: Amazon VPC Peering Connection
+text.fr: Amazon VPC Peering Connection
+line_style: Connector
+svg: Res_Amazon-VPC_Peering-Connection_48.svg
+include: ../aws_common/icon.inc

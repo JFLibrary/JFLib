@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Action
+name.de: AWS IoT Action
+name.en: AWS IoT Action
+name.es: AWS IoT Action
+name.it: AWS IoT Action
+name.fr: AWS IoT Action
+prompt.de: AWS IoT Action: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Action: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Action: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Action: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Action : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Action, AWS, Internet der Dinge, IoT, Action
+keywords.en: AWS IoT Action, AWS, Internet of Things, IoT, Action
+keywords.es: AWS IoT Action, AWS, Internet de las cosas, IoT, Action
+keywords.it: AWS IoT Action, AWS, Internet delle cose, IoT, Action
+keywords.fr: AWS IoT Action, AWS, Internet des objets, IoT, Action
+text.de: AWS IoT Action
+text.en: AWS IoT Action
+text.es: AWS IoT Action
+text.it: AWS IoT Action
+text.fr: AWS IoT Action
+line_style: Connector
+svg: Res_AWS-IoT_Action_48.svg
+include: ../aws_common/icon.inc

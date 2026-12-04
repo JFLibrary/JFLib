@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Location Service Geofence
+name.de: Amazon Location Service Geofence
+name.en: Amazon Location Service Geofence
+name.es: Amazon Location Service Geofence
+name.it: Amazon Location Service Geofence
+name.fr: Amazon Location Service Geofence
+prompt.de: Amazon Location Service Geofence: AWS-Ressource (Web und Mobil). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Location Service Geofence: AWS resource (Front-End Web & Mobile). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Location Service Geofence: Recurso de AWS (Web y móvil). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Location Service Geofence: Risorsa AWS (Web e mobile). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Location Service Geofence : Ressource AWS (Web et mobile). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Location Service Geofence, AWS, Web und Mobil, Location, Service, Geofence
+keywords.en: Amazon Location Service Geofence, AWS, Front-End Web & Mobile, Location, Service, Geofence
+keywords.es: Amazon Location Service Geofence, AWS, Web y móvil, Location, Service, Geofence
+keywords.it: Amazon Location Service Geofence, AWS, Web e mobile, Location, Service, Geofence
+keywords.fr: Amazon Location Service Geofence, AWS, Web et mobile, Location, Service, Geofence
+text.de: Amazon Location Service Geofence
+text.en: Amazon Location Service Geofence
+text.es: Amazon Location Service Geofence
+text.it: Amazon Location Service Geofence
+text.fr: Amazon Location Service Geofence
+line_style: Connector
+svg: Res_Amazon-Location-Service_Geofence_48.svg
+include: ../aws_common/icon.inc

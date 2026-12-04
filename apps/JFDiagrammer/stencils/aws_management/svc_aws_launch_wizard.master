@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Launch Wizard
+name.de: AWS Launch Wizard
+name.en: AWS Launch Wizard
+name.es: AWS Launch Wizard
+name.it: AWS Launch Wizard
+name.fr: AWS Launch Wizard
+prompt.de: AWS Launch Wizard: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Launch Wizard: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Launch Wizard: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Launch Wizard: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Launch Wizard : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Launch Wizard, AWS, Verwaltung und Steuerung, Launch, Wizard
+keywords.en: AWS Launch Wizard, AWS, Management & Governance, Launch, Wizard
+keywords.es: AWS Launch Wizard, AWS, Administración y gobernanza, Launch, Wizard
+keywords.it: AWS Launch Wizard, AWS, Gestione e governance, Launch, Wizard
+keywords.fr: AWS Launch Wizard, AWS, Gestion et gouvernance, Launch, Wizard
+text.de: AWS Launch Wizard
+text.en: AWS Launch Wizard
+text.es: AWS Launch Wizard
+text.it: AWS Launch Wizard
+text.fr: AWS Launch Wizard
+line_style: Connector
+svg: Arch_AWS-Launch-Wizard_48.svg
+include: ../aws_common/icon.inc

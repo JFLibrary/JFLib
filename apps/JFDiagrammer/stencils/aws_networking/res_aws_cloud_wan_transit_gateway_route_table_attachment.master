@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud WAN Transit Gateway Route Table Attachment
+name.de: AWS Cloud WAN Transit Gateway Route Table Attachment
+name.en: AWS Cloud WAN Transit Gateway Route Table Attachment
+name.es: AWS Cloud WAN Transit Gateway Route Table Attachment
+name.it: AWS Cloud WAN Transit Gateway Route Table Attachment
+name.fr: AWS Cloud WAN Transit Gateway Route Table Attachment
+prompt.de: AWS Cloud WAN Transit Gateway Route Table Attachment: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud WAN Transit Gateway Route Table Attachment: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud WAN Transit Gateway Route Table Attachment: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud WAN Transit Gateway Route Table Attachment: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud WAN Transit Gateway Route Table Attachment : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud WAN Transit Gateway Route Table Attachment, AWS, Netzwerk und Auslieferung, Cloud, WAN, Transit, Gateway
+keywords.en: AWS Cloud WAN Transit Gateway Route Table Attachment, AWS, Networking & Content Delivery, Cloud, WAN, Transit, Gateway
+keywords.es: AWS Cloud WAN Transit Gateway Route Table Attachment, AWS, Redes y entrega de contenido, Cloud, WAN, Transit, Gateway
+keywords.it: AWS Cloud WAN Transit Gateway Route Table Attachment, AWS, Reti e distribuzione di contenuti, Cloud, WAN, Transit, Gateway
+keywords.fr: AWS Cloud WAN Transit Gateway Route Table Attachment, AWS, Réseau et diffusion de contenu, Cloud, WAN, Transit, Gateway
+text.de: AWS Cloud WAN Transit Gateway Route Table Attachment
+text.en: AWS Cloud WAN Transit Gateway Route Table Attachment
+text.es: AWS Cloud WAN Transit Gateway Route Table Attachment
+text.it: AWS Cloud WAN Transit Gateway Route Table Attachment
+text.fr: AWS Cloud WAN Transit Gateway Route Table Attachment
+line_style: Connector
+svg: Res_AWS-Cloud-WAN_Transit-Gateway-Route-Table-Attachment_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CodeCommit
+name.de: AWS CodeCommit
+name.en: AWS CodeCommit
+name.es: AWS CodeCommit
+name.it: AWS CodeCommit
+name.fr: AWS CodeCommit
+prompt.de: AWS CodeCommit: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CodeCommit: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CodeCommit: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CodeCommit: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CodeCommit : Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CodeCommit, AWS, Entwicklerwerkzeuge, CodeCommit
+keywords.en: AWS CodeCommit, AWS, Developer Tools, CodeCommit
+keywords.es: AWS CodeCommit, AWS, Herramientas para desarrolladores, CodeCommit
+keywords.it: AWS CodeCommit, AWS, Strumenti per sviluppatori, CodeCommit
+keywords.fr: AWS CodeCommit, AWS, Outils pour développeurs, CodeCommit
+text.de: AWS CodeCommit
+text.en: AWS CodeCommit
+text.es: AWS CodeCommit
+text.it: AWS CodeCommit
+text.fr: AWS CodeCommit
+line_style: Connector
+svg: Arch_AWS-CodeCommit_48.svg
+include: ../aws_common/icon.inc

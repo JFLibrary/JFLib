@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon GameLift Servers
+name.de: Amazon GameLift Servers
+name.en: Amazon GameLift Servers
+name.es: Amazon GameLift Servers
+name.it: Amazon GameLift Servers
+name.fr: Amazon GameLift Servers
+prompt.de: Amazon GameLift Servers: AWS-Dienst (Spieletechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon GameLift Servers: AWS service (Games). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon GameLift Servers: Servicio de AWS (Videojuegos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon GameLift Servers: Servizio AWS (Videogiochi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon GameLift Servers : Service AWS (Jeux vidéo). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon GameLift Servers, AWS, Spieletechnik, GameLift, Servers
+keywords.en: Amazon GameLift Servers, AWS, Games, GameLift, Servers
+keywords.es: Amazon GameLift Servers, AWS, Videojuegos, GameLift, Servers
+keywords.it: Amazon GameLift Servers, AWS, Videogiochi, GameLift, Servers
+keywords.fr: Amazon GameLift Servers, AWS, Jeux vidéo, GameLift, Servers
+text.de: Amazon GameLift Servers
+text.en: Amazon GameLift Servers
+text.es: Amazon GameLift Servers
+text.it: Amazon GameLift Servers
+text.fr: Amazon GameLift Servers
+line_style: Connector
+svg: Arch_Amazon-GameLift-Servers_48.svg
+include: ../aws_common/icon.inc

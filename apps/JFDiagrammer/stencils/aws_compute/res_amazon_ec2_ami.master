@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EC2 AMI
+name.de: Amazon EC2 AMI
+name.en: Amazon EC2 AMI
+name.es: Amazon EC2 AMI
+name.it: Amazon EC2 AMI
+name.fr: Amazon EC2 AMI
+prompt.de: Amazon EC2 AMI: AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EC2 AMI: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EC2 AMI: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EC2 AMI: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 AMI : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EC2 AMI, AWS, Rechenleistung, EC2, AMI
+keywords.en: Amazon EC2 AMI, AWS, Compute, EC2, AMI
+keywords.es: Amazon EC2 AMI, AWS, Computación, EC2, AMI
+keywords.it: Amazon EC2 AMI, AWS, Calcolo, EC2, AMI
+keywords.fr: Amazon EC2 AMI, AWS, Calcul, EC2, AMI
+text.de: Amazon EC2 AMI
+text.en: Amazon EC2 AMI
+text.es: Amazon EC2 AMI
+text.it: Amazon EC2 AMI
+text.fr: Amazon EC2 AMI
+line_style: Connector
+svg: Res_Amazon-EC2_AMI_48.svg
+include: ../aws_common/icon.inc

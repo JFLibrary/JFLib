@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Travel
+name.de: AWS IoT Thing Travel
+name.en: AWS IoT Thing Travel
+name.es: AWS IoT Thing Travel
+name.it: AWS IoT Thing Travel
+name.fr: AWS IoT Thing Travel
+prompt.de: AWS IoT Thing Travel: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Travel: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Travel: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Travel: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Travel : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Travel, AWS, Internet der Dinge, IoT, Thing, Travel
+keywords.en: AWS IoT Thing Travel, AWS, Internet of Things, IoT, Thing, Travel
+keywords.es: AWS IoT Thing Travel, AWS, Internet de las cosas, IoT, Thing, Travel
+keywords.it: AWS IoT Thing Travel, AWS, Internet delle cose, IoT, Thing, Travel
+keywords.fr: AWS IoT Thing Travel, AWS, Internet des objets, IoT, Thing, Travel
+text.de: AWS IoT Thing Travel
+text.en: AWS IoT Thing Travel
+text.es: AWS IoT Thing Travel
+text.it: AWS IoT Thing Travel
+text.fr: AWS IoT Thing Travel
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Travel_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Block Store Snapshot
+name.de: Amazon Elastic Block Store Snapshot
+name.en: Amazon Elastic Block Store Snapshot
+name.es: Amazon Elastic Block Store Snapshot
+name.it: Amazon Elastic Block Store Snapshot
+name.fr: Amazon Elastic Block Store Snapshot
+prompt.de: Amazon Elastic Block Store Snapshot: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Block Store Snapshot: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Block Store Snapshot: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Block Store Snapshot: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Block Store Snapshot : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Block Store Snapshot, AWS, Speicher, Elastic, Block, Store, Snapshot
+keywords.en: Amazon Elastic Block Store Snapshot, AWS, Storage, Elastic, Block, Store, Snapshot
+keywords.es: Amazon Elastic Block Store Snapshot, AWS, Almacenamiento, Elastic, Block, Store, Snapshot
+keywords.it: Amazon Elastic Block Store Snapshot, AWS, Archiviazione, Elastic, Block, Store, Snapshot
+keywords.fr: Amazon Elastic Block Store Snapshot, AWS, Stockage, Elastic, Block, Store, Snapshot
+text.de: Amazon Elastic Block Store Snapshot
+text.en: Amazon Elastic Block Store Snapshot
+text.es: Amazon Elastic Block Store Snapshot
+text.it: Amazon Elastic Block Store Snapshot
+text.fr: Amazon Elastic Block Store Snapshot
+line_style: Connector
+svg: Res_Amazon-Elastic-Block-Store_Snapshot_48.svg
+include: ../aws_common/icon.inc

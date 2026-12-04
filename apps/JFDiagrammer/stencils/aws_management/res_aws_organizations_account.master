@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Organizations Account
+name.de: AWS Organizations Account
+name.en: AWS Organizations Account
+name.es: AWS Organizations Account
+name.it: AWS Organizations Account
+name.fr: AWS Organizations Account
+prompt.de: AWS Organizations Account: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Organizations Account: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Organizations Account: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Organizations Account: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Organizations Account : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Organizations Account, AWS, Verwaltung und Steuerung, Organizations, Account
+keywords.en: AWS Organizations Account, AWS, Management & Governance, Organizations, Account
+keywords.es: AWS Organizations Account, AWS, Administración y gobernanza, Organizations, Account
+keywords.it: AWS Organizations Account, AWS, Gestione e governance, Organizations, Account
+keywords.fr: AWS Organizations Account, AWS, Gestion et gouvernance, Organizations, Account
+text.de: AWS Organizations Account
+text.en: AWS Organizations Account
+text.es: AWS Organizations Account
+text.it: AWS Organizations Account
+text.fr: AWS Organizations Account
+line_style: Connector
+svg: Res_AWS-Organizations_Account_48.svg
+include: ../aws_common/icon.inc

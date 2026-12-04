@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Satellite (category)
+name.de: Satellit
+name.en: Satellite
+name.es: Satélite
+name.it: Satellite
+name.fr: Satellite
+prompt.de: Satellit: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Satellite: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Satélite: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Satellite: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Satellite : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Satellit, AWS, Satellite
+keywords.en: Satellite, AWS
+keywords.es: Satélite, AWS, Satellite
+keywords.it: Satellite, AWS
+keywords.fr: Satellite, AWS
+text.de: Satellit
+text.en: Satellite
+text.es: Satélite
+text.it: Satellite
+text.fr: Satellite
+line_style: Connector
+svg: Arch-Category_Satellite_48.svg
+include: ../aws_common/icon.inc

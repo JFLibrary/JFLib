@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Registry Image
+name.de: Amazon Elastic Container Registry Image
+name.en: Amazon Elastic Container Registry Image
+name.es: Amazon Elastic Container Registry Image
+name.it: Amazon Elastic Container Registry Image
+name.fr: Amazon Elastic Container Registry Image
+prompt.de: Amazon Elastic Container Registry Image: AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Registry Image: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Registry Image: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Registry Image: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Registry Image : Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Registry Image, AWS, Container, Elastic, Registry, Image
+keywords.en: Amazon Elastic Container Registry Image, AWS, Containers, Elastic, Container, Registry, Image
+keywords.es: Amazon Elastic Container Registry Image, AWS, Contenedores, Elastic, Container, Registry, Image
+keywords.it: Amazon Elastic Container Registry Image, AWS, Container, Elastic, Registry, Image
+keywords.fr: Amazon Elastic Container Registry Image, AWS, Conteneurs, Elastic, Container, Registry, Image
+text.de: Amazon Elastic Container Registry Image
+text.en: Amazon Elastic Container Registry Image
+text.es: Amazon Elastic Container Registry Image
+text.it: Amazon Elastic Container Registry Image
+text.fr: Amazon Elastic Container Registry Image
+line_style: Connector
+svg: Res_Amazon-Elastic-Container-Registry_Image_48.svg
+include: ../aws_common/icon.inc

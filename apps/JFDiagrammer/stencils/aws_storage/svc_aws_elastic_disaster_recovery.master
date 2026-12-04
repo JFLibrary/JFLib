@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elastic Disaster Recovery
+name.de: AWS Elastic Disaster Recovery
+name.en: AWS Elastic Disaster Recovery
+name.es: AWS Elastic Disaster Recovery
+name.it: AWS Elastic Disaster Recovery
+name.fr: AWS Elastic Disaster Recovery
+prompt.de: AWS Elastic Disaster Recovery: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elastic Disaster Recovery: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elastic Disaster Recovery: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elastic Disaster Recovery: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elastic Disaster Recovery : Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elastic Disaster Recovery, AWS, Speicher, Elastic, Disaster, Recovery
+keywords.en: AWS Elastic Disaster Recovery, AWS, Storage, Elastic, Disaster, Recovery
+keywords.es: AWS Elastic Disaster Recovery, AWS, Almacenamiento, Elastic, Disaster, Recovery
+keywords.it: AWS Elastic Disaster Recovery, AWS, Archiviazione, Elastic, Disaster, Recovery
+keywords.fr: AWS Elastic Disaster Recovery, AWS, Stockage, Elastic, Disaster, Recovery
+text.de: AWS Elastic Disaster Recovery
+text.en: AWS Elastic Disaster Recovery
+text.es: AWS Elastic Disaster Recovery
+text.it: AWS Elastic Disaster Recovery
+text.fr: AWS Elastic Disaster Recovery
+line_style: Connector
+svg: Arch_AWS-Elastic-Disaster-Recovery_48.svg
+include: ../aws_common/icon.inc

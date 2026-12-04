@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: JSON Script
+name.de: JSON-Skript
+name.en: JSON Script
+name.es: Script JSON
+name.it: Script JSON
+name.fr: Script JSON
+prompt.de: JSON-Skript: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: JSON Script: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Script JSON: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Script JSON: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Script JSON : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: JSON-Skript, AWS, Allgemein, JSON, Script
+keywords.en: JSON Script, AWS, General, JSON, Script
+keywords.es: Script JSON, AWS, General, JSON, Script
+keywords.it: Script JSON, AWS, Generale, JSON, Script
+keywords.fr: Script JSON, AWS, Général, JSON, Script
+text.de: JSON-Skript
+text.en: JSON Script
+text.es: Script JSON
+text.it: Script JSON
+text.fr: Script JSON
+line_style: Connector
+svg: Res_JSON-Script_48_Light.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Data Exchange
+name.de: AWS Data Exchange
+name.en: AWS Data Exchange
+name.es: AWS Data Exchange
+name.it: AWS Data Exchange
+name.fr: AWS Data Exchange
+prompt.de: AWS Data Exchange: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Data Exchange: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Data Exchange: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Data Exchange: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Data Exchange : Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Data Exchange, AWS, Analyse, Data, Exchange
+keywords.en: AWS Data Exchange, AWS, Analytics, Data, Exchange
+keywords.es: AWS Data Exchange, AWS, Análisis, Data, Exchange
+keywords.it: AWS Data Exchange, AWS, Analisi, Data, Exchange
+keywords.fr: AWS Data Exchange, AWS, Analytique, Data, Exchange
+text.de: AWS Data Exchange
+text.en: AWS Data Exchange
+text.es: AWS Data Exchange
+text.it: AWS Data Exchange
+text.fr: AWS Data Exchange
+line_style: Connector
+svg: Arch_AWS-Data-Exchange_48.svg
+include: ../aws_common/icon.inc

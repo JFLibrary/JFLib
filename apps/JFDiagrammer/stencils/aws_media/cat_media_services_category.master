@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Media Services (category)
+name.de: Mediendienste
+name.en: Media Services
+name.es: Servicios multimedia
+name.it: Servizi multimediali
+name.fr: Services multimédias
+prompt.de: Mediendienste: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Media Services: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Servicios multimedia: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Servizi multimediali: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Services multimédias : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Mediendienste, AWS, Media, Services
+keywords.en: Media Services, AWS, Media, Services
+keywords.es: Servicios multimedia, AWS, Media, Services
+keywords.it: Servizi multimediali, AWS, Media, Services
+keywords.fr: Services multimédias, AWS, Media, Services
+text.de: Mediendienste
+text.en: Media Services
+text.es: Servicios multimedia
+text.it: Servizi multimediali
+text.fr: Services multimédias
+line_style: Connector
+svg: Arch-Category_Media-Services_48.svg
+include: ../aws_common/icon.inc

@@ -215,7 +215,7 @@ fn smooth(sf: &Surface) -> Vec<[i32; 3]> {
 
 /// pixels whose smoothed colours differ by more than `far` in a channel, the pixels compared
 /// (those outside the `masked` rectangles x0, y0, x1, y1)
-fn diff_smooth(a: &Surface, b: &Surface, far: i32, masked: &[[i32; 4]]) -> Option<(u64, u64)> {
+pub(crate) fn diff_smooth(a: &Surface, b: &Surface, far: i32, masked: &[[i32; 4]]) -> Option<(u64, u64)> {
     if a.w != b.w || a.h != b.h {
         return None;
     }

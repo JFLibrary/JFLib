@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Rekognition Video
+name.de: Amazon Rekognition Video
+name.en: Amazon Rekognition Video
+name.es: Amazon Rekognition Video
+name.it: Amazon Rekognition Video
+name.fr: Amazon Rekognition Video
+prompt.de: Amazon Rekognition Video: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Rekognition Video: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Rekognition Video: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Rekognition Video: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Rekognition Video : Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Rekognition Video, AWS, Künstliche Intelligenz, Rekognition, Video
+keywords.en: Amazon Rekognition Video, AWS, Artificial Intelligence, Rekognition, Video
+keywords.es: Amazon Rekognition Video, AWS, Inteligencia artificial, Rekognition, Video
+keywords.it: Amazon Rekognition Video, AWS, Intelligenza artificiale, Rekognition, Video
+keywords.fr: Amazon Rekognition Video, AWS, Intelligence artificielle, Rekognition, Video
+text.de: Amazon Rekognition Video
+text.en: Amazon Rekognition Video
+text.es: Amazon Rekognition Video
+text.it: Amazon Rekognition Video
+text.fr: Amazon Rekognition Video
+line_style: Connector
+svg: Res_Amazon-Rekognition_Video_48.svg
+include: ../aws_common/icon.inc

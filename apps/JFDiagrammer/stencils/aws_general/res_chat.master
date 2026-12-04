@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Chat
+name.de: Chat
+name.en: Chat
+name.es: Chat
+name.it: Chat
+name.fr: Discussion
+prompt.de: Chat: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Chat: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Chat: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Chat: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Discussion : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Chat, AWS, Allgemein
+keywords.en: Chat, AWS, General
+keywords.es: Chat, AWS, General
+keywords.it: Chat, AWS, Generale
+keywords.fr: Discussion, AWS, Général, Chat
+text.de: Chat
+text.en: Chat
+text.es: Chat
+text.it: Chat
+text.fr: Discussion
+line_style: Connector
+svg: Res_Chat_48_Light.svg
+include: ../aws_common/icon.inc

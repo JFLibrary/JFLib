@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon FSx for NetApp ONTAP
+name.de: Amazon FSx for NetApp ONTAP
+name.en: Amazon FSx for NetApp ONTAP
+name.es: Amazon FSx for NetApp ONTAP
+name.it: Amazon FSx for NetApp ONTAP
+name.fr: Amazon FSx for NetApp ONTAP
+prompt.de: Amazon FSx for NetApp ONTAP: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon FSx for NetApp ONTAP: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon FSx for NetApp ONTAP: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon FSx for NetApp ONTAP: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon FSx for NetApp ONTAP : Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon FSx for NetApp ONTAP, AWS, Speicher, FSx, for, NetApp, ONTAP
+keywords.en: Amazon FSx for NetApp ONTAP, AWS, Storage, FSx, for, NetApp, ONTAP
+keywords.es: Amazon FSx for NetApp ONTAP, AWS, Almacenamiento, FSx, for, NetApp, ONTAP
+keywords.it: Amazon FSx for NetApp ONTAP, AWS, Archiviazione, FSx, for, NetApp, ONTAP
+keywords.fr: Amazon FSx for NetApp ONTAP, AWS, Stockage, FSx, for, NetApp, ONTAP
+text.de: Amazon FSx for NetApp ONTAP
+text.en: Amazon FSx for NetApp ONTAP
+text.es: Amazon FSx for NetApp ONTAP
+text.it: Amazon FSx for NetApp ONTAP
+text.fr: Amazon FSx for NetApp ONTAP
+line_style: Connector
+svg: Arch_Amazon-FSx-for-NetApp-ONTAP_48.svg
+include: ../aws_common/icon.inc

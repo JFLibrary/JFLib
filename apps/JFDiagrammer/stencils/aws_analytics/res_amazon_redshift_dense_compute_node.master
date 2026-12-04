@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift Dense Compute Node
+name.de: Amazon Redshift Dense Compute Node
+name.en: Amazon Redshift Dense Compute Node
+name.es: Amazon Redshift Dense Compute Node
+name.it: Amazon Redshift Dense Compute Node
+name.fr: Amazon Redshift Dense Compute Node
+prompt.de: Amazon Redshift Dense Compute Node: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift Dense Compute Node: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift Dense Compute Node: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift Dense Compute Node: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift Dense Compute Node : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift Dense Compute Node, AWS, Analyse, Redshift, Dense, Compute, Node
+keywords.en: Amazon Redshift Dense Compute Node, AWS, Analytics, Redshift, Dense, Compute, Node
+keywords.es: Amazon Redshift Dense Compute Node, AWS, Análisis, Redshift, Dense, Compute, Node
+keywords.it: Amazon Redshift Dense Compute Node, AWS, Analisi, Redshift, Dense, Compute, Node
+keywords.fr: Amazon Redshift Dense Compute Node, AWS, Analytique, Redshift, Dense, Compute, Node
+text.de: Amazon Redshift Dense Compute Node
+text.en: Amazon Redshift Dense Compute Node
+text.es: Amazon Redshift Dense Compute Node
+text.it: Amazon Redshift Dense Compute Node
+text.fr: Amazon Redshift Dense Compute Node
+line_style: Connector
+svg: Res_Amazon-Redshift_Dense-Compute-Node_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Inspector Agent
+name.de: Amazon Inspector Agent
+name.en: Amazon Inspector Agent
+name.es: Amazon Inspector Agent
+name.it: Amazon Inspector Agent
+name.fr: Amazon Inspector Agent
+prompt.de: Amazon Inspector Agent: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Inspector Agent: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Inspector Agent: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Inspector Agent: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Inspector Agent : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Inspector Agent, AWS, Sicherheit und Identität, Inspector, Agent
+keywords.en: Amazon Inspector Agent, AWS, Security, Identity & Compliance, Inspector, Agent
+keywords.es: Amazon Inspector Agent, AWS, Seguridad e identidad, Inspector, Agent
+keywords.it: Amazon Inspector Agent, AWS, Sicurezza e identità, Inspector, Agent
+keywords.fr: Amazon Inspector Agent, AWS, Sécurité et identité, Inspector, Agent
+text.de: Amazon Inspector Agent
+text.en: Amazon Inspector Agent
+text.es: Amazon Inspector Agent
+text.it: Amazon Inspector Agent
+text.fr: Amazon Inspector Agent
+line_style: Connector
+svg: Res_Amazon-Inspector_Agent_48.svg
+include: ../aws_common/icon.inc

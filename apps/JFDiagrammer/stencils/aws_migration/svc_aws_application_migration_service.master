@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Application Migration Service
+name.de: AWS Application Migration Service
+name.en: AWS Application Migration Service
+name.es: AWS Application Migration Service
+name.it: AWS Application Migration Service
+name.fr: AWS Application Migration Service
+prompt.de: AWS Application Migration Service: AWS-Dienst (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Application Migration Service: AWS service (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Application Migration Service: Servicio de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Application Migration Service: Servizio AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Application Migration Service : Service AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Application Migration Service, AWS, Migration und Modernisierung, Application, Migration, Service
+keywords.en: AWS Application Migration Service, AWS, Migration & Modernization, Application, Migration, Service
+keywords.es: AWS Application Migration Service, AWS, Migración y modernización, Application, Migration, Service
+keywords.it: AWS Application Migration Service, AWS, Migrazione e modernizzazione, Application, Migration, Service
+keywords.fr: AWS Application Migration Service, AWS, Migration et modernisation, Application, Migration, Service
+text.de: AWS Application Migration Service
+text.en: AWS Application Migration Service
+text.es: AWS Application Migration Service
+text.it: AWS Application Migration Service
+text.fr: AWS Application Migration Service
+line_style: Connector
+svg: Arch_AWS-Application-Migration-Service_48.svg
+include: ../aws_common/icon.inc

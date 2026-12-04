@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Humidity Sensor
+name.de: AWS IoT Thing Humidity Sensor
+name.en: AWS IoT Thing Humidity Sensor
+name.es: AWS IoT Thing Humidity Sensor
+name.it: AWS IoT Thing Humidity Sensor
+name.fr: AWS IoT Thing Humidity Sensor
+prompt.de: AWS IoT Thing Humidity Sensor: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Humidity Sensor: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Humidity Sensor: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Humidity Sensor: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Humidity Sensor : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Humidity Sensor, AWS, Internet der Dinge, IoT, Thing, Humidity, Sensor
+keywords.en: AWS IoT Thing Humidity Sensor, AWS, Internet of Things, IoT, Thing, Humidity, Sensor
+keywords.es: AWS IoT Thing Humidity Sensor, AWS, Internet de las cosas, IoT, Thing, Humidity, Sensor
+keywords.it: AWS IoT Thing Humidity Sensor, AWS, Internet delle cose, IoT, Thing, Humidity, Sensor
+keywords.fr: AWS IoT Thing Humidity Sensor, AWS, Internet des objets, IoT, Thing, Humidity, Sensor
+text.de: AWS IoT Thing Humidity Sensor
+text.en: AWS IoT Thing Humidity Sensor
+text.es: AWS IoT Thing Humidity Sensor
+text.it: AWS IoT Thing Humidity Sensor
+text.fr: AWS IoT Thing Humidity Sensor
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Humidity-Sensor_48.svg
+include: ../aws_common/icon.inc

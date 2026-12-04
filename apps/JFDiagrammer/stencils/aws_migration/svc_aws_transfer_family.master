@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Transfer Family
+name.de: AWS Transfer Family
+name.en: AWS Transfer Family
+name.es: AWS Transfer Family
+name.it: AWS Transfer Family
+name.fr: AWS Transfer Family
+prompt.de: AWS Transfer Family: AWS-Dienst (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Transfer Family: AWS service (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Transfer Family: Servicio de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Transfer Family: Servizio AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Transfer Family : Service AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Transfer Family, AWS, Migration und Modernisierung, Transfer, Family
+keywords.en: AWS Transfer Family, AWS, Migration & Modernization, Transfer, Family
+keywords.es: AWS Transfer Family, AWS, Migración y modernización, Transfer, Family
+keywords.it: AWS Transfer Family, AWS, Migrazione e modernizzazione, Transfer, Family
+keywords.fr: AWS Transfer Family, AWS, Migration et modernisation, Transfer, Family
+text.de: AWS Transfer Family
+text.en: AWS Transfer Family
+text.es: AWS Transfer Family
+text.it: AWS Transfer Family
+text.fr: AWS Transfer Family
+line_style: Connector
+svg: Arch_AWS-Transfer-Family_48.svg
+include: ../aws_common/icon.inc

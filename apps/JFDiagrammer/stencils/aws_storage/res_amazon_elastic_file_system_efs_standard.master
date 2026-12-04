@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic File System EFS Standard
+name.de: Amazon Elastic File System EFS Standard
+name.en: Amazon Elastic File System EFS Standard
+name.es: Amazon Elastic File System EFS Standard
+name.it: Amazon Elastic File System EFS Standard
+name.fr: Amazon Elastic File System EFS Standard
+prompt.de: Amazon Elastic File System EFS Standard: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic File System EFS Standard: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic File System EFS Standard: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic File System EFS Standard: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic File System EFS Standard : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic File System EFS Standard, AWS, Speicher, Elastic, File, System, EFS
+keywords.en: Amazon Elastic File System EFS Standard, AWS, Storage, Elastic, File, System, EFS
+keywords.es: Amazon Elastic File System EFS Standard, AWS, Almacenamiento, Elastic, File, System, EFS
+keywords.it: Amazon Elastic File System EFS Standard, AWS, Archiviazione, Elastic, File, System, EFS
+keywords.fr: Amazon Elastic File System EFS Standard, AWS, Stockage, Elastic, File, System, EFS
+text.de: Amazon Elastic File System EFS Standard
+text.en: Amazon Elastic File System EFS Standard
+text.es: Amazon Elastic File System EFS Standard
+text.it: Amazon Elastic File System EFS Standard
+text.fr: Amazon Elastic File System EFS Standard
+line_style: Connector
+svg: Res_Amazon-Elastic-File-System_EFS-Standard_48.svg
+include: ../aws_common/icon.inc

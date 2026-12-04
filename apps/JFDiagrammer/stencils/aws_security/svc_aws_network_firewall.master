@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Network Firewall
+name.de: AWS Network Firewall
+name.en: AWS Network Firewall
+name.es: AWS Network Firewall
+name.it: AWS Network Firewall
+name.fr: AWS Network Firewall
+prompt.de: AWS Network Firewall: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Network Firewall: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Network Firewall: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Network Firewall: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Network Firewall : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Network Firewall, AWS, Sicherheit und Identität, Network, Firewall
+keywords.en: AWS Network Firewall, AWS, Security, Identity & Compliance, Network, Firewall
+keywords.es: AWS Network Firewall, AWS, Seguridad e identidad, Network, Firewall
+keywords.it: AWS Network Firewall, AWS, Sicurezza e identità, Network, Firewall
+keywords.fr: AWS Network Firewall, AWS, Sécurité et identité, Network, Firewall
+text.de: AWS Network Firewall
+text.en: AWS Network Firewall
+text.es: AWS Network Firewall
+text.it: AWS Network Firewall
+text.fr: AWS Network Firewall
+line_style: Connector
+svg: Arch_AWS-Network-Firewall_48.svg
+include: ../aws_common/icon.inc

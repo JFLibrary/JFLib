@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Utility
+name.de: AWS IoT Thing Utility
+name.en: AWS IoT Thing Utility
+name.es: AWS IoT Thing Utility
+name.it: AWS IoT Thing Utility
+name.fr: AWS IoT Thing Utility
+prompt.de: AWS IoT Thing Utility: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Utility: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Utility: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Utility: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Utility : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Utility, AWS, Internet der Dinge, IoT, Thing, Utility
+keywords.en: AWS IoT Thing Utility, AWS, Internet of Things, IoT, Thing, Utility
+keywords.es: AWS IoT Thing Utility, AWS, Internet de las cosas, IoT, Thing, Utility
+keywords.it: AWS IoT Thing Utility, AWS, Internet delle cose, IoT, Thing, Utility
+keywords.fr: AWS IoT Thing Utility, AWS, Internet des objets, IoT, Thing, Utility
+text.de: AWS IoT Thing Utility
+text.en: AWS IoT Thing Utility
+text.es: AWS IoT Thing Utility
+text.it: AWS IoT Thing Utility
+text.fr: AWS IoT Thing Utility
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Utility_48.svg
+include: ../aws_common/icon.inc

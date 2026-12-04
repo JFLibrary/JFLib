@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Forecast
+name.de: Amazon Forecast
+name.en: Amazon Forecast
+name.es: Amazon Forecast
+name.it: Amazon Forecast
+name.fr: Amazon Forecast
+prompt.de: Amazon Forecast: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Forecast: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Forecast: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Forecast: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Forecast : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Forecast, AWS, Künstliche Intelligenz, Forecast
+keywords.en: Amazon Forecast, AWS, Artificial Intelligence, Forecast
+keywords.es: Amazon Forecast, AWS, Inteligencia artificial, Forecast
+keywords.it: Amazon Forecast, AWS, Intelligenza artificiale, Forecast
+keywords.fr: Amazon Forecast, AWS, Intelligence artificielle, Forecast
+text.de: Amazon Forecast
+text.en: Amazon Forecast
+text.es: Amazon Forecast
+text.it: Amazon Forecast
+text.fr: Amazon Forecast
+line_style: Connector
+svg: Arch_Amazon-Forecast_48.svg
+include: ../aws_common/icon.inc

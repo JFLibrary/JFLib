@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon WorkMail
+name.de: Amazon WorkMail
+name.en: Amazon WorkMail
+name.es: Amazon WorkMail
+name.it: Amazon WorkMail
+name.fr: Amazon WorkMail
+prompt.de: Amazon WorkMail: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon WorkMail: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon WorkMail: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon WorkMail: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon WorkMail : Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon WorkMail, AWS, Geschäftsanwendungen, WorkMail
+keywords.en: Amazon WorkMail, AWS, Business Applications, WorkMail
+keywords.es: Amazon WorkMail, AWS, Aplicaciones empresariales, WorkMail
+keywords.it: Amazon WorkMail, AWS, Applicazioni aziendali, WorkMail
+keywords.fr: Amazon WorkMail, AWS, Applications d'entreprise, WorkMail
+text.de: Amazon WorkMail
+text.en: Amazon WorkMail
+text.es: Amazon WorkMail
+text.it: Amazon WorkMail
+text.fr: Amazon WorkMail
+line_style: Connector
+svg: Arch_Amazon-WorkMail_48.svg
+include: ../aws_common/icon.inc

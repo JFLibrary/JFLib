@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS SimSpace Weaver
+name.de: AWS SimSpace Weaver
+name.en: AWS SimSpace Weaver
+name.es: AWS SimSpace Weaver
+name.it: AWS SimSpace Weaver
+name.fr: AWS SimSpace Weaver
+prompt.de: AWS SimSpace Weaver: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS SimSpace Weaver: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS SimSpace Weaver: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS SimSpace Weaver: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS SimSpace Weaver : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS SimSpace Weaver, AWS, Rechenleistung, SimSpace, Weaver
+keywords.en: AWS SimSpace Weaver, AWS, Compute, SimSpace, Weaver
+keywords.es: AWS SimSpace Weaver, AWS, Computación, SimSpace, Weaver
+keywords.it: AWS SimSpace Weaver, AWS, Calcolo, SimSpace, Weaver
+keywords.fr: AWS SimSpace Weaver, AWS, Calcul, SimSpace, Weaver
+text.de: AWS SimSpace Weaver
+text.en: AWS SimSpace Weaver
+text.es: AWS SimSpace Weaver
+text.it: AWS SimSpace Weaver
+text.fr: AWS SimSpace Weaver
+line_style: Connector
+svg: Arch_AWS-SimSpace-Weaver_48.svg
+include: ../aws_common/icon.inc

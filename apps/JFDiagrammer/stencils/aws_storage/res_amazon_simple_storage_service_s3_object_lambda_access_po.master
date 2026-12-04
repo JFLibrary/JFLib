@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 Object Lambda Access Points
+name.de: Amazon Simple Storage Service S3 Object Lambda Access Points
+name.en: Amazon Simple Storage Service S3 Object Lambda Access Points
+name.es: Amazon Simple Storage Service S3 Object Lambda Access Points
+name.it: Amazon Simple Storage Service S3 Object Lambda Access Points
+name.fr: Amazon Simple Storage Service S3 Object Lambda Access Points
+prompt.de: Amazon Simple Storage Service S3 Object Lambda Access Points: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 Object Lambda Access Points: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 Object Lambda Access Points: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 Object Lambda Access Points: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 Object Lambda Access Points : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 Object Lambda Access Points, AWS, Speicher, Simple, Storage, Service, Object
+keywords.en: Amazon Simple Storage Service S3 Object Lambda Access Points, AWS, Storage, Simple, Service, Object
+keywords.es: Amazon Simple Storage Service S3 Object Lambda Access Points, AWS, Almacenamiento, Simple, Storage, Service, Object
+keywords.it: Amazon Simple Storage Service S3 Object Lambda Access Points, AWS, Archiviazione, Simple, Storage, Service, Object
+keywords.fr: Amazon Simple Storage Service S3 Object Lambda Access Points, AWS, Stockage, Simple, Storage, Service, Object
+text.de: Amazon Simple Storage Service S3 Object Lambda Access Points
+text.en: Amazon Simple Storage Service S3 Object Lambda Access Points
+text.es: Amazon Simple Storage Service S3 Object Lambda Access Points
+text.it: Amazon Simple Storage Service S3 Object Lambda Access Points
+text.fr: Amazon Simple Storage Service S3 Object Lambda Access Points
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-Object-Lambda-Access-Points_48.svg
+include: ../aws_common/icon.inc

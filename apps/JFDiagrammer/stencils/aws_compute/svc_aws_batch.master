@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Batch
+name.de: AWS Batch
+name.en: AWS Batch
+name.es: AWS Batch
+name.it: AWS Batch
+name.fr: AWS Batch
+prompt.de: AWS Batch: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Batch: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Batch: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Batch: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Batch : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Batch, AWS, Rechenleistung, Batch
+keywords.en: AWS Batch, AWS, Compute, Batch
+keywords.es: AWS Batch, AWS, Computación, Batch
+keywords.it: AWS Batch, AWS, Calcolo, Batch
+keywords.fr: AWS Batch, AWS, Calcul, Batch
+text.de: AWS Batch
+text.en: AWS Batch
+text.es: AWS Batch
+text.it: AWS Batch
+text.fr: AWS Batch
+line_style: Connector
+svg: Arch_AWS-Batch_48.svg
+include: ../aws_common/icon.inc

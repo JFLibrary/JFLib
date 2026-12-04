@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Vault Lock
+name.de: AWS Backup Vault Lock
+name.en: AWS Backup Vault Lock
+name.es: AWS Backup Vault Lock
+name.it: AWS Backup Vault Lock
+name.fr: AWS Backup Vault Lock
+prompt.de: AWS Backup Vault Lock: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Vault Lock: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Vault Lock: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Vault Lock: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Vault Lock : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Vault Lock, AWS, Speicher, Backup, Vault, Lock
+keywords.en: AWS Backup Vault Lock, AWS, Storage, Backup, Vault, Lock
+keywords.es: AWS Backup Vault Lock, AWS, Almacenamiento, Backup, Vault, Lock
+keywords.it: AWS Backup Vault Lock, AWS, Archiviazione, Backup, Vault, Lock
+keywords.fr: AWS Backup Vault Lock, AWS, Stockage, Backup, Vault, Lock
+text.de: AWS Backup Vault Lock
+text.en: AWS Backup Vault Lock
+text.es: AWS Backup Vault Lock
+text.it: AWS Backup Vault Lock
+text.fr: AWS Backup Vault Lock
+line_style: Connector
+svg: Res_AWS-Backup_Vault-Lock_48.svg
+include: ../aws_common/icon.inc

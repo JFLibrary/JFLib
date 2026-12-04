@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup for AWS CloudFormation
+name.de: AWS Backup for AWS CloudFormation
+name.en: AWS Backup for AWS CloudFormation
+name.es: AWS Backup for AWS CloudFormation
+name.it: AWS Backup for AWS CloudFormation
+name.fr: AWS Backup for AWS CloudFormation
+prompt.de: AWS Backup for AWS CloudFormation: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup for AWS CloudFormation: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup for AWS CloudFormation: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup for AWS CloudFormation: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup for AWS CloudFormation : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup for AWS CloudFormation, AWS, Speicher, Backup, for, CloudFormation
+keywords.en: AWS Backup for AWS CloudFormation, AWS, Storage, Backup, for, CloudFormation
+keywords.es: AWS Backup for AWS CloudFormation, AWS, Almacenamiento, Backup, for, CloudFormation
+keywords.it: AWS Backup for AWS CloudFormation, AWS, Archiviazione, Backup, for, CloudFormation
+keywords.fr: AWS Backup for AWS CloudFormation, AWS, Stockage, Backup, for, CloudFormation
+text.de: AWS Backup for AWS CloudFormation
+text.en: AWS Backup for AWS CloudFormation
+text.es: AWS Backup for AWS CloudFormation
+text.it: AWS Backup for AWS CloudFormation
+text.fr: AWS Backup for AWS CloudFormation
+line_style: Connector
+svg: Res_AWS-Backup_AWS-Backup-for-AWS-CloudFormation_48.svg
+include: ../aws_common/icon.inc

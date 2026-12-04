@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Lex
+name.de: Amazon Lex
+name.en: Amazon Lex
+name.es: Amazon Lex
+name.it: Amazon Lex
+name.fr: Amazon Lex
+prompt.de: Amazon Lex: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Lex: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Lex: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Lex: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Lex : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Lex, AWS, Künstliche Intelligenz, Lex
+keywords.en: Amazon Lex, AWS, Artificial Intelligence, Lex
+keywords.es: Amazon Lex, AWS, Inteligencia artificial, Lex
+keywords.it: Amazon Lex, AWS, Intelligenza artificiale, Lex
+keywords.fr: Amazon Lex, AWS, Intelligence artificielle, Lex
+text.de: Amazon Lex
+text.en: Amazon Lex
+text.es: Amazon Lex
+text.it: Amazon Lex
+text.fr: Amazon Lex
+line_style: Connector
+svg: Arch_Amazon-Lex_48.svg
+include: ../aws_common/icon.inc

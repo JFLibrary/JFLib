@@ -14,3 +14,6 @@ apps/modeltool/examples/** -text
 apps/coretest/tests/cms/** -text
 # formats::encoding's multi-byte indexes (tools/gen_encodings.py): little-endian words, byte for byte
 lib/formats/src/cjk.bin binary
+# (JD32) the AWS Architecture Icons in JFDiagrammer's AWS stencils stay byte for byte as AWS published them
+# (CC BY-ND 2.0, unchanged; stencils/aws_common/manifest.txt holds their SHA-256): no line-ending conversion
+apps/JFDiagrammer/stencils/aws_*/*.svg -text

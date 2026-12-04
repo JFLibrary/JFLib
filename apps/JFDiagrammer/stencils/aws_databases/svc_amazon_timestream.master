@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Timestream
+name.de: Amazon Timestream
+name.en: Amazon Timestream
+name.es: Amazon Timestream
+name.it: Amazon Timestream
+name.fr: Amazon Timestream
+prompt.de: Amazon Timestream: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Timestream: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Timestream: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Timestream: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Timestream : Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Timestream, AWS, Datenbanken, Timestream
+keywords.en: Amazon Timestream, AWS, Databases, Timestream
+keywords.es: Amazon Timestream, AWS, Bases de datos, Timestream
+keywords.it: Amazon Timestream, AWS, Database, Timestream
+keywords.fr: Amazon Timestream, AWS, Bases de données, Timestream
+text.de: Amazon Timestream
+text.en: Amazon Timestream
+text.es: Amazon Timestream
+text.it: Amazon Timestream
+text.fr: Amazon Timestream
+line_style: Connector
+svg: Arch_Amazon-Timestream_48.svg
+include: ../aws_common/icon.inc

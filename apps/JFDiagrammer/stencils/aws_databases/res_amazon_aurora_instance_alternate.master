@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora Instance alternate
+name.de: Amazon Aurora Instance alternate
+name.en: Amazon Aurora Instance alternate
+name.es: Amazon Aurora Instance alternate
+name.it: Amazon Aurora Instance alternate
+name.fr: Amazon Aurora Instance alternate
+prompt.de: Amazon Aurora Instance alternate: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora Instance alternate: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora Instance alternate: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora Instance alternate: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Instance alternate : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora Instance alternate, AWS, Datenbanken, Aurora, Instance, alternate
+keywords.en: Amazon Aurora Instance alternate, AWS, Databases, Aurora, Instance, alternate
+keywords.es: Amazon Aurora Instance alternate, AWS, Bases de datos, Aurora, Instance, alternate
+keywords.it: Amazon Aurora Instance alternate, AWS, Database, Aurora, Instance, alternate
+keywords.fr: Amazon Aurora Instance alternate, AWS, Bases de données, Aurora, Instance, alternate
+text.de: Amazon Aurora Instance alternate
+text.en: Amazon Aurora Instance alternate
+text.es: Amazon Aurora Instance alternate
+text.it: Amazon Aurora Instance alternate
+text.fr: Amazon Aurora Instance alternate
+line_style: Connector
+svg: Res_Amazon-Aurora_Amazon-Aurora-Instance-alternate_48.svg
+include: ../aws_common/icon.inc

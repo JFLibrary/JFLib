@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental MediaConvert
+name.de: AWS Elemental MediaConvert
+name.en: AWS Elemental MediaConvert
+name.es: AWS Elemental MediaConvert
+name.it: AWS Elemental MediaConvert
+name.fr: AWS Elemental MediaConvert
+prompt.de: AWS Elemental MediaConvert: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental MediaConvert: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental MediaConvert: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental MediaConvert: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental MediaConvert : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental MediaConvert, AWS, Mediendienste, Elemental, MediaConvert
+keywords.en: AWS Elemental MediaConvert, AWS, Media Services, Elemental, MediaConvert
+keywords.es: AWS Elemental MediaConvert, AWS, Servicios multimedia, Elemental, MediaConvert
+keywords.it: AWS Elemental MediaConvert, AWS, Servizi multimediali, Elemental, MediaConvert
+keywords.fr: AWS Elemental MediaConvert, AWS, Services multimédias, Elemental, MediaConvert
+text.de: AWS Elemental MediaConvert
+text.en: AWS Elemental MediaConvert
+text.es: AWS Elemental MediaConvert
+text.it: AWS Elemental MediaConvert
+text.fr: AWS Elemental MediaConvert
+line_style: Connector
+svg: Arch_AWS-Elemental-MediaConvert_48.svg
+include: ../aws_common/icon.inc

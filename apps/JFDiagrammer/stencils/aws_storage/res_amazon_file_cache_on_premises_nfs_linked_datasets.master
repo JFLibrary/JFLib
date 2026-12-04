@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon File Cache On premises NFS linked datasets
+name.de: Amazon File Cache On premises NFS linked datasets
+name.en: Amazon File Cache On premises NFS linked datasets
+name.es: Amazon File Cache On premises NFS linked datasets
+name.it: Amazon File Cache On premises NFS linked datasets
+name.fr: Amazon File Cache On premises NFS linked datasets
+prompt.de: Amazon File Cache On premises NFS linked datasets: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon File Cache On premises NFS linked datasets: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon File Cache On premises NFS linked datasets: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon File Cache On premises NFS linked datasets: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon File Cache On premises NFS linked datasets : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon File Cache On premises NFS linked datasets, AWS, Speicher, File, Cache, premises, NFS
+keywords.en: Amazon File Cache On premises NFS linked datasets, AWS, Storage, File, Cache, premises, NFS
+keywords.es: Amazon File Cache On premises NFS linked datasets, AWS, Almacenamiento, File, Cache, premises, NFS
+keywords.it: Amazon File Cache On premises NFS linked datasets, AWS, Archiviazione, File, Cache, premises, NFS
+keywords.fr: Amazon File Cache On premises NFS linked datasets, AWS, Stockage, File, Cache, premises, NFS
+text.de: Amazon File Cache On premises NFS linked datasets
+text.en: Amazon File Cache On premises NFS linked datasets
+text.es: Amazon File Cache On premises NFS linked datasets
+text.it: Amazon File Cache On premises NFS linked datasets
+text.fr: Amazon File Cache On premises NFS linked datasets
+line_style: Connector
+svg: Res_Amazon-File-Cache_On-premises-NFS-linked-datasets_48.svg
+include: ../aws_common/icon.inc

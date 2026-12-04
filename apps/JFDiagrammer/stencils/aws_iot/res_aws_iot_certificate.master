@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Certificate
+name.de: AWS IoT Certificate
+name.en: AWS IoT Certificate
+name.es: AWS IoT Certificate
+name.it: AWS IoT Certificate
+name.fr: AWS IoT Certificate
+prompt.de: AWS IoT Certificate: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Certificate: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Certificate: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Certificate: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Certificate : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Certificate, AWS, Internet der Dinge, IoT, Certificate
+keywords.en: AWS IoT Certificate, AWS, Internet of Things, IoT, Certificate
+keywords.es: AWS IoT Certificate, AWS, Internet de las cosas, IoT, Certificate
+keywords.it: AWS IoT Certificate, AWS, Internet delle cose, IoT, Certificate
+keywords.fr: AWS IoT Certificate, AWS, Internet des objets, IoT, Certificate
+text.de: AWS IoT Certificate
+text.en: AWS IoT Certificate
+text.es: AWS IoT Certificate
+text.it: AWS IoT Certificate
+text.fr: AWS IoT Certificate
+line_style: Connector
+svg: Res_AWS-IoT_Certificate_48.svg
+include: ../aws_common/icon.inc

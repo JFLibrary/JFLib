@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Outposts Rack
+name.de: AWS Outposts Rack
+name.en: AWS Outposts Rack
+name.es: AWS Outposts Rack
+name.it: AWS Outposts Rack
+name.fr: AWS Outposts Rack
+prompt.de: AWS Outposts Rack: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Outposts Rack: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Outposts Rack: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Outposts Rack: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Outposts Rack : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Outposts Rack, AWS, Rechenleistung, Outposts, Rack
+keywords.en: AWS Outposts Rack, AWS, Compute, Outposts, Rack
+keywords.es: AWS Outposts Rack, AWS, Computación, Outposts, Rack
+keywords.it: AWS Outposts Rack, AWS, Calcolo, Outposts, Rack
+keywords.fr: AWS Outposts Rack, AWS, Calcul, Outposts, Rack
+text.de: AWS Outposts Rack
+text.en: AWS Outposts Rack
+text.es: AWS Outposts Rack
+text.it: AWS Outposts Rack
+text.fr: AWS Outposts Rack
+line_style: Connector
+svg: Arch_AWS-Outposts-rack_48.svg
+include: ../aws_common/icon.inc

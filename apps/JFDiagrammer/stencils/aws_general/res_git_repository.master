@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Git Repository
+name.de: Git-Repository
+name.en: Git Repository
+name.es: Repositorio Git
+name.it: Repository Git
+name.fr: Dépôt Git
+prompt.de: Git-Repository: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Git Repository: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Repositorio Git: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Repository Git: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Dépôt Git : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Git-Repository, AWS, Allgemein, Git, Repository
+keywords.en: Git Repository, AWS, General, Git, Repository
+keywords.es: Repositorio Git, AWS, General, Git, Repository
+keywords.it: Repository Git, AWS, Generale, Git, Repository
+keywords.fr: Dépôt Git, AWS, Général, Git, Repository
+text.de: Git-Repository
+text.en: Git Repository
+text.es: Repositorio Git
+text.it: Repository Git
+text.fr: Dépôt Git
+line_style: Connector
+svg: Res_Git-Repository_48_Light.svg
+include: ../aws_common/icon.inc

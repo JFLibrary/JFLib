@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon OpenSearch Service Observability
+name.de: Amazon OpenSearch Service Observability
+name.en: Amazon OpenSearch Service Observability
+name.es: Amazon OpenSearch Service Observability
+name.it: Amazon OpenSearch Service Observability
+name.fr: Amazon OpenSearch Service Observability
+prompt.de: Amazon OpenSearch Service Observability: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon OpenSearch Service Observability: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon OpenSearch Service Observability: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon OpenSearch Service Observability: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon OpenSearch Service Observability : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon OpenSearch Service Observability, AWS, Analyse, OpenSearch, Service, Observability
+keywords.en: Amazon OpenSearch Service Observability, AWS, Analytics, OpenSearch, Service, Observability
+keywords.es: Amazon OpenSearch Service Observability, AWS, Análisis, OpenSearch, Service, Observability
+keywords.it: Amazon OpenSearch Service Observability, AWS, Analisi, OpenSearch, Service, Observability
+keywords.fr: Amazon OpenSearch Service Observability, AWS, Analytique, OpenSearch, Service, Observability
+text.de: Amazon OpenSearch Service Observability
+text.en: Amazon OpenSearch Service Observability
+text.es: Amazon OpenSearch Service Observability
+text.it: Amazon OpenSearch Service Observability
+text.fr: Amazon OpenSearch Service Observability
+line_style: Connector
+svg: Res_Amazon-OpenSearch-Service_Observability_48.svg
+include: ../aws_common/icon.inc

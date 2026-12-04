@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management Data Encryption Key
+name.de: AWS Identity Access Management Data Encryption Key
+name.en: AWS Identity Access Management Data Encryption Key
+name.es: AWS Identity Access Management Data Encryption Key
+name.it: AWS Identity Access Management Data Encryption Key
+name.fr: AWS Identity Access Management Data Encryption Key
+prompt.de: AWS Identity Access Management Data Encryption Key: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management Data Encryption Key: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management Data Encryption Key: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management Data Encryption Key: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management Data Encryption Key : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management Data Encryption Key, AWS, Sicherheit und Identität, Identity, Access, Management, Data
+keywords.en: AWS Identity Access Management Data Encryption Key, AWS, Security, Identity & Compliance, Identity, Access, Management, Data
+keywords.es: AWS Identity Access Management Data Encryption Key, AWS, Seguridad e identidad, Identity, Access, Management, Data
+keywords.it: AWS Identity Access Management Data Encryption Key, AWS, Sicurezza e identità, Identity, Access, Management, Data
+keywords.fr: AWS Identity Access Management Data Encryption Key, AWS, Sécurité et identité, Identity, Access, Management, Data
+text.de: AWS Identity Access Management Data Encryption Key
+text.en: AWS Identity Access Management Data Encryption Key
+text.es: AWS Identity Access Management Data Encryption Key
+text.it: AWS Identity Access Management Data Encryption Key
+text.fr: AWS Identity Access Management Data Encryption Key
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_Data-Encryption-Key_48.svg
+include: ../aws_common/icon.inc

@@ -72068,8 +72068,9 @@ and a .vssx file
 
   stencil::build(&files, Measure::Metric) -> Result<Built, SourceError>
   stencil::build_vssx(&files, Measure::Us) -> Result<(Built, Vec<u8>), SourceError>
-  Built { doc, stencil, file, category, measure }   the stencil document (DocKind::Stencil),
-                                  its universal name, the output stem, the category
+  Built { doc, stencil, file, category, names, notice, measure }   the stencil document
+                                  (DocKind::Stencil), its universal name, the output stem, the
+                                  category, (JD32) its title in five languages and its notice
   built.vssx_name()               "jfd_standard_m.vssx" / "jfd_standard_u.vssx"
   file_name(stem, Measure) / parse_file_name(name)   (JD13) the file names of JFDiagrammer's
                                   own stencils: the prefix "jfd_" keeps them apart from
@@ -72145,6 +72146,10 @@ counts bounded, no recursion.
   - `stencil: String` -- its universal name (stencil.txt `stencil`)
   - `file: String` -- the stem of the output files (stencil.txt `file`)
   - `category: String` -- the category in "Weitere Shapes" (stencil.txt `category`)
+  - `names: [String; 5]` -- (JD32) its title in de, en, es, it, fr (stencil.txt `name.*`)
+  - `notice: Option<String>` -- (JD32) the notice that travels with it (stencil.txt `notice`: attribution and licence of
+    foreign icons), also in its document properties (Kommentare); the app lists the built-in
+    stencils' notices under Datei › Info
   - `measure: Measure` -- the measure it was built for
 
 **`impl Built`**
@@ -72175,8 +72180,9 @@ FILE_PREFIX: &str = "jfd_"
   - `message: String` -- what is wrong
 
 ```rust
-/// the categories of "Weitere Shapes" a stencil may name
-CATEGORIES: [&str; 9] = ["general", "flowchart", "business", "engineering", "netw ...
+/// the categories of "Weitere Shapes" a stencil may name; (JD32) `aws`: the AWS architecture
+/// stencils, a submenu of Netzwerk in JFDiagrammer
+CATEGORIES: [&str; 10] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

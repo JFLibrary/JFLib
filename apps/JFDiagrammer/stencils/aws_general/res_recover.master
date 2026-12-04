@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Recover
+name.de: Wiederherstellen
+name.en: Recover
+name.es: Recuperar
+name.it: Ripristino
+name.fr: Récupération
+prompt.de: Wiederherstellen: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Recover: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Recuperar: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Ripristino: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Récupération : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Wiederherstellen, AWS, Allgemein, Recover
+keywords.en: Recover, AWS, General
+keywords.es: Recuperar, AWS, General, Recover
+keywords.it: Ripristino, AWS, Generale, Recover
+keywords.fr: Récupération, AWS, Général, Recover
+text.de: Wiederherstellen
+text.en: Recover
+text.es: Recuperar
+text.it: Ripristino
+text.fr: Récupération
+line_style: Connector
+svg: Res_Recover_48_Light.svg
+include: ../aws_common/icon.inc

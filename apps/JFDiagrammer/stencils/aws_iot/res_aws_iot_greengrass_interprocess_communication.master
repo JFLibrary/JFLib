@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Greengrass Interprocess Communication
+name.de: AWS IoT Greengrass Interprocess Communication
+name.en: AWS IoT Greengrass Interprocess Communication
+name.es: AWS IoT Greengrass Interprocess Communication
+name.it: AWS IoT Greengrass Interprocess Communication
+name.fr: AWS IoT Greengrass Interprocess Communication
+prompt.de: AWS IoT Greengrass Interprocess Communication: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Greengrass Interprocess Communication: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Greengrass Interprocess Communication: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Greengrass Interprocess Communication: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Interprocess Communication : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Greengrass Interprocess Communication, AWS, Internet der Dinge, IoT, Greengrass, Interprocess, Communication
+keywords.en: AWS IoT Greengrass Interprocess Communication, AWS, Internet of Things, IoT, Greengrass, Interprocess, Communication
+keywords.es: AWS IoT Greengrass Interprocess Communication, AWS, Internet de las cosas, IoT, Greengrass, Interprocess, Communication
+keywords.it: AWS IoT Greengrass Interprocess Communication, AWS, Internet delle cose, IoT, Greengrass, Interprocess, Communication
+keywords.fr: AWS IoT Greengrass Interprocess Communication, AWS, Internet des objets, IoT, Greengrass, Interprocess, Communication
+text.de: AWS IoT Greengrass Interprocess Communication
+text.en: AWS IoT Greengrass Interprocess Communication
+text.es: AWS IoT Greengrass Interprocess Communication
+text.it: AWS IoT Greengrass Interprocess Communication
+text.fr: AWS IoT Greengrass Interprocess Communication
+line_style: Connector
+svg: Res_AWS-IoT-Greengrass_Interprocess-Communication_48.svg
+include: ../aws_common/icon.inc

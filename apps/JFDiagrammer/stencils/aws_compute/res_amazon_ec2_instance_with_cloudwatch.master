@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EC2 Instance with CloudWatch
+name.de: Amazon EC2 Instance with CloudWatch
+name.en: Amazon EC2 Instance with CloudWatch
+name.es: Amazon EC2 Instance with CloudWatch
+name.it: Amazon EC2 Instance with CloudWatch
+name.fr: Amazon EC2 Instance with CloudWatch
+prompt.de: Amazon EC2 Instance with CloudWatch: AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EC2 Instance with CloudWatch: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EC2 Instance with CloudWatch: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EC2 Instance with CloudWatch: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 Instance with CloudWatch : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EC2 Instance with CloudWatch, AWS, Rechenleistung, EC2, Instance, with, CloudWatch
+keywords.en: Amazon EC2 Instance with CloudWatch, AWS, Compute, EC2, Instance, with, CloudWatch
+keywords.es: Amazon EC2 Instance with CloudWatch, AWS, Computación, EC2, Instance, with, CloudWatch
+keywords.it: Amazon EC2 Instance with CloudWatch, AWS, Calcolo, EC2, Instance, with, CloudWatch
+keywords.fr: Amazon EC2 Instance with CloudWatch, AWS, Calcul, EC2, Instance, with, CloudWatch
+text.de: Amazon EC2 Instance with CloudWatch
+text.en: Amazon EC2 Instance with CloudWatch
+text.es: Amazon EC2 Instance with CloudWatch
+text.it: Amazon EC2 Instance with CloudWatch
+text.fr: Amazon EC2 Instance with CloudWatch
+line_style: Connector
+svg: Res_Amazon-EC2_Instance-with-CloudWatch_48.svg
+include: ../aws_common/icon.inc

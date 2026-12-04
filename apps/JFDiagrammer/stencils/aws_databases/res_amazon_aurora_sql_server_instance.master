@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora SQL Server Instance
+name.de: Amazon Aurora SQL Server Instance
+name.en: Amazon Aurora SQL Server Instance
+name.es: Amazon Aurora SQL Server Instance
+name.it: Amazon Aurora SQL Server Instance
+name.fr: Amazon Aurora SQL Server Instance
+prompt.de: Amazon Aurora SQL Server Instance: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora SQL Server Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora SQL Server Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora SQL Server Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora SQL Server Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora SQL Server Instance, AWS, Datenbanken, Aurora, SQL, Server, Instance
+keywords.en: Amazon Aurora SQL Server Instance, AWS, Databases, Aurora, SQL, Server, Instance
+keywords.es: Amazon Aurora SQL Server Instance, AWS, Bases de datos, Aurora, SQL, Server, Instance
+keywords.it: Amazon Aurora SQL Server Instance, AWS, Database, Aurora, SQL, Server, Instance
+keywords.fr: Amazon Aurora SQL Server Instance, AWS, Bases de données, Aurora, SQL, Server, Instance
+text.de: Amazon Aurora SQL Server Instance
+text.en: Amazon Aurora SQL Server Instance
+text.es: Amazon Aurora SQL Server Instance
+text.it: Amazon Aurora SQL Server Instance
+text.fr: Amazon Aurora SQL Server Instance
+line_style: Connector
+svg: Res_Amazon-Aurora-SQL-Server-Instance_48.svg
+include: ../aws_common/icon.inc

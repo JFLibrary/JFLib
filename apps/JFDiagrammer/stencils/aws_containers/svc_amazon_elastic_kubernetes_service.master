@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Kubernetes Service
+name.de: Amazon Elastic Kubernetes Service
+name.en: Amazon Elastic Kubernetes Service
+name.es: Amazon Elastic Kubernetes Service
+name.it: Amazon Elastic Kubernetes Service
+name.fr: Amazon Elastic Kubernetes Service
+prompt.de: Amazon Elastic Kubernetes Service: AWS-Dienst (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Kubernetes Service: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Kubernetes Service: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Kubernetes Service: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Kubernetes Service : Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Kubernetes Service, EKS, Kubernetes, AWS, Container, Elastic, Kubernetes, Service
+keywords.en: Amazon Elastic Kubernetes Service, EKS, Kubernetes, AWS, Containers, Elastic, Kubernetes, Service
+keywords.es: Amazon Elastic Kubernetes Service, EKS, Kubernetes, AWS, Contenedores, Elastic, Kubernetes, Service
+keywords.it: Amazon Elastic Kubernetes Service, EKS, Kubernetes, AWS, Container, Elastic, Kubernetes, Service
+keywords.fr: Amazon Elastic Kubernetes Service, EKS, Kubernetes, AWS, Conteneurs, Elastic, Kubernetes, Service
+text.de: Amazon Elastic Kubernetes Service
+text.en: Amazon Elastic Kubernetes Service
+text.es: Amazon Elastic Kubernetes Service
+text.it: Amazon Elastic Kubernetes Service
+text.fr: Amazon Elastic Kubernetes Service
+line_style: Connector
+svg: Arch_Amazon-Elastic-Kubernetes-Service_48.svg
+include: ../aws_common/icon.inc

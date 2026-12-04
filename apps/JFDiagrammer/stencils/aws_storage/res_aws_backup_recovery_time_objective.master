@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Recovery Time Objective
+name.de: AWS Backup Recovery Time Objective
+name.en: AWS Backup Recovery Time Objective
+name.es: AWS Backup Recovery Time Objective
+name.it: AWS Backup Recovery Time Objective
+name.fr: AWS Backup Recovery Time Objective
+prompt.de: AWS Backup Recovery Time Objective: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Recovery Time Objective: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Recovery Time Objective: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Recovery Time Objective: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Recovery Time Objective : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Recovery Time Objective, AWS, Speicher, Backup, Recovery, Time, Objective
+keywords.en: AWS Backup Recovery Time Objective, AWS, Storage, Backup, Recovery, Time, Objective
+keywords.es: AWS Backup Recovery Time Objective, AWS, Almacenamiento, Backup, Recovery, Time, Objective
+keywords.it: AWS Backup Recovery Time Objective, AWS, Archiviazione, Backup, Recovery, Time, Objective
+keywords.fr: AWS Backup Recovery Time Objective, AWS, Stockage, Backup, Recovery, Time, Objective
+text.de: AWS Backup Recovery Time Objective
+text.en: AWS Backup Recovery Time Objective
+text.es: AWS Backup Recovery Time Objective
+text.it: AWS Backup Recovery Time Objective
+text.fr: AWS Backup Recovery Time Objective
+line_style: Connector
+svg: Res_AWS-Backup_Recovery-Time-Objective_48.svg
+include: ../aws_common/icon.inc

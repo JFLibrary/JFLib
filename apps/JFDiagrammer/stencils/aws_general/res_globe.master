@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Globe
+name.de: Globus
+name.en: Globe
+name.es: Globo
+name.it: Globo
+name.fr: Globe
+prompt.de: Globus: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Globe: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Globo: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Globo: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Globe : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Globus, AWS, Allgemein, Globe
+keywords.en: Globe, AWS, General
+keywords.es: Globo, AWS, General, Globe
+keywords.it: Globo, AWS, Generale, Globe
+keywords.fr: Globe, AWS, Général
+text.de: Globus
+text.en: Globe
+text.es: Globo
+text.it: Globo
+text.fr: Globe
+line_style: Connector
+svg: Res_Globe_48_Light.svg
+include: ../aws_common/icon.inc

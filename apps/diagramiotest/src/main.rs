@@ -43,6 +43,10 @@
 //   diagramiotest --write-jd30-gegenprobe DIR   (JD30) the electrical stencils, the template
 //                                         electrical, the probe sheet and every master for the
 //                                         Visio counter-check
+//   diagramiotest --write-jd32-probe DIR   (JD32) probeblatt-jd32.png and .vsdx: the AWS stencils,
+//                                         the group frames and a small architecture (stencil_aws.rs)
+//   diagramiotest --write-jd32-gegenprobe DIR   (JD32) the AWS stencils, the template aws, the probe
+//                                         sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -165,6 +169,8 @@
 //             points, the fishbone's glue
 //             (JD27, stencil_process.rs) stencils/process: BPMN, EPK and the workflow symbols:
 //             every type row of the context menu, BPMN's Disabled rows, the language, Kontrast
+//             (JD32, stencil_aws.rs) stencils/aws: the AWS stencils, every icon against its SVG
+//             file drawn by img_svg, Kontrast, every master dropped, frames as containers, glue
 //   structures  (JD10, structures.rs) a container, a list, a cross-functional flowchart and a
 //             callout built as JFDiagrammer builds them: relationships on both sides, written and
 //             read back unchanged, members, steps and callouts carried after reading
@@ -277,6 +283,7 @@ mod samples;
 mod shapeops;
 // (JD21) groups, boundary members, Shape ändern
 mod groups;
+mod stencil_aws;
 mod stencil_business;
 // (JD30) the electrical stencils
 mod stencil_electrical;
@@ -455,6 +462,14 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd29-gegenprobe") {
         // (JD29) the stencils, templates and drawings for the Visio counter-check
         return stencil_software::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd32-probe") {
+        // (JD32) probeblatt-jd32.png and .vsdx: the AWS stencils and a small architecture
+        return stencil_aws::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd32-gegenprobe") {
+        // (JD32) the AWS stencils, the template and drawings for the Visio counter-check
+        return stencil_aws::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd30-probe") {
         // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
@@ -637,6 +652,10 @@ fn run() -> i32 {
         // (JD30) the electrical stencils
         if h.on("stencils/electrical") {
             stencil_electrical::run(&mut h);
+        }
+        // (JD32) the AWS architecture stencils (the official icons, unchanged)
+        if h.under("stencils/aws") {
+            stencil_aws::run(&mut h);
         }
         // (JD31) the plan stencils: walls, doors and windows, furniture, dimensions, title blocks
         if h.on("stencils/plans") {

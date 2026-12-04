@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora PostgreSQL Instance
+name.de: Amazon Aurora PostgreSQL Instance
+name.en: Amazon Aurora PostgreSQL Instance
+name.es: Amazon Aurora PostgreSQL Instance
+name.it: Amazon Aurora PostgreSQL Instance
+name.fr: Amazon Aurora PostgreSQL Instance
+prompt.de: Amazon Aurora PostgreSQL Instance: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora PostgreSQL Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora PostgreSQL Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora PostgreSQL Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora PostgreSQL Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora PostgreSQL Instance, AWS, Datenbanken, Aurora, PostgreSQL, Instance
+keywords.en: Amazon Aurora PostgreSQL Instance, AWS, Databases, Aurora, PostgreSQL, Instance
+keywords.es: Amazon Aurora PostgreSQL Instance, AWS, Bases de datos, Aurora, PostgreSQL, Instance
+keywords.it: Amazon Aurora PostgreSQL Instance, AWS, Database, Aurora, PostgreSQL, Instance
+keywords.fr: Amazon Aurora PostgreSQL Instance, AWS, Bases de données, Aurora, PostgreSQL, Instance
+text.de: Amazon Aurora PostgreSQL Instance
+text.en: Amazon Aurora PostgreSQL Instance
+text.es: Amazon Aurora PostgreSQL Instance
+text.it: Amazon Aurora PostgreSQL Instance
+text.fr: Amazon Aurora PostgreSQL Instance
+line_style: Connector
+svg: Res_Amazon-Aurora-PostgreSQL-Instance_48.svg
+include: ../aws_common/icon.inc

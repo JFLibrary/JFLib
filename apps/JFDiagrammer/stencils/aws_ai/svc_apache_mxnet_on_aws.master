@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Apache MXNet on AWS
+name.de: Apache MXNet on AWS
+name.en: Apache MXNet on AWS
+name.es: Apache MXNet on AWS
+name.it: Apache MXNet on AWS
+name.fr: Apache MXNet on AWS
+prompt.de: Apache MXNet on AWS: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Apache MXNet on AWS: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Apache MXNet on AWS: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Apache MXNet on AWS: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Apache MXNet on AWS : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Apache MXNet on AWS, AWS, Künstliche Intelligenz, Apache, MXNet
+keywords.en: Apache MXNet on AWS, AWS, Artificial Intelligence, Apache, MXNet
+keywords.es: Apache MXNet on AWS, AWS, Inteligencia artificial, Apache, MXNet
+keywords.it: Apache MXNet on AWS, AWS, Intelligenza artificiale, Apache, MXNet
+keywords.fr: Apache MXNet on AWS, AWS, Intelligence artificielle, Apache, MXNet
+text.de: Apache MXNet on AWS
+text.en: Apache MXNet on AWS
+text.es: Apache MXNet on AWS
+text.it: Apache MXNet on AWS
+text.fr: Apache MXNet on AWS
+line_style: Connector
+svg: Arch_Apache-MXNet-on-AWS_48.svg
+include: ../aws_common/icon.inc

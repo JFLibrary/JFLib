@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Windfarm
+name.de: AWS IoT Thing Windfarm
+name.en: AWS IoT Thing Windfarm
+name.es: AWS IoT Thing Windfarm
+name.it: AWS IoT Thing Windfarm
+name.fr: AWS IoT Thing Windfarm
+prompt.de: AWS IoT Thing Windfarm: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Windfarm: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Windfarm: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Windfarm: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Windfarm : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Windfarm, AWS, Internet der Dinge, IoT, Thing, Windfarm
+keywords.en: AWS IoT Thing Windfarm, AWS, Internet of Things, IoT, Thing, Windfarm
+keywords.es: AWS IoT Thing Windfarm, AWS, Internet de las cosas, IoT, Thing, Windfarm
+keywords.it: AWS IoT Thing Windfarm, AWS, Internet delle cose, IoT, Thing, Windfarm
+keywords.fr: AWS IoT Thing Windfarm, AWS, Internet des objets, IoT, Thing, Windfarm
+text.de: AWS IoT Thing Windfarm
+text.en: AWS IoT Thing Windfarm
+text.es: AWS IoT Thing Windfarm
+text.it: AWS IoT Thing Windfarm
+text.fr: AWS IoT Thing Windfarm
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Windfarm_48.svg
+include: ../aws_common/icon.inc

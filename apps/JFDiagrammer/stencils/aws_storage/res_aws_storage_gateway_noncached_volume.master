@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Storage Gateway Noncached Volume
+name.de: AWS Storage Gateway Noncached Volume
+name.en: AWS Storage Gateway Noncached Volume
+name.es: AWS Storage Gateway Noncached Volume
+name.it: AWS Storage Gateway Noncached Volume
+name.fr: AWS Storage Gateway Noncached Volume
+prompt.de: AWS Storage Gateway Noncached Volume: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Storage Gateway Noncached Volume: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Storage Gateway Noncached Volume: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Storage Gateway Noncached Volume: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Noncached Volume : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Storage Gateway Noncached Volume, AWS, Speicher, Storage, Gateway, Noncached, Volume
+keywords.en: AWS Storage Gateway Noncached Volume, AWS, Storage, Gateway, Noncached, Volume
+keywords.es: AWS Storage Gateway Noncached Volume, AWS, Almacenamiento, Storage, Gateway, Noncached, Volume
+keywords.it: AWS Storage Gateway Noncached Volume, AWS, Archiviazione, Storage, Gateway, Noncached, Volume
+keywords.fr: AWS Storage Gateway Noncached Volume, AWS, Stockage, Storage, Gateway, Noncached, Volume
+text.de: AWS Storage Gateway Noncached Volume
+text.en: AWS Storage Gateway Noncached Volume
+text.es: AWS Storage Gateway Noncached Volume
+text.it: AWS Storage Gateway Noncached Volume
+text.fr: AWS Storage Gateway Noncached Volume
+line_style: Connector
+svg: Res_AWS-Storage-Gateway_Noncached-Volume_48.svg
+include: ../aws_common/icon.inc

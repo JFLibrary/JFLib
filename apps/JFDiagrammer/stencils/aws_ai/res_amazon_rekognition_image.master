@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Rekognition Image
+name.de: Amazon Rekognition Image
+name.en: Amazon Rekognition Image
+name.es: Amazon Rekognition Image
+name.it: Amazon Rekognition Image
+name.fr: Amazon Rekognition Image
+prompt.de: Amazon Rekognition Image: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Rekognition Image: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Rekognition Image: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Rekognition Image: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Rekognition Image : Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Rekognition Image, AWS, Künstliche Intelligenz, Rekognition, Image
+keywords.en: Amazon Rekognition Image, AWS, Artificial Intelligence, Rekognition, Image
+keywords.es: Amazon Rekognition Image, AWS, Inteligencia artificial, Rekognition, Image
+keywords.it: Amazon Rekognition Image, AWS, Intelligenza artificiale, Rekognition, Image
+keywords.fr: Amazon Rekognition Image, AWS, Intelligence artificielle, Rekognition, Image
+text.de: Amazon Rekognition Image
+text.en: Amazon Rekognition Image
+text.es: Amazon Rekognition Image
+text.it: Amazon Rekognition Image
+text.fr: Amazon Rekognition Image
+line_style: Connector
+svg: Res_Amazon-Rekognition_Image_48.svg
+include: ../aws_common/icon.inc

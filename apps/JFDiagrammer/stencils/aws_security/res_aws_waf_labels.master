@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS WAF Labels
+name.de: AWS WAF Labels
+name.en: AWS WAF Labels
+name.es: AWS WAF Labels
+name.it: AWS WAF Labels
+name.fr: AWS WAF Labels
+prompt.de: AWS WAF Labels: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS WAF Labels: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS WAF Labels: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS WAF Labels: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS WAF Labels : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS WAF Labels, AWS, Sicherheit und Identität, WAF, Labels
+keywords.en: AWS WAF Labels, AWS, Security, Identity & Compliance, WAF, Labels
+keywords.es: AWS WAF Labels, AWS, Seguridad e identidad, WAF, Labels
+keywords.it: AWS WAF Labels, AWS, Sicurezza e identità, WAF, Labels
+keywords.fr: AWS WAF Labels, AWS, Sécurité et identité, WAF, Labels
+text.de: AWS WAF Labels
+text.en: AWS WAF Labels
+text.es: AWS WAF Labels
+text.it: AWS WAF Labels
+text.fr: AWS WAF Labels
+line_style: Connector
+svg: Res_AWS-WAF_Labels_48.svg
+include: ../aws_common/icon.inc
