@@ -52,6 +52,7 @@ build/win/game1.exe --pictures ORDNER               # die Waffen, ein Geschoss, 
 build/win/game1.exe --map-pictures ORDNER          # jede Karte im Look des Spiels als PNG (ohne Fenster; ORDNER/werft/ …)
 build/win/game1.exe --bench-maps                   # Dreiecke und Zeit eines Bildes je Karte
 build/win/game1.exe --mute                          # das Fenster ohne Klang
+build/win/game1.exe --stats                         # das Fenster misst in einem Raum: alle 10 s eine Zeile (Umlauf, Bilder, Korrekturen)
 build/win/game1.exe --sounds ORDNER                 # jeder Klang als WAV, dazu ein Gefecht und liste.txt (zum Anhören)
 ```
 
@@ -625,8 +626,9 @@ Rechner mitbenutzt; „GPU“ ist die Zeit der Szene aus ihren Zeitstempeln, ohn
 | Auflösung 50 % | 0,42 ms | 0,78 ms |
 | Schatten aus, ohne FXAA, 50 % | 0,15 ms | 0,46 ms |
 
-Auf der RTX 2070 SUPER kosten in 1080p die Schatten am meisten, die Auflösung wenig; auf schwachen GPUs (Iris Xe, HD 610), für
-die diese Wahl da ist, ist nichts gemessen. Ein Lauf unter Last davor streute bis zum Doppelten. Die Begrenzung der Bildrate
+Auf der RTX 2070 SUPER kosten in 1080p die Schatten am meisten, die Auflösung wenig; auf der Iris Xe, der HD 610, der T500
+und dem M2, für die diese Wahl vor allem da ist, steht es seit Welle 3 unter [Messwerte](#auf-anderen-rechnern-welle-3).
+Ein Lauf unter Last davor streute bis zum Doppelten. Die Begrenzung der Bildrate
 lief in der Schleife eines Browsers ohne Fenster (Chromium 158 mit der GPU): ohne 161–165 Bilder/s, mit 30 sind es 30, mit 60
 59 bis 60; im echten Fenster unter Windows ist sie nur durch die Gruppe `menu` geprüft.
 
@@ -673,10 +675,12 @@ auf 127.0.0.1), `tests/rounds.uis` (Karte und Spielart im Startmenü nur mit der
 das Üben im Team, seine Punktetafel, das Ende einer Runde mit `cmd 3`), `tests/shot.uis` (das Fenster ohne Bildschirm:
 Startmenü, Üben, gehen, schießen, Pause, zurück) und
 `tests/settings.uis` (die Einstellungen: Tasten neu belegen mit Taste, Maustaste und Mausrad, abbrechen, leeren, doppelt belegt,
-zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) aus;
+zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) und
+`tests/start.uis` (Name, Server und Raumcode lassen sich tippen, ein Code, der keiner ist, sagt es; seit Welle 3) aus;
 `python build_rs.py test game1-server` dessen `--check` (16 Bots eine Minute; ein Client über UDP macht einen Raum,
 wählt Team und sieht Runde 1 im Team). Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
-Fenster und stumm: Der Pegel wird in der Seite gemessen).
+Fenster und stumm: Der Pegel wird in der Seite gemessen) und `node apps/game1/tests/browser_window.mjs` (Chrome, Firefox und
+`game1` in echten Fenstern gegen `game1-server --web`, Minuten lang: [Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)).
 
 | Gruppe | Prüft |
 | --- | --- |
@@ -792,13 +796,14 @@ die fünf Schlüssel der ersten Zeile blieben.
 | --- | --- | --- | --- | --- | --- | --- |
 | Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `2eead625e3b8f4d5` | `8e9fd596fc6aed37` | `dda3bec67d2539ce` | `cd462d0316e0d8c1` | `2e9db83e87190775` |
 | Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
-| macOS ARM64 (Mac mini M2) | | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen |
+| macOS ARM64 (Mac mini M2), Rust 1.98.1 | Release (`f062f200`, 2026-12-04) | gleich | gleich | gleich | gleich | gleich |
+| Linux x86-64 (glibc), Fedora 44, Pentium G4560T, Rust 1.98.1 | Release (`f062f200`, 2026-12-04) | gleich | gleich | gleich | gleich | gleich |
 | WebAssembly in Node 22.17: einfach, SIMD, Threads (`tests/web.mjs`) | Entwicklung | gleich (alle drei) | gleich | gleich | gleich | gleich |
 
-| Karte | map | rays | Linux (WSL) | Node (drei Bündel) |
-| --- | --- | --- | --- | --- |
-| 1 Gassen | `6b51877ce2864666` | `e4c60f1bc88dde64` | gleich | gleich (alle drei) |
-| 2 Steinbruch | `3b4d2d091dd93b03` | `a9e860b28eeb356a` | gleich | gleich (alle drei) |
+| Karte | map | rays | Linux (WSL) | Node (drei Bündel) | macOS (M2), Fedora |
+| --- | --- | --- | --- | --- | --- |
+| 1 Gassen | `6b51877ce2864666` | `e4c60f1bc88dde64` | gleich | gleich (alle drei) | gleich |
+| 2 Steinbruch | `3b4d2d091dd93b03` | `a9e860b28eeb356a` | gleich | gleich (alle drei) | gleich |
 
 Die Summen der Partie: 1014 Schüsse, 808 Treffer, 170 Abschüsse; die Sitzung faltet 6927 Werte (seit G7e Teil 2 auch jedes
 Ereignis, das ein Client bekam).
@@ -847,14 +852,16 @@ und in Node (drei Bündel).
 
 | Ziel | `--check` | Skripte |
 | --- | --- | --- |
-| Windows x86-64 | `check.uis` bestanden (56 178 von 56 178 mit Welle 3: die Gruppe `block`; Welle 2: 56 142; die vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; `game1-server --check` bestanden (sein Client wählt Team) |
-| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
+| Windows x86-64 | `check.uis` bestanden (56 178 von 56 178 mit Welle 3: die Gruppe `block`; Welle 2: 56 142; die vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden, `start` seit Welle 3; `game1-server --check` bestanden (sein Client wählt Team) |
+| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden, `start` seit Welle 3; der Server statisch ohne libc, `--check` bestanden |
 | macOS ARM64 (M2) | mit Welle 2 nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
 | Node (drei Bündel) | `--test map,move,block,match,round,netsim,lagcomp`: 53 916 von 53 916 (alle drei, mit Welle 3; Welle 2 ohne `block`: 53 880; die vier Waffen: 52 541) | – |
 | Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit Welle 2 nicht gemessen (G7e Teil 2: bestanden) | – |
 
 Ein echtes Fenster lief einmal (Windows, `gpu on` ohne Aktivierung, das Skript startet das Üben, geht, schießt,
-pausiert): die Ansicht über die Swapchain, 13 dargestellte Bilder zurückgelesen, keins anders als der Framebuffer.
+pausiert): die Ansicht über die Swapchain, 13 dargestellte Bilder zurückgelesen, keins anders als der Framebuffer. Seit
+Welle 3 liefen echte Fenster in ihrer eigenen Schleife unter Windows (gegen den Server), Linux (Iris Xe, HD 610) und macOS
+(M2) und in Chrome und Firefox ([Messwerte](#messwerte)).
 
 ## Messwerte
 
@@ -900,8 +907,8 @@ Partie: weniger Abschüsse, also mehr Figuren, die sich bewegen, und mehr Wechse
 | Steinbruch | 2916 | 2328 | 0,76 ms | 1,03 ms |
 
 Jede bleibt unter 6000 gezeichneten Dreiecken (die Grenze für schwache GPUs wie HD 610 und UHD 615); Gassen kostet auf der
-RTX 2070 SUPER ein Drittel mehr GPU-Zeit als die Werft (mehr Wände im Bild). Auf der HD 610 und der UHD 615 ist nichts
-gemessen.
+RTX 2070 SUPER ein Drittel mehr GPU-Zeit als die Werft (mehr Wände im Bild). Die HD 610, die Iris Xe, die T500 und der M2
+stehen [unten](#auf-anderen-rechnern-welle-3); die UHD 615 ist nicht gemessen.
 **Teams und Runden** (2026-12-03, Gruppe `round`; die Bytes hängen nicht am Rechner): 16 Bots eine Minute, ein Schnappschuss alle 2
 Ticks, nur die Entitäten, gegen den vorigen; „vorher“ ist dieselbe Partie ohne die Entität des Raums und ohne das Team im
 Feld der Figur, also das, was die Schnappschüsse vor den Runden trugen:
@@ -917,7 +924,118 @@ Eine Sitzung mit 12 Bots und 4 Clients (typisches Wetter, sie schießen, 10 s): 
 und 816 (Team), im Mittel 207 und 217. Die Entität des Raums kostet im vollen Stand 16 Bytes und danach fast
 nichts; das Team im Feld der Figur kostet nur im vollen Stand (es ändert sich nicht).
 
-Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
+### Auf anderen Rechnern (Welle 3)
+
+2026-12-04, **Release-Builds** auf jedem Rechner selbst gebaut, Code von `f062f200` (das Spiel und alles Gezeichnete);
+`game1 --bench` und `--bench-maps` offscreen in 1920 × 1080, die Szene von oben (16 Figuren, Schüsse, acht Geschosse,
+Explosionen). Die Teile der GPU-Zeit, die zwei Fälle „Schatten niedrig, 75 %“ / „Schatten aus, 75 %“ und `--bench-maps`
+mit „Schatten niedrig, 75 %“ kamen mit `d96e3a10` dazu, das nur die Messung erweitert (die Zahlen davor und danach
+gleich). Jede Zelle ist die Spanne über die Läufe (HD 610: sechs, Iris Xe: drei, T500: zwei, M2: fünf); „GPU“ ist p50 der
+Zeitstempel der Szene (ohne den Durchgang, der ein kleineres Bild streckt), „Bild“ p50 eines Bildes für sich (CPU und GPU
+nacheinander, gewartet). Die Geräte meldeten alle Stufe **Voll**, „Schatten automatisch“ ist dort also „hoch“ (4 × 2048).
+
+| | Intel HD 610 | Intel Iris Xe | NVIDIA T500 | Apple M2 |
+| --- | --- | --- | --- | --- |
+| Rechner | Fedora 44 KDE, Pentium G4560T, Mesa (Vulkan 1.4.354) | ThinkPad P14s, Kubuntu 26.04, i7-1165G7, Mesa 26.0.8 | derselbe ThinkPad (`jfgui_GPU_ADAPTER=NVIDIA`) | Mac mini, macOS 27.2, Metal |
+| Bild, 16 Figuren: GPU / Bild | 18,54–18,62 / 20,38–20,62 ms | 6,76–6,84 / 8,00–8,09 ms | 2,18 / 2,94–2,98 ms | – (Metal ohne Zeitstempel) / 2,82–2,90 ms |
+| zwei Bilder in Arbeit | 53–54 Bilder/s | 142–144 | 429–432 | 501–520 |
+| GPU: Schatten (Tiefe) · Hauptdurchgang · danach (FXAA, Partikel) | 3,3 · 10,7 · 4,5 ms | 3,9–4,0 · 2,2 · 0,6 | 1,1 · 0,5 · 0,5 | – |
+| Schatten niedrig / aus | 14,6 / 10,8–10,9 ms | 4,0 / 3,8–4,0 | 1,2 / 0,9 | |
+| ohne FXAA | 15,8 ms | 6,5 | 1,9 | |
+| Auflösung 75 / 67 / 50 % | 12,8 / 11,2–11,3 / 8,4 ms | 5,8 / 5,5 / 5,0 | 1,8 / 1,8 / 1,6 | |
+| Schatten niedrig, 75 % (Bild) | 9,2 (11,7–11,9) ms | 3,9–4,0 (5,3–5,4) | 0,8 (1,6) | (2,2–5,0) |
+| Schatten aus, 75 % (Bild) | 6,7 (9,1–9,2) ms | 3,5 (4,9–5,0) | 0,6 (1,3) | (2,0–4,1) |
+| Werft · Gassen · Steinbruch, GPU | 18,5–18,7 · 27,8–27,9 · 22,5–22,6 ms | 6,8–6,9 · 9,9 · 8,3 | 2,2 · 3,1 · 2,8 | Bild 2,9 · 3,0–3,1 · 3,2–3,3 |
+| dasselbe mit Schatten niedrig, 75 % | 9,1 · 13,5–13,6 · 10,6 ms | 3,8–3,9 · 4,0 · 3,9 | 0,8 · 1,1–1,2 · 1,0 | Bild 2,2 · 2,3–2,4 · 2,3–2,4 |
+| Gassen: Schatten · Hauptdurchgang | 4,5 · 19,0 ms | 5,4 · 3,8 | 1,6 · 0,9 | – |
+| ein Raum mit 16 Bots, ein Tick p50 (Mittel) | 127–129 µs (132–134) | 64 (66) | 64 (66) | 62–65 (64–70) |
+| 16 Clients, `NetServer::step` p50 | 168–171 µs | 80–81 | 81–82 | 80–82 |
+
+Auf dem M2 gibt es keine Zeitstempel der GPU (0 je Bild), nur gewartete Bilder; die Fälle der Seite „Grafik“ lagen dort je
+Lauf entweder bei 2,1–2,9 ms oder bei 4,3–6,0 ms (der Takt der GPU, wenn auf jedes Bild gewartet wird), sie taugen nicht zum
+Vergleich. Die Bytes sind auf jedem Rechner dieselben (eine Simulation): je Client hinauf 3,63 KB/s (5,31 mit IPv4 und UDP),
+herunter 6,04 KB/s (6,88), Schnappschüsse bis 750 Bytes (mit den Karten und Runden von Welle 2; vorher 733).
+
+**In einem echten Fenster** (`game1 --agent --stats --mute`, das Üben auf der Werft mit sieben Bots, niemand spielt: ohne
+den Lock steht das Pausenmenü über dem laufenden Spiel; das Fenster in seiner eigenen Schleife, gefahren über seinen
+Agenten-Zugang; je 30–45 s, die Zeilen von `--stats` alle 10 s; Code von `6f2e239b`, auf dem M2 von `d96e3a10`):
+
+| Rechner, Fenster | Bilder/s | Abstand p50 / p99 / größter |
+| --- | ---: | --- |
+| Iris Xe, 1920 × 1080, Wayland eines unsichtbaren `mutter --headless` (virtueller Monitor 60 Hz) | 60,0 | 16,7 / 18,1–19,9 / 20,5–26,7 ms |
+| HD 610, 1920 × 1080, unsichtbares `kwin_wayland --virtual` (60 Hz), Werft, Vorgaben | 47,7–50,0 | 19,0–20,5 / 29,4–31,5 / 37–44 ms |
+| HD 610, dasselbe mit Schatten niedrig, 75 % | 59,8–60,1 | 16,6–16,7 / 22,1–26,3 / 33–43 ms |
+| HD 610, Gassen, Vorgaben | 36,2–43,7 | 22,5–26,1 / 30,8–40,1 / 39–51 ms |
+| HD 610, Gassen, Schatten niedrig, 75 % | 58,1–59,4 | 16,7–16,9 / 24,6–28,8 / 33–38 ms |
+| M2, 1280 × 720 (macOS, über `tools/apple.py gui`; die GPU-Ausgabe der UI ist dort aus, die Ansicht wird zurückgelesen) | 183,9–185,7 | 5,4 / 5,8–6,7 / 6,0–13,4 ms |
+
+Mit `jfgui_GPU_PRESENT=mailbox` blieb die Iris Xe bei 60 (die UI zeichnet nach dem Rückruf des Compositors). Was nicht
+taugt: über X11 (Xwayland) im selben `mutter --headless` kamen 10 Bilder/s, ein Fenster eines Skripts (`gpu on fast`, KDE
+unter Fedora) 3–4: Beides sagt etwas über den Weg, nicht über das Spiel. Ein Fenster auf dem eigenen Bildschirm des
+ThinkPads lief nicht (dort arbeitet der Nutzer).
+
+**Gegen die Ziele.** „Mindestens 60 Bilder/s in 1080p auf der Iris Xe“ (GAME.md) **hält**: offscreen 142–144 Bilder/s auf
+der Werft, auf Gassen (der teuersten Karte) ein Bild in 11,1 ms; im Fenster 1080p durchgehend 60. Die Grenze von 6000
+gezeichneten Dreiecken für HD 610 und UHD 615 hält jede Karte (2288, 4306, 2916). Für die HD 610 nennt GAME.md keine
+Bildrate; mit den Vorgaben schafft sie in 1080p 47–50 Bilder/s auf der Werft und 36–44 auf Gassen, mit „Schatten
+niedrig“ und 75 % auf allen drei Karten rund 60. Der M2 und die T500 liegen weit darüber.
+
+**Wohin die Zeit geht** (HD 610, Werft, 1080p, 18,6 ms GPU und rund 2 ms CPU und Warten): der Hauptdurchgang 10,7 ms, die
+Tiefendurchgänge der vier Kaskaden 3,3 ms, danach FXAA und Partikel 4,5 ms (FXAA allein 2,9). „Schatten aus“ spart 7,8 ms,
+mehr als die Tiefendurchgänge: der Rest ist das Lesen der Schattenkarten im Hauptdurchgang. 75 % sparen 5,9 ms GPU, das
+Strecken kostet rund 0,8 ms (der Abstand von Bild zu GPU wächst von 1,9 auf 2,7 ms). Auf Gassen ist der Hauptdurchgang
+19,0 ms: viele Wände und Fassaden (Füllrate). Auf der Iris Xe sind die Schatten mehr als die Hälfte (3,9 von 6,8 ms, auf
+Gassen 5,4 von 9,9), FXAA nur 0,3 ms. Die CPU ist nirgends der Engpass (ein Bild ohne GPU-Zeit 1–2 ms, der Server unter
+1 % eines Kerns, auch auf dem Pentium).
+
+**Vorschläge** (nicht gebaut, keine Änderung am Bild in dieser Welle):
+
+- **„Schatten automatisch“ nach der Art der GPU, nicht nur nach der Stufe des Geräts**: Die HD 610 und die Iris Xe melden
+  Stufe Voll und bekommen damit 4 × 2048, das Teuerste. Auf integrierten GPUs „niedrig“ (2 × 1024) spart auf der Iris Xe
+  2,8 ms (40 %), auf der HD 610 4,1 ms. Das ginge in Spiel 1 (`ShadowMode::Auto` wählt heute `Shadows::for_level`) oder in
+  `render3d` für alle (`for_level` mit der Art des Adapters); das Zweite ist eine Änderung in `lib/`.
+- **Auflösung 75 % als Vorgabe auf schwachen GPUs** (oder eine, die sich nach der gemessenen Bildzeit richtet): Auf der HD
+  610 macht erst „Schatten niedrig, 75 %“ jede Karte in 1080p flüssig.
+- **Gassen** ist auf der HD 610 die teuerste Karte (Hauptdurchgang 19 ms gegen 10,7 auf der Werft); soll sie dort mit den
+  Vorgaben 60 erreichen, lohnt ein Blick auf die nur gezeichneten Teile (Fensterkästen, dunkle Innenflächen) und die
+  Überdeckung, gemessen mit `--bench-maps`.
+- **FXAA** kostet auf der HD 610 in 1080p 2,9 ms, auf der Iris Xe und der T500 0,3: auf der schwächsten Stufe aus.
+
+### Der Browser im echten Fenster gegen den Server (Welle 3)
+
+2026-12-04 auf dem Windows-Rechner (Ryzen 5 3600, RTX 2070 SUPER, Bildschirme mit 165 Hz), Release-Builds von `6f2e239b`:
+`game1-server --web --bots 16 --log` auf 127.0.0.1 (volle Räume: ein Spieler nimmt den Platz eines Bots), dazu als Clients
+das installierte **Chrome 158** und das installierte **Firefox 161** (über WebDriver BiDi) in echten Fenstern von 960 × 1000
+und **`game1` für Windows** in seiner eigenen Schleife in einem Fenster von 960 × 540, alle mit `--stats`, ohne Ton
+([`tests/browser_window.mjs`](../apps/game1/tests/browser_window.mjs), von Hand, nicht in der Suite). Chrome erstellt den Raum
+mit Karte und Spielart über das Startmenü, Firefox und der Desktop treten mit dem Code bei. Beide Browser zeichnen über
+WebGPU (Stufe Basis, die Seite mit `?agent=1&gpu=1`; das Bild im Fenster zeigt Karte, Figuren, HUD und Pausenmenü), keiner
+ist über `crossOriginIsolated` (der Server schickt die Köpfe dafür nicht, also das Bündel ohne Threads). Der Rechner war
+dabei zu 100 % ausgelastet (andere Sitzungen bauten und testeten).
+
+Runde 1, **Team auf Gassen** (16 Figuren, 2,5 min, eine Runde bis 40 Abschüsse und der Beginn der nächsten bei allen drei):
+
+| Client | Bilder/s (Seite: rAF) | Bilder/s der Ansicht, Abstand p50 / p99 | Umlauf | Schnappschüsse | verglichen, Korrekturen |
+| --- | --- | --- | --- | --- | --- |
+| Chrome 158, WebSocket | 162–165 (rAF p99 6,3–6,4 ms) | 101–155, 6,1–6,5 / 15–43 ms (ein Bild aufzeichnen 0,8 ms CPU) | 9–21 ms | 30/s, im Mittel 117–133 Bytes | 4571, 6 (4 über 1 m: Tod, Beginn der Runde) |
+| Firefox 161, WebSocket | 154–163 (rAF p99 12–24 ms) | 54–140, 6,0–8,0 / 23–161 ms (1,3–1,8 ms CPU) | 14–24 ms (einmal 80) | 30/s, 115–126 Bytes | 4225, 3 (2 über 1 m) |
+| `game1` Windows, UDP | – | 93–193, 5,1–5,9 / 6,8–51 ms | 3–13 ms | 30/s, 113–120 Bytes | 3600, 6 (3 über 1 m) |
+
+Keiner bekam einen kaputten oder einen Schnappschuss ohne Basis; der größte Schnappschuss des Servers hatte 949 Bytes (Grenze
+1200). Runde 2, **jeder gegen jeden auf der Werft** (ein neuer Raum), fiel in eine Zeit, in der der Rechner überlastet war:
+Die Schleife des Servers stand bis 1,4 s, der Umlauf lag bei 0,2–4 s, Firefox zeichnete minutenlang unter 1 Bild/s; diese
+Zahlen sagen nichts über das Spiel. Die Runde endete (20 Abschüsse) und die nächste begann auch dort bei allen.
+
+**Pointer-Lock und Schießen**: Der Lock eines echten Fensters gehört dem System und kommt nur mit dem Fokus; das Skript nimmt
+keinem Fenster den Fokus (und hält in den Seiten den Lock zurück, solange jemand am Rechner arbeitet), die Browser standen
+darum im Pausenmenü, während die Runde um sie lief. Gesehen wurde der Lock trotzdem: Das Fenster des Desktop-Clients bekam
+mitten in Runde 1 den Fokus (mit Eingaben dazu: von Hand), sein Lock griff sofort, und er spielte – 57 Schüsse, 11 Treffer,
+2 Abschüsse, die Bilder dabei gleichmäßiger (Abstand p99 7 ms). In zwei kurzen Vorläufen griff der Lock auch in beiden
+Browsern, sobald ihr Fenster den Fokus hatte: Chrome nach einem Klick in die Ansicht (danach 78 Schüsse über Playwrights
+Maus, gezählt vom Client), Firefox schon beim Beitreten ohne Klick (sein Fenster hatte den Fokus vom Start). Dabei warf
+Chrome bei jedem Druck in die Ansicht, solange der Lock angefragt, aber nicht gewährt war, aus `web/loader.js`
+„Failed to execute 'setPointerCapture' on 'Element': InvalidStateError“ (elf Mal in sechs Sekunden): Der Druck geht dann nicht
+ans Programm (siehe [Was nicht getestet ist](#was-nicht-getestet-ist)).
 
 ## Entscheidungen
 
@@ -988,7 +1106,11 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
   `round`); zum Steinbruch und zwischen Gassen und Steinbruch nicht eigens.
 - **Ein Nachzügler in einen Raum auf einer anderen Karte als der ersten**: Er rechnet bis zu seinem ersten Schnappschuss auf
   der ersten; die mögliche Korrektur beim Beitritt ist nicht gemessen.
-- **Teams im Browser** nicht gespielt (gebaut); macOS mit Teams nicht gemessen.
+- **Teams im Browser** liefen in Welle 3 eine Runde mit (Rot und Blau, Namen über den Figuren, der Sieger); von Hand gespielt
+  nicht. macOS mit Teams nicht gemessen.
+- **Die Bildrate in einem echten Fenster auf dem eigenen Bildschirm** der Iris Xe und der HD 610: gemessen ist sie in
+  unsichtbaren Compositors auf derselben GPU (`mutter --headless`, `kwin_wayland --virtual`, 60 Hz); auf dem Bildschirm des
+  ThinkPads arbeitet der Nutzer, auf dem von Fedora lief kein Fenster in eigener Schleife. Die UHD 615 (Surface Go 3) nicht.
 
 - **Das Blockieren von Hand** (Welle 3): Niemand hat es gespielt. Wie sich das Anhalten an einer Figur, das Rutschen von
   einem Kopf, ein Teamkamerad in einer Tür und die Korrekturen an einer laufenden Figur anfühlen (im Mittel 6 bis 7 cm,
@@ -1010,10 +1132,20 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
   0,6 s gehaltener Taste standen weiter 20 / 20 Patronen da. Behoben: Die Seite fängt den Zeiger nur, wenn er nicht schon
   gefangen ist. Geprüft mit Playwrights eigener Maus ohne Fenster (`tests/sound_web.mjs`, `tools/tests/web_input.mjs`),
   nicht mit einer echten.
-- **Der Browser als Client gegen den Server** (G7e Teil 2): Chrome und Firefox headless spielten ohne Fenster gegen
-  `game1-server --web` (`tests/browser.mjs`, oben); das Fenster mit dem Bild im Browser gegen den Server noch nicht. Bis
-  dahin: gebaut, die Prüfsummen in Node; im Browser selbst gespielt hat ihn
-  niemand.
+- **Der Browser als Client gegen den Server**: seit Welle 3 im echten Fenster, Chrome 158 und Firefox 161 neben `game1` für
+  Windows im selben Raum, mit dem Bild über WebGPU, Runden in beiden Spielarten ([Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)).
+  Offen: **Pointer-Lock und Schießen im Browserfenster über eine ganze Runde** (gesehen nur in zwei kurzen Vorläufen, sobald
+  das Fenster den Fokus hatte; ein Test, der dafür den Fokus nimmt, nimmt dem Nutzer die Maus: das ist das Spielen von Hand);
+  eine Runde, während der Rechner nicht von anderen Sitzungen ausgelastet ist (die zweite Hälfte des Laufs war überlastet);
+  ein Browser auf einem anderen Rechner als der Server; Safari.
+- **Chrome und `setPointerCapture`** (gesehen in einem Vorlauf, nicht behoben: `web/loader.js` ist die gemeinsame Seite):
+  Fragt das Spiel den Lock an und gewährt ihn der Browser nicht sofort (das Fenster ohne Fokus, oder der Lock noch
+  unterwegs), wirft `canvas.onpointerdown` bei jedem Druck in die Ansicht „InvalidStateError“ aus `setPointerCapture`, bevor
+  der Druck ans Programm geht: Die Prüfung `!document.pointerLockElement` sieht einen angefragten Lock nicht. Mit dem Fokus
+  griff der Lock gleich und es kam nicht vor.
+- **Text im Startmenü** ging bis Welle 3 gar nicht (die drei Kästen hatten keinen Platz für ein Zeichen, `6f2e239b`): Einem
+  Raum per Code beitreten oder einen anderen Server nennen konnte man vorher weder im Fenster noch im Browser. Geprüft ist es
+  jetzt in `tests/start.uis` und durch die Clients der Messung, die so beitraten; von Hand nicht.
 - **Ein echtes Netz zwischen Rechnern** (G7e Teil 2): der Server auf dem Mac mini (WLAN), Clients auf dem Windows-Rechner,
   UDP und WebSocket, mit und ohne Bots: über UDP keine Korrektur ohne Schießen, jede Vorhersage exakt (NETCODE.md, „Echtes
   Netz“). Fedora als Server war nicht erreichbar.
@@ -1025,13 +1157,18 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 Aus GAME.md (G7h): zwei weitere Karten, Teams und Runden (die Waffen, der Klang und die Menüs für Tasten, Grafik und
 Lautstärke sind da: Welle 1); dazu aus Teil 1:
 
-- die Messungen auf der Iris Xe, der HD 610 und dem Mac;
+- die Messungen auf der Iris Xe, der HD 610 und dem Mac: **gemessen in Welle 3** (2026-12-04, [Messwerte](#auf-anderen-rechnern-welle-3)):
+  die Iris Xe hält 60 Bilder/s in 1080p (offscreen 142–144, im Fenster 60), die HD 610 schafft mit den Vorgaben 36–50, mit
+  „Schatten niedrig“ und 75 % rund 60; offen sind die Vorschläge dort (Schatten nach der Art der GPU, 75 % auf schwachen GPUs)
+  und die UHD 615;
 - Figuren, die einander blockieren: **gebaut** (Welle 3, 2026-12-04, [Bewegung](#figuren-blockieren-einander)); das
   Glätten der Korrekturen kam mit G7e Teil 2;
 - Bots, die Rampen und Treppen gezielt nehmen (heute folgen sie den Wegpunkten, wer festhängt, springt), und eine
   Schwierigkeit;
 - der Browser im echten Fenster gegen `game1-server --web`, gemischt mit Desktop-Spielern (Bedingung für „fertig“; ohne
-  Fenster lief er mit G7e Teil 2);
+  Fenster lief er mit G7e Teil 2): **gelaufen in Welle 3** (Chrome, Firefox und `game1` für Windows in einem Raum, Runden in
+  beiden Spielarten, [Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)); offen sind Lock und Schießen im
+  Browserfenster über eine Runde (das Spielen von Hand, Welle „Ende“) und der Fund in `web/loader.js` (`setPointerCapture`);
 - der Server auf einem eigenen Rechner (nur mit einem Ja des Nutzers).
 
 **Entschieden am 2026-12-03 (der Nutzer):**
@@ -1104,6 +1241,11 @@ die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients
   in 60 ms geglättet). Die Vorhersage könnte die anderen um ihre Geschwindigkeit bis zum vorhergesagten Tick weiterrechnen:
   der Fehler würde kleiner, die Zahl der Korrekturen nicht (jede Abweichung im Bit ist eine). Erst nach dem Spielen von
   Hand entscheiden?
+- **Schwache GPUs** (Welle 3, [Vorschläge](#auf-anderen-rechnern-welle-3)): „Schatten automatisch“ auf integrierten GPUs
+  „niedrig“ statt „hoch“, und 75 % als Vorgabe auf den schwächsten? In Spiel 1 oder in `render3d` (`Shadows::for_level`,
+  eine Änderung in `lib/`)?
+- **`setPointerCapture` in `web/loader.js`** (Welle 3, [Was nicht getestet ist](#was-nicht-getestet-ist)): die Seite so ändern,
+  dass ein angefragter, noch nicht gewährter Lock den Druck nicht verschluckt (eine Änderung in `web/`)?
 
 ## Name
 
