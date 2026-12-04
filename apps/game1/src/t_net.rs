@@ -1,9 +1,12 @@
 // t_net -- the groups "netsim" and "lagcomp": game 1's clients and server over game::net's simulated network
 // (local.rs), the clients driven by the bots' minds from what each client sees (its predicted figure, the others
 // interpolated).  The reference of a prediction is the server itself: its state of every figure in every tick.
+// Since the figures block each other (crowd.rs) a client's figure that touches or passes close to another one that
+// moves may be predicted wrong (it predicts against where its newest snapshot had that one): such a difference or
+// correction counts apart, "next to another figure" (near_other), and is reported; every other one must not happen.
 //
 //   netsim    a clean link: after joining, every first prediction of every client equals the server's state, not one
-//             correction; typical weather (30 ms +- 5, 1 % loss) for 10 s, then clear: after 2 s every prediction exact
+//             correction (but next to another figure); typical weather (30 ms +- 5, 1 % loss) for 10 s, then clear: after 2 s every prediction exact
 //             again, the corrections in the bad weather bounded; a match with shooting (four bots on the server, four
 //             clients, one over WebSocket): everybody plays, every snapshot decodes against a base it has, none over
 //             1200 bytes, figures are ended and come back; every kill reaches every client once and in order (the kill
@@ -28,6 +31,7 @@ use game::net::server::ServerOptions;
 use game::net::sim::Weather;
 use game::net::NetEvent;
 use game1_core::bot::{Brain, Seen, Skill};
+use game1_core::crowd::gap;
 use game1_core::map::{fnv, Map, FNV0};
 use game1_core::movement::{MoveState, Mover, F_CROUCH, F_DEAD};
 use game1_core::rules::*;
@@ -93,7 +97,7 @@ impl Drivers {
 }
 
 /// every client's first prediction of each tick, from the steps of a millisecond
-fn record_first(l: &Local, stepped: &[(usize, u32)], first: &mut BTreeMap<(usize, u32), MoveState>) {
+pub fn record_first(l: &Local, stepped: &[(usize, u32)], first: &mut BTreeMap<(usize, u32), MoveState>) {
     for &(k, t) in stepped {
         if let Some(s) = l.clients[k].client.predicted() {
             first.insert((k, t), s);
@@ -101,10 +105,28 @@ fn record_first(l: &Local, stepped: &[(usize, u32)], first: &mut BTreeMap<(usize
     }
 }
 
-/// first predictions from `from_tick` on against the server's states -> (compared, different)
-fn compare(l: &Local, first: &BTreeMap<(usize, u32), MoveState>, from: &BTreeMap<usize, u32>) -> (u64, u64) {
-    let Some(log) = &l.tick_log else { return (0, 0) };
-    let (mut n, mut bad) = (0, 0);
+/// a client's figure counts as next to another one at a tick when it came within NEAR_GAP of another living figure in
+/// the NEAR_TICKS ticks up to it on the server (m): a client predicts against the others where its newest snapshot had
+/// them, a round trip, the margin and up to a snapshot's interval before the tick, and a running figure is up to a metre
+/// further on by then
+pub const NEAR_GAP: f64 = 1.0;
+pub const NEAR_TICKS: u32 = 15;
+
+/// whether figure `id` was next to another living figure at tick t (see NEAR_GAP), by the server's log of every figure
+pub fn near_other(log: &BTreeMap<(u16, u32), MoveState>, id: u16, t: u32) -> bool {
+    let mover = Mover::default();
+    (0..=NEAR_TICKS).any(|back| {
+        let tt = t.wrapping_sub(back);
+        let Some(me) = log.get(&(id, tt)) else { return false };
+        (1..=255u16).filter(|o| *o != id).filter_map(|o| log.get(&(o, tt))).any(|o| !o.dead() && !me.dead() && gap(&mover, me.feet(), me.crouched(), o.feet(), o.crouched()) < NEAR_GAP)
+    })
+}
+
+/// first predictions from `from_tick` on against the server's states -> (compared, different, of those next to another
+/// figure)
+pub fn compare(l: &Local, first: &BTreeMap<(usize, u32), MoveState>, from: &BTreeMap<usize, u32>) -> (u64, u64, u64) {
+    let Some(log) = &l.tick_log else { return (0, 0, 0) };
+    let (mut n, mut bad, mut near) = (0, 0, 0);
     for ((k, t), s) in first {
         let Some(f) = from.get(k) else { continue };
         if (t.wrapping_sub(*f) as i32) < 0 {
@@ -115,17 +137,31 @@ fn compare(l: &Local, first: &BTreeMap<(usize, u32), MoveState>, from: &BTreeMap
             n += 1;
             if srv != s {
                 bad += 1;
+                near += near_other(log, own, *t) as u64;
             }
         }
     }
-    (n, bad)
+    (n, bad, near)
 }
 
-fn mismatches(l: &Local) -> Vec<u64> {
+/// the corrections of the clients from their tick in `from` on -> (all of them, of those next to another figure)
+pub fn corrections(l: &Local, from: &BTreeMap<usize, u32>) -> (u64, u64) {
+    let Some(log) = &l.tick_log else { return (0, 0) };
+    let (mut all, mut near) = (0, 0);
+    for (k, t) in &l.corrected_at {
+        if from.get(k).is_some_and(|f| (t.wrapping_sub(*f) as i32) >= 0) {
+            all += 1;
+            near += near_other(log, l.clients[*k].client.own_id(), *t) as u64;
+        }
+    }
+    (all, near)
+}
+
+pub fn mismatches(l: &Local) -> Vec<u64> {
     l.clients.iter().map(|c| c.client.predictor().stats().mismatches).collect()
 }
 
-fn ticks_now(l: &Local) -> BTreeMap<usize, u32> {
+pub fn ticks_now(l: &Local) -> BTreeMap<usize, u32> {
     l.clients.iter().enumerate().map(|(k, c)| (k, c.client.tick())).collect()
 }
 
@@ -172,11 +208,12 @@ pub fn netsim(c: &mut Ctx) {
     let from = ticks_now(&l);
     first.clear();
     run_for(&mut l, &mut d, &map, c.n(6000).max(2000) as u64, &mut first);
-    let (n, bad) = compare(&l, &first, &from);
+    let (n, bad, near) = compare(&l, &first, &from);
     let m1 = mismatches(&l);
     let corrected: u64 = m1.iter().zip(&m0).map(|(a, b)| a - b).sum();
-    c.check(n > 400 && bad == 0 && corrected == 0, || format!("clear: {} predictions compared, {} different, {} corrections", n, bad, corrected));
-    c.note(&format!("clear: {} first predictions compared, {} different, {} corrections", n, bad, corrected));
+    let (_, corrected_near) = corrections(&l, &from);
+    c.check(n > 400 && bad == near && corrected == corrected_near, || format!("clear: {} predictions compared, {} different ({} next to another figure), {} corrections ({})", n, bad, near, corrected, corrected_near));
+    c.note(&format!("clear: {} first predictions compared, {} different, {} corrections (next to another figure: {} and {})", n, bad, corrected, near, corrected_near));
     // typical weather, then clear: exact again after 2 s
     for k in 0..4 {
         l.set_weather(k, Weather::TYPICAL);
@@ -198,8 +235,8 @@ pub fn netsim(c: &mut Ctx) {
     let from = ticks_now(&l);
     first.clear();
     run_for(&mut l, &mut d, &map, 3000, &mut first);
-    let (n, bad) = compare(&l, &first, &from);
-    c.check(n > 300 && bad == 0, || format!("after the weather: {} compared, {} different", n, bad));
+    let (n, bad, near) = compare(&l, &first, &from);
+    c.check(n > 300 && bad == near, || format!("after the weather: {} compared, {} different ({} next to another figure)", n, bad, near));
     for k in 0..4 {
         c.check(l.clients[k].client.stats().no_base == 0 && l.clients[k].client.stats().bad == 0, || l.describe(k));
     }
@@ -328,17 +365,18 @@ fn weapons(c: &mut Ctx, map: &alloc::sync::Arc<Map>) {
             }
         }
     }
-    let (n, bad) = compare(&l, &first, &from);
+    let (n, bad, near) = compare(&l, &first, &from);
     let corrected: u64 = mismatches(&l).iter().zip(&m0).map(|(a, b)| a - b).sum();
+    let (_, corrected_near) = corrections(&l, &from);
     let st = l.room_match().map(|m| m.stats()).unwrap_or_default();
-    c.check(n > 1000 && bad == 0 && corrected == 0, || format!("all weapons, clear: {} predictions compared, {} different, {} corrections", n, bad, corrected));
+    c.check(n > 1000 && bad == near && corrected == corrected_near, || format!("all weapons, clear: {} predictions compared, {} different ({} next to another figure), {} corrections ({})", n, bad, near, corrected, corrected_near));
     // (the last ones are still on their way to the server)
     let last = l.server.tick().wrapping_sub(2);
     let due: Vec<&Shell> = shells.values().filter(|s| (last.wrapping_sub(s.born) as i32) >= 0).collect();
     let same = due.iter().filter(|s| flown.get(&(s.owner, s.born)) == Some(**s)).count();
     c.check(due.len() > 5 && same == due.len(), || format!("shells: {} predicted, {} of them as the server had them", due.len(), same));
     c.check(st.shots_by.iter().all(|n| *n > 5) && switches > 20 && reloads > 5 && st.bursts > 5, || format!("all weapons: {:?} shots, {} switches, {} reloads, {} bursts", st.shots_by, switches, reloads, st.bursts));
-    c.note(&format!("all weapons, clear: {} first predictions compared, {} different, {} corrections; shots {:?}, {} switches, {} reloads; {} shells as predicted", n, bad, corrected, st.shots_by, switches, reloads, same));
+    c.note(&format!("all weapons, clear: {} first predictions compared, {} different, {} corrections (next to another figure: {} and {}); shots {:?}, {} switches, {} reloads; {} shells as predicted", n, bad, corrected, near, corrected_near, st.shots_by, switches, reloads, same));
 }
 
 /// the own shell in the picture of the practice mode, over a minute's worth of frames of 1/60 s

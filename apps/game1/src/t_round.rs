@@ -19,7 +19,8 @@
 //              without a choice the defaults; round 1 on the chosen map in the chosen mode, the teams dealt
 //   network    the creator chooses a mirrored Werft and Team; a map switch and three round starts (the choice, the kill
 //              limit's way, the time limit) on a clean line: every first prediction outside the ticks a placement takes
-//              to arrive equals the server's, the only corrections are the placements, none in the frozen end phase; a
+//              to arrive equals the server's, the only corrections are the placements, none in the frozen end phase
+//              (but next to another figure that moves, t_net::near_other: counted apart, since figures block); a
 //              late joiner (typical weather) learns mode, map, phase, schedule, scores and the winner; the practice's HUD,
 //              scoreboard and picture in Team
 //   sizes      snapshots with 16 figures in Team and free-for-all against the same game without the room entity and the
@@ -51,7 +52,7 @@ use physics::Vec3;
 use crate::local::Local;
 use crate::play::Play;
 use crate::t_match::{duel, input_at, place, place_with};
-use crate::t_net::Drivers;
+use crate::t_net::{near_other, Drivers};
 use crate::{look_yaw, Ctx, Rng};
 
 const DT: f64 = 1.0 / RATE as f64;
@@ -462,16 +463,9 @@ fn bots(c: &mut Ctx, werft: &Arc<Map>) {
     let ticks = if c.quick { 1800 } else { 3600 };
     let (mut shots, mut at_mates, mut at_enemies, mut mate_hits, mut kills, mut targets, mut on_mates) = (0u32, 0u32, 0u32, 0u32, [0u32; 3], 0u32, 0u32);
     let deg = core::f64::consts::PI / 180.0;
-    // (a figure: id, team, where a bot aims at it: its centre a little up, with the Werfer its legs where they will be)
-    let at = |m: &Match| -> Vec<(u16, u8, [Vec3; 2], bool)> {
-        m.figures()
-            .iter()
-            .map(|(id, f)| {
-                let c = mover.centre(&f.state) + Vec3::new(0.0, 0.25, 0.0);
-                let v = f.state.velocity();
-                (*id, f.team, [c, c + Vec3::new(v.x * 0.3, -0.8, v.z * 0.3)], f.state.dead())
-            })
-            .collect()
+    // (a figure: id, team, its centre a little up (where a bot aims at it), its velocity)
+    let at = |m: &Match| -> Vec<(u16, u8, Vec3, Vec3, bool)> {
+        m.figures().iter().map(|(id, f)| (*id, f.team, mover.centre(&f.state) + Vec3::new(0.0, 0.25, 0.0), f.state.velocity(), f.state.dead())).collect()
     };
     for t in 1..=ticks {
         // (what the bots saw: the figures at the start of the tick; a target may end in the same tick)
@@ -493,8 +487,11 @@ fn bots(c: &mut Ctx, werft: &Arc<Map>) {
                         let d = p - from;
                         physics::math::atan2(d.cross(dir).length(), d.dot(dir))
                     };
+                    // (where a bot aims at a figure: its centre, with the Werfer its legs where the shell's flight time takes
+                    // them, as bot.rs leads)
+                    let aims = |c: Vec3, v: Vec3| [c, c + Vec3::new(v.x, 0.0, v.z) * ((c - from).length() / SHELL_SPEED) - Vec3::new(0.0, 0.8, 0.0)];
                     let best = |mates: bool| {
-                        before.iter().chain(&after).filter(|x| x.0 != shooter && !x.3 && (x.1 == team) == mates).flat_map(|x| x.2).map(angle).fold(f64::INFINITY, f64::min)
+                        before.iter().chain(&after).filter(|x| x.0 != shooter && !x.4 && (x.1 == team) == mates).flat_map(|x| aims(x.2, x.3)).map(angle).fold(f64::INFINITY, f64::min)
                     };
                     let (mate, enemy) = (best(true), best(false));
                     at_enemies += (enemy < 12.0 * deg) as u32;
@@ -752,25 +749,49 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     let rec = l.room_match_mut().map(|m| m.take_events()).unwrap_or_default();
     let starts: Vec<u32> = rec.iter().filter_map(|e| if let Event::Begin { tick, .. } = e { Some(*tick) } else { None }).collect();
     let rounds: Vec<(u32, bool)> = rec.iter().filter_map(|e| if let Event::Round { tick, by_time, .. } = e { Some((*tick, *by_time)) } else { None }).collect();
-    let (mut n, mut bad) = (0u64, 0u64);
+    let (mut n, mut bad, mut near) = (0u64, 0u64, 0u64);
+    // each client's corrections: its placement at each round start (the snapshot of that tick or the next), others next to
+    // another figure, others
+    let (mut placed, mut beside, mut other) = (vec![[0u32; 3]; 4], 0u32, vec![0u32; 4]);
     if let Some(log) = &l.tick_log {
         for ((k, t), s) in &first {
             if *k >= 4 || from.get(k).is_none_or(|f| tick_diff(*t, *f) < 0) || starts.iter().any(|r| (0..30).contains(&tick_diff(*t, *r))) {
                 continue;
             }
-            if let Some(srv) = log.get(&(l.clients[*k].client.own_id(), *t)) {
+            let own = l.clients[*k].client.own_id();
+            if let Some(srv) = log.get(&(own, *t)) {
                 n += 1;
                 bad += (srv != s) as u64;
+                near += (srv != s && near_other(log, own, *t)) as u64;
+            }
+        }
+        for (k, t) in l.corrected_at.iter().filter(|(k, t)| *k < 4 && from.get(k).is_some_and(|f| tick_diff(*t, *f) >= 0)) {
+            match starts.iter().position(|r| (0..6).contains(&tick_diff(*t, *r))) {
+                Some(i) if i < 3 => placed[*k][i] += 1,
+                _ if near_other(log, l.clients[*k].client.own_id(), *t) => beside += 1,
+                _ => other[*k] += 1,
             }
         }
     }
     let diff = |a: &[u64], b: &[u64]| -> Vec<u64> { a.iter().zip(b).map(|(x, y)| x - y).collect() };
     let (setup_r1, r1_end, end_r2, r2_end3, rest) = (diff(&ended, &m0), diff(&before_start, &ended), diff(&end_phase, &before_start), diff(&last, &end_phase), last.iter().sum::<u64>());
     c.check(starts.len() == 3 && rounds.len() == 2 && rounds[1].1, || format!("{}: round starts {:?}, ends {:?}", name, starts, rounds));
-    c.check(n > 3000 && bad == 0, || format!("{}: across the rounds: {} first predictions compared, {} different", name, n, bad));
-    // each client: one correction at each round start (its placement), none in the end phases
-    c.check(setup_r1 == [1; 4] && r1_end == [0; 4] && end_r2 == [1; 4] && r2_end3 == [1; 4], || format!("{}: corrections per client: setup and round 1 {:?}, the end phase {:?}, round 2 and the time running out {:?}, the end phase and round 3 {:?}", name, setup_r1, r1_end, end_r2, r2_end3));
-    c.note(&format!("rounds on a clean line (the switch to {}, the kill limit's way, the time limit): {} first predictions compared, {} different; corrections only at the {} round starts ({} over 4 clients)", name, n, bad, starts.len(), rest - m0.iter().sum::<u64>()));
+    c.check(n > 3000 && bad == near, || format!("{}: across the rounds: {} first predictions compared, {} different ({} next to another figure)", name, n, bad, near));
+    // each client: one correction at each round start (its placement), none in the end phases (and elsewhere only next to
+    // another figure)
+    c.check(placed.iter().all(|p| *p == [1; 3]) && other == [0; 4] && r1_end == [0; 4], || {
+        format!("{}: corrections per client: setup and round 1 {:?}, the end phase {:?}, round 2 and the time running out {:?}, the end phase and round 3 {:?}; at the round starts {:?}, next to another figure {}, others {:?}", name, setup_r1, r1_end, end_r2, r2_end3, placed, beside, other)
+    });
+    c.note(&format!(
+        "rounds on a clean line (the switch to {}, the kill limit's way, the time limit): {} first predictions compared, {} different ({} next to another figure); corrections at the {} round starts ({} over 4 clients), {} next to another figure",
+        name,
+        n,
+        bad,
+        near,
+        starts.len(),
+        rest - m0.iter().sum::<u64>() - beside as u64,
+        beside
+    ));
 }
 
 /// the practice in Team: the HUD, the scoreboard by team, the jackets of both teams in the picture
