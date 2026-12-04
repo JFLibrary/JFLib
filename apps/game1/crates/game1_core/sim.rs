@@ -15,8 +15,9 @@
 // A tick (step): the room's phase (round.rs: a round ends at the kill limit or the time limit, the next one begins
 // after END_TICKS: scores 0, every figure at a spawn point, full health and magazines, the creator's map and mode
 // once); figures whose time has come are back at a spawn point (not while a round is over); every bot thinks (from the
-// state at the start of the tick); every figure moves with its input in id order (Mover::step: body and weapons; a
-// neutral input while the room stands still, round.rs); the hit volumes after the tick are remembered (standing and
+// state at the start of the tick); every figure moves with its input in id order (Mover::step_among: body and weapons;
+// a neutral input while the room stands still, round.rs), among the others where they are at that moment (crowd.rs:
+// they block each other); the hit volumes after the tick are remembered (standing and
 // crouched capsules apart); then every shot of the tick (F_FIRED) in id order: the Funkenwerfer and the
 // Praezisionsgewehr cast a ray, the Streuer one per pellet (guns::pellet_dir), the others rewound to the shooter's view
 // time (game::net::lagcomp, at most MAX_REWIND ticks; bots see without lag), against the map and the capsules, the
@@ -25,6 +26,12 @@
 // contact.  Damage (hurt) is rules::damage of whole points: a bot does a tenth of it to a player; only while a round is
 // played.  A figure at 0 health is dead (F_DEAD in its movement state: its client predicts it standing still) and
 // comes back after RESPAWN_TICKS with the weapon it held.  Falling below KILL_Y ends a figure too.
+//
+// Blocking (MatchConfig::block): the room's crowd (crowd.rs) holds every figure's capsule in a clone of the map's world.
+// At the moves every figure is put there as it stands; then each one moves in id order, leaving out its own capsule, and
+// is put where its step ended, so the ones after it meet it there: no two end a tick inside each other, and the result
+// is the same on every target.  A dead figure is in no layer (it blocks nobody).  A figure placed at a spawn point
+// another one stands on goes beside it (crowd::free_spot).  Shots, shells and the lag compensation never ask the crowd.
 //
 // Teams (MODE_TEAM): a team mate is not there for a figure's shots, pellets and shells (they pass it, it takes nothing,
 // no hit marker), its burst spares the team mates (its own half stays), a bot never sees a team mate as a target.  A
@@ -50,6 +57,7 @@ use game::net::event::NetEvent;
 use game::net::snapshot::tick_diff;
 
 use crate::bot::{Brain, Seen, Skill};
+use crate::crowd::{free_spot, Crowd};
 use crate::guns::pellet_dir;
 use crate::map::Map;
 use crate::movement::{MoveState, Mover, F_DEAD};
@@ -81,11 +89,14 @@ pub struct MatchConfig {
     /// ticks a room waits for its creator's choice before round 1 (0: no setup phase, round 1 from the first tick: the
     /// practice, the tests; a server's room: SETUP_TICKS)
     pub setup: u32,
+    /// the figures block each other, and one placed at an occupied spawn point goes beside it (false: they pass through
+    /// each other as before part 2's wave 3; a measurement's reference)
+    pub block: bool,
 }
 
 impl Default for MatchConfig {
     fn default() -> Self {
-        MatchConfig { bots: 0, max_figures: MAX_FIGURES, seed: 1, max_rewind: MAX_REWIND, bot_fire: true, rate: RATE, damage: true, mode: MODE_FFA, map: 0, setup: 0 }
+        MatchConfig { bots: 0, max_figures: MAX_FIGURES, seed: 1, max_rewind: MAX_REWIND, bot_fire: true, rate: RATE, damage: true, mode: MODE_FFA, map: 0, setup: 0, block: true }
     }
 }
 
@@ -188,6 +199,8 @@ pub struct Match {
     chosen: bool,
     pending: Option<Setup>,
     mover: Mover,
+    /// the map's world with every figure's capsule: what the moves block on (crowd.rs)
+    crowd: Crowd,
     schema: Schema,
     baseline: Snapshot,
     figs: BTreeMap<u16, Figure>,
@@ -225,6 +238,8 @@ impl Match {
         };
         let mode = if (cfg.mode as usize) < MODES { cfg.mode } else { MODE_FFA };
         let room = Room { mode, map: id, next: Setup { map: id, mode }, limit: KILL_LIMIT[mode as usize], ..Room::default() };
+        let mover = Mover::default();
+        let crowd = Crowd::new(&map, &mover);
         let mut m = Match {
             cfg,
             maps,
@@ -234,7 +249,8 @@ impl Match {
             creator: None,
             chosen: false,
             pending: None,
-            mover: Mover::default(),
+            mover,
+            crowd,
             schema: schema(),
             baseline: Snapshot::new(0),
             figs: BTreeMap::new(),
@@ -478,14 +494,21 @@ impl Match {
         let sp = self.map.spawns[k];
         let tick = self.tick;
         let rate = self.cfg.rate;
+        // (beside the spawn point when another living figure stands there; the ones in `skip` are not placed yet)
+        let feet = if self.cfg.block {
+            let others: Vec<(Vec3, bool)> = self.figs.iter().filter(|(o, f)| **o != id && !f.state.dead() && !skip.contains(o)).map(|(_, f)| (f.state.feet(), f.state.crouched())).collect();
+            free_spot(&self.map, &self.mover, sp.feet, sp.yaw, &others)
+        } else {
+            sp.feet
+        };
         if let Some(f) = self.figs.get_mut(&id) {
             // (with the weapon it held, and the counter of shots goes on: to the others a step of it is a shot)
             let old = f.state.guns();
-            f.state = MoveState::with(sp.feet, old.held);
+            f.state = MoveState::with(feet, old.held);
             let mut guns = f.state.guns();
             guns.shots = old.shots;
             guns.put(&mut f.state);
-            f.was = sp.feet;
+            f.was = feet;
             f.health = HEALTH;
             f.yaw = angle_q(sp.yaw);
             f.pitch = 0;
@@ -562,6 +585,7 @@ impl Match {
     /// a figure goes, and its shells with it (the next figure under its id has nothing to do with them)
     fn remove(&mut self, id: u16) -> Option<Figure> {
         self.shells.retain(|_, s| s.0.owner != id);
+        self.crowd.remove(id);
         self.figs.remove(&id)
     }
 
@@ -671,6 +695,7 @@ impl Match {
             if let Some(m) = self.maps.get(next.map) {
                 self.map = m.clone();
                 self.room.map = next.map;
+                self.crowd.set_map(&self.map);
             }
         }
         let changed = next.mode != self.room.mode;
@@ -1047,20 +1072,27 @@ impl RoomSim for Match {
                 }
             }
         }
-        // every figure moves (id order)
+        // every figure moves (id order), each among the others where they are at that moment: the crowd holds every
+        // figure as it begins the tick, and each step puts its figure where it ended (crowd.rs)
+        let figs = &self.figs;
+        self.crowd.retain(|id| figs.contains_key(&id));
+        for (id, f) in &self.figs {
+            self.crowd.put(*id, &f.state);
+        }
         let ids: Vec<u16> = self.figs.keys().copied().collect();
         let mut views: Vec<(u16, u16)> = Vec::new();
         for id in ids {
             let input = inputs.iter().find(|x| x.0 == id).map(|x| x.1).or_else(|| bot_inputs.iter().find(|x| x.0 == id).map(|x| x.1));
             let Some(input) = input else { continue };
             let input = if still { neutral(input) } else { input };
-            let (map, mover) = (&self.map, &self.mover);
+            let (map, mover, crowd, block) = (&self.map, &self.mover, &mut self.crowd, self.cfg.block);
             let Some(f) = self.figs.get_mut(&id) else { continue };
             if !f.state.dead() {
                 f.yaw = input.yaw;
                 f.pitch = input.pitch;
             }
-            f.state = mover.step(&map.world, &f.state, &input, dt);
+            f.state = if block { mover.step_among(crowd.world(), crowd.body(id), &f.state, &input, dt) } else { mover.step(&map.world, &f.state, &input, dt) };
+            crowd.put(id, &f.state);
             if f.state.fired() {
                 views.push((id, input.view));
             }
