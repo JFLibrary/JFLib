@@ -185,14 +185,15 @@ def forget_changed(out, crates, target_dirs):
     new = {c.stem: hashlib.sha256(c.read_bytes()).hexdigest() for c in crates}
     changed = sorted(stem.rsplit("-", 1)[0] for stem, h in new.items() if old.get(stem) != h)
     for d in target_dirs:
-        # <profile>/.fingerprint, <triple>/<profile>/.fingerprint and one level more for derived sysroots;
-        # a fingerprint is PACKAGE-HASH
-        for fp in (f for pat in ("*/.fingerprint", "*/*/.fingerprint", "*/*/*/.fingerprint") for f in d.glob(pat)):
+        # <profile>/.fingerprint, <triple>/<profile>/.fingerprint, one level more for derived sysroots and
+        # one more for cargo jflib web (jflib-web/cargo-<mode>/<triple>/<profile>); a fingerprint is PACKAGE-HASH
+        levels = ("*/", "*/*/", "*/*/*/", "*/*/*/*/")
+        for fp in (f for pat in (lv + ".fingerprint" for lv in levels) for f in d.glob(pat)):
             for f in fp.iterdir():
                 if f.name.rsplit("-", 1)[0] in changed:
                     shutil.rmtree(f, ignore_errors=True)
         # newer Cargo keeps every unit's fingerprint and output in <profile>/build/PACKAGE/HASH
-        for b in (f for pat in ("*/build", "*/*/build", "*/*/*/build") for f in d.glob(pat)):
+        for b in (f for pat in (lv + "build" for lv in levels) for f in d.glob(pat)):
             for f in b.iterdir():
                 if f.is_dir() and f.name in changed:
                     shutil.rmtree(f, ignore_errors=True)
