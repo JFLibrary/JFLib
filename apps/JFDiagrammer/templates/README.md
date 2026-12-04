@@ -121,7 +121,7 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `PinX`, `PinY` | Position (Mitte des Shapes, Länge) |
 | `Width`, `Height` | Größe (Länge), sonst die des Masters |
 | `Angle` | Drehung (`90 deg`) |
-| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters; (JD29) `\n` ist ein Zeilenumbruch |
+| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters; (JD29) `\n` ist ein Zeilenumbruch; (JD34) die Marken der Mastertexte gelten auch hier: `{cp N}` beginnt den Lauf der Zeile N von `[Character]` des Masters (eine Marke ohne Zeile ist ein Baufehler), `{fld N}` ein Feld (`templates/c4`: fetter Name über Art und Beschreibung) |
 | `Tip` | `TRUE`: das Tipp-Shape. Es bekommt `User.JFD_Tip`; die App wählt es nach dem Anlegen nicht aus und Tests finden es daran |
 | `List` | (JD29) statt `PinX`/`PinY`: das Shape wird eine Zeile der Liste in der Zeile davor (Klasse, Entität), hinten angefügt; die Liste legt ihre Zeilen untereinander und wächst (`structure::add_members`, `layout_list`). Beispiele: `uml/class.starter`, `database/crows_foot.starter` |
 | `In` | (JD29) das Shape wird Mitglied des Containers in der Zeile davor, der Container wächst um es (Anwendungsfälle in der Systemgrenze: `uml/use_case.starter`) |
