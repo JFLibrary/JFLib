@@ -3,8 +3,9 @@
 //
 //   stencil::build(&files, Measure::Metric) -> Result<Built, SourceError>
 //   stencil::build_vssx(&files, Measure::Us) -> Result<(Built, Vec<u8>), SourceError>
-//   Built { doc, stencil, file, category, measure }   the stencil document (DocKind::Stencil),
-//                                   its universal name, the output stem, the category
+//   Built { doc, stencil, file, category, names, notice, measure }   the stencil document
+//                                   (DocKind::Stencil), its universal name, the output stem, the
+//                                   category, (JD32) its title in five languages and its notice
 //   built.vssx_name()               "jfd_standard_m.vssx" / "jfd_standard_u.vssx"
 //   file_name(stem, Measure) / parse_file_name(name)   (JD13) the file names of JFDiagrammer's
 //                                   own stencils: the prefix "jfd_" keeps them apart from
@@ -104,6 +105,12 @@ pub struct Built {
     pub file: String,
     /// the category in "Weitere Shapes" (stencil.txt `category`)
     pub category: String,
+    /// (JD32) its title in de, en, es, it, fr (stencil.txt `name.*`)
+    pub names: [String; 5],
+    /// (JD32) the notice that travels with it (stencil.txt `notice`: attribution and licence of
+    /// foreign icons), also in its document properties (Kommentare); the app lists the built-in
+    /// stencils' notices under Datei › Info
+    pub notice: Option<String>,
     /// the measure it was built for
     pub measure: Measure,
 }
@@ -297,6 +304,9 @@ struct StencilInfo {
     masters_line: u32,
     quick: usize,
     lang: usize,
+    // (JD32) `notice`: a notice that travels with the file (attribution and licence of foreign
+    // icons), written to the document properties: Kommentare (dc:description)
+    notice: Option<String>,
 }
 
 struct MasterInfo {
@@ -343,6 +353,9 @@ struct PartInfo {
     styles: [Option<(String, u32)>; 3],
     shape: Vec<Cell0>,
     sections: Vec<Sec0>,
+    // (JD32) `svg:` in the part's header: its drawing (an icon in a frame), one layer on the part
+    // itself, several: the part is a group of one subshape per layer
+    svg: Option<(Art, u32)>,
 }
 
 // the values of a key in five languages (`required`: an error when there is none)
@@ -389,7 +402,7 @@ fn stencil_info(text: &str, m: Measure) -> Result<StencilInfo, SourceError> {
     const F: &str = "stencil.txt";
     let src = stencil_src::parse(F, text, false)?;
     let es = stencil_src::resolve(F, &src.header, m)?;
-    keys_known(F, &es, &["stencil", "file", "name", "category", "masters", "quick", "language"])?;
+    keys_known(F, &es, &["stencil", "file", "name", "category", "masters", "quick", "language", "notice"])?;
     let need = |key: &str| -> Result<&Entry, SourceError> {
         match single(F, &es, key)? {
             Some(e) if !e.value.is_empty() => Ok(e),
@@ -433,7 +446,9 @@ fn stencil_info(text: &str, m: Measure) -> Result<StencilInfo, SourceError> {
         None => 0,
         Some(e) => instance::lang_index(&e.value).ok_or_else(|| err(F, e.line, format!("language: „{}“ ist keine der Sprachen {}", e.value, LANGS.join(", "))))?,
     };
-    Ok(StencilInfo { stencil, file: fe.value.clone(), names, category: ce.value.clone(), masters, masters_line: me.line, quick, lang })
+    // (JD32) "\n" in the notice is a line break
+    let notice = single(F, &es, "notice")?.map(|e| e.value.replace("\\n", "\n")).filter(|n| !n.is_empty());
+    Ok(StencilInfo { stencil, file: fe.value.clone(), names, category: ce.value.clone(), masters, masters_line: me.line, quick, lang, notice })
 }
 
 // the cells of one scope (single cells, a section's own cells, a row) for variant m
@@ -576,7 +591,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
     let mut parts = Vec::new();
     for (k, p) in src.parts.iter().enumerate() {
         let pes = stencil_src::resolve(file, &p.header, m)?;
-        keys_known(file, &pes, &["text", "style", "line_style", "fill_style", "text_style"])?;
+        keys_known(file, &pes, &["text", "style", "line_style", "fill_style", "text_style", "svg"])?;
         canon.push_str(&format!("[Part {}]\u{1e}", p.name));
         for e in &pes {
             canon.push_str(&format!("{}\u{1f}{}\u{1f}{}\u{1e}", e.name, e.lang.map_or("", |l| LANGS[l]), e.value));
@@ -587,7 +602,22 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         let pstyles = [pstyle("line_style")?.or(pall.clone()), pstyle("fill_style")?.or(pall.clone()), pstyle("text_style")?.or(pall)];
         let (pshape, psections) = sections_of(file, src.sections.iter().filter(|s| s.part == k + 1), m, false, &mut canon)?;
         canon_cells(&mut canon, &pshape);
-        parts.push(PartInfo { name: p.name.clone(), line: p.line, text: ptext, styles: pstyles, shape: pshape, sections: psections });
+        // (JD32) a part's own drawing
+        let psvg = match single(file, &pes, "svg")? {
+            None => None,
+            Some(e) => {
+                let t = files(&e.value).ok_or_else(|| err(file, e.line, format!("die SVG-Datei {} fehlt", e.value)))?;
+                let art = stencil_svg::import(&e.value, &t)?;
+                if art.layers.is_empty() {
+                    return Err(err(&e.value, 0, "das SVG zeichnet nichts"));
+                }
+                canon.push_str("part-svg\u{1f}");
+                canon.push_str(&t);
+                canon.push('\u{1e}');
+                Some((art, e.line))
+            }
+        };
+        parts.push(PartInfo { name: p.name.clone(), line: p.line, text: ptext, styles: pstyles, shape: pshape, sections: psections, svg: psvg });
     }
     // (JD13) `size: 482.6 mm x 88.9 mm`: the size of a master whose Width or Height is a formula,
     // also one drawn from an SVG (the rack: height from its height units); it sizes the master page
@@ -668,6 +698,32 @@ fn sections_of<'s>(file: &str, secs: impl Iterator<Item = &'s stencil_src::SrcSe
 
 // the cells that make a master 1-D (README: 1D-Shapes)
 const ENDS: [&str; 4] = ["BeginX", "BeginY", "EndX", "EndY"];
+
+// (JD32) the theme locks a shape sets (LockThemeColors, LockThemeEffects ... LockVariation) and its
+// shadow switch (ShdwPattern) onto the subshapes of its SVG drawing: a design changes no subshape of
+// a drawing its shape keeps from designs (the AWS icons, F3: a design of Visio's gave them a shadow
+// through the styles, the lock alone did not keep it off)
+fn theme_locks(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, cells: &[Cell0]) -> Result<(), SourceError> {
+    for c in cells.iter().filter(|c| c.name.starts_with("LockTheme") || c.name == "LockVariation" || c.name == "ShdwPattern") {
+        let a = single_addr(tx, &c.name);
+        sink.put(tx, sheet, &a, c, None)?;
+    }
+    Ok(())
+}
+
+// (JD32) the size of a part for its drawing's line weights: a length constant or GUARD(length)
+fn part_length(shape: &[Cell0], n: &str) -> Option<f64> {
+    let c = shape.iter().find(|c| c.name == n)?;
+    let v = match &c.val {
+        CellVal::Plain(Value0::Formula(f)) => stencil_src::classify(f.trim().strip_prefix("GUARD(")?.strip_suffix(')')?),
+        CellVal::Plain(v) => v.clone(),
+        CellVal::Text(_) => return None,
+    };
+    match v {
+        Value0::Num(x, u) if x > 0.0 && u.is_none_or(|u| u.dimension() == diagram_core::Dimension::Length) => Some(x),
+        _ => None,
+    }
+}
 
 // a length constant of [Shape]: Some(value) when the cell is one (no unit: inches), None when it
 // is something else; Err when it is missing
@@ -1022,7 +1078,9 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
     // (JD26) the parts first, empty, so that every formula can name them (Sheet.2! ...)
     let mut subs: Vec<ShapeRef> = Vec::with_capacity(mi.parts.len());
     for p in &mi.parts {
-        let sub = tx.add_shape(Owner::Master(mref), Some(shape), ShapeKind::Shape).map_err(|e| sink.fail(p.line, &format!("[Part {}]", p.name), e))?;
+        // (JD32) a part drawn from an SVG of several formats is a group of its own
+        let pkind = if p.svg.as_ref().is_some_and(|(a, _)| a.layers.len() > 1) { ShapeKind::Group } else { ShapeKind::Shape };
+        let sub = tx.add_shape(Owner::Master(mref), Some(shape), pkind).map_err(|e| sink.fail(p.line, &format!("[Part {}]", p.name), e))?;
         subs.push(sub);
     }
     if !subs.is_empty() {
@@ -1080,7 +1138,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
     // does not scale it when the group is resized, the formulas do), its
     // cells, sections and text; the text's five languages in its own User.JFD_Text (the app
     // shows the current language's on dropping, instance::localize_parts)
-    for (p, &sub) in mi.parts.iter().zip(&subs) {
+    for (pk, (p, &sub)) in mi.parts.iter().zip(&subs).enumerate() {
         let prefs = StyleRefs {
             line: Some(style_id(tx, file, &p.styles[0], p.line)?),
             fill: Some(style_id(tx, file, &p.styles[1], p.line)?),
@@ -1116,6 +1174,43 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
             tx.set_text(sub, Some(field::marked(&t[lang]))).map_err(|e| sink.fail(p.line, &format!("der Text von [Part {}]", p.name), e))?;
             let v = tx.intern(&join_fields(&[&t[0], &t[1], &t[2], &t[3], &t[4]]));
             tx.set_user(ss, instance::JFD_TEXT, Value::Text(v), Some(Unit::Str)).map_err(|e| sink.fail(p.line, instance::JFD_TEXT, e))?;
+        }
+        // (JD32) the part's own drawing: on the part (one format) or one subshape per format, each
+        // as large as the part (Sheet.N! is the part's logical number); line weights after the
+        // part's size when it is a length (or GUARD(length)), else the group's
+        if let Some((art, svg_line)) = &p.svg {
+            let (pw, ph) = (part_length(&p.shape, "Width").unwrap_or(w), part_length(&p.shape, "Height").unwrap_or(h));
+            let lw = formula::math::sqrt((pw / art.vb[2]) * (ph / art.vb[3])) / mi.scale;
+            if art.layers.len() == 1 {
+                let own: Vec<&str> = p.shape.iter().map(|c| c.name.as_str()).collect();
+                emit_layer(tx, &mut sink, ss, &art.layers[0], lw, &own, *svg_line)?;
+            } else {
+                let normal = style_id(tx, file, &None, *svg_line)?;
+                let sub_refs = StyleRefs { line: Some(normal), fill: Some(normal), text: Some(normal) };
+                if !p.shape.iter().any(|c| c.name == "SelectMode") {
+                    let a = single_addr(tx, "SelectMode");
+                    sink.constant(tx, ss, &a, Value::Num(0.0), None, *svg_line)?;
+                }
+                let n = pk + 2;
+                for layer in &art.layers {
+                    let leaf = tx.add_shape(Owner::Master(mref), Some(sub), ShapeKind::Shape).map_err(|e| sink.fail(*svg_line, "ein Untershape", e))?;
+                    tx.set_shape_styles(leaf, sub_refs).map_err(|e| sink.fail(*svg_line, "die Formatvorlagen", e))?;
+                    let ls = SheetRef::Shape(leaf);
+                    for (name, f) in [
+                        ("PinX", format!("GUARD(Sheet.{n}!Width*0.5)")),
+                        ("PinY", format!("GUARD(Sheet.{n}!Height*0.5)")),
+                        ("Width", format!("GUARD(Sheet.{n}!Width)")),
+                        ("Height", format!("GUARD(Sheet.{n}!Height)")),
+                        ("LocPinX", String::from("GUARD(Width*0.5)")),
+                        ("LocPinY", String::from("GUARD(Height*0.5)")),
+                    ] {
+                        let a = single_addr(tx, name);
+                        sink.formula(tx, ls, &a, &f, *svg_line)?;
+                    }
+                    theme_locks(tx, &mut sink, ls, &p.shape)?;
+                    emit_layer(tx, &mut sink, ls, layer, lw, &[], *svg_line)?;
+                }
+            }
         }
     }
     // every field mark of the text in every language names a [Field] row
@@ -1168,6 +1263,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                     let a = single_addr(tx, name);
                     sink.formula(tx, ss, &a, &f, *svg_line)?;
                 }
+                theme_locks(tx, &mut sink, ss, &mi.shape)?;
                 emit_layer(tx, &mut sink, ss, layer, lw, &[], *svg_line)?;
             }
         }
@@ -1626,6 +1722,12 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result
     }
     compute(&mut doc, &infos, &mrefs, &formulas)?;
     fit_sizes(&mut doc, &infos, &mrefs, measure)?;
+    // (JD32) the notice in the document properties (Datei › Eigenschaften › Kommentare in Visio)
+    if let Some(n) = &st.notice {
+        let mut p = crate::props::read(&doc);
+        p.description = n.clone();
+        crate::props::write(&mut doc, &p);
+    }
     for (mi, &m) in infos.iter().zip(&mrefs) {
         let ico = stencil_icon::master_icon(&mut doc, m).map_err(|e| err(&mi.file, mi.line, format!("das Symbol lässt sich nicht rendern ({e:?})")))?;
         let sym = doc.intern(&instance::base64(&ico));
@@ -1633,7 +1735,7 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result
             master.icon = Some(sym);
         }
     }
-    Ok(Built { doc, stencil: st.stencil, file: st.file, category: st.category, measure })
+    Ok(Built { doc, stencil: st.stencil, file: st.file, category: st.category, names: st.names, notice: st.notice, measure })
 }
 
 /// build the stencil and write it as .vssx bytes (vsdx::write with the default options)

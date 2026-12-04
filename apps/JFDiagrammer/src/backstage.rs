@@ -262,8 +262,20 @@ fn info_page(ui: &mut Ui) {
     ui.text(TS_BODY | TX_WRAP, t("JFDiagrammer und JFLib stehen unter der MIT- oder der Apache-2.0-Lizenz, nach Ihrer Wahl."));
     ui.spacer(8);
     ui.text(TS_BODY_STRONG, t("Namensnennungen"));
+    // (JD32) the notices of the built-in stencils with foreign icons (stencil.txt `notice`), as
+    // their licences word them
+    let notices = crate::stencils::notices();
     ui.next_size(520, 0);
-    ui.text(TS_BODY | TX_WRAP | TX_SECONDARY, t("Hier stehen die Namensnennungen mitgelieferter Symbole, sobald Schablonen dazukommen (etwa die AWS-Architektursymbole)."));
+    if notices.is_empty() {
+        ui.text(TS_BODY | TX_WRAP | TX_SECONDARY, t("Die mitgelieferten Schablonen enthalten keine Symbole anderer Urheber."));
+    } else {
+        ui.text(TS_BODY | TX_WRAP | TX_SECONDARY, t("Die mitgelieferten Schablonen enthalten Symbole anderer Urheber:"));
+        for n in notices {
+            ui.spacer(4);
+            ui.next_size(520, 0);
+            ui.text(TS_BODY | TX_WRAP | TX_SECONDARY, n);
+        }
+    }
 }
 
 fn options_page(app: &mut Diagrammer, ui: &mut Ui) {
