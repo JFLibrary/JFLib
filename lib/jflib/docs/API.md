@@ -29484,6 +29484,12 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 
 - **`struct TcpStream`**
 
+- **`fn send_gate_check() -> Option<(bool, bool)>`**
+  (coretest) SendGate's end: a send held, one waiting with an end and one without; the lock is
+  held past that end while the gate comes free, so the first wakes to a free gate after its end.
+  -> (the one with the end ran, the one without ran); right: (false, true).  None: the two did
+  not come to wait in time.  Not API
+
 **`impl TcpStream`**
 
 - **`fn connect(addr: &SocketAddr, timeout_ms: u32) -> NetResult<TcpStream>`**
@@ -29493,6 +29499,10 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn set_read_timeout(&self, ms: Option<u32>)`**
   read timeout in ms for every read (None: block)
 - **`fn set_write_timeout(&self, ms: Option<u32>)`**
+  write timeout in ms (None: block): how long a write waits for room in the send buffer.  It
+  bounds each wait, not the whole write: a write takes what fits and returns that count, so
+  write_all waits anew after each part -- a slow peer that keeps reading gets everything, one
+  that stops reading ends it with TimedOut
 - **`fn set_nodelay(&self, on: bool) -> NetResult<()>`**
 - **`fn set_keepalive(&self, on: bool) -> NetResult<()>`**
 - **`fn peer_uid(&self) -> Option<u32>`**
@@ -29504,6 +29514,10 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn read_exact(&self, buf: &mut [u8]) -> NetResult<()>`**
   exactly buf.len() bytes (NetErrorKind::Eof if the peer closes first)
 - **`fn write(&self, buf: &[u8]) -> NetResult<usize>`**
+  up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
+  buf; with one (set_write_timeout) it takes what fits once there is room within the timeout
+  -- perhaps a part -- and never waits longer (TimedOut when no room came), also beside other
+  threads' writes on the same stream
 - **`fn write_all(&self, mut buf: &[u8]) -> NetResult<()>`**
 - **`fn wait_readable(&self, ms: u32) -> NetResult<bool>`**
   whether data (or the end) is waiting, within `ms`
