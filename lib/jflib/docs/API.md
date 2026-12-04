@@ -65985,9 +65985,10 @@ test, since every style in them names one style for all three (JD6).
 
 - **`enum Category`**
   which style sheet a cell inherits from (the style attributes LineStyle, FillStyle, TextStyle)
-  - `Line` -- LineStyle: line cells and the LineGradient section
+  - `Line` -- LineStyle: the line cells except its gradient
   - `Fill` -- FillStyle: fill and effect cells (shadow, bevel, glow, reflection, soft edges, sketch,
-    3D rotation) and the FillGradient section
+    3D rotation), all quick style and theme cells, the line's gradient, the FillGradient and
+    LineGradient sections
   - `Text` -- TextStyle: the Character, Paragraph and Tabs sections and the text block cells
 
 **`impl Category`**
@@ -67883,7 +67884,8 @@ inches (geometry times PageScale / DrawingScale).
   - `Effects` -- 3D, bevel, glow, reflection, soft edges, sketch: left out
   - `CustomLinePattern` -- a line pattern of a master (LinePattern above 23): drawn solid
   - `Guide` -- a guide: not drawn
-  - `SimpleShadow` -- (JD22) an inner shadow (the page's ShdwType 3): drawn as a simple one
+  - `SimpleShadow` -- (JD22) an inner shadow (the page's ShdwType 3) was drawn as a simple one; it is drawn as
+    an inner shadow now (`SoftItem::inner`) and no longer noted
 
 - **`struct Item`**
   one thing to draw
@@ -67915,6 +67917,8 @@ inches (geometry times PageScale / DrawingScale).
   - `color: u32` -- 0xAARRGGBB
   - `blur: f64` -- the blur's size (paper inches); 0: a hard edge (a transparent shadow of several parts, or
     a picture's, whose alpha only the drawing side knows)
+  - `inner: Option<[f64; 2]>` -- an inner shadow, its offset (paper inches): what the parts cover where the parts, moved
+    against the offset, do not (that blurred); it lies over the shape
 
 **`impl SoftItem`**
 
@@ -68061,7 +68065,7 @@ shadow -- (JD22, FM-04) what casts a shape's shadow, where it lies and how soft 
   fade(kind, a)                    every alpha of an item times a / 255
   extent(items, margin) -> box     the box an oblique shadow stands on
   Shadow { kind, offset, scale, angle, blur }   a shadow as the cells give it: simple (1),
-                                  oblique (2), inner (3, drawn as a simple one); the offset
+                                  oblique (2), inner (3); the offset
                                   and the blur in paper inches, the angle in radians
   PageShadow::default()            the page's default shadow (Page Properties: ShdwOffsetX/Y,
                                   ShdwType, ShdwObliqueAngle, ShdwScaleFactor) when the page
@@ -68103,12 +68107,15 @@ An oblique shadow: the shape cast onto a plane standing upright behind it from i
 point (half the line's width below the geometry; a text only where nothing else casts): a
 point h above it goes to h * scale along the oblique direction from there, then the offset.
 Lines keep one width (the square root of what the map does to areas; Visio maps them too).
-An inner shadow (3) is drawn as a simple one (Note::SimpleShadow).
+An inner shadow (3; ShapeShdwType 0 on a page with ShdwType 3) lies over all the shape draws,
+its text too: what casts it, where it is not covered by itself moved against the offset; the
+blur softens that edge only.  Magnification and oblique angle do not count (Visio 16,
+2026-12-03).
 ```
 
 - **`struct Shadow`**
   a shadow's geometry and softness
-  - `kind: u32` -- 1 simple, 2 oblique, 3 inner (drawn as simple)
+  - `kind: u32` -- 1 simple, 2 oblique, 3 inner
   - `offset: [f64; 2]` -- paper inches, y up
   - `scale: f64` -- the magnification (1: as large as the shape)
   - `angle: f64` -- the oblique direction (radians, 0 straight up, clockwise)

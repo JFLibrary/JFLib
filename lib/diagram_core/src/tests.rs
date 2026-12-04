@@ -1019,3 +1019,24 @@ fn delete_many_and_sheets_touched() {
     assert!(ch.undo(&mut f.doc));
     assert_eq!(dump(&f.doc), before);
 }
+
+// which style a shape takes a cell from, as Visio 16 does (measured 2026-12-03: one style with
+// all the cells, used as line, fill or text style alone): the line's gradient and all quick
+// style cells come with the fill style
+#[test]
+fn inheritance_style_categories_as_visio() {
+    use crate::names::Category;
+    for c in ["LineColor", "LineWeight", "LinePattern", "BeginArrow", "Rounding", "CompoundType"] {
+        assert_eq!(Category::of(None, c), Some(Category::Line), "{c}");
+    }
+    for c in [
+        "LineGradientEnabled", "LineGradientDir", "LineGradientAngle", "QuickStyleLineColor", "QuickStyleLineMatrix", "QuickStyleFontColor",
+        "QuickStyleFontMatrix", "QuickStyleFillMatrix", "QuickStyleType", "QuickStyleEffectsMatrix", "ThemeIndex", "ShapeShdwShow", "SoftEdgesSize",
+    ] {
+        assert_eq!(Category::of(None, c), Some(Category::Fill), "{c}");
+    }
+    assert_eq!(Category::of_section("LineGradient"), Some(Category::Fill));
+    for c in ["LeftMargin", "TextBkgnd", "VerticalAlign", "DefaultTabStop", "TextDirection"] {
+        assert_eq!(Category::of(None, c), Some(Category::Text), "{c}");
+    }
+}
