@@ -1,15 +1,18 @@
 // app -- game 1's window: a ui.gpu_view over the whole window (scene.rs) with the HUD and the menus drawn over it
 //
-//   start menu      name, server (desktop; the browser plays on the server the page came from), room code; create a
-//                   room, join one by its code, practice against bots in this process, settings
+//   start menu      name, server (desktop; the browser plays on the server the page came from), room code, the map
+//                   and the mode (map::MAPS, rules::MODE_NAMES: for a new room and the practice; joining plays the
+//                   room's); create a room, join one by its code, practice against bots in this process, settings
 //   playing         a click into the view locks the pointer (that click fires nothing: game::Input); the HUD: health,
-//                   ammo, crosshair, hit marker, kill feed, the room's code; Tab holds the scoreboard
+//                   ammo, crosshair, hit marker, kill feed, the room's code, the round (time, limit, the team scores),
+//                   the names over the figures in sight in Team; Tab holds the scoreboard (by team in Team); the end of a
+//                   round shows the winner and the scoreboard
 //   pause           the lock ended (Esc is the lock's, docs/GAME.md G7a): continue, settings, leave the room
 //   settings        settings.rs: mouse, keys, picture, sound; kept with lib/game's ActionMap/MouseSettings (Input::store)
 //                   and the game's own keys in config://settings.ini
 // Every menu takes the keyboard's focus when it opens (Tab, arrows, Enter) and rolls when the window is too small for it.
 // The sounds of a frame (play.rs: ears) go to the player of sound.rs; a run with --script or --mute has no output.
-// Without a room the view shows the map from a slowly circling camera.
+// Without a room the view shows the chosen map from a slowly circling camera.
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -22,14 +25,15 @@ use game::audio::Speakers;
 use game::input::{Input, MouseSettings};
 use game::net::client::Phase;
 use game::{FirstPerson, Vec3};
-use game1_core::map::Map;
-use game1_core::rules::{gun_of, GAME_NAME, HEALTH, HEALTH_UNIT, WEAPONS, WS_PATH, W_NONE};
+use game1_core::map::{Map, MAPS};
+use game1_core::round::{MapSet, Setup};
+use game1_core::rules::{gun_of, GAME_NAME, HEALTH, HEALTH_UNIT, MODES, MODE_NAMES, MODE_TEAM, PHASE_END, PHASE_SETUP, TEAM_NAMES, TEAM_NONE, WEAPONS, WS_PATH, W_NONE};
 use ui::*;
 
 #[path = "settings.rs"]
 pub mod settings;
 
-use settings::{Menu, Options, Pace};
+use settings::{choice_load, choice_store, Menu, Options, Pace};
 
 use crate::look;
 use crate::play::{Controls, Play};
@@ -40,6 +44,8 @@ const ID_VIEW: u32 = 100;
 const ID_NAME: u32 = 110;
 const ID_SERVER: u32 = 111;
 const ID_CODE: u32 = 112;
+const ID_MAP: u32 = 113;
+const ID_MODE: u32 = 114;
 const ID_CREATE: u32 = 120;
 const ID_JOIN: u32 = 121;
 const ID_PRACTICE: u32 = 122;
@@ -54,6 +60,8 @@ pub const TIMER_FRAME: u32 = 1;
 pub const CMD_QUIT: u32 = 1;
 /// (scripts: `cmd 2`) the settings from their file again, as at the next start
 pub const CMD_RELOAD: u32 = 2;
+/// (scripts: `cmd 3`, the practice) the round ends now as at the kill limit: the end of a round to look at
+pub const CMD_ROUND_END: u32 = 3;
 
 static SCHEMA: Schema = Schema::new(1, &[]);
 const SETTINGS: &str = "config://settings.ini";
@@ -65,7 +73,8 @@ const PRACTICE_BOTS: usize = 7;
 pub struct Game1 {
     view: Rc<RefCell<View>>,
     ver: u32,
-    map: Arc<Map>,
+    /// every map, parsed once
+    maps: Arc<MapSet>,
     input: Input,
     controls: Controls,
     settings: Settings,
@@ -74,6 +83,9 @@ pub struct Game1 {
     name: String,
     server: String,
     code: String,
+    /// the start menu's choice: the map (an index of map::MAPS) and the mode (MODE_*)
+    map_pick: i32,
+    mode_pick: i32,
     sens: i32,
     fov: i32,
     inv_y: i32,
@@ -96,7 +108,7 @@ pub struct Game1 {
 }
 
 impl Game1 {
-    pub fn new(map: Arc<Map>) -> Game1 {
+    pub fn new(maps: Arc<MapSet>) -> Game1 {
         let (amap, controls) = Controls::map();
         let mut input = Input::new(amap);
         // (a scripted run never reads or writes the person's settings)
@@ -107,14 +119,18 @@ impl Game1 {
         let name = String::from(ini.get("game1", "name").unwrap_or("Spieler"));
         let server = String::from(ini.get("game1", "server").unwrap_or(""));
         let fov = ini.get_int("game1", "fov", 100).clamp(60, 130) as i32;
+        // (a map or a mode this program does not know: the first)
+        let choice = choice_load(ini, "game1");
+        let map_pick = MAPS.iter().position(|m| m.id == choice.map).unwrap_or(0) as i32;
+        let mode_pick = choice.mode as i32;
         let m = *input.mouse();
-        let view = Rc::new(RefCell::new(View::new(map.clone())));
+        let view = Rc::new(RefCell::new(View::new(Game1::map_of(&maps, map_pick))));
         let speak = !scripted && !plat::args().iter().any(|a| a == "--mute");
         let opts = Options::load(ini, "game1");
         let mut g = Game1 {
             view,
             ver: 0,
-            map,
+            maps,
             input,
             controls,
             settings,
@@ -123,6 +139,8 @@ impl Game1 {
             name,
             server,
             code: String::new(),
+            map_pick,
+            mode_pick,
             sens: (m.sensitivity * 100.0) as i32,
             fov,
             inv_y: m.invert_y as i32,
@@ -143,6 +161,16 @@ impl Game1 {
         g
     }
 
+    /// the map of a choice of the start menu (one the set lacks: its first)
+    fn map_of(maps: &MapSet, pick: i32) -> Arc<Map> {
+        MAPS.get(pick as usize).and_then(|m| maps.get(m.id)).unwrap_or(maps.first().1).clone()
+    }
+
+    /// the start menu's choice
+    pub fn setup(&self) -> Setup {
+        Setup { map: MAPS.get(self.map_pick as usize).map_or(MAPS[0].id, |m| m.id), mode: (self.mode_pick as usize).min(MODES - 1) as u8 }
+    }
+
     /// the picture and the volumes as the settings have them (every frame: a change shows at once)
     fn apply(&mut self) {
         self.view.borrow_mut().gfx = self.opts.gfx;
@@ -160,16 +188,19 @@ impl Game1 {
 
     /// (scripts) the settings from their file again: what the next start would read
     fn reload(&mut self) {
-        let fresh = Game1::new(self.map.clone());
+        let fresh = Game1::new(self.maps.clone());
         self.input = fresh.input;
         self.opts = fresh.opts;
+        (self.map_pick, self.mode_pick) = (fresh.map_pick, fresh.mode_pick);
         (self.sens, self.fov, self.inv_x, self.inv_y) = (fresh.sens, fresh.fov, fresh.inv_x, fresh.inv_y);
         self.settings = fresh.settings;
     }
 
     fn save(&mut self) {
         self.mouse_now();
+        let setup = self.setup();
         let ini = self.settings.ini_mut();
+        choice_store(ini, "game1", setup);
         self.input.store(ini, "input");
         ini.set("game1", "name", &self.name);
         ini.set("game1", "server", &self.server);
@@ -202,12 +233,13 @@ impl Game1 {
         } else {
             None
         };
+        let setup = self.setup();
         let play = if how == ID_PRACTICE {
             // (the bots' randomness from the clock: plat has no system random numbers in the browser)
-            Ok(Play::practice(&name, PRACTICE_BOTS, self.map.clone(), plat::time_us().wrapping_mul(0x9e37_79b9_7f4a_7c15)))
+            Ok(Play::practice_with(&name, PRACTICE_BOTS, setup, self.maps.clone(), plat::time_us().wrapping_mul(0x9e37_79b9_7f4a_7c15)))
         } else {
             match endpoint(&self.server) {
-                Ok(ep) => Play::online(ep, &name, room, self.map.clone()),
+                Ok(ep) => Play::online(ep, &name, room, Some(setup), self.maps.clone()),
                 Err(e) => Err(e),
             }
         };
@@ -283,9 +315,9 @@ impl Game1 {
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let web = cfg!(target_arch = "wasm32");
-        Game1::panel(ui, w, h, 380, (if web { 400 } else { 500 }) + if self.message.is_empty() { 0 } else { 24 });
+        Game1::panel(ui, w, h, 380, (if web { 540 } else { 640 }) + if self.message.is_empty() { 0 } else { 24 });
         ui.heading(1, TS_TITLE, GAME_NAME);
-        ui.text(TS_BODY | TX_SECONDARY, "Ein schneller Cartoon-Shooter, jeder gegen jeden.");
+        ui.text(TS_BODY | TX_SECONDARY, "Ein schneller Cartoon-Shooter, auch im Team.");
         ui.spacer(6);
         ui.text(TS_CAPTION, "Name");
         ui.next_size(-1, 0);
@@ -298,6 +330,22 @@ impl Game1 {
         ui.text(TS_CAPTION, "Raumcode zum Beitreten");
         ui.next_size(-1, 0);
         ui.textbox(ID_CODE, Some("z. B. K7QX3M"), &mut self.code, 0);
+        // the map and the mode of a new room (kept in the settings as soon as they change)
+        let (map_was, mode_was) = (self.map_pick, self.mode_pick);
+        ui.text(TS_CAPTION, "Karte");
+        ui.next_size(-1, 0);
+        let names: alloc::vec::Vec<&str> = MAPS.iter().map(|m| m.name).collect();
+        ui.combobox(ID_MAP, &mut self.map_pick, &names);
+        ui.text(TS_CAPTION, "Spielart");
+        ui.next_size(-1, 0);
+        ui.combobox(ID_MODE, &mut self.mode_pick, &MODE_NAMES);
+        self.map_pick = self.map_pick.clamp(0, MAPS.len() as i32 - 1);
+        self.mode_pick = self.mode_pick.clamp(0, MODES as i32 - 1);
+        if (map_was, mode_was) != (self.map_pick, self.mode_pick) {
+            self.sound.play(Cue::Click, None);
+            self.save();
+        }
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Gilt für neue Räume und das Üben.");
         ui.spacer(6);
         if self.press(ui, ID_CREATE, "Raum erstellen") {
             self.start(ui, ID_CREATE);
@@ -408,6 +456,37 @@ fn text_w(s: &str, px: i32) -> i32 {
     (s.chars().count() as f64 * px as f64 * 0.56) as i32
 }
 
+/// each team's colour in the HUD (by TEAM_*; sRGB, brighter than the jackets: readable on the dark plates and the
+/// picture): white for none, red-orange, blue
+pub const TEAM_HUD: [u32; 3] = [0xFFFF_FFFF, 0xFFFF_6B35, 0xFF5E_A6FF];
+
+/// where a point of the world shows in a window of w x h (None: behind the camera)
+fn project(f: &Frame, w: i32, h: i32, p: Vec3) -> Option<(i32, i32)> {
+    let (dir, right, up) = game::camera::basis(f.yaw, f.pitch);
+    let d = p - f.eye;
+    let z = d.dot(dir);
+    if z < 0.3 {
+        return None;
+    }
+    let t = physics::math::sin(f.fov * 0.5) / physics::math::cos(f.fov * 0.5);
+    let x = d.dot(right) / (z * t * (w as f64 / h.max(1) as f64));
+    let y = d.dot(up) / (z * t);
+    Some(((w as f64 * 0.5 * (1.0 + x)) as i32, (h as f64 * 0.5 * (1.0 - y)) as i32))
+}
+
+/// whole seconds, rounded up (0 only at the end)
+fn whole_secs(secs: f64) -> i64 {
+    let s = secs.max(0.0);
+    let n = s as i64;
+    if (n as f64) < s { n + 1 } else { n }
+}
+
+/// minutes and seconds
+fn clock(secs: f64) -> String {
+    let s = whole_secs(secs);
+    format!("{}:{:02}", s / 60, s % 60)
+}
+
 impl Game1 {
     /// over the ammunition: the weapon's name, above it the four by their keys (the one in hand bright, an empty one red)
     fn hud_weapons(ui: &mut Ui, hud: &crate::play::Hud, right: i32, bottom: i32, k: f64) {
@@ -447,6 +526,8 @@ impl Game1 {
                 return;
             }
         }
+        let round = hud.round;
+        let end = round.is_some_and(|r| r.phase == PHASE_END);
         // damage: a red frame
         if hud.hurt > 0.0 {
             let a = (hud.hurt / 0.35 * 120.0) as u32;
@@ -457,7 +538,25 @@ impl Game1 {
             ui.draw_rect(0, 0, t, h);
             ui.draw_rect(w - t, 0, t, h);
         }
-        if hud.dead {
+        // the names over the figures in sight (Team; not under the scoreboard)
+        if !(scores || end) {
+            let v = self.view.borrow();
+            for t in &hud.tags {
+                if let Some((x, y)) = project(&v.frame, w, h, t.at) {
+                    let px = s(15.0);
+                    text(ui, x - text_w(&t.name, px) / 2, y, &t.name, px, true, TEAM_HUD[t.team as usize % 3]);
+                }
+            }
+        }
+        if let Some(r) = round.filter(|r| r.phase == PHASE_SETUP) {
+            // the room waits for its creator's choice: nobody moves yet
+            let line = String::from("Raum wird eingerichtet …");
+            let what = format!("{} · {}", MODE_NAMES[r.next.mode as usize % MODES], MAPS.iter().find(|m| m.id == r.next.map).map_or("?", |m| m.name));
+            text(ui, cx - text_w(&line, s(24.0)) / 2, cy - s(40.0), &line, s(24.0), true, 0xFFFF_E080);
+            text(ui, cx - text_w(&what, s(16.0)) / 2, cy - s(12.0), &what, s(16.0), false, 0xFFFF_FFFF);
+        } else if end {
+            Game1::hud_winner(ui, hud, w, h, k);
+        } else if hud.dead {
             let line = if hud.killer.is_empty() { String::from("Du bist raus – gleich geht's weiter") } else { format!("{} hat dich erwischt – gleich geht's weiter", hud.killer) };
             // (smaller where the window is narrower than the line)
             let px = (s(24.0) as f64 * ((w - s(30.0)) as f64 / text_w(&line, s(24.0)).max(1) as f64).min(1.0)) as i32;
@@ -500,6 +599,7 @@ impl Game1 {
             let y = if pad + bar_w > cx - s(80.0) { h - pad - s(34.0) } else { h - pad };
             text(ui, cx - s(70.0), y, "geschützt", s(18.0), false, 0xFFA0_E0FF);
         }
+        Game1::hud_round(ui, hud, w, h, k);
         // the room (top left), the kill feed (top right)
         if !hud.room.is_empty() {
             text(ui, pad, pad + s(10.0), &format!("Raum {}", hud.room), s(18.0), true, 0xFFFF_FFFF);
@@ -518,23 +618,94 @@ impl Game1 {
             text(ui, w - pad - tw, y, &line, px, false, 0xFFFF_FFFF);
             y += px + s(14.0);
         }
-        // the scoreboard (Tab held)
-        if scores {
-            let rows = p.scores();
-            let (bw, rh) = (s(460.0), s(30.0));
-            let bh = rh * (rows.len() as i32 + 2);
-            let (bx, by) = (cx - bw / 2, cy - bh / 2);
-            ui.draw_color(0xE01A_1E28);
-            ui.draw_rrect(bx, by, bw, bh, s(10.0));
-            text(ui, bx + s(18.0), by + rh, "Name", s(16.0), true, 0xFFB0_B8C8);
-            text(ui, bx + bw - s(170.0), by + rh, "Treffer", s(16.0), true, 0xFFB0_B8C8);
-            text(ui, bx + bw - s(80.0), by + rh, "Tode", s(16.0), true, 0xFFB0_B8C8);
-            for (i, r) in rows.iter().enumerate() {
-                let y = by + rh * (i as i32 + 2);
-                let c = if r.me { 0xFFFF_E080 } else { 0xFFFF_FFFF };
-                text(ui, bx + s(18.0), y, &r.name, s(17.0), r.me, c);
-                text(ui, bx + bw - s(150.0), y, &format!("{}", r.kills), s(17.0), r.me, c);
-                text(ui, bx + bw - s(64.0), y, &format!("{}", r.deaths), s(17.0), r.me, c);
+        // the scoreboard (Tab held; open at the end of a round, below the winner)
+        if scores || end {
+            Game1::hud_scores(ui, p, w, h, k, if end { s(70.0) } else { 0 });
+        }
+    }
+
+    /// the round at the top: the time left, the limit; in Team both scores, in free-for-all the own kills and the best
+    fn hud_round(ui: &mut Ui, hud: &crate::play::Hud, w: i32, h: i32, k: f64) {
+        let Some(r) = hud.round.filter(|r| r.phase != PHASE_SETUP) else { return };
+        let s = |v: f64| (v * k) as i32;
+        let (cx, top) = (w / 2, s(28.0) + s(16.0));
+        let time = if r.phase == PHASE_END { String::from("Ende") } else { clock(hud.secs) };
+        let px = s(24.0);
+        let small = if r.mode == MODE_TEAM { format!("bis {} Abschüsse", r.limit) } else { format!("du {} · Bestwert {} · bis {}", hud.kills, hud.best, r.limit) };
+        let bw = (if r.mode == MODE_TEAM { s(250.0) } else { s(120.0) }).max(text_w(&small, s(14.0)) + s(24.0));
+        let _ = h;
+        ui.draw_color(0x8010_1418);
+        ui.draw_rrect(cx - bw / 2, top - px - s(4.0), bw, px + s(30.0), s(8.0));
+        text(ui, cx - text_w(&time, px) / 2, top, &time, px, true, 0xFFFF_FFFF);
+        if r.mode == MODE_TEAM {
+            let (red, blue) = (format!("Rot {}", r.red), format!("{} Blau", r.blue));
+            text(ui, cx - s(42.0) - text_w(&red, px), top, &red, px, true, TEAM_HUD[1]);
+            text(ui, cx + s(42.0), top, &blue, px, true, TEAM_HUD[2]);
+        }
+        text(ui, cx - text_w(&small, s(14.0)) / 2, top + s(20.0), &small, s(14.0), false, 0xD0FF_FFFF);
+    }
+
+    /// the end of a round: who won, when the next one begins
+    fn hud_winner(ui: &mut Ui, hud: &crate::play::Hud, w: i32, h: i32, k: f64) {
+        let Some(r) = hud.round else { return };
+        let s = |v: f64| (v * k) as i32;
+        let (line, color) = match (r.mode, r.winner) {
+            (_, 0) => (String::from("Unentschieden"), 0xFFFF_FFFF),
+            (MODE_TEAM, t) => (format!("{} gewinnt die Runde!", TEAM_NAMES[t as usize % 3]), TEAM_HUD[t as usize % 3]),
+            _ if hud.won => (String::from("Du gewinnst die Runde!"), 0xFFFF_E080),
+            _ => (format!("{} gewinnt die Runde!", hud.winner), 0xFFFF_E080),
+        };
+        let next = format!("Nächste Runde in {} s", whole_secs(hud.secs));
+        let px = (s(34.0) as f64 * ((w - s(30.0)) as f64 / text_w(&line, s(34.0)).max(1) as f64).min(1.0)) as i32;
+        let y = s(120.0).min(h / 4);
+        // (on a dark plate: a team's colour stays readable before the sky)
+        let pw = text_w(&line, px).max(text_w(&next, s(18.0))) + s(40.0);
+        ui.draw_color(0xB010_1418);
+        ui.draw_rrect(w / 2 - pw / 2, y - px - s(6.0), pw, px + s(46.0), s(10.0));
+        text(ui, w / 2 - text_w(&line, px) / 2, y, &line, px, true, color);
+        text(ui, w / 2 - text_w(&next, s(18.0)) / 2, y + s(30.0), &next, s(18.0), false, 0xFFFF_FFFF);
+    }
+
+    /// the scoreboard: every figure, most kills first; in Team by team, each with its score
+    fn hud_scores(ui: &mut Ui, p: &Play, w: i32, h: i32, k: f64, down: i32) {
+        let s = |v: f64| (v * k) as i32;
+        let rows = p.scores();
+        let round = p.hud.round;
+        let teams = round.is_some_and(|r| r.mode == MODE_TEAM);
+        // the lines: (a team's heading or a figure)
+        let mut lines: alloc::vec::Vec<(u8, Option<&crate::play::Score>)> = alloc::vec::Vec::new();
+        if teams {
+            for t in [game1_core::rules::TEAM_RED, game1_core::rules::TEAM_BLUE] {
+                lines.push((t, None));
+                lines.extend(rows.iter().filter(|r| r.team == t).map(|r| (t, Some(r))));
+            }
+        } else {
+            lines.extend(rows.iter().map(|r| (TEAM_NONE, Some(r))));
+        }
+        let (bw, rh) = (s(460.0), s(28.0));
+        let bh = rh * (lines.len() as i32 + 2);
+        let (bx, by) = (w / 2 - bw / 2, (h / 2 - bh / 2 + down).min(h - bh - s(8.0)).max(s(8.0)));
+        ui.draw_color(0xE01A_1E28);
+        ui.draw_rrect(bx, by, bw, bh, s(10.0));
+        text(ui, bx + s(18.0), by + rh, "Name", s(16.0), true, 0xFFB0_B8C8);
+        text(ui, bx + bw - s(170.0), by + rh, "Treffer", s(16.0), true, 0xFFB0_B8C8);
+        text(ui, bx + bw - s(80.0), by + rh, "Tode", s(16.0), true, 0xFFB0_B8C8);
+        for (i, (t, row)) in lines.iter().enumerate() {
+            let y = by + rh * (i as i32 + 2);
+            match row {
+                None => {
+                    let score = round.map_or(0, |r| if *t == game1_core::rules::TEAM_RED { r.red } else { r.blue });
+                    ui.draw_color(TEAM_HUD[*t as usize % 3] & 0x30FF_FFFF);
+                    ui.draw_rect(bx + s(8.0), y - rh + s(8.0), bw - s(16.0), rh - s(2.0));
+                    text(ui, bx + s(18.0), y, TEAM_NAMES[*t as usize % 3], s(18.0), true, TEAM_HUD[*t as usize % 3]);
+                    text(ui, bx + bw - s(150.0), y, &format!("{}", score), s(18.0), true, TEAM_HUD[*t as usize % 3]);
+                }
+                Some(r) => {
+                    let c = if r.me { 0xFFFF_E080 } else if teams { TEAM_HUD[r.team as usize % 3] } else { 0xFFFF_FFFF };
+                    text(ui, bx + s(if teams { 30.0 } else { 18.0 }), y, &r.name, s(17.0), r.me, c);
+                    text(ui, bx + bw - s(150.0), y, &format!("{}", r.kills), s(17.0), r.me, c);
+                    text(ui, bx + bw - s(64.0), y, &format!("{}", r.deaths), s(17.0), r.me, c);
+                }
             }
         }
     }
@@ -583,6 +754,7 @@ impl App for Game1 {
         let playing = self.input.playing() && in_room && !menu;
         let (lx, ly) = (self.input.motion_of(self.controls.look_x), self.input.motion_of(self.controls.look_y));
         let scores = playing && self.input.down(self.controls.scores);
+        let chosen = Game1::map_of(&self.maps, self.map_pick);
         let fov = self.fov_y(w as f64 / h.max(1) as f64);
         {
             let mut v = self.view.borrow_mut();
@@ -593,11 +765,13 @@ impl App for Game1 {
                     }
                     let f = p.frame(now_us.saturating_mul(1000), &mut self.input, playing, fov);
                     v.frame = f;
+                    v.set_map(&p.shown_map());
                     let fx: alloc::vec::Vec<_> = p.fx.drain(..).collect();
                     v.fx.extend(fx);
                 }
                 None => {
-                    // the map from a slowly circling camera
+                    // the chosen map from a slowly circling camera
+                    v.set_map(&chosen);
                     self.orbit += dt * 0.08;
                     let (sn, cs) = physics::math::sincos(self.orbit);
                     let eye = Vec3::new(30.0 * sn, 11.0, 30.0 * cs);
@@ -652,6 +826,11 @@ impl App for Game1 {
         match id {
             CMD_QUIT => ui.quit(),
             CMD_RELOAD if self.scripted => self.reload(),
+            CMD_ROUND_END if self.scripted => {
+                if let Some(m) = self.play.as_mut().and_then(|p| p.local_match_mut()) {
+                    m.end_round();
+                }
+            }
             UIC_ESCAPE if self.settings_open => self.close_settings(),
             UIC_CLOSE => {
                 // (the window closes with the settings open: what was changed counts)

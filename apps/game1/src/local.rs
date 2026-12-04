@@ -2,11 +2,13 @@
 // clock): the practice mode (one person against the server's bots, everywhere, also in the browser) and the tests
 // (netsim, lagcomp, the checksum, the measurements)
 //
-//   Local::new          a NetServer with a Match per room on the simulated network
+//   Local::new          a NetServer with a Match per room on the simulated network (with_maps: rooms that may play
+//                       several maps)
 //   add_client          a NetClient<Mover> over UDP or WebSocket in some weather; the first makes the room, the
-//                       others join it once its code is known
+//                       others join it once its code is known; choose(k, setup): it sends the creator's choice
 //   step_ms(input)      one millisecond: the network delivers, the server takes its events and runs its ticks, every
-//                       client takes its events, runs its ticks (input(k, client) makes each tick's input) and sends
+//                       client takes its events, runs its ticks (input(k, client) makes each tick's input; the client
+//                       follows its room: the map of each tick and standing still, round.rs) and sends
 //   leave(k)            client k leaves: LEAVE, then the end of its link
 //   tick_log            when set, the server's movement state of every figure per tick (the tests' reference)
 //   at_correction       how far a client's drawn figure moved at each correction it smoothed (the tests' check)
@@ -28,7 +30,8 @@ use game::net::sim::{SimNet, Weather, Which};
 use game::net::RoomCode;
 use game1_core::map::Map;
 use game1_core::movement::{MoveState, Mover};
-use game1_core::rules::{schema, PROTOCOL, RATE};
+use game1_core::round::{Follow, MapSet, Setup};
+use game1_core::rules::{schema, EV_SETUP, PROTOCOL, RATE};
 use game1_core::sim::{Match, MatchConfig};
 use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent};
 
@@ -38,6 +41,10 @@ pub const LOCAL: Weather = Weather { loss: 0.0, dup: 0.0, reorder: 0.0, extra_us
 /// one client of a Local
 pub struct LocalClient {
     pub client: NetClient<Mover>,
+    /// what it follows of its room: the map it predicts with, the room's state
+    pub follow: Follow,
+    /// the creator's choice it sends once it is in the room
+    pub choice: Option<Setup>,
     pub peer: usize,
     pub ws: bool,
     pub name: String,
@@ -52,7 +59,8 @@ pub struct Local {
     pub net: SimNet,
     pub server: NetServer<Match>,
     pub clients: Vec<LocalClient>,
-    pub map: Arc<Map>,
+    /// the maps the rooms may play
+    pub maps: Arc<MapSet>,
     /// the room of the first client
     pub room: Option<RoomCode>,
     /// (id, tick) -> the server's state after that tick, when Some
@@ -70,20 +78,25 @@ pub struct Local {
 }
 
 impl Local {
-    /// a server with these options and rooms on `map`
+    /// a server with these options and rooms on `map` (under the id room.map)
     pub fn new(seed: u64, opts: ServerOptions, room: MatchConfig, map: Arc<Map>) -> Local {
-        let m2 = map.clone();
+        Local::with_maps(seed, opts, room, Arc::new(MapSet::one(room.map, map)))
+    }
+
+    /// a server whose rooms may play these maps
+    pub fn with_maps(seed: u64, opts: ServerOptions, room: MatchConfig, maps: Arc<MapSet>) -> Local {
+        let m2 = maps.clone();
         let mut n = 0u64;
         let factory: RoomFactory<Match> = Box::new(move |_| {
             n += 1;
-            Match::new(MatchConfig { seed: room.seed.wrapping_add(n), ..room }, m2.clone())
+            Match::with_maps(MatchConfig { seed: room.seed.wrapping_add(n), ..room }, m2.clone())
         });
         let chan = ServerConfig { protocol: PROTOCOL, packets_per_s: 100_000, bytes_per_s: 1 << 28, ..ServerConfig::default() };
         Local {
             net: SimNet::new(seed, chan),
             server: NetServer::new(ServerOptions { rate: RATE, ..opts }, seed ^ 0x5e5e, factory),
             clients: Vec::new(),
-            map,
+            maps,
             room: None,
             tick_log: None,
             tick_us: None,
@@ -104,8 +117,16 @@ impl Local {
     pub fn add_client(&mut self, name: &str, ws: bool, weather: Weather, after_ms: u64) -> usize {
         let opts = ClientOptions { name: String::from(name), room: None, ..ClientOptions::default() };
         let client = NetClient::new(opts, Mover::default(), schema(), Match::empty_baseline());
-        self.clients.push(LocalClient { client, peer: usize::MAX, ws, name: String::from(name), started: false, start_us: self.net.now_us + after_ms * 1000, weather, leaving: false });
+        let follow = Follow::new(self.maps.clone());
+        self.clients.push(LocalClient { client, follow, choice: None, peer: usize::MAX, ws, name: String::from(name), started: false, start_us: self.net.now_us + after_ms * 1000, weather, leaving: false });
         self.clients.len() - 1
+    }
+
+    /// client k sends this choice of map and mode once it is in its room (the creator's: the first client's)
+    pub fn choose(&mut self, k: usize, s: Setup) {
+        if let Some(c) = self.clients.get_mut(k) {
+            c.choice = Some(s);
+        }
     }
 
     /// client k leaves: LEAVE goes out with the next millisecond, then its link ends
@@ -185,13 +206,13 @@ impl Local {
         }
         // the clients
         let mut stepped = Vec::new();
-        let map = self.map.clone();
         for k in 0..self.clients.len() {
             if !self.clients[k].started {
                 continue;
             }
             let peer = self.clients[k].peer;
             self.net.link_events(peer, Which::Main, &mut self.cev);
+            let map = self.clients[k].follow.map.clone();
             for e in &self.cev {
                 let c = &mut self.clients[k].client;
                 let (b, m0, s0) = (c.drawn(), c.predictor().stats().mismatches, c.smoother().snaps);
@@ -208,8 +229,16 @@ impl Local {
                 self.room = self.clients[k].client.welcome().map(|w| w.room);
             }
             let c = &mut self.clients[k];
+            c.follow.update(&c.client);
+            if let Some(s) = c.choice {
+                if c.client.send_event(EV_SETUP, &s.encode()) {
+                    c.choice = None;
+                }
+            }
             for _ in 0..c.client.advance(now_ns) {
-                let i = input(k, &c.client);
+                let t = c.client.tick();
+                let map = c.follow.at(t).clone();
+                let i = c.follow.input(t, input(k, &c.client));
                 let t = c.client.step(&map.world, i);
                 stepped.push((k, t));
             }

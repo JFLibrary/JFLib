@@ -171,6 +171,11 @@ impl Brain {
         (self.yaw, self.pitch)
     }
 
+    /// the figure it fights now (None: nobody in sight for a second)
+    pub fn enemy(&self) -> Option<u16> {
+        self.enemy
+    }
+
     fn nearest_point(map: &Map, at: Vec3) -> Option<usize> {
         let eye = at + Vec3::new(0.0, 1.0, 0.0);
         let mut best: Option<(f64, usize)> = None;

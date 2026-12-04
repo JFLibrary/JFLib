@@ -7,9 +7,10 @@
 //   Gfx        what the settings choose of the picture: shadows, edges, resolution (applied at the next frame)
 //   Fx         effects waiting for the next draw (particles are born on the CPU when the frame is drawn)
 //   View       the GpuContent: attach builds the renderer, the map's meshes and instances, the figure's parts and
-//              materials (a jacket per colour), the weapons, the shell, the emitters; draw syncs the figures'
-//              instances (one per part, the weapon's only of the one in hand, created when a figure appears or takes
-//              another weapon, removed when it goes), the shells, the viewmodel, emits the effects, records
+//              materials (a jacket per colour, one per team), the weapons, the shell, the emitters; draw syncs the
+//              map (another one: its instances, meshes and materials anew), the figures' instances (one per part, the
+//              weapon's only of the one in hand, created when a figure appears or takes another weapon, removed when it
+//              goes; the jacket of its team in Team), the shells, the viewmodel, emits the effects, records
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -21,7 +22,7 @@ use game1_core::rules::{WEAPONS, W_SPARK};
 use gpu::{ColorAttachment, CommandEncoder, Device, SubmitId};
 use render3d::{Antialias, Emitter, EmitterId, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, ParticleBlend, ParticleShape, Renderer, RendererDesc, Scene, Shadows, Sun, Toon, Viewmodel};
 
-use crate::look::{self, Group, GunView, Models, Pose, VmState, PALETTE};
+use crate::look::{self, Group, GunView, Models, Pose, VmState, PALETTE, TEAM_JACKETS};
 use crate::shells::ShellView;
 use crate::upscale::Upscale;
 
@@ -44,11 +45,15 @@ pub struct Frame {
     pub show_vm: bool,
     /// the game's time in seconds (the particles' clock)
     pub time: f64,
+    /// the team of each figure (Team: the jackets in the team's colour; none listed: one of PALETTE by its id)
+    pub sides: Vec<(u16, u8)>,
+    /// the own team (the sleeves in front of the camera; 0: PALETTE's first)
+    pub own_side: u8,
 }
 
 impl Default for Frame {
     fn default() -> Self {
-        Frame { eye: Vec3::new(0.0, 6.0, 26.0), yaw: 0.0, pitch: -0.2, fov: 1.25, figures: Vec::new(), shells: Vec::new(), vm: VmState::default(), gun: W_SPARK, show_vm: false, time: 0.0 }
+        Frame { eye: Vec3::new(0.0, 6.0, 26.0), yaw: 0.0, pitch: -0.2, fov: 1.25, figures: Vec::new(), shells: Vec::new(), vm: VmState::default(), gun: W_SPARK, show_vm: false, time: 0.0, sides: Vec::new(), own_side: 0 }
     }
 }
 
@@ -189,10 +194,20 @@ struct Part {
     gun: Option<u8>,
 }
 
-/// the instances of a figure in the scene: (index of the part, instance), the weapon's parts only of the one it holds
+/// the instances of a figure in the scene: (index of the part, instance), the weapon's parts only of the one it holds;
+/// the jacket they wear
 struct FigInst {
     gun: u8,
     parts: Vec<(usize, InstanceId)>,
+    jacket: MaterialId,
+}
+
+/// the map in the scene: which one, its instances, meshes and materials
+struct MapInst {
+    map: Arc<Map>,
+    parts: Vec<InstanceId>,
+    meshes: Vec<MeshId>,
+    mats: Vec<MaterialId>,
 }
 
 /// a shell in the scene, and how far its trail was laid
@@ -207,8 +222,13 @@ struct Gpu {
     s: Scene,
     parts: Vec<Part>,
     jackets: Vec<MaterialId>,
+    /// the teams' jackets (TEAM_RED, TEAM_BLUE)
+    teams: [MaterialId; 2],
+    map: MapInst,
     figs: BTreeMap<u16, FigInst>,
     vm: Vec<(usize, InstanceId)>,
+    /// the jacket of the parts in front of the camera
+    vm_jacket: MaterialId,
     shell: Vec<(MeshId, MaterialId)>,
     shells: BTreeMap<u32, ShellInst>,
     em: Emitters,
@@ -255,23 +275,56 @@ impl View {
         self.gpu.as_mut().map(|g| (&mut g.r, &mut g.s))
     }
 
+    /// the map to draw from the next frame on (the same one: nothing changes)
+    pub fn set_map(&mut self, map: &Arc<Map>) {
+        if !Arc::ptr_eq(&self.map, map) {
+            self.map = map.clone();
+        }
+    }
+
+    /// a map into the scene: every drawn part an instance at the origin
+    fn add_map(r: &mut Renderer, s: &mut Scene, map: &Arc<Map>) -> gpu::Result<MapInst> {
+        let mut m = MapInst { map: map.clone(), parts: Vec::new(), meshes: Vec::new(), mats: Vec::new() };
+        for x in &map.data.materials {
+            m.mats.push(r.add_material_desc(&material(x.color, x.flags & MAT_RIM != 0))?);
+        }
+        for p in map.data.parts.iter().filter(|p| p.flags & PART_DRAW != 0 && !p.indices.is_empty()) {
+            let mesh = mesh_of(r, &p.positions, &p.normals, &p.indices)?;
+            m.meshes.push(mesh);
+            m.parts.push(s.add(render3d::Instance { mesh, material: m.mats[p.material as usize], transform: render3d::Transform::at([0.0; 3]) })?);
+        }
+        Ok(m)
+    }
+
+    /// another map: the old one's instances, meshes and materials go, the new one's come
+    fn switch_map(&mut self) -> gpu::Result<()> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        if Arc::ptr_eq(&g.map.map, &self.map) {
+            return Ok(());
+        }
+        for i in g.map.parts.drain(..) {
+            g.s.remove(i)?;
+        }
+        for m in g.map.meshes.drain(..) {
+            g.r.remove_mesh(m)?;
+        }
+        for m in g.map.mats.drain(..) {
+            g.r.remove_material(m)?;
+        }
+        g.map = View::add_map(&mut g.r, &mut g.s, &self.map)?;
+        Ok(())
+    }
+
     fn build(&self, dev: &Device) -> gpu::Result<Gpu> {
         let mut r = Renderer::new(dev, &RendererDesc::new(ui::GPU_VIEW_FORMAT))?;
         let mut s = Scene::new(&r)?;
-        // the map: every drawn part an instance at the origin
-        let mut mats = Vec::new();
-        for m in &self.map.data.materials {
-            mats.push(r.add_material_desc(&material(m.color, m.flags & MAT_RIM != 0))?);
-        }
-        for p in self.map.data.parts.iter().filter(|p| p.flags & PART_DRAW != 0 && !p.indices.is_empty()) {
-            let mesh = mesh_of(&mut r, &p.positions, &p.normals, &p.indices)?;
-            s.add(render3d::Instance { mesh, material: mats[p.material as usize], transform: render3d::Transform::at([0.0; 3]) })?;
-        }
-        // the figure: its parts and materials, a jacket per colour; the weapons of their own
+        let map = View::add_map(&mut r, &mut s, &self.map)?;
+        // the figure: its parts and materials, a jacket per colour and per team; the weapons of their own
         let mut jackets = Vec::new();
         for c in PALETTE {
             jackets.push(r.add_material_desc(&material(c, true))?);
         }
+        let teams = [r.add_material_desc(&material(TEAM_JACKETS[0], true))?, r.add_material_desc(&material(TEAM_JACKETS[1], true))?];
         let mut parts = Vec::new();
         for (p, mesh, mat) in drawn(&mut r, &self.models.figure)? {
             let jacket = self.models.figure.materials.get(p.material as usize).is_some_and(|m| m.name == "jacke");
@@ -297,7 +350,8 @@ impl View {
         s.set_antialias(Antialias::Fxaa);
         s.set_particles(8192)?;
         let em = emitters(&mut s)?;
-        Ok(Gpu { r, s, parts, jackets, figs: BTreeMap::new(), vm, shell, shells: BTreeMap::new(), em, time: 0.0, dev: dev.clone(), gfx: Gfx::default(), auto, up: None })
+        let vm_jacket = jackets[0];
+        Ok(Gpu { r, s, parts, jackets, teams, map, figs: BTreeMap::new(), vm, vm_jacket, shell, shells: BTreeMap::new(), em, time: 0.0, dev: dev.clone(), gfx: Gfx::default(), auto, up: None })
     }
 
     /// what the settings choose into the scene; the smaller image of a window of w x h
@@ -341,8 +395,18 @@ impl View {
             }
         }
         for (id, pose) in &f.figures {
-            let jacket = g.jackets[*id as usize % g.jackets.len()];
-            let fig = g.figs.entry(*id).or_insert(FigInst { gun: u8::MAX, parts: Vec::new() });
+            let side = f.sides.iter().find(|x| x.0 == *id).map_or(0, |x| x.1);
+            let jacket = if (1..=2).contains(&side) { g.teams[side as usize - 1] } else { g.jackets[*id as usize % g.jackets.len()] };
+            let fig = g.figs.entry(*id).or_insert(FigInst { gun: u8::MAX, parts: Vec::new(), jacket });
+            // another team (a mode changed, a bot went over): the jacket
+            if fig.jacket != jacket {
+                for (k, i) in &fig.parts {
+                    if g.parts[*k].material.is_none() {
+                        g.s.set_material(*i, jacket)?;
+                    }
+                }
+                fig.jacket = jacket;
+            }
             // a new figure, or another weapon: the weapon's parts go, the missing ones come
             let new = fig.parts.is_empty();
             if fig.gun != pose.weapon {
@@ -360,7 +424,16 @@ impl View {
                 g.s.set_transform(*i, &game_render3d::transform(&look::part_transform(g.parts[*k].group, pose)))?;
             }
         }
-        // the viewmodel: the hands and the weapon in hand
+        // the viewmodel: the hands and the weapon in hand (the sleeves of the own team)
+        let vm_jacket = if (1..=2).contains(&f.own_side) { g.teams[f.own_side as usize - 1] } else { g.jackets[0] };
+        if vm_jacket != g.vm_jacket {
+            for (k, i) in &g.vm {
+                if g.parts[*k].material.is_none() {
+                    g.s.set_material(*i, vm_jacket)?;
+                }
+            }
+            g.vm_jacket = vm_jacket;
+        }
         let gun = self.guns[f.gun as usize & 3];
         let t = game_render3d::transform(&look::viewmodel(&gun, &f.vm, aspect));
         for (k, i) in &g.vm {
@@ -503,6 +576,7 @@ impl View {
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let aspect = w as f64 / h.max(1) as f64;
         self.apply_gfx(w, h)?;
+        self.switch_map()?;
         self.sync(aspect)?;
         let (w, h) = self.gfx.size(w, h);
         let f = &self.frame;
