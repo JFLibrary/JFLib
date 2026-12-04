@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Wassermelder (SH-E05): flaches Gerät am Boden mit Fühlern in einer Pfütze, darüber ein Tropfen.
+# Rolle: Sensor, Petrol.
+master: Water leak sensor
+name.de: Wassermelder
+name.en: Water leak sensor
+name.es: Detector de fugas de agua
+name.it: Sensore di perdite d'acqua
+name.fr: Détecteur de fuite d'eau
+prompt.de: Wassermelder am Boden: meldet austretendes Wasser, z. B. unter der Waschmaschine oder an der Heizung.
+prompt.en: Water leak sensor on the floor: reports leaking water, e.g. under the washing machine or at the heating.
+prompt.es: Detector de fugas en el suelo: avisa de agua derramada, p. ej. bajo la lavadora o junto a la calefacción.
+prompt.it: Sensore di perdite a pavimento: segnala l'acqua fuoriuscita, ad es. sotto la lavatrice o presso il riscaldamento.
+prompt.fr: Détecteur de fuite au sol : signale l'eau qui s'échappe, p. ex. sous le lave-linge ou près du chauffage.
+keywords.de: Wassermelder, Leckage, Wasser, Überflutung, Boden, Sensor
+keywords.en: water leak sensor, leak, water, flood, floor, sensor
+keywords.es: detector de fugas, fuga, agua, inundación, suelo, sensor
+keywords.it: sensore di perdite, perdita, acqua, allagamento, pavimento, sensore
+keywords.fr: détecteur de fuite, fuite, eau, inondation, sol, capteur
+text.de: Wassermelder\n{fld 0}
+text.en: Water leak sensor\n{fld 0}
+text.es: Detector de fugas de agua\n{fld 0}
+text.it: Sensore di perdite d'acqua\n{fld 0}
+text.fr: Détecteur de fuite d'eau\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/leak_sensor.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Zigbee"
+        Value.en = "Zigbee"
+        Value.es = "Zigbee"
+        Value.it = "Zigbee"
+        Value.fr = "Zigbee"

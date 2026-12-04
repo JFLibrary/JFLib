@@ -1,7 +1,8 @@
 # Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
 # Flucht- und Rettungspläne (SH-E08, JD34): nach der Systematik von DIN ISO 23601 -- Plankopf, Rettungswege,
-# Fluchtrichtung, Standort, Zeichen in Form und Farbe nach ISO 3864-1 mit eigenen Piktogrammen, Hinweise,
-# Übersichtsplan, Planangaben.  Erzeugt von make_escape_plan.py.
+# Fluchtrichtung, Standort, Zeichen in Form und Farbe nach ISO 3864-1 mit eigenen Piktogrammen (Rettungszeichen
+# grün, Brandschutzzeichen rot), Treppe und Aufzug, Legende, Übersichtsplan mit Planausschnitt, Hinweise,
+# Planangaben.  Erzeugt von make_escape_plan.py.
 stencil: Escape and Evacuation Plans
 file: escape_plan
 name.de: Flucht- und Rettungspläne
@@ -10,5 +11,5 @@ name.es: Planos de evacuación
 name.it: Piani di evacuazione
 name.fr: Plans d'évacuation
 category: maps
-masters: emergency_exit, escape_arrow, you_are_here, first_aid, fire_extinguisher, assembly_point, fire_alarm, escape_route, stairs, header, fire_notice, accident_notice, plan_info, overview_plan
+masters: emergency_exit, escape_arrow, you_are_here, first_aid, fire_extinguisher, assembly_point, emergency_exit_window, direction_sign, emergency_phone, defibrillator, eye_wash, safety_shower, stretcher, evacuation_aid, fire_alarm, fire_hose, fire_ladder, fire_phone, fire_equipment, fire_blanket, dry_riser, escape_route, stairs, lift, header, legend, legend_text, overview_plan, plan_section, fire_notice, accident_notice, plan_info
 quick: 6

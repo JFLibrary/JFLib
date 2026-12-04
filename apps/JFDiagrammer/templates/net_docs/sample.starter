@@ -1,0 +1,131 @@
+# Erzeugt von templates/make_building_templates.py (JD34) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Patchfeld und Switch“ (SH-E13, JD34): die Ports auf gleicher Teilung übereinander; die
+# Belegung in den Shape-Daten der Ports (Sub.<n>.Prop), die Patchkabel an den Ports geklebt.
+starter: sample
+name.de: Beispiel: Patchfeld und Switch
+name.en: Sample: Patch panel and switch
+name.es: Ejemplo: panel de parcheo y switch
+name.it: Esempio: pannello e switch
+name.fr: Exemple : panneau de brassage et commutateur
+description.de: Ein Patchfeld über einem Switch mit Portbelegung, Patchkabeln, PoE und den Uplinks, zum Abwandeln.
+description.en: A patch panel over a switch with the port assignment, patch cables, PoE and the uplinks, to adapt.
+description.es: Un panel de parcheo sobre un switch con asignación de puertos, latiguillos, PoE y enlaces ascendentes.
+description.it: Un pannello di permutazione sopra uno switch con assegnazione delle porte, cavi di patch, PoE e uplink.
+description.fr: Un panneau de brassage au-dessus d'un commutateur avec affectation des ports, cordons, PoE et liaisons montantes.
+
+[Shapes]
+panel: Stencil = "net_docs"; Master = "Patch panel"
+       PinX = 183.5 mm; PinX.us = 6.502 in; PinY = 200 mm; PinY.us = 7.087 in
+       Text.de = "Patchfeld A"
+       Text.en = "Patch panel A"
+       Text.es = "Panel A"
+       Text.it = "Pannello A"
+       Text.fr = "Panneau A"
+       Prop.Rack = "Schrank 1, HE 40"; Prop.Category = "Cat6A"
+       Sub.2.Prop.Target = "1.01"; Sub.2.Prop.Status = "Belegt"
+       Sub.4.Prop.Target = "1.02"; Sub.4.Prop.Status = "Belegt"
+       Sub.6.Prop.Target = "1.03"; Sub.6.Prop.Status = "Belegt"
+       Sub.8.Prop.Target = "1.04"; Sub.8.Prop.Status = "Belegt"
+       Sub.10.Prop.Target = "1.05"; Sub.10.Prop.Status = "Belegt"
+       Sub.12.Prop.Target = "1.06"; Sub.12.Prop.Status = "Belegt"
+       Sub.14.Prop.Target = "1.07"; Sub.14.Prop.Status = "Belegt"
+       Sub.16.Prop.Target = "1.08"; Sub.16.Prop.Status = "Belegt"
+       Sub.18.Prop.Target = "AP 1"; Sub.18.Prop.Status = "Belegt"
+       Sub.20.Prop.Target = "AP 2"; Sub.20.Prop.Status = "Belegt"
+       Sub.26.Prop.Target = "2.01"; Sub.26.Prop.Status = "Belegt"
+       Sub.28.Prop.Target = "2.02"; Sub.28.Prop.Status = "Belegt"
+       Sub.30.Prop.Target = "2.03"; Sub.30.Prop.Status = "Belegt"
+       Sub.32.Prop.Target = "2.04"; Sub.32.Prop.Status = "Belegt"
+switch: Stencil = "net_docs"; Master = "Access switch"
+        PinX = 206.5 mm; PinX.us = 7.317 in; PinY = 120 mm; PinY.us = 4.252 in
+        Sub.50.Prop.Target = "Core 1/0/1"; Sub.50.Prop.VLAN = "Trunk"
+        Sub.2.Prop.Target = "PP-A 1"; Sub.2.Prop.VLAN = "10"; Sub.2.Prop.Status = "Belegt"
+        Sub.4.Prop.Target = "PP-A 2"; Sub.4.Prop.VLAN = "10"; Sub.4.Prop.Status = "Belegt"
+        Sub.6.Prop.Target = "PP-A 3"; Sub.6.Prop.VLAN = "10"; Sub.6.Prop.Status = "Belegt"
+        Sub.8.Prop.Target = "PP-A 4"; Sub.8.Prop.VLAN = "10"; Sub.8.Prop.Status = "Belegt"
+        Sub.10.Prop.Target = "PP-A 5"; Sub.10.Prop.VLAN = "10"; Sub.10.Prop.Status = "Belegt"
+        Sub.12.Prop.Target = "PP-A 6"; Sub.12.Prop.VLAN = "10"; Sub.12.Prop.Status = "Belegt"
+        Sub.14.Prop.Target = "PP-A 7"; Sub.14.Prop.VLAN = "10"; Sub.14.Prop.Status = "Belegt"
+        Sub.16.Prop.Target = "PP-A 8"; Sub.16.Prop.VLAN = "10"; Sub.16.Prop.Status = "Belegt"
+        Sub.18.Prop.Target = "PP-A 9"; Sub.18.Prop.VLAN = "Trunk"; Sub.18.Prop.Status = "Belegt"; Sub.18.Prop.PoE = "PoE+ (30 W)"
+        Sub.20.Prop.Target = "PP-A 10"; Sub.20.Prop.VLAN = "Trunk"; Sub.20.Prop.Status = "Belegt"; Sub.20.Prop.PoE = "PoE+ (30 W)"
+        Sub.26.Prop.Target = "PP-A 13"; Sub.26.Prop.VLAN = "10"; Sub.26.Prop.Status = "Belegt"
+        Sub.28.Prop.Target = "PP-A 14"; Sub.28.Prop.VLAN = "10"; Sub.28.Prop.Status = "Belegt"
+        Sub.30.Prop.Target = "PP-A 15"; Sub.30.Prop.VLAN = "10"; Sub.30.Prop.Status = "Belegt"
+        Sub.32.Prop.Target = "PP-A 16"; Sub.32.Prop.VLAN = "10"; Sub.32.Prop.Status = "Belegt"
+patch1: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 64 mm; BeginX.us = 2.268 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 64 mm; EndX.us = 2.268 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 1; EndOn = "switch"; EndPoint = 1
+patch2: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 74 mm; BeginX.us = 2.622 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 74 mm; EndX.us = 2.622 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 2; EndOn = "switch"; EndPoint = 2
+patch3: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 84 mm; BeginX.us = 2.976 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 84 mm; EndX.us = 2.976 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 3; EndOn = "switch"; EndPoint = 3
+patch4: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 94 mm; BeginX.us = 3.331 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 94 mm; EndX.us = 3.331 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 4; EndOn = "switch"; EndPoint = 4
+patch5: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 104 mm; BeginX.us = 3.685 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 104 mm; EndX.us = 3.685 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 5; EndOn = "switch"; EndPoint = 5
+patch6: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 114 mm; BeginX.us = 4.039 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 114 mm; EndX.us = 4.039 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 6; EndOn = "switch"; EndPoint = 6
+patch7: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 127 mm; BeginX.us = 4.5 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 127 mm; EndX.us = 4.5 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 7; EndOn = "switch"; EndPoint = 7
+patch8: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 137 mm; BeginX.us = 4.854 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 137 mm; EndX.us = 4.854 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 8; EndOn = "switch"; EndPoint = 8
+patch9: Stencil = "net_docs"; Master = "Copper cable"
+        BeginX = 147 mm; BeginX.us = 5.209 in; BeginY = 180 mm; BeginY.us = 6.378 in
+        EndX = 147 mm; EndX.us = 5.209 in; EndY = 140 mm; EndY.us = 4.961 in
+        BeginOn = "panel"; BeginPoint = 9; EndOn = "switch"; EndPoint = 9
+patch10: Stencil = "net_docs"; Master = "Copper cable"
+         BeginX = 157 mm; BeginX.us = 5.563 in; BeginY = 180 mm; BeginY.us = 6.378 in
+         EndX = 157 mm; EndX.us = 5.563 in; EndY = 140 mm; EndY.us = 4.961 in
+         BeginOn = "panel"; BeginPoint = 10; EndOn = "switch"; EndPoint = 10
+patch13: Stencil = "net_docs"; Master = "Copper cable"
+         BeginX = 190 mm; BeginX.us = 6.732 in; BeginY = 180 mm; BeginY.us = 6.378 in
+         EndX = 190 mm; EndX.us = 6.732 in; EndY = 140 mm; EndY.us = 4.961 in
+         BeginOn = "panel"; BeginPoint = 13; EndOn = "switch"; EndPoint = 13
+patch14: Stencil = "net_docs"; Master = "Copper cable"
+         BeginX = 200 mm; BeginX.us = 7.087 in; BeginY = 180 mm; BeginY.us = 6.378 in
+         EndX = 200 mm; EndX.us = 7.087 in; EndY = 140 mm; EndY.us = 4.961 in
+         BeginOn = "panel"; BeginPoint = 14; EndOn = "switch"; EndPoint = 14
+patch15: Stencil = "net_docs"; Master = "Copper cable"
+         BeginX = 210 mm; BeginX.us = 7.441 in; BeginY = 180 mm; BeginY.us = 6.378 in
+         EndX = 210 mm; EndX.us = 7.441 in; EndY = 140 mm; EndY.us = 4.961 in
+         BeginOn = "panel"; BeginPoint = 15; EndOn = "switch"; EndPoint = 15
+patch16: Stencil = "net_docs"; Master = "Copper cable"
+         BeginX = 220 mm; BeginX.us = 7.795 in; BeginY = 180 mm; BeginY.us = 6.378 in
+         EndX = 220 mm; EndX.us = 7.795 in; EndY = 140 mm; EndY.us = 4.961 in
+         BeginOn = "panel"; BeginPoint = 16; EndOn = "switch"; EndPoint = 16
+core: Stencil = "netsym"; Master = "Workgroup switch"
+      PinX = 395 mm; PinX.us = 13.996 in; PinY = 165 mm; PinY.us = 5.846 in
+      Text.de = "Core-Switch"
+      Text.en = "Core switch"
+      Text.es = "Switch troncal"
+      Text.it = "Switch di core"
+      Text.fr = "Commutateur cœur"
+uplink: Stencil = "net_docs"; Master = "DAC cable"
+        BeginX = 319 mm; BeginX.us = 11.303 in; BeginY = 140 mm; BeginY.us = 4.961 in
+        EndX = 395 mm; EndX.us = 13.996 in; EndY = 165 mm; EndY.us = 5.846 in
+        BeginOn = "switch"; BeginPoint = 25; EndOn = "core"; EndPoint = 1
+        Prop.CableId = "DAC-1"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 210 mm; PinX.us = 7.441 in; PinY = 40 mm; PinY.us = 1.417 in
+     Width = 220 mm; Width.us = 7.795 in; Height = 18 mm; Height.us = 0.638 in
+     Text.de = "Tipp: Ein zweiter Klick auf einen Port wählt ihn; seine Shape-Daten nennen Ziel, Raum, Kabel und Status bzw. Ziel, VLAN, PoE und Status. Patchkabel kleben an den Ports. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: a second click on a port selects it; its shape data give destination, room, cable and status, or destination, VLAN, PoE and status. Patch cables glue to the ports. You can delete this note."
+     Text.es = "Consejo: un segundo clic en un puerto lo selecciona; sus datos indican destino, sala, cable y estado, o destino, VLAN, PoE y estado. Los latiguillos se pegan a los puertos. Puede eliminar esta nota."
+     Text.it = "Suggerimento: un secondo clic su una porta la seleziona; i suoi dati indicano destinazione, stanza, cavo e stato, oppure destinazione, VLAN, PoE e stato. I cavi si incollano alle porte. È possibile eliminare questa nota."
+     Text.fr = "Astuce : un deuxième clic sur un port le sélectionne ; ses données donnent destination, salle, câble et état, ou destination, VLAN, PoE et état. Les cordons se collent aux ports. Vous pouvez supprimer cette note."

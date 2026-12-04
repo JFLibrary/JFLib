@@ -1,0 +1,371 @@
+# Erzeugt von templates/make_building_templates.py (JD34) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Bürogeschoss“ (SH-E08, JD34): ein Bürogeschoss 24 x 13 m mit Flur; die Rettungswege
+# liegen unter den Wänden; die Zeichen in Papiergröße (10 mm), wo sie hängen; rechts Legende, Hinweise,
+# Übersichtsplan und Planangaben.
+starter: sample
+name.de: Beispiel: Bürogeschoss
+name.en: Sample: Office floor
+name.es: Ejemplo: planta de oficinas
+name.it: Esempio: piano uffici
+name.fr: Exemple : étage de bureaux
+description.de: Ein Flucht- und Rettungsplan für ein Bürogeschoss im Maßstab 1:100 nach der Systematik von DIN ISO 23601: Rettungswege, Zeichen, Standort, Legende, Hinweise, Übersichtsplan und Planangaben, zum Abwandeln.
+description.en: An escape plan of an office floor at a scale of 1:100 after the system of ISO 23601: escape routes, signs, location, legend, notices, overview plan and plan data, to adapt.
+description.es: Un plano de evacuación de una planta de oficinas a escala 1:100 según el sistema de ISO 23601, para adaptar.
+description.it: Un piano di evacuazione di un piano uffici in scala 1:100 secondo il sistema della ISO 23601, da adattare.
+description.fr: Un plan d'évacuation d'un étage de bureaux à l'échelle 1:100 selon le système de l'ISO 23601, à adapter.
+
+[Shapes]
+route: Stencil = "escape_plan"; Master = "Escape route"
+       PinX = 14500 mm; PinX.us = 513.78 in; PinY = 13500 mm; PinY.us = 478.346 in
+       Width = 24000 mm; Width.us = 850.394 in; Height = 2000 mm; Height.us = 70.866 in
+route2: Stencil = "escape_plan"; Master = "Escape route"
+        PinX = 4500 mm; PinX.us = 159.449 in; PinY = 9750 mm; PinY.us = 345.472 in
+        Width = 4000 mm; Width.us = 141.732 in; Height = 5500 mm; Height.us = 194.882 in
+        Actions = "Kind1"
+wall1: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+       EndX = 26500 mm; EndX.us = 938.976 in; EndY = 7000 mm; EndY.us = 248.031 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "walls"; Master = "Wall"
+       BeginX = 26500 mm; BeginX.us = 938.976 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+       EndX = 26500 mm; EndX.us = 938.976 in; EndY = 20000 mm; EndY.us = 708.661 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "walls"; Master = "Wall"
+       BeginX = 26500 mm; BeginX.us = 938.976 in; BeginY = 20000 mm; BeginY.us = 708.661 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 20000 mm; EndY.us = 708.661 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 20000 mm; BeginY.us = 708.661 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 7000 mm; EndY.us = 248.031 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+inner1: Stencil = "walls"; Master = "Wall"
+        BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 12500 mm; BeginY.us = 442.913 in
+        EndX = 26500 mm; EndX.us = 938.976 in; EndY = 12500 mm; EndY.us = 442.913 in
+        Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+inner2: Stencil = "walls"; Master = "Wall"
+        BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+        EndX = 26500 mm; EndX.us = 938.976 in; EndY = 14500 mm; EndY.us = 513.78 in
+        Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+inner3: Stencil = "walls"; Master = "Wall"
+        BeginX = 8500 mm; BeginX.us = 301.181 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+        EndX = 8500 mm; EndX.us = 301.181 in; EndY = 20000 mm; EndY.us = 708.661 in
+        Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+inner4: Stencil = "walls"; Master = "Wall"
+        BeginX = 14500 mm; BeginX.us = 513.78 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+        EndX = 14500 mm; EndX.us = 513.78 in; EndY = 20000 mm; EndY.us = 708.661 in
+        Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+inner5: Stencil = "walls"; Master = "Wall"
+        BeginX = 20500 mm; BeginX.us = 726.378 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+        EndX = 20500 mm; EndX.us = 726.378 in; EndY = 20000 mm; EndY.us = 708.661 in
+        Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+inner6: Stencil = "walls"; Master = "Wall"
+        BeginX = 6500 mm; BeginX.us = 230.315 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+        EndX = 6500 mm; EndX.us = 230.315 in; EndY = 12500 mm; EndY.us = 442.913 in
+        Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+inner7: Stencil = "walls"; Master = "Wall"
+        BeginX = 12500 mm; BeginX.us = 442.913 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+        EndX = 12500 mm; EndX.us = 442.913 in; EndY = 12500 mm; EndY.us = 442.913 in
+        Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+inner8: Stencil = "walls"; Master = "Wall"
+        BeginX = 18500 mm; BeginX.us = 655.512 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+        EndX = 18500 mm; EndX.us = 655.512 in; EndY = 12500 mm; EndY.us = 442.913 in
+        Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+door1: Stencil = "walls"; Master = "Door"
+       BeginX = 3500 mm; BeginX.us = 124.016 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+       EndX = 4510 mm; EndX.us = 159.803 in; EndY = 14500 mm; EndY.us = 513.78 in
+door2: Stencil = "walls"; Master = "Door"
+       BeginX = 9500 mm; BeginX.us = 336.614 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+       EndX = 10510 mm; EndX.us = 372.402 in; EndY = 14500 mm; EndY.us = 513.78 in
+door3: Stencil = "walls"; Master = "Door"
+       BeginX = 15500 mm; BeginX.us = 549.213 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+       EndX = 16510 mm; EndX.us = 585 in; EndY = 14500 mm; EndY.us = 513.78 in
+door4: Stencil = "walls"; Master = "Door"
+       BeginX = 21500 mm; BeginX.us = 761.811 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+       EndX = 22510 mm; EndX.us = 797.598 in; EndY = 14500 mm; EndY.us = 513.78 in
+door5: Stencil = "walls"; Master = "Door"
+       BeginX = 4510 mm; BeginX.us = 159.803 in; BeginY = 12500 mm; BeginY.us = 442.913 in
+       EndX = 3500 mm; EndX.us = 124.016 in; EndY = 12500 mm; EndY.us = 442.913 in
+door6: Stencil = "walls"; Master = "Door"
+       BeginX = 9510 mm; BeginX.us = 336.969 in; BeginY = 12500 mm; BeginY.us = 442.913 in
+       EndX = 8500 mm; EndX.us = 301.181 in; EndY = 12500 mm; EndY.us = 442.913 in
+door7: Stencil = "walls"; Master = "Door"
+       BeginX = 15510 mm; BeginX.us = 549.567 in; BeginY = 12500 mm; BeginY.us = 442.913 in
+       EndX = 14500 mm; EndX.us = 513.78 in; EndY = 12500 mm; EndY.us = 442.913 in
+door8: Stencil = "walls"; Master = "Door"
+       BeginX = 21510 mm; BeginX.us = 762.165 in; BeginY = 12500 mm; BeginY.us = 442.913 in
+       EndX = 20500 mm; EndX.us = 726.378 in; EndY = 12500 mm; EndY.us = 442.913 in
+exit1: Stencil = "walls"; Master = "Door"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 12900 mm; BeginY.us = 457.087 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 14100 mm; EndY.us = 499.606 in
+exit2: Stencil = "walls"; Master = "Door"
+       BeginX = 26500 mm; BeginX.us = 938.976 in; BeginY = 14100 mm; BeginY.us = 499.606 in
+       EndX = 26500 mm; EndX.us = 938.976 in; EndY = 12900 mm; EndY.us = 457.087 in
+win1: Stencil = "walls"; Master = "Window"
+      BeginX = 3500 mm; BeginX.us = 124.016 in; BeginY = 20000 mm; BeginY.us = 708.661 in
+      EndX = 5500 mm; EndX.us = 194.882 in; EndY = 20000 mm; EndY.us = 708.661 in
+win2: Stencil = "walls"; Master = "Window"
+      BeginX = 10000 mm; BeginX.us = 354.331 in; BeginY = 20000 mm; BeginY.us = 708.661 in
+      EndX = 12000 mm; EndX.us = 425.197 in; EndY = 20000 mm; EndY.us = 708.661 in
+win3: Stencil = "walls"; Master = "Window"
+      BeginX = 16000 mm; BeginX.us = 566.929 in; BeginY = 20000 mm; BeginY.us = 708.661 in
+      EndX = 18000 mm; EndX.us = 637.795 in; EndY = 20000 mm; EndY.us = 708.661 in
+win4: Stencil = "walls"; Master = "Window"
+      BeginX = 22000 mm; BeginX.us = 779.528 in; BeginY = 20000 mm; BeginY.us = 708.661 in
+      EndX = 24500 mm; EndX.us = 868.11 in; EndY = 20000 mm; EndY.us = 708.661 in
+stairs: Stencil = "escape_plan"; Master = "Stairs"
+        PinX = 4500 mm; PinX.us = 159.449 in; PinY = 9400 mm; PinY.us = 333.071 in
+arrow1: Stencil = "escape_plan"; Master = "Escape direction"
+        PinX = 6000 mm; PinX.us = 212.598 in; PinY = 13500 mm; PinY.us = 478.346 in
+        Width = 1200 mm; Width.us = 42.52 in; Height = 900 mm; Height.us = 31.89 in
+        Angle = 180 deg
+arrow2: Stencil = "escape_plan"; Master = "Escape direction"
+        PinX = 10500 mm; PinX.us = 372.047 in; PinY = 13500 mm; PinY.us = 478.346 in
+        Width = 1200 mm; Width.us = 42.52 in; Height = 900 mm; Height.us = 31.89 in
+        Angle = 180 deg
+arrow3: Stencil = "escape_plan"; Master = "Escape direction"
+        PinX = 18500 mm; PinX.us = 655.512 in; PinY = 13500 mm; PinY.us = 478.346 in
+        Width = 1200 mm; Width.us = 42.52 in; Height = 900 mm; Height.us = 31.89 in
+arrow4: Stencil = "escape_plan"; Master = "Escape direction"
+        PinX = 23000 mm; PinX.us = 814.961 in; PinY = 13500 mm; PinY.us = 478.346 in
+        Width = 1200 mm; Width.us = 42.52 in; Height = 900 mm; Height.us = 31.89 in
+arrow5: Stencil = "escape_plan"; Master = "Escape direction"
+        PinX = 5800 mm; PinX.us = 205.512 in; PinY = 11300 mm; PinY.us = 400.394 in
+        Width = 1200 mm; Width.us = 42.52 in; Height = 900 mm; Height.us = 31.89 in
+        Angle = 90 deg
+sign1: Stencil = "escape_plan"; Master = "Emergency exit"
+       PinX = 3200 mm; PinX.us = 113.386 in; PinY = 14000 mm; PinY.us = 496.063 in
+       Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+sign2: Stencil = "escape_plan"; Master = "Emergency exit"
+       PinX = 25800 mm; PinX.us = 914.173 in; PinY = 14000 mm; PinY.us = 496.063 in
+       Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+sign3: Stencil = "escape_plan"; Master = "Fire extinguisher"
+       PinX = 12000 mm; PinX.us = 425.197 in; PinY = 13900 mm; PinY.us = 492.52 in
+       Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+sign4: Stencil = "escape_plan"; Master = "Fire alarm call point"
+       PinX = 13200 mm; PinX.us = 467.717 in; PinY = 13900 mm; PinY.us = 492.52 in
+       Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+sign5: Stencil = "escape_plan"; Master = "First aid"
+       PinX = 16800 mm; PinX.us = 595.276 in; PinY = 13900 mm; PinY.us = 492.52 in
+       Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+sign6: Stencil = "escape_plan"; Master = "Fire extinguisher"
+       PinX = 24300 mm; PinX.us = 861.024 in; PinY = 13100 mm; PinY.us = 464.173 in
+       Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+here: Stencil = "escape_plan"; Master = "You are here"
+      PinX = 14400 mm; PinX.us = 510.236 in; PinY = 13000 mm; PinY.us = 460.63 in
+      Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+room1: Stencil = "standard"; Master = "Text box"
+       PinX = 5500 mm; PinX.us = 194.882 in; PinY = 17500 mm; PinY.us = 620.079 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Büro 1"
+       Text.en = "Office 1"
+       Text.es = "Oficina 1"
+       Text.it = "Ufficio 1"
+       Text.fr = "Bureau 1"
+room2: Stencil = "standard"; Master = "Text box"
+       PinX = 11500 mm; PinX.us = 407.48 in; PinY = 17500 mm; PinY.us = 620.079 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Büro 2"
+       Text.en = "Office 2"
+       Text.es = "Oficina 2"
+       Text.it = "Ufficio 2"
+       Text.fr = "Bureau 2"
+room3: Stencil = "standard"; Master = "Text box"
+       PinX = 17500 mm; PinX.us = 620.079 in; PinY = 17500 mm; PinY.us = 620.079 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Besprechung"
+       Text.en = "Meeting"
+       Text.es = "Reuniones"
+       Text.it = "Riunioni"
+       Text.fr = "Réunion"
+room4: Stencil = "standard"; Master = "Text box"
+       PinX = 23500 mm; PinX.us = 832.677 in; PinY = 17500 mm; PinY.us = 620.079 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Büro 3"
+       Text.en = "Office 3"
+       Text.es = "Oficina 3"
+       Text.it = "Ufficio 3"
+       Text.fr = "Bureau 3"
+room5: Stencil = "standard"; Master = "Text box"
+       PinX = 4500 mm; PinX.us = 159.449 in; PinY = 7350 mm; PinY.us = 260.433 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Treppenhaus"
+       Text.en = "Staircase"
+       Text.es = "Escalera"
+       Text.it = "Vano scala"
+       Text.fr = "Cage d'escalier"
+room6: Stencil = "standard"; Master = "Text box"
+       PinX = 9500 mm; PinX.us = 336.614 in; PinY = 10000 mm; PinY.us = 354.331 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Teeküche"
+       Text.en = "Kitchenette"
+       Text.es = "Office"
+       Text.it = "Angolo cottura"
+       Text.fr = "Kitchenette"
+room7: Stencil = "standard"; Master = "Text box"
+       PinX = 15500 mm; PinX.us = 549.213 in; PinY = 10000 mm; PinY.us = 354.331 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Lager"
+       Text.en = "Store room"
+       Text.es = "Almacén"
+       Text.it = "Magazzino"
+       Text.fr = "Réserve"
+room8: Stencil = "standard"; Master = "Text box"
+       PinX = 22500 mm; PinX.us = 797.244 in; PinY = 10000 mm; PinY.us = 354.331 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 500 mm; Height.us = 17.717 in
+       Text.de = "Technik"
+       Text.en = "Plant room"
+       Text.es = "Sala técnica"
+       Text.it = "Locale tecnico"
+       Text.fr = "Local technique"
+header: Stencil = "escape_plan"; Master = "Escape plan header"
+        PinX = 21000 mm; PinX.us = 744.094 in; PinY = 27650 mm; PinY.us = 979.724 in
+        Width = 40000 mm; Width.us = 1417.323 in; Height = 2100 mm; Height.us = 74.409 in
+legend: Stencil = "escape_plan"; Master = "Legend"
+        PinX = 35000 mm; PinX.us = 1240.157 in; PinY = 21600 mm; PinY.us = 765.354 in
+        Width = 9500 mm; Width.us = 336.614 in; Height = 7400 mm; Height.us = 262.205 in
+lg1: Stencil = "escape_plan"; Master = "Emergency exit"
+     PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 23800 mm; PinY.us = 843.307 in
+     Width = 900 mm; Width.us = 31.89 in; Height = 900 mm; Height.us = 31.89 in
+lt1: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 33300 mm; PinX.us = 1179.921 in; PinY = 23800 mm; PinY.us = 843.307 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Notausgang"
+     Text.en = "Emergency exit"
+     Text.es = "Salida de emergencia"
+     Text.it = "Uscita di emergenza"
+     Text.fr = "Sortie de secours"
+lg2: Stencil = "escape_plan"; Master = "First aid"
+     PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 22550 mm; PinY.us = 799.016 in
+     Width = 900 mm; Width.us = 31.89 in; Height = 900 mm; Height.us = 31.89 in
+lt2: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 33300 mm; PinX.us = 1179.921 in; PinY = 22550 mm; PinY.us = 799.016 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Erste Hilfe"
+     Text.en = "First aid"
+     Text.es = "Primeros auxilios"
+     Text.it = "Pronto soccorso"
+     Text.fr = "Premiers secours"
+lg3: Stencil = "escape_plan"; Master = "Fire extinguisher"
+     PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 21300 mm; PinY.us = 754.724 in
+     Width = 900 mm; Width.us = 31.89 in; Height = 900 mm; Height.us = 31.89 in
+lt3: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 33300 mm; PinX.us = 1179.921 in; PinY = 21300 mm; PinY.us = 754.724 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Feuerlöscher"
+     Text.en = "Fire extinguisher"
+     Text.es = "Extintor"
+     Text.it = "Estintore"
+     Text.fr = "Extincteur"
+lg4: Stencil = "escape_plan"; Master = "Fire alarm call point"
+     PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 20050 mm; PinY.us = 710.433 in
+     Width = 900 mm; Width.us = 31.89 in; Height = 900 mm; Height.us = 31.89 in
+lt4: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 33300 mm; PinX.us = 1179.921 in; PinY = 20050 mm; PinY.us = 710.433 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Brandmelder"
+     Text.en = "Fire alarm call point"
+     Text.es = "Pulsador de alarma"
+     Text.it = "Pulsante di allarme"
+     Text.fr = "Déclencheur manuel"
+lg5: Stencil = "escape_plan"; Master = "Assembly point"
+     PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 18800 mm; PinY.us = 666.142 in
+     Width = 900 mm; Width.us = 31.89 in; Height = 900 mm; Height.us = 31.89 in
+lt5: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 33300 mm; PinX.us = 1179.921 in; PinY = 18800 mm; PinY.us = 666.142 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Sammelstelle"
+     Text.en = "Assembly point"
+     Text.es = "Punto de reunión"
+     Text.it = "Punto di raccolta"
+     Text.fr = "Point de rassemblement"
+lg6: Stencil = "escape_plan"; Master = "You are here"
+     PinX = 35800 mm; PinX.us = 1268.504 in; PinY = 23800 mm; PinY.us = 843.307 in
+     Width = 900 mm; Width.us = 31.89 in; Height = 900 mm; Height.us = 31.89 in
+     Text.de = ""
+     Text.en = ""
+     Text.es = ""
+     Text.it = ""
+     Text.fr = ""
+lt6: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 38100 mm; PinX.us = 1350 in; PinY = 23800 mm; PinY.us = 843.307 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Standort"
+     Text.en = "You are here"
+     Text.es = "Usted está aquí"
+     Text.it = "Voi siete qui"
+     Text.fr = "Vous êtes ici"
+lg7: Stencil = "escape_plan"; Master = "Escape direction"
+     PinX = 35800 mm; PinX.us = 1268.504 in; PinY = 22550 mm; PinY.us = 799.016 in
+     Width = 1000 mm; Width.us = 35.433 in; Height = 750 mm; Height.us = 26.575 in
+lt7: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 38100 mm; PinX.us = 1350 in; PinY = 22550 mm; PinY.us = 799.016 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Fluchtrichtung"
+     Text.en = "Escape direction"
+     Text.es = "Dirección de evacuación"
+     Text.it = "Direzione di fuga"
+     Text.fr = "Sens d'évacuation"
+lg8: Stencil = "escape_plan"; Master = "Escape route"
+     PinX = 35800 mm; PinX.us = 1268.504 in; PinY = 21300 mm; PinY.us = 754.724 in
+     Width = 1000 mm; Width.us = 35.433 in; Height = 700 mm; Height.us = 24.803 in
+lt8: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 38100 mm; PinX.us = 1350 in; PinY = 21300 mm; PinY.us = 754.724 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Erster Rettungsweg"
+     Text.en = "First escape route"
+     Text.es = "Primera vía de evacuación"
+     Text.it = "Prima via di fuga"
+     Text.fr = "Premier chemin d'évacuation"
+lg9: Stencil = "escape_plan"; Master = "Escape route"
+     PinX = 35800 mm; PinX.us = 1268.504 in; PinY = 20050 mm; PinY.us = 710.433 in
+     Width = 1000 mm; Width.us = 35.433 in; Height = 700 mm; Height.us = 24.803 in
+     Actions = "Kind1"
+lt9: Stencil = "escape_plan"; Master = "Legend text"
+     PinX = 38100 mm; PinX.us = 1350 in; PinY = 20050 mm; PinY.us = 710.433 in
+     Width = 3400 mm; Width.us = 120.472 in; Height = 500 mm; Height.us = 17.717 in
+     Text.de = "Zweiter Rettungsweg"
+     Text.en = "Second escape route"
+     Text.es = "Segunda vía de evacuación"
+     Text.it = "Seconda via di fuga"
+     Text.fr = "Second chemin d'évacuation"
+fire: Stencil = "escape_plan"; Master = "Fire safety notice"
+      PinX = 35000 mm; PinX.us = 1240.157 in; PinY = 14900 mm; PinY.us = 527.953 in
+      Width = 9500 mm; Width.us = 336.614 in; Height = 5200 mm; Height.us = 184.252 in
+accident: Stencil = "escape_plan"; Master = "Emergency safety notice"
+          PinX = 35000 mm; PinX.us = 1240.157 in; PinY = 10500 mm; PinY.us = 372.047 in
+          Width = 9500 mm; Width.us = 336.614 in; Height = 3400 mm; Height.us = 120.472 in
+overview: Stencil = "escape_plan"; Master = "Overview plan"
+          PinX = 35000 mm; PinX.us = 1240.157 in; PinY = 6050 mm; PinY.us = 214.37 in
+          Width = 9500 mm; Width.us = 336.614 in; Height = 4500 mm; Height.us = 159.449 in
+ov_house: Stencil = "escape_plan"; Master = "Plan section"
+          PinX = 33600 mm; PinX.us = 1190.551 in; PinY = 5700 mm; PinY.us = 201.969 in
+          Width = 4200 mm; Width.us = 148.819 in; Height = 2200 mm; Height.us = 77.953 in
+          In = "overview"
+ov_assembly: Stencil = "escape_plan"; Master = "Assembly point"
+             PinX = 37900 mm; PinX.us = 1342.913 in; PinY = 5300 mm; PinY.us = 187.795 in
+             Width = 1000 mm; Width.us = 35.433 in; Height = 1000 mm; Height.us = 35.433 in
+             In = "overview"
+ov_text: Stencil = "standard"; Master = "Text box"
+         PinX = 37900 mm; PinX.us = 1342.913 in; PinY = 4400 mm; PinY.us = 155.906 in
+         Width = 2600 mm; Width.us = 92.126 in; Height = 400 mm; Height.us = 14.173 in
+         Text.de = "Sammelstelle"
+         Text.en = "Assembly point"
+         Text.es = "Punto de reunión"
+         Text.it = "Punto di raccolta"
+         Text.fr = "Point de rassemblement"
+         In = "overview"
+info: Stencil = "escape_plan"; Master = "Plan information"
+      PinX = 35000 mm; PinX.us = 1240.157 in; PinY = 2200 mm; PinY.us = 77.953 in
+      Width = 9500 mm; Width.us = 336.614 in; Height = 2800 mm; Height.us = 99.213 in
+north: Stencil = "annotations"; Master = "North arrow 1"
+       PinX = 27500 mm; PinX.us = 974.409 in; PinY = 22000 mm; PinY.us = 779.528 in
+scale: Stencil = "annotations"; Master = "Drawing scale"
+       PinX = 5500 mm; PinX.us = 194.882 in; PinY = 2400 mm; PinY.us = 85.039 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 17500 mm; PinX.us = 620.079 in; PinY = 2300 mm; PinY.us = 81.496 in
+     Width = 12500 mm; Width.us = 442.913 in; Height = 2600 mm; Height.us = 92.126 in
+     Text.de = "Tipp: Wände, Türen und Treppen kommen aus Wände und Flucht- und Rettungspläne; die Zeichen gehören an die Stelle, an der sie hängen. Objekt und Ersteller stehen unter Datei › Eigenschaften. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: walls, doors and stairs come from Walls and Escape and Evacuation Plans; put the signs where they hang. Facility and designer are under File › Properties. You can delete this note."
+     Text.es = "Consejo: muros, puertas y escaleras vienen de Muros y de Planos de evacuación; coloque las señales donde cuelgan. Edificio y autor en Archivo › Propiedades. Puede eliminar esta nota."
+     Text.it = "Suggerimento: muri, porte e scale provengono da Muri e da Piani di evacuazione; mettere i segnali dove sono appesi. Edificio e redattore in File › Proprietà. È possibile eliminare questa nota."
+     Text.fr = "Astuce : murs, portes et escaliers viennent de Murs et de Plans d'évacuation ; placez les signaux là où ils sont accrochés. Bâtiment et auteur sous Fichier › Propriétés. Vous pouvez supprimer cette note."

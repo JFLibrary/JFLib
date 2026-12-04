@@ -12,11 +12,11 @@ prompt.en: Patch panel with up to 24 ports and their assignment: destination, ro
 prompt.es: Panel de parcheo con hasta 24 puertos y su asignación: destino, sala, cable y estado en los datos del puerto (segundo clic); el rótulo muestra el destino.
 prompt.it: Pannello di permutazione con fino a 24 porte e la loro assegnazione: destinazione, stanza, cavo e stato nei dati della porta (secondo clic); l'etichetta mostra la destinazione.
 prompt.fr: Panneau de brassage jusqu'à 24 ports et leur affectation : destination, salle, câble et état dans les données du port (deuxième clic) ; l'étiquette montre la destination.
-keywords.de: Patchfeld, Patchpanel, Rangierfeld, Portbelegung, Verkabelung, Netzwerkdose
-keywords.en: patch panel, port assignment, cabling, outlet
-keywords.es: panel de parcheo, asignación de puertos, cableado
-keywords.it: pannello di permutazione, patch panel, porte, cablaggio
-keywords.fr: panneau de brassage, affectation des ports, câblage
+keywords.de: Patchfeld, Patchpanel, Rangierfeld, Portbelegung, Verkabelung, Netzwerkdose, RJ45
+keywords.en: patch panel, patch field, port assignment, cabling, network outlet, RJ45
+keywords.es: panel de parcheo, patch panel, asignación de puertos, cableado, toma de red, RJ45
+keywords.it: pannello di permutazione, patch panel, assegnazione porte, cablaggio, presa di rete, RJ45
+keywords.fr: panneau de brassage, patch panel, affectation des ports, câblage, prise réseau, RJ45
 text.de: Patchfeld
 text.en: Patch panel
 text.es: Panel de parcheo
@@ -55,8 +55,8 @@ BottomMargin = 0 pt
 [User]
 # die Zahl der sichtbaren Ports (Prop.Ports, 1 bis 24)
 N: Value = MAX(1,MIN(24,ROUND(Prop.Ports,0)))
-# 1: Beschriftungen über der Front (Prop.Labels), sonst darunter
-Up: Value = IF(LOOKUP(Prop.Labels,Prop.Labels.Format)=0,1,0)
+# 1: Beschriftungen über der Front (Prop.Labels, in jeder der fünf Sprachen), sonst darunter
+Up: Value = IF(MAX(LOOKUP(Prop.Labels,Prop.Labels.Format),LOOKUP(Prop.Labels,"Oben;Unten"),LOOKUP(Prop.Labels,"Above;Below"),LOOKUP(Prop.Labels,"Arriba;Abajo"),LOOKUP(Prop.Labels,"Sopra;Sotto"),LOOKUP(Prop.Labels,"Au-dessus;En dessous"))=0,1,0)
 # Unterkante der Front und der Beschriftungszone
 F0: Value = IF(User.Up,0 mm,30 mm)
        Value.us = IF(User.Up,0 in,1.2 in)
@@ -351,8 +351,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -482,8 +482,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -613,8 +613,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -744,8 +744,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -875,8 +875,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1006,8 +1006,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1137,8 +1137,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1268,8 +1268,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1399,8 +1399,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1530,8 +1530,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1661,8 +1661,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1792,8 +1792,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -1923,8 +1923,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2054,8 +2054,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2185,8 +2185,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2316,8 +2316,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2447,8 +2447,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2578,8 +2578,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2709,8 +2709,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2840,8 +2840,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -2971,8 +2971,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -3102,8 +3102,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -3233,8 +3233,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -3364,8 +3364,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B

@@ -12,10 +12,10 @@ prompt.es: Señal de salvamento: cuatro flechas hacia un punto; verde según ISO
 prompt.it: Segnale di salvataggio: quattro frecce verso un punto; verde secondo ISO 3864-1, pittogramma proprio.
 prompt.fr: Signal de sauvetage: quatre flèches vers un point; vert selon ISO 3864-1, pictogramme propre.
 keywords.de: Sammelstelle, Sammelplatz, Treffpunkt, Evakuierung, Rettungszeichen
-keywords.en: assembly point, muster point, evacuation, safety sign
-keywords.es: punto de reunión, evacuación, señal
-keywords.it: punto di raccolta, evacuazione, segnale
-keywords.fr: point de rassemblement, évacuation, signal
+keywords.en: assembly point, muster point, meeting point, evacuation, safety sign
+keywords.es: punto de reunión, punto de encuentro, lugar de reunión, evacuación, señal
+keywords.it: punto di raccolta, punto di ritrovo, luogo sicuro, evacuazione, segnale
+keywords.fr: point de rassemblement, point de ralliement, lieu de rassemblement, évacuation, signal
 
 [Shape]
 Width = 10 mm

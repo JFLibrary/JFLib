@@ -12,10 +12,10 @@ prompt.es: Señal de equipo contra incendios: una caja con botón; rojo según I
 prompt.it: Segnale antincendio: una scatola con pulsante; rosso secondo ISO 3864-1, pittogramma proprio.
 prompt.fr: Signal de matériel d'incendie: un boîtier avec bouton; rouge selon ISO 3864-1, pictogramme propre.
 keywords.de: Brandmelder, Feuermelder, Handfeuermelder, Alarm, Brandschutzzeichen
-keywords.en: fire alarm, call point, manual alarm, fire sign
-keywords.es: pulsador de alarma, alarma de incendio, señal
-keywords.it: pulsante di allarme, allarme incendio, segnale
-keywords.fr: déclencheur manuel, alarme incendie, signal
+keywords.en: fire alarm, call point, manual call point, manual alarm, fire sign
+keywords.es: pulsador de alarma, pulsador manual, alarma de incendio, alarma, señal
+keywords.it: pulsante di allarme, pulsante manuale, allarme incendio, allarme, segnale
+keywords.fr: déclencheur manuel, bouton d'alarme, alarme incendie, alarme, signal
 
 [Shape]
 Width = 10 mm

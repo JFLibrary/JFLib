@@ -12,11 +12,11 @@ prompt.en: Single-mode fibre cable, ochre dash-dot; kind, category, length and n
 prompt.es: Cable de fibra monomodo, ocre en trazo y punto; tipo, categoría, longitud y número en los datos.
 prompt.it: Cavo in fibra monomodale, ocra tratto-punto; tipo, categoria, lunghezza e numero nei dati.
 prompt.fr: Câble fibre monomode, ocre en trait-point ; type, catégorie, longueur et numéro dans les données.
-keywords.de: Kabel, Kabelart, Verbinder, Verkabelung, Glasfaser Singlemode
-keywords.en: cable, cable kind, connector, cabling, Fibre cable single-mode
-keywords.es: cable, tipo de cable, conector, cableado, Fibra monomodo
-keywords.it: cavo, tipo di cavo, connettore, cablaggio, Fibra monomodale
-keywords.fr: câble, type de câble, connecteur, câblage, Fibre monomode
+keywords.de: Kabel, Kabelart, Verbinder, Verkabelung, Glasfaser Singlemode, LWL, OS2, Lichtwellenleiter
+keywords.en: cable, cable kind, connector, cabling, Fibre cable single-mode, fiber, OS2, optical
+keywords.es: cable, tipo de cable, conector, cableado, Fibra monomodo, fibra óptica, OS2
+keywords.it: cavo, tipo di cavo, connettore, cablaggio, Fibra monomodale, fibra ottica, OS2
+keywords.fr: câble, type de câble, connecteur, câblage, Fibre monomode, fibre optique, OS2
 text.de: {fld 0}
 text.en: {fld 0}
 text.es: {fld 0}
@@ -60,8 +60,8 @@ TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 
 [User]
-# die Kabelart (0 Kupfer ... 11 Funk), Prop.Kind in der Sprache der Liste
-K: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+# die Kabelart (0 Kupfer ... 11 Funk), Prop.Kind in jeder der fünf Sprachen eingetragen
+K: Value = MAX(0,MAX(LOOKUP(Prop.Kind,Prop.Kind.Format),LOOKUP(Prop.Kind,"Kupfer;Kupfer, gekreuzt;Glasfaser Multimode;Glasfaser Singlemode;Direktkabel (DAC);Aktives Glasfaserkabel (AOC);Koaxialkabel;Telefonkabel (RJ11);Konsolenkabel;Seriell;WAN-Leitung;Funk"),LOOKUP(Prop.Kind,"Copper;Copper, crossover;Fibre, multimode;Fibre, single-mode;Direct attach (DAC);Active optical (AOC);Coaxial;Telephone (RJ11);Console;Serial;WAN line;Wireless"),LOOKUP(Prop.Kind,"Cobre;Cobre, cruzado;Fibra multimodo;Fibra monomodo;Cable directo (DAC);Óptico activo (AOC);Coaxial;Telefónico (RJ11);Consola;Serie;Línea WAN;Radio"),LOOKUP(Prop.Kind,"Rame;Rame, incrociato;Fibra multimodale;Fibra monomodale;Cavo diretto (DAC);Ottico attivo (AOC);Coassiale;Telefonico (RJ11);Console;Seriale;Linea WAN;Radio"),LOOKUP(Prop.Kind,"Cuivre;Cuivre, croisé;Fibre multimode;Fibre monomode;Câble direct (DAC);Optique actif (AOC);Coaxial;Téléphone (RJ11);Console;Série;Liaison WAN;Radio")))
 
 [Property]
 Kind: Type = 1

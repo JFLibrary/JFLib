@@ -14,9 +14,9 @@ prompt.it: Switch con fino a 24 porte e quattro slot SFP: destinazione, VLAN, Po
 prompt.fr: Commutateur jusqu'à 24 ports et quatre cages SFP : destination, VLAN, PoE et état dans les données du port (deuxième clic) ; un éclair indique le PoE, le texte la puissance PoE et le budget.
 keywords.de: Switch, Access-Switch, PoE, Portbelegung, VLAN, SFP
 keywords.en: switch, access switch, PoE, port assignment, VLAN, SFP
-keywords.es: switch, conmutador, PoE, asignación de puertos, VLAN
-keywords.it: switch, PoE, assegnazione porte, VLAN
-keywords.fr: commutateur, switch, PoE, affectation des ports, VLAN
+keywords.es: switch, conmutador, PoE, asignación de puertos, VLAN, SFP
+keywords.it: switch, switch di accesso, PoE, assegnazione porte, VLAN, SFP
+keywords.fr: commutateur, switch, PoE, affectation des ports, VLAN, SFP
 text.de: Switch\nPoE {fld 0} W / {fld 1} W
 text.en: Switch\nPoE {fld 0} W / {fld 1} W
 text.es: Switch\nPoE {fld 0} W / {fld 1} W
@@ -55,8 +55,8 @@ BottomMargin = 0 pt
 [User]
 # die Zahl der sichtbaren Ports (Prop.Ports, 1 bis 24)
 N: Value = MAX(1,MIN(24,ROUND(Prop.Ports,0)))
-# 1: Beschriftungen über der Front (Prop.Labels), sonst darunter
-Up: Value = IF(LOOKUP(Prop.Labels,Prop.Labels.Format)=0,1,0)
+# 1: Beschriftungen über der Front (Prop.Labels, in jeder der fünf Sprachen), sonst darunter
+Up: Value = IF(MAX(LOOKUP(Prop.Labels,Prop.Labels.Format),LOOKUP(Prop.Labels,"Oben;Unten"),LOOKUP(Prop.Labels,"Above;Below"),LOOKUP(Prop.Labels,"Arriba;Abajo"),LOOKUP(Prop.Labels,"Sopra;Sotto"),LOOKUP(Prop.Labels,"Au-dessus;En dessous"))=0,1,0)
 # Unterkante der Front und der Beschriftungszone
 F0: Value = IF(User.Up,0 mm,30 mm)
        Value.us = IF(User.Up,0 in,1.2 in)
@@ -375,8 +375,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -522,8 +522,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -669,8 +669,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -816,8 +816,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -963,8 +963,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -1110,8 +1110,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -1257,8 +1257,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -1404,8 +1404,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -1551,8 +1551,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -1698,8 +1698,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -1845,8 +1845,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -1992,8 +1992,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -2139,8 +2139,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -2286,8 +2286,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -2433,8 +2433,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -2580,8 +2580,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -2727,8 +2727,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -2874,8 +2874,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -3021,8 +3021,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -3168,8 +3168,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -3315,8 +3315,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -3462,8 +3462,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -3609,8 +3609,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -3756,8 +3756,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 # Leistung des Ports in W nach Prop.PoE
 W: Value = IF(User.Pw=1,15.4,IF(User.Pw=2,30,IF(User.Pw=3,60,IF(User.Pw=4,90,0))))
 Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
@@ -3903,8 +3903,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -4033,8 +4033,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -4163,8 +4163,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B
@@ -4293,8 +4293,8 @@ TopMargin = 0 pt
 BottomMargin = 0 pt
 
 [User]
-# Index des Status (0 frei ... 3 defekt, -1 leer)
-St: Value = LOOKUP(Prop.Status,Prop.Status.Format)
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
 
 [Character]
 Row  Size = 6 pt; Color = #2E343B

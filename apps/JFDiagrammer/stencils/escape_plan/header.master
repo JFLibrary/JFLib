@@ -13,10 +13,10 @@ prompt.es: Cabecera del plano: «Plano de evacuación» blanco sobre verde; la l
 prompt.it: Intestazione del piano: «Piano di evacuazione» bianco su verde; il testo cresce con l'altezza (ISO 23601).
 prompt.fr: En-tête du plan : « Plan d'évacuation » blanc sur vert ; le texte suit la hauteur (ISO 23601).
 keywords.de: Plankopf, Kopfzeile, Titel, Flucht- und Rettungsplan, Fluchtplan
-keywords.en: header, title, escape plan, evacuation plan
-keywords.es: cabecera, título, plano de evacuación
-keywords.it: intestazione, titolo, piano di evacuazione
-keywords.fr: en-tête, titre, plan d'évacuation
+keywords.en: header, heading, title, escape plan, evacuation plan
+keywords.es: cabecera, encabezado, título, plano de evacuación, plano de emergencia
+keywords.it: intestazione, testata, titolo, piano di evacuazione, piano di emergenza
+keywords.fr: en-tête, bandeau, titre, plan d'évacuation, plan d'intervention
 text.de: Flucht- und Rettungsplan
 text.en: Escape plan
 text.es: Plano de evacuación

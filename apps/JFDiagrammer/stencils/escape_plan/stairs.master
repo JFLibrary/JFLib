@@ -14,9 +14,9 @@ prompt.it: Scala in pianta in scala reale: gradini e linea di passo con freccia 
 prompt.fr: Escalier en plan en taille réelle : marches et ligne de foulée avec flèche vers le haut.
 keywords.de: Treppe, Stufen, Lauflinie, Treppenhaus, Grundriss
 keywords.en: stairs, staircase, treads, walking line, floor plan
-keywords.es: escalera, peldaños, plano
-keywords.it: scala, gradini, pianta
-keywords.fr: escalier, marches, plan
+keywords.es: escalera, peldaños, línea de huella, caja de escalera, plano
+keywords.it: scala, gradini, linea di passo, vano scala, pianta
+keywords.fr: escalier, marches, ligne de foulée, cage d'escalier, plan
 scale: 1:50
 
 [Shape]

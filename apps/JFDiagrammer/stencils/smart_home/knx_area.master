@@ -13,9 +13,9 @@ prompt.it: Area di un impianto KNX: un contenitore per le sue linee; la fascia m
 prompt.fr: Zone d'une installation KNX : un conteneur pour ses lignes ; le bandeau montre numéro et nom.
 keywords.de: Bereich, KNX, Topologie, Bereichslinie, Container
 keywords.en: area, KNX, topology, area line, container
-keywords.es: área, KNX, topología, contenedor
-keywords.it: area, KNX, topologia, contenitore
-keywords.fr: zone, KNX, topologie, conteneur
+keywords.es: área, KNX, topología, línea de área, contenedor
+keywords.it: area, KNX, topologia, linea d'area, contenitore
+keywords.fr: zone, KNX, topologie, ligne de zone, conteneur
 
 [Shape]
 Width = 180 mm

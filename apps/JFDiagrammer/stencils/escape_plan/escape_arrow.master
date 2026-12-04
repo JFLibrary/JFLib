@@ -13,10 +13,10 @@ prompt.es: Flecha de la dirección de evacuación sobre la vía, verde; gírela 
 prompt.it: Freccia della direzione di fuga sulla via di fuga, verde; ruotarla nella direzione della via.
 prompt.fr: Flèche du sens d'évacuation sur le chemin, verte ; la tourner dans la direction du chemin.
 keywords.de: Fluchtrichtung, Pfeil, Rettungsweg, Fluchtweg, Richtung
-keywords.en: escape direction, arrow, escape route, direction
-keywords.es: dirección, flecha, vía de evacuación
-keywords.it: direzione, freccia, via di fuga
-keywords.fr: sens, flèche, chemin d'évacuation
+keywords.en: escape direction, arrow, escape route, evacuation route, direction
+keywords.es: dirección de evacuación, flecha, vía de evacuación, salida, dirección
+keywords.it: direzione di fuga, freccia, via di fuga, uscita, direzione
+keywords.fr: sens d'évacuation, flèche, chemin d'évacuation, sortie, direction
 
 [Shape]
 Width = 12 mm

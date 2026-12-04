@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Matter-Bridge (SH-E05): kleines Gerät unter einer Brücke (eigenes Zeichen, kein Logo).
+# Rolle: Systemgerät, Netzwerk-Blau.
+master: Matter bridge
+name.de: Matter-Bridge
+name.en: Matter bridge
+name.es: Puente Matter
+name.it: Bridge Matter
+name.fr: Pont Matter
+prompt.de: Matter-Bridge: macht Geräte anderer Netze (Zigbee, KNX, eigener Funk) in einem Matter-Netz bedienbar.
+prompt.en: Matter bridge: makes devices of other networks (Zigbee, KNX, proprietary radio) usable in a Matter network.
+prompt.es: Puente Matter: hace utilizables en una red Matter dispositivos de otras redes (Zigbee, KNX, radio propia).
+prompt.it: Bridge Matter: rende utilizzabili in una rete Matter i dispositivi di altre reti (Zigbee, KNX, radio proprietaria).
+prompt.fr: Pont Matter : rend utilisables dans un réseau Matter les appareils d'autres réseaux (Zigbee, KNX, radio propriétaire).
+keywords.de: Matter, Bridge, Brücke, Gateway, Zigbee, Netzwerk
+keywords.en: Matter, bridge, gateway, Zigbee, network, interoperability
+keywords.es: Matter, puente, pasarela, Zigbee, red
+keywords.it: Matter, bridge, ponte, gateway, Zigbee, rete
+keywords.fr: Matter, pont, passerelle, Zigbee, réseau
+text.de: Matter-Bridge\n{fld 0}
+text.en: Matter bridge\n{fld 0}
+text.es: Puente Matter\n{fld 0}
+text.it: Bridge Matter\n{fld 0}
+text.fr: Pont Matter\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/matter_bridge.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Ethernet"
+        Value.en = "Ethernet"
+        Value.es = "Ethernet"
+        Value.it = "Ethernet"
+        Value.fr = "Ethernet"

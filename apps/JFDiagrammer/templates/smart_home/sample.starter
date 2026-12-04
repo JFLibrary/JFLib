@@ -1,0 +1,147 @@
+# Erzeugt von templates/make_building_templates.py (JD34) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Einfamilienhaus“ (SH-E05, JD34): Bereich 1 mit den Linien 1.1 (Erdgeschoss) und 1.2
+# (Obergeschoss), Geräte mit physischer Adresse an der Busleitung, der IP-Router als Bereichskoppler; rechts
+# Thread, Zigbee und die Szenen.
+starter: sample
+name.de: Beispiel: Einfamilienhaus
+name.en: Sample: House
+name.es: Ejemplo: vivienda unifamiliar
+name.it: Esempio: casa unifamiliare
+name.fr: Exemple : maison individuelle
+description.de: Die KNX-Topologie eines Hauses mit zwei Linien, Koppler, Spannungsversorgungen, Sensoren und Aktoren, dazu ein Thread- und ein Zigbee-Netz und zwei Szenen, zum Abwandeln.
+description.en: The KNX topology of a house with two lines, couplers, power supplies, sensors and actuators, a Thread and a Zigbee network and two scenes, to adapt.
+description.es: La topología KNX de una vivienda con dos líneas, acopladores, fuentes, sensores y actuadores, una red Thread y una Zigbee y dos escenas, para adaptar.
+description.it: La topologia KNX di una casa con due linee, accoppiatori, alimentatori, sensori e attuatori, una rete Thread e una Zigbee e due scenari, da adattare.
+description.fr: La topologie KNX d'une maison avec deux lignes, coupleurs, alimentations, capteurs et actionneurs, un réseau Thread et un réseau Zigbee et deux scènes, à adapter.
+
+[Shapes]
+area: Stencil = "smart_home"; Master = "Bus area"
+      PinX = 153 mm; PinX.us = 5.421 in; PinY = 168 mm; PinY.us = 5.953 in
+      Width = 290 mm; Width.us = 10.276 in; Height = 230 mm; Height.us = 8.15 in
+      Prop.AreaName.de = "Haus"; Prop.AreaName.en = "House"; Prop.AreaName.es = "Casa"; Prop.AreaName.it = "Casa"; Prop.AreaName.fr = "Maison"
+router: Stencil = "smart_home"; Master = "Bus/IP router"
+        PinX = 28 mm; PinX.us = 0.992 in; PinY = 255 mm; PinY.us = 9.035 in
+        Prop.Address = "1.0.0"
+        In = "area"
+l1: Stencil = "smart_home"; Master = "Bus line area"
+    PinX = 172 mm; PinX.us = 6.094 in; PinY = 196 mm; PinY.us = 6.945 in
+    Width = 248 mm; Width.us = 8.787 in; Height = 72 mm; Height.us = 2.551 in
+    Prop.Line = 1
+    Prop.LineName.de = "Erdgeschoss"
+    Prop.LineName.en = "Ground floor"
+    Prop.LineName.es = "Planta baja"
+    Prop.LineName.it = "Piano terra"
+    Prop.LineName.fr = "Rez-de-chaussée"
+    In = "area"
+l1d1: Stencil = "smart_home"; Master = "Line coupler"
+      PinX = 72 mm; PinX.us = 2.551 in; PinY = 190 mm; PinY.us = 6.732 in
+      Prop.Address = "1.1.0"
+      In = "l1"
+l1d2: Stencil = "smart_home"; Master = "Bus power supply"
+      PinX = 114 mm; PinX.us = 4.039 in; PinY = 190 mm; PinY.us = 6.732 in
+      In = "l1"
+l1d2bus: Stencil = "smart_home"; Master = "Bus line"; From = "l1d1"; To = "l1d2"
+l1d3: Stencil = "smart_home"; Master = "Push-button sensor"
+      PinX = 156 mm; PinX.us = 5.528 in; PinY = 190 mm; PinY.us = 6.732 in
+      Prop.Address = "1.1.1"
+      In = "l1"
+l1d3bus: Stencil = "smart_home"; Master = "Bus line"; From = "l1d2"; To = "l1d3"
+l1d4: Stencil = "smart_home"; Master = "Presence detector"
+      PinX = 198 mm; PinX.us = 7.016 in; PinY = 190 mm; PinY.us = 6.732 in
+      Prop.Address = "1.1.2"
+      In = "l1"
+l1d4bus: Stencil = "smart_home"; Master = "Bus line"; From = "l1d3"; To = "l1d4"
+l1d5: Stencil = "smart_home"; Master = "Switch actuator"
+      PinX = 240 mm; PinX.us = 8.504 in; PinY = 190 mm; PinY.us = 6.732 in
+      Prop.Address = "1.1.3"
+      In = "l1"
+l1d5bus: Stencil = "smart_home"; Master = "Bus line"; From = "l1d4"; To = "l1d5"
+l1d6: Stencil = "smart_home"; Master = "Blind actuator"
+      PinX = 282 mm; PinX.us = 9.992 in; PinY = 190 mm; PinY.us = 6.732 in
+      Prop.Address = "1.1.4"
+      In = "l1"
+l1d6bus: Stencil = "smart_home"; Master = "Bus line"; From = "l1d5"; To = "l1d6"
+l1up: Stencil = "smart_home"; Master = "Bus line"; From = "router"; To = "l1d1"
+l2: Stencil = "smart_home"; Master = "Bus line area"
+    PinX = 172 mm; PinX.us = 6.094 in; PinY = 103 mm; PinY.us = 3.65 in
+    Width = 248 mm; Width.us = 8.787 in; Height = 72 mm; Height.us = 2.551 in
+    Prop.Line = 2
+    Prop.LineName.de = "Obergeschoss"
+    Prop.LineName.en = "Upper floor"
+    Prop.LineName.es = "Planta alta"
+    Prop.LineName.it = "Primo piano"
+    Prop.LineName.fr = "Étage"
+    In = "area"
+l2d1: Stencil = "smart_home"; Master = "Line coupler"
+      PinX = 72 mm; PinX.us = 2.551 in; PinY = 97 mm; PinY.us = 3.437 in
+      Prop.Address = "1.2.0"
+      In = "l2"
+l2d2: Stencil = "smart_home"; Master = "Bus power supply"
+      PinX = 114 mm; PinX.us = 4.039 in; PinY = 97 mm; PinY.us = 3.437 in
+      In = "l2"
+l2d2bus: Stencil = "smart_home"; Master = "Bus line"; From = "l2d1"; To = "l2d2"
+l2d3: Stencil = "smart_home"; Master = "Room temperature controller"
+      PinX = 156 mm; PinX.us = 5.528 in; PinY = 97 mm; PinY.us = 3.437 in
+      Prop.Address = "1.2.1"
+      In = "l2"
+l2d3bus: Stencil = "smart_home"; Master = "Bus line"; From = "l2d2"; To = "l2d3"
+l2d4: Stencil = "smart_home"; Master = "Window contact"
+      PinX = 198 mm; PinX.us = 7.016 in; PinY = 97 mm; PinY.us = 3.437 in
+      Prop.Address = "1.2.2"
+      In = "l2"
+l2d4bus: Stencil = "smart_home"; Master = "Bus line"; From = "l2d3"; To = "l2d4"
+l2d5: Stencil = "smart_home"; Master = "Heating actuator"
+      PinX = 240 mm; PinX.us = 8.504 in; PinY = 97 mm; PinY.us = 3.437 in
+      Prop.Address = "1.2.3"
+      In = "l2"
+l2d5bus: Stencil = "smart_home"; Master = "Bus line"; From = "l2d4"; To = "l2d5"
+l2d6: Stencil = "smart_home"; Master = "Dimming actuator"
+      PinX = 282 mm; PinX.us = 9.992 in; PinY = 97 mm; PinY.us = 3.437 in
+      Prop.Address = "1.2.4"
+      In = "l2"
+l2d6bus: Stencil = "smart_home"; Master = "Bus line"; From = "l2d5"; To = "l2d6"
+l2up: Stencil = "smart_home"; Master = "Bus line"; From = "router"; To = "l2d1"
+hub: Stencil = "smart_home"; Master = "Smart home hub"
+     PinX = 350 mm; PinX.us = 12.402 in; PinY = 255 mm; PinY.us = 9.035 in
+     Prop.Address = "10.0.0.20"
+ip1: Stencil = "net_docs"; Master = "Copper cable"; From = "router"; To = "hub"
+br: Stencil = "smart_home"; Master = "Thread border router"
+    PinX = 330 mm; PinX.us = 11.693 in; PinY = 200 mm; PinY.us = 7.087 in
+plug: Stencil = "smart_home"; Master = "Smart plug"
+      PinX = 395 mm; PinX.us = 13.996 in; PinY = 215 mm; PinY.us = 7.618 in
+leak: Stencil = "smart_home"; Master = "Water leak sensor"
+      PinX = 395 mm; PinX.us = 13.996 in; PinY = 180 mm; PinY.us = 6.378 in
+ip2: Stencil = "net_docs"; Master = "Copper cable"; From = "hub"; To = "br"
+r1: Stencil = "smart_home"; Master = "Radio link"; From = "br"; To = "plug"
+r2: Stencil = "smart_home"; Master = "Radio link"; From = "br"; To = "leak"
+zc: Stencil = "smart_home"; Master = "Zigbee coordinator"
+    PinX = 330 mm; PinX.us = 11.693 in; PinY = 140 mm; PinY.us = 4.961 in
+motion: Stencil = "smart_home"; Master = "Motion detector"
+        PinX = 395 mm; PinX.us = 13.996 in; PinY = 140 mm; PinY.us = 4.961 in
+r3: Stencil = "smart_home"; Master = "Radio link"; From = "zc"; To = "motion"
+    Actions = "Protocol1"
+ip3: Stencil = "net_docs"; Master = "Copper cable"; From = "hub"; To = "zc"
+scene1: Stencil = "smart_home"; Master = "Scene"
+        PinX = 330 mm; PinX.us = 11.693 in; PinY = 70 mm; PinY.us = 2.48 in
+        Prop.SceneNo = 3
+scene2: Stencil = "smart_home"; Master = "Scene"
+        PinX = 390 mm; PinX.us = 13.819 in; PinY = 70 mm; PinY.us = 2.48 in
+        Prop.SceneNo = 1
+        Prop.SceneName.de = "Alles aus"
+        Prop.SceneName.en = "All off"
+        Prop.SceneName.es = "Todo apagado"
+        Prop.SceneName.it = "Tutto spento"
+        Prop.SceneName.fr = "Tout éteint"
+        Text.de = "Alle Leuchten aus\nJalousien ab\nHeizung Absenkbetrieb"
+        Text.en = "All lights off\nBlinds down\nHeating set back"
+        Text.es = "Todas las luces apagadas\nPersianas abajo\nCalefacción reducida"
+        Text.it = "Tutte le luci spente\nTapparelle giù\nRiscaldamento ridotto"
+        Text.fr = "Toutes les lumières éteintes\nStores baissés\nChauffage réduit"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 150 mm; PinX.us = 5.315 in; PinY = 25 mm; PinY.us = 0.886 in
+     Width = 200 mm; Width.us = 7.087 in; Height = 22 mm; Height.us = 0.78 in
+     Text.de = "Tipp: Legen Sie Geräte in eine Linie, Linien in einen Bereich; die physische Adresse steht in den Shape-Daten und unter dem Namen. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: put devices into a line and lines into an area; the physical address is in the shape data and under the name. You can delete this note."
+     Text.es = "Consejo: coloque los dispositivos en una línea y las líneas en un área; la dirección física está en los datos y bajo el nombre. Puede eliminar esta nota."
+     Text.it = "Suggerimento: mettere i dispositivi in una linea e le linee in un'area; l'indirizzo fisico è nei dati e sotto il nome. È possibile eliminare questa nota."
+     Text.fr = "Astuce : placez les appareils dans une ligne et les lignes dans une zone ; l'adresse physique figure dans les données et sous le nom. Vous pouvez supprimer cette note."

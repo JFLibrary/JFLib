@@ -14,9 +14,9 @@ prompt.it: Linea bus (KNX TP) tra dispositivi e accoppiatori, verde come il cavo
 prompt.fr: Ligne de bus (KNX TP) entre appareils et coupleurs, verte comme le câble.
 keywords.de: Busleitung, KNX, TP, Buskabel, Verbindung
 keywords.en: bus line, KNX, TP, bus cable, connection
-keywords.es: línea de bus, KNX, cable
-keywords.it: linea bus, KNX, cavo
-keywords.fr: ligne de bus, KNX, câble
+keywords.es: línea de bus, KNX, TP, cable, conexión
+keywords.it: linea bus, KNX, TP, cavo, collegamento
+keywords.fr: ligne de bus, KNX, TP, câble, liaison
 style: Connector
 
 [Shape]

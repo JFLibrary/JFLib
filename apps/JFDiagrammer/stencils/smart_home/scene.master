@@ -14,9 +14,9 @@ prompt.it: Scenario: numero e nome nella fascia, sotto le azioni come testo (una
 prompt.fr: Scène : numéro et nom dans le bandeau, les actions dessous en texte (une par ligne).
 keywords.de: Szene, Lichtszene, Stimmung, Aktion, Automation
 keywords.en: scene, light scene, mood, action, automation
-keywords.es: escena, ambiente, acción, automatización
-keywords.it: scenario, scena luci, azione, automazione
-keywords.fr: scène, ambiance, action, automatisation
+keywords.es: escena, escena de luz, ambiente, acción, automatización
+keywords.it: scenario, scena luci, atmosfera, azione, automazione
+keywords.fr: scène, scène lumineuse, ambiance, action, automatisation
 text.de: Licht Wohnen 30 %\nJalousien ab\nTV-Steckdose ein
 text.en: Living room light 30 %\nBlinds down\nTV socket on
 text.es: Luz salón 30 %\nPersianas abajo\nEnchufe TV encendido

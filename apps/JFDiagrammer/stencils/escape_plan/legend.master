@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Legende (SH-E08, DIN ISO 23601): Container (JD10) wie der Übersichtsplan, Titel „Legende“ oben links;
+# Zeichen und Legendentexte legt der Nutzer hinein, der Rahmen erweitert sich nach Bedarf (Resize 1).
+master: Legend
+name.de: Legende
+name.en: Legend
+name.es: Leyenda
+name.it: Legenda
+name.fr: Légende
+prompt.de: Rahmen der Legende (DIN ISO 23601): die Zeichen des Plans hineinlegen, je mit einem Legendentext daneben; wächst nach Bedarf.
+prompt.en: Frame of the legend (ISO 23601): drop the plan's signs into it, each with a legend text beside it; grows as needed.
+prompt.es: Marco de la leyenda (ISO 23601): coloque dentro las señales del plano, cada una con un texto de leyenda al lado.
+prompt.it: Cornice della legenda (ISO 23601): inserire i segnali del piano, ciascuno con un testo di legenda accanto.
+prompt.fr: Cadre de la légende (ISO 23601) : y déposer les signaux du plan, chacun avec un texte de légende à côté.
+keywords.de: Legende, Zeichenerklärung, Erklärung, Fluchtplan, Rahmen
+keywords.en: legend, key, explanation of signs, escape plan, frame
+keywords.es: leyenda, explicación de señales, clave, plano de evacuación, marco
+keywords.it: legenda, spiegazione dei segnali, chiave, piano di evacuazione, cornice
+keywords.fr: légende, explication des signes, clé, plan d'évacuation, cadre
+text.de: Legende
+text.en: Legend
+text.es: Leyenda
+text.it: Legenda
+text.fr: Légende
+
+[Shape]
+Width = 95 mm
+Width.us = 3.75 in
+Height = 70 mm
+Height.us = 2.75 in
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LineColor = #1E1E1E
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+ObjType = 4
+TxtPinX = Width*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtWidth = Width
+TxtHeight = User.JFD_HeadingSize
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 2 mm
+
+[User]
+msvStructureType:  Value = "Container"
+msvShapeCategories: Value = "EscapePlan;DoNotContain"
+msvSDContainerMargin: Value = 3 mm*User.S
+                      Value.us = 0.12 in*User.S
+msvSDContainerResize: Value = 1
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge: Value = "Top"
+JFD_HeadingSize: Value = 6 mm*User.S
+                 Value.us = 0.24 in*User.S
+
+[Character]
+Row  Size = 7.5 pt; Style = 1; Color = #1E1E1E
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

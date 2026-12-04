@@ -13,10 +13,10 @@ prompt.es: Aviso «En caso de incendio»: banda roja, los pasos como texto edita
 prompt.it: Avviso «In caso di incendio»: fascia rossa, i passi come testo modificabile.
 prompt.fr: Consigne « En cas d'incendie » : bandeau rouge, les étapes en texte modifiable.
 keywords.de: Verhalten im Brandfall, Brandschutzordnung, Hinweis, Brand, Notruf
-keywords.en: fire safety notice, in case of fire, fire, emergency call
-keywords.es: incendio, aviso, llamada de emergencia
-keywords.it: incendio, avviso, chiamata di emergenza
-keywords.fr: incendie, consigne, appel d'urgence
+keywords.en: fire safety notice, in case of fire, fire instructions, fire, emergency call
+keywords.es: en caso de incendio, instrucciones, aviso, incendio, llamada de emergencia
+keywords.it: in caso di incendio, istruzioni, avviso, incendio, chiamata di emergenza
+keywords.fr: en cas d'incendie, consignes, consigne, incendie, appel d'urgence
 text.de: 1  Ruhe bewahren\n2  Brand melden: Notruf 112\n3  Andere warnen, Türen schließen\n4  Den grünen Rettungswegen folgen, keinen Aufzug benutzen\n5  Zur Sammelstelle gehen\n6  Löschen nur ohne eigene Gefahr
 text.en: 1  Stay calm\n2  Report the fire: emergency number\n3  Warn others, close doors\n4  Follow the green escape routes, do not use lifts\n5  Go to the assembly point\n6  Fight the fire only if it is safe
 text.es: 1  Mantenga la calma\n2  Avise del incendio: 112\n3  Avise a los demás, cierre las puertas\n4  Siga las vías verdes, no use el ascensor\n5  Vaya al punto de reunión\n6  Extinga solo sin riesgo

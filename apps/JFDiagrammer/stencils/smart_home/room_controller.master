@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Raumtemperaturregler (SH-E05): Wandgerät mit kleiner Anzeige (Thermometer und Stufen) und den Tasten Minus und Plus.
+# Rolle: Sensor, Petrol.
+master: Room temperature controller
+name.de: Raumtemperaturregler
+name.en: Room temperature controller
+name.es: Termostato de ambiente
+name.it: Termostato ambiente
+name.fr: Thermostat d'ambiance
+prompt.de: Raumtemperaturregler an der Wand: misst die Temperatur, zeigt sie an und stellt den Sollwert.
+prompt.en: Room temperature controller on the wall: measures and shows the temperature and sets the set point.
+prompt.es: Termostato de ambiente en la pared: mide y muestra la temperatura y fija la consigna.
+prompt.it: Termostato ambiente a parete: misura e mostra la temperatura e imposta il valore nominale.
+prompt.fr: Thermostat d'ambiance mural : mesure et affiche la température et règle la consigne.
+keywords.de: Raumtemperaturregler, Thermostat, Temperatur, Sollwert, Heizung, Sensor
+keywords.en: room temperature controller, thermostat, temperature, set point, heating, sensor
+keywords.es: termostato, temperatura, consigna, calefacción, sensor
+keywords.it: termostato, temperatura, valore nominale, riscaldamento, sensore
+keywords.fr: thermostat, température, consigne, chauffage, capteur
+text.de: Raumtemperaturregler\n{fld 0}
+text.en: Room temperature controller\n{fld 0}
+text.es: Termostato de ambiente\n{fld 0}
+text.it: Termostato ambiente\n{fld 0}
+text.fr: Thermostat d'ambiance\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/room_controller.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

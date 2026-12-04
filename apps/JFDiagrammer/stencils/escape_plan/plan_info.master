@@ -13,10 +13,10 @@ prompt.es: Datos del plano (ISO 23601 7.6): edificio y autor de las propiedades,
 prompt.it: Dati del piano (ISO 23601 7.6): edificio e redattore dalle proprietà, data, piano, revisione e numero.
 prompt.fr: Données du plan (ISO 23601 7.6) : bâtiment et auteur des propriétés, date, étage, révision et numéro.
 keywords.de: Planangaben, Schriftfeld, Revision, Plannummer, Ersteller
-keywords.en: plan information, title block, revision, plan number
-keywords.es: datos del plano, revisión, número
-keywords.it: dati del piano, revisione, numero
-keywords.fr: données du plan, révision, numéro
+keywords.en: plan information, title block, revision, plan number, designer
+keywords.es: datos del plano, cajetín, revisión, número de plano, autor
+keywords.it: dati del piano, cartiglio, revisione, numero del piano, redattore
+keywords.fr: données du plan, cartouche, révision, numéro de plan, auteur
 text.de: Objekt: {fld 0}\nGeschoss: {fld 1}\nPlanersteller: {fld 2}\nStand: {fld 3} · Revision {fld 4}\nPlan-Nr.: {fld 5}
 text.en: Facility: {fld 0}\nFloor: {fld 1}\nPlan designer: {fld 2}\nDate: {fld 3} · revision {fld 4}\nPlan no.: {fld 5}
 text.es: Edificio: {fld 0}\nPlanta: {fld 1}\nAutor del plano: {fld 2}\nFecha: {fld 3} · revisión {fld 4}\nN.º de plano: {fld 5}

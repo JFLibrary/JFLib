@@ -783,6 +783,22 @@ struct Starter {
 // section, row name, cell); (JD31) also a control point's place, "Controls.<Row>.X" / ".Y" (a
 // dimension line's distance); None for other names and row names that are none (letters, digits, _)
 fn data_cell(name: &str) -> Option<(&'static str, &str, &'static str)> {
+    data_cell_of(name).filter(|d| d.0.is_none()).map(|d| (d.1, d.2, d.3))
+}
+
+// (JD34) as data_cell, and "Sub.<n>.Prop.<Row>" / "Sub.<n>.User.<Row>": the shape's n-th subshape
+// (from 1, a group master's parts in the order of its file) -> (Some(n), section, row, cell)
+fn data_cell_of(name: &str) -> Option<(Option<usize>, &'static str, &str, &'static str)> {
+    if let Some(r) = name.strip_prefix("Sub.") {
+        let (k, rest) = r.split_once('.')?;
+        let k: usize = k.parse().ok().filter(|&k| k >= 1)?;
+        let (sec, row, cell) = data_cell(rest).filter(|d| d.0 != "Control")?;
+        return Some((Some(k), sec, row, cell));
+    }
+    data_cell_plain(name).map(|(s, r, c)| (None, s, r, c))
+}
+
+fn data_cell_plain(name: &str) -> Option<(&'static str, &str, &'static str)> {
     let (sec, row, cell) = if let Some(r) = name.strip_prefix("Prop.") {
         ("Property", r, "Value")
     } else if let Some(r) = name.strip_prefix("User.") {
@@ -835,11 +851,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                     text_names.push(e.name.as_str());
                 }
             }
-            let cells = cells_of(file, &row.cells, m, &|n| SHAPE_CELLS.contains(&n) || data_cell(n).is_some(), "[Shapes]", &text_names)?;
+            let cells = cells_of(file, &row.cells, m, &|n| SHAPE_CELLS.contains(&n) || data_cell_of(n).is_some(), "[Shapes]", &text_names)?;
             let get = |n: &str| cell(&cells, n);
             // the cells a kind of row takes; `data`: also Prop.<Row> and User.<Row>
             let only = |allowed: &[&str], data: bool, what: &str| -> Result<(), SourceError> {
-                match cells.iter().find(|c| !allowed.contains(&c.name.as_str()) && !(data && data_cell(&c.name).is_some())) {
+                match cells.iter().find(|c| !allowed.contains(&c.name.as_str()) && !(data && data_cell_of(&c.name).is_some())) {
                     Some(c) => Err(err(file, c.line, format!("{}: {} gibt es bei {what} nicht", row.head, c.name))),
                     None => Ok(()),
                 }
@@ -862,11 +878,20 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
             };
             let (kind, shape) = if (get("From").is_some() || get("To").is_some()) && get("Stencil").is_some() {
                 // (JD29) a connector master between two shapes (a UML relationship)
-                only(&["Stencil", "Master", "From", "To", "Text"], false, "einem Verbinder-Master (Stencil, Master, From, To)")?;
+                // (JD34) with its Actions rows and shape data (a radio link's protocol)
+                only(&["Stencil", "Master", "From", "To", "Text", "Actions"], true, "einem Verbinder-Master (Stencil, Master, From, To)")?;
                 let ms = get("Master").ok_or_else(|| err(file, row.line, format!("{}: Master fehlt", row.head)))?;
                 let kind = ShapeKind0::Master { stencil: string(file, get("Stencil").expect("Stencil"))?, master: string(file, ms)? };
                 let link = Some((row_of("From")?, row_of("To")?));
-                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None, actions: Vec::new(), data: Vec::new() };
+                let actions = match get("Actions") {
+                    Some(c) => string(file, c)?.split(';').map(str::trim).filter(|a| !a.is_empty()).map(String::from).collect(),
+                    None => Vec::new(),
+                };
+                let data: Vec<Cell0> = cells.iter().filter(|c| data_cell_of(&c.name).is_some()).cloned().collect();
+                if let Some(c) = data.iter().find(|c| matches!(c.val, CellVal::Plain(Value0::Color(_)))) {
+                    return Err(err(file, c.line, format!("{}: eine Zahl, TRUE/FALSE oder ein Text", c.name)));
+                }
+                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None, actions, data };
                 (true, s)
             } else if get("From").is_some() || get("To").is_some() {
                 only(&["From", "To", "Text"], false, "einem Verbinder (From, To)")?;
@@ -975,7 +1000,7 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                     None => Vec::new(),
                 };
                 // (JD28) shape data and User cells: constants (a User cell has no languages)
-                let data: Vec<Cell0> = cells.iter().filter(|c| data_cell(&c.name).is_some()).cloned().collect();
+                let data: Vec<Cell0> = cells.iter().filter(|c| data_cell_of(&c.name).is_some()).cloned().collect();
                 for c in &data {
                     if let CellVal::Plain(Value0::Color(_)) = c.val {
                         return Err(err(file, c.line, format!("{}: eine Zahl, TRUE/FALSE oder ein Text", c.name)));
@@ -1215,8 +1240,15 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
                 // (JD28) shape data (a row the master has; in five languages: the build
                 // language's, all five in the shape's JFD_TrN for to_drawing) and User cells
                 for c in &s.data {
-                    let Some((sec, row, cell_name)) = data_cell(&c.name) else { continue };
-                    let sheet = SheetRef::Shape(shape);
+                    let Some((sub, sec, row, cell_name)) = data_cell_of(&c.name) else { continue };
+                    // (JD34) Sub.<n>.: the shape's n-th subshape (a port of a patch panel)
+                    let sheet = match sub {
+                        None => SheetRef::Shape(shape),
+                        Some(k) => match tx.doc().shape(shape).and_then(|x| x.children().nth(k - 1)) {
+                            Some(ch) => SheetRef::Shape(ch),
+                            None => return Err(err(file, c.line, format!("{}: {master} hat kein Teil {k}", c.name))),
+                        },
+                    };
                     // (JD31) a control point the master has: its X or Y as a length
                     if sec == "Control" {
                         let addr = CellAddr::row(SecKey::one(tx.intern(sec)), RowKey::Named(tx.intern(row)), tx.intern(cell_name));

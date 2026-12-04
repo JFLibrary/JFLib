@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Luminaire: a light bulb with its screw base, glowing</title>
+  <path class="tint" d="M32 5V2.5M18.5 18.5H15M45.5 18.5H49M22.45 8.95L19.98 6.48M41.55 8.95L44.02 6.48M22.45 28.05L19.98 30.52M41.55 28.05L44.02 30.52" stroke="#A0703C" stroke-width="1.75"/>
+  <path class="body" d="M25 31V26.98A11 11 0 1 1 39 26.98V31Z" fill="#F7F8FA"/>
+  <path class="tint" d="M27.5 21L29.75 16.5L32 21L34.25 16.5L36.5 21" stroke="#A0703C" stroke-width="1.5"/>
+  <rect class="shade" x="25" y="31" width="14" height="7" rx="1" fill="#DCDFE3"/>
+  <path class="ink" d="M25.5 33.5H38.5M25.5 35.75H38.5" stroke-width="1"/>
+  <path class="port" d="M28 38H36L34.5 41.5H29.5Z" fill="#4F555D" stroke="none"/>
+</svg>

@@ -12,11 +12,11 @@ prompt.en: Fire equipment sign: an extinguisher with its hose; red after ISO 386
 prompt.es: Señal de equipo contra incendios: un extintor con manguera; rojo según ISO 3864-1, pictograma propio.
 prompt.it: Segnale antincendio: un estintore con tubo; rosso secondo ISO 3864-1, pittogramma proprio.
 prompt.fr: Signal de matériel d'incendie: un extincteur avec son tuyau; rouge selon ISO 3864-1, pictogramme propre.
-keywords.de: Feuerlöscher, Löscher, Brandschutz, Brandschutzzeichen
-keywords.en: fire extinguisher, extinguisher, fire safety, fire sign
-keywords.es: extintor, protección contra incendios, señal
-keywords.it: estintore, antincendio, segnale
-keywords.fr: extincteur, incendie, signal
+keywords.de: Feuerlöscher, Löscher, Handfeuerlöscher, Brandschutz, Löschen, Brandschutzzeichen
+keywords.en: fire extinguisher, extinguisher, portable extinguisher, fire safety, extinguishing, fire sign
+keywords.es: extintor, extintor portátil, protección contra incendios, extinción, señal
+keywords.it: estintore, estintore portatile, antincendio, spegnimento, segnale
+keywords.fr: extincteur, extincteur portatif, incendie, extinction, signal
 
 [Shape]
 Width = 10 mm

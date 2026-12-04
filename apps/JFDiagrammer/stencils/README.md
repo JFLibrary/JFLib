@@ -781,6 +781,46 @@ ersten sechs.
 - Prüfen: `diagramiotest --check --only stencils/timeline`; Ansicht `diagramiotest --write-jd33-probe DIR`
   (`probeblatt-jd33*.png`, `timeline-alle.png`), Visio-Gegenprobe `diagramiotest --write-jd33-gegenprobe DIR`.
 
+## Gebäude und Netz (JD34)
+
+Drei eigene Kategorien aus FEATURES 4.14: `smart_home` (SH-E05 Smart Home und Gebäudeautomation) und `net_docs`
+(SH-E13 Netzwerk-Dokumentation im JFNetworker-Stil) in der Kategorie `network`, `escape_plan` (SH-E08 Flucht- und
+Rettungspläne) in `maps`. Die Master schreiben `make_smart_home.py`, `make_escape_plan.py` und `make_net_docs.py` mit den
+Hilfen aus `plans_common.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von
+Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
+
+- **Smart Home:** herstellerneutral; KNX, Zigbee, Thread und Matter nur als Namen der Techniken, keine Logos. Geräte sind
+  Symbole des gemeinsamen Satzes (`../symbols/building/`, Raster 64 x 48 wie `network/`) in 24 x 18 mm mit dem Namen und
+  der physischen Adresse (Feld aus `Prop.Address`) darunter; der Farbton nennt die Rolle: Sensoren Petrol, Aktoren Ocker,
+  Systemgeräte und Gateways Netzwerk-Blau. Bereiche und Linien sind Container (JD10) mit einem Band, das Adresse und Namen
+  aus den Shape-Daten zeigt. Die Busleitung ist ein dynamischer Verbinder im Grün des Buskabels (eine Konvention, fest),
+  Funkverbindungen sind gestrichelt, ihr Protokoll (Shape-Daten und Kontextmenü) wählt das Muster.
+- **Flucht- und Rettungspläne** nach der Systematik von DIN ISO 23601: Plankopf, Rettungswege (Flächen in echter Größe,
+  erster und zweiter Rettungsweg), Fluchtrichtung (Pfeil nach der Art von ISO 3864-3), Standort, Treppe und Aufzug in echter
+  Größe, Legende, Hinweise für Brand und Unfälle, Übersichtsplan mit Planausschnitt, Planangaben (Felder aus den
+  Dateieigenschaften und Shape-Daten). Die Zeichen sind Papiergröße 10 mm (mindestens 7 mm nach der Norm); alle festen
+  Längen in Papiermaß-Mastern rechnen mit `User.S`, die Schrift des Plankopfs mit `Height/User.S`. **Eigene Piktogramme**
+  (Entscheidung des Nutzers, JD31 und JD34): keine Nachzeichnung der Grafiken von ISO 7010; Formen und Sicherheitsfarben
+  nach ISO 3864-1 (Rettungszeichen weiß auf Grün `#237F52`, Brandschutzzeichen weiß auf Rot `#C1121C`, fest, weil die Farbe
+  die Bedeutung ist). DIN ISO 23601 verlangt Zeichen nach ISO 7010 (5 k): ein Plan aus diesen Shapes folgt der Systematik
+  der Norm, seine Zeichen sind eigene.
+- **Netzwerk-Dokumentation:** Patchfelder und Switch sind Gruppen: Front, Ohren, je Port ein Teil `P<k>` (Buchse, Nummer
+  als Feld, Shape-Daten des Ports) und ein Teil `L<k>` (Beschriftung: das Ziel des Ports um 90° gedreht, ein Balken in der
+  Farbe des Status). Teile tragen keine übersetzten Zellen: Bezeichnung, QuickInfo und Listen ihrer Shape-Daten sind Formeln
+  auf übersetzte `User`-Zellen des Master-Shapes (`Label = Sheet.1!User.LTarget`). Die Ports haben dieselbe Teilung in
+  Patchfeld und Switch (Sechsergruppen); die Beschriftung liegt über oder unter der Front (`Prop.Labels`), Buchse und Nummer
+  tauschen mit ihr die Seite, so kreuzt kein Patchkabel eine Nummer. Je Port ein Verbindungspunkt an der Buchse.
+  VLAN-, Subnetz- und Zonenbereiche sind Container mit einem Band aus den Shape-Daten in der Variantenfarbe `Prop.Color`.
+  Kabel sind dynamische Verbinder, deren Art (Shape-Daten, Kontextmenü) Farbe, Muster und Stärke wie JFNetworker setzt (fest:
+  die Farbe nennt die Art). Die WLAN-Ausleuchtung ist maßstäblich (Masterseite 1:50, drei Ringe um den Radius).
+- **Was Visio anders liest** (Visio-Gegenprobe JD34): Buchstaben in Formatbildern sind dort Codes („0 W“ zeigte „106 “);
+  Einheiten stehen außerhalb des Felds.
+- Vorlagen: `templates/escape_plan`, `templates/smart_home`, `templates/net_docs`, geschrieben von
+  `templates/make_building_templates.py`; die Portbelegung im Startdiagramm über `Sub.<n>.Prop.<Zeile>`.
+- Prüfen: `diagramiotest --check --only stencils/building`; Ansicht `diagramiotest --write-jd34-overview DIR`
+  (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd34-probe DIR`, Visio-Gegenprobe
+  `--write-jd34-gegenprobe DIR`.
+
 ## Datengrafiken (JD19)
 
 Die verborgene Schablone `datagraphics` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)

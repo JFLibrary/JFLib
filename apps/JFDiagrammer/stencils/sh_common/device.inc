@@ -1,9 +1,17 @@
 # Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
 # Shape-Daten jedes Geräts der Gebäudeautomation (JD34, SH-E05) und das Feld der Adresse unter dem Namen.
-# Der Text des Masters ist „Name\n{fld 0}“: Feldzeile 0 zeigt Prop.Address.
+# Der Text des Masters ist „Name\n{fld 0}“: Feldzeile 0 zeigt Prop.Address.  Der Text steht in der Schrift
+# der Verbinder-Liste (Linien-Formatvorlage Connector im Master, QuickStyleType 3, Schriftmatrix 100 wie die
+# Arbeitsfluss-Symbole, JD27): dunkel auf der Seite auch in Designs, die auf Shapes weiß schreiben (Kontrast).
+# Die Gruppe nimmt die Linien-Formatvorlage Connector nur für ihren Text; BeginArrow und EndArrow 0 schreibt
+# der Master selbst (plans_common, bei Connector).
 [Shape]
 TxtHeight = 10 mm
 TxtHeight.us = 0.4 in
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
 
 [Field]
 Row  Value = Prop.Address; Format = "@"; Type = 0

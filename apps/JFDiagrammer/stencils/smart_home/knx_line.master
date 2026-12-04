@@ -13,9 +13,9 @@ prompt.it: Linea di un impianto KNX: un contenitore per i dispositivi; la fascia
 prompt.fr: Ligne d'une installation KNX : un conteneur pour ses appareils ; le bandeau montre l'adresse (1.1).
 keywords.de: Linie, KNX, Topologie, Buslinie, Container
 keywords.en: line, KNX, topology, bus line, container
-keywords.es: línea, KNX, topología, contenedor
-keywords.it: linea, KNX, topologia, contenitore
-keywords.fr: ligne, KNX, topologie, conteneur
+keywords.es: línea, KNX, topología, línea de bus, contenedor
+keywords.it: linea, KNX, topologia, linea bus, contenitore
+keywords.fr: ligne, KNX, topologie, ligne de bus, conteneur
 
 [Shape]
 Width = 140 mm

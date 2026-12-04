@@ -14,18 +14,21 @@ prompt.it: Collega una rete mesh Thread (Matter) alla rete IP.
 prompt.fr: Relie un maillage radio Thread (Matter) au réseau IP.
 keywords.de: Thread, Border-Router, Matter, Mesh, Funk, Gateway
 keywords.en: Thread, border router, Matter, mesh, radio, gateway
-keywords.es: Thread, router de borde, Matter, malla
-keywords.it: Thread, border router, Matter, mesh
-keywords.fr: Thread, routeur de bordure, Matter, maillage
+keywords.es: Thread, router de borde, Matter, malla, pasarela
+keywords.it: Thread, border router, Matter, mesh, gateway
+keywords.fr: Thread, routeur de bordure, Matter, maillage, passerelle
 text.de: Thread-Border-Router\n{fld 0}
 text.en: Thread border router\n{fld 0}
 text.es: Router de borde Thread\n{fld 0}
 text.it: Border router Thread\n{fld 0}
 text.fr: Routeur de bordure Thread\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/mesh_border_router.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "Thread"

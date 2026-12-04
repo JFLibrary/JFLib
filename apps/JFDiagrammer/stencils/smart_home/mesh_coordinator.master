@@ -14,18 +14,21 @@ prompt.it: Coordinatore di una rete Zigbee: crea la rete e ammette i dispositivi
 prompt.fr: Coordinateur d'un réseau Zigbee : forme le réseau et admet les appareils.
 keywords.de: Zigbee, Koordinator, Gateway, Hub, Funk, Mesh
 keywords.en: Zigbee, coordinator, gateway, hub, radio, mesh
-keywords.es: Zigbee, coordinador, pasarela, malla
-keywords.it: Zigbee, coordinatore, gateway, mesh
-keywords.fr: Zigbee, coordinateur, passerelle, maillage
+keywords.es: Zigbee, coordinador, pasarela, radio, malla
+keywords.it: Zigbee, coordinatore, gateway, radio, mesh
+keywords.fr: Zigbee, coordinateur, passerelle, radio, maillage
 text.de: Zigbee-Koordinator\n{fld 0}
 text.en: Zigbee coordinator\n{fld 0}
 text.es: Coordinador Zigbee\n{fld 0}
 text.it: Coordinatore Zigbee\n{fld 0}
 text.fr: Coordinateur Zigbee\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/mesh_coordinator.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "Zigbee"

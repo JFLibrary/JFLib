@@ -14,9 +14,9 @@ prompt.it: Segnale di salvataggio: una freccia verso una porta; verde secondo IS
 prompt.fr: Signal de sauvetage: une flèche vers une porte; vert selon ISO 3864-1, pictogramme propre.
 keywords.de: Notausgang, Ausgang, Fluchtweg, Rettungsweg, Tür, Rettungszeichen
 keywords.en: emergency exit, exit, escape route, door, safety sign
-keywords.es: salida de emergencia, salida, evacuación, puerta
-keywords.it: uscita di emergenza, uscita, via di fuga, porta
-keywords.fr: sortie de secours, sortie, évacuation, porte
+keywords.es: salida de emergencia, salida, evacuación, vía de evacuación, puerta, señal
+keywords.it: uscita di emergenza, uscita, via di fuga, evacuazione, porta, segnale
+keywords.fr: sortie de secours, sortie, évacuation, chemin d'évacuation, porte, signal
 
 [Shape]
 Width = 10 mm

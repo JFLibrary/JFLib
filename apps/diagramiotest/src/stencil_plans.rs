@@ -685,7 +685,7 @@ fn values_check(h: &mut crate::H, docs: &[(&str, Document)]) {
 
 // every page's shapes and their texts as JFDiagrammer shows them (the field texts with the
 // engine's decimal point): page \t NameU \t text, LFs as |
-fn expected(doc: &Document) -> String {
+pub(crate) fn expected(doc: &Document) -> String {
     let mut s = String::new();
     for p in doc.pages() {
         let pname = doc.page(p).and_then(|x| x.header.name_u.or(x.header.name)).map(|n| String::from(doc.str(n))).unwrap_or_default();

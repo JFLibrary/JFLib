@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Room temperature controller: a wall unit with a small display and plus and minus keys</title>
+  <rect class="body" x="14" y="5" width="36" height="38" rx="3" fill="#F7F8FA"/>
+  <rect class="screen" x="19" y="10" width="26" height="14" rx="1" fill="#CAD4DF" stroke-width="1"/>
+  <path class="tint" d="M25 13.5V18.5" stroke="#3E8A86" stroke-width="1.75"/>
+  <circle class="tint" cx="25" cy="20" r="1.9" fill="#3E8A86" stroke="none"/>
+  <path class="tint" d="M31 21H33.5M31 17.5H36.5M31 14H39.5" stroke="#3E8A86" stroke-width="1.75"/>
+  <circle class="shade" cx="25" cy="33" r="4.5" fill="#DCDFE3" stroke-width="1"/>
+  <circle class="shade" cx="39" cy="33" r="4.5" fill="#DCDFE3" stroke-width="1"/>
+  <path class="ink" d="M23 33H27M37 33H41M39 31V35" stroke-width="1.25"/>
+</svg>

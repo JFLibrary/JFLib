@@ -14,18 +14,21 @@ prompt.it: Alimentatore di una linea bus con bobina, su guida DIN.
 prompt.fr: Alimentation d'une ligne de bus avec self, sur rail DIN.
 keywords.de: Spannungsversorgung, Netzteil, Drossel, KNX, Bus, Reiheneinbau
 keywords.en: power supply, choke, KNX, bus, DIN rail
-keywords.es: fuente de alimentación, bobina, KNX, bus
-keywords.it: alimentatore, bobina, KNX, bus
-keywords.fr: alimentation, self, KNX, bus
+keywords.es: fuente de alimentación, bobina, KNX, bus, carril DIN
+keywords.it: alimentatore, bobina, KNX, bus, guida DIN
+keywords.fr: alimentation, self, KNX, bus, rail DIN
 text.de: Spannungsversorgung\n{fld 0}
 text.en: Bus power supply\n{fld 0}
 text.es: Fuente de alimentación\n{fld 0}
 text.it: Alimentatore\n{fld 0}
 text.fr: Alimentation\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/power_supply.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "KNX TP"

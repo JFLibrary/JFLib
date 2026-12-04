@@ -14,18 +14,21 @@ prompt.it: Collega linee bus tramite la rete IP o un computer al bus.
 prompt.fr: Relie des lignes de bus par le réseau IP ou un ordinateur au bus.
 keywords.de: IP-Router, IP-Schnittstelle, KNX IP, Gateway, Bus, Netzwerk
 keywords.en: IP router, IP interface, KNX IP, gateway, bus, network
-keywords.es: router IP, interfaz IP, KNX IP, pasarela
-keywords.it: router IP, interfaccia IP, KNX IP, gateway
-keywords.fr: routeur IP, interface IP, KNX IP, passerelle
+keywords.es: router IP, interfaz IP, KNX IP, pasarela, red
+keywords.it: router IP, interfaccia IP, KNX IP, gateway, rete
+keywords.fr: routeur IP, interface IP, KNX IP, passerelle, réseau
 text.de: IP-Router (Bus)\n{fld 0}
 text.en: Bus/IP router\n{fld 0}
 text.es: Router IP (bus)\n{fld 0}
 text.it: Router IP (bus)\n{fld 0}
 text.fr: Routeur IP (bus)\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/bus_ip_router.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "KNX IP"

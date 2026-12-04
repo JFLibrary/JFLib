@@ -14,18 +14,21 @@ prompt.it: Attuatore nel quadro: commuta i carichi tramite relè.
 prompt.fr: Actionneur dans le tableau : commute les charges par relais.
 keywords.de: Schaltaktor, Aktor, Relais, Schalten, Reiheneinbau, KNX
 keywords.en: switch actuator, actuator, relay, switching, DIN rail, KNX
-keywords.es: actuador, relé, conmutación, KNX
-keywords.it: attuatore, relè, commutazione, KNX
-keywords.fr: actionneur, relais, commutation, KNX
+keywords.es: actuador, relé, conmutación, carril DIN, KNX
+keywords.it: attuatore, relè, commutazione, guida DIN, KNX
+keywords.fr: actionneur, relais, commutation, rail DIN, KNX
 text.de: Schaltaktor\n{fld 0}
 text.en: Switch actuator\n{fld 0}
 text.es: Actuador de conmutación\n{fld 0}
 text.it: Attuatore di commutazione\n{fld 0}
 text.fr: Actionneur de commutation\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/switch_actuator.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "KNX TP"

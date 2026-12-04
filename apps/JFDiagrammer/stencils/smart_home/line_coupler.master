@@ -14,18 +14,21 @@ prompt.it: Accoppiatore tra linea e linea d'area, filtra i telegrammi.
 prompt.fr: Coupleur entre ligne et ligne de zone, filtre les télégrammes.
 keywords.de: Linienkoppler, Bereichskoppler, Koppler, Linienverstärker, KNX
 keywords.en: line coupler, area coupler, coupler, repeater, KNX
-keywords.es: acoplador de línea, acoplador de área, KNX
-keywords.it: accoppiatore di linea, accoppiatore d'area, KNX
-keywords.fr: coupleur de ligne, coupleur de zone, KNX
+keywords.es: acoplador de línea, acoplador de área, repetidor, topología, KNX
+keywords.it: accoppiatore di linea, accoppiatore d'area, ripetitore, topologia, KNX
+keywords.fr: coupleur de ligne, coupleur de zone, répéteur, topologie, KNX
 text.de: Linienkoppler\n{fld 0}
 text.en: Line coupler\n{fld 0}
 text.es: Acoplador de línea\n{fld 0}
 text.it: Accoppiatore di linea\n{fld 0}
 text.fr: Coupleur de ligne\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/line_coupler.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "KNX TP"

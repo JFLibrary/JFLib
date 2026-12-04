@@ -14,18 +14,21 @@ prompt.it: Pulsante a due bilancieri: commuta, regola, muove tapparelle o richia
 prompt.fr: Bouton-poussoir à deux bascules : commute, varie, pilote les volets ou appelle des scènes.
 keywords.de: Taster, Tastsensor, Schalter, Wippe, Sensor, KNX
 keywords.en: push button, sensor, switch, rocker, KNX
-keywords.es: pulsador, sensor, interruptor, KNX
-keywords.it: pulsante, sensore, interruttore, KNX
-keywords.fr: bouton-poussoir, capteur, interrupteur, KNX
+keywords.es: pulsador, sensor, interruptor, tecla, KNX
+keywords.it: pulsante, sensore, interruttore, bilanciere, KNX
+keywords.fr: bouton-poussoir, capteur, interrupteur, bascule, KNX
 text.de: Taster\n{fld 0}
 text.en: Push-button sensor\n{fld 0}
 text.es: Pulsador\n{fld 0}
 text.it: Pulsante\n{fld 0}
 text.fr: Bouton-poussoir\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/push_button.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "KNX TP"

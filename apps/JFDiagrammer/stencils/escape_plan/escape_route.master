@@ -13,10 +13,10 @@ prompt.es: Área de una vía de evacuación a tamaño real, verde claro; la segu
 prompt.it: Area di una via di fuga in scala reale, verde chiaro; la seconda più chiara (dati).
 prompt.fr: Surface d'un chemin d'évacuation en taille réelle, vert clair ; le second plus clair (données).
 keywords.de: Rettungsweg, Fluchtweg, Flur, Fläche, Evakuierung
-keywords.en: escape route, evacuation route, corridor, area
-keywords.es: vía de evacuación, pasillo, área
-keywords.it: via di fuga, corridoio, area
-keywords.fr: chemin d'évacuation, couloir, surface
+keywords.en: escape route, evacuation route, corridor, area, evacuation
+keywords.es: vía de evacuación, recorrido de evacuación, pasillo, área, evacuación
+keywords.it: via di fuga, percorso di esodo, corridoio, area, evacuazione
+keywords.fr: chemin d'évacuation, dégagement, couloir, surface, évacuation
 scale: 1:50
 
 [Shape]

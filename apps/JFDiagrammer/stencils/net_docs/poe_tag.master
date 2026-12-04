@@ -1,0 +1,165 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# PoE-Kennzeichnung (SH-E13): Gruppe in Papiergröße (20 x 5 mm).  Das Master-Shape ist das Schild mit der
+# Klasse als Feld (die Einheit steht im Listeneintrag, nicht im Formatbild), das Teil Mark das Feld im
+# Netzwerk-Farbton mit dem Blitz als Loch.  Klasse per Shape-Daten und Kontextmenü.
+master: PoE tag
+name.de: PoE-Kennzeichnung
+name.en: PoE tag
+name.es: Etiqueta PoE
+name.it: Etichetta PoE
+name.fr: Étiquette PoE
+prompt.de: Kleine Marke für ein Gerät oder Kabel mit PoE: der Text zeigt die Klasse (802.3af, at, bt) aus der Liste der Shape-Daten oder dem Kontextmenü.
+prompt.en: Small tag for a device or cable with PoE: the text shows the class (802.3af, at, bt) from the list in the shape data or the context menu.
+prompt.es: Pequeña etiqueta para un dispositivo o cable con PoE: el texto muestra la clase (802.3af, at, bt) de la lista de los datos o del menú contextual.
+prompt.it: Piccola etichetta per un dispositivo o cavo con PoE: il testo mostra la classe (802.3af, at, bt) dall'elenco dei dati o dal menu contestuale.
+prompt.fr: Petite étiquette pour un appareil ou câble PoE : le texte montre la classe (802.3af, at, bt) de la liste des données ou du menu contextuel.
+keywords.de: PoE, Power over Ethernet, PoE+, PoE++, Stromversorgung, Kennzeichnung, 802.3bt
+keywords.en: PoE, Power over Ethernet, PoE+, PoE++, power supply, tag, 802.3bt
+keywords.es: PoE, alimentación por Ethernet, PoE+, PoE++, etiqueta, 802.3bt
+keywords.it: PoE, alimentazione via Ethernet, PoE+, PoE++, etichetta, 802.3bt
+keywords.fr: PoE, alimentation par Ethernet, PoE+, PoE++, étiquette, 802.3bt
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 5 mm
+Height.us = 0.2 in
+DisplayMode = 1
+SelectMode = 0
+FillForegnd = #F7F8FA
+FillBkgnd = #F7F8FA
+FillPattern = 1
+LineColor = #2E343B
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+TxtPinX = (Width+Height)*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width-Height
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index der Klasse (0 PoE 15 W ... 3 PoE++ 90 W)
+K: Value = MAX(0,MAX(LOOKUP(Prop.Class,Prop.Class.Format),LOOKUP(Prop.Class,"PoE 15 W;PoE+ 30 W;PoE++ 60 W;PoE++ 90 W")))
+
+[Property]
+Class: Type = 1
+       Label.de = "Klasse"
+       Label.en = "Class"
+       Label.es = "Clase"
+       Label.it = "Classe"
+       Label.fr = "Classe"
+       Prompt.de = "PoE-Klasse: PoE (802.3af) 15 W, PoE+ (802.3at) 30 W, PoE++ (802.3bt) 60 oder 90 W"
+       Prompt.en = "PoE class: PoE (802.3af) 15 W, PoE+ (802.3at) 30 W, PoE++ (802.3bt) 60 or 90 W"
+       Prompt.es = "Clase PoE: PoE (802.3af) 15 W, PoE+ (802.3at) 30 W, PoE++ (802.3bt) 60 o 90 W"
+       Prompt.it = "Classe PoE: PoE (802.3af) 15 W, PoE+ (802.3at) 30 W, PoE++ (802.3bt) 60 o 90 W"
+       Prompt.fr = "Classe PoE : PoE (802.3af) 15 W, PoE+ (802.3at) 30 W, PoE++ (802.3bt) 60 ou 90 W"
+       Format = "PoE 15 W;PoE+ 30 W;PoE++ 60 W;PoE++ 90 W"
+       Value = "PoE+ 30 W"
+
+[Field]
+Row  Value = Prop.Class; Format = "@"; Type = 0
+
+[Character]
+Row  Size = 6 pt; Style = 1; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Actions]
+Class: Action = 0
+       Menu.de = "PoE-Klasse"
+       Menu.en = "PoE class"
+       Menu.es = "Clase PoE"
+       Menu.it = "Classe PoE"
+       Menu.fr = "Classe PoE"
+Class0: Action = SETF(GETREF(Prop.Class),"INDEX(0,Prop.Class.Format)")
+        Checked = User.K=0; FlyoutChild = TRUE
+        Menu.de = "PoE 15 W"
+        Menu.en = "PoE 15 W"
+        Menu.es = "PoE 15 W"
+        Menu.it = "PoE 15 W"
+        Menu.fr = "PoE 15 W"
+Class1: Action = SETF(GETREF(Prop.Class),"INDEX(1,Prop.Class.Format)")
+        Checked = User.K=1; FlyoutChild = TRUE
+        Menu.de = "PoE+ 30 W"
+        Menu.en = "PoE+ 30 W"
+        Menu.es = "PoE+ 30 W"
+        Menu.it = "PoE+ 30 W"
+        Menu.fr = "PoE+ 30 W"
+Class2: Action = SETF(GETREF(Prop.Class),"INDEX(2,Prop.Class.Format)")
+        Checked = User.K=2; FlyoutChild = TRUE
+        Menu.de = "PoE++ 60 W"
+        Menu.en = "PoE++ 60 W"
+        Menu.es = "PoE++ 60 W"
+        Menu.it = "PoE++ 60 W"
+        Menu.fr = "PoE++ 60 W"
+Class3: Action = SETF(GETREF(Prop.Class),"INDEX(3,Prop.Class.Format)")
+        Checked = User.K=3; FlyoutChild = TRUE
+        Menu.de = "PoE++ 90 W"
+        Menu.en = "PoE++ 90 W"
+        Menu.es = "PoE++ 90 W"
+        Menu.it = "PoE++ 90 W"
+        Menu.fr = "PoE++ 90 W"
+
+# das Schild
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Mark]
+
+[Shape]
+PinX = GUARD(Sheet.1!Height*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Height)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F7396
+FillBkgnd = #4F7396
+FillPattern = 1
+LineColor = #2E343B
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+
+# das Feld
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Blitz, ein Loch im Feld (das helle Schild scheint durch)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.568; Y = Height*0.874
+LineTo  X = Width*0.347; Y = Height*0.483
+LineTo  X = Width*0.5; Y = Height*0.483
+LineTo  X = Width*0.415; Y = Height*0.126
+LineTo  X = Width*0.653; Y = Height*0.568
+LineTo  X = Width*0.5; Y = Height*0.568
+LineTo  X = Width*0.568; Y = Height*0.874

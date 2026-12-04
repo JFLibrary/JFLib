@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
-# Übersichtsplan (SH-E08): Container (JD10) mit Titel oben links; die Inhalte zeichnet der Nutzer hinein.
+# Übersichtsplan (SH-E08): Container (JD10) mit Titel oben links; die Inhalte zeichnet der Nutzer hinein, den
+# gezeigten Ausschnitt mit dem Planausschnitt.
 master: Overview plan
 name.de: Übersichtsplan
 name.en: Overview plan
@@ -11,11 +12,11 @@ prompt.en: Frame of the overview plan (ISO 23601 7.2): the site simplified, the 
 prompt.es: Marco del plano general (ISO 23601 7.2): el terreno simplificado, la sección y el punto de reunión.
 prompt.it: Cornice della planimetria generale (ISO 23601 7.2): il sito semplificato, la sezione e il punto di raccolta.
 prompt.fr: Cadre du plan de situation (ISO 23601 7.2) : le site simplifié, la partie montrée et le point de rassemblement.
-keywords.de: Übersichtsplan, Lageplan, Gelände, Sammelstelle, Rahmen
-keywords.en: overview plan, site plan, assembly point, frame
-keywords.es: plano general, emplazamiento, punto de reunión
-keywords.it: planimetria generale, sito, punto di raccolta
-keywords.fr: plan de situation, site, point de rassemblement
+keywords.de: Übersichtsplan, Lageplan, Gelände, Sammelstelle, Rahmen, Planausschnitt
+keywords.en: overview plan, site plan, site, assembly point, frame, plan section
+keywords.es: plano general, plano de situación, emplazamiento, punto de reunión, marco
+keywords.it: planimetria generale, planimetria, sito, punto di raccolta, cornice
+keywords.fr: plan de situation, plan de masse, site, point de rassemblement, cadre
 text.de: Übersichtsplan
 text.en: Overview plan
 text.es: Plano general

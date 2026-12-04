@@ -1,0 +1,105 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Mittel und Geräte zur Brandbekämpfung (SH-E08): eigenes Piktogramm, ein schmaler Löscher (Behälter, Ventil,
+# Hebel) und ein Löscheimer mit Bügel, je mit Fuge; Rot nach ISO 3864-1.
+master: Fire-fighting equipment
+name.de: Mittel und Geräte zur Brandbekämpfung
+name.en: Fire-fighting equipment
+name.es: Equipos de lucha contra incendios
+name.it: Attrezzature antincendio
+name.fr: Matériel de lutte contre l'incendie
+prompt.de: Brandschutzzeichen: ein Feuerlöscher und ein Löscheimer; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: an extinguisher and a fire bucket; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: un extintor y un cubo; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: un estintore e un secchio; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: un extincteur et un seau; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Mittel und Geräte zur Brandbekämpfung, Löschgeräte, Feuerlöscher, Löscheimer, Brandschutz, Brandschutzzeichen
+keywords.en: fire-fighting equipment, extinguishing equipment, extinguisher, fire bucket, fire safety, fire sign
+keywords.es: equipos de lucha contra incendios, extintor, cubo, protección contra incendios, señal
+keywords.it: attrezzature antincendio, estintore, secchio, antincendio, segnale
+keywords.fr: matériel de lutte contre l'incendie, extincteur, seau, incendie, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Löscher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.14
+LineTo  X = Width*0.36; Y = Height*0.14
+LineTo  X = Width*0.36; Y = Height*0.56
+LineTo  X = Width*0.32; Y = Height*0.62
+LineTo  X = Width*0.2; Y = Height*0.62
+LineTo  X = Width*0.16; Y = Height*0.56
+LineTo  X = Width*0.16; Y = Height*0.14
+
+# Ventil
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.65
+LineTo  X = Width*0.3; Y = Height*0.65
+LineTo  X = Width*0.3; Y = Height*0.71
+LineTo  X = Width*0.22; Y = Height*0.71
+LineTo  X = Width*0.22; Y = Height*0.65
+
+# Hebel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.74
+LineTo  X = Width*0.4; Y = Height*0.8
+LineTo  X = Width*0.4; Y = Height*0.84
+LineTo  X = Width*0.2; Y = Height*0.78
+LineTo  X = Width*0.2; Y = Height*0.74
+
+# Eimer
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.14
+LineTo  X = Width*0.8; Y = Height*0.14
+LineTo  X = Width*0.86; Y = Height*0.5
+LineTo  X = Width*0.44; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.14
+
+# Bügel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.47; Y = Height*0.53
+LineTo  X = Width*0.53; Y = Height*0.53
+LineTo  X = Width*0.6; Y = Height*0.66
+LineTo  X = Width*0.7; Y = Height*0.66
+LineTo  X = Width*0.77; Y = Height*0.53
+LineTo  X = Width*0.83; Y = Height*0.53
+LineTo  X = Width*0.73; Y = Height*0.72
+LineTo  X = Width*0.57; Y = Height*0.72
+LineTo  X = Width*0.47; Y = Height*0.53

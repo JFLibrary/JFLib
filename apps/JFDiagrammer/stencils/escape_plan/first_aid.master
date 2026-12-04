@@ -11,11 +11,11 @@ prompt.en: Safe condition sign: a cross; green after ISO 3864-1, own pictogram.
 prompt.es: Señal de salvamento: una cruz; verde según ISO 3864-1, pictograma propio.
 prompt.it: Segnale di salvataggio: una croce; verde secondo ISO 3864-1, pittogramma proprio.
 prompt.fr: Signal de sauvetage: une croix; vert selon ISO 3864-1, pictogramme propre.
-keywords.de: Erste Hilfe, Verbandkasten, Sanitäter, Rettungszeichen
-keywords.en: first aid, first-aid kit, safety sign
-keywords.es: primeros auxilios, botiquín, señal
-keywords.it: pronto soccorso, cassetta, segnale
-keywords.fr: premiers secours, trousse, signal
+keywords.de: Erste Hilfe, Verbandkasten, Sanitäter, Sanitätsraum, Kreuz, Rettungszeichen
+keywords.en: first aid, first-aid kit, first-aider, first-aid room, cross, safety sign
+keywords.es: primeros auxilios, botiquín, socorrista, enfermería, cruz, señal
+keywords.it: pronto soccorso, cassetta di pronto soccorso, soccorritore, infermeria, croce, segnale
+keywords.fr: premiers secours, trousse de secours, secouriste, infirmerie, croix, signal
 
 [Shape]
 Width = 10 mm

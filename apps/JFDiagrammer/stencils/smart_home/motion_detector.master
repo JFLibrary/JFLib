@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Bewegungsmelder (SH-E05): Wandgerät von der Seite mit Linse, der Erfassungsfächer reicht in den Raum.
+# Rolle: Sensor, Petrol.
+master: Motion detector
+name.de: Bewegungsmelder
+name.en: Motion detector
+name.es: Detector de movimiento
+name.it: Rilevatore di movimento
+name.fr: Détecteur de mouvement
+prompt.de: Bewegungsmelder an der Wand: meldet Bewegung im Erfassungsbereich, oft auch die Helligkeit.
+prompt.en: Motion detector on the wall: reports movement in its detection area, often the brightness too.
+prompt.es: Detector de movimiento en la pared: informa del movimiento en su zona de detección, a menudo también de la luminosidad.
+prompt.it: Rilevatore di movimento a parete: segnala il movimento nella sua area di rilevamento, spesso anche la luminosità.
+prompt.fr: Détecteur de mouvement mural : signale les mouvements dans sa zone de détection, souvent aussi la luminosité.
+keywords.de: Bewegungsmelder, PIR, Bewegung, Sensor, Wand, Außenbereich
+keywords.en: motion detector, PIR, motion, sensor, wall, outdoor
+keywords.es: detector de movimiento, PIR, movimiento, sensor, pared
+keywords.it: rilevatore di movimento, PIR, movimento, sensore, parete
+keywords.fr: détecteur de mouvement, PIR, mouvement, capteur, mur
+text.de: Bewegungsmelder\n{fld 0}
+text.en: Motion detector\n{fld 0}
+text.es: Detector de movimiento\n{fld 0}
+text.it: Rilevatore di movimento\n{fld 0}
+text.fr: Détecteur de mouvement\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/motion_detector.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

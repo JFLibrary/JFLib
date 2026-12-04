@@ -12,11 +12,11 @@ prompt.en: The viewer's location (“You are here”): a black disc with a white
 prompt.es: Ubicación del observador («Usted está aquí»): disco negro con anillo blanco, el texto al lado.
 prompt.it: Posizione di chi guarda («Voi siete qui»): disco nero con anello bianco, il testo accanto.
 prompt.fr: Position de l'observateur (« Vous êtes ici ») : disque noir à anneau blanc, le texte à côté.
-keywords.de: Standort, Sie sind hier, Position, Fluchtplan
-keywords.en: you are here, location, position, escape plan
-keywords.es: usted está aquí, ubicación, plano de evacuación
-keywords.it: voi siete qui, posizione, piano di evacuazione
-keywords.fr: vous êtes ici, position, plan d'évacuation
+keywords.de: Standort, Sie sind hier, Position, Betrachter, Fluchtplan
+keywords.en: you are here, location, position, viewer, escape plan
+keywords.es: usted está aquí, ubicación, posición, observador, plano de evacuación
+keywords.it: voi siete qui, posizione, ubicazione, osservatore, piano di evacuazione
+keywords.fr: vous êtes ici, position, emplacement, observateur, plan d'évacuation
 text.de: Sie sind hier
 text.en: You are here
 text.es: Usted está aquí

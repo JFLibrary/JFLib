@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Wetterstation (SH-E05): Außengerät mit Schalenkreuz-Windmesser, Lichtsensor und Regensensor.
+# Rolle: Sensor, Petrol.
+master: Weather station
+name.de: Wetterstation
+name.en: Weather station
+name.es: Estación meteorológica
+name.it: Stazione meteo
+name.fr: Station météo
+prompt.de: Wetterstation im Freien: misst Wind, Helligkeit, Regen und Temperatur für Jalousien und Markisen.
+prompt.en: Outdoor weather station: measures wind, brightness, rain and temperature for blinds and awnings.
+prompt.es: Estación meteorológica exterior: mide viento, luminosidad, lluvia y temperatura para persianas y toldos.
+prompt.it: Stazione meteo da esterno: misura vento, luminosità, pioggia e temperatura per tapparelle e tende.
+prompt.fr: Station météo extérieure : mesure vent, luminosité, pluie et température pour stores et marquises.
+keywords.de: Wetterstation, Wind, Regen, Helligkeit, Temperatur, Außen, Sensor
+keywords.en: weather station, wind, rain, brightness, temperature, outdoor, sensor
+keywords.es: estación meteorológica, viento, lluvia, luminosidad, temperatura, sensor
+keywords.it: stazione meteo, vento, pioggia, luminosità, temperatura, sensore
+keywords.fr: station météo, vent, pluie, luminosité, température, capteur
+text.de: Wetterstation\n{fld 0}
+text.en: Weather station\n{fld 0}
+text.es: Estación meteorológica\n{fld 0}
+text.it: Stazione meteo\n{fld 0}
+text.fr: Station météo\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/weather_station.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

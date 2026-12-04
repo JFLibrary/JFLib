@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Defibrillator (SH-E08): eigenes Piktogramm, eckiges Herz mit einem Blitz als Loch; Grün nach ISO 3864-1.
+master: Defibrillator
+name.de: Defibrillator (AED)
+name.en: Defibrillator
+name.es: Desfibrilador (DEA)
+name.it: Defibrillatore (DAE)
+name.fr: Défibrillateur (DAE)
+prompt.de: Rettungszeichen: ein Herz mit einem Blitz; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: a heart with a lightning bolt; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: un corazón con un rayo; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: un cuore con un fulmine; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: un cœur avec un éclair; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Defibrillator, AED, Herz, Wiederbelebung, Erste Hilfe, Rettungszeichen
+keywords.en: defibrillator, AED, heart, resuscitation, first aid, safety sign
+keywords.es: desfibrilador, DEA, corazón, reanimación, primeros auxilios, señal
+keywords.it: defibrillatore, DAE, cuore, rianimazione, pronto soccorso, segnale
+keywords.fr: défibrillateur, DAE, cœur, réanimation, premiers secours, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Herz mit Blitz
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height*0.67
+LineTo  X = Width*0.73; Y = Height*0.8
+LineTo  X = Width*0.61; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.69
+LineTo  X = Width*0.39; Y = Height*0.8
+LineTo  X = Width*0.27; Y = Height*0.8
+LineTo  X = Width*0.15; Y = Height*0.67
+LineTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.15
+MoveTo  X = Width*0.53; Y = Height*0.68
+LineTo  X = Width*0.62; Y = Height*0.68
+LineTo  X = Width*0.54; Y = Height*0.53
+LineTo  X = Width*0.61; Y = Height*0.53
+LineTo  X = Width*0.45; Y = Height*0.29
+LineTo  X = Width*0.5; Y = Height*0.46
+LineTo  X = Width*0.42; Y = Height*0.46
+LineTo  X = Width*0.53; Y = Height*0.68

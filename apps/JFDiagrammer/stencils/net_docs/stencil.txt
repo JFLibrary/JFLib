@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
-# Netzwerk-Dokumentation (SH-E13, JD34): Patchfeld und Switch mit Portbelegung, VLAN- und Subnetz-Bereiche,
-# Kabelarten als Verbinder, WLAN-Ausleuchtung; im Stil des gemeinsamen Symbolsatzes.  Erzeugt von
-# make_net_docs.py.
+# Netzwerk-Dokumentation (SH-E13, JD34): Patchfelder (Kupfer, LWL) und Switch mit Portbelegung, einzelner Port,
+# Datendose, VLAN-, Subnetz- und Zonen-Bereiche, Kabelarten als Verbinder, WLAN-Ausleuchtung, PoE-Injektor und
+# PoE-Kennzeichnung; im Stil des gemeinsamen Symbolsatzes.  Erzeugt von make_net_docs.py.
 stencil: Network Documentation
 file: net_docs
 name.de: Netzwerk-Dokumentation
@@ -10,5 +10,5 @@ name.es: Documentación de red
 name.it: Documentazione di rete
 name.fr: Documentation réseau
 category: network
-masters: patch_panel, access_switch, vlan, cable_copper, cable_fiber_sm, cable_dac, wlan_coverage
-quick: 4
+masters: patch_panel, access_switch, vlan, cable_copper, cable_fiber_sm, wlan_coverage, fiber_panel, port, data_outlet, subnet, network_zone, cable_fiber_mm, cable_dac, cable_aoc, cable_coax, cable_phone, cable_console, cable_wan, wireless_link, poe_injector, poe_tag
+quick: 6

@@ -1,0 +1,191 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# Port (SH-E13): Gruppe in Papiergröße (8 x 7 mm).  Das Master-Shape zeichnet die Buchse und den Blitz (PoE, sichtbar
+# mit Prop.PoE) und trägt Shape-Daten und Text (Name fett, Ziel darunter); das Teil Bar zeigt den Status in den
+# Farben der Portleisten.  Ein Verbindungspunkt in der Buchse; ein Klick nimmt den ganzen Port (SelectMode 0).
+master: Port
+name.de: Port
+name.en: Port
+name.es: Puerto
+name.it: Porta
+name.fr: Port
+prompt.de: Ein Port zum Setzen auf ein Gerätesymbol: Name, Ziel, VLAN, PoE und Status in den Shape-Daten; darunter Name und Ziel, der Balken zeigt den Status, der Blitz PoE.
+prompt.en: A port to set on a device symbol: name, destination, VLAN, PoE and status in the shape data; under it name and destination, the bar shows the status, the bolt PoE.
+prompt.es: Un puerto para colocar sobre un símbolo de dispositivo: nombre, destino, VLAN, PoE y estado en los datos; debajo nombre y destino, la barra indica el estado, el rayo PoE.
+prompt.it: Una porta da posare su un simbolo di dispositivo: nome, destinazione, VLAN, PoE e stato nei dati; sotto nome e destinazione, la barra indica lo stato, il fulmine il PoE.
+prompt.fr: Un port à poser sur un symbole d'appareil : nom, destination, VLAN, PoE et état dans les données ; dessous nom et destination, la barre montre l'état, l'éclair le PoE.
+keywords.de: Port, Anschluss, Buchse, RJ45, Schnittstelle, Portbelegung, PoE
+keywords.en: port, connector, jack, RJ45, interface, port assignment, PoE
+keywords.es: puerto, conector, toma, RJ45, interfaz, asignación de puertos, PoE
+keywords.it: porta, connettore, presa, RJ45, interfaccia, assegnazione porte, PoE
+keywords.fr: port, connecteur, prise, RJ45, interface, affectation des ports, PoE
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 7 mm
+Height.us = 0.28 in
+DisplayMode = 1
+SelectMode = 0
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+TxtPinX = Width*0.4125
+TxtPinY = 0
+TxtWidth = Width*3
+TxtHeight = Height*1.1
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+# Index der PoE-Klasse (0 ohne)
+Pw: Value = MAX(0,LOOKUP(Prop.PoE,Prop.PoE.Format))
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung des Ports am Gerät, z. B. Gi1/0/1"
+      Prompt.en = "Name of the port on the device, e.g. Gi1/0/1"
+      Prompt.es = "Nombre del puerto en el dispositivo, p. ej. Gi1/0/1"
+      Prompt.it = "Nome della porta sul dispositivo, ad es. Gi1/0/1"
+      Prompt.fr = "Nom du port sur l'appareil, p. ex. Gi1/0/1"
+      Value = "Gi1/0/1"
+Target: Type = 0
+        Label.de = "Ziel"
+        Label.en = "Destination"
+        Label.es = "Destino"
+        Label.it = "Destinazione"
+        Label.fr = "Destination"
+        Prompt.de = "Wohin der Port führt: Dose, Gerät oder Port am anderen Ende"
+        Prompt.en = "Where the port leads: outlet, device or the port at the other end"
+        Prompt.es = "Adónde lleva el puerto: toma, dispositivo o puerto del otro extremo"
+        Prompt.it = "Dove porta la porta: presa, dispositivo o porta all'altro capo"
+        Prompt.fr = "Où mène le port : prise, appareil ou port à l'autre bout"
+        Value = ""
+VLAN: Type = 0
+      Label.de = "VLAN"
+      Label.en = "VLAN"
+      Label.es = "VLAN"
+      Label.it = "VLAN"
+      Label.fr = "VLAN"
+      Prompt.de = "VLAN des Ports (ungetaggt) oder die getaggten VLANs"
+      Prompt.en = "VLAN of the port (untagged) or the tagged VLANs"
+      Prompt.es = "VLAN del puerto (sin etiquetar) o las VLAN etiquetadas"
+      Prompt.it = "VLAN della porta (senza tag) o le VLAN con tag"
+      Prompt.fr = "VLAN du port (non étiqueté) ou les VLAN étiquetés"
+      Value = ""
+PoE: Type = 1
+     Label.de = "PoE"
+     Label.en = "PoE"
+     Label.es = "PoE"
+     Label.it = "PoE"
+     Label.fr = "PoE"
+     Prompt.de = "Stromversorgung über das Netzwerkkabel"
+     Prompt.en = "Power over the network cable"
+     Prompt.es = "Alimentación por el cable de red"
+     Prompt.it = "Alimentazione tramite il cavo di rete"
+     Prompt.fr = "Alimentation par le câble réseau"
+     Format.de = "–;PoE (15 W);PoE+ (30 W);PoE++ (60 W);PoE++ (90 W)"
+     Format.en = "–;PoE (15 W);PoE+ (30 W);PoE++ (60 W);PoE++ (90 W)"
+     Format.es = "–;PoE (15 W);PoE+ (30 W);PoE++ (60 W);PoE++ (90 W)"
+     Format.it = "–;PoE (15 W);PoE+ (30 W);PoE++ (60 W);PoE++ (90 W)"
+     Format.fr = "–;PoE (15 W);PoE+ (30 W);PoE++ (60 W);PoE++ (90 W)"
+     Value = ""
+Status: Type = 1
+        Label.de = "Status"
+        Label.en = "Status"
+        Label.es = "Estado"
+        Label.it = "Stato"
+        Label.fr = "État"
+        Prompt.de = "Frei, belegt, reserviert oder defekt"
+        Prompt.en = "Free, in use, reserved or faulty"
+        Prompt.es = "Libre, ocupado, reservado o averiado"
+        Prompt.it = "Libera, occupata, riservata o guasta"
+        Prompt.fr = "Libre, occupé, réservé ou défectueux"
+        Format.de = "Frei;Belegt;Reserviert;Defekt"
+        Format.en = "Free;In use;Reserved;Faulty"
+        Format.es = "Libre;Ocupado;Reservado;Averiado"
+        Format.it = "Libera;Occupata;Riservata;Guasta"
+        Format.fr = "Libre;Occupé;Réservé;Défectueux"
+        Value = ""
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+Row  Value = Prop.Target; Format = "@"; Type = 0
+
+[Character]
+Row  Size = 6 pt; Style = 1; Color = #2E343B
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.4125; Y = Height*0.61429; DirX = 0; DirY = 0
+
+# die Buchse, die Rastnase unten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.92041
+LineTo  X = Width*0.725; Y = Height*0.92041
+LineTo  X = Width*0.725; Y = Height*0.4102
+LineTo  X = Width*0.54643; Y = Height*0.4102
+LineTo  X = Width*0.54643; Y = Height*0.30816
+LineTo  X = Width*0.27857; Y = Height*0.30816
+LineTo  X = Width*0.27857; Y = Height*0.4102
+LineTo  X = Width*0.1; Y = Height*0.4102
+LineTo  X = Width*0.1; Y = Height*0.92041
+
+# PoE: ein Blitz rechts der Buchse
+[Geometry]
+NoLine = TRUE
+NoShow = User.Pw=0
+MoveTo  X = Width*0.9125; Y = Height*0.92857
+LineTo  X = Width*0.75; Y = Height*0.6
+LineTo  X = Width*0.8625; Y = Height*0.6
+LineTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.975; Y = Height*0.67143
+LineTo  X = Width*0.8625; Y = Height*0.67143
+LineTo  X = Width*0.9125; Y = Height*0.92857
+
+[Part Bar]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.4125)
+PinY = GUARD(Sheet.1!Height*0.12857)
+Width = GUARD(Sheet.1!Width*0.5)
+Height = GUARD(Sheet.1!Height*0.11429)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.1!User.St=1,RGB(79,115,150),IF(Sheet.1!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+
+# der Status als Balken unter der Buchse (frei oder leer: keiner)
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.St<1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

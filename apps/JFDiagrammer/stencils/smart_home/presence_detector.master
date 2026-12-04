@@ -14,18 +14,21 @@ prompt.it: Rilevatore di presenza o movimento a soffitto: segnala presenza e lum
 prompt.fr: Détecteur de présence ou de mouvement au plafond : signale l'occupation et la luminosité.
 keywords.de: Präsenzmelder, Bewegungsmelder, Anwesenheit, Sensor, Decke
 keywords.en: presence detector, motion detector, occupancy, sensor, ceiling
-keywords.es: detector de presencia, movimiento, sensor
-keywords.it: rilevatore di presenza, movimento, sensore
-keywords.fr: détecteur de présence, mouvement, capteur
+keywords.es: detector de presencia, movimiento, ocupación, sensor, techo
+keywords.it: rilevatore di presenza, movimento, occupazione, sensore, soffitto
+keywords.fr: détecteur de présence, mouvement, occupation, capteur, plafond
 text.de: Präsenzmelder\n{fld 0}
 text.en: Presence detector\n{fld 0}
 text.es: Detector de presencia\n{fld 0}
 text.it: Rilevatore di presenza\n{fld 0}
 text.fr: Détecteur de présence\n{fld 0}
+line_style: Connector
 include: ../net_common/symbol.inc, ../sh_common/device.inc
 svg: ../../symbols/building/presence_detector.svg
 
 [Shape]
+BeginArrow = 0
+EndArrow = 0
 
 [Property]
 Medium: Value.de = "KNX TP"

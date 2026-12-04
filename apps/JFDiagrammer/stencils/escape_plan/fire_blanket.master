@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Löschdecke (SH-E08): eigenes Piktogramm, die Tasche oben, an zwei Bändern darunter die herausgezogene Decke
+# mit gezacktem Saum und zwei Falten (Löcher), je mit Fuge; Rot nach ISO 3864-1.
+master: Fire blanket
+name.de: Löschdecke
+name.en: Fire blanket
+name.es: Manta ignífuga
+name.it: Coperta antifiamma
+name.fr: Couverture anti-feu
+prompt.de: Brandschutzzeichen: eine Decke, aus ihrer Tasche gezogen; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: a blanket pulled from its pouch; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: una manta sacada de su funda; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: una coperta estratta dalla custodia; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: une couverture tirée de sa housse; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Löschdecke, Feuerlöschdecke, Branddecke, Decke, Brandschutz, Brandschutzzeichen
+keywords.en: fire blanket, extinguishing blanket, blanket, fire safety, fire sign
+keywords.es: manta ignífuga, manta apagafuegos, manta, protección contra incendios, señal
+keywords.it: coperta antifiamma, coperta antincendio, coperta, antincendio, segnale
+keywords.fr: couverture anti-feu, couverture d'extinction, couverture, incendie, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Tasche
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.74
+LineTo  X = Width*0.82; Y = Height*0.74
+LineTo  X = Width*0.82; Y = Height*0.86
+LineTo  X = Width*0.18; Y = Height*0.86
+LineTo  X = Width*0.18; Y = Height*0.74
+
+# Zugbänder
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.63
+LineTo  X = Width*0.35; Y = Height*0.63
+LineTo  X = Width*0.35; Y = Height*0.71
+LineTo  X = Width*0.3; Y = Height*0.71
+LineTo  X = Width*0.3; Y = Height*0.63
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.65; Y = Height*0.63
+LineTo  X = Width*0.7; Y = Height*0.63
+LineTo  X = Width*0.7; Y = Height*0.71
+LineTo  X = Width*0.65; Y = Height*0.71
+LineTo  X = Width*0.65; Y = Height*0.63
+
+# Decke mit Falten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.6
+LineTo  X = Width*0.74; Y = Height*0.6
+LineTo  X = Width*0.74; Y = Height*0.2
+LineTo  X = Width*0.66; Y = Height*0.14
+LineTo  X = Width*0.58; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.14
+LineTo  X = Width*0.42; Y = Height*0.2
+LineTo  X = Width*0.34; Y = Height*0.14
+LineTo  X = Width*0.26; Y = Height*0.2
+LineTo  X = Width*0.26; Y = Height*0.6
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.395; Y = Height*0.28
+LineTo  X = Width*0.425; Y = Height*0.28
+LineTo  X = Width*0.425; Y = Height*0.54
+LineTo  X = Width*0.395; Y = Height*0.54
+LineTo  X = Width*0.395; Y = Height*0.28
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.575; Y = Height*0.28
+LineTo  X = Width*0.605; Y = Height*0.28
+LineTo  X = Width*0.605; Y = Height*0.54
+LineTo  X = Width*0.575; Y = Height*0.54
+LineTo  X = Width*0.575; Y = Height*0.28

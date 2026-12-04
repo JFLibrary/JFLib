@@ -666,4 +666,353 @@ pub fn run(h: &mut H) {
             h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
         }
     }
+    let docs = all_built();
+    if docs.iter().filter(|(f, _)| FOLDERS.contains(f)).count() != FOLDERS.len() {
+        return;
+    }
+    drop_all(h, &docs);
+    if let Some(nd) = find(&docs, "net_docs") {
+        port_check(h, nd);
+        switch_cable_check(h, nd);
+    }
+    band_check(h, &docs);
+    paper_check(h, &docs);
+}
+
+// ---------------------------------------------------------------- behaviour
+
+fn lang_of(code: &str) -> usize {
+    diagram_core::instance::lang_index(code).unwrap_or(0)
+}
+
+// a cell of a shape (sec: a section by name and index; row: a row by name or index) as a number
+fn num(doc: &Document, s: ShapeRef, sec: Option<(&str, u32)>, row: Option<RowKey>, n: &str) -> f64 {
+    match crate::stencils::cell(doc, SheetRef::Shape(s), sec, row, n).map(|c| c.value) {
+        Some(Value::Num(x)) => x,
+        _ => f64::NAN,
+    }
+}
+
+fn single(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+    num(doc, s, None, None, n)
+}
+
+fn user_num(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+    num(doc, s, Some(("User", 0)), crate::stencils::named(doc, n), "Value")
+}
+
+// a shape data row's cell (Value, Label ...) as text
+fn prop_cell(doc: &Document, s: ShapeRef, row: &str, cell: &str) -> String {
+    match crate::stencils::cell(doc, SheetRef::Shape(s), Some(("Property", 0)), crate::stencils::named(doc, row), cell).map(|c| c.value) {
+        Some(Value::Text(t)) => String::from(doc.str(t)),
+        Some(Value::Num(x)) => format!("{x}"),
+        _ => String::new(),
+    }
+}
+
+fn noshow(doc: &Document, s: ShapeRef, ix: u32) -> bool {
+    num(doc, s, Some(("Geometry", ix)), None, "NoShow") != 0.0
+}
+
+fn shown(doc: &Document, s: ShapeRef) -> String {
+    diagram_core::field::plain(doc, s)
+}
+
+// an instance of `nu` dropped in language `lang` at p (drawing mm)
+fn drop_lang(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), lang: usize) -> Option<ShapeRef> {
+    let m = src.masters().find(|&m| diagram_core::instance::MasterTexts::of(src, m).name_u == nu)?;
+    let local = diagram_core::instance::import_master(tx, src, m).ok()?;
+    let s = diagram_core::instance::place(tx, page, local, p.0 * MM, p.1 * MM, lang).ok()?;
+    recalc(tx, eng, s);
+    Some(s)
+}
+
+fn run_action(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str) {
+    let a = CellAddr::row(SecKey::one(tx.intern("Actions")), RowKey::Named(tx.intern(row)), tx.intern("Action"));
+    let _ = eng.run_action(tx, SheetRef::Shape(s), &a);
+    recalc(tx, eng, s);
+}
+
+// every master of the three stencils dropped in French on a page at 1:1 and on a page at 1:100
+// and recalculated: no error values, nothing kept
+fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
+    for scale in [1.0, 100.0] {
+        let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+        let Some(page) = add_page(&mut doc, true, "drop", 420.0, 297.0, scale) else { return };
+        let fr = lang_of("fr");
+        let mut tx = doc.transaction("drop");
+        let mut eng = Engine::new();
+        let (mut placed, mut kept, mut fail) = (0usize, 0usize, String::new());
+        let mut want = 0usize;
+        for (k, (_, src)) in docs.iter().enumerate().filter(|(_, (f, _))| FOLDERS.contains(f)) {
+            want += src.masters().count();
+            for (i, m) in src.masters().enumerate() {
+                let nu = diagram_core::instance::MasterTexts::of(src, m).name_u;
+                let at = ((10.0 + 12.0 * i as f64) * scale, (20.0 + 60.0 * k as f64) * scale);
+                match diagram_core::instance::import_master(&mut tx, src, m).and_then(|local| diagram_core::instance::place(&mut tx, page, local, at.0 * MM, at.1 * MM, fr)) {
+                    Ok(s) => {
+                        let mut sheets = alloc::vec![SheetRef::Shape(s)];
+                        let mut stack = alloc::vec![s];
+                        while let Some(c) = stack.pop() {
+                            if let Some(sh) = tx.doc().shape(c) {
+                                for x in sh.children() {
+                                    sheets.push(SheetRef::Shape(x));
+                                    stack.push(x);
+                                }
+                            }
+                        }
+                        kept += eng.recalc(&mut tx, &sheets).map_or(usize::MAX / 2, |r| r.kept.len());
+                        placed += 1;
+                    }
+                    Err(e) => fail.push_str(&format!(" {nu}: {e:?}")),
+                }
+            }
+        }
+        let _ = tx.commit();
+        let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+        let env = bad.iter().filter(|b| crate::stencil_plans::env_dependent(b)).count();
+        let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
+        let kept = kept.saturating_sub(env);
+        h.check(&format!("stencils/building/drop/1:{scale}"), fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+    }
+}
+
+// the patch panel dropped in French: the ports' shape data labelled in French, the label shows the
+// destination, the status bar in any language's word, fewer ports narrow it, labels below
+fn port_check(h: &mut H, nd: &Document) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "ports", 420.0, 297.0, 1.0) else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("ports");
+    let Some(pp) = drop_lang(&mut tx, &mut eng, nd, page, "Patch panel", (200.0, 150.0), lang_of("fr")) else {
+        h.check("stencils/building/ports", false, String::from("no patch panel"));
+        return;
+    };
+    let ch = children(tx.doc(), pp);
+    let (p1, l1, p13) = (ch[1], ch[2], ch[25]);
+    let label = prop_cell(tx.doc(), p1, "Target", "Label");
+    prop_text(&mut tx, &mut eng, p1, "Target", "Bureau 2.14");
+    recalc(&mut tx, &mut eng, pp);
+    let text = shown(tx.doc(), l1);
+    let bar_free = noshow(tx.doc(), l1, 0);
+    prop_text(&mut tx, &mut eng, p1, "Status", "Occupé");
+    recalc(&mut tx, &mut eng, pp);
+    let bar_fr = !noshow(tx.doc(), l1, 0);
+    prop_text(&mut tx, &mut eng, p1, "Status", "Belegt");
+    recalc(&mut tx, &mut eng, pp);
+    let bar_de = !noshow(tx.doc(), l1, 0);
+    h.check(
+        "stencils/building/ports/data",
+        label == "Destination" && text == "Bureau 2.14" && bar_free && bar_fr && bar_de && shown(tx.doc(), p1) == "1",
+        format!("label {label:?}, shown {text:?}, bar hidden when free {bar_free}, shown for Occupé {bar_fr} and Belegt {bar_de}, number {:?}", shown(tx.doc(), p1)),
+    );
+    let w24 = single(tx.doc(), pp, "Width") / MM;
+    crate::stencil_business::set_prop(&mut tx, pp, "Ports", 12.0);
+    recalc(&mut tx, &mut eng, pp);
+    let w12 = single(tx.doc(), pp, "Width") / MM;
+    let hidden = noshow(tx.doc(), p13, 0) && !noshow(tx.doc(), ch[23], 0);
+    let pts = glue::connection_points(tx.doc(), pp);
+    let at = |row: u32| pts.iter().find(|c| c.row == row).map(|c| c.at[0]).unwrap_or(f64::NAN);
+    let folded = (at(12) - at(11)).abs() < 1e-9 && at(11) > at(10);
+    h.check("stencils/building/ports/count", (w24 - 267.0).abs() < 1e-6 && (w12 - 141.0).abs() < 1e-6 && hidden && folded, format!("24 ports {w24} mm, 12 ports {w12} mm, port 13 hidden {hidden}, its point on port 12 {folded}"));
+    let up = user_num(tx.doc(), pp, "F0") / MM;
+    let side = prop_cell(tx.doc(), pp, "Labels", "Format");
+    let below = String::from(side.split(';').nth(1).unwrap_or(""));
+    prop_text(&mut tx, &mut eng, pp, "Labels", &below);
+    recalc(&mut tx, &mut eng, pp);
+    let down = user_num(tx.doc(), pp, "F0") / MM;
+    h.check("stencils/building/ports/labels", up.abs() < 1e-9 && (down - 30.0).abs() < 1e-6, format!("face at {up} mm with labels above, at {down} mm with labels {below:?}"));
+    let _ = tx.commit();
+}
+
+// the switch adds up the PoE of its ports; a cable's kind sets colour and pattern, its text is the number and category
+fn switch_cable_check(h: &mut H, nd: &Document) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "switch", 420.0, 297.0, 1.0) else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("switch");
+    if let Some(sw) = drop_lang(&mut tx, &mut eng, nd, page, "Access switch", (200.0, 200.0), 0) {
+        let ch = children(tx.doc(), sw);
+        prop_text(&mut tx, &mut eng, ch[1], "PoE", "PoE+ (30 W)");
+        prop_text(&mut tx, &mut eng, ch[3], "PoE", "PoE (15 W)");
+        recalc(&mut tx, &mut eng, sw);
+        let used = user_num(tx.doc(), sw, "PoEUsed");
+        let t = shown(tx.doc(), sw);
+        let bolt = !noshow(tx.doc(), ch[1], 1) && noshow(tx.doc(), ch[5], 1);
+        h.check("stencils/building/switch/poe", (used - 45.4).abs() < 1e-9 && t == "Switch\nPoE 45 W / 370 W" && bolt, format!("PoE {used} W, text {t:?}, bolt on port 1 only {bolt}"));
+    }
+    if let Some(c) = line(&mut tx, &mut eng, nd, page, "Copper cable", (50.0, 50.0), (150.0, 50.0)) {
+        let empty = shown(tx.doc(), c);
+        prop_text(&mut tx, &mut eng, c, "CableId", "K-1");
+        recalc(&mut tx, &mut eng, c);
+        let t = shown(tx.doc(), c);
+        let before = (single(tx.doc(), c, "LinePattern"), single(tx.doc(), c, "LineColor"));
+        run_action(&mut tx, &mut eng, c, "Kind3");
+        let after = (single(tx.doc(), c, "LinePattern"), prop_cell(tx.doc(), c, "Kind", "Value"));
+        h.check("stencils/building/cable", empty.is_empty() && t == "K-1 · Cat6A" && before.0 == 1.0 && after.0 == 4.0 && after.1 == "Glasfaser Singlemode", format!("empty {empty:?}, text {t:?}, pattern {before:?} -> {after:?}"));
+    }
+    let _ = tx.commit();
+}
+
+// the bands of the areas show the shape data in the language of the drop
+fn band_check(h: &mut H, docs: &[(&str, Document)]) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "bands", 420.0, 297.0, 1.0) else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("bands");
+    let fr = lang_of("fr");
+    let mut got = Vec::new();
+    for (folder, nu) in [("net_docs", "VLAN"), ("smart_home", "Bus area"), ("smart_home", "Bus line area")] {
+        let Some(src) = find(docs, folder) else { continue };
+        if let Some(s) = drop_lang(&mut tx, &mut eng, src, page, nu, (200.0, 150.0), fr) {
+            got.push(children(tx.doc(), s).first().map(|&b| shown(tx.doc(), b)).unwrap_or_default());
+        }
+    }
+    let want = ["VLAN 10 · Bureau · 10.0.10.0/24", "Zone 1 · Rez-de-chaussée", "Ligne 1.1"];
+    h.check("stencils/building/bands", got == want, format!("{got:?}"));
+    if let Some(sh) = find(docs, "smart_home") {
+        if let Some(d) = drop_lang(&mut tx, &mut eng, sh, page, "Push-button sensor", (50.0, 50.0), fr) {
+            prop_text(&mut tx, &mut eng, d, "Address", "1.1.5");
+            recalc(&mut tx, &mut eng, d);
+            let t = shown(tx.doc(), d);
+            h.check("stencils/building/device/address", t == "Bouton-poussoir\n1.1.5", format!("{t:?}"));
+        }
+    }
+    let _ = tx.commit();
+}
+
+// paper-size masters on an escape plan at 1:100: a sign 10 mm on paper, the header's lettering from its height on paper
+fn paper_check(h: &mut H, docs: &[(&str, Document)]) {
+    let (Some(ep), Some(nd)) = (find(docs, "escape_plan"), find(docs, "net_docs")) else { return };
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "1:100", 420.0, 297.0, 100.0) else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("paper");
+    let sign = drop_lang(&mut tx, &mut eng, ep, page, "Emergency exit", (5000.0, 5000.0), 0).map(|s| single(tx.doc(), s, "Width") / MM);
+    let head = at(&mut tx, &mut eng, ep, page, "Escape plan header", (21000.0, 27000.0), (40000.0, 2100.0), None)
+        .map(|s| num(tx.doc(), s, Some(("Character", 0)), Some(RowKey::Index(0)), "Size") / MM);
+    let cov = drop_lang(&mut tx, &mut eng, nd, page, "WLAN coverage", (20000.0, 15000.0), 0).map(|s| (single(tx.doc(), s, "Width") / MM, children(tx.doc(), s)));
+    let mark = cov.as_ref().and_then(|(_, ch)| ch.iter().rev().nth(1).map(|&m| single(tx.doc(), m, "Width") / MM));
+    let ok = sign.is_some_and(|w| (w - 1000.0).abs() < 1e-6)
+        && head.is_some_and(|z| (z - 21.0 * 0.86).abs() < 1e-6)
+        && cov.as_ref().is_some_and(|(w, _)| (w - 16000.0).abs() < 1e-6)
+        && mark.is_some_and(|w| (w - 500.0).abs() < 1e-6);
+    h.check("stencils/building/paper", ok, format!("sign {sign:?} mm (want 1000), header lettering {head:?} mm (want 18.06), coverage {:?} mm (want 16000), mark {mark:?} mm (want 500)", cov.as_ref().map(|c| c.0)));
+    let _ = tx.commit();
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+// every master of the three stencils, a page per stencil (smart home and network documentation at
+// 1:1 on A3, the escape plan at 1:100): the shapes in rows by the size each instance really has
+fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let mut eng = Engine::new();
+    let mut first = true;
+    for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
+        let scale = if *folder == "escape_plan" { 100.0 } else { 1.0 };
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        let page = add_page(&mut doc, first, &title, 420.0, 297.0, scale)?;
+        first = false;
+        let mut tx = doc.transaction("Alle Shapes");
+        let _ = tx.rename_page(page, &title, folder);
+        let (mut x, mut y, mut row_h) = (10.0 * scale, 287.0 * scale, 0.0f64);
+        for m in src.masters() {
+            let Ok(local) = diagram_core::instance::import_master(&mut tx, src, m) else {
+                ok = false;
+                continue;
+            };
+            let Ok(s) = diagram_core::instance::place(&mut tx, page, local, 0.0, 0.0, 0) else {
+                ok = false;
+                continue;
+            };
+            recalc(&mut tx, &mut eng, s);
+            let bb = structure::shape_box(tx.doc(), s);
+            let (w, h) = ((bb[2] - bb[0]) / MM, (bb[3] - bb[1]) / MM);
+            if x + w > 410.0 * scale && x > 10.0 * scale {
+                x = 10.0 * scale;
+                y -= row_h + 14.0 * scale;
+                row_h = 0.0;
+            }
+            let d = [(x - bb[0] / MM) * MM, (y - h - bb[1] / MM) * MM];
+            let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[s], d);
+            recalc(&mut tx, &mut eng, s);
+            x += w + 10.0 * scale;
+            row_h = row_h.max(h);
+        }
+        let _ = tx.commit();
+    }
+    Some((doc, ok))
+}
+
+/// diagramiotest --write-jd34-gegenprobe DIR: the files for the Visio counter-check of JD34b --
+/// schablonen/: the three stencils, metric and US; vorlagen/: escape_plan, smart_home and net_docs
+/// (both measures, blank and with their starters) and a drawing made in German from each starter;
+/// JD34-Probeblatt.vsdx; JD34-Alle-Shapes.vsdx (a page per stencil); each with <name>-erwartet.tsv
+/// (the texts JFDiagrammer shows) and a PNG of every page
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let save_all = |doc: &mut Document, name: &str| -> bool {
+        let mut ok = crate::stencil_business::save(doc, &format!("{dir}/{name}.vsdx"));
+        ok &= plat::write_file(&format!("{dir}/{name}-erwartet.tsv"), crate::stencil_plans::expected(doc).as_bytes());
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            ok &= render_page(doc, p, &format!("{dir}/{name}-{}.png", k + 1), 110.0);
+        }
+        ok
+    };
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !FOLDERS.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                ok &= save_all(&mut doc, &format!("JD34-{folder}-{starter}"));
+            }
+        }
+    }
+    match probe_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD34-Probeblatt"),
+        None => ok = false,
+    }
+    let docs = all_built();
+    match all_shapes_doc(&docs) {
+        Some((mut doc, good)) => {
+            ok &= good;
+            ok &= save_all(&mut doc, "JD34-Alle-Shapes");
+        }
+        None => ok = false,
+    }
+    if ok { 0 } else { 1 }
 }

@@ -13,10 +13,10 @@ prompt.es: Aviso «En caso de accidente»: banda verde, los pasos como texto edi
 prompt.it: Avviso «In caso di infortunio»: fascia verde, i passi come testo modificabile.
 prompt.fr: Consigne « En cas d'accident » : bandeau vert, les étapes en texte modifiable.
 keywords.de: Verhalten bei Unfällen, Unfall, Erste Hilfe, Hinweis, Notruf
-keywords.en: emergency notice, accident, first aid, emergency call
-keywords.es: accidente, primeros auxilios, aviso
-keywords.it: infortunio, pronto soccorso, avviso
-keywords.fr: accident, premiers secours, consigne
+keywords.en: emergency notice, in case of an accident, accident, first aid, emergency call
+keywords.es: en caso de accidente, accidente, primeros auxilios, aviso, llamada de emergencia
+keywords.it: in caso di infortunio, infortunio, pronto soccorso, avviso, chiamata di emergenza
+keywords.fr: en cas d'accident, accident, premiers secours, consigne, appel d'urgence
 text.de: 1  Ruhe bewahren\n2  Unfall melden: Notruf 112\n3  Erste Hilfe leisten\n4  Rettungsdienst einweisen
 text.en: 1  Stay calm\n2  Report the accident: emergency number\n3  Give first aid\n4  Guide the rescue service
 text.es: 1  Mantenga la calma\n2  Avise del accidente: 112\n3  Preste primeros auxilios\n4  Oriente a los servicios de rescate

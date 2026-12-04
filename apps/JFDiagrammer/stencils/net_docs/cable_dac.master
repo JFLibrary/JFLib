@@ -12,11 +12,11 @@ prompt.en: Direct attach cable (DAC) between SFP cages, brown; kind, length and 
 prompt.es: Cable de conexión directa (DAC) entre ranuras SFP, marrón; tipo, longitud y número en los datos.
 prompt.it: Cavo a collegamento diretto (DAC) tra slot SFP, marrone; tipo, lunghezza e numero nei dati.
 prompt.fr: Câble à connexion directe (DAC) entre cages SFP, brun ; type, longueur et numéro dans les données.
-keywords.de: Kabel, Kabelart, Verbinder, Verkabelung, Direktkabel (DAC)
-keywords.en: cable, cable kind, connector, cabling, DAC cable
-keywords.es: cable, tipo de cable, conector, cableado, Cable DAC
-keywords.it: cavo, tipo di cavo, connettore, cablaggio, Cavo DAC
-keywords.fr: câble, type de câble, connecteur, câblage, Câble DAC
+keywords.de: Kabel, Kabelart, Verbinder, Verkabelung, Direktkabel (DAC), Twinax, SFP+, Direct Attach
+keywords.en: cable, cable kind, connector, cabling, DAC cable, twinax, SFP+, direct attach
+keywords.es: cable, tipo de cable, conector, cableado, Cable DAC, twinax, SFP+
+keywords.it: cavo, tipo di cavo, connettore, cablaggio, Cavo DAC, twinax, SFP+
+keywords.fr: câble, type de câble, connecteur, câblage, Câble DAC, twinax, SFP+
 text.de: {fld 0}
 text.en: {fld 0}
 text.es: {fld 0}
@@ -60,8 +60,8 @@ TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 
 [User]
-# die Kabelart (0 Kupfer ... 11 Funk), Prop.Kind in der Sprache der Liste
-K: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+# die Kabelart (0 Kupfer ... 11 Funk), Prop.Kind in jeder der fünf Sprachen eingetragen
+K: Value = MAX(0,MAX(LOOKUP(Prop.Kind,Prop.Kind.Format),LOOKUP(Prop.Kind,"Kupfer;Kupfer, gekreuzt;Glasfaser Multimode;Glasfaser Singlemode;Direktkabel (DAC);Aktives Glasfaserkabel (AOC);Koaxialkabel;Telefonkabel (RJ11);Konsolenkabel;Seriell;WAN-Leitung;Funk"),LOOKUP(Prop.Kind,"Copper;Copper, crossover;Fibre, multimode;Fibre, single-mode;Direct attach (DAC);Active optical (AOC);Coaxial;Telephone (RJ11);Console;Serial;WAN line;Wireless"),LOOKUP(Prop.Kind,"Cobre;Cobre, cruzado;Fibra multimodo;Fibra monomodo;Cable directo (DAC);Óptico activo (AOC);Coaxial;Telefónico (RJ11);Consola;Serie;Línea WAN;Radio"),LOOKUP(Prop.Kind,"Rame;Rame, incrociato;Fibra multimodale;Fibra monomodale;Cavo diretto (DAC);Ottico attivo (AOC);Coassiale;Telefonico (RJ11);Console;Seriale;Linea WAN;Radio"),LOOKUP(Prop.Kind,"Cuivre;Cuivre, croisé;Fibre multimode;Fibre monomode;Câble direct (DAC);Optique actif (AOC);Coaxial;Téléphone (RJ11);Console;Série;Liaison WAN;Radio")))
 
 [Property]
 Kind: Type = 1

@@ -12,11 +12,11 @@ prompt.en: VLAN area: a container in the variant colour Prop.Color; the band sho
 prompt.es: Área de VLAN: un contenedor en el color de variante Prop.Color; la banda muestra ID, nombre y subred.
 prompt.it: Area VLAN: un contenitore nel colore di variante Prop.Color; la fascia mostra ID, nome e sottorete.
 prompt.fr: Zone VLAN : un conteneur dans la couleur de variante Prop.Color ; le bandeau montre ID, nom et sous-réseau.
-keywords.de: VLAN, virtuelles LAN, Bereich, Container, Netzsegment
-keywords.en: VLAN, virtual LAN, area, container, segment
-keywords.es: VLAN, LAN virtual, área, contenedor
-keywords.it: VLAN, LAN virtuale, area, contenitore
-keywords.fr: VLAN, réseau virtuel, zone, conteneur
+keywords.de: VLAN, virtuelles LAN, Bereich, Container, Netzsegment, 802.1Q
+keywords.en: VLAN, virtual LAN, area, container, segment, 802.1Q
+keywords.es: VLAN, LAN virtual, área, contenedor, segmento, 802.1Q
+keywords.it: VLAN, LAN virtuale, area, contenitore, segmento, 802.1Q
+keywords.fr: VLAN, réseau virtuel, zone, conteneur, segment, 802.1Q
 
 [Shape]
 Width = 120 mm
