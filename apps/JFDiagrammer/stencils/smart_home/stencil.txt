@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Smart Home und Gebäudeautomation (SH-E05, JD34): KNX-Topologie (Bereich, Linie, Koppler, Spannungsversorgung),
+# Sensoren, Aktoren, Gateways für Thread/Matter und Zigbee, Bus- und Funkverbindungen, Szenen; herstellerneutral.
+# Erzeugt von make_smart_home.py.
+stencil: Smart Home and Building Automation
+file: smart_home
+name.de: Smart Home und Gebäudeautomation
+name.en: Smart Home and Building Automation
+name.es: Hogar inteligente y domótica
+name.it: Smart home e automazione degli edifici
+name.fr: Maison connectée et domotique
+category: network
+masters: push_button, presence_detector, switch_actuator, power_supply, line_coupler, bus_ip_router, mesh_border_router, mesh_coordinator, bus_line, radio_link, knx_area, knx_line, scene
+quick: 6

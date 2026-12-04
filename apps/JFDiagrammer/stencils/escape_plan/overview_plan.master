@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Übersichtsplan (SH-E08): Container (JD10) mit Titel oben links; die Inhalte zeichnet der Nutzer hinein.
+master: Overview plan
+name.de: Übersichtsplan
+name.en: Overview plan
+name.es: Plano general
+name.it: Planimetria generale
+name.fr: Plan de situation
+prompt.de: Rahmen des Übersichtsplans (DIN ISO 23601 7.2): Gelände vereinfacht, der gezeigte Ausschnitt und die Sammelstelle; höchstens 10 % der Planfläche.
+prompt.en: Frame of the overview plan (ISO 23601 7.2): the site simplified, the section shown and the assembly point; at most 10 % of the plan's area.
+prompt.es: Marco del plano general (ISO 23601 7.2): el terreno simplificado, la sección y el punto de reunión.
+prompt.it: Cornice della planimetria generale (ISO 23601 7.2): il sito semplificato, la sezione e il punto di raccolta.
+prompt.fr: Cadre du plan de situation (ISO 23601 7.2) : le site simplifié, la partie montrée et le point de rassemblement.
+keywords.de: Übersichtsplan, Lageplan, Gelände, Sammelstelle, Rahmen
+keywords.en: overview plan, site plan, assembly point, frame
+keywords.es: plano general, emplazamiento, punto de reunión
+keywords.it: planimetria generale, sito, punto di raccolta
+keywords.fr: plan de situation, site, point de rassemblement
+text.de: Übersichtsplan
+text.en: Overview plan
+text.es: Plano general
+text.it: Planimetria generale
+text.fr: Plan de situation
+
+[Shape]
+Width = 95 mm
+Width.us = 3.75 in
+Height = 55 mm
+Height.us = 2.2 in
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LineColor = #1E1E1E
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+ObjType = 4
+TxtPinX = Width*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtWidth = Width
+TxtHeight = User.JFD_HeadingSize
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 2 mm
+
+[User]
+msvStructureType:  Value = "Container"
+msvShapeCategories: Value = "EscapePlan;DoNotContain"
+msvSDContainerMargin: Value = 3 mm*User.S
+                      Value.us = 0.12 in*User.S
+msvSDContainerResize: Value = 0
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge: Value = "Top"
+JFD_HeadingSize: Value = 6 mm*User.S
+                 Value.us = 0.24 in*User.S
+
+[Character]
+Row  Size = 7.5 pt; Style = 1; Color = #1E1E1E
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

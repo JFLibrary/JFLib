@@ -1,0 +1,185 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# VLAN (SH-E13): Container (JD10) als Gruppe: Fläche in MSOTINT 85 der Variantenfarbe, Teil Heading mit dem
+# Band in der Variantenfarbe und ID, Name und Subnetz als Feld.
+master: VLAN
+name.de: VLAN
+name.en: VLAN
+name.es: VLAN
+name.it: VLAN
+name.fr: VLAN
+prompt.de: VLAN-Bereich: ein Container in der Variantenfarbe Prop.Color; das Band zeigt ID, Name und Subnetz aus den Shape-Daten.
+prompt.en: VLAN area: a container in the variant colour Prop.Color; the band shows ID, name and subnet from the shape data.
+prompt.es: Área de VLAN: un contenedor en el color de variante Prop.Color; la banda muestra ID, nombre y subred.
+prompt.it: Area VLAN: un contenitore nel colore di variante Prop.Color; la fascia mostra ID, nome e sottorete.
+prompt.fr: Zone VLAN : un conteneur dans la couleur de variante Prop.Color ; le bandeau montre ID, nom et sous-réseau.
+keywords.de: VLAN, virtuelles LAN, Bereich, Container, Netzsegment
+keywords.en: VLAN, virtual LAN, area, container, segment
+keywords.es: VLAN, LAN virtual, área, contenedor
+keywords.it: VLAN, LAN virtuale, area, contenitore
+keywords.fr: VLAN, réseau virtuel, zone, conteneur
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 70 mm
+Height.us = 2.75 in
+DisplayMode = 1
+ObjType = 4
+QuickStyleFillColor = 99+User.C
+QuickStyleLineColor = 99+User.C
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+HideText = TRUE
+
+[User]
+# die Variantenfarbe des Designs (Prop.Color, 1 bis 7)
+C: Value = MAX(1,MIN(7,ROUND(Prop.Color,0)))
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Network;VLAN"
+msvSDContainerMargin:             Value = 5 mm*User.S
+                                  Value.us = 0.2 in*User.S
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = 7 mm*User.S
+                                  Value.us = 0.28 in*User.S
+# Zeichnungseinheiten je Papiereinheit: Band und Rand in Papiermaß auch auf einem Grundriss
+S:                                Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+VlanId: Type = 2
+        Label.de = "VLAN-ID"
+        Label.en = "VLAN ID"
+        Label.es = "ID de VLAN"
+        Label.it = "ID VLAN"
+        Label.fr = "ID de VLAN"
+        Prompt.de = "Nummer des VLANs (1 bis 4094)"
+        Prompt.en = "Number of the VLAN (1 to 4094)"
+        Prompt.es = "Número de la VLAN (1 a 4094)"
+        Prompt.it = "Numero della VLAN (da 1 a 4094)"
+        Prompt.fr = "Numéro du VLAN (1 à 4094)"
+        Format = "0"
+        Value = 10
+VlanName: Type = 0
+          Label.de = "Name"
+          Label.en = "Name"
+          Label.es = "Nombre"
+          Label.it = "Nome"
+          Label.fr = "Nom"
+          Prompt.de = "Name des VLANs"
+          Prompt.en = "Name of the VLAN"
+          Prompt.es = "Nombre de la VLAN"
+          Prompt.it = "Nome della VLAN"
+          Prompt.fr = "Nom du VLAN"
+          Value.de = "Büro"
+          Value.en = "Office"
+          Value.es = "Oficina"
+          Value.it = "Ufficio"
+          Value.fr = "Bureau"
+Subnet: Type = 0
+        Label.de = "Subnetz"
+        Label.en = "Subnet"
+        Label.es = "Subred"
+        Label.it = "Sottorete"
+        Label.fr = "Sous-réseau"
+        Prompt.de = "Subnetz des VLANs, z. B. 10.0.10.0/24"
+        Prompt.en = "Subnet of the VLAN, e.g. 10.0.10.0/24"
+        Prompt.es = "Subred de la VLAN, p. ej. 10.0.10.0/24"
+        Prompt.it = "Sottorete della VLAN, ad es. 10.0.10.0/24"
+        Prompt.fr = "Sous-réseau du VLAN, p. ex. 10.0.10.0/24"
+        Value = "10.0.10.0/24"
+Gateway: Type = 0
+         Label.de = "Gateway"
+         Label.en = "Gateway"
+         Label.es = "Puerta de enlace"
+         Label.it = "Gateway"
+         Label.fr = "Passerelle"
+         Prompt.de = "Standard-Gateway im VLAN"
+         Prompt.en = "Default gateway in the VLAN"
+         Prompt.es = "Puerta de enlace predeterminada de la VLAN"
+         Prompt.it = "Gateway predefinito della VLAN"
+         Prompt.fr = "Passerelle par défaut du VLAN"
+         Value = ""
+Color: Type = 2
+       Label.de = "Farbe"
+       Label.en = "Colour"
+       Label.es = "Color"
+       Label.it = "Colore"
+       Label.fr = "Couleur"
+       Prompt.de = "Variantenfarbe des Designs, 1 bis 7"
+       Prompt.en = "Variant colour of the design, 1 to 7"
+       Prompt.es = "Color de variante del tema, 1 a 7"
+       Prompt.it = "Colore di variante del tema, da 1 a 7"
+       Prompt.fr = "Couleur de variante du thème, 1 à 7"
+       Format = "0"
+       Value = 1
+
+# die Fläche
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Heading]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = "VLAN "&FORMAT(Sheet.1!Prop.VlanId,"0")&IF(STRSAME(Sheet.1!Prop.VlanName,""),""," · "&Sheet.1!Prop.VlanName)&IF(STRSAME(Sheet.1!Prop.Subnet,""),""," · "&Sheet.1!Prop.Subnet); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

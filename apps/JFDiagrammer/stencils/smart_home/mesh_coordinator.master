@@ -1,0 +1,35 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Zigbee-Koordinator (SH-E05): Hub mit Antenne im Stern seiner Geräte.
+# Rolle: Gateway, Funk-Petrol.
+master: Zigbee coordinator
+name.de: Zigbee-Koordinator
+name.en: Zigbee coordinator
+name.es: Coordinador Zigbee
+name.it: Coordinatore Zigbee
+name.fr: Coordinateur Zigbee
+prompt.de: Koordinator eines Zigbee-Netzes: gründet das Netz und nimmt Geräte auf.
+prompt.en: Coordinator of a Zigbee network: forms the network and admits devices.
+prompt.es: Coordinador de una red Zigbee: crea la red y admite dispositivos.
+prompt.it: Coordinatore di una rete Zigbee: crea la rete e ammette i dispositivi.
+prompt.fr: Coordinateur d'un réseau Zigbee : forme le réseau et admet les appareils.
+keywords.de: Zigbee, Koordinator, Gateway, Hub, Funk, Mesh
+keywords.en: Zigbee, coordinator, gateway, hub, radio, mesh
+keywords.es: Zigbee, coordinador, pasarela, malla
+keywords.it: Zigbee, coordinatore, gateway, mesh
+keywords.fr: Zigbee, coordinateur, passerelle, maillage
+text.de: Zigbee-Koordinator\n{fld 0}
+text.en: Zigbee coordinator\n{fld 0}
+text.es: Coordinador Zigbee\n{fld 0}
+text.it: Coordinatore Zigbee\n{fld 0}
+text.fr: Coordinateur Zigbee\n{fld 0}
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/mesh_coordinator.svg
+
+[Shape]
+
+[Property]
+Medium: Value.de = "Zigbee"
+        Value.en = "Zigbee"
+        Value.es = "Zigbee"
+        Value.it = "Zigbee"
+        Value.fr = "Zigbee"

@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Rettungsweg (SH-E08): Fläche in echter Größe (Masterseite 1:50) unter den Wänden; erster Rettungsweg
+# Hellgrün, zweiter heller (Prop.Kind, Kontextmenü); feste Farben wie die Zeichen.
+master: Escape route
+name.de: Rettungsweg
+name.en: Escape route
+name.es: Vía de evacuación
+name.it: Via di fuga
+name.fr: Chemin d'évacuation
+prompt.de: Fläche eines Rettungswegs in echter Größe, Hellgrün; der zweite Rettungsweg heller (Shape-Daten).
+prompt.en: Area of an escape route in real size, light green; the second escape route lighter (shape data).
+prompt.es: Área de una vía de evacuación a tamaño real, verde claro; la segunda más clara (datos).
+prompt.it: Area di una via di fuga in scala reale, verde chiaro; la seconda più chiara (dati).
+prompt.fr: Surface d'un chemin d'évacuation en taille réelle, vert clair ; le second plus clair (données).
+keywords.de: Rettungsweg, Fluchtweg, Flur, Fläche, Evakuierung
+keywords.en: escape route, evacuation route, corridor, area
+keywords.es: vía de evacuación, pasillo, área
+keywords.it: via di fuga, corridoio, area
+keywords.fr: chemin d'évacuation, couloir, surface
+scale: 1:50
+
+[Shape]
+Width = 1500 mm
+Width.us = 60 in
+Height = 6000 mm
+Height.us = 240 in
+FillForegnd = IF(User.K=1,RGB(207,235,213),RGB(159,211,171))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+
+[User]
+# 0 erster, 1 zweiter Rettungsweg
+K: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+msvShapeCategories: Value = "EscapePlan;EscapeRoute"
+
+[Property]
+Kind: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Erster oder zweiter Rettungsweg"
+      Prompt.en = "First or second escape route"
+      Prompt.es = "Primera o segunda vía"
+      Prompt.it = "Prima o seconda via"
+      Prompt.fr = "Premier ou second chemin"
+      Format.de = "Erster Rettungsweg;Zweiter Rettungsweg"
+      Format.en = "First escape route;Second escape route"
+      Format.es = "Primera vía de evacuación;Segunda vía de evacuación"
+      Format.it = "Prima via di fuga;Seconda via di fuga"
+      Format.fr = "Premier chemin d'évacuation;Second chemin d'évacuation"
+      Value.de = "Erster Rettungsweg"
+      Value.en = "First escape route"
+      Value.es = "Primera vía de evacuación"
+      Value.it = "Prima via di fuga"
+      Value.fr = "Premier chemin d'évacuation"
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.K=0; FlyoutChild = TRUE
+       Menu.de = "Erster Rettungsweg"
+       Menu.en = "First escape route"
+       Menu.es = "Primera vía de evacuación"
+       Menu.it = "Prima via di fuga"
+       Menu.fr = "Premier chemin d'évacuation"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.K=1; FlyoutChild = TRUE
+       Menu.de = "Zweiter Rettungsweg"
+       Menu.en = "Second escape route"
+       Menu.es = "Segunda vía de evacuación"
+       Menu.it = "Seconda via di fuga"
+       Menu.fr = "Second chemin d'évacuation"

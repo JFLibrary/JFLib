@@ -1,0 +1,35 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Schaltaktor (SH-E05): Reiheneinbaugerät mit offenem Schaltkontakt.
+# Rolle: Aktor, Ocker.
+master: Switch actuator
+name.de: Schaltaktor
+name.en: Switch actuator
+name.es: Actuador de conmutación
+name.it: Attuatore di commutazione
+name.fr: Actionneur de commutation
+prompt.de: Schaltaktor im Verteiler: schaltet Verbraucher über Relais ein und aus.
+prompt.en: Switch actuator in the distribution board: switches loads on and off through relays.
+prompt.es: Actuador en el cuadro: conmuta cargas mediante relés.
+prompt.it: Attuatore nel quadro: commuta i carichi tramite relè.
+prompt.fr: Actionneur dans le tableau : commute les charges par relais.
+keywords.de: Schaltaktor, Aktor, Relais, Schalten, Reiheneinbau, KNX
+keywords.en: switch actuator, actuator, relay, switching, DIN rail, KNX
+keywords.es: actuador, relé, conmutación, KNX
+keywords.it: attuatore, relè, commutazione, KNX
+keywords.fr: actionneur, relais, commutation, KNX
+text.de: Schaltaktor\n{fld 0}
+text.en: Switch actuator\n{fld 0}
+text.es: Actuador de conmutación\n{fld 0}
+text.it: Attuatore di commutazione\n{fld 0}
+text.fr: Actionneur de commutation\n{fld 0}
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/switch_actuator.svg
+
+[Shape]
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

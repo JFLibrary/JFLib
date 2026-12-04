@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Plankopf (SH-E08, DIN ISO 23601 5 m und 6 b): Band in Sicherheitsgrün, Text weiß und fett, Schriftgröße
+# 86 % der Höhe (Großbuchstaben etwa 60 %); für A3 quer 400 x 21 mm.
+master: Escape plan header
+name.de: Plankopf
+name.en: Escape plan header
+name.es: Cabecera del plano
+name.it: Intestazione del piano
+name.fr: En-tête du plan
+prompt.de: Kopf des Plans: „Flucht- und Rettungsplan“ weiß auf Grün; die Schrift wächst mit der Höhe (DIN ISO 23601: Höhe 7 % der kürzeren Planseite, Großbuchstaben 60 % davon).
+prompt.en: Header of the plan: “Escape plan” white on green; the lettering grows with the height (ISO 23601: height 7 % of the plan's shorter side, capitals 60 % of it).
+prompt.es: Cabecera del plano: «Plano de evacuación» blanco sobre verde; la letra crece con la altura (ISO 23601).
+prompt.it: Intestazione del piano: «Piano di evacuazione» bianco su verde; il testo cresce con l'altezza (ISO 23601).
+prompt.fr: En-tête du plan : « Plan d'évacuation » blanc sur vert ; le texte suit la hauteur (ISO 23601).
+keywords.de: Plankopf, Kopfzeile, Titel, Flucht- und Rettungsplan, Fluchtplan
+keywords.en: header, title, escape plan, evacuation plan
+keywords.es: cabecera, título, plano de evacuación
+keywords.it: intestazione, titolo, piano di evacuazione
+keywords.fr: en-tête, titre, plan d'évacuation
+text.de: Flucht- und Rettungsplan
+text.en: Escape plan
+text.es: Plano de evacuación
+text.it: Piano di evacuazione
+text.fr: Plan d'évacuation
+
+[Shape]
+Width = 400 mm
+Width.us = 16 in
+Height = 21 mm
+Height.us = 0.84 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 4 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Schrift aus der Höhe auf dem Papier)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "EscapePlan;DoNotContain"
+
+[Character]
+Row  Size = Height/User.S*0.86; Style = 1; Color = #FFFFFF
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

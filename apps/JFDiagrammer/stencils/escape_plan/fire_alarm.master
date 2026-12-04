@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Brandmelder (SH-E08): eigenes Piktogramm, Kasten (Rahmen) mit rundem Knopf; Rot nach ISO 3864-1.
+master: Fire alarm call point
+name.de: Brandmelder
+name.en: Fire alarm call point
+name.es: Pulsador de alarma
+name.it: Pulsante di allarme
+name.fr: Déclencheur manuel
+prompt.de: Brandschutzzeichen: ein Kasten mit Knopf; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: a box with a button; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: una caja con botón; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: una scatola con pulsante; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: un boîtier avec bouton; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Brandmelder, Feuermelder, Handfeuermelder, Alarm, Brandschutzzeichen
+keywords.en: fire alarm, call point, manual alarm, fire sign
+keywords.es: pulsador de alarma, alarma de incendio, señal
+keywords.it: pulsante di allarme, allarme incendio, segnale
+keywords.fr: déclencheur manuel, alarme incendie, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Kasten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.18
+LineTo  X = Width*0.82; Y = Height*0.18
+LineTo  X = Width*0.82; Y = Height*0.82
+LineTo  X = Width*0.18; Y = Height*0.82
+LineTo  X = Width*0.18; Y = Height*0.18
+MoveTo  X = Width*0.26; Y = Height*0.26
+LineTo  X = Width*0.74; Y = Height*0.26
+LineTo  X = Width*0.74; Y = Height*0.74
+LineTo  X = Width*0.26; Y = Height*0.74
+LineTo  X = Width*0.26; Y = Height*0.26
+
+# Knopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.14; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.14

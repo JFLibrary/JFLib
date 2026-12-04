@@ -1,0 +1,166 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Bereich (SH-E05): Container wie das VLAN der Netzwerk-Dokumentation; das Band zeigt „Bereich 1 · Name“.
+master: Bus area
+name.de: Bereich (KNX)
+name.en: Bus area
+name.es: Área (KNX)
+name.it: Area (KNX)
+name.fr: Zone (KNX)
+prompt.de: Bereich einer KNX-Anlage: ein Container für seine Linien; das Band zeigt Nummer und Name.
+prompt.en: Area of a KNX installation: a container for its lines; the band shows number and name.
+prompt.es: Área de una instalación KNX: un contenedor para sus líneas; la banda muestra número y nombre.
+prompt.it: Area di un impianto KNX: un contenitore per le sue linee; la fascia mostra numero e nome.
+prompt.fr: Zone d'une installation KNX : un conteneur pour ses lignes ; le bandeau montre numéro et nom.
+keywords.de: Bereich, KNX, Topologie, Bereichslinie, Container
+keywords.en: area, KNX, topology, area line, container
+keywords.es: área, KNX, topología, contenedor
+keywords.it: area, KNX, topologia, contenitore
+keywords.fr: zone, KNX, topologie, conteneur
+
+[Shape]
+Width = 180 mm
+Width.us = 7 in
+Height = 110 mm
+Height.us = 4.25 in
+DisplayMode = 1
+ObjType = 4
+QuickStyleFillColor = 99+User.C
+QuickStyleLineColor = 99+User.C
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+HideText = TRUE
+
+[User]
+# die Variantenfarbe des Designs (Prop.Color, 1 bis 7)
+C: Value = MAX(1,MIN(7,ROUND(Prop.Color,0)))
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Building;Busarea"
+msvSDContainerMargin:             Value = 5 mm*User.S
+                                  Value.us = 0.2 in*User.S
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = 7 mm*User.S
+                                  Value.us = 0.28 in*User.S
+# Zeichnungseinheiten je Papiereinheit: Band und Rand in Papiermaß auch auf einem Grundriss
+S:                                Value = ThePage!DrawingScale/ThePage!PageScale
+# das Wort vor der Nummer im Band
+TWord: Value.de = "Bereich"
+       Value.en = "Area"
+       Value.es = "Área"
+       Value.it = "Area"
+       Value.fr = "Zone"
+
+[Property]
+Area: Type = 2
+      Label.de = "Bereich"
+      Label.en = "Area"
+      Label.es = "Área"
+      Label.it = "Area"
+      Label.fr = "Zone"
+      Prompt.de = "Nummer des Bereichs (0 bis 15)"
+      Prompt.en = "Number of the area (0 to 15)"
+      Prompt.es = "Número del área (0 a 15)"
+      Prompt.it = "Numero dell'area (da 0 a 15)"
+      Prompt.fr = "Numéro de la zone (0 à 15)"
+      Format = "0"
+      Value = 1
+AreaName: Type = 0
+          Label.de = "Name"
+          Label.en = "Name"
+          Label.es = "Nombre"
+          Label.it = "Nome"
+          Label.fr = "Nom"
+          Prompt.de = "Name des Bereichs, z. B. das Geschoss"
+          Prompt.en = "Name of the area, e.g. the floor"
+          Prompt.es = "Nombre del área, p. ej. la planta"
+          Prompt.it = "Nome dell'area, ad es. il piano"
+          Prompt.fr = "Nom de la zone, p. ex. l'étage"
+          Value.de = "Erdgeschoss"
+          Value.en = "Ground floor"
+          Value.es = "Planta baja"
+          Value.it = "Piano terra"
+          Value.fr = "Rez-de-chaussée"
+Color: Type = 2
+       Label.de = "Farbe"
+       Label.en = "Colour"
+       Label.es = "Color"
+       Label.it = "Colore"
+       Label.fr = "Couleur"
+       Prompt.de = "Variantenfarbe des Designs, 1 bis 7"
+       Prompt.en = "Variant colour of the design, 1 to 7"
+       Prompt.es = "Color de variante del tema, 1 a 7"
+       Prompt.it = "Colore di variante del tema, da 1 a 7"
+       Prompt.fr = "Couleur de variante du thème, 1 à 7"
+       Format = "0"
+       Value = 1
+
+# die Fläche
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Heading]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!User.TWord&" "&FORMAT(Sheet.1!Prop.Area,"0")&IF(STRSAME(Sheet.1!Prop.AreaName,""),""," · "&Sheet.1!Prop.AreaName); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

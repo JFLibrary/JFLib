@@ -1,0 +1,175 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Linie (SH-E05): Container; das Band zeigt „Linie 1.1 · Name“.
+master: Bus line area
+name.de: Linie (KNX)
+name.en: Bus line area
+name.es: Línea (KNX)
+name.it: Linea (KNX)
+name.fr: Ligne (KNX)
+prompt.de: Linie einer KNX-Anlage: ein Container für ihre Geräte; das Band zeigt die Adresse (1.1) und den Namen.
+prompt.en: Line of a KNX installation: a container for its devices; the band shows the address (1.1) and the name.
+prompt.es: Línea de una instalación KNX: un contenedor para sus dispositivos; la banda muestra la dirección (1.1).
+prompt.it: Linea di un impianto KNX: un contenitore per i dispositivi; la fascia mostra l'indirizzo (1.1).
+prompt.fr: Ligne d'une installation KNX : un conteneur pour ses appareils ; le bandeau montre l'adresse (1.1).
+keywords.de: Linie, KNX, Topologie, Buslinie, Container
+keywords.en: line, KNX, topology, bus line, container
+keywords.es: línea, KNX, topología, contenedor
+keywords.it: linea, KNX, topologia, contenitore
+keywords.fr: ligne, KNX, topologie, conteneur
+
+[Shape]
+Width = 140 mm
+Width.us = 5.5 in
+Height = 60 mm
+Height.us = 2.4 in
+DisplayMode = 1
+ObjType = 4
+QuickStyleFillColor = 99+User.C
+QuickStyleLineColor = 99+User.C
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+HideText = TRUE
+
+[User]
+# die Variantenfarbe des Designs (Prop.Color, 1 bis 7)
+C: Value = MAX(1,MIN(7,ROUND(Prop.Color,0)))
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Building;Buslinearea"
+msvSDContainerMargin:             Value = 5 mm*User.S
+                                  Value.us = 0.2 in*User.S
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = 7 mm*User.S
+                                  Value.us = 0.28 in*User.S
+# Zeichnungseinheiten je Papiereinheit: Band und Rand in Papiermaß auch auf einem Grundriss
+S:                                Value = ThePage!DrawingScale/ThePage!PageScale
+# das Wort vor der Adresse im Band
+TWord: Value.de = "Linie"
+       Value.en = "Line"
+       Value.es = "Línea"
+       Value.it = "Linea"
+       Value.fr = "Ligne"
+
+[Property]
+Area: Type = 2
+      Label.de = "Bereich"
+      Label.en = "Area"
+      Label.es = "Área"
+      Label.it = "Area"
+      Label.fr = "Zone"
+      Prompt.de = "Nummer des Bereichs (0 bis 15)"
+      Prompt.en = "Number of the area (0 to 15)"
+      Prompt.es = "Número del área (0 a 15)"
+      Prompt.it = "Numero dell'area (da 0 a 15)"
+      Prompt.fr = "Numéro de la zone (0 à 15)"
+      Format = "0"
+      Value = 1
+Line: Type = 2
+      Label.de = "Linie"
+      Label.en = "Line"
+      Label.es = "Línea"
+      Label.it = "Linea"
+      Label.fr = "Ligne"
+      Prompt.de = "Nummer der Linie im Bereich (0 bis 15)"
+      Prompt.en = "Number of the line in the area (0 to 15)"
+      Prompt.es = "Número de la línea (0 a 15)"
+      Prompt.it = "Numero della linea (da 0 a 15)"
+      Prompt.fr = "Numéro de la ligne (0 à 15)"
+      Format = "0"
+      Value = 1
+LineName: Type = 0
+          Label.de = "Name"
+          Label.en = "Name"
+          Label.es = "Nombre"
+          Label.it = "Nome"
+          Label.fr = "Nom"
+          Prompt.de = "Name der Linie"
+          Prompt.en = "Name of the line"
+          Prompt.es = "Nombre de la línea"
+          Prompt.it = "Nome della linea"
+          Prompt.fr = "Nom de la ligne"
+          Value = ""
+Color: Type = 2
+       Label.de = "Farbe"
+       Label.en = "Colour"
+       Label.es = "Color"
+       Label.it = "Colore"
+       Label.fr = "Couleur"
+       Prompt.de = "Variantenfarbe des Designs, 1 bis 7"
+       Prompt.en = "Variant colour of the design, 1 to 7"
+       Prompt.es = "Color de variante del tema, 1 a 7"
+       Prompt.it = "Colore di variante del tema, da 1 a 7"
+       Prompt.fr = "Couleur de variante du thème, 1 à 7"
+       Format = "0"
+       Value = 3
+
+# die Fläche
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Heading]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!User.TWord&" "&FORMAT(Sheet.1!Prop.Area,"0")&"."&FORMAT(Sheet.1!Prop.Line,"0")&IF(STRSAME(Sheet.1!Prop.LineName,""),""," · "&Sheet.1!Prop.LineName); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

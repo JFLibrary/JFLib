@@ -1,0 +1,105 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Planangaben (SH-E08): ein Shape mit fünf Zeilen aus Feldern (TITLE(), Prop.Floor, CREATOR(), DOCLASTSAVE(),
+# Prop.Revision, Prop.PlanNo); die App rechnet die Dateifelder nach Datei › Eigenschaften neu.
+master: Plan information
+name.de: Planangaben
+name.en: Plan information
+name.es: Datos del plano
+name.it: Dati del piano
+name.fr: Données du plan
+prompt.de: Angaben zum Plan (DIN ISO 23601 7.6): Objekt und Ersteller aus den Dateieigenschaften, Datum der letzten Speicherung, Geschoss, Revision und Plannummer aus den Shape-Daten.
+prompt.en: Data of the plan (ISO 23601 7.6): facility and designer from the file properties, the date of the last save, floor, revision and plan number from the shape data.
+prompt.es: Datos del plano (ISO 23601 7.6): edificio y autor de las propiedades, fecha, planta, revisión y número.
+prompt.it: Dati del piano (ISO 23601 7.6): edificio e redattore dalle proprietà, data, piano, revisione e numero.
+prompt.fr: Données du plan (ISO 23601 7.6) : bâtiment et auteur des propriétés, date, étage, révision et numéro.
+keywords.de: Planangaben, Schriftfeld, Revision, Plannummer, Ersteller
+keywords.en: plan information, title block, revision, plan number
+keywords.es: datos del plano, revisión, número
+keywords.it: dati del piano, revisione, numero
+keywords.fr: données du plan, révision, numéro
+text.de: Objekt: {fld 0}\nGeschoss: {fld 1}\nPlanersteller: {fld 2}\nStand: {fld 3} · Revision {fld 4}\nPlan-Nr.: {fld 5}
+text.en: Facility: {fld 0}\nFloor: {fld 1}\nPlan designer: {fld 2}\nDate: {fld 3} · revision {fld 4}\nPlan no.: {fld 5}
+text.es: Edificio: {fld 0}\nPlanta: {fld 1}\nAutor del plano: {fld 2}\nFecha: {fld 3} · revisión {fld 4}\nN.º de plano: {fld 5}
+text.it: Edificio: {fld 0}\nPiano: {fld 1}\nRedattore: {fld 2}\nData: {fld 3} · revisione {fld 4}\nN. piano: {fld 5}
+text.fr: Bâtiment: {fld 0}\nÉtage: {fld 1}\nAuteur du plan: {fld 2}\nDate: {fld 3} · révision {fld 4}\nN° de plan: {fld 5}
+
+[Shape]
+Width = 95 mm
+Width.us = 3.75 in
+Height = 28 mm
+Height.us = 1.1 in
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LineColor = #1E1E1E
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2.5 mm
+
+[User]
+msvShapeCategories: Value = "EscapePlan"
+
+[Property]
+Floor: Type = 0
+       Label.de = "Geschoss"
+       Label.en = "Floor"
+       Label.es = "Planta"
+       Label.it = "Piano"
+       Label.fr = "Étage"
+       Prompt.de = "Geschoss des Plans"
+       Prompt.en = "Floor of the plan"
+       Prompt.es = "Planta del plano"
+       Prompt.it = "Piano del piano"
+       Prompt.fr = "Étage du plan"
+       Value.de = "Erdgeschoss"
+       Value.en = "Ground floor"
+       Value.es = "Planta baja"
+       Value.it = "Piano terra"
+       Value.fr = "Rez-de-chaussée"
+Revision: Type = 0
+          Label.de = "Revision"
+          Label.en = "Revision"
+          Label.es = "Revisión"
+          Label.it = "Revisione"
+          Label.fr = "Révision"
+          Prompt.de = "Stand der Überarbeitung"
+          Prompt.en = "Revision of the plan"
+          Prompt.es = "Revisión del plano"
+          Prompt.it = "Revisione del piano"
+          Prompt.fr = "Révision du plan"
+          Value = "0"
+PlanNo: Type = 0
+        Label.de = "Plannummer"
+        Label.en = "Plan number"
+        Label.es = "Número de plano"
+        Label.it = "Numero del piano"
+        Label.fr = "Numéro de plan"
+        Prompt.de = "Nummer des Plans"
+        Prompt.en = "Number of the plan"
+        Prompt.es = "Número del plano"
+        Prompt.it = "Numero del piano"
+        Prompt.fr = "Numéro du plan"
+        Value = ""
+
+[Field]
+Row  Value = TITLE(); Format = "@"; Type = 0
+Row  Value = Prop.Floor; Format = "@"; Type = 0
+Row  Value = CREATOR(); Format = "@"; Type = 0
+Row  Value = DOCLASTSAVE(); Unit = date; Format = "ddddd"; Type = 5
+Row  Value = Prop.Revision; Format = "@"; Type = 0
+Row  Value = Prop.PlanNo; Format = "@"; Type = 0
+
+[Character]
+Row  Size = 7.5 pt; Color = #1E1E1E
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

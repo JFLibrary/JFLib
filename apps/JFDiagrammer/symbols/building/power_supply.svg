@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Bus power supply: a DIN-rail module turning alternating into direct current, with its choke</title>
+  <rect class="body" x="14" y="4" width="36" height="40" rx="2" fill="#F7F8FA"/>
+  <g class="port" fill="#4F555D" stroke="none">
+    <rect x="17.5" y="6.5" width="5" height="4" rx="0.5"/><rect x="25" y="6.5" width="5" height="4" rx="0.5"/>
+    <rect x="34" y="37.5" width="5" height="4" rx="0.5"/><rect x="41.5" y="37.5" width="5" height="4" rx="0.5"/>
+  </g>
+  <rect class="shade" x="18" y="14" width="28" height="20" rx="1" fill="#DCDFE3" stroke-width="1"/>
+  <path class="tint" d="M20.5 21.5C22 18.5 23.5 18.5 25 21.5S28 24.5 29.5 21.5" stroke="#4F7396" stroke-width="1.75"/>
+  <path class="tint" d="M34.5 21H43.5M34.5 25H36.5M38.5 25H40.5M42.5 25H43.5" stroke="#4F7396" stroke-width="1.75"/>
+  <path class="ink" d="M31.5 18.5L33 23.5" stroke-width="1"/>
+  <path class="tint" d="M22 30.5A1.75 1.75 0 0 1 25.5 30.5A1.75 1.75 0 0 1 29 30.5A1.75 1.75 0 0 1 32.5 30.5" stroke="#4F7396" stroke-width="1.5"/>
+  <circle class="ok" cx="42.5" cy="30" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

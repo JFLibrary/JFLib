@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Fluchtrichtung (SH-E08): gefüllter Pfeil mit rechtwinkliger Spitze (nach der Art D von ISO 3864-3, die
+# DIN ISO 23601 7.3 b verlangt), eigene Zeichnung; Papiergröße 12 x 9 mm, Grün.
+master: Escape direction
+name.de: Fluchtrichtung
+name.en: Escape direction
+name.es: Dirección de evacuación
+name.it: Direzione di fuga
+name.fr: Sens d'évacuation
+prompt.de: Pfeil der Fluchtrichtung auf dem Rettungsweg, Grün; drehen in die Richtung des Wegs.
+prompt.en: Arrow of the escape direction on the escape route, green; turn it to the route's direction.
+prompt.es: Flecha de la dirección de evacuación sobre la vía, verde; gírela en la dirección de la vía.
+prompt.it: Freccia della direzione di fuga sulla via di fuga, verde; ruotarla nella direzione della via.
+prompt.fr: Flèche du sens d'évacuation sur le chemin, verte ; la tourner dans la direction du chemin.
+keywords.de: Fluchtrichtung, Pfeil, Rettungsweg, Fluchtweg, Richtung
+keywords.en: escape direction, arrow, escape route, direction
+keywords.es: dirección, flecha, vía de evacuación
+keywords.it: direzione, freccia, via di fuga
+keywords.fr: sens, flèche, chemin d'évacuation
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 9 mm
+Height.us = 0.36 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "EscapePlan"
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.31
+LineTo  X = Width*0.55; Y = Height*0.31
+LineTo  X = Width*0.55; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.55; Y = Height
+LineTo  X = Width*0.55; Y = Height*0.69
+LineTo  X = 0; Y = Height*0.69
+LineTo  X = 0; Y = Height*0.31
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0

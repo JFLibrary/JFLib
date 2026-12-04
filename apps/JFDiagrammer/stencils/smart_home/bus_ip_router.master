@@ -1,0 +1,35 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# IP-Router (SH-E05): Reiheneinbaugerät mit Netzwerkbuchse oben und Busanschluss unten.
+# Rolle: Systemgerät, Netzwerk-Blau.
+master: Bus/IP router
+name.de: IP-Router (Bus)
+name.en: Bus/IP router
+name.es: Router IP (bus)
+name.it: Router IP (bus)
+name.fr: Routeur IP (bus)
+prompt.de: Verbindet Buslinien über das IP-Netz (Router) oder einen Rechner mit dem Bus (Schnittstelle).
+prompt.en: Joins bus lines over the IP network (router) or a computer to the bus (interface).
+prompt.es: Une líneas de bus a través de la red IP o un ordenador con el bus.
+prompt.it: Collega linee bus tramite la rete IP o un computer al bus.
+prompt.fr: Relie des lignes de bus par le réseau IP ou un ordinateur au bus.
+keywords.de: IP-Router, IP-Schnittstelle, KNX IP, Gateway, Bus, Netzwerk
+keywords.en: IP router, IP interface, KNX IP, gateway, bus, network
+keywords.es: router IP, interfaz IP, KNX IP, pasarela
+keywords.it: router IP, interfaccia IP, KNX IP, gateway
+keywords.fr: routeur IP, interface IP, KNX IP, passerelle
+text.de: IP-Router (Bus)\n{fld 0}
+text.en: Bus/IP router\n{fld 0}
+text.es: Router IP (bus)\n{fld 0}
+text.it: Router IP (bus)\n{fld 0}
+text.fr: Routeur IP (bus)\n{fld 0}
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/bus_ip_router.svg
+
+[Shape]
+
+[Property]
+Medium: Value.de = "KNX IP"
+        Value.en = "KNX IP"
+        Value.es = "KNX IP"
+        Value.it = "KNX IP"
+        Value.fr = "KNX IP"

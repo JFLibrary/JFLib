@@ -1,0 +1,35 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Taster (SH-E05): Wandplatte mit zwei Wippen.
+# Rolle: Sensor, Petrol.
+master: Push-button sensor
+name.de: Taster
+name.en: Push-button sensor
+name.es: Pulsador
+name.it: Pulsante
+name.fr: Bouton-poussoir
+prompt.de: Taster mit zwei Wippen: schaltet, dimmt, fährt Jalousien oder ruft Szenen auf.
+prompt.en: Push-button sensor with two rockers: switches, dims, moves blinds or calls scenes.
+prompt.es: Pulsador con dos teclas: conmuta, regula, mueve persianas o llama escenas.
+prompt.it: Pulsante a due bilancieri: commuta, regola, muove tapparelle o richiama scenari.
+prompt.fr: Bouton-poussoir à deux bascules : commute, varie, pilote les volets ou appelle des scènes.
+keywords.de: Taster, Tastsensor, Schalter, Wippe, Sensor, KNX
+keywords.en: push button, sensor, switch, rocker, KNX
+keywords.es: pulsador, sensor, interruptor, KNX
+keywords.it: pulsante, sensore, interruttore, KNX
+keywords.fr: bouton-poussoir, capteur, interrupteur, KNX
+text.de: Taster\n{fld 0}
+text.en: Push-button sensor\n{fld 0}
+text.es: Pulsador\n{fld 0}
+text.it: Pulsante\n{fld 0}
+text.fr: Bouton-poussoir\n{fld 0}
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/push_button.svg
+
+[Shape]
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

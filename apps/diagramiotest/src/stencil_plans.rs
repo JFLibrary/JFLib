@@ -524,7 +524,7 @@ fn drop_all(h: &mut crate::H, docs: &[(&str, Document)]) {
 
 // a value the engine keeps because the test has no clock and no saved file (the title blocks'
 // DOCLASTSAVE(); the app and the stencil build tool have them)
-fn env_dependent(b: &str) -> bool {
+pub(crate) fn env_dependent(b: &str) -> bool {
     ["DOCLASTSAVE", "DOCCREATION", "NOW", "DOCLASTEDIT"].iter().any(|f| b.contains(&format!("NotComputed(\"{f}\")")))
 }
 

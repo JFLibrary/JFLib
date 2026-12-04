@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Sammelstelle (SH-E08): eigenes Piktogramm, vier Pfeile von den Seiten zu einer Scheibe; Grün nach ISO 3864-1.
+master: Assembly point
+name.de: Sammelstelle
+name.en: Assembly point
+name.es: Punto de reunión
+name.it: Punto di raccolta
+name.fr: Point de rassemblement
+prompt.de: Rettungszeichen: vier Pfeile zu einem Punkt; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: four arrows to a point; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: cuatro flechas hacia un punto; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: quattro frecce verso un punto; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: quatre flèches vers un point; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Sammelstelle, Sammelplatz, Treffpunkt, Evakuierung, Rettungszeichen
+keywords.en: assembly point, muster point, evacuation, safety sign
+keywords.es: punto de reunión, evacuación, señal
+keywords.it: punto di raccolta, evacuazione, segnale
+keywords.fr: point de rassemblement, évacuation, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# vier Pfeile zur Mitte
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.465
+LineTo  X = Width*0.25; Y = Height*0.465
+LineTo  X = Width*0.25; Y = Height*0.41
+LineTo  X = Width*0.36; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.59
+LineTo  X = Width*0.25; Y = Height*0.535
+LineTo  X = Width*0.1; Y = Height*0.535
+LineTo  X = Width*0.1; Y = Height*0.465
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.535; Y = Height*0.1
+LineTo  X = Width*0.535; Y = Height*0.25
+LineTo  X = Width*0.59; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.36
+LineTo  X = Width*0.41; Y = Height*0.25
+LineTo  X = Width*0.465; Y = Height*0.25
+LineTo  X = Width*0.465; Y = Height*0.1
+LineTo  X = Width*0.535; Y = Height*0.1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.9; Y = Height*0.535
+LineTo  X = Width*0.75; Y = Height*0.535
+LineTo  X = Width*0.75; Y = Height*0.59
+LineTo  X = Width*0.64; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.41
+LineTo  X = Width*0.75; Y = Height*0.465
+LineTo  X = Width*0.9; Y = Height*0.465
+LineTo  X = Width*0.9; Y = Height*0.535
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.465; Y = Height*0.9
+LineTo  X = Width*0.465; Y = Height*0.75
+LineTo  X = Width*0.41; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height*0.64
+LineTo  X = Width*0.59; Y = Height*0.75
+LineTo  X = Width*0.535; Y = Height*0.75
+LineTo  X = Width*0.535; Y = Height*0.9
+LineTo  X = Width*0.465; Y = Height*0.9
+
+# die Mitte
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.09; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.09

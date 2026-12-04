@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # plans_common.py -- (JD31) shared helpers of the generators of the plan stencils (make_walls.py,
 # make_dimensions.py, make_furniture.py, make_annotations.py, make_title_blocks.py,
-# make_install.py, make_signs.py).  Not a generator itself.
+# make_install.py, make_signs.py; (JD34) make_smart_home.py, make_escape_plan.py, make_net_docs.py).
+# Not a generator itself.  A generator of another stage sets TAG (plans_common.TAG = "JD34") for the
+# head lines it writes.
 #
 # A generator builds Master objects and hands them with the stencil's head to write_stencil(): it
 # writes <folder>/stencil.txt and one <folder>/<file>.master per master, deterministic, and removes
@@ -15,6 +17,7 @@
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+TAG = "JD31"
 LANGS = ("de", "en", "es", "it", "fr")
 
 
@@ -244,7 +247,7 @@ class Master:
 
     # ---- output
     def render(self, gen):
-        s = f"# Erzeugt von stencils/{gen} (JD31) -- nicht von Hand ändern.\n"
+        s = f"# Erzeugt von stencils/{gen} ({TAG}) -- nicht von Hand ändern.\n"
         for line in self.comment.strip("\n").splitlines():
             s += f"# {line}".rstrip() + "\n" if line else "#\n"
         s += f"master: {self.name_u}\n"
@@ -360,7 +363,7 @@ def write_stencil(folder, gen, head, masters):
         if m.file in seen:
             raise ValueError(f"{folder}: two masters in {m.file}")
         seen.add(m.file)
-    s = f"# Erzeugt von stencils/{gen} (JD31) -- nicht von Hand ändern.\n"
+    s = f"# Erzeugt von stencils/{gen} ({TAG}) -- nicht von Hand ändern.\n"
     for line in head.get("comment", "").strip("\n").splitlines():
         s += f"# {line}".rstrip() + "\n" if line else "#\n"
     s += f"stencil: {head['stencil']}\nfile: {head['file']}\n"
@@ -386,4 +389,4 @@ def _write(path, text):
 def write_inc(folder, name, gen, text):
     d = os.path.join(HERE, folder)
     os.makedirs(d, exist_ok=True)
-    _write(os.path.join(d, name), f"# Erzeugt von stencils/{gen} (JD31) -- nicht von Hand ändern.\n" + text)
+    _write(os.path.join(d, name), f"# Erzeugt von stencils/{gen} ({TAG}) -- nicht von Hand ändern.\n" + text)

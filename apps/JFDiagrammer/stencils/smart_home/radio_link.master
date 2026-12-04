@@ -1,0 +1,142 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Funkverbindung (SH-E05): dynamischer Verbinder im Funk-Petrol; Muster nach Prop.Protocol (Thread gestrichelt,
+# Zigbee Strich-Punkt, KNX RF gepunktet, Bluetooth LE Strich-Punkt-Punkt, WLAN lang gestrichelt).
+master: Radio link
+name.de: Funkverbindung
+name.en: Radio link
+name.es: Enlace de radio
+name.it: Collegamento radio
+name.fr: Liaison radio
+prompt.de: Funkverbindung im Maschennetz; das Protokoll (Thread, Zigbee, KNX RF …) bestimmt das Muster.
+prompt.en: Radio link in the mesh; the protocol (Thread, Zigbee, KNX RF …) sets the pattern.
+prompt.es: Enlace de radio en la malla; el protocolo (Thread, Zigbee, KNX RF …) fija el trazo.
+prompt.it: Collegamento radio nella mesh; il protocollo (Thread, Zigbee, KNX RF …) determina il tratto.
+prompt.fr: Liaison radio dans le maillage ; le protocole (Thread, Zigbee, KNX RF …) fixe le trait.
+keywords.de: Funk, Funkverbindung, Thread, Zigbee, Mesh, Matter
+keywords.en: radio, wireless link, Thread, Zigbee, mesh, Matter
+keywords.es: radio, enlace, Thread, Zigbee, malla
+keywords.it: radio, collegamento, Thread, Zigbee, mesh
+keywords.fr: radio, liaison, Thread, Zigbee, maillage
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LineColor = RGB(61,140,132)
+LinePattern = IF(User.K=0,2,IF(User.K=1,4,IF(User.K=2,3,IF(User.K=3,5,IF(User.K=4,9,2)))))
+LineWeight = 1.25 pt
+TxtWidth = 24 mm
+TxtWidth.us = 1 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# das Protokoll (Prop.Protocol)
+K: Value = MAX(0,LOOKUP(Prop.Protocol,Prop.Protocol.Format))
+
+[Property]
+Protocol: Type = 1
+          Label.de = "Protokoll"
+          Label.en = "Protocol"
+          Label.es = "Protocolo"
+          Label.it = "Protocollo"
+          Label.fr = "Protocole"
+          Prompt.de = "Funkprotokoll; bestimmt das Linienmuster"
+          Prompt.en = "Radio protocol; sets the line pattern"
+          Prompt.es = "Protocolo de radio; fija el trazo"
+          Prompt.it = "Protocollo radio; determina il tratto"
+          Prompt.fr = "Protocole radio ; fixe le trait"
+          Format.de = "Thread;Zigbee;KNX RF;Bluetooth LE;WLAN"
+          Format.en = "Thread;Zigbee;KNX RF;Bluetooth LE;Wi-Fi"
+          Format.es = "Thread;Zigbee;KNX RF;Bluetooth LE;Wi-Fi"
+          Format.it = "Thread;Zigbee;KNX RF;Bluetooth LE;Wi-Fi"
+          Format.fr = "Thread;Zigbee;KNX RF;Bluetooth LE;Wi-Fi"
+          Value.de = "Thread"
+          Value.en = "Thread"
+          Value.es = "Thread"
+          Value.it = "Thread"
+          Value.fr = "Thread"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"
+
+[Actions]
+Protocol: Action = 0
+          Menu.de = "Protokoll"
+          Menu.en = "Protocol"
+          Menu.es = "Protocolo"
+          Menu.it = "Protocollo"
+          Menu.fr = "Protocole"
+Protocol0: Action = SETF(GETREF(Prop.Protocol),"INDEX(0,Prop.Protocol.Format)")
+           Checked = User.K=0; FlyoutChild = TRUE
+           Menu.de = "Thread"
+           Menu.en = "Thread"
+           Menu.es = "Thread"
+           Menu.it = "Thread"
+           Menu.fr = "Thread"
+Protocol1: Action = SETF(GETREF(Prop.Protocol),"INDEX(1,Prop.Protocol.Format)")
+           Checked = User.K=1; FlyoutChild = TRUE
+           Menu.de = "Zigbee"
+           Menu.en = "Zigbee"
+           Menu.es = "Zigbee"
+           Menu.it = "Zigbee"
+           Menu.fr = "Zigbee"
+Protocol2: Action = SETF(GETREF(Prop.Protocol),"INDEX(2,Prop.Protocol.Format)")
+           Checked = User.K=2; FlyoutChild = TRUE
+           Menu.de = "KNX RF"
+           Menu.en = "KNX RF"
+           Menu.es = "KNX RF"
+           Menu.it = "KNX RF"
+           Menu.fr = "KNX RF"
+Protocol3: Action = SETF(GETREF(Prop.Protocol),"INDEX(3,Prop.Protocol.Format)")
+           Checked = User.K=3; FlyoutChild = TRUE
+           Menu.de = "Bluetooth LE"
+           Menu.en = "Bluetooth LE"
+           Menu.es = "Bluetooth LE"
+           Menu.it = "Bluetooth LE"
+           Menu.fr = "Bluetooth LE"
+Protocol4: Action = SETF(GETREF(Prop.Protocol),"INDEX(4,Prop.Protocol.Format)")
+           Checked = User.K=4; FlyoutChild = TRUE
+           Menu.de = "WLAN"
+           Menu.en = "Wi-Fi"
+           Menu.es = "Wi-Fi"
+           Menu.it = "Wi-Fi"
+           Menu.fr = "Wi-Fi"
