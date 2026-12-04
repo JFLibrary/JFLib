@@ -33,7 +33,7 @@ pub const LINK_DROP: u8 = 3;
 /// the kinds
 pub const LINK_KINDS: usize = 4;
 /// each kind's name (reports, pictures)
-pub const LINK_NAMES: [&str; LINK_KINDS] = ["gehen", "Treppe", "Rampe", "hinunter"];
+pub const LINK_NAMES: [&str; LINK_KINDS] = ["eben", "Treppe", "Rampe", "hinunter"];
 
 /// a figure has reached a way point within this distance on the ground (m) and this height
 pub const REACH: f64 = 1.2;

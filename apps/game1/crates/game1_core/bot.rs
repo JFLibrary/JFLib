@@ -15,7 +15,8 @@
 // suits it and it has rounds, else what is best at that distance (near the Streuer, far the Praezisionsgewehr); an empty
 // magazine means another weapon.  With the Streuer it comes closer, with the Praezisionsgewehr it keeps away.  With the
 // Werfer it aims at where the figure's legs will be when the shell gets there, and it does not shoot while the map is
-// nearer along its view than a burst reaches.  In quiet moments it fills its magazines and goes back to the Funkenwerfer.
+// nearer along its view than a burst reaches (from its eye now and after the tick's step).  In quiet moments it fills
+// its magazines and goes back to the Funkenwerfer.
 //
 // Ways (the map's nav: way points and links of a kind, walk, stairs, ramp, drop): it has a destination and goes there
 // by the shortest way, asking Nav::next at every way point it reaches.  A new destination is a high place Skill::high
