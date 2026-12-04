@@ -1027,7 +1027,8 @@ Die Schleife des Servers stand bis 1,4 s, der Umlauf lag bei 0,2–4 s, Firefox 
 Zahlen sagen nichts über das Spiel. Die Runde endete (20 Abschüsse) und die nächste begann auch dort bei allen.
 
 **Pointer-Lock und Schießen**: Der Lock eines echten Fensters gehört dem System und kommt nur mit dem Fokus; das Skript nimmt
-keinem Fenster den Fokus (und hält in den Seiten den Lock zurück, solange jemand am Rechner arbeitet), die Browser standen
+keinem Fenster den Fokus (und hält in den Seiten den Lock zurück: ohne `--lock=idle` immer, denn in den zwei Vorläufen
+unten hielt der Lock die Maus des Nutzers 22 und 34 s fest), die Browser standen
 darum im Pausenmenü, während die Runde um sie lief. Gesehen wurde der Lock trotzdem: Das Fenster des Desktop-Clients bekam
 mitten in Runde 1 den Fokus (mit Eingaben dazu: von Hand), sein Lock griff sofort, und er spielte – 57 Schüsse, 11 Treffer,
 2 Abschüsse, die Bilder dabei gleichmäßiger (Abstand p99 7 ms). In zwei kurzen Vorläufen griff der Lock auch in beiden

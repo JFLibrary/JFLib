@@ -5,7 +5,7 @@
 //   python build_rs.py app game1 --release                  (the desktop client: --script with `gpu on fast`)
 //   python build_rs.py app game1 --target web --release
 //   node apps/game1/tests/browser_window.mjs [BUILD_DIR] [--secs=150] [--browsers=chrome,firefox] [--desktop=1]
-//        [--phases=team:1,ffa:0] [--bots=16] [--at=X,Y] [--desktop-at=X,Y] [--lock=idle|never] [--shots=DIR]
+//        [--phases=team:1,ffa:0] [--bots=16] [--at=X,Y] [--desktop-at=X,Y] [--lock=never|idle] [--shots=DIR]
 //
 // The server runs on 127.0.0.1 with --log and --bots (rooms full: a player takes a bot's place).  Each phase is a room:
 // the first browser makes it with the phase's mode and map (the start menu through the page's agent interface,
@@ -22,11 +22,12 @@
 // The pointer lock of a real window is the system's: the browser grants it only to the window with the focus, and then
 // the real mouse is the game's until Esc.  So the pages cannot lock by themselves here (an init script turns
 // requestPointerLock into nothing; Firefox starts without --foreground), the desktop window opens without activation.
-// Only when nobody touched mouse or keyboard for two minutes (--lock=idle, the system's last input) a page is brought to
-// the front, asks once a phase and plays for at most 20 s with Playwright's own input (the automation protocol, not the
+// By default no page ever locks (--lock=never: on 2026-12-04 two trial runs with a lock held the person's mouse for
+// 22 and 34 s).  With --lock=idle, only when nobody touched mouse or keyboard for two minutes (the system's last input)
+// a page is brought to the front, asks once a phase and plays for at most 20 s with Playwright's own input (the automation protocol, not the
 // system's): W held, A and D now and then, the mouse looks, the left button shoots, 1 to 4 switch, Space jumps; any
 // real input lets go at once.  Without the lock a client stands in the pause menu while the round goes on around it
-// (the view draws, the snapshots come).  --lock=never: never.  A click of the person into the desktop window gives it
+// (the view draws, the snapshots come).  A click of the person into the desktop window gives it
 // the focus, and its lock (asked when it joined) takes the real mouse: then it is a hand test.
 //
 // Sound: Chrome with --mute-audio, Firefox with media.volume_scale 0.0, the desktop client with --mute.  No window
@@ -54,7 +55,7 @@ const bots=Number(options.bots ?? 16);
 const [atX,atY]=(options.at || '1920,74').split(',').map(Number);
 const [deskX,deskY]=(options['desktop-at'] || '2413,-966').split(',').map(Number);
 const repo=fileURLToPath(new URL('../../..',import.meta.url));
-const lockPolicy=options.lock || 'idle';
+const lockPolicy=options.lock || 'never';
 const shots=options.shots ? resolve(options.shots) : null;
 const win=process.platform==='win32';
 const server=join(build, win ? 'win/game1-server.exe' : process.platform==='darwin' ? 'mac/game1-server' : 'linux/game1-server');
