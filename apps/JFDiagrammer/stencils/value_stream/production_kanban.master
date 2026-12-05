@@ -23,16 +23,16 @@ text.it: Kanban
 text.fr: Kanban
 
 [Shape]
-Width = 22 mm
-Width.us = 0.88 in
+Width = 24 mm
+Width.us = 0.96 in
 Height = 12 mm
 Height.us = 0.48 in
 QuickStyleFillColor = 101
 QuickStyleLineColor = 101
 ObjType = 1
-TxtWidth = Width*0.84
+TxtWidth = Width*0.9
 TxtHeight = Height
-TxtPinX = Width*0.42
+TxtPinX = Width*0.45
 TxtPinY = Height*0.5
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
@@ -50,6 +50,6 @@ Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
 MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height*0.62
-LineTo  X = Width*0.8; Y = Height
+LineTo  X = Width*0.84; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0

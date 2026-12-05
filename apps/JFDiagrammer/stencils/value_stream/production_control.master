@@ -23,8 +23,8 @@ text.it: Controllo produzione
 text.fr: Contrôle de production
 
 [Shape]
-Width = 40 mm
-Width.us = 1.6 in
+Width = 45 mm
+Width.us = 1.8 in
 Height = 16 mm
 Height.us = 0.64 in
 ObjType = 1
