@@ -2,12 +2,14 @@
 // byte mutations of a PDF useless (the xref, FlateDecode, encryption): a seed document is opened,
 // one of its objects is changed and the change is saved as an incremental update
 // (pdf::edit::Update), which the reader then has to take. No call may panic or take
-// SLOW_US, the process may not grow past fuzzkit::PEAK_MIB.
+// SLOW_US (making and saving the change neither), every seed must open (with its user password
+// where it has one), and the group may not add more than fuzzkit::PEAK_MIB to the process's peak.
 //
 //   read_fuzz     the sample, the writer's form, the RC4 and AES-128 fixtures (opened with their
 //                 user password) and rdraw's pages that draw much; per input one or two changes: a stream's
 //                 decoded data in bytes (a content stream at the level of its operators and
-//                 operands), a value of a dictionary (of an object or of a stream) set to a
+//                 operands), a value of a dictionary (of an object, or of a stream whose data stays
+//                 as encoded, so a changed /Filter or /DecodeParms reaches the reader) set to a
 //                 boundary value, a reference to itself, a huge array or string, a name it does
 //                 not expect; then everything the reader offers (info, metadata, outlines, fields,
 //                 attachments, every page's text, annotations and label), every eighth one also
@@ -52,9 +54,10 @@ fn seeds() -> Vec<(String, Vec<u8>, String)> {
     if let Ok(f) = crate::rform::writer_form_doc(None).and_then(|d| d.write().map_err(|e| format!("{e:?}"))) {
         v.push((String::from("form"), f, String::new()));
     }
-    // the RC4 and AES-128 ones: opening an AES-256 file (R5, R6) with a password costs 0.2 s
-    for &(name, data, _, _) in crate::rcheck::FIX.iter().filter(|f| f.2 <= 4) {
-        v.push((String::from(name), data.to_vec(), String::from("user")));
+    // the RC4 and AES-128 ones: opening an AES-256 file (R5, R6) with a password costs 0.2 s;
+    // the user password where the file has one (r3_rc4_128_no_user_pw opens without)
+    for &(name, data, _, user) in crate::rcheck::FIX.iter().filter(|f| f.2 <= 4) {
+        v.push((String::from(name), data.to_vec(), String::from(if user { "user" } else { "" })));
     }
     for (i, p) in crate::rdraw::fuzz_pages().into_iter().enumerate() {
         v.push((format!("page{i}"), p, String::new()));
@@ -89,11 +92,12 @@ fn odd(r: &mut Rng, me: Ref) -> Object {
     }
 }
 
-fn changed_dict(r: &mut Rng, d: &Dict, me: Ref) -> Dict {
+/// a value of d changed (a stream's /Length stays: the writer sets it from the data)
+fn changed_dict(r: &mut Rng, d: &Dict, me: Ref, stream: bool) -> Dict {
     let mut d = d.clone();
-    let keys: Vec<String> = d.iter().map(|(k, _)| String::from_utf8_lossy(&k.0).into_owned()).collect();
+    let keys: Vec<String> = d.iter().map(|(k, _)| String::from_utf8_lossy(&k.0).into_owned()).filter(|k| !(stream && k == "Length")).collect();
     if keys.is_empty() || r.chance(1, 6) {
-        let key = *r.pick(&["Type", "Subtype", "Length", "Filter", "Kids", "Count", "Contents", "Resources", "MediaBox", "Font", "Widths", "W"]);
+        let key = *r.pick(&["Type", "Subtype", "DecodeParms", "Filter", "Kids", "Count", "Contents", "Resources", "MediaBox", "Font", "Widths", "W"]);
         d.insert(key, odd(r, me));
     } else {
         let k = &keys[r.below(keys.len())];
@@ -109,12 +113,14 @@ fn changed(r: &mut Rng, doc: &Document, objs: &[(Ref, Object)]) -> Option<Vec<u8
         let (me, o) = &objs[r.below(objs.len())];
         match o {
             Object::Stream(s) => {
-                let data = doc.decode(s).unwrap_or_default();
                 if r.chance(1, 4) {
-                    let d = changed_dict(r, &s.dict, *me);
-                    let _ = up.set_stream(*me, d, &data);
+                    // its dictionary changed, its data as encoded in the file (set_stream would
+                    // write /FlateDecode over a changed /Filter and drop /DecodeParms)
+                    let mut s = (**s).clone();
+                    s.dict = changed_dict(r, &s.dict, *me, true);
+                    let _ = up.set(*me, Object::Stream(alloc::boxed::Box::new(s)));
                 } else {
-                    let mut data = data;
+                    let mut data = doc.decode(s).unwrap_or_default();
                     mutate(r, &mut data, &OPS, 4);
                     let mut d = s.dict.clone();
                     d.remove("Filter");
@@ -122,7 +128,7 @@ fn changed(r: &mut Rng, doc: &Document, objs: &[(Ref, Object)]) -> Option<Vec<u8
                 }
             }
             Object::Dict(d) => {
-                let d = changed_dict(r, d, *me);
+                let d = changed_dict(r, d, *me, false);
                 let _ = up.set(*me, Object::Dict(d));
             }
             _ => {
@@ -178,21 +184,29 @@ fn run(t: &mut T, name: &'static str, rounds: usize, seed: u64, f: &dyn Fn(Vec<u
         })
         .filter(|d| !d.1.is_empty())
         .collect();
-    t.check(&format!("{name}: {} of {} seeds open", docs.len(), seeds.len()), docs.len() + 2 >= seeds.len() && !docs.is_empty());
+    t.check(&format!("{name}: {} of {} seeds open", docs.len(), seeds.len()), docs.len() == seeds.len());
     if docs.is_empty() {
         return;
     }
     let mut r = Rng::new(seed);
     let mut run = Run::new(name);
+    // the change itself (decode, the update saved) timed apart, also when it saves nothing
+    let mut save = Run::new("save");
     let mut saved = 0;
     for k in 0..rounds * fuzzkit::scale() {
         let (doc, objs, pw) = &docs[k % docs.len()];
-        let Some(file) = changed(&mut r, doc, objs) else { continue };
+        let mut file = None;
+        save.call(k, &[], |_| {
+            file = changed(&mut r, doc, objs);
+            file.is_some()
+        });
+        let Some(file) = file else { continue };
         saved += 1;
         run.call(k, &file, |d| f(d.to_vec(), pw, k));
     }
-    plat::write_stdout(format!("{name}: {} ({saved} changes saved)\n", run.line()).as_bytes());
+    plat::write_stdout(format!("{name}: {} ({saved} changes saved; the changes: {})\n", run.line(), save.line()).as_bytes());
     t.check(&format!("{name}: every call within {} ms (the slowest {} ms, #{})", SLOW_US / 1000, run.worst_us / 1000, run.worst_at), run.worst_us < SLOW_US);
+    t.check(&format!("{name}: every change saved within {} ms (the slowest {} ms, #{})", SLOW_US / 1000, save.worst_us / 1000, save.worst_at), save.worst_us < SLOW_US);
     let (ok, what) = fuzzkit::memory_since(before);
     t.check(&format!("{name}: {what}"), ok);
 }
