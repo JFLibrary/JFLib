@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Basistyp (SH-279, EXPRESS-G): ein Kasten mit durchgezogener Linie und der Doppellinie am rechten Ende.
+master: Simple type
+name.de: Basistyp
+name.en: Simple type
+name.es: Tipo simple
+name.it: Tipo semplice
+name.fr: Type simple
+prompt.de: Ein einfacher Datentyp: BINARY, BOOLEAN, INTEGER, LOGICAL, NUMBER, REAL oder STRING.
+prompt.en: A simple data type: BINARY, BOOLEAN, INTEGER, LOGICAL, NUMBER, REAL or STRING.
+prompt.es: Un tipo de datos simple: BINARY, BOOLEAN, INTEGER, LOGICAL, NUMBER, REAL o STRING.
+prompt.it: Un tipo di dati semplice: BINARY, BOOLEAN, INTEGER, LOGICAL, NUMBER, REAL o STRING.
+prompt.fr: Un type de données simple : BINARY, BOOLEAN, INTEGER, LOGICAL, NUMBER, REAL ou STRING.
+keywords.de: Basistyp, einfacher Typ, INTEGER, REAL, STRING, BOOLEAN
+keywords.en: simple type, base type, INTEGER, REAL, STRING, BOOLEAN
+keywords.es: tipo simple, INTEGER, REAL, STRING
+keywords.it: tipo semplice, INTEGER, REAL, STRING
+keywords.fr: type simple, INTEGER, REAL, STRING
+text.de: INTEGER
+text.en: INTEGER
+text.es: INTEGER
+text.it: INTEGER
+text.fr: INTEGER
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 25 mm
+Width.us = 1 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*0.86
+TxtHeight = Height
+TxtPinX = Width*0.47
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Type"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Doppellinie rechts
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-1.5 mm; Y = 0
+LineTo  X = Width-1.5 mm; Y = Height

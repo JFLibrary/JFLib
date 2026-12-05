@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Konnektor (SH-020, Z.100 „in-connector“, „out-connector“): ein Kreis mit dem Namen darin.
+master: Connector
+name.de: Konnektor
+name.en: Connector
+name.es: Conector
+name.it: Connettore
+name.fr: Connecteur
+prompt.de: Ein Sprung: der Fluss geht beim Konnektor gleichen Namens weiter (Ein- und Ausgangskonnektor).
+prompt.en: A jump: the flow continues at the connector of the same name (in- and out-connector).
+prompt.es: Un salto: el flujo continúa en el conector del mismo nombre (conector de entrada y de salida).
+prompt.it: Un salto: il flusso prosegue al connettore con lo stesso nome (connettore di ingresso e di uscita).
+prompt.fr: Un saut : le flux continue au connecteur du même nom (connecteur d'entrée et de sortie).
+keywords.de: Konnektor, Sprung, Marke, Kreis, Verbinder, SDL, Z.100
+keywords.en: connector, jump, label, join, circle, SDL, Z.100
+keywords.es: conector, salto, etiqueta, círculo, SDL, Z.100
+keywords.it: connettore, salto, etichetta, cerchio, SDL, Z.100
+keywords.fr: connecteur, saut, étiquette, cercle, SDL, Z.100
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;Connector"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

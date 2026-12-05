@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kommentar (SH-020, Z.100): eine offene eckige Klammer links am Text, von ihrer Mitte eine gestrichelte Linie
+# zum Steuerpunkt Tip (auf das kommentierte Symbol ziehen); Linien aus der Verbinder-Liste.  Die Linie ist das
+# Teil Link mit eigenem Linienmuster.
+master: Comment
+name.de: Kommentar
+name.en: Comment
+name.es: Comentario
+name.it: Commento
+name.fr: Commentaire
+prompt.de: Ein Kommentar zu einem Symbol: die eckige Klammer am Text, die gestrichelte Linie zum Symbol (gelber Steuerpunkt).
+prompt.en: A comment on a symbol: the bracket at the text, the dashed line to the symbol (yellow control handle).
+prompt.es: Un comentario sobre un símbolo: el corchete junto al texto, la línea discontinua hasta el símbolo (controlador amarillo).
+prompt.it: Un commento su un simbolo: la parentesi quadra al testo, la linea tratteggiata al simbolo (maniglia gialla).
+prompt.fr: Un commentaire sur un symbole : le crochet au texte, la ligne pointillée vers le symbole (poignée jaune).
+keywords.de: Kommentar, Anmerkung, Klammer, SDL, Z.100
+keywords.en: comment, note, bracket, SDL, Z.100
+keywords.es: comentario, nota, corchete, SDL, Z.100
+keywords.it: commento, nota, parentesi, SDL, Z.100
+keywords.fr: commentaire, note, crochet, SDL, Z.100
+text.de: Kommentar
+text.en: Comment
+text.es: Comentario
+text.it: Commento
+text.fr: Commentaire
+style: Connector
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 12 mm
+Height.us = 0.5 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 4
+VerticalAlign = 1
+TxtWidth = Width-2 mm
+TxtHeight = Height
+TxtPinX = Width*0.5+1 mm
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;Comment"
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# die Klammer
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 2 mm; Y = 0
+LineTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+LineTo  X = 2 mm; Y = Height
+
+[Controls]
+Tip: X = -10 mm; Y = Height*0.5
+     X.us = -0.4 in
+     XDyn = Controls.Tip; YDyn = Controls.Tip.Y
+     XCon = 0; YCon = 0; CanGlue = FALSE
+     Tip.de = "Auf das Symbol ziehen"
+     Tip.en = "Drag onto the symbol"
+     Tip.es = "Arrastrar sobre el símbolo"
+     Tip.it = "Trascina sul simbolo"
+     Tip.fr = "Faire glisser sur le symbole"
+
+[Part Link]
+style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Controls.Tip; Y = Sheet.1!Controls.Tip.Y

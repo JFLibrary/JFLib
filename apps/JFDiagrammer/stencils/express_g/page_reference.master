@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Seitenverweis (SH-279, EXPRESS-G): ein Kasten mit runden Ecken, darin Seite und Verweisnummer.
+master: Page reference
+name.de: Seitenverweis
+name.en: Page reference
+name.es: Referencia de página
+name.it: Riferimento di pagina
+name.fr: Renvoi de page
+prompt.de: Verweis auf eine Definition auf einer anderen Seite: Seite und Verweisnummer.
+prompt.en: Reference to a definition on another page: page and reference number.
+prompt.es: Referencia a una definición en otra página: página y número de referencia.
+prompt.it: Riferimento a una definizione in un'altra pagina: pagina e numero di riferimento.
+prompt.fr: Renvoi vers une définition sur une autre page : page et numéro de renvoi.
+keywords.de: Seitenverweis, Referenz, Seite, Verweis, EXPRESS-G
+keywords.en: page reference, reference, page, EXPRESS-G
+keywords.es: referencia, página
+keywords.it: riferimento, pagina
+keywords.fr: renvoi, page
+text.de: 2,1
+text.en: 2,1
+text.es: 2,1
+text.it: 2,1
+text.fr: 2,1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 20 mm
+Width.us = 0.8 in
+Height = 8 mm
+Height.us = 0.3 in
+TxtWidth = Width*0.92
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Reference"
+# der Halbmesser der Ecken
+R: Value = MIN(Height*0.5,3 mm)
+   Value.us = MIN(Height*0.5,0.12 in)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.2929
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.2929
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.2929
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.2929

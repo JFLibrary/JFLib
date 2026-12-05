@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Anfangspunkt (SH-282, ROOM): ein Kreis mit einem senkrechten Strich.
+master: Initial point
+name.de: Anfangspunkt
+name.en: Initial point
+name.es: Punto inicial
+name.it: Punto iniziale
+name.fr: Point initial
+prompt.de: Wo der Zustandsautomat beginnt.
+prompt.en: Where the state machine starts.
+prompt.es: Donde empieza la máquina de estados.
+prompt.it: Dove inizia la macchina a stati.
+prompt.fr: Où commence la machine à états.
+keywords.de: Anfang, Initial, Start, ROOM
+keywords.en: initial, start, ROOM
+keywords.es: inicial, inicio, ROOM
+keywords.it: iniziale, avvio, ROOM
+keywords.fr: initial, départ, ROOM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 5 mm
+Width.us = 0.2 in
+Height = 5 mm
+Height.us = 0.2 in
+ObjType = 4
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;Point"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.22
+LineTo  X = Width*0.5; Y = Height*0.78

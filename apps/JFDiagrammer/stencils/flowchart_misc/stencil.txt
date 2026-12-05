@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Verschiedene Flussdiagramm-Shapes (SH-022, JD43): weitere Symbole nach ISO 5807 (Kopien aus audit und
+# flowchart, gleicher NameU), die klassischen Datenverarbeitungssymbole nach ANSI X3.5 und Verknüpfungen;
+# der Rest generisch im NetLab-Stil.
+stencil: Miscellaneous Flowchart Shapes
+file: flowchart_misc
+name.de: Verschiedene Flussdiagramm-Shapes
+name.en: Miscellaneous flowchart shapes
+name.es: Formas varias de diagrama de flujo
+name.it: Forme varie per diagrammi di flusso
+name.fr: Formes diverses de diagramme de flux
+category: flowchart
+masters: marked_process, magnetic_tape, delay, sort, collate, merge, extract, offline_storage, card_deck, summing_junction, or_junction

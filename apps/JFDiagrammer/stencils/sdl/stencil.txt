@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# SDL-Diagramm-Shapes (SH-020, JD43): Prozessdiagramme in der Specification and Description Language nach
+# ITU-T Z.100 (Normform, F2): Start, Zustand, Eingang, Ausgang, Sichern, Task, Entscheidung, Prozeduren,
+# Erzeugen, Konnektor, Stopp, Text, Kommentar und Flusslinie.
+stencil: SDL Diagram Shapes
+file: sdl
+name.de: SDL-Diagramm-Shapes
+name.en: SDL diagram shapes
+name.es: Formas de diagrama SDL
+name.it: Forme per diagrammi SDL
+name.fr: Formes de diagramme SDL
+category: flowchart
+masters: start, state, input, output, task, decision, save, procedure_call, create_request, procedure_start, return, connector, stop, text, comment, flow_line
+quick: 6

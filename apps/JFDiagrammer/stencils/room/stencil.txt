@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# ROOM (SH-282, JD43): Echtzeitsysteme nach Real-time Object-Oriented Modeling, in der Form der eTrice-Werkzeuge
+# neu gezeichnet: Akteure, Ports, Bindungen, ROOMcharts.
+stencil: ROOM
+file: room
+name.de: ROOM
+name.en: ROOM
+name.es: ROOM
+name.it: ROOM
+name.fr: ROOM
+category: software
+masters: actor_reference, replicated_actor_reference, port, conjugated_port, end_port, relay_port, binding, state, transition, initial_point, choice_point
+quick: 4

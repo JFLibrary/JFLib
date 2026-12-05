@@ -84,6 +84,13 @@
 //   diagramiotest --write-jd36-gegenprobe DIR   (JD36) the business process stencils, their templates,
 //                                         a drawing from each starter, the probe sheet and every
 //                                         master for the Visio counter-check
+//   diagramiotest --write-jd43-overview DIR   (JD43) <folder>-alle.png and -alle-kontrast.png of the
+//                                         flowchart norms and older notations (stencil_notations.rs)
+//   diagramiotest --write-jd43-probe DIR   (JD43) probeblatt-jd43.vsdx and a PNG per page: shapes, an
+//                                         IDEF0 diagram, an SDL process, an ORM fact type
+//   diagramiotest --write-jd43-gegenprobe DIR   (JD43) the seven stencils, the templates IDEF0 and SDL,
+//                                         a drawing from each starter, the probe sheet and every master
+//                                         for the Visio counter-check
 //   diagramiotest --write-jd37-overview DIR   (JD37) <folder>-alle.png and -alle-kontrast.png of the
 //                                         3-D and perspective stencils (stencil_3d.rs)
 //   diagramiotest --write-jd37-probe DIR   (JD37) probeblatt-jd37.vsdx and a PNG per page: 3-D blocks,
@@ -222,6 +229,9 @@
 //             (JD36, stencil_bp.rs) stencils/bp: the business process stencils (audit, fault tree,
 //             Six Sigma, House of Quality, TQM, value stream, workflow, ITIL, compliance): both
 //             measures, every master dropped, every context menu row run, counts from shape data
+//             (JD43, stencil_notations.rs) stencils/notations: IDEF0, SDL, miscellaneous flowchart
+//             shapes, EXPRESS-G, Jackson, ORM, ROOM: both measures, every master dropped, every context
+//             menu row run, the ICOM sides of IDEF0, the roles of ORM fact types
 //             (JD32, stencil_aws.rs) stencils/aws: the AWS stencils, every icon against its SVG
 //             file drawn by img_svg, Kontrast, every master dropped, frames as containers, glue
 //   structures  (JD10, structures.rs) a container, a list, a cross-functional flowchart and a
@@ -345,6 +355,8 @@ mod stencil_wireframe;
 // (JD36) the business process stencils of P3
 mod stencil_bp;
 mod stencil_business;
+// (JD43) the flowchart norms and the older software notations of P3
+mod stencil_notations;
 // (JD30) the electrical stencils
 mod stencil_electrical;
 // (JD35) the P3 electrical stencils
@@ -531,6 +543,18 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd36-gegenprobe") {
         // (JD36) the stencils, templates and drawings for the Visio counter-check
         return stencil_bp::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd43-overview") {
+        // (JD43) <folder>-alle.png and -alle-kontrast.png of the flowchart norms and older notations
+        return stencil_notations::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd43-probe") {
+        // (JD43) probeblatt-jd43.vsdx and a PNG per page
+        return stencil_notations::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd43-gegenprobe") {
+        // (JD43) the stencils, templates and drawings for the Visio counter-check
+        return stencil_notations::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd34-overview") {
         // (JD34) <folder>-alle.png and -alle-kontrast.png of the building and network stencils
@@ -837,6 +861,10 @@ fn run() -> i32 {
         // (JD36) audit, fault tree, Six Sigma, House of Quality, TQM, value stream, symbols
         if h.on("stencils/bp") {
             stencil_bp::run(&mut h);
+        }
+        // (JD43) IDEF0, SDL, miscellaneous flowchart shapes, EXPRESS-G, Jackson, ORM, ROOM
+        if h.on("stencils/notations") {
+            stencil_notations::run(&mut h);
         }
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {

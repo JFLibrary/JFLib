@@ -1,0 +1,153 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Relaisport (SH-282, ROOM): das Quadrat mit einem kleineren Quadrat in der Gegenfarbe.
+master: Relay port
+name.de: Relaisport
+name.en: Relay port
+name.es: Puerto de relé
+name.it: Porta relè
+name.fr: Port relais
+prompt.de: Ein Port, der zu einem Port einer inneren Akteurreferenz weiterleitet (Quadrat im Quadrat).
+prompt.en: A port that relays to a port of an inner actor reference (square in the square).
+prompt.es: Un puerto que retransmite a un puerto de una referencia interna (cuadrado en el cuadrado).
+prompt.it: Una porta che inoltra a una porta di un riferimento interno (quadrato nel quadrato).
+prompt.fr: Un port qui relaie vers un port d'une référence interne (carré dans le carré).
+keywords.de: Port, Anschluss, Schnittstelle, Protokoll, ROOM
+keywords.en: port, interface, protocol, ROOM
+keywords.es: puerto, interfaz, protocolo, ROOM
+keywords.it: porta, interfaccia, protocollo, ROOM
+keywords.fr: port, interface, protocole, ROOM
+line_style: Connector
+
+[Shape]
+Width = 3 mm
+Width.us = 0.12 in
+Height = 3 mm
+Height.us = 0.12 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 4
+SelectMode = 0
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;Port"
+Role: Value = MAX(0,LOOKUP(Prop.Role,Prop.Role.Format))
+
+[Property]
+Conjugated: Type = 3
+            Label.de = "Konjugiert"
+            Label.en = "Conjugated"
+            Label.es = "Conjugado"
+            Label.it = "Coniugata"
+            Label.fr = "Conjugué"
+            Prompt.de = "Konjugierter Port: hohl statt gefüllt"
+            Prompt.en = "Conjugated port: hollow instead of filled"
+            Prompt.es = "Puerto conjugado: hueco en lugar de relleno"
+            Prompt.it = "Porta coniugata: vuota invece che piena"
+            Prompt.fr = "Port conjugué : creux au lieu de plein"
+            Value = FALSE
+Role: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Port, Endport (Kreis) oder Relaisport (Quadrat)"
+      Prompt.en = "Port, end port (circle) or relay port (square)"
+      Prompt.es = "Puerto, puerto final (círculo) o puerto de relé (cuadrado)"
+      Prompt.it = "Porta, porta finale (cerchio) o porta relè (quadrato)"
+      Prompt.fr = "Port, port terminal (cercle) ou port relais (carré)"
+      Format.de = "Port;Endport;Relaisport"
+      Format.en = "Port;End port;Relay port"
+      Format.es = "Puerto;Puerto final;Puerto de relé"
+      Format.it = "Porta;Porta finale;Porta relè"
+      Format.fr = "Port;Port terminal;Port relais"
+      Value = INDEX(2,Prop.Role.Format)
+
+[Actions]
+Conjugated: Action = SETF(GETREF(Prop.Conjugated),NOT(Prop.Conjugated))
+            Checked = Prop.Conjugated
+            Menu.de = "Konjugiert"
+            Menu.en = "Conjugated"
+            Menu.es = "Conjugado"
+            Menu.it = "Coniugata"
+            Menu.fr = "Conjugué"
+Role: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Role0: Action = SETF(GETREF(Prop.Role),"INDEX(0,Prop.Role.Format)")
+       Checked = User.Role=0; FlyoutChild = TRUE
+       Menu.de = "Port"
+       Menu.en = "Port"
+       Menu.es = "Puerto"
+       Menu.it = "Porta"
+       Menu.fr = "Port"
+Role1: Action = SETF(GETREF(Prop.Role),"INDEX(1,Prop.Role.Format)")
+       Checked = User.Role=1; FlyoutChild = TRUE
+       Menu.de = "Endport"
+       Menu.en = "End port"
+       Menu.es = "Puerto final"
+       Menu.it = "Porta finale"
+       Menu.fr = "Port terminal"
+Role2: Action = SETF(GETREF(Prop.Role),"INDEX(2,Prop.Role.Format)")
+       Checked = User.Role=2; FlyoutChild = TRUE
+       Menu.de = "Relaisport"
+       Menu.en = "Relay port"
+       Menu.es = "Puerto de relé"
+       Menu.it = "Porta relè"
+       Menu.fr = "Port relais"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Body]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = IF(Sheet.1!Prop.Conjugated,THEMEGUARD(THEMEVAL("Light")),LineColor)
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Mark]
+
+[Shape]
+LinePattern = 0
+FillForegnd = IF(Sheet.1!Prop.Conjugated,Sheet.2!LineColor,THEMEGUARD(THEMEVAL("Light")))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# Endport: Kreis
+[Geometry]
+NoShow = Sheet.1!User.Role<>1
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.225; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.225
+
+# Relaisport: Quadrat
+[Geometry]
+NoShow = Sheet.1!User.Role<>2
+MoveTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.3

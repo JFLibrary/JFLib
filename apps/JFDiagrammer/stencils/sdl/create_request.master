@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Erzeugen (SH-020, Z.100 „create request“; Visio: Anfrage erstellen): der Kasten mit doppelten waagrechten Seiten
+# (Innenlinien bei 15 % der Höhe, Ink).
+master: Create request
+name.de: Erzeugen
+name.en: Create request
+name.es: Petición de creación
+name.it: Richiesta di creazione
+name.fr: Demande de création
+prompt.de: Erzeugt eine neue Instanz eines Prozesses.
+prompt.en: Creates a new instance of a process.
+prompt.es: Crea una nueva instancia de un proceso.
+prompt.it: Crea una nuova istanza di un processo.
+prompt.fr: Crée une nouvelle instance d'un processus.
+keywords.de: Erzeugen, Instanz, Prozess, anlegen, SDL, Z.100
+keywords.en: create, instance, process, spawn, SDL, Z.100
+keywords.es: crear, instancia, proceso, SDL, Z.100
+keywords.it: creare, istanza, processo, SDL, Z.100
+keywords.fr: créer, instance, processus, SDL, Z.100
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width
+TxtHeight = Height*0.7
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;Create"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.15
+LineTo  X = Width; Y = Height*0.15
+MoveTo  X = 0; Y = Height*0.85
+LineTo  X = Width; Y = Height*0.85

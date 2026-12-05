@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# ORM-Diagramm (SH-281, JD43): konzeptionelle Datenmodelle in der ORM-2-Notation (Halpin), neu gezeichnet:
+# Objekttypen, Faktentypen aus Rollenkästen, Rollenverbinder und Einschränkungen.
+stencil: ORM Diagram
+file: orm
+name.de: ORM-Diagramm
+name.en: ORM diagram
+name.es: Diagrama ORM
+name.it: Diagramma ORM
+name.fr: Diagramme ORM
+category: software
+masters: entity_type, value_type, binary, role_link, uniqueness, exclusion
+quick: 4

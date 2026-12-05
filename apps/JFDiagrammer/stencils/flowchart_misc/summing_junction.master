@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Summierverbindung (SH-022): ein Kreis mit einem Schrägkreuz (×) bis an den Rand (Ink).
+master: Summing junction
+name.de: Summierverbindung
+name.en: Summing junction
+name.es: Unión de suma
+name.it: Giunzione di somma
+name.fr: Jonction de sommation
+prompt.de: Mehrere Zweige laufen zusammen (Kreis mit Kreuz).
+prompt.en: Several branches come together (circle with a cross).
+prompt.es: Varias ramas se unen (círculo con aspa).
+prompt.it: Più rami si uniscono (cerchio con croce).
+prompt.fr: Plusieurs branches se rejoignent (cercle avec une croix).
+keywords.de: Summieren, Verbindung, Zusammenfluss, Kreis, Kreuz
+keywords.en: summing, junction, confluence, circle, cross
+keywords.es: suma, unión, círculo, aspa
+keywords.it: somma, giunzione, cerchio, croce
+keywords.fr: sommation, jonction, cercle, croix
+
+[Shape]
+Width = 15 mm
+Width.us = 0.625 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+HideText = TRUE
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5+Width*0.5*COS(45 deg); Y = Height*0.5+Height*0.5*SIN(45 deg)
+LineTo  X = Width*0.5-Width*0.5*COS(45 deg); Y = Height*0.5-Height*0.5*SIN(45 deg)
+MoveTo  X = Width*0.5-Width*0.5*SIN(45 deg); Y = Height*0.5+Height*0.5*COS(45 deg)
+LineTo  X = Width*0.5+Width*0.5*SIN(45 deg); Y = Height*0.5-Height*0.5*COS(45 deg)
