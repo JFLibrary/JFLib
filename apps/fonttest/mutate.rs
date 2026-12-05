@@ -16,8 +16,10 @@
 //              folders scanned with it (the faces taken from its records), the faces listed and
 //              looked up; a mutation that cannot be written is a failure, not a run
 //
-// JFLIB_FUZZ_SCALE=N runs N times the inputs; JFLIB_FUZZ_TRACE=1 names each input before it runs
-// (apps/codectest/fuzzkit.rs).
+// Like the other checks of --selftest, a line is printed only when it fails, so the output stays
+// the assembly fonttest's (tools/parity.py compares selftest.uis); with JFLIB_FUZZ_SCALE set (a
+// longer local run) every line with its counts and times. JFLIB_FUZZ_SCALE=N runs N times the
+// inputs; JFLIB_FUZZ_TRACE=1 names each input before it runs (apps/codectest/fuzzkit.rs).
 
 use alloc::format;
 use alloc::string::String;
@@ -104,13 +106,16 @@ fn fontconf_call(text: &[u8]) -> bool {
 }
 
 impl crate::Ft {
-    /// a result line, printed always (st_check prints only failures)
+    /// a result line: printed when it fails (as st_check does), and with JFLIB_FUZZ_SCALE set
+    /// also when it passes
     fn st_line(&mut self, ok: bool, msg: &str) {
         if !ok {
             self.st_fail += 1;
             crate::out("FAIL ");
+            crate::out(msg);
+        } else if plat::env("JFLIB_FUZZ_SCALE").is_some() {
+            crate::out(msg);
         }
-        crate::out(msg);
     }
 
     /// the fixed-seed fuzzing of fonts, fontconf and the cache (U25c)
@@ -120,7 +125,8 @@ impl crate::Ft {
         const DIR: &str = "apps/fonttest/tests/";
         let seeds: Vec<Vec<u8>> = FONTS.iter().filter_map(|f| plat::read_file(&format!("{DIR}{f}"))).collect();
         self.st_line(seeds.len() == FONTS.len(), &format!("selftest: mutated fonts: {} of {} fixtures read\n", seeds.len(), FONTS.len()));
-        if seeds.is_empty() {
+        // the variable fonts below are picked by their place in FONTS
+        if seeds.len() != FONTS.len() {
             return;
         }
         fuzzkit::dump("font", &seeds);
