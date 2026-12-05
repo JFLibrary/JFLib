@@ -55,7 +55,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `active` | nein | die Schablone, die aufgeklappt ist (Standard: die erste) |
 | `design` | nein | Design aller Seiten: `NetLab` (Standard), `Contour`, `Contrast` (`diagram_core::design::catalog`) |
 | `variant` | nein | Variante des Designs, 1–4 (Standard 1) |
-| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“) |
+| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“), (JD33) `timeline` (Register „Zeitachse“), (JD40) `gantt` (Register „Gantt-Diagramm“), `calendar` (Register „Kalender“) |
 | `rules` | nein | Datei mit einem Regelsatz (siehe unten) |
 | `starters` | nein | die Startdiagramme, durch Komma getrennt, ohne Endung `.starter`, in Katalog-Reihenfolge |
 | `default` | nein | was der Katalog vorwählt: `blank` (Standard) oder ein Startdiagramm (sein Eintrag in `starters` oder sein universeller Name) |
@@ -108,7 +108,7 @@ Nutzer abwandelt, und ein Tipp-Shape, das er löscht.
 | `starter` | ja, erste Kopfzeile | universeller Name; der Dateistamm der Ausgabe ist `<file>-<starter>` |
 | `name.<sprache>` | ja, alle fünf | Name im Katalog, z. B. „Waagerecht“, „Beispiel: Bestellung“ |
 | `description.<sprache>` | nein | eigene Beschreibung (sonst die der Vorlage) |
-| `layout` | nein | (JD28) `orgchart`: nach den Shapes wird jedes Organigramm der Seite unter seiner Wurzel angeordnet wie Organigramm › Neu layouten (`diagram_core::orgchart::relayout`): die Wurzeln (Karten ohne Vorgesetzte) bleiben, wo die Datei sie hinstellt, die übrigen Karten bekommen ihren Platz, die Berichtslinien werden geklebt und verlegt, wie die Anordnung es will. Die Reihenfolge der Untergebenen ist die ihrer Plätze in der Datei. Beispiel: `orgchart/sample.starter` |
+| `layout` | nein | (JD28) `orgchart`: nach den Shapes wird jedes Organigramm der Seite unter seiner Wurzel angeordnet wie Organigramm › Neu layouten (`diagram_core::orgchart::relayout`): die Wurzeln (Karten ohne Vorgesetzte) bleiben, wo die Datei sie hinstellt, die übrigen Karten bekommen ihren Platz, die Berichtslinien werden geklebt und verlegt, wie die Anordnung es will. Die Reihenfolge der Untergebenen ist die ihrer Plätze in der Datei. Beispiel: `orgchart/sample.starter`. (JD40) `schedule`: Zeitachsen bekommen ihre Skala und die Marker darauf ihre Formeln (`timeline::attach`), ein Jahreskalender seine zwölf Monate (`calendar::layout_year`), lose Gantt-Zeilen werden Zeilen des Rahmens darüber und die Skala passt sich an (`gantt::adopt`; `User.JFD_GPreds = "1;2"` nennt die Vorgänger nach Nummer), PERT-Knoten bekommen die Formeln ihres Netzes (`pert::relink`). Beispiele: `timeline/sample.starter`, `calendar/year.starter`, `gantt/sample.starter`, `gantt/pert.starter` |
 
 ### `[Shapes]`
 

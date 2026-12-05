@@ -29,56 +29,59 @@ Leseschlüssel:
   Verknüpfung), JD19 (Datengrafiken und Berichte), JD20 (Kommentare, Prüfen und Sprache), JD22 (Seiten, Format und Ansicht), JD26 (Geschäftsgrafiken),
   JD27 (Prozessnotationen), JD28 (Organigramm), JD29 (Software und Datenbank), JD30 (Elektrotechnik), JD31
   (Pläne, Bemaßung, Titelblöcke), JD32 (AWS-Architektur), JD33 (Zeitachse) und aus JD34 C4, Kubernetes sowie Gebäude und Netz (SH-E05, SH-E08, SH-E13) sind eingetragen.
+  Aus Phase 4 (P3) steht JD40 (Terminplan: SH-263 bis SH-265, VL-80 bis VL-82, RK-07, RK-12, AS-07, AS-08) da.
 
 ## Zusammenfassung
 
 <!-- summary:begin (check_status.py --write) -->
-| Abschnitt | P1 fertig | P1 teilweise | P1 fehlt | P2 fertig | P2 teilweise | P2 fehlt |
-|---|---:|---:|---:|---:|---:|---:|
-| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 5 | 2 | 0 |
-| 1.2 Ältere XML-Formate 2003–2010 | 0 | 0 | 0 | 2 | 0 | 0 |
-| 1.3 Binärformate (nur Import) | 0 | 0 | 0 | 0 | 2 | 0 |
-| 1.4 Export („Speichern unter“ und „Exportieren“) | 3 | 3 | 0 | 1 | 2 | 2 |
-| 1.5 Import | 0 | 2 | 0 | 3 | 0 | 1 |
-| 2.1 Dokument | 5 | 1 | 0 | 0 | 0 | 4 |
-| 2.2 Seiten | 6 | 2 | 0 | 6 | 0 | 0 |
-| 2.3 Ebenen | 4 | 0 | 0 | 1 | 0 | 0 |
-| 2.4 Master, Schablonen und Formatvorlagen | 3 | 2 | 1 | 1 | 1 | 2 |
-| 2.5 Shapes, Geometrie und Gruppen | 8 | 3 | 0 | 3 | 3 | 0 |
-| 2.6 Format: Linie, Füllung, Schatten, Effekte | 3 | 2 | 0 | 2 | 0 | 0 |
-| 2.7 Text und Felder | 6 | 2 | 0 | 1 | 1 | 0 |
-| 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 |
-| 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 |
-| 2.10 Daten | 2 | 0 | 0 | 4 | 3 | 1 |
-| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 3 | 1 | 0 |
-| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 2 | 0 | 0 |
-| 2.13 ShapeSheet: Abschnitte | 14 | 9 | 0 | 8 | 7 | 1 |
-| 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 3 | 1 | 1 |
-| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 2 | 1 | 1 |
-| 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 1 | 1 | 1 |
-| 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 |
-| 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 |
-| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 |
-| 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 |
-| 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 |
-| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 1 | 7 |
-| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 1 | 3 |
-| 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 |
-| 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 |
-| 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 |
-| 3.14 Statusleiste | 2 | 1 | 0 | 1 | 0 | 0 |
-| 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 1 | 0 | 0 |
-| 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 |
-| 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 |
-| 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 |
-| 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 |
-| 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 9 | 4 | 0 |
-| 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 |
-| **zusammen** | **200** | **80** | **1** | **174** | **43** | **40** |
+| Abschnitt | P1 fertig | P1 teilweise | P1 fehlt | P2 fertig | P2 teilweise | P2 fehlt | P3 fertig | P3 teilweise | P3 fehlt |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 5 | 2 | 0 | 0 | 0 | 0 |
+| 1.2 Ältere XML-Formate 2003–2010 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 1.3 Binärformate (nur Import) | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 1.4 Export („Speichern unter“ und „Exportieren“) | 3 | 3 | 0 | 1 | 2 | 2 | 0 | 0 | 0 |
+| 1.5 Import | 0 | 2 | 0 | 3 | 0 | 1 | 0 | 0 | 0 |
+| 2.1 Dokument | 5 | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
+| 2.2 Seiten | 6 | 2 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| 2.3 Ebenen | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 2.4 Master, Schablonen und Formatvorlagen | 3 | 2 | 1 | 1 | 1 | 2 | 0 | 0 | 0 |
+| 2.5 Shapes, Geometrie und Gruppen | 8 | 3 | 0 | 3 | 3 | 0 | 0 | 0 | 0 |
+| 2.6 Format: Linie, Füllung, Schatten, Effekte | 3 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 2.7 Text und Felder | 6 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
+| 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 0 |
+| 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| 2.10 Daten | 2 | 0 | 0 | 4 | 3 | 1 | 0 | 0 | 0 |
+| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 |
+| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 2.13 ShapeSheet: Abschnitte | 14 | 9 | 0 | 8 | 7 | 1 | 0 | 0 | 0 |
+| 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 3 | 1 | 1 | 0 | 0 | 0 |
+| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 2 | 1 | 1 | 0 | 0 | 0 |
+| 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
+| 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 | 0 | 0 | 0 |
+| 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
+| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
+| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 1 | 7 | 0 | 0 | 0 |
+| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 1 | 3 | 1 | 1 | 0 |
+| 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 | 0 | 0 | 0 |
+| 3.14 Statusleiste | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
+| 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 |
+| 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 3 | 0 | 0 |
+| 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 9 | 4 | 0 | 3 | 0 | 0 |
+| 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 1 | 1 | 0 |
+| **zusammen** | **200** | **80** | **1** | **174** | **43** | **40** | **8** | **2** | **0** |
 
 P2-Zeilen, die schon fertig sind (174): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-22, VL-30, VL-32, VL-38, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+
+P3-Zeilen, die schon fertig sind (8): RK-07, SH-263, SH-264, SH-265, VL-80, VL-81, VL-82, AS-08.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -501,7 +504,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | UI-33 | Kommentare-Knopf | P2 | fertig | comments.uis (Knopf Kommentare rechts in der Registerzeile blendet den Bereich ein und aus) | – |
 | UI-34 | Menüband-Verhalten | P1 | teilweise | tests/smoke.uis (DS, groß/klein), tests/status_ribbon_2.uis (schmales Fenster: nur Icons, Gruppen falten zu einem Knopf), tests/keytips.uis | Menüband reduzieren / automatisch ausblenden / nur Register, Touch-Modus, QuickInfos mit Beschreibung (nur Name + Kürzel), Kataloge mit Scrollpfeilen (Designs nur ▾-Menü) |
 | UI-35 | Livevorschau | P2 | teilweise | tests/designs.uis, tests/status_ribbon_2.uis (abschaltbar) | nur Designs und Varianten; Schnellformatvorlagen, Effekte, Ausrichten, Layout, Container, Legenden, Schrift ohne |
-| UI-36 | Kontextregister | P1 | teilweise | tests/structures_container.uis, tests/context.uis (Container, farbiger Kopf), tests/edit_text.uis (Text), tests/structures_cff.uis, tests/templates.uis (CFF), tests/orgchart_register.uis, tests/orgchart_drop.uis (Organigramm, farbiger Kopf, mit Karten oder aus der Vorlage), tests/timeline.uis (Zeitachse, farbiger Kopf, mit einer Zeitachse) | Bild (P2), Schablone bearbeiten (P2), Brainstorming/Kalender/Symbol-Editor (P3); CFF-Register ohne farbigen Kopf (gewöhnliches Register) |
+| UI-36 | Kontextregister | P1 | teilweise | tests/structures_container.uis, tests/context.uis (Container, farbiger Kopf), tests/edit_text.uis (Text), tests/structures_cff.uis, tests/templates.uis (CFF), tests/orgchart_register.uis, tests/orgchart_drop.uis (Organigramm, farbiger Kopf, mit Karten oder aus der Vorlage), tests/timeline.uis (Zeitachse, farbiger Kopf, mit einer Zeitachse), tests/gantt.uis (Gantt-Diagramm), tests/calendar.uis (Kalender) | Bild (P2), Schablone bearbeiten (P2), Brainstorming/Symbol-Editor (P3); CFF-Register ohne farbigen Kopf (gewöhnliches Register) |
 | UI-37 | Zugriffstasten | P1 | fertig | tests/keytips.uis | – (Backstage ohne Key-Tips, Menüs über Mnemonics) |
 
 ### 3.3 Register „Start“
@@ -628,9 +631,11 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RK-02 | Bildtools › Format | P2 | fehlt | – | (JD25) |
 | RK-03 | Funktionsübergreifendes Flussdiagramm | P1 | teilweise | tests/structures_cff.uis, tests/templates.uis, tests/status_ribbon_3.uis | Einfügen › Seite; Ausrichtung wirkt nur auf **neue** Flussdiagramme (auf ein vorhandenes ohne Wirkung); Richtung, Ränder, Formatvorlagen |
 | RK-04 | Organigramm | P2 | teilweise | orgchart_register.uis (Layout, Abstand, Verschieben, Untergeordnete, Kartenform, Positionstyp, Bild, Exportieren, An Seite anpassen), orgchart_size_photos.uis (Höhe, Breite, Mehrere Bilder), orgchart_drop.uis, orgchart_markers.uis, orgchart_visio.uis (Organigramme aus Visio; in Visio 16 gegengeprüft 2026-12-02); core orgchart::tests | sechs Anordnungen statt Visios Katalog mit 18 Layouts; zwei Kartenformen statt zehn Stilen (Stile neu gestaltet); Bild ändern ohne eigenen Befehl (Bild einfügen ersetzt); auf Visios eigenen Karten gibt es Kartenform, Bild, Positionstyp und Untergeordnete ein-/ausblenden nicht (grau), Neu layouten macht aus einem Baum von links nach rechts einen von oben nach unten; Kleben an Visios benannte Verbindungspunkte fehlt der Bibliothek; Visios Add-on erkennt unsere Karten nicht; Vergleichen, Synchronisieren (P3, grau) |
+| RK-07 | Kalender | P3 | fertig | calendar.uis (Kalender konfigurieren: Monat und Jahr, Rückgängig; Termin einfügen, Termin bearbeiten); core calendar::tests; io ics::tests (Termine importieren) | – |
 | RK-08 | Schablone bearbeiten | P2 | fehlt | STENCIL_EDIT/NEW_MASTER/ORDER grau | (JD23) |
 | RK-10 | Master bearbeiten | P2 | fehlt | – | (JD23) |
 | RK-11 | Textbearbeitung | P1 | teilweise | tests/edit_text.uis, tests/fields.uis, tests/context_text.uis, tests/status_ribbon_3.uis (Feld, Link an) | Symbol und QuickInfo grau (P2), Minisymbolleiste (P2, ZF-11) |
+| RK-12 | Gantt-Diagramm, Wertstromdiagramm, Raumplan, Elektro u. a. | P3 | teilweise | gantt.uis (Register Gantt-Diagramm: Vorgang bearbeiten, einfügen, löschen, Einzug, Verknüpfen und Lösen); core gantt::tests | nur das Gantt-Diagramm; Wertstromdiagramm, Raumplan, Elektro und die übrigen vorlagenabhängigen Register |
 
 ### 3.11 Shapes-Seitenleiste
 
@@ -847,6 +852,9 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-256 | UML-Sequenz (`uml_sequence`, 13) | P2 | fertig | dio stencils/software, dio templates/starter | – |
 | SH-257 | UML-Statuscomputer (`uml_state`, 9; Titel „UML-Zustandsautomat“) | P2 | fertig | dio stencils/software | – |
 | SH-258 | UML-Verteilung (`uml_deployment`, 18) | P2 | fertig | dio stencils/software | – |
+| SH-263 | Gantt-Diagramm-Shapes (`gantt`, 14) | P3 | fertig | dit stencils/schedule/gantt, dit stencils/schedule; gantt.uis; core gantt::tests; in Visio 16 geprüft (JD40-Probe) | – |
+| SH-264 | Kalender-Shapes (`calendar`, 40) | P3 | fertig | dit stencils/schedule/calendar, dit stencils/schedule; calendar.uis; core calendar::tests; in Visio 16 geprüft (JD40-Probe) | – (Ereignis- und Wettersymbole eigene Zeichnungen) |
+| SH-265 | PERT-Diagramm-Shapes (`pert`, 9) | P3 | fertig | dit stencils/schedule/pert, dit stencils/schedule; core pert::tests; in Visio 16 geprüft (JD40-Probe) | – |
 | SH-266 | Zeitachsen-Shapes | P2 | fertig | dit stencils/timeline; timeline.uis; core timeline::tests | – |
 | SH-267 | Anmerkungen (`annotations`, 39) | P2 | fertig | dio stencils/plans, dio stencils/plans/values/scale; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | SH-268 | Bemaßung - Technik (`dimensions`, 25) | P2 | fertig | dio stencils/plans/values/dimension, plans_walls.uis; in Visio 16 geprüft (JD31-Gegenprobe) | „Gewichtetes Trapping“ nicht gebaut (Bedeutung unklar, FEATURES 4.13) |
@@ -901,6 +909,9 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-61 | Elektro- und Telekommunikationsplan (`electrical_plan`) | P2 | fertig | dio templates; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | VL-70 | UML (Klasse, Sequenz, Anwendungsfall, Aktivität, Komponente, Verteilung, Zustand, Kommunikation) | P2 | fertig | software_templates.uis, dio templates | – |
 | VL-71 | Datenbankmodell (Krähenfuß, Chen, IDEF1X, UML-Datenbank, objektrelational) | P2 | fertig | software_templates.uis, dio templates | – |
+| VL-80 | Zeitachse | P3 | fertig | dio templates; timeline.uis | – |
+| VL-81 | Kalender | P3 | fertig | dio templates; calendar.uis; io ics::tests | – |
+| VL-82 | Gantt-Diagramm, PERT-Diagramm | P3 | fertig | dio templates; gantt.uis; core pert::tests | – |
 
 ### 5.3 Assistenten und Generatoren
 
@@ -910,6 +921,8 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | AS-03 | Datenauswahl-Assistent | P2 | fertig | data_import_xlsx.uis, data_import_csv.uis (Quelle, Bereich, Spalten und Zeilen, Schlüssel) | – |
 | AS-04 | Daten verknüpfen | P2 | fertig | data_link.uis (Seite oder Auswahl, mehrere Paare, ersetzen, Rückgängig) | – |
 | AS-05 | Berichtsdefinition | P2 | fertig | reports.uis (vier Schritte, Kriterium, Spalten, Teilergebnisse, Sortieren, In dieser Zeichnung), reports_output.uis (.vrd öffnen) | – |
+| AS-07 | Gantt-Optionen | P3 | teilweise | gantt.uis (Gantt-Optionen beim Ablegen); core gantt::tests (Skala, Arbeitswoche); Vorgänge importieren und exportieren (CSV, Excel) ohne eigenes Skript | Project-XML; Format der Balken (Formen und Farben je Vorgangsart) |
+| AS-08 | Zeitachse/Kalender konfigurieren | P3 | fertig | timeline.uis (Zeitachse konfigurieren), calendar.uis (Kalender konfigurieren); io ics::tests (iCalendar) | – |
 | AS-11 | Shapes nummerieren, Array, Maßlinien | P2 | fertig | tools_number.uis (Auswahlreihenfolge, Zeilen, Präfix/Start/Schritt, vor/nach dem Text, Undo, Weiterzählen beim Ablegen), tools_array.uis (2×3 mit Abstand, Mitte zu Mitte, Richtung), tools_dimension.uis (zwischen zwei Shapes, an einem Shape, als Werkzeug; folgt beim Verschieben); core tools::tests; Visio-Gegenprobe JD21 offen | – |
 | AS-17 | Verhalten-Assistent (ohne Formeln) | P2 | fehlt | – | → JD23 |
 | AS-20 | Verbundene Zeichnung aus Text | P2 | fertig | data_text_drawing.uis (Vorschau der Datensätze und Probleme als Tabelle, Trennzeichen und Einheit, Master-Zuordnung aus geöffneten Schablonen und Zeichnung, angezeigte oder neue Seite) | – |

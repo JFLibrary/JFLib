@@ -18,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD31) Template starters: a shape's control handles (`Controls.<Row>.X`, `Controls.<Row>.Y`); walls, doors and windows of a starter are joined and docked as when they are dropped (`diagram_core::plan::docked`)
 - (JD34) Template starters: a text keeps the marks of master texts ({cp N} starts the run of Character row N, {fld N} a field; a mark without its row is a build error); a new drawing from a template compares a shape's text with the master's texts as shown, so texts with marks take the chosen language too. Stencil SVG drawings: a link (`<a>`) is read as a group (its href does not matter)
 - (JD34) Template starters: the shape data and User cells of a group's parts (`Sub.<n>.Prop.<Row>`, `Sub.<n>.User.<Row>`, n from 1 in the order of the master's parts; no languages; a part or row the master lacks is a build error with file and line); a connector master between two shapes (Stencil, Master, From, To) takes Actions rows and shape data
+- (JD40) ics: iCalendar events read (decode, read: summary, location, start, end, all-day, a time zone offset); template starters with layout: schedule (timelines configured and their markers attached, a year calendar laid out, loose Gantt rows adopted by the chart above them, PERT nodes linked) and the registers gantt and calendar
 
 ### Changed
 

@@ -109,9 +109,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/calendar.rs](#diagram_coresrccalendarrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/gantt.rs](#diagram_coresrcganttrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pert.rs](#diagram_coresrcpertrs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
-  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
+  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/ics.rs](#diagram_iosrcicsrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
@@ -61773,6 +61773,166 @@ Visio's rules (Visio 16 itself, its Make Background add-on driven by a script, 2
 - **`fn color_formula(doc: &Document, page: PageRef) -> Option<alloc::string::String>`**
   the FillForegnd formula of the background's colour part (None: no background)
 
+### `diagram_core/src/calendar.rs`
+
+Source: [`lib/diagram_core/src/calendar.rs`](../lib/diagram_core/src/calendar.rs)
+
+```text
+calendar -- (JD40) calendar sheets (SH-264, VL-81, RK-07 and AS-08 in part): month, several
+weeks, week, day, mini month and year; appointments, multi-day events and symbols that sit on
+their days; the holidays and the first day of the week of a region
+
+  Sheet / sheet_kind(doc, s)    what a calendar sheet is (User.JFD_CSheet)
+  Entry / entry_kind(doc, s)    an appointment, a multi-day event, a symbol, a mark (User.JFD_CEntry)
+  Rule / Region / region(tag)   a region's holidays (fixed dates, Easter offsets, the n-th or last
+                                weekday of a month) and its first day of the week; easter(year),
+                                holidays(&region, year) compute them (the sheets do by formula)
+  set_region(tx, eng, sheet, &region)   a sheet's holidays and week written as formulas
+  set_month / set_date          a sheet's month and year (month, mini month) or its first date
+  date_at(doc, sheet, p)        the day (and on a week or day sheet the time) under a page point
+  attach(tx, eng, e, sheet, at) an entry set onto a sheet: its date from where it was dropped,
+                                then its place, size and visibility follow its dates and the
+                                sheet's by formula (in Visio too); moved / detach / arrange
+  layout_year(tx, eng, year)    the twelve small months of a year (master "Mini month")
+
+All dates in formulas are plain numbers (gantt.rs, head comment).  A sheet's cells that the
+entries read: JFD_CFirst (the first day shown), JFD_CCols, JFD_CRows, JFD_CDays (days shown),
+JFD_CTimed (1: hours down the columns), JFD_CGridX0, JFD_CGridTop (the grid's left and top in the
+sheet), JFD_CCellW, JFD_CCellH (a day; on a timed sheet an hour), JFD_CHourFrom, JFD_CHourTo,
+JFD_CAllDay (the strip for events on a timed sheet).  Holidays: JFD_CH1 .. JFD_CHn (their days in
+the sheet's year: DATE(...) or JFD_CEaster + offset ...), JFD_CHN their names; a day cell's
+User.Hol is the number of its holiday (0: none).
+
+Angenommen (own cells, no Visio counterpart: Visio's calendar shapes live in its add-on): the cell
+names JFD_C..., the holiday tables (national holidays only; the substitute days of some regions
+left out), an entry sitting on a sheet that is not turned.
+```
+
+```rust
+/// the year sheet's month master
+MINI_MONTH_MASTER: &str = "Mini month"
+```
+
+- **`enum Sheet`**
+  what a calendar sheet is
+  - `Month` -- a month of six weeks (1)
+  - `MiniMonth` -- a small month (2)
+  - `Weeks` -- several weeks from a date (3)
+  - `Week` -- seven days with hours (4)
+  - `Day` -- one day with hours (5)
+  - `Year` -- twelve small months (6)
+
+- **`fn sheet_kind(doc: &Document, s: ShapeRef) -> Option<Sheet>`**
+  the kind of a calendar sheet (User.JFD_CSheet)
+
+- **`enum Entry`**
+  what sits on a calendar sheet
+  - `Appointment` -- a block with a time and a subject (1)
+  - `Event` -- a bar over several days (2)
+  - `Symbol` -- a symbol in the corner of a day (3)
+  - `Mark` -- a ring around a day's number (4)
+
+- **`fn entry_kind(doc: &Document, s: ShapeRef) -> Option<Entry>`**
+  the kind of an entry (User.JFD_CEntry)
+
+- **`enum When`**
+  when a holiday is
+  - `Fixed(u32, u32)` -- a day of a month
+  - `Easter(i32)` -- days after Easter Sunday (negative: before)
+  - `Nth(u32, u32, u32)` -- the n-th weekday (1 Monday .. 7 Sunday) of a month
+  - `Last(u32, u32)` -- the last weekday of a month
+
+- **`struct Rule`**
+  a holiday
+  - `name: &'static str` -- its name in the region's language
+  - `when: When` -- when it is
+
+- **`struct Region`**
+  a region's calendar: its first day of the week, its working week and its holidays
+  - `week_start: u32` -- the first day of a week, 1 Monday .. 7 Sunday
+  - `work_first: u32` -- the first working day, 1 Monday .. 7 Sunday
+  - `work_days: u32` -- the number of working days
+  - `holidays: Vec<Rule>` -- the holidays
+
+- **`fn region(tag: &str, week_start: Option<u32>) -> Region`**
+  the calendar of a region (a BCP 47 tag such as "de-DE"; a language alone takes its main
+  region; unknown regions: Monday, no holidays); `week_start` 1 Monday .. 7 Sunday overrides
+  the region's (the app passes its locale's)
+
+- **`fn easter(year: i64) -> f64`**
+  Easter Sunday of a Gregorian year (Meeus/Jones/Butcher; the sheets compute the same)
+
+- **`fn date_of(rule: &Rule, year: i64) -> f64`**
+  the day of a rule in a year
+
+- **`fn holidays(region: &Region, year: i64) -> Vec<(f64, &'static str)>`**
+  a region's holidays in a year: (day, name), in the order of the rules
+
+- **`fn rule_formula(rule: &Rule) -> String`**
+  a rule as a formula of the sheet's cells User.JFD_CY and User.JFD_CEaster (a plain number)
+
+- **`fn set_region(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef, region: &Region) -> Result<(), EditError>`**
+  a sheet's first day of the week, working week and holidays written (a year: its months too);
+  the day cells' holiday numbers rewritten for the region's number of holidays
+
+- **`fn set_month(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef, year: i64, month: u32) -> Result<(), EditError>`**
+  a month or mini month sheet shows `month` (1 .. 12) of `year`; a year sheet `year`
+
+- **`fn set_date(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef, date: f64, weeks: Option<u32>) -> Result<(), EditError>`**
+  a sheet of several weeks, a week or a day shows the period with day `date` (several weeks:
+  `weeks` of them, 1 .. 6)
+
+- **`fn follow(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef) -> Result<(), EditError>`**
+  the entries set onto a sheet, recalculated (after its month, date or place changed)
+
+- **`fn date_at(doc: &Document, sheet: ShapeRef, p: [f64; 2]) -> Option<(f64, Option<f64>)>`**
+  the day under page point `p` on a sheet (a plain day number) and, on a week or day sheet, the
+  time of day (hours, in quarters); None off the grid or on a hidden row
+
+- **`fn point_of(doc: &Document, sheet: ShapeRef, day: f64, hour: Option<f64>) -> Option<[f64; 2]>`**
+  the page point in the middle of day `day`'s cell on a sheet (on a timed sheet: of its column at
+  `hour`, else its top); None when the sheet does not show the day
+
+- **`fn sheet_at(doc: &Document, owner: Owner, p: [f64; 2], skip: &[ShapeRef]) -> Option<ShapeRef>`**
+  the sheet under page point `p` (the topmost calendar sheet of `owner` whose grid holds it)
+
+- **`fn sheet_of(doc: &Document, e: ShapeRef) -> Option<ShapeRef>`**
+  the sheet an entry is set onto (the Sheet.N! its User.JFD_CIdx reads)
+
+- **`fn entries(doc: &Document, sheet: ShapeRef) -> Vec<ShapeRef>`**
+  the entries set onto a sheet
+
+- **`fn dates(doc: &Document, e: ShapeRef) -> Option<(f64, f64)>`**
+  an entry's first and last moment (plain day numbers with the time of day)
+
+- **`fn attach(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef, sheet: ShapeRef, at: [f64; 2]) -> Result<(), EditError>`**
+  entry `e` set onto `sheet` at page point `at`: its day (and on a timed sheet its time) from
+  there, keeping its length; then its formulas.  Invalid: not an entry, not a sheet with a grid,
+  `at` off the grid
+
+- **`fn set_entry_dates(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef, start: f64, end: f64) -> Result<(), EditError>`**
+  an entry's dates set (the end of a symbol is its start) and its sheet's entries arranged
+
+- **`fn detach(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef) -> Result<(), EditError>`**
+  entry `e` loose again: its place and size kept as values, nothing reads a sheet
+
+- **`fn moved(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef) -> Result<Option<ShapeRef>, EditError>`**
+  an entry the user moved: onto the sheet under its pin, on the day there, or loose -> the sheet
+
+- **`fn arrange(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef) -> Result<(), EditError>`**
+  the entries of a sheet that share a day arranged: the events in slots of their own at the top
+  of their days (User.JFD_CSlot, one bar each), the appointments of a day below them one after the
+  other by their heights (User.JFD_COff), the symbols beside each other from the right
+  (User.JFD_CSlot); each in the order of its start
+
+- **`fn layout_year(tx: &mut Transaction, eng: &mut Engine, year: ShapeRef, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  the twelve small months of a year sheet laid out anew (master MINI_MONTH_MASTER of the
+  document): four columns, three rows, each one showing its month of the sheet's year by formula
+
+- **`fn visio_weekday(locale_first: u32) -> u32`**
+  a weekday's number as Visio counts it (1 Monday .. 7 Sunday) from a locale's (0 Monday ..
+  6 Sunday)
+
 ### `diagram_core/src/cell.rs`
 
 Source: [`lib/diagram_core/src/cell.rs`](../lib/diagram_core/src/cell.rs)
@@ -65001,6 +65161,311 @@ second root element or a limit ends the tree there.
 - **`fn attr(&self, i: u32, name: &str) -> Option<&str>`**
   an attribute of `i`
 
+### `diagram_core/src/gantt.rs`
+
+Source: [`lib/diagram_core/src/gantt.rs`](../lib/diagram_core/src/gantt.rs)
+
+```text
+gantt -- (JD40) Gantt charts (SH-263, VL-82, AS-07 in part): tasks with a start, a finish and a
+duration in working days, a time scale, bars, milestones, summary tasks over the indented tasks
+below them, progress, and finish-to-start links between tasks
+
+  Week / count, nth, finish_of, next_after, working_days   a working week (the first working
+                                weekday and the number of days) and the arithmetic of working
+                                days; the masters' formulas compute the same (formula_count,
+                                formula_nth)
+  is_chart / is_task / chart_of / rows(doc, chart)   a chart (User.JFD_GChart) and its task rows
+                                (User.JFD_GIndex, in that order)
+  Task / task(doc, row) / tasks(doc, chart)   what a row says: number, level, kind, name,
+                                start, finish, duration, complete, resources
+  Config / config / configure   the scale (dates, units, length of a day), the working week, the
+                                table's columns; the ticks laid out anew
+  insert_task / import / delete_tasks / set_level / set_task   rows in and out, indented,
+                                changed; then relink
+  link / unlink / links / predecessors   a link (master LINK_MASTER) glued from the end of one
+                                bar to the start of another
+  relink(tx, eng, chart)        the formulas that follow the structure written anew: a task's
+                                start from its predecessors, a summary row from its children
+  relayout_scale(tx, eng, chart)   the ticks of both bands of the scale (master TICK_MASTER)
+  attach_today / date_at / position_at / suggest   the today line, a page point's date and row
+
+The chart is a group (master "Gantt chart"); its rows, links and ticks are its members, made
+here from masters the chart names with USE (so they travel with a dropped chart).  A row reads the
+chart through mirror cells (User.JFD_G... = Sheet.N!User.JFD_G...), its place from its number.
+All dates in arithmetic are plain numbers (days since 30.12.1899): Visio 16 types every result
+that reads a date as a date (measured 2026-12-05, notes jd40-terminplan.md); x/DATETIME(1) is the
+plain number, DATETIME(x) the date again.
+
+Working days (a week of K days from weekday F, 1 Monday .. 7 Sunday; E = F + 1 is a day number
+that is such a weekday, as 2 = 1.1.1900 is a Monday):
+  count(x) = K*INT((x-E)/7) + MIN(MODULUS(x-E,7)+1, K)   the working days up to day x
+  nth(G)   = E + 7*INT((G-1)/K) + MODULUS(G-1, K)         the G-th working day
+A task: Start = DATETIME(MAX(SETATREF(User.JFD_GPlan), Sheet.p!User.JFD_GNext ...)) -- typing a
+start sets the plan, a predecessor pushes it; Finish = DATETIME(nth(count(start-1)+duration))
+with SETATREF into Prop.Duration (typing a finish sets the duration); JFD_GNext = the first
+working day after the finish (after a milestone: its own day).  A summary row: start and finish
+the MIN and MAX of its children's, the duration their working days, the progress weighted by
+the children's durations.  Visio computes all of it the same way when a date changes there.
+
+Angenommen (own cells, no Visio counterpart: Visio's Gantt chart lives in its add-on): the cell
+names JFD_G..., the row and link masters, the links being finish-to-start only.
+```
+
+```rust
+/// marks a chart (1)
+CHART: &str = "JFD_GChart"
+/// the row master of a task
+TASK_MASTER: &str = "Gantt task"
+/// the row master of a milestone
+MILESTONE_MASTER: &str = "Gantt milestone"
+/// the row master of a summary task
+SUMMARY_MASTER: &str = "Gantt summary"
+/// the link master
+LINK_MASTER: &str = "Gantt link"
+/// the tick master (hidden)
+TICK_MASTER: &str = "Gantt tick"
+/// the today line
+TODAY_MASTER: &str = "Gantt today"
+/// the chart's structure at the last relink (signature)
+SIG: &str = "JFD_GSig"
+/// a row's number (1 ..)
+INDEX: &str = "JFD_GIndex"
+/// a row's outline level (0 ..)
+LEVEL: &str = "JFD_GLevel"
+/// a row's kind (TaskKind::code)
+KIND: &str = "JFD_GKind"
+/// a task's planned start (the start without predecessors)
+PLAN: &str = "JFD_GPlan"
+/// marks a link (1)
+LINK: &str = "JFD_GLink"
+/// marks a today line (1)
+TODAY: &str = "JFD_GToday"
+/// a tick's band (0 the upper, 1 the lower)
+TICK_BAND: &str = "JFD_TickBand"
+/// the number of the table's columns: No., name, start, finish, duration, complete, resources
+COLUMNS: usize = 7
+```
+
+- **`struct Week`**
+  a working week: `days` days (1 .. 7) from weekday `first` (1 Monday .. 7 Sunday, as Visio's
+  WEEKDAY counts)
+  - `first: u32` -- the first working weekday, 1 Monday .. 7 Sunday
+  - `days: u32` -- the number of working days, 1 .. 7
+
+**`impl Week`**
+
+- **`const MON_FRI: Week = Week { first: 1, days: 5 }`**
+  Monday to Friday
+- **`fn count(self, x: f64) -> f64`**
+  the working days up to day `x` (counted from a fixed day; differences are what count)
+- **`fn nth(self, g: f64) -> f64`**
+  the `g`-th working day (count's inverse on working days)
+- **`fn is_working(self, x: f64) -> bool`**
+  whether day `x` is a working day
+- **`fn working_days(self, start: f64, finish: f64) -> f64`**
+  the working days from `start` to `finish`, both counted
+- **`fn finish_of(self, start: f64, days: f64) -> f64`**
+  the last day of a task that starts on `start` and takes `days` working days (at least one)
+- **`fn next_after(self, finish: f64) -> f64`**
+  the first working day after `finish`
+- **`fn on_or_after(self, x: f64) -> f64`**
+  the first working day on or after `x`
+
+- **`fn formula_count(x: &str) -> String`**
+  count(x) as a formula of the row cells User.JFD_GE and User.JFD_GK (as the masters write it)
+
+- **`fn formula_nth(g: &str) -> String`**
+  nth(g) as a formula of the row cells User.JFD_GE and User.JFD_GK
+
+- **`enum TaskKind`**
+  what a row is
+  - `Task` -- a task with a duration (0)
+  - `Milestone` -- a date without duration (1)
+  - `Summary` -- a row whose dates come from the indented rows below it (2)
+
+**`impl TaskKind`**
+
+- **`fn code(self) -> f64`**
+  the code in User.JFD_GKind
+- **`fn of(x: f64) -> TaskKind`**
+  the kind of a code
+- **`fn master(self) -> &'static str`**
+  the master a new row of this kind is made of
+
+- **`fn is_chart(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a Gantt chart
+
+- **`fn is_task(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a task row (in a chart or loose)
+
+- **`fn is_link(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a link
+
+- **`fn chart_of(doc: &Document, s: ShapeRef) -> Option<ShapeRef>`**
+  the chart a member (a row, a link, a tick, the today line) belongs to
+
+- **`fn rows(doc: &Document, chart: ShapeRef) -> Vec<ShapeRef>`**
+  the task rows of a chart in the order of their numbers
+
+- **`struct Link`**
+  a link of a chart: the link shape, the predecessor's row and the successor's row
+  - `shape: ShapeRef` -- the link shape
+  - `from: ShapeRef` -- the row whose bar end it leaves
+  - `to: ShapeRef` -- the row whose bar start it reaches
+
+- **`fn links(doc: &Document, chart: ShapeRef) -> Vec<Link>`**
+  the links of a chart whose both ends are glued to rows
+
+- **`fn predecessors(doc: &Document, row: ShapeRef) -> Vec<ShapeRef>`**
+  the rows linked into `row` (its predecessors)
+
+- **`struct Task`**
+  what a task row says
+  - `row: ShapeRef` -- the row
+  - `index: u32` -- its number (1 ..)
+  - `level: u32` -- its outline level (0 ..)
+  - `kind: TaskKind` -- task, milestone or summary
+  - `name: String` -- Prop.Name
+  - `start: f64` -- the first day (a plain day number)
+  - `finish: f64` -- the last day
+  - `duration: f64` -- working days
+  - `complete: f64` -- percent done, 0 .. 100
+  - `resources: String` -- Prop.Resources
+
+- **`fn task(doc: &Document, row: ShapeRef) -> Option<Task>`**
+  a task row's data
+
+- **`fn tasks(doc: &Document, chart: ShapeRef) -> Vec<Task>`**
+  the tasks of a chart in their order
+
+- **`struct Config`**
+  a chart's scale, working week and table
+  - `start: f64` -- the first day of the scale (a plain day number)
+  - `end: f64` -- the day after the scale's last day
+  - `major: Scale` -- the upper band's unit
+  - `minor: Scale` -- the lower band's unit
+  - `day_width: f64` -- the length of a day on the page (inches)
+  - `week: Week` -- the working week
+  - `widths: [f64; COLUMNS]` -- the widths of the table's columns (inches; 0: hidden)
+  - `row_height: f64` -- the height of a row (inches)
+  - `head_height: f64` -- the height of the header (inches)
+
+- **`fn config(doc: &Document, chart: ShapeRef) -> Option<Config>`**
+  a chart's configuration as its cells hold it
+
+- **`fn configure(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, cfg: &Config) -> Result<(), EditError>`**
+  Gantt-Optionen: the cells of `cfg` written, the scale laid out anew, the rows recalculated
+
+- **`fn suggest(first: f64, last: f64, width: f64) -> (f64, f64, Scale, Scale, f64)`**
+  a scale for tasks from `first` to `last` (plain day numbers): the scale's first and end day, the
+  units and the length of a day, so that the chart's time part is about `width` inches wide
+
+- **`struct TaskSpec`**
+  a row to make (insert_task, import)
+  - `name: String` -- Prop.Name
+  - `kind: TaskKind` -- task or milestone (a summary row becomes one by its children)
+  - `start: f64` -- the planned first day (a plain day number; moved onto a working day)
+  - `duration: f64` -- working days (a milestone: 0)
+  - `complete: f64` -- percent done
+  - `level: u32` -- outline level
+  - `resources: String` -- Prop.Resources
+  - `preds: Vec<usize>` -- import: the positions (0 ..) of the predecessors among the specs
+
+**`impl TaskSpec`**
+
+- **`fn task(name: &str, start: f64, duration: f64) -> TaskSpec`**
+  a task named `name` from `start` taking `duration` working days
+- **`fn milestone(name: &str, date: f64) -> TaskSpec`**
+  a milestone
+
+- **`fn insert_task(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, at: usize, spec: &TaskSpec, lang: usize) -> Result<ShapeRef, EditError>`**
+  Vorgang einfügen: a row of `spec` at position `at` (0 = first; past the end: last), numbered
+  in, the chart one row higher -> the row
+
+- **`fn import(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, specs: &[TaskSpec], lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  rows of `specs` appended in order, their links (TaskSpec::preds) made -> the rows
+
+- **`fn adopt(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  loose task rows lying on the chart (a template's starter places them so) made its rows: in the
+  order of their places from the top, each one's name (with its translations, the User.JFD_Tr...
+  cells), plan, duration, progress, level and resources taken over, its predecessors from
+  User.JFD_GPreds ("1;2": numbers among these rows); the loose shapes deleted, the scale laid
+  out over the tasks (140 mm) -> the new rows
+
+- **`fn delete_tasks(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, gone: &[ShapeRef]) -> Result<(), EditError>`**
+  Vorgang löschen: rows (and the links at them) deleted, the rest numbered anew
+
+- **`fn set_level(tx: &mut Transaction, eng: &mut Engine, row: ShapeRef, level: u32) -> Result<(), EditError>`**
+  Einzug vergrößern / verkleinern: a row's outline level (at most one deeper than the row above;
+  the rows below that hung under it move with it)
+
+- **`struct TaskEdit`**
+  what set_task changes (None: unchanged)
+  - `name: Option<String>` -- Prop.Name
+  - `start: Option<f64>` -- the planned start
+  - `duration: Option<f64>` -- the duration in working days
+  - `finish: Option<f64>` -- the last day (sets the duration)
+  - `complete: Option<f64>` -- percent done
+  - `resources: Option<String>` -- Prop.Resources
+
+- **`fn set_task(tx: &mut Transaction, eng: &mut Engine, row: ShapeRef, e: &TaskEdit) -> Result<(), EditError>`**
+  a row's data changed; a summary row keeps the dates of its children
+
+- **`fn link(tx: &mut Transaction, eng: &mut Engine, from: ShapeRef, to: ShapeRef) -> Result<ShapeRef, EditError>`**
+  Vorgänge verknüpfen: a link from the end of `from` to the start of `to` (both rows of one
+  chart; a link that would close a circle is refused) -> the link
+
+- **`fn unlink(tx: &mut Transaction, eng: &mut Engine, from: ShapeRef, to: ShapeRef) -> Result<(), EditError>`**
+  Verknüpfung lösen: the links between `from` and `to` (either way) deleted
+
+- **`fn relink(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<(), EditError>`**
+  the formulas that follow the chart's structure written anew: every row's kind (a row with
+  indented rows below it is a summary), a summary row's dates from its children, a task's start
+  from its predecessors; then everything recalculated and the links following
+
+- **`fn signature(doc: &Document, chart: ShapeRef) -> String`**
+  the chart's structure as text: the rows in their order (ID, level, kind of master), the links
+  (from, to); relink keeps it in User.JFD_GSig, repair compares
+
+- **`fn repair(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<bool, EditError>`**
+  after the user deleted rows or links of a chart, or glued links anew: the dangling links
+  deleted, the rows numbered without gaps, the chart's height, and relink when the structure
+  changed -> whether it changed
+
+- **`fn follow(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<(), EditError>`**
+  the chart's rows recalculated in their order (a row reads the rows above and its children
+  below), twice, then the links following their rows
+
+- **`fn periods(start: f64, end: f64, scale: Scale, first: u32) -> Vec<(f64, f64)>`**
+  the periods of `scale` that meet the days `start` .. `end` (end excluded): (first day, first
+  day of the next)
+
+- **`fn relayout_scale(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<Vec<ShapeRef>, EditError>`**
+  the ticks of the scale laid out anew: the old ones deleted, one per period of the upper and the
+  lower band (master TICK_MASTER; a document without it gets none), placed by their dates with
+  formulas (they follow the chart's dates in Visio too) -> the new ticks
+
+- **`fn date_at(doc: &Document, chart: ShapeRef, p: [f64; 2]) -> Option<f64>`**
+  the date (a plain day number, the whole day) at a page point over the chart's scale; None left
+  of the scale or off the chart
+
+- **`fn position_at(doc: &Document, chart: ShapeRef, p: [f64; 2]) -> Option<usize>`**
+  the position (0 ..) a row dropped at page point `p` gets: before the row it lands on, after
+  the last below them, None off the chart
+
+- **`fn attach_today(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, t: ShapeRef) -> Result<(), EditError>`**
+  the today line `t` (master TODAY_MASTER) set into the chart: at today's date (NOW(), in Visio
+  too it moves on every day), over the rows
+
+- **`fn format_day(doc: &Document, day: f64, picture: &str) -> String`**
+  the text a format picture makes of a day (the chart's language)
+
+- **`fn span(doc: &Document, chart: ShapeRef) -> Option<(f64, f64)>`**
+  the first and last day of a chart's tasks
+
+- **`fn chart_text(doc: &Document, chart: ShapeRef, name: &str) -> String`**
+  a text of a User cell of the chart (the date picture, the words of the scale)
+
 ### `diagram_core/src/geometry.rs`
 
 Source: [`lib/diagram_core/src/geometry.rs`](../lib/diagram_core/src/geometry.rs)
@@ -68005,6 +68470,76 @@ MIN_SIZE: f64 = 0.1
   moves by `d` with the origin (shift) and XRulerOrigin / YRulerOrigin and XGridOrigin /
   YGridOrigin by the same, so the shapes keep their ruler coordinates; a custom size
   (DrawingSizeType 3), the automatic size off -> changed
+
+### `diagram_core/src/pert.rs`
+
+Source: [`lib/diagram_core/src/pert.rs`](../lib/diagram_core/src/pert.rs)
+
+```text
+pert -- (JD40) PERT charts (SH-265, VL-82 in part): a network plan of task nodes with a duration
+and the early and late dates and floats as shape data (Netzplantechnik, DIN 69900: FAZ, FEZ, SAZ,
+SEZ, GP, FP), linked by connectors
+
+  is_node / nodes(doc, owner) / edges(doc, owner)   the nodes of a page (User.JFD_PNode 1 task,
+                                2 start, 3 end; 4 a summary frame) and the connectors glued from
+                                one node to another
+  schedule(durations, edges) -> Vec<Times>   the forward and backward pass (early start 0 at
+                                the nodes without predecessors, the project's end at those
+                                without successors); None for a circle
+  relink(tx, eng, owner)        the formulas of every node written from the links: ES = MAX of
+                                the predecessors' EF, LF = MIN of the successors' LS (the
+                                project's end at the last nodes), FF = MIN of the successors' ES
+                                - EF; EF, LS and TF are the masters' formulas.  A summary frame
+                                takes MIN ES and MAX EF of the nodes in it.  Visio recalculates
+                                the network itself when a duration changes there.
+
+Angenommen (own cells: Visio's PERT shapes only hold text): the cell names Prop.ES ... and
+JFD_PNode, finish-to-start links without lag, time units counted from 0.
+```
+
+```rust
+/// the kind of a node: 1 a task, 2 the start, 3 the end, 4 a summary frame (User.JFD_PNode)
+NODE: &str = "JFD_PNode"
+```
+
+- **`fn is_node(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a node of the network (a task, the start or the end)
+
+- **`fn is_summary(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a summary frame
+
+- **`fn nodes(doc: &Document, owner: Owner) -> Vec<ShapeRef>`**
+  the nodes of a page (top-level shapes and those in groups and containers)
+
+- **`fn edges(doc: &Document, owner: Owner) -> Vec<(ShapeRef, ShapeRef, ShapeRef)>`**
+  the links of a page: (connector, from node, to node) for every 1-D shape glued from a node to
+  another
+
+- **`struct Times`**
+  a node's times
+  - `es: f64` -- early start (FAZ)
+  - `ef: f64` -- early finish (FEZ)
+  - `ls: f64` -- late start (SAZ)
+  - `lf: f64` -- late finish (SEZ)
+  - `tf: f64` -- total float (GP)
+  - `ff: f64` -- free float (FP)
+
+- **`fn schedule(durations: &[f64], edges: &[(usize, usize)]) -> Option<Vec<Times>>`**
+  the forward and backward pass over nodes with these durations and links (from, to) -> the
+  times in the nodes' order; None when the links make a circle
+
+- **`fn duration(doc: &Document, s: ShapeRef) -> f64`**
+  a node's duration
+
+- **`fn times(doc: &Document, s: ShapeRef) -> Option<Times>`**
+  a node's times as its shape data hold them
+
+- **`fn relink(tx: &mut Transaction, eng: &mut Engine, owner: Owner) -> Result<(), EditError>`**
+  the formulas of the network on `owner` written from its links (see the module comment) and
+  recalculated in the order of the network; a circle is refused (EditError::Invalid), nothing written
+
+- **`fn would_circle(doc: &Document, owner: Owner, from: ShapeRef, to: ShapeRef) -> bool`**
+  whether linking `from` to `to` would close a circle
 
 ### `diagram_core/src/plan.rs`
 
@@ -71615,6 +72150,7 @@ format follows the public specification [MS-VSDX]; no code of other implementati
                       .vtx template) into the same model: cells with formula and value,
                       sections, masters, pages, pictures as parts, fonts by name, document
                       properties, windows, the macro project; vdx::kind_of, vdx::sniff
+  ics::read(text, utc_offset)   (JD40) the events of an iCalendar file for the calendar sheets
   header_footer::read(&doc) / write(tx, Some(&hf)) / expand(text, &fields)
                       (JD22, PR-04) the headers and footers of printed sheets: the
                       HeaderFooter element typed (texts with escape codes, margins, font,
@@ -71918,6 +72454,48 @@ DEFAULT_MARGIN: f64 = 0.25
 
 - **`fn expand(text: &str, f: &Fields) -> String`**
   the text with its escape codes replaced
+
+### `diagram_io/src/ics.rs`
+
+Source: [`lib/diagram_io/src/ics.rs`](../lib/diagram_io/src/ics.rs)
+
+```text
+ics -- (JD40, RK-07, AS-08 in part) the events of an iCalendar file (RFC 5545, .ics) for the
+calendar sheets: Termine importieren (instead of Visio's import from Outlook, NO-10)
+
+  read(text, utc_offset) -> Result<Vec<Event>, Error>   the VEVENTs of a calendar: summary,
+                      location, start and end (days since 30.12.1899, local time), whether it
+                      lasts whole days
+  decode(bytes) -> String   the file's text (UTF-8, a BOM dropped; else Windows-1252)
+
+Read are lines unfolded (a line starting with a space or a tab continues the one before), the
+properties SUMMARY, LOCATION, DTSTART, DTEND, DURATION with their values unescaped (\n \, \; \\).
+DTSTART;VALUE=DATE:20261211 is a whole day; DTEND of whole days is the day after the last (RFC
+5545 3.6.1), DURATION (P1D, PT1H30M, P1W) where DTEND is missing.  Times with Z are UTC and get
+`utc_offset` (local minus UTC, days); times with TZID or without a zone count as local.  Not read:
+repetitions (RRULE: the first occurrence only), alarms, time zone tables (VTIMEZONE), to-dos.
+Limits: 4 MiB of text, 100 000 events.
+```
+
+- **`struct Event`**
+  an event of the calendar
+  - `summary: String` -- SUMMARY
+  - `location: String` -- LOCATION
+  - `start: f64` -- the start, days since 30.12.1899 (local time)
+  - `end: f64` -- the end: the last moment; a whole-day event its last day (start of that day)
+  - `all_day: bool` -- it lasts whole days (DTSTART with VALUE=DATE)
+
+- **`enum Error`**
+  why a file is no calendar
+  - `NotACalendar` -- no BEGIN:VCALENDAR
+  - `TooLarge` -- more than the limits allow
+
+- **`fn decode(bytes: &[u8]) -> String`**
+  the text of a file: UTF-8 (a BOM dropped), else Windows-1252 read as Latin-1
+
+- **`fn read(text: &str, utc_offset: f64) -> Result<Vec<Event>, Error>`**
+  the events of an iCalendar text (see the module comment); `utc_offset` is local time minus UTC
+  in days
 
 ### `diagram_io/src/props.rs`
 
@@ -72270,7 +72848,9 @@ How a template is built, in this order:
    (glue::new_connector), cross-functional flowcharts (structure::cff::create); (JD28) a
    shape's shape data and User cells (`Prop.<Row>`, `User.<Row>`), and with `layout: orgchart`
    each organization chart of the page laid out under its root (orgchart::relayout, as
-   Organigramm > Neu layouten does).  JFD_Default marks the form the catalogue chooses first.
+   Organigramm > Neu layouten does); (JD40) with `layout: schedule` the timelines get their ticks
+   and the markers on them their dates, the year sheets their months, the task rows on a Gantt
+   chart become its rows (gantt::adopt), the PERT network its formulas.  JFD_Default marks the form the catalogue chooses first.
 4. The formula engine computes every formula of each form and the values are stored: no
    stale value goes into the file.
 The same sources always give the same documents and the same bytes.
@@ -72362,8 +72942,9 @@ JFD_RULE: &str = "JFD_Rule"
 /// JFD_Layer1 ...: a layer's name in five languages (page sheet; layer IX N-1)
 JFD_LAYER: &str = "JFD_Layer"
 /// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
-/// Organigramm
-REGISTERS: [&str; 2] = ["cff", "orgchart"]
+/// Organigramm; (JD40) "timeline", "gantt", "calendar" the registers Zeitachse, Gantt-Diagramm,
+/// Kalender
+REGISTERS: [&str; 5] = ["cff", "orgchart", "timeline", "gantt", "calendar"]
 ```
 
 - **`fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils: &dyn Fn(&str) -> Option<Document>) -> Result<Vec<BuiltTemplate>, SourceError>`**

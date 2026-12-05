@@ -792,6 +792,39 @@ ersten sechs.
 - Prüfen: `diagramiotest --check --only stencils/timeline`; Ansicht `diagramiotest --write-jd33-probe DIR`
   (`probeblatt-jd33*.png`, `timeline-alle.png`), Visio-Gegenprobe `diagramiotest --write-jd33-gegenprobe DIR`.
 
+## Terminplan (JD40)
+
+Die Schablonen `gantt` (SH-263 Gantt-Diagramm-Shapes, 14 und das verborgene Skalenfeld), `calendar` (SH-264
+Kalender-Shapes, 40) und `pert` (SH-265 PERT-Diagramm-Shapes, 9), Kategorie `schedule`, schreibt
+`make_schedule.py` (nach einer Änderung dort aufrufen und das Ergebnis committen). Die 32 Symbole des Kalenders sind
+eigene Zeichnungen in `calendar/*.svg`; Beschriftungen und Verbinder sind Kopien aus `callouts` und `connectors`.
+Nichts ist aus Visios Schablonen übernommen. Die App liest die Zellen über `diagram_core::gantt`, `calendar` und
+`pert`. Gemessen in Visio 16 (Notiz jd40-terminplan.md): jedes Formelergebnis, das ein Datum liest, ist ein Datum
+(`x/DATETIME(1)` macht eine Zahl daraus, `DATETIME(x)` wieder ein Datum); Shape-Daten vom Typ Datum tragen
+`U='DATE'`; `FORMAT` braucht hier `{{MMMM yyyy}}`.
+
+- **Gantt-Diagramm:** eine Gruppe (Bezugspunkt oben links), deren Zeilen, Verknüpfungen und Teilstriche die App als
+  Untershapes anlegt (`gantt::insert_task`, `link`, `relayout_scale`); die Master reisen per `USE()` mit. Der
+  Rahmen trägt Skala, Arbeitswoche und Spaltenbreiten (`User.JFD_G*`), die Zeilen spiegeln sie. Anfang =
+  `DATETIME(MAX(SETATREF(User.JFD_GPlan), Ende der Vorgänger + 1 Arbeitstag))`, Ende über die Arbeitstage
+  (`count`/`nth` einer Woche aus K Tagen ab Tag F), ein eingetipptes Ende setzt die Dauer (`SETATREF`); ein
+  Sammelvorgang nimmt MIN/MAX seiner Kinder. Verknüpfungen sind 1D-Shapes mit Formelweg, geklebt an die Punkte 1/2
+  der Zeilen. Lose abgelegte Zeilen (Vorlage, Startdiagramm) werden Zeilen des Rahmens (`gantt::adopt`).
+- **Kalender:** Monat, mehrere Wochen, Woche, Tag, kleiner Monat, Jahr. Daten, Wochenende, heute und Feiertage
+  (Ostern nach Meeus/Jones/Butcher in User-Zellen, Regeln je Land: DE, AT, CH, US, GB, FR, IT, ES) per Formel;
+  Wochenbeginn und Land setzt die App aus der Sprache (`calendar::set_region`). Termine, mehrtägige Ereignisse und
+  Symbole hängt die App per Formel an die Rasterzellen des Blatts (`calendar::attach`): sie folgen dem Monat und
+  verstecken sich außerhalb (auf dem ersten oder letzten Tag des Blatts, damit die Zeichnung nicht wächst).
+- **PERT:** Knoten mit `Prop.Duration`, früher/später Anfang und Ende und Puffer (`Prop.ES/EF/LS/LF/TF/FF`) als
+  GUARD-Formeln der Vorwärts- und Rückwärtsrechnung über die verbundenen Knoten (`pert::relink`); kritisch =
+  `Prop.TF<=0` (Variantenfarbe 103). Die Füllung liegt im ersten Teil „Box“, weil die eigene Geometrie einer
+  Gruppe über ihren Teilen läge.
+- **Farben:** nur Designfarben: Balken in Variantenfarbe 100, Meilensteine 102, Sammelvorgänge 106, kritische
+  PERT-Knoten 103; im Kalender Wochenende und Feiertage getönt aus `VariantColor7`, ihre Ziffern in `VariantColor4`,
+  heute getönt aus `VariantColor1`.
+- Prüfen: `diagramiotest --check --only stencils/schedule`; Ansicht `diagramiotest --write-jd40-probe DIR`,
+  Visio-Gegenprobe `diagramiotest --write-jd40-gegenprobe DIR`; App `tests/gantt.uis`, `tests/calendar.uis`.
+
 ## AWS-Architektur (JD32)
 
 Fünfundzwanzig Schablonen der Kategorie `aws` (Weitere Shapes › Netzwerk › AWS): je AWS-Kategorie eine
