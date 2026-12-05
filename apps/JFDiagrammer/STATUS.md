@@ -746,7 +746,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
-| LG-01 | Fünf Oberflächensprachen | P1 | fertig | lang_en/es/it/fr.uis, lang_switch.uis, check_lang.py | – |
+| LG-01 | Fünf Oberflächensprachen | P1 | fertig | lang_en.uis, lang_es.uis, lang_it.uis, lang_fr.uis, lang_switch.uis, check_lang.py | – |
 | LG-02 | Umschalten ohne Neustart | P1 | fertig | lang_switch.uis | – |
 | LG-03 | Hilfe und QuickInfos | P1 | teilweise | Probe („Kopieren (Strg+C)“) | Beschreibung in Befehls-QuickInfos (Option „Mit Beschreibung“ ohne Wirkung); Offline-Hilfe/Online-Doku |
 | LG-04 | Namen von Schablonen, Shapes, Vorlagen | P1 | fertig | stencils_drop.uis, stencils_lang.uis, dio stencils (masters/place), dio templates | – |
