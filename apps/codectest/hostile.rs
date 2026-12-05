@@ -14,7 +14,8 @@
 //   jxl_patch_area   20480 patches of 128 x 128 on a 128 x 128 frame
 //   jxr_index        a 16384 x 16384 image with an index table and no tile data (86 bytes)
 //   jxl_icc          (U25, found by fuzzing) 229 bytes announcing an ICC profile far over 16 MiB
-//                    whose histogram codes each byte in no bits (it took 4 s and 256 MiB)
+//                    whose histogram codes each byte in no bits (it took 4 s and 256 MiB);
+//                    the writer refuses a profile past that bound (ERR_LIMIT)
 //   jxl_rt, jxr_rt   controls: the encoders' files decode (exactly when lossless)
 //   jp2_box64        a JP2 box whose 64-bit size wraps the next box to the start (28 bytes)
 //   jp2_ppm          PPM and PPT segments of length 2 (no Zppm / Zppt)
@@ -36,7 +37,7 @@ use alloc::vec::Vec;
 use core::sync::atomic::AtomicU32;
 
 use gfx::FMT_ARGB;
-use img_core::{ImgDec, ImgMeta, ImgOpt, Surface, ERR_HDR, ERR_LIMIT, ERR_TRUNC, IOF_LOSSLESS};
+use img_core::{ImgDec, ImgMeta, ImgOpt, Surface, ERR_HDR, ERR_LIMIT, ERR_TRUNC, IOF_EMBED_ICC, IOF_LOSSLESS};
 use img_jxl::ewr::Jw;
 use img_jxl::writer::IOF_JXL_PROGRESSIVE;
 
@@ -579,6 +580,26 @@ pub fn run(only: Option<&str>) -> i32 {
         let (r, _, _) = jxl_dec(&JXL_ICC_HUGE, 0);
         let us = plat::time_us().wrapping_sub(t0);
         t.check("jxl_icc/decode", r < 0 && us < QUICK_US, format!("result {r} in {} ms", us / 1000));
+        // (review) the writer keeps to the same bound: a profile past ICC_MAXSIZE is refused,
+        // not written into a file the decoder then refuses; one at the bound's scale below it
+        // is written and read back
+        let profile = |len: usize| {
+            let mut p = alloc::vec![0u8; len];
+            p[..4].copy_from_slice(&(len as u32).to_be_bytes());
+            p[12..20].copy_from_slice(b"mntrRGB ");
+            p[20..24].copy_from_slice(b"XYZ ");
+            p[36..40].copy_from_slice(b"acsp");
+            p
+        };
+        let src = test_image(9, 7, false);
+        for (name, len, refused) in [("jxl_icc/write_huge", (img_jxl::icc::ICC_MAXSIZE + 1) as usize, true), ("jxl_icc/write_small", 4096, false)] {
+            let m = ImgMeta { icc: profile(len), ..ImgMeta::default() };
+            let opt = ImgOpt { quality: 100, flags: IOF_LOSSLESS | IOF_EMBED_ICC, meta: Some(&m), ..ImgOpt::from_bytes(&[]) };
+            let mut out = Vec::new();
+            let e = img_jxl::enc::encode(&src, &opt, &mut out);
+            let ok = if refused { e == ERR_LIMIT } else { e == 0 && jxl_dec(&out, 0).0 == 0 };
+            t.check(name, ok, format!("a profile of {len} bytes: result {e}, {} bytes", out.len()));
+        }
     }
     if t.on("jxl_rt") {
         for (name, few, flags) in [
