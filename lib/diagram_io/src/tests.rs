@@ -730,3 +730,60 @@ fn stencil_part_svg_and_notice() {
     let back = vsdx::read(&bytes, &vsdx::Limits::VSDX).expect("read back");
     assert_eq!(crate::props::read(&back.doc).description, "Icons (c) Someone, CC BY-ND 2.0");
 }
+
+// (JD37) [SvgColors]: a colour of the drawing written as a formula, Sheet.1! the master shape; the
+// other colours stay; errors: no svg:, a colour twice, a Value that is a number
+#[test]
+fn stencil_svg_colors() {
+    use crate::stencil;
+    use diagram_core::{CellAddr, Owner, ShapeRef, SheetRef};
+
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: general\nmasters: art\n";
+    const SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\" stroke=\"#2E343B\">\
+<rect width=\"10\" height=\"5\" fill=\"#ACBFD3\"/><rect y=\"5\" width=\"10\" height=\"5\" fill=\"#3C9A5F\"/></svg>";
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let master = |svg: &str, colors: &str| alloc::format!("master: Art\n{names}{svg}\n[Shape]\nWidth = 40 mm\nHeight = 20 mm\nFillForegnd = #1F5FA8\n\n[SvgColors]\n{colors}");
+    let good = "Row  Color = #ACBFD3; Value = GUARD(TINT(Sheet.1!FillForegnd,40))\n";
+    let build = |m: &str| {
+        let m = alloc::string::String::from(m);
+        let files = move |f: &str| match f {
+            "stencil.txt" => Some(alloc::string::String::from(ST)),
+            "art.master" => Some(m.clone()),
+            "a.svg" => Some(alloc::string::String::from(SVG)),
+            _ => None,
+        };
+        stencil::build(&files, Measure::Metric)
+    };
+    let built = build(&master("svg: a.svg\n", good)).expect("a master with [SvgColors] builds");
+    let doc = &built.doc;
+    let m = doc.masters().next().expect("the master");
+    let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+    let group = ShapeRef { owner: Owner::Master(m), slot };
+    let gid = doc.shape(group).map_or(0, |s| s.id());
+    let kids: alloc::vec::Vec<ShapeRef> = doc.shape(group).map(|s| s.children().collect()).unwrap_or_default();
+    assert_eq!(kids.len(), 2, "two formats, two subshapes");
+    let fill = |s: ShapeRef| {
+        let r = doc.resolve(SheetRef::Shape(s), &CellAddr::single(doc.sym("FillForegnd").unwrap()));
+        let f = match r.formula() {
+            diagram_core::Formula::Expr(x) => alloc::string::String::from(doc.str(x)),
+            _ => alloc::string::String::new(),
+        };
+        let v = match r.value() {
+            diagram_core::Value::Text(s) => Some(alloc::string::String::from(doc.str(s))),
+            _ => None,
+        };
+        (f, v)
+    };
+    let (f0, _) = fill(kids[0]);
+    assert_eq!(f0, alloc::format!("GUARD(TINT(Sheet.{gid}!FillForegnd,40))"));
+    let (f1, v1) = fill(kids[1]);
+    assert!(f1.is_empty() && v1.as_deref() == Some("#3C9A5F"), "{f1} {v1:?}");
+    // the formula's value is computed at build time: Signalblau 40 lighter
+    let (_, v0) = fill(kids[0]);
+    assert!(v0.is_some_and(|v| v.starts_with('#') && v != "#1F5FA8" && v != "#ACBFD3"));
+    let msg = |m: &str| build(m).err().map(|e| e.message).unwrap_or_default();
+    assert!(msg(&master("", good)).contains("ohne svg:"));
+    assert!(msg(&master("svg: a.svg\n", &alloc::format!("{good}{good}"))).contains("doppelt"));
+    assert!(msg(&master("svg: a.svg\n", "Row  Color = #ACBFD3; Value = 5\n")).contains("Formel oder eine Farbe"));
+    assert!(msg(&master("svg: a.svg\n", "Row  Value = GUARD(0)\n")).contains("Color = #RRGGBB"));
+}

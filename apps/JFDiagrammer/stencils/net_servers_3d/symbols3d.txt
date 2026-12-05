@@ -1,0 +1,85 @@
+# Server 3D (SH-159) (JD37): Tabelle für make_3d.py.  Wie die 2D-Server, ohne Zertifikats- und Zugangsserver
+# (Visios 3D-Satz hat sie nicht), dazu ein Server ohne Rolle; die Grafiken schreibt symbols/make_roles.py.
+
+[server] Server 3-D
+from: net_peripherals/server
+svg: server
+color: 104
+
+[server_web] Web server 3-D
+from: net_servers/server_web
+svg: server_web
+color: 104
+
+[server_file] File server 3-D
+from: net_servers/server_file
+svg: server_file
+color: 104
+
+[server_application] Application server 3-D
+from: net_servers/server_application
+svg: server_application
+color: 104
+
+[server_ecommerce] E-commerce server 3-D
+from: net_servers/server_ecommerce
+svg: server_ecommerce
+color: 104
+
+[server_mobile] Mobile information server 3-D
+from: net_servers/server_mobile
+svg: server_mobile
+color: 104
+
+[server_ftp] FTP server 3-D
+from: net_servers/server_ftp
+svg: server_ftp
+color: 104
+
+[server_cms] CMS server 3-D
+from: net_servers/server_cms
+svg: server_cms
+color: 104
+
+[server_directory] Directory server 3-D
+from: net_servers/server_directory
+svg: server_directory
+color: 104
+
+[server_print] Print server 3-D
+from: net_servers/server_print
+svg: server_print
+color: 104
+
+[server_email] Email server 3-D
+from: net_servers/server_email
+svg: server_email
+color: 104
+
+[server_management] Management server 3-D
+from: net_servers/server_management
+svg: server_management
+color: 104
+
+[server_realtime] Real-time communications server 3-D
+from: net_servers/server_realtime
+svg: server_realtime
+color: 104
+
+[server_database] Database server 3-D
+from: net_servers/server_database
+svg: server_database
+color: 104
+
+[server_proxy] Proxy server 3-D
+from: net_servers/server_proxy
+svg: server_proxy
+color: 104
+
+[server_streaming] Streaming media server 3-D
+from: net_servers/server_streaming
+svg: server_streaming
+color: 104
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector
