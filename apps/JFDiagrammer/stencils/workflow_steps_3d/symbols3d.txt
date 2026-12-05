@@ -1,0 +1,11 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+
+[meeting] Meeting 3-D
+from: workflow_steps/meeting
+svg: meeting
+color: 102
+
+[phone_call] Phone call 3-D
+from: workflow_steps/phone_call
+svg: phone_call
+color: 102

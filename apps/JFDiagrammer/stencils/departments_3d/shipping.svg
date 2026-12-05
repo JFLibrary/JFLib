@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Shipping, 3-D: a parcel with tape and an outgoing arrow</title>
+  <polygon class="top" points="8,18 38,18 48,8 18,8" fill="#D8E1EA"/>
+  <polygon class="side" points="38,18 48,8 48,30 38,40" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="18" width="30" height="22" fill="#ACBFD3"/>
+  <polygon class="deep" points="19,18 27,18 37,8 29,8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19" y="18" width="8" height="22" fill="#415D7A" stroke="none"/>
+  <polygon class="side" points="40,26 50,26 50,21 59,29 50,37 50,32 40,32" fill="#6C8EB1"/>
+</svg>

@@ -1,0 +1,6 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+
+[router] Router 3-D
+from: net_symbols/router
+svg: router
+color: 100

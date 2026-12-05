@@ -1,0 +1,11 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+
+[pc] PC 3-D
+from: net_computers/pc
+svg: pc
+color: 106
+
+[laptop] Laptop 3-D
+from: net_computers/laptop
+svg: laptop
+color: 106

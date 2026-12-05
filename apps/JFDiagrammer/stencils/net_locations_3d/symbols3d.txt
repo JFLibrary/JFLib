@@ -1,0 +1,6 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+
+[cloud] Cloud 3-D
+from: net_locations/cloud
+svg: cloud
+color: 101

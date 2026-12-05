@@ -1,0 +1,39 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Cloud 3D (SH-154, JD37): Daten und Texte wie net_locations/cloud, Grafik ../../symbols/network3d/cloud.svg
+master: Cloud 3-D
+name.de: Cloud
+name.en: Cloud
+name.es: Nube
+name.it: Cloud
+name.fr: Nuage
+prompt.de: Cloud: Internet oder ein Cloud-Dienst.
+prompt.en: Cloud: the internet or a cloud service.
+prompt.es: Nube: internet o un servicio en la nube.
+prompt.it: Cloud: internet o un servizio cloud.
+prompt.fr: Nuage : internet ou un service cloud.
+keywords.de: Cloud, Standort, WAN
+keywords.en: Cloud, location, site, WAN
+keywords.es: Nube, ubicación, WAN
+keywords.it: Cloud, sede, WAN
+keywords.fr: Nuage, site, WAN
+line_style: Connector
+svg: ../../symbols/network3d/cloud.svg
+include: ../net_common/symbol.inc, ../net_common/location.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+ObjType = 1
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Standort
+    Value.en = Location
+    Value.es = Ubicación
+    Value.it = Sede
+    Value.fr = Site
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Cloud
+    Value.en = Cloud
+    Value.es = Nube
+    Value.it = Cloud
+    Value.fr = Nuage

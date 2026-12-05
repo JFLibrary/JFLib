@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_blocks3d.py (JD37) -- nicht von Hand ändern.
+# 3D-Blöcke (SH-001, JD37): Körper mit Tiefe, Tiefe und Richtung am gelben Steuerpunkt, Flächen in Tönen der Füllung.
+stencil: 3-D Blocks
+file: blocks_3d
+name.de: 3D-Blöcke
+name.en: 3-D Blocks
+name.es: Bloques 3D
+name.it: Blocchi 3D
+name.fr: Blocs 3D
+category: general
+masters: square_block, circle, horizontal_bar, vertical_bar, arrow_left, arrow_right, arrow_up, arrow_down, double_arrow_left_right, double_arrow_up_down, arrow_up_open, arrow_down_open, arrow_left_open, arrow_right_open, elbow_1, elbow_2, elbow_3, elbow_4, frame
+quick: 4

@@ -1,0 +1,16 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+
+[person] Person 3-D
+from: workflow_objects/person
+svg: person
+color: 101
+
+[document] Document 3-D
+from: workflow_objects/document
+svg: document
+color: 101
+
+[box] Box 3-D
+from: workflow_objects/box
+svg: box
+color: 101

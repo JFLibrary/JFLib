@@ -1,0 +1,16 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+
+[server] Server 3-D
+from: net_peripherals/server
+svg: server
+color: 104
+
+[switch] Switch 3-D
+from: net_peripherals/switch
+svg: switch
+color: 100
+
+[firewall] Firewall 3-D
+from: net_peripherals/firewall
+svg: firewall
+color: 103

@@ -1,0 +1,16 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+
+[accounting] Accounting 3-D
+from: departments/accounting
+svg: accounting
+color: 100
+
+[data_center] Data center 3-D
+from: departments/data_center
+svg: data_center
+color: 100
+
+[shipping] Shipping 3-D
+from: departments/shipping
+svg: shipping
+color: 100
