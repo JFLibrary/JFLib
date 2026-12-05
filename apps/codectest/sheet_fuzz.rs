@@ -61,8 +61,14 @@ fn workbooks() -> (Vec<(&'static str, Vec<Entry>)>, Vec<String>) {
         w.data = format!("{DECL}<workbook xmlns=\"{MAIN}\" xmlns:r=\"{R}\"><workbookPr date1904=\"1\"/><sheets><sheet name=\"Daten\" sheetId=\"1\" r:id=\"rId1\"/></sheets><definedNames><definedName name=\"Bereich\">'Daten'!$A$1:$C$2</definedName><definedName name=\"_xlnm.Print_Area\" localSheetId=\"0\">Daten!$A:$B</definedName></definedNames></workbook>").into_bytes();
     }
     v.push(("book: defined names, 1904", names));
-    // a table (ListObject): the sheet's relationship to xl/tables/table1.xml, a totals row
-    let mut table = book(&ws(cells), strings, &[0], "");
+    // a table (ListObject) as Excel writes it: <tableParts> in the sheet, the sheet's
+    // relationship to xl/tables/table1.xml, its content type, a totals row
+    let sheet = ws(cells).replace("</sheetData>", "</sheetData><tableParts count=\"1\"><tablePart r:id=\"rId1\"/></tableParts>");
+    let mut table = book(&sheet, strings, &[0], "");
+    if let Some(t) = table.iter_mut().find(|e| e.name == "[Content_Types].xml") {
+        let table_type = "<Override PartName=\"/xl/tables/table1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml\"/></Types>";
+        t.data = String::from_utf8_lossy(&t.data).replace("</Types>", table_type).into_bytes();
+    }
     table.push(Entry { name: String::from("xl/worksheets/_rels/sheet1.xml.rels"), data: format!("{DECL}<Relationships xmlns=\"{PKG_R}\"><Relationship Id=\"rId1\" Type=\"{R}/table\" Target=\"../tables/table1.xml\"/></Relationships>").into_bytes() });
     table.push(Entry { name: String::from("xl/tables/table1.xml"), data: format!("{DECL}<table xmlns=\"{MAIN}\" id=\"1\" name=\"Tabelle1\" displayName=\"Tabelle1\" ref=\"A1:C5\" totalsRowCount=\"1\"><autoFilter ref=\"A1:C4\"/><tableColumns count=\"3\"><tableColumn id=\"1\" name=\"eins\"/><tableColumn id=\"2\" name=\"fett\"/><tableColumn id=\"3\" name=\"inline\"/></tableColumns></table>").into_bytes() });
     v.push(("book: a table part", table));
@@ -105,6 +111,7 @@ fn xlsx_call(z: &[u8]) -> bool {
 
 pub fn xlsx(t: &mut H) {
     let _quiet = fuzzkit::quiet();
+    let before = fuzzkit::peak_mib();
     let n = 4000 * fuzzkit::scale();
     let (named, mut failed) = workbooks();
     let mut books: Vec<Vec<Entry>> = Vec::new();
@@ -142,7 +149,7 @@ pub fn xlsx(t: &mut H) {
         run.call(k, &z, xlsx_call);
     }
     t.check(run.name, run.worst_us < QUICK_US, run.line());
-    let (ok, what) = fuzzkit::memory();
+    let (ok, what) = fuzzkit::memory_since(before);
     t.check("xlsx_fuzz/memory", ok, what);
 }
 
@@ -203,6 +210,7 @@ fn csv_call(d: &[u8]) -> bool {
 
 pub fn csv(t: &mut H) {
     let _quiet = fuzzkit::quiet();
+    let before = fuzzkit::peak_mib();
     let n = 6000 * fuzzkit::scale();
     let seeds = texts();
     fuzzkit::dump("csv", &seeds);
@@ -214,6 +222,6 @@ pub fn csv(t: &mut H) {
         run.call(k, &d, csv_call);
     }
     t.check(run.name, run.worst_us < QUICK_US, run.line());
-    let (ok, what) = fuzzkit::memory();
+    let (ok, what) = fuzzkit::memory_since(before);
     t.check("csv_fuzz/memory", ok, what);
 }

@@ -3,7 +3,8 @@
 // malformed lines, sections twice, keys in other cases, a line at LINE_MAX, numbers of every
 // form) mutated in bytes. For each input: no panic, and what ini.rs promises holds:
 //   - the text written reads back as the same entries (sections, keys, every occurrence's own
-//     value), and writing it again gives the same bytes
+//     value) and the same other lines byte for byte (Ini::items, not UTF-8 included), and
+//     writing it again gives the same bytes
 //   - after set(sec, key, v) returned true, get gives v as it is stored (CR, LF, NUL as blanks,
 //     trimmed), and so does the text written and read again
 //   - Settings over the file gives every key a value within its schema (range, length, choice)
@@ -13,7 +14,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use base::ini::Ini;
+use base::ini::{Ini, Item};
 use base::settings::{Key, Schema, Settings, Val};
 
 #[path = "../../codectest/fuzzkit.rs"]
@@ -55,7 +56,7 @@ fn seeds() -> Vec<Vec<u8>> {
 
 // every entry, in order, each occurrence of a key with its own value: (section, key, value
 // bytes); entries whose name or value is not UTF-8 are left out here (section() skips them) and
-// are covered by the byte-level comparison in call()
+// are covered by items()
 fn entries(i: &Ini) -> Vec<(String, String, Vec<u8>)> {
     let mut v = Vec::new();
     let mut secs: Vec<String> = alloc::vec![String::new()];
@@ -66,6 +67,19 @@ fn entries(i: &Ini) -> Vec<(String, String, Vec<u8>)> {
         }
     }
     v
+}
+
+// every item without its line number: headers, entries and the lines that are neither, the
+// last with their bytes as read (also those that are not UTF-8, which entries() leaves out)
+fn items(i: &Ini) -> Vec<(u8, Vec<u8>, Vec<u8>, Vec<u8>)> {
+    i.items()
+        .into_iter()
+        .map(|it| match it {
+            Item::Section { name, .. } => (b'S', name.as_bytes().to_vec(), Vec::new(), Vec::new()),
+            Item::Key { sec, key, value, .. } => (b'K', sec.as_bytes().to_vec(), key.as_bytes().to_vec(), value.as_bytes().to_vec()),
+            Item::Bad { text, .. } => (b'B', text.to_vec(), Vec::new(), Vec::new()),
+        })
+        .collect()
 }
 
 fn in_schema(s: &Settings) -> bool {
@@ -79,7 +93,7 @@ fn in_schema(s: &Settings) -> bool {
 fn call(r: &mut Rng, d: &[u8]) -> Result<(), String> {
     let i = Ini::parse(d);
     let e = entries(&i);
-    let _ = i.items().len();
+    let all = items(&i);
     for (s, k, _) in e.iter().take(32) {
         let _ = i.get_int(s, k, 7);
         let _ = i.get_f64(s, k, 0.5);
@@ -88,6 +102,10 @@ fn call(r: &mut Rng, d: &[u8]) -> Result<(), String> {
     let back = Ini::parse(&text);
     if entries(&back) != e {
         return Err(String::from("the text written reads back other entries"));
+    }
+    // the lines that are not UTF-8 or not entries, as the input had them
+    if items(&back) != all {
+        return Err(String::from("the text written reads back other items (headers, entries or other lines)"));
     }
     // byte for byte (values that are not UTF-8 too): writing what was read back changes nothing
     if back.to_bytes() != text {
@@ -145,6 +163,7 @@ fn call(r: &mut Rng, d: &[u8]) -> Result<(), String> {
 
 pub fn run(t: &mut T) {
     let _quiet = fuzzkit::quiet();
+    let before = fuzzkit::peak_mib();
     let n = 6000 * fuzzkit::scale();
     let seeds = seeds();
     fuzzkit::dump("ini", &seeds);
@@ -173,6 +192,6 @@ pub fn run(t: &mut T) {
     }
     t.check(&format!("{fails} inputs broke a promise of ini.rs or settings.rs"), fails == 0);
     t.check(&format!("every call in time (the slowest {} ms)", run.worst_us / 1000), run.worst_us < QUICK_US);
-    let (ok, what) = fuzzkit::memory();
+    let (ok, what) = fuzzkit::memory_since(before);
     t.check(&what, ok);
 }

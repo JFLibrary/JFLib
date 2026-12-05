@@ -444,9 +444,10 @@ fn opc(t: &mut H) {
 
 pub fn run(t: &mut H) {
     let _quiet = fuzzkit::quiet();
+    let before = fuzzkit::peak_mib();
     zip(t);
     cfb(t);
     opc(t);
-    let (ok, what) = fuzzkit::memory();
+    let (ok, what) = fuzzkit::memory_since(before);
     t.check("fuzz/memory", ok, what);
 }

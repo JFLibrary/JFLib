@@ -113,6 +113,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Fixed
 
+- **plat:** (U25) Android's `read_file` reads files whose size it cannot ask for (/proc refuses `lseek(SEEK_END)`), until the end as on Linux; `read_file("/proc/self/status")` gave None
 - **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 - **Tests:** tools/setup_check.py: the stand-in programs are valid PE files; Windows 11 saves no shortcut to an .exe that begins with MZ and has no PE header, so five checks failed there (the setup itself was right)
 - **diagram:** (JD28, with JD20) Shape ändern and Positionstyp ändern keep the review comments and the bound data rows of the shape they replace (`replace::replace`)

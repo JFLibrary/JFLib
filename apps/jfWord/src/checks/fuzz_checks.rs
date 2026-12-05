@@ -3,7 +3,8 @@
 // and HTML (any program can fill it), DOCX files, bibliographies (Word's XML, RIS, BibTeX), the
 // native fragment and the source library. No call may panic or take a second; what a reader
 // returns is encoded again by every writer (RTF, HTML, DOCX, fragment) and read back, also without
-// a panic; and every own encoding of the sample documents reads back (the controls).
+// a panic; and every own encoding of the sample documents reads back (the controls; DOCX as the
+// model, through decode_docx), the sample documents made with all their edits.
 //
 //   rtf        the writer's RTF of sample documents, LibreOffice's (fixtures/lo), and hand-made RTF
 //              as Word, WordPad and others put it on the clipboard; changed in bytes with RTF's
@@ -41,19 +42,35 @@ const LO_HTML: &[u8] = include_bytes!("../../fixtures/lo/probe.html");
 const LO_XHTML: &[u8] = include_bytes!("../../fixtures/lo/probe.xhtml");
 const LO_DOCX: &[u8] = include_bytes!("../../fixtures/lo/probe.docx");
 
-fn docs() -> Vec<Document> {
+/// the sample documents, and the edits that failed (none may: each one adds what the seeds
+/// should cover). The sample's text starts with "Grüße": offsets are bytes on char boundaries.
+fn docs() -> (Vec<Document>, Vec<&'static str>) {
     let base = super::sample();
     let mut v = vec![Document::default(), base.clone()];
-    if let Ok(mut e) = Editor::new(base) {
-        let bold = TextFormat { bold: Some(true), italic: Some(true), underline: Some(true), size_half_points: Some(30), ..TextFormat::default() };
-        let _ = e.apply(Edit::FormatText { paragraph: 1, inline: 0, start: 0, end: 5, format: bold });
-        let _ = e.apply(Edit::InsertNote { paragraph: 1, inline: 0, offset: 3, kind: NoteKind::Footnote, text: String::from("Fußnote") });
-        v.push(e.document().clone());
-        let _ = e.apply(Edit::InsertTable { paragraph: 1, offset: 2, rows: 2, columns: 3 });
-        let _ = e.apply(Edit::InsertNote { paragraph: 1, inline: 0, offset: 1, kind: NoteKind::Endnote, text: String::from("Endnote") });
-        v.push(e.document().clone());
+    let mut failed = Vec::new();
+    let Ok(mut e) = Editor::new(base) else { return (v, vec!["Editor::new"]) };
+    let bold = TextFormat { bold: Some(true), italic: Some(true), underline: Some(true), size_half_points: Some(30), ..TextFormat::default() };
+    let edits = [
+        ("FormatText", Edit::FormatText { paragraph: 1, inline: 0, start: 0, end: "Grüße".len(), format: bold }),
+        ("InsertNote footnote", Edit::InsertNote { paragraph: 1, inline: 0, offset: 2, kind: NoteKind::Footnote, text: String::from("Fußnote") }),
+    ];
+    for (name, edit) in edits {
+        if e.apply(edit).is_err() {
+            failed.push(name);
+        }
     }
-    v
+    v.push(e.document().clone());
+    let edits = [
+        ("InsertTable", Edit::InsertTable { paragraph: 1, offset: 2, rows: 2, columns: 3 }),
+        ("InsertNote endnote", Edit::InsertNote { paragraph: 1, inline: 0, offset: 1, kind: NoteKind::Endnote, text: String::from("Endnote") }),
+    ];
+    for (name, edit) in edits {
+        if e.apply(edit).is_err() {
+            failed.push(name);
+        }
+    }
+    v.push(e.document().clone());
+    (v, failed)
 }
 
 // what a reader returned, through every writer and back
@@ -100,6 +117,12 @@ fn docx_call(b: &[u8]) -> bool {
         }
     }
     true
+}
+
+/// the control of the own DOCX: the model must read it (docx_call also takes what DocxFile
+/// keeps only in its preserving mode)
+fn docx_model(b: &[u8]) -> bool {
+    doc_io::decode_docx(b).is_ok()
 }
 
 fn bib_call(b: &[u8]) -> bool {
@@ -209,15 +232,22 @@ fn docx_run(name: &'static str, seeds: &[Vec<u8>], prefix: &[u8], n: usize, f: f
 
 pub(crate) fn run() -> (usize, usize) {
     let _quiet = fuzzkit::quiet();
+    let before = fuzzkit::peak_mib();
     let (mut passed, mut failed) = (0, 0);
     let scale = fuzzkit::scale();
-    let docs = docs();
+    let (docs, unmade) = docs();
+    if unmade.is_empty() {
+        passed += 1;
+    } else {
+        failed += 1;
+        plat::write_stdout(format!("FAIL fuzz seeds: edits of the sample documents that failed: {unmade:?}\n").as_bytes());
+    }
     // the library's own encodings of the sample documents: each one must read back (the
     // controls); the hand-made seeds and LibreOffice's files only seed the runs
     let mut own: [(&str, Vec<Vec<u8>>, fn(&[u8]) -> bool); 6] = [
         ("rtf", Vec::new(), rtf_call),
         ("html", Vec::new(), html_call),
-        ("docx", Vec::new(), docx_call),
+        ("docx", Vec::new(), docx_model),
         ("fragment", Vec::new(), fragment_call),
         ("bib", Vec::new(), bib_call),
         ("library", Vec::new(), library_call),
@@ -283,7 +313,7 @@ pub(crate) fn run() -> (usize, usize) {
         plat::write_stdout(format!("{tag} {}: {}\n", run.name, run.line()).as_bytes());
     }
     plat::write_stdout(format!("fuzz own encodings read back: {report}\n").as_bytes());
-    let (ok, what) = fuzzkit::memory();
+    let (ok, what) = fuzzkit::memory_since(before);
     if ok {
         passed += 1;
     } else {
