@@ -158,3 +158,22 @@ Keine davon hält Welle 1 auf.
 - **Größe der Welt**: rund 3 × 3 km wie vorgeschlagen, oder größer?
 - **Länge**: wie lange soll die Geschichte tragen (Vorschlag: zwei bis drei Stunden)?
 - **Musik**: keine, oder im Programm berechnete Musik wie die Klänge?
+
+## Stand Welle 1a: Animation und Figuren aus starren Teilen
+
+Stand 2026-12-06, Zweig `claude/g2w1-anim` auf 9f0f7009. Gebaut ist `lib/anim` ([ANIM.md](ANIM.md)): Skelette und Posen,
+Clips mit Stufe, linear (Drehungen mit slerp) und kubischer Spline wie glTF, Schleifen und Klemmen, Ereignisse (Schritte),
+Überblenden mit Gewichten, Masken und additiven Schichten, ein Mischraum über die Geschwindigkeit, ein Zustandsautomat mit
+Überblendungen, Bewegung aus der Wurzel (auch über Schleifen), Zwei-Knochen-IK mit Pol und ein Blick mit Grenzen; alles
+bitgleich auf allen Zielen. `lib/gltf` liest Skins, Animationen und Morph-Ziele (diese nicht angewendet), getrennt vom Rest:
+Was vorher lud, lädt unverändert ([GLTF.md](GLTF.md)). `lib/game_render3d::Figure` bewegt die Teile einer Figur aus starren
+Teilen als Instanzen von `render3d`.
+
+Die Demo-Figur (16 Knochen, 18 Teile; stehen, gehen, laufen, winken, drehen) steht in `apps/animtest`; ihre Bilder liegen in
+`Documents\JFLib-wip-archiv\g2w1-anim\`. `animtest --check`: 117 485 Prüfungen in 15 Gruppen gegen unabhängige Referenzen,
+bestanden auf Windows, Linux und dem M2; die Prüfsummen (`2f9d553c89116990`, glTF `6bad68ba2a7e6aa1`) gleich auf Windows,
+Linux, macOS und im Browser (Node). 100 Figuren mit IK zu posieren kostet je Bild 0,52 ms auf dem M2 und 0,9 ms auf dem
+Ryzen 5 3600 unter Last, dazu rund 0,1 ms für die Instanzen in `render3d`.
+
+Offen für spätere Wellen: Clips aus JFScript, eine Komponente für die Welt von `lib/game` (wer die Posen der Figuren hält,
+entscheidet Welle 3), Detailstufen der Animation, das Rezept „Füße auf den Boden“ in die Crate (heute in der Demo).
