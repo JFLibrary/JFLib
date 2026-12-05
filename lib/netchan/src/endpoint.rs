@@ -159,9 +159,11 @@ pub enum ServerEvent {
     Message { id: u32, seq: u16, data: Vec<u8> },
     /// a message of a client's reliable channel, whole and in order
     Reliable { id: u32, data: Vec<u8> },
-    /// a client has a packet the server sent
+    /// a client has a packet the server sent: an ack named it (over a WebSocket also: a whole
+    /// window went without an answer)
     Delivered { id: u32, seq: u16 },
-    /// a packet the server sent did not reach the client (UDP)
+    /// the server counts a packet it sent lost (UDP): the client's acks passed it by, or a whole
+    /// window went without an answer (it may still have arrived)
     Lost { id: u32, seq: u16 },
     /// a client is gone
     Disconnected { id: u32, reason: Reason },
@@ -729,10 +731,12 @@ impl ServerCore {
 
     /// send a message to a client -> its sequence number.  Over the payload of its transport (or
     /// the client's smaller max_payload) in pieces up to max_unreliable(id) (max_unreliable, at
-    /// most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged) or
-    /// Lost (any piece lost) name it once for the whole message, the client gets it whole or not at
-    /// all; a connection that ends first ends it without either (Disconnected).  Size: empty or over
-    /// that; NotConnected: no such client
+    /// most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged; over
+    /// a WebSocket also when a whole window of packets went without an answer) or Lost (this side
+    /// counts a piece lost: the acks passed it by, or over UDP a whole window went without an answer;
+    /// the client may still have it) name it once for the whole message, the client gets it whole or
+    /// not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
+    /// or over that; NotConnected: no such client
     pub fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error> {
         let max_unreliable = self.cfg.max_unreliable;
         let limits = self.cfg.congestion_limits_send;
@@ -966,9 +970,11 @@ pub enum ClientEvent {
     Message { seq: u16, data: Vec<u8> },
     /// a message of the server's reliable channel, whole and in order
     Reliable(Vec<u8>),
-    /// the server has a packet this side sent
+    /// the server has a packet this side sent: an ack named it (over a WebSocket also: a whole
+    /// window went without an answer)
     Delivered(u16),
-    /// a packet this side sent did not reach the server (UDP)
+    /// this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
+    /// window went without an answer (it may still have arrived)
     Lost(u16),
     /// the connection ended
     Disconnected(Reason),
@@ -1201,7 +1207,9 @@ impl ClientCore {
 
     /// send a message -> its sequence number.  Over the server's payload in pieces up to
     /// max_unreliable() (max_unreliable, at most 255 pieces): the number is the first piece's,
-    /// Delivered (every piece acknowledged) or Lost (any piece lost) name it once for the whole
+    /// Delivered (every piece acknowledged; over a WebSocket also when a whole window of packets went
+    /// without an answer) or Lost (this side counts a piece lost: the acks passed it by, or over UDP a
+    /// whole window went without an answer; the server may still have it) name it once for the whole
     /// message, the server gets it whole or not at all; a connection that ends first ends it without
     /// either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
     /// end

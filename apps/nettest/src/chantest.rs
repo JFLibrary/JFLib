@@ -10,7 +10,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent};
+use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent, State};
 use netchan::{packet, server, Client, Endpoint, Error, Reason, Server, Transport, WebSocket, WsMessage, WsState};
 use plat::net::{IpAddr, NetErrorKind, SocketAddr};
 use plat::sync::Mutex;
@@ -370,10 +370,15 @@ fn ws_limits(c: &mut Ctx) {
         return;
     };
     let cfg = ClientConfig { max_payload: 32 * 1024, max_unreliable: big, ..ccfg() };
-    let Ok(cl) = Client::connect(Endpoint::WebSocket(format!("ws://{}/chan", wa)), cfg) else {
+    let Ok(mut cl) = Client::connect(Endpoint::WebSocket(format!("ws://{}/chan", wa)), cfg) else {
         c.check(false, || String::from("ws limits: connect"));
         return;
     };
+    // third review of #70: before Connected send says NotConnected, also for a message that an empty
+    // queue could never take (it was Backlog, as if a later send could help); the server has not
+    // polled yet, so the client cannot be connected
+    let early = (cl.state(), cl.send(&alloc::vec![1u8; 4 << 20]), cl.send(&[1u8; 10]));
+    c.check(early.0 != State::Connected && early.1 == Err(Error::NotConnected) && early.2 == Err(Error::NotConnected), || format!("ws limits: send before Connected: {:?}", early));
     let mut cls = [cl];
     let mut seen = [Seen::default()];
     let ev = pump(&mut server, &mut cls, &mut seen, 3000, |s| s[0].connected || s[0].end.is_some());
@@ -392,20 +397,20 @@ fn ws_limits(c: &mut Ctx) {
     c.check(over_c == Err(Error::Size) && over_s == Err(Error::Size), || format!("ws limits: one byte over what an empty queue takes: client {:?}, server {:?}", over_c, over_s));
     // the largest that fits: through, whole, both ways (the pump's echo of the client's 4 MB cannot
     // fit the server's link: Size, dropped; the server's event is what counts)
-    // (the server's needs all of LINK_UNSENT: a keep-alive still waiting there is Backlog, sent again)
+    // (the server's needs all of LINK_UNSENT: a keep-alive still waiting there is Backlog, sent again;
+    // the client's message may arrive meanwhile, so those events count too)
     let a = cls[0].send(&alloc::vec![3u8; cmax]);
     let mut b = server.send(id, &alloc::vec![4u8; smax]);
+    let mut up = false;
+    let is_up = |e: &ServerEvent| matches!(e, ServerEvent::Message { data, .. } if data.len() == cmax && data.iter().all(|&x| x == 3));
     let end = plat::time_us() + 5_000_000;
     while b == Err(Error::Backlog) && plat::time_us() < end {
-        pump(&mut server, &mut cls, &mut seen, 5, |_| false);
+        up |= pump(&mut server, &mut cls, &mut seen, 5, |_| false).iter().any(is_up);
         b = server.send(id, &alloc::vec![4u8; smax]);
     }
-    let mut up = false;
     let end = plat::time_us() + 20_000_000;
     while plat::time_us() < end && !(up && seen[0].msgs.iter().any(|m| m.1.len() == smax)) && seen[0].end.is_none() {
-        for e in pump(&mut server, &mut cls, &mut seen, 50, |_| false) {
-            up |= matches!(&e, ServerEvent::Message { data, .. } if data.len() == cmax && data.iter().all(|&x| x == 3));
-        }
+        up |= pump(&mut server, &mut cls, &mut seen, 50, |_| false).iter().any(is_up);
     }
     let whole = up && seen[0].msgs.iter().any(|m| m.1.len() == smax && m.1.iter().all(|&x| x == 4));
     c.check(a.is_ok() && b.is_ok() && whole && seen[0].end.is_none(), || format!("ws limits: the largest that fit: sent {:?} {:?}, back whole {}, ended {:?}", a, b, whole, seen[0].end));

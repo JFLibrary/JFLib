@@ -376,7 +376,8 @@ davor als Bits. Beide Seiten merken sich 1024 Nummern zurück.
 - **Bestätigt:** `Delivered(seq)`, sobald ein Ack das Paket nennt; `Lost(seq)`, sobald die Acks mehr als 32 Nummern
   darüber hinaus sind, ohne es zu nennen. Jedes gesendete Paket endet genau einmal so (die geprüfte Bilanz in
   `nettest --test sim`). Ein Paket, das noch kommt, nachdem die Acks 32 weiter sind (Umordnung um mehr als 32 Pakete),
-  heißt `Lost` und wird trotzdem geliefert.
+  heißt `Lost` und wird trotzdem geliefert. Läuft das Fenster von 1024 ohne Antwort voll, gilt das älteste offene Paket
+  als verloren, auch ohne dass ein Ack an ihm vorbeizog.
 - **Ack-Pflicht:** Eine Seite, die nur empfängt, würde Pakete an den Bits vorbeiziehen lassen. Deshalb schickt eine
   UDP-Verbindung nach 16 empfangenen Paketen ohne eigenes sofort ein leeres DATA (`ACK_EVERY`). Ohne diese Regel kamen
   in der Simulation am Ende eines Schwalls falsche `Lost`.
@@ -437,17 +438,19 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   dagegen. `max_unreliable` begrenzt die Nachrichten in Stücken.
 - **Eine Nachricht, ein Ereignis:** Die Stücke einer Nachricht werden in einem Zug geschrieben und haben deshalb
   aufeinanderfolgende Folgenummern; `send` gibt die des ersten zurück. Unter ihr kommen `Delivered` (wenn jedes Stück
-  bestätigt ist) oder `Lost` (sobald irgendeines der Stücke als verloren gilt, danach nichts mehr), genau eins je
-  Nachricht, immer unter der Nummer des ersten Stücks; die Nummern der übrigen Stücke nennt kein Ereignis. Beides ist
-  die Entscheidung des Senders über die Acks, keine Empfangsbestätigung der App: `Delivered` heißt, jedes Stück ist
-  bestätigt; die Grenzen des Gegenübers (unten) können die Nachricht trotzdem verworfen haben. Über WebSocket gilt wie
-  für einzelne Pakete: Läuft das Fenster von 1024 ohne Antwort voll, gilt ein offenes Stück als geliefert. Endet die
+  bestätigt ist) oder `Lost` (sobald der Sender irgendeines der Stücke als verloren zählt, danach nichts mehr), genau
+  eins je Nachricht, immer unter der Nummer des ersten Stücks; die Nummern der übrigen Stücke nennt kein Ereignis.
+  Beides ist die Entscheidung des Senders über die Acks, keine Empfangsbestätigung der App: `Delivered` heißt, jedes
+  Stück ist bestätigt; die Grenzen des Gegenübers (unten) können die Nachricht trotzdem verworfen haben. `Lost` heißt,
+  die Acks zogen an einem Stück vorbei; gingen nur Acks verloren, hat der Empfänger die Nachricht trotzdem. Läuft das
+  Fenster von 1024 ohne Antwort voll, gilt wie für einzelne Pakete ein offenes Stück ohne Ack als entschieden: über UDP
+  als verloren, über WebSocket als geliefert (der Strom trägt es, solange die Verbindung hält). Endet die
   Verbindung vorher, endet die Nachricht ohne beides (`Disconnected`), wie ein einzelnes Paket, das noch offen war.
 - **Empfangen:** Der Empfänger erkennt die Nachricht an der Folgenummer des ersten Stücks (Folgenummer − Index) und
   braucht keine eigene Id; Duplikate hat das Empfangsfenster schon verworfen. Fehlt ein Stück, fehlt die Nachricht: Sie
   kommt ganz als ein `Message` unter der Nummer des ersten Stücks oder gar nicht. Eine Nachricht aus n Stücken kommt also
-  bei unabhängigem Verlust mit der n-ten Potenz der Chance eines Pakets an, solange die Grenzen des Empfängers (unten)
-  keine verdrängen (geprüft: die Zahl ganzer Nachrichten folgt (1 − p)^n, mit höchstens 10 Nachrichten in Stücken je
+  bei unabhängigem Verlust mit der n-ten Potenz der Chance eines Pakets an, solange alle Stücke binnen des Zeitlimits von
+  einer Sekunde kommen und die Grenzen des Empfängers (unten) keine verdrängen (geprüft: die Zahl ganzer Nachrichten folgt (1 − p)^n, mit höchstens 10 Nachrichten in Stücken je
   Sekunde; kommen Stücke von mehr als 16 Nachrichten durcheinander, weicht eine, auch ohne Verlust).
 - **Grenzen je Verbindung:** höchstens 16 Nachrichten im Bau und 4 × `max_unreliable` Bytes an Stücken, gezählt nach
   dem, was kam (für die angekündigte Anzahl wird nichts reserviert). Die älteste weicht, wenn eine neue keinen Platz hat;
@@ -465,17 +468,20 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
 - **Über WebSocket:** Passen die Stücke einer Nachricht nicht einmal in eine leere Warteschlange (`WsOptions::max_unsent`
   beim Client, `LINK_UNSENT` beim Server), sagt `send` `Size`, geprüft vor `Backlog`, zusammen mit leeren Nachrichten und
   denen über `max_unreliable()`; `Backlog` heißt nur noch, dass Wartendes im Weg ist und ein späterer Versuch passt.
+  Vor `Connected` sagt `Client::send` `NotConnected` und prüft nichts davon (die Grenzen kommen mit der Verbindung).
   `max_unreliable()` sagt, was in eine leere passt. Vor der Prüfung geht beim Server, was der
   Kern schon für die Verbindung hält (etwa ein ACCEPT aus `wait()`), in die Warteschlange.
-- **Gefunden im Review (CodeRabbit):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
+- **Gefunden im Review (CodeRabbit, Copilot):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
   des zuverlässigen Teilkanals (mindestens 6 Bytes) und wurden verworfen; der Rest einer Nachricht, deren erstes Stück
   hinter das Fenster fiel, fing sie neu an und zählte sie zweimal; über WebSocket bekam eine Nachricht, die nie passen
   konnte, für immer `Backlog`; die Kapazität `255 × Stück` lief auf 32 Bit über. In der zweiten Runde: Ein Stück mit
   anderer Anzahl als eine gemerkte, verworfene Nachricht trennte nicht; die Mindestgröße `(Anzahl − 1) × Stück` lief auf
   32 Bit über (jetzt in u64); `largest_within` suchte über die 255 Stücke hinaus, wo `wire_len` nicht monoton ist, und
   `max_unreliable()` nannte über WebSocket eine Größe, die `send` ablehnte; ein Rest einer Nachricht mischte sich nach
-  einem Sprung der Nummern mit einer neuen; `Backlog` kam vor `Size`. In der dritten (Copilot): Eine Kopie oder ein
-  veraltetes Stück mit anderer Anzahl verwarf das Empfangsfenster, ohne die Anzahl zu prüfen. Jedes, was sich auf 64 Bit nachstellen lässt, hat
+  einem Sprung der Nummern mit einer neuen; `Backlog` kam vor `Size`. In der dritten: Eine Kopie oder ein veraltetes
+  Stück mit anderer Anzahl verwarf das Empfangsfenster, ohne die Anzahl zu prüfen; über WebSocket sagte `send` vor
+  `Connected` für eine Nachricht über der leeren Warteschlange `Backlog` statt `NotConnected`; der Grenztest in `wschan`
+  verwarf beim Wiederholen die Ereignisse des Servers. Jedes, was sich auf 64 Bit nachstellen lässt, hat
   eine Prüfung in `frag` oder `wschan`, die ohne die Behebung scheitert.
 - **Feindliche Gegenüber:** Ein Kopf, den kein ehrlicher Sender schreibt (Index ≥ Anzahl, Anzahl < 2, ein leeres Stück)
   oder eine Anzahl, die nicht zu den übrigen Stücken der Nachricht passt, bricht das Protokoll: getrennt
@@ -573,7 +579,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | frag | 150 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 38 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
-| wschan | 24 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
+| wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
 
 Die Simulation (`sim`) ist die unabhängige Referenz für den Kanal: Ein Hauptbuch je Richtung hält fest, was unter
