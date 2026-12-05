@@ -957,6 +957,7 @@ dependencies = [
 name = "jflib-game-render3d"
 version = "0.2.2"
 dependencies = [
+ "jflib-anim",
  "jflib-game",
  "jflib-gltf",
  "jflib-gpu",
