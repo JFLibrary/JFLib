@@ -197,6 +197,10 @@ fn run_one(name: &'static str, seeds: &[Vec<u8>], n: usize, seed: u64, tokens: &
     fuzzkit::dump(name, seeds);
     let mut r = Rng::new(seed);
     let mut run = Run::new(name);
+    // no seeds (every encoding failed): nothing to change, a run of no inputs counts as failed
+    if seeds.is_empty() {
+        return run;
+    }
     for k in 0..n {
         let mut d = seeds[k % seeds.len()].clone();
         mutate(&mut r, &mut d, tokens, edits);
@@ -210,9 +214,14 @@ fn run_one(name: &'static str, seeds: &[Vec<u8>], n: usize, seed: u64, tokens: &
 fn docx_run(name: &'static str, seeds: &[Vec<u8>], prefix: &[u8], n: usize, f: fn(&[u8]) -> bool) -> Run {
     fuzzkit::dump(name, seeds);
     let lim = archive::Limits::default();
-    let items: Vec<Vec<archive::Entry>> = seeds.iter().filter_map(|z| archive::read(z.strip_prefix(prefix).unwrap_or(z), lim).ok()).collect();
+    let items: Vec<Vec<archive::Entry>> =
+        seeds.iter().filter_map(|z| archive::read(z.strip_prefix(prefix).unwrap_or(z), lim).ok()).filter(|e| !e.is_empty()).collect();
     let mut r = Rng::new(0xD0C ^ prefix.len() as u64);
     let mut run = Run::new(name);
+    // no package read: a run of no inputs, counted as failed
+    if items.is_empty() {
+        return run;
+    }
     for k in 0..n {
         let mut e = items[k % items.len()].clone();
         let doc = e.iter().position(|x| x.name == "word/document.xml");
@@ -320,12 +329,14 @@ pub(crate) fn run() -> (usize, usize) {
         run_one("library", &library, 2000 * scale, 0x11B, &LIB_TOKENS, 1, library_call),
     ];
     for run in &runs {
-        if run.worst_us < QUICK_US {
+        // a run without inputs (no seeds) fails too
+        let ok = run.runs > 0 && run.worst_us < QUICK_US;
+        if ok {
             passed += 1;
         } else {
             failed += 1;
         }
-        let tag = if run.worst_us < QUICK_US { "fuzz" } else { "FAIL fuzz" };
+        let tag = if ok { "fuzz" } else { "FAIL fuzz" };
         plat::write_stdout(format!("{tag} {}: {}\n", run.name, run.line()).as_bytes());
     }
     plat::write_stdout(format!("fuzz own encodings read back: {report}\n").as_bytes());
