@@ -616,11 +616,44 @@ fn roundtrip(h: &mut crate::H) {
 }
 
 /// diagramiotest --write-jd40-gegenprobe DIR: the files of the Visio counter-check of JD40 -- the
-/// three stencils in both measures, the probe sheet and its copy in the design Kontrast
+/// three stencils in both measures, the probe sheet and its copy in the design Kontrast;
+/// vorlagen/: the templates timeline, calendar and gantt (both measures, blank and with each
+/// starter); JD40-<folder>-<starter>.vsdx (and .png): a drawing made in German from each starter
 pub fn gegenprobe(dir: &str) -> i32 {
     use diagram_io::stencil;
-    use diagram_io::vsdx::Measure;
+    use diagram_io::vsdx::{self, Limits, Measure};
     let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !["timeline", "calendar", "gantt"].contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD40-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
+            }
+        }
+    }
     for folder in ["gantt", "calendar", "pert"] {
         for m in [Measure::Metric, Measure::Us] {
             match stencil::build_vssx(&crate::templates::files_of("stencils", folder), m) {
@@ -643,28 +676,4 @@ pub fn gegenprobe(dir: &str) -> i32 {
         ok &= crate::stencil_business::save(&k, &format!("{dir}/probeblatt-jd40-kontrast.vsdx"));
     }
     if ok { 0 } else { 1 }
-}
-
-/// (temporary) the cells a full calculation of a stencil changes
-pub fn debug_changes(folder: &'static str) {
-    let Ok((_, bytes)) = diagram_io::stencil::build_vssx(&crate::templates::files_of("stencils", folder), diagram_io::vsdx::Measure::Metric) else { return };
-    let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else { return };
-    let mut doc = l.doc;
-    doc.fields.now = diagram_io::stencil::BUILD_CLOCK;
-    let before = doc.clone();
-    let res = Engine::new().calculate(&doc);
-    let mut tx = doc.transaction("check");
-    let _ = res.write(&mut tx);
-    let _ = tx.commit();
-    for (sh, a, o) in &res.cells {
-        let x = before.resolve(*sh, a);
-        let y = doc.resolve(*sh, a);
-        if x.value() != y.value() || x.unit() != y.unit() {
-            let owner = match sh {
-                SheetRef::Shape(s) => format!("{:?}", s.owner),
-                _ => String::from("?"),
-            };
-            out(&format!("{owner} {} {:?} {:?} -> {:?} {:?} ({o:?})\n", doc.str(a.cell), x.value(), x.unit(), y.value(), y.unit()));
-        }
-    }
 }

@@ -461,10 +461,6 @@ fn run() -> i32 {
         // (JD33) the stencil, the probe sheet and its Kontrast copy for the Visio counter-check
         return stencil_timeline::gegenprobe(&dir);
     }
-    if args.iter().any(|a| a == "--debug-jd40") {
-        stencil_schedule::debug_changes("calendar");
-        return 0;
-    }
     if let Some(dir) = arg(&args, "--write-jd40-gegenprobe") {
         // (JD40) the schedule stencils, the probe sheet and its Kontrast copy for the Visio counter-check
         return stencil_schedule::gegenprobe(&dir);
