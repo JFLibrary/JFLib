@@ -1,0 +1,115 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Text: ein Textfeld 40 x 10 mm ohne Rahmen, Schriftgröße 6/8/10 pt.  Visio: Text 6 Pt., 8 Pt. Text, 10 Pt. Text.
+master: Text
+name.de: Text
+name.en: Text
+name.es: Texto
+name.it: Testo
+name.fr: Texte
+prompt.de: Textfeld fester Schriftgröße (6, 8 oder 10 pt im Kontextmenü) für Fließbilder. Varianten im Kontextmenü.
+prompt.en: Text field of a fixed size (6, 8 or 10 pt in the context menu) for flow diagrams. Variants in the context menu.
+prompt.es: Campo de texto de tamaño fijo (6, 8 o 10 pt en el menú contextual) para diagramas. Variantes en el menú contextual.
+prompt.it: Campo di testo di dimensione fissa (6, 8 o 10 pt nel menu contestuale) per schemi. Varianti nel menu contestuale.
+prompt.fr: Zone de texte de taille fixe (6, 8 ou 10 pt dans le menu contextuel) pour schémas. Variantes dans le menu contextuel.
+keywords.de: Text, Textfeld, Beschriftung, 6 pt, 8 pt, 10 pt
+keywords.en: text, text field, label, 6 pt, 8 pt, 10 pt
+keywords.es: texto, campo de texto, etiqueta
+keywords.it: testo, campo di testo, etichetta
+keywords.fr: texte, zone de texte, étiquette
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Annotation"
+Size:  Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+
+[Property]
+Size:  Type = 1
+        Label.de = "Schriftgröße"
+        Label.en = "Text size"
+        Label.es = "Tamaño del texto"
+        Label.it = "Dimensione del testo"
+        Label.fr = "Taille du texte"
+        Prompt.de = "6, 8 oder 10 pt"
+        Prompt.en = "6, 8 or 10 pt"
+        Prompt.es = "6, 8 o 10 pt"
+        Prompt.it = "6, 8 o 10 pt"
+        Prompt.fr = "6, 8 ou 10 pt"
+        Format.de = "6 pt;8 pt;10 pt"
+        Format.en = "6 pt;8 pt;10 pt"
+        Format.es = "6 pt;8 pt;10 pt"
+        Format.it = "6 pt;8 pt;10 pt"
+        Format.fr = "6 pt;8 pt;10 pt"
+        Value = INDEX(1,Prop.Size.Format)
+
+[Actions]
+Size:  Action = 0
+        Menu.de = "Schriftgröße"
+        Menu.en = "Text size"
+        Menu.es = "Tamaño del texto"
+        Menu.it = "Dimensione del testo"
+        Menu.fr = "Taille du texte"
+Size0:  Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+        Checked = User.Size=0; FlyoutChild = TRUE
+        Menu.de = "6 pt"
+        Menu.en = "6 pt"
+        Menu.es = "6 pt"
+        Menu.it = "6 pt"
+        Menu.fr = "6 pt"
+Size1:  Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+        Checked = User.Size=1; FlyoutChild = TRUE
+        Menu.de = "8 pt"
+        Menu.en = "8 pt"
+        Menu.es = "8 pt"
+        Menu.it = "8 pt"
+        Menu.fr = "8 pt"
+Size2:  Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+        Checked = User.Size=2; FlyoutChild = TRUE
+        Menu.de = "10 pt"
+        Menu.en = "10 pt"
+        Menu.es = "10 pt"
+        Menu.it = "10 pt"
+        Menu.fr = "10 pt"
+
+[Character]
+Row  Size = IF(User.Size=0,6 pt,IF(User.Size=1,8 pt,10 pt))
+
+[Paragraph]
+Row  HorzAlign = 1

@@ -1,0 +1,273 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Reaktor, Rührbehälter (ISO 10628-2): Behälter 20 x 40 mm mit gewölbten Böden, darauf der Motor (Kreis
+# Ø 8 mm mit M) und die Welle; Rührorgan Blatt, Propeller oder Anker wie das Rührwerk der Maschinen;
+# Beheizung: Heizmantel als zweite Wand innen (wie im Behälter), Heizschlange als Windungen (kleine
+# Kreise) an beiden Wänden, oder ohne.  Stutzen oben neben dem Motor, unten und an den Seiten.
+# Kasten 20 x 50 mm.  Visio: Reaktionsbehälter.
+master: Reactor
+name.de: Reaktor
+name.en: Reactor
+name.es: Reactor
+name.it: Reattore
+name.fr: Réacteur
+prompt.de: Rührreaktor nach ISO 10628: Behälter mit gewölbten Böden, Rührwerk mit Motor und Heizmantel oder Heizschlange; Rührorgan und Beheizung im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Stirred reactor to ISO 10628: vessel with dished heads, agitator with motor and a jacket or coil; impeller and heating in the context menu. Variants in the context menu.
+prompt.es: Reactor agitado según ISO 10628: recipiente con fondos abombados, agitador con motor y camisa o serpentín; rodete y calentamiento en el menú contextual. Variantes en el menú contextual.
+prompt.it: Reattore agitato secondo ISO 10628: recipiente con fondi bombati, agitatore con motore e camicia o serpentino; girante e riscaldamento nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Réacteur agité selon l'ISO 10628 : cuve à fonds bombés, agitateur avec moteur et double enveloppe ou serpentin ; mobile et chauffage dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Reaktor, Reaktionsbehälter, Rührkessel, Rührbehälter, Rührwerk, Heizmantel, ISO 10628
+keywords.en: reactor, reaction vessel, stirred tank, agitator, jacket, CSTR, ISO 10628
+keywords.es: reactor, recipiente de reacción, tanque agitado, agitador, camisa, ISO 10628
+keywords.it: reattore, recipiente di reazione, serbatoio agitato, agitatore, camicia, ISO 10628
+keywords.fr: réacteur, cuve de réaction, cuve agitée, agitateur, double enveloppe, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 50 mm
+Height.us = 2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+Impeller:  Value = MAX(0,LOOKUP(Prop.Impeller,Prop.Impeller.Format))
+Heating:  Value = MAX(0,LOOKUP(Prop.Heating,Prop.Heating.Format))
+
+[Property]
+Impeller:  Type = 1
+        Label.de = "Rührorgan"
+        Label.en = "Impeller"
+        Label.es = "Rodete"
+        Label.it = "Girante"
+        Label.fr = "Mobile"
+        Prompt.de = "Die Form des Rührorgans"
+        Prompt.en = "The form of the impeller"
+        Prompt.es = "La forma del rodete"
+        Prompt.it = "La forma della girante"
+        Prompt.fr = "La forme du mobile"
+        Format.de = "Blattrührer;Propellerrührer;Ankerrührer"
+        Format.en = "Paddle;Propeller;Anchor"
+        Format.es = "Paletas;Hélice;Ancla"
+        Format.it = "Pale;Elica;Ancora"
+        Format.fr = "Pales;Hélice;Ancre"
+        Value = INDEX(0,Prop.Impeller.Format)
+Heating:  Type = 1
+        Label.de = "Beheizung"
+        Label.en = "Heating"
+        Label.es = "Calentamiento"
+        Label.it = "Riscaldamento"
+        Label.fr = "Chauffage"
+        Prompt.de = "Heiz- oder Kühlmantel, Heizschlange oder ohne"
+        Prompt.en = "Heating or cooling jacket, coil or none"
+        Prompt.es = "Camisa, serpentín o ninguno"
+        Prompt.it = "Camicia, serpentino o nessuno"
+        Prompt.fr = "Double enveloppe, serpentin ou aucun"
+        Format.de = "Heizmantel;Heizschlange;Ohne"
+        Format.en = "Jacket;Coil;None"
+        Format.es = "Camisa;Serpentín;Ninguno"
+        Format.it = "Camicia;Serpentino;Nessuno"
+        Format.fr = "Double enveloppe;Serpentin;Aucun"
+        Value = INDEX(0,Prop.Heating.Format)
+
+[Actions]
+Impeller:  Action = 0
+        Menu.de = "Rührorgan"
+        Menu.en = "Impeller"
+        Menu.es = "Rodete"
+        Menu.it = "Girante"
+        Menu.fr = "Mobile"
+Impeller0:  Action = SETF(GETREF(Prop.Impeller),"INDEX(0,Prop.Impeller.Format)")
+        Checked = User.Impeller=0; FlyoutChild = TRUE
+        Menu.de = "Blattrührer"
+        Menu.en = "Paddle"
+        Menu.es = "Paletas"
+        Menu.it = "Pale"
+        Menu.fr = "Pales"
+Impeller1:  Action = SETF(GETREF(Prop.Impeller),"INDEX(1,Prop.Impeller.Format)")
+        Checked = User.Impeller=1; FlyoutChild = TRUE
+        Menu.de = "Propellerrührer"
+        Menu.en = "Propeller"
+        Menu.es = "Hélice"
+        Menu.it = "Elica"
+        Menu.fr = "Hélice"
+Impeller2:  Action = SETF(GETREF(Prop.Impeller),"INDEX(2,Prop.Impeller.Format)")
+        Checked = User.Impeller=2; FlyoutChild = TRUE
+        Menu.de = "Ankerrührer"
+        Menu.en = "Anchor"
+        Menu.es = "Ancla"
+        Menu.it = "Ancora"
+        Menu.fr = "Ancre"
+Heating:  Action = 0
+        Menu.de = "Beheizung"
+        Menu.en = "Heating"
+        Menu.es = "Calentamiento"
+        Menu.it = "Riscaldamento"
+        Menu.fr = "Chauffage"
+Heating0:  Action = SETF(GETREF(Prop.Heating),"INDEX(0,Prop.Heating.Format)")
+        Checked = User.Heating=0; FlyoutChild = TRUE
+        Menu.de = "Heizmantel"
+        Menu.en = "Jacket"
+        Menu.es = "Camisa"
+        Menu.it = "Camicia"
+        Menu.fr = "Double enveloppe"
+Heating1:  Action = SETF(GETREF(Prop.Heating),"INDEX(1,Prop.Heating.Format)")
+        Checked = User.Heating=1; FlyoutChild = TRUE
+        Menu.de = "Heizschlange"
+        Menu.en = "Coil"
+        Menu.es = "Serpentín"
+        Menu.it = "Serpentino"
+        Menu.fr = "Serpentin"
+Heating2:  Action = SETF(GETREF(Prop.Heating),"INDEX(2,Prop.Heating.Format)")
+        Checked = User.Heating=2; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+
+[Controls]
+Row_1:  X = Width*1.35; Y = Height*1.06
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.25; Y = Height*0.8; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height*0.8; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.2; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.2; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.4; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.4; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.6; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.6; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = 0; Y = Height*0.7
+EllipticalArcTo  X = Width; Y = Height*0.7; A = Width*0.5; B = Height*0.8; C = 0 deg; D = Width/Height*5
+LineTo  X = Width; Y = Height*0.1
+EllipticalArcTo  X = 0; Y = Height*0.1; A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*5
+LineTo  X = 0; Y = Height*0.1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.9; A = Width*0.7; B = Height*0.9; C = Width*0.5; D = Height*0.98
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4607; Y = Height*0.878
+LineTo  X = Width*0.4607; Y = Height*0.922
+LineTo  X = Width*0.5; Y = Height*0.8969
+LineTo  X = Width*0.5393; Y = Height*0.922
+LineTo  X = Width*0.5393; Y = Height*0.878
+MoveTo  X = Width*0.5; Y = Height*0.82
+LineTo  X = Width*0.5; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Impeller=0)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.2
+MoveTo  X = Width*0.2; Y = Height*0.16
+LineTo  X = Width*0.2; Y = Height*0.24
+MoveTo  X = Width*0.8; Y = Height*0.16
+LineTo  X = Width*0.8; Y = Height*0.24
+
+[Geometry]
+NoShow = NOT(User.Impeller=2)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.4
+LineTo  X = Width*0.2; Y = Height*0.14
+LineTo  X = Width*0.8; Y = Height*0.14
+LineTo  X = Width*0.8; Y = Height*0.4
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.14
+
+[Geometry]
+NoShow = NOT(User.Heating=0)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.12
+LineTo  X = Width*0.1; Y = Height*0.6
+MoveTo  X = Width*0.9; Y = Height*0.12
+LineTo  X = Width*0.9; Y = Height*0.6
+
+[Geometry]
+NoShow = NOT(User.Heating=1)
+NoFill = TRUE
+Ellipse  X = Width*0.11; Y = Height*0.24; A = Width*0.155; B = Height*0.24; C = Width*0.11; D = Height*0.258
+Ellipse  X = Width*0.11; Y = Height*0.32; A = Width*0.155; B = Height*0.32; C = Width*0.11; D = Height*0.338
+Ellipse  X = Width*0.11; Y = Height*0.4; A = Width*0.155; B = Height*0.4; C = Width*0.11; D = Height*0.418
+Ellipse  X = Width*0.11; Y = Height*0.48; A = Width*0.155; B = Height*0.48; C = Width*0.11; D = Height*0.498
+Ellipse  X = Width*0.11; Y = Height*0.56; A = Width*0.155; B = Height*0.56; C = Width*0.11; D = Height*0.578
+Ellipse  X = Width*0.89; Y = Height*0.24; A = Width*0.935; B = Height*0.24; C = Width*0.89; D = Height*0.258
+Ellipse  X = Width*0.89; Y = Height*0.32; A = Width*0.935; B = Height*0.32; C = Width*0.89; D = Height*0.338
+Ellipse  X = Width*0.89; Y = Height*0.4; A = Width*0.935; B = Height*0.4; C = Width*0.89; D = Height*0.418
+Ellipse  X = Width*0.89; Y = Height*0.48; A = Width*0.935; B = Height*0.48; C = Width*0.89; D = Height*0.498
+Ellipse  X = Width*0.89; Y = Height*0.56; A = Width*0.935; B = Height*0.56; C = Width*0.89; D = Height*0.578
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.7866
+LineTo  X = Width*0.25; Y = Height*0.8
+MoveTo  X = Width*0.75; Y = Height*0.7866
+LineTo  X = Width*0.75; Y = Height*0.8
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Impeller=1)
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.225; Y = Height*0.25
+LineTo  X = Width*0.225; Y = Height*0.15
+LineTo  X = Width*0.5; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Impeller=1)
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.775; Y = Height*0.25
+LineTo  X = Width*0.775; Y = Height*0.15
+LineTo  X = Width*0.5; Y = Height*0.2

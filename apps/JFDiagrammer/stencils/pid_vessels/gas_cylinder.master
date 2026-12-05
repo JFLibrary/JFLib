@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Druckgasflasche (ISO 10628-2, Deutung): Flasche 8 x 24 mm mit runder Schulter, Hals 2 mm, Ventil voll
+# (Teil Ink); Kasten 10 x 30 mm, Anschluss oben.  Visio: Gasflasche.
+master: Gas cylinder
+name.de: Druckgasflasche
+name.en: Gas cylinder
+name.es: Botella de gas
+name.it: Bombola
+name.fr: Bouteille de gaz
+prompt.de: Druckgasflasche nach ISO 10628: stehende Flasche mit gewölbter Schulter und Ventil; Anschluss oben.
+prompt.en: Gas cylinder to ISO 10628: standing bottle with a rounded shoulder and a valve; connection at the top.
+prompt.es: Botella de gas a presión según ISO 10628: botella vertical con hombro redondeado y válvula; conexión arriba.
+prompt.it: Bombola di gas compresso secondo ISO 10628: bombola verticale con spalla arrotondata e valvola; attacco in alto.
+prompt.fr: Bouteille de gaz comprimé selon l'ISO 10628 : bouteille debout à épaule arrondie et robinet ; raccord en haut.
+keywords.de: Druckgasflasche, Gasflasche, Flasche, Druckgas, Stahlflasche, ISO 10628
+keywords.en: gas cylinder, gas bottle, compressed gas, cylinder, ISO 10628
+keywords.es: botella de gas, cilindro de gas, gas comprimido, ISO 10628
+keywords.it: bombola, bombola di gas, gas compresso, ISO 10628
+keywords.fr: bouteille de gaz, gaz comprimé, bouteille, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = 0
+LineTo  X = Width*0.9; Y = 0
+LineTo  X = Width*0.9; Y = Height*(2/3)
+EllipticalArcTo  X = Width*0.6; Y = Height*0.7958; A = Width*0.8162; B = Height*0.7483; C = 0 deg; D = Width/Height*3
+LineTo  X = Width*0.6; Y = Height*(13/15)
+LineTo  X = Width*0.4; Y = Height*(13/15)
+LineTo  X = Width*0.4; Y = Height*0.7958
+EllipticalArcTo  X = Width*0.1; Y = Height*(2/3); A = Width*0.1838; B = Height*0.7483; C = 0 deg; D = Width/Height*3
+LineTo  X = Width*0.1; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.95
+LineTo  X = Width*0.5; Y = Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*(13/15)
+LineTo  X = Width*0.65; Y = Height*(13/15)
+LineTo  X = Width*0.65; Y = Height*0.95
+LineTo  X = Width*0.35; Y = Height*0.95
+LineTo  X = Width*0.35; Y = Height*(13/15)

@@ -1,0 +1,138 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Hängeförderer (eigene Darstellung im Stil von ISO 10628-2): Schiene 40 x 2 mm mit drei Aufhängungen zur
+# Decke, drei Laufwagen (Punkte) mit Gehängen; Aufgabe links, Abgabe rechts.  Kasten 40 x 20 mm.
+# Visio: Deckenförderer.
+master: Overhead conveyor
+name.de: Hängeförderer
+name.en: Overhead conveyor
+name.es: Transportador aéreo
+name.it: Trasportatore aereo
+name.fr: Convoyeur aérien
+prompt.de: Hängeförderer (Deckenförderer) als Fließbildsymbol im Stil von ISO 10628: die Schiene unter der Decke mit Laufwagen und hängenden Gehängen; Aufgabe links, Abgabe rechts.
+prompt.en: Overhead conveyor as a flow diagram symbol in the style of ISO 10628: the rail under the ceiling with trolleys and hanging carriers; loading left, unloading right.
+prompt.es: Transportador aéreo como símbolo de diagrama en el estilo de ISO 10628: el carril bajo el techo con carros y soportes colgantes; carga a la izquierda, descarga a la derecha.
+prompt.it: Trasportatore aereo come simbolo di schema nello stile della ISO 10628: la rotaia sotto il soffitto con carrelli e bilancelle; carico a sinistra, scarico a destra.
+prompt.fr: Convoyeur aérien comme symbole de schéma dans le style de l'ISO 10628 : le rail sous le plafond avec chariots et balancelles ; chargement à gauche, déchargement à droite.
+keywords.de: Hängeförderer, Deckenförderer, Kreisförderer, Hängebahn, Gehänge, Fördertechnik, ISO 10628
+keywords.en: overhead conveyor, overhead chain conveyor, monorail, trolley conveyor, carrier, ISO 10628
+keywords.es: transportador aéreo, transportador de cadena aéreo, monorraíl, carro, ISO 10628
+keywords.it: trasportatore aereo, convogliatore aereo, monorotaia, bilancella, ISO 10628
+keywords.fr: convoyeur aérien, convoyeur à chaîne aérien, monorail, balancelle, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.8
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = Height*0.2
+LineTo  X = Width*0.275; Y = Height*0.2
+LineTo  X = Width*0.275; Y = Height*0.425
+LineTo  X = Width*0.125; Y = Height*0.425
+LineTo  X = Width*0.125; Y = Height*0.2
+
+[Geometry]
+MoveTo  X = Width*0.425; Y = Height*0.2
+LineTo  X = Width*0.575; Y = Height*0.2
+LineTo  X = Width*0.575; Y = Height*0.425
+LineTo  X = Width*0.425; Y = Height*0.425
+LineTo  X = Width*0.425; Y = Height*0.2
+
+[Geometry]
+MoveTo  X = Width*0.725; Y = Height*0.2
+LineTo  X = Width*0.875; Y = Height*0.2
+LineTo  X = Width*0.875; Y = Height*0.425
+LineTo  X = Width*0.725; Y = Height*0.425
+LineTo  X = Width*0.725; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height
+MoveTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.9; Y = Height
+MoveTo  X = Width*0.2; Y = Height*0.72
+LineTo  X = Width*0.2; Y = Height*0.425
+MoveTo  X = Width*0.5; Y = Height*0.72
+LineTo  X = Width*0.5; Y = Height*0.425
+MoveTo  X = Width*0.8; Y = Height*0.72
+LineTo  X = Width*0.8; Y = Height*0.425
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.2; Y = Height*0.76; A = Width*0.22; B = Height*0.76; C = Width*0.2; D = Height*0.8
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.76; A = Width*0.52; B = Height*0.76; C = Width*0.5; D = Height*0.8
+
+[Geometry]
+Ellipse  X = Width*0.8; Y = Height*0.76; A = Width*0.82; B = Height*0.76; C = Width*0.8; D = Height*0.8

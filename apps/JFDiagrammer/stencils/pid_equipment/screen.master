@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Sieb (ISO 10628-2): Gehäuse 30 x 20 mm mit dem geneigten Siebdeck (gestrichelt); Aufgabe oben links,
+# Grobgut rechts über dem Deck, Feingut unten unter dem Deck.  Die Beschriftung oben rechts, neben der
+# Aufgabe.  Visio: Bildschirm (Fehlübersetzung von „Screen“).
+master: Screen
+name.de: Sieb
+name.en: Screen
+name.es: Criba
+name.it: Vaglio
+name.fr: Crible
+prompt.de: Sieb (Siebmaschine) nach ISO 10628: das geneigte Siebdeck als gestrichelte Linie; Aufgabe oben links, Grobgut rechts über dem Deck, Feingut unten.
+prompt.en: Screen to ISO 10628: the inclined screen deck as a dashed line; feed top left, oversize on the right above the deck, undersize at the bottom.
+prompt.es: Criba según ISO 10628: la superficie de cribado inclinada como línea discontinua; alimentación arriba a la izquierda, rechazo a la derecha sobre la malla, pasante abajo.
+prompt.it: Vaglio secondo ISO 10628: il piano vagliante inclinato come linea tratteggiata; alimentazione in alto a sinistra, sopravaglio a destra sopra il piano, sottovaglio in basso.
+prompt.fr: Crible selon l'ISO 10628 : le tamis incliné en trait interrompu ; alimentation en haut à gauche, refus à droite au-dessus du tamis, passant en bas.
+keywords.de: Sieb, Siebmaschine, Schwingsieb, Siebdeck, Klassieren, Bildschirm, ISO 10628
+keywords.en: screen, sieve, vibrating screen, screen deck, screening, ISO 10628
+keywords.es: criba, tamiz, criba vibratoria, cribado, clasificación, ISO 10628
+keywords.it: vaglio, setaccio, vaglio vibrante, vagliatura, classificazione, ISO 10628
+keywords.fr: crible, tamis, crible vibrant, criblage, classement, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*(23/30); Y = Height*1.2
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(1/6); Y = Height; DirX = 0; DirY = -1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*(2/3); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*0.0474; Y = Height*0.7263
+MoveTo  X = Width*0.0794; Y = Height*0.7103
+LineTo  X = Width*0.1268; Y = Height*0.6866
+MoveTo  X = Width*0.1588; Y = Height*0.6706
+LineTo  X = Width*0.2062; Y = Height*0.6469
+MoveTo  X = Width*0.2381; Y = Height*0.6309
+LineTo  X = Width*0.2856; Y = Height*0.6072
+MoveTo  X = Width*0.3175; Y = Height*0.5912
+LineTo  X = Width*0.365; Y = Height*0.5675
+MoveTo  X = Width*0.3969; Y = Height*0.5515
+LineTo  X = Width*0.4443; Y = Height*0.5278
+MoveTo  X = Width*0.4763; Y = Height*0.5119
+LineTo  X = Width*0.5237; Y = Height*0.4881
+MoveTo  X = Width*0.5557; Y = Height*0.4722
+LineTo  X = Width*0.6031; Y = Height*0.4484
+MoveTo  X = Width*0.635; Y = Height*0.4325
+LineTo  X = Width*0.6825; Y = Height*0.4088
+MoveTo  X = Width*0.7144; Y = Height*0.3928
+LineTo  X = Width*0.7619; Y = Height*0.3691
+MoveTo  X = Width*0.7938; Y = Height*0.3531
+LineTo  X = Width*0.8412; Y = Height*0.3294
+MoveTo  X = Width*0.8732; Y = Height*0.3134
+LineTo  X = Width*0.9206; Y = Height*0.2897
+MoveTo  X = Width*0.9526; Y = Height*0.2737
+LineTo  X = Width; Y = Height*0.25

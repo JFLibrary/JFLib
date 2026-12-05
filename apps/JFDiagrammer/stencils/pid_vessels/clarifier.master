@@ -1,0 +1,111 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Klärbehälter (ISO 10628-2, Deutung): offenes Becken 40 x 20 mm mit 1 mm Wand, Boden zur Schlammtasse
+# in der Mitte geneigt, der Wasserspiegel (mit Dreieck) auf der Höhe der Überläufe (15 mm); Mittelbauwerk (zwei Linien)
+# mit dem Zulauf von oben, Räumerarme über dem Boden.  Visio: Klärbehälter.
+master: Clarifier
+name.de: Klärbehälter
+name.en: Clarifier
+name.es: Clarificador
+name.it: Chiarificatore
+name.fr: Clarificateur
+prompt.de: Klärbehälter (Absetzbecken, Eindicker) nach ISO 10628: offenes Becken mit geneigtem Boden, Mittelbauwerk und Räumer; Zulauf oben, Überlauf seitlich, Schlamm unten.
+prompt.en: Clarifier (settling tank, thickener) to ISO 10628: open basin with a sloping bottom, centre well and scraper; feed at the top, overflow at the side, sludge at the bottom.
+prompt.es: Clarificador (decantador, espesador) según ISO 10628: balsa abierta con fondo inclinado, pozo central y rasqueta; alimentación arriba, rebose lateral, lodo abajo.
+prompt.it: Chiarificatore (sedimentatore, ispessitore) secondo ISO 10628: vasca aperta con fondo inclinato, pozzetto centrale e raschiatore; alimentazione in alto, sfioro laterale, fango in basso.
+prompt.fr: Clarificateur (décanteur, épaississeur) selon l'ISO 10628 : bassin ouvert à fond incliné, puits central et racleur ; alimentation en haut, surverse latérale, boues en bas.
+keywords.de: Klärbehälter, Absetzbecken, Klärbecken, Eindicker, Sedimentation, Räumer, ISO 10628
+keywords.en: clarifier, settling tank, thickener, sedimentation, scraper, ISO 10628
+keywords.es: clarificador, decantador, espesador, sedimentación, rasqueta, ISO 10628
+keywords.it: chiarificatore, sedimentatore, ispessitore, sedimentazione, raschiatore, ISO 10628
+keywords.fr: clarificateur, décanteur, épaississeur, sédimentation, racleur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+
+[Controls]
+Row_1:  X = Width*1.15; Y = Height*1.15
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.4
+LineTo  X = Width*0.375; Y = Height*0.15
+LineTo  X = Width*0.375; Y = 0
+LineTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*0.15
+LineTo  X = Width; Y = Height*0.4
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.975; Y = Height
+LineTo  X = Width*0.975; Y = Height*0.436
+LineTo  X = Width*0.6; Y = Height*0.186
+LineTo  X = Width*0.6; Y = Height*0.05
+LineTo  X = Width*0.4; Y = Height*0.05
+LineTo  X = Width*0.4; Y = Height*0.186
+LineTo  X = Width*0.025; Y = Height*0.436
+LineTo  X = Width*0.025; Y = Height
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.45
+LineTo  X = Width*0.4; Y = Height*0.95
+MoveTo  X = Width*0.6; Y = Height*0.45
+LineTo  X = Width*0.6; Y = Height*0.95
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.6
+MoveTo  X = Width*0.025; Y = Height*0.75
+LineTo  X = Width*0.3625; Y = Height*0.75
+MoveTo  X = Width*0.6375; Y = Height*0.75
+LineTo  X = Width*0.975; Y = Height*0.75
+MoveTo  X = Width*0.7625; Y = Height*0.875
+LineTo  X = Width*0.8375; Y = Height*0.875
+LineTo  X = Width*0.8; Y = Height*0.75
+LineTo  X = Width*0.7625; Y = Height*0.875
+MoveTo  X = Width*0.075; Y = Height*0.48
+LineTo  X = Width*0.4125; Y = Height*0.255
+MoveTo  X = Width*0.5875; Y = Height*0.255
+LineTo  X = Width*0.925; Y = Height*0.48

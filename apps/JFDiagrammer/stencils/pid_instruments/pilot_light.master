@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Signalleuchte (IEC 60617 08-10-01): Kreis Ø 8 mm mit Kreuz.  Visio: Licht.
+master: Pilot light
+name.de: Signalleuchte
+name.en: Pilot light
+name.es: Piloto luminoso
+name.it: Spia luminosa
+name.fr: Voyant
+prompt.de: Signalleuchte nach IEC 60617: ein Kreis mit Kreuz; Wirkungslinien links, rechts und unten.
+prompt.en: Pilot light to IEC 60617: a circle with a cross; signal lines left, right and below.
+prompt.es: Piloto luminoso según IEC 60617: un círculo con una cruz; líneas de señal a izquierda, derecha y abajo.
+prompt.it: Spia luminosa secondo IEC 60617: un cerchio con una croce; linee di segnale a sinistra, a destra e in basso.
+prompt.fr: Voyant selon la CEI 60617 : un cercle avec une croix ; lignes de signal à gauche, à droite et en bas.
+keywords.de: Signalleuchte, Meldeleuchte, Leuchte, Licht, Lampe, Anzeige, IEC 60617
+keywords.en: pilot light, indicator light, lamp, light, signal lamp, IEC 60617
+keywords.es: piloto, lámpara de señalización, luz, IEC 60617
+keywords.it: spia, lampada di segnalazione, luce, IEC 60617
+keywords.fr: voyant, lampe de signalisation, lumière, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.5; D = Height*0.9
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.217; Y = Height*0.217
+LineTo  X = Width*0.783; Y = Height*0.783
+MoveTo  X = Width*0.217; Y = Height*0.783
+LineTo  X = Width*0.783; Y = Height*0.217
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.1; Y = Height*0.5
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.1

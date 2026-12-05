@@ -1,0 +1,144 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Liegender Behälter (ISO 10628-2): 40 x 20 mm, gewölbte Böden 5 mm tief; Wehr (senkrechte Linie vor dem
+# unteren rechten Stutzen) oder Tropfenabscheider (Paket mit Kreuz unter dem oberen rechten Stutzen) im
+# Kontextmenü.  Kein eigenes Visio-Shape: in R&I-Fließbildern üblich (Abscheider, Vorlagen).
+master: Horizontal vessel
+name.de: Liegender Behälter
+name.en: Horizontal vessel
+name.es: Recipiente horizontal
+name.it: Recipiente orizzontale
+name.fr: Réservoir horizontal
+prompt.de: Liegender Behälter mit gewölbten Böden nach ISO 10628; Einbauten (Wehr, Tropfenabscheider) im Kontextmenü; Stutzen an den Enden, oben und unten. Varianten im Kontextmenü.
+prompt.en: Horizontal vessel with dished heads to ISO 10628; internals (weir, demister) in the context menu; nozzles at the ends, top and bottom. Variants in the context menu.
+prompt.es: Recipiente horizontal con fondos abombados según ISO 10628; elementos internos (vertedero, separador de gotas) en el menú contextual; tubuladuras en los extremos, arriba y abajo. Variantes en el menú contextual.
+prompt.it: Recipiente orizzontale con fondi bombati secondo ISO 10628; elementi interni (stramazzo, separatore di gocce) nel menu contestuale; bocchelli alle estremità, in alto e in basso. Varianti nel menu contestuale.
+prompt.fr: Réservoir horizontal à fonds bombés selon l'ISO 10628 ; internes (déversoir, dévésiculeur) dans le menu contextuel ; piquages aux extrémités, en haut et en bas. Variantes dans le menu contextuel.
+keywords.de: liegender Behälter, Trommel, Abscheider, Vorlage, Sammelbehälter, Wehr, Tropfenabscheider, ISO 10628
+keywords.en: horizontal vessel, drum, separator, knock-out drum, accumulator, weir, demister, ISO 10628
+keywords.es: recipiente horizontal, tambor, separador, acumulador, vertedero, ISO 10628
+keywords.it: recipiente orizzontale, separatore, accumulatore, stramazzo, demister, ISO 10628
+keywords.fr: réservoir horizontal, ballon, séparateur, accumulateur, déversoir, dévésiculeur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+Inside:  Value = MAX(0,LOOKUP(Prop.Inside,Prop.Inside.Format))
+
+[Property]
+Inside:  Type = 1
+        Label.de = "Einbauten"
+        Label.en = "Internals"
+        Label.es = "Elementos internos"
+        Label.it = "Elementi interni"
+        Label.fr = "Internes"
+        Prompt.de = "Was im Behälter ist: nichts, ein Wehr oder ein Tropfenabscheider"
+        Prompt.en = "What is inside: nothing, a weir or a demister"
+        Prompt.es = "Lo que hay dentro: nada, un vertedero o un separador de gotas"
+        Prompt.it = "Cosa c'è dentro: niente, uno stramazzo o un separatore di gocce"
+        Prompt.fr = "Ce qu'il contient : rien, un déversoir ou un dévésiculeur"
+        Format.de = "Ohne;Wehr;Tropfenabscheider"
+        Format.en = "None;Weir;Demister"
+        Format.es = "Ninguno;Vertedero;Separador de gotas"
+        Format.it = "Nessuno;Stramazzo;Separatore di gocce"
+        Format.fr = "Aucun;Déversoir;Dévésiculeur"
+        Value = INDEX(0,Prop.Inside.Format)
+
+[Actions]
+Inside:  Action = 0
+        Menu.de = "Einbauten"
+        Menu.en = "Internals"
+        Menu.es = "Elementos internos"
+        Menu.it = "Elementi interni"
+        Menu.fr = "Internes"
+Inside0:  Action = SETF(GETREF(Prop.Inside),"INDEX(0,Prop.Inside.Format)")
+        Checked = User.Inside=0; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Inside1:  Action = SETF(GETREF(Prop.Inside),"INDEX(1,Prop.Inside.Format)")
+        Checked = User.Inside=1; FlyoutChild = TRUE
+        Menu.de = "Wehr"
+        Menu.en = "Weir"
+        Menu.es = "Vertedero"
+        Menu.it = "Stramazzo"
+        Menu.fr = "Déversoir"
+Inside2:  Action = SETF(GETREF(Prop.Inside),"INDEX(2,Prop.Inside.Format)")
+        Checked = User.Inside=2; FlyoutChild = TRUE
+        Menu.de = "Tropfenabscheider"
+        Menu.en = "Demister"
+        Menu.es = "Separador de gotas"
+        Menu.it = "Separatore di gocce"
+        Menu.fr = "Dévésiculeur"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = 0
+LineTo  X = Width*0.875; Y = 0
+EllipticalArcTo  X = Width*0.875; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = Width/Height*0.25
+LineTo  X = Width*0.125; Y = Height
+EllipticalArcTo  X = Width*0.125; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = Width/Height*0.25
+LineTo  X = Width*0.125; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Inside=1)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*0.6
+
+[Geometry]
+NoShow = NOT(User.Inside=2)
+NoFill = TRUE
+MoveTo  X = Width*0.65; Y = Height*0.65
+LineTo  X = Width*0.85; Y = Height*0.65
+LineTo  X = Width*0.85; Y = Height*0.9
+LineTo  X = Width*0.65; Y = Height*0.9
+LineTo  X = Width*0.65; Y = Height*0.65
+MoveTo  X = Width*0.65; Y = Height*0.65
+LineTo  X = Width*0.85; Y = Height*0.9
+MoveTo  X = Width*0.65; Y = Height*0.9
+LineTo  X = Width*0.85; Y = Height*0.65

@@ -29,7 +29,7 @@
 // 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
 //    one transaction: the Master attributes (Name and Prompt in the build language,
 //    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
-//    with `line_end: true`, JD29),
+//    with `line_end: true`, JD29; with `line_pattern: tile` 81, `line_pattern: over_line` 113, JD38),
 //    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
 //    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
 //    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
@@ -166,8 +166,9 @@ impl fmt::Display for SourceError {
 
 /// the categories of "Weitere Shapes" a stencil may name; (JD32) `aws`: the AWS architecture
 /// stencils, a submenu of Netzwerk in JFDiagrammer; (JD35) `electrical`: the electrical stencils
-/// (IEC 60617), a submenu of Konstruktion
-pub const CATEGORIES: [&str; 11] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical"];
+/// (IEC 60617), a submenu of Konstruktion; (JD38) `process`: the process engineering stencils
+/// (ISO 10628, ISA 5.1), the submenu Konstruktion › Verfahrenstechnik
+pub const CATEGORIES: [&str; 12] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one
@@ -331,6 +332,11 @@ struct MasterInfo {
     // (JD29) `line_end: true`: a custom line end (PatternFlags 1026, Visio's: a line end drawn
     // unscaled), named by USE("NameU") in BeginArrow / EndArrow
     line_end: bool,
+    // (JD38) `line_pattern: tile | over_line`: a custom line pattern (PatternFlags 81: tiles of the
+    // master laid along the line at its size; 113: the same over the line itself, as Visio's own
+    // PID patterns; measured in Visio 16, where 49 squeezes the tiles onto the line), named
+    // by USE("NameU") in LinePattern; 0: none
+    line_pattern: u32,
     // (JD13) `scale: 1:N`: drawing units per page unit of the master page (1: no scale)
     scale: f64,
     // the size of the master page: the shape's Width x Height (2-D), BeginX+EndX x BeginY+EndY
@@ -583,7 +589,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         }
     }
     let es = stencil_src::resolve(file, &src.header, m)?;
-    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size", "line_end"])?;
+    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size", "line_end", "line_pattern"])?;
     // (JD13) `scale: 1:20`: the master page's drawing scale (shapes drawn to scale, the rack)
     let scale = match single(file, &es, "scale")? {
         None => 1.0,
@@ -610,6 +616,15 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         Some(e) if e.value.eq_ignore_ascii_case("false") => false,
         Some(e) => return Err(err(file, e.line, format!("line_end: „{}“ ist weder true noch false", e.value))),
     };
+    let line_pattern = match single(file, &es, "line_pattern")? {
+        None => 0,
+        Some(e) if e.value.eq_ignore_ascii_case("tile") => 81,
+        Some(e) if e.value.eq_ignore_ascii_case("over_line") => 113,
+        Some(e) => return Err(err(file, e.line, format!("line_pattern: „{}“ ist weder tile noch over_line", e.value))),
+    };
+    if line_end && line_pattern != 0 {
+        return Err(err(file, line, String::from("line_end und line_pattern zugleich")));
+    }
     let style_of = |key: &str| -> Result<Option<(String, u32)>, SourceError> { Ok(single(file, &es, key)?.map(|e| (e.value.clone(), e.line))) };
     let all = style_of("style")?;
     let styles = [style_of("line_style")?.or(all.clone()), style_of("fill_style")?.or(all.clone()), style_of("text_style")?.or(all)];
@@ -699,7 +714,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
             return Err(err(t.file.as_deref().unwrap_or(file), t.line, "[SvgColors] ohne svg: (die Farben gelten den Grafiken des Masters)"));
         }
     }
-    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, scale, width, height, one_d, shape, sections, parts, tones, canon })
+    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, line_pattern, scale, width, height, one_d, shape, sections, parts, tones, canon })
 }
 
 // the sections of the master shape or of one part: the single cells of [Shape] and the other
@@ -1084,13 +1099,18 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
     h.base_id = Some(tx.intern(&base));
     h.unique_id = Some(tx.intern(&unique));
     h.sheet_styles = StyleRefs::all(0);
+    let flags = match (mi.line_end, mi.line_pattern) {
+        (true, _) => String::from("1026"),
+        (false, 0) => String::from("0"),
+        (false, f) => format!("{f}"),
+    };
     let attrs = [
         ("Prompt", mi.prompts[lang].as_str()),
         ("IconSize", "1"),
         ("AlignName", "2"),
         ("MatchByName", "0"),
         ("IconUpdate", "1"),
-        ("PatternFlags", if mi.line_end { "1026" } else { "0" }),
+        ("PatternFlags", flags.as_str()),
         ("Hidden", if mi.hidden { "1" } else { "0" }),
         ("MasterType", "2"),
     ];

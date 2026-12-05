@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Schwimmerventil (ISO 10628-2): Durchgangsform unten im Kasten 10 x 20 mm, Spindel bis 14 mm, der
+# Hebel 45 Grad nach rechts oben, an ihm der Schwimmer als Kreis r 1,77 mm (getönt).  Ein selbsttätiges
+# Ventil: kein Verbindungspunkt für eine Wirkungslinie.  Visio: Schwimmerventil.
+master: Float valve
+name.de: Schwimmerventil
+name.en: Float valve
+name.es: Válvula de flotador
+name.it: Valvola a galleggiante
+name.fr: Robinet à flotteur
+prompt.de: Schwimmerventil nach ISO 10628: die Durchgangsform, über ihr der Schwimmer am Hebel; setzt sich in die Leitung.
+prompt.en: Float valve to ISO 10628: the straight-through form with the float on its lever above it; sits in the pipe.
+prompt.es: Válvula de flotador según ISO 10628: la forma de paso recto con el flotador en su palanca encima; se inserta en la tubería.
+prompt.it: Valvola a galleggiante secondo ISO 10628: la forma a passaggio diritto con il galleggiante sulla leva sopra; si inserisce nella tubazione.
+prompt.fr: Robinet à flotteur selon l'ISO 10628 : la forme droite avec le flotteur sur son levier au-dessus ; s'insère dans la tuyauterie.
+keywords.de: Schwimmerventil, Schwimmer, Niveauregler, Füllventil, Armatur, ISO 10628
+keywords.en: float valve, float-operated valve, float, level regulator, ball cock, ISO 10628
+keywords.es: válvula de flotador, flotador, regulador de nivel, válvula, ISO 10628
+keywords.it: valvola a galleggiante, galleggiante, regolatore di livello, valvola, ISO 10628
+keywords.fr: robinet à flotteur, flotteur, régulateur de niveau, robinet, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = 0; Y = Height*0.375
+LineTo  X = 0; Y = Height*0.125
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.125
+
+[Geometry]
+Ellipse  X = Width*0.775; Y = Height*0.8375; A = Width*0.952; B = Height*0.8375; C = Width*0.775; D = Height*0.926
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.65; Y = Height*0.775

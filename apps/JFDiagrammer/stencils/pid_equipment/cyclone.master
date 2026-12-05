@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Zyklon (ISO 10628-2): Zylinder 20 x 15 mm über einem Kegel, das Tauchrohr oben als Einschnitt.
+# Visio: Zyklon 1/2.
+master: Cyclone
+name.de: Zyklon
+name.en: Cyclone
+name.es: Ciclón
+name.it: Ciclone
+name.fr: Cyclone
+prompt.de: Zyklon (Fliehkraftabscheider) nach ISO 10628: Zylinder mit Kegel; Eintritt seitlich, Gas oben, Feststoff unten.
+prompt.en: Cyclone (centrifugal separator) to ISO 10628: cylinder with a cone; inlet at the side, gas at the top, solids at the bottom.
+prompt.es: Ciclón (separador centrífugo) según ISO 10628: cilindro con cono; entrada lateral, gas arriba, sólidos abajo.
+prompt.it: Ciclone (separatore centrifugo) secondo ISO 10628: cilindro con cono; ingresso laterale, gas in alto, solidi in basso.
+prompt.fr: Cyclone (séparateur centrifuge) selon l'ISO 10628 : cylindre avec cône ; entrée latérale, gaz en haut, solides en bas.
+keywords.de: Zyklon, Fliehkraftabscheider, Abscheider, Entstauber, ISO 10628
+keywords.en: cyclone, centrifugal separator, separator, dust collector, ISO 10628
+keywords.es: ciclón, separador centrífugo, separador, colector de polvo, ISO 10628
+keywords.it: ciclone, separatore centrifugo, separatore, depolveratore, ISO 10628
+keywords.fr: cyclone, séparateur centrifuge, séparateur, dépoussiéreur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*1.35; Y = Height*1.075
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.875; DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.625
+LineTo  X = Width*0.4; Y = Height*0.075
+LineTo  X = Width*0.6; Y = Height*0.075
+LineTo  X = Width; Y = Height*0.625
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.65; Y = Height
+LineTo  X = Width*0.65; Y = Height*0.825
+LineTo  X = Width*0.35; Y = Height*0.825
+LineTo  X = Width*0.35; Y = Height
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.075
+LineTo  X = Width*0.5; Y = 0
+MoveTo  X = Width*0.35; Y = Height
+LineTo  X = Width*0.65; Y = Height

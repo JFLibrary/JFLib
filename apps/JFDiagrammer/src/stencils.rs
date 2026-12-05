@@ -257,9 +257,13 @@ pub(crate) const AWS: &str = "aws";
 /// Elektrotechnik, read when one is opened or the search first looks (15 stencils, some 400 masters)
 pub(crate) const ELECTRICAL: &str = "electrical";
 
-// (JD32, JD35) the categories read only when needed
+/// (JD38) the category of the process engineering stencils (ISO 10628, ISA 5.1): the submenu
+/// Konstruktion › Verfahrenstechnik, read when one is opened or the search first looks (8 stencils)
+pub(crate) const PROCESS: &str = "process";
+
+// (JD32, JD35, JD38) the categories read only when needed
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL
+    category == AWS || category == ELECTRICAL || category == PROCESS
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
@@ -625,6 +629,8 @@ const ML_ROWS: u16 = 48;
 const ML_AWS: u32 = 0x7400;
 /// (JD35) the rows of Konstruktion › Elektrotechnik (the stencils of category electrical)
 const ML_ELECTRICAL: u32 = 0x7440;
+/// (JD38) the rows of Konstruktion › Verfahrenstechnik (the stencils of category process)
+const ML_PROCESS: u32 = 0x7480;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -637,7 +643,7 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Allgemein", &[Mi::List(ML_CATEGORY, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Flussdiagramm", &[Mi::List(ML_CATEGORY + 0x40, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")])]),
+    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Software und Datenbank", &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version")]),
@@ -702,6 +708,8 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     list_rows(app, ui, ML_AWS, &of_key(AWS));
     // (JD35) Konstruktion › Elektrotechnik
     list_rows(app, ui, ML_ELECTRICAL, &of_key(ELECTRICAL));
+    // (JD38) Konstruktion › Verfahrenstechnik
+    list_rows(app, ui, ML_PROCESS, &of_key(PROCESS));
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -739,6 +747,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(AWS).get((id - ML_AWS) as usize).copied())
     } else if (ML_ELECTRICAL..ML_ELECTRICAL + ML_ROWS as u32).contains(&id) {
         Some(of_key(ELECTRICAL).get((id - ML_ELECTRICAL) as usize).copied())
+    } else if (ML_PROCESS..ML_PROCESS + ML_ROWS as u32).contains(&id) {
+        Some(of_key(PROCESS).get((id - ML_PROCESS) as usize).copied())
     } else {
         None
     };

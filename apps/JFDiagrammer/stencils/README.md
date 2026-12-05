@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1070,6 +1070,56 @@ Tönen einer Designfarbe.
   (3D-Blockdiagramm), `workflow_3d` (Arbeitsflussdiagramm 3D), `network_detailed_3d` (Detailliertes Netzwerk 3D).
 - Prüfen: `diagramiotest --check --only stencils/3d`; Ansicht `--write-jd37-overview DIR`, Probeblatt
   `--write-jd37-probe DIR`, Visio-Gegenprobe `--write-jd37-gegenprobe DIR`.
+## Verfahrenstechnik (JD38)
+
+Acht Schablonen der Kategorie `process` (Weitere Shapes › Konstruktion › Verfahrenstechnik, gelesen bei Bedarf wie
+Elektrotechnik; FEATURES 4.6, SH-085 bis SH-092):
+`pid_vessels` „Geräte – Behälter“, `pid_pumps` „Geräte – Pumpen und Verdichter“, `pid_heat` „Geräte – Wärmeübertrager“,
+`pid_instruments` „Instrumente (EMSR)“, `pid_annotations` „Prozessanmerkungen“, `pid_pipes` „Rohrleitungen“, `pid_valves`
+„Armaturen und Rohrleitungsteile“, `pid_equipment` „Geräte – Maschinen und Fördertechnik“ (Visio: „Zubehör – Allgemein“, eine
+Fehlübersetzung von „Equipment – General“). Die Master schreibt `make_pid.py` aus den Tabellen `pid_common/sym_*.py` (nach
+einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern; `make_pid.py MODUL`
+schreibt nur dessen Master). Normsymbole nach ISO 10628-2, Instrumente nach ISA 5.1 und IEC 62424, neu gezeichnet (F2);
+Formen, die nicht aus dem Normtext stammen, stehen im Kopfkommentar als „Deutung“.
+
+- **Raster und Look** wie die Elektrotechnik: Kästen in Vielfachen von 10 mm (US 25 mm je Zoll), Stutzen (Verbindungspunkte)
+  im 5-mm-Raster, Richtung ins Gerät; Linien aus der Verbinder-Liste, Körper getönt, volle Normflächen im Teil `Ink`.
+  Flächen, die andere überdecken (die Kugel des Kugelhahns), liegen im Teil `Cover` (getönt wie der Körper, darüber): Visio
+  füllt alle Abschnitte eines Shapes nach der Gerade-Ungerade-Regel, zwei überlappende Flächen eines Shapes gäben Löcher.
+  Gestrichelte Linien im Symbol sind Geometrie (`dashed`). Das Kennzeichen steht neben dem Symbol (gelber Steuerpunkt),
+  bei großen Apparaten darin, aufrecht beim Drehen.
+- **Rohrleitungen** sind dynamische Verbinder in der Linie der Symbole, die Hauptleitung 2 pt (begründete Ausnahme: ISO
+  128, doppelt so breit wie die Nebenleitung), die Fließrichtung ein Linienende (4, gefülltes Dreieck) aus den Shape-Daten
+  (`Prop.Flow`: ohne, am Ende, am Anfang), `ShapeSplittable = 1`. Ihre Enden kleben an die Stutzen.
+- **Armaturen setzen sich in die Leitung** (Art `inline` im Generator): `ShapeSplit = 1` und `User.JFD_InLine`. Auf eine
+  Leitung abgelegt oder gezogen teilt die App sie (CN-08, `diagram_core::autoconn::insert_inline`): die Armatur dreht sich
+  längs des nächsten geraden Stücks, die Mitte ihrer Verbindungspunkte 1 (Eintritt) und 2 (Austritt) kommt auf das Stück,
+  die Leitung endet am Eintritt, ihre Kopie beginnt am Austritt (statisch geklebt); sonst bewegt sich nichts. Visio teilt
+  mit denselben Zellen (`Page.SplitConnector` in der Gegenprobe; Visios eigene P&ID-Shapes haben `ShapeSplit 0`, Visios
+  P&ID-Vorlage `PageShapeSplit 0`), dreht die Armatur aber nicht. Beide Hälften behalten das Linienende wie in Visio.
+- **Messstellen** (ISA 5.1): Kennbuchstaben und Nummer sind Shape-Daten (`Prop.Letters`, `Prop.Number`), der Text zeigt sie
+  als Felder (`{fld 0}\n{fld 1}`, 7 pt). Ausführung (Gerät, Leitsystem, Rechner, SPS) und Ort (Feld, Leitwarte, örtliche
+  Tafel, verdeckt) im Kontextmenü. Tippt der Nutzer auf eine Messstelle, schreibt die App die Zeilen zurück in die
+  Shape-Daten und setzt die Felder wieder ein (`pid_ui.rs`). Die doppelte Messstelle zeigt die zweite Funktion im Teil
+  `Right` mit eigenen Feldern.
+- **Wirkungslinien** (ISA 5.1) sind dynamische Verbinder mit einem Linienmuster aus einem verborgenen Master
+  (`LinePattern = USE("PID pattern …")`, Kopfzeile `line_pattern: tile`, PatternFlags 81; gemessen in Visio 16: 49 staucht
+  die Marken, 113 wie bei Visios eigenen Mustern zeichnet die Linie selbst darunter, `line_pattern: over_line`). Der Master ist eine Kachel: x längs der Linie von 0 bis Width, die Linie auf halber Höhe,
+  schwarz (Visio setzt die Linienfarbe ein). JFDiagrammer legt die Kacheln auf jedes gerade Stück, so viele ganze, wie am
+  besten passen, gestreckt auf die Länge (`render::custom_pattern`, `tiles`); Visio legt sie ebenso, nur mit festen Längen.
+  Binäre Signale zeichnet ISA 5.1-2009 wie stetige; Visios „binär“- und „2/3“-Formen haben keine eigenen Master.
+- **Listen** (Armaturen-, Messstellen-, Apparate-, Rohrleitungsliste): ein Textfeld mit `User.JFD_List` = `Valve`,
+  `Instrument`, `Equipment` oder `Pipe`; die App schreibt nach jedem Ablegen, Einfügen, Löschen und Tippen eine Zeile
+  „Kennzeichen – Name“ je Shape der Seite, dessen `msvShapeCategories` die Art enthält, sortiert nach Kennzeichen
+  (`legend.rs`, `lists`). Visio zeigt den zuletzt geschriebenen Text.
+- **Beschriftungen mit Zeiger** (Leitungsfahne, Hinweis) sind Beschriftungen wie in JD10 (`msvStructureType "Callout"`,
+  `Controls.Association`).
+- Vorlagen: `templates/pid` (VL-42 R&I-Fließbild) und `templates/process_flow` (Verfahrensfließbild), A4 bzw. Letter quer wie
+  die übrigen technischen Vorlagen (Visio: A3), geschrieben von `templates/make_pid_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/pid` (Raster, Ablegen, jede Kontextmenü-Zeile, Einsetzen in die Leitung,
+  Felder, Linienmuster); Ansicht `diagramiotest --write-jd38-overview DIR [--folder F]` (`<ordner>-alle.png`,
+  `-alle-kontrast.png`, `-varianten.png`; mit `JFD_SOURCES_DIR=apps/JFDiagrammer` liest diagramiotest die Quellen von der
+  Platte statt der eingebauten Kopie), Probeblatt `--write-jd38-probe DIR`, Visio-Gegenprobe `--write-jd38-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

@@ -319,6 +319,8 @@ fn end(app: &mut Diagrammer, ui: &mut Ui) {
             ops::set_text(tx, eng, s, new)?;
             // (JD28) a card typed over: Name and Title from its lines, the fields back
             crate::orgchart_ui::text_edited(tx, eng, s)?;
+            // (JD38) an instrument typed over: Letters and Number from its lines, the fields back
+            crate::pid_ui::text_edited(tx, eng, s)?;
             // (JD29) an item whose height follows its text, a list whose heading does: the list
             // laid out again
             crate::structures::changed(tx, eng, owner, &[s])?;

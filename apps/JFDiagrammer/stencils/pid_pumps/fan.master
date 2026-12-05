@@ -1,0 +1,191 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Ventilator (ISO 10628-2): Kreis Ø 20 mm mit zwei Flügeln, die sich in der Mitte treffen (Deutung).
+# Radialventilator: Laufrad mit Nabe und rückwärts gekrümmten Schaufeln; Axialventilator: Propeller von
+# der Seite mit Nabe und zwei Flügeln (beides Deutung).  Visio: Ventilator 1/2 (wählbar), Axiallüfter 1/2,
+# Fliehkraftlüfter.
+master: Fan
+name.de: Ventilator
+name.en: Fan
+name.es: Ventilador
+name.it: Ventilatore
+name.fr: Ventilateur
+prompt.de: Ventilator nach ISO 10628: ein Kreis mit dem Flügelrad; Eintritt links, Austritt rechts; Radial- oder Axialventilator im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Fan to ISO 10628: a circle with the impeller; inlet left, outlet right; centrifugal or axial fan in the context menu. Variants in the context menu.
+prompt.es: Ventilador según ISO 10628: un círculo con el rodete; entrada a la izquierda, salida a la derecha; centrífugo o axial en el menú contextual. Variantes en el menú contextual.
+prompt.it: Ventilatore secondo ISO 10628: un cerchio con la girante; ingresso a sinistra, uscita a destra; centrifugo o assiale nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Ventilateur selon l'ISO 10628 : un cercle avec la roue ; entrée à gauche, sortie à droite ; centrifuge ou axial dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Ventilator, Lüfter, Gebläse, Axiallüfter, Radiallüfter, Fliehkraftlüfter, Radialventilator, ISO 10628
+keywords.en: fan, blower, axial fan, centrifugal fan, radial fan, ISO 10628
+keywords.es: ventilador, soplante, ventilador axial, ventilador centrífugo, ventilador radial, ISO 10628
+keywords.it: ventilatore, soffiante, ventilatore assiale, ventilatore centrifugo, ventilatore radiale, ISO 10628
+keywords.fr: ventilateur, soufflante, ventilateur axial, ventilateur centrifuge, ventilateur radial, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Pump"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart des Ventilators"
+        Prompt.en = "The kind of fan"
+        Prompt.es = "El tipo de ventilador"
+        Prompt.it = "Il tipo di ventilatore"
+        Prompt.fr = "Le type de ventilateur"
+        Format.de = "Ventilator;Radialventilator;Axialventilator"
+        Format.en = "Fan;Centrifugal fan;Axial fan"
+        Format.es = "Ventilador;Ventilador centrífugo;Ventilador axial"
+        Format.it = "Ventilatore;Ventilatore centrifugo;Ventilatore assiale"
+        Format.fr = "Ventilateur;Ventilateur centrifuge;Ventilateur axial"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Ventilator"
+        Menu.en = "Fan"
+        Menu.es = "Ventilador"
+        Menu.it = "Ventilatore"
+        Menu.fr = "Ventilateur"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Radialventilator"
+        Menu.en = "Centrifugal fan"
+        Menu.es = "Ventilador centrífugo"
+        Menu.it = "Ventilatore centrifugo"
+        Menu.fr = "Ventilateur centrifuge"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Axialventilator"
+        Menu.en = "Axial fan"
+        Menu.es = "Ventilador axial"
+        Menu.it = "Ventilatore assiale"
+        Menu.fr = "Ventilateur axial"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.61; B = Height*0.5; C = Width*0.5; D = Height*0.61
+MoveTo  X = Width*0.61; Y = Height*0.5
+EllipticalArcTo  X = Width*0.7065; Y = Height*0.7949; A = Width*0.7411; B = Height*0.5974; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.5778; Y = Height*0.5778
+EllipticalArcTo  X = Width*0.4375; Y = Height*0.8545; A = Width*0.6016; B = Height*0.7393; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.5; Y = Height*0.61
+EllipticalArcTo  X = Width*0.2051; Y = Height*0.7065; A = Width*0.4026; B = Height*0.7411; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.4222; Y = Height*0.5778
+EllipticalArcTo  X = Width*0.1455; Y = Height*0.4375; A = Width*0.2607; B = Height*0.6016; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.39; Y = Height*0.5
+EllipticalArcTo  X = Width*0.2935; Y = Height*0.2051; A = Width*0.2589; B = Height*0.4026; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.4222; Y = Height*0.4222
+EllipticalArcTo  X = Width*0.5625; Y = Height*0.1455; A = Width*0.3984; B = Height*0.2607; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.5; Y = Height*0.39
+EllipticalArcTo  X = Width*0.7949; Y = Height*0.2935; A = Width*0.5974; B = Height*0.2589; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.5778; Y = Height*0.4222
+EllipticalArcTo  X = Width*0.8545; Y = Height*0.5625; A = Width*0.7393; B = Height*0.3984; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.43
+LineTo  X = Width*0.63; Y = Height*0.43
+LineTo  X = Width*0.63; Y = Height*0.57
+LineTo  X = Width*0.4; Y = Height*0.57
+LineTo  X = Width*0.4; Y = Height*0.43
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.8
+LineTo  X = Width*0.7; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.5; Y = Height*0.745; A = Width*0.585; B = Height*0.745; C = Width*0.5; D = Height*0.925
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.5; Y = Height*0.255; A = Width*0.585; B = Height*0.255; C = Width*0.5; D = Height*0.435

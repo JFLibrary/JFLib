@@ -292,6 +292,7 @@ mod reports_wizard;
 // (JD13) equipment snaps onto the units of a rack
 mod rack;
 // (JD31) walls, doors and windows
+mod pid_ui;
 mod plan_ui;
 mod ribbon;
 mod select_type;

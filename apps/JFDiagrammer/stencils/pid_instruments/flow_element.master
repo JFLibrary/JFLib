@@ -1,0 +1,264 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Durchflussmesser (ISA 5.1, Deutungen nach den üblichen Formen): in der Leitung 10 x 10 mm; allgemein (Kasten
+# mit Diagonale), Messblende (zwei Striche quer), Venturirohr (Einschnürung), Schwebekörper (konisches Rohr mit
+# Schwebekörper), Wirbelzähler (Staukörper), Flügelradzähler, magnetisch-induktiv (M).  Verbindungspunkt 3 oben
+# für die Wirkungslinie.  Visio: Durchflussmesser (2), Venturi, Rotameter, Wirbelsensor, Propellermesser.
+master: Flow element
+name.de: Durchflussmesser
+name.en: Flow element
+name.es: Caudalímetro
+name.it: Misuratore di portata
+name.fr: Débitmètre
+prompt.de: Durchflussmesser in der Leitung (ISA 5.1): allgemein, Messblende, Venturirohr, Schwebekörper, Wirbel-, Flügelradzähler oder magnetisch-induktiv; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Flow element in the pipe (ISA 5.1): general, orifice plate, venturi, variable area, vortex, turbine or magnetic; sits in the pipe. Variants in the context menu.
+prompt.es: Caudalímetro en la tubería (ISA 5.1): general, placa de orificio, Venturi, rotámetro, vórtex, turbina o electromagnético; se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Misuratore di portata nella tubazione (ISA 5.1): generico, diaframma, Venturi, rotametro, vortice, turbina o elettromagnetico; si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Débitmètre dans la tuyauterie (ISA 5.1) : général, diaphragme, Venturi, rotamètre, vortex, turbine ou électromagnétique ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Durchfluss, Durchflussmesser, Messblende, Blende, Venturi, Rotameter, Schwebekörper, Wirbelsensor, Propellermesser, Flügelrad, MID, FE
+keywords.en: flow, flow element, flowmeter, orifice plate, venturi, rotameter, variable area, vortex, turbine, magnetic, FE
+keywords.es: caudal, caudalímetro, placa de orificio, Venturi, rotámetro, vórtex, turbina, FE
+keywords.it: portata, misuratore di portata, diaframma, Venturi, rotametro, vortice, turbina, FE
+keywords.fr: débit, débitmètre, diaphragme, Venturi, rotamètre, vortex, turbine, FE
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+JFD_InLine:  Value = TRUE
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart des Durchflussmessers"
+        Prompt.en = "The kind of flow element"
+        Prompt.es = "El tipo de caudalímetro"
+        Prompt.it = "Il tipo di misuratore di portata"
+        Prompt.fr = "Le type de débitmètre"
+        Format.de = "Allgemein;Messblende;Venturirohr;Schwebekörper;Wirbelzähler;Flügelradzähler;Magnetisch-induktiv"
+        Format.en = "General;Orifice plate;Venturi tube;Variable area (rotameter);Vortex meter;Turbine meter;Magnetic"
+        Format.es = "General;Placa de orificio;Tubo Venturi;Rotámetro;Caudalímetro vórtex;Caudalímetro de turbina;Electromagnético"
+        Format.it = "Generico;Diaframma;Tubo Venturi;Rotametro;Misuratore a vortice;Misuratore a turbina;Elettromagnetico"
+        Format.fr = "Général;Diaphragme;Tube de Venturi;Rotamètre;Débitmètre à vortex;Compteur à turbine;Électromagnétique"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generico"
+        Menu.fr = "Général"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Messblende"
+        Menu.en = "Orifice plate"
+        Menu.es = "Placa de orificio"
+        Menu.it = "Diaframma"
+        Menu.fr = "Diaphragme"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Venturirohr"
+        Menu.en = "Venturi tube"
+        Menu.es = "Tubo Venturi"
+        Menu.it = "Tubo Venturi"
+        Menu.fr = "Tube de Venturi"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Schwebekörper"
+        Menu.en = "Variable area (rotameter)"
+        Menu.es = "Rotámetro"
+        Menu.it = "Rotametro"
+        Menu.fr = "Rotamètre"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Wirbelzähler"
+        Menu.en = "Vortex meter"
+        Menu.es = "Caudalímetro vórtex"
+        Menu.it = "Misuratore a vortice"
+        Menu.fr = "Débitmètre à vortex"
+Kind5:  Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+        Checked = User.Kind=5; FlyoutChild = TRUE
+        Menu.de = "Flügelradzähler"
+        Menu.en = "Turbine meter"
+        Menu.es = "Caudalímetro de turbina"
+        Menu.it = "Misuratore a turbina"
+        Menu.fr = "Compteur à turbine"
+Kind6:  Action = SETF(GETREF(Prop.Kind),"INDEX(6,Prop.Kind.Format)")
+        Checked = User.Kind=6; FlyoutChild = TRUE
+        Menu.de = "Magnetisch-induktiv"
+        Menu.en = "Magnetic"
+        Menu.es = "Electromagnético"
+        Menu.it = "Elettromagnetico"
+        Menu.fr = "Électromagnétique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoShow = NOT(OR(User.Kind=0,User.Kind=4,User.Kind=5,User.Kind=6))
+MoveTo  X = Width*0.2; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*0.75
+LineTo  X = Width*0.2; Y = Height*0.75
+LineTo  X = Width*0.2; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+MoveTo  X = Width*0.2; Y = Height*0.35
+LineTo  X = Width*0.8; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.65
+LineTo  X = Width*0.2; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(AND(User.Kind<>1,User.Kind<>2))
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.5
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.45; Y = Height*0.2
+LineTo  X = Width*0.45; Y = Height*0.8
+MoveTo  X = Width*0.55; Y = Height*0.2
+LineTo  X = Width*0.55; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*0.35; Y = Height*0.6
+LineTo  X = Width*0.65; Y = Height*0.6
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.35; Y = Height*0.4
+LineTo  X = Width*0.65; Y = Height*0.4
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=6)
+NoFill = TRUE
+MoveTo  X = Width*0.4214; Y = Height*0.4
+LineTo  X = Width*0.4214; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.4943
+LineTo  X = Width*0.5786; Y = Height*0.62
+LineTo  X = Width*0.5786; Y = Height*0.4
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=3)
+MoveTo  X = Width*0.42; Y = Height*0.42
+LineTo  X = Width*0.54; Y = Height*0.42
+LineTo  X = Width*0.54; Y = Height*0.58
+LineTo  X = Width*0.42; Y = Height*0.58
+LineTo  X = Width*0.42; Y = Height*0.42
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=4)
+MoveTo  X = Width*0.4; Y = Height*0.35
+LineTo  X = Width*0.4; Y = Height*0.65
+LineTo  X = Width*0.56; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=5)
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=5)
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.5

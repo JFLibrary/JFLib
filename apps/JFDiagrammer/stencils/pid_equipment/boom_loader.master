@@ -1,0 +1,120 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Verlader mit Ausleger (eigene Darstellung im Stil von ISO 10628-2): Unterbau 12 x 10 mm, der Ausleger als
+# Balken mit Gelenk und Kopftrommel, vom Mast abgespannt, an seiner Spitze die Teleskopschurre bis zum
+# Boden; Aufgabe links in den Unterbau, Abgabe unten an der Schurre.  Kasten 50 x 30 mm, die Beschriftung
+# unter dem Ausleger.  Visio: Ladevorrichtung mit Ausleger.
+master: Boom loader
+name.de: Verlader mit Ausleger
+name.en: Boom loader
+name.es: Cargador con pluma
+name.it: Caricatore a braccio
+name.fr: Chargeur à flèche
+prompt.de: Verlader mit Ausleger (Schiffsbelader) als Fließbildsymbol im Stil von ISO 10628: Unterbau, abgespannter Ausleger mit Förderband und Teleskopschurre; Aufgabe links, Abgabe unten rechts.
+prompt.en: Boom loader (shiploader) as a flow diagram symbol in the style of ISO 10628: base, stayed boom with its belt and telescopic chute; feed left, discharge bottom right.
+prompt.es: Cargador con pluma (cargador de barcos) como símbolo de diagrama en el estilo de ISO 10628: base, pluma atirantada con cinta y canal telescópico; alimentación a la izquierda, descarga abajo a la derecha.
+prompt.it: Caricatore a braccio (caricatore navi) come simbolo di schema nello stile della ISO 10628: base, braccio strallato con nastro e scivolo telescopico; alimentazione a sinistra, scarico in basso a destra.
+prompt.fr: Chargeur à flèche (chargeur de navires) comme symbole de schéma dans le style de l'ISO 10628 : socle, flèche haubanée avec bande et goulotte télescopique ; alimentation à gauche, déchargement en bas à droite.
+keywords.de: Verlader, Ladevorrichtung, Ausleger, Schiffsbelader, Absetzer, Bandverlader, ISO 10628
+keywords.en: boom loader, loading device, boom, shiploader, stacker, loading conveyor, ISO 10628
+keywords.es: cargador con pluma, cargador de barcos, pluma, apilador, ISO 10628
+keywords.it: caricatore a braccio, caricatore navi, braccio di carico, stacker, ISO 10628
+keywords.fr: chargeur à flèche, chargeur de navires, flèche, gerbeur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*0.54; Y = Height*0.2
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*(1/6); DirX = 1; DirY = 0
+Row  X = Width*0.9; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.24; Y = 0
+LineTo  X = Width*0.24; Y = Height*(1/3)
+LineTo  X = 0; Y = Height*(1/3)
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.1515; Y = Height*0.4172
+LineTo  X = Width*0.8915; Y = Height*0.9338
+LineTo  X = Width*0.9085; Y = Height*0.8662
+LineTo  X = Width*0.1685; Y = Height*0.3495
+LineTo  X = Width*0.1515; Y = Height*0.4172
+
+[Geometry]
+MoveTo  X = Width*0.87; Y = Height*0.1
+LineTo  X = Width*0.93; Y = Height*0.1
+LineTo  X = Width*0.92; Y = 0
+LineTo  X = Width*0.88; Y = 0
+LineTo  X = Width*0.87; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.9; Y = Height*0.9; A = Width*0.928; B = Height*0.9; C = Width*0.9; D = Height*0.9467
+MoveTo  X = Width*0.12; Y = Height*(1/3)
+LineTo  X = Width*0.12; Y = Height*(14/15)
+LineTo  X = Width*0.8; Y = Height*0.8733
+MoveTo  X = Width*0.9; Y = Height*0.8533
+LineTo  X = Width*0.9; Y = Height*0.1
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.16; Y = Height*(23/60); A = Width*0.174; B = Height*(23/60); C = Width*0.16; D = Height*0.4067

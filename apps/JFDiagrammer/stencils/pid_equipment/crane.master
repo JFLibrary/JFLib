@@ -1,0 +1,105 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kran (eigene Darstellung im Stil von ISO 10628-2): Portalkran, Träger 30 x 3 mm auf zwei Stützen, die
+# Laufkatze darunter, zwei Seile zur Hakenflasche mit Haken; Kasten 30 x 30 mm, ohne Verbindungspunkte.
+# Visio: Hebezeuge.
+master: Crane
+name.de: Kran
+name.en: Crane
+name.es: Grúa
+name.it: Gru
+name.fr: Grue
+prompt.de: Kran mit Hebezeug als Fließbildsymbol im Stil von ISO 10628: Träger auf zwei Stützen, Laufkatze, Seil und Haken.
+prompt.en: Crane with hoist as a flow diagram symbol in the style of ISO 10628: girder on two legs, trolley, rope and hook.
+prompt.es: Grúa con polipasto como símbolo de diagrama en el estilo de ISO 10628: viga sobre dos patas, carro, cable y gancho.
+prompt.it: Gru con paranco come simbolo di schema nello stile della ISO 10628: trave su due gambe, carrello, fune e gancio.
+prompt.fr: Grue avec palan comme symbole de schéma dans le style de l'ISO 10628 : poutre sur deux pieds, chariot, câble et crochet.
+keywords.de: Kran, Hebezeug, Laufkatze, Portalkran, Brückenkran, Flaschenzug, ISO 10628
+keywords.en: crane, hoist, trolley, gantry crane, overhead crane, ISO 10628
+keywords.es: grúa, polipasto, carro, grúa pórtico, puente grúa, ISO 10628
+keywords.it: gru, paranco, carrello, gru a portale, carroponte, ISO 10628
+keywords.fr: grue, palan, chariot, portique, pont roulant, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.8
+
+[Geometry]
+MoveTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.8
+LineTo  X = Width*0.4; Y = Height*0.8
+LineTo  X = Width*0.4; Y = Height*0.7
+
+[Geometry]
+MoveTo  X = Width*(13/30); Y = Height*(7/30)
+LineTo  X = Width*(17/30); Y = Height*(7/30)
+LineTo  X = Width*(17/30); Y = Height*(1/3)
+LineTo  X = Width*(13/30); Y = Height*(1/3)
+LineTo  X = Width*(13/30); Y = Height*(7/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/15); Y = Height*0.8
+LineTo  X = Width*(1/15); Y = 0
+MoveTo  X = Width*(14/15); Y = Height*0.8
+LineTo  X = Width*(14/15); Y = 0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*(2/15); Y = 0
+MoveTo  X = Width*(13/15); Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = Width*(7/15); Y = Height*0.7
+LineTo  X = Width*(7/15); Y = Height*(1/3)
+MoveTo  X = Width*(8/15); Y = Height*0.7
+LineTo  X = Width*(8/15); Y = Height*(1/3)
+MoveTo  X = Width*0.5; Y = Height*(7/30)
+LineTo  X = Width*0.5; Y = Height*(1/6)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+EllipticalArcTo  X = Width*(13/30); Y = Height*(1/6); A = Width*(7/15); B = Height*(2/15); C = 0 deg; D = Width/Height

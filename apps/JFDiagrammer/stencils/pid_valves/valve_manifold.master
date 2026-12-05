@@ -1,0 +1,138 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Ventilverteiler (eigene Darstellung aus Zeichen nach ISO 10628-2): Verteilerrohr als Balken 25 x 3 mm
+# in einem Kasten 30 x 20 mm, Ein- und Austritt links und rechts (Punkte 1, 2; das Verteilerrohr setzt
+# sich in die Leitung), drei Abgänge nach oben mit stehenden Absperrarmaturen 5 x 10 mm (Punkte 3 bis 5
+# oben, 5, 15 und 25 mm vom linken Rand).  Visio: Ventilverteiler.
+master: Valve manifold
+name.de: Ventilverteiler
+name.en: Valve manifold
+name.es: Colector de válvulas
+name.it: Collettore con valvole
+name.fr: Collecteur à vannes
+prompt.de: Ventilverteiler (Ventilblock) nach ISO 10628: ein Verteilerrohr mit drei Abgängen, jeder mit einer Absperrarmatur; das Verteilerrohr setzt sich in die Leitung.
+prompt.en: Valve manifold to ISO 10628: a header with three branches, each with a shut-off valve; the header sits in the pipe.
+prompt.es: Colector de válvulas según ISO 10628: un colector con tres salidas, cada una con una válvula de cierre; el colector se inserta en la tubería.
+prompt.it: Collettore con valvole secondo ISO 10628: un collettore con tre derivazioni, ciascuna con una valvola di intercettazione; il collettore si inserisce nella tubazione.
+prompt.fr: Collecteur à vannes selon l'ISO 10628 : un collecteur à trois départs, chacun avec un robinet d'arrêt ; le collecteur s'insère dans la tuyauterie.
+keywords.de: Ventilverteiler, Ventilblock, Verteiler, Sammler, Verteilerbalken, Armaturen, ISO 10628
+keywords.en: valve manifold, manifold, header, distributor, valve block, valves, ISO 10628
+keywords.es: colector de válvulas, colector, distribuidor, bloque de válvulas, ISO 10628
+keywords.it: collettore con valvole, collettore, distributore, blocco valvole, ISO 10628
+keywords.fr: collecteur à vannes, collecteur, nourrice, bloc de vannes, distributeur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+Row  X = Width*(1/6); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(5/6); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*(1/12); Y = Height*0.175
+LineTo  X = Width*(11/12); Y = Height*0.175
+LineTo  X = Width*(11/12); Y = Height*0.325
+LineTo  X = Width*(1/12); Y = Height*0.325
+LineTo  X = Width*(1/12); Y = Height*0.175
+
+[Geometry]
+MoveTo  X = Width*(1/12); Y = Height*0.375
+LineTo  X = Width*0.25; Y = Height*0.375
+LineTo  X = Width*(1/6); Y = Height*0.625
+LineTo  X = Width*(1/12); Y = Height*0.375
+
+[Geometry]
+MoveTo  X = Width*(1/12); Y = Height*0.875
+LineTo  X = Width*0.25; Y = Height*0.875
+LineTo  X = Width*(1/6); Y = Height*0.625
+LineTo  X = Width*(1/12); Y = Height*0.875
+
+[Geometry]
+MoveTo  X = Width*(5/12); Y = Height*0.375
+LineTo  X = Width*(7/12); Y = Height*0.375
+LineTo  X = Width*0.5; Y = Height*0.625
+LineTo  X = Width*(5/12); Y = Height*0.375
+
+[Geometry]
+MoveTo  X = Width*(5/12); Y = Height*0.875
+LineTo  X = Width*(7/12); Y = Height*0.875
+LineTo  X = Width*0.5; Y = Height*0.625
+LineTo  X = Width*(5/12); Y = Height*0.875
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.375
+LineTo  X = Width*(11/12); Y = Height*0.375
+LineTo  X = Width*(5/6); Y = Height*0.625
+LineTo  X = Width*0.75; Y = Height*0.375
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.875
+LineTo  X = Width*(11/12); Y = Height*0.875
+LineTo  X = Width*(5/6); Y = Height*0.625
+LineTo  X = Width*0.75; Y = Height*0.875
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*(1/12); Y = Height*0.25
+MoveTo  X = Width*(11/12); Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*(1/6); Y = Height*0.325
+LineTo  X = Width*(1/6); Y = Height*0.375
+MoveTo  X = Width*(1/6); Y = Height*0.875
+LineTo  X = Width*(1/6); Y = Height
+MoveTo  X = Width*0.5; Y = Height*0.325
+LineTo  X = Width*0.5; Y = Height*0.375
+MoveTo  X = Width*0.5; Y = Height*0.875
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*(5/6); Y = Height*0.325
+LineTo  X = Width*(5/6); Y = Height*0.375
+MoveTo  X = Width*(5/6); Y = Height*0.875
+LineTo  X = Width*(5/6); Y = Height
