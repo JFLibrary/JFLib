@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Abgasstutzen (ISO 10628-2; Deutung): Kopf 5 x 3,5 mm auf der Leitung von unten, darüber der Pfeil ins
+# Freie (Spitze im Teil Ink).  Ein Endstück.  Visio: Auspuffstutzen.
+master: Exhaust head
+name.de: Abgasstutzen
+name.en: Exhaust head
+name.es: Cabezal de escape
+name.it: Testa di scarico
+name.fr: Tête d'échappement
+prompt.de: Abgasstutzen (Auspuffkopf) am Ende einer Abgas- oder Abdampfleitung nach ISO 10628, der Pfeil ins Freie; die Leitung klebt unten am Verbindungspunkt.
+prompt.en: Exhaust head at the end of an exhaust or exhaust steam line to ISO 10628, the arrow to atmosphere; the pipe glues to the connection point at the bottom.
+prompt.es: Cabezal de escape al final de una línea de escape según ISO 10628, la flecha a la atmósfera; la tubería se pega al punto de conexión abajo.
+prompt.it: Testa di scarico alla fine di una linea di scarico secondo ISO 10628, la freccia verso l'atmosfera; la tubazione si incolla al punto di connessione in basso.
+prompt.fr: Tête d'échappement au bout d'une ligne d'échappement selon l'ISO 10628, la flèche vers l'atmosphère ; la tuyauterie se colle au point de connexion en bas.
+keywords.de: Abgasstutzen, Auspuffstutzen, Auspuffkopf, Abdampfkopf, Abgas, ins Freie, ISO 10628
+keywords.en: exhaust head, exhaust outlet, exhaust stack head, exhaust steam, to atmosphere, ISO 10628
+keywords.es: cabezal de escape, salida de escape, escape a la atmósfera, vapor de escape, ISO 10628
+keywords.it: testa di scarico, uscita di scarico, scarico in atmosfera, vapore di scarico, ISO 10628
+keywords.fr: tête d'échappement, sortie d'échappement, échappement à l'atmosphère, vapeur d'échappement, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Fitting"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.65
+LineTo  X = Width*0.25; Y = Height*0.65
+LineTo  X = Width*0.25; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.5; Y = Height*0.82
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.42; Y = Height*0.8
+LineTo  X = Width*0.58; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height

@@ -254,9 +254,10 @@ pub fn in_line(doc: &Document, s: ShapeRef) -> bool {
 }
 
 /// (JD38) put an inline shape `s` (in_line) into connector `c` where it was dropped: turned so that
-/// its first two connection points (inlet, outlet) run along the nearest straight piece of the
-/// connector's way in the direction Begin -> End, moved so that their middle lies on that piece
-/// (where the shape's middle falls on it), the connector split there: `c` ends at the inlet, a copy
+/// a pipe arrives at its first connection point (the inlet, along its DirX/DirY; without one from
+/// the inlet to the second, the outlet) along the nearest straight piece of the connector's way in
+/// the direction Begin -> End, moved so that the middle of inlet and outlet (an angle valve: the
+/// inlet) lies on that piece (where the shape's middle falls on it), the connector split there: `c` ends at the inlet, a copy
 /// of it (without text) runs from the outlet to where `c` ended, both glued to the points (static
 /// glue).  Nothing else moves.  A shape with fewer than two connection points is split in as
 /// split() does -> the new connector and the moved shapes (`s`)
@@ -267,6 +268,12 @@ pub fn insert_inline(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: Sh
     let points = |doc: &Document| -> Option<([f64; 2], [f64; 2], u32, u32)> {
         let p = glue::connection_points(doc, s);
         (p.len() >= 2).then(|| (p[0].at, p[1].at, p[0].row, p[1].row))
+    };
+    // the way a pipe arrives at the inlet: its direction into the shape, else inlet -> outlet
+    let inward = |doc: &Document| -> Option<[f64; 2]> {
+        let p = glue::connection_points(doc, s);
+        let (a, b) = (p.first()?, p.get(1)?);
+        a.dir.filter(|d| d[0].abs() + d[1].abs() > 1e-9).or(Some([b.at[0] - a.at[0], b.at[1] - a.at[1]]))
     };
     // the nearest piece of the way to the shape's middle
     let (a, b) = {
@@ -294,18 +301,21 @@ pub fn insert_inline(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: Sh
     let len = crate::geometry::sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]));
     let u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
     let along = structure::carried(tx.doc(), &[s]);
-    // turned along the piece
-    let (p1, p2, _, _) = points(tx.doc()).ok_or(EditError::Invalid)?;
-    let turn = math::atan2(u[1], u[0]) - math::atan2(p2[1] - p1[1], p2[0] - p1[0]);
+    // turned so that the pipe arrives at the inlet along the piece (an angle valve: its outlet
+    // then leaves to the side)
+    let v = inward(tx.doc()).ok_or(EditError::Invalid)?;
+    let turn = math::atan2(u[1], u[0]) - math::atan2(v[1], v[0]);
     let (sn, cs) = math::sincos(turn);
     let turn = math::atan2(sn, cs);
     if turn.abs() > 1e-9 {
         let centre = ops::frame(tx.doc(), s).centre();
         ops::rotate_shapes(tx, eng, &[s], centre, turn)?;
     }
-    // the middle of inlet and outlet onto the piece
+    // onto the piece: the middle of inlet and outlet when they lie on its line (a straight-through
+    // valve), else the inlet
     let (p1, p2, r1, r2) = points(tx.doc()).ok_or(EditError::Invalid)?;
-    let m = [(p1[0] + p2[0]) * 0.5, (p1[1] + p2[1]) * 0.5];
+    let across = ((p2[0] - p1[0]) * u[1] - (p2[1] - p1[1]) * u[0]).abs();
+    let m = if across < 1e-6 { [(p1[0] + p2[0]) * 0.5, (p1[1] + p2[1]) * 0.5] } else { p1 };
     let t = ((m[0] - a[0]) * u[0] + (m[1] - a[1]) * u[1]).clamp(0.0, len);
     let d = [a[0] + u[0] * t - m[0], a[1] + u[1] * t - m[1]];
     if d[0].abs() > 1e-12 || d[1].abs() > 1e-12 {

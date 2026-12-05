@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Gerät allgemein: Kasten 20 x 10 mm mit Text.  Visio: Allgemeine Einheit.
+master: General device
+name.de: Gerät allgemein
+name.en: General device
+name.es: Equipo general
+name.it: Apparecchio generico
+name.fr: Appareil général
+prompt.de: Gerät allgemein (Analysator, Paket, Steuerung): ein Kasten mit Text, Verbindungspunkte an allen Seiten.
+prompt.en: General device (analyser, package, controller): a box with text, connection points on every side.
+prompt.es: Equipo general (analizador, paquete, controlador): una caja con texto, puntos de conexión en todos los lados.
+prompt.it: Apparecchio generico (analizzatore, pacchetto, regolatore): una scatola con testo, punti di connessione su ogni lato.
+prompt.fr: Appareil général (analyseur, ensemble, régulateur) : une boîte avec texte, points de connexion sur chaque côté.
+keywords.de: Gerät, Einheit, allgemein, Analysator, Paket, Kasten, Allgemeine Einheit
+keywords.en: device, unit, general, analyser, package, box
+keywords.es: equipo, unidad, general, analizador, caja
+keywords.it: apparecchio, unità, generico, analizzatore, scatola
+keywords.fr: appareil, unité, général, analyseur, boîte
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

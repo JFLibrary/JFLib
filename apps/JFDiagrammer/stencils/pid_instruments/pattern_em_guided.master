@@ -1,0 +1,37 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Linienmuster elektromagnetisches oder Schallsignal, geführt (ISA 5.1): Linie mit einer Welle je 10 mm (Deutung).
+master: PID pattern em guided
+name.de: Muster elektromagnetisch
+name.en: Pattern electromagnetic
+name.es: Patrón electromagnético
+name.it: Motivo elettromagnetico
+name.fr: Motif électromagnétique
+prompt.de: Linienmuster
+prompt.en: Line pattern
+prompt.es: Patrón de línea
+prompt.it: Motivo di linea
+prompt.fr: Motif de ligne
+hidden: true
+line_pattern: scaled
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 4 mm
+Height.us = 0.16 in
+# schwarz: Visio setzt die Linienfarbe ein
+LineColor = RGB(0,0,0)
+FillForegnd = RGB(0,0,0)
+FillBkgnd = RGB(0,0,0)
+FillPattern = 1
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.35; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.425; B = Height*0.6875; C = 0 deg; D = Width/Height*0.4
+EllipticalArcTo  X = Width*0.65; Y = Height*0.5; A = Width*0.575; B = Height*0.3125; C = 0 deg; D = Width/Height*0.4
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

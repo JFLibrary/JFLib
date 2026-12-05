@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Verriegelung (ISA 5.1): Raute 10 x 10 mm mit Text.  Visio: Raute.
+master: Interlock
+name.de: Verriegelung
+name.en: Interlock
+name.es: Enclavamiento
+name.it: Interblocco
+name.fr: Verrouillage
+prompt.de: Verriegelung nach ISA 5.1: eine Raute mit Text (I und Nummer); Wirkungslinien an den Ecken.
+prompt.en: Interlock to ISA 5.1: a diamond with text (I and number); signal lines at the corners.
+prompt.es: Enclavamiento según ISA 5.1: un rombo con texto (I y número); líneas de señal en los vértices.
+prompt.it: Interblocco secondo ISA 5.1: un rombo con testo (I e numero); linee di segnale ai vertici.
+prompt.fr: Verrouillage selon l'ISA 5.1 : un losange avec texte (I et numéro) ; lignes de signal aux sommets.
+keywords.de: Verriegelung, Raute, Interlock, Schutzfunktion, Logik, ISA 5.1
+keywords.en: interlock, diamond, safety function, logic, ISA 5.1
+keywords.es: enclavamiento, rombo, lógica, ISA 5.1
+keywords.it: interblocco, rombo, logica, ISA 5.1
+keywords.fr: verrouillage, losange, logique, ISA 5.1
+text.de: I
+text.en: I
+text.es: I
+text.it: I
+text.fr: I
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0

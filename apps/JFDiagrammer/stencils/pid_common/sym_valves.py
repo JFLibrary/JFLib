@@ -44,7 +44,7 @@ add(Sym(
       "robinet, robinet d'arrêt, vanne, passage droit, isolement, ISO 10628"),
     THROUGH, bowtie(), text="top",
     comment="Absperrarmatur allgemein, Durchgangsform (ISO 10628-2): zwei Dreiecke 5 x 5 mm, Spitze an Spitze.\n"
-            "Visio: Schieberventil (allgemein) als Grundform.",
+            "Visio: keine eigene Zeile (die Grundform); Visios Schieberventil ist der Absperrschieber.",
 ))
 
 # ---------------------------------------------------------------- gate valve
@@ -56,13 +56,14 @@ add(Sym(
       "Válvula de compuerta según ISO 10628: la forma de paso recto con el trazo vertical de la cuña; se inserta en la tubería.",
       "Saracinesca secondo ISO 10628: la forma a passaggio diritto con il tratto verticale del cuneo; si inserisce nella tubazione.",
       "Robinet-vanne selon l'ISO 10628 : la forme droite avec le trait vertical de l'opercule ; s'insère dans la tuyauterie."),
-    T("Schieber, Absperrschieber, Keilschieber, Plattenschieber, Armatur, ISO 10628",
+    T("Schieber, Absperrschieber, Schieberventil, Keilschieber, Plattenschieber, Armatur, ISO 10628",
       "gate valve, slide valve, wedge gate, knife gate, valve, ISO 10628",
       "válvula de compuerta, compuerta, cuña, válvula, ISO 10628",
       "saracinesca, valvola a saracinesca, cuneo, valvola, ISO 10628",
       "robinet-vanne, vanne à opercule, vanne à guillotine, robinet, ISO 10628"),
     THROUGH, bowtie() + [line((5, 2.5), (5, 7.5))], text="top",
-    comment="Absperrschieber (ISO 10628-2): Durchgangsform mit senkrechtem Strich durch die Mitte (Deutung).",
+    comment="Absperrschieber (ISO 10628-2): Durchgangsform mit senkrechtem Strich durch die Mitte (Deutung).\n"
+            "Visio: Schieberventil, der Keilschieber aus Keilschieb./Zylinderhahn (den Hahn zeichnet der Hahn).",
 ))
 
 # ---------------------------------------------------------------- globe valve
@@ -74,14 +75,15 @@ add(Sym(
       "Válvula de globo según ISO 10628: la forma de paso recto con un punto lleno en el centro; se inserta en la tubería.",
       "Valvola a globo secondo ISO 10628: la forma a passaggio diritto con un punto pieno al centro; si inserisce nella tubazione.",
       "Robinet à soupape selon l'ISO 10628 : la forme droite avec un point plein au milieu ; s'insère dans la tuyauterie."),
-    T("Ventil, Absperrventil, Durchgangsventil, Niederschraubventil, Armatur, ISO 10628",
+    T("Ventil, Absperrventil, Durchgangsventil, Niederschraubventil, Kugelventil, Armatur, ISO 10628",
       "globe valve, stop valve, screw-down valve, valve, ISO 10628",
-      "válvula de globo, válvula de asiento, válvula, ISO 10628",
-      "valvola a globo, valvola di arresto, valvola, ISO 10628",
-      "robinet à soupape, robinet d'arrêt, soupape, ISO 10628"),
+      "válvula de globo, válvula de asiento, válvula de cierre, válvula de husillo, válvula, ISO 10628",
+      "valvola a globo, valvola a sede, valvola di arresto, valvola a vite, valvola, ISO 10628",
+      "robinet à soupape, robinet d'arrêt, robinet à clapet, robinet à vis, soupape, ISO 10628"),
     THROUGH, bowtie() + [circle(5, 5, 1.1, kind="ink")], text="top",
     comment="Absperrventil, Durchgangsform (ISO 10628-2): Durchgangsform mit vollem Punkt Ø 2,2 mm im Teil Ink.\n"
-            "Visio: Kugelventil (Globe valve, Fehlübersetzung), Niederschraubventil.",
+            "Visio: Kugelventil (Globe valve, Fehlübersetzung), Absperrventil, Niederschraubventil (das\n"
+            "Absperrventil mit Spindel; mit Handrad: Stellventil, Antrieb Hand, Bauart Ventil).",
 ))
 
 # ---------------------------------------------------------------- ball valve
@@ -95,9 +97,9 @@ add(Sym(
       "Robinet à boisseau sphérique selon l'ISO 10628 : la forme droite avec le cercle de la sphère au milieu ; s'insère dans la tuyauterie."),
     T("Kugelhahn, Hahn, Kugelventil, Armatur, ISO 10628",
       "ball valve, cock, ball cock, valve, ISO 10628",
-      "válvula de bola, grifo, válvula, ISO 10628",
-      "valvola a sfera, rubinetto a sfera, valvola, ISO 10628",
-      "robinet à boisseau sphérique, robinet à bille, vanne, ISO 10628"),
+      "válvula de bola, válvula esférica, llave de bola, grifo, válvula, ISO 10628",
+      "valvola a sfera, rubinetto a sfera, sfera, valvola di intercettazione, valvola, ISO 10628",
+      "robinet à boisseau sphérique, robinet à bille, vanne à boule, robinet quart de tour, vanne, ISO 10628"),
     THROUGH, bowtie() + [circle(5, 5, 1.8, kind="cover")], text="top",
     comment="Kugelhahn (ISO 10628-2): Durchgangsform mit Kreis Ø 3,6 mm über den Spitzen (Teil Cover, getönt).",
 ))
@@ -112,10 +114,10 @@ add(Sym(
       "Valvola di ritegno secondo ISO 10628: la forma a passaggio diritto con il triangolo di uscita pieno; flusso da sinistra a destra; si inserisce nella tubazione.",
       "Clapet anti-retour selon l'ISO 10628 : la forme droite, le triangle côté sortie plein ; écoulement de gauche à droite ; s'insère dans la tuyauterie."),
     T("Rückschlagventil, Rückschlagklappe, Rückflussverhinderer, Rückschlagarmatur, ISO 10628",
-      "check valve, non-return valve, backflow preventer, ISO 10628",
-      "válvula de retención, antirretorno, ISO 10628",
-      "valvola di ritegno, valvola di non ritorno, ISO 10628",
-      "clapet anti-retour, clapet de non-retour, ISO 10628"),
+      "check valve, non-return valve, backflow preventer, swing check valve, check flap, ISO 10628",
+      "válvula de retención, válvula antirretorno, clapeta, válvula de no retorno, ISO 10628",
+      "valvola di ritegno, valvola di non ritorno, valvola unidirezionale, clapet, ISO 10628",
+      "clapet anti-retour, clapet de non-retour, clapet de retenue, clapet à battant, ISO 10628"),
     THROUGH, [body((0, 2.5), (5, 5), (0, 7.5)), ink((10, 2.5), (5, 5), (10, 7.5))], text="top",
     comment="Rückschlagarmatur allgemein (ISO 10628-2): Durchgangsform, das Dreieck am Ausgang voll (Teil Ink;\n"
             "Deutung, Fließrichtung links nach rechts).",
@@ -174,8 +176,8 @@ add(Sym(
       "Válvula de control con accionamiento según ISO 10628 e ISA 5.1: válvula y accionamiento (diafragma, motor, solenoide, pistón, manual); la línea de señal se pega arriba; se inserta en la tubería.",
       "Valvola di regolazione con attuatore secondo ISO 10628 e ISA 5.1: valvola e attuatore (membrana, motore, solenoide, pistone, manuale); la linea di segnale si incolla in alto; si inserisce nella tubazione.",
       "Vanne de régulation avec actionneur selon l'ISO 10628 et l'ISA 5.1 : vanne et actionneur (membrane, moteur, solénoïde, piston, manuel) ; la ligne de signal se colle en haut ; s'insère dans la tuyauterie."),
-    T("Stellventil, Regelventil, Stellglied, Antrieb, Membranantrieb, Motorventil, Magnetventil, gesteuertes Ventil, ISA 5.1",
-      "control valve, actuated valve, final control element, actuator, diaphragm, motor valve, solenoid valve, powered valve, ISA 5.1",
+    T("Stellventil, Regelventil, Stellglied, Membranantrieb, Motorventil, Magnetventil, gesteuertes Ventil, ISA 5.1",
+      "control valve, actuated valve, final control element, diaphragm actuator, motor valve, solenoid valve, powered valve, ISA 5.1",
       "válvula de control, válvula de regulación, actuador, diafragma, válvula motorizada, electroválvula, ISA 5.1",
       "valvola di regolazione, valvola di controllo, attuatore, membrana, valvola motorizzata, elettrovalvola, ISA 5.1",
       "vanne de régulation, vanne de contrôle, actionneur, membrane, vanne motorisée, électrovanne, ISA 5.1"),
@@ -187,28 +189,51 @@ add(Sym(
 ))
 
 # ---------------------------------------------------------------- safety valve, angle form
+SV_FORM = Choice(
+    "Form", T("Form", "Form", "Forma", "Forma", "Forme"),
+    T("Eckform (Eintritt von unten) oder Durchgangsform (Eintritt von links)", "Angle form (inlet from below) or straight-through form (inlet from the left)",
+      "En ángulo (entrada por abajo) o de paso recto (entrada por la izquierda)", "Ad angolo (ingresso dal basso) o a passaggio diritto (ingresso da sinistra)",
+      "D'équerre (entrée par le bas) ou droite (entrée par la gauche)"),
+    [T("Eckform", "Angle form", "En ángulo", "Ad angolo", "D'équerre"),
+     T("Durchgangsform", "Straight-through", "Paso recto", "Passaggio diritto", "Droite")],
+    0,
+)
 add(Sym(
     "Safety valve", "safety_valve", 10, 20,
     T("Sicherheitsventil", "Safety valve", "Válvula de seguridad", "Valvola di sicurezza", "Soupape de sûreté"),
-    T("Sicherheitsventil in Eckform nach ISO 10628: Eintritt von unten, Austritt zur Seite, die Feder oben; setzt sich in die Leitung.",
-      "Safety valve, angle form, to ISO 10628: inlet from below, outlet to the side, the spring on top; sits in the pipe.",
-      "Válvula de seguridad en ángulo según ISO 10628: entrada por abajo, salida lateral, el muelle arriba; se inserta en la tubería.",
-      "Valvola di sicurezza ad angolo secondo ISO 10628: ingresso dal basso, uscita laterale, la molla in alto; si inserisce nella tubazione.",
-      "Soupape de sûreté d'équerre selon l'ISO 10628 : entrée par le bas, sortie latérale, le ressort en haut ; s'insère dans la tuyauterie."),
-    T("Sicherheitsventil, Überdruckventil, Druckentlastung, Eckventil, Feder, ISO 10628",
+    T("Sicherheitsventil nach ISO 10628 in Eckform (Eintritt von unten, Austritt zur Seite) oder Durchgangsform, die Feder oben; setzt sich in die Leitung.",
+      "Safety valve to ISO 10628, angle form (inlet from below, outlet to the side) or straight-through, the spring on top; sits in the pipe.",
+      "Válvula de seguridad según ISO 10628 en ángulo (entrada por abajo, salida lateral) o de paso recto, el muelle arriba; se inserta en la tubería.",
+      "Valvola di sicurezza secondo ISO 10628 ad angolo (ingresso dal basso, uscita laterale) o a passaggio diritto, la molla in alto; si inserisce nella tubazione.",
+      "Soupape de sûreté selon l'ISO 10628 d'équerre (entrée par le bas, sortie latérale) ou droite, le ressort en haut ; s'insère dans la tuyauterie."),
+    T("Sicherheitsventil, Überdruckventil, Druckentlastung, Eckventil, Druck (Eckventil), Feder, ISO 10628",
       "safety valve, relief valve, pressure relief, angle valve, spring, ISO 10628",
       "válvula de seguridad, válvula de alivio, sobrepresión, válvula en ángulo, muelle, ISO 10628",
       "valvola di sicurezza, valvola di sfioro, sovrapressione, valvola ad angolo, molla, ISO 10628",
       "soupape de sûreté, soupape de décharge, surpression, vanne d'équerre, ressort, ISO 10628"),
-    [(5, 0, "D"), (10, 5, "R")],
-    [body((2.5, 0), (7.5, 0), (5, 5)), body((10, 2.5), (5, 5), (10, 7.5)),
+    # the inlet moves with the form: below (angle) or on the left at the body's height (straight)
+    [("raw", "IF(User.Form=1,0,Width*0.5)", "IF(User.Form=1,Height*0.25,0)", "IF(User.Form=1,1,0)", "IF(User.Form=1,0,1)"),
+     (10, 5, "R")],
+    [body((2.5, 0), (7.5, 0), (5, 5), show="User.Form=0"), body((0, 2.5), (5, 5), (0, 7.5), show="User.Form=1"),
+     body((10, 2.5), (5, 5), (10, 7.5)),
      line((5, 5), (5, 8), (7, 8.75), (3, 10.25), (7, 11.75), (3, 13.25), (7, 14.75), (3, 16.25), (5, 17), (5, 18))],
-    text="left",
-    comment="Sicherheitsventil, Eckform (ISO 10628-2): Eintritt unten (Punkt 1), Austritt rechts (Punkt 2), darüber\n"
-            "die Feder als Zickzack.  Visio: Überdruckventil, Druck (Eckventil).",
+    text="left", choices=[SV_FORM],
+    comment="Sicherheitsventil (ISO 10628-2): Eckform mit Eintritt unten (Punkt 1) und Austritt rechts (Punkt 2), oder\n"
+            "Durchgangsform mit Eintritt links (Punkt 1 folgt per Formel); darüber die Feder als Zickzack.\n"
+            "Visio: Druck (Eckventil) = Eckform, Überdruckventil = Durchgangsform.",
 ))
 
 # ---------------------------------------------------------------- three-way valve
+TW_BODY = Choice(
+    "Body", T("Bauart", "Body", "Tipo", "Tipo", "Type"),
+    T("Die Bauart der Dreiwegearmatur", "The kind of three-way valve", "El tipo de válvula de tres vías",
+      "Il tipo di valvola a tre vie", "Le type de robinet trois voies"),
+    [T("Armatur allgemein", "Valve", "Válvula", "Valvola", "Robinet"),
+     T("Hahn", "Plug valve", "Válvula de macho", "Valvola a maschio", "Robinet à boisseau"),
+     T("Ventil", "Globe valve", "Válvula de globo", "Valvola a globo", "Robinet à soupape"),
+     T("Kugelhahn", "Ball valve", "Válvula de bola", "Valvola a sfera", "Robinet à boisseau sphérique")],
+    0,
+)
 add(Sym(
     "Three-way valve", "three_way_valve", 10, 10,
     T("Dreiwegearmatur", "Three-way valve", "Válvula de tres vías", "Valvola a tre vie", "Robinet trois voies"),
@@ -217,13 +242,20 @@ add(Sym(
       "Válvula de tres vías según ISO 10628: tres triángulos unidos por las puntas; se inserta en la tubería, la tercera vía abajo.",
       "Valvola a tre vie secondo ISO 10628: tre triangoli uniti per le punte; si inserisce nella tubazione, la terza via in basso.",
       "Robinet trois voies selon l'ISO 10628 : trois triangles joints par leurs pointes ; s'insère dans la tuyauterie, la troisième voie en bas."),
-    T("Dreiwegeventil, Dreiwegearmatur, Dreiwegehahn, Mischventil, Verteilventil, ISO 10628",
-      "three-way valve, three-way cock, mixing valve, diverting valve, ISO 10628",
-      "válvula de tres vías, mezcladora, desviadora, ISO 10628",
-      "valvola a tre vie, miscelatrice, deviatrice, ISO 10628",
-      "robinet trois voies, vanne mélangeuse, vanne de dérivation, ISO 10628"),
-    THROUGH + [(5, 0, "D")], bowtie() + [body((2.5, 0), (7.5, 0), (5, 5))], text="top",
-    comment="Dreiwegearmatur (ISO 10628-2): drei Dreiecke, Punkt 3 unten.  Visio: 3-Wege-Kegelventil, Mischventil.",
+    T("Dreiwegeventil, Dreiwegearmatur, Dreiwegehahn, 3-Wege-Kegelventil, Mischventil, Verteilventil, ISO 10628",
+      "three-way valve, three-way cock, three-way plug valve, mixing valve, diverting valve, ISO 10628",
+      "válvula de tres vías, macho de tres vías, mezcladora, desviadora, ISO 10628",
+      "valvola a tre vie, rubinetto a tre vie, miscelatrice, deviatrice, ISO 10628",
+      "robinet trois voies, robinet à boisseau trois voies, vanne mélangeuse, vanne de dérivation, ISO 10628"),
+    THROUGH + [(5, 0, "D")],
+    bowtie() + [body((2.5, 0), (7.5, 0), (5, 5)),
+                rect(4, 3, 6, 7, kind="cover", show="User.Body=1"),
+                circle(5, 5, 1.1, kind="ink", show="User.Body=2"),
+                circle(5, 5, 1.8, kind="cover", show="User.Body=3")],
+    text="top", choices=[TW_BODY],
+    comment="Dreiwegearmatur (ISO 10628-2): drei Dreiecke, Punkt 3 unten; Bauart allgemein, Hahn (stehendes Küken wie\n"
+            "beim Hahn), Ventil (voller Punkt), Kugelhahn (Kreis).  Visio: 3-Wege-Kegelventil (Bauart Hahn),\n"
+            "Mischventil (allgemein; Mischen oder Verteilen zeigen die Fließpfeile der Leitungen).",
 ))
 
 # ---------------------------------------------------------------- butterfly valve
@@ -237,8 +269,8 @@ add(Sym(
       "Robinet à papillon selon l'ISO 10628 : la forme droite avec le disque incliné ; s'insère dans la tuyauterie."),
     T("Klappe, Absperrklappe, Drosselklappe, Scheibe, Armatur, ISO 10628",
       "butterfly valve, throttle valve, damper, disc, valve, ISO 10628",
-      "válvula de mariposa, válvula de estrangulación, disco, ISO 10628",
-      "valvola a farfalla, valvola di strozzamento, disco, ISO 10628",
+      "válvula de mariposa, válvula de estrangulación, válvula de disco, disco, ISO 10628",
+      "valvola a farfalla, valvola di strozzamento, farfalla, disco, ISO 10628",
       "robinet à papillon, vanne papillon, papillon, disque, ISO 10628"),
     THROUGH, bowtie() + [line((3.6, 3.2), (6.4, 6.8))], text="top",
     comment="Absperrklappe (ISO 10628-2): Durchgangsform mit schräger Scheibe durch die Mitte (Deutung).\n"
@@ -246,6 +278,16 @@ add(Sym(
 ))
 
 # ---------------------------------------------------------------- flange, reducer
+FJ_EL = Choice(
+    "Electrical", T("Elektrisch", "Electrical", "Eléctrico", "Elettrico", "Électrique"),
+    T("Ohne Angabe, leitend überbrückt oder elektrisch isolierend", "Not stated, electrically bonded or insulating",
+      "Sin indicación, puenteado eléctricamente o aislante", "Non indicato, cavallottato elettricamente o isolante",
+      "Non indiqué, ponté électriquement ou isolant"),
+    [T("Ohne Angabe", "Not stated", "Sin indicación", "Non indicato", "Non indiqué"),
+     T("Leitend überbrückt", "Electrically bonded", "Puenteado eléctricamente", "Cavallottato elettricamente", "Ponté électriquement"),
+     T("Isolierend", "Insulating", "Aislante", "Isolante", "Isolant")],
+    0,
+)
 add(Sym(
     "Flanged joint", "flanged_joint", 10, 10,
     T("Flanschverbindung", "Flanged joint", "Unión con bridas", "Giunzione flangiata", "Raccord à brides"),
@@ -254,14 +296,22 @@ add(Sym(
       "Unión con bridas según ISO 10628: dos trazos cortos transversales a la tubería; se inserta en la tubería.",
       "Giunzione flangiata secondo ISO 10628: due brevi tratti trasversali alla tubazione; si inserisce nella tubazione.",
       "Raccord à brides selon l'ISO 10628 : deux traits courts en travers de la tuyauterie ; s'insère dans la tuyauterie."),
-    T("Flansch, Flanschverbindung, Rohrverbindung, Verbindung, ISO 10628",
-      "flange, flanged joint, pipe joint, joint, ISO 10628",
-      "brida, unión con bridas, unión de tubería, ISO 10628",
-      "flangia, giunzione flangiata, giunzione di tubi, ISO 10628",
-      "bride, raccord à brides, raccord de tuyauterie, ISO 10628"),
-    THROUGH, [line((0, 5), (4, 5)), line((4, 2.5), (4, 7.5)), line((6, 2.5), (6, 7.5)), line((6, 5), (10, 5))], text="top",
+    T("Flansch, Flanschverbindung, Geflanscht, Rohrverbindung, leitend verbunden, elektrisch isoliert, Isolierflansch, ISO 10628",
+      "flange, flanged joint, flanged/bolted, pipe joint, electrically bonded, electrically insulated, insulating flange, ISO 10628",
+      "brida, unión con bridas, unión de tubería, puente eléctrico, brida aislante, ISO 10628",
+      "flangia, giunzione flangiata, giunzione di tubi, cavallotto elettrico, flangia isolante, ISO 10628",
+      "bride, raccord à brides, raccord de tuyauterie, pontage électrique, bride isolante, ISO 10628"),
+    THROUGH, [line((0, 5), (4, 5)), line((4, 2.5), (4, 7.5)), line((6, 2.5), (6, 7.5)), line((6, 5), (10, 5)),
+              # bonded: a strap over the flanges, fixed to the pipe on both sides
+              path([("M", 1.5, 5), ("A", 8.5, 5, 5, 9.5)], show="User.Electrical=1"),
+              circle(1.5, 5, 0.5, kind="ink", show="User.Electrical=1"), circle(8.5, 5, 0.5, kind="ink", show="User.Electrical=1"),
+              # insulating: the insulating gasket between the flanges, tinted
+              rect(4, 3.5, 6, 6.5, show="User.Electrical=2")],
+    text="top", choices=[FJ_EL],
     comment="Flanschverbindung (ISO 10628-2): zwei Striche 5 mm quer zur Leitung, 2 mm Abstand, die Leitung\n"
-            "läuft bis zu ihnen.  Visio: Geflanscht/Verschraubt.",
+            "läuft bis zu ihnen.  Elektrisch (Deutung): leitend überbrückt mit einem Bogen über die Flansche, an\n"
+            "beiden Seiten mit einem Punkt an der Leitung; isolierend mit der getönten Dichtung zwischen den\n"
+            "Flanschen.  Visio: Geflanscht/Verschraubt, Leitend verbunden, Elektrisch isoliert.",
 ))
 
 add(Sym(
@@ -274,8 +324,8 @@ add(Sym(
       "Réduction selon l'ISO 10628 : un trapèze du grand au petit diamètre ; s'insère dans la tuyauterie."),
     T("Reduzierung, Reduzierstück, Übergang, Nennweite, ISO 10628",
       "reducer, reduction, taper, line size, ISO 10628",
-      "reducción, reductor, cambio de diámetro, ISO 10628",
-      "riduzione, riduttore, cambio di diametro, ISO 10628",
+      "reducción, reductor, reducción concéntrica, cambio de diámetro, ISO 10628",
+      "riduzione, riduttore, riduzione concentrica, cambio di diametro, ISO 10628",
       "réduction, réducteur, cône, diamètre, ISO 10628"),
     THROUGH, [body((2.5, 2.5), (7.5, 3.75), (7.5, 6.25), (2.5, 7.5)), line((0, 5), (2.5, 5)), line((7.5, 5), (10, 5))], text="top",
     comment="Reduzierstück (ISO 10628-2): Trapez 5 mm lang, 5 auf 2,5 mm.  Visio: Reduzierstück.",

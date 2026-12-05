@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
 # Absperrventil, Durchgangsform (ISO 10628-2): Durchgangsform mit vollem Punkt Ø 2,2 mm im Teil Ink.
-# Visio: Kugelventil (Globe valve, Fehlübersetzung), Niederschraubventil.
+# Visio: Kugelventil (Globe valve, Fehlübersetzung), Absperrventil, Niederschraubventil (das
+# Absperrventil mit Spindel; mit Handrad: Stellventil, Antrieb Hand, Bauart Ventil).
 master: Globe valve
 name.de: Absperrventil
 name.en: Globe valve
@@ -12,11 +13,11 @@ prompt.en: Globe valve to ISO 10628: the straight-through form with a solid dot 
 prompt.es: Válvula de globo según ISO 10628: la forma de paso recto con un punto lleno en el centro; se inserta en la tubería.
 prompt.it: Valvola a globo secondo ISO 10628: la forma a passaggio diritto con un punto pieno al centro; si inserisce nella tubazione.
 prompt.fr: Robinet à soupape selon l'ISO 10628 : la forme droite avec un point plein au milieu ; s'insère dans la tuyauterie.
-keywords.de: Ventil, Absperrventil, Durchgangsventil, Niederschraubventil, Armatur, ISO 10628
+keywords.de: Ventil, Absperrventil, Durchgangsventil, Niederschraubventil, Kugelventil, Armatur, ISO 10628
 keywords.en: globe valve, stop valve, screw-down valve, valve, ISO 10628
-keywords.es: válvula de globo, válvula de asiento, válvula, ISO 10628
-keywords.it: valvola a globo, valvola di arresto, valvola, ISO 10628
-keywords.fr: robinet à soupape, robinet d'arrêt, soupape, ISO 10628
+keywords.es: válvula de globo, válvula de asiento, válvula de cierre, válvula de husillo, válvula, ISO 10628
+keywords.it: valvola a globo, valvola a sede, valvola di arresto, valvola a vite, valvola, ISO 10628
+keywords.fr: robinet à soupape, robinet d'arrêt, robinet à clapet, robinet à vis, soupape, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal

@@ -13,8 +13,8 @@ prompt.it: Riduzione secondo ISO 10628: un trapezio dal diametro maggiore al min
 prompt.fr: Réduction selon l'ISO 10628 : un trapèze du grand au petit diamètre ; s'insère dans la tuyauterie.
 keywords.de: Reduzierung, Reduzierstück, Übergang, Nennweite, ISO 10628
 keywords.en: reducer, reduction, taper, line size, ISO 10628
-keywords.es: reducción, reductor, cambio de diámetro, ISO 10628
-keywords.it: riduzione, riduttore, cambio di diametro, ISO 10628
+keywords.es: reducción, reductor, reducción concéntrica, cambio de diámetro, ISO 10628
+keywords.it: riduzione, riduttore, riduzione concentrica, cambio di diametro, ISO 10628
 keywords.fr: réduction, réducteur, cône, diamètre, ISO 10628
 line_style: Connector
 fill_style: Normal

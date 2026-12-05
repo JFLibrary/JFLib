@@ -1,0 +1,185 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Doppelte Messstelle (ISA 5.1): zwei Kreise Ø 10 mm, die sich berühren; links Prop.Letters über Prop.Number,
+# rechts (Teil Right) Prop.Letters2 über Prop.Number.  Visio: Doppelt.
+master: Double instrument
+name.de: Doppelte Messstelle
+name.en: Double instrument
+name.es: Instrumento doble
+name.it: Strumento doppio
+name.fr: Instrument double
+prompt.de: Zwei Funktionen einer Messstelle nach ISA 5.1: zwei sich berührende Kreise, Kennbuchstaben beider Funktionen und die gemeinsame Nummer aus den Shape-Daten.
+prompt.en: Two functions of one measuring point to ISA 5.1: two touching circles, the letters of both functions and the common number from the shape data.
+prompt.es: Dos funciones de un punto de medida según ISA 5.1: dos círculos tangentes, las letras de ambas funciones y el número común de los datos de forma.
+prompt.it: Due funzioni di un punto di misura secondo ISA 5.1: due cerchi tangenti, le lettere di entrambe le funzioni e il numero comune dai dati della forma.
+prompt.fr: Deux fonctions d'un point de mesure selon l'ISA 5.1 : deux cercles tangents, les lettres des deux fonctions et le numéro commun issus des données de forme.
+keywords.de: doppelt, Messstelle, zwei Funktionen, Instrument, ISA 5.1, EMSR
+keywords.en: double, instrument, two functions, measuring point, ISA 5.1
+keywords.es: doble, instrumento, dos funciones, ISA 5.1
+keywords.it: doppio, strumento, due funzioni, ISA 5.1
+keywords.fr: double, instrument, deux fonctions, ISA 5.1
+text.de: {fld 0}\n{fld 1}
+text.en: {fld 0}\n{fld 1}
+text.es: {fld 0}\n{fld 1}
+text.it: {fld 0}\n{fld 1}
+text.fr: {fld 0}\n{fld 1}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text der ersten Funktion im linken Kreis
+TxtPinX = Width*0.25
+TxtWidth = Width*0.45
+# der Text im Symbol, aufrecht
+TxtHeight = Height*0.8
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+
+[Property]
+Letters:  Type = 0
+        Label.de = "Kennbuchstaben"
+        Label.en = "Identification letters"
+        Label.es = "Letras de identificación"
+        Label.it = "Lettere di identificazione"
+        Label.fr = "Lettres d'identification"
+        Prompt.de = "Messgröße und Funktion nach ISA 5.1 bzw. IEC 62424, z. B. TIC"
+        Prompt.en = "Measured variable and function to ISA 5.1 or IEC 62424, e.g. TIC"
+        Prompt.es = "Variable medida y función según ISA 5.1 o IEC 62424, p. ej. TIC"
+        Prompt.it = "Grandezza misurata e funzione secondo ISA 5.1 o IEC 62424, ad es. TIC"
+        Prompt.fr = "Grandeur mesurée et fonction selon l'ISA 5.1 ou la CEI 62424, p. ex. TIC"
+        Value = "TIC"
+Letters2:  Type = 0
+        Label.de = "Kennbuchstaben 2"
+        Label.en = "Identification letters 2"
+        Label.es = "Letras de identificación 2"
+        Label.it = "Lettere di identificazione 2"
+        Label.fr = "Lettres d'identification 2"
+        Prompt.de = "Kennbuchstaben der zweiten Funktion (rechter Kreis)"
+        Prompt.en = "Letters of the second function (right circle)"
+        Prompt.es = "Letras de la segunda función (círculo derecho)"
+        Prompt.it = "Lettere della seconda funzione (cerchio destro)"
+        Prompt.fr = "Lettres de la seconde fonction (cercle droit)"
+        Value = "TSH"
+Number:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Loop number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Nummer der Messstelle (des Regelkreises)"
+        Prompt.en = "The number of the measuring point (loop)"
+        Prompt.es = "Número del punto de medida (lazo)"
+        Prompt.it = "Numero del punto di misura (anello)"
+        Prompt.fr = "Numéro du point de mesure (boucle)"
+        Value = "101"
+Description:  Type = 0
+        Label.de = "Beschreibung"
+        Label.en = "Description"
+        Label.es = "Descripción"
+        Label.it = "Descrizione"
+        Label.fr = "Description"
+        Prompt.de = "Was die Messstelle misst oder regelt"
+        Prompt.en = "What the measuring point measures or controls"
+        Prompt.es = "Lo que mide o regula el punto de medida"
+        Prompt.it = "Cosa misura o regola il punto di misura"
+        Prompt.fr = "Ce que le point de mesure mesure ou régule"
+        Value = ""
+
+[Field]
+Row  Value = Prop.Letters; Type = 0; Format = "@"
+Row  Value = Prop.Number; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.25; Y = Height*0.5; A = Width*0.5; B = Height*0.5; C = Width*0.25; D = Height
+
+[Part Right]
+text.de: {fld 0}\n{fld 1}
+text.en: {fld 0}\n{fld 1}
+text.es: {fld 0}\n{fld 1}
+text.it: {fld 0}\n{fld 1}
+text.fr: {fld 0}\n{fld 1}
+
+[Shape]
+# die zweite Messstelle: ihr Text aus Prop.Letters2 und Prop.Number des Masters
+PinX = GUARD(Sheet.1!Width*0.75)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width*0.5)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(Sheet.1!FlipX,Sheet.1!FlipY),1,-1)*Sheet.1!Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+QuickStyleType = 3
+QuickStyleFontMatrix = 1
+LockTextEdit = 1
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Field]
+Row  Value = Sheet.1!Prop.Letters2; Type = 0; Format = "@"
+Row  Value = Sheet.1!Prop.Number; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt; Color = Sheet.1!Char.Color
+
+[Paragraph]
+Row  HorzAlign = 1

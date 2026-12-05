@@ -14,8 +14,8 @@ prompt.en: Control valve with actuator to ISO 10628 and ISA 5.1: valve and actua
 prompt.es: Válvula de control con accionamiento según ISO 10628 e ISA 5.1: válvula y accionamiento (diafragma, motor, solenoide, pistón, manual); la línea de señal se pega arriba; se inserta en la tubería. Variantes en el menú contextual.
 prompt.it: Valvola di regolazione con attuatore secondo ISO 10628 e ISA 5.1: valvola e attuatore (membrana, motore, solenoide, pistone, manuale); la linea di segnale si incolla in alto; si inserisce nella tubazione. Varianti nel menu contestuale.
 prompt.fr: Vanne de régulation avec actionneur selon l'ISO 10628 et l'ISA 5.1 : vanne et actionneur (membrane, moteur, solénoïde, piston, manuel) ; la ligne de signal se colle en haut ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
-keywords.de: Stellventil, Regelventil, Stellglied, Antrieb, Membranantrieb, Motorventil, Magnetventil, gesteuertes Ventil, ISA 5.1
-keywords.en: control valve, actuated valve, final control element, actuator, diaphragm, motor valve, solenoid valve, powered valve, ISA 5.1
+keywords.de: Stellventil, Regelventil, Stellglied, Membranantrieb, Motorventil, Magnetventil, gesteuertes Ventil, ISA 5.1
+keywords.en: control valve, actuated valve, final control element, diaphragm actuator, motor valve, solenoid valve, powered valve, ISA 5.1
 keywords.es: válvula de control, válvula de regulación, actuador, diafragma, válvula motorizada, electroválvula, ISA 5.1
 keywords.it: valvola di regolazione, valvola di controllo, attuatore, membrana, valvola motorizzata, elettrovalvola, ISA 5.1
 keywords.fr: vanne de régulation, vanne de contrôle, actionneur, membrane, vanne motorisée, électrovanne, ISA 5.1

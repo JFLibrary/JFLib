@@ -366,6 +366,11 @@ fn fields(h: &mut H, docs: &[(&str, Document)]) {
     let _ = tx.commit();
     let then = field::plain(&doc, s);
     h.check("stencils/pid/fields", ok && first.replace('\r', "") == "TIC\n101" && then.replace('\r', "") == "LIC\n4711", format!("text {first:?} -> {then:?}"));
+    // the double instrument: its right circle (the part Right) shows Letters2 over Number
+    let Some((doc, _, s)) = one(docs, "pid_instruments", "Double instrument") else { return };
+    let parts: Vec<String> = kids(&doc, s).into_iter().map(|k| field::plain(&doc, k)).collect();
+    let main = field::plain(&doc, s);
+    h.check("stencils/pid/fields/double", main.replace('\r', "") == "TIC\n101" && parts.iter().any(|t| t.replace('\r', "") == "TSH\n101"), format!("text {main:?}, parts {parts:?}"));
 }
 
 // a pneumatic signal line draws more than its plain way: the strokes of its pattern

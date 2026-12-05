@@ -147,7 +147,9 @@ pub(crate) fn callout_point(tx: &mut Transaction, eng: &mut Engine, owner: Owner
 /// after a resize or a turn of `shapes`: lists, flowcharts and sizes (no membership)
 pub(crate) fn changed(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef]) -> Result<(), EditError> {
     crate::rack::resized(tx, eng, owner, shapes)?;
-    settle(tx, eng, owner, shapes, false)
+    settle(tx, eng, owner, shapes, false)?;
+    // (JD38) a tag typed: the process lists of the page
+    crate::legend::lists(tx, eng, owner)
 }
 
 fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef], membership: bool) -> Result<(), EditError> {

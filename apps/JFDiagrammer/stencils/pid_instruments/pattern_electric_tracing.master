@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Linienmuster elektrische Begleitheizung: die Linie mit einer Zickzack-Begleitlinie darunter (Deutung).
+master: PID pattern electric tracing
+name.de: Muster Begleitheizung
+name.en: Pattern electric tracing
+name.es: Patrón traceado eléctrico
+name.it: Motivo tracciatura elettrica
+name.fr: Motif traçage électrique
+prompt.de: Linienmuster
+prompt.en: Line pattern
+prompt.es: Patrón de línea
+prompt.it: Motivo di linea
+prompt.fr: Motif de ligne
+hidden: true
+line_pattern: scaled
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 4 mm
+Height.us = 0.16 in
+# schwarz: Visio setzt die Linienfarbe ein
+LineColor = RGB(0,0,0)
+FillForegnd = RGB(0,0,0)
+FillBkgnd = RGB(0,0,0)
+FillPattern = 1
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = 0; Y = Height*0.15
+LineTo  X = Width*0.125; Y = Height*0.15
+LineTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.375; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.625; Y = Height*0.15

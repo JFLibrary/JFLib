@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
 # Absperrschieber (ISO 10628-2): Durchgangsform mit senkrechtem Strich durch die Mitte (Deutung).
+# Visio: Schieberventil, der Keilschieber aus Keilschieb./Zylinderhahn (den Hahn zeichnet der Hahn).
 master: Gate valve
 name.de: Absperrschieber
 name.en: Gate valve
@@ -11,7 +12,7 @@ prompt.en: Gate valve to ISO 10628: the straight-through form with the upright s
 prompt.es: Válvula de compuerta según ISO 10628: la forma de paso recto con el trazo vertical de la cuña; se inserta en la tubería.
 prompt.it: Saracinesca secondo ISO 10628: la forma a passaggio diritto con il tratto verticale del cuneo; si inserisce nella tubazione.
 prompt.fr: Robinet-vanne selon l'ISO 10628 : la forme droite avec le trait vertical de l'opercule ; s'insère dans la tuyauterie.
-keywords.de: Schieber, Absperrschieber, Keilschieber, Plattenschieber, Armatur, ISO 10628
+keywords.de: Schieber, Absperrschieber, Schieberventil, Keilschieber, Plattenschieber, Armatur, ISO 10628
 keywords.en: gate valve, slide valve, wedge gate, knife gate, valve, ISO 10628
 keywords.es: válvula de compuerta, compuerta, cuña, válvula, ISO 10628
 keywords.it: saracinesca, valvola a saracinesca, cuneo, valvola, ISO 10628

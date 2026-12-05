@@ -6,6 +6,11 @@
 from make_pid import T, Sym, Choice, line, body
 
 SYMBOLS = []
+
+# a list: a frame and the line under its heading (the first text line); the text from the top
+# left, 8 pt; the app sets the text and the height (legend.rs, lists)
+LIST_DRAW = [line((0, 0), (60, 0), (60, 20), (0, 20), (0, 0)), line((0, "Height-5.6 mm"), (60, "Height-5.6 mm"))]
+LIST_TEXT = ["TxtHeight = Height", "TopMargin = 1.5 mm", "LeftMargin = 2 mm", "RightMargin = 2 mm", "VerticalAlign = 0"]
 CAT = "Process;Annotation"
 
 
@@ -61,8 +66,8 @@ for kind, nameu, file, names, what in [
         T(f"{names['de']}, Liste, Stückliste, Bericht, {what['de']}", f"{names['en']}, list, bill of materials, report, {what['en']}",
           f"{names['es']}, lista, informe, {what['es']}", f"{names['it']}, elenco, distinta, {what['it']}",
           f"{names['fr']}, liste, nomenclature, {what['fr']}"),
-        [], [line((0, 20), (60, 20)), line((0, 14), (60, 14))], text="inside", objtype=0,
-        extra_user=[f'JFD_List:  Value = "{kind}"'], font=8,
+        [], LIST_DRAW, text="inside", objtype=0, extra_shape=LIST_TEXT,
+        extra_user=[f'JFD_List:  Value = "{kind}"'], font=8, halign=0, fields=(names, []),
         comment=f"{names['de']}: ein Textfeld, das die App aus den Shapes der Seite füllt (User.JFD_List = \"{kind}\";\n"
                 "Zeile je Shape: Kennzeichen, Name des Masters).  Visio zeigt den zuletzt geschriebenen Text.",
     ))

@@ -17,6 +17,11 @@ keywords.en: Instrument list, list, bill of materials, report, instruments
 keywords.es: Lista de instrumentos, lista, informe, instrumentos
 keywords.it: Elenco strumenti, elenco, distinta, strumenti
 keywords.fr: Liste des instruments, liste, nomenclature, instruments
+text.de: Messstellenliste
+text.en: Instrument list
+text.es: Lista de instrumentos
+text.it: Elenco strumenti
+text.fr: Liste des instruments
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -38,19 +43,19 @@ BeginArrow = 0
 EndArrow = 0
 FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
 FillBkgnd = FillForegnd
-# der Text im Symbol: Kennbuchstaben über der Nummer, aufrecht
+TxtHeight = Height
+TopMargin = 1.5 mm
+LeftMargin = 2 mm
+RightMargin = 2 mm
+VerticalAlign = 0
+# der Text im Symbol, aufrecht
 TxtWidth = Width*0.9
-TxtHeight = Height*0.8
 TxtPinX = Width*0.5
 TxtPinY = Height*0.5
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
-LeftMargin = 0 pt
-RightMargin = 0 pt
-TopMargin = 0 pt
 BottomMargin = 0 pt
-VerticalAlign = 1
 
 [User]
 msvShapeCategories:  Value = "Process;Annotation"
@@ -60,11 +65,14 @@ JFD_List:  Value = "Instrument"
 Row  Size = 8 pt
 
 [Paragraph]
-Row  HorzAlign = 1
+Row  HorzAlign = 0
 
 [Geometry]
 NoFill = TRUE
-MoveTo  X = 0; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
-MoveTo  X = 0; Y = Height*0.7
-LineTo  X = Width; Y = Height*0.7
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = 0; Y = Height-5.6 mm
+LineTo  X = Width; Y = Height-5.6 mm

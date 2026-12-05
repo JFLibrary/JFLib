@@ -14,8 +14,8 @@ prompt.it: Valvola a farfalla secondo ISO 10628: la forma a passaggio diritto co
 prompt.fr: Robinet à papillon selon l'ISO 10628 : la forme droite avec le disque incliné ; s'insère dans la tuyauterie.
 keywords.de: Klappe, Absperrklappe, Drosselklappe, Scheibe, Armatur, ISO 10628
 keywords.en: butterfly valve, throttle valve, damper, disc, valve, ISO 10628
-keywords.es: válvula de mariposa, válvula de estrangulación, disco, ISO 10628
-keywords.it: valvola a farfalla, valvola di strozzamento, disco, ISO 10628
+keywords.es: válvula de mariposa, válvula de estrangulación, válvula de disco, disco, ISO 10628
+keywords.it: valvola a farfalla, valvola di strozzamento, farfalla, disco, ISO 10628
 keywords.fr: robinet à papillon, vanne papillon, papillon, disque, ISO 10628
 line_style: Connector
 fill_style: Normal

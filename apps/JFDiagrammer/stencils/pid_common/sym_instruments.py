@@ -120,8 +120,8 @@ SYMBOLS.append(Sym(
 
 # ---------------------------------------------------------------- signal lines (ISA 5.1)
 # The pattern masters: one tile each, x along the line, the line on y = 2 (Height 4 mm).
-def pattern(nameu, file, w, draw, names, comment):
-    SYMBOLS.append(Sym(nameu, file, w, 4, names,
+def pattern(nameu, file, w, draw, names, comment, into=None):
+    (SYMBOLS if into is None else into).append(Sym(nameu, file, w, 4, names,
                        T("Linienmuster", "Line pattern", "Patrón de línea", "Motivo di linea", "Motif de ligne"),
                        None, [], draw, kind="pattern", comment=comment))
 
@@ -150,12 +150,12 @@ pattern("PID pattern hydraulic", "pattern_hydraulic", 10,
 
 
 
-def signal(nameu, file, names, desc, keywords, pat, comment):
+def signal(nameu, file, names, desc, keywords, pat, comment, into=None):
     ch = Choice(FLOW.name, FLOW.label, FLOW.prompt, FLOW.options, 0)
     extra = ["BeginArrow = IF(User.Flow=2,4,0)", "EndArrow = IF(User.Flow=1,4,0)", "BeginArrowSize = 2", "EndArrowSize = 2"]
     if pat:
         extra = [f'LinePattern = USE("{pat}")'] + extra
-    SYMBOLS.append(Sym(nameu, file, 0, 0, names, desc, keywords, [], [], kind="signal", choices=[ch], extra_shape=extra,
+    (SYMBOLS if into is None else into).append(Sym(nameu, file, 0, 0, names, desc, keywords, [], [], kind="signal", choices=[ch], extra_shape=extra,
                        categories="Process;Signal", comment=comment))
 
 

@@ -13,9 +13,9 @@ prompt.it: Valvola a sfera secondo ISO 10628: la forma a passaggio diritto con i
 prompt.fr: Robinet à boisseau sphérique selon l'ISO 10628 : la forme droite avec le cercle de la sphère au milieu ; s'insère dans la tuyauterie.
 keywords.de: Kugelhahn, Hahn, Kugelventil, Armatur, ISO 10628
 keywords.en: ball valve, cock, ball cock, valve, ISO 10628
-keywords.es: válvula de bola, grifo, válvula, ISO 10628
-keywords.it: valvola a sfera, rubinetto a sfera, valvola, ISO 10628
-keywords.fr: robinet à boisseau sphérique, robinet à bille, vanne, ISO 10628
+keywords.es: válvula de bola, válvula esférica, llave de bola, grifo, válvula, ISO 10628
+keywords.it: valvola a sfera, rubinetto a sfera, sfera, valvola di intercettazione, valvola, ISO 10628
+keywords.fr: robinet à boisseau sphérique, robinet à bille, vanne à boule, robinet quart de tour, vanne, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal

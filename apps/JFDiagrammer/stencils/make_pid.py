@@ -285,8 +285,11 @@ class Sym:
 
     def __init__(self, nameu, file, w, h, names, desc, keywords, pins, draw, text="right", choices=(), comment="",
                  objtype=1, kind="symbol", extra_user=(), extra_shape=(), data=(), fields=None, categories="Process",
-                 font=None):
+                 font=None, controls=None, raw="", halign=1):
         self.nameu = nameu
+        self.controls = controls  # rows of [Controls] instead of the label's control point (a callout's pointer)
+        self.raw = raw            # text appended to the master as it is (a part with its own text)
+        self.halign = halign      # HorzAlign of the text with `font` (0 left, 1 centred)
         self.file = file
         self.w, self.h = w, h
         self.names = names
@@ -347,6 +350,11 @@ def fig_rows(s, fig):
     out = []
     if isinstance(fig, tuple) and fig[0] == "circle":
         _, cx, cy, r = fig
+        if any(isinstance(v, str) for v in (cx, cy, r)):
+            # centre and radius as formulas (a callout's dot at its pointer)
+            a_, d_ = f"{fx(s, cx)}+{r if isinstance(r, str) else mm(r)}", f"{fy(s, cy)}+{r if isinstance(r, str) else mm(r)}"
+            out.append(f"Ellipse  X = {fx(s, cx)}; Y = {fy(s, cy)}; A = {a_}; B = {fy(s, cy)}; C = {fx(s, cx)}; D = {d_}\n")
+            return out
         out.append(f"Ellipse  X = {fx(s, cx)}; Y = {fy(s, cy)}; A = {fx(s, cx + r)}; B = {fy(s, cy)}; C = {fx(s, cx)}; D = {fy(s, cy + r)}\n")
         return out
     if isinstance(fig, tuple) and fig[0] == "ellipse":
@@ -436,7 +444,8 @@ def write_master(folder, s):
     o.append(tr5("prompt", prompts))
     o.append(tr5("keywords", s.keywords))
     if s.fields:
-        o.append(tr5("text", {l: s.fields[0] for l in LANGS}))
+        # the text: the same in every language, or one per language (a dict)
+        o.append(tr5("text", s.fields[0] if isinstance(s.fields[0], dict) else {l: s.fields[0] for l in LANGS}))
     o.append("line_style: Connector\nfill_style: Normal\ntext_style: Normal\n")
     o.append("\n[Shape]\n")
     o.append(f"Width = {mm(s.w)}\nWidth.us = {inch(s.w)}\nHeight = {mm(s.h)}\nHeight.us = {inch(s.h)}\n")
@@ -453,10 +462,12 @@ def write_master(folder, s):
         o.append("# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter\n"
                  "SelectMode = 0\nDisplayMode = 1\n")
     if s.text == "inside":
-        o.append("# der Text im Symbol: Kennbuchstaben über der Nummer, aufrecht\n"
-                 "TxtWidth = Width*0.9\nTxtHeight = Height*0.8\nTxtPinX = Width*0.5\nTxtPinY = Height*0.5\n"
-                 "TxtLocPinX = TxtWidth*0.5\nTxtLocPinY = TxtHeight*0.5\nTxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle\n"
-                 "LeftMargin = 0 pt\nRightMargin = 0 pt\nTopMargin = 0 pt\nBottomMargin = 0 pt\nVerticalAlign = 1\n")
+        # the text in the symbol, upright; cells that extra_shape sets itself are left out
+        own = {c.split("=")[0].strip() for c in s.extra_shape if "=" in c and not c.startswith("#")}
+        cells = [("TxtWidth", "Width*0.9"), ("TxtHeight", "Height*0.8"), ("TxtPinX", "Width*0.5"), ("TxtPinY", "Height*0.5"),
+                 ("TxtLocPinX", "TxtWidth*0.5"), ("TxtLocPinY", "TxtHeight*0.5"), ("TxtAngle", "IF(BITXOR(FlipX,FlipY),1,-1)*Angle"),
+                 ("LeftMargin", "0 pt"), ("RightMargin", "0 pt"), ("TopMargin", "0 pt"), ("BottomMargin", "0 pt"), ("VerticalAlign", "1")]
+        o.append("# der Text im Symbol, aufrecht\n" + "".join(f"{k} = {v}\n" for k, v in cells if k not in own))
     else:
         o.append("# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift\n"
                  "# mancher Designs\n"
@@ -509,15 +520,19 @@ def write_master(folder, s):
                     o.append(f"{ch.name}{k}:  Action = SETF(GETREF(Prop.{ch.name}),\"INDEX({k},Prop.{ch.name}.Format)\")\n")
                     o.append(f"        Checked = User.{ch.name}={k}; FlyoutChild = TRUE\n")
                     o.append(cells5("Menu", opt))
-    if s.fields:
+    if s.fields and s.fields[1]:
         o.append("\n[Field]\n")
         for f in s.fields[1]:
             o.append(f"Row  {f}\n")
     if s.font:
         o.append("\n[Character]\n")
-        o.append(f"Row  Size = {s.font} pt\n")
-        o.append("\n[Paragraph]\nRow  HorzAlign = 1\n")
-    if s.text != "inside":
+        # a size in pt, or a formula (a size chosen in the shape data)
+        o.append(f"Row  Size = {s.font}\n" if isinstance(s.font, str) else f"Row  Size = {s.font} pt\n")
+        o.append(f"\n[Paragraph]\nRow  HorzAlign = {s.halign}\n")
+    if s.controls:
+        o.append("\n[Controls]\n")
+        o.append(s.controls)
+    elif s.text != "inside":
         o.append("\n[Controls]\n")
         o.append(text_control(s))
     if s.pins:
@@ -551,6 +566,8 @@ def write_master(folder, s):
                  "ShdwPattern = 0\nLockTextEdit = 1\n")
         for sec in sections(s, [i for i in s.draw if i.kind == "ink"], 2):
             o.append("\n" + sec)
+    if s.raw:
+        o.append("\n" + s.raw)
     _write(folder, s.file, "".join(o))
 
 

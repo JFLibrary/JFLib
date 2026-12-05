@@ -1,0 +1,154 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Füllstandsanzeiger (Deutung): Standrohr 4 x 24 mm mit Anschlüssen links bei 5 und 25 mm; Schauglas mit
+# Spiegel (gestrichelt) oder Schwimmer.  Visio: Füllstandsmesser (2).
+master: Level gauge
+name.de: Füllstandsanzeiger
+name.en: Level gauge
+name.es: Indicador de nivel
+name.it: Indicatore di livello
+name.fr: Indicateur de niveau
+prompt.de: Füllstandsanzeiger am Behälter: ein Standrohr mit zwei Anschlüssen links (oben und unten); Schauglas oder Schwimmer im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Level gauge on a vessel: a stand pipe with two connections on the left (top and bottom); gauge glass or float in the context menu. Variants in the context menu.
+prompt.es: Indicador de nivel en un recipiente: un tubo con dos conexiones a la izquierda; vidrio o flotador en el menú contextual. Variantes en el menú contextual.
+prompt.it: Indicatore di livello su un recipiente: un tubo con due attacchi a sinistra; vetro o galleggiante nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Indicateur de niveau sur un réservoir : un tube avec deux raccords à gauche ; glace ou flotteur dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Füllstand, Füllstandsanzeiger, Schauglas, Standglas, Schwimmer, LG, LI, ISA 5.1
+keywords.en: level, level gauge, gauge glass, sight glass, float, LG, LI, ISA 5.1
+keywords.es: nivel, indicador de nivel, vidrio, flotador, LG, ISA 5.1
+keywords.it: livello, indicatore di livello, vetro, galleggiante, LG, ISA 5.1
+keywords.fr: niveau, indicateur de niveau, glace, flotteur, LG, ISA 5.1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Schauglas (Flüssigkeitsstand) oder Schwimmer"
+        Prompt.en = "Gauge glass (liquid level) or float"
+        Prompt.es = "Nivel de vidrio o flotador"
+        Prompt.it = "Vetro livello o galleggiante"
+        Prompt.fr = "Niveau à glace ou flotteur"
+        Format.de = "Schauglas;Schwimmer"
+        Format.en = "Gauge glass;Float"
+        Format.es = "Nivel de vidrio;Flotador"
+        Format.it = "Vetro livello;Galleggiante"
+        Format.fr = "Niveau à glace;Flotteur"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Schauglas"
+        Menu.en = "Gauge glass"
+        Menu.es = "Nivel de vidrio"
+        Menu.it = "Vetro livello"
+        Menu.fr = "Niveau à glace"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Schwimmer"
+        Menu.en = "Float"
+        Menu.es = "Flotador"
+        Menu.it = "Galleggiante"
+        Menu.fr = "Flotteur"
+
+[Controls]
+Row_1:  X = Width*1.4; Y = Height
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*(5/6); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*(1/6); DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.4; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.9
+LineTo  X = Width*0.4; Y = Height*0.9
+LineTo  X = Width*0.4; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(5/6)
+LineTo  X = Width*0.4; Y = Height*(5/6)
+MoveTo  X = 0; Y = Height*(1/6)
+LineTo  X = Width*0.4; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+Ellipse  X = Width*0.6; Y = Height*0.5; A = Width*0.72; B = Height*0.5; C = Width*0.6; D = Height*0.54

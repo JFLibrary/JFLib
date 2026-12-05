@@ -10,5 +10,5 @@ name.es: Válvulas y accesorios
 name.it: Valvole e raccordi
 name.fr: Robinetterie et accessoires
 category: engineering
-masters: valve, gate_valve, globe_valve, ball_valve, check_valve, control_valve, safety_valve, three_way_valve, butterfly_valve, flanged_joint, reducer
+masters: valve, gate_valve, globe_valve, ball_valve, check_valve, control_valve, safety_valve, three_way_valve, butterfly_valve, flanged_joint, reducer, diaphragm_valve, needle_valve, angle_valve, float_valve, flanged_valve, plug_valve, pressure_reducing_valve, four_way_valve, valve_manifold, pipe_joint, pipe_closure, bursting_disc, flame_arrester, pipe_filter, y_strainer, separator, silencer, drain_silencer, funnel, bell_mouth, exhaust_head, open_vent, siphon, hydrant, spectacle_blind
 quick: 6

@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Gefälle (ISO 10628-2, Deutung): flaches Dreieck 20 x 4 mm, die tiefe Seite rechts (spiegeln für links),
+# Text darüber (voreingestellt 1:100).  Visio: Neigung.
+master: Slope
+name.de: Gefälle
+name.en: Slope
+name.es: Pendiente
+name.it: Pendenza
+name.fr: Pente
+prompt.de: Gefällekennzeichen einer Leitung nach ISO 10628: ein Dreieck, das zur tiefen Seite fällt, mit dem Gefälle als Text.
+prompt.en: Slope mark of a pipe to ISO 10628: a triangle falling towards the low end, with the slope as text.
+prompt.es: Marca de pendiente de una tubería según ISO 10628: un triángulo que cae hacia el extremo bajo, con la pendiente como texto.
+prompt.it: Segno di pendenza di una tubazione secondo ISO 10628: un triangolo che scende verso l'estremo basso, con la pendenza come testo.
+prompt.fr: Marque de pente d'une tuyauterie selon l'ISO 10628 : un triangle qui descend vers le point bas, avec la pente en texte.
+keywords.de: Gefälle, Neigung, Steigung, Entwässerung, Leitung, ISO 10628
+keywords.en: slope, fall, gradient, drainage, pipe, ISO 10628
+keywords.es: pendiente, inclinación, drenaje, ISO 10628
+keywords.it: pendenza, inclinazione, drenaggio, ISO 10628
+keywords.fr: pente, inclinaison, drainage, ISO 10628
+text.de: 1:100
+text.en: 1:100
+text.es: 1:100
+text.it: 1:100
+text.fr: 1:100
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Annotation"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Width; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.6

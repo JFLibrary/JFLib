@@ -139,6 +139,10 @@ werden der Reihe nach angelegt, spätere liegen oben.
 (JD34) `make_building_templates.py` schreibt die Vorlagen `escape_plan` (Flucht- und Rettungsplan, A3 1:100), `smart_home`
 (Gebäudeautomation) und `net_docs` (Netzwerk-Dokumentation) mit ihren Startdiagrammen.
 
+(JD38) `make_pid_templates.py` schreibt die Vorlagen `pid` (R&I-Fließbild, VL-42) und `process_flow`
+(Verfahrensfließbild) mit je einem Startdiagramm; die Leitungen kleben an den Stutzen (`BeginOn`/`EndOn`), Armaturen sitzen
+zwischen zwei Leitungen, wie sie die App nach dem Ablegen auf eine Leitung hinterlässt.
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).

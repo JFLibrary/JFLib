@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
 # Absperrarmatur allgemein, Durchgangsform (ISO 10628-2): zwei Dreiecke 5 x 5 mm, Spitze an Spitze.
-# Visio: Schieberventil (allgemein) als Grundform.
+# Visio: keine eigene Zeile (die Grundform); Visios Schieberventil ist der Absperrschieber.
 master: Valve
 name.de: Armatur allgemein
 name.en: Valve

@@ -13,10 +13,10 @@ prompt.es: Válvula de retención según ISO 10628: la forma de paso recto con e
 prompt.it: Valvola di ritegno secondo ISO 10628: la forma a passaggio diritto con il triangolo di uscita pieno; flusso da sinistra a destra; si inserisce nella tubazione.
 prompt.fr: Clapet anti-retour selon l'ISO 10628 : la forme droite, le triangle côté sortie plein ; écoulement de gauche à droite ; s'insère dans la tuyauterie.
 keywords.de: Rückschlagventil, Rückschlagklappe, Rückflussverhinderer, Rückschlagarmatur, ISO 10628
-keywords.en: check valve, non-return valve, backflow preventer, ISO 10628
-keywords.es: válvula de retención, antirretorno, ISO 10628
-keywords.it: valvola di ritegno, valvola di non ritorno, ISO 10628
-keywords.fr: clapet anti-retour, clapet de non-retour, ISO 10628
+keywords.en: check valve, non-return valve, backflow preventer, swing check valve, check flap, ISO 10628
+keywords.es: válvula de retención, válvula antirretorno, clapeta, válvula de no retorno, ISO 10628
+keywords.it: valvola di ritegno, valvola di non ritorno, valvola unidirezionale, clapet, ISO 10628
+keywords.fr: clapet anti-retour, clapet de non-retour, clapet de retenue, clapet à battant, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal
