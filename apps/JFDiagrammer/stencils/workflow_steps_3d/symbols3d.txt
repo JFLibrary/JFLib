@@ -1,4 +1,48 @@
-# 3D-Symbole (JD37), Tabelle für make_3d.py
+# 3D-Symbole (JD37), Tabelle für make_3d.py: Arbeitsfluss-Schritte 3D (SH-026), Variantenfarbe 102.
+# Zuerst die 2D-Schritte, die der 3D-Satz behält (Texte und Daten von workflow_steps/…), dann eigene
+# Master ohne 2D-Vorbild, zuletzt der dynamische Verbinder.  Die eigene Präsentation (Person an der
+# Tafel) heißt intern „Presentation step 3-D“, damit sie nicht mit „Presentation 3-D“ der
+# Arbeitsfluss-Objekte 3D (Tafel ohne Person) zusammenfällt, wenn beide in einer Zeichnung stehen.
+
+[task] Task 3-D
+from: workflow_steps/task
+svg: task
+color: 102
+
+[request] Request 3-D
+from: workflow_steps/request
+svg: request
+color: 102
+
+[approve] Approve 3-D
+from: workflow_steps/approve
+svg: approve
+color: 102
+
+[reject] Reject 3-D
+from: workflow_steps/reject
+svg: reject
+color: 102
+
+[agreement] Agreement 3-D
+from: workflow_steps/agreement
+svg: agreement
+color: 102
+
+[analyze] Analyze 3-D
+from: workflow_steps/analyze
+svg: analyze
+color: 102
+
+[write] Write 3-D
+from: workflow_steps/write
+svg: write
+color: 102
+
+[interview] Interview 3-D
+from: workflow_steps/interview
+svg: interview
+color: 102
 
 [meeting] Meeting 3-D
 from: workflow_steps/meeting
@@ -9,3 +53,32 @@ color: 102
 from: workflow_steps/phone_call
 svg: phone_call
 color: 102
+
+[research] Research 3-D
+from: workflow_steps/research
+svg: research
+color: 102
+
+[topic] Topic 3-D
+svg: topic
+color: 102
+name: Thema | Topic | Tema | Argomento | Sujet
+prompt: Ein Thema, ein Dokument mit hervorgehobener Überschrift. | A topic, a document with a marked heading. | Un tema, un documento con el título destacado. | Un argomento, un documento con il titolo evidenziato. | Un sujet, un document au titre mis en évidence.
+keywords: Thema, Betreff, Überschrift, Gegenstand, Dokument, Tagesordnung | topic, subject, heading, item, document, agenda | tema, asunto, título, punto, documento, orden del día | argomento, oggetto, titolo, punto, documento, ordine del giorno | sujet, objet, titre, point, document, ordre du jour
+
+[hand_over] Hand over 3-D
+svg: hand_over
+color: 102
+name: Vorlegen | Hand over | Entregar | Consegnare | Remettre
+prompt: Unterlagen werden einer anderen Person vorgelegt oder übergeben. | Papers are handed over or presented to another person. | Se entregan o presentan documentos a otra persona. | Dei documenti vengono consegnati o presentati a un'altra persona. | Des documents sont remis ou présentés à une autre personne.
+keywords: vorlegen, übergeben, weitergeben, Unterlagen, Mappe, Übergabe | hand over, present, pass on, papers, folder, handover | entregar, presentar, pasar, documentos, carpeta, traspaso | consegnare, presentare, passare, documenti, cartella, passaggio | remettre, présenter, transmettre, documents, dossier, passation
+
+[presentation] Presentation step 3-D
+svg: presentation
+color: 102
+name: Präsentation | Presentation | Presentación | Presentazione | Présentation
+prompt: Eine Präsentation, bei der jemand ein Schaubild an der Tafel erläutert. | A presentation in which someone explains a chart on a board. | Una presentación en la que alguien explica un gráfico en una pizarra. | Una presentazione in cui qualcuno illustra un grafico su una lavagna. | Une présentation où quelqu'un explique un graphique au tableau.
+keywords: Präsentation, Vortrag, Tafel, Schaubild, Diagramm, vorstellen | presentation, talk, board, chart, diagram, present | presentación, exposición, pizarra, gráfico, diagrama, presentar | presentazione, relazione, lavagna, grafico, diagramma, presentare | présentation, exposé, tableau, graphique, diagramme, présenter
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector

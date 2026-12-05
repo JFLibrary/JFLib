@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Tabellenkalkulation 3D (SH-024, JD37): eigene Grafik spreadsheet.svg
+master: Spreadsheet 3-D
+name.de: Tabellenkalkulation
+name.en: Spreadsheet
+name.es: Hoja de cálculo con gráfico
+name.it: Foglio di calcolo
+name.fr: Tableur
+prompt.de: Ein Tabellenblatt mit Zahlen und einem Balkendiagramm daraus.
+prompt.en: A spreadsheet with figures and a bar chart made from them.
+prompt.es: Una hoja de cálculo con cifras y un gráfico de barras hecho con ellas.
+prompt.it: Un foglio di calcolo con cifre e un grafico a barre ricavato da esse.
+prompt.fr: Une feuille de calcul avec des chiffres et un histogramme tiré de ceux-ci.
+keywords.de: Tabellenkalkulation, Tabelle, Kalkulation, Diagramm, Zahlen, Auswertung
+keywords.en: spreadsheet, table, calculation, chart, figures, analysis
+keywords.es: hoja de cálculo, tabla, cálculo, gráfico, cifras, análisis
+keywords.it: foglio di calcolo, tabella, calcolo, grafico, cifre, analisi
+keywords.fr: tableur, tableau, calcul, graphique, chiffres, analyse
+text.de: Tabellenkalkulation
+text.en: Spreadsheet
+text.es: Hoja de cálculo con gráfico
+text.it: Foglio di calcolo
+text.fr: Tableur
+line_style: Connector
+svg: spreadsheet.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

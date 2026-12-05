@@ -14,7 +14,7 @@ description.it: Un piccolo flusso dalla fattura al bonifico in 3D, da adattare.
 description.fr: Un petit flux de la facture au virement en 3D, à adapter.
 
 [Shapes]
-sup: Stencil = "workflow_objects_3d"; Master = "Person 3-D"
+sup: Stencil = "workflow_objects_3d"; Master = "Supplier 3-D"
      PinX = 30 mm; PinX.us = 1.063 in; PinY = 120 mm; PinY.us = 4.252 in
      Width = 36 mm; Width.us = 1.276 in; Height = 27 mm; Height.us = 0.957 in
      Text.de = "Lieferant"

@@ -1,0 +1,89 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD37: the 3-D templates (VL-12, VL-23) -- Datei › Neu › Allgemein has Blockdiagramm mit
+# Perspektive and 3D-Blockdiagramm; from the perspective starter: the blocks glued to the vanishing point
+# (a block's vanishing point control sits on it), the point moved down and to the right: the blocks
+# follow (their faces turn toward it, the control moves with it); the depth in the Shape-Daten pane
+# (20 -> 50 %: the block deeper, back to 20). From the 3-D starter: a block's depth control dragged up and to
+# the left (the box stays, the control moves). Arbeitsflussdiagramm 3D opens with its three stencils.
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Allgemein"
+expect button:"Blockdiagramm mit Perspektive" exists
+expect button:"3D-Blockdiagramm" exists
+click button:"Blockdiagramm mit Perspektive"
+click button:"Beispiel: Strategie"
+expect button:"Beispiel: Strategie" checked
+click button:"Erstellen"
+expect tab:"Perspektivische Blöcke" selected
+expect listitem:"Fluchtpunkt" rect 759 271 25 25
+expect listitem:"Planung" rect 711 392 121 98
+click listitem:"Planung"
+expect button:"Steuerpunkt 1" rect 767 278 10 10
+shot build/JFDiagrammer-3d-perspective.png
+# the vanishing point moved with the arrow keys (down and to the right): every block glued to it follows
+# (first nothing selected: the block's control lies on the point)
+key esc
+click listitem:"Fluchtpunkt"
+key right
+key right
+key right
+key right
+key right
+key right
+key right
+key right
+key right
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+expect listitem:"Fluchtpunkt" rect 985 623 26 25
+expect listitem:"Analyse" rect 495 419 197 100
+expect listitem:"Planung" rect 711 419 154 100
+click 771,441
+expect listitem:"Planung" selected
+expect button:"Steuerpunkt 1" rect 993 630 10 10
+shot build/JFDiagrammer-3d-perspective-moved.png
+# the depth in the shape data
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect text:"Tiefe in %" exists
+expect #20784 text "20"
+click #20784
+key ctrl+a
+type "50"
+key enter
+expect #20784 text "50"
+expect listitem:"Planung" rect 568 419 204 144
+click #20784
+key ctrl+a
+type "20"
+key enter
+expect #20784 text "20"
+expect listitem:"Planung" rect 568 419 154 100
+# the 3-D block diagram: the depth control of a block
+click tab:"Datei"
+click button:"Neu"
+click button:"Allgemein"
+click button:"3D-Blockdiagramm"
+click button:"Beispiel: Systemaufbau"
+click button:"Erstellen"
+click button:"Nicht speichern"
+expect tab:"3D-Blöcke" selected
+click listitem:"Logik"
+expect listitem:"Logik" rect 578 366 101 87
+expect button:"Steuerpunkt 1" rect 631 397 10 10
+drag button:"Steuerpunkt 1" 625,392
+expect button:"Steuerpunkt 1" rect 628 377 10 10
+expect listitem:"Logik" rect 578 366 101 87
+shot build/JFDiagrammer-3d-blocks.png

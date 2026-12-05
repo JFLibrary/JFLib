@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Analyze, 3-D: a document under a magnifier with a bar chart</title>
+  <polygon class="top" points="8,6 29,6 36,13 40,9 33,2 12,2" fill="#D8E1EA"/>
+  <polygon class="side" points="36,13 40,9 40,38 36,42" fill="#6C8EB1"/>
+  <polygon class="screen" points="8,6 29,6 36,13 36,42 8,42" fill="#ECF0F5"/>
+  <polygon class="front" points="29,6 29,13 36,13" fill="#ACBFD3" stroke-width="0.75"/>
+  <polyline class="deep" points="12,18 30,18" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="12,22.5 30,22.5" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="12,27 24,27" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="12,31.5 26,31.5" stroke="#415D7A" stroke-width="1"/>
+  <polygon class="side" points="43.59,35.56 49.95,41.92 52.92,38.95 46.56,32.59" fill="#6C8EB1"/>
+  <circle class="deep" cx="39.8" cy="25.2" r="10.5" fill="#415D7A"/>
+  <circle class="front" cx="38" cy="27" r="10.5" fill="#ACBFD3"/>
+  <circle class="screen" cx="38" cy="27" r="7.9" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="33.2" y="26.5" width="2.8" height="4.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36.8" y="23" width="2.8" height="8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40.4" y="25" width="2.8" height="6" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="32,31 45,31" stroke="#415D7A" stroke-width="0.9"/>
+</svg>

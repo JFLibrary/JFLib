@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Datenkassette 3D (SH-024, JD37): eigene Grafik data_cassette.svg
+master: Data cartridge 3-D
+name.de: Datenkassette
+name.en: Data cartridge
+name.es: Cartucho de datos
+name.it: Cartuccia dati
+name.fr: Cartouche de données
+prompt.de: Eine Kassette mit Magnetband zum Sichern von Daten.
+prompt.en: A cassette with magnetic tape for backing up data.
+prompt.es: Un casete con cinta magnética para copias de seguridad de datos.
+prompt.it: Una cassetta a nastro magnetico per il backup dei dati.
+prompt.fr: Une cassette à bande magnétique pour sauvegarder des données.
+keywords.de: Datenkassette, Kassette, Magnetband, Band, Sicherung, Archiv
+keywords.en: data cartridge, cassette, magnetic tape, tape, backup, archive
+keywords.es: cartucho de datos, casete, cinta magnética, cinta, copia de seguridad, archivo
+keywords.it: cartuccia dati, cassetta, nastro magnetico, nastro, backup, archivio
+keywords.fr: cartouche de données, cassette, bande magnétique, bande, sauvegarde, archive
+text.de: Datenkassette
+text.en: Data cartridge
+text.es: Cartucho de datos
+text.it: Cartuccia dati
+text.fr: Cartouche de données
+line_style: Connector
+svg: data_cassette.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

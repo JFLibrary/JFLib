@@ -149,7 +149,7 @@ def workflow_3d():
                  """Startdiagramm „Beispiel: Rechnung bezahlen“ (VL-23, 3D): Lieferant, Rechnung, Buchhaltung, Freigabe und Bank
 als 3D-Symbole, mit dynamischen Verbindern verbunden.""")
     items = [
-        ("sup", "workflow_objects_3d", "Person 3-D", 30, L5("Lieferant", "Supplier", "Proveedor", "Fornitore", "Fournisseur")),
+        ("sup", "workflow_objects_3d", "Supplier 3-D", 30, L5("Lieferant", "Supplier", "Proveedor", "Fornitore", "Fournisseur")),
         ("bill", "workflow_objects_3d", "Document 3-D", 85, L5("Rechnung", "Invoice", "Factura", "Fattura", "Facture")),
         ("acc", "departments_3d", "Accounting 3-D", 140, None),
         ("ok", "workflow_steps_3d", "Approve 3-D", 195, L5("Freigeben", "Approve", "Aprobar", "Approvare", "Approuver")),

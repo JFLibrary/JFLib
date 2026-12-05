@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>User, 3-D: a person at a monitor</title>
+  <polygon class="top" points="31,9 57,9 61,5 35,5" fill="#D8E1EA"/>
+  <polygon class="side" points="57,9 61,5 61,24 57,28" fill="#6C8EB1"/>
+  <rect class="front" x="31" y="9" width="26" height="19" fill="#ACBFD3"/>
+  <rect class="screen" x="33.5" y="11.5" width="21" height="14" fill="#ECF0F5"/>
+  <rect class="deep" x="36" y="14" width="9" height="1.6" fill="#415D7A" stroke="none"/>
+  <rect class="front" x="36" y="17.2" width="14" height="1.6" fill="#ACBFD3" stroke="none"/>
+  <rect class="front" x="36" y="20.4" width="11" height="1.6" fill="#ACBFD3" stroke="none"/>
+  <polygon class="side" points="37,35 51,35 55,31 41,31" fill="#6C8EB1"/>
+  <polygon class="deep" points="51,35 55,31 55,33.5 51,37.5" fill="#415D7A"/>
+  <rect class="side" x="37" y="35" width="14" height="2.5" fill="#6C8EB1"/>
+  <rect class="side" x="42" y="28" width="4" height="7" fill="#6C8EB1"/>
+  <path class="front" d="M6.1 46V37.5A11.9 8.5 0 0 1 29.9 37.5V46Z" fill="#ACBFD3"/>
+  <path class="side" d="M23.1 29.82A11.9 8.5 0 0 1 29.9 37.5V46H23.1Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M6.1 46V37.5A11.9 8.5 0 0 1 29.9 37.5V46Z"/>
+  <circle class="front" cx="18" cy="20.5" r="7.65" fill="#ACBFD3"/>
+  <path class="side" d="M20.12 13.15A7.65 7.65 0 0 1 20.12 27.85A10.2 10.2 0 0 0 20.12 13.15Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="18" cy="20.5" r="7.65" fill="none"/>
+</svg>

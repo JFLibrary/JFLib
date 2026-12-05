@@ -8,5 +8,5 @@ name.es: Objetos de flujo de trabajo 3D
 name.it: Oggetti del flusso di lavoro 3D
 name.fr: Objets de flux de travail 3D
 category: flowchart
-masters: person, document, box
-quick: 3
+masters: person, customer, user, product, document, competitor, document_stack, folder_closed, folder_open, mail, presentation, worksheet, web_page, box, person_bust, carton, cd_rom, ceo, cfo, pr_lead, coo, data_cassette, floppy_disk, spreadsheet, usb_stick, supplier, dynamic_connector
+quick: 4

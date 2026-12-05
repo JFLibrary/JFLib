@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Thema 3D (SH-026, JD37): eigene Grafik topic.svg
+master: Topic 3-D
+name.de: Thema
+name.en: Topic
+name.es: Tema
+name.it: Argomento
+name.fr: Sujet
+prompt.de: Ein Thema, ein Dokument mit hervorgehobener Überschrift.
+prompt.en: A topic, a document with a marked heading.
+prompt.es: Un tema, un documento con el título destacado.
+prompt.it: Un argomento, un documento con il titolo evidenziato.
+prompt.fr: Un sujet, un document au titre mis en évidence.
+keywords.de: Thema, Betreff, Überschrift, Gegenstand, Dokument, Tagesordnung
+keywords.en: topic, subject, heading, item, document, agenda
+keywords.es: tema, asunto, título, punto, documento, orden del día
+keywords.it: argomento, oggetto, titolo, punto, documento, ordine del giorno
+keywords.fr: sujet, objet, titre, point, document, ordre du jour
+text.de: Thema
+text.en: Topic
+text.es: Tema
+text.it: Argomento
+text.fr: Sujet
+line_style: Connector
+svg: topic.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 102
+
