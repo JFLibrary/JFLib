@@ -63,6 +63,11 @@ use gfx::{FMT_A8, Surface};
 use img_core::ImgMeta;
 
 mod archive_checks;
+// diagramiotest's writer of compound files: the seeds of archive_fuzz's cfb
+#[path = "../diagramiotest/src/cfbkit.rs"]
+#[allow(dead_code)]
+mod cfbkit;
+mod fuzzkit;
 mod hostile;
 mod jxlref;
 mod ops_base;
