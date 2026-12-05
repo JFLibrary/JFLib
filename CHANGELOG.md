@@ -162,6 +162,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **JFDiagrammer:** the ribbon's small controls and the icons of a row (F, K, U) have 1 DIP between them (the hover box of Verbinder met Zeigertool's); small split buttons (In den Vordergrund, Zeichentools, Schriftfarbe) are one control with one outline
 - **JFDiagrammer:** the dialog Text: the four font styles in two columns, Schriftfarbe and Hintergrundfarbe as drop-down buttons with the colour as a bar (a bare swatch read as an empty check box)
 - **JFDiagrammer:** the Shapes panel's hide button asks first (Shapes-Leiste ausblenden?) and names the way back: Ansicht › Anzeigen › Shapes-Leiste, a new check box beside Lineal and Seitenumbrüche
+- **ui:** Menus get their popup ids from a table (one per static array and salt, in the order first needed) instead of a 20-bit hash of the array's address: two submenus of one menu could share an id in one build and not in another, both counted as open and the later one's rows showed under the earlier row (JFDiagrammer's Weitere Shapes › Allgemein without its stencils in one Linux build, found by JD35)
 
 ## [0.2.2] - 2026-12-02
 
