@@ -66,8 +66,7 @@
 //   diagramiotest --write-jd39-overview DIR   (JD39) <folder>-alle.png and -alle-kontrast.png of the
 //                                         wireframe and website stencils (stencil_wireframe.rs)
 //   diagramiotest --write-jd39-probe DIR   (JD39) probeblatt-jd39.vsdx and a PNG per page: controls,
-//                                         containers, icons and the two looks, a web and a mobile
-//                                         wireframe, a site map
+//                                         containers, icons, a web and a mobile wireframe, a site map
 //   diagramiotest --write-jd39-gegenprobe DIR   (JD39) the fifteen stencils, the four templates, a drawing
 //                                         from each starter, the probe sheet and every master for the
 //                                         Visio counter-check
@@ -528,6 +527,7 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd39-probe") {
         // (JD39) probeblatt-jd39.vsdx and a PNG per page
         return stencil_wireframe::probe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd37-overview") {
         // (JD37) <folder>-alle.png and -alle-kontrast.png of the 3-D and perspective stencils
         return stencil_3d::overview(&dir);
@@ -793,6 +793,7 @@ fn run() -> i32 {
         // (JD39) the wireframe and website stencils
         if h.on("stencils/wireframe") {
             stencil_wireframe::run(&mut h);
+        }
         // (JD36) audit, fault tree, Six Sigma, House of Quality, TQM, value stream, symbols
         if h.on("stencils/bp") {
             stencil_bp::run(&mut h);
