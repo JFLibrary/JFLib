@@ -1,8 +1,8 @@
 // img_fuzz -- codectest --fuzz [--only NAME] (U25b): fixed-seed mutation fuzzing of the image decoders,
 // each through its own decode (every frame up to 4, ICC, EXIF and XMP copied, straight and
-// premultiplied), its probe and the generic img_core::io::decode_ex, under a pixel budget of
-// 2^22 and 256 MiB of scratch. No call may panic or take QUICK_US or more, and the process may not
-// grow past fuzzkit::PEAK_MIB.
+// premultiplied), its probe and the generic img_core::io::decode_ex (frame 0 straight), under a
+// pixel budget of 2^22 and 256 MiB of scratch. No call may panic or take QUICK_US or more (the
+// unchanged seeds neither), and the process may not grow past fuzzkit::PEAK_MIB.
 //
 //   png bmp gif tiff tga dds webp avif heif jxl jxr pdn psd jpeg
 //        seeds: the library's encoders on small synthetic images in every option they honour
@@ -94,7 +94,9 @@ fn call(c: &Codec, d: &[u8]) -> bool {
     if let Some(s) = c.scan {
         let _ = s(d, &mut ImgMeta::default(), IMGD_ICC | IMGD_EXIF | IMGD_XMP);
     }
-    let _ = io::decode_ex(d, Some(&dec(0, 0)), Some(&mut ImgMeta::default()));
+    // straight alpha on frame 0 too: single-frame formats (BMP and most others) never reach the
+    // odd frames that the loop above decodes straight
+    let _ = io::decode_ex(d, Some(&dec(0, IMGD_STRAIGHT)), Some(&mut ImgMeta::default()));
     ok
 }
 
@@ -328,8 +330,10 @@ pub fn run(only: Option<&str>) -> i32 {
             t.check(name, false, String::from("no seed"));
             continue;
         }
-        let controls = seeds.iter().filter(|s| call(c, s)).count();
-        t.check(&format!("{name}/controls"), controls > 0, format!("{controls} of {} seeds decode", seeds.len()));
+        // the unchanged seeds timed like the mutated ones
+        let mut crun = Run::new("controls");
+        let controls = seeds.iter().enumerate().filter(|(i, s)| crun.call(*i, s, |s| call(c, s))).count();
+        t.check(&format!("{name}/controls"), controls > 0 && crun.worst_us < QUICK_US, format!("{controls} of {} seeds decode, the slowest {} ms", seeds.len(), crun.worst_us / 1000));
         let mut r = Rng::new(0x1A6E ^ k as u64);
         let mut run = Run::new(name);
         for i in 0..rounds(name) * scale {

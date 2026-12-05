@@ -237,8 +237,10 @@ pub(crate) fn run() -> (usize, usize) {
         own[5].1.extend(doc_io::encode_source_library(&l));
     }
     let mut report = String::new();
+    // timed like the mutated inputs: the controls must be quick too
+    let mut controls = Run::new("controls");
     for (name, seeds, f) in &own {
-        let unread: Vec<usize> = (0..seeds.len()).filter(|&i| !f(&seeds[i])).collect();
+        let unread: Vec<usize> = (0..seeds.len()).filter(|&i| !controls.call(i, &seeds[i], f)).collect();
         report.push_str(&format!("{name} {}/{} ", seeds.len() - unread.len(), seeds.len()));
         if seeds.is_empty() || !unread.is_empty() {
             failed += 1;
@@ -262,6 +264,7 @@ pub(crate) fn run() -> (usize, usize) {
     let mut bib: Vec<Vec<u8>> = BIB_HAND.iter().map(|s| s.to_vec()).collect();
     bib.extend(own_bib);
     let runs = [
+        controls,
         run_one("rtf", &rtf, 3000 * scale, 0x27F, &RTF_TOKENS, 2, rtf_call),
         run_one("html", &html, 2000 * scale, 0x47A1, &HTML_TOKENS, 2, html_call),
         run_one("cf_html", &cf, 1000 * scale, 0xCF47, &CF_TOKENS, 2, cf_call),
