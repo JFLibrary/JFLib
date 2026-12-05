@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Marketing, 3-D: a megaphone with sound waves</title>
+  <polygon class="top" points="5,22.5 12,22.5 15,19.5 8,19.5" fill="#D8E1EA"/>
+  <polygon class="side" points="12,22.5 15,19.5 15,27 12,30" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="22.5" width="7" height="7.5" fill="#ACBFD3"/>
+  <polygon class="side" points="16,30 21,30 24,27 19,27" fill="#6C8EB1"/>
+  <polygon class="deep" points="21,30 24,27 24,38 21,41" fill="#415D7A"/>
+  <rect class="side" x="16" y="30" width="5" height="11" fill="#6C8EB1"/>
+  <polygon class="front" points="10.5,28.5 10.52,27.83 10.59,27.12 10.69,26.4 10.83,25.67 11.02,24.94 11.23,24.23 11.48,23.56 11.75,22.92 12.04,22.34 12.35,21.82 12.67,21.37 13,21 13.33,20.72 13.65,20.52 39.81,7.67 40.68,7.39 41.5,7.38 42.26,7.63 42.95,8.15 43.55,8.92 44.06,9.94 44.47,11.18 44.76,12.62 44.94,14.23 45,16 44.94,17.89 44.76,19.86 44.47,21.89 44.06,23.94 43.55,25.97 42.95,27.95 42.26,29.85 41.5,31.62 40.68,33.26 39.81,34.71 38.91,35.97 38,37 37.09,37.79 36.19,38.33 35.32,38.61 34.5,38.62 11.75,31.58 11.48,31.49 11.23,31.3 11.02,31.03 10.83,30.67 10.69,30.22 10.59,29.71 10.52,29.13" fill="#ACBFD3"/>
+  <ellipse class="deep" cx="38" cy="23" rx="16.02" ry="6.12" transform="rotate(-76.72 38 23)" fill="#415D7A"/>
+  <ellipse class="side" cx="38.6" cy="22.4" rx="8.81" ry="3.37" transform="rotate(-76.72 38.6 22.4)" fill="#6C8EB1" stroke="none"/>
+  <path class="side" d="M51.96 17.12A8.5 8.5 0 0 1 51.96 26.88" stroke="#6C8EB1" stroke-width="1.8"/>
+  <path class="side" d="M56.06 14.26A13.5 13.5 0 0 1 56.06 29.74" stroke="#6C8EB1" stroke-width="1.8"/>
+</svg>
