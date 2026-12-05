@@ -50,8 +50,9 @@ pub fn run(t: &mut T) {
     locks(t, &srv);
     faults(t, &srv);
     drop(srv);
-    // the WebDAV store
+    // the WebDAV and SFTP stores
     crate::casdavt::run(t);
+    crate::cassftpt::run(t);
 }
 
 fn layout(t: &mut T, srv: &S3Srv) {

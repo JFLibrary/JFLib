@@ -1,0 +1,585 @@
+// sftp -- an SFTP client (version 3, what OpenSSH's sftp-server speaks) over any netio::Stream:
+// the channel of an SSH session (netio::ssh::Client::session) or a test's socket
+//
+//   Sftp::new(stream) / Sftp::connect(connector)   one session; or sessions from a connector,
+//                                    made again when a connection breaks (Retry)
+//   .with_retry(Retry) / .with_timeout(ms) / .with_window(n)
+//   sftp.extensions() / has(name)    what the server named in VERSION
+//   sftp.stat(path) -> Option<Attrs>
+//   sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
+//   sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
+//   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
+//   sftp.mkdir(path) -> bool         false: a folder is there already
+//   sftp.remove(path) / rmdir(path)  one that is not there is fine
+//   sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
+//                                    without: the protocol's RENAME, which refuses a target
+//   sftp.realpath(path)
+//   proto                            the protocol without I/O (both sides)
+//
+// Reads and writes keep `window` requests in flight (16 of up to 64 KiB, less where the server
+// names smaller limits with limits@openssh.com).  A READ may answer fewer bytes than asked
+// without being at the end: the rest is asked for again; data after an EOF, more data than
+// asked, an answer to no request, a packet over proto::MAX_PACKET are protocol errors.  A
+// write is checked: the file's size afterwards must be the bytes written, and CLOSE must
+// succeed (a server reports a failed write there too).  Statuses: NO_SUCH_FILE is NotFound,
+// PERMISSION_DENIED Denied, the others Server { status: the code, code: its name, message }.
+//
+// One operation at a time per Sftp (a Mutex; threads wait for each other).  A connection that
+// breaks (the stream ends or a read waits longer than the timeout) is Error::Connection; with a
+// connector the operation is tried again on a new session, as Retry says -- every operation is
+// one a caller may repeat, a rename tried again after one the server did carry out finds its
+// source gone (NotFound).  A protocol error ends the session too, without a second try.
+
+pub mod proto;
+
+use alloc::boxed::Box;
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use netio::Stream;
+use plat::sync::Mutex;
+
+use self::proto::{codes, open, Attrs, Framer, Name, Reply, Request};
+use crate::{protocol, Error, Result, Retry};
+
+/// makes the stream of a new session (an SSH channel with sftp-server on it)
+pub type Connector = Box<dyn Fn() -> Result<Box<dyn Stream>> + Send + Sync>;
+
+/// how write_file writes
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Write {
+    /// refuse a file that is there (OPEN with EXCL)
+    pub exclusive: bool,
+    /// fsync@openssh.com before CLOSE, where the server has it
+    pub fsync: bool,
+}
+
+/// the largest READ / WRITE asked for (the server's limits may be smaller)
+const CHUNK: u64 = 64 * 1024;
+/// entries of a folder at most
+const MAX_ENTRIES: usize = 10_000_000;
+/// a file read whole at most
+const MAX_FILE: u64 = 4 << 30;
+
+fn conn(e: impl core::fmt::Display) -> Error {
+    Error::Connection(format!("{}", e))
+}
+
+fn status_err(code: u32, message: &str) -> Error {
+    match code {
+        codes::NO_SUCH_FILE => Error::NotFound,
+        codes::PERMISSION_DENIED => Error::Denied(format!("{} {}", codes::name(code), message)),
+        _ => Error::Server { status: code.min(u16::MAX as u32) as u16, code: String::from(codes::name(code)), message: String::from(message) },
+    }
+}
+
+fn status_ok(r: Reply) -> Result<()> {
+    match r {
+        Reply::Status { code: codes::OK, .. } => Ok(()),
+        Reply::Status { code, message } => Err(status_err(code, &message)),
+        _ => protocol("SFTP: another answer where a status was due"),
+    }
+}
+
+struct Session {
+    stream: Box<dyn Stream>,
+    framer: Framer,
+    next: u32,
+    /// ids sent and not answered yet
+    pending: BTreeSet<u32>,
+    /// answers that came before they were waited for
+    early: BTreeMap<u32, Reply>,
+    ext: Vec<(String, Vec<u8>)>,
+    read_len: u64,
+    write_len: u64,
+    window: usize,
+}
+
+impl Session {
+    fn start(stream: Box<dyn Stream>, timeout_ms: u32, window: usize) -> Result<Session> {
+        stream.set_timeouts(Some(timeout_ms), Some(timeout_ms));
+        stream.write_all(&proto::init(proto::VERSION)).map_err(conn)?;
+        let mut s = Session { stream, framer: Framer::new(proto::MAX_PACKET), next: 1, pending: BTreeSet::new(), early: BTreeMap::new(), ext: Vec::new(), read_len: CHUNK, write_len: CHUNK, window: window.max(1) };
+        let (v, ext) = proto::parse_version(&s.packet()?)?;
+        if v < proto::VERSION {
+            return Err(Error::Protocol(format!("SFTP: the server speaks version {}", v)));
+        }
+        s.ext = ext;
+        if s.has(proto::EXT_LIMITS) {
+            if let Reply::Extended(d) = s.call(Request::Extended { name: String::from(proto::EXT_LIMITS), data: Vec::new() })? {
+                let (packet, read, write, _) = proto::parse_limits(&d)?;
+                // (0: no limit named)
+                if read > 0 {
+                    s.read_len = s.read_len.min(read);
+                }
+                if write > 0 {
+                    s.write_len = s.write_len.min(write);
+                }
+                if packet > 1024 {
+                    s.write_len = s.write_len.min(packet - 1024);
+                }
+                s.read_len = s.read_len.max(512);
+                s.write_len = s.write_len.max(512);
+            }
+        }
+        Ok(s)
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.ext.iter().any(|(n, _)| n == name)
+    }
+
+    // the next whole packet from the stream
+    fn packet(&mut self) -> Result<Vec<u8>> {
+        let mut buf = alloc::vec![0u8; 64 * 1024];
+        loop {
+            if let Some(b) = self.framer.next()? {
+                return Ok(b);
+            }
+            match self.stream.read(&mut buf) {
+                Ok(0) => return Err(Error::Connection(String::from("the SFTP server ended the session"))),
+                Ok(n) => self.framer.push(&buf[..n]),
+                Err(e) => return Err(conn(e)),
+            }
+        }
+    }
+
+    fn send(&mut self, r: &Request) -> Result<u32> {
+        let id = self.next;
+        self.next = self.next.wrapping_add(1).max(1);
+        self.stream.write_all(&proto::request(id, r)).map_err(conn)?;
+        self.pending.insert(id);
+        Ok(id)
+    }
+
+    fn wait(&mut self, id: u32) -> Result<Reply> {
+        if let Some(r) = self.early.remove(&id) {
+            return Ok(r);
+        }
+        loop {
+            let (rid, rep) = proto::parse_reply(&self.packet()?)?;
+            if !self.pending.remove(&rid) {
+                return protocol("SFTP: an answer to no request");
+            }
+            if rid == id {
+                return Ok(rep);
+            }
+            self.early.insert(rid, rep);
+        }
+    }
+
+    fn call(&mut self, r: Request) -> Result<Reply> {
+        let id = self.send(&r)?;
+        self.wait(id)
+    }
+
+    // the answers still due (after an error in the middle of a pipeline), thrown away
+    fn drain(&mut self, ids: impl Iterator<Item = u32>) {
+        for id in ids {
+            if self.wait(id).is_err() {
+                return;
+            }
+        }
+    }
+
+    fn open(&mut self, path: &str, flags: u32, attrs: Attrs) -> Result<Vec<u8>> {
+        match self.call(Request::Open { path: String::from(path), flags, attrs })? {
+            Reply::Handle(h) => Ok(h),
+            r => status_ok(r).and_then(|_| protocol("SFTP: OPEN without a handle")),
+        }
+    }
+
+    fn close(&mut self, handle: Vec<u8>) -> Result<()> {
+        let r = self.call(Request::Close { handle })?;
+        status_ok(r)
+    }
+
+    fn fstat(&mut self, handle: &[u8]) -> Result<Attrs> {
+        match self.call(Request::Fstat(Vec::from(handle)))? {
+            Reply::Attrs(a) => Ok(a),
+            r => status_ok(r).and_then(|_| protocol("SFTP: FSTAT without attributes")),
+        }
+    }
+
+    // `len` bytes from `off` (fewer where the file ends), READs in flight
+    fn read_at(&mut self, handle: &[u8], off: u64, len: u64) -> Result<Vec<u8>> {
+        let end = off.saturating_add(len);
+        let mut next = off;
+        let mut inflight: VecDeque<(u32, u64, u64)> = VecDeque::new();
+        let mut got: BTreeMap<u64, Vec<u8>> = BTreeMap::new();
+        let mut eof: Option<u64> = None;
+        loop {
+            while inflight.len() < self.window && next < end && eof.is_none() {
+                let n = self.read_len.min(end - next);
+                let id = self.send(&Request::Read { handle: Vec::from(handle), off: next, len: n as u32 })?;
+                inflight.push_back((id, next, n));
+                next += n;
+            }
+            let Some((id, o, n)) = inflight.pop_front() else { break };
+            let r = self.wait(id);
+            let r = match r {
+                Ok(Reply::Data(d)) if d.len() as u64 > n => Err(Error::Protocol(String::from("SFTP: more data than asked for"))),
+                Ok(Reply::Data(d)) => {
+                    let k = d.len() as u64;
+                    if k == 0 {
+                        Err(Error::Protocol(String::from("SFTP: an empty DATA")))
+                    } else {
+                        if k < n {
+                            // a short read that is not the end: the rest again
+                            match self.send(&Request::Read { handle: Vec::from(handle), off: o + k, len: (n - k) as u32 }) {
+                                Ok(id2) => inflight.push_back((id2, o + k, n - k)),
+                                Err(e) => return Err(e),
+                            }
+                        }
+                        got.insert(o, d);
+                        Ok(())
+                    }
+                }
+                Ok(Reply::Status { code: codes::EOF, .. }) => {
+                    eof = Some(eof.map_or(o, |e| e.min(o)));
+                    Ok(())
+                }
+                Ok(r) => status_ok(r).and_then(|_| protocol("SFTP: READ answered with OK")),
+                Err(e) => Err(e),
+            };
+            if let Err(e) = r {
+                if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
+                    self.drain(inflight.iter().map(|x| x.0).collect::<Vec<_>>().into_iter());
+                }
+                return Err(e);
+            }
+        }
+        let mut out = Vec::new();
+        let mut pos = off;
+        for (o, d) in got {
+            if eof.is_some_and(|e| o >= e) {
+                return protocol("SFTP: data after the end of the file");
+            }
+            if o != pos {
+                return protocol("SFTP: a gap in the data read");
+            }
+            pos += d.len() as u64;
+            out.extend_from_slice(&d);
+        }
+        Ok(out)
+    }
+
+    // the bytes at `off`, WRITEs in flight, each answered with OK
+    fn write_at(&mut self, handle: &[u8], data: &[u8]) -> Result<()> {
+        let mut pos = 0usize;
+        let mut inflight: VecDeque<u32> = VecDeque::new();
+        loop {
+            while inflight.len() < self.window && pos < data.len() {
+                let n = (self.write_len as usize).min(data.len() - pos);
+                let id = self.send(&Request::Write { handle: Vec::from(handle), off: pos as u64, data: Vec::from(&data[pos..pos + n]) })?;
+                inflight.push_back(id);
+                pos += n;
+            }
+            let Some(id) = inflight.pop_front() else { return Ok(()) };
+            if let Err(e) = self.wait(id).and_then(status_ok) {
+                if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
+                    self.drain(inflight.iter().copied().collect::<Vec<_>>().into_iter());
+                }
+                return Err(e);
+            }
+        }
+    }
+}
+
+/// an SFTP client: one session, or sessions from a connector
+pub struct Sftp {
+    connect: Option<Connector>,
+    s: Mutex<Option<Session>>,
+    retry: Retry,
+    timeout_ms: u32,
+    window: usize,
+}
+
+impl Sftp {
+    /// a session over `stream` (its INIT and VERSION now); no second session when it breaks
+    pub fn new(stream: Box<dyn Stream>) -> Result<Sftp> {
+        let s = Session::start(stream, 30_000, 16)?;
+        Ok(Sftp { connect: None, s: Mutex::new(Some(s)), retry: Retry::default(), timeout_ms: 30_000, window: 16 })
+    }
+
+    /// sessions from `connect`: the first now, another one whenever a connection broke
+    pub fn connect(connect: Connector) -> Result<Sftp> {
+        let s = Session::start(connect()?, 30_000, 16)?;
+        Ok(Sftp { connect: Some(connect), s: Mutex::new(Some(s)), retry: Retry::default(), timeout_ms: 30_000, window: 16 })
+    }
+
+    /// tries of an operation whose connection broke (with a connector)
+    pub fn with_retry(mut self, r: Retry) -> Sftp {
+        self.retry = r;
+        self
+    }
+
+    /// the longest a read or write of the stream waits (30 s); for the sessions made from here on
+    /// and the one there is
+    pub fn with_timeout(mut self, ms: u32) -> Sftp {
+        self.timeout_ms = ms;
+        if let Some(s) = self.s.get_mut().as_ref() {
+            s.stream.set_timeouts(Some(ms), Some(ms));
+        }
+        self
+    }
+
+    /// READs and WRITEs in flight (16)
+    pub fn with_window(mut self, n: usize) -> Sftp {
+        self.window = n.max(1);
+        if let Some(s) = self.s.get_mut().as_mut() {
+            s.window = n.max(1);
+        }
+        self
+    }
+
+    // an operation on the session, on a new one after a broken connection
+    fn op<T>(&self, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let mut g = self.s.lock();
+            if g.is_none() {
+                let Some(c) = &self.connect else { return Err(Error::Connection(String::from("the SFTP session has ended"))) };
+                match c().and_then(|st| Session::start(st, self.timeout_ms, self.window)) {
+                    Ok(s) => *g = Some(s),
+                    Err(e) => {
+                        if matches!(e, Error::Connection(_)) && tries < self.retry.attempts {
+                            drop(g);
+                            plat::sleep_ms(self.retry.wait_ms(tries));
+                            continue;
+                        }
+                        return Err(e);
+                    }
+                }
+            }
+            let Some(s) = g.as_mut() else { continue };
+            match f(s) {
+                Err(e @ Error::Connection(_)) => {
+                    *g = None;
+                    if self.connect.is_some() && tries < self.retry.attempts {
+                        drop(g);
+                        plat::sleep_ms(self.retry.wait_ms(tries));
+                        continue;
+                    }
+                    return Err(e);
+                }
+                Err(e @ Error::Protocol(_)) => {
+                    *g = None;
+                    return Err(e);
+                }
+                r => return r,
+            }
+        }
+    }
+
+    /// the extensions the server named
+    pub fn extensions(&self) -> Result<Vec<String>> {
+        self.op(|s| Ok(s.ext.iter().map(|(n, _)| n.clone()).collect()))
+    }
+
+    pub fn has(&self, name: &str) -> Result<bool> {
+        self.op(|s| Ok(s.has(name)))
+    }
+
+    /// a file's or folder's attributes (following a link); None when it is not there
+    pub fn stat(&self, path: &str) -> Result<Option<Attrs>> {
+        self.op(|s| match s.call(Request::Stat(String::from(path)))? {
+            Reply::Attrs(a) => Ok(Some(a)),
+            r => match status_ok(r) {
+                Err(Error::NotFound) => Ok(None),
+                Err(e) => Err(e),
+                Ok(()) => protocol("SFTP: STAT without attributes"),
+            },
+        })
+    }
+
+    /// a whole file; None when it is not there
+    pub fn read_file(&self, path: &str) -> Result<Option<Vec<u8>>> {
+        self.op(|s| {
+            let h = match s.open(path, open::READ, Attrs::default()) {
+                Ok(h) => h,
+                Err(Error::NotFound) => return Ok(None),
+                Err(e) => return Err(e),
+            };
+            let r = (|| {
+                let size = s.fstat(&h)?.size;
+                match size {
+                    Some(n) if n > MAX_FILE => Err(Error::Protocol(format!("SFTP: a file of {} bytes to read whole", n))),
+                    Some(n) => s.read_at(&h, 0, n),
+                    None => {
+                        let mut out = Vec::new();
+                        loop {
+                            let part = s.read_at(&h, out.len() as u64, 1 << 20)?;
+                            let done = part.len() < 1 << 20;
+                            out.extend_from_slice(&part);
+                            if done || out.len() as u64 > MAX_FILE {
+                                return Ok(out);
+                            }
+                        }
+                    }
+                }
+            })();
+            match r {
+                Ok(b) => s.close(h).map(|_| Some(b)),
+                Err(e @ (Error::Connection(_) | Error::Protocol(_))) => Err(e),
+                Err(e) => {
+                    let _ = s.close(h);
+                    Err(e)
+                }
+            }
+        })
+    }
+
+    /// `len` bytes from `off`, fewer only where the file ends; NotFound when it is not there
+    pub fn read_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>> {
+        self.op(|s| {
+            let h = s.open(path, open::READ, Attrs::default())?;
+            match s.read_at(&h, off, len as u64) {
+                Ok(b) => s.close(h).map(|_| b),
+                Err(e @ (Error::Connection(_) | Error::Protocol(_))) => Err(e),
+                Err(e) => {
+                    let _ = s.close(h);
+                    Err(e)
+                }
+            }
+        })
+    }
+
+    /// Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
+    /// was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
+    /// bytes written, and CLOSE must succeed.
+    pub fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool> {
+        self.op(|s| {
+            let flags = open::WRITE | open::CREAT | open::TRUNC | if how.exclusive { open::EXCL } else { 0 };
+            let h = s.open(path, flags, Attrs { perm: Some(0o600), ..Attrs::default() })?;
+            let r = (|| {
+                s.write_at(&h, data)?;
+                let synced = how.fsync && s.has(proto::EXT_FSYNC);
+                if synced {
+                    status_ok(s.call(Request::Extended { name: String::from(proto::EXT_FSYNC), data: proto::ext_handle(&h) })?)?;
+                }
+                let size = s.fstat(&h)?.size;
+                if size.is_some_and(|n| n != data.len() as u64) {
+                    return Err(Error::Server { status: codes::FAILURE as u16, code: String::from("short write"), message: format!("the server holds {} of {} bytes", size.unwrap_or(0), data.len()) });
+                }
+                Ok(synced)
+            })();
+            match r {
+                Ok(synced) => s.close(h).map(|_| synced),
+                Err(e @ (Error::Connection(_) | Error::Protocol(_))) => Err(e),
+                Err(e) => {
+                    let _ = s.close(h);
+                    Err(e)
+                }
+            }
+        })
+    }
+
+    /// the entries of a folder, without "." and ".."; NotFound when it is not there
+    pub fn list(&self, dir: &str) -> Result<Vec<Name>> {
+        self.op(|s| {
+            let d = if dir.is_empty() { "." } else { dir };
+            let h = match s.call(Request::Opendir(String::from(d)))? {
+                Reply::Handle(h) => h,
+                r => return status_ok(r).and_then(|_| protocol("SFTP: OPENDIR without a handle")),
+            };
+            let mut out: Vec<Name> = Vec::new();
+            loop {
+                match s.call(Request::Readdir(h.clone()))? {
+                    Reply::Name(list) => {
+                        for n in list {
+                            if n.name == "." || n.name == ".." {
+                                continue;
+                            }
+                            if n.name.is_empty() || n.name.contains('/') {
+                                return protocol("SFTP: a folder entry with no name or a '/'");
+                            }
+                            out.push(n);
+                        }
+                        if out.len() > MAX_ENTRIES {
+                            return protocol("SFTP: more entries in a folder than taken");
+                        }
+                    }
+                    Reply::Status { code: codes::EOF, .. } => break,
+                    r => {
+                        let e = status_ok(r).and_then(|_| protocol::<()>("SFTP: READDIR answered with OK"));
+                        let _ = s.close(h);
+                        return e.map(|_| Vec::new());
+                    }
+                }
+            }
+            s.close(h)?;
+            Ok(out)
+        })
+    }
+
+    /// make a folder (only the owner's) -> false when a folder is there already
+    pub fn mkdir(&self, path: &str) -> Result<bool> {
+        self.op(|s| {
+            let r = s.call(Request::Mkdir { path: String::from(path), attrs: Attrs { perm: Some(0o700), ..Attrs::default() } })?;
+            match status_ok(r) {
+                Ok(()) => Ok(true),
+                Err(e) => match s.call(Request::Stat(String::from(path)))? {
+                    Reply::Attrs(a) if a.is_dir() => Ok(false),
+                    _ => Err(e),
+                },
+            }
+        })
+    }
+
+    /// remove a file; one that is not there is fine
+    pub fn remove(&self, path: &str) -> Result<()> {
+        self.op(|s| match status_ok(s.call(Request::Remove(String::from(path)))?) {
+            Err(Error::NotFound) => Ok(()),
+            r => r,
+        })
+    }
+
+    /// remove an empty folder; one that is not there is fine
+    pub fn rmdir(&self, path: &str) -> Result<()> {
+        self.op(|s| match status_ok(s.call(Request::Rmdir(String::from(path)))?) {
+            Err(Error::NotFound) => Ok(()),
+            r => r,
+        })
+    }
+
+    /// Rename a file.  `replace`: posix-rename@openssh.com, which replaces a target atomically
+    /// (Server { SSH_FX_OP_UNSUPPORTED } where the server has not got it); without: RENAME,
+    /// which the server refuses when the target is there.
+    pub fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()> {
+        self.op(|s| {
+            let req = if replace {
+                if !s.has(proto::EXT_POSIX_RENAME) {
+                    return Err(status_err(codes::OP_UNSUPPORTED, "the server has no posix-rename@openssh.com"));
+                }
+                Request::Extended { name: String::from(proto::EXT_POSIX_RENAME), data: proto::ext_paths(from, to) }
+            } else {
+                Request::Rename { from: String::from(from), to: String::from(to) }
+            };
+            status_ok(s.call(req)?)
+        })
+    }
+
+    /// the server's absolute form of a path ("." : the folder the session starts in)
+    pub fn realpath(&self, path: &str) -> Result<String> {
+        self.op(|s| match s.call(Request::Realpath(String::from(path)))? {
+            Reply::Name(mut list) if list.len() == 1 => Ok(list.swap_remove(0).name),
+            r => status_ok(r).and_then(|_| protocol("SFTP: REALPATH without one name")),
+        })
+    }
+}
+
+/// a session of a test or a tool over a stream that is there already (no connector)
+impl core::fmt::Debug for Sftp {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Sftp").field("reconnects", &self.connect.is_some()).finish_non_exhaustive()
+    }
+}
+
+/// the box of a connector (for Sftp::connect)
+pub fn connector(f: impl Fn() -> Result<Box<dyn Stream>> + Send + Sync + 'static) -> Connector {
+    Box::new(f)
+}

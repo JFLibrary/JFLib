@@ -2921,7 +2921,7 @@ Crates, die einer JF-App folgen:
   gegen Verlust, Duplikate, Umordnung, den Umlauf der Nummern, das Tempo, die Grenzen, feindliche Gegenüber) und über
   echte Sockets (`udp`, `wschan`). Offen: unzuverlässige Nachrichten über einer Nutzlast (der Netcode teilt seine
   Schnappschüsse selbst), eine Staukontrolle nach dem Netz, NAT-Traversal, Android (steht unter G7d Teil 2).
-- **P2** · *teilweise* (2026-12-05, U26b) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
+- **P2** · *teilweise* (2026-12-05, U26c) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
   Chunks und die Reparatur eines verlorenen Index lesen nur Bereiche. Der Ordner ist die erste Umsetzung
@@ -2956,10 +2956,24 @@ Crates, die einer JF-App folgen:
   Antworten bricht) und `--only cas` (318: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das abgebrochene MOVE, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
-  Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: SFTP (U26c;
-  `netio::ssh` fehlt der Request „subsystem“, den die Sicherheits-Sitzung ergänzt); Apache mod_dav und MinIO
-  nicht geprüft (nicht installiert, keine MinIO-Binärdateien mehr); WebDAV nur mit Basic-Anmeldung (kein
-  Digest); BackupCraft bietet die Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
+  Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
+  Seit U26c (2026-12-05) SFTP: `netfs::sftp` ([`netfs/src/sftp/mod.rs`](../lib/netfs/src/sftp/mod.rs), das
+  Protokoll ohne I/O in [`proto.rs`](../lib/netfs/src/sftp/proto.rs)) über jeden `netio::Stream`, also einen
+  Kanal von `netio::ssh`: Anfragen im Flug, kurze READs nachgefragt, Größe und CLOSE nach dem Schreiben
+  geprüft, `fsync@openssh.com`, `posix-rename@openssh.com`, neue Sitzung nach abgerissener Verbindung.
+  `cas::remote::SftpStore` ([`cas/remote/sftp.rs`](../lib/cas/remote/sftp.rs)): exklusiv in `tmp/`, gesynct,
+  geprüft, atomar umbenannt; ohne posix-rename erst entfernt, `repo.json` dann notfalls aus `tmp/`;
+  Sperrobjekte nach der Uhr des Servers (Zeit einer dafür geschriebenen Datei). Behoben noch vor dem Merge:
+  ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
+  die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (158: Codec in beide Richtungen,
+  ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
+  große Pakete schickt) und `--only cas` (429; die Schutzmechanismen fielen entfernt durch), mit
+  `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
+  und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gestartet wird
+  sftp-server bis auf Weiteres per Exec (Pfad nötig); der PR wird geöffnet, sobald die Sicherheits-Sitzung
+  den Request „subsystem“ in `netio::ssh` ergänzt hat. Offen: Apache mod_dav und MinIO nicht geprüft (nicht
+  installiert, keine MinIO-Binärdateien mehr); WebDAV nur mit Basic-Anmeldung (kein Digest); BackupCraft
+  bietet die Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
   geteilte Sperren und einen Index, der nachgeladen wird; das Sperrobjekt hat dafür schon `exclusive`).
 - **P2** · *teilweise* (2026-11-22, U9) · `datastore`: Indizes und Verschlüsselung auf der Platte sind da.
   Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)) liegen im RAM neben den Daten, jeder Commit hält sie

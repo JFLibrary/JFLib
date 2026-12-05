@@ -10,6 +10,8 @@
 //                                         layout of a folder, lock objects (remote/lock.rs)
 //   remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
 //                                         and moved into place, the server's LOCK or lock objects
+//   remote::SftpStore::new(sftp, root)    in an SFTP folder (netfs::sftp): written to tmp/,
+//                                         fsync@openssh.com, posix-rename onto the name
 //   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
 //                                         finish() (packs and indexes are durable);
 //                                         finish_unsaved() -> (stats, Unsaved): the same, and

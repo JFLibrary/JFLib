@@ -1,9 +1,10 @@
-// remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
-// netfs's clients
+// remote -- stores for repositories on servers: S3 (and services with its API), WebDAV and SFTP,
+// on netfs's clients
 //
 //   S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
 //                                   (netfs::s3::Bucket over the caller's netio client)
 //   DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
+//   SftpStore::new(sftp, root)      a repository in a folder of an SFTP server (netfs::sftp)
 //   lock                            the lock of a repository in such a store: lock objects
 //                                   under locks/, written and listed (LockRoom, acquire), or
 //                                   a lock the server keeps (LockKeeper, hold); LockState,
@@ -22,9 +23,11 @@
 pub mod dav;
 pub mod lock;
 pub mod s3;
+pub mod sftp;
 
 pub use dav::{DavLock, DavStore};
 pub use s3::S3Store;
+pub use sftp::SftpStore;
 
 use alloc::format;
 use alloc::string::String;

@@ -18,13 +18,23 @@
 //                        a wrong password refused, locks where the server has class 2; a
 //                        repository's whole life in a DavStore (with the server's lock and with
 //                        lock objects); a lock object removed behind the holder's back: InUse
+//   --netfs-against sftp --host H --port P --user U --key FILE --fingerprint SHA256:...
+//                  --command CMD --dir DIR
+//                        netfs::sftp and cas's SftpStore against an SSH server (OpenSSH):
+//                        netio::ssh logs in with the key (the host key pinned) and starts CMD
+//                        (sftp-server) for each session, below DIR/<random>/: extensions, files
+//                        in pieces in flight (synced), ranges, stat, listings, rename with and
+//                        without replacing, remove; a repository's whole life in an SftpStore;
+//                        the lock.  It leaves DIR/interop/from-netfs.bin (300 000 bytes of
+//                        Rng(79)) for the tool to read with another client and reads
+//                        DIR/interop/from-openssh.bin (200 000 bytes of Rng(80)) where it is
 
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use cas::remote::{DavLock, DavStore, S3Store};
+use cas::remote::{DavLock, DavStore, S3Store, SftpStore};
 use cas::store::{Kind, Store};
 use cas::CasError;
 use netfs::s3::{Bucket, Config};
@@ -50,8 +60,9 @@ pub fn against(kind: &str) -> i32 {
     match kind {
         "s3" => s3(),
         "dav" => dav(),
+        "sftp" => sftp(),
         _ => {
-            plat::write_stdout(format!("--netfs-against: unknown kind {:?} (s3, dav)\n", kind).as_bytes());
+            plat::write_stdout(format!("--netfs-against: unknown kind {:?} (s3, dav, sftp)\n", kind).as_bytes());
             2
         }
     }
@@ -219,4 +230,109 @@ fn dav() -> i32 {
     t.check("clean up", d.delete_dir(&run).is_ok() && d.list(&run) == Err(netfs::Error::NotFound));
     plat::write_stdout(format!("interop dav {}: {} ok, {} failed\n", url, t.ok, t.failed).as_bytes());
     if t.failed == 0 { 0 } else { 1 }
+}
+
+fn sftp() -> i32 {
+    let (Some(host), Some(port), Some(user), Some(key), Some(fp), Some(cmd), Some(dir)) =
+        (arg("--host"), arg("--port").and_then(|p| p.parse::<u16>().ok()), arg("--user"), arg("--key"), arg("--fingerprint"), arg("--command"), arg("--dir"))
+    else {
+        plat::write_stdout(b"--netfs-against sftp needs --host --port --user --key --fingerprint --command --dir\n");
+        return 2;
+    };
+    let Some(text) = plat::read_file(&key).and_then(|b| String::from_utf8(b).ok()) else {
+        plat::write_stdout(b"--key: cannot read the key file\n");
+        return 2;
+    };
+    let Ok(kp) = netio::ssh::key_file(&text, None) else {
+        plat::write_stdout(b"--key: not an OpenSSH key without a passphrase\n");
+        return 2;
+    };
+    let kp = alloc::sync::Arc::new(kp);
+    let mk_connector = || {
+        let (host, user, fp, cmd, kp) = (host.clone(), user.clone(), fp.clone(), cmd.clone(), kp.clone());
+        netfs::sftp::connector(move || {
+            let e = |x: &dyn core::fmt::Display| netfs::Error::Connection(format!("{}", x));
+            let addrs = netio::dns::resolve(&host, port).map_err(|x| e(&x))?;
+            let tcp = plat::net::TcpStream::connect_any(&addrs, 5000).map_err(|x| e(&x))?;
+            tcp.set_read_timeout(Some(30_000));
+            let mut c = netio::ssh::Client::connect(Box::new(tcp), netio::ssh::HostKeyCheck::Pinned(fp.clone())).map_err(|x| e(&x))?;
+            c.auth_with(&user, &kp).map_err(|x| e(&x))?;
+            let ch = c.session(None, netio::ssh::Run::Exec(cmd.clone())).map_err(|x| e(&x))?;
+            Ok(Box::new(ch) as Box<dyn netio::Stream>)
+        })
+    };
+    let mk = || netfs::sftp::Sftp::connect(mk_connector());
+    let mut t = T { group: "interop", ok: 0, failed: 0 };
+    let c = match mk() {
+        Ok(c) => c,
+        Err(e) => {
+            plat::write_stdout(format!("interop sftp: no session: {}\n", e).as_bytes());
+            return 1;
+        }
+    };
+    let base = dir.trim_end_matches('/');
+    let run = format!("{}/{}", base, crypto::hex(&plat::random_bytes::<4>()));
+    let ext = c.extensions().unwrap_or_default();
+    plat::write_stdout(format!("interop sftp {}:{}: extensions {:?}\n", host, port, ext).as_bytes());
+    t.check("sftp: posix-rename and fsync offered", ext.iter().any(|e| e == netfs::sftp::proto::EXT_POSIX_RENAME) && ext.iter().any(|e| e == netfs::sftp::proto::EXT_FSYNC));
+    t.check("sftp: a folder, and again", c.mkdir(&run) == Ok(true) && c.mkdir(&run) == Ok(false));
+    let k = |s: &str| format!("{}/{}", run, s);
+    let data = crate::cast::Rng(78).bytes(1 << 20);
+    t.check("sftp: 1 MiB in pieces in flight, synced", c.write_file(&k("obj.bin"), &data, netfs::sftp::Write { exclusive: true, fsync: true }) == Ok(true));
+    t.check("sftp: read whole", c.read_file(&k("obj.bin")).ok().flatten().as_deref() == Some(&data[..]));
+    t.check("sftp: a range", c.read_range(&k("obj.bin"), 100_000, 300_000).ok().as_deref() == Some(&data[100_000..400_000]));
+    t.check("sftp: a range past the end", c.read_range(&k("obj.bin"), (1 << 20) - 10, 100).ok().as_deref() == Some(&data[(1 << 20) - 10..]));
+    t.check("sftp: made exclusively: refused where a file is", c.write_file(&k("obj.bin"), b"x", netfs::sftp::Write { exclusive: true, fsync: false }).is_err());
+    t.check("sftp: stat", c.stat(&k("obj.bin")).is_ok_and(|a| a.is_some_and(|a| a.size == Some(1 << 20) && a.is_file() && a.mtime().is_some_and(|m| (m - plat::unix_time_ns() / 1_000_000_000).abs() < 300))));
+    t.check("sftp: nothing there", c.read_file(&k("none")) == Ok(None) && c.stat(&k("none")) == Ok(None));
+    let odd = k("b c+d%20€ ü.bin");
+    t.check("sftp: a name of any letter", c.write_file(&odd, b"odd", netfs::sftp::Write::default()).is_ok() && c.read_file(&odd).ok().flatten().as_deref() == Some(&b"odd"[..]));
+    let l = c.list(&run);
+    t.check(&format!("sftp: a listing ({:?})", l.as_ref().map(|l| l.iter().map(|n| n.name.clone()).collect::<Vec<_>>())), l.as_ref().is_ok_and(|l| l.len() == 2 && l.iter().any(|n| n.name == "b c+d%20€ ü.bin" && n.attrs.size == Some(3))));
+    let _ = c.write_file(&k("other"), b"other", netfs::sftp::Write::default());
+    t.check("sftp: rename without replacing onto a file: refused", c.rename(&k("other"), &odd, false).is_err());
+    t.check("sftp: rename replacing (posix-rename)", c.rename(&k("other"), &odd, true).is_ok() && c.read_file(&odd).ok().flatten().as_deref() == Some(&b"other"[..]));
+    t.check("sftp: remove, and again", c.remove(&odd).is_ok() && c.stat(&odd) == Ok(None) && c.remove(&odd).is_ok());
+    t.check("sftp: realpath", c.realpath(&run).is_ok_and(|p| p.ends_with(run.rsplit('/').next().unwrap_or("?"))));
+    // what another client wrote, and what it is to read
+    let x = format!("{}/interop", base);
+    let _ = c.mkdir(&x);
+    t.check("sftp: left for another client", c.write_file(&format!("{}/from-netfs.bin", x), &crate::cast::Rng(79).bytes(300_000), netfs::sftp::Write { exclusive: false, fsync: true }).is_ok());
+    match c.read_file(&format!("{}/from-openssh.bin", x)) {
+        Ok(Some(b)) => t.check("sftp: what OpenSSH's sftp wrote", b == crate::cast::Rng(80).bytes(200_000)),
+        Ok(None) => plat::write_stdout(b"SKIP interop: no from-openssh.bin\n"),
+        Err(e) => t.check(&format!("sftp: from-openssh.bin ({})", e), false),
+    }
+    // a repository's whole life, and the lock
+    let repo = k("repo");
+    crate::cast::store(&mut t, "sftp store", &|| match mk() {
+        Ok(s) => Box::new(SftpStore::new(s, &repo)),
+        Err(_) => Box::new(cas::Folder::new("mem://interop-sftp-no-session")),
+    });
+    let lp = k("lock");
+    if let (Ok(s1), Ok(s2)) = (mk(), mk()) {
+        let a = SftpStore::new(s1, &lp).with_lock_times(crate::casremt::short());
+        let g = a.lock();
+        let locks = c.list(&format!("{}/locks", lp)).unwrap_or_default();
+        t.check(&format!("lock: taken, one lock object ({})", locks.len()), g.is_ok() && locks.len() == 1);
+        t.check("lock: a second holder is kept out", matches!(SftpStore::new(s2, &lp).lock(), Err(CasError::InUse)));
+        for n in &locks {
+            let _ = c.remove(&format!("{}/locks/{}", lp, n.name));
+        }
+        plat::sleep_ms(1000);
+        t.check("lock: removed behind the holder's back: InUse", matches!(a.put(Kind::Snapshot, "x", b"x"), Err(CasError::InUse)));
+        drop(g);
+    }
+    t.check("clean up", rm_tree(&c, &run).is_ok() && c.stat(&run) == Ok(None));
+    plat::write_stdout(format!("interop sftp {}:{}: {} ok, {} failed\n", host, port, t.ok, t.failed).as_bytes());
+    if t.failed == 0 { 0 } else { 1 }
+}
+
+// a folder and everything below it
+fn rm_tree(c: &netfs::sftp::Sftp, dir: &str) -> netfs::Result<()> {
+    for n in c.list(dir)? {
+        let p = format!("{}/{}", dir, n.name);
+        if n.attrs.is_dir() { rm_tree(c, &p)? } else { c.remove(&p)? }
+    }
+    c.rmdir(dir)
 }

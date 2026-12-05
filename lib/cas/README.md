@@ -74,6 +74,14 @@ version lies whole in `tmp/`, and the store reads it from there. Where the serve
 (class 2) the repository is held by its lock on `LOCK`, renewed like the lock objects, which the
 store uses everywhere else.
 
+`cas::remote::SftpStore` keeps a repository in a folder of an SFTP server, through
+`jflib-netfs`'s `Sftp` over an SSH channel. A file is made in `tmp/` exclusively, written,
+synced (`fsync@openssh.com`), its size checked, and renamed onto its name with
+`posix-rename@openssh.com`, which replaces a file atomically; on a server without it the old file
+is removed first, and `repo.json` is read from `tmp/` when a put was cut off in between. Its lock
+is made of lock objects, their age measured by the server's clock (the time of a file written
+for that).
+
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
 there, also after a crash, and a failed one leaves the old object or none. A `delete` that
 returned stays done, and deleting what is not there is fine. `get` and `list` see every `put`

@@ -724,7 +724,7 @@ repository, that corresponds to the repository root.
 | `lib/game`, `lib/game_render3d`, `lib/physics`, `lib/geom`, `lib/netchan` | Building blocks for games |
 | `lib/agent_core`, `lib/agent_io` | Contracts and transports for optional app control |
 | `lib/crypto`, `lib/compress`, `lib/datetime` | Cryptography, LZ4, time zones and cron schedules |
-| `lib/netio`, `lib/x509`, `lib/netfs`, `lib/datastore`, `lib/cas` | HTTP, TLS, SSH, DNS; X.509 certificates; S3 and WebDAV (files on servers); the journal database; backup repositories (also in S3 and WebDAV) |
+| `lib/netio`, `lib/x509`, `lib/netfs`, `lib/datastore`, `lib/cas` | HTTP, TLS, SSH, DNS; X.509 certificates; S3, WebDAV and SFTP (files on servers); the journal database; backup repositories (also on those servers) |
 | `styles/` | The seven bundled styles |
 | `apps/` | Applications, examples, and their tests |
 | `plugins/`, `modules/` | Native extensions and loadable modules |
