@@ -1,15 +1,18 @@
 // bench -- game 1's measurements (`game1 --bench`, release build; docs/GAME1.md, "Messwerte")
 //
-//   frame      the client's scene offscreen at 1920 x 1080 with 16 figures walking, turning, shooting (muzzle flashes,
+//   frame      the client's scene offscreen at 1920 x 1080 (the full picture: shadows high, FXAA, 100 %, as on every GPU
+//              before the automatic choice; the line before it names that choice) with 16 figures walking, turning, shooting (muzzle flashes,
 //              tracers, impacts), eight shells in flight and bursts, the weapon in front of the camera: the time of a frame waited for (CPU and GPU one
 //              after the other), the frames a second with two in flight, the GPU's time from its timestamps
-//   graphics   the same scene with each choice of the settings' page "Grafik": shadows, edges, resolution
+//   graphics   the same scene with each choice of the settings' page "Grafik": shadows, edges, resolution, and the
+//              defaults (what "automatic" chose on this GPU by its class, render3d::Quality)
 //   server     a room with 16 bots and nobody connected: the time of a tick (bots thinking, moving, shooting); and a
 //              server with 16 clients over the simulated network (typical weather): the time of NetServer::step
 //              (with the snapshots of every second tick)
 //   bandwidth  per client of that session: up and down, payload with netchan's header and with IPv4 and UDP
-//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame; the
-//              same with the shadows low at 75 % (what a weak GPU could take)
+//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame with
+//              the full picture (shadows high, 100 %); the same with the shadows low at 75 % (what the weakest GPUs take
+//              by default) and, where the GPU's class chooses neither, with the defaults
 //   parts      (with frame and maps) where the GPU's time goes, p50 of each part on its own (render3d's timestamps):
 //              uploads and culling, the sun's cascades (culling and depth passes), the main pass, what follows it
 //              (the occlusion test's second phase, particles, FXAA)
@@ -69,6 +72,15 @@ fn parts(st: &[render3d::FrameStats]) -> alloc::string::String {
     )
 }
 
+/// shadows high, FXAA, 100 %: what every GPU of level Voll drew before the automatic choice by its class
+const FULL: Gfx = Gfx { shadows: ShadowMode::High, fxaa: true, scale: 100 };
+
+/// what "automatic" comes to on the view's GPU: its class, shadows and resolution
+fn auto_text(v: &View) -> alloc::string::String {
+    let Some(q) = v.quality() else { return alloc::string::String::from("not attached") };
+    format!("class {:?}, {}", q.class, Gfx::default().resolve(&q).text())
+}
+
 /// the weapon in hand in a frame of the measurement: another every second
 fn f_gun(k: usize) -> u8 {
     (k / 60 % game1_core::rules::WEAPONS) as u8
@@ -118,10 +130,13 @@ fn frames(quick: bool) {
     };
     let (w, h) = (1920u32, 1080u32);
     let mut v = View::new(game1_core::map::werft());
+    // (the full picture, as measured before the automatic choice by the GPU's class: comparable on every GPU)
+    v.gfx = FULL;
     if let Err(e) = v.attach_to(&dev) {
         out(&format!("bench frame: attach: {}\n", e));
         return;
     }
+    out(&format!("bench frame: automatic here: {}\n", auto_text(&v)));
     let mut off = match Off::new(&dev, w, h) {
         Ok(o) => o,
         Err(e) => {
@@ -277,7 +292,7 @@ fn graphics(quick: bool) {
             return;
         }
     };
-    let full = Gfx { shadows: ShadowMode::High, fxaa: true, scale: 100 };
+    let full = FULL;
     let cases = [
         ("shadows high, FXAA, 100 %", full),
         ("shadows low", Gfx { shadows: ShadowMode::Low, ..full }),
@@ -289,12 +304,14 @@ fn graphics(quick: bool) {
         ("shadows off, no FXAA, 50 %", Gfx { shadows: ShadowMode::Off, fxaa: false, scale: 50 }),
         ("shadows low, 75 %", Gfx { shadows: ShadowMode::Low, fxaa: true, scale: 75 }),
         ("shadows off, 75 %", Gfx { shadows: ShadowMode::Off, fxaa: true, scale: 75 }),
+        ("automatic (the defaults)", Gfx::default()),
     ];
     let mut v = View::new(game1_core::map::werft());
     let (Ok(()), Ok(mut off)) = (v.attach_to(&dev), Off::new(&dev, 1920, 1080)) else {
         out("bench graphics: no target\n");
         return;
     };
+    out(&format!("bench graphics: automatic here: {}\n", auto_text(&v)));
     if let Some((_, s)) = v.parts_mut() {
         s.set_stats(true);
     }
@@ -345,7 +362,17 @@ pub fn maps(quick: bool) -> i32 {
         }
     };
     let weak = Gfx { shadows: ShadowMode::Low, fxaa: true, scale: 75 };
-    for (info, gfx) in game1_core::map::MAPS.iter().map(|m| (m, Gfx::default())).chain(game1_core::map::MAPS.iter().map(|m| (m, weak))) {
+    // the full picture and the weak one (as measured before the automatic choice), then the defaults where they are
+    // neither on this GPU
+    let q = render3d::Quality::of(&dev);
+    let auto = Gfx::default().resolve(&q);
+    out(&format!("bench maps: {}, level {:?}; automatic here: class {:?}, {}\n", dev.info().name, dev.level(), q.class,
+                 if auto == FULL.resolve(&q) { "the full picture" } else if auto == weak.resolve(&q) { "shadows low, 75 %" } else { "measured on its own" }));
+    let mut sets = alloc::vec![FULL, weak];
+    if auto != FULL.resolve(&q) && auto != weak.resolve(&q) {
+        sets.push(Gfx::default());
+    }
+    for (info, gfx) in sets.iter().flat_map(|g| game1_core::map::MAPS.iter().map(move |m| (m, *g))) {
         let Some(map) = game1_core::map::load(info.id) else { continue };
         let drawn: usize = map.data.parts.iter().filter(|p| p.flags & game1_core::map::PART_DRAW != 0).map(|p| p.indices.len() / 3).sum();
         let mut v = View::new(map.clone());
@@ -389,7 +416,7 @@ pub fn maps(quick: bool) -> i32 {
             drawn,
             map.triangles(),
             v.stats.instances,
-            if gfx == weak { ", shadows low, 75 %" } else { "" },
+            if gfx == weak { ", shadows low, 75 %" } else if gfx == FULL { "" } else { ", automatic" },
             stats(&mut gpu).1,
             stats(&mut times).1
         ));

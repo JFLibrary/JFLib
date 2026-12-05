@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - The browser host: a press of a mouse button reaches the app while the pointer is locked (ui.pointer_lock); until now setPointerCapture threw there (InvalidStateError) and only the release came through, so a game could not shoot
+- The browser host: a press in the canvas reaches the app while a pointer lock it asked for is on its way (the page asks again from the press; Chrome's setPointerCapture threw InvalidStateError until the request was answered, and the press was lost); tools/tests/web_input.mjs checks it in Chromium and Firefox
 
 ## [0.2.2] - 2026-12-02
 

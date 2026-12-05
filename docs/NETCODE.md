@@ -606,6 +606,63 @@ Dabei gefunden: `game1-server` beantwortete UDP-Clients aus dem LAN nicht. `plat
 über UDP ohne `net.connect`“); der Server hat wieder nur `localhost` (für den Client von `--check`), geprüft mit dem Server auf
 der LAN-Adresse des PCs und zwei Clients von derselben Adresse.
 
+### Echtes Netz mit Fedora als Server (G7h Teil 2, Welle 4)
+
+2026-12-05: `game1-server` als Release (statisch ohne libc, unter Windows gebaut) auf dem Fedora-Rechner (Fedora 44,
+Pentium G4560T, über Kabel; ein eigener Ordner, `--bind 192.168.1.42 --port 27960 --web`, `--log`, nach jedem Lauf beendet),
+die Seite eine Kopie der Release-Ausgabe für den Browser, deren Loader die Argumente aus der Adresse nimmt
+(`tests/browser.mjs --prepare`). Clients, alle Release und vom Verstand der Bots gespielt: `game1 --client` auf dem
+Windows-Rechner (Kabel über den virtuellen Switch von Hyper-V) über UDP und WebSocket, auf dem Mac mini (WLAN) über UDP,
+Chrome 158 und Firefox 153 ohne Fenster über den WebSocket der Seite (`tests/browser.mjs --server`, der Pointer-Lock der
+Seiten gesperrt). Die Firewall von Fedora (Zone FedoraWorkstation) lässt TCP und UDP 1025–65535 durch: Es war nichts zu
+ändern. Der Ping (ICMP) vom Mac (WLAN) im Mittel 3,9–6,0 ms, höchstens 8,9 ms; vom Windows-Rechner 0,2 ms ohne Last, aber der
+Rechner war von anderen Sitzungen zu 60–80 % ausgelastet, und in zwei Läufen lag der Ping im Mittel bei 13 und 45 ms (bis
+239 ms): Die Zahlen der Windows-Clients sind deshalb vor allem die Last des Rechners. In jedem Lauf machte Windows über UDP
+den Raum (drei Clients, die Wahl der Karte, Runde 1 also nach dem Einrichten auf der Werft auf einer anderen Karte), alle
+anderen traten mit dem Code bei: Nachzügler auf einer anderen Karte als der ersten. Spalten wie oben; „erste Sekunde“: die
+Korrekturen der ersten Sekunde nach dem Beitritt (die Korrekturen je Minute lassen sie aus); Bytes: die des Netcodes je
+Sekunde (ohne den Kopf von netchan, IPv4 und UDP).
+
+| Lauf | Client | Umlauf Mittel / p99 | Schwankung, Spanne | Verlust ab / auf | Korrekturen je Minute (Fehler im Mittel) | erste Sekunde | Bytes ab / auf | Marge |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| allein im Raum, ohne Bots, 45–60 s | Mac, UDP (WLAN), Steinbruch | 14,7 / 18,0 ms | 2,6 ms, 9 ms | 0 / 0 % | **0** (jede der 1830 Vorhersagen exakt) | die Platzierung | 0,51 / 1,53 KB/s | 2,00 |
+| | Chrome, WebSocket, Gassen | 14,6 / 37 ms | 3,3 ms, 31 ms | 0 / 0 % | **0** (1380 exakt) | die Platzierung | 0,55 / 1,60 | 3,00 |
+| | Windows, UDP, Steinbruch | 15,2 / 72 ms | 3,4 ms, 35 ms | 0 / 0 % | 13 (Eingaben zu spät: 146 beim Server) | die Platzierung | 0,53 / 1,55 | 1,66 |
+| | Windows, WebSocket, Gassen | 15,9 / 75 ms | 3,5 ms, 37 ms | 0 / 0 % | 6 | die Platzierung | 0,57 / 1,64 | 2,33 |
+| | Firefox, WebSocket, Gassen | 31,7 / 103 ms | 8,2 ms, 73 ms | 0 / 0 % | 17 (1781 Eingaben zu spät, 49 fehlten) | die Platzierung | 0,55 / 1,84 | 3,00 |
+| ein Raum, 9 Clients, ohne Bots, Steinbruch, 45–200 s | Mac, UDP, 2 | 14,9 / 18,1 ms | 2,1 ms, 9 ms | 0 / 0 % | 14 und 30 (5 und 12 cm) | 0, 0 | 3,42 / 1,72 | 2,00 |
+| | Firefox, 2 | 13,2 / 18,8 ms | 3,0 ms, 10 ms | 0 / 0 % | 2,7 und 2,7 (1 cm) | 0, 0 | 2,31 / 1,71 | 3,00 |
+| | Chrome, 2 | 16,2 / 52,8 ms | 4,3 ms, 55 ms | 0 / 0 % | 20 und 29 (2 und 7 cm) | 2 und 5 (bis 6 cm) | 3,51 / 1,77 | 3,00 |
+| | Windows, WebSocket, 2 | 19,7 / 103 ms | 2,9 ms, 36 ms | 0 / 0 % | 23 und 69 (5 und 10 cm) | 0, 0 | 3,41 / 1,76 | 3,00 |
+| | Windows, UDP, 3 (der Ersteller) | 15,4 / 91 ms | 2,5 ms, 36 ms | 0 / 0 % | 20–26 | je 1: die Platzierung (38–63 m) | 2,15 / 1,75 | 2,00 |
+| ein Raum, 4 Bots schießen, die Clients nicht, Steinbruch | Mac, UDP, 2 | 15,3 / 18,1 ms | 2,3 ms, 9 ms | 0 / 0 % | 1 und 44 (Tode und Rückkehr) | 0, 0 | 4,73 / 1,74 | 2,00 |
+| | Firefox, 2 | 13,2 / 21 ms | 2,5 ms, 15 ms | 0 / 0 % | 12 und 15 | 0, 0 | 3,32 / 1,76 | 3,00 |
+| | Chrome, 2 | 37,7 / 71 ms | 11,8 ms, 68 ms | 0 / 0 % | 28 und 66 | 0, 0 | 4,94 / 2,00 | 2,69 |
+| | Windows, WebSocket, 2 | 47,6 / 147 ms | 9,4 ms, 93 ms | 0 / 0 % | 13 und 39 | 0, 0 | 4,72 / 2,05 | 1,31 |
+| | Windows, UDP, 3 (der Ersteller, 200 s) | 39,2 / 151 ms | 6,7 ms, 74 ms | 0 / 0 % | 55–57 (130–209 Eingaben fehlten) | je 1: die Platzierung | 3,75 / 1,96 | 5,95 |
+| Team auf Gassen, 4 Bots, alle schießen | Mac, UDP, 2 | 14,8 / 18,7 ms | 1,5 ms, 8 ms | 0 / 0 % | 9 und 42 | 0, 0 | 4,52 / 1,75 | 2,00 |
+| | Firefox, 2 | 12,7 / 19,4 ms | 3,0 ms, 10 ms | 0 / 0 % | 6,6 und 8,0 | 1 (0 mm) und 0 | 3,32 / 1,74 | 3,00 |
+| | Chrome, 2 | 15,7 / 45 ms | 2,2 ms, 33 ms | 0 / 0 % | 20 und 20 | 0, 0 | 4,69 / 1,77 | 3,01 |
+| | Windows, WebSocket, 2 | 16,8 / 61 ms | 2,1 ms, 43 ms | 0 / 0 % | 29 und 33 | 0, 0 | 4,51 / 1,73 | 3,00 |
+| | Windows, UDP, 3 (der Ersteller, 200 s) | 40,7 / 250 ms | 3,7 ms, 142 ms | 0 / 0 % | 51–69 (318–346 Eingaben fehlten) | je 1: die Platzierung | 3,31 / 2,06 | 1,4–3,6 |
+
+- **Über das Netz selbst kostet die Vorhersage nichts**: Allein im Raum (niemand, an den man stößt, niemand, der schießt)
+  sagten der Mac über WLAN und Chrome jede Vorhersage exakt voraus, wie G7e Teil 2 mit dem Mac als Server; die
+  Korrekturen der Windows-Clients kamen mit ihren Eingaben, die zu spät kamen (der Server zählte bei ihnen 24 bis 1781 späte
+  Eingaben, beim Mac eine), also aus der Last des Rechners.
+- **Im vollen Raum** sind die Korrekturen die von Spiel 1: Figuren, die einander blockieren (neun Läufer, die auf derselben
+  Seite des Steinbruchs beginnen; im Mittel 1 bis 12 cm, geglättet), mit Bots Tode und Rückkehr (über 1 m, gesprungen).
+- **Nachzügler auf einer anderen Karte**: 24 Clients traten in Räume auf dem Steinbruch oder den Gassen bei; keiner wurde
+  wegen der Karte korrigiert (bei 22 keine Korrektur in der ersten Sekunde, Chrome im vollen Raum 2 und 5 von höchstens 6 cm
+  zwischen den anderen, Firefox eine von unter 1 mm beim Schießen). Jeder setzte seine Vorhersage 2- bis 4-mal neu auf
+  (GAME1.md, [Der Wechsel der Karte](GAME1.md#stillstand-ohne-korrektur)).
+- **Der Wechsel der Karte**: Jeder Ersteller bekam in seiner ersten Sekunde genau eine Korrektur, die Platzierung zum
+  Beginn von Runde 1 auf der gewählten Karte (38 bis 63 m, nicht geglättet); danach rechnete er auf ihr.
+- **Der Server** auf dem Pentium: eine Runde der Schleife mit Ticks p50 0,39–0,50 ms, p99 0,65–0,86 ms mit 11 Spielern und
+  4 Bots, die schießen (unter 3 % eines Kerns); der größte Schnappschuss 762 Bytes. Beim Mac fehlten außer den 4 Ticks vor
+  der ersten Eingabe 0 bis 16 Eingaben in 60 s.
+- **Bandbreite**: abwärts 2,2–4,9 KB/s, aufwärts 1,5–2,1 KB/s je Client, allein im Raum abwärts 0,5 KB/s.
+
 ### Der Browser als Client
 
 `node apps/game1/tests/browser.mjs` (Playwright, headless): `game1-server --web` liefert auf 127.0.0.1 eine Kopie der
@@ -634,8 +691,9 @@ nehmen dem einen Thread der Schleife die Arbeit ab, wenn es viele werden. `gamet
 
 ## Was nicht getestet ist
 
-- **Fedora als Server, der Mac als Client, Mobilfunk**: Das echte Netz lief zwischen dem Windows-Rechner (Kabel) und dem
-  Mac (WLAN, Server). Fedora und das ThinkPad waren nicht erreichbar.
+- **Mobilfunk, WLAN an beiden Enden, ein Server außerhalb des LANs**: Das echte Netz lief mit dem Mac als Server (G7e
+  Teil 2) und mit Fedora als Server (G7h Teil 2, Welle 4: Clients auf dem Windows-Rechner, dem Mac über WLAN und in
+  Chrome und Firefox ohne Fenster); der Windows-Rechner war dabei von anderen Sitzungen ausgelastet.
 - **Android, iOS**: `lib/game` mit `game::net` baut für `aarch64-linux-android`, `aarch64-apple-ios` und
   `wasm32-unknown-unknown`; gelaufen ist dort nichts. Der statische Linux-Server von Spiel 1 läuft (WSL).
 - **Mehr als 16 Spieler je Raum**, viele Räume unter echter Last mit echten Clients (die Räume auf Threads sind auf der
@@ -665,8 +723,9 @@ nehmen dem einen Thread der Schleife die Arbeit ab, wenn es viele werden. `gamet
 
 ## Offen
 
-- **Fedora als Server, Clients auf dem Windows-Rechner und dem Mac** (der Rechner war am 20.11.2026 nicht erreichbar),
-  WLAN beider Enden, ein Mobilfunk-Hotspot.
+- **WLAN beider Enden, ein Mobilfunk-Hotspot** (Fedora als Server mit Clients auf Windows, dem Mac und in Browsern:
+  gemessen am 2026-12-05, [oben](#echtes-netz-mit-fedora-als-server-g7h-teil-2-welle-4)); ein Lauf, während der
+  Windows-Rechner nicht ausgelastet ist.
 - **Die Verschlüsselung über UDP**: seit U3 (21.11.2026) gebaut, ChaCha20-Poly1305 mit flüchtigen X25519-Schlüsseln und
   einem optionalen statischen Schlüssel des Servers (TRANSPORT.md „Verschlüsselung“). Spiel 1 nennt seinen statischen
   Schlüssel noch nicht (`ClientConfig::server_key`).
