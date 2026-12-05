@@ -3,14 +3,16 @@
 // and HTML (any program can fill it), DOCX files, bibliographies (Word's XML, RIS, BibTeX), the
 // native fragment and the source library. No call may panic or take a second; what a reader
 // returns is encoded again by every writer (RTF, HTML, DOCX, fragment) and read back, also without
-// a panic.
+// a panic; and every own encoding of the sample documents reads back (the controls).
 //
 //   rtf        the writer's RTF of sample documents, LibreOffice's (fixtures/lo), and hand-made RTF
 //              as Word, WordPad and others put it on the clipboard; changed in bytes with RTF's
 //              tokens (groups, control words with extreme parameters, \u, \'xx, \bin, tables,
 //              destinations, code pages)
-//   html       the writer's CF_HTML, LibreOffice's HTML and XHTML (also wrapped as CF_HTML), and
-//              CF_HTML as browsers and Word write it; HTML tokens and the header's offsets changed
+//   html       the writer's HTML, LibreOffice's HTML and XHTML and HTML as browsers and Word write
+//              it, changed with HTML's tokens
+//   cf_html    some of them wrapped as CF_HTML (Windows' clipboard format) with the header's
+//              offsets changed too: through plat::clip_html_decode, then the fragment as HTML
 //   docx       the writer's DOCX and LibreOffice's: one part changed as text (WordprocessingML's
 //              tokens) and packed again; read as the model (decode_docx) and as a DocxFile (preview,
 //              report, the model, text runs replaced, undo, redo, encoded)
@@ -71,6 +73,11 @@ fn rtf_call(b: &[u8]) -> bool {
 
 fn html_call(b: &[u8]) -> bool {
     doc_io::clipboard_html_decode(b).map(|d| again(&d)).is_ok()
+}
+
+/// CF_HTML: plat's decoder of the header and its offsets, then the fragment as HTML
+fn cf_call(b: &[u8]) -> bool {
+    plat::clip_html_decode(b).is_some_and(|frag| html_call(&frag))
 }
 
 fn docx_call(b: &[u8]) -> bool {
@@ -157,6 +164,7 @@ const BIB_HAND: [&[u8]; 3] = [
 
 const RTF_TOKENS: [&[u8]; 22] = [b"{", b"}", b"\\par ", b"\\u8364?", b"\\u-1?", b"\\'e4", b"\\'", b"\\bin5 ", b"\\bin2147483647 ", b"\\*\\x ", b"\\fs-5", b"\\f99999 ", b"\\cf255", b"\\trowd", b"\\cell ", b"\\row ", b"\\intbl", b"\\itap99", b"\\ansicpg932", b"\\fcharset128", b"\\uc0", b"\\cellx-1"];
 const HTML_TOKENS: [&[u8]; 20] = [b"<", b">", b"</td>", b"<td>", b"<table>", b"<tr>", b"<p style=\"", b"font-size:", b"999999999pt", b"<!--StartFragment-->", b"<!--EndFragment-->", b"&#x110000;", b"&amp;", b"<script>", b" colspan=\"100000\"", b" rowspan=\"0\"", b"<br>", b"<li>", b"StartFragment:", b"-0000000001"];
+const CF_TOKENS: [&[u8]; 10] = [b"StartHTML:", b"EndHTML:", b"StartFragment:", b"EndFragment:", b"-0000000001", b"9999999999", b"0000000000", b"\r\n", b"<!--StartFragment-->", b"<!--EndFragment-->"];
 const DOCX_TOKENS: [&[u8]; 18] = [b"<", b">", b"\"", b"<w:p>", b"<w:r><w:t>x</w:t></w:r>", b"</w:p>", b"<w:tbl>", b"<w:tc>", b"<w:gridSpan w:val=\"1000\"/>", b"<w:vMerge/>", b"<w:footnoteReference w:id=\"9\"/>",
     b"<w:fldChar w:fldCharType=\"begin\"/>", b"<w:instrText> CITATION x </w:instrText>", b"w:val=\"-1\"", b"w:sz=\"999999\"", b"<w:br w:type=\"page\"/>", b"xml:space=\"preserve\"", b"r:id=\"rId99\""];
 const LIB_TOKENS: [&[u8]; 8] = [b"<", b">", b"\"", b"next-id=\"0\"", b"next-id=\"18446744073709551615\"", b"<b:Source>", b"</b:Source>", b"<b:Tag>x</b:Tag>"];
@@ -204,44 +212,59 @@ pub(crate) fn run() -> (usize, usize) {
     let (mut passed, mut failed) = (0, 0);
     let scale = fuzzkit::scale();
     let docs = docs();
-    let mut rtf: Vec<Vec<u8>> = RTF_HAND.iter().map(|s| s.to_vec()).collect();
-    let mut html: Vec<Vec<u8>> = HTML_HAND.iter().map(|s| s.to_vec()).collect();
-    let mut docx = vec![LO_DOCX.to_vec()];
-    let mut bib: Vec<Vec<u8>> = BIB_HAND.iter().map(|s| s.to_vec()).collect();
-    let mut frag = Vec::new();
-    rtf.push(LO_RTF.to_vec());
-    for h in [LO_HTML, LO_XHTML, HTML_HAND[0]] {
-        html.push(h.to_vec());
-        html.push(cf_html(h));
-    }
+    // the library's own encodings of the sample documents: each one must read back (the
+    // controls); the hand-made seeds and LibreOffice's files only seed the runs
+    let mut own: [(&str, Vec<Vec<u8>>, fn(&[u8]) -> bool); 6] = [
+        ("rtf", Vec::new(), rtf_call),
+        ("html", Vec::new(), html_call),
+        ("docx", Vec::new(), docx_call),
+        ("fragment", Vec::new(), fragment_call),
+        ("bib", Vec::new(), bib_call),
+        ("library", Vec::new(), library_call),
+    ];
     for d in &docs {
-        rtf.extend(doc_io::clipboard_rtf_encode(d));
-        html.extend(doc_io::clipboard_html_encode(d));
-        docx.extend(doc_io::encode_docx(d));
-        frag.extend(doc_io::encode_document_fragment(&DocumentFragment { document: d.clone() }));
+        own[0].1.extend(doc_io::clipboard_rtf_encode(d));
+        own[1].1.extend(doc_io::clipboard_html_encode(d));
+        own[2].1.extend(doc_io::encode_docx(d));
+        own[3].1.extend(doc_io::encode_document_fragment(&DocumentFragment { document: d.clone() }));
         for f in [BibliographyFormat::WordXml, BibliographyFormat::Ris, BibliographyFormat::Bibtex] {
-            bib.extend(doc_io::encode_bibliography(&d.sources, f));
+            own[4].1.extend(doc_io::encode_bibliography(&d.sources, f));
         }
     }
     let sources = docs.last().map(|d| d.sources.clone()).unwrap_or_default();
     let next_id = sources.iter().map(|s| s.id).max().unwrap_or(0) + 1;
-    let lib = SourceLibrary { sources, next_id };
-    let library: Vec<Vec<u8>> = [lib, SourceLibrary::default()].iter().filter_map(|l| doc_io::encode_source_library(l).ok()).collect();
-    // the seeds themselves read (the controls): every own encoding and LibreOffice's DOCX
-    let controls = [(rtf.len(), rtf.iter().filter(|b| rtf_call(b)).count(), "rtf"), (docx.len(), docx.iter().filter(|b| docx_call(b)).count(), "docx"), (frag.len(), frag.iter().filter(|b| fragment_call(b)).count(), "fragment"), (library.len(), library.iter().filter(|b| library_call(b)).count(), "library")];
+    for l in [SourceLibrary { sources, next_id }, SourceLibrary::default()] {
+        own[5].1.extend(doc_io::encode_source_library(&l));
+    }
     let mut report = String::new();
-    for (all, read, name) in controls {
-        report.push_str(&format!("{name} {read}/{all} "));
-        if read == 0 {
+    for (name, seeds, f) in &own {
+        let unread: Vec<usize> = (0..seeds.len()).filter(|&i| !f(&seeds[i])).collect();
+        report.push_str(&format!("{name} {}/{} ", seeds.len() - unread.len(), seeds.len()));
+        if seeds.is_empty() || !unread.is_empty() {
             failed += 1;
-            plat::write_stdout(format!("FAIL fuzz {name}: no seed read ({all})\n").as_bytes());
+            plat::write_stdout(format!("FAIL fuzz {name}: own encodings that do not read back: {unread:?} of {}\n", seeds.len()).as_bytes());
         } else {
             passed += 1;
         }
     }
+    let [(_, own_rtf, _), (_, own_html, _), (_, own_docx, _), (_, frag, _), (_, own_bib, _), (_, library, _)] = own;
+    let mut rtf: Vec<Vec<u8>> = RTF_HAND.iter().map(|s| s.to_vec()).collect();
+    rtf.push(LO_RTF.to_vec());
+    rtf.extend(own_rtf);
+    // CF_HTML (Windows' clipboard format) goes through plat's decoder of its header first
+    let mut cf: Vec<Vec<u8>> = [LO_HTML, LO_XHTML, HTML_HAND[0], HTML_HAND[2]].iter().map(|h| cf_html(h)).collect();
+    cf.extend(own_html.iter().skip(1).take(2).map(|h| cf_html(h)));
+    let mut html: Vec<Vec<u8>> = HTML_HAND.iter().map(|s| s.to_vec()).collect();
+    html.extend([LO_HTML.to_vec(), LO_XHTML.to_vec()]);
+    html.extend(own_html);
+    let mut docx = vec![LO_DOCX.to_vec()];
+    docx.extend(own_docx);
+    let mut bib: Vec<Vec<u8>> = BIB_HAND.iter().map(|s| s.to_vec()).collect();
+    bib.extend(own_bib);
     let runs = [
         run_one("rtf", &rtf, 3000 * scale, 0x27F, &RTF_TOKENS, 2, rtf_call),
         run_one("html", &html, 2000 * scale, 0x47A1, &HTML_TOKENS, 2, html_call),
+        run_one("cf_html", &cf, 1000 * scale, 0xCF47, &CF_TOKENS, 2, cf_call),
         docx_run("docx", &docx, b"", 1500 * scale, docx_call),
         run_one("bib", &bib, 3000 * scale, 0xB1B, &BIB_TOKENS, 2, bib_call),
         docx_run("fragment", &frag, b"JFWCLIP\x01", 600 * scale, fragment_call),
@@ -256,7 +279,7 @@ pub(crate) fn run() -> (usize, usize) {
         let tag = if run.worst_us < QUICK_US { "fuzz" } else { "FAIL fuzz" };
         plat::write_stdout(format!("{tag} {}: {}\n", run.name, run.line()).as_bytes());
     }
-    plat::write_stdout(format!("fuzz seeds read: {report}\n").as_bytes());
+    plat::write_stdout(format!("fuzz own encodings read back: {report}\n").as_bytes());
     let (ok, what) = fuzzkit::memory();
     if ok {
         passed += 1;
