@@ -589,6 +589,33 @@ fn hostile(c: &mut Ctx) {
     let kept = r.gone.is_none();
     r.piece(61, 1, 4, &[6u8; 6]);
     c.check(kept && r.gone == Some(Reason::Protocol), || format!("hostile: a count that differs from a dropped message's: {:?}", r.gone));
+    // third review of #70: a copy or a stale piece that the window drops is held to its message's
+    // count too (under way, remembered as dropped, behind the window); a true copy changes nothing
+    let mut r = Rogue::new(scfg);
+    r.piece(20, 0, 3, b"AAA");
+    r.piece(20, 0, 3, b"AAA");
+    r.piece(21, 1, 3, b"BBB");
+    r.piece(21, 1, 3, b"BBB");
+    r.piece(22, 2, 3, b"CCC");
+    let st = r.stats();
+    c.check(r.messages == [(20, b"AAABBBCCC".to_vec())] && st.duplicates == 2 && r.gone.is_none(), || format!("hostile: true copies of pieces: {} messages, {} copies (gone {:?})", r.messages.len(), st.duplicates, r.gone));
+    let mut r = Rogue::new(scfg);
+    r.piece(20, 0, 3, b"AAA");
+    let kept = r.gone.is_none();
+    r.piece(20, 0, 4, b"AAA");
+    c.check(kept && r.gone == Some(Reason::Protocol), || format!("hostile: a copy whose count differs from a message under way: {:?}", r.gone));
+    let mut r = Rogue::new(ServerConfig { max_unreliable: 10, ..scfg });
+    r.piece(60, 0, 3, &[6u8; 6]);
+    let kept = r.gone.is_none() && r.stats().fragments_dropped == 1;
+    r.piece(60, 0, 4, &[6u8; 6]);
+    c.check(kept && r.gone == Some(Reason::Protocol), || format!("hostile: a copy whose count differs from a dropped message's: {:?}", r.gone));
+    let mut r = Rogue::new(scfg);
+    r.piece(0, 0, 3, b"AAA");
+    r.data(1024);
+    r.piece(0, 0, 3, b"AAA");
+    let kept = r.gone.is_none() && r.stats().fragments_dropped == 1 && r.stats().stale == 1;
+    r.piece(0, 0, 4, b"AAA");
+    c.check(kept && r.gone == Some(Reason::Protocol), || format!("hostile: a stale piece whose count differs from its dropped message's: {:?} (kept before: {})", r.gone, kept));
     // the numbers jump past the window twice and wrap: an old part of a message must not join a new
     // one with the same first number (AAA + DDD EEE was handed out once)
     let mut r = Rogue::new(scfg);
