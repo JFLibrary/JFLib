@@ -1425,7 +1425,7 @@ fn render_hostile(t: &mut T) {
     if let Ok(s) = crate::sample::build() {
         seeds.push(s);
     }
-    seeds.push(page(b"q 1 0 0 rg 0 0 50 50 re f 2 w 0 g 10 10 m 90 90 l S Q /S sh q 80 0 0 80 10 10 cm /I Do Q BT /F3 20 Tf 10 10 Td (AB) Tj ET", "/Shading << /S << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 100 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> >> >> /XObject << /I 10 0 R >> /Font << /F3 << /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /a 11 0 R >> /Encoding << /Differences [65 /a /a] >> /FirstChar 65 /LastChar 66 /Widths [1000 1000] >> >>", &[(10, img("/Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 12 0 R", &[255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])), (11, stream("", b"1000 0 d0 0 0 1000 1000 re f")), (12, img("/Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8", &[0, 80, 160, 255]))], ""));
+    seeds.extend(fuzz_pages());
     let tokens: &[&[u8]] = &[b"obj", b"<<", b">>", b"[", b"]", b"(", b")", b"re f", b" 0 R", b"/Length", b"\x00", b"999999999999", b"-1", b"q", b"Q", b"cm", b"Do", b"sh", b"BT"];
     let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
     let mut rnd = move |n: usize| -> usize {
@@ -1463,6 +1463,12 @@ fn render_hostile(t: &mut T) {
         }
     }
     t.check(&format!("{total} mutated files drawn without a panic ({drawn} opened)"), total == 300 && drawn > 75);
+}
+
+/// pages that draw much: a shading, an image with a soft mask, a Type 3 font, strokes (the seeds
+/// of the mutations below, and of rfuzz's groups)
+pub(crate) fn fuzz_pages() -> Vec<Vec<u8>> {
+    vec![page(b"q 1 0 0 rg 0 0 50 50 re f 2 w 0 g 10 10 m 90 90 l S Q /S sh q 80 0 0 80 10 10 cm /I Do Q BT /F3 20 Tf 10 10 Td (AB) Tj ET", "/Shading << /S << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 100 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> >> >> /XObject << /I 10 0 R >> /Font << /F3 << /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /a 11 0 R >> /Encoding << /Differences [65 /a /a] >> /FirstChar 65 /LastChar 66 /Widths [1000 1000] >> >>", &[(10, img("/Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 12 0 R", &[255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])), (11, stream("", b"1000 0 d0 0 0 1000 1000 re f")), (12, img("/Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8", &[0, 80, 160, 255]))], "")]
 }
 
 // ------------------------------------------------------------------ render_budget

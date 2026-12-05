@@ -12,7 +12,8 @@
 //   Run::new(name)                   counts and times one target's calls: run.call(k, &input, f)
 //                                    (f says whether the parser took the input); run.line() for
 //                                    the summary, run.worst_us for a bound
-//   memory()                         the process's peak memory against PEAK_MIB (Linux, Android)
+//   memory()                         the process's peak memory against PEAK_MIB (Linux, Android);
+//                                    memory_since(before) for what a run itself added
 //   scale()                          JFLIB_FUZZ_SCALE=N multiplies the rounds of a local run (1 to
 //                                    1000; default 1)
 //
@@ -153,6 +154,16 @@ pub fn memory() -> (bool, String) {
     match peak_mib() {
         Some(m) => (m < PEAK_MIB, format!("peak memory {m} MiB (at most {PEAK_MIB})")),
         None => (true, String::from("peak memory not known on this system")),
+    }
+}
+
+/// as memory(), for a run in a process whose earlier checks may have been larger: a failure only
+/// when the run itself raised the peak (`before`: peak_mib() at its start) past PEAK_MIB
+pub fn memory_since(before: Option<u64>) -> (bool, String) {
+    match (before, peak_mib()) {
+        (Some(b), Some(m)) if m > b => (m < PEAK_MIB, format!("peak memory {m} MiB, {b} MiB before the run (at most {PEAK_MIB})")),
+        (Some(b), Some(_)) => (true, format!("peak memory {b} MiB before the run, not raised by it")),
+        _ => memory(),
     }
 }
 
