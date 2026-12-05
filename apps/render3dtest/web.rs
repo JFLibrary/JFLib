@@ -224,6 +224,12 @@ impl Probe {
                 let dev = a.create_device(&DeviceDesc::DEFAULT)?;
                 let (i, l, f) = (a.info(), dev.limits(), dev.features());
                 say(&format!("adapter: {} ({}), level {:?}, storage binding {} MiB, indirect-first-instance {}", i.name, i.backend, dev.level(), l.max_storage_binding >> 20, f.draw_indirect_first_instance));
+                // (G7h) render3d::Quality: the table, and the browser's own adapter on its level Basis
+                let q = render3d::Quality::of(&dev);
+                say(&format!("quality: {} ({}, arch \"{}\"): {:?}, shadows {:?}, scale {}", i.name, i.vendor, i.driver_info, q.class, q.shadows.map(|s| (s.cascades, s.size)), q.scale));
+                crate::qualitytest::table(&mut |c, w| self.yes(c, w));
+                crate::qualitytest::device(&dev, "the browser", &mut |c, w| self.yes(c, w));
+                self.yes(dev.level() != Level::Basis || q.shadows.is_none_or(|s| s.cascades <= 2 && s.size <= 1024), "the browser's level Basis: no more than 2 x 1024");
                 self.gallery(&dev)?;
                 self.dev = Some(dev);
                 self.step = 2;

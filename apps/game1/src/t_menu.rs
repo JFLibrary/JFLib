@@ -89,7 +89,8 @@ static SCHEMA: Schema = Schema::new(1, &[]);
 
 fn file(c: &mut Ctx) {
     let path = "mem://game1/menu-test.ini";
-    let opts = Options { gfx: Gfx { shadows: ShadowMode::Low, fxaa: false, scale: 67 }, fps: 144, vol: Volumes { all: 35, effects: 0, menu: 100 } };
+    // (the full screen: kept on the desktop, never in the browser)
+    let opts = Options { gfx: Gfx { shadows: ShadowMode::Low, fxaa: false, scale: 67 }, fps: 144, vol: Volumes { all: 35, effects: 0, menu: 100 }, fullscreen: !cfg!(target_arch = "wasm32") };
     let (map, ctl) = Controls::map();
     let mut input = Input::new(map);
     let walk = Row { action: ctl.walk, way: 1.0 };
@@ -104,7 +105,9 @@ fn file(c: &mut Ctx) {
     let s = Settings::open(path, &SCHEMA);
     let mut back = Input::new(Controls::map().0);
     let bad = back.load(s.ini(), "input");
-    c.check(bad == 0 && back.map().binds(ctl.walk) == [Bind::new(Source::Mouse(MOUSE_RIGHT))] && back.map().binds(ctl.jump) == back.map().defaults(ctl.jump), || "the keys from the file".into());
+    // (the keys' page keeps a pad's binding of the line: LS walks quietly as before)
+    let ls = Bind::new(Source::PadButton(plat::PAD_LS as u8));
+    c.check(bad == 0 && back.map().binds(ctl.walk) == [Bind::new(Source::Mouse(MOUSE_RIGHT)), ls] && back.map().binds(ctl.jump) == back.map().defaults(ctl.jump), || format!("the keys from the file: walk {:?}", back.map().binds(ctl.walk)));
     c.check(Options::load(s.ini(), "game1") == opts, || format!("the options from the file: {:?}", Options::load(s.ini(), "game1")));
     c.check(choice_load(s.ini(), "game1") == team && s.ini().get("game1", "difficulty") == Some("hard") && choice_load(&base::Ini::new(), "game1") == Setup { map: MAPS[0].id, mode: MODE_FFA, difficulty: DIFF_MEDIUM }, || format!("the map, the mode and the difficulty from the file: {:?}", choice_load(s.ini(), "game1")));
     // every difficulty through the file under its word; the names of the menu
