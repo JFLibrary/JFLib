@@ -661,9 +661,34 @@ fn link(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef, sheet: ShapeRef) ->
                 }
             }
             set_single(tx, e, "Angle", "0 deg")?;
+            if matches!(kind, Entry::Symbol | Entry::Mark) {
+                hide_with_entry(tx, e)?;
+            }
         }
     }
     recalc(tx, eng, &[e])
+}
+
+// a symbol's or a mark's drawing hides with the entry (its own geometry and its parts'): their
+// masters come from SVG drawings and have no NoShow of their own; a hidden entry stays on its sheet
+// (link), so without it the symbols of another month piled up on the sheet's first day
+fn hide_with_entry(tx: &mut Transaction, e: ShapeRef) -> Result<(), EditError> {
+    let eid = id_of(tx.doc(), e)?;
+    let mut shapes = alloc::vec![e];
+    let mut i = 0;
+    while i < shapes.len() {
+        let kids: Vec<ShapeRef> = tx.doc().shape(shapes[i]).map(|s| s.children().collect()).unwrap_or_default();
+        shapes.extend(kids);
+        i += 1;
+    }
+    for s in shapes {
+        let f = if s == e { String::from("NOT(User.JFD_CShown)") } else { format!("NOT(Sheet.{eid}!User.JFD_CShown)") };
+        let sheet = SheetRef::Shape(s);
+        for sec in tx.doc().geometry(sheet) {
+            tx.force_formula(sheet, &CellAddr::section(sec, crate::names::NO_SHOW), &f)?;
+        }
+    }
+    Ok(())
 }
 
 /// entry `e` loose again: its place and size kept as values, nothing reads a sheet

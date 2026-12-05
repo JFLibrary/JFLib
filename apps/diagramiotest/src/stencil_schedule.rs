@@ -498,7 +498,7 @@ fn calendar_checks(h: &mut crate::H) {
     // an appointment on 8 December, a second one, an event 11 .. 17 December
     let mut tx = doc.transaction("entries");
     let mut made = Vec::new();
-    for (nu, day) in [("Appointment", d(2026, 12, 8)), ("Appointment", d(2026, 12, 8)), ("Multi-day event", d(2026, 12, 11))] {
+    for (nu, day) in [("Appointment", d(2026, 12, 8)), ("Appointment", d(2026, 12, 8)), ("Multi-day event", d(2026, 12, 11)), ("Clock", d(2026, 12, 9))] {
         let Some(p) = calendar::point_of(tx.doc(), month, day, None) else { continue };
         if let Some(e) = put(&mut tx, &cs, page, nu, (p[0] / MM, p[1] / MM), (0.0, 0.0), None, &none) {
             recalc_shape(&mut tx, &mut eng, e);
@@ -511,8 +511,30 @@ fn calendar_checks(h: &mut crate::H) {
         let _ = calendar::set_entry_dates(&mut tx, &mut eng, ev, d(2026, 12, 11), d(2026, 12, 17));
     }
     let _ = tx.commit();
-    h.check(name, made.len() == 3 && made.iter().all(|&e| calendar::sheet_of(&doc, e) == Some(month)), format!("three entries set onto the sheet: {}", made.len()));
-    if made.len() == 3 {
+    h.check(name, made.len() == 4 && made.iter().all(|&e| calendar::sheet_of(&doc, e) == Some(month)), format!("four entries set onto the sheet: {}", made.len()));
+    // every geometry of a shape and its parts hidden (Some(true)), all shown (Some(false)), mixed (None)
+    let hidden = |doc: &Document, e: ShapeRef| -> Option<bool> {
+        let st = doc.strings();
+        let ns = st.get("NoShow")?;
+        let mut shapes = alloc::vec![e];
+        let mut i = 0;
+        while i < shapes.len() {
+            let kids: Vec<ShapeRef> = doc.shape(shapes[i]).map(|s| s.children().collect()).unwrap_or_default();
+            shapes.extend(kids);
+            i += 1;
+        }
+        let flags: Vec<bool> = shapes.iter().flat_map(|&s| doc.geometry(SheetRef::Shape(s)).into_iter().map(move |sec| (s, sec))).map(|(s, sec)| doc.resolve(SheetRef::Shape(s), &CellAddr { section: Some(sec), row: None, cell: ns }).num() == Some(1.0)).collect();
+        if flags.is_empty() {
+            None
+        } else if flags.iter().all(|&f| f) {
+            Some(true)
+        } else if flags.iter().all(|&f| !f) {
+            Some(false)
+        } else {
+            None
+        }
+    };
+    if made.len() == 4 {
         let (a, b) = (made[0], made[1]);
         let pa = diagram_core::ops::frame(&doc, a).centre();
         let cell = calendar::point_of(&doc, month, d(2026, 12, 8), None).unwrap_or([0.0; 2]);
@@ -525,9 +547,12 @@ fn calendar_checks(h: &mut crate::H) {
         let _ = calendar::set_month(&mut tx, &mut eng, month, 2027, 1);
         let _ = tx.commit();
         h.check(name, num_of(&doc, a, "JFD_CShown") == 0.0, String::from("in January the appointment hides"));
+        // a symbol (an SVG drawing without NoShow of its own) hides with it, every part of it
+        h.check(name, hidden(&doc, made[3]) == Some(true), format!("in January the symbol hides: {:?}", hidden(&doc, made[3])));
         let mut tx = doc.transaction("dec");
         let _ = calendar::set_month(&mut tx, &mut eng, month, 2026, 12);
         let _ = tx.commit();
+        h.check(name, hidden(&doc, made[3]) == Some(false), format!("in December the symbol shows: {:?}", hidden(&doc, made[3])));
         // the event: two segments (the weeks of 7 and 14 December)
         let shown = (0..6).filter(|&r| {
             let ev = made[2];
