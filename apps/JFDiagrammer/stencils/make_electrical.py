@@ -629,7 +629,7 @@ P3 = [
     ("elec_maintenance", "Maintenance Symbols",
      T("Wartungssymbole", "Maintenance Symbols", "Símbolos de mantenimiento", "Simboli di manutenzione",
        "Symboles de maintenance"),
-     ["sym_maint", "sym_maint2"], 4, "SH-074",
+     ["sym_maint"], 4, "SH-074",
      "Blöcke und Signalpfeile für Wartungs- und Funktionspläne, IEC-60617-Entsprechungen statt IEEE 315"),
     ("elec_paths", "Transmission Paths",
      T("Leitungen und Übertragungswege", "Transmission Paths", "Líneas y vías de transmisión", "Linee e vie di trasmissione",

@@ -9,6 +9,6 @@ name.en: Assemblies (Electrical)
 name.es: Conjuntos (eléctricos)
 name.it: Gruppi funzionali (elettrici)
 name.fr: Ensembles fonctionnels (électriques)
-category: engineering
-masters: amplifier, bridge_rectifier
-quick: 2
+category: electrical
+masters: amplifier, bridge_rectifier, rectifier, converter, two_way_amplifier, modulator, phase_shifter, heating_element, proximity_sensor
+quick: 6

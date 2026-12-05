@@ -20,25 +20,35 @@ def add(s):
 add(Sym(
     "Amplifier", "amplifier", 20, 10,
     T("Verstärker", "Amplifier", "Amplificador", "Amplificatore", "Amplificateur"),
-    T("Verstärker nach IEC 60617-10: ein Dreieck, die Spitze in Signalrichtung; auch einstellbar.",
-      "Amplifier to IEC 60617-10: a triangle, its point in the direction of the signal; also variable.",
-      "Amplificador según IEC 60617-10: un triángulo con la punta en el sentido de la señal; también ajustable.",
-      "Amplificatore secondo IEC 60617-10: un triangolo con la punta nel verso del segnale; anche regolabile.",
-      "Amplificateur selon la CEI 60617-10 : un triangle, la pointe dans le sens du signal ; aussi réglable."),
-    T("Verstärker, Dreieck, Signal, Übertragung, einstellbar, Regelverstärker, IEC 60617-10",
-      "amplifier, triangle, signal, transmission, variable gain, IEC 60617-10",
-      "amplificador, triángulo, señal, transmisión, ganancia ajustable, IEC 60617-10",
-      "amplificatore, triangolo, segnale, trasmissione, guadagno regolabile, IEC 60617-10",
-      "amplificateur, triangle, signal, transmission, gain réglable, CEI 60617-10"),
+    T("Verstärker (Ein-Weg-Verstärker) nach IEC 60617-10: ein Dreieck, die Spitze in Signalrichtung; auch einstellbar oder mit Umgehung.",
+      "Amplifier (one-way repeater) to IEC 60617-10: a triangle, its point in the direction of the signal; also variable or with a bypass.",
+      "Amplificador (repetidor unidireccional) según IEC 60617-10: un triángulo con la punta en el sentido de la señal; también ajustable o con derivación.",
+      "Amplificatore (ripetitore unidirezionale) secondo IEC 60617-10: un triangolo con la punta nel verso del segnale; anche regolabile o con bypass.",
+      "Amplificateur (répéteur unidirectionnel) selon la CEI 60617-10 : un triangle, la pointe dans le sens du signal ; aussi réglable ou avec dérivation."),
+    T("Verstärker, Repeater, Ein-Weg-Verstärker, Dreieck, einstellbar, Umgehung, IEC 60617-10",
+      "amplifier, repeater, one-way repeater, triangle, variable gain, bypass, IEC 60617-10",
+      "amplificador, repetidor, repetidor unidireccional, triángulo, ganancia ajustable, derivación, IEC 60617-10",
+      "amplificatore, ripetitore, ripetitore unidirezionale, triangolo, guadagno regolabile, bypass, IEC 60617-10",
+      "amplificateur, répéteur, répéteur unidirectionnel, triangle, gain réglable, dérivation, CEI 60617-10"),
     [(0, 5, "L"), (20, 5, "R")],
     [body((5, 0.8), (15, 5), (5, 9.2)), line((0, 5), (5, 5)), line((15, 5), (20, 5)),
-     line((4.5, 0.6), (13.6, 9.4), show="User.Variable=1"), line((12.2, 9.6), (13.6, 9.4), (13.4, 8.0), show="User.Variable=1")],
+     line((4.5, 0.6), (13.6, 9.4), show="User.Variable=1"), line((12.2, 9.6), (13.6, 9.4), (13.4, 8.0), show="User.Variable=1"),
+     # (JD35) the bypass: from the input lead down to the bottom edge, under the triangle, up to the output lead
+     line((2.5, 5), (2.5, 0), (17.5, 0), (17.5, 5), show="User.Bypass=1")],
     choices=[Choice("Variable", T("Einstellbar", "Variable", "Ajustable", "Regolabile", "Réglable"),
                     T("Verstärkung einstellbar (Pfeil schräg durch)", "Adjustable gain (an arrow across)", "Ganancia ajustable (flecha oblicua)",
                       "Guadagno regolabile (freccia obliqua)", "Gain réglable (flèche oblique)"),
-                    None, 0, T("Einstellbar", "Variable", "Ajustable", "Regolabile", "Réglable"))],
+                    None, 0, T("Einstellbar", "Variable", "Ajustable", "Regolabile", "Réglable")),
+             Choice("Bypass", T("Umgehung", "Bypass", "Derivación", "Bypass", "Dérivation"),
+                    T("Mit Umgehungsweg (Leitung um den Verstärker herum)", "With a bypass path (a line around the amplifier)",
+                      "Con vía de derivación (una línea alrededor del amplificador)", "Con percorso di bypass (una linea intorno all'amplificatore)",
+                      "Avec voie de dérivation (une ligne autour de l'amplificateur)"),
+                    None, 0, T("Umgehung", "Bypass", "Derivación", "Bypass", "Dérivation"))],
     comment="Verstärker (IEC 60617-10, Übertragungstechnik): Dreieck 10 x 8,4 mm, die Spitze in Signalrichtung;\n"
-            "einstellbar (Kontextmenü) mit dem Pfeil schräg durch.",
+            "einstellbar (Kontextmenü) mit dem Pfeil schräg durch; mit Umgehung (Kontextmenü, JD35) läuft eine\n"
+            "Leitung vom Eingang unter dem Dreieck zum Ausgang.  Visios „Verstärker“, „A. veränd. Verstärker“,\n"
+            "„1-Weg-Repeater“ (der Verstärker ist der Ein-Weg-Verstärker) und „Verstärker mit Umgehung“.  Unsicher:\n"
+            "die Umgehung (in IEC 60617-10 aus Verstärker und Leitung zusammengesetzt, kein eigenes Zeichen).",
 ))
 
 # ---------------------------------------------------------------- bridge rectifier (06-14-07)

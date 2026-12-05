@@ -1,8 +1,8 @@
 # Erzeugt von templates/make_electrical_templates.py (JD35) -- nicht von Hand ändern.
 # Elektrische Systeme (VL-40, JD35): Übersichtspläne von Nachrichten-, Hochfrequenz- und Energiesystemen nach
 # IEC 60617 in der DIN-EN-Fassung (F14) mit den Schablonen Baugruppen, Vermittlung und Peripherie,
-# Hochfrequenz, Kraftwerke, Transformatoren, Grundlegende Elemente, Leitungen; A4 bzw. Letter quer.
-# Quellformat: ../README.md
+# Hochfrequenz, Wartungssymbole, Kraftwerke, Transformatoren, Grundlegende Elemente, Leitungen; A4 bzw.
+# Letter quer.  Quellformat: ../README.md
 template: Electrical Systems
 file: electrical_systems
 name.de: Elektrische Systeme
@@ -17,6 +17,6 @@ description.it: Schemi d'insieme e funzionali di sistemi di comunicazione, alta 
 description.fr: Schémas d'ensemble et fonctionnels de systèmes de communication, haute fréquence et énergie avec ensembles et centrales selon la CEI 60617.
 category: engineering
 order: 103
-stencils: elec_assemblies, elec_telecom, elec_rf, elec_maps, elec_transformers, elec_basic, elec_paths
+stencils: elec_assemblies, elec_telecom, elec_rf, elec_maintenance, elec_maps, elec_transformers, elec_basic, elec_paths
 active: elec_assemblies
 starters: receiver

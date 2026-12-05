@@ -300,12 +300,12 @@ def systems():
           "Esquemas de conjunto y funcionales de sistemas de comunicación, alta frecuencia y energía con conjuntos y centrales según IEC 60617.",
           "Schemi d'insieme e funzionali di sistemi di comunicazione, alta frequenza ed energia con gruppi e centrali secondo IEC 60617.",
           "Schémas d'ensemble et fonctionnels de systèmes de communication, haute fréquence et énergie avec ensembles et centrales selon la CEI 60617."),
-        103, ["elec_assemblies", "elec_telecom", "elec_rf", "elec_maps", "elec_transformers", "elec_basic", "elec_paths"],
+        103, ["elec_assemblies", "elec_telecom", "elec_rf", "elec_maintenance", "elec_maps", "elec_transformers", "elec_basic", "elec_paths"],
         "elec_assemblies", "receiver",
         "Elektrische Systeme (VL-40, JD35): Übersichtspläne von Nachrichten-, Hochfrequenz- und Energiesystemen nach\n"
         "IEC 60617 in der DIN-EN-Fassung (F14) mit den Schablonen Baugruppen, Vermittlung und Peripherie,\n"
-        "Hochfrequenz, Kraftwerke, Transformatoren, Grundlegende Elemente, Leitungen; A4 bzw. Letter quer.\n"
-        "Quellformat: ../README.md"))
+        "Hochfrequenz, Wartungssymbole, Kraftwerke, Transformatoren, Grundlegende Elemente, Leitungen; A4 bzw.\n"
+        "Letter quer.  Quellformat: ../README.md"))
 
 
 if __name__ == "__main__":
