@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
 # TQM-Diagramm-Shapes (SH-043, JD36): die Arbeitsablaufsymbole nach ASME in Normform (F2) und die übrigen Shapes
-# von TQM-Diagrammen in eigener Zeichnung.
+# von TQM-Diagrammen in eigener Zeichnung: Flussdiagramm-, Funktions- und Maß-Shapes, Systemkreise, Flusslinien,
+# funktionsübergreifende Raster und Kräftediagramm; Ursache/Wirkung und Verbinder als Kopien (gleicher NameU).
 stencil: TQM Diagram Shapes
 file: tqm
 name.de: TQM-Diagramm-Shapes
@@ -9,5 +10,5 @@ name.es: Formas de diagrama TQM
 name.it: Forme per diagrammi TQM
 name.fr: Formes de diagramme TQM
 category: business
-masters: operation, inspection, transport, delay, storage, operation_inspection, manufacturing, move
+masters: operation, inspection, transport, delay, storage, operation_inspection, incoming_goods, storage_2, manufacturing, move, inspection_black, process, procedure, topic, selectable_process, decision_1, decision_2, multi_branch, external_process, external_organization, external_control, improvement, tqm_connector, related_topics, organization_function, two_part_function, inspection_measurement, metric, two_part_measure, system_data, system_interrupt, system_function, workflow_1, workflow_2, feedback, result_yes, result_no, branch_return, branch_no_return, interruption, cross_functional_vertical, cross_functional_horizontal, force_field, effect, category, cause_1, cause_2, cause_3, fish_frame, dynamic_connector, line_connector, on_page_reference
 quick: 6

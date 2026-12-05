@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Externe Organisation (SH-043): ein Quadrat 24 x 24 mm mit beiden Diagonalen, Text darunter; die Diagonalen
+# sind Fugen (1 mm) zwischen vier Dreiecken, damit sie auch in Designs ohne Shape-Linien zu sehen sind.
+# Eigene Darstellung.
+master: External organization
+name.de: Externe Organisation
+name.en: External organization
+name.es: Organización externa
+name.it: Organizzazione esterna
+name.fr: Organisation externe
+prompt.de: Eine Organisation außerhalb des betrachteten Bereichs, etwa Lieferant oder Kunde.
+prompt.en: An organization outside the area in view, such as a supplier or customer.
+prompt.es: Una organización fuera del ámbito considerado, como un proveedor o cliente.
+prompt.it: Un'organizzazione fuori dall'ambito considerato, ad esempio fornitore o cliente.
+prompt.fr: Une organisation hors du périmètre étudié, par exemple fournisseur ou client.
+keywords.de: extern, Organisation, Lieferant, Kunde, Quadrat, Diagonalen
+keywords.en: external, organization, supplier, customer, square, diagonals
+keywords.es: externa, organización, proveedor, cliente, cuadrado
+keywords.it: esterna, organizzazione, fornitore, cliente, quadrato
+keywords.fr: externe, organisation, fournisseur, client, carré
+text.de: Extern
+text.en: External
+text.es: Externa
+text.it: Esterna
+text.fr: Externe
+line_style: Connector
+
+[Shape]
+Width = 24 mm
+Width.us = 1 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = 40 mm
+TxtWidth.us = 1.6 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0.7 mm; Y = 0
+LineTo  X = Width-0.7 mm; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.5-0.7 mm
+LineTo  X = 0.7 mm; Y = 0
+
+[Geometry]
+MoveTo  X = Width; Y = 0.7 mm
+LineTo  X = Width; Y = Height-0.7 mm
+LineTo  X = Width*0.5+0.7 mm; Y = Height*0.5
+LineTo  X = Width; Y = 0.7 mm
+
+[Geometry]
+MoveTo  X = Width-0.7 mm; Y = Height
+LineTo  X = 0.7 mm; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.5+0.7 mm
+LineTo  X = Width-0.7 mm; Y = Height
+
+[Geometry]
+MoveTo  X = 0; Y = Height-0.7 mm
+LineTo  X = 0; Y = 0.7 mm
+LineTo  X = Width*0.5-0.7 mm; Y = Height*0.5
+LineTo  X = 0; Y = Height-0.7 mm
