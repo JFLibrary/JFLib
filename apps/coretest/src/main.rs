@@ -297,6 +297,9 @@ fn server_modes(args: &[String]) -> Option<i32> {
         let Ok(p) = p else { return Some(2) };
         return Some(netfsx::serve(p));
     }
+    if args.iter().any(|a| a == "--lock-nothread") {
+        return Some(casremt::nothread());
+    }
     if let Some(k) = plat::arg_value("--netfs-against") {
         return Some(netfsx::against(&k));
     }

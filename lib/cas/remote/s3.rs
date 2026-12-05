@@ -61,8 +61,9 @@ impl LockRoom for Room {
                 out.push((String::from(name), o.modified));
             }
         }
-        // (a server without Date: the local clock is all there is)
-        let now = l.server_time.unwrap_or_else(|| plat::unix_time_ns().div_euclid(1_000_000_000));
+        // the lock objects' times are the server's: without its clock (Date) they cannot be
+        // aged (the local clock against them would take a fresh lock for stale)
+        let now = l.server_time.ok_or_else(|| CasError::Io(format!("{}: the listing of the locks came without the server's time (Date)", self.location)))?;
         Ok((out, now))
     }
 

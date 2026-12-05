@@ -58054,10 +58054,12 @@ whole new one, never a part) and S3 has strong read-after-write consistency for 
 and LIST since December 2020 (a listing after a PUT or a DELETE that returned shows it).
 
 Answers are checked: a GET body must have its length (Content-Length or chunked, never "up
-to the end of the connection"), a 206 must carry the Content-Range asked for, a 200 to a
-ranged GET (a server that ignores Range) is cut here; a listing's every key must start with
-the prefix (and hold no delimiter beyond it), IsTruncated must be there, a truncated page must
-name a continuation token that no page before named -- anything else is Error::Protocol,
+to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
+where the object's length it names ends), a 416 that names a length must name one the range
+starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
+every key must start with the prefix (and hold no delimiter beyond it), IsTruncated must be
+there, a KeyCount must match the entries, a truncated page must name a continuation token
+that no page before named -- anything else is Error::Protocol,
 never a listing that only looks whole.  404 is NotFound for objects, but NoSuchBucket is an
 error (a bucket that is gone is not an empty one).
 
@@ -58602,6 +58604,7 @@ lock objects, written and listed, safe on S3's consistency model
   acquire(state, room, times) -> StoreLock   InUse while another holder is fresh
   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
                        lost_ms (25 min)
+  Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
 
 Taking it: list the lock objects -- one of another holder that is fresh (written less than
 stale_s ago by the server's clock) means InUse; write our own (a random name); list again --
@@ -58620,13 +58623,19 @@ against the server's: a machine whose clock is wrong neither takes a fresh lock 
 out a stale one.
 
 Losing it: the holder finds its lock object gone when it refreshes (removed by hand, or by a
-holder that found it stale), or no refresh succeeded for lost_ms (the process slept, the
-network was gone) -- lost_ms is shorter than stale_s, so it gives up before anyone else may
-take over.  From then on every write of the store is InUse.  A write that comes after
-check_ms without a refresh refreshes first itself (a process that was suspended finds out
-before it writes, not at the thread's next turn).  What remains: a process frozen between
-that check and its write for longer than stale_s - check_ms, or a store that keeps a write
-back that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
+holder that found it stale) or another holder's fresh one beside it, or no refresh succeeded
+for lost_ms (the process slept, the network was gone) -- lost_ms is shorter than stale_s, so
+it gives up before anyone else may take over.  A refresh looks at the time again after its
+listing and after its write: one that ends after lost_ms counts for nothing (somebody may have
+taken the stale lock while the listing or the write was on its way) and the lock is lost.
+From then on every write of the store is InUse.  A write that comes after check_ms without a
+refresh refreshes first itself (a process that was suspended finds out before it writes, not
+at the thread's next turn).  The time since the last refresh is the larger of the monotonic
+clock's and the wall clock's (Stamp): the monotonic clock stands still while the machine
+sleeps (Linux, Apple), the wall clock goes on but may be set back; a wall clock set forward
+only makes the holder refresh sooner or give up.  What remains: a process frozen between that
+check and its write for longer than stale_s - check_ms, or a store that keeps a write back
+that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
 exclusive (true; room for shared locks of several writers later).
 ```
 
@@ -58648,6 +58657,24 @@ exclusive (true; room for shared locks of several writers later).
   - `check_ms: u32` -- a write of the store after this long without a refresh refreshes first
   - `lost_ms: u32` -- no refresh for this long (shorter than stale_s): the lock is lost
 
+- **`struct Stamp`**
+  A moment on two clocks: the monotonic one (never goes back, but stands still while the
+  machine sleeps on Linux and Apple) and the wall clock (goes on while it sleeps, but may be
+  set back or forward).
+  - `mono_us: u64` -- plat::time_us
+  - `wall_ns: i64` -- plat::unix_time_ns
+
+**`impl Stamp`**
+
+- **`fn now() -> Stamp`**
+  this moment on both clocks
+- **`fn since(self, earlier: Stamp) -> u64`**
+  Microseconds from `earlier` to this one: the larger of the two clocks' differences (a
+  sleep of the machine counts, a wall clock set back takes nothing away).
+
+- **`type Clock = fn() -> Stamp`**
+  where a LockState reads the time (Stamp::now)
+
 - **`struct LockState`**
   The state of a store's lock, shared by the store and the guard acquire hands out: a store
   calls check before each of its writes.
@@ -58655,6 +58682,8 @@ exclusive (true; room for shared locks of several writers later).
 **`impl LockState`**
 
 - **`fn new() -> Arc<LockState>`**
+- **`fn with_clock(clock: Clock) -> Arc<LockState>`**
+  a state that reads the time from `clock` (tests: a machine that sleeps, a slow server)
 - **`fn held(&self) -> bool`**
   whether the lock is held and not lost
 - **`fn lost(&self) -> bool`**

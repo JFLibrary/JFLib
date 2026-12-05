@@ -2956,10 +2956,17 @@ Crates, die einer JF-App folgen:
   legt ein Repository wie den Ordner ab; die Sperre ([`cas/remote/lock.rs`](../lib/cas/remote/lock.rs)) sind
   Sperrobjekte, geschrieben und zweimal gelistet (sicher unter der starken Konsistenz von S3), verwaist nach
   30 Minuten nach der Uhr des Servers, alle 5 Minuten von einem Thread aufgefrischt; wer seine verliert (von
-  außen entfernt, 25 Minuten ohne Auffrischung), schreibt nicht mehr (`InUse`). Geprüft in `coretest --only
-  netfs` (54: die vier SigV4-Beispiele der AWS-Doku, ein S3-Server des Tests, der seine Antworten absichtlich
+  außen entfernt, eine fremde frische daneben, 25 Minuten ohne Auffrischung), schreibt nicht mehr (`InUse`).
+  Nach dem Review behoben: die 25 Minuten zählen den Ruhezustand mit (die größere Spanne von monotoner und
+  Wanduhr, `Stamp`; die monotone Uhr steht unter Linux und Apple im Ruhezustand), eine Auffrischung, deren
+  Liste oder Schreiben erst danach fertig wird, gilt nicht; startet der Thread nicht, wird die Sperre nicht
+  genommen; eine Liste ohne Serverzeit (`Date`) nimmt keine Sperre statt der lokalen Uhr; eine Seite mit
+  weniger Einträgen als ihr `KeyCount`, ein kurzer Bereich vor dem Ende des Objekts und ein 416 für einen
+  Bereich mitten im Objekt sind Fehler. Geprüft in `coretest --only
+  netfs` (61: die vier SigV4-Beispiele der AWS-Doku, ein S3-Server des Tests, der seine Antworten absichtlich
   bricht) und `--only cas` (der ganze Ablauf in S3, die Sperre bis zu drei gleichzeitigen Anwärtern und
-  verlorenen Sperren, gc bricht bei abgeschnittener Liste ohne Löschen ab; jede dieser Prüfungen fiel mit dem
+  verlorenen Sperren, auf einer Uhr des Tests Ruhezustand und verspätete Auffrischungen, ein Thread, der unter
+  `prlimit` nicht startet, gc bricht bei abgeschnittener Liste ohne Löschen ab; jede dieser Prüfungen fiel mit dem
   jeweils entfernten Schutz durch), mit `tools/netfs_interop.py` (curl `--aws-sigv4` gegen den Testserver,
   `rclone serve s3` 1.76 gegen netfs und cas: 66 Prüfungen), BackupCraft `http_smoke.py` und
   `tools/bc_crash.py`. Offen: WebDAV (U26b) und SFTP (U26c; `netio::ssh` fehlt der Request „subsystem“, den

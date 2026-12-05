@@ -4,21 +4,26 @@
 // lock passed over and removed, the server's clock (not the local one) saying what is stale,
 // two that take it at once never both get it, a lock removed behind the holder's back is lost
 // (by the thread and by a write that checks first), a server down for longer than lost_ms
-// loses it too and it stays lost.  Then faults under a repository: a listing that breaks
-// while gc lists stops gc with nothing removed, a dropped PUT and a body cut short in the
-// middle of a backup are tried again.
+// loses it too and it stays lost, a listing without the server's time takes no lock.  The lock
+// on a clock of the test (lock objects in memory): a machine that slept counts the sleep, a
+// refresh whose listing or write ends after lost_ms and another holder's fresh lock object lose
+// it, a refresher thread that cannot start takes no lock (coretest --lock-nothread under
+// prlimit).  Then faults under a repository: a listing that breaks while gc lists stops gc with
+// nothing removed, a dropped PUT and a body cut short in the middle of a backup are tried again.
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, Ordering};
 
-use cas::remote::lock::LockTimes;
+use cas::remote::lock::{self as rlock, LockRoom, LockState, LockTimes, Stamp};
 use cas::remote::S3Store;
 use cas::store::{Kind, Store};
-use cas::{CasError, Repo, Unlock};
+use cas::{CasError, CasResult, Repo, Unlock};
+use plat::sync::Mutex;
 use crypto::ed25519::Keypair;
 use netfs::Retry;
 
@@ -48,7 +53,190 @@ pub fn run(t: &mut T) {
     store(t, "s3", &|| Box::new(s3(&srv, "repos/one")));
     layout(t, &srv);
     locks(t, &srv);
+    lock_clock(t);
+    no_thread(t);
     faults(t, &srv);
+}
+
+// the clocks of lock_clock, moved by hand: the holder's monotonic and wall clock, the server's
+static MONO_US: AtomicU64 = AtomicU64::new(0);
+static WALL_NS: AtomicI64 = AtomicI64::new(0);
+static SERVER_S: AtomicI64 = AtomicI64::new(0);
+
+fn fake_clock() -> Stamp {
+    Stamp { mono_us: MONO_US.load(Ordering::SeqCst), wall_ns: WALL_NS.load(Ordering::SeqCst) }
+}
+
+/// time goes by: every clock moves
+fn pass_ms(ms: u64) {
+    MONO_US.fetch_add(ms * 1000, Ordering::SeqCst);
+    WALL_NS.fetch_add(ms as i64 * 1_000_000, Ordering::SeqCst);
+    SERVER_S.fetch_add(ms as i64 / 1000, Ordering::SeqCst);
+}
+
+/// the holder's machine sleeps: its monotonic clock stands still (Linux, Apple)
+fn sleep_ms(ms: u64) {
+    WALL_NS.fetch_add(ms as i64 * 1_000_000, Ordering::SeqCst);
+    SERVER_S.fetch_add(ms as i64 / 1000, Ordering::SeqCst);
+}
+
+/// lock objects in memory, timed by SERVER_S; a listing and a write may take time (the write
+/// lands at its end)
+#[derive(Default)]
+struct MemRoom {
+    objs: Mutex<BTreeMap<String, i64>>,
+    list_ms: AtomicU64,
+    write_ms: AtomicU64,
+    writes: AtomicU32,
+}
+
+impl MemRoom {
+    fn time_of(&self, name: &str) -> Option<i64> {
+        self.objs.lock().get(name).copied()
+    }
+
+    /// the holder's lock object (32 hex digits; the other holder's of the check has 8)
+    fn ours(&self) -> Option<String> {
+        self.objs.lock().keys().find(|k| k.len() == 32).cloned()
+    }
+}
+
+impl LockRoom for MemRoom {
+    fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)> {
+        let l: Vec<(String, i64)> = self.objs.lock().iter().map(|(n, t)| (n.clone(), *t)).collect();
+        let now = SERVER_S.load(Ordering::SeqCst);
+        pass_ms(self.list_ms.load(Ordering::SeqCst));
+        Ok((l, now))
+    }
+
+    fn write(&self, name: &str, _body: &[u8]) -> CasResult<()> {
+        pass_ms(self.write_ms.load(Ordering::SeqCst));
+        self.writes.fetch_add(1, Ordering::SeqCst);
+        self.objs.lock().insert(String::from(name), SERVER_S.load(Ordering::SeqCst));
+        Ok(())
+    }
+
+    fn remove(&self, name: &str) -> CasResult<()> {
+        self.objs.lock().remove(name);
+        Ok(())
+    }
+}
+
+/// the default times, but a thread that never comes round during the check
+fn clock_times() -> LockTimes {
+    LockTimes { refresh_ms: 3_600_000, ..LockTimes::default() }
+}
+
+fn lock_clock(t: &mut T) {
+    MONO_US.store(5_000_000, Ordering::SeqCst);
+    WALL_NS.store(1_800_000_000_000_000_000, Ordering::SeqCst);
+    SERVER_S.store(1_800_000_000, Ordering::SeqCst);
+    let take = || {
+        let room = Arc::new(MemRoom::default());
+        let state = LockState::with_clock(fake_clock);
+        let g = rlock::acquire(&state, room.clone(), clock_times());
+        (room, state, g)
+    };
+    // the machine sleeps 40 minutes right after a refresh; somebody may have taken the stale
+    // lock meanwhile, so the next write must not go
+    let (room, state, g) = take();
+    pass_ms(1000);
+    sleep_ms(40 * 60_000);
+    t.check("lock clock: asleep for 40 minutes (the monotonic clock stood still): the next write is InUse", g.is_ok() && matches!(state.check(&*room), Err(CasError::InUse)));
+    t.check("lock clock: ... and its lock object removed", room.ours().is_none());
+    drop(g);
+    let (room, state, g) = take();
+    let before = room.ours().and_then(|n| room.time_of(&n));
+    sleep_ms(12 * 60_000);
+    let ok = state.check(&*room).is_ok();
+    let after = room.ours().and_then(|n| room.time_of(&n));
+    t.check(&format!("lock clock: asleep for 12 minutes: the next write refreshes first ({:?} -> {:?})", before, after), g.is_ok() && ok && before.is_some() && after.is_some_and(|a| a >= before.unwrap_or(0) + 720));
+    drop(g);
+    // a wall clock set back an hour: the monotonic clock still counts the 11 minutes
+    let (room, state, g) = take();
+    let before = room.ours().and_then(|n| room.time_of(&n));
+    WALL_NS.fetch_sub(3_600_000_000_000, Ordering::SeqCst);
+    pass_ms(11 * 60_000);
+    let ok = state.check(&*room).is_ok();
+    let after = room.ours().and_then(|n| room.time_of(&n));
+    t.check("lock clock: the wall clock set back an hour: 11 minutes on the monotonic clock still refresh", g.is_ok() && ok && after.is_some_and(|a| a >= before.unwrap_or(0) + 660));
+    drop(g);
+    // a refresh at 24 minutes whose listing takes 7: it ends after lost_ms, when the lock may
+    // have gone stale (30 minutes) and been taken
+    let (room, state, g) = take();
+    pass_ms(24 * 60_000);
+    room.list_ms.store(7 * 60_000, Ordering::SeqCst);
+    let writes = room.writes.load(Ordering::SeqCst);
+    t.check("lock clock: a refresh whose listing ends after lost_ms: lost", g.is_ok() && matches!(state.refresh(&*room), Err(CasError::InUse)) && state.lost());
+    t.check("lock clock: ... without writing its lock object again (it might keep out the one that took over)", room.writes.load(Ordering::SeqCst) == writes && room.ours().is_none());
+    drop(g);
+    let (room, state, g) = take();
+    pass_ms(24 * 60_000);
+    room.write_ms.store(2 * 60_000, Ordering::SeqCst);
+    t.check("lock clock: a refresh whose write lands after lost_ms: lost", g.is_ok() && matches!(state.refresh(&*room), Err(CasError::InUse)) && state.lost());
+    drop(g);
+    let (room, state, g) = take();
+    pass_ms(24 * 60_000);
+    t.check("lock clock: a refresh at 24 minutes that gets through in time: held", g.is_ok() && state.refresh(&*room).is_ok() && state.held());
+    pass_ms(20 * 60_000);
+    t.check("lock clock: ... and the time counts from that refresh", state.check(&*room).is_ok() && state.held());
+    drop(g);
+    // another holder's fresh lock object beside ours: it took the repository
+    let (room, state, g) = take();
+    room.objs.lock().insert(String::from("00aa11bb"), SERVER_S.load(Ordering::SeqCst));
+    pass_ms(6 * 60_000);
+    t.check("lock clock: another holder's fresh lock object beside ours: lost", g.is_ok() && matches!(state.refresh(&*room), Err(CasError::InUse)));
+    t.check("lock clock: ... its object left alone, ours removed", room.time_of("00aa11bb").is_some() && room.ours().is_none());
+    drop(g);
+}
+
+/// coretest --lock-nothread (run by no_thread under prlimit --nproc=1, where no thread can
+/// start): the lock is not taken and leaves no lock object behind
+pub fn nothread() -> i32 {
+    let room = Arc::new(MemRoom::default());
+    let state = LockState::new();
+    let g = rlock::acquire(&state, room.clone(), LockTimes::default());
+    let left = room.objs.lock().len();
+    let ok = matches!(g, Err(CasError::Io(_))) && left == 0 && !state.held();
+    plat::write_stdout(format!("nothread: {} ({:?}, {} lock objects left)\n", if ok { "ok" } else { "FAILED" }, g.as_ref().err(), left).as_bytes());
+    if ok { 0 } else { 1 }
+}
+
+// the refresher thread cannot start (prlimit lets the process start no thread): no lock
+fn no_thread(t: &mut T) {
+    if !cfg!(target_os = "linux") || plat::process::find("prlimit").is_none() {
+        plat::write_stdout(b"SKIP cas: lock without its thread: needs prlimit (Linux)\n");
+        return;
+    }
+    let me = plat::args().first().cloned().unwrap_or_default();
+    let c = plat::process::Command { program: "prlimit", args: &["--nproc=1:1", "--", &me, "--lock-nothread"], cwd: None, env: &[] };
+    let Ok(mut ch) = c.spawn() else {
+        t.check("lock without its thread: prlimit starts", false);
+        return;
+    };
+    let (mut out, mut buf) = (Vec::new(), [0u8; 4096]);
+    let mut code = None;
+    for _ in 0..2000 {
+        while let Ok(Some(n)) = ch.read_stdout(&mut buf) {
+            if n == 0 {
+                break;
+            }
+            out.extend_from_slice(&buf[..n]);
+        }
+        if let Ok(Some(c)) = ch.try_wait() {
+            code = Some(c);
+            while let Ok(Some(n)) = ch.read_stdout(&mut buf) {
+                if n == 0 {
+                    break;
+                }
+                out.extend_from_slice(&buf[..n]);
+            }
+            break;
+        }
+        plat::sleep_ms(10);
+    }
+    let text = String::from_utf8_lossy(&out);
+    t.check(&format!("lock without its thread (prlimit --nproc=1): not taken, no lock object left ({:?}: {})", code, text.trim()), code == Some(0) && text.contains("nothread: ok"));
 }
 
 fn layout(t: &mut T, srv: &S3Srv) {
@@ -134,6 +322,16 @@ fn locks(t: &mut T, srv: &S3Srv) {
     let g = s3(srv, p).lock();
     t.check("lock: ... and its stale one is passed over", g.is_ok());
     drop(g);
+    // listings without Date: the local clock against the server's times would take this fresh
+    // lock (two hours old by the local clock) for stale -- no lock without the server's time
+    srv.set_object(&other, b"{}");
+    srv.set_list_date(false);
+    let g = s3(srv, p).lock();
+    srv.set_list_date(true);
+    t.check(&format!("lock: listings without the server's time (Date): no lock ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))));
+    t.check("lock: ... and the other holder's lock object left alone", srv.object(&other).is_some() && lock_keys(srv, p).len() == 1);
+    drop(g);
+    srv.remove(&other);
     srv.set_clock(0);
     // three that take it at once, each trying again after a random wait: never two at a time
     let (holding, twice, taken) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));

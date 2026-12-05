@@ -162,6 +162,11 @@ fn faults(t: &mut T, srv: &S3Srv) {
     t.eq("faults: a server that ignores Range: the range cut here", b.get_range("f/obj", 100, 10).ok(), Some(Vec::from(&data[100..110])));
     srv.fault(Fault::WrongRange);
     t.check("faults: a range that is not the one asked for is refused", matches!(b.get_range("f/obj", 100, 10), Err(Error::Protocol(_))));
+    srv.fault(Fault::ShortRange);
+    t.check("faults: a range answered short before the object ends (bytes 100-104/50000) is refused", matches!(b.get_range("f/obj", 100, 10), Err(Error::Protocol(_))));
+    t.eq("faults: ... short where the object ends is fine", b.get_range("f/obj", 49_995, 10).ok(), Some(Vec::from(&data[49_995..])));
+    srv.fault(Fault::Bad416);
+    t.check("faults: a 416 that names a length past the range's start is refused, not taken for the end", matches!(b.get_range("f/obj", 100, 10), Err(Error::Protocol(_))));
     for i in 0..5 {
         let _ = b.put(&format!("g/{}", i), b"g");
     }
@@ -171,10 +176,19 @@ fn faults(t: &mut T, srv: &S3Srv) {
         (Fault::CutXml, "XML that ends in the middle"),
         (Fault::Outside, "a key outside the prefix"),
         (Fault::NoTruncated, "no IsTruncated"),
+        (Fault::ShortCount, "a KeyCount that counts an entry it left out"),
     ] {
         srv.fault(f);
         t.check(&format!("faults: a listing with {}: an error, not a part of it", what), matches!(b.list("g/", None), Err(Error::Protocol(_))));
     }
+    // the last page, where nothing says there is more: KeyCount is all that tells
+    srv.set_page(1000);
+    srv.fault(Fault::ShortCount);
+    t.check("faults: a single page whose KeyCount counts an entry it left out: an error", matches!(b.list("g/", None), Err(Error::Protocol(_))));
+    srv.fault(Fault::ShortCount);
+    t.check("faults: ... also with a delimiter (KeyCount counts the common prefixes too)", matches!(b.list("", Some("/")), Err(Error::Protocol(_))));
+    t.check("faults: ... and a whole one with a delimiter is fine", b.list("", Some("/")).is_ok_and(|l| !l.prefixes.is_empty()));
+    srv.set_page(2);
     srv.sticky(Fault::SameToken);
     t.check("faults: a listing that names the same token again: an error, not a loop", matches!(b.list("g/", None), Err(Error::Protocol(_))));
     srv.clear();

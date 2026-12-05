@@ -19,10 +19,12 @@
 // and LIST since December 2020 (a listing after a PUT or a DELETE that returned shows it).
 //
 // Answers are checked: a GET body must have its length (Content-Length or chunked, never "up
-// to the end of the connection"), a 206 must carry the Content-Range asked for, a 200 to a
-// ranged GET (a server that ignores Range) is cut here; a listing's every key must start with
-// the prefix (and hold no delimiter beyond it), IsTruncated must be there, a truncated page must
-// name a continuation token that no page before named -- anything else is Error::Protocol,
+// to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
+// where the object's length it names ends), a 416 that names a length must name one the range
+// starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
+// every key must start with the prefix (and hold no delimiter beyond it), IsTruncated must be
+// there, a KeyCount must match the entries, a truncated page must name a continuation token
+// that no page before named -- anything else is Error::Protocol,
 // never a listing that only looks whole.  404 is NotFound for objects, but NoSuchBucket is an
 // error (a bucket that is gone is not an empty one).
 //
@@ -255,9 +257,11 @@ impl Bucket {
         let r = self.send(&c)?;
         match r.status {
             206 => {
-                let (start, end) = content_range(r.headers.get("content-range")).ok_or_else(|| Error::Protocol(String::from("206 without a valid Content-Range")))?;
+                let (start, end, total) = content_range(r.headers.get("content-range")).ok_or_else(|| Error::Protocol(String::from("206 without a valid Content-Range")))?;
                 let body = body_of(r)?;
-                if start != off || end > last || body.len() as u64 != end - start + 1 {
+                // the range asked for, shorter only where the object ends (its length named)
+                let whole = end == last || (end < last && total == Some(end + 1));
+                if start != off || end > last || !whole || body.len() as u64 != end - start + 1 {
                     return protocol("the range answered is not the one asked for");
                 }
                 Ok(body)
@@ -269,8 +273,15 @@ impl Bucket {
                 let e = s.saturating_add(len).min(body.len());
                 Ok(Vec::from(&body[s..e]))
             }
-            // (the range starts at or after the end: nothing there)
-            416 => Ok(Vec::new()),
+            // the range starts at or after the end: nothing there -- unless the length the
+            // server names says it starts inside
+            416 => match r.headers.get("content-range") {
+                None => Ok(Vec::new()),
+                Some(v) => match unsatisfied(v) {
+                    Some(n) if off >= n => Ok(Vec::new()),
+                    _ => protocol("a 416 whose Content-Range does not put the range after the end"),
+                },
+            },
             404 => missing(&r).and(Err(Error::NotFound)),
             _ => Err(fail(&r)),
         }
@@ -402,6 +413,10 @@ fn parse_list(body: &[u8]) -> Result<Page> {
         Some("false") => false,
         _ => return protocol("listing: no IsTruncated"),
     };
+    let key_count = match child(&root, "KeyCount") {
+        None => None,
+        Some(n) => Some(n.text.trim().parse::<usize>().map_err(|_| Error::Protocol(String::from("listing: KeyCount is no number")))?),
+    };
     let mut page = Page { objects: Vec::new(), prefixes: Vec::new(), truncated, next: child(&root, "NextContinuationToken").map(|n| n.text.clone()) };
     for n in &root.children {
         match n.name.local.as_str() {
@@ -417,6 +432,14 @@ fn parse_list(body: &[u8]) -> Result<Page> {
                 page.prefixes.push(p);
             }
             _ => {}
+        }
+    }
+    // a page that names more entries than it holds lost some on the way (KeyCount counts keys
+    // and common prefixes, as S3 does; a server that counts the keys alone is taken too)
+    if let Some(k) = key_count {
+        let (o, p) = (page.objects.len(), page.prefixes.len());
+        if k != o + p && !(p > 0 && k == o) {
+            return Err(Error::Protocol(format!("listing: KeyCount {} but {} keys and {} common prefixes", k, o, p)));
         }
     }
     Ok(page)
@@ -458,11 +481,21 @@ fn body_of(r: Response) -> Result<Vec<u8>> {
     }
 }
 
-/// "bytes START-END/TOTAL" -> (START, END)
-fn content_range(v: Option<&str>) -> Option<(u64, u64)> {
+/// "bytes START-END/TOTAL" -> (START, END, TOTAL; None for "*", a length the server does not
+/// know); END must lie before TOTAL
+fn content_range(v: Option<&str>) -> Option<(u64, u64, Option<u64>)> {
     let v = v?.trim().strip_prefix("bytes ")?;
-    let (range, _total) = v.split_once('/')?;
+    let (range, total) = v.split_once('/')?;
     let (s, e) = range.split_once('-')?;
     let (s, e) = (s.trim().parse::<u64>().ok()?, e.trim().parse::<u64>().ok()?);
-    (s <= e).then_some((s, e))
+    let total = match total.trim() {
+        "*" => None,
+        t => Some(t.parse::<u64>().ok()?),
+    };
+    (s <= e && total.is_none_or(|n| e < n)).then_some((s, e, total))
+}
+
+/// the Content-Range of a 416, "bytes */TOTAL" -> TOTAL
+fn unsatisfied(v: &str) -> Option<u64> {
+    v.trim().strip_prefix("bytes */")?.trim().parse::<u64>().ok()
 }
