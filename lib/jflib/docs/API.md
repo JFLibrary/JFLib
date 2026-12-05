@@ -76741,6 +76741,11 @@ it gives the same bits on every target, and a client predicts exactly what the s
 The step derives the ground itself; position, velocity and crouched are all the state it reads.
 
 A step (docs/PHYSICS.md, "Der Character-Controller"):
+  0. bodies the game moves (World::set_moving: platforms, lifts): the one the figure stood on when the tick
+     began carries it where the body takes its feet, turned with it; the others push it ahead of them when
+     they meet it on their way (a cast backwards along the body's motion); both ways are casts that go through
+     nothing else (blocked: crushed).  On a moving body the velocity is relative to it: leaving it (a jump, an
+     edge) adds the body's velocity at the feet, landing on one takes it off
   1. push out of anything the capsule overlaps (only after a teleport or a body moved into it: the
      controller's own moves are casts and never end inside anything)
   2. find the ground: a short cast down; it carries the figure when the normal is walkable (y >=
@@ -76840,6 +76845,14 @@ MAX_WALL_TOUCHES: usize = 4
   - `stand_blocked: bool` -- wanted to stand up and had no room
   - `pushed_out: f64` -- how far it was pushed out of an overlap at the start (m)
   - `casts: u32` -- the casts this step made (for statistics)
+  - `carried_by: Option<BodyId>` -- the moving body ([`World::set_moving`]) the figure stood on when the tick began: it carried the figure along
+  - `carried: Vec3` -- how far that body carried the feet (m); short of the body's own way when something stopped the figure
+    (`crushed`)
+  - `turned: f64` -- how far that body turned the figure about the vertical axis (radians; counter-clockwise seen from above, as a
+    yaw grows that looks along -Z at 0 and along -X at pi/2): a game turns the view by it
+  - `pushed: f64` -- how far moving bodies that met the figure on their way pushed it (m)
+  - `crushed: bool` -- a moving body carried or pushed the figure into something that stopped it: the two overlap now (the game
+    decides: damage, the platform stops or turns back)
 
 **`impl StepEvents`**
 
@@ -77896,6 +77909,11 @@ and figures: rays and casts look at the map's mesh first, and its hit prunes the
 Results never depend on the shape of the tree: a first hit is the smallest (t, body, triangle), lists
 are sorted by body and triangle (rays by t first).  So a client that holds only some of the server's
 bodies gets the same answer from them, as long as the bodies have the same ids.
+
+A body the game moves tick by tick (a platform, a lift; set_moving) also knows where it was when the tick
+began: the character controller carries a figure that stood on it and pushes one it meets (character.rs).
+Queries see every body where it is now.  set_shape changes a body's shape in place; the world refuses no
+shape and no place, so a shape that grows into another body overlaps it (docs/PHYSICS.md).
 ```
 
 - **`struct BodyId`**
@@ -77920,6 +77938,9 @@ bodies gets the same answer from them, as long as the bodies have the same ids.
 
 - **`fn is_moving(&self) -> bool`**
   has the body been moved since it was added (it is in the tree of the moving bodies)
+- **`fn moved_from(&self) -> Option<Iso>`**
+  where the body was when the tick began, when the game moves it in this tick ([`World::set_moving`]); None
+  for a body that stands still or was put somewhere ([`World::set_iso`])
 
 - **`struct Filter`**
   which bodies a query sees
@@ -77954,7 +77975,24 @@ bodies gets the same answer from them, as long as the bodies have the same ids.
 - **`fn body(&self, id: BodyId) -> Option<&Body>`**
   the body, None when the id is dead
 - **`fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool`**
-  move a body -> false when the id is dead.  The first move takes it to the tree of the moving bodies.
+  move a body -> false when the id is dead.  The first move takes it to the tree of the moving bodies.  It is
+  put there, not moved through the tick: a motion of [`World::set_moving`] ends.
+- **`fn set_moving(&mut self, id: BodyId, from: Iso, to: Iso) -> bool`**
+  a body the game moves itself, tick by tick (a platform, a lift, a tram, a door): it was at `from` when this tick
+  began and is at `to` now -> false when the id is dead.  Queries see it at `to`.  A
+  [`crate::CharacterController`] that stood on it at `from` is carried to where the body takes it (and turned
+  with it), one it meets on its way is pushed ahead of it ([`crate::StepEvents`]).  Set it for every tick the
+  body moves (a prediction that steps a tick again sets that tick's `from` and `to` again); `from == to`,
+  [`World::set_iso`] and [`World::remove`] end the motion.
+- **`fn set_shape(&mut self, id: BodyId, shape: Shape) -> bool`**
+  change a body's shape in place -> false when the id is dead.  Its id, placement, layers, user value and a
+  motion of this tick stay.  The world refuses no shape, as [`World::set_iso`] refuses no place: a shape that
+  grows into another body overlaps it, and the queries treat that as any overlap (a cast from there reports a
+  hit only when it goes deeper, [`World::overlap`] and [`World::contacts`] report it, a
+  [`crate::CharacterController`] next to it is pushed out at its next step).  To grow only where there is
+  room, ask [`World::overlap`] with the new shape first (a figure's capsule: the controller stands up only
+  with room).  A body that never moved keeps an exact box, in the tree of its kind (mesh or convex); a moving
+  body's box grows when the shape needs more.
 - **`fn set_layers(&mut self, id: BodyId, layers: u32) -> bool`**
   a body's layers -> false when the id is dead
 - **`fn set_user(&mut self, id: BodyId, user: u64) -> bool`**
