@@ -292,7 +292,6 @@ pub use assoc::{BrowserStatus, default_browser_request, default_browser_status};
 pub mod recent;
 pub use recent::{recent_add, recent_clear, recent_list, recent_remove};
 /// Sound output: streams, short sounds from memory or files, the system's own sounds.
-#[cfg_attr(target_vendor = "apple", allow(dead_code))] // no sound backend on Apple yet: the mixer waits for it
 pub mod audio;
 /// The monitors, a pixel's colour anywhere on the screen, pictures of the screen.
 pub mod screen;
