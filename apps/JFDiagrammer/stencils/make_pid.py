@@ -688,8 +688,8 @@ TextPosition:  X = Width*0.5; Y = Height*0.5
 # ------------------------------------------------------------------------------- line patterns
 
 def write_pattern(folder, s):
-    """a hidden line pattern master (`line_pattern: scaled`, PatternFlags 113 as Visio's own PID
-    patterns; with 49 Visio squeezes the marks onto the line, Visio check JD38): one tile of the pattern, x along the
+    """a hidden line pattern master (`line_pattern: tile`, PatternFlags 81: Visio lays the tiles at
+    their size; 113 would draw the line itself under them, 49 squeezes them -- Visio check JD38): one tile of the pattern, x along the
     line from 0 to Width, the line on half the height; black, so that Visio draws it in the line's
     colour (as it does with a line end, JD29); a signal line names it with LinePattern = USE("NameU")"""
     o = [GEN]
@@ -698,7 +698,7 @@ def write_pattern(folder, s):
     o.append(f"master: {s.nameu}\n")
     o.append(tr5("name", s.names))
     o.append(tr5("prompt", s.desc))
-    o.append("hidden: true\nline_pattern: scaled\n")
+    o.append("hidden: true\nline_pattern: tile\n")
     o.append("\n[Shape]\n")
     o.append(f"Width = {mm(s.w)}\nWidth.us = {inch(s.w)}\nHeight = {mm(s.h)}\nHeight.us = {inch(s.h)}\n")
     o.append("# schwarz: Visio setzt die Linienfarbe ein\n"

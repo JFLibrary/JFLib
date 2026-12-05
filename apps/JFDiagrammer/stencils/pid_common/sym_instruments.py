@@ -134,8 +134,7 @@ pattern("PID pattern pneumatic", "pattern_pneumatic", 10,
 pattern("PID pattern electric", "pattern_electric", 5,
         [line((0, Y), (3, Y))],
         T("Muster elektrisch", "Pattern electric", "Patrón eléctrico", "Motivo elettrico", "Motif électrique"),
-        "Linienmuster elektrisches Signal (ISA 5.1): Striche 3 mm, Lücken 2 mm (Visio zieht die Striche um die Linienenden\n"
-        "länger, die Lücke bleibt dort kürzer).")
+        "Linienmuster elektrisches Signal (ISA 5.1): Striche 3 mm, Lücken 2 mm.")
 pattern("PID pattern data", "pattern_data", 6,
         [line((0, Y), (2.4, Y)), circle(3, Y, 0.6, kind="line"), line((3.6, Y), (6, Y))],
         T("Muster Daten", "Pattern data", "Patrón datos", "Motivo dati", "Motif données"),

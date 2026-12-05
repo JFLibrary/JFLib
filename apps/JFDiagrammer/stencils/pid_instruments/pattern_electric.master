@@ -1,6 +1,5 @@
 # Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
-# Linienmuster elektrisches Signal (ISA 5.1): Striche 3 mm, Lücken 2 mm (Visio zieht die Striche um die Linienenden
-# länger, die Lücke bleibt dort kürzer).
+# Linienmuster elektrisches Signal (ISA 5.1): Striche 3 mm, Lücken 2 mm.
 master: PID pattern electric
 name.de: Muster elektrisch
 name.en: Pattern electric
@@ -13,7 +12,7 @@ prompt.es: Patrón de línea
 prompt.it: Motivo di linea
 prompt.fr: Motif de ligne
 hidden: true
-line_pattern: scaled
+line_pattern: tile
 
 [Shape]
 Width = 5 mm

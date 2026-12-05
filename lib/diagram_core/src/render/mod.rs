@@ -1192,7 +1192,12 @@ impl<'d, 'm> Builder<'d, 'm> {
         }
         match self.custom_pattern(sheet) {
             // (JD38) the line drawn by a pattern master (ISA signal lines)
-            Some(p) => self.tiles(r, &line, &p, &st),
+            Some(p) => {
+                if p.3 {
+                    self.push_stroke(r, Role::Shape, line.clone(), st.clone());
+                }
+                self.tiles(r, &line, &(p.0, p.1, p.2), &st)
+            }
             None => self.push_stroke(r, Role::Shape, line, st.clone()),
         }
         for (a, tip, dir) in ends {
@@ -1210,9 +1215,11 @@ impl<'d, 'm> Builder<'d, 'm> {
     /// (JD38) a line pattern drawn by a master: LinePattern naming it with USE("name") (Visio keeps
     /// the formula and writes the pattern's index as the value; the master's PatternFlags say a
     /// line pattern).  The master's geometry is one tile: x from 0 to its Width along the line, y
-    /// across it with its LocPinY on the line -> (fill, lines, the tile's length) with the line on
-    /// y = 0
-    fn custom_pattern(&self, sheet: SheetRef) -> Option<(Path, Path, f64)> {
+    /// across it with its LocPinY on the line -> (fill, lines, the tile's length, whether the line
+    /// itself is drawn under the tiles) with the line on y = 0.  Measured in Visio 16: PatternFlags
+    /// 81 (0x51) lays the tiles at the master's size, 113 (0x71, Visio's own PID patterns) also
+    /// draws the line itself, without 0x40 (49) the tiles are squeezed onto the line
+    fn custom_pattern(&self, sheet: SheetRef) -> Option<(Path, Path, f64, bool)> {
         let sym = self.sym("LinePattern")?;
         let r = self.doc.resolve(sheet, &CellAddr::single(sym));
         let name = match r.formula() {
@@ -1220,14 +1227,16 @@ impl<'d, 'm> Builder<'d, 'm> {
             _ => return None,
         };
         let m = self.doc.master_by_name_u(&name)?;
-        let slot = self.doc.master(m)?.master_shape()?;
+        let master = self.doc.master(m)?;
+        let flags = self.doc.sym("PatternFlags").and_then(|k| crate::page::attr(&master.header.attrs, k)).and_then(|v| self.doc.str(v).trim().parse::<u32>().ok()).unwrap_or(0);
+        let slot = master.master_shape()?;
         let ms = SheetRef::Shape(ShapeRef { owner: crate::document::Owner::Master(m), slot });
         let w = self.num_sym(ms, names::WIDTH).filter(|v| *v > 1e-6)?;
         let h = self.num_sym(ms, names::HEIGHT).unwrap_or(0.0);
         let ly = self.num(ms, "LocPinY").unwrap_or(h * 0.5);
         let Outline { fill, line, .. } = self.outlines(ms, w, h);
         let at = Xform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: -ly };
-        Some((fill.map(&at), line.map(&at), w))
+        Some((fill.map(&at), line.map(&at), w, flags & 0x30 == 0x30))
     }
 
     /// (JD38) the tiles of a line pattern along `line`: on every straight piece of the way (curves

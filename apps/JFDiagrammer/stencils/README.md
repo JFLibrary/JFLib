@@ -1103,8 +1103,8 @@ Formen, die nicht aus dem Normtext stammen, stehen im Kopfkommentar als „Deutu
   Shape-Daten und setzt die Felder wieder ein (`pid_ui.rs`). Die doppelte Messstelle zeigt die zweite Funktion im Teil
   `Right` mit eigenen Feldern.
 - **Wirkungslinien** (ISA 5.1) sind dynamische Verbinder mit einem Linienmuster aus einem verborgenen Master
-  (`LinePattern = USE("PID pattern …")`, Kopfzeile `line_pattern: scaled`, PatternFlags 113 wie Visios eigene Muster; mit 49
-  staucht Visio die Marken). Der Master ist eine Kachel: x längs der Linie von 0 bis Width, die Linie auf halber Höhe,
+  (`LinePattern = USE("PID pattern …")`, Kopfzeile `line_pattern: tile`, PatternFlags 81; gemessen in Visio 16: 49 staucht
+  die Marken, 113 wie bei Visios eigenen Mustern zeichnet die Linie selbst darunter, `line_pattern: over_line`). Der Master ist eine Kachel: x längs der Linie von 0 bis Width, die Linie auf halber Höhe,
   schwarz (Visio setzt die Linienfarbe ein). JFDiagrammer legt die Kacheln auf jedes gerade Stück, so viele ganze, wie am
   besten passen, gestreckt auf die Länge (`render::custom_pattern`, `tiles`); Visio legt sie ebenso, nur mit festen Längen.
   Binäre Signale zeichnet ISA 5.1-2009 wie stetige; Visios „binär“- und „2/3“-Formen haben keine eigenen Master.

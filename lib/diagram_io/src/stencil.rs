@@ -29,7 +29,7 @@
 // 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
 //    one transaction: the Master attributes (Name and Prompt in the build language,
 //    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
-//    with `line_end: true`, JD29; with `line_pattern: tile` 49, `line_pattern: scaled` 113, JD38),
+//    with `line_end: true`, JD29; with `line_pattern: tile` 81, `line_pattern: over_line` 113, JD38),
 //    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
 //    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
 //    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
@@ -332,8 +332,9 @@ struct MasterInfo {
     // (JD29) `line_end: true`: a custom line end (PatternFlags 1026, Visio's: a line end drawn
     // unscaled), named by USE("NameU") in BeginArrow / EndArrow
     line_end: bool,
-    // (JD38) `line_pattern: tile | scaled`: a custom line pattern (PatternFlags 49: a line pattern
-    // laid in tiles; 113: the same, scaled with the line's weight, as Visio's own PID patterns), named
+    // (JD38) `line_pattern: tile | over_line`: a custom line pattern (PatternFlags 81: tiles of the
+    // master laid along the line at its size; 113: the same over the line itself, as Visio's own
+    // PID patterns; measured in Visio 16, where 49 squeezes the tiles onto the line), named
     // by USE("NameU") in LinePattern; 0: none
     line_pattern: u32,
     // (JD13) `scale: 1:N`: drawing units per page unit of the master page (1: no scale)
@@ -617,9 +618,9 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
     };
     let line_pattern = match single(file, &es, "line_pattern")? {
         None => 0,
-        Some(e) if e.value.eq_ignore_ascii_case("tile") => 49,
-        Some(e) if e.value.eq_ignore_ascii_case("scaled") => 113,
-        Some(e) => return Err(err(file, e.line, format!("line_pattern: „{}“ ist weder tile noch scaled", e.value))),
+        Some(e) if e.value.eq_ignore_ascii_case("tile") => 81,
+        Some(e) if e.value.eq_ignore_ascii_case("over_line") => 113,
+        Some(e) => return Err(err(file, e.line, format!("line_pattern: „{}“ ist weder tile noch over_line", e.value))),
     };
     if line_end && line_pattern != 0 {
         return Err(err(file, line, String::from("line_end und line_pattern zugleich")));

@@ -12,7 +12,7 @@ prompt.es: Patrón de línea
 prompt.it: Motivo di linea
 prompt.fr: Motif de ligne
 hidden: true
-line_pattern: scaled
+line_pattern: tile
 
 [Shape]
 Width = 8 mm
